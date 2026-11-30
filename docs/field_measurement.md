@@ -169,6 +169,10 @@ python scripts/field_validation.py track data/field/tracks --dem data/dem   # �
 - 두 날·네 구간 모두 오르막이 Tobler 만큼 느려지지 않았다(k 1.3~1.75). 그래도 걸은 사람이 한 명(평지 1.4~1.5 m/s 로 빠르다)이라
   모형(Tobler 3.5)은 바꾸지 않는다. 다른 사람(특히 평소 걸음이 느린 사람) 기록이 모이면 k 를 다시 맞추고, 바꿀지는 사용자가 정한다
   (앱의 걷는 시간이 바뀐다. 바꾸면 `slope_travel.py` 로 이동시간 표를 다시 내야 해서 PC 에서).
+- 앱을 바꾸지 않고 k 1.3 으로 견줘 보는 길(백엔드 update158, 서울공대 데이터 공모전 2차 보고서): PC 에서
+  `python scripts/slope_travel.py --k 1.3 -o data/local/travel_slope_k13.csv --stats data/local/route_stats_k13.csv --flat "" --paths data/local/route_paths_k13.json`
+  로 비교용 표를 내고(앱 자료를 덮는 기본 출력으로는 돌지 않는다), 비교 실험은 `experiments.py --travel-slope` 로, 공대 구역 숫자는
+  `contest_numbers.py` 로 한 표에 낸다(`docs/experiments.md` '경사 계수를 바꿔 보기'). 결과에는 이동시간만 들어가고 높이는 없다.
 - 11/2 첫 분석(R1 만, 조각 22개, k 1.55)에서 R1 경로는 맞았지만, 분석이 출입구를 `slope_travel.py` 와 다르게 읽어 R3 을
   271 m 대신 420 m 길로 잡았다(update76 에서 고침, '분석 (track)' 의 '경로'). 위 숫자는 고친 분석으로 세 구간을 한꺼번에 낸 값이다.
 - 남은 것: 다른 사람, 같은 사람의 다른 날(가방 없이, 바쁠 때처럼 조건을 달리). R4 는 11/3 에 걸었다.

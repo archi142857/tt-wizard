@@ -235,6 +235,47 @@ def test_campus_model(tmp_path):
         assert json.loads(payload)["counts"]["edges"] == 8
 
 
+def test_slope_travel_k(tmp_path):
+    """경사 계수 --k(백엔드 update158, 공모전 2차): 오르막 실측에 맞춘 k 1.3 이면 10 % 오르막이 exp(0.13)배, 내리막 −10 % 는 그대로 평지.
+    앱 자료를 덮는 기본 출력으로는 돌지 않는다."""
+    pts = {1: (0, 0), 2: (0, 100), 3: (0, 200)}
+    lon, lat = PROJ.inv([p[0] for p in pts.values()], [p[1] for p in pts.values()])
+    nodes = [{"id": i, "lng": float(a), "lat": float(b), "ele": 100 + 0.1 * pts[i][1]} for i, a, b in zip(pts, lon, lat)]
+    edges = [{"id": n, "from": u, "to": v, "distance": 100.0, "kind": "footway", "walkable": True, "isTunnel": False,
+              "surface": "ground"} for n, (u, v) in enumerate([(1, 2), (2, 1), (2, 3), (3, 2)], start=1)]
+    graph = tmp_path / "graph.json"
+    graph.write_text(json.dumps({"nodes": nodes, "edges": edges}), encoding="utf-8")
+
+    def ll(x, y):
+        a, b = PROJ.inv(x, y)
+        return float(np.ravel(b)[0]), float(np.ravel(a)[0])
+
+    _write_csv(tmp_path / "ent.csv", ["building", "lat", "lon"], [("A", *ll(0, 0)), ("B", *ll(0, 200))])
+    _write_csv(tmp_path / "pairs.csv", ["from", "to", "distance_m", "time_s"],
+               [("A", "B", 200, 200 / 1.1), ("B", "A", 200, 200 / 1.1)])
+    common = ["--graph", str(graph), "--pairs", str(tmp_path / "pairs.csv"), "--dem", str(tmp_path / "no_dem"),
+              "--entrances", str(tmp_path / "ent.csv"), "--elevation", str(tmp_path / "none.csv"),
+              "--points", str(tmp_path / "none.csv"), "--extra", "", "--flat", "", "--patch"]
+    times = {}
+    for k in (3.5, 1.3):
+        out = tmp_path / f"k{k}.csv"
+        assert st.main(common + ["--k", str(k), "-o", str(out), "--stats", str(tmp_path / f"s{k}.csv"),
+                                 "--paths", str(tmp_path / f"p{k}.json")]) == 0
+        times[k] = {(r["from"], r["to"]): float(r["minutes"]) for r in read_rows(out)}
+    flat = 200 / 1.1 / 60
+    assert times[3.5][("A", "B")] == pytest.approx(flat * math.exp(0.35), rel=1e-3)
+    assert times[1.3][("A", "B")] == pytest.approx(flat * math.exp(0.13), rel=1e-3)
+    assert times[1.3][("B", "A")] == pytest.approx(flat, rel=1e-3) == times[3.5][("B", "A")]
+    assert st.tobler(0.1) == pytest.approx(1.1 * math.exp(-0.35)) and st.tobler(0.1, k=1.3) == pytest.approx(1.1 * math.exp(-0.13))
+    assert st.tobler(0.0, 1.3, 1.3) == pytest.approx(1.3)  # 평지는 k 와 상관없이 v0
+    # 기본 출력(data/travel_slope.csv 등)이나 --flat 을 그대로 두면 막는다
+    with pytest.raises(SystemExit):
+        st.main(["--k", "1.3"])
+    with pytest.raises(SystemExit):
+        st.main(common[:-3] + ["--flat", str(tmp_path / "travel.csv"), "--patch", "--k", "1.3", "-o", str(tmp_path / "x.csv"),
+                               "--stats", str(tmp_path / "xs.csv"), "--paths", str(tmp_path / "xp.json")])
+
+
 def test_slope_travel_extra_points(tmp_path):
     """표 밖 지점(기숙사 동)도 표 지점과 같이 우리 경로로 경사·평지 시간을 낸다. 평지는 travel.csv 에 source = route 로(실측 행은 그대로).
     출입구는 패치에서. --base magicmap(예전 방식)이면 표 쌍은 표 값(source = magicmap)으로 두고 표 밖 쌍만 route 로 쓴다."""

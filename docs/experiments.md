@@ -113,6 +113,19 @@ A,2026-2,농업생명과학대학,식품동물생명공학부,대학 글쓰기 1
 - `note`: 강의실 미정 수업(이동 0으로 계산), 시간 겹침(입력 오류일 가능성), 행렬에 없는 건물(좌표로 추정).
 - `real.csv` 에는 과목·분반이 들어가므로 올리지 않는다. 요약(`README.md`)과 그림(`fig7_real`)만 올린다.
 
+## 경사 계수를 바꿔 보기
+
+오르막 실측에 맞춘 경사 계수(k 1.3, `docs/field_measurement.md`)로 실험이 얼마나 달라지는지 본다(백엔드 update158, 공모전 2차).
+`--travel-slope` 가 경사 반영 표만 바꾸고 평지 표·편람·seed 는 그대로다. 결과가 `results/experiments/` 를 덮지 않게 `-o` 를 따로
+줘야 돈다. 같은 날 같은 편람으로 Tobler(k 3.5)도 다시 돌려 둘을 견준다(편람이 매일 맞춰져 예전 숫자와 조금 다를 수 있다).
+
+```bash
+python scripts/slope_travel.py --k 1.3 -o data/local/travel_slope_k13.csv --stats data/local/route_stats_k13.csv --flat "" --paths data/local/route_paths_k13.json
+python scripts/experiments.py --semester 2026-2 --no-history --no-stress --no-figures -o data/local/exp_k35
+python scripts/experiments.py --semester 2026-2 --no-history --no-stress --no-figures --travel-slope data/local/travel_slope_k13.csv -o data/local/exp_k13
+python scripts/contest_numbers.py --travel 3.5=data/travel_slope.csv 1.3=data/local/travel_slope_k13.csv --experiments 3.5=data/local/exp_k35/summary.csv 1.3=data/local/exp_k13/summary.csv
+```
+
 ## 한계
 
 - 이동시간은 추정값이다. 오르막 실측으로 검증하기 전이다.

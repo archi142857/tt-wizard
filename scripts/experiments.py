@@ -61,6 +61,9 @@ TOP_K = 5  # 웹 화면과 같은 값 (탐색 시간 비교용)
 ENUM_CAP = 50_000  # 시간이 겹치지 않는 조합을 이 수까지 모두 센다. 넘으면 표본으로
 EVAL_CAP = 20_000  # 이 수 이하면 무작위 분포를 모든 조합으로 정확히 잰다
 N_SAMPLE = 4_000  # 그보다 많으면 균등 표본 수
+# 경사 반영 이동시간 표(None 이면 data/travel_slope.csv). --travel-slope 가 바꾼다: 경사 계수 비교(slope_travel.py --k 1.3 의 표,
+# 공모전 2차 백엔드 update158). 그때 결과는 results/ 가 아니라 따로 둔 곳(-o)에 쓴다
+SLOPE_CSV: Path | None = None
 
 
 # ---------------------------------------------------------------- 자료
@@ -148,7 +151,7 @@ def usable(s: Section) -> bool:
 
 def travel_matrices() -> dict[str, TravelMatrix]:
     """웹 화면과 같은 행렬(campus.json 과 같은 값). 'slope' = 경사 반영, 'flat' = 평지."""
-    campus = export_web.export_campus(DATA)
+    campus = export_web.export_campus(DATA, SLOPE_CSV)
     buildings = {b: Building(b, v[0], v[1], v[2]) for b, v in campus["buildings"].items()}
     est, ids = campus["estimate"], campus["ids"]
     out = {}
@@ -488,7 +491,7 @@ def js_times(cases: list[dict]) -> list[dict] | None:
         return None
     with tempfile.TemporaryDirectory() as tmp:
         campus, path = Path(tmp) / "campus.json", Path(tmp) / "cases.json"
-        campus.write_text(json.dumps(export_web.export_campus(DATA), ensure_ascii=False), encoding="utf-8")
+        campus.write_text(json.dumps(export_web.export_campus(DATA, SLOPE_CSV), ensure_ascii=False), encoding="utf-8")
         path.write_text(json.dumps(cases, ensure_ascii=False), encoding="utf-8")
         run = subprocess.run(["node", str(ROOT / "scripts" / "engine_bench.mjs"), str(campus), str(path)],
                              capture_output=True, text=True, encoding="utf-8", check=True)
@@ -912,7 +915,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-stress", action="store_true", help="부하 시험(교양 4~8개, 1분 남짓)을 건너뛴다")
     ap.add_argument("--no-figures", action="store_true")
     ap.add_argument("-o", "--output", default=str(OUT))
+    ap.add_argument("--travel-slope", default="",
+                    help="경사 반영 이동시간 CSV(기본 data/travel_slope.csv). 경사 계수 비교용이라 -o 를 results/ 밖(data/local/ 아래)으로")
     args = ap.parse_args(argv)
+    global SLOPE_CSV
+    slope = Path(args.travel_slope) if args.travel_slope else None
+    if slope and Path(args.output).resolve() == OUT.resolve():
+        ap.error("--travel-slope 로 돌린 결과가 results/experiments 를 덮지 않게 -o 를 따로(data/local/ 아래) 준다")
+    SLOPE_CSV = slope
 
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)

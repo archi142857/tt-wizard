@@ -113,9 +113,10 @@ NAME_BREAKS = {
 }
 
 
-def export_campus(data: Path) -> dict:
+def export_campus(data: Path, slope_csv: Path | None = None) -> dict:
+    """slope_csv: 경사 반영 표를 다른 파일에서(비교 실험 experiments.py --travel-slope. 없으면 data/travel_slope.csv)"""
     flat = read_travel(data / "travel.csv")
-    slope = read_travel(data / "travel_slope.csv")
+    slope = read_travel(Path(slope_csv) if slope_csv else data / "travel_slope.csv")
     ids = sorted({a for a, _ in flat} | {b for _, b in flat} | {a for a, _ in slope} | {b for _, b in slope},
                  key=lambda b: (not b[0].isdigit(), [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", b)]))
 

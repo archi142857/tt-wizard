@@ -2,6 +2,8 @@
 
   python scripts/slope_travel.py                  # 마법 지도 거리표의 모든 지점 쌍(방향별) + 기숙사 동(919 는 919A~D 로)
   python scripts/slope_travel.py --window 20      # 경사를 재는 창 길이(m)를 바꿔 민감도 확인
+  python scripts/slope_travel.py --k 1.3 -o data/local/travel_slope_k13.csv --stats data/local/route_stats_k13.csv --flat "" --paths data/local/route_paths_k13.json
+                                                  # 오르막 실측에 맞춘 경사 계수로 다시 낸 비교용 표(앱 자료는 그대로. 공모전 2차, 백엔드 update158)
 
 입력
   data/local/magicmap/roads_graph_slope.json   graph_slopes.py 결과(노드 고도, 엣지 surface. PC 에만). 걸을 수 있는 엣지만 쓴다
@@ -26,7 +28,10 @@
   경사      경로를 따라 고도를 이어 붙이고(지면 구간은 DEM, 터널·다리는 양 끝 사이 직선, 출입구~길 접속 구간은 평지),
             2 m마다 앞뒤 15 m(창 30 m) 두 점의 높이차 ÷ 거리를 그 자리의 경사로 본다. DEM이 5 m 등고선으로 만든 것이라
             몇 m 구간의 경사는 오차에 휘둘리기 때문이다(1:1,000 표고점 검증 MAE 0.9 m)
-  속도      Tobler 보행 함수 v(g) = v0 · exp(−3.5 |g + 0.05|) / exp(−3.5 × 0.05). 평지에서 v0, 완만한 내리막(−5 %)에서 가장 빠르다
+  속도      Tobler 보행 함수 v(g) = v0 · exp(−3.5 |g + 0.05|) / exp(−3.5 × 0.05). 평지에서 v0, 완만한 내리막(−5 %)에서 가장 빠르다.
+            3.5 는 경사 계수 k(K). --k 로 바꾼다: 오르막 실측에 맞춘 값은 1.3(docs/field_measurement.md). 앱이 쓰는 표는 3.5 그대로이고,
+            --k 를 바꾸면 앱 자료(data/travel_slope.csv, data/travel.csv, data/route_paths.json, data/local/route_stats.csv)를 덮지 않게
+            -o, --stats, --paths 를 따로 주고 --flat "" 로 둬야 돈다
   계단      계단 엣지(kind = steps) 위에서는 Tobler 대신 계단 속도식 v(g) = v0 ÷ (1 + 2.2 g) (오를 때), v0 ÷ (1 + 1.6 |g|) (내려갈 때).
             Tobler 식은 산길 자료로 만든 것이라 계단을 실제보다 훨씬 느리게 본다(경사 30 % 에서 1.7배, 계단 기울기인 50 % 에서 2.7배).
             계수는 계단 보행 실측(Fujiyama & Tyler 2004, 같은 사람의 평지 속도 대비 계단 수평 속도)에 맞춘 값이다.
@@ -86,6 +91,7 @@ EXTRA = DATA / "dorm_buildings.csv"
 FLAT = DATA / "travel.csv"
 DOOR = 0.5  # 출입구 좌표가 그래프의 출입구 노드에서 이 안(m)이면 그 노드에서 출발
 GAIN = 6.0  # 빠른 경로 후보가 최단거리 경로보다 그 방향으로 이만큼(초) 넘게 빨라야 그 경로로 바꾼다
+TOBLER_K = 3.5  # Tobler 의 경사 계수. 앱이 쓰는 표의 값(--k 로 바꾼다. 오르막 실측에 맞춘 값 1.3: docs/field_measurement.md)
 # 계단에서 1 m(수평)를 걷는 시간 = 평지의 (1 + 계수 × |경사|)배. (오를 때, 내려갈 때). Fujiyama & Tyler (2004)의 젊은 집단·보통 걸음:
 # 평지 1.40 m/s, 계단 기울기 24.6°~38.8° 에서 수평 속도 오름 0.76~0.48 m/s · 내림 0.87~0.59 m/s 를 원점(경사 0 = 평지)을 지나는 직선에 맞춘 값
 STAIRS_UP, STAIRS_DOWN = 2.2, 1.6
@@ -104,10 +110,10 @@ def write_public_stats(rows: list[dict], path: Path) -> None:
         w.writerows(rows)
 
 
-def tobler(grade, v0: float = 1.1):
-    """경사(소수, 오르막 +)에 따른 보행 속도(m/s). 평지에서 v0."""
+def tobler(grade, v0: float = 1.1, k: float = TOBLER_K):
+    """경사(소수, 오르막 +)에 따른 보행 속도(m/s). 평지에서 v0. k 는 경사 계수(3.5 = Tobler)."""
     g = np.clip(np.asarray(grade, float), -1.0, 1.0)
-    return v0 * np.exp(-3.5 * np.abs(g + 0.05)) / math.exp(-3.5 * 0.05)
+    return v0 * np.exp(-k * np.abs(g + 0.05)) / math.exp(-k * 0.05)
 
 
 def stair_speed(grade, v0: float = 1.1):
@@ -116,10 +122,10 @@ def stair_speed(grade, v0: float = 1.1):
     return v0 / (1.0 + STAIRS_UP * np.clip(g, 0.0, None) + STAIRS_DOWN * np.clip(-g, 0.0, None))
 
 
-def pace(grade, steps=False, v0: float = 1.1):
-    """1 m(수평)를 걷는 시간(초). 경사(소수, 오르막 +)마다 Tobler 속도, steps 가 참인 자리(계단)는 계단 속도식."""
+def pace(grade, steps=False, v0: float = 1.1, k: float = TOBLER_K):
+    """1 m(수평)를 걷는 시간(초). 경사(소수, 오르막 +)마다 Tobler 속도(경사 계수 k), steps 가 참인 자리(계단)는 계단 속도식."""
     g = np.asarray(grade, float)
-    out = 1.0 / tobler(g, v0)
+    out = 1.0 / tobler(g, v0, k)
     if np.any(steps):
         out = np.where(steps, 1.0 / stair_speed(g, v0), out)
     return out
@@ -204,7 +210,8 @@ class Router:
     """마법 지도 그래프 위 경로(최단거리 경로, 방향마다 가장 빠른 경로)와 경로 단면."""
 
     def __init__(self, graph: dict, proj: be.LocalProj, dem=None, step: float = 2.0,
-                 slack: float = 20.0, cap: float = 150.0, through_doors: bool = False, stairs: bool = True):
+                 slack: float = 20.0, cap: float = 150.0, through_doors: bool = False, stairs: bool = True,
+                 slope_k: float = TOBLER_K):
         from scipy.sparse import csr_matrix
         from scipy.sparse.csgraph import connected_components
         from scipy.spatial import cKDTree
@@ -241,6 +248,7 @@ class Router:
         self.dist = dist
         self.steps = {k for k, kind in kinds.items() if kind == "steps"}  # 계단 엣지(두 노드 사이 가장 짧은 엣지가 kind = steps)
         self.stairs = stairs  # False: 계단 엣지에도 Tobler 속도를 쓴다(2026-10-03 까지의 방식)
+        self.slope_k = slope_k  # 경사 계수(3.5 = Tobler. 비교용으로 오르막 실측에 맞춘 1.3)
         keys = list(dist)
         a = np.array([k[0] for k in keys])
         b = np.array([k[1] for k in keys])
@@ -410,8 +418,8 @@ class Router:
         return ds, g, on, s, z
 
     def pace(self, grade, on=False, speed: float = 1.1):
-        """1 m 를 걷는 시간(초): 계단 위(on)는 계단 속도식, 나머지는 Tobler. stairs = False 로 만든 Router 는 어디서나 Tobler."""
-        return pace(grade, on if self.stairs else False, speed)
+        """1 m 를 걷는 시간(초): 계단 위(on)는 계단 속도식, 나머지는 Tobler(경사 계수 self.slope_k). stairs = False 로 만든 Router 는 어디서나 Tobler."""
+        return pace(grade, on if self.stairs else False, speed, self.slope_k)
 
     def geometry(self, start, nodes: list[int], end) -> np.ndarray:
         """출입구 → 접점 → 노드들 → 접점 → 출입구 좌표(m)."""
@@ -689,6 +697,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--flat", default=str(FLAT), help="우리 경로의 평지 시간을 source = route 로 쓸 travel.csv. 빈 값이면 안 쓴다")
     ap.add_argument("--window", type=float, default=30.0, help="경사를 재는 창 길이(m)")
     ap.add_argument("--speed", type=float, default=1.1, help="평지 보행 속도(m/s)")
+    ap.add_argument("--k", type=float, default=TOBLER_K,
+                    help="경사 계수(기본 3.5 = Tobler, 오르막 실측에 맞춘 값 1.3). 바꾸면 -o, --stats, --paths 를 따로 주고 --flat \"\" 로")
     ap.add_argument("--slack", type=float, default=20.0, help="가장 가까운 길보다 이만큼 먼 길까지 접속 후보(m)")
     ap.add_argument("--choose", choices=["fastest", "shortest"], default="fastest",
                     help="fastest(기본): 방향마다 최단거리 경로와 경사 반영 시간으로 찾은 경로 가운데 가장 빠른 것, shortest: 최단거리 경로(오갈 때 같은 경로)")
@@ -702,6 +712,14 @@ def main(argv: list[str] | None = None) -> int:
                     help="오르막·내리막·높이차를 뺀 공개 판(기본: --stats 를 안 바꾸면 data/route_stats.csv, 바꾸면 쓰지 않음)")
     ap.add_argument("--paths", default=str(OUT_PATHS), help="웹 지도용 경로 모양(JSON)")
     args = ap.parse_args(argv)
+    if args.k != TOBLER_K:
+        # 비교용 표가 앱 자료(경사 반영·평지 표, 지도 경로, 실측 검증이 읽는 표)를 덮지 않게
+        own = [(name, getattr(args, attr)) for name, attr, path in
+               (("-o", "output", OUT), ("--stats", "stats", OUT_STATS), ("--paths", "paths", OUT_PATHS))
+               if Path(getattr(args, attr)).resolve() == path.resolve()]
+        if own or args.flat or args.public_stats:
+            ap.error("--k 를 바꾸면 앱 자료를 덮지 않게 -o, --stats, --paths 를 따로(data/local/ 아래) 주고 --flat \"\" 로 둔다"
+                     + (f" (지금 기본값: {', '.join(n for n, _ in own)})" if own else ""))
     public_stats = args.public_stats if args.public_stats is not None else (str(PUBLIC_STATS) if args.stats == str(OUT_STATS) else "")
 
     graph = json.loads(Path(args.graph).read_text(encoding="utf-8"))
@@ -733,9 +751,10 @@ def main(argv: list[str] | None = None) -> int:
           + (f" · 위치 없음 {missing}" if missing else ""))
     print("단면: " + (", ".join(f"{L.name} ({L.res[0]:g} m)" for L in dem.layers) + " + 노드 고도" if dem
                      else "DEM 없음 → 노드 고도 사이 직선") + f" · 경사 창 {args.window:g} m"
-          + (" · 계단 엣지는 계단 속도식" if args.stairs == "steps" else " · 계단도 Tobler 속도"))
+          + (" · 계단 엣지는 계단 속도식" if args.stairs == "steps" else " · 계단도 Tobler 속도")
+          + (f" · 경사 계수 k {args.k:g}(비교용)" if args.k != TOBLER_K else ""))
 
-    router = Router(graph, be.LocalProj(), dem=dem, stairs=args.stairs == "steps")
+    router = Router(graph, be.LocalProj(), dem=dem, stairs=args.stairs == "steps", slope_k=args.k)
     table = router.best_paths(points, choose=args.choose, window=args.window, speed=args.speed)
     shortest = router.shortest
     if router.fallback:
