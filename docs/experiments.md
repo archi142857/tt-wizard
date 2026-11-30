@@ -123,8 +123,11 @@ A,2026-2,농업생명과학대학,식품동물생명공학부,대학 글쓰기 1
 python scripts/slope_travel.py --k 1.3 -o data/local/travel_slope_k13.csv --stats data/local/route_stats_k13.csv --flat "" --paths data/local/route_paths_k13.json
 python scripts/experiments.py --semester 2026-2 --no-history --no-stress --no-figures -o data/local/exp_k35
 python scripts/experiments.py --semester 2026-2 --no-history --no-stress --no-figures --travel-slope data/local/travel_slope_k13.csv -o data/local/exp_k13
-python scripts/contest_numbers.py --travel 3.5=data/travel_slope.csv 1.3=data/local/travel_slope_k13.csv --experiments 3.5=data/local/exp_k35/summary.csv 1.3=data/local/exp_k13/summary.csv
+python scripts/contest_numbers.py --travel 3.5=data/travel_slope.csv 1.3=data/local/travel_slope_k13.csv --experiments 3.5=data/local/exp_k35/summary.csv 1.3=data/local/exp_k13/summary.csv --diagnosis data/history/2026-2.json
 ```
+
+`--diagnosis` 는 2026-2 편람에서 공대 학부 수업 사이에 걸어서 제때 못 가는 연결(앞 수업이 끝나고 0~15분 안에 다른 건물에서 다른
+과목이 시작하는데 걷는 시간이 더 긴 것)을 두 표로 센다(백엔드 update159, 공모전 세션 11/30. 정의는 `scripts/contest_numbers.py` 머리글).
 
 ## 한계
 

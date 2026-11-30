@@ -4,7 +4,8 @@
 표와 오르막 실측에 맞춘 경사 계수(k 1.3, docs/field_measurement.md)로 다시 낸 표를 평지 속도 1.1, 1.3, 1.5 m/s 에서 견준다.
 
   python scripts/contest_numbers.py --travel 3.5=data/travel_slope.csv 1.3=data/local/travel_slope_k13.csv
-      --experiments 3.5=data/local/exp_k35/summary.csv 1.3=data/local/exp_k13/summary.csv -o 공모전_수치.md
+      --experiments 3.5=data/local/exp_k35/summary.csv 1.3=data/local/exp_k13/summary.csv
+      --diagnosis data/history/2026-2.json -o 공모전_수치.md
 
 k 1.3 표는 PC 에서 slope_travel.py --k 1.3 으로, 비교 실험은 experiments.py --travel-slope 로 낸다(높이 자료가 PC 에만 있다).
 이 스크립트는 이동시간과 실험 요약만 읽는다. 높이·고도·경사 % 는 읽지도 쓰지도 않는다.
@@ -19,14 +20,21 @@ k 1.3 표는 PC 에서 slope_travel.py --k 1.3 으로, 비교 실험은 experime
   평지 속도 1.1 m/s 로 낸 표를 1.3, 1.5 m/s 에서는 1.1 ÷ 속도 배로 본다(경사 반영 시간은 평지 속도에 반비례한다. 빠른 경로를
   고르는 6초 기준만 다르다. 공모전 세션이 1차에 낸 방식과 같다)
   비교 실험   experiments.py summary.csv 의 기숙사(919A) '이동시간 절약 (평균)'과 95% 구간
+  진단       (--diagnosis, 백엔드 update159, 공모전 세션 11/30) 줄인 편람(data/history/<학기>.json)에서 공대 학부(이수과정 학사 또는
+             빈칸) 개설 단위 13곳(ENG_UNITS)의 수업 칸(분반의 수업 시간마다, 건물이 있는 것)끼리, 같은 요일에 앞 수업이 끝나고
+             0~15분 안에 다른 건물에서 다른 과목(교과목번호) 수업이 시작되는 연결(앞 → 뒤 순서) 가운데 걷는 시간이 쉬는 시간보다 긴 것의
+             수와 과목 쌍(앞 과목, 뒤 과목) 수, 그중 아랫공대(30~40번대 동, 43-1·43-2동 포함) → 윗공대(300번대 동)인 것. 평지 1.1, 1.3 m/s
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import json
+import re
 import statistics
 import sys
+from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
@@ -43,6 +51,11 @@ DORM = "919A"
 SAVING = "이동시간 절약 (평균)"
 SAVING_CI = "이동시간 절약 평균의 95% 구간"
 NAMES = {3.5: "Tobler (k 3.5, 앱이 쓰는 값)", 1.3: "오르막 실측에 맞춘 식 (k 1.3)"}
+# 진단: 공대 학부 개설 단위(공모전 세션 11/30). 편람의 개설학과에서 가운뎃점·띄어쓰기를 뺀 이름('전기·정보공학부' → 전기정보공학부)으로 맞춘다
+ENG_UNITS = ("공과대학", "건설환경도시공학부", "기계공학부", "재료공학부", "전기정보공학부", "컴퓨터공학부", "화학생물공학부",
+             "건축학과", "산업공학과", "에너지자원공학과", "원자핵공학과", "조선해양공학과", "항공우주공학과")
+BREAK = 15  # 앞 수업이 끝나고 이 안(분)에 시작하는 다음 수업까지를 연결로 본다
+DIAG_SPEEDS = [1.1, 1.3]
 
 
 def read_travel(path: Path) -> dict[tuple[str, str], float]:
@@ -77,6 +90,72 @@ def read_saving(path: Path) -> tuple[str, str]:
     return rows[SAVING], rows.get(SAVING_CI, "")
 
 
+def unit_name(dept: str) -> str:
+    return re.sub(r"[·\s]", "", dept or "")
+
+
+def base_number(building: str) -> int:
+    m = re.match(r"\d+", building or "")
+    return int(m.group()) if m else -1
+
+
+def lower_zone(building: str) -> bool:
+    """아랫공대: 30~40번대 동(43-1·43-2동 포함)"""
+    return 30 <= base_number(building) < 50
+
+
+def upper_zone(building: str) -> bool:
+    """윗공대: 300번대 동"""
+    return 300 <= base_number(building) < 400
+
+
+def read_slots(path: Path) -> list[tuple]:
+    """줄인 편람(data/history/<학기>.json: fields 가 칸 이름) → 공대 학부 수업 칸 (교과목번호, 분반, 요일, 시작, 끝, 건물).
+    개설 단위가 ENG_UNITS 이고 이수과정이 학사(또는 빈칸)인 분반의, 건물이 있는 수업 시간만."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    f = data["fields"]
+    ci, si, mi = ({k: i for i, k in enumerate(f[n])} for n in ("course", "section", "meeting"))
+    slots = []
+    for c in data["courses"]:
+        if unit_name(c[ci["dept"]]) not in ENG_UNITS or c[ci["program"]] not in ("", "학사"):
+            continue
+        for s in c[ci["sections"]]:
+            for m in s[si["meetings"]]:
+                if m[mi["building"]]:
+                    slots.append((c[ci["id"]], s[si["no"]], m[mi["day"]], m[mi["start"]], m[mi["end"]], m[mi["building"]]))
+    return slots
+
+
+def connections(slots: list[tuple], gap_max: int = BREAK) -> list[tuple]:
+    """같은 요일에 앞 수업이 끝나고 0~gap_max 분 안에 다른 건물에서 다른 과목 수업이 시작되는 (앞 칸, 뒤 칸, 쉬는 시간)."""
+    by_day = defaultdict(list)
+    for s in slots:
+        by_day[s[2]].append(s)
+    out = []
+    for day in sorted(by_day):
+        xs = by_day[day]
+        for a in xs:
+            for b in xs:
+                gap = b[3] - a[4]
+                if a is not b and 0 <= gap <= gap_max and a[5] != b[5] and a[0] != b[0]:
+                    out.append((a, b, gap))
+    return out
+
+
+def late_numbers(conns: list[tuple], table: dict[tuple[str, str], float], speed: float = BASE_SPEED) -> dict:
+    """걷는 시간(표 × 1.1 ÷ speed)이 쉬는 시간보다 긴 연결의 수, 과목 쌍(앞 과목, 뒤 과목) 수, 그중 아랫공대 → 윗공대. 표에 없는 쌍은 따로 센다."""
+    f = BASE_SPEED / speed
+    late, missing = [], 0
+    for a, b, gap in conns:
+        t = table.get((a[5], b[5]))
+        if t is None:
+            missing += 1
+        elif t * f > gap:
+            late.append((a, b))
+    return {"speed": speed, "n": len(conns), "late": len(late), "pairs": len({(a[0], b[0]) for a, b in late}),
+            "lower_upper": sum(1 for a, b in late if lower_zone(a[5]) and upper_zone(b[5])), "missing": missing}
+
+
 def pairs_arg(values: list[str]) -> dict[float, Path]:
     out = {}
     for v in values:
@@ -87,8 +166,9 @@ def pairs_arg(values: list[str]) -> dict[float, Path]:
     return out
 
 
-def render(travel: dict[float, dict], saving: dict[float, tuple[str, str]], sources: dict[float, Path]) -> str:
-    lines = [f"# 공모전 수치: 경사 계수별 공대 구역 이동시간 (백엔드 update158, {date.today():%Y-%m-%d})", "",
+def render(travel: dict[float, dict], saving: dict[float, tuple[str, str]], sources: dict[float, Path],
+           diag: dict[float, list[dict]] | None = None, diag_source: Path | None = None, diag_slots: int = 0) -> str:
+    lines = [f"# 공모전 수치: 경사 계수별 공대 구역 이동시간 (백엔드 update158{', 진단 update159' if diag else ''}, {date.today():%Y-%m-%d})", "",
              "공대 구역(아랫공대 31·33·34·35·36·38·39·43동, 윗공대 301·302동, 자연과학관 24~27동) 이동시간의 중앙값(분). "
              "평지 속도 1.1 m/s 표를 1.3·1.5 m/s 에서는 1.1 ÷ 속도 배로 본다. 높이·경사 값은 넣지 않았다.", ""]
     for k in sorted(sources, reverse=True):
@@ -105,6 +185,22 @@ def render(travel: dict[float, dict], saving: dict[float, tuple[str, str]], sour
         for k in sorted(saving, reverse=True):
             v, ci = saving[k]
             lines.append(f"| {NAMES.get(k, f'k {k:g}')} | {v}분 | {ci}분 |")
+    if diag:
+        n = next(iter(diag.values()))[0]["n"]
+        lines += ["", "## 진단: 공대 학부 수업 사이에 걸어서 제때 못 가는 연결", "",
+                  f"편람 `{diag_source.as_posix() if diag_source else ''}`에서 공대 학부(학사) 개설 단위 13곳({', '.join(ENG_UNITS)})의 "
+                  f"수업 칸(분반의 수업 시간마다, 건물이 있는 것) {diag_slots:,}개끼리, 같은 요일에 앞 수업이 끝나고 0~{BREAK}분 안에 다른 건물에서 "
+                  f"다른 과목 수업이 시작되는 연결(앞 → 뒤) {n:,}개 가운데 걷는 시간이 쉬는 시간보다 긴 것. 과목 쌍은 (앞 과목, 뒤 과목) 순서쌍, "
+                  "아랫공대는 30~40번대 동(43-1·43-2동 포함), 윗공대는 300번대 동이다. 1.3 m/s 는 1.1 ÷ 1.3 배.",
+                  "", "| 경사 모형 | 평지 속도 | 못 가는 연결 | 과목 쌍 | 그중 아랫공대→윗공대 |", "|---|---|---|---|---|"]
+        for k in sorted(diag, reverse=True):
+            for d in diag[k]:
+                share = f" ({d['lower_upper'] / d['late']:.0%})" if d["late"] else ""
+                lines.append(f"| {NAMES.get(k, f'k {k:g}')} | {d['speed']:.1f} m/s | {d['late']:,}개 ({d['late'] / d['n']:.1%}) | "
+                             f"{d['pairs']:,}쌍 | {d['lower_upper']:,}개{share} |")
+        missing = max(d["missing"] for ds in diag.values() for d in ds)
+        if missing:
+            lines += ["", f"이동시간 표에 없는 건물 쌍의 연결 {missing:,}개는 세지 않았다."]
     return "\n".join(lines) + "\n"
 
 
@@ -113,12 +209,22 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--travel", nargs="+", required=True, help="경사계수=이동시간 CSV (from,to,minutes)")
     ap.add_argument("--experiments", nargs="*", default=[], help="경사계수=experiments.py summary.csv")
+    ap.add_argument("--diagnosis", default="", help="진단에 쓸 줄인 편람(data/history/<학기>.json). 없으면 진단 표를 안 낸다")
     ap.add_argument("-o", "--output", default="", help="마크다운으로 쓸 곳(없으면 화면에만)")
     args = ap.parse_args(argv)
     sources = pairs_arg(args.travel)
-    travel = {k: [zone_numbers(read_travel(p), s) for s in SPEEDS] for k, p in sources.items()}
+    for p in sources.values():
+        if not p.exists():
+            raise SystemExit(f"이동시간 표가 없다: {p} (k 1.3 표는 PC 에서 slope_travel.py --k 1.3 으로 먼저 낸다)")
+    tables = {k: read_travel(p) for k, p in sources.items()}
+    travel = {k: [zone_numbers(t, s) for s in SPEEDS] for k, t in tables.items()}
     saving = {k: read_saving(p) for k, p in pairs_arg(args.experiments).items()}
-    text = render(travel, saving, sources)
+    diag, slots = None, []
+    if args.diagnosis:
+        slots = read_slots(Path(args.diagnosis))
+        conns = connections(slots)
+        diag = {k: [late_numbers(conns, t, s) for s in DIAG_SPEEDS] for k, t in tables.items()}
+    text = render(travel, saving, sources, diag, Path(args.diagnosis) if args.diagnosis else None, len(slots))
     print(text)
     if args.output:
         Path(args.output).write_text(text, encoding="utf-8")
