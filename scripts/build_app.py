@@ -40,7 +40,9 @@ REMOTE = "https://archi142857.github.io/tt-wizard/"  # 앱이 자료를 새로 �
 
 SKIP_DIRS = {"model", "field", "three", "privacy", "support", "terms", "delete-account"}  # 3D·2D 모델과 three.js, 실측 페이지,
 # 개인정보 처리방침·문의·이용 규칙·계정 삭제 안내 페이지(앱은 웹 주소를 바깥 링크로 연다. 앱에 옛 판이 남지 않게. scripts/legal_pages.py, update116)
-SKIP_FILES = {"sw.js", "README.md", "package.json", "dev.js", "admin.js", "admin-core.js"}  # 서비스 워커, 설명, node 테스트용 모듈 표시,
+SKIP_TOP = {"t", "f"}  # web/ 바로 아래의 링크 미리보기 페이지(시간표 t/, 친구 초대 f/, update163): 메신저 카드용이라 앱은 쓰지 않는다(링크는 App Links 로 앱이 연다)
+SKIP_FILES = {"sw.js", "README.md", "package.json", "dev.js", "admin.js", "admin-core.js",  # 서비스 워커, 설명, node 테스트용 모듈 표시,
+              "og-default.png", "og-timetable.png", "og-friend.png"}  # (뒤 셋) 링크 미리보기 그림(웹에만, update163)
 # 웹에만 둔 개발자 메뉴(js/dev.js: 스토어 앱은 열지 않는다. 숨긴 기능을 앱에 넣지 않는다, 법무 10/24),
 # 웹에만 둔 관리자 화면(js/admin.js·admin-core.js, update140: 사용자 11/18 '앱에까지 넣으면 앱이 나 하나 때문에 무거워질테니 웹에서만')
 UNTIL_USED = {"js/requirements.js": "requirements.js", "data/requirements": "data/requirements",  # 화면이 아직 부르지 않는 모듈·자료:
@@ -71,7 +73,8 @@ def build_id() -> str:
 def copy_web(web: Path, out: Path) -> int:
     def ignore(folder: str, names: list[str]) -> set[str]:
         here = Path(folder)
-        return {n for n in names if (n in SKIP_DIRS and (here / n).is_dir()) or (n in SKIP_FILES and (here / n).is_file())}
+        return {n for n in names if (n in SKIP_DIRS and (here / n).is_dir()) or (n in SKIP_FILES and (here / n).is_file())
+                or (n in SKIP_TOP and here == web and (here / n).is_dir())}
 
     if out.exists():
         shutil.rmtree(out)

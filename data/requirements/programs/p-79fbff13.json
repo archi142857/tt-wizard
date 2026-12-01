@@ -264,7 +264,7 @@
          }
         ],
         "min_count": 1,
-        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 수강해야 해요.",
         "teps_min": 453,
         "english": true
        }
@@ -773,7 +773,7 @@
          }
         ],
         "min_count": 1,
-        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 수강해야 해요.",
         "teps_min": 453,
         "english": true
        }
@@ -1344,7 +1344,7 @@
          }
         ],
         "min_count": 1,
-        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 수강해야 해요.",
         "teps_min": 453,
         "english": true
        }
@@ -1978,7 +1978,7 @@
          }
         ],
         "min_count": 1,
-        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 수강해야 해요.",
         "teps_min": 453,
         "english": true
        }
@@ -2511,7 +2511,7 @@
          }
         ],
         "min_count": 1,
-        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 수강해야 해요.",
         "teps_min": 453,
         "english": true
        }

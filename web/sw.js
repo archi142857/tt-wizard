@@ -8,9 +8,10 @@
 //   저장해 둔 것이 있으면 3초까지 기다리고, 늦거나 끊기면 저장해 둔 것을 쓴다(그 뒤에 온 응답은 다음을 위해 저장)
 // - 배포 때 스크립트·스타일 주소에 붙는 판(?v=, export_web.py --stamp)은 떼고 저장한다. 파일마다 가장 최근 것 하나
 // - 3D·2D 모델(web/model/, 파일이 커서)은 다루지 않는다
+// - 시간표·친구 초대 링크의 미리보기 페이지(t/, f/, update163)도 셸에 둔다: 설치한 웹 앱에서 연결 없이 링크를 눌러도 웹 앱으로 넘어간다
 const CACHE = "ttw-v2";
 const SHELL = [
-  "./", "index.html", "style.css", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js", "js/ics.js", "js/limits.js", "js/requirements.js", "js/basemap.js", "manifest.webmanifest",
+  "./", "index.html", "t/", "f/", "style.css", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js", "js/ics.js", "js/limits.js", "js/requirements.js", "js/basemap.js", "manifest.webmanifest",
   "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js", "icons/icon-192.png", "icons/favicon-32.png", "icons/favicon.svg",
   "icons/wordmark.svg", "icons/wordmark-dark.svg", "icons/wordmark-white.svg", "icons/xmas-sleigh.svg", "licenses/snutt.txt", "licenses/pretendard.txt",
   "licenses/fredoka.txt", "licenses/odbl.txt", "licenses/kogl-type1.txt", "licenses/leaflet.txt",

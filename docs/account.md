@@ -133,7 +133,8 @@
 ## 화면이 부르는 것
 
 `web/js/account.js` 머리 주석(available·ready·onUser·signIn·signOut·deleteAccount·sync(store)·syncStatus·onSyncStatus·forget·profile·setNick·friends·find·request·accept·
-decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink·reportLink·tagLink·isAdmin·firestore·report, 오류 code 와 `REPORT_REASONS`).
+decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink·reportLink·tagLink·isAdmin·firestore·report·useSignUp·signUpPending·finishSignUp·cancelSignUp,
+오류 code 와 `REPORT_REASONS`).
 관리자 일은 `web/js/admin-core.js` 머리 주석(웹만). 순수 셈은 `web/js/sync.js`(node 시험 `tests/sync_runner.mjs`).
 - 디자인 130판(update112): 숨긴 항목은 친구에게 시간만(회색 칸), 학교 계정 표시는 `setNick(nick, { showSchool })`·`profile().showSchool`·`friends()` 사람마다 `school`
   (화면 글 `학교 계정(snu.ac.kr)`, 법무 11/11 ①), 동기화 줄은 `syncStatus(store)`·`onSyncStatus(cb)`(`idle`·`syncing`·`offline`·`error`·`signedOut`와 마지막으로 맞춘 때 `last`,
@@ -145,6 +146,21 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   표시를 지운다(115 가 빈 저장소를 보고 둔 표시도 한 번 받은 뒤 풀린다). 시험 `tests/lazy_runner.mjs`.
 - 웹 데모 주소 `?demo`(update115, 사용자 11/15 '지금 다 열자'): 개발자 메뉴의 '로그인'과 같다(그 탭만, 주소에서는 지운다). 11/15 처리방침 새 판과 함께
   `ACCOUNT_FROM` 을 열어(update116) 이제 쓸 일이 없다. 앱 데모 빌드(release 의 `demo`)는 update117 에서 뺐다.
+- 가입 단계(update163, 사용자 12/1 '동의하는 거 받는 거는 회원가입 할 때만 받으면 되는 거잖아. 로그인 할 때마다 받을 필요는 없는데', 법무 12/1, 디자인 175판):
+  Google 로그인을 먼저 하고, 처음 만드는 계정이면 같은 카드에서 `만 14세 이상이에요`·`이용약관에 동의해요`를 받는다.
+  - `signIn()` 의 `isNew`: 그 uid 의 서버 자료(`users/{uid}`·`profiles/{uid}`)가 없다. Firebase `isNewUser` 는 쓰지 않는다(지우기가 실패해 남은 인증 계정이 다음
+    로그인 때 동의 없이 들어오지 않게). 서버 자료를 못 보면 새 계정으로 본다(가입하기는 merge 로 써서 있는 계정도 그대로, 취소는 아래처럼 지우지 않는다).
+  - `useSignUp()`: 가입 단계를 쓰는 화면이 켠다. 켜면 서버 자료가 없는 계정은 `finishSignUp()` 전까지 서버에 쓰지 않는다(`sync`·`publish`·`setNick`·친구 요청·차단·신고가
+    `JOINING`). 켜지 않으면 지금처럼(앱 옛 판, 묶음을 올리는 차례와 상관없이 깨지지 않게).
+  - `signUpPending()`: 로그인돼 있는데 서버 자료가 없다(가입 도중 앱이 꺼졌다) → 화면이 가입 단계를 다시 띄운다. 연결이 없어 모르면 false(쓰기 전에 다시 본다).
+  - `finishSignUp({ terms })`: `users/{uid}` 에 `updated`(서버 시각)를 merge 로 써 계정 자리를 만든다. 동의 기록(`terms`: 약관 시행일 글, `agreed`: 서버 시각)은
+    `CONSENT_FROM`(처리방침 그다음 판 시행일, 지금 null) 부터만 남기고, 그때 규칙에서 처음 한 번만 쓰고 못 고치게 한다(법무 12/1). 있는 계정은 기록 없이 그대로.
+  - `cancelSignUp()`: 서버 자료가 하나도 없을 때만 방금 생긴 인증 계정을 지우고(`removed: true`) 로그아웃한다. 서버 자료가 있거나 못 보면 지우지 않고 로그아웃만
+    (있는 계정을 잘못 지우면 닉네임·친구가 주인 없이 남는다). 못 지운 계정은 아래 정해진 작업이 지운다.
+  - 가입 도중 남은 인증 계정(가입 단계가 나간 뒤 만들어졌고, 서버 자료가 없고, 만든 지 하루가 지난 것): `scripts/cleanup_signups.py` 를 GitHub Actions 가 하루 한 번
+    돌려 지운다(`.github/workflows/cleanup-signups.yml`, 늦어도 5일 안, 법무 12/1 개인정보 보호법 제21조 '지체 없이'). Google Cloud 에 키 없이 들어간다(Workload Identity
+    Federation, 키 파일 없음). 설정 차례와 변수는 그 스크립트 머리 주석. 변수가 없으면 건너뛴다.
+  - 시험 `tests/signup_runner.mjs`(가짜 Firebase).
 - 로그아웃·계정 삭제 때 `이 기기의 시간표도 지우기`를 고르면 화면이 기기 시간표를 지운 뒤 `forget(store)` 를 부른다: 맞추기 기록(`syncKnown`·`syncLast`)이 남아 있으면
   다시 로그인할 때 서버 시간표를 '이 기기에서 지운 것'으로 보고 지움 표시를 올린다.
 

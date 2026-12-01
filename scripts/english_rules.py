@@ -41,7 +41,7 @@ PRESENTATION = {"new": {"code": "F21.303", "name": "고급영어: 발표", "cred
 COND = {525: "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
         452: "입학 때 TEPS 800점(New TEPS 452점) 이하였다면 영어 1과목이 더 필요해요."}
 COND_TWO = "입학 때 TEPS 800점(New TEPS 452점) 이하였다면 영어 2과목이 필요해요."
-COND_PRESENTATION = "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요."
+COND_PRESENTATION = "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 수강해야 해요."  # 라이팅 12/1(낱말 표 '들은 → 수강한')
 FOREIGN_PREFIXES = {"F21.", "032.", "L0441."}
 
 HUMAN_ECOLOGY = ("2026학년도 1학기 기초교양 수강편람 105쪽 표가 생활과학대 2024~2025학번은 New TEPS 452 이하, 2026학번부터 525 이하로 나눈다"

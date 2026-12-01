@@ -297,8 +297,14 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 앱이 없으면 웹 앱이 열려 '공유받은 시간표' 시트를 보인다. 11/4 부터는 앱도 같은 시트를 띄우고 `내 시간표에 넣기`를 누를 때만 넣는다
 (프론트엔드 ui103b, 디자인 118판. 그 전에는 앱이 보여 주지 않고 바로 넣었다. `docs/timetables.md` '링크에 담기'의 받기).
 
-- **안드로이드 App Links**: `AppActivity`(앱 화면. 런처 별칭이 아니라 계절 아이콘을 바꿔도 늘 열린다)의 `autoVerify` intent-filter(`https`, 호스트 `archi142857.github.io`, `path="/tt-wizard/"`). 경로는 웹 앱 첫 주소 하나만이다:
-  같은 사이트의 실측 페이지(`field/`)·고지문·처리방침 같은 다른 페이지는 앱이 깔려 있어도 브라우저로 열려야 한다. `#` 뒤는 맞춰 보지 않는다.
+- **안드로이드 App Links**: `AppActivity`(앱 화면. 런처 별칭이 아니라 계절 아이콘을 바꿔도 늘 열린다)의 `autoVerify` intent-filter(`https`, 호스트 `archi142857.github.io`,
+  `path` 셋: 웹 앱 첫 주소 `/tt-wizard/`, 링크 미리보기 페이지 `/tt-wizard/t/`(시간표 링크)·`/tt-wizard/f/`(친구 초대, update163)). 같은 사이트의 실측 페이지(`field/`)·
+  고지문·처리방침 같은 다른 페이지는 앱이 깔려 있어도 브라우저로 열려야 한다. `#` 뒤는 맞춰 보지 않는다. 확인은 호스트마다라 경로를 더해도 확인 파일은 그대로다.
+  update163 전 판 앱은 `t/`·`f/` 링크를 웹으로 연다(웹 미리보기 페이지가 웹 앱으로 넘긴다).
+- **링크 미리보기 페이지**(update163, 사용자 12/1 '링크마다 이미지랑 글귀 다 적어주면 좋을 듯'): `#` 뒤는 메신저 서버가 못 봐서 링크 종류마다 주소를 나눈다.
+  `web/t/index.html`·`web/f/index.html` 은 og 태그(글은 라이팅 12/1, 그림 `icons/og-timetable.png`·`og-friend.png` 1200×630, 디자인 175판)와
+  `location.replace("../" + location.hash)` 뿐이다. 웹 앱 기본 그림은 `icons/og-default.png`(index.html 의 og 태그는 프론트엔드). 서비스 워커 셸에 두고(`t/`·`f/`),
+  앱 묶음에는 넣지 않는다(`build_app.py` 의 `SKIP_TOP`·og 그림 `SKIP_FILES`).
 - **iOS Universal Links**: 권한 파일 `app/ios/App/App/App.entitlements` 의 `applinks:archi142857.github.io`(앱 타깃의 `CODE_SIGN_ENTITLEMENTS`).
   Apple 쪽 확인 파일에는 경로와 `#` 뒤를 함께 적을 수 있어서 `#t=` 가 있는 주소만 앱으로 보낸다(아래). 무료 개인 팀(Personal Team)은 이 권한을 서명할 수 없어서
   그때 기기에 깔려면 권한 파일의 줄을 잠시 뺀다.
@@ -326,7 +332,8 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   ```
 - `apple-app-site-association`(확장자 없음)은 Apple 개발자 팀 ID 가 생긴 뒤에:
   ```json
-  {"applinks": {"details": [{"appIDs": ["<팀 ID>.com.ttwizard.app"], "components": [{"/": "/tt-wizard/", "#": "t=*"}]}]}}
+  {"applinks": {"details": [{"appIDs": ["<팀 ID>.com.ttwizard.app"], "components": [{"/": "/tt-wizard/", "#": "t=*"}, {"/": "/tt-wizard/t/", "#": "t=*"},
+    {"/": "/tt-wizard/f/", "#": "friend=*"}]}]}}
   ```
   Apple 은 이 파일을 자기 CDN 으로 받아 간다. GitHub Pages 가 확장자 없는 파일을 어떤 형식(Content-Type)으로 내는지와 Apple 이 받아 가는지는 iOS 를 낼 때 기기로 본다.
 - Actions 의 디버그 APK 는 실행마다 다른 디버그 키로 서명돼 확인 파일과 맞지 않는다. 그 APK 로 보려면 설정 > 앱 > TT Wizard > 기본으로 열기 >

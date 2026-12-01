@@ -31,7 +31,7 @@ def fake_web(tmp_path: Path) -> Path:
     shutil.copytree(ROOT / "web" / "vendor" / "leaflet", web / "vendor" / "leaflet")
     shutil.copytree(ROOT / "web" / "licenses", web / "licenses")
     for extra in ("model/index.html", "field/index.html", "vendor/three/three.min.js", "privacy/index.html", "support/index.html", "terms/index.html",
-                  "delete-account/index.html"):
+                  "delete-account/index.html", "t/index.html", "f/index.html", "js/t/keep.js"):  # js/t: 웹 바로 아래가 아닌 t 는 남긴다
         (web / extra).parent.mkdir(parents=True, exist_ok=True)
         (web / extra).write_text("x", encoding="utf-8")
     (web / "data" / "semesters").mkdir(parents=True)
@@ -94,8 +94,9 @@ def test_build_app_bundle(tmp_path, monkeypatch):
             "vendor/pretendard/woff2-dynamic-subset/PretendardVariable.subset.0.woff2", "app-build.json",
             "licenses/capacitor.txt", "licenses/androidx.txt", "licenses/cordova.txt", "licenses/snutt.txt", "licenses/pretendard.txt",
             "licenses/fredoka.txt", "licenses/odbl.txt", "licenses/kogl-type1.txt", "licenses/leaflet.txt"} <= files
-    assert not [f for f in files if f == "sw.js" or f.startswith(("model/", "field/", "vendor/three/", "privacy/", "support/", "terms/", "delete-account/"))
-                or f.endswith("package.json")]
+    assert not [f for f in files if f == "sw.js" or f.startswith(("model/", "field/", "vendor/three/", "privacy/", "support/", "terms/", "delete-account/", "t/", "f/"))
+                or f.endswith("package.json") or f.startswith("icons/og-")]
+    assert "js/t/keep.js" in files  # 링크 미리보기 페이지는 web 바로 아래 t/·f/ 만 뺀다(update163)
     assert (web / "js" / "dev.js").exists() and "js/dev.js" not in files  # 웹에만 둔 개발자 메뉴는 앱 묶음에 넣지 않는다(법무 10/24)
     for name in ("admin.js", "admin-core.js"):  # 웹에만 둔 관리자 화면도(update140)
         assert (web / "js" / name).exists() and f"js/{name}" not in files
@@ -381,10 +382,12 @@ def test_android_plugins_permissions_and_links():
     # 보안 점검(update143): 바깥 저장소 전체(external-path)는 넘기지 않는다. 앱 전용 사진 폴더(Capacitor 의 사진 찍기)와 캐시뿐
     assert "<external-path" not in paths and '<external-files-path name="my_images" path="Pictures/" />' in paths
     assert re.findall(r"<([\w-]+-path) ", paths) == ["external-files-path", "cache-path"]
-    # App Links: 웹 앱 첫 주소(path 하나)만. 같은 사이트의 다른 페이지(실측·고지문·처리방침)는 브라우저로 열려야 한다
+    # App Links: 웹 앱 첫 주소와 링크 미리보기 페이지 t/·f/(update163)만(path 셋). 같은 사이트의 다른 페이지(실측·고지문·처리방침)는 브라우저로 열려야 한다
     link = re.search(r'<intent-filter android:autoVerify="true">(.*?)</intent-filter>', manifest, re.S).group(1)
     assert 'android.intent.action.VIEW' in link and 'android.intent.category.BROWSABLE' in link and 'android.intent.category.DEFAULT' in link
-    assert re.findall(r"<data ([^>]*)/>", link) == ['android:scheme="https" android:host="archi142857.github.io" android:path="/tt-wizard/" ']
+    assert re.findall(r"<data ([^>]*)/>", link) == [f'android:scheme="https" android:host="archi142857.github.io" android:path="/tt-wizard/{p}" ' for p in ("", "t/", "f/")]
+    for page in ("t", "f"):  # 앱 링크 경로마다 웹에 미리보기 페이지가 있다
+        assert (ROOT / "web" / page / "index.html").exists(), page
     assert build_app.REMOTE == "https://archi142857.github.io/tt-wizard/"  # 화면이 만드는 링크의 주소(TTW_APP.remote)와 같은 곳
 
 

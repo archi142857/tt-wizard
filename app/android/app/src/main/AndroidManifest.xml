@@ -26,12 +26,15 @@
                  (화면은 native.js 의 TTW_APP.launchUrl·'ttw:open-url' 로 받는다). 경로는 웹 앱 첫 주소 하나만(path): 같은 사이트의 실측 페이지(field/)·
                  고지문·처리방침 같은 다른 페이지는 브라우저로 열려야 한다. '#' 뒤는 맞춰 보지 않는다.
                  확인 파일은 https://archi142857.github.io/.well-known/assetlinks.json (사용자 사이트 저장소 archi142857.github.io, docs/app.md '시간표 링크로 앱 열기').
+                 update163: 링크 미리보기 페이지 t/(시간표 링크 <웹 앱>t/#t=…)와 f/(친구 초대 <웹 앱>f/#friend=…)도 연다. 확인은 호스트마다라 확인 파일은 그대로
                  그 파일이 없으면 안드로이드 12 이상은 브라우저로 연다(설정 > 앱 > TT Wizard > 기본으로 열기 에서 손으로 켤 수는 있다) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="archi142857.github.io" android:path="/tt-wizard/" />
+                <data android:scheme="https" android:host="archi142857.github.io" android:path="/tt-wizard/t/" />
+                <data android:scheme="https" android:host="archi142857.github.io" android:path="/tt-wizard/f/" />
             </intent-filter>
 
         </activity>

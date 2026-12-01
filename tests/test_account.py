@@ -102,7 +102,8 @@ def test_account_module_surface():
     assert 'export const REPORT_REASONS = ["nick", "impersonation", "stranger", "other"];' in js and ".slice(0, 200)" in js
     for name in ("available", "ready", "onUser", "signIn", "signOut", "deleteAccount", "sync", "profile", "setNick", "friends",
                  "find", "request", "accept", "decline", "cancel", "unfriend", "block", "unblock", "friendTimetables", "publish", "inviteLink", "reportLink",
-                 "tagLink", "isAdmin", "firestore", "report", "syncStatus", "onSyncStatus", "forget"):
+                 "tagLink", "isAdmin", "firestore", "report", "syncStatus", "onSyncStatus", "forget",
+                 "useSignUp", "signUpPending", "finishSignUp", "cancelSignUp"):  # 가입 단계(update163)
         assert re.search(rf"export (?:async function|function|const) {name}\b", js), name
     # 관리자 일은 웹에만 있는 admin-core.js 로 옮겼다(앱 묶음에 들어가지 않게, update140). 로그아웃하면 관리자 시간을 먼저 닫는다
     for name in ("adminSetTag", "listReports", "closeReport", "adminOrphans", "adminCleanOrphans"):
@@ -298,6 +299,26 @@ def test_app_google_sign_in_wiring():
     assert "app.googleSignIn = function" in native and "app.googleSignOut = function" in native and 'pluginCall("TTWAuth", "signIn"' in native
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
     assert "app.googleSignIn({ clientId })" in js and "A.GoogleAuthProvider.credential(r.idToken)" in js
+
+
+def test_sign_up_step():
+    """가입 때만 동의(update163, 사용자 12/1 '동의하는 거 받는 거는 회원가입 할 때만 받으면 되는 거잖아', 법무 12/1): 새 계정인지는 서버 자료(users·profiles)로
+    가리고(isNew), 가입 단계를 쓰는 화면(useSignUp)에서는 가입하기 전까지 서버에 쓰지 않는다(JOINING). 가입하기는 users 문서만 만들고(동의 기록은
+    CONSENT_FROM 부터), 취소는 서버 자료가 없을 때만 방금 생긴 계정을 지운다(못 보면 지우지 않는다). 가입 도중 꺼진 앱은 다음에 다시 가입 단계"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    run = subprocess.run(["node", str(ROOT / "tests" / "signup_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    assert r["first"]["isNew"] is True and r["syncOld"] == "ok"  # 가입 단계를 안 쓰는 화면(옛 판)은 그대로
+    assert r["second"]["isNew"] is True and r["pending"] is True and (r["syncJoining"], r["nickJoining"]) == ("JOINING", "JOINING") and r["u2Before"] is False
+    assert r["u2Doc"] == {"updated": {"ts": True}} and r["pendingAfter"] is False and r["syncAfter"] == "ok"  # 동의 기록은 아직(CONSENT_FROM 없음)
+    assert r["again"]["isNew"] is False and r["cancelExisting"] == {"removed": False} and r["afterCancelExisting"] is None
+    assert r["third"]["isNew"] is True and r["cancelNew"] == {"removed": True} and r["deleted"] == ["u3"] and r["afterCancelNew"] is None
+    assert r["resume"] is True and r["failDelete"] == {"removed": False} and r["offlineCancel"] == {"removed": False} and r["offlinePending"] is False
+    assert r["deletedEnd"] == ["u3"]
+    assert r["invite"] == "https://archi142857.github.io/tt-wizard/f/#friend=%EC%98%81%ED%91%9C%23482193"  # 링크 미리보기 페이지 f/
+    js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    assert "export const CONSENT_FROM = null;" in js  # 처리방침 그다음 판 시행일을 정하면 넣는다(그 전에는 동의 기록을 남기지 않는다)
 
 
 def test_sdk_only_after_sign_in():

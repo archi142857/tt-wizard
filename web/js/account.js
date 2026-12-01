@@ -4,11 +4,20 @@
 // 서버 규칙은 firebase/firestore.rules(남의 시간표는 못 읽고, 친구 사본은 친구만). 순수 셈(합치기·사본·닉네임)은 sync.js. 자세한 건 docs/account.md.
 //
 // 화면이 부르는 것(모두 Promise. 실패는 Error 에 code: NO_CONFIG·OFFLINE·SIGNED_OUT·NOT_FOUND·SELF·BLOCKED·NOT_FRIEND·ALREADY(이미 친구)·BAD_NICK·
-//   APP_LOGIN(앱이 옛 판이라 앱 안 로그인이 없음)·NO_ACCOUNT(폰에 구글 계정이 없거나 이 앱 서명이 Firebase 에 없음)·CANCELLED·FAILED):
+//   APP_LOGIN(앱이 옛 판이라 앱 안 로그인이 없음)·NO_ACCOUNT(폰에 구글 계정이 없거나 이 앱 서명이 Firebase 에 없음)·CANCELLED·FAILED·
+//   JOINING(가입 단계를 쓰는 화면에서 가입을 마치기 전, update163)):
 //   available()                    로그인을 쓸 수 있나(설정이 있나). 동기
 //   ready()                        → user | null   지금 로그인 상태(앱을 켤 때 이어진다)
 //   onUser(cb)                     → 끊기 함수. cb(user | null). user = { uid, email, name, school(snu.ac.kr 계정. 화면 글은 '학교 계정(snu.ac.kr)') }
-//   signIn()                       → user | null(취소)   웹: 구글 창, 앱: 폰의 구글 계정 고르기(TTW_APP.googleSignIn, update111)
+//   signIn()                       → user | null(취소)   웹: 구글 창, 앱: 폰의 구글 계정 고르기(TTW_APP.googleSignIn, update111).
+//                                  user.isNew: 처음 만드는 계정이다(이 계정의 서버 자료 users·profiles 가 없다. Firebase isNewUser 는 안 쓴다, 법무 12/1)
+//   useSignUp(on = true)           가입 단계를 쓰는 화면이 켠다(update163, 사용자 12/1 '동의하는 거 받는 거는 회원가입 할 때만'). 켜면 서버 자료가 없는 계정은
+//                                  finishSignUp() 전까지 서버에 쓰지 않는다(sync·publish·닉네임·친구·신고가 JOINING). 끄면 지금처럼(앱 옛 판·시험)
+//   signUpPending()                → true | false   로그인돼 있는데 서버 자료가 없다(가입 도중 앱이 꺼졌다): 화면이 가입 단계를 다시 띄운다. 모르면(연결 없음) false
+//   finishSignUp({ terms }?)       가입하기: 서버에 계정 자리(users/{uid} 의 updated)를 만들고 쓰기를 연다. 동의 기록(약관 시행일 terms, 서버 시각)은
+//                                  CONSENT_FROM(처리방침 그다음 판 시행일) 부터 남긴다(법무 12/1). 그 전에는 terms 를 받아도 남기지 않는다
+//   cancelSignUp()                 → { removed }   취소·떠나기: 서버 자료가 없을 때만 방금 생긴 계정을 지우고(removed) 로그아웃한다. 서버 자료가 있으면 로그아웃만.
+//                                  못 지운 계정은 정해진 작업이 지운다(scripts/cleanup_signups.py, 하루 한 번, 만든 지 하루 지난 것)
 //   signOut()                      기기 자료는 그대로
 //   deleteAccount()                서버의 시간표·프로필·친구·친구 사본과 계정을 지운다(기기 자료는 그대로). 오래전에 로그인했으면 다시 로그인을 묻는다
 //   sync(store)                    store = { get(k), set(k, v), keys(), remove?(k) }(화면의 기기 저장소, 'ttw.' 를 뗀 열쇠) → { changed: [학기], uploaded, downloaded }
@@ -33,7 +42,8 @@
 //                                    옛 판이 올린 사본에는 시간표 이름(title)이 남아 있을 수 있다(다음에 올릴 때 통째로 바뀐다, update157)
 //                                  ('light'·'dark'·'xmas', update141. 옛 판 사본에는 없다). 친구가 아니면 NOT_FRIEND
 //   publish(store)                 친구 사본만 다시 올린다(sync 가 같이 한다)
-//   inviteLink({ nick, tag })      → 'https://archi142857.github.io/tt-wizard/#friend=닉네임%23482193'
+//   inviteLink({ nick, tag })      → 'https://archi142857.github.io/tt-wizard/f/#friend=닉네임%23482193'(링크 미리보기 페이지 f/, update163.
+//                                  # 뒤는 메신저 서버가 못 봐서 링크 종류마다 주소를 나눈다. 받는 쪽은 경로를 보지 않는다)
 //   reportLink({ nick, tag })      → 닉네임 신고 메일 주소(mailto)
 //   tagLink({ nick, tag })         → 번호 바꾸기 부탁 메일 주소(mailto, 본문 두 줄 TAG_MAIL_BODY). 번호는 고를 수 없고 부탁한 사람만 관리자가 바꿔 준다
 //   isAdmin()                      → true | false   관리자 문서(admins/{uid})가 있는 계정인가: 웹 계정 화면에 '관리자 화면' 버튼을 띄울지(update140).
@@ -61,6 +71,7 @@ let apps = 0;
 export function configure({ sdk = null, config = null, connect = null } = {}) {
   injected = { sdk, config, connect };
   fb = null;
+  signUp = null; // 가입 단계 기록(update163)은 사람마다
   apps += 1;
 }
 
@@ -210,12 +221,85 @@ export async function signIn() {
   const r = await google(false);
   if (!r) return null;
   setMark(true);
+  // 처음 만드는 계정인가: 서버 자료로 가린다(지우기가 실패해 남은 인증 계정도 다음 로그인 때 다시 가입 단계로, 법무 12/1). 못 보면 새 계정으로 본다
+  // (가입하기는 users 문서에 merge 로 쓰고, 취소는 서버 자료가 없을 때만 지워서 있는 계정이 잘못 지워지지 않는다)
+  const isNew = await hasServerData(r.user.uid).then((x) => !x, () => true);
+  signUp = { uid: r.user.uid, pending: isNew };
   for (const attach of [...pending]) attach(); // 로그인 전에 붙은 onUser 를 이제 붙인다
-  return userOf(r.user);
+  return { ...userOf(r.user), isNew };
+}
+
+// ---------------------------------------------------------------- 가입 단계(update163, 사용자 12/1 '동의하는 거 받는 거는 회원가입 할 때만 받으면 되는 거잖아')
+// Google 로그인을 먼저 하고, 처음 만드는 계정이면 같은 카드에서 만 14세·이용약관 확인을 받는다(디자인 175판). 법무 12/1: 새 계정인지는 서버 자료로 가리고,
+// 가입 전에는 서버에 아무것도 쓰지 않고, 떠나면 바로 로그아웃하고 지운다. 동의 기록은 users/{uid} 에 약관 시행일 글과 서버 시각 둘만, 처음 한 번
+// (처리방침 그다음 판 시행 뒤부터: CONSENT_FROM). 가입 도중 남은 인증 계정은 scripts/cleanup_signups.py 가 하루 한 번 지운다(늦어도 5일 안, 법무 12/1)
+
+export const CONSENT_FROM = null; // 동의 기록을 남기기 시작하는 날('YYYY-MM-DD', 처리방침 그다음 판 시행일). null 이면 남기지 않는다
+let signUpOn = false; // 가입 단계를 쓰는 화면인가(useSignUp)
+let signUp = null; // { uid, pending }: 이 계정에 서버 자료가 없는지 본 것(로그인·signUpPending 때 한 번, finishSignUp·cancelSignUp 이 고친다)
+
+export function useSignUp(on = true) {
+  signUpOn = !!on;
+}
+
+/** 이 계정의 서버 자료가 있나: 시간표를 맞춘 적이 있거나(users/{uid}) 친구 기능을 켰다(profiles/{uid}) */
+async function hasServerData(uid) {
+  const { db, F } = await load();
+  const [u, p] = await Promise.all([F.getDoc(F.doc(db, "users", uid)), F.getDoc(F.doc(db, "profiles", uid))]);
+  return u.exists() || p.exists();
+}
+
+async function pendingFor(uid) {
+  if (signUp && signUp.uid === uid) return signUp.pending;
+  const pending = !(await hasServerData(uid));
+  signUp = { uid, pending };
+  return pending;
+}
+
+/** 서버에 쓰는 일 앞에: 가입 단계를 쓰는 화면에서 가입을 마치지 않은 계정이면 JOINING */
+async function writer() {
+  const uid = await me();
+  if (signUpOn && (await pendingFor(uid))) throw err("JOINING");
+  return uid;
+}
+
+export async function signUpPending() {
+  if (!(await wanted())) return false;
+  const { auth } = await load();
+  if (typeof auth.authStateReady === "function") await auth.authStateReady();
+  if (!auth.currentUser) return false;
+  return pendingFor(auth.currentUser.uid).catch(() => false); // 연결이 없으면 모른다: 동기화가 다음에 다시 본다(쓰기 전에 writer 가 본다)
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+const consentOn = () => Boolean(CONSENT_FROM) && today() >= CONSENT_FROM;
+
+export async function finishSignUp({ terms = null } = {}) {
+  const uid = await me();
+  const { db, F, auth } = await load();
+  const data = { updated: F.serverTimestamp() };
+  if (terms && consentOn()) Object.assign(data, { terms: String(terms), agreed: F.serverTimestamp() });
+  await F.setDoc(F.doc(db, "users", uid), data, { merge: true });
+  signUp = { uid, pending: false };
+  return userOf(auth.currentUser);
+}
+
+export async function cancelSignUp() {
+  let removed = false;
+  if (fb && fb.auth.currentUser) {
+    const { auth, A } = fb;
+    const u = auth.currentUser;
+    const empty = await hasServerData(u.uid).then((x) => !x, () => false); // 모르면 지우지 않는다(있는 계정을 잘못 지우면 닉네임·친구가 주인 없이 남는다)
+    if (empty) removed = await A.deleteUser(u).then(() => true, () => false);
+  }
+  signUp = null;
+  await signOut();
+  return { removed };
 }
 
 export async function signOut() {
   setMark(false);
+  signUp = null;
   if (!fb) return; // SDK 를 받은 적이 없다: 로그인한 적도 없다
   const { auth, A, db, F } = await load();
   // 웹 관리자 화면을 열어 둔 채 로그아웃하면 같은 기기의 다음 사람이 쓰지 못하게 관리자 시간을 먼저 닫는다(update140, 규칙의 '잠그기')
@@ -279,7 +363,7 @@ export function forget(store) {
 export async function sync(store) {
   let uid;
   try {
-    uid = await me();
+    uid = await writer(); // 가입을 마치기 전이면 JOINING(화면은 가입 단계를 띄운다, update163)
   } catch (e) {
     if (e && e.code === "SIGNED_OUT") setStatus({ state: "signedOut", last: null, uid: null });
     throw e;
@@ -356,7 +440,7 @@ async function publishLists(uid, lists) {
 }
 
 export async function publish(store) {
-  const uid = await me();
+  const uid = await writer();
   if (!(await profile())) return;
   await publishLists(uid, localLists(store));
 }
@@ -432,7 +516,7 @@ export async function setNick(nick, opts = {}) {
   const name = String(nick ?? "").trim();
   const problem = nickProblem(name);
   if (problem) throw err("BAD_NICK", { problem });
-  const uid = await me();
+  const uid = await writer();
   const { db, F, auth } = await load();
   const cur = await readProfile(uid);
   const showSchool = typeof opts.showSchool === "boolean" ? opts.showSchool : cur ? cur.showSchool !== false : true;
@@ -518,7 +602,7 @@ export async function find(text) {
 
 export async function request(text) {
   const other = await lookup(text);
-  const uid = await me();
+  const uid = await writer();
   const { db, F } = await load();
   if (other === uid) throw err("SELF");
   const theirs = await F.getDoc(F.doc(db, "requests", reqId(other, uid)));
@@ -542,13 +626,13 @@ export async function request(text) {
 }
 
 export async function accept(other) {
-  const uid = await me();
+  const uid = await writer();
   const { db, F } = await load();
   await F.updateDoc(F.doc(db, "requests", reqId(other, uid)), { state: "accepted", updated: F.serverTimestamp() });
 }
 
 async function dropRequests(other) {
-  const uid = await me();
+  const uid = await writer();
   const { db, F } = await load();
   await Promise.all([reqId(uid, other), reqId(other, uid)].map(async (id) => {
     const ref = F.doc(db, "requests", id);
@@ -562,14 +646,14 @@ export const cancel = (other) => dropRequests(other);
 export const unfriend = (other) => dropRequests(other);
 
 export async function block(other) {
-  const uid = await me();
+  const uid = await writer();
   const { db, F } = await load();
   await F.setDoc(F.doc(db, "blocks", uid, "list", other), { at: F.serverTimestamp() });
   await dropRequests(other);
 }
 
 export async function unblock(other) {
-  const uid = await me();
+  const uid = await writer();
   const { db, F } = await load();
   await F.deleteDoc(F.doc(db, "blocks", uid, "list", other));
 }
@@ -588,7 +672,7 @@ export async function friendTimetables(other) {
   return snap.docs.map((d) => d.data()).sort(newerSemFirst); // 새 학기가 앞(겨울 > 2학기 > 여름 > 1학기, update142. 전에는 글자 차례라 2026-S 가 2026-2 앞)
 }
 
-export const inviteLink = (p) => `${APP_URL}#friend=${encodeURIComponent(`${p.nick}#${p.tag}`)}`;
+export const inviteLink = (p) => `${APP_URL}f/#friend=${encodeURIComponent(`${p.nick}#${p.tag}`)}`; // 링크 미리보기 페이지 f/(update163)
 export const reportLink = (p) => `mailto:${REPORT_MAIL}?subject=${encodeURIComponent(`[신고] 닉네임 ${p.nick}#${p.tag}`)}`; // 디자인 130판
 // 번호 바꾸기 부탁(법무 11/17 ③): 본문에 두 줄을 미리 채운다
 export const TAG_MAIL_BODY = "바꾸고 싶은 번호(여섯 자리):\n\n이 계정에 로그인한 Google 메일 주소로 보내 주세요. 다른 사람과 헷갈리거나 규칙에 어긋나는 번호는 바꿔 드리지 않을 수 있어요.";
@@ -624,7 +708,7 @@ export const REPORT_REASONS = ["nick", "impersonation", "stranger", "other"];
 export async function report(p, reason, note = "") {
   if (!p || !p.uid) throw err("NOT_FOUND");
   if (!REPORT_REASONS.includes(reason)) throw err("BAD_REASON");
-  const uid = await me();
+  const uid = await writer();
   if (p.uid === uid) throw err("SELF");
   const { db, F } = await load();
   const text = String(note ?? "").trim().slice(0, 200), handle = `${p.nick || ""}#${p.tag || ""}`.slice(0, 24);
@@ -676,5 +760,6 @@ export async function deleteAccount() {
     if (!(await google(true))) throw err("CANCELLED");
     await A.deleteUser(auth.currentUser);
   }
+  signUp = null;
   setMark(false);
 }

@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 친구 초대 링크 미리보기 페이지(백엔드 update163, 사용자 12/1 '링크마다 이미지랑 글귀 다 적어주면 좋을 듯'). # 뒤는 메신저 서버가 못 봐서 링크 종류마다
+     주소를 나눈다: <웹 앱>f/#friend=… . 메신저는 이 og 태그로 카드를 만들고, 사람이 열면 바로 웹 앱(../)으로 # 뒤를 그대로 넘긴다.
+     글은 라이팅 12/1, 그림은 디자인 175판(1200×630, 그림 안 글은 락업뿐). 앱 묶음에는 넣지 않는다(scripts/build_app.py SKIP_TOP) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TT Wizard 친구 초대</title>
+<meta name="description" content="링크를 열면 친구로 추가하고 서로의 시간표를 볼 수 있어요.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TT Wizard">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="TT Wizard 친구 초대">
+<meta property="og:description" content="링크를 열면 친구로 추가하고 서로의 시간표를 볼 수 있어요.">
+<meta property="og:url" content="https://archi142857.github.io/tt-wizard/f/">
+<meta property="og:image" content="https://archi142857.github.io/tt-wizard/icons/og-friend.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TT Wizard">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32">
+<script>location.replace("../" + location.hash);</script>
+</head>
+<body>
+<noscript><a href="../">TT Wizard</a></noscript>
+</body>
+</html>

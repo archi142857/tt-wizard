@@ -1,0 +1,43 @@
+# 가입 도중 남은 로그인 계정 지우기(백엔드 update163, 법무 12/1 '늦어도 5일 안에'): scripts/cleanup_signups.py 를 하루 한 번 돌린다.
+# Google Cloud 에는 키 파일 없이 들어간다(Workload Identity Federation). 설정 차례는 그 스크립트 머리 주석.
+# 저장소 변수 GCP_WIF_PROVIDER·GCP_CLEANUP_SA 가 없으면 건너뛰고, 스크립트의 SINCE 가 None 이면(가입 단계가 아직 안 나감) 아무것도 지우지 않는다.
+name: cleanup-signups
+
+on:
+  schedule:
+    - cron: "17 18 * * *" # 날마다 한국 시각 03:17
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "지우지 않고 셈만"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # Workload Identity Federation(키 없이 Google Cloud 에 들어가기)
+
+concurrency:
+  group: cleanup-signups
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: vars.GCP_WIF_PROVIDER != '' && vars.GCP_CLEANUP_SA != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CLEANUP_SA }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install --quiet firebase-admin==7.8.0
+      - name: Clean up
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
+        run: python scripts/cleanup_signups.py $DRY_RUN
