@@ -88,14 +88,15 @@ final class WeekBitmap {
         new int[] { 0xFF364879, 0xFF175432, 0xFF6F3D19, 0xFF574071, 0xFF554A0B, 0xFF70384F, 0xFF065356, 0xFF454A54 },
         new int[] { 0xFF3C4871, 0xFF125443, 0xFF684123, 0xFF454954 },
         all(8, 0xFFE4E6EB), all(8, 0xFFC8CAD2), all(4, 0xFFE4E6EB), all(4, 0xFFC8CAD2));
-    // 크리스마스(update78, 디자인 106판 '크리스마스 한 벌'): 앱의 크리스마스 칸 색(81판 '선명하게'). 짙은 칸(초록·청록·크랜베리, 전필·전선)은 흰 과목명과 옅은 같은 색 강의실
+    // 크리스마스(update78, 디자인 106판 '크리스마스 한 벌'): 앱의 크리스마스 칸 색(81판 '선명하게'). 짙은 칸(초록·청록·크랜베리, 전필·전선)은 흰 과목명과 옅은 같은 색 강의실.
+    // 전선 칸은 푸른 가문비(디자인 176판, 사용자 12/1 '크리스마스에서 전필이랑 전선 색 잘 구분 안됨'. 과목별 칸의 청록은 그대로)
     static final Ink XMAS = new Ink(0xFF525E56, 0xFFD7E6DC, 0xFF0D6F44, 0xFFDEF8E7, 0xFFD8152F, 0xFFFFFFFF,
         new int[] { 0xFF1C6E47, 0xFFA1D6B2, 0xFFF7CD6C, 0xFF227A7E, 0xFF92182E, 0xFFFBEDD1, 0xFFD6E69D, 0xFFD5D4D1 },
-        new int[] { 0xFF1C6E47, 0xFF227A7E, 0xFFF7CD6C, 0xFFD5D4D1 },
+        new int[] { 0xFF1C6E47, 0xFF235D84, 0xFFF7CD6C, 0xFFD5D4D1 },
         new int[] { 0xFFFFFFFF, 0xFF17211B, 0xFF17211B, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF17211B, 0xFF17211B, 0xFF17211B },
         new int[] { 0xFFCEE4D6, 0xFF45524A, 0xFF45524A, 0xFFDFFCFD, 0xFFD1B6B6, 0xFF45524A, 0xFF45524A, 0xFF45524A },
         new int[] { 0xFFFFFFFF, 0xFFFFFFFF, 0xFF17211B, 0xFF17211B },
-        new int[] { 0xFFCEE4D6, 0xFFDFFCFD, 0xFF45524A, 0xFF45524A },
+        new int[] { 0xFFCEE4D6, 0xFFD7E8F5, 0xFF45524A, 0xFF45524A },
         // 트리(디자인 157판 tokens.json, 11/20 사용자 '맨 밑의 강의를 갈색, 맨 위의 강의를 노란색, 나머지를 여러 초록색'): 별 노랑, 잎 연두·민트·연초록·청록·이끼·솔잎, 줄기 갈색.
         // 짙은 칸(청록·이끼·솔잎·줄기)은 흰 과목명과 옅은 같은 색 강의실, 옅은 칸은 text·text2
         new int[] { 0xFFFAD65A, 0xFFD6E69D, 0xFFB5E3D6, 0xFFA1D6B2, 0xFF227A7E, 0xFF4A6B2A, 0xFF1C6E47, 0xFF6B4426 },
