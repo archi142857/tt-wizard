@@ -50,6 +50,9 @@ OUT = ROOT / "web" / "data"
 # 출발·도착 조건의 차례(화면에 이 차례로 나온다: 정문 · 기숙사 · 다른 건물). 기숙사 항목의 동은 화면이 처음 고르는 동이다.
 # 같은 이름이 둘이면 자료에 있는 첫 것만 쓴다: 919A 가 없는 자료(data/sample)는 예전처럼 919 한 점
 HOMES = [("GATE", "정문"), ("919A", "기숙사"), ("919", "기숙사")]
+# 주요 거점(data/hubs.csv 의 travel = Y. 행정관 정류장 STOP60, 백엔드 update160): 이동시간 표에 있을 때만(fetch_osm_stops.py 로 좌표를
+# 채우고 slope_travel.py 를 돌린 뒤) 기숙사 다음 차례로 출발·도착 후보가 된다. 이름은 hubs.csv 의 name
+HUBS = "hubs.csv"
 STAND_IN = {"71-1": "71"}  # 좌표가 없는 지점 → 지도에 대신 찍을 건물(slope_travel.ALIASES 와 같게. 71-1동은 이제 좌표가 있어 쓰이지 않는다)
 SKIP_CLASSIFICATION = {"논문"}  # 논문연구 등: 수업 시간이 없어 시간표와 무관
 
@@ -128,7 +131,7 @@ def export_campus(data: Path, slope_csv: Path | None = None) -> dict:
     # 이름은 캠퍼스맵 목록을 먼저, 좌표는 알고리즘이 쓰는 buildings.csv 를 가장 앞세운다(없는 쌍의 추정에 쓰는 좌표).
     # 마법 지도용 목록은 GATE 처럼 다른 데 없는 지점(근사 좌표)만, 기숙사 동 목록은 좌표는 캠퍼스맵에 없는 동(901동, 919A~D)만 채우고
     # 이름은 가장 앞선다(확인해 고친 이름: 캠퍼스맵은 학부생활관인 906동을 대학원 생활관으로 적는다)
-    files = ["campus_buildings.csv", "buildings_elevation.csv", "buildings.csv", "buildings_for_magicmap.csv", "dorm_buildings.csv"]
+    files = ["campus_buildings.csv", "buildings_elevation.csv", "buildings.csv", "buildings_for_magicmap.csv", HUBS, "dorm_buildings.csv"]
     names, coords = {}, {}
     for path in ["dorm_buildings.csv"] + files[:-1]:
         for r in read_rows(data / path):
@@ -150,6 +153,10 @@ def export_campus(data: Path, slope_csv: Path | None = None) -> dict:
     homes = {}
     for b, label in HOMES:
         if b in buildings:
+            homes.setdefault(label, b)
+    for r in read_rows(data / HUBS):
+        b, label = r["building"].strip(), (r.get("name") or "").strip()
+        if (r.get("travel") or "").strip().upper() == "Y" and label and b in ids:
             homes.setdefault(label, b)
     return {
         "ids": ids,

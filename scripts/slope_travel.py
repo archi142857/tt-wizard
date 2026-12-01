@@ -14,6 +14,8 @@
   data/magicmap/building_pair_times.csv  지점 목록과 마법 지도 평지 시간
   data/dorm_buildings.csv                기숙사 동(travel = Y). 마법 지도 표에는 919 한 점뿐이라 표 시간이 없다.
                                          travel = N 인 동(919: 919A~D 네 동으로 나눠 낸다)은 표에 있어도 지점에서 뺀다
+  data/hubs.csv                          주요 거점(행정관 정류장 STOP60, travel = Y. 백엔드 update160). 좌표는 fetch_osm_stops.py 가
+                                         OSM 정류장으로 채운다. 좌표가 빈 거점은 '위치 없음'으로 넘긴다
 
 방법
   경로      출입구는 그래프의 출입구 노드(graph_patch 출입구 접속선의 건물 쪽 끝)에서 출발한다. 접속선이 있는 출입구가
@@ -88,6 +90,7 @@ OUT_STATS = LOCAL / "route_stats.csv"  # 온전한 표(PC 에만). 공개 판은
 PUBLIC_STATS = DATA / "route_stats.csv"
 OUT_PATHS = DATA / "route_paths.json"
 EXTRA = DATA / "dorm_buildings.csv"
+HUBS = DATA / "hubs.csv"  # 주요 거점(fetch_osm_stops.py 가 좌표를 채운다)
 FLAT = DATA / "travel.csv"
 DOOR = 0.5  # 출입구 좌표가 그래프의 출입구 노드에서 이 안(m)이면 그 노드에서 출발
 GAIN = 6.0  # 빠른 경로 후보가 최단거리 경로보다 그 방향으로 이만큼(초) 넘게 빨라야 그 경로로 바꾼다
@@ -131,15 +134,25 @@ def pace(grade, steps=False, v0: float = 1.1, k: float = TOBLER_K):
     return out
 
 
-def extra_ids(path: Path = EXTRA) -> list[str]:
-    """마법 지도 표 밖에서 이동시간을 낼 지점(기숙사 동 목록의 travel = Y)."""
-    return [r["building"].strip() for r in read_rows(path) if (r.get("travel") or "").strip().upper() == "Y"]
+def _files(paths) -> list[Path]:
+    """한 파일 또는 여러 파일(빈 값은 뺀다)."""
+    if not paths:
+        return []
+    return [Path(p) for p in ([paths] if isinstance(paths, (str, Path)) else paths) if str(p)]
+
+
+def extra_ids(path=(EXTRA, HUBS)) -> list[str]:
+    """마법 지도 표 밖에서 이동시간을 낼 지점(기숙사 동 목록·주요 거점 목록의 travel = Y). 한 파일 또는 여러 파일."""
+    out = []
+    for f in _files(path):
+        out += [r["building"].strip() for r in read_rows(f) if (r.get("travel") or "").strip().upper() == "Y"]
+    return out
 
 
 def load_points(ids, entrances: Path = ENTRANCES, elevation: Path = ELEVATION,
-                listing: Path = POINTS, extra: Path | None = None, patch=()) -> dict[str, list[tuple[float, float]]]:
+                listing: Path = POINTS, extra=None, patch=()) -> dict[str, list[tuple[float, float]]]:
     """지점 id → [(lon, lat)]: 그래프 패치의 제보 출입구(replace = true) → 지상 출입구 → 그래프 패치의 출입구 →
-    캠퍼스맵 건물 좌표 → 목록 좌표 → 기숙사 동 목록 좌표 순으로 찾는다."""
+    캠퍼스맵 건물 좌표 → 목록 좌표 → 기숙사 동·주요 거점 목록 좌표 순으로 찾는다. extra 는 한 파일 또는 여러 파일."""
     ents = defaultdict(list)
     for r in read_rows(entrances):
         if r.get("lat") and r.get("lon"):
@@ -150,7 +163,7 @@ def load_points(ids, entrances: Path = ENTRANCES, elevation: Path = ELEVATION,
     for b, pts in gp.reported_entrances(patch).items():  # 제보·손으로 그린 출입구가 building_entrances.csv 보다 우선
         ents[b] = list(pts)
     coords = {}
-    for path in (extra, listing, elevation):  # 뒤에 읽는 캠퍼스맵 좌표가 목록의 근사값보다 우선
+    for path in (*_files(extra), listing, elevation):  # 뒤에 읽는 캠퍼스맵 좌표가 목록의 근사값보다 우선
         for r in read_rows(path):
             if r.get("lat") and r.get("lon"):
                 coords[r["building"]] = (float(r["lon"]), float(r["lat"]))
@@ -692,7 +705,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--entrances", default=str(ENTRANCES))
     ap.add_argument("--elevation", default=str(ELEVATION))
     ap.add_argument("--points", default=str(POINTS))
-    ap.add_argument("--extra", default=str(EXTRA), help="표 밖 지점(기숙사 동, travel = Y). 빈 값이면 표 지점만")
+    ap.add_argument("--extra", nargs="*", default=[str(EXTRA), str(HUBS)],
+                    help="표 밖 지점 목록(기숙사 동, 주요 거점의 travel = Y). 빈 값이면 표 지점만")
     ap.add_argument("--patch", nargs="*", default=[str(gp.PATCH_DIR)], help="출입구를 더 읽을 그래프 패치(graph_patch.py)")
     ap.add_argument("--flat", default=str(FLAT), help="우리 경로의 평지 시간을 source = route 로 쓸 travel.csv. 빈 값이면 안 쓴다")
     ap.add_argument("--window", type=float, default=30.0, help="경사를 재는 창 길이(m)")
@@ -728,13 +742,13 @@ def main(argv: list[str] | None = None) -> int:
         if r["from"] != r["to"]:
             magic[(r["from"], r["to"])] = float(r["time_s"]) / 60
     # 기숙사 동 목록에서 travel = N 인 동은 표에 있어도 지점에서 뺀다(919 는 표에 한 점이지만 건물은 919A~D 네 동이라 따로 낸다)
-    dropped = gp.label_only(Path(args.extra)) if args.extra else set()
+    extras = _files(args.extra)
+    dropped = set().union(*(gp.label_only(p) for p in extras)) if extras else set()
     base_ids = ({a for a, _ in magic} | {b for _, b in magic}) - dropped
     magic = {k: v for k, v in magic.items() if not dropped & set(k)}
-    extra = [b for b in (extra_ids(Path(args.extra)) if args.extra else []) if b not in base_ids]
+    extra = [b for b in extra_ids(extras) if b not in base_ids]
     ids = sorted(base_ids | set(extra), key=be.building_key)
-    points = load_points(ids, Path(args.entrances), Path(args.elevation), Path(args.points),
-                         Path(args.extra) if args.extra else None, args.patch or [])
+    points = load_points(ids, Path(args.entrances), Path(args.elevation), Path(args.points), extras or None, args.patch or [])
     missing = [b for b in ids if b not in points]
 
     dem = None
@@ -746,7 +760,7 @@ def main(argv: list[str] | None = None) -> int:
         dem.layers = [L for L in dem.layers if abs(L.res[0]) <= args.max_res]
         dem = dem if dem.layers else None
     print(f"그래프: 노드 {len(graph['nodes']):,}개 · 엣지 {len(graph['edges']):,}개 · 지점 {len(ids)}개"
-          + (f"(표 밖 기숙사 동 {len(extra)}개)" if extra else "")
+          + (f"(표 밖 기숙사 동·거점 {len(extra)}개)" if extra else "")
           + f" (출입구 여러 곳 {sum(1 for b in ids if len(points.get(b, [])) > 1)}개)"
           + (f" · 위치 없음 {missing}" if missing else ""))
     print("단면: " + (", ".join(f"{L.name} ({L.res[0]:g} m)" for L in dem.layers) + " + 노드 고도" if dem

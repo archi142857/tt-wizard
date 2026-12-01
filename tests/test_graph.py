@@ -276,6 +276,39 @@ def test_slope_travel_k(tmp_path):
                                "--stats", str(tmp_path / "xs.csv"), "--paths", str(tmp_path / "xp.json")])
 
 
+def test_slope_travel_hubs(tmp_path):
+    """표 밖 지점 목록을 여럿 받는다(기숙사 동 + 주요 거점 hubs.csv, 백엔드 update160). 좌표가 빈 거점은 '위치 없음'으로 넘긴다."""
+    pts = {1: (0, 0), 2: (0, 100), 3: (0, 200)}
+    lon, lat = PROJ.inv([p[0] for p in pts.values()], [p[1] for p in pts.values()])
+    nodes = [{"id": i, "lng": float(a), "lat": float(b), "ele": 100.0} for i, a, b in zip(pts, lon, lat)]
+    edges = [{"id": n, "from": u, "to": v, "distance": 100.0, "kind": "footway", "walkable": True, "isTunnel": False,
+              "surface": "ground"} for n, (u, v) in enumerate([(1, 2), (2, 1), (2, 3), (3, 2)], start=1)]
+    graph = tmp_path / "graph.json"
+    graph.write_text(json.dumps({"nodes": nodes, "edges": edges}), encoding="utf-8")
+
+    def ll(x, y):
+        a, b = PROJ.inv(x, y)
+        return float(np.ravel(b)[0]), float(np.ravel(a)[0])
+
+    _write_csv(tmp_path / "ent.csv", ["building", "lat", "lon"], [("A", *ll(0, 0)), ("B", *ll(0, 200))])
+    _write_csv(tmp_path / "pairs.csv", ["from", "to", "distance_m", "time_s"],
+               [("A", "B", 200, 200 / 1.1), ("B", "A", 200, 200 / 1.1)])
+    _write_csv(tmp_path / "dorms.csv", ["building", "name", "lat", "lon", "travel"], [("D", "d", *ll(0, 190), "Y")])
+    _write_csv(tmp_path / "hubs.csv", ["building", "name", "lat", "lon", "travel"],
+               [("STOP1", "정류장", *ll(0, 100), "Y"), ("STOP2", "좌표 없음", "", "", "Y")])
+    out = tmp_path / "travel_slope.csv"
+    assert st.main(["--graph", str(graph), "--pairs", str(tmp_path / "pairs.csv"), "--dem", str(tmp_path / "no_dem"),
+                    "--entrances", str(tmp_path / "ent.csv"), "--elevation", str(tmp_path / "none.csv"),
+                    "--points", str(tmp_path / "none.csv"), "--extra", str(tmp_path / "dorms.csv"), str(tmp_path / "hubs.csv"),
+                    "--flat", "", "--patch", "-o", str(out), "--stats", str(tmp_path / "s.csv"),
+                    "--paths", str(tmp_path / "p.json")]) == 0
+    t = {(r["from"], r["to"]): float(r["minutes"]) for r in read_rows(out)}
+    assert t[("STOP1", "A")] == pytest.approx(100 / 1.1 / 60, rel=0.02) and ("D", "STOP1") in t
+    assert not any("STOP2" in k for k in t)
+    assert st.extra_ids([tmp_path / "dorms.csv", tmp_path / "hubs.csv"]) == ["D", "STOP1", "STOP2"]
+    assert st.extra_ids("") == [] and st.extra_ids(tmp_path / "dorms.csv") == ["D"]
+
+
 def test_slope_travel_extra_points(tmp_path):
     """표 밖 지점(기숙사 동)도 표 지점과 같이 우리 경로로 경사·평지 시간을 낸다. 평지는 travel.csv 에 source = route 로(실측 행은 그대로).
     출입구는 패치에서. --base magicmap(예전 방식)이면 표 쌍은 표 값(source = magicmap)으로 두고 표 밖 쌍만 route 로 쓴다."""
