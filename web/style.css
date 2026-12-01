@@ -640,8 +640,8 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
   cursor: pointer; transition: background-color var(--dur-press) var(--ease-standard); }
 /* 감춘 입력(세그먼트의 라디오, 요일 칸의 체크박스)은 상자를 칸 전체로 둔다: 초점이 옮겨 오면 브라우저는 입력의 상자가 보이게 스크롤한다.
    상자가 칸 가운데의 13px 이면 시트를 키보드로 거슬러 올라올 때 칸 위쪽이 붙어 있는 시트 머리 밑에 남는다 */
-/* 칸이 넷 이상이면(출발과 도착: 정문 · 기숙사 · 행정관 정류장 · 다른 건물, 백엔드 update160) 옆 여백을 space-1 로 줄인다. 이름은 띄어 쓴 자리에서만 줄을 바꾼다
-   (폭 320: 행정관 / 정류장, 다른 / 건물. 낱말 하나가 칸보다 넓을 때만 아무 데서나) */
+/* 칸이 넷 이상이면 옆 여백을 space-1 로 줄인다(ui168 의 출발과 도착 넷 정문, 기숙사, 행정관 정류장, 다른 건물. 12/1 사용자 '이거 너무 빽빽한데'로 기숙사, 행정관,
+   다른 건물 셋이 되어 지금은 넷인 세그먼트가 없다). 이름은 띄어 쓴 자리에서만 줄을 바꾼다(낱말 하나가 칸보다 넓을 때만 아무 데서나) */
 .seg:has(> label:nth-child(4)) label { padding: 0 var(--space-1); }
 .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .seg label:has(input:checked) { background: var(--card); color: var(--text); border: 1px solid var(--accent); box-shadow: var(--shadow-sm); }
@@ -1089,6 +1089,9 @@ html[data-jump] .view, html[data-jump] .tabbar, html[data-jump] .sidebar, html[d
   background: transparent; text-align: left; color: var(--text); font-size: 1rem; line-height: 1.5rem; text-decoration: none; }
 .info-row .v { margin-left: auto; color: var(--text3); font-size: 0.875rem; line-height: 1.25rem; white-space: nowrap; } /* 값은 줄을 바꾸지 않는다(136판: 폭 320에서 '숨긴 항목 / 2'). 이름이 두 줄이 된다. 긴 값(메일·학과)은 .v-dept 말줄임 */
 .info-row svg { flex-shrink: 0; margin-left: auto; color: var(--muted); }
+/* 이름 아래 날짜 줄(디자인 175판, 처리방침과 이용약관의 '2026년 11월 30일 시행'): 이름과 날짜를 세로로 묶고(.b) 날짜는 13/18 text3. 줄 높이는 56 그대로 */
+.info-row .b { display: flex; flex-direction: column; min-width: 0; }
+.info-row .b .m { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 .info-row:active svg { color: var(--text2); } /* 누른·올린 면 위의 꺾쇠·링크 아이콘·펼침 화살표(muted 는 그 면에서 3:1 에 못 미친다) */
 .info-row:focus-visible { outline-offset: -2px; }
@@ -1170,14 +1173,15 @@ h2.section-title.lic-title { margin: var(--space-1) 0 0; }
 .tabbar.is-tight .tab[aria-current="page"] .ind, .tabbar.is-tight .tab:not([aria-current="page"]):active .ind { background: none; }
 .tabbar.is-tight .tab .tab-ic { align-items: center; justify-content: center; width: 3.5rem; max-width: 100%; height: 2rem; border-radius: var(--radius-full); }
 .tabbar.is-tight .tab .tab-ic svg { width: 24px; height: 24px; }
-.tabbar.is-tight .tab[aria-current="page"] .tab-ic { background: var(--tab-on-bg, var(--accent-weak)); }
+.tabbar.is-tight .tab[aria-current="page"] .tab-ic { background: var(--tab-pill, var(--accent-weak)); }
 .tabbar.is-tight .tab:not([aria-current="page"]):active .tab-ic { background: var(--surface-hover); }
 .tabbar.is-tight .tab .tab-name { text-align: center; }
 /* 고른 탭의 아이콘·이름은 accent-text: 다크의 accent(#4d6ce0)는 accent-weak 알약 위에서 2.86:1 이라 3:1 에 못 미친다(10/22 프론트엔드가 잼. 라이트·이벤트 테마는 accent 와 같은 값) */
-/* 고른 탭의 색: 테마가 --tab-on(글, 아이콘)과 --tab-on-bg(알약)를 두면 그 값(크리스마스는 연한 빨강 알약, 12/1 사용자 '크리스마스 테마에서는 탭도 연한 빨간색으로'),
-   없으면 accent-text 와 accent-weak */
-.tabbar .tab[aria-current="page"] { --tab-ind: var(--tab-on-bg, var(--accent-weak)); color: var(--tab-on, var(--accent-text)); }
-.tabbar .tab[aria-current="page"] .ind { background: var(--tab-on-bg, var(--accent-weak)); }
+/* 고른 탭의 색(디자인 175판 토큰 tab-pill 알약, on-tab-pill 글과 아이콘): 테마가 두면 그 값, 없으면 accent-weak 와 accent-text(컴퓨터 사이드바는 card 와 accent-text).
+   크리스마스는 막대는 흰색(card) 그대로, 고른 탭만 연한 빨강 알약에 빨간 글과 아이콘(12/1 사용자 '크리스마스 테마에서는 탭도 연한 빨간색으로'. 막대까지 빨갛게 하는 것은
+   '아니다 별로인 거 같음', 지금 사이트 그대로로 골랐다) */
+.tabbar .tab[aria-current="page"] { --tab-ind: var(--tab-pill, var(--accent-weak)); color: var(--on-tab-pill, var(--accent-text)); }
+.tabbar .tab[aria-current="page"] .ind { background: var(--tab-pill, var(--accent-weak)); }
 .tabbar .tab:not([aria-current="page"]):active .ind { background: var(--surface-hover); }
 .tabbar .tab:focus-visible { outline-offset: -2px; }
 /* 화면 아래 띠: 안드로이드 크롬은 화면 아래 제스처 막대 자리(아래 띠·내비게이션 막대)를 탭의 바탕색으로 칠하고(크로미움 TabbedNavigationBarColorController →
@@ -1213,7 +1217,7 @@ html[data-launch="mine"] #view-input { visibility: hidden; } /* 내 시간표로
 .sidebar .sb-item { --tab-ind: var(--bg); display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--touch); padding: 0 var(--space-4);
   border: 0; border-radius: var(--radius-full); background: transparent; color: var(--on-bg-text2); font-size: 1rem; line-height: 1.5rem; font-weight: 500; text-align: left; }
 .sidebar .sb-item svg { flex: none; }
-.sidebar .sb-item[aria-current="page"] { --tab-ind: var(--tab-on-bg, var(--card)); background: var(--tab-on-bg, var(--card)); color: var(--tab-on, var(--accent-text)); }
+.sidebar .sb-item[aria-current="page"] { --tab-ind: var(--tab-pill, var(--card)); background: var(--tab-pill, var(--card)); color: var(--on-tab-pill, var(--accent-text)); }
 .sidebar .sb-item:not([aria-current="page"]):active { background: var(--bg-hover); }
 .sidebar .sb-foot { display: flex; flex-direction: column; gap: var(--space-1); margin-top: auto; }
 .sidebar .sb-foot .tag { align-self: flex-start; margin: 0 0 var(--space-2) var(--space-4); } /* 오프라인(워드마크 옆은 폭이 모자란다) */
@@ -1379,12 +1383,8 @@ button.wk-block:active { filter: brightness(0.96); } /* 공유받은 시간표 �
 .wk-block.short { flex-direction: row; align-items: center; gap: var(--space-1); padding-top: 0; padding-bottom: 0; }
 .wk-block.short .b-title { display: block; flex: 0 100 auto; min-width: 0; white-space: nowrap; text-overflow: ellipsis; }
 .wk-block.short .b-room { flex: none; white-space: nowrap; }
-/* 폰 내 시간표는 격자 카드를 화면 끝 4px 까지 넓힌다(본문 여백 20 → 4. 폭 360 에서 요일 칸 55 → 63px).
-   그 아래 항목 목록 카드와 동선 확인하기도 같은 폭으로(12/1 사용자 '이거 폭 안 맞는 것도 좀 불편해이': 격자만 넓고 목록과 버튼은 본문 여백 20 이었다) */
-@media (max-width: 37.4375em) {
-  #view-mine #wk, #view-mine .mine-right .items { margin-inline: calc(var(--space-1) - var(--space-5)); }
-  #view-mine .mine-right .bottom-bar { padding-left: calc(var(--gutter-left) - var(--space-5) + var(--space-1)); padding-right: calc(var(--gutter-right) - var(--space-5) + var(--space-1)); }
-}
+/* 폰 내 시간표의 격자 카드는 다른 카드처럼 본문 여백 20 이다(머리 줄 글, 항목 목록 카드, 동선 확인하기와 같은 폭). 139판은 격자만 화면 끝 4px 까지 넓혔는데(폭 360 에서
+   요일 칸 55 → 63px) 12/1 사용자 '이거 폭 안 맞는 것도 좀 불편해이', 셋을 4px 로 맞추자 '모바일에서 시간표 저 너비인 것도 썩 좋아보이진 않음. 너무 여백이 작아'로 셋 다 20 */
 .tt-legend { margin: var(--space-2) var(--space-1) 0; }
 /* 항목 목록: 행은 담은 과목 행(.course) 그대로. 맨 아래 셋으로 나눈 추가 행(10/23 저녁 사용자: "과목추가, 직접 추가, 이 옆에 이미지로 추가 이렇게 3개로").
    폰 폭에서 셋이 한 줄에 들어가게 아이콘(20) 아래에 이름(t-body-sm 500, accent-text). 사이에 line 세로선, 위에 line 구분선 */
@@ -1684,7 +1684,8 @@ html[data-theme="xmas"], .mini.is-xmas, .look-xmas {
   --line: #d7e6dc; --line-strong: #728679; --fill: #dbebe0; --accent: #0d6f44; --accent-press: #005d36; --accent-text: #0d6f44; --accent-weak: #def8e7;
   --accent-line: #14a968; --cta: #df2932; --on-cta: #ffffff; --on-color: #ffffff; --on-disabled: #a2b7aa; --focus: #14a968; --disabled: #355542;
   --danger: #d8152f; --on-danger: #ffffff; --danger-weak: #ffedec; --inverse: #1f6441; --on-inverse: #ffffff; --inverse-accent: #f8d788;
-  --tab-on: var(--danger); --tab-on-bg: var(--danger-weak); /* 고른 탭(아래 막대 알약, 컴퓨터 사이드바 행): 연한 빨강에 빨간 글과 아이콘 4.57:1(12/1 사용자 '크리스마스 테마에서는 탭도 연한 빨간색으로') */
+  --tab-pill: #ffedec; --on-tab-pill: #d8152f; /* 고른 탭(아래 막대 알약, 컴퓨터 사이드바 행): 연한 빨강에 빨간 글과 아이콘 4.57:1(12/1 사용자 '크리스마스 테마에서는 탭도 연한 빨간색으로').
+     오류 색(danger, danger-weak)이 바뀌어도 따라가지 않게 값으로(디자인 175판) */
   --success: var(--accent); --success-weak: var(--accent-weak); --on-success: #ffffff; /* 충족은 accent(디자인 141판) */
   --on-bg-success: var(--on-bg-link); /* 짙은 초록 바탕 위 '모두 충족'(accent 는 바탕과 대비가 모자란다) */
   --scrim: #03140b80; --home: #0b3a23; --on-home: #ffffff; --route: #148753; --route-home: #0b3a23;
@@ -1702,7 +1703,10 @@ html[data-theme="xmas"], .mini.is-xmas, .look-xmas {
   --item-6: #d6e69d; --item-6-dot: #879b00;
   --item-7: #d5d4d1; --item-7-dot: #878787;
   --cls-req: #3b9863; --cls-req-bg: #1c6e47; --cls-req-fg: #ffffff; --cls-req-fg2: #cee4d6;
-  --cls-elec: #3393a2; --cls-elec-bg: #227a7e; --cls-elec-fg: #ffffff; --cls-elec-fg2: #dffcfd;
+  /* 전선은 청록 #227a7e 에서 푸른 가문비로(디자인 176판, 12/1 사용자 '크리스마스에서 전필이랑 전선 색 잘 구분 안됨'): 짙은 두 칸(전필, 전선)의 차이 ΔE 18 → 32, 점 25 → 37.
+     점은 카드와 색 풀이 판 양쪽에서 3.5:1, 칸 위 흰 글자 7.1:1. 과목별 칸 색의 청록(item-3, tree-leaf-4)은 그대로.
+     위젯 색(백엔드 update164: WeekBitmap.java, widget_themes.xml)과 같은 값이라 같이 올린다(tests/test_widgets.py 가 맞춰 본다) */
+  --cls-elec: #4b8bbc; --cls-elec-bg: #235d84; --cls-elec-fg: #ffffff; --cls-elec-fg2: #d7e8f5;
   --cls-gen: #b47d00; --cls-gen-bg: #f7cd6c;
   --cls-etc: #878787; --cls-etc-bg: #d5d4d1;
   /* 크리스마스 트리 칸 색(디자인 157판 tokens.json, 11/20 사용자 '크리스마스 테마에서 시간표 색 칠하는 규칙을 좀 바꾸자. 맨 밑의 강의를 갈색, 맨 위의 강의를 노란색,

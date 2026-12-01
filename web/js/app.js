@@ -31,7 +31,8 @@ const PRIVACY_URL = "https://archi142857.github.io/tt-wizard/privacy/";
 // 이용 규칙(134판, 법무 11/15 ②: 계정이 생겨 처리방침 새 판과 같은 날 올린다. 백엔드가 web/terms/ 로 올린다, 문서 11/15). 로그인을 열 때만 보인다(accountWanted)
 const TERMS_URL = "https://archi142857.github.io/tt-wizard/terms/";
 // 처리방침·이용 규칙 다음 판(앱 안 닉네임 신고, 학교 계정 늘 표시)의 시행일, 새 판을 사이트에 올린 날, 정보 두 줄 값을 둘 끝 날(한국 시각 날짜).
-// 사용자 11/23 02:00 '앞당겨'(12/4 → 11/30, 문서·백엔드 11/23). 디자인 160판: 바뀜 알림은 올린 날부터 시행일 전날까지, 값 '11월 30일 바뀜'은 시행일 뒤 7일까지.
+// 사용자 11/23 02:00 '앞당겨'(12/4 → 11/30, 문서·백엔드 11/23). 디자인 160판: 바뀜 알림은 올린 날부터 시행일 전날까지, 값 '11월 30일 바뀜'은 시행일 뒤 7일까지
+// (12/1 부터 정보 두 줄 값은 늘 보이는 '2026년 11월 30일 시행'이라 끝 날 markTo 는 policy.json 꼴을 보는 데만 쓴다. renderInfo).
 // 신고 시트(reportOn)는 시행일부터, 학교 계정 표시 알림의 날짜도 이것(launchNotices). 바뀜 알림과 정보 두 줄 값은 웹 자료 data/policy.json 이 오면 그 판으로(policyNotes)
 const POLICY_NEXT = "2026-11-30", POLICY_POSTED = "2026-11-23", POLICY_MARK_TO = "2026-12-07";
 // 개발자 정보(10/23 사용자가 정한 글. 처리방침의 개인정보 보호책임자·스토어 연락처와 같다). 메일은 누르면 메일 앱이 제목을 채워 연다
@@ -76,7 +77,7 @@ const state = {
   // 담은 과목 [{id, excluded: Set<분반 키>, name, cls, credit, dept}]. 이름 등은 자료에서 사라진 과목을 보이려고 함께 저장한다
   picks: [],
   overrides: {}, // 분반 키 → {rooms, meet, base} 직접 넣은 강의실·시간(아래 '직접 넣은 강의실·시간')
-  home: "", homeOther: "", homeDorm: "", mode: "slope", // 출발·도착의 처음 값은 자료(campus.homes)의 첫 항목이다(지금은 정문)
+  home: "", homeOther: "", homeDorm: "", mode: "slope", // 출발·도착의 처음 값은 자료(campus.homes)의 첫 항목이다(지금은 정문. 12/1 부터 다른 건물 선택칸의 정문)
   rules: { freeDays: [], lunch: null, win: { ...LUNCH_WIN } }, // 추가 설정: 공강 요일, 점심시간(없음이면 null), 점심을 껐다 켜도 남는 시간대
   // 오류: noSections 는 주요 버튼을 누른 뒤, overlap·general 은 조합이 없을 때(담을 때 바로, 또는 주요 버튼을 누른 뒤). cause = 조합이 없는 까닭(overlap·freeDays·lunch·rules)
   errors: { noSections: new Set(), overlap: new Set(), cause: "overlap", general: null },
@@ -423,7 +424,7 @@ async function startApp() {
     // 졸업 요건 기본 자료·고른 과정 파일은 조금 뒤 미리 받아 둔다(탭을 열 때 바로 그리게, 사용자 11/17 '졸업 요건 로딩이 너무 오래걸림'). 학과·학번을 넣은 기기만
     setTimeout(() => { const v = deptOn() ? deptSaved() : null; if (v) gradWarm(v); }, 2000);
     migrateStore(state.current);
-    // 출발·도착: 지난번 값, 처음에는 자료의 첫 출발 후보(homes 차례가 곧 세그먼트 차례다: 정문 · 기숙사. 차례와 처음 값을 여기에 따로 적지 않는다)
+    // 출발·도착: 지난번 값, 처음에는 자료의 첫 출발 후보(정문. 차례와 처음 값을 여기에 따로 적지 않는다. 세그먼트는 정문을 뺀 차례라 처음에는 다른 건물의 정문)
     const homes = (campus.homes || []).map(([b]) => b);
     const known = (b) => homes.includes(b) || campus.ids.includes(b);
     const saved = store.get("home", ""), savedDorm = store.get("homeDorm", "");
@@ -640,12 +641,26 @@ function loadRoutes() {
 
 // ---------------------------------------------------------------- 학기 줄, 배너, 불러오는 중
 
+// '지난 학기' 꼬리표는 그 학기가 종강한 뒤에만 붙인다(12/1 사용자 '지금 동선 탐색에서 26년 2학기가 지난 학기로 뜨는데 이거 수정 필요. 종강 기준으로 바꾸자':
+// 겨울 계절 편람이 올라와 자료의 지금 학기가 2026-W 가 되자 아직 수업 중인 2학기에 붙었다. 전에는 자료의 지금 학기가 아니면 다 붙였다).
+// 학기 기간 자료(data/calendar.json)에 그 학기가 있으면 종강일(end, 보강 기간 전) 다음 날부터, 없으면 날짜로 셈한 지금 학기(termNow)보다 앞인 학기.
+// 학기 기간 자료는 처음 그릴 때 받기 시작하고, 받기 전에는 날짜로만 셈했다가 받으면 다시 그린다
+let calNow = null, calAsked = false;
+function semEnded(sem) {
+  const info = calNow && calNow.terms && calNow.terms[sem];
+  if (info && info.end) return kstToday() > info.end;
+  return R.termOrder(sem) < R.termOrder(termNow(calNow));
+}
 /** 연도·학기를 따로 고른다(편람이 있는 학기만). 연도는 목록 순서(최근 먼저), 학기는 한 해 안의 순서. */
 function renderTerm() {
   fillTerm($("year"), $("term"));
   const base = previewBase(state.semester); // 작년 편람으로 미리 짜는 학기: '미리 보기' · '2026년 1학기 편람'
   $("past-tag").textContent = base ? "미리 보기" : "지난 학기";
-  $("past-tag").hidden = !state.current || state.semester === state.current;
+  $("past-tag").hidden = !state.current || (!base && !semEnded(state.semester));
+  if (!calNow && !calAsked) {
+    calAsked = true;
+    calendarData().then((c) => { calNow = c; renderTerm(); }, () => { calAsked = false; }); // 못 받으면 다음에 그릴 때 다시
+  }
   $("asof").textContent = base ? `${semesterLabel(base)} 편람` : state.loaded ? asofShort(state.semesterMeta.updated) : "";
   if ($("tt-list-sheet").open) refillTtList();
 }
@@ -1791,19 +1806,27 @@ for (const d of document.querySelectorAll("dialog.sheet")) wireSheet(d);
 
 const segItem = (name, value, label, checked) => h("label", {}, h("input", { type: "radio", name, value, checked }), label);
 
-/** 출발·도착이 어느 세그먼트인지: 기숙사 동이면 'dorm'(동은 아래 선택칸에서), 정문 같은 출발 후보면 그 건물, 나머지는 'other'. */
+// 출발과 도착 세그먼트(12/1 사용자 '이거 너무 빽빽한데'(정문, 기숙사, 행정관 정류장, 다른 건물 넷), '그냥 행정관이 60동이니까 행정관만 남겨놔도 될 듯', '정문을 빼버리자',
+// '정문은 다른 건물에서 보이도록'): 세그먼트는 출발 후보(campus.json homes) 차례에서 정문을 뺀 것(기숙사, 행정관) + 다른 건물이고, 정문은 다른 건물 선택칸의 맨 위.
+// 세그먼트 이름만 짧게 쓴다(SEG_NAME: 행정관 정류장 → 행정관). 지도, 핀 글, 출발·도착 글은 자료 이름 그대로(hubName, placeLabel)
+const SEG_OFF = new Set(["GATE"]), SEG_NAME = { STOP60: "행정관" };
+const segHomes = () => (state.campus.homes || []).filter(([b]) => !SEG_OFF.has(b));
+/** 다른 건물 선택칸: 세그먼트에서 뺀 출발 후보(정문)가 맨 위, 그 아래 강의 건물(buildingOptions). [[건물, 이름]] */
+const otherOptions = () => [...(state.campus.homes || []).filter(([b]) => SEG_OFF.has(b)).map(([b]) => [b, placeLabel(b)]), ...buildingOptions()];
+
+/** 출발·도착이 어느 세그먼트인지: 기숙사 동이면 'dorm'(동은 아래 선택칸에서), 세그먼트에 있는 출발 후보(행정관 정류장)면 그 건물, 나머지(정문 포함)는 'other'. */
 function homeSeg(b) {
   if (isDorm(b)) return "dorm";
-  return (state.campus.homes || []).some(([x]) => x === b) ? b : "other";
+  return segHomes().some(([x]) => x === b) ? b : "other";
 }
 
-/** 세그먼트 아래 선택칸은 한 자리다(10/2 디자인): '기숙사'면 동(이름 '기숙사 동'), '다른 건물'이면 건물(이름 '건물'), '정문'이면 없다.
+/** 세그먼트 아래 선택칸은 한 자리다(10/2 디자인): '기숙사'면 동(이름 '기숙사 동'), '다른 건물'이면 정문과 건물(이름 '건물'), '행정관'이면 없다.
  *  세그먼트 라디오는 다시 그리지 않아서, 선택칸이 나타나거나 바뀌어도 초점은 고른 라디오에 남는다. */
 function syncHomeSelect() {
   const seg = homeSeg(state.home), sel = $("home-select");
   const kind = seg === "dorm" ? (dormOptions().length > 1 ? "dorm" : "") : seg === "other" ? "other" : "";
   if (kind && sel.dataset.kind !== kind) {
-    sel.replaceChildren(...(kind === "dorm" ? dormOptions() : buildingOptions()).map(([b, text]) => h("option", { value: b }, text)));
+    sel.replaceChildren(...(kind === "dorm" ? dormOptions() : otherOptions()).map(([b, text]) => h("option", { value: b }, text)));
     sel.setAttribute("aria-label", kind === "dorm" ? "기숙사 동" : "건물");
     sel.dataset.kind = kind;
   }
@@ -1812,11 +1835,10 @@ function syncHomeSelect() {
 }
 
 function renderSettings() {
-  const homes = state.campus.homes || [];
   const seg = homeSeg(state.home);
-  // 세그먼트는 자료의 출발 후보 차례 그대로(10/3: 정문 | 기숙사) + 다른 건물. 출발 후보의 기숙사(919A)가 기숙사 동 묶음의 세그먼트다
+  // 세그먼트는 자료의 출발 후보 차례에서 정문을 뺀 것(기숙사 | 행정관) + 다른 건물(위 SEG_OFF). 출발 후보의 기숙사(919A)가 기숙사 동 묶음의 세그먼트다
   $("home-seg").replaceChildren(
-    ...homes.map(([b, label]) => { const v = isDorm(b) ? "dorm" : b; return segItem("home", v, label, v === seg); }),
+    ...segHomes().map(([b, label]) => { const v = isDorm(b) ? "dorm" : b; return segItem("home", v, SEG_NAME[b] || label, v === seg); }),
     segItem("home", "other", "다른 건물", seg === "other"));
   $("home-seg").hidden = false;
   delete $("home-select").dataset.kind; // 자료를 새로 받았으면 목록도 새로
@@ -1841,7 +1863,7 @@ $("home-seg").addEventListener("change", (e) => {
     const first = (state.campus.homes || []).map(([b]) => b).find(isDorm); // 처음에는 자료의 기숙사 출발 후보(919A동)
     setHome(dormOptions().some(([b]) => b === state.homeDorm) ? state.homeDorm : first);
   } else if (v === "other") {
-    const opts = buildingOptions().map(([b]) => b);
+    const opts = otherOptions().map(([b]) => b); // 처음에는 맨 위 정문
     setHome(opts.includes(state.homeOther) ? state.homeOther : opts[0]);
   } else setHome(v);
 });
@@ -5368,9 +5390,11 @@ async function linkCode(t) {
   }
   return `j${b64url(bytes)}`;
 }
-/** 링크의 주소: 웹은 지금 연 주소(설치한 웹 앱도 같다), 앱은 웹 앱 주소(앱 안의 주소는 기기 안이라 남이 못 연다) */
+/** 링크의 주소: 웹은 지금 연 주소의 폴더(설치한 웹 앱도 같다. index.html 로 열었어도 그 폴더), 앱은 웹 앱 주소(앱 안의 주소는 기기 안이라 남이 못 연다).
+ *  시간표 링크는 그 아래 미리보기 페이지 t/ 다(12/1 사용자 '링크마다 이미지랑 글귀 다 적어주면 좋을 듯': # 뒤는 메신저 서버가 못 봐서 링크 종류마다 주소를 나눈다.
+ *  t/ 는 og 태그로 카드를 만들고 사람이 열면 # 뒤를 그대로 웹 앱으로 넘긴다. 백엔드 update163. 친구 초대는 account.js inviteLink 의 f/) */
 function linkBase() {
-  if (!IN_APP) return location.origin + location.pathname;
+  if (!IN_APP) return location.origin + location.pathname.replace(/[^/]*$/, "");
   const r = window.TTW_APP && window.TTW_APP.remote;
   return typeof r === "string" && /^https:\/\/[^/]+\/(.*\/)?$/.test(r) ? r : LINK_BASE;
 }
@@ -5452,6 +5476,7 @@ let calP = null, calChecked = ""; // 학기 기간·수업 없는 날(data/calen
 const calendarData = () => (calP ||= getJson("data/calendar.json").catch((e) => { calP = null; throw e; }));
 const icsFile = (t) => imageFile(t).replace(/\.png$/, ".ics"); // '2026년 2학기 시간표 1.ics'(이미지 파일 이름과 같은 꼴. 디자인 122판)
 const monthDay = (iso) => { const [, m, d] = String(iso).split("-").map(Number); return `${m}월 ${d}일`; };
+const fullDay = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return `${y}년 ${m}월 ${d}일`; }; // 정보 화면 처리방침, 이용약관 줄의 시행일
 /** 캘린더 파일에 넣을 것: 화면과 같은 이름·장소(과목은 '28동 301호', 일정은 건물과 장소 글 '301동 3층 라운지')로, 시간이 있는 수업과 일정. 메모는 넣지 않는다 */
 function icsItems(t) {
   return ttEntries(t).filter((e) => e.meetings.length).map((e) => ({
@@ -5473,7 +5498,7 @@ function openShare(opener) {
   shareTt = t;
   shareInvite = null;
   shareSheetMode();
-  shareUrl = linkCode(t).then((code) => `${linkBase()}#t=${code}`);
+  shareUrl = linkCode(t).then((code) => `${linkBase()}t/#t=${code}`);
   shareUrl.catch(() => null);
   const png = preparedImage(t); // 이미지도 미리 그려 둔다
   png.catch(() => null);
@@ -7766,11 +7791,15 @@ $("themes").addEventListener("change", (e) => {
  */
 function renderInfo() {
   const next = (key, text) => h("button", { type: "button", class: "info-row", "data-info": key }, h("span", {}, text), icon(I.right, 20));
-  const out = (href, text, v = null) => h("a", { class: "info-row", href, target: "_blank", rel: "noopener" }, h("span", {}, text), v, icon(I.out, 20));
-  // 처리방침·이용 규칙 줄의 값 '11월 30일 바뀜'(160판: 새 판을 사이트에 올린 날부터 시행일 뒤 7일까지, 주의 색 없이 text3). 그 문서가 바뀌는 판만(policyNotes 의 docs)
+  const out = (href, text, v = null, m = null) => h("a", { class: "info-row", href, target: "_blank", rel: "noopener" },
+    m ? h("span", { class: "b" }, h("span", {}, text), m) : h("span", {}, text), v, icon(I.out, 20)); // m: 이름 아래 날짜 줄(디자인 175판)
+  // 처리방침·이용약관 줄: 이름 아래 날짜 줄에 지금 시행 중인 판의 시행일 '2026년 11월 30일 시행'(늘 보인다. 12/1 사용자 '바뀜 보단 2025년 11월 25일 수정 뭐 이런식으로
+  // 적어두는 게 좋아보임', 라이팅이 값이 시행일이라 '시행'을 권하고 사용자 20:57 '아 시행으로 하자', 디자인 175판: 오른쪽 값이면 폭 360 이하에서 이름이 두 줄이 되어 이름 아래 .m).
+  // 160판은 오른쪽 값 '11월 30일 바뀜'을 올린 날부터 시행일 뒤 7일까지만 두었다. 그 문서가 바뀐 판(policyNotes 의 docs) 가운데 시행일이 오늘이거나 지난 마지막 판이고,
+  // 새 판을 올리고 시행일 전까지는 지금 판의 날짜 그대로다(바뀜은 켤 때 알림이 알린다). 한 링크라 스크린리더는 이름 다음에 날짜를 읽는다
   const today = kstToday(), changed = (doc) => {
-    const n = policyNotes.filter((p) => p.docs.includes(doc) && today >= p.posted && today <= p.markTo).pop();
-    return n ? h("span", { class: "v" }, `${monthDay(n.next)} 바뀜`) : null;
+    const n = policyNotes.filter((p) => p.docs.includes(doc) && p.next <= today).pop();
+    return n ? h("span", { class: "m" }, `${fullDay(n.next)} 시행`) : null;
   };
   // 카드 안 줄 사이는 line 1px(.list. 디자인 InfoList '.card.info-list 안 .list'. 10/22 카드를 나누며 빠졌던 것을 11/1 되돌렸다)
   const card = (rows) => (rows.some(Boolean) ? h("ul", { class: "card list info-list" }, rows.filter(Boolean).map((r) => h("li", {}, r))) : null);
@@ -7789,7 +7818,7 @@ function renderInfo() {
     card([next("feedback", "의견 보내기"), next("developer", "개발자 정보"), REVIEW_URL[SHELL] ? out(REVIEW_URL[SHELL], "리뷰 남기기") : null,
       isSafariTab() ? next("a2hs", "홈 화면에 추가") : null]),
     // 법적 고지: 이용 규칙은 로그인을 열 때(로그인 카드의 '보기'와 같은 페이지, 134판)
-    card([PRIVACY_URL ? out(PRIVACY_URL, "개인정보 처리방침", changed("privacy")) : null, TERMS_URL && accountWanted() ? out(TERMS_URL, "이용약관", changed("terms")) : null, next("licenses", "오픈소스 라이선스"),
+    card([PRIVACY_URL ? out(PRIVACY_URL, "개인정보 처리방침", null, changed("privacy")) : null, TERMS_URL && accountWanted() ? out(TERMS_URL, "이용약관", null, changed("terms")) : null, next("licenses", "오픈소스 라이선스"),
       h("div", { class: "info-row" }, h("span", {}, "버전"), h("span", { class: "v" }, APP_VERSION))]),
   ].filter(Boolean));
   if (had) (list.querySelector(`[data-info="${had}"]`) || list.querySelector('[data-info="account"]'))?.focus({ preventScroll: true }); // 다시 그려도 초점은 그 줄(지운 계정 삭제 줄이면 계정)
