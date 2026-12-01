@@ -128,6 +128,7 @@ python scripts/contest_numbers.py --travel 3.5=data/travel_slope.csv 1.3=data/lo
 
 `--diagnosis` 는 2026-2 편람에서 공대 학부 수업 사이에 걸어서 제때 못 가는 연결(앞 수업이 끝나고 0~15분 안에 다른 건물에서 다른
 과목이 시작하는데 걷는 시간이 더 긴 것)을 두 표로 센다(백엔드 update159, 공모전 세션 11/30. 정의는 `scripts/contest_numbers.py` 머리글).
+두 분반의 수업 시간이 한 주 어느 요일에든 겹치면 같이 들을 수 없어 연결에서 뺀다(update161, 공모전 세션 12/1).
 
 ## 한계
 

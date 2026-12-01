@@ -23,7 +23,9 @@ k 1.3 표는 PC 에서 slope_travel.py --k 1.3 으로, 비교 실험은 experime
   진단       (--diagnosis, 백엔드 update159, 공모전 세션 11/30) 줄인 편람(data/history/<학기>.json)에서 공대 학부(이수과정 학사 또는
              빈칸) 개설 단위 13곳(ENG_UNITS)의 수업 칸(분반의 수업 시간마다, 건물이 있는 것)끼리, 같은 요일에 앞 수업이 끝나고
              0~15분 안에 다른 건물에서 다른 과목(교과목번호) 수업이 시작되는 연결(앞 → 뒤 순서) 가운데 걷는 시간이 쉬는 시간보다 긴 것의
-             수와 과목 쌍(앞 과목, 뒤 과목) 수, 그중 아랫공대(30~40번대 동, 43-1·43-2동 포함) → 윗공대(300번대 동)인 것. 평지 1.1, 1.3 m/s
+             수와 과목 쌍(앞 과목, 뒤 과목)·분반 쌍(앞 분반, 뒤 분반) 수, 그중 아랫공대(30~40번대 동, 43-1·43-2동 포함) → 윗공대(300번대 동)인
+             것. 평지 1.1, 1.3 m/s. 두 분반의 수업 시간(건물이 없는 시간도)이 한 주 어느 요일에든 겹치면 한 학생이 같이 들을 수 없어 연결로
+             세지 않는다(update161, 공모전 세션 12/1)
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ import json
 import re
 import statistics
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
@@ -109,25 +111,40 @@ def upper_zone(building: str) -> bool:
     return 300 <= base_number(building) < 400
 
 
-def read_slots(path: Path) -> list[tuple]:
-    """줄인 편람(data/history/<학기>.json: fields 가 칸 이름) → 공대 학부 수업 칸 (교과목번호, 분반, 요일, 시작, 끝, 건물).
-    개설 단위가 ENG_UNITS 이고 이수과정이 학사(또는 빈칸)인 분반의, 건물이 있는 수업 시간만."""
+def read_sections(path: Path) -> dict[tuple[str, str], list[tuple]]:
+    """줄인 편람(data/history/<학기>.json: fields 가 칸 이름) → 공대 학부 분반 (교과목번호, 분반) → 수업 시간 (요일, 시작, 끝, 건물) 목록.
+    개설 단위가 ENG_UNITS 이고 이수과정이 학사(또는 빈칸)인 분반. 건물이 없는 시간도 넣는다(겹침을 볼 때 쓴다)."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     f = data["fields"]
     ci, si, mi = ({k: i for i, k in enumerate(f[n])} for n in ("course", "section", "meeting"))
-    slots = []
+    out: dict[tuple[str, str], list[tuple]] = {}
     for c in data["courses"]:
         if unit_name(c[ci["dept"]]) not in ENG_UNITS or c[ci["program"]] not in ("", "학사"):
             continue
         for s in c[ci["sections"]]:
-            for m in s[si["meetings"]]:
-                if m[mi["building"]]:
-                    slots.append((c[ci["id"]], s[si["no"]], m[mi["day"]], m[mi["start"]], m[mi["end"]], m[mi["building"]]))
-    return slots
+            out.setdefault((c[ci["id"]], s[si["no"]]), []).extend(
+                (m[mi["day"]], m[mi["start"]], m[mi["end"]], m[mi["building"]]) for m in s[si["meetings"]])
+    return out
 
 
-def connections(slots: list[tuple], gap_max: int = BREAK) -> list[tuple]:
-    """같은 요일에 앞 수업이 끝나고 0~gap_max 분 안에 다른 건물에서 다른 과목 수업이 시작되는 (앞 칸, 뒤 칸, 쉬는 시간)."""
+def slots_of(sections: dict[tuple[str, str], list[tuple]]) -> list[tuple]:
+    """분반 → 수업 칸 (교과목번호, 분반, 요일, 시작, 끝, 건물). 건물이 있는 수업 시간만."""
+    return [(cid, no, d, a, b, bld) for (cid, no), ms in sections.items() for d, a, b, bld in ms if bld]
+
+
+def read_slots(path: Path) -> list[tuple]:
+    """공대 학부 수업 칸 (교과목번호, 분반, 요일, 시작, 끝, 건물). 건물이 있는 수업 시간만."""
+    return slots_of(read_sections(path))
+
+
+def overlaps(x: list[tuple], y: list[tuple]) -> bool:
+    """두 분반의 수업 시간이 같은 요일에 겹치는가(끝과 시작이 맞닿는 것은 겹침이 아니다)."""
+    return any(p[0] == q[0] and p[1] < q[2] and q[1] < p[2] for p in x for q in y)
+
+
+def connections(slots: list[tuple], gap_max: int = BREAK, sections: dict | None = None) -> list[tuple]:
+    """같은 요일에 앞 수업이 끝나고 0~gap_max 분 안에 다른 건물에서 다른 과목 수업이 시작되는 (앞 칸, 뒤 칸, 쉬는 시간).
+    sections(분반 → 수업 시간)를 주면 두 분반의 수업 시간이 어느 요일에든 겹치는 연결은 뺀다(같이 들을 수 없다)."""
     by_day = defaultdict(list)
     for s in slots:
         by_day[s[2]].append(s)
@@ -138,7 +155,8 @@ def connections(slots: list[tuple], gap_max: int = BREAK) -> list[tuple]:
             for b in xs:
                 gap = b[3] - a[4]
                 if a is not b and 0 <= gap <= gap_max and a[5] != b[5] and a[0] != b[0]:
-                    out.append((a, b, gap))
+                    if sections is None or not overlaps(sections[a[:2]], sections[b[:2]]):
+                        out.append((a, b, gap))
     return out
 
 
@@ -153,7 +171,9 @@ def late_numbers(conns: list[tuple], table: dict[tuple[str, str], float], speed:
         elif t * f > gap:
             late.append((a, b))
     return {"speed": speed, "n": len(conns), "late": len(late), "pairs": len({(a[0], b[0]) for a, b in late}),
-            "lower_upper": sum(1 for a, b in late if lower_zone(a[5]) and upper_zone(b[5])), "missing": missing}
+            "section_pairs": len({(a[:2], b[:2]) for a, b in late}),
+            "lower_upper": sum(1 for a, b in late if lower_zone(a[5]) and upper_zone(b[5])), "missing": missing,
+            "gaps": dict(sorted(Counter(g for _, _, g in conns).items(), reverse=True))}
 
 
 def pairs_arg(values: list[str]) -> dict[float, Path]:
@@ -168,7 +188,7 @@ def pairs_arg(values: list[str]) -> dict[float, Path]:
 
 def render(travel: dict[float, dict], saving: dict[float, tuple[str, str]], sources: dict[float, Path],
            diag: dict[float, list[dict]] | None = None, diag_source: Path | None = None, diag_slots: int = 0) -> str:
-    lines = [f"# 공모전 수치: 경사 계수별 공대 구역 이동시간 (백엔드 update158{', 진단 update159' if diag else ''}, {date.today():%Y-%m-%d})", "",
+    lines = [f"# 공모전 수치: 경사 계수별 공대 구역 이동시간 (백엔드 update158{', 진단 update159·161' if diag else ''}, {date.today():%Y-%m-%d})", "",
              "공대 구역(아랫공대 31·33·34·35·36·38·39·43동, 윗공대 301·302동, 자연과학관 24~27동) 이동시간의 중앙값(분). "
              "평지 속도 1.1 m/s 표를 1.3·1.5 m/s 에서는 1.1 ÷ 속도 배로 본다. 높이·경사 값은 넣지 않았다.", ""]
     for k in sorted(sources, reverse=True):
@@ -190,14 +210,16 @@ def render(travel: dict[float, dict], saving: dict[float, tuple[str, str]], sour
         lines += ["", "## 진단: 공대 학부 수업 사이에 걸어서 제때 못 가는 연결", "",
                   f"편람 `{diag_source.as_posix() if diag_source else ''}`에서 공대 학부(학사) 개설 단위 13곳({', '.join(ENG_UNITS)})의 "
                   f"수업 칸(분반의 수업 시간마다, 건물이 있는 것) {diag_slots:,}개끼리, 같은 요일에 앞 수업이 끝나고 0~{BREAK}분 안에 다른 건물에서 "
-                  f"다른 과목 수업이 시작되는 연결(앞 → 뒤) {n:,}개 가운데 걷는 시간이 쉬는 시간보다 긴 것. 과목 쌍은 (앞 과목, 뒤 과목) 순서쌍, "
+                  f"다른 과목 수업이 시작되는 연결(앞 → 뒤) 가운데, 두 분반의 수업 시간(건물이 없는 시간도)이 한 주 어느 요일에도 겹치지 않아 "
+                  f"한 학생이 같이 들을 수 있는 {n:,}개(" + ", ".join(f"쉬는 시간 {g}분 {c:,}개" for g, c in next(iter(diag.values()))[0]["gaps"].items())
+                  + ")에서 걷는 시간이 쉬는 시간보다 긴 것. 과목 쌍은 (앞 과목, 뒤 과목), 분반 쌍은 (앞 분반, 뒤 분반) 순서쌍, "
                   "아랫공대는 30~40번대 동(43-1·43-2동 포함), 윗공대는 300번대 동이다. 1.3 m/s 는 1.1 ÷ 1.3 배.",
-                  "", "| 경사 모형 | 평지 속도 | 못 가는 연결 | 과목 쌍 | 그중 아랫공대→윗공대 |", "|---|---|---|---|---|"]
+                  "", "| 경사 모형 | 평지 속도 | 못 가는 연결 | 과목 쌍 | 분반 쌍 | 그중 아랫공대→윗공대 |", "|---|---|---|---|---|---|"]
         for k in sorted(diag, reverse=True):
             for d in diag[k]:
                 share = f" ({d['lower_upper'] / d['late']:.0%})" if d["late"] else ""
                 lines.append(f"| {NAMES.get(k, f'k {k:g}')} | {d['speed']:.1f} m/s | {d['late']:,}개 ({d['late'] / d['n']:.1%}) | "
-                             f"{d['pairs']:,}쌍 | {d['lower_upper']:,}개{share} |")
+                             f"{d['pairs']:,}쌍 | {d['section_pairs']:,}쌍 | {d['lower_upper']:,}개{share} |")
         missing = max(d["missing"] for ds in diag.values() for d in ds)
         if missing:
             lines += ["", f"이동시간 표에 없는 건물 쌍의 연결 {missing:,}개는 세지 않았다."]
@@ -221,8 +243,9 @@ def main(argv: list[str] | None = None) -> int:
     saving = {k: read_saving(p) for k, p in pairs_arg(args.experiments).items()}
     diag, slots = None, []
     if args.diagnosis:
-        slots = read_slots(Path(args.diagnosis))
-        conns = connections(slots)
+        sections = read_sections(Path(args.diagnosis))
+        slots = slots_of(sections)
+        conns = connections(slots, sections=sections)
         diag = {k: [late_numbers(conns, t, s) for s in DIAG_SPEEDS] for k, t in tables.items()}
     text = render(travel, saving, sources, diag, Path(args.diagnosis) if args.diagnosis else None, len(slots))
     print(text)

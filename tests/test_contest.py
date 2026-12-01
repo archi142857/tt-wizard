@@ -100,15 +100,35 @@ def test_connections_and_late_numbers():
     assert cn.unit_name("전기·정보공학부") == "전기정보공학부"
 
 
+def test_overlapping_sections_are_not_connections():
+    """두 분반의 수업 시간이 한 주 어느 요일에든 겹치면(건물이 없는 시간도) 같이 들을 수 없어 연결이 아니다(백엔드 update161, 공모전 세션 12/1)."""
+    sections = {("A", "001"): [(0, 840, 890, "38"), (2, 600, 650, "")],    # 월 14:00–14:50 38동, 수 10:00 건물 없음
+                ("B", "001"): [(0, 900, 950, "301")],                         # 월 15:00 301동: A 끝나고 10분 → 연결
+                ("C", "001"): [(0, 900, 950, "302"), (2, 620, 670, "302")],   # 수에 A 와 겹친다 → 연결 아님
+                ("D", "001"): [(0, 890, 940, "302"), (1, 600, 650, "")]}      # 맞닿기만(월 14:50 시작) → 연결
+    assert cn.overlaps(sections[("A", "001")], sections[("C", "001")]) and not cn.overlaps(sections[("A", "001")], sections[("D", "001")])
+    slots = cn.slots_of(sections)
+    assert len(slots) == 5
+    every = sorted((a[0], b[0]) for a, b, _ in cn.connections(slots))
+    kept = sorted((a[0], b[0]) for a, b, _ in cn.connections(slots, sections=sections))
+    assert every == [("A", "B"), ("A", "C"), ("A", "D")] and kept == [("A", "B"), ("A", "D")]
+    n = cn.late_numbers(cn.connections(slots, sections=sections), {("38", "301"): 12.0, ("38", "302"): 3.0})
+    assert (n["late"], n["pairs"], n["section_pairs"], n["gaps"]) == (2, 2, 2, {10: 1, 0: 1})
+
+
 def test_diagnosis_reproduces_contest():
-    """앱 표(Tobler)와 2026-2 편람으로 공모전 세션 11/30 값이 그대로 나온다: 연결 6,581개 중 1.1 m/s 1,966개(과목 쌍 958),
-    1.3 m/s 842개(423), 1.1 m/s 에서 못 가는 연결의 81%(1,592)가 아랫공대 → 윗공대."""
-    slots = cn.read_slots(ROOT / "data" / "history" / "2026-2.json")
-    conns = cn.connections(slots)
+    """앱 표(Tobler)와 2026-2 편람으로 공모전 세션 12/1 값이 그대로 나온다: 같이 들을 수 있는 연결 5,787개(쉬는 시간 15분 5,182, 10분 605) 중
+    1.1 m/s 1,803개(과목 쌍 867, 분반 쌍 1,053, 아랫공대 → 윗공대 1,460), 1.3 m/s 767개(386, 471, 713). 겹침을 안 빼면 11/30 값(6,581개 중 1,966개)."""
+    sections = cn.read_sections(ROOT / "data" / "history" / "2026-2.json")
+    slots = cn.slots_of(sections)
     table = cn.read_travel(ROOT / "data" / "travel_slope.csv")
+    old = cn.late_numbers(cn.connections(slots), table)
+    assert (old["n"], old["late"], old["pairs"], old["lower_upper"]) == (6581, 1966, 958, 1592)
+    conns = cn.connections(slots, sections=sections)
     a, b = (cn.late_numbers(conns, table, v) for v in (1.1, 1.3))
-    assert (a["n"], a["late"], a["pairs"], a["lower_upper"], a["missing"]) == (6581, 1966, 958, 1592, 0)
-    assert (b["late"], b["pairs"]) == (842, 423)
+    assert (a["n"], a["gaps"], a["missing"]) == (5787, {15: 5182, 10: 605}, 0)
+    assert (a["late"], a["pairs"], a["section_pairs"], a["lower_upper"]) == (1803, 867, 1053, 1460)
+    assert (b["late"], b["pairs"], b["section_pairs"], b["lower_upper"]) == (767, 386, 471, 713)
 
 
 def test_export_campus_reads_other_slope_table(tmp_path):
