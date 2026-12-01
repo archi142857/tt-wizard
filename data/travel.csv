@@ -133,6 +133,7 @@ from,to,minutes,source
 1,942,17.72,route
 1,946,13.82,route
 1,GATE,12.82,route
+1,STOP60,3.84,route
 10,1,4.74,route
 10,10-1,0.15,route
 10,101,10.16,route
@@ -267,6 +268,7 @@ from,to,minutes,source
 10,942,13.32,route
 10,946,9.41,route
 10,GATE,16.80,route
+10,STOP60,8.94,route
 10-1,1,5.96,route
 10-1,10,0.15,route
 10-1,101,11.03,route
@@ -401,6 +403,7 @@ from,to,minutes,source
 10-1,942,13.33,route
 10-1,946,9.43,route
 10-1,GATE,17.67,route
+10-1,STOP60,9.81,route
 101,1,6.25,route
 101,10,10.16,route
 101,10-1,11.03,route
@@ -535,6 +538,7 @@ from,to,minutes,source
 101,942,21.42,route
 101,946,17.52,route
 101,GATE,6.78,route
+101,STOP60,7.58,route
 103,1,5.22,route
 103,10,9.13,route
 103,10-1,10.00,route
@@ -669,6 +673,7 @@ from,to,minutes,source
 103,942,21.23,route
 103,946,17.33,route
 103,GATE,8.29,route
+103,STOP60,6.46,route
 105-2,1,14.67,route
 105-2,10,12.40,route
 105-2,10-1,12.53,route
@@ -803,6 +808,7 @@ from,to,minutes,source
 105-2,942,25.01,route
 105-2,946,21.11,route
 105-2,GATE,26.88,route
+105-2,STOP60,16.97,route
 11,1,4.09,route
 11,10,0.00,route
 11,10-1,0.26,route
@@ -937,6 +943,7 @@ from,to,minutes,source
 11,942,13.59,route
 11,946,9.69,route
 11,GATE,16.52,route
+11,STOP60,8.66,route
 12,1,3.50,route
 12,10,1.53,route
 12,10-1,1.68,route
@@ -1071,6 +1078,7 @@ from,to,minutes,source
 12,942,15.03,route
 12,946,11.13,route
 12,GATE,15.93,route
+12,STOP60,7.96,route
 129,1,7.10,route
 129,10,10.88,route
 129,10-1,11.69,route
@@ -1205,6 +1213,7 @@ from,to,minutes,source
 129,942,24.62,route
 129,946,20.71,route
 129,GATE,15.91,route
+129,STOP60,7.48,route
 13,1,2.82,route
 13,10,2.19,route
 13,10-1,2.81,route
@@ -1339,6 +1348,7 @@ from,to,minutes,source
 13,942,16.16,route
 13,946,12.25,route
 13,GATE,15.89,route
+13,STOP60,6.92,route
 132,1,13.09,route
 132,10,10.82,route
 132,10-1,10.96,route
@@ -1473,6 +1483,7 @@ from,to,minutes,source
 132,942,23.44,route
 132,946,19.53,route
 132,GATE,25.37,route
+132,STOP60,15.45,route
 135,1,11.10,route
 135,10,12.23,route
 135,10-1,12.37,route
@@ -1607,6 +1618,7 @@ from,to,minutes,source
 135,942,25.72,route
 135,946,21.82,route
 135,GATE,22.48,route
+135,STOP60,12.56,route
 14,1,3.86,route
 14,10,0.57,route
 14,10-1,1.38,route
@@ -1741,6 +1753,7 @@ from,to,minutes,source
 14,942,13.87,route
 14,946,9.97,route
 14,GATE,15.57,route
+14,STOP60,7.70,route
 140,1,8.04,route
 140,10,9.22,route
 140,10-1,9.24,route
@@ -1875,6 +1888,7 @@ from,to,minutes,source
 140,942,17.69,route
 140,946,13.78,route
 140,GATE,11.85,route
+140,STOP60,10.29,route
 140-1,1,8.04,route
 140-1,10,9.22,route
 140-1,10-1,9.24,route
@@ -2009,6 +2023,7 @@ from,to,minutes,source
 140-1,942,17.69,route
 140-1,946,13.78,route
 140-1,GATE,11.85,route
+140-1,STOP60,10.29,route
 140-2,1,8.04,route
 140-2,10,9.22,route
 140-2,10-1,9.24,route
@@ -2143,6 +2158,7 @@ from,to,minutes,source
 140-2,942,17.69,route
 140-2,946,13.78,route
 140-2,GATE,12.10,route
+140-2,STOP60,10.29,route
 142,1,9.10,route
 142,10,6.83,route
 142,10-1,6.96,route
@@ -2277,6 +2293,7 @@ from,to,minutes,source
 142,942,20.31,route
 142,946,16.41,route
 142,GATE,21.53,route
+142,STOP60,12.16,route
 143,1,4.53,route
 143,10,5.54,route
 143,10-1,5.68,route
@@ -2411,6 +2428,7 @@ from,to,minutes,source
 143,942,19.02,route
 143,946,15.12,route
 143,GATE,16.42,route
+143,STOP60,6.50,route
 15,1,3.63,route
 15,10,7.38,route
 15,10-1,8.25,route
@@ -2545,6 +2563,7 @@ from,to,minutes,source
 15,942,18.23,route
 15,946,14.33,route
 15,GATE,9.68,route
+15,STOP60,5.88,route
 15-1,1,4.18,route
 15-1,10,8.09,route
 15-1,10-1,8.96,route
@@ -2679,6 +2698,7 @@ from,to,minutes,source
 15-1,942,19.19,route
 15-1,946,15.29,route
 15-1,GATE,8.58,route
+15-1,STOP60,6.42,route
 152-1,1,11.53,route
 152-1,10,13.98,route
 152-1,10-1,14.85,route
@@ -2813,6 +2833,7 @@ from,to,minutes,source
 152-1,942,24.83,route
 152-1,946,20.93,route
 152-1,GATE,6.22,route
+152-1,STOP60,13.77,route
 153,1,11.34,route
 153,10,13.79,route
 153,10-1,14.65,route
@@ -2947,6 +2968,7 @@ from,to,minutes,source
 153,942,24.64,route
 153,946,20.73,route
 153,GATE,6.10,route
+153,STOP60,13.59,route
 16,1,5.44,route
 16,10,8.75,route
 16,10-1,9.62,route
@@ -3081,6 +3103,7 @@ from,to,minutes,source
 16,942,19.60,route
 16,946,15.70,route
 16,GATE,7.14,route
+16,STOP60,7.62,route
 16-1,1,4.71,route
 16-1,10,8.62,route
 16-1,10-1,9.49,route
@@ -3215,6 +3238,7 @@ from,to,minutes,source
 16-1,942,19.58,route
 16-1,946,15.67,route
 16-1,GATE,8.17,route
+16-1,STOP60,6.86,route
 17,1,4.72,route
 17,10,7.35,route
 17,10-1,8.22,route
@@ -3349,6 +3373,7 @@ from,to,minutes,source
 17,942,18.20,route
 17,946,14.30,route
 17,GATE,9.29,route
+17,STOP60,6.97,route
 18,1,8.01,route
 18,10,9.02,route
 18,10-1,9.16,route
@@ -3483,6 +3508,7 @@ from,to,minutes,source
 18,942,22.51,route
 18,946,18.61,route
 18,GATE,19.69,route
+18,STOP60,9.77,route
 19,1,8.41,route
 19,10,9.42,route
 19,10-1,9.56,route
@@ -3617,6 +3643,7 @@ from,to,minutes,source
 19,942,22.90,route
 19,946,19.00,route
 19,GATE,20.09,route
+19,STOP60,10.17,route
 2,1,0.35,route
 2,10,3.76,route
 2,10-1,4.98,route
@@ -3751,6 +3778,7 @@ from,to,minutes,source
 2,942,16.74,route
 2,946,12.84,route
 2,GATE,12.82,route
+2,STOP60,4.47,route
 20,1,3.59,route
 20,10,4.79,route
 20,10-1,5.15,route
@@ -3885,6 +3913,7 @@ from,to,minutes,source
 20,942,18.50,route
 20,946,14.60,route
 20,GATE,15.89,route
+20,STOP60,5.97,route
 200,1,7.24,route
 200,10,11.48,route
 200,10-1,12.29,route
@@ -4019,6 +4048,7 @@ from,to,minutes,source
 200,942,25.22,route
 200,946,21.31,route
 200,GATE,14.43,route
+200,STOP60,6.19,route
 201,1,8.61,route
 201,10,12.39,route
 201,10-1,13.20,route
@@ -4153,6 +4183,7 @@ from,to,minutes,source
 201,942,26.12,route
 201,946,22.22,route
 201,GATE,16.77,route
+201,STOP60,8.53,route
 203,1,7.06,route
 203,10,11.77,route
 203,10-1,12.59,route
@@ -4287,6 +4318,7 @@ from,to,minutes,source
 203,942,25.16,route
 203,946,21.25,route
 203,GATE,14.22,route
+203,STOP60,5.99,route
 207,1,7.32,route
 207,10,9.28,route
 207,10-1,10.15,route
@@ -4421,6 +4453,7 @@ from,to,minutes,source
 207,942,19.44,route
 207,946,15.54,route
 207,GATE,10.21,route
+207,STOP60,9.57,route
 21,1,4.36,route
 21,10,5.56,route
 21,10-1,6.16,route
@@ -4555,6 +4588,7 @@ from,to,minutes,source
 21,942,19.51,route
 21,946,15.60,route
 21,GATE,15.81,route
+21,STOP60,5.89,route
 22,1,4.55,route
 22,10,8.00,route
 22,10-1,8.82,route
@@ -4689,6 +4723,7 @@ from,to,minutes,source
 22,942,21.39,route
 22,946,17.48,route
 22,GATE,15.93,route
+22,STOP60,6.01,route
 220,1,7.31,route
 220,10,8.72,route
 220,10-1,9.59,route
@@ -4823,6 +4858,7 @@ from,to,minutes,source
 220,942,18.65,route
 220,946,14.75,route
 220,GATE,9.21,route
+220,STOP60,9.56,route
 221,1,9.53,route
 221,10,10.93,route
 221,10-1,11.80,route
@@ -4957,6 +4993,7 @@ from,to,minutes,source
 221,942,20.86,route
 221,946,16.96,route
 221,GATE,11.00,route
+221,STOP60,11.77,route
 222,1,7.94,route
 222,10,9.34,route
 222,10-1,10.21,route
@@ -5091,6 +5128,7 @@ from,to,minutes,source
 222,942,19.28,route
 222,946,15.37,route
 222,GATE,8.59,route
+222,STOP60,10.19,route
 223,1,11.89,route
 223,10,12.20,route
 223,10-1,12.22,route
@@ -5225,6 +5263,7 @@ from,to,minutes,source
 223,942,20.66,route
 223,946,16.76,route
 223,GATE,11.09,route
+223,STOP60,14.14,route
 24,1,3.54,route
 24,10,8.98,route
 24,10-1,9.97,route
@@ -5359,6 +5398,7 @@ from,to,minutes,source
 24,942,21.76,route
 24,946,17.86,route
 24,GATE,12.26,route
+24,STOP60,2.34,route
 25,1,4.34,route
 25,10,8.64,route
 25,10-1,9.45,route
@@ -5493,6 +5533,7 @@ from,to,minutes,source
 25,942,22.02,route
 25,946,18.12,route
 25,GATE,13.68,route
+25,STOP60,3.76,route
 25-1,1,4.97,route
 25-1,10,9.69,route
 25-1,10-1,10.50,route
@@ -5627,6 +5668,7 @@ from,to,minutes,source
 25-1,942,23.07,route
 25-1,946,19.17,route
 25-1,GATE,13.53,route
+25-1,STOP60,3.61,route
 26,1,4.55,route
 26,10,8.84,route
 26,10-1,9.66,route
@@ -5761,6 +5803,7 @@ from,to,minutes,source
 26,942,22.23,route
 26,946,18.32,route
 26,GATE,14.27,route
+26,STOP60,4.35,route
 27,1,5.11,route
 27,10,9.40,route
 27,10-1,10.21,route
@@ -5895,6 +5938,7 @@ from,to,minutes,source
 27,942,22.78,route
 27,946,18.88,route
 27,GATE,15.43,route
+27,STOP60,5.61,route
 28,1,5.87,route
 28,10,9.69,route
 28,10-1,10.51,route
@@ -6029,6 +6073,7 @@ from,to,minutes,source
 28,942,23.07,route
 28,946,19.17,route
 28,GATE,16.73,route
+28,STOP60,6.81,route
 29,1,10.69,route
 29,10,8.42,route
 29,10-1,8.56,route
@@ -6163,6 +6208,7 @@ from,to,minutes,source
 29,942,21.90,route
 29,946,18.00,route
 29,GATE,22.44,route
+29,STOP60,12.52,route
 3,1,1.80,route
 3,10,2.78,route
 3,10-1,3.65,route
@@ -6297,6 +6343,7 @@ from,to,minutes,source
 3,942,15.41,route
 3,946,11.51,route
 3,GATE,13.59,route
+3,STOP60,5.73,route
 30,1,6.64,route
 30,10,9.74,route
 30,10-1,10.56,route
@@ -6431,6 +6478,7 @@ from,to,minutes,source
 30,942,23.48,route
 30,946,19.58,route
 30,GATE,17.61,route
+30,STOP60,8.10,route
 300,1,17.72,route
 300,10,17.61,route
 300,10-1,17.74,route
@@ -6565,6 +6613,7 @@ from,to,minutes,source
 300,942,29.97,route
 300,946,26.06,route
 300,GATE,29.10,route
+300,STOP60,19.18,route
 301,1,19.20,route
 301,10,19.10,route
 301,10-1,19.23,route
@@ -6699,6 +6748,7 @@ from,to,minutes,source
 301,942,31.45,route
 301,946,27.55,route
 301,GATE,30.58,route
+301,STOP60,20.66,route
 302,1,21.68,route
 302,10,21.58,route
 302,10-1,21.71,route
@@ -6833,6 +6883,7 @@ from,to,minutes,source
 302,942,33.93,route
 302,946,30.03,route
 302,GATE,33.06,route
+302,STOP60,23.14,route
 31,1,6.64,route
 31,10,9.74,route
 31,10-1,10.56,route
@@ -6967,6 +7018,7 @@ from,to,minutes,source
 31,942,23.48,route
 31,946,19.58,route
 31,GATE,17.19,route
+31,STOP60,8.09,route
 32,1,8.98,route
 32,10,11.35,route
 32,10-1,12.17,route
@@ -7101,6 +7153,7 @@ from,to,minutes,source
 32,942,25.36,route
 32,946,21.46,route
 32,GATE,18.47,route
+32,STOP60,10.23,route
 32-1,1,9.26,route
 32-1,10,12.03,route
 32-1,10-1,12.84,route
@@ -7235,6 +7288,7 @@ from,to,minutes,source
 32-1,942,26.04,route
 32-1,946,22.14,route
 32-1,GATE,17.62,route
+32-1,STOP60,9.38,route
 33,1,8.51,route
 33,10,10.76,route
 33,10-1,11.58,route
@@ -7369,6 +7423,7 @@ from,to,minutes,source
 33,942,24.77,route
 33,946,20.87,route
 33,GATE,18.52,route
+33,STOP60,9.97,route
 34,1,7.88,route
 34,10,10.00,route
 34,10-1,10.42,route
@@ -7503,6 +7558,7 @@ from,to,minutes,source
 34,942,23.76,route
 34,946,19.86,route
 34,GATE,19.27,route
+34,STOP60,9.35,route
 35,1,6.60,route
 35,10,7.61,route
 35,10-1,7.75,route
@@ -7637,6 +7693,7 @@ from,to,minutes,source
 35,942,21.09,route
 35,946,17.19,route
 35,GATE,18.18,route
+35,STOP60,8.26,route
 36,1,9.15,route
 36,10,10.45,route
 36,10-1,10.86,route
@@ -7771,6 +7828,7 @@ from,to,minutes,source
 36,942,24.21,route
 36,946,20.31,route
 36,GATE,20.53,route
+36,STOP60,10.61,route
 37,1,8.44,route
 37,10,10.70,route
 37,10-1,11.51,route
@@ -7905,6 +7963,7 @@ from,to,minutes,source
 37,942,24.71,route
 37,946,20.81,route
 37,GATE,19.05,route
+37,STOP60,9.90,route
 38,1,9.99,route
 38,10,12.17,route
 38,10-1,12.30,route
@@ -8039,6 +8098,7 @@ from,to,minutes,source
 38,942,25.65,route
 38,946,21.75,route
 38,GATE,19.89,route
+38,STOP60,11.45,route
 39,1,9.89,route
 39,10,11.02,route
 39,10-1,11.16,route
@@ -8173,6 +8233,7 @@ from,to,minutes,source
 39,942,24.51,route
 39,946,20.61,route
 39,GATE,20.99,route
+39,STOP60,11.36,route
 4,1,2.08,route
 4,10,3.48,route
 4,10-1,4.35,route
@@ -8307,6 +8368,7 @@ from,to,minutes,source
 4,942,16.11,route
 4,946,12.21,route
 4,GATE,13.41,route
+4,STOP60,5.55,route
 40,1,11.67,route
 40,10,13.84,route
 40,10-1,13.98,route
@@ -8441,6 +8503,7 @@ from,to,minutes,source
 40,942,27.33,route
 40,946,23.43,route
 40,GATE,22.56,route
+40,STOP60,13.13,route
 43,1,6.08,route
 43,10,7.34,route
 43,10-1,8.16,route
@@ -8575,6 +8638,7 @@ from,to,minutes,source
 43,942,21.35,route
 43,946,17.45,route
 43,GATE,17.46,route
+43,STOP60,7.54,route
 43-1,1,7.01,route
 43-1,10,8.59,route
 43-1,10-1,9.06,route
@@ -8709,6 +8773,7 @@ from,to,minutes,source
 43-1,942,22.41,route
 43-1,946,18.51,route
 43-1,GATE,18.39,route
+43-1,STOP60,8.47,route
 43-2,1,5.88,route
 43-2,10,8.16,route
 43-2,10-1,8.97,route
@@ -8843,6 +8908,7 @@ from,to,minutes,source
 43-2,942,22.17,route
 43-2,946,18.27,route
 43-2,GATE,17.26,route
+43-2,STOP60,7.34,route
 44-1,1,9.49,route
 44-1,10,10.50,route
 44-1,10-1,10.63,route
@@ -8977,6 +9043,7 @@ from,to,minutes,source
 44-1,942,23.98,route
 44-1,946,20.08,route
 44-1,GATE,21.16,route
+44-1,STOP60,11.24,route
 49,1,6.43,route
 49,10,7.22,route
 49,10-1,8.08,route
@@ -9111,6 +9178,7 @@ from,to,minutes,source
 49,942,16.83,route
 49,946,12.93,route
 49,GATE,12.01,route
+49,STOP60,8.94,route
 5,1,1.72,route
 5,10,2.06,route
 5,10-1,2.93,route
@@ -9245,6 +9313,7 @@ from,to,minutes,source
 5,942,14.69,route
 5,946,10.79,route
 5,GATE,14.16,route
+5,STOP60,6.30,route
 50,1,4.47,route
 50,10,6.91,route
 50,10-1,7.78,route
@@ -9379,6 +9448,7 @@ from,to,minutes,source
 50,942,17.76,route
 50,946,13.86,route
 50,GATE,9.49,route
+50,STOP60,6.71,route
 500,1,7.32,route
 500,10,12.35,route
 500,10-1,13.16,route
@@ -9513,6 +9583,7 @@ from,to,minutes,source
 500,942,25.52,route
 500,946,21.62,route
 500,GATE,12.11,route
+500,STOP60,3.87,route
 51,1,5.89,route
 51,10,7.99,route
 51,10-1,8.86,route
@@ -9647,6 +9718,7 @@ from,to,minutes,source
 51,942,18.19,route
 51,946,14.28,route
 51,GATE,9.17,route
+51,STOP60,8.14,route
 52,1,6.22,route
 52,10,8.05,route
 52,10-1,8.92,route
@@ -9781,6 +9853,7 @@ from,to,minutes,source
 52,942,18.25,route
 52,946,14.35,route
 52,GATE,10.03,route
+52,STOP60,8.46,route
 52-1,1,6.80,route
 52-1,10,8.53,route
 52-1,10-1,9.40,route
@@ -9915,6 +9988,7 @@ from,to,minutes,source
 52-1,942,18.47,route
 52-1,946,14.57,route
 52-1,GATE,9.99,route
+52-1,STOP60,9.05,route
 52-2,1,7.32,route
 52-2,10,9.28,route
 52-2,10-1,10.15,route
@@ -10049,6 +10123,7 @@ from,to,minutes,source
 52-2,942,19.44,route
 52-2,946,15.54,route
 52-2,GATE,10.21,route
+52-2,STOP60,9.57,route
 53,1,5.89,route
 53,10,6.67,route
 53,10-1,7.54,route
@@ -10183,6 +10258,7 @@ from,to,minutes,source
 53,942,16.87,route
 53,946,12.96,route
 53,GATE,11.62,route
+53,STOP60,8.40,route
 54,1,4.78,route
 54,10,5.57,route
 54,10-1,6.44,route
@@ -10317,6 +10393,7 @@ from,to,minutes,source
 54,942,16.42,route
 54,946,12.52,route
 54,GATE,11.09,route
+54,STOP60,7.27,route
 55,1,4.49,route
 55,10,5.86,route
 55,10-1,6.73,route
@@ -10451,6 +10528,7 @@ from,to,minutes,source
 55,942,16.72,route
 55,946,12.81,route
 55,GATE,11.25,route
+55,STOP60,6.74,route
 56,1,4.80,route
 56,10,7.01,route
 56,10-1,7.82,route
@@ -10585,6 +10663,7 @@ from,to,minutes,source
 56,942,20.85,route
 56,946,16.95,route
 56,GATE,16.18,route
+56,STOP60,6.26,route
 57,1,10.18,route
 57,10,11.59,route
 57,10-1,12.46,route
@@ -10719,6 +10798,7 @@ from,to,minutes,source
 57,942,21.52,route
 57,946,17.62,route
 57,GATE,7.73,route
+57,STOP60,12.43,route
 57-1,1,9.20,route
 57-1,10,10.60,route
 57-1,10-1,11.47,route
@@ -10853,6 +10933,7 @@ from,to,minutes,source
 57-1,942,20.54,route
 57-1,946,16.64,route
 57-1,GATE,9.24,route
+57-1,STOP60,11.45,route
 58,1,9.41,route
 58,10,11.86,route
 58,10-1,12.73,route
@@ -10987,6 +11068,7 @@ from,to,minutes,source
 58,942,22.71,route
 58,946,18.81,route
 58,GATE,5.83,route
+58,STOP60,11.66,route
 59,1,9.34,route
 59,10,10.75,route
 59,10-1,11.61,route
@@ -11121,6 +11203,7 @@ from,to,minutes,source
 59,942,20.68,route
 59,946,16.78,route
 59,GATE,8.13,route
+59,STOP60,11.59,route
 59-1,1,10.42,route
 59-1,10,12.38,route
 59-1,10-1,13.25,route
@@ -11255,6 +11338,7 @@ from,to,minutes,source
 59-1,942,22.32,route
 59-1,946,18.42,route
 59-1,GATE,8.54,route
+59-1,STOP60,12.67,route
 6,1,3.29,route
 6,10,1.21,route
 6,10-1,2.08,route
@@ -11389,6 +11473,7 @@ from,to,minutes,source
 6,942,14.48,route
 6,946,10.58,route
 6,GATE,15.06,route
+6,STOP60,7.20,route
 61,1,1.98,route
 61,10,2.58,route
 61,10-1,3.66,route
@@ -11523,6 +11608,7 @@ from,to,minutes,source
 61,942,16.42,route
 61,946,12.51,route
 61,GATE,14.41,route
+61,STOP60,6.10,route
 62,1,1.65,route
 62,10,6.77,route
 62,10-1,7.75,route
@@ -11657,6 +11743,7 @@ from,to,minutes,source
 62,942,19.70,route
 62,946,15.80,route
 62,GATE,14.19,route
+62,STOP60,4.18,route
 64,1,8.26,route
 64,10,12.17,route
 64,10-1,13.04,route
@@ -11791,6 +11878,7 @@ from,to,minutes,source
 64,942,23.87,route
 64,946,19.97,route
 64,GATE,4.77,route
+64,STOP60,6.53,route
 66,1,9.34,route
 66,10,7.07,route
 66,10-1,7.20,route
@@ -11925,6 +12013,7 @@ from,to,minutes,source
 66,942,20.55,route
 66,946,16.65,route
 66,GATE,21.77,route
+66,STOP60,13.58,route
 7,1,2.45,route
 7,10,1.12,route
 7,10-1,2.27,route
@@ -12059,6 +12148,7 @@ from,to,minutes,source
 7,942,14.77,route
 7,946,10.86,route
 7,GATE,14.88,route
+7,STOP60,7.02,route
 71,1,13.40,route
 71,10,15.44,route
 71,10-1,16.31,route
@@ -12193,6 +12283,7 @@ from,to,minutes,source
 71,942,24.85,route
 71,946,20.95,route
 71,GATE,7.23,route
+71,STOP60,15.18,route
 71-1,1,11.87,route
 71-1,10,14.32,route
 71-1,10-1,15.19,route
@@ -12327,6 +12418,7 @@ from,to,minutes,source
 71-1,942,23.92,route
 71-1,946,20.02,route
 71-1,GATE,6.64,route
+71-1,STOP60,14.12,route
 73,1,3.25,route
 73,10,7.17,route
 73,10-1,8.03,route
@@ -12461,6 +12553,7 @@ from,to,minutes,source
 73,942,19.80,route
 73,946,15.89,route
 73,GATE,10.40,route
+73,STOP60,1.78,route
 74,1,3.05,route
 74,10,4.92,route
 74,10-1,5.79,route
@@ -12595,6 +12688,7 @@ from,to,minutes,source
 74,942,15.88,route
 74,946,11.98,route
 74,GATE,11.54,route
+74,STOP60,5.30,route
 75,1,9.47,route
 75,10,13.25,route
 75,10-1,14.06,route
@@ -12729,6 +12823,7 @@ from,to,minutes,source
 75,942,26.98,route
 75,946,23.08,route
 75,GATE,17.63,route
+75,STOP60,9.39,route
 75-1,1,9.39,route
 75-1,10,13.17,route
 75-1,10-1,13.99,route
@@ -12863,6 +12958,7 @@ from,to,minutes,source
 75-1,942,26.91,route
 75-1,946,23.01,route
 75-1,GATE,17.55,route
+75-1,STOP60,9.31,route
 8,1,2.27,route
 8,10,3.22,route
 8,10-1,4.09,route
@@ -12997,6 +13093,7 @@ from,to,minutes,source
 8,942,15.85,route
 8,946,11.95,route
 8,GATE,14.70,route
+8,STOP60,6.84,route
 80,1,18.28,route
 80,10,19.15,route
 80,10-1,19.17,route
@@ -13131,6 +13228,7 @@ from,to,minutes,source
 80,942,27.62,route
 80,946,23.71,route
 80,GATE,8.71,route
+80,STOP60,19.37,route
 81,1,13.72,route
 81,10,14.49,route
 81,10-1,14.50,route
@@ -13265,6 +13363,7 @@ from,to,minutes,source
 81,942,22.95,route
 81,946,19.05,route
 81,GATE,10.50,route
+81,STOP60,15.96,route
 82,1,4.98,route
 82,10,5.65,route
 82,10-1,5.67,route
@@ -13399,6 +13498,7 @@ from,to,minutes,source
 82,942,14.11,route
 82,946,10.21,route
 82,GATE,12.99,route
+82,STOP60,7.53,route
 83,1,5.88,route
 83,10,8.33,route
 83,10-1,9.20,route
@@ -13533,6 +13633,7 @@ from,to,minutes,source
 83,942,19.18,route
 83,946,15.28,route
 83,GATE,8.57,route
+83,STOP60,8.13,route
 84,1,3.34,route
 84,10,6.58,route
 84,10-1,7.45,route
@@ -13667,6 +13768,7 @@ from,to,minutes,source
 84,942,17.43,route
 84,946,13.53,route
 84,GATE,10.26,route
+84,STOP60,5.59,route
 85,1,14.65,route
 85,10,15.42,route
 85,10-1,15.43,route
@@ -13801,6 +13903,7 @@ from,to,minutes,source
 85,942,23.88,route
 85,946,19.98,route
 85,GATE,9.39,route
+85,STOP60,16.89,route
 85-1,1,16.10,route
 85-1,10,16.88,route
 85-1,10-1,16.89,route
@@ -13935,6 +14038,7 @@ from,to,minutes,source
 85-1,942,25.34,route
 85-1,946,21.44,route
 85-1,GATE,9.96,route
+85-1,STOP60,18.35,route
 86,1,17.30,route
 86,10,19.75,route
 86,10-1,19.84,route
@@ -14069,6 +14173,7 @@ from,to,minutes,source
 86,942,28.29,route
 86,946,24.38,route
 86,GATE,7.73,route
+86,STOP60,18.39,route
 9,1,3.12,route
 9,10,0.28,route
 9,10-1,1.55,route
@@ -14203,6 +14308,7 @@ from,to,minutes,source
 9,942,14.04,route
 9,946,10.14,route
 9,GATE,15.56,route
+9,STOP60,7.69,route
 900,1,10.05,route
 900,10,5.65,route
 900,10-1,5.66,route
@@ -14337,6 +14443,7 @@ from,to,minutes,source
 900,942,10.91,route
 900,946,7.03,route
 900,GATE,20.04,route
+900,STOP60,13.90,route
 901,1,10.03,route
 901,10,5.63,route
 901,10-1,5.64,route
@@ -14471,6 +14578,7 @@ from,to,minutes,source
 901,942,10.85,route
 901,946,6.96,route
 901,GATE,20.02,route
+901,STOP60,13.88,route
 902,1,9.22,route
 902,10,4.82,route
 902,10-1,4.83,route
@@ -14605,6 +14713,7 @@ from,to,minutes,source
 902,942,10.34,route
 902,946,6.44,route
 902,GATE,19.21,route
+902,STOP60,13.07,route
 903,1,9.75,route
 903,10,5.35,route
 903,10-1,5.36,route
@@ -14739,6 +14848,7 @@ from,to,minutes,source
 903,942,12.16,route
 903,946,8.26,route
 903,GATE,19.74,route
+903,STOP60,13.60,route
 904,1,9.43,route
 904,10,5.02,route
 904,10-1,5.04,route
@@ -14873,6 +14983,7 @@ from,to,minutes,source
 904,942,11.90,route
 904,946,8.00,route
 904,GATE,19.41,route
+904,STOP60,13.27,route
 905,1,10.29,route
 905,10,5.89,route
 905,10-1,5.90,route
@@ -15007,6 +15118,7 @@ from,to,minutes,source
 905,942,11.72,route
 905,946,7.82,route
 905,GATE,20.28,route
+905,STOP60,14.14,route
 906,1,10.42,route
 906,10,6.01,route
 906,10-1,6.03,route
@@ -15141,6 +15253,7 @@ from,to,minutes,source
 906,942,8.05,route
 906,946,4.16,route
 906,GATE,20.40,route
+906,STOP60,14.27,route
 915,1,14.18,route
 915,10,9.77,route
 915,10-1,9.79,route
@@ -15275,6 +15388,7 @@ from,to,minutes,source
 915,942,5.68,route
 915,946,1.12,route
 915,GATE,24.16,route
+915,STOP60,18.02,route
 916,1,15.08,route
 916,10,10.67,route
 916,10-1,10.69,route
@@ -15409,6 +15523,7 @@ from,to,minutes,source
 916,942,6.53,route
 916,946,1.46,route
 916,GATE,25.06,route
+916,STOP60,18.93,route
 917,1,15.92,route
 917,10,11.51,route
 917,10-1,11.53,route
@@ -15543,6 +15658,7 @@ from,to,minutes,source
 917,942,7.36,route
 917,946,2.06,route
 917,GATE,25.90,route
+917,STOP60,19.77,route
 918,1,11.31,route
 918,10,6.90,route
 918,10-1,6.92,route
@@ -15677,6 +15793,7 @@ from,to,minutes,source
 918,942,12.74,route
 918,946,8.84,route
 918,GATE,21.29,route
+918,STOP60,15.15,route
 919A,1,11.69,route
 919A,10,7.29,route
 919A,10-1,7.30,route
@@ -15811,6 +15928,7 @@ from,to,minutes,source
 919A,942,8.22,route
 919A,946,4.33,route
 919A,GATE,21.68,route
+919A,STOP60,15.54,route
 919B,1,11.13,route
 919B,10,6.72,route
 919B,10-1,6.74,route
@@ -15945,6 +16063,7 @@ from,to,minutes,source
 919B,942,7.63,route
 919B,946,3.74,route
 919B,GATE,21.11,route
+919B,STOP60,14.98,route
 919C,1,12.35,route
 919C,10,7.94,route
 919C,10-1,7.96,route
@@ -16079,6 +16198,7 @@ from,to,minutes,source
 919C,942,8.44,route
 919C,946,4.55,route
 919C,GATE,22.33,route
+919C,STOP60,16.20,route
 919D,1,12.54,route
 919D,10,8.14,route
 919D,10-1,8.15,route
@@ -16213,6 +16333,7 @@ from,to,minutes,source
 919D,942,8.64,route
 919D,946,4.75,route
 919D,GATE,22.53,route
+919D,STOP60,16.39,route
 921,1,13.35,route
 921,10,8.95,route
 921,10-1,8.96,route
@@ -16347,6 +16468,7 @@ from,to,minutes,source
 921,942,7.84,route
 921,946,3.95,route
 921,GATE,23.34,route
+921,STOP60,17.20,route
 922,1,12.84,route
 922,10,8.44,route
 922,10-1,8.45,route
@@ -16481,6 +16603,7 @@ from,to,minutes,source
 922,942,8.39,route
 922,946,4.50,route
 922,GATE,22.83,route
+922,STOP60,16.69,route
 923,1,13.89,route
 923,10,9.49,route
 923,10-1,9.50,route
@@ -16615,6 +16738,7 @@ from,to,minutes,source
 923,942,8.38,route
 923,946,4.49,route
 923,GATE,23.88,route
+923,STOP60,17.74,route
 924,1,13.92,route
 924,10,9.51,route
 924,10-1,9.53,route
@@ -16749,6 +16873,7 @@ from,to,minutes,source
 924,942,8.41,route
 924,946,4.52,route
 924,GATE,23.90,route
+924,STOP60,17.77,route
 925,1,13.35,route
 925,10,8.95,route
 925,10-1,8.96,route
@@ -16883,6 +17008,7 @@ from,to,minutes,source
 925,942,7.84,route
 925,946,3.95,route
 925,GATE,23.33,route
+925,STOP60,17.20,route
 926,1,13.69,route
 926,10,9.28,route
 926,10-1,9.30,route
@@ -17017,6 +17143,7 @@ from,to,minutes,source
 926,942,8.18,route
 926,946,4.29,route
 926,GATE,23.67,route
+926,STOP60,17.54,route
 931,1,18.00,route
 931,10,13.60,route
 931,10-1,13.61,route
@@ -17151,6 +17278,7 @@ from,to,minutes,source
 931,942,4.76,route
 931,946,3.69,route
 931,GATE,27.99,route
+931,STOP60,21.85,route
 932,1,17.48,route
 932,10,13.07,route
 932,10-1,13.09,route
@@ -17285,6 +17413,7 @@ from,to,minutes,source
 932,942,4.28,route
 932,946,3.16,route
 932,GATE,27.46,route
+932,STOP60,21.32,route
 933,1,18.00,route
 933,10,13.60,route
 933,10-1,13.61,route
@@ -17419,6 +17548,7 @@ from,to,minutes,source
 933,942,4.13,route
 933,946,4.06,route
 933,GATE,27.98,route
+933,STOP60,21.85,route
 934,1,18.21,route
 934,10,13.80,route
 934,10-1,13.82,route
@@ -17553,6 +17683,7 @@ from,to,minutes,source
 934,942,4.34,route
 934,946,4.53,route
 934,GATE,28.19,route
+934,STOP60,22.06,route
 935,1,19.23,route
 935,10,14.83,route
 935,10-1,14.84,route
@@ -17687,6 +17818,7 @@ from,to,minutes,source
 935,942,5.36,route
 935,946,5.41,route
 935,GATE,29.22,route
+935,STOP60,23.08,route
 942,1,17.72,route
 942,10,13.32,route
 942,10-1,13.33,route
@@ -17821,6 +17953,7 @@ from,to,minutes,source
 942,935,5.36,route
 942,946,4.73,route
 942,GATE,27.71,route
+942,STOP60,21.57,route
 946,1,13.82,route
 946,10,9.41,route
 946,10-1,9.43,route
@@ -17955,6 +18088,7 @@ from,to,minutes,source
 946,935,5.41,route
 946,942,4.73,route
 946,GATE,23.80,route
+946,STOP60,17.67,route
 GATE,1,12.82,route
 GATE,10,16.80,route
 GATE,10-1,17.67,route
@@ -18089,3 +18223,139 @@ GATE,934,28.19,route
 GATE,935,29.22,route
 GATE,942,27.71,route
 GATE,946,23.80,route
+GATE,STOP60,10.86,route
+STOP60,1,3.84,route
+STOP60,10,8.94,route
+STOP60,10-1,9.81,route
+STOP60,101,7.58,route
+STOP60,103,6.46,route
+STOP60,105-2,16.97,route
+STOP60,11,8.66,route
+STOP60,12,7.96,route
+STOP60,129,7.48,route
+STOP60,13,6.92,route
+STOP60,132,15.45,route
+STOP60,135,12.56,route
+STOP60,14,7.70,route
+STOP60,140,10.29,route
+STOP60,140-1,10.29,route
+STOP60,140-2,10.29,route
+STOP60,142,12.16,route
+STOP60,143,6.50,route
+STOP60,15,5.88,route
+STOP60,15-1,6.42,route
+STOP60,152-1,13.77,route
+STOP60,153,13.59,route
+STOP60,16,7.62,route
+STOP60,16-1,6.86,route
+STOP60,17,6.97,route
+STOP60,18,9.77,route
+STOP60,19,10.17,route
+STOP60,2,4.47,route
+STOP60,20,5.97,route
+STOP60,200,6.19,route
+STOP60,201,8.53,route
+STOP60,203,5.99,route
+STOP60,207,9.57,route
+STOP60,21,5.89,route
+STOP60,22,6.01,route
+STOP60,220,9.56,route
+STOP60,221,11.77,route
+STOP60,222,10.19,route
+STOP60,223,14.14,route
+STOP60,24,2.34,route
+STOP60,25,3.76,route
+STOP60,25-1,3.61,route
+STOP60,26,4.35,route
+STOP60,27,5.61,route
+STOP60,28,6.81,route
+STOP60,29,12.52,route
+STOP60,3,5.73,route
+STOP60,30,8.10,route
+STOP60,300,19.18,route
+STOP60,301,20.66,route
+STOP60,302,23.14,route
+STOP60,31,8.09,route
+STOP60,32,10.23,route
+STOP60,32-1,9.38,route
+STOP60,33,9.97,route
+STOP60,34,9.35,route
+STOP60,35,8.26,route
+STOP60,36,10.61,route
+STOP60,37,9.90,route
+STOP60,38,11.45,route
+STOP60,39,11.36,route
+STOP60,4,5.55,route
+STOP60,40,13.13,route
+STOP60,43,7.54,route
+STOP60,43-1,8.47,route
+STOP60,43-2,7.34,route
+STOP60,44-1,11.24,route
+STOP60,49,8.94,route
+STOP60,5,6.30,route
+STOP60,50,6.71,route
+STOP60,500,3.87,route
+STOP60,51,8.14,route
+STOP60,52,8.46,route
+STOP60,52-1,9.05,route
+STOP60,52-2,9.57,route
+STOP60,53,8.40,route
+STOP60,54,7.27,route
+STOP60,55,6.74,route
+STOP60,56,6.26,route
+STOP60,57,12.43,route
+STOP60,57-1,11.45,route
+STOP60,58,11.66,route
+STOP60,59,11.59,route
+STOP60,59-1,12.67,route
+STOP60,6,7.20,route
+STOP60,61,6.10,route
+STOP60,62,4.18,route
+STOP60,64,6.53,route
+STOP60,66,13.58,route
+STOP60,7,7.02,route
+STOP60,71,15.18,route
+STOP60,71-1,14.12,route
+STOP60,73,1.78,route
+STOP60,74,5.30,route
+STOP60,75,9.39,route
+STOP60,75-1,9.31,route
+STOP60,8,6.84,route
+STOP60,80,19.37,route
+STOP60,81,15.96,route
+STOP60,82,7.53,route
+STOP60,83,8.13,route
+STOP60,84,5.59,route
+STOP60,85,16.89,route
+STOP60,85-1,18.35,route
+STOP60,86,18.39,route
+STOP60,9,7.69,route
+STOP60,900,13.90,route
+STOP60,901,13.88,route
+STOP60,902,13.07,route
+STOP60,903,13.60,route
+STOP60,904,13.27,route
+STOP60,905,14.14,route
+STOP60,906,14.27,route
+STOP60,915,18.02,route
+STOP60,916,18.93,route
+STOP60,917,19.77,route
+STOP60,918,15.15,route
+STOP60,919A,15.54,route
+STOP60,919B,14.98,route
+STOP60,919C,16.20,route
+STOP60,919D,16.39,route
+STOP60,921,17.20,route
+STOP60,922,16.69,route
+STOP60,923,17.74,route
+STOP60,924,17.77,route
+STOP60,925,17.20,route
+STOP60,926,17.54,route
+STOP60,931,21.85,route
+STOP60,932,21.32,route
+STOP60,933,21.85,route
+STOP60,934,22.06,route
+STOP60,935,23.08,route
+STOP60,942,21.57,route
+STOP60,946,17.67,route
+STOP60,GATE,10.86,route

@@ -1,0 +1,1284 @@
+{
+"type": "FeatureCollection",
+"meta": {
+"source": "© OpenStreetMap contributors",
+"license": "ODbL 1.0",
+"license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+"copyright": "https://www.openstreetmap.org/copyright"
+},
+"features": [
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9466902,
+37.4680131
+]
+},
+"properties": {
+"osm": "node/357844502",
+"name": "관악산입구.관악아트홀·중앙도서관",
+"name:ko": "관악산입구.관악아트홀·중앙도서관",
+"name:en": "Gwanak Mountain Entrance, Gwanak Art Hall, Central Library",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.95387,
+37.454
+]
+},
+"properties": {
+"osm": "node/357898800",
+"name": "유전공학연구소.반도체공동연구소",
+"name:ko": "유전공학연구소.반도체공동연구소",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5511;5516;5513",
+"network": "서울특별시 시내버스",
+"shelter": "no"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9552393,
+37.4640363
+]
+},
+"properties": {
+"osm": "node/357899043",
+"name": "국제대학원",
+"name:ko": "국제대학원",
+"name:en": "International",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5511;5513",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9567083,
+37.4608104
+]
+},
+"properties": {
+"osm": "node/357899046",
+"name": "관악사삼거리",
+"name:ko": "관악사삼거리",
+"name:en": "Gwanaksa Dormitory",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "관악 02",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9521821,
+37.4535647
+]
+},
+"properties": {
+"osm": "node/357899118",
+"name": "에너지자원신기술연구소",
+"name:en": "Energy Resources Research Institute",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5512;5512;5516",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9494509,
+37.4613774
+]
+},
+"properties": {
+"osm": "node/357899175",
+"name": "문화관입구",
+"name:ko": "문화관입구",
+"name:en": "Munhwagwan Entrance",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5512",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9490006,
+37.4601503
+]
+},
+"properties": {
+"osm": "node/357899177",
+"name": "자연대.행정관입구",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5512;5516",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.95479,
+37.46363
+]
+},
+"properties": {
+"osm": "node/357899217",
+"name": "국제대학원",
+"name:ko": "국제대학원",
+"name:en": "International",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5512",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9566693,
+37.4605589
+]
+},
+"properties": {
+"osm": "node/357899219",
+"name": "관악사삼거리",
+"name:ko": "관악사삼거리",
+"name:en": "Gwanaksa Dormitory",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5511, 관악 02",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9510976,
+37.4658822
+]
+},
+"properties": {
+"osm": "node/357899239",
+"name": "경영대.행정대학원",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5513;5516",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9552998,
+37.4559529
+]
+},
+"properties": {
+"osm": "node/357899252",
+"name": "교수회관입구",
+"name:ko": "교수회관입구",
+"name:en": "Gyosu Hall Entrance",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5513;5511;5516",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9535313,
+37.4537402
+]
+},
+"properties": {
+"osm": "node/357899254",
+"name": "유전공학연구소.반도체공동연구소",
+"name:ko": "유전공학연구소.반도체공동연구소",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5512;5516",
+"network": "서울특별시 시내버스",
+"shelter": "no"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9483089,
+37.4656007
+]
+},
+"properties": {
+"osm": "node/357899388",
+"name": "서울대정문",
+"name:ko": "서울대정문",
+"name:en": "Seoul Nat'l Univ. Main Gate",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5513;5516;5511;5518",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9529151,
+37.4729722
+]
+},
+"properties": {
+"osm": "node/357899393",
+"name": "서울여상.문영여중고앞",
+"name:ko": "서울여상.문영여중고앞",
+"name:en": "Seoul Yeosangmunyeongyeojunggo Front",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5513;5515;5528;750;6511;6512;651;501;5512;5511;5412",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9501859,
+37.4535402
+]
+},
+"properties": {
+"osm": "node/357899398",
+"name": "신소재",
+"name:ko": "신소재",
+"name:en": "New Material",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5513;5516;5511;5512",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9491141,
+37.4632265
+]
+},
+"properties": {
+"osm": "node/357899691",
+"name": "법대.사회대입구",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5516;5512;5518",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9477913,
+37.4667729
+]
+},
+"properties": {
+"osm": "node/357899811",
+"name": "서울대학교",
+"name:ko": "서울대학교",
+"name:en": "Seoul National University",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.949392,
+37.4570821
+]
+},
+"properties": {
+"osm": "node/357899889",
+"name": "농생대",
+"name:ko": "농생대",
+"name:en": "College of Agriculture and Life Science",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5516;5512",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9498668,
+37.455367
+]
+},
+"properties": {
+"osm": "node/357899893",
+"name": "공대입구",
+"name:ko": "공대입구",
+"name:en": "College of Engineering",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5516;5512",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9545358,
+37.4551779
+]
+},
+"properties": {
+"osm": "node/357899901",
+"name": "공동기기원",
+"name:ko": "공동기기원",
+"name:en": "Gongdonggigiwon",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5516;5512",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9497979,
+37.4549898
+]
+},
+"properties": {
+"osm": "node/357899909",
+"name": "공대입구",
+"name:ko": "공대입구",
+"name:en": "College of Engineering",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5516;5511;5513",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9505104,
+37.4610706
+]
+},
+"properties": {
+"osm": "node/357899927",
+"name": "행정관",
+"name:ko": "행정관",
+"name:en": "Administration Building",
+"public_transport": "platform",
+"bus": "yes",
+"operator": "SNU Shuttle"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9490312,
+37.4627355
+]
+},
+"properties": {
+"osm": "node/357899932",
+"name": "법대.사회대입구",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5516;5513;5518;5511",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9491396,
+37.4572476
+]
+},
+"properties": {
+"osm": "node/357899936",
+"name": "농생대",
+"name:ko": "농생대",
+"name:en": "College of Agriculture and Life Science",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5516;5511;5513",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9488876,
+37.460305
+]
+},
+"properties": {
+"osm": "node/357899939",
+"name": "자연대.행정관입구",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5516",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9501595,
+37.4608063
+]
+},
+"properties": {
+"osm": "node/357900068",
+"name": "행정관",
+"name:ko": "행정관",
+"name:en": "Administration Building",
+"public_transport": "platform",
+"bus": "yes",
+"operator": "SNU Shuttle"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9487413,
+37.4653477
+]
+},
+"properties": {
+"osm": "node/357900538",
+"name": "서울대정문",
+"name:ko": "서울대정문",
+"name:en": "Seoul Nat'l Univ. Main Gate",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5518;5516;5512",
+"network": "서울특별시 시내버스",
+"shelter": "no"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9491379,
+37.4669776
+]
+},
+"properties": {
+"osm": "node/357964484",
+"name": "서울대학교",
+"name:ko": "서울대학교",
+"name:en": "Seoul National University",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9553607,
+37.4587585
+]
+},
+"properties": {
+"osm": "node/3866425104",
+"name": "노천강당",
+"name:en": "Amphitheatre",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9525013,
+37.4512425
+]
+},
+"properties": {
+"osm": "node/4631580714",
+"name": "유회진학술정보관.제1공학관",
+"name:ko": "유회진학술정보관.제1공학관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9578611,
+37.4669529
+]
+},
+"properties": {
+"osm": "node/4735886976",
+"name": "가족생활동",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.958112,
+37.4637942
+]
+},
+"properties": {
+"osm": "node/4746859837",
+"name": "학부생활관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.95793,
+37.4653946
+]
+},
+"properties": {
+"osm": "node/4746859838",
+"name": "BK국제관",
+"name:en": "BK International House",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9582354,
+37.4684649
+]
+},
+"properties": {
+"osm": "node/4746859840",
+"name": "호암교수회관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9615859,
+37.4680958
+]
+},
+"properties": {
+"osm": "node/4746859841",
+"name": "인헌아파트",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9580296,
+37.468833
+]
+},
+"properties": {
+"osm": "node/4746859842",
+"name": "서울과학전시관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9587679,
+37.4721811
+]
+},
+"properties": {
+"osm": "node/4746859843",
+"name": "낙성대공원, 관악복합평생교육센터",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9583839,
+37.4717026
+]
+},
+"properties": {
+"osm": "node/4746859849",
+"name": "낙성대공원, 관악복합평생교육센터",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.957895,
+37.4695506
+]
+},
+"properties": {
+"osm": "node/4746859850",
+"name": "서울과학전시관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9577651,
+37.4682582
+]
+},
+"properties": {
+"osm": "node/4746859851",
+"name": "호암교수회관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9576334,
+37.4663111
+]
+},
+"properties": {
+"osm": "node/4746859852",
+"name": "가족생활동",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9577581,
+37.4651764
+]
+},
+"properties": {
+"osm": "node/4746859856",
+"name": "서울대후문.연구공원",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9577318,
+37.4632278
+]
+},
+"properties": {
+"osm": "node/4746859857",
+"name": "학부생활관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9573886,
+37.462373
+]
+},
+"properties": {
+"osm": "node/4746859858",
+"name": "대학원생활관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9567533,
+37.4620225
+]
+},
+"properties": {
+"osm": "node/4746859859",
+"name": "대학원생활관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9496879,
+37.4494073
+]
+},
+"properties": {
+"osm": "node/4746859860",
+"name": "제2파워플랜트",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9496285,
+37.4677135
+]
+},
+"properties": {
+"osm": "node/5297289076",
+"name": "서울대학교",
+"name:ko": "서울대학교",
+"name:en": "Seoul Nat'l University",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9453084,
+37.4688191
+]
+},
+"properties": {
+"osm": "node/9776585974",
+"name": "관악산",
+"name:ko": "관악산",
+"name:en": "Gwanaksan",
+"public_transport": "stop_position",
+"operator": "로템SRS"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9452234,
+37.46877
+]
+},
+"properties": {
+"osm": "node/9776585975",
+"name": "관악산",
+"name:ko": "관악산",
+"name:en": "Gwanaksan",
+"public_transport": "stop_position",
+"operator": "로템SRS"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9445293,
+37.4702211
+]
+},
+"properties": {
+"osm": "node/10246984298",
+"name": "신림중.삼성고.관악아트홀·도서관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "501;5614;5412;5515;5517;5518;5528;6514;6513;5516",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9617906,
+37.4682304
+]
+},
+"properties": {
+"osm": "node/11552941643",
+"name": "인헌아파트",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9497824,
+37.4472894
+]
+},
+"properties": {
+"osm": "node/11560054587",
+"name": "건설환경종합연구소앞",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9498331,
+37.4472146
+]
+},
+"properties": {
+"osm": "node/11560054588",
+"name": "건설환경종합연구소",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9521116,
+37.4483455
+]
+},
+"properties": {
+"osm": "node/11560054589",
+"name": "제2공학관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9520997,
+37.4487301
+]
+},
+"properties": {
+"osm": "node/11560054590",
+"name": "제2공학관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9521824,
+37.4660742
+]
+},
+"properties": {
+"osm": "node/11560054593",
+"name": "경영대.행정대학원",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5513;5516",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9546509,
+37.4661285
+]
+},
+"properties": {
+"osm": "node/11560054594",
+"name": "수의대입구.보건대학원앞",
+"name:ko": "수의대입구.보건대학원앞",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5513;5516",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9546975,
+37.4659279
+]
+},
+"properties": {
+"osm": "node/11560054595",
+"name": "수의대입구.보건대학원앞",
+"name:ko": "수의대입구.보건대학원앞",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"route_ref": "5513;5516",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9583065,
+37.4677716
+]
+},
+"properties": {
+"osm": "node/11560054598",
+"name": "서울대호암교수회관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9519976,
+37.4701059
+]
+},
+"properties": {
+"osm": "node/13234700535",
+"name": "서울대학교.치과병원.동물병원",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9520741,
+37.4692297
+]
+},
+"properties": {
+"osm": "node/13234700536",
+"name": "서울대학교.치과병원.동물병원",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스",
+"shelter": "yes"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9589098,
+37.468306
+]
+},
+"properties": {
+"osm": "node/13392140060",
+"name": "호암교수회관(23A)",
+"public_transport": "platform",
+"operator": "서울대학교"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9518878,
+37.450004
+]
+},
+"properties": {
+"osm": "node/13392140061",
+"name": "301동 공학관(10B)",
+"public_transport": "platform",
+"operator": "서울대학교"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9519144,
+37.4487783
+]
+},
+"properties": {
+"osm": "node/13392140066",
+"name": "302동 공학관(9B)",
+"public_transport": "platform",
+"operator": "서울대학교"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9485412,
+37.4658903
+]
+},
+"properties": {
+"osm": "node/13392140067",
+"name": "정문(1A)",
+"public_transport": "platform",
+"operator": "서울대학교"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+126.9502756,
+37.4615713
+]
+},
+"properties": {
+"osm": "node/13617795547",
+"name": "행정관",
+"highway": "bus_stop",
+"public_transport": "platform",
+"bus": "yes",
+"network": "서울특별시 시내버스"
+}
+}
+]
+}

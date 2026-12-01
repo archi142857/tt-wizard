@@ -635,11 +635,14 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
 .field-label .icon-btn { position: relative; width: 36px; height: 36px; margin: -6px 0; color: var(--text3); }
 .seg { display: flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-md); background: var(--inset); }
 .seg label { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--touch); padding: 0 var(--space-2);
-  overflow-wrap: anywhere;
+  word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance;
   border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--text2); font-size: 1rem; line-height: 1.5rem; font-weight: 500; text-align: center;
   cursor: pointer; transition: background-color var(--dur-press) var(--ease-standard); }
 /* 감춘 입력(세그먼트의 라디오, 요일 칸의 체크박스)은 상자를 칸 전체로 둔다: 초점이 옮겨 오면 브라우저는 입력의 상자가 보이게 스크롤한다.
    상자가 칸 가운데의 13px 이면 시트를 키보드로 거슬러 올라올 때 칸 위쪽이 붙어 있는 시트 머리 밑에 남는다 */
+/* 칸이 넷 이상이면(출발과 도착: 정문 · 기숙사 · 행정관 정류장 · 다른 건물, 백엔드 update160) 옆 여백을 space-1 로 줄인다. 이름은 띄어 쓴 자리에서만 줄을 바꾼다
+   (폭 320: 행정관 / 정류장, 다른 / 건물. 낱말 하나가 칸보다 넓을 때만 아무 데서나) */
+.seg:has(> label:nth-child(4)) label { padding: 0 var(--space-1); }
 .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .seg label:has(input:checked) { background: var(--card); color: var(--text); border: 1px solid var(--accent); box-shadow: var(--shadow-sm); }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -1097,10 +1100,22 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 .src .k { flex-shrink: 0; width: 4.5rem; color: var(--text3); }
 .src .v { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
 .src a { color: var(--text); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
-/* 라이선스 전문: 오픈소스 라이선스 목록 아래에 고지문마다 이름·라이선스 머리(.section-title)와 칸을 차례로 쭉(10/22 밤 사용자: "라이센스는 앱 안에서
-   전문 쭉 작성해줘"). 고지문 그대로, 문단과 빈 줄은 살린다. 줄표만 있던 줄에서 칸(카드)을 나눈다(선을 긋지 않는다. 10/22 사용자) */
-.lic-title { flex-wrap: wrap; row-gap: 0; }
-.license-cards { display: grid; gap: var(--space-2); }
+/* 라이선스 전문: 오픈소스 라이선스 목록 아래에 고지문마다 이름·라이선스 머리(.section-title)와 칸을 차례로(10/22 밤 사용자: "라이센스는 앱 안에서
+   전문 쭉 작성해줘"). 고지문 그대로, 문단과 빈 줄은 살린다. 줄표만 있던 줄에서 칸(카드)을 나눈다(선을 긋지 않는다. 10/22 사용자).
+   처음에는 머리만(12/1 사용자 '이것도 접어줘. 내용은 다 펼쳐서 볼 수 있게. 처음에는 각 제목만 뜨도록'): 머리 전체가 버튼(높이 touch 48, 오른쪽 끝 아래 꺾쇠 20 muted,
+   펴면 뒤집힌다. 시간표 목록 시트의 학기 머리와 같은 꼴), 접힌 머리끼리는 space-1 로 붙고 첫 머리만 목록 카드에서 section-title 만큼 띄운다. 편 전문 아래는 space-4 */
+h2.section-title.lic-title { margin: var(--space-1) 0 0; }
+#page-texts > h2.lic-title:first-child { margin-top: var(--space-6); }
+.lic-head { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; width: 100%; min-height: var(--touch);
+  padding: var(--space-3) calc(var(--space-1) + 28px) var(--space-3) var(--space-1); position: relative; border: 0; border-radius: var(--radius-sm); background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lic-head svg { position: absolute; right: var(--space-1); top: 50%; margin-top: -10px; color: var(--on-bg-text3); transition: transform var(--dur-move) var(--ease-standard); }
+.lic-head[aria-expanded="true"] svg { transform: rotate(180deg); }
+.lic-head:active { background: var(--bg-hover); }
+@media (hover: hover) { .lic-head:hover { background: var(--bg-hover); } }
+.lic-head:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.license-cards { display: grid; gap: var(--space-2); margin: var(--space-1) 0 var(--space-4); }
+.license-cards[hidden] { display: none; }
 .license-text { margin: 0; padding: var(--space-4); white-space: pre-line; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); overflow-wrap: anywhere; word-break: keep-all; }
 /* 고지문 글 속 주소는 링크(10/23 사용자: "라이선스에 있는 링크들 다 하이퍼링크로"). 자료 출처 이름 링크(.src a)와 같은 모양: 글자는 text, 밑줄은 line-strong */
 .license-text a { color: var(--text); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
@@ -1155,12 +1170,14 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 .tabbar.is-tight .tab[aria-current="page"] .ind, .tabbar.is-tight .tab:not([aria-current="page"]):active .ind { background: none; }
 .tabbar.is-tight .tab .tab-ic { align-items: center; justify-content: center; width: 3.5rem; max-width: 100%; height: 2rem; border-radius: var(--radius-full); }
 .tabbar.is-tight .tab .tab-ic svg { width: 24px; height: 24px; }
-.tabbar.is-tight .tab[aria-current="page"] .tab-ic { background: var(--accent-weak); }
+.tabbar.is-tight .tab[aria-current="page"] .tab-ic { background: var(--tab-on-bg, var(--accent-weak)); }
 .tabbar.is-tight .tab:not([aria-current="page"]):active .tab-ic { background: var(--surface-hover); }
 .tabbar.is-tight .tab .tab-name { text-align: center; }
 /* 고른 탭의 아이콘·이름은 accent-text: 다크의 accent(#4d6ce0)는 accent-weak 알약 위에서 2.86:1 이라 3:1 에 못 미친다(10/22 프론트엔드가 잼. 라이트·이벤트 테마는 accent 와 같은 값) */
-.tabbar .tab[aria-current="page"] { --tab-ind: var(--accent-weak); color: var(--accent-text); }
-.tabbar .tab[aria-current="page"] .ind { background: var(--accent-weak); }
+/* 고른 탭의 색: 테마가 --tab-on(글, 아이콘)과 --tab-on-bg(알약)를 두면 그 값(크리스마스는 연한 빨강 알약, 12/1 사용자 '크리스마스 테마에서는 탭도 연한 빨간색으로'),
+   없으면 accent-text 와 accent-weak */
+.tabbar .tab[aria-current="page"] { --tab-ind: var(--tab-on-bg, var(--accent-weak)); color: var(--tab-on, var(--accent-text)); }
+.tabbar .tab[aria-current="page"] .ind { background: var(--tab-on-bg, var(--accent-weak)); }
 .tabbar .tab:not([aria-current="page"]):active .ind { background: var(--surface-hover); }
 .tabbar .tab:focus-visible { outline-offset: -2px; }
 /* 화면 아래 띠: 안드로이드 크롬은 화면 아래 제스처 막대 자리(아래 띠·내비게이션 막대)를 탭의 바탕색으로 칠하고(크로미움 TabbedNavigationBarColorController →
@@ -1196,7 +1213,7 @@ html[data-launch="mine"] #view-input { visibility: hidden; } /* 내 시간표로
 .sidebar .sb-item { --tab-ind: var(--bg); display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--touch); padding: 0 var(--space-4);
   border: 0; border-radius: var(--radius-full); background: transparent; color: var(--on-bg-text2); font-size: 1rem; line-height: 1.5rem; font-weight: 500; text-align: left; }
 .sidebar .sb-item svg { flex: none; }
-.sidebar .sb-item[aria-current="page"] { --tab-ind: var(--card); background: var(--card); color: var(--accent-text); }
+.sidebar .sb-item[aria-current="page"] { --tab-ind: var(--tab-on-bg, var(--card)); background: var(--tab-on-bg, var(--card)); color: var(--tab-on, var(--accent-text)); }
 .sidebar .sb-item:not([aria-current="page"]):active { background: var(--bg-hover); }
 .sidebar .sb-foot { display: flex; flex-direction: column; gap: var(--space-1); margin-top: auto; }
 .sidebar .sb-foot .tag { align-self: flex-start; margin: 0 0 var(--space-2) var(--space-4); } /* 오프라인(워드마크 옆은 폭이 모자란다) */
@@ -1237,6 +1254,18 @@ html[data-launch="mine"] #view-input { visibility: hidden; } /* 내 시간표로
     scroll-padding-bottom: 4.25rem; }
   .mine-right .items::-webkit-scrollbar { display: none; }
   .mine-right .items .add-trio { position: sticky; bottom: 0; z-index: 1; background: var(--card); }
+}
+/* 태블릿(두 칸, 아래 탭 막대)도 내 시간표의 두 칸이 막대 위까지(12/1 사용자가 태블릿 세로 화면을 보내며 '태블릿에서 세로로 봤을 때 이따군데'. 격자가 내용만큼이라
+   화면 아래 반이 비었다): 위 컴퓨터 블록과 같고 칸 높이에서 막대(--tabbar-top)를 뺀다. 격자는 app.js wkFillHour 가 막대 위 space-6 까지 채운다 */
+@media (min-width: 42.5em) and (max-width: 68.6875em) and (min-height: 25em) {
+  .mine-right { top: var(--mine-top, 7.5rem); display: flex; flex-direction: column; padding-bottom: 0;
+    height: calc(100vh - var(--mine-top, 7.5rem) - var(--tabbar-top)); height: calc(100dvh - var(--mine-top, 7.5rem) - var(--tabbar-top)); }
+  .mine-right > * { flex-shrink: 0; }
+  .mine-right .items { flex: 0 1 auto; min-height: 0; margin-bottom: auto; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    scroll-padding-bottom: 4.25rem; }
+  .mine-right .items::-webkit-scrollbar { display: none; }
+  .mine-right .items .add-trio { position: sticky; bottom: 0; z-index: 1; background: var(--card); }
+  .mine-right .bottom-bar { padding-bottom: var(--space-6); }
 }
 .sidebar::-webkit-scrollbar { display: none; }
 ::view-transition-old(sidebar) { display: none; }
@@ -1350,8 +1379,12 @@ button.wk-block:active { filter: brightness(0.96); } /* 공유받은 시간표 �
 .wk-block.short { flex-direction: row; align-items: center; gap: var(--space-1); padding-top: 0; padding-bottom: 0; }
 .wk-block.short .b-title { display: block; flex: 0 100 auto; min-width: 0; white-space: nowrap; text-overflow: ellipsis; }
 .wk-block.short .b-room { flex: none; white-space: nowrap; }
-/* 폰 내 시간표는 격자 카드를 화면 끝 4px 까지 넓힌다(본문 여백 20 → 4. 폭 360 에서 요일 칸 55 → 63px) */
-@media (max-width: 37.4375em) { #view-mine #wk { margin-inline: calc(var(--space-1) - var(--space-5)); } }
+/* 폰 내 시간표는 격자 카드를 화면 끝 4px 까지 넓힌다(본문 여백 20 → 4. 폭 360 에서 요일 칸 55 → 63px).
+   그 아래 항목 목록 카드와 동선 확인하기도 같은 폭으로(12/1 사용자 '이거 폭 안 맞는 것도 좀 불편해이': 격자만 넓고 목록과 버튼은 본문 여백 20 이었다) */
+@media (max-width: 37.4375em) {
+  #view-mine #wk, #view-mine .mine-right .items { margin-inline: calc(var(--space-1) - var(--space-5)); }
+  #view-mine .mine-right .bottom-bar { padding-left: calc(var(--gutter-left) - var(--space-5) + var(--space-1)); padding-right: calc(var(--gutter-right) - var(--space-5) + var(--space-1)); }
+}
 .tt-legend { margin: var(--space-2) var(--space-1) 0; }
 /* 항목 목록: 행은 담은 과목 행(.course) 그대로. 맨 아래 셋으로 나눈 추가 행(10/23 저녁 사용자: "과목추가, 직접 추가, 이 옆에 이미지로 추가 이렇게 3개로").
    폰 폭에서 셋이 한 줄에 들어가게 아이콘(20) 아래에 이름(t-body-sm 500, accent-text). 사이에 line 세로선, 위에 line 구분선 */
@@ -1642,7 +1675,7 @@ html[data-theme] .view-map .legend { background: var(--card); }
 html[data-theme] .cls-legend { width: fit-content; border-radius: var(--radius-2xs); background: var(--bg); box-shadow: 0 0 0 3px var(--bg); }
 
 /* 크리스마스(12월 한 달): 짙은 솔잎 초록 바탕에 같은 크기 점을 육각 격자로 깐 땡땡이(점 5px, 간격 16px), 흰 카드,
-   빨강은 주요 버튼과 고른 요일 탭에만. 넓은 초록은 어둡고 탁하게, 좁은 빨강은 선명하게(면적 하양 5 : 초록 4 : 빨강 0.5).
+   빨강은 주요 버튼과 고른 요일 탭, 고른 아래 탭(12/1 사용자)에만. 넓은 초록은 어둡고 탁하게, 좁은 빨강은 선명하게(면적 하양 5 : 초록 4 : 빨강 0.5).
    무늬와 바탕의 밝기 차는 1.36배이고 바탕 위 글자는 두 색 모두에서 4.5:1 을 넘는다. 워드마크는 흰 단색 */
 html[data-theme="xmas"], .mini.is-xmas, .look-xmas {
   --bg: #103924; --bg-tone: #165032; --bg-hover: #165032; --card: #ffffff; --raised: #ffffff; --surface-hover: #f1f9f4; --inset: #e5f2ea;
@@ -1651,6 +1684,7 @@ html[data-theme="xmas"], .mini.is-xmas, .look-xmas {
   --line: #d7e6dc; --line-strong: #728679; --fill: #dbebe0; --accent: #0d6f44; --accent-press: #005d36; --accent-text: #0d6f44; --accent-weak: #def8e7;
   --accent-line: #14a968; --cta: #df2932; --on-cta: #ffffff; --on-color: #ffffff; --on-disabled: #a2b7aa; --focus: #14a968; --disabled: #355542;
   --danger: #d8152f; --on-danger: #ffffff; --danger-weak: #ffedec; --inverse: #1f6441; --on-inverse: #ffffff; --inverse-accent: #f8d788;
+  --tab-on: var(--danger); --tab-on-bg: var(--danger-weak); /* 고른 탭(아래 막대 알약, 컴퓨터 사이드바 행): 연한 빨강에 빨간 글과 아이콘 4.57:1(12/1 사용자 '크리스마스 테마에서는 탭도 연한 빨간색으로') */
   --success: var(--accent); --success-weak: var(--accent-weak); --on-success: #ffffff; /* 충족은 accent(디자인 141판) */
   --on-bg-success: var(--on-bg-link); /* 짙은 초록 바탕 위 '모두 충족'(accent 는 바탕과 대비가 모자란다) */
   --scrim: #03140b80; --home: #0b3a23; --on-home: #ffffff; --route: #148753; --route-home: #0b3a23;
@@ -1750,6 +1784,10 @@ h2.section-title, .asof, .picked-error, .footnote, .day-summary, .result-head, .
 .sidebar .sb-item:not([aria-current="page"]) { text-shadow: var(--on-bg-halo, none); }
 .sidebar .sb-item:not([aria-current="page"]) svg { filter: var(--on-bg-halo-icon, none); }
 .tt-share svg { filter: var(--on-bg-halo-icon, none); } /* 내 시간표 머리 줄의 공유도 바탕 위 아이콘이다(누르는 동안은 아래에서 뺀다) */
+.lic-head { text-shadow: var(--on-bg-halo, none); } /* 오픈소스 라이선스 머리(버튼이라 h2 의 글자 그림자를 물려받지 않는다)와 그 꺾쇠 */
+.lic-head svg { filter: var(--on-bg-halo-icon, none); }
+.lic-head:active { text-shadow: none; }
+.lic-head:active svg { filter: none; }
 /* 넓은 화면의 하단 바는 오른쪽 칸이 짧으면 화면 아래에 붙지 않고 내용 사이에 놓인다. 그때는 무늬 띠가 바 뒤를 가리지 않아 '취소' 뒤로도 눈이 지나간다(폰의 띠는 늘 가린다) */
 @media (min-width: 42.5em), (horizontal-viewport-segments: 2) { .input-right .bottom-bar .btn-text { text-shadow: var(--on-bg-halo, none); } }
 /* 그 버튼을 올리거나 누르는 동안에는 버튼 면(bg-hover)이 눈을 가린다. 둘레를 두면 그 면 위에서 글자에 짙은 테두리가 보이므로 뺀다(찾는 중에는 면이 없어 그대로 둔다) */
@@ -2086,9 +2124,10 @@ div.info-row { cursor: default; }
    11/16 사용자 그림 '저 빨간 라인 넘어가지 않았으면') 안의 가로 칸 .gr-track 을 한 장씩 옮긴다(처음 안내와 같은 translateX 200ms, 손가락을 따라 끌다 놓으면 넘김.
    11/17 사용자 '넘기는 속도가 너무 느림. 답답해'로 scroll-snap 대신), 높이는 가장 긴 학기(flex 칸이라 알아서: 넘겨도 아래 점과 그 밑이 들썩이지 않고 짧은 학기는 아래가 빈다. 11/16 사용자 '가장 긴 목록 기준으로 칸 크기를 정해줘.
    남는 만큼은 여백으로'). app.js gradPager), 아래 점 .gr-dots(처음 안내와 같은 꼴, 가운데).
-   이전·다음(누르는 영역 48)은 장마다 학기 제목 줄 양끝(11/16 사용자 그림 '화살표 위치 저렇게'): 꺾쇠 아이콘 칸(24)이 본문 양끝 안쪽에 붙고(뒤로 단추처럼 12 를 바깥으로, 바깥은 칸이 자른다),
-   제목 줄 가운데 높이. 장 안이라 위에서 밀어도 넘어간다('물론 스와이프도 되어야 함'). 제목 글은 왼쪽 24 를, 센 학점은 다음 단추의 누르는 영역(본문 끝 36)을 비킨다(넘치면 다음 줄로) */
-.gr-port { overflow: hidden; touch-action: pan-y; } /* 학기 넘기기의 창: 장 하나 폭, 가로 밀기는 app.js(처음 안내와 같다), 세로는 페이지 스크롤 */
+   이전·다음(누르는 영역 48)은 학기 제목 줄 양끝(11/16 사용자 그림 '화살표 위치 저렇게'): 꺾쇠 아이콘 칸(24)이 본문 양끝 안쪽에 붙고(뒤로 단추처럼 12 를 바깥으로, 바깥은 창이 자른다),
+   제목 줄 가운데 높이. 창(.gr-port)에 하나씩 두어 장을 넘겨도 제자리다(12/1 사용자 '저 빨간색 안에 있는 요소만 움직이게 해줘. 화살표는 움직이지 말고').
+   창 안이라 위에서 밀어도 넘어간다('물론 스와이프도 되어야 함'). 제목 글은 왼쪽 24 를, 센 학점은 다음 단추의 누르는 영역(본문 끝 36)을 비킨다(넘치면 다음 줄로) */
+.gr-port { position: relative; overflow: hidden; touch-action: pan-y; } /* 학기 넘기기의 창: 장 하나 폭, 가로 밀기는 app.js(처음 안내와 같다), 세로는 페이지 스크롤 */
 .gr-track { display: flex; align-items: flex-start; transition: transform var(--dur-move) var(--ease-standard); } /* 11/17 사용자 '넘기는 속도가 너무 느림': scroll-snap 대신 200ms */
 .gr-track.is-drag, .gr-track.is-still { transition: none; }
 .gr-track.is-drag { user-select: none; }

@@ -133,6 +133,7 @@ from,to,minutes,source
 1,942,19.82,slope
 1,946,15.69,slope
 1,GATE,12.07,slope
+1,STOP60,3.66,slope
 2,1,0.36,slope
 2,3,0.24,slope
 2,4,0.63,slope
@@ -267,6 +268,7 @@ from,to,minutes,source
 2,942,18.71,slope
 2,946,14.58,slope
 2,GATE,12.19,slope
+2,STOP60,4.32,slope
 3,1,1.77,slope
 3,2,0.23,slope
 3,4,0.29,slope
@@ -401,6 +403,7 @@ from,to,minutes,source
 3,942,17.32,slope
 3,946,13.19,slope
 3,GATE,12.90,slope
+3,STOP60,5.60,slope
 4,1,2.27,slope
 4,2,0.57,slope
 4,3,0.31,slope
@@ -535,6 +538,7 @@ from,to,minutes,source
 4,942,18.06,slope
 4,946,13.93,slope
 4,GATE,12.85,slope
+4,STOP60,5.55,slope
 5,1,1.59,slope
 5,2,0.69,slope
 5,3,0.43,slope
@@ -669,6 +673,7 @@ from,to,minutes,source
 5,942,16.47,slope
 5,946,12.34,slope
 5,GATE,13.47,slope
+5,STOP60,6.17,slope
 6,1,3.27,slope
 6,2,2.37,slope
 6,3,1.03,slope
@@ -803,6 +808,7 @@ from,to,minutes,source
 6,942,16.11,slope
 6,946,11.98,slope
 6,GATE,14.39,slope
+6,STOP60,7.09,slope
 7,1,2.52,slope
 7,2,1.62,slope
 7,3,1.70,slope
@@ -937,6 +943,7 @@ from,to,minutes,source
 7,942,16.20,slope
 7,946,12.06,slope
 7,GATE,14.42,slope
+7,STOP60,6.90,slope
 8,1,2.19,slope
 8,2,1.29,slope
 8,3,1.37,slope
@@ -1071,6 +1078,7 @@ from,to,minutes,source
 8,942,17.54,slope
 8,946,13.41,slope
 8,GATE,14.09,slope
+8,STOP60,6.62,slope
 9,1,3.27,slope
 9,2,2.37,slope
 9,3,2.45,slope
@@ -1205,6 +1213,7 @@ from,to,minutes,source
 9,942,15.34,slope
 9,946,11.21,slope
 9,GATE,15.17,slope
+9,STOP60,7.56,slope
 10,1,4.95,slope
 10,2,4.05,slope
 10,3,2.80,slope
@@ -1339,6 +1348,7 @@ from,to,minutes,source
 10,942,14.28,slope
 10,946,10.15,slope
 10,GATE,16.19,slope
+10,STOP60,8.89,slope
 10-1,1,5.81,slope
 10-1,2,4.90,slope
 10-1,3,3.63,slope
@@ -1473,6 +1483,7 @@ from,to,minutes,source
 10-1,942,14.27,slope
 10-1,946,10.13,slope
 10-1,GATE,17.02,slope
+10-1,STOP60,9.72,slope
 11,1,4.22,slope
 11,2,3.32,slope
 11,3,3.40,slope
@@ -1607,6 +1618,7 @@ from,to,minutes,source
 11,942,14.50,slope
 11,946,10.36,slope
 11,GATE,16.12,slope
+11,STOP60,8.50,slope
 12,1,3.67,slope
 12,2,2.75,slope
 12,3,2.84,slope
@@ -1741,6 +1753,7 @@ from,to,minutes,source
 12,942,15.99,slope
 12,946,11.83,slope
 12,GATE,15.55,slope
+12,STOP60,7.80,slope
 13,1,3.06,slope
 13,2,3.03,slope
 13,3,3.11,slope
@@ -1875,6 +1888,7 @@ from,to,minutes,source
 13,942,17.21,slope
 13,946,13.07,slope
 13,GATE,15.45,slope
+13,STOP60,7.03,slope
 14,1,3.86,slope
 14,2,2.95,slope
 14,3,1.67,slope
@@ -2009,6 +2023,7 @@ from,to,minutes,source
 14,942,15.06,slope
 14,946,10.93,slope
 14,GATE,15.06,slope
+14,STOP60,7.76,slope
 15,1,4.19,slope
 15,2,4.18,slope
 15,3,5.09,slope
@@ -2143,6 +2158,7 @@ from,to,minutes,source
 15,942,20.69,slope
 15,946,16.56,slope
 15,GATE,9.12,slope
+15,STOP60,6.11,slope
 15-1,1,4.85,slope
 15-1,2,4.84,slope
 15-1,3,5.75,slope
@@ -2277,6 +2293,7 @@ from,to,minutes,source
 15-1,942,21.93,slope
 15-1,946,17.79,slope
 15-1,GATE,8.46,slope
+15-1,STOP60,6.77,slope
 16,1,6.22,slope
 16,2,6.21,slope
 16,3,7.12,slope
@@ -2411,6 +2428,7 @@ from,to,minutes,source
 16,942,22.39,slope
 16,946,18.25,slope
 16,GATE,6.68,slope
+16,STOP60,8.13,slope
 16-1,1,5.60,slope
 16-1,2,5.59,slope
 16-1,3,6.50,slope
@@ -2545,6 +2563,7 @@ from,to,minutes,source
 16-1,942,22.35,slope
 16-1,946,18.21,slope
 16-1,GATE,7.81,slope
+16-1,STOP60,7.52,slope
 17,1,5.28,slope
 17,2,5.27,slope
 17,3,6.22,slope
@@ -2679,6 +2698,7 @@ from,to,minutes,source
 17,942,20.71,slope
 17,946,16.58,slope
 17,GATE,9.19,slope
+17,STOP60,7.19,slope
 18,1,8.36,slope
 18,2,8.49,slope
 18,3,8.77,slope
@@ -2813,6 +2833,7 @@ from,to,minutes,source
 18,942,23.35,slope
 18,946,19.21,slope
 18,GATE,19.37,slope
+18,STOP60,9.98,slope
 19,1,8.71,slope
 19,2,8.84,slope
 19,3,9.12,slope
@@ -2947,6 +2968,7 @@ from,to,minutes,source
 19,942,23.69,slope
 19,946,19.54,slope
 19,GATE,19.69,slope
+19,STOP60,10.31,slope
 20,1,3.87,slope
 20,2,4.00,slope
 20,3,4.28,slope
@@ -3081,6 +3103,7 @@ from,to,minutes,source
 20,942,19.48,slope
 20,946,15.35,slope
 20,GATE,15.58,slope
+20,STOP60,6.36,slope
 21,1,4.55,slope
 21,2,4.68,slope
 21,3,4.97,slope
@@ -3215,6 +3238,7 @@ from,to,minutes,source
 21,942,20.60,slope
 21,946,16.46,slope
 21,GATE,15.51,slope
+21,STOP60,6.29,slope
 22,1,4.61,slope
 22,2,4.90,slope
 22,3,5.33,slope
@@ -3349,6 +3373,7 @@ from,to,minutes,source
 22,942,23.23,slope
 22,946,19.22,slope
 22,GATE,15.20,slope
+22,STOP60,5.99,slope
 24,1,3.90,slope
 24,2,5.11,slope
 24,3,6.41,slope
@@ -3483,6 +3508,7 @@ from,to,minutes,source
 24,942,24.37,slope
 24,946,20.23,slope
 24,GATE,11.54,slope
+24,STOP60,2.33,slope
 25,1,4.57,slope
 25,2,5.40,slope
 25,3,6.46,slope
@@ -3617,6 +3643,7 @@ from,to,minutes,source
 25,942,24.35,slope
 25,946,20.23,slope
 25,GATE,12.78,slope
+25,STOP60,3.56,slope
 25-1,1,5.25,slope
 25-1,2,6.46,slope
 25-1,3,7.54,slope
@@ -3751,6 +3778,7 @@ from,to,minutes,source
 25-1,942,25.45,slope
 25-1,946,21.33,slope
 25-1,GATE,12.42,slope
+25-1,STOP60,3.53,slope
 26,1,4.80,slope
 26,2,5.62,slope
 26,3,6.68,slope
@@ -3885,6 +3913,7 @@ from,to,minutes,source
 26,942,24.59,slope
 26,946,20.45,slope
 26,GATE,13.36,slope
+26,STOP60,4.15,slope
 27,1,5.26,slope
 27,2,6.09,slope
 27,3,7.15,slope
@@ -4019,6 +4048,7 @@ from,to,minutes,source
 27,942,25.04,slope
 27,946,20.93,slope
 27,GATE,14.12,slope
+27,STOP60,5.37,slope
 28,1,5.97,slope
 28,2,6.80,slope
 28,3,7.26,slope
@@ -4153,6 +4183,7 @@ from,to,minutes,source
 28,942,25.17,slope
 28,946,21.04,slope
 28,GATE,15.53,slope
+28,STOP60,6.56,slope
 29,1,11.50,slope
 29,2,11.50,slope
 29,3,11.58,slope
@@ -4287,6 +4318,7 @@ from,to,minutes,source
 29,942,24.20,slope
 29,946,20.11,slope
 29,GATE,22.51,slope
+29,STOP60,13.13,slope
 30,1,6.79,slope
 30,2,7.08,slope
 30,3,7.51,slope
@@ -4421,6 +4453,7 @@ from,to,minutes,source
 30,942,25.40,slope
 30,946,21.29,slope
 30,GATE,15.95,slope
+30,STOP60,7.86,slope
 31,1,6.79,slope
 31,2,7.08,slope
 31,3,7.51,slope
@@ -4555,6 +4588,7 @@ from,to,minutes,source
 31,942,25.40,slope
 31,946,21.29,slope
 31,GATE,15.55,slope
+31,STOP60,7.63,slope
 32,1,9.18,slope
 32,2,9.47,slope
 32,3,9.89,slope
@@ -4689,6 +4723,7 @@ from,to,minutes,source
 32,942,27.00,slope
 32,946,22.86,slope
 32,GATE,16.79,slope
+32,STOP60,9.74,slope
 32-1,1,9.15,slope
 32-1,2,9.98,slope
 32-1,3,10.62,slope
@@ -4823,6 +4858,7 @@ from,to,minutes,source
 32-1,942,27.69,slope
 32-1,946,23.56,slope
 32-1,GATE,15.95,slope
+32-1,STOP60,8.91,slope
 33,1,8.37,slope
 33,2,8.67,slope
 33,3,9.09,slope
@@ -4957,6 +4993,7 @@ from,to,minutes,source
 33,942,26.26,slope
 33,946,22.12,slope
 33,GATE,16.82,slope
+33,STOP60,9.74,slope
 34,1,7.66,slope
 34,2,7.95,slope
 34,3,8.37,slope
@@ -5091,6 +5128,7 @@ from,to,minutes,source
 34,942,24.90,slope
 34,946,20.81,slope
 34,GATE,18.24,slope
+34,STOP60,9.03,slope
 35,1,6.99,slope
 35,2,7.12,slope
 35,3,7.40,slope
@@ -5225,6 +5263,7 @@ from,to,minutes,source
 35,942,21.97,slope
 35,946,17.83,slope
 35,GATE,17.80,slope
+35,STOP60,8.41,slope
 36,1,9.16,slope
 36,2,9.28,slope
 36,3,9.57,slope
@@ -5359,6 +5398,7 @@ from,to,minutes,source
 36,942,25.47,slope
 36,946,21.39,slope
 36,GATE,19.20,slope
+36,STOP60,10.59,slope
 37,1,8.30,slope
 37,2,8.60,slope
 37,3,9.02,slope
@@ -5493,6 +5533,7 @@ from,to,minutes,source
 37,942,26.18,slope
 37,946,22.05,slope
 37,GATE,17.34,slope
+37,STOP60,9.68,slope
 38,1,9.79,slope
 38,2,10.08,slope
 38,3,10.50,slope
@@ -5627,6 +5668,7 @@ from,to,minutes,source
 38,942,26.93,slope
 38,946,22.80,slope
 38,GATE,18.39,slope
+38,STOP60,11.17,slope
 39,1,9.87,slope
 39,2,10.01,slope
 39,3,10.29,slope
@@ -5761,6 +5803,7 @@ from,to,minutes,source
 39,942,25.44,slope
 39,946,21.29,slope
 39,GATE,19.32,slope
+39,STOP60,11.24,slope
 40,1,11.36,slope
 40,2,11.66,slope
 40,3,12.08,slope
@@ -5895,6 +5938,7 @@ from,to,minutes,source
 40,942,28.51,slope
 40,946,24.37,slope
 40,GATE,20.75,slope
+40,STOP60,12.74,slope
 43,1,6.11,slope
 43,2,6.23,slope
 43,3,6.52,slope
@@ -6029,6 +6073,7 @@ from,to,minutes,source
 43,942,22.44,slope
 43,946,18.30,slope
 43,GATE,16.90,slope
+43,STOP60,7.68,slope
 43-1,1,6.97,slope
 43-1,2,7.14,slope
 43-1,3,7.42,slope
@@ -6163,6 +6208,7 @@ from,to,minutes,source
 43-1,942,23.88,slope
 43-1,946,19.75,slope
 43-1,GATE,17.56,slope
+43-1,STOP60,8.34,slope
 43-2,1,5.86,slope
 43-2,2,6.15,slope
 43-2,3,6.58,slope
@@ -6297,6 +6343,7 @@ from,to,minutes,source
 43-2,942,23.52,slope
 43-2,946,19.39,slope
 43-2,GATE,16.45,slope
+43-2,STOP60,7.23,slope
 44-1,1,9.82,slope
 44-1,2,9.96,slope
 44-1,3,10.24,slope
@@ -6431,6 +6478,7 @@ from,to,minutes,source
 44-1,942,24.81,slope
 44-1,946,20.67,slope
 44-1,GATE,20.22,slope
+44-1,STOP60,11.42,slope
 49,1,6.82,slope
 49,2,6.29,slope
 49,3,5.30,slope
@@ -6565,6 +6613,7 @@ from,to,minutes,source
 49,942,18.64,slope
 49,946,14.51,slope
 49,GATE,11.70,slope
+49,STOP60,8.73,slope
 50,1,4.63,slope
 50,2,4.61,slope
 50,3,5.53,slope
@@ -6699,6 +6748,7 @@ from,to,minutes,source
 50,942,19.87,slope
 50,946,15.86,slope
 50,GATE,9.04,slope
+50,STOP60,6.54,slope
 51,1,6.03,slope
 51,2,6.02,slope
 51,3,6.65,slope
@@ -6833,6 +6883,7 @@ from,to,minutes,source
 51,942,20.99,slope
 51,946,16.85,slope
 51,GATE,8.64,slope
+51,STOP60,7.94,slope
 52,1,6.25,slope
 52,2,6.24,slope
 52,3,6.31,slope
@@ -6967,6 +7018,7 @@ from,to,minutes,source
 52,942,20.66,slope
 52,946,16.52,slope
 52,GATE,9.48,slope
+52,STOP60,8.17,slope
 52-1,1,6.86,slope
 52-1,2,6.85,slope
 52-1,3,6.97,slope
@@ -7101,6 +7153,7 @@ from,to,minutes,source
 52-1,942,21.07,slope
 52-1,946,16.94,slope
 52-1,GATE,9.43,slope
+52-1,STOP60,8.78,slope
 52-2,1,7.36,slope
 52-2,2,7.35,slope
 52-2,3,7.80,slope
@@ -7235,6 +7288,7 @@ from,to,minutes,source
 52-2,942,22.15,slope
 52-2,946,18.14,slope
 52-2,GATE,9.66,slope
+52-2,STOP60,9.28,slope
 53,1,6.20,slope
 53,2,5.68,slope
 53,3,4.69,slope
@@ -7369,6 +7423,7 @@ from,to,minutes,source
 53,942,19.07,slope
 53,946,14.94,slope
 53,GATE,11.26,slope
+53,STOP60,8.12,slope
 54,1,5.11,slope
 54,2,4.56,slope
 54,3,3.57,slope
@@ -7503,6 +7558,7 @@ from,to,minutes,source
 54,942,17.92,slope
 54,946,13.78,slope
 54,GATE,10.66,slope
+54,STOP60,7.03,slope
 55,1,4.61,slope
 55,2,4.40,slope
 55,3,3.98,slope
@@ -7637,6 +7693,7 @@ from,to,minutes,source
 55,942,18.34,slope
 55,946,14.20,slope
 55,GATE,10.81,slope
+55,STOP60,6.52,slope
 56,1,4.85,slope
 56,2,5.15,slope
 56,3,5.57,slope
@@ -7771,6 +7828,7 @@ from,to,minutes,source
 56,942,22.32,slope
 56,946,18.23,slope
 56,GATE,15.45,slope
+56,STOP60,6.23,slope
 57,1,10.83,slope
 57,2,10.78,slope
 57,3,10.59,slope
@@ -7905,6 +7963,7 @@ from,to,minutes,source
 57,942,24.70,slope
 57,946,20.56,slope
 57,GATE,7.13,slope
+57,STOP60,12.74,slope
 57-1,1,9.53,slope
 57-1,2,9.48,slope
 57-1,3,9.30,slope
@@ -8039,6 +8098,7 @@ from,to,minutes,source
 57-1,942,23.40,slope
 57-1,946,19.27,slope
 57-1,GATE,8.96,slope
+57-1,STOP60,11.45,slope
 58,1,10.41,slope
 58,2,10.40,slope
 58,3,11.31,slope
@@ -8173,6 +8233,7 @@ from,to,minutes,source
 58,942,25.81,slope
 58,946,21.67,slope
 58,GATE,5.28,slope
+58,STOP60,12.32,slope
 59,1,9.86,slope
 59,2,9.81,slope
 59,3,9.62,slope
@@ -8307,6 +8368,7 @@ from,to,minutes,source
 59,942,23.73,slope
 59,946,19.60,slope
 59,GATE,7.68,slope
+59,STOP60,11.77,slope
 59-1,1,11.32,slope
 59-1,2,11.30,slope
 59-1,3,11.75,slope
@@ -8441,6 +8503,7 @@ from,to,minutes,source
 59-1,942,25.85,slope
 59-1,946,21.72,slope
 59-1,GATE,8.17,slope
+59-1,STOP60,13.23,slope
 61,1,1.79,slope
 61,2,1.01,slope
 61,3,1.09,slope
@@ -8575,6 +8638,7 @@ from,to,minutes,source
 61,942,17.84,slope
 61,946,13.70,slope
 61,GATE,13.80,slope
+61,STOP60,5.77,slope
 62,1,1.62,slope
 62,2,2.45,slope
 62,3,4.03,slope
@@ -8709,6 +8773,7 @@ from,to,minutes,source
 62,942,22.02,slope
 62,946,17.89,slope
 62,GATE,13.50,slope
+62,STOP60,4.17,slope
 64,1,9.86,slope
 64,2,9.85,slope
 64,3,10.76,slope
@@ -8843,6 +8908,7 @@ from,to,minutes,source
 64,942,27.47,slope
 64,946,23.36,slope
 64,GATE,4.61,slope
+64,STOP60,7.81,slope
 66,1,10.48,slope
 66,2,9.57,slope
 66,3,9.66,slope
@@ -8977,6 +9043,7 @@ from,to,minutes,source
 66,942,22.20,slope
 66,946,18.10,slope
 66,GATE,22.37,slope
+66,STOP60,14.37,slope
 71,1,14.55,slope
 71,2,14.54,slope
 71,3,14.84,slope
@@ -9111,6 +9178,7 @@ from,to,minutes,source
 71,942,28.37,slope
 71,946,24.23,slope
 71,GATE,6.82,slope
+71,STOP60,16.12,slope
 71-1,1,12.83,slope
 71-1,2,12.82,slope
 71-1,3,13.74,slope
@@ -9245,6 +9313,7 @@ from,to,minutes,source
 71-1,942,27.38,slope
 71-1,946,23.25,slope
 71-1,GATE,6.23,slope
+71-1,STOP60,14.75,slope
 73,1,3.57,slope
 73,2,3.56,slope
 73,3,4.47,slope
@@ -9379,6 +9448,7 @@ from,to,minutes,source
 73,942,22.43,slope
 73,946,18.30,slope
 73,GATE,9.80,slope
+73,STOP60,1.81,slope
 74,1,3.30,slope
 74,2,3.10,slope
 74,3,2.94,slope
@@ -9513,6 +9583,7 @@ from,to,minutes,source
 74,942,17.52,slope
 74,946,13.39,slope
 74,GATE,11.28,slope
+74,STOP60,5.21,slope
 75,1,9.49,slope
 75,2,10.32,slope
 75,3,11.09,slope
@@ -9647,6 +9718,7 @@ from,to,minutes,source
 75,942,29.00,slope
 75,946,24.86,slope
 75,GATE,16.05,slope
+75,STOP60,9.01,slope
 75-1,1,9.68,slope
 75-1,2,10.51,slope
 75-1,3,11.27,slope
@@ -9781,6 +9853,7 @@ from,to,minutes,source
 75-1,942,29.20,slope
 75-1,946,25.06,slope
 75-1,GATE,16.24,slope
+75-1,STOP60,9.19,slope
 80,1,19.08,slope
 80,2,19.08,slope
 80,3,18.86,slope
@@ -9915,6 +9988,7 @@ from,to,minutes,source
 80,942,30.54,slope
 80,946,26.40,slope
 80,GATE,8.23,slope
+80,STOP60,20.54,slope
 81,1,14.07,slope
 81,2,14.06,slope
 81,3,13.83,slope
@@ -10049,6 +10123,7 @@ from,to,minutes,source
 81,942,25.51,slope
 81,946,21.37,slope
 81,GATE,9.84,slope
+81,STOP60,15.98,slope
 82,1,6.15,slope
 82,2,5.18,slope
 82,3,4.18,slope
@@ -10183,6 +10258,7 @@ from,to,minutes,source
 82,942,14.86,slope
 82,946,10.73,slope
 82,GATE,13.20,slope
+82,STOP60,8.13,slope
 83,1,6.17,slope
 83,2,6.16,slope
 83,3,7.07,slope
@@ -10317,6 +10393,7 @@ from,to,minutes,source
 83,942,21.57,slope
 83,946,17.43,slope
 83,GATE,8.10,slope
+83,STOP60,8.09,slope
 84,1,3.48,slope
 84,2,3.47,slope
 84,3,4.38,slope
@@ -10451,6 +10528,7 @@ from,to,minutes,source
 84,942,19.75,slope
 84,946,15.62,slope
 84,GATE,10.27,slope
+84,STOP60,5.39,slope
 85,1,14.90,slope
 85,2,14.89,slope
 85,3,14.66,slope
@@ -10585,6 +10663,7 @@ from,to,minutes,source
 85,942,26.34,slope
 85,946,22.20,slope
 85,GATE,9.07,slope
+85,STOP60,16.81,slope
 85-1,1,16.39,slope
 85-1,2,16.38,slope
 85-1,3,16.15,slope
@@ -10719,6 +10798,7 @@ from,to,minutes,source
 85-1,942,27.82,slope
 85-1,946,23.69,slope
 85-1,GATE,9.45,slope
+85-1,STOP60,18.30,slope
 86,1,18.17,slope
 86,2,18.16,slope
 86,3,19.07,slope
@@ -10853,6 +10933,7 @@ from,to,minutes,source
 86,942,31.43,slope
 86,946,27.29,slope
 86,GATE,7.32,slope
+86,STOP60,19.63,slope
 101,1,7.27,slope
 101,2,7.26,slope
 101,3,8.17,slope
@@ -10987,6 +11068,7 @@ from,to,minutes,source
 101,942,24.42,slope
 101,946,20.29,slope
 101,GATE,6.32,slope
+101,STOP60,8.54,slope
 103,1,6.34,slope
 103,2,6.32,slope
 103,3,7.24,slope
@@ -11121,6 +11203,7 @@ from,to,minutes,source
 103,942,24.36,slope
 103,946,20.23,slope
 103,GATE,7.77,slope
+103,STOP60,7.45,slope
 105-2,1,15.32,slope
 105-2,2,15.68,slope
 105-2,3,15.76,slope
@@ -11255,6 +11338,7 @@ from,to,minutes,source
 105-2,942,25.60,slope
 105-2,946,21.47,slope
 105-2,GATE,25.41,slope
+105-2,STOP60,16.86,slope
 129,1,7.26,slope
 129,2,8.09,slope
 129,3,8.85,slope
@@ -11389,6 +11473,7 @@ from,to,minutes,source
 129,942,26.76,slope
 129,946,22.64,slope
 129,GATE,14.44,slope
+129,STOP60,7.10,slope
 132,1,14.40,slope
 132,2,14.09,slope
 132,3,14.18,slope
@@ -11523,6 +11608,7 @@ from,to,minutes,source
 132,942,24.01,slope
 132,946,19.88,slope
 132,GATE,25.40,slope
+132,STOP60,16.02,slope
 135,1,10.95,slope
 135,2,11.07,slope
 135,3,11.36,slope
@@ -11657,6 +11743,7 @@ from,to,minutes,source
 135,942,26.43,slope
 135,946,22.29,slope
 135,GATE,21.31,slope
+135,STOP60,12.52,slope
 140,1,8.19,slope
 140,2,8.18,slope
 140,3,7.86,slope
@@ -11791,6 +11878,7 @@ from,to,minutes,source
 140,942,18.99,slope
 140,946,14.86,slope
 140,GATE,11.80,slope
+140,STOP60,10.10,slope
 140-1,1,8.19,slope
 140-1,2,8.18,slope
 140-1,3,7.86,slope
@@ -11925,6 +12013,7 @@ from,to,minutes,source
 140-1,942,18.99,slope
 140-1,946,14.86,slope
 140-1,GATE,11.80,slope
+140-1,STOP60,10.10,slope
 140-2,1,8.19,slope
 140-2,2,8.18,slope
 140-2,3,7.86,slope
@@ -12059,6 +12148,7 @@ from,to,minutes,source
 140-2,942,18.99,slope
 140-2,946,14.86,slope
 140-2,GATE,11.64,slope
+140-2,STOP60,10.10,slope
 142,1,10.40,slope
 142,2,9.49,slope
 142,3,9.57,slope
@@ -12193,6 +12283,7 @@ from,to,minutes,source
 142,942,22.20,slope
 142,946,18.10,slope
 142,GATE,22.13,slope
+142,STOP60,12.80,slope
 143,1,5.01,slope
 143,2,5.14,slope
 143,3,5.42,slope
@@ -12327,6 +12418,7 @@ from,to,minutes,source
 143,942,20.00,slope
 143,946,15.85,slope
 143,GATE,16.21,slope
+143,STOP60,7.00,slope
 152-1,1,12.76,slope
 152-1,2,12.75,slope
 152-1,3,13.66,slope
@@ -12461,6 +12553,7 @@ from,to,minutes,source
 152-1,942,28.16,slope
 152-1,946,24.03,slope
 152-1,GATE,5.84,slope
+152-1,STOP60,14.68,slope
 153,1,12.29,slope
 153,2,12.28,slope
 153,3,13.19,slope
@@ -12595,6 +12688,7 @@ from,to,minutes,source
 153,942,27.69,slope
 153,946,23.55,slope
 153,GATE,5.69,slope
+153,STOP60,14.21,slope
 200,1,7.45,slope
 200,2,8.66,slope
 200,3,9.50,slope
@@ -12729,6 +12823,7 @@ from,to,minutes,source
 200,942,27.43,slope
 200,946,23.29,slope
 200,GATE,13.11,slope
+200,STOP60,6.07,slope
 201,1,8.81,slope
 201,2,9.64,slope
 201,3,10.40,slope
@@ -12863,6 +12958,7 @@ from,to,minutes,source
 201,942,28.32,slope
 201,946,24.19,slope
 201,GATE,15.36,slope
+201,STOP60,8.32,slope
 203,1,7.27,slope
 203,2,8.48,slope
 203,3,9.56,slope
@@ -12997,6 +13093,7 @@ from,to,minutes,source
 203,942,27.48,slope
 203,946,23.35,slope
 203,GATE,12.90,slope
+203,STOP60,5.86,slope
 207,1,7.36,slope
 207,2,7.35,slope
 207,3,7.80,slope
@@ -13131,6 +13228,7 @@ from,to,minutes,source
 207,942,22.15,slope
 207,946,18.14,slope
 207,GATE,9.66,slope
+207,STOP60,9.28,slope
 220,1,7.31,slope
 220,2,7.31,slope
 220,3,7.08,slope
@@ -13265,6 +13363,7 @@ from,to,minutes,source
 220,942,21.19,slope
 220,946,17.05,slope
 220,GATE,8.88,slope
+220,STOP60,9.23,slope
 221,1,9.61,slope
 221,2,9.60,slope
 221,3,9.37,slope
@@ -13399,6 +13498,7 @@ from,to,minutes,source
 221,942,23.48,slope
 221,946,19.35,slope
 221,GATE,10.81,slope
+221,STOP60,11.52,slope
 222,1,8.07,slope
 222,2,8.02,slope
 222,3,7.83,slope
@@ -13533,6 +13633,7 @@ from,to,minutes,source
 222,942,21.94,slope
 222,946,17.81,slope
 222,GATE,8.11,slope
+222,STOP60,9.98,slope
 223,1,11.91,slope
 223,2,11.91,slope
 223,3,11.68,slope
@@ -13667,6 +13768,7 @@ from,to,minutes,source
 223,942,22.81,slope
 223,946,18.68,slope
 223,GATE,10.31,slope
+223,STOP60,13.83,slope
 300,1,18.25,slope
 300,2,18.38,slope
 300,3,18.66,slope
@@ -13801,6 +13903,7 @@ from,to,minutes,source
 300,942,30.81,slope
 300,946,26.67,slope
 300,GATE,28.28,slope
+300,STOP60,19.82,slope
 301,1,19.54,slope
 301,2,19.66,slope
 301,3,19.94,slope
@@ -13935,6 +14038,7 @@ from,to,minutes,source
 301,942,32.09,slope
 301,946,27.95,slope
 301,GATE,29.56,slope
+301,STOP60,21.11,slope
 302,1,22.13,slope
 302,2,22.26,slope
 302,3,22.54,slope
@@ -14069,6 +14173,7 @@ from,to,minutes,source
 302,942,34.68,slope
 302,946,30.58,slope
 302,GATE,32.16,slope
+302,STOP60,23.70,slope
 500,1,8.09,slope
 500,2,9.31,slope
 500,3,10.36,slope
@@ -14203,6 +14308,7 @@ from,to,minutes,source
 500,942,28.26,slope
 500,946,24.15,slope
 500,GATE,11.10,slope
+500,STOP60,4.06,slope
 900,1,10.53,slope
 900,2,9.62,slope
 900,3,8.34,slope
@@ -14337,6 +14443,7 @@ from,to,minutes,source
 900,942,11.17,slope
 900,946,7.07,slope
 900,GATE,20.76,slope
+900,STOP60,14.44,slope
 901,1,10.65,slope
 901,2,9.74,slope
 901,3,8.46,slope
@@ -14471,6 +14578,7 @@ from,to,minutes,source
 901,942,11.18,slope
 901,946,7.08,slope
 901,GATE,20.88,slope
+901,STOP60,14.55,slope
 902,1,9.70,slope
 902,2,8.79,slope
 902,3,7.51,slope
@@ -14605,6 +14713,7 @@ from,to,minutes,source
 902,942,10.57,slope
 902,946,6.43,slope
 902,GATE,19.93,slope
+902,STOP60,13.60,slope
 903,1,10.01,slope
 903,2,9.10,slope
 903,3,7.82,slope
@@ -14739,6 +14848,7 @@ from,to,minutes,source
 903,942,12.21,slope
 903,946,8.07,slope
 903,GATE,20.24,slope
+903,STOP60,13.92,slope
 904,1,9.65,slope
 904,2,8.74,slope
 904,3,7.46,slope
@@ -14873,6 +14983,7 @@ from,to,minutes,source
 904,942,12.04,slope
 904,946,7.91,slope
 904,GATE,19.88,slope
+904,STOP60,13.55,slope
 905,1,10.63,slope
 905,2,9.72,slope
 905,3,8.44,slope
@@ -15007,6 +15118,7 @@ from,to,minutes,source
 905,942,11.83,slope
 905,946,7.70,slope
 905,GATE,20.86,slope
+905,STOP60,14.53,slope
 906,1,11.25,slope
 906,2,10.34,slope
 906,3,9.06,slope
@@ -15141,6 +15253,7 @@ from,to,minutes,source
 906,942,8.56,slope
 906,946,4.46,slope
 906,GATE,21.48,slope
+906,STOP60,15.16,slope
 915,1,17.00,slope
 915,2,16.09,slope
 915,3,14.82,slope
@@ -15275,6 +15388,7 @@ from,to,minutes,source
 915,942,6.23,slope
 915,946,1.24,slope
 915,GATE,27.23,slope
+915,STOP60,20.91,slope
 916,1,17.90,slope
 916,2,16.99,slope
 916,3,15.71,slope
@@ -15409,6 +15523,7 @@ from,to,minutes,source
 916,942,7.13,slope
 916,946,1.65,slope
 916,GATE,28.13,slope
+916,STOP60,21.80,slope
 917,1,19.18,slope
 917,2,18.27,slope
 917,3,16.99,slope
@@ -15543,6 +15658,7 @@ from,to,minutes,source
 917,942,8.41,slope
 917,946,2.63,slope
 917,GATE,29.41,slope
+917,STOP60,23.08,slope
 918,1,11.77,slope
 918,2,10.87,slope
 918,3,9.59,slope
@@ -15677,6 +15793,7 @@ from,to,minutes,source
 918,942,13.02,slope
 918,946,8.89,slope
 918,GATE,22.01,slope
+918,STOP60,15.68,slope
 919A,1,13.54,slope
 919A,2,12.63,slope
 919A,3,11.35,slope
@@ -15811,6 +15928,7 @@ from,to,minutes,source
 919A,942,8.86,slope
 919A,946,4.76,slope
 919A,GATE,23.77,slope
+919A,STOP60,17.45,slope
 919B,1,12.61,slope
 919B,2,11.70,slope
 919B,3,10.42,slope
@@ -15945,6 +16063,7 @@ from,to,minutes,source
 919B,942,7.94,slope
 919B,946,3.84,slope
 919B,GATE,22.84,slope
+919B,STOP60,16.51,slope
 919C,1,14.19,slope
 919C,2,13.28,slope
 919C,3,12.00,slope
@@ -16079,6 +16198,7 @@ from,to,minutes,source
 919C,942,9.01,slope
 919C,946,4.92,slope
 919C,GATE,24.42,slope
+919C,STOP60,18.10,slope
 919D,1,14.14,slope
 919D,2,13.23,slope
 919D,3,11.95,slope
@@ -16213,6 +16333,7 @@ from,to,minutes,source
 919D,942,8.97,slope
 919D,946,4.87,slope
 919D,GATE,24.37,slope
+919D,STOP60,18.05,slope
 921,1,15.38,slope
 921,2,14.47,slope
 921,3,13.19,slope
@@ -16347,6 +16468,7 @@ from,to,minutes,source
 921,942,7.96,slope
 921,946,3.86,slope
 921,GATE,25.61,slope
+921,STOP60,19.29,slope
 922,1,14.66,slope
 922,2,13.75,slope
 922,3,12.47,slope
@@ -16481,6 +16603,7 @@ from,to,minutes,source
 922,942,8.59,slope
 922,946,4.49,slope
 922,GATE,24.89,slope
+922,STOP60,18.56,slope
 923,1,15.89,slope
 923,2,14.98,slope
 923,3,13.71,slope
@@ -16615,6 +16738,7 @@ from,to,minutes,source
 923,942,8.47,slope
 923,946,4.37,slope
 923,GATE,26.13,slope
+923,STOP60,19.80,slope
 924,1,15.94,slope
 924,2,15.03,slope
 924,3,13.75,slope
@@ -16749,6 +16873,7 @@ from,to,minutes,source
 924,942,8.51,slope
 924,946,4.41,slope
 924,GATE,26.17,slope
+924,STOP60,19.84,slope
 925,1,15.59,slope
 925,2,14.68,slope
 925,3,13.41,slope
@@ -16883,6 +17008,7 @@ from,to,minutes,source
 925,942,8.17,slope
 925,946,4.07,slope
 925,GATE,25.83,slope
+925,STOP60,19.50,slope
 926,1,15.94,slope
 926,2,15.03,slope
 926,3,13.75,slope
@@ -17017,6 +17143,7 @@ from,to,minutes,source
 926,942,8.51,slope
 926,946,4.41,slope
 926,GATE,26.17,slope
+926,STOP60,19.85,slope
 931,1,21.60,slope
 931,2,20.69,slope
 931,3,19.41,slope
@@ -17151,6 +17278,7 @@ from,to,minutes,source
 931,942,5.97,slope
 931,946,4.00,slope
 931,GATE,31.83,slope
+931,STOP60,25.51,slope
 932,1,21.11,slope
 932,2,20.20,slope
 932,3,18.92,slope
@@ -17285,6 +17413,7 @@ from,to,minutes,source
 932,942,5.49,slope
 932,946,3.51,slope
 932,GATE,31.34,slope
+932,STOP60,25.02,slope
 933,1,21.56,slope
 933,2,20.65,slope
 933,3,19.37,slope
@@ -17419,6 +17548,7 @@ from,to,minutes,source
 933,942,5.27,slope
 933,946,4.35,slope
 933,GATE,31.80,slope
+933,STOP60,25.47,slope
 934,1,21.64,slope
 934,2,20.73,slope
 934,3,19.45,slope
@@ -17553,6 +17683,7 @@ from,to,minutes,source
 934,942,5.34,slope
 934,946,4.83,slope
 934,GATE,31.87,slope
+934,STOP60,25.54,slope
 935,1,22.87,slope
 935,2,21.96,slope
 935,3,20.69,slope
@@ -17687,6 +17818,7 @@ from,to,minutes,source
 935,942,6.58,slope
 935,946,5.76,slope
 935,GATE,33.11,slope
+935,STOP60,26.78,slope
 942,1,20.07,slope
 942,2,19.16,slope
 942,3,17.88,slope
@@ -17821,6 +17953,7 @@ from,to,minutes,source
 942,935,5.18,slope
 942,946,4.54,slope
 942,GATE,30.30,slope
+942,STOP60,23.98,slope
 946,1,16.61,slope
 946,2,15.70,slope
 946,3,14.42,slope
@@ -17955,6 +18088,7 @@ from,to,minutes,source
 946,935,5.60,slope
 946,942,5.23,slope
 946,GATE,26.84,slope
+946,STOP60,20.51,slope
 GATE,1,14.88,slope
 GATE,2,14.95,slope
 GATE,3,15.86,slope
@@ -18089,3 +18223,139 @@ GATE,934,32.49,slope
 GATE,935,33.35,slope
 GATE,942,32.09,slope
 GATE,946,27.96,slope
+GATE,STOP60,12.53,slope
+STOP60,1,4.23,slope
+STOP60,2,5.07,slope
+STOP60,3,6.31,slope
+STOP60,4,6.20,slope
+STOP60,5,6.99,slope
+STOP60,6,8.15,slope
+STOP60,7,7.99,slope
+STOP60,8,7.63,slope
+STOP60,9,8.71,slope
+STOP60,10,10.44,slope
+STOP60,10-1,11.71,slope
+STOP60,11,9.97,slope
+STOP60,12,9.24,slope
+STOP60,13,8.81,slope
+STOP60,14,9.07,slope
+STOP60,15,6.04,slope
+STOP60,15-1,6.47,slope
+STOP60,16,7.70,slope
+STOP60,16-1,6.98,slope
+STOP60,17,7.43,slope
+STOP60,18,11.78,slope
+STOP60,19,12.05,slope
+STOP60,20,7.37,slope
+STOP60,21,7.28,slope
+STOP60,22,6.83,slope
+STOP60,24,2.43,slope
+STOP60,25,3.99,slope
+STOP60,25-1,3.77,slope
+STOP60,26,4.60,slope
+STOP60,27,5.89,slope
+STOP60,28,7.36,slope
+STOP60,29,16.19,slope
+STOP60,30,9.02,slope
+STOP60,31,9.02,slope
+STOP60,32,11.47,slope
+STOP60,32-1,10.78,slope
+STOP60,33,11.19,slope
+STOP60,34,10.68,slope
+STOP60,35,9.89,slope
+STOP60,36,12.26,slope
+STOP60,37,11.14,slope
+STOP60,38,13.06,slope
+STOP60,39,13.22,slope
+STOP60,40,15.32,slope
+STOP60,43,8.88,slope
+STOP60,43-1,9.70,slope
+STOP60,43-2,8.31,slope
+STOP60,44-1,12.97,slope
+STOP60,49,10.36,slope
+STOP60,50,7.17,slope
+STOP60,51,8.84,slope
+STOP60,52,9.16,slope
+STOP60,52-1,9.71,slope
+STOP60,52-2,10.23,slope
+STOP60,53,9.55,slope
+STOP60,54,8.22,slope
+STOP60,55,7.65,slope
+STOP60,56,7.32,slope
+STOP60,57,13.49,slope
+STOP60,57-1,12.40,slope
+STOP60,58,12.01,slope
+STOP60,59,12.75,slope
+STOP60,59-1,13.03,slope
+STOP60,61,7.26,slope
+STOP60,62,4.64,slope
+STOP60,64,6.31,slope
+STOP60,66,18.04,slope
+STOP60,71,15.62,slope
+STOP60,71-1,14.52,slope
+STOP60,73,1.75,slope
+STOP60,74,6.27,slope
+STOP60,75,10.51,slope
+STOP60,75-1,10.19,slope
+STOP60,80,21.11,slope
+STOP60,81,16.99,slope
+STOP60,82,9.36,slope
+STOP60,83,8.60,slope
+STOP60,84,5.93,slope
+STOP60,85,18.14,slope
+STOP60,85-1,19.86,slope
+STOP60,86,19.92,slope
+STOP60,101,7.79,slope
+STOP60,103,6.64,slope
+STOP60,105-2,20.66,slope
+STOP60,129,8.15,slope
+STOP60,132,19.06,slope
+STOP60,135,14.71,slope
+STOP60,140,11.40,slope
+STOP60,140-1,11.40,slope
+STOP60,140-2,11.40,slope
+STOP60,142,15.78,slope
+STOP60,143,8.25,slope
+STOP60,152-1,14.17,slope
+STOP60,153,13.98,slope
+STOP60,200,6.72,slope
+STOP60,201,9.45,slope
+STOP60,203,6.53,slope
+STOP60,207,10.23,slope
+STOP60,220,10.56,slope
+STOP60,221,12.93,slope
+STOP60,222,11.24,slope
+STOP60,223,15.53,slope
+STOP60,300,24.76,slope
+STOP60,301,26.67,slope
+STOP60,302,30.06,slope
+STOP60,500,4.09,slope
+STOP60,900,16.20,slope
+STOP60,901,16.12,slope
+STOP60,902,15.34,slope
+STOP60,903,16.04,slope
+STOP60,904,15.78,slope
+STOP60,905,16.55,slope
+STOP60,906,16.60,slope
+STOP60,915,20.38,slope
+STOP60,916,21.36,slope
+STOP60,917,22.32,slope
+STOP60,918,18.24,slope
+STOP60,919A,18.02,slope
+STOP60,919B,17.39,slope
+STOP60,919C,18.71,slope
+STOP60,919D,18.97,slope
+STOP60,921,19.71,slope
+STOP60,922,19.21,slope
+STOP60,923,20.28,slope
+STOP60,924,20.29,slope
+STOP60,925,19.50,slope
+STOP60,926,19.82,slope
+STOP60,931,24.39,slope
+STOP60,932,23.85,slope
+STOP60,933,24.36,slope
+STOP60,934,24.64,slope
+STOP60,935,25.50,slope
+STOP60,942,24.25,slope
+STOP60,946,20.13,slope
+STOP60,GATE,10.20,slope
