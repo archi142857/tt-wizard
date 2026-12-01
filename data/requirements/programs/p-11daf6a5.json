@@ -948,7 +948,9 @@
      "status": "확인",
      "src": [
       "s10",
-      "s11"
+      "s11",
+      "s35",
+      "s36"
      ],
      "note": "입학 때 TEPS 900(New TEPS 525) 이하이면 영어 1과목 필수.",
      "extra_research": {
@@ -971,6 +973,27 @@
         ],
         "area": true,
         "min_count": 2
+       },
+       {
+        "name": "영어",
+        "prefixes": [
+         "F21."
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "F21.100",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "L0441.000400"
+        ]
        }
       ]
      },
@@ -2081,7 +2104,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -3222,7 +3256,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -4395,7 +4440,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -4978,6 +5034,18 @@
    "url": "https://snupharm.snu.ac.kr/%ed%95%99%eb%b6%80-%ea%b5%90%ea%b3%bc%ea%b3%bc%ec%a0%95/?mod=document&uid=50",
    "locator": "6년제 전공 교과과정(2022학년도 이후 입학)",
    "accessed": "2026-11-12"
+  },
+  "s35": {
+   "title": "2026학년도 1학기 기초교양 수강편람",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
+   "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
+   "accessed": "2026-12-01"
+  },
+  "s36": {
+   "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
+   "locator": "단과대학별 교양 이수표 외국어 칸·비고",
+   "accessed": "2026-12-01"
   }
  },
  "checked_on": "2026-11-12"

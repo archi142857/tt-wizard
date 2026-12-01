@@ -385,19 +385,40 @@ const KIND = { major_required: "required", major_elective: "elective", distribut
 const NO_LIST = "과목 목록이 없는 조건";
 export const COND = "조건부 요건"; // 기준은 채웠지만 학생이 아는 조건(입학 때 TEPS 점수, 진단평가 면제 등)에 따라 더 필요할 수 있다(update127)
 
-// ---------------------------------------------------------------- 입학 때 TEPS (update148, 사용자 11/23 '텝스 점수도 받아야 한다. 이거에 따라서 영어 들어야 하는 게 달라지네')
+// ---------------------------------------------------------------- 입학 때 TEPS (update148, update162)
 //
-// 영어 수강 기준(2026학년도 학부 신입생 특별시험 안내, 2026학번 졸업 정보): New TEPS 267 이하는 기초영어를 이수한 뒤 대학영어 1, 268~386 대학영어 1,
-// 387~452 대학영어 2, 453~525 고급영어, 526 이상은 대부분 대학에서 영어 필수 이수 규정이 없다. 예전 TEPS(990점 만점)는 550·700·800·900 이 같은 경계.
+// 영어 수강 기준(2026학년도 1학기 기초교양 수강편람 105~109쪽, 2026학년도 학부 신입생 특별시험 안내): 입학 때 TEPS 로 들을 단계가 정해진다.
+// New TEPS 267 이하(2014~2023학번은 297 이하) 기초영어를 이수한 뒤 대학영어 1, ~386 대학영어 1, ~452 대학영어 2(글쓰기·말하기), 453 이상 고급영어(7과목).
+// 예전 TEPS(990점 만점)는 550·700·800 이 같은 경계. 자기 점수보다 낮은 단계는 들을 수 없고(수강부적격, 성적이 안 나온다) 기초영어는 공통교육 학점이지만
+// 외국어 영역·영어 요건에는 안 든다(자료 not_counted). 그래서 영어 분야(자료 english)는 점수를 알면 그 단계 위 과목만 센다(update162, 사용자 12/1
+// '텝스 점수에 따라 들을 수 있는 과목 자체가 차이날 거야. 단순히 1과목 들으면 되는 게 아니고').
+// 몇 과목이 필요한지는 단과대학·학번마다 자료(scripts/english_rules.py): 대부분 New TEPS 525(TEPS 900) 이하 1과목, 생활과학대 2025학번까지·사회과학대
+// 2022학번까지 452 이하 1과목, 인문대 늘 1과목·452 이하 2과목, 수의대 늘 1과목·453 이상이면 '고급영어: 발표'(teps_min).
 // 기준 점수는 입학일 전 2년의 정기 TEPS 와 신입생 특별시험 가운데 가장 높은 것(입학 때 성적이 없으면 마이스누 '수강자격검사'로 등록한 것).
-// 졸업 요건의 조건부 영어 분야(자료 teps_max: 이 New TEPS 이하이면 필요)를 점수로 푼다. 점수는 화면이 이 폰에만 두고 여기서는 셈만 한다.
-export const TEPS_EDGES = { new: [267, 386, 452, 525], old: [550, 700, 800, 900] }; // 구간 0~3 의 위 끝(구간 4 는 그 위)
+// 점수는 화면이 이 폰에만 두고 여기서는 셈만 한다.
+export const TEPS_EDGES = { new: [267, 386, 452, 525], old: [550, 700, 800, 900] }; // 구간 0~3 의 위 끝(구간 4 는 그 위). 2024학번부터
+export const TEPS_EDGES_2023 = { new: [297, 386, 452, 525], old: [550, 700, 800, 900] }; // 2014~2023학번(기초영어 경계만 다르다, 수강편람 106~107쪽)
 export const TEPS_RANGE = { new: [0, 600], old: [10, 990] };
 export const ENGLISH_LEVELS = ["대학영어 1", "대학영어 2", "고급영어"]; // 기초영어는 영어 요건에 세지 않는다(not_counted)
+/** 영어 교과목: [단계(0 기초영어 · 1 대학영어 1 · 2 대학영어 2 · 3 고급영어), 2025학년도부터 번호, 2024학년도까지 번호, 이름](교양 대응표 course_map.json) */
+export const ENGLISH_COURSES = [
+  [0, "F21.100", "L0441.000400", "기초영어"],
+  [1, "F21.101", "L0441.000600", "대학영어 1"],
+  [2, "F21.201", "L0441.000700", "대학영어 2: 글쓰기"], [2, "F21.202", "L0441.000800", "대학영어 2: 말하기"],
+  [3, "F21.301", "L0441.001500", "고급영어: 문학"], [3, "F21.302", "L0441.001300", "고급영어: 문화와 사회"], [3, "F21.303", "L0441.001400", "고급영어: 발표"],
+  [3, "F21.304", "L0441.000900", "고급영어: 산문"], [3, "F21.305", "L0441.001200", "고급영어: 연극"], [3, "F21.306", "L0441.001100", "고급영어: 영화"],
+  [3, "F21.307", "L0441.001000", "고급영어: 학술작문"],
+];
+const LEVEL_OF = new Map(ENGLISH_COURSES.flatMap(([lv, a, b]) => [[a, lv], [b, lv]]));
+const FROM_LEVEL = [1, 1, 2, 3, 3]; // 구간 → 영어 요건에 드는 가장 낮은 단계(기초영어 구간도 대학영어 1부터 센다)
 
-/** TEPS 점수 → 구간 0~4(0: New TEPS 267 이하 … 4: 526 이상). scale "new"(New TEPS) | "old"(예전 TEPS). 정수가 아니거나 범위 밖이면 null */
-export function tepsBand(score, scale = "new") {
-  const edges = TEPS_EDGES[scale], range = TEPS_RANGE[scale];
+/**
+ * TEPS 점수 → 구간 0~4(0: 기초영어 … 3: 고급영어 453~525 · 4: 526 이상). scale "new"(New TEPS) | "old"(예전 TEPS).
+ * entryYear(학번)가 2023 이하이면 기초영어 경계가 New TEPS 297(2024학번부터 267). 정수가 아니거나 범위 밖이면 null
+ */
+export function tepsBand(score, scale = "new", entryYear = null) {
+  const y = Number(entryYear);
+  const edges = (Number.isInteger(y) && y > 0 && y <= 2023 ? TEPS_EDGES_2023 : TEPS_EDGES)[scale], range = TEPS_RANGE[scale];
   const n = typeof score === "string" && /^\s*\d+\s*$/.test(score) ? Number(score) : score;
   if (!edges || !Number.isInteger(n) || n < range[0] || n > range[1]) return null;
   const i = edges.findIndex((e) => n <= e);
@@ -407,6 +428,7 @@ export function tepsBand(score, scale = "new") {
 /**
  * 구간과 들어야 하는 영어 과목 수 → { basic: 기초영어를 먼저 들어야 하는지(학점은 영어 요건에 안 셈), path: 차례대로 들을 과목 이름 }.
  * 첫 과목은 구간대로(0·1 대학영어 1, 2 대학영어 2, 3·4 고급영어), 다음은 그 위 단계. 고급영어는 여러 과목이라 모자라면 고급영어를 되풀이한다
+ * (대학영어 2 는 글쓰기·말하기 두 과목이라 2과목을 대학영어 2 로 채워도 된다: 영어 분야 목록이 그 단계 위 과목이다)
  */
 export function englishPath(band, count = 1) {
   if (!Number.isInteger(band) || band < 0 || band > 4) return null;
@@ -415,34 +437,64 @@ export function englishPath(band, count = 1) {
   return { basic: band === 0 && n > 0, path };
 }
 
+/** 영어 과목 번호(새·옛) → 단계 0~3. 영어 과목이 아니면 null */
+export function englishLevel(code) {
+  return LEVEL_OF.get(String(code)) ?? null;
+}
+
 /** 자료의 teps_max(New TEPS 경계) → 그 구간까지(이 구간 이하이면 조건이 걸린다). 경계 값이 아니면 null(셈하지 않고 조건부 그대로) */
 const bandMax = (max) => {
   const i = TEPS_EDGES.new.indexOf(Number(max));
   return i < 0 ? null : i;
 };
+/** 자료의 teps_min(New TEPS 아래 끝, 수의대 453) → 그 구간부터(이 구간 이상이면 조건이 걸린다). 경계 바로 위 값이 아니면 null */
+const bandMin = (min) => {
+  const i = TEPS_EDGES.new.indexOf(Number(min) - 1);
+  return i < 0 ? null : i + 1;
+};
 
-/** 점수로 풀 수 있는 TEPS 조건 분야인가(자료의 cond + 경계 값 teps_max). 인문대 2019~2024학번 '점수에 따라 1~2과목'처럼 경계가 없으면 아니다 */
-const tepsGroup = (g) => Boolean(g && g.cond) && bandMax(g.teps_max) != null;
+/** 점수로 풀 수 있는 TEPS 조건 분야인가(자료의 cond + 경계 값 teps_max 또는 teps_min) */
+const tepsGroup = (g) => Boolean(g && g.cond) && (bandMax(g.teps_max) != null || bandMin(g.teps_min) != null);
+const tepsOn = (g, band) => (g.teps_max != null ? band <= bandMax(g.teps_max) : band >= bandMin(g.teps_min));
 
 /**
- * 입학 때 TEPS 구간으로 조건부 영어 분야를 푼 줄(받은 줄은 고치지 않는다): teps_max 까지이면 덧붙은 조건(also: 다른 분야와 겹쳐 세고 못 채우면 남음),
- * 넘으면 off(셈에서 빼되 시트에는 '필수 아님'으로 남긴다: 분야 차례가 자료와 같고 TEPS 칸이 그 분야 밑에 남게, update151).
- * 점수를 모르거나 경계가 자료에 없는 분야(인문대 2019~2024학번 '점수에 따라 1~2과목')는 그대로(확인 필요 · 조건부 요건)
+ * 영어 분야(자료 english)를 구간으로 들을 수 있는 단계 위 과목만 남긴 분야(update162): 번호 앞자리(F21.)는 그 단계 과목 번호로, 번호·과목 목록은 그 단계만.
+ * 낮은 단계는 수강부적격이라 영어 요건에 들지 않는다. 같은 과목 표(sameCourse)가 새·옛 번호를 잇는다
+ */
+function levelGroup(g, band) {
+  const from = FROM_LEVEL[band];
+  const ok = (code) => (LEVEL_OF.get(String(code)) ?? -1) >= from;
+  if (Array.isArray(g.courses)) return { ...g, courses: g.courses.filter((c) => ok(c.code)) };
+  if (Array.isArray(g.codes)) return { ...g, codes: g.codes.filter(ok) };
+  if ((g.prefixes || []).includes("F21.")) {
+    const { prefixes, ...rest } = g;
+    return { ...rest, codes: ENGLISH_COURSES.filter(([lv]) => lv >= from).map(([, code]) => code) };
+  }
+  return g;
+}
+
+/**
+ * 입학 때 TEPS 구간으로 영어 분야를 푼 줄(받은 줄은 고치지 않는다): TEPS 조건 분야는 걸리면 덧붙은 조건(also: 다른 분야와 겹쳐 세고 못 채우면 남음),
+ * 안 걸리면 off(셈에서 빼되 시트에는 '필수 아님'으로 남긴다: 분야 차례가 자료와 같고 TEPS 칸이 그 분야 밑에 남게, update151).
+ * 셈에 드는 영어 분야는 그 구간에서 들을 수 있는 단계 위 과목만(levelGroup, update162). 점수를 모르면 그대로(확인 필요 · 조건부 요건)
  */
 function withTeps(r, band) {
   const groups = r.extra && r.extra.groups;
-  if (band == null || !Array.isArray(groups) || !groups.some(tepsGroup)) return r;
+  if (band == null || !Array.isArray(groups) || !groups.some((g) => tepsGroup(g) || g.english)) return r;
   const out = groups.map((g) => {
-    if (!tepsGroup(g)) return g;
-    const { cond, ...rest } = g;
-    return band <= bandMax(g.teps_max) ? { ...rest, also: true, teps: true } : { ...rest, teps: true, off: true };
+    let x = g;
+    if (tepsGroup(g)) {
+      const { cond, ...rest } = g;
+      x = tepsOn(g, band) ? { ...rest, also: true, teps: true } : { ...rest, teps: true, off: true };
+    }
+    return x.english && !x.off ? levelGroup(x, band) : x;
   });
   return { ...r, extra: { ...r.extra, groups: out } };
 }
 
 /** TEPS 로 푼 줄의 영어: { band, english: 들어야 하는 영어 과목 수(0 이면 필수 아님), basic, path }(시트에 '대학영어 1부터' 같은 글을 쓰려고) */
 function tepsInfo(r, band) {
-  const counts = r.extra.groups.filter((g) => !g.off && /^영어/.test(g.name || "")).map((g) => Number(g.min_count) || 1);
+  const counts = r.extra.groups.filter((g) => g.english && !g.off).map((g) => Number(g.min_count) || 1);
   const english = counts.length ? Math.max(...counts) : 0;
   return { band, english, ...englishPath(band, english) };
 }
@@ -570,7 +622,8 @@ function perCourse(list) {
  * off(입학 때 TEPS 로 필요 없어진 영어 분야, withTeps)는 어디에도 세지 않고 시트에만 '필수 아님'으로 남긴다.
  * row.groups = [{name, need, value: {kind: met|left|check|count|off, text}, codes}](시트의 분야 소제목 값. count 는 기준 없는 분야의 들은 수).
  * 점수로 풀 수 있는 TEPS 조건 분야에는 teps: "ask"(점수 모름: 조건부 그대로) | "on"(점수로 필요: 덧붙은 조건) | "off"(점수로 필요 없음: need '필수 아님',
- * 값 글 ""). 시트가 TEPS 칸을 그 분야 머리와 조건 글 아래 둔다(디자인 162판, update151). 경계가 없는 조건(인문대 2019~2024학번)에는 teps 가 없다
+ * 값 글 ""). 시트가 TEPS 칸을 그 분야 머리와 조건 글 아래 둔다(디자인 162판, update151). 경계가 없는 조건에는 teps 가 없다
+ * (update162 부터 자료의 TEPS 조건은 모두 경계가 있다: 인문대 2019~2024학번도 452)
  */
 function evaluateGroups(r, row, got, shared, sameCourse, areas = null) {
   const e = r.extra;
@@ -659,7 +712,8 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null) {
     const extra = G.taken.filter((x) => !list.some((c) => sameCourse(c.code) === x.key)).map((x) => ({ code: x.code, name: x.name, credits: x.credits }));
     const teps = G.g.off ? "off" : G.g.teps ? "on" : tepsGroup(G.g) ? "ask" : null; // TEPS 칸을 둘 분야(update151)
     return { name: G.g.name || G.g.field || "", need: G.g.off ? "필수 아님" : needText(G.g), value, codes: G.taken.map((x) => x.code), courses: [...extra, ...list],
-      ...(G.g.cond ? { cond: G.g.cond } : {}), ...(G.g.also ? { also: true } : {}), ...(G.g.area ? { area: true } : {}), ...(teps ? { teps } : {}) };
+      ...(G.g.cond ? { cond: G.g.cond } : {}), ...(G.g.also ? { also: true } : {}), ...(G.g.area ? { area: true } : {}), ...(teps ? { teps } : {}),
+      ...(G.g.english ? { english: true } : {}) }; // english: 영어 분야(update162. 점수를 알면 courses 가 그 단계 위 과목만)
   });
   // 남은 과목(추천): 줄 기준이 모자라면 모든 분야의, 아니면 못 채운 분야의 안 들은 과목(교양 영역 분야는 빼고)
   const rowShort = totalUnknown ? null : shortOf(r, loose);
@@ -1389,8 +1443,10 @@ export function rowView(row, { program, title = null, label = null, entryYear = 
  * gpaChecks: {all, major}(시트에서 켠 '전체·전공 평점 2.0 이상'. 성적을 다 넣지 않았을 때 둘 다 켜면 졸업 평점 충족, byChecks)
  * rowChecks: {'묶음 id|요건 id': true}(시트의 '이 요건을 채웠어요', 141판 ⑥. 공통 묶음은 'common|…'). 과목 목록이 없어 확인 필요인 줄만 충족으로 보고 byChecks.
  *   목록이 있는 줄(분야·갈래 포함)은 과목 체크로 세니 그대로, 졸업 학점·졸업 평점 줄도 그대로
- * teps: 입학 때 TEPS 구간(tepsBand 결과 0~4, 모르면 null. update148). 자료의 teps_max 가 있는 조건부 영어 분야를 풀고, 푼 줄의 시트에 teps({band, english, basic, path}).
- *   점수와 상관없이 그런 분야의 sheet.groups[i].teps 가 'ask'|'on'|'off'라 시트가 TEPS 칸을 그 분야 밑에 둔다(update151. 자료의 TEPS 조건 342개는 모두 분야 조건)
+ * teps: 입학 때 TEPS 구간(tepsBand(점수, 시험, 학번) 결과 0~4, 모르면 null. update148). 자료의 teps_max·teps_min 이 있는 조건부 영어 분야를 풀고,
+ *   영어 분야(english)는 그 구간에서 들을 수 있는 단계 위 과목만 센다(update162). 푼 줄의 시트에 teps({band, english, basic, path}).
+ *   점수와 상관없이 그런 분야의 sheet.groups[i].teps 가 'ask'|'on'|'off'라 시트가 TEPS 칸을 그 분야 밑에 둔다(update151. 자료의 TEPS 조건은 모두 분야 조건),
+ *   영어 분야는 sheet.groups[i].english
  * → {total, bundles: [{kind: "common"|"program", id, title, label, choices, rows: [rowView]}], missing: [자료가 없는 과정 id]}.
  * 공통: 졸업 학점 · 졸업 평점 · 주전공 판의 교양 줄. 주전공 묶음에는 교양 줄을 다시 넣지 않는다
  */

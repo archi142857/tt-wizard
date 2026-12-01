@@ -204,7 +204,7 @@
       "parallel"
      ],
      "text": "외국어 6학점: 영어 1개 교과목 및 외국어 1개 교과목",
-     "min_count": 1,
+     "min_count": 2,
      "min_credits": 6,
      "courses": [
       {
@@ -215,7 +215,9 @@
      ],
      "status": "확인",
      "src": [
-      "s7"
+      "s7",
+      "s46",
+      "s47"
      ],
      "note": "입학 때 TEPS 801(New TEPS 453) 이상이면 '고급영어: 발표'를 반드시 들어야 한다(조건부 과목). 영어 과목 판정은 편람 영역으로.",
      "extra_research": {
@@ -237,7 +239,44 @@
          "F29."
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "prefixes": [
+         "F21."
+        ],
+        "area": true,
+        "min_count": 1,
+        "also": true,
+        "english": true
+       },
+       {
+        "name": "고급영어: 발표",
+        "courses": [
+         {
+          "code": "F21.303",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "L0441.001400"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "teps_min": 453,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "F21.100",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "L0441.000400"
+        ]
        }
       ]
      },
@@ -673,7 +712,7 @@
       "parallel"
      ],
      "text": "외국어 6학점: 영어 1개 교과목 및 외국어 1개 교과목(입학 시 TEPS 801(New TEPS 453) 이상이면 '고급영어: 발표' 필수)",
-     "min_count": 1,
+     "min_count": 2,
      "min_credits": 6,
      "courses": [
       {
@@ -685,7 +724,8 @@
      "status": "확인",
      "src": [
       "s17",
-      "s18"
+      "s18",
+      "s46"
      ],
      "extra_research": {
       "ge_area": "외국어"
@@ -699,7 +739,53 @@
          "L0441."
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "also": true,
+        "english": true
+       },
+       {
+        "name": "고급영어: 발표",
+        "courses": [
+         {
+          "code": "L0441.001400",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "F21.303"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "teps_min": 453,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -1197,7 +1283,7 @@
       "parallel"
      ],
      "text": "외국어 6학점: 영어 1개 교과목 및 외국어 1개 교과목(입학 시 TEPS 801(New TEPS 453) 이상이면 '고급영어: 발표' 필수)",
-     "min_count": 1,
+     "min_count": 2,
      "min_credits": 6,
      "courses": [
       {
@@ -1209,7 +1295,8 @@
      "status": "확인",
      "src": [
       "s17",
-      "s18"
+      "s18",
+      "s46"
      ],
      "extra_research": {
       "ge_area": "외국어"
@@ -1223,7 +1310,53 @@
          "L0441."
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "also": true,
+        "english": true
+       },
+       {
+        "name": "고급영어: 발표",
+        "courses": [
+         {
+          "code": "L0441.001400",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "F21.303"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "teps_min": 453,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -1784,7 +1917,7 @@
       "parallel"
      ],
      "text": "외국어 5학점: 영어 1개 교과목 및 외국어 1개 교과목(TEPS 801 이상이면 '고급영어: 발표' 필수)",
-     "min_count": 1,
+     "min_count": 2,
      "min_credits": 5,
      "courses": [
       {
@@ -1796,7 +1929,8 @@
      "status": "확인",
      "src": [
       "s33",
-      "s34"
+      "s34",
+      "s46"
      ],
      "extra_research": {
       "ge_area": "외국어"
@@ -1810,7 +1944,53 @@
          "L0441."
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "also": true,
+        "english": true
+       },
+       {
+        "name": "고급영어: 발표",
+        "courses": [
+         {
+          "code": "L0441.001400",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "F21.303"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "teps_min": 453,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -2270,7 +2450,7 @@
       "parallel"
      ],
      "text": "외국어 5학점: 영어 1개 교과목 및 외국어 1개 교과목(TEPS 801 이상이면 '고급영어: 발표' 필수)",
-     "min_count": 1,
+     "min_count": 2,
      "min_credits": 5,
      "courses": [
       {
@@ -2282,7 +2462,8 @@
      "status": "확인",
      "src": [
       "s33",
-      "s34"
+      "s34",
+      "s46"
      ],
      "extra_research": {
       "ge_area": "외국어"
@@ -2296,7 +2477,53 @@
          "L0441."
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "also": true,
+        "english": true
+       },
+       {
+        "name": "고급영어: 발표",
+        "courses": [
+         {
+          "code": "L0441.001400",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "F21.303"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 들어야 해요.",
+        "teps_min": 453,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -2971,6 +3198,18 @@
    "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
+  },
+  "s46": {
+   "title": "2026학년도 1학기 기초교양 수강편람",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
+   "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
+   "accessed": "2026-12-01"
+  },
+  "s47": {
+   "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
+   "locator": "단과대학별 교양 이수표 외국어 칸·비고",
+   "accessed": "2026-12-01"
   }
  },
  "checked_on": "2026-11-12"

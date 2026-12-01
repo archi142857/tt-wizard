@@ -5,7 +5,7 @@ import {
   pickVersion, pickVersionFor, rowsForEntry, buildSameCourse, tidyRecords, evaluateProgram, creditSummary, gpa, gradeNeeded,
   termCreditLimit, withinLimit, isMajorCourse, suggestCourses, rankSuggestions, planTerm,
   suggestionTag, rowName, termName, nextRegularTerm, nthRegularTerm, hasCoursebook, versionLabel, versionChoices,
-  takenTerms, gradView, basisText, limitLine, deptLink, sourceTexts, shortLocator, rowView, josaRo, tepsBand, englishPath,
+  takenTerms, gradView, basisText, limitLine, deptLink, sourceTexts, shortLocator, rowView, josaRo, tepsBand, englishPath, englishLevel,
 } from "../web/js/requirements.js";
 import { gapFit, parseCourses, TravelMatrix, fitLabel, countFeasible } from "../web/js/engine.js";
 
@@ -171,12 +171,14 @@ const out = read(casesPath).map((c) => {
           rows: Object.fromEntries(b.rows.map((r) => [r.id, { name: r.name, value: r.value.text, aria: r.aria, summary: r.sheet.summary, progress: r.progress,
             byChecks: Boolean(r.byChecks), groups: r.sheet.groups ? r.sheet.groups.map((g) => [g.name, g.value.text]) : null, cond: Boolean(r.sheet.cond),
             teps: r.sheet.teps || null, tepsGroups: r.sheet.groups ? r.sheet.groups.map((g) => [g.name, g.teps || null, g.need]) : null,
+            english: r.sheet.groups ? r.sheet.groups.map((g) => Boolean(g.english)) : null,
             groupCourses: r.sheet.groups ? r.sheet.groups.map((g) => (g.courses || []).map((x) => x.code)) : null,
             strong: r.sheet.strong, because: r.sheet.because, meta: r.sheet.meta, link: r.sheet.link, checked: r.sheet.checked,
             courses: r.sheet.courses.map((x) => [x.code, x.taken, x.meta]), sources: r.sheet.sources.map((x) => x.text) }])) })) };
     }
-    case "teps": // 입학 때 TEPS(update148): 점수 → 구간, 구간·과목 수 → 영어 차례
-      return { bands: c.scores.map(([s, scale]) => tepsBand(s, scale)), paths: c.paths.map(([b, n]) => englishPath(b, n)) };
+    case "teps": // 입학 때 TEPS(update148): 점수(·시험·학번, update162) → 구간, 구간·과목 수 → 영어 차례, 번호 → 영어 단계
+      return { bands: c.scores.map(([s, scale, year]) => (year === undefined ? tepsBand(s, scale) : tepsBand(s, scale, year))),
+        paths: c.paths.map(([b, n]) => englishPath(b, n)), levels: (c.codes || []).map(englishLevel) };
     case "limitline":
       return limitLine({ common, who: c.who, term: c.term, credits: c.credits, chosen: c.chosen ?? null });
     case "fitlabel":

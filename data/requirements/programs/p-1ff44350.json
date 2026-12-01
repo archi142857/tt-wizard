@@ -867,7 +867,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "F21.100",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "L0441.000400"
+        ]
        }
       ]
      },
@@ -2253,7 +2264,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -3638,7 +3660,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -5037,7 +5070,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -6437,8 +6481,19 @@
         ],
         "area": true,
         "min_count": 1,
-        "cond": "입학 때 TEPS 900점 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -7819,8 +7874,19 @@
         ],
         "area": true,
         "min_count": 1,
-        "cond": "입학 때 TEPS 900점 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },

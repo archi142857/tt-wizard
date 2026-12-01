@@ -194,7 +194,8 @@ def test_campus_export_has_dorms():
     for label in LABELS:  # 화면이 건물 번호로 그리지 않게 기숙사 동 목록에는 남는다: 좌표는 있고 이동시간 지점은 아니다
         _name, lat, lon = campus["buildings"][label]
         assert lat and lon and label not in campus["ids"] and label == "919"
-    assert campus["homes"] == [["GATE", "정문"], ["919A", "기숙사"]]  # 화면 차례: 정문 · 기숙사 · 다른 건물. 기숙사는 처음 919A동
+    # 화면 차례: 정문 · 기숙사 · 주요 거점(update160, 이동시간 표에 행정관 정류장이 들어온 뒤) · 다른 건물. 기숙사는 처음 919A동
+    assert campus["homes"] == [["GATE", "정문"], ["919A", "기숙사"], ["STOP60", "행정관 정류장"]]
     assert campus["buildings"]["906"][0] == "(관악사)학부 생활관"  # 이름은 기숙사 동 목록이 캠퍼스맵 목록(대학원 생활관)보다 앞선다
     four = [campus["ids"].index(b) for b in ("919A", "919B", "919C", "919D")]
     assert four == sorted(four) and four[-1] - four[0] == 3  # 번호순으로 나란히

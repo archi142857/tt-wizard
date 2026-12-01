@@ -581,7 +581,8 @@
          "F21."
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 1,
+        "english": true
        },
        {
         "name": "영어 2과목",
@@ -591,7 +592,8 @@
         "area": true,
         "min_count": 2,
         "cond": "입학 때 TEPS 800점(New TEPS 452점) 이하였다면 영어 2과목이 필요해요.",
-        "teps_max": 452
+        "teps_max": 452,
+        "english": true
        }
       ],
       "not_counted": [
@@ -1126,7 +1128,8 @@
      "status": "확인",
      "src": [
       "s6",
-      "s7"
+      "s7",
+      "s17"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -1147,7 +1150,8 @@
          "L0441.001500"
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 1,
+        "english": true
        },
        {
         "name": "영어 2과목",
@@ -1165,7 +1169,19 @@
         ],
         "area": true,
         "min_count": 2,
-        "cond": "입학 때 TEPS 점수에 따라 영어 2과목이 필요할 수 있어요."
+        "cond": "입학 때 TEPS 800점(New TEPS 452점) 이하였다면 영어 2과목이 필요해요.",
+        "teps_max": 452,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      }
@@ -1955,7 +1971,8 @@
      "status": "확인",
      "src": [
       "s6",
-      "s7"
+      "s7",
+      "s17"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -1976,7 +1993,8 @@
          "L0441.001500"
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 1,
+        "english": true
        },
        {
         "name": "영어 2과목",
@@ -1994,7 +2012,19 @@
         ],
         "area": true,
         "min_count": 2,
-        "cond": "입학 때 TEPS 점수에 따라 영어 2과목이 필요할 수 있어요."
+        "cond": "입학 때 TEPS 800점(New TEPS 452점) 이하였다면 영어 2과목이 필요해요.",
+        "teps_max": 452,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      }
@@ -2774,7 +2804,8 @@
      "status": "확인",
      "src": [
       "s6",
-      "s7"
+      "s7",
+      "s17"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2795,7 +2826,8 @@
          "L0441.001500"
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 1,
+        "english": true
        },
        {
         "name": "영어 2과목",
@@ -2813,7 +2845,19 @@
         ],
         "area": true,
         "min_count": 2,
-        "cond": "입학 때 TEPS 점수에 따라 영어 2과목이 필요할 수 있어요."
+        "cond": "입학 때 TEPS 800점(New TEPS 452점) 이하였다면 영어 2과목이 필요해요.",
+        "teps_max": 452,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      }
@@ -3594,7 +3638,8 @@
      "status": "확인",
      "src": [
       "s6",
-      "s7"
+      "s7",
+      "s17"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3615,7 +3660,8 @@
          "L0441.001500"
         ],
         "area": true,
-        "min_count": 1
+        "min_count": 1,
+        "english": true
        },
        {
         "name": "영어 2과목",
@@ -3633,7 +3679,19 @@
         ],
         "area": true,
         "min_count": 2,
-        "cond": "입학 때 TEPS 점수에 따라 영어 2과목이 필요할 수 있어요."
+        "cond": "입학 때 TEPS 800점(New TEPS 452점) 이하였다면 영어 2과목이 필요해요.",
+        "teps_max": 452,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      }
@@ -4062,6 +4120,12 @@
    "url": "https://meehak.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EC%9A%94%EA%B1%B4/",
    "locator": "심화전공 문구",
    "accessed": "2026-11-12"
+  },
+  "s17": {
+   "title": "2026학년도 1학기 기초교양 수강편람",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
+   "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
+   "accessed": "2026-12-01"
   }
  },
  "checked_on": "2026-11-12"

@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import requirements_lists  # noqa: E402  (update127: 셀 수 없던 줄을 셀 수 있는 꼴로)
 import requirement_rules  # noqa: E402  (update135: 규칙 설명 줄·외국어진행강좌 셈 꼴·백엔드가 찾은 사실)
+import english_rules  # noqa: E402  (update162: 단과대학·학번별 영어 이수 규정으로 외국어·영어 줄 맞추기)
 import snugenie  # noqa: E402  (update135: 스누지니 전공 탐색 조사 자료로 확인)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -822,6 +823,8 @@ def main(argv: list[str] | None = None) -> int:
             counted[k] = counted.get(k, 0) + n
         counted["규칙 설명"] = counted.get("규칙 설명", 0) + requirement_rules.mark_rules(prog)  # update135
         counted["전공 학점 줄"] = counted.get("전공 학점 줄", 0) + requirements_lists.add_major_totals(prog)  # update135
+        for k, n in english_rules.fix_program(prog).items():  # update162: 셀 수 있는 꼴로 바꾼 뒤 영어 규정(TEPS 경계·영어 분야·기초영어 뺌)
+            counted[f"영어 규정 {k}"] = counted.get(f"영어 규정 {k}", 0) + n
         counted["대체 번호 정리"] = counted.get("대체 번호 정리", 0) + clean_alts(prog, old_codes)  # 11/17: '번호(설명)' → 번호, 조사 자료의 옛 번호
         counted["출처 제목"] = counted.get("출처 제목", 0) + clean_sources(prog)  # update150: 누리집 → 홈페이지, 조사 메모는 memo 로. update152: 수강편람·스누지니 제목
         (out / "programs" / f"{prog['id']}.json").write_text(json.dumps(prog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

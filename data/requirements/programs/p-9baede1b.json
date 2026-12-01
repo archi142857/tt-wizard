@@ -652,63 +652,111 @@
      "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수(기초영어는 외국어 학점에 안 듦)",
      "min_count": 2,
      "min_credits": 6,
-     "courses": [
-      {
-       "code": "F21.101",
-       "name": "대학영어 1",
-       "credits": 3
-      },
-      {
-       "code": "F21.201",
-       "name": "대학영어 2: 글쓰기",
-       "credits": 3
-      },
-      {
-       "code": "F21.202",
-       "name": "대학영어 2: 말하기",
-       "credits": 3
-      },
-      {
-       "code": "F21.301",
-       "name": "고급영어: 문학",
-       "credits": 3
-      },
-      {
-       "code": "F21.302",
-       "name": "고급영어: 문화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "F21.303",
-       "name": "고급영어: 발표",
-       "credits": 3
-      },
-      {
-       "code": "F21.304",
-       "name": "고급영어: 산문",
-       "credits": 3
-      },
-      {
-       "code": "F21.305",
-       "name": "고급영어: 연극",
-       "credits": 3
-      },
-      {
-       "code": "F21.306",
-       "name": "고급영어: 영화",
-       "credits": 3
-      },
-      {
-       "code": "F21.307",
-       "name": "고급영어: 학술작문",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
-      "s12"
+      "s12",
+      "s32",
+      "s33"
      ],
-     "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요."
+     "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
+     "extra_research": {
+      "courses": [
+       {
+        "code": "F21.101",
+        "name": "대학영어 1",
+        "credits": 3
+       },
+       {
+        "code": "F21.201",
+        "name": "대학영어 2: 글쓰기",
+        "credits": 3
+       },
+       {
+        "code": "F21.202",
+        "name": "대학영어 2: 말하기",
+        "credits": 3
+       },
+       {
+        "code": "F21.301",
+        "name": "고급영어: 문학",
+        "credits": 3
+       },
+       {
+        "code": "F21.302",
+        "name": "고급영어: 문화와 사회",
+        "credits": 3
+       },
+       {
+        "code": "F21.303",
+        "name": "고급영어: 발표",
+        "credits": 3
+       },
+       {
+        "code": "F21.304",
+        "name": "고급영어: 산문",
+        "credits": 3
+       },
+       {
+        "code": "F21.305",
+        "name": "고급영어: 연극",
+        "credits": 3
+       },
+       {
+        "code": "F21.306",
+        "name": "고급영어: 영화",
+        "credits": 3
+       },
+       {
+        "code": "F21.307",
+        "name": "고급영어: 학술작문",
+        "credits": 3
+       }
+      ]
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "F21.",
+         "F22.",
+         "F23.",
+         "F24.",
+         "F25.",
+         "F26.",
+         "F27.",
+         "F28.",
+         "F29."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "prefixes": [
+         "F21."
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "F21.100",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "L0441.000400"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "english_rules"
     },
     {
      "id": "edu-phy-ge-keys",
@@ -1815,7 +1863,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -3074,7 +3133,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -4365,7 +4435,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -5660,7 +5741,18 @@
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
-        "teps_max": 525
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
        }
       ]
      },
@@ -6280,6 +6372,18 @@
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/12/Explanation_kor_2020.pdf",
    "locator": "표 1 p.9 사범대학 행('19학년도부터 수학 38·과학교육계 39), 표 2 p.11",
    "accessed": "2026-11-12"
+  },
+  "s32": {
+   "title": "2026학년도 1학기 기초교양 수강편람",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
+   "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
+   "accessed": "2026-12-01"
+  },
+  "s33": {
+   "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
+   "locator": "단과대학별 교양 이수표 외국어 칸·비고",
+   "accessed": "2026-12-01"
   }
  },
  "checked_on": "2026-11-12"

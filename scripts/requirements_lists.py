@@ -167,12 +167,23 @@ TEPS_OLD_NEW = {550: 267, 700: 386, 800: 452, 900: 525}
 
 def teps_max(cond: str) -> int | None:
     """조건부 영어 글 → 그 조건이 걸리는 New TEPS 위 끝(이 점수 이하이면 필요. 앱 requirements.js 가 입학 때 TEPS 로 푼다, update148).
-    글에 경계가 없으면('입학 때 TEPS 점수에 따라 …', 인문대 2019~2024학번) None: 점수를 알아도 조건부 그대로"""
+    글에 경계가 없으면('입학 때 TEPS 점수에 따라 …') None: 점수를 알아도 조건부 그대로. '… 이상이었다면'(수의대 '고급영어: 발표')은 아래 끝이라 teps_min"""
+    if re.search(r"점\)?\s*이상", cond or ""):
+        return None
     m = re.search(r"New TEPS (\d{3})점", cond or "")
     if m:
         return int(m.group(1))
     m = re.search(r"TEPS (\d{3})점 이하", cond or "")
     return TEPS_OLD_NEW.get(int(m.group(1))) if m else None
+
+
+def teps_min(cond: str) -> int | None:
+    """'입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 …' → 그 조건이 걸리는 New TEPS 아래 끝(이 점수 이상이면 필요, update162). 없으면 None"""
+    m = re.search(r"New TEPS (\d{3})점\)?\s*이상", cond or "")
+    if m:
+        return int(m.group(1))
+    m = re.search(r"TEPS (\d{3})점 이상", cond or "")
+    return {551: 268, 701: 387, 801: 453, 901: 526}.get(int(m.group(1))) if m else None
 
 
 def with_teps(group: dict) -> dict:

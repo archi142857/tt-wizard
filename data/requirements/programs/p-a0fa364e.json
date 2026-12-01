@@ -152,7 +152,9 @@
      "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s16",
+      "s17"
      ],
      "note": "전체 교양 칸 학점 없음(4+6+20+9+3=42).",
      "name": "외국어",
@@ -173,6 +175,27 @@
         ],
         "area": true,
         "min_count": 2
+       },
+       {
+        "name": "영어",
+        "prefixes": [
+         "F21."
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "F21.100",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "L0441.000400"
+        ]
        }
       ]
      },
@@ -460,6 +483,18 @@
    "url": "https://anibiotech.snu.ac.kr/index.php?hCode=EDU_03_03_08",
    "locator": "1. 기본 이수 요건 마(농업생명과학대학 공통: 2008학년도 신입생부터 외국어진행강좌 3과목, 그중 전공 1과목 이상, 대학영어 포함)",
    "accessed": "2026-11-17"
+  },
+  "s16": {
+   "title": "2026학년도 1학기 기초교양 수강편람",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
+   "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
+   "accessed": "2026-12-01"
+  },
+  "s17": {
+   "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
+   "locator": "단과대학별 교양 이수표 외국어 칸·비고",
+   "accessed": "2026-12-01"
   }
  },
  "checked_on": "2026-11-12"
