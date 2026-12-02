@@ -1077,6 +1077,381 @@ export function planTerm(suggestions, picks, { cap = 18, exempt = [], fits = () 
   return out;
 }
 
+// ---------------------------------------------------------------- 로드맵 (update171)
+// 사용자 12/2: '졸업 목표 시기를 정하면 정해진 조건들을 만족하면서 시간이 겹치지 않도록 로드맵을 짜주는'(졸업 요건 탭의 '다음 학기' 자리).
+// 남은 요건 줄을 목표 학기까지의 정규 학기에 나눈다. 전공은 과목으로(전선 학점도 그 과정 학과의 전선 과목으로 채움), 교양 영역은 자리로
+// (사용자 12/2 '전선은 과목, 교양은 자리'). 열리는 학기와 권장 학년은 수강편람(offers.json, scripts/roadmap_offers.py), 시간 겹침은
+// 작년 같은 학기 편람으로 본다(다음 학기 이후 편람은 아직 없다). 기기 안에서만 계산한다(서버 없음).
+
+/** offers.json → 과목 번호 → { grade(편람 학년, 모르면 null), years: { 1: [열린 해…], 2: [...] }, last(자료 끝 해), cls(편람 교과구분) } | null */
+export function offerTable(offers) {
+  const y0 = offers && offers.years ? Number(offers.years[0]) : 0, last = offers && offers.years ? Number(offers.years[1]) : 0;
+  const map = new Map(Object.entries((offers && offers.courses) || {}));
+  const memo = new Map();
+  return (code) => {
+    if (memo.has(code)) return memo.get(code);
+    const v = map.get(code);
+    let out = null;
+    if (v) {
+      const years = { 1: [], 2: [] };
+      [...String(v[1] || "")].forEach((b, i) => { if (b === "1") years[1].push(y0 + i); });
+      [...String(v[2] || "")].forEach((b, i) => { if (b === "1") years[2].push(y0 + i); });
+      out = { grade: Number(v[0]) || null, years, last, cls: v[3] || null };
+    }
+    memo.set(code, out);
+    return out;
+  };
+}
+
+/**
+ * 그 해 그 학기(half 1, 2)에 열릴 것 같은가. 자료 끝 해까지 3해(2026 이면 2024~2026) 안에 그 학기에 열린 적이 있으면 열린다고 본다.
+ * 그 3해 안에 해를 걸러 열렸으면(열린 해가 둘 이상이고 사이가 모두 2) 같은 홀짝 해에만(격년).
+ * 돌려주는 것: { open, biennial }
+ */
+const recentYears = (offer, half) => (offer ? (offer.years[half] || []).filter((y) => y >= offer.last - 2) : []);
+export function offeredIn(offer, year, half) {
+  if (!offer) return { open: false, biennial: false };
+  const recent = recentYears(offer, half);
+  if (!recent.length) return { open: false, biennial: false };
+  const gaps = recent.slice(1).map((y, i) => y - recent[i]);
+  const biennial = recent.length >= 2 && gaps.every((g) => g === 2);
+  return { open: biennial ? (year - recent[recent.length - 1]) % 2 === 0 : true, biennial };
+}
+
+/** from 부터 to 까지 정규 학기(둘 다 넣음). to 가 from 보다 앞이면 [] */
+export function regularTerms(from, to) {
+  const out = [];
+  let t = isRegularTerm(from) ? from : nextRegularTerm(from);
+  for (let i = 0; t && termOrder(t) <= termOrder(to) && i < 40; i++) {
+    out.push(t);
+    t = nextRegularTerm(t);
+  }
+  return out;
+}
+
+/** 처음 고르는 목표 학기: 4학년 2학기(입학 연도 + 3 의 2학기). 그 학기가 이미 지났으면 첫 학기 */
+const yearOf = (y) => (y == null || y === "" || !Number.isFinite(Number(y)) ? null : Number(y));
+export function defaultRoadmapTarget(entryYear, from) {
+  const t = yearOf(entryYear) != null ? `${yearOf(entryYear) + 3}-2` : null;
+  return t && termOrder(t) >= termOrder(from) ? t : from;
+}
+
+/** 졸업 목표로 고를 수 있는 학기(디자인 179판): 첫 학기부터 6학년 2학기(입학 연도 + 5 의 2학기)까지. 학번을 모르면 첫 학기부터 6해 */
+export function roadmapTargets(entryYear, from) {
+  const y = (yearOf(entryYear) ?? Number(String(from).slice(0, 4))) + 5;
+  return regularTerms(from, `${y}-2`);
+}
+
+/** 과/와: 끝 글자 받침(숫자는 읽는 소리로 2, 4, 5, 9 는 받침 없음. 로마자는 L, M, N, R 만 받침) */
+export function josaGwa(word) {
+  const s = String(word || "").replace(/[\s)\]>」』"'.]+$/u, "");
+  const ch = s.charAt(s.length - 1);
+  const k = ch.charCodeAt(0) - 0xac00;
+  if (k >= 0 && k < 11172) return k % 28 === 0 ? "와" : "과";
+  if (/[0-9]/.test(ch)) return /[2459]/.test(ch) ? "와" : "과";
+  return /[lmnrLMNR]/.test(ch) ? "과" : "와";
+}
+
+// 못 넣은 까닭 글(디자인 179판 ②, 글은 라이팅 검수). clash 는 겹치는 과목 이름을 넣는다
+const RM_REASON = {
+  not_offered: () => "남은 학기에 열리지 않아요", no_term: () => "남은 학기에 열리지 않아요",
+  prereq: () => "선이수 과목을 먼저 들을 학기가 모자라요", full: () => "학기당 최대 학점 안에 넣을 자리가 없어요",
+  clash: (w) => (w ? `${w}${josaGwa(w)} 시간이 겹쳐요` : "다른 과목과 시간이 겹쳐요"),
+};
+
+const RM_SLOT = 3; // 교양 자리, 일반선택 자리 한 칸 학점
+
+/**
+ * 로드맵. picks = [{ program, version, role, rows }](rows = evaluateProgram 결과, 첫째가 주전공).
+ * opts:
+ *  - from, to: 첫 학기와 목표 학기('2027-1', '2028-2'). 정규 학기만
+ *  - entryYear: 학번(몇 학년 몇 학기). 없으면 학년을 모른다
+ *  - offers: offerTable(offers.json) 결과
+ *  - basis: { 1: 편람 과목(parseCourses), 2: ... } 작년 같은 학기 편람. 과목 이름, 학점, 교과구분, 전선 후보, 시간 겹침에 쓴다
+ *  - fits(courses, half): 그 학기 과목들(편람 과목)로 시간표가 하나라도 나오나(앱: engine.countFeasible(cs, { limit: 1 }).count > 0)
+ *  - cap: 학기 최대 학점(기본 18), exempt: 상한 밖 과목 번호(term_limit.exempt_codes)
+ *  - earned: 지금까지 얻은 학점(creditSummary total), total: 졸업 학점(없으면 주전공 판 credits.grad, 그것도 없으면 130)
+ *  - prereqs: Map(과목 → [{ code, kind: "required" | "recommended" }]) 학과 자료의 선이수. 없으면 편람 학년 차례만
+ *  - tracks: { 과정 id: { 과목 번호: ['2-1', '2-2' …] } } 교과과정 이수표준형태의 권장 학년과 학기(scripts/roadmap_tracks.py). 있으면 편람 학년보다 먼저 쓴다
+ *  - taken: 들은 과목 번호(같은 과목 묶음 기준. 선이수 확인)
+ *  - sameCourse
+ * 돌려주는 것:
+ *  { terms: [{ term, nth, grade, half, courses: [{ code, name, credits, cls, why: [{ program, row, name }], label, tags, kind, only, biennial, timeUnknown, after }],
+ *              slots: [{ kind: "ge" | "free", program, row, name, credits, options }], credits }],
+ *    left: [{ code, name, credits, why: [...], label, kind, reason: "not_offered" | "no_term" | "prereq" | "full" | "clash", reasonText, with }],
+ *    (kind: required 다 들어야 하는 줄, choice 몇 중 몇 줄에서 고름, elective 전공 학점을 채우려 고른 전선. 화면은 elective 를 '전선 n학점'처럼 묶어도 된다)
+ *    slotsLeft: 넣지 못한 자리 학점, notes: [{ program, row, name, reason }], target: 학기 목표 학점, counts: { total, placed } (과목 줄 수) }
+ *  label: 채우는 요건 이름(주전공 줄이면 줄 이름만, 다른 과정이면 '과정 이름 줄 이름'), tags: '1학기에만 열려요', '2학기에만 열려요', '선이수 OO'(디자인 179판 ①)
+ *  with: clash 일 때 그 학기에 먼저 넣은 과목 가운데 이 과목과 둘만으로도 시간표가 안 나오는 과목 이름(없으면 null)
+ */
+export function planRoadmap(picks, opts = {}) {
+  const same = opts.sameCourse || ((c) => c);
+  const offerOf = opts.offers || (() => null);
+  const cap = Number(opts.cap) || 18;
+  const free = new Set(opts.exempt || []);
+  const prereqs = opts.prereqs || new Map();
+  const taken = new Set([...(opts.taken || [])].map(same));
+  const basis = opts.basis || {};
+  const fits = opts.fits || (() => true);
+  const tracks = new Map(Object.entries(opts.tracks || {}).map(([pid, t]) => [pid, new Map(Object.entries(t || {}).map(([code, ks]) => [same(code), ks]))]));
+  /** 이 과목의 권장 칸 [{ g, h }]: 그 과목을 쓰는 과정들의 이수표준형태(없으면 고른 과정 모두에서 찾는다) */
+  const trackOf = (code, pids) => {
+    const out = [];
+    for (const pid of pids.length ? pids : [...tracks.keys()]) for (const k of (tracks.get(pid) || new Map()).get(same(code)) || []) {
+      const m = /^(\d)-(1|2)$/.exec(k);
+      if (m && !out.some((x) => x.g === Number(m[1]) && x.h === Number(m[2]))) out.push({ g: Number(m[1]), h: Number(m[2]) });
+    }
+    return out.sort((a, b) => a.g - b.g || a.h - b.h);
+  };
+  const terms = regularTerms(opts.from, opts.to).map((term) => {
+    const nth = nthRegularTerm(opts.entryYear, term);
+    return { term, year: Number(term.slice(0, 4)), half: Number(term.slice(5)), nth, grade: nth ? Math.ceil(nth / 2) : null,
+      courses: [], slots: [], credits: 0 };
+  });
+  const byCode = { 1: new Map(), 2: new Map() };
+  for (const h of [1, 2]) for (const c of basis[h] || []) byCode[h].set(same(c.id), c);
+  const info = (code, fallback = {}) => {
+    const c = byCode[1].get(same(code)) || byCode[2].get(same(code)), o = offerOf(code);
+    return { name: (c && c.name) || fallback.name || code, credits: Number((c && c.credit) ?? fallback.credits) || 0, cls: (c && c.cls) || fallback.cls || (o && o.cls) || null };
+  };
+
+  // 1) 남은 줄 → 과목(items), 고를 것(choices), 자리(slots), 알림(notes)
+  const items = new Map(); // 같은 과목 열쇠 → { code, name, credits, cls, why, major: Set(과정 id) }
+  // tier: 0 다 들어야 하는 줄의 과목, 1 몇 중 몇 줄에서 고른 과목, 2 전공 학점을 채우는 전선. 넣을 자리가 모자라면 0 부터
+  const add = (code, why, fallback, majorOf = null, tier = 0) => {
+    const k = same(code);
+    if (taken.has(k)) return;
+    const it = items.get(k) || { code, ...info(code, fallback), why: [], major: new Set(), tier };
+    if (!it.why.some((w) => w.program === why.program && w.row === why.row)) it.why.push(why);
+    if (majorOf) it.major.add(majorOf);
+    it.tier = Math.min(it.tier, tier);
+    items.set(k, it);
+  };
+  const slots = [], notes = [], fills = [];
+  let geTotal = null;
+  for (const { program, version, rows } of picks || []) {
+    const defs = new Map(((version && version.requirements) || []).map((r) => [r.id, r]));
+    for (const r of rows || []) {
+      const d = defs.get(r.id) || {}, why = { program: program.id, row: r.id, name: rowName(r) };
+      if (r.state === "check") { notes.push({ ...why, reason: r.reason || null }); continue; }
+      if (r.state !== "remaining") continue;
+      const left = r.missing || [];
+      const major = r.type !== "ge";
+      if (d.sum && d.sum.of === "ge") { geTotal = { ...why, left: Math.max(0, ((r.need && r.need.credits) || 0) - ((r.have && r.have.credits) || 0)) }; continue; }
+      if ((d.sum && d.sum.of === "major") || ((r.type === "double" || r.type === "minor") && !left.length && r.need && r.need.credits != null)) {
+        fills.push({ ...why, pick: picks.find((p) => p.program === program), need: Math.max(0, r.need.credits - ((r.have && r.have.credits) || 0)) });
+        continue;
+      }
+      if (left.length) {
+        const strength = rowStrength(r);
+        if (strength === "need") { for (const m of left) add(m.code, why, m, major ? program.id : null); continue; }
+        // 몇 중 몇: 전공은 과목을 고르고, 교양은 자리(사용자 12/2)
+        const k = r.short && r.short.unit === "과목" ? r.short.left : 1;
+        if (!major) {
+          const per = Number(left[0].credits) || RM_SLOT;
+          for (let i = 0; i < k; i++) slots.push({ kind: "ge", ...why, credits: per, options: left.map((m) => m.code) });
+          continue;
+        }
+        const pickable = left.filter((m) => !taken.has(same(m.code)))
+          .map((m) => ({ m, o: offerOf(m.code) }))
+          .sort((a, b) => Number(!a.o) - Number(!b.o) || (a.o && b.o ? (a.o.grade || 9) - (b.o.grade || 9) : 0) || String(a.m.code).localeCompare(String(b.m.code)));
+        let need = r.short && r.short.unit === "학점" ? r.short.left : k;
+        for (const { m } of pickable) {
+          if (need <= 0) break;
+          add(m.code, why, m, program.id, 1);
+          need -= r.short && r.short.unit === "학점" ? Number(m.credits) || RM_SLOT : 1;
+        }
+        continue;
+      }
+      if (r.type === "ge") {
+        const unit = r.short ? r.short.unit : "학점", n = r.short ? r.short.left : 0;
+        if (unit === "학점") for (let c = n; c > 0; c -= RM_SLOT) slots.push({ kind: "ge", ...why, credits: Math.min(RM_SLOT, c), options: null });
+        else {
+          const per = r.need && r.need.credits && r.need.count ? r.need.credits / r.need.count : RM_SLOT;
+          for (let i = 0; i < n; i++) slots.push({ kind: "ge", ...why, credits: per, options: null });
+        }
+        continue;
+      }
+      notes.push({ ...why, reason: r.type === "thesis" ? "thesis" : null }); // 과목 목록이 없는 남은 줄(졸업논문 심사 같은 것)
+    }
+  }
+  // 전공 학점 채우기: 그 과정 학과의 전선(작년 편람 두 학기)을 권장 학년 차례로(사용자 12/2 '전선은 과목')
+  for (const f of fills) {
+    const planned = [...items.values()].filter((it) => it.major.has(f.program)).reduce((s, it) => s + it.credits, 0);
+    let need = f.need - planned;
+    if (need <= 0 || !f.pick) continue;
+    const pool = new Map();
+    for (const h of [1, 2]) for (const c of basis[h] || []) {
+      const k = same(c.id);
+      if (c.cls !== "전선" || taken.has(k) || items.has(k) || pool.has(k) || (c.program && c.program !== "학사")) continue;
+      if (!isMajorCourse({ code: c.id, cls: c.cls, dept: c.dept, key: k }, f.pick.program, f.pick.version, same)) continue;
+      pool.set(k, c);
+    }
+    // 차례: 그 과정 학과가 연 과목 → 남은 학기 학년 안의 권장 학년(낮은 것부터) → 그 밖 → 번호. 다른 줄 목록에 걸린 과목(공학개론 같은 것)은 뒤로
+    const own = new Set(f.pick.program.depts || []), listed = requirementCodes(f.pick.version);
+    const lo = terms.length && terms[0].grade ? terms[0].grade : 1, hi = terms.length && terms[terms.length - 1].grade ? terms[terms.length - 1].grade : 4;
+    // 이수표준형태에 있는 과목이 맨 앞(그 칸의 학년이 남은 학기 안이면 더 앞)
+    const rank = (x) => {
+      const tr = trackOf(x.c.id, [f.program]), g = tr.length ? tr[0].g : (x.o && x.o.grade) || 9;
+      return [tr.length ? 0 : 1, own.has(x.c.dept) ? 0 : 1, listed.has(x.c.id) ? 1 : 0, g >= lo && g <= hi ? 0 : 1, g];
+    };
+    const ranked = [...pool.values()].map((c) => ({ c, o: offerOf(c.id) })).map((x) => ({ ...x, r: rank(x) }))
+      .sort((a, b) => a.r[0] - b.r[0] || a.r[1] - b.r[1] || a.r[2] - b.r[2] || a.r[3] - b.r[3] || a.r[4] - b.r[4] || String(a.c.id).localeCompare(String(b.c.id)));
+    for (const { c } of ranked) {
+      if (need <= 0) break;
+      add(c.id, { program: f.program, row: f.row, name: f.name }, { name: c.name, credits: c.credit, cls: c.cls }, f.program, 2);
+      need -= Number(c.credit) || 0;
+    }
+    if (need > 0) for (let c = need; c > 0; c -= RM_SLOT) slots.push({ kind: "major", program: f.program, row: f.row, name: f.name, credits: Math.min(RM_SLOT, c), options: null });
+  }
+
+  // 2) 과목마다 넣을 수 있는 학기(열리는 학기와 해), 권장 학년, 선이수
+  const list = [...items.values()];
+  const keyOf = (it) => same(it.code);
+  const index = new Map(list.map((it, i) => [keyOf(it), i]));
+  for (const it of list) {
+    const o = offerOf(it.code);
+    it.offer = o;
+    it.track = trackOf(it.code, [...new Set(it.why.map((w) => w.program))]);
+    it.grade = it.track.length ? it.track[0].g : o ? o.grade : null;
+    it.allowed = terms.map((t, i) => ({ i, ...offeredIn(o, t.year, t.half) })).filter((x) => x.open).map((x) => x.i);
+    it.biennial = terms.some((t) => offeredIn(o, t.year, t.half).biennial);
+    const halves = new Set([1, 2].filter((h) => recentYears(o, h).length));
+    it.only = halves.size === 1 ? [...halves][0] : null;
+    it.req = (prereqs.get(it.code) || prereqs.get(keyOf(it)) || []).filter((p) => p.kind === "required" && !taken.has(same(p.code)) && index.has(same(p.code)))
+      .map((p) => index.get(same(p.code)));
+    it.after = (prereqs.get(it.code) || prereqs.get(keyOf(it)) || []).map((p) => p.code);
+  }
+  // 번호가 이어지는 과목(유기화학 1 → 유기화학 2, 생화학 1: … → 생화학 2: …)은 앞 번호 다음 학기 뒤로. 앞 번호를 이미 들었으면 묶지 않는다
+  const series = (name) => { const m = /^(.*?\S)\s*(\d)(?:\s*:.*)?$/.exec(String(name || "").trim()); return m ? [m[1], Number(m[2])] : null; };
+  const bySeries = new Map();
+  list.forEach((it, i) => { const sr = series(it.name); if (sr) bySeries.set(`${sr[0]}|${sr[1]}`, i); });
+  list.forEach((it) => {
+    const sr = series(it.name), j = sr && bySeries.get(`${sr[0]}|${sr[1] - 1}`);
+    if (j != null && !it.req.includes(j)) { it.req.push(j); it.after = [...new Set([...it.after, list[j].code])]; }
+  });
+  // 늦어도 넣어야 하는 학기(선이수로 뒤에 올 과목이 있으면 그보다 앞): 뒤에서부터
+  const latest = list.map((it) => (it.allowed.length ? it.allowed[it.allowed.length - 1] : -1));
+  for (let pass = 0; pass < list.length; pass++) {
+    let changed = false;
+    list.forEach((it, i) => {
+      for (const j of it.req) {
+        const lim = latest[i] - 1, ok = list[j].allowed.filter((x) => x <= lim);
+        const v = ok.length ? ok[ok.length - 1] : -1;
+        if (v >= 0 && v < latest[j]) { latest[j] = v; changed = true; } // 못 맞추면 선이수 과목은 그대로 두고 뒤 과목이 'prereq' 가 된다
+      }
+    });
+    if (!changed) break;
+  }
+  // 권장 학기: 편람 학년이 그 학기 학년과 같은 첫 학기(이미 지났으면 첫 넣을 수 있는 학기)
+  // 이수표준형태가 있으면 그 학년과 학기 칸이 같은 첫 학기(학년이 지났으면 그 학기 칸만 맞는 첫 학기)
+  const prefer = (it) => {
+    if (it.track.length) {
+      const exact = it.allowed.find((i) => it.track.some((x) => terms[i].grade === x.g && terms[i].half === x.h));
+      if (exact != null) return exact;
+      const later = it.allowed.find((i) => terms[i].grade != null && it.track.some((x) => terms[i].grade >= x.g && terms[i].half === x.h));
+      if (later != null) return later;
+    }
+    if (!it.grade) return it.allowed[0] ?? -1;
+    const at = it.allowed.find((i) => terms[i].grade != null && terms[i].grade >= it.grade);
+    return at ?? it.allowed[0] ?? -1;
+  };
+
+  // 3) 넣기: 선이수가 앞인 차례 → 넣을 수 있는 학기가 적은 것 → 늦어도 학기가 이른 것 → 권장 학년
+  const depth = list.map(() => 0);
+  for (let pass = 0; pass < list.length; pass++) {
+    let changed = false;
+    list.forEach((it, i) => { for (const j of it.req) if (depth[i] < depth[j] + 1) { depth[i] = depth[j] + 1; changed = true; } });
+    if (!changed) break;
+  }
+  const tier = list.map((it) => it.tier); // 선이수 과목은 그 과목을 쓰는 과목의 차례를 따른다
+  for (let pass = 0; pass < list.length; pass++) {
+    let changed = false;
+    list.forEach((it, i) => { for (const j of it.req) if (tier[j] > tier[i]) { tier[j] = tier[i]; changed = true; } });
+    if (!changed) break;
+  }
+  const main = picks && picks[0] ? picks[0].program.id : null, side = (it) => (it.why.some((w) => w.program === main) ? 0 : 1); // 같은 차례면 주전공 과목부터
+  const order = list.map((it, i) => i).sort((a, b) => tier[a] - tier[b] || depth[a] - depth[b] || list[a].allowed.length - list[b].allowed.length
+    || latest[a] - latest[b] || side(list[a]) - side(list[b]) || (list[a].grade || 9) - (list[b].grade || 9) || String(list[a].code).localeCompare(String(list[b].code)));
+  const placed = list.map(() => -1);
+  const counted = (it) => (free.has(it.code) ? 0 : it.credits);
+  const left = [];
+  let clashWith = null; // 마지막 clash 에서 둘만으로도 안 되는 과목 이름
+  const tryAt = (it, i) => {
+    const t = terms[i];
+    if (t.credits + counted(it) > cap) return "full";
+    const c = byCode[t.half].get(keyOf(it));
+    if (c) {
+      const others = t.courses.map((x) => byCode[t.half].get(same(x.code))).filter(Boolean);
+      if (!fits([...others, c], t.half)) {
+        const o = others.find((x) => !fits([x, c], t.half));
+        if (o && !clashWith) clashWith = o.name;
+        return "clash";
+      }
+    }
+    return null;
+  };
+  const progName = new Map((picks || []).map((p) => [p.program.id, p.program.program || p.program.name || p.program.id]));
+  const labelOf = (why) => {
+    const w = why.find((x) => x.program === main) || why[0];
+    if (!w) return null;
+    return w.program === main || !w.program ? w.name : `${progName.get(w.program)} ${w.name}`;
+  };
+  for (const n of order) {
+    const it = list[n];
+    const base = { code: it.code, name: it.name, credits: it.credits, cls: it.cls, why: it.why, label: labelOf(it.why), kind: ["required", "choice", "elective"][it.tier] };
+    const miss = (reason, w = null) => left.push({ ...base, reason, reasonText: RM_REASON[reason](w), with: w });
+    if (!recentYears(it.offer, 1).length && !recentYears(it.offer, 2).length) { miss("not_offered"); continue; }
+    if (!it.allowed.length) { miss("no_term"); continue; }
+    const after = Math.max(-1, ...it.req.map((j) => placed[j]));
+    if (it.req.some((j) => placed[j] < 0) || latest[n] < 0 || after >= latest[n]) { miss("prereq"); continue; }
+    const want = Math.max(prefer(it), after + 1);
+    const ranked = it.allowed.filter((i) => i > after && i <= latest[n]).sort((a, b) => (a >= want ? 0 : 1) - (b >= want ? 0 : 1) || (a >= want ? a - b : b - a));
+    let why = null, at = -1;
+    clashWith = null;
+    for (const i of ranked) {
+      const r = tryAt(it, i);
+      if (!r) { at = i; break; }
+      why = why === "clash" ? why : r;
+    }
+    if (at < 0) { miss(why || "full", why === "clash" ? clashWith : null); continue; }
+    placed[n] = at;
+    const t = terms[at];
+    const tags = [...(it.only ? [`${it.only}학기에만 열려요`] : []), ...it.req.map((j) => `선이수 ${list[j].name}`)]; // 로드맵 안에서 앞에 둔 선이수만
+    t.courses.push({ ...base, tags, only: it.only, biennial: it.biennial, timeUnknown: !byCode[t.half].has(keyOf(it)), after: it.after });
+    t.credits += counted(it);
+  }
+
+  // 4) 자리: 교양 총 학점이 영역 자리보다 많으면 남는 만큼 교양 자리, 졸업 학점까지 남는 만큼 일반선택 자리. 학기마다 고르게(목표 학점까지), 교양은 앞 학기부터
+  const planned = terms.reduce((s, t) => s + t.courses.reduce((x, c) => x + c.credits, 0), 0);
+  const demanded = list.reduce((s, it) => s + it.credits, 0); // 못 넣은 과목도 센다(그 자리를 일반선택으로 메우지 않는다)
+  const geSlots = slots.filter((s) => s.kind === "ge").reduce((s, x) => s + x.credits, 0);
+  const geCourses = terms.reduce((s, t) => s + t.courses.filter((c) => c.cls === "교양").reduce((x, c) => x + c.credits, 0), 0);
+  if (geTotal && geTotal.left > geSlots + geCourses) {
+    for (let c = geTotal.left - geSlots - geCourses; c > 0; c -= RM_SLOT) slots.push({ kind: "ge", program: geTotal.program, row: geTotal.row, name: geTotal.name, credits: Math.min(RM_SLOT, c), options: null });
+  }
+  const grad = Number(opts.total) || (picks && picks[0] && picks[0].version && picks[0].version.credits && picks[0].version.credits.grad) || 130;
+  const slotSum = slots.reduce((s, x) => s + x.credits, 0);
+  const rest = grad - (Number(opts.earned) || 0) - demanded - slotSum;
+  for (let c = rest; c > 0; c -= RM_SLOT) slots.push({ kind: "free", program: null, row: null, name: null, credits: Math.min(RM_SLOT, c), options: null });
+  const all = planned + slots.reduce((s, x) => s + x.credits, 0);
+  const target = terms.length ? Math.min(cap, Math.ceil(all / terms.length)) : 0;
+  let slotsLeft = 0;
+  const kindOrder = { ge: 0, major: 1, free: 2 };
+  for (const s of [...slots].sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind])) {
+    const fit = (lim) => terms.map((t, i) => i).filter((i) => terms[i].credits + s.credits <= lim);
+    const under = fit(target), room = under.length ? under : fit(cap);
+    if (!room.length) { slotsLeft += s.credits; continue; }
+    const i = s.kind === "ge" ? room[0] : room.sort((a, b) => terms[a].credits - terms[b].credits || a - b)[0];
+    terms[i].slots.push(s);
+    terms[i].credits += s.credits;
+  }
+  return {
+    terms: terms.map(({ term, nth, grade, half, courses, slots: ss, credits }) => ({ term, nth, grade, half, courses, slots: ss, credits })),
+    left, slotsLeft, notes, target, counts: { total: list.length, placed: placed.filter((x) => x >= 0).length },
+  };
+}
+
 /** 과목 추가 행의 요건 태그: 채우는 요건 이름(가장 센 줄), 확인 필요 줄의 과목이면 '확인 필요'(디자인 124판, 라이팅 11/23 B5: 요건 줄 값과 같은 말) */
 export function suggestionTag(s) {
   if (!s) return null;
