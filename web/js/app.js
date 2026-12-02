@@ -8276,8 +8276,8 @@ const setGrad = (patch) => store.set(GRAD, { v: 1, ...gradStore(), ...patch });
 // 위젯, Tachyon, 의견 보내기와 출처 알려 주기 글에도 넣지 않는다). 빈 칸이 모름(지금처럼 조건 글과 확인 필요)이고, 범위를 넘으면 오류 줄과 함께 빈 칸처럼 센다
 /** 고른 시험: 고른 것, 고르기 전에는 학번으로(2019학번부터 New TEPS) */
 const tepsScaleOf = (v) => gradStore().teps.scale || (Number(v && v.year) >= 2019 ? "new" : "old");
-/** 점수 구간 0~4(모르거나 범위 밖이면 null) */
-const tepsBandOf = (v) => { const t = gradStore().teps; return t.score ? R.tepsBand(t.score, tepsScaleOf(v)) : null; };
+/** 점수 구간 0~4(모르거나 범위 밖이면 null). 학번도 넘긴다(백엔드 update162: 2014~2023학번은 기초영어 경계가 New TEPS 297 이라 268~297점이 기초영어부터) */
+const tepsBandOf = (v) => { const t = gradStore().teps; return t.score ? R.tepsBand(t.score, tepsScaleOf(v), v && v.year) : null; };
 /** 범위 밖 오류 글('600점보다 높아요', '990점보다 높아요', '10점보다 낮아요'). 비었거나 맞으면 "" */
 function tepsError(score, scale) {
   const [lo, hi] = R.TEPS_RANGE[scale], n = Number(score);
@@ -9130,13 +9130,17 @@ function paintRq(key) {
   // "on"(점수로 필요: 덧붙은 조건), "off"(필요 없음: 셈에서 빠지고 머리 '필수 아님', 목록은 그대로. 영어 과목도 외국어 과목이다)
   const fields = (ex.groups || []).map((g, i) => {
     const sg = gv(g, i), tp = (sg && sg.teps) || null, courses = (g.courses || []).length ? g.courses : (sg && sg.courses) || [];
-    return { g: { ...g, courses }, i, sg: tp === "off" ? null : sg, list: courses.length > 0, teps: !!tp, tp, drop: tp === "off" };
+    return { g: { ...g, courses }, i, sg: tp === "off" ? null : sg, list: courses.length > 0, teps: !!tp, tp, drop: tp === "off", eng: !!(sg && sg.english) };
   });
   // TEPS 칸 자리: TEPS 분야의 머리와 조건 글 바로 아래. 줄 전체가 영어 조건이면(인문대 '영어' 줄) 상태 칸 아래. 점수를 넣었으면 그 분야의 조건 글 자리에 첫 과목
   const tepsAt = fields.findIndex((f) => f.teps);
   const first = s.teps && s.teps.english > 0 ? (s.teps.basic ? "기초영어" : (s.teps.path || [])[0]) : null;
-  const tepsNote = (f) => (!f.teps || f.tp === "ask" ? (f.g.cond ? h("p", { class: "gr-fnote" }, f.g.cond) : null)
-    : f.tp === "on" && first ? h("p", { class: "gr-fnote is-out" }, `${first}부터 수강해요`) : null);
+  // '…부터 수강해요'(점수로 정한 영어 첫 과목) 자리: 빠지지 않은 첫 영어 분야(sheet.groups[i].english, 백엔드 update162). 수의예 외국어 줄은 영어(늘 1과목) 밑이고
+  // '고급영어: 발표'(453 이상만, TEPS 분야) 밑에는 두지 않는다(그 분야가 켜져도 그 과목 하나라 '…부터'가 맞지 않는다). 영어 표시가 없는 자료면 전처럼 켜진 TEPS 분야 밑
+  const engAt = fields.findIndex((f) => f.eng && !f.drop), firstAt = engAt >= 0 ? engAt : fields.findIndex((f) => f.teps && f.tp === "on");
+  const firstNote = (f) => (f.i === firstAt && first ? `${first}부터 수강해요` : null);
+  const tepsNote = (f) => (firstNote(f) ? h("p", { class: "gr-fnote is-out" }, firstNote(f))
+    : !f.teps || f.tp === "ask" ? (f.g.cond ? h("p", { class: "gr-fnote" }, f.g.cond) : null) : null);
   const groups = fields.filter((f) => f.list);
   const paths = (ex.paths || []).filter((p) => (p.courses || []).length);
   const mixed = flat.length + groups.length + paths.length > 0;
@@ -9162,8 +9166,8 @@ function paintRq(key) {
   // 분야가 하나뿐인 목록(143판 .gr-field.is-solo): 머리 없이 과목 줄만(이름·조건·값이 시트 제목·자료 글·상태 칸과 겹친다)
   if (flat.length) body.push(h("section", { class: "gr-field is-solo" }, ...rqList("flat", r.name, flat)));
   if (!mixed && fields.length > 1) {
-    body.push(h("div", { class: "gr-field is-solo" }, h("ul", { class: "gr-checks" }, fields.map((f) => rqArea(!f.teps || f.tp === "ask" ? f.g
-      : { ...f.g, cond: f.drop ? "필수 아님" : first ? `${first}부터 수강해요` : null }, f.sg)))));
+    body.push(h("div", { class: "gr-field is-solo" }, h("ul", { class: "gr-checks" }, fields.map((f) => rqArea(firstNote(f) ? { ...f.g, cond: firstNote(f) }
+      : !f.teps || f.tp === "ask" ? f.g : { ...f.g, cond: f.drop ? "필수 아님" : null }, f.sg)))));
   }
   // 분야가 하나뿐인 목록(143판, 베리타스 같은 영역 목록도 150판): 머리 없이 .gr-field.is-solo(이름·조건·값이 시트 제목·자료 글·상태 칸과 겹친다), '모두 보기'는 상태 칸 바로 아래
   const solo = fields.length === 1 && fields[0].list && !flat.length && !paths.length;

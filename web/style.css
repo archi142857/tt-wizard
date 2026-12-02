@@ -331,6 +331,11 @@ html[data-nav="back"]::view-transition-new(root) { animation: none; }
 /* 탭 바꾸기: 화면 교차 페이드(dur-fade). 옆으로 밀지 않는다(디자인 규칙 '모션') */
 html[data-nav="tab"]::view-transition-old(root) { animation: tt-fade-out var(--dur-fade) var(--ease-standard) both; }
 html[data-nav="tab"]::view-transition-new(root) { animation: tt-fade-in var(--dur-fade) var(--ease-standard) both; }
+/* 두 그림은 더해서 겹친다(12/2 사용자 '탭 이동할 때마다 탭 깜빡이는 거 수정 필요'). 브라우저 기본 교차 페이드는 plus-lighter 를 애니메이션(-ua-mix-blend-mode-plus-lighter)으로
+   거는데 위에서 애니메이션을 바꾸면 그것도 빠져, 두 그림이 반쯤 비치는 사이 바탕(::view-transition 의 bg)이 드러났다. 크리스마스의 짙은 바탕 위 흰 카드는
+   75ms 무렵 밝기 220 → 136(끝 161)까지 어두워졌다 돌아와 깜빡였다(라이트, 다크는 바탕과 카드가 비슷해 덜 보인다). 같은 길이, 같은 곡선이라 더하면 늘 1 이고
+   겹치는 곳은 그대로, 다른 곳만 서서히 바뀐다(정보 묶음 안, 넓은 화면의 내 시간표 ↔ 과목 추가도 이 전환이다) */
+html[data-nav="tab"]::view-transition-old(root), html[data-nav="tab"]::view-transition-new(root) { mix-blend-mode: plus-lighter; }
 @keyframes tt-fade-in { from { opacity: 0; } }
 /* 탭 사이 밀어 넘기기(11/16 사용자 "탭마다 넘기는 건 스와이프가 가능하게"): 새 화면이 민 쪽에서 들어온다(app.js swipeDir. 다음 탭은 오른쪽에서, 앞 탭은 왼쪽에서).
    탭 단추를 누르면 위 교차 페이드 그대로 */
