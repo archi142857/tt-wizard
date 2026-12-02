@@ -19,7 +19,8 @@
 //   cancelSignUp()                 → { removed }   취소·떠나기: 서버 자료가 없을 때만 방금 생긴 계정을 지우고(removed) 로그아웃한다. 서버 자료가 있으면 로그아웃만.
 //                                  못 지운 계정은 정해진 작업이 지운다(scripts/cleanup_signups.py, 하루 한 번, 만든 지 하루 지난 것)
 //   signOut()                      기기 자료는 그대로
-//   deleteAccount()                서버의 시간표·프로필·친구·친구 사본과 계정을 지운다(기기 자료는 그대로). 오래전에 로그인했으면 다시 로그인을 묻는다
+//   deleteAccount({ store }?)      서버의 시간표·프로필·친구·친구 사본과 계정을 지운다(기기 자료는 그대로). 오래전에 로그인했으면 다시 로그인을 묻는다.
+//                                store 를 주면 이 기기에 둔 이 계정의 친구 이름도 지운다(update166, 법무 12/2 '계정 삭제 때 같이')
 //   sync(store)                    store = { get(k), set(k, v), keys(), remove?(k) }(화면의 기기 저장소, 'ttw.' 를 뗀 열쇠) → { changed: [학기], uploaded, downloaded }
 //                                  기기 시간표('timetables@<학기>')와 서버를 합쳐 둘 다 맞추고, 친구 기능을 켰으면 친구 사본도 올린다
 //   syncStatus(store?)             → { state: 'idle'|'syncing'|'offline'|'error'|'signedOut', last: ISO | null }(마지막으로 맞춘 때, 동기화 줄 '방금'·'3분 전')
@@ -31,13 +32,19 @@
 //   setNick(nick, { showSchool }?) → { nick, tag, showSchool }   2~12자 한글·영문·숫자·밑줄. 거르는 말이면 BAD_NICK(problem).
 //                                  번호는 처음 정할 때 한 번 받고, 닉네임을 바꿔도 그대로다. 닉네임을 바꾸면 예전 '닉네임#번호'로는 못 찾는다.
 //                                  showSchool 은 처음 true
-//   friends()                      → { friends, incoming, outgoing, blocked } 각 [{ uid, nick, tag, school }](school: 그 사람이 보이게 둔 snu.ac.kr 계정)
+//   friends({ store }?)            → { friends, incoming, outgoing, blocked } 각 [{ uid, nick, tag, school }](school: 그 사람이 보이게 둔 snu.ac.kr 계정).
+//                                store(기기 저장소)를 주면 친구 줄마다 alias(내가 붙인 이름 | null, update166)를 달고 보이는 이름(alias 가 있으면 그것) 차례로 둔다.
+//                                nick 은 늘 친구가 정한 닉네임이다: 신고, 링크, 이미지처럼 남에게 가는 곳에는 nick 을 쓴다(법무 12/2).
+//                                친구가 아니게 됐거나(끊음, 막음) 친구가 닉네임을 바꾼 이름은 이때 지운다(사용자 12/2 '친구가 설정한 이름으로')
+//   setFriendName(store, uid, name) → { uid, nick, tag, alias }   친구에게 내가 붙일 이름(나만 봄, 20자, 보이지 않는 글자는 뺌). 빈 글이거나 친구 닉네임과
+//                                같으면 지운다(alias null). 친구가 아니면 NOT_FRIEND. 지금은 이 기기에만 둔다(서버 users/{uid} 는 처리방침 그다음 판 시행일부터, 법무 12/2)
 //   find('영표#482193')             → { uid, nick, tag, school }   닉네임#번호로 찾은 사람. 닉네임이 지금 닉네임과 다르거나 번호만이면 NOT_FOUND
 //                                  (화면은 '닉네임이나 번호가 맞지 않아요'만 보이고 지금 닉네임은 보이지 않는다, 법무 11/17)
 //   request('영표#482193')          → { uid, accepted }. 예전 초대 링크의 '닉네임#0420' 도 된다. 상대가 먼저 보낸 요청이 있으면 그걸 수락한다(accepted: true).
 //                                  이미 보냈으면 그대로, 이미 친구면 ALREADY. 하루 요청 수 제한은 없다(update138 에 넣었다가 사용자 11/17 22:54 '20개 제한 없애기로 했음
 //                                  이름이랑 같이 식별하는 걸로 바꿔서', update139)
-//   accept(uid) · decline(uid) · cancel(uid) · unfriend(uid) · block(uid) · unblock(uid)
+//   accept(uid) · decline(uid) · cancel(uid) · unfriend(uid, { store }?) · block(uid, { store }?) · unblock(uid)
+//                                unfriend·block 에 store 를 주면 그 친구에게 붙인 이름도 지운다(안 줘도 다음 friends({ store }) 가 지운다)
 //   friendTimetables(uid)          → [{ sem, items, updated, look? }](새 학기가 앞). items 는 sync.js friendItems 꼴, look 은 친구 기기의 테마.
 //                                    옛 판이 올린 사본에는 시간표 이름(title)이 남아 있을 수 있다(다음에 올릴 때 통째로 바뀐다, update157)
 //                                  ('light'·'dark'·'xmas', update141. 옛 판 사본에는 없다). 친구가 아니면 NOT_FRIEND
@@ -54,7 +61,7 @@
 //                                  신고를 읽고 처리하는 것은 관리자 화면(admin-core.js reports·closeReport). 처리하고 1년 지나면 콘솔에서 지운다
 
 import FIREBASE from "./firebase-config.js";
-import { mergeTimetables, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst } from "./sync.js";
+import { mergeTimetables, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames } from "./sync.js";
 import { parseList, serialize, STORE_KEYS } from "./timetables.js";
 
 export const SDK_URL = "https://www.gstatic.com/firebasejs/12.19.0"; // Firebase JS SDK(Apache-2.0). 판을 올리면 docs/account.md 도
@@ -556,7 +563,31 @@ async function people(uids) {
   return out;
 }
 
-export async function friends() {
+// 친구 이름(update166): 기기 저장소 'friendNames@<내 uid>' = { [친구 uid]: { name, base(그때 친구 닉네임), at } }. 계정마다 따로라 이 기기에서 다른 계정으로
+// 로그인하면 보이지 않는다. 서버(users/{uid} 의 names)에 두어 기기끼리 맞추는 것은 처리방침 그다음 판 시행일부터(법무 12/2, `법무_검토.md` 7절)
+const namesKey = (uid) => `friendNames@${uid}`;
+
+function readNames(store, uid) {
+  const v = store && typeof store.get === "function" ? store.get(namesKey(uid)) : null;
+  return v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
+}
+
+function writeNames(store, uid, names) {
+  if (!store) return;
+  if (Object.keys(names).length) store.set(namesKey(uid), names);
+  else if (typeof store.remove === "function") store.remove(namesKey(uid));
+  else store.set(namesKey(uid), null);
+}
+
+function dropName(store, uid, other) {
+  if (!store || !uid) return;
+  const names = readNames(store, uid);
+  if (!(other in names)) return;
+  delete names[other];
+  writeNames(store, uid, names);
+}
+
+export async function friends({ store = null } = {}) {
   const uid = await me();
   const { db, F } = await load();
   const reqs = F.collection(db, "requests");
@@ -577,9 +608,38 @@ export async function friends() {
     else if (r.to === uid) out.incoming.push(row(other));
     else out.outgoing.push(row(other));
   }
-  const byName = (a, b) => `${a.nick}#${a.tag}`.localeCompare(`${b.nick}#${b.tag}`);
+  if (store) {
+    const r = applyFriendNames(out.friends, readNames(store, uid));
+    out.friends = r.rows;
+    if (r.changed) writeNames(store, uid, r.names);
+  }
+  const byName = (a, b) => `${a.alias || a.nick}#${a.tag}`.localeCompare(`${b.alias || b.nick}#${b.tag}`);
   for (const k of ["friends", "incoming", "outgoing", "blocked"]) out[k].sort(byName);
   return out;
+}
+
+export async function setFriendName(store, other, name) {
+  if (!store || typeof store.get !== "function" || typeof store.set !== "function") throw err("FAILED");
+  const uid = await me();
+  if (!other || other === uid) throw err("SELF");
+  const { db, F } = await load();
+  let p;
+  try {
+    const [a, b, prof] = await Promise.all([reqId(uid, other), reqId(other, uid)].map((id) => F.getDoc(F.doc(db, "requests", id)))
+      .concat(F.getDoc(F.doc(db, "profiles", other))));
+    if (![a, b].some((x) => x.exists() && x.data().state === "accepted")) throw err("NOT_FRIEND");
+    p = prof.exists() ? prof.data() : null;
+  } catch (e) {
+    if (e && /^[A-Z_]+$/.test(String(e.code || ""))) throw e;
+    if (e && e.code === "unavailable") throw err("OFFLINE");
+    throw err("FAILED", { cause: e });
+  }
+  if (!p) throw err("NOT_FOUND");
+  const clean = cleanFriendName(name), names = readNames(store, uid);
+  if (!clean || clean === p.nick) delete names[other];
+  else names[other] = { name: clean, base: p.nick, at: new Date().toISOString() };
+  writeNames(store, uid, names);
+  return { uid: other, nick: p.nick, tag: p.tag, alias: names[other] ? clean : null };
 }
 
 /** 친구 찾기 칸의 글 → 그 사람 uid. '닉네임#번호'(예전 '닉네임#네 자리'도)의 열쇠로 찾는다. 닉네임이 지금 것과 다르면 열쇠가 없어 NOT_FOUND */
@@ -643,13 +703,17 @@ async function dropRequests(other) {
 
 export const decline = (other) => dropRequests(other);
 export const cancel = (other) => dropRequests(other);
-export const unfriend = (other) => dropRequests(other);
+export async function unfriend(other, { store = null } = {}) {
+  await dropRequests(other);
+  dropName(store, await me(), other);
+}
 
-export async function block(other) {
+export async function block(other, { store = null } = {}) {
   const uid = await writer();
   const { db, F } = await load();
   await F.setDoc(F.doc(db, "blocks", uid, "list", other), { at: F.serverTimestamp() });
   await dropRequests(other);
+  dropName(store, uid, other);
 }
 
 export async function unblock(other) {
@@ -727,7 +791,7 @@ export async function report(p, reason, note = "") {
 
 // ---------------------------------------------------------------- 계정 지우기
 
-export async function deleteAccount() {
+export async function deleteAccount({ store = null } = {}) {
   const uid = await me();
   const { db, F, auth, A } = await load();
   const p = await readProfile(uid);
@@ -753,6 +817,7 @@ export async function deleteAccount() {
   last.delete(F.doc(db, "profiles", uid));
   last.delete(F.doc(db, "users", uid));
   await last.commit();
+  writeNames(store, uid, {}); // 이 기기의 친구 이름(update166)
   try {
     await A.deleteUser(auth.currentUser);
   } catch (e) {

@@ -217,3 +217,35 @@ export function friendCopies(lists, now = new Date().toISOString(), look = "") {
   }
   return out;
 }
+
+// ---- 친구 이름(백엔드 update166). 사용자 12/2 '친구 닉네임도 내가 보는 것만으로는 바꿀 수 있도록. 카카오톡처럼. 만약 친구가 닉네임을 업데이트 했으면
+// 내가 이름을 바꿨더라도 친구가 설정한 이름으로 보이게'. 내가 친구에게 붙인 이름은 나만 본다. 법무 12/2: 친구 사본, 초대와 시간표 링크, 이미지, 닉네임 신고처럼
+// 남에게 가는 곳에는 넣지 않는다(신고는 친구가 정한 닉네임으로). 이름마다 그때 친구 닉네임(base)을 같이 두고, 친구가 닉네임을 바꾸면 붙인 이름을 버린다.
+// names = { [친구 uid]: { name, base, at } }. 어디에 두는지는 account.js(지금은 이 기기만)
+export const FRIEND_NAME_MAX = 20;
+
+// 이름에 넣지 않는 글자: 제어 문자, 폭 없는 글자와 글 방향 바꾸는 글자(보이지 않게 섞어 다른 이름처럼 보이게 하지 못하게)
+const NAME_HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+
+/** 붙일 이름 다듬기: 보이지 않는 글자를 빼고, 앞뒤 공백을 떼고, 가운데 공백은 하나로. 20자(글자 단위)까지. 빈 글이면 "" */
+export function cleanFriendName(name) {
+  const s = String(name ?? "").replace(NAME_HIDDEN, "").replace(/\s+/g, " ").trim();
+  return [...s].slice(0, FRIEND_NAME_MAX).join("").trim();
+}
+
+/**
+ * 친구 줄(account.friends 의 friends)에 붙인 이름을 단다 → { rows, names, changed }. rows 의 줄마다 alias(붙인 이름, 없으면 null).
+ * 친구가 아닌 uid(끊었거나 막았거나 상대가 끊음)와 친구 닉네임이 base 와 달라진 이름(친구가 닉네임을 바꿈)은 names 에서 뺀다(changed: 뺀 것이 있다).
+ * 친구 닉네임을 못 읽었으면(nick 이 빈 글) 그대로 둔다
+ */
+export function applyFriendNames(rows, names) {
+  const src = names && typeof names === "object" && !Array.isArray(names) ? names : {}, keep = {};
+  const out = (rows || []).map((r) => {
+    const n = src[r.uid];
+    if (!n || typeof n !== "object" || typeof n.name !== "string" || !n.name) return { ...r, alias: null };
+    if (r.nick && n.base !== r.nick) return { ...r, alias: null }; // 친구가 닉네임을 바꿨다: 친구가 정한 이름으로
+    keep[r.uid] = n;
+    return { ...r, alias: n.name };
+  });
+  return { rows: out, names: keep, changed: Object.keys(src).some((k) => !(k in keep)) };
+}

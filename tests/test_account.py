@@ -103,7 +103,8 @@ def test_account_module_surface():
     for name in ("available", "ready", "onUser", "signIn", "signOut", "deleteAccount", "sync", "profile", "setNick", "friends",
                  "find", "request", "accept", "decline", "cancel", "unfriend", "block", "unblock", "friendTimetables", "publish", "inviteLink", "reportLink",
                  "tagLink", "isAdmin", "firestore", "report", "syncStatus", "onSyncStatus", "forget",
-                 "useSignUp", "signUpPending", "finishSignUp", "cancelSignUp"):  # 가입 단계(update163)
+                 "useSignUp", "signUpPending", "finishSignUp", "cancelSignUp",  # 가입 단계(update163)
+                 "setFriendName"):  # 친구 이름(update166)
         assert re.search(rf"export (?:async function|function|const) {name}\b", js), name
     # 관리자 일은 웹에만 있는 admin-core.js 로 옮겼다(앱 묶음에 들어가지 않게, update140). 로그아웃하면 관리자 시간을 먼저 닫는다
     for name in ("adminSetTag", "listReports", "closeReport", "adminOrphans", "adminCleanOrphans"):
@@ -299,6 +300,28 @@ def test_app_google_sign_in_wiring():
     assert "app.googleSignIn = function" in native and "app.googleSignOut = function" in native and 'pluginCall("TTWAuth", "signIn"' in native
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
     assert "app.googleSignIn({ clientId })" in js and "A.GoogleAuthProvider.credential(r.idToken)" in js
+
+
+def test_friend_names():
+    """친구 이름(update166, 사용자 12/2 '친구 닉네임도 내가 보는 것만으로는 바꿀 수 있도록. 카카오톡처럼. 만약 친구가 닉네임을 업데이트 했으면 내가 이름을
+    바꿨더라도 친구가 설정한 이름으로 보이게', 법무 12/2): 나만 보는 이름을 이 기기에 계정마다 두고(friendNames@uid), 친구가 닉네임을 바꾸거나 친구가 아니게 되면
+    지운다. nick 은 늘 친구가 정한 닉네임이다(남에게 가는 곳은 nick). 서버에 두기는 처리방침 그다음 판부터라 아직 서버에 쓰지 않는다"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    run = subprocess.run(["node", str(ROOT / "tests" / "friend_names_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    assert r["clean"] == ["김철수 형", "철수", 20, "", "", 20]  # 보이지 않는 글자와 줄바꿈을 빼고 공백 하나, 20자
+    assert [x["alias"] for x in r["apply"]["rows"]] == ["A", None, "C"] and sorted(r["apply"]["names"]) == ["a", "c"] and r["apply"]["changed"] is True
+    assert r["plainKeys"] == ["nick,school,tag,uid"] * 3  # store 를 안 주면 지금과 같다(옛 화면)
+    assert r["set1"] == {"uid": "f1", "nick": "철수", "tag": "111111", "alias": "김철수 형"} and r["setSame"]["alias"] is None
+    assert r["setLong"]["alias"] == "가" * 20 and (r["notFriend"], r["self"], r["nobody"]) == ("NOT_FRIEND", "SELF", "NOT_FRIEND")
+    assert r["keys"] == ["friendNames@me"]
+    assert r["saved"] == {"f1": {"name": "김철수 형", "base": "철수", "at": "string"}, "f3": {"name": "가" * 20, "base": "수진", "at": "string"}}
+    assert r["named"] == [["f3", "수진", "가" * 20], ["f1", "철수", "김철수 형"], ["f2", "민수", None]]  # 보이는 이름 차례, nick 은 그대로
+    assert r["incoming"] == [["x", False]] and r["serverNames"] is False  # 요청 줄에는 없고, 서버에는 아직 두지 않는다
+    assert r["renamed"][-1] == ["f1", "철수2", None] and r["afterRename"] == ["f3"]  # 친구가 닉네임을 바꾸면 친구가 정한 이름으로
+    assert r["afterUnfriend"] == ["f2"] and r["afterBlock"] is None and r["afterTheyLeft"] is None  # 끊기, 막기, 상대가 끊음
+    assert r["beforeDelete"] == ["f1"] and r["afterDelete"] is None and r["signedOut"] is None  # 계정을 지우면 같이
 
 
 def test_sign_up_step():

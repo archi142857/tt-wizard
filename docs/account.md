@@ -119,6 +119,10 @@
 - 처음 하기: 지금 관리자 문서가 있는 계정(콘솔에서 만든 주인)이 웹에서 관리자 화면을 열고 비밀번호를 정한다. 비밀번호를 정하기 전에는 그 구글 계정을 가진 누구나
   정할 수 있으니 올리고 바로 정한다. 주인이 비밀번호를 잊으면 콘솔 Firestore 에서 `adminKeys/{내 uid}` 문서를 지우고 다시 정한다
   (열 번을 넘게 틀려 막혔으면 한 시간을 기다리거나 콘솔에서 `adminTries/{내 uid}` 를 지운다).
+- 주인 계정을 잘못 지웠을 때(12/2 한 번 있었다): 다시 로그인하면 새 uid 라 관리자 문서도 번호도 없다. ① 콘솔 Firestore `admins` 에 새 uid 문서(`on: true`) ② 웹 관리자 화면에서
+  비밀번호를 새로 ③ 옛 번호는 계정을 지울 때 `{retired: true}` 로 거둬져 관리자 화면도 못 주니 콘솔에서 `numbers/{옛 번호}` 를 지우고 ④ 관리자 화면 `번호 바꿔 주기`로
+  옛 번호를 준다(같은 사람에게 돌려주는 것이라 '옛 번호는 남에게 주지 않는다'와 부딪치지 않는다) ⑤ 관리자 목록에 남은 옛 uid(닉네임 없음)를 `빼기`(비밀번호·열린 때·넣어 본 값도 같이 지움).
+  친구는 계정을 지울 때 같이 지워져 다시 신청해야 한다.
 - 관리자 더하기: 주인이 `닉네임#번호`로 더하면 그 사람 계정 화면에 줄이 생기고, 처음 들어올 때 자기 비밀번호를 정한다. 빼면 비밀번호·열린 때·넣어 본 값도 같이 지운다.
   더한 관리자는 신고 내용(그때 닉네임#번호·덧붙임 글)과 번호·열쇠를 볼 수 있어, 지금은 관리자를 더하지 않는다. 더하기 전에 할 것 셋(법무 11/18, `법무_검토.md` 7절):
   ① 관리자 일 기록 `adminLog`(누가·언제·무엇을: 신고 열람·처리, 번호 바꿈, 정리, 관리자 더하기·빼기. 쓰는 일은 같은 쓰기에서 규칙으로 강제하고 열람은 앱이 남긴다.
@@ -132,7 +136,7 @@
 
 ## 화면이 부르는 것
 
-`web/js/account.js` 머리 주석(available·ready·onUser·signIn·signOut·deleteAccount·sync(store)·syncStatus·onSyncStatus·forget·profile·setNick·friends·find·request·accept·
+`web/js/account.js` 머리 주석(available·ready·onUser·signIn·signOut·deleteAccount·sync(store)·syncStatus·onSyncStatus·forget·profile·setNick·friends·setFriendName·find·request·accept·
 decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink·reportLink·tagLink·isAdmin·firestore·report·useSignUp·signUpPending·finishSignUp·cancelSignUp,
 오류 code 와 `REPORT_REASONS`).
 관리자 일은 `web/js/admin-core.js` 머리 주석(웹만). 순수 셈은 `web/js/sync.js`(node 시험 `tests/sync_runner.mjs`).
@@ -161,6 +165,14 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
     돌려 지운다(`.github/workflows/cleanup-signups.yml`, 늦어도 5일 안, 법무 12/1 개인정보 보호법 제21조 '지체 없이'). Google Cloud 에 키 없이 들어간다(Workload Identity
     Federation, 키 파일 없음). 설정 차례와 변수는 그 스크립트 머리 주석. 변수가 없으면 건너뛴다.
   - 시험 `tests/signup_runner.mjs`(가짜 Firebase).
+- 친구 이름(update166, 사용자 12/2 '친구 닉네임도 내가 보는 것만으로는 바꿀 수 있도록. 카카오톡처럼. 만약 친구가 닉네임을 업데이트 했으면 내가 이름을 바꿨더라도
+  친구가 설정한 이름으로 보이게', 법무 12/2 `법무_검토.md` 7절): 내가 친구에게 붙인 이름(20자, 보이지 않는 글자는 뺌, sync.js `cleanFriendName`)은 나만 본다.
+  - `setFriendName(store, uid, name)`: 친구일 때만(아니면 `NOT_FRIEND`). 빈 글이거나 친구 닉네임과 같으면 지운다. 이름마다 그때 친구 닉네임(`base`)을 같이 둔다.
+  - `friends({ store })`: 친구 줄마다 `alias`(붙인 이름 | null), 보이는 이름 차례. 친구가 닉네임을 바꿨거나(`base` 와 다름) 친구가 아니게 된(끊음·막음·상대가 끊음)
+    이름은 이때 지운다(sync.js `applyFriendNames`). `unfriend`·`block`·`deleteAccount` 에 `{ store }` 를 주면 그 자리에서 지운다. `nick` 은 늘 친구가 정한 닉네임이다.
+  - 남에게 가는 곳(친구 사본, 초대와 시간표 링크, 이미지, 닉네임 신고)에는 붙인 이름을 넣지 않는다(법무 12/2 ①). 신고는 친구가 정한 닉네임으로(`report` 에 `nick`).
+  - 두는 곳: 지금은 이 기기만(기기 저장소 `friendNames@<내 uid>` = `{ [친구 uid]: { name, base, at } }`, 계정마다 따로). 서버 `users/{uid}` 에 두어 기기끼리 맞추는 것은
+    처리방침 그다음 판 시행일부터(법무 12/2: 친구 기능 제공 목적 안, 그 판 2-3절에 묶음). 그때 맞추기를 더한다(화면이 부르는 것은 그대로). 시험 `tests/friend_names_runner.mjs`.
 - 로그아웃·계정 삭제 때 `이 기기의 시간표도 지우기`를 고르면 화면이 기기 시간표를 지운 뒤 `forget(store)` 를 부른다: 맞추기 기록(`syncKnown`·`syncLast`)이 남아 있으면
   다시 로그인할 때 서버 시간표를 '이 기기에서 지운 것'으로 보고 지움 표시를 올린다.
 

@@ -1,0 +1,120 @@
+// tests/test_account.py 가 부른다: 친구 이름(web/js/account.js 의 friends({ store }), setFriendName, unfriend·block·deleteAccount 의 store, update166)을
+// 가짜 Firebase(메모리 안의 인증·문서)로 돌려 JSON 으로 찍는다. 규칙은 따로 시험한다(rules_test.mjs). 에뮬레이터는 쓰지 않는다
+import * as account from "../web/js/account.js";
+import { cleanFriendName, applyFriendNames, FRIEND_NAME_MAX } from "../web/js/sync.js";
+
+const docs = new Map(); // 'profiles/f1' → 자료
+const auth = { currentUser: null };
+const listeners = new Set();
+let nextUser = null;
+const setUser = (u) => { auth.currentUser = u; for (const cb of listeners) cb(u); };
+const authM = {
+  getAuth: () => auth,
+  initializeAuth: () => auth,
+  indexedDBLocalPersistence: {},
+  GoogleAuthProvider: class { setCustomParameters() {} static credential(t) { return { t }; } },
+  signInWithPopup: async () => { const u = { ...nextUser }; setUser(u); return { user: u }; },
+  signInWithCredential: async () => { const u = { ...nextUser }; setUser(u); return { user: u }; },
+  onAuthStateChanged: (a, cb) => { listeners.add(cb); cb(auth.currentUser); return () => listeners.delete(cb); },
+  signOut: async () => setUser(null),
+  deleteUser: async () => setUser(null),
+};
+const TS = { ts: true };
+const fsM = {
+  getFirestore: () => ({}),
+  doc: (db, ...p) => ({ path: p.join("/") }),
+  collection: (db, ...p) => ({ path: p.join("/") }),
+  where: (field, op, value) => ({ field, op, value }),
+  query: (col, ...conds) => ({ path: col.path, conds }),
+  getDoc: async (ref) => { const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => d, id: ref.path.split("/").pop() }; },
+  getDocs: async (q) => ({
+    docs: [...docs.entries()]
+      .filter(([k, v]) => k.startsWith(`${q.path}/`) && !k.slice(q.path.length + 1).includes("/") && (q.conds || []).every((c) => v[c.field] === c.value))
+      .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })),
+  }),
+  setDoc: async (ref, data, opts) => { docs.set(ref.path, opts && opts.merge ? { ...(docs.get(ref.path) || {}), ...data } : data); },
+  updateDoc: async (ref, data) => { docs.set(ref.path, { ...(docs.get(ref.path) || {}), ...data }); },
+  deleteDoc: async (ref) => { docs.delete(ref.path); },
+  writeBatch: () => {
+    const ops = [];
+    return {
+      set: (r, d, o) => ops.push(() => fsM.setDoc(r, d, o)),
+      update: (r, d) => ops.push(() => fsM.updateDoc(r, d)),
+      delete: (r) => ops.push(() => docs.delete(r.path)),
+      commit: async () => { for (const f of ops) await f(); },
+    };
+  },
+  serverTimestamp: () => TS,
+};
+account.configure({ sdk: { app: { initializeApp: () => ({}) }, auth: authM, firestore: fsM }, config: { apiKey: "k", projectId: "p" }, connect: async () => {} });
+const memStore = () => { const m = new Map(); return { get: (k) => (m.has(k) ? m.get(k) : null), set: (k, v) => m.set(k, v), keys: () => [...m.keys()], remove: (k) => m.delete(k), raw: m }; };
+const code = (p) => p.then(() => "ok", (e) => e.code || String(e));
+const out = {};
+
+// 나(me)와 친구 셋(f1 내가 보냄, f2 친구가 보냄, f3), 받기만 한 요청 하나(x)
+docs.set("users/me", { updated: TS });
+docs.set("profiles/me", { nick: "영표", tag: "000001" });
+docs.set("profiles/f1", { nick: "철수", tag: "111111" });
+docs.set("profiles/f2", { nick: "민수", tag: "222222" });
+docs.set("profiles/f3", { nick: "수진", tag: "333333" });
+docs.set("profiles/x", { nick: "모르는", tag: "444444" });
+docs.set("requests/me_f1", { from: "me", to: "f1", state: "accepted" });
+docs.set("requests/f2_me", { from: "f2", to: "me", state: "accepted" });
+docs.set("requests/me_f3", { from: "me", to: "f3", state: "accepted" });
+docs.set("requests/x_me", { from: "x", to: "me", state: "pending" });
+nextUser = { uid: "me", email: "me@example.com", displayName: "나" };
+await account.signIn();
+const store = memStore();
+
+// 1. 순수 함수: 다듬기(보이지 않는 글자, 공백, 20자), 붙이기(닉네임이 바뀌면 버림, 친구가 아니면 버림, 닉네임을 못 읽으면 그대로)
+const zw = String.fromCharCode(0x200b), rlo = String.fromCharCode(0x202e), nl = String.fromCharCode(10), bell = String.fromCharCode(7);
+out.clean = [cleanFriendName(`  김${zw}철수 ${nl}  형 `), cleanFriendName(`${rlo}철수${bell}`), cleanFriendName("가".repeat(25)).length, cleanFriendName(""), cleanFriendName(null), FRIEND_NAME_MAX];
+out.apply = applyFriendNames([{ uid: "a", nick: "영" }, { uid: "b", nick: "새" }, { uid: "c", nick: "" }],
+  { a: { name: "A", base: "영" }, b: { name: "B", base: "옛" }, c: { name: "C", base: "?" }, d: { name: "D", base: "끊음" }, e: { name: "" } });
+
+// 2. store 없이 부르면 그대로(옛 화면): alias 가 없다
+const plain = await account.friends();
+out.plainKeys = plain.friends.map((r) => Object.keys(r).sort().join(","));
+
+// 3. 이름 붙이기: 다듬은 이름, 닉네임과 같으면 지움, 20자, 친구가 아니면 NOT_FRIEND, 나는 SELF, 계정마다 따로 둔 열쇠
+out.set1 = await account.setFriendName(store, "f1", `  김철수${zw} 형  `);
+out.setSame = await account.setFriendName(store, "f2", "민수");
+out.setLong = await account.setFriendName(store, "f3", "가".repeat(25));
+out.notFriend = await code(account.setFriendName(store, "x", "남"));
+out.self = await code(account.setFriendName(store, "me", "나"));
+out.nobody = await code(account.setFriendName(store, "zz", "없음"));
+out.keys = store.keys();
+out.saved = Object.fromEntries(Object.entries(store.get("friendNames@me")).map(([k, v]) => [k, { name: v.name, base: v.base, at: typeof v.at }]));
+
+// 4. 목록: 친구 줄마다 alias, 보이는 이름 차례(가가… < 김철수 형 < 민수), nick 은 친구가 정한 그대로. 요청 줄에는 alias 가 없다
+const named = await account.friends({ store });
+out.named = named.friends.map((r) => [r.uid, r.nick, r.alias]);
+out.incoming = named.incoming.map((r) => [r.uid, "alias" in r]);
+out.serverNames = [...docs.values()].some((d) => d && typeof d === "object" && "names" in d); // 서버에는 아직 두지 않는다(법무 12/2)
+
+// 5. 친구가 닉네임을 바꾸면 붙인 이름을 버리고 친구 닉네임으로(사용자 12/2), 기기에서도 지운다
+docs.set("profiles/f1", { nick: "철수2", tag: "111111" });
+const renamed = await account.friends({ store });
+out.renamed = renamed.friends.map((r) => [r.uid, r.nick, r.alias]);
+out.afterRename = Object.keys(store.get("friendNames@me") || {}).sort();
+
+// 6. 끊기와 막기에 store 를 주면 그 이름도 지운다. 상대가 끊어 친구 목록에서 빠져도 다음 목록에서 지운다
+await account.setFriendName(store, "f2", "민수야");
+await account.unfriend("f3", { store });
+out.afterUnfriend = Object.keys(store.get("friendNames@me") || {}).sort();
+await account.block("f2", { store });
+out.afterBlock = store.get("friendNames@me");
+docs.set("requests/me_f1", { from: "me", to: "f1", state: "accepted" });
+await account.setFriendName(store, "f1", "철수형");
+docs.delete("requests/me_f1"); // 친구가 끊었다
+await account.friends({ store });
+out.afterTheyLeft = store.get("friendNames@me");
+
+// 7. 계정을 지우면(store 를 주면) 이 기기의 친구 이름도 지운다
+docs.set("requests/me_f1", { from: "me", to: "f1", state: "accepted" });
+await account.setFriendName(store, "f1", "철수형");
+out.beforeDelete = Object.keys(store.get("friendNames@me") || {});
+await account.deleteAccount({ store });
+out.afterDelete = store.get("friendNames@me");
+out.signedOut = auth.currentUser;
+console.log(JSON.stringify(out));
