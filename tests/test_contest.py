@@ -129,6 +129,29 @@ def test_diagnosis_reproduces_contest():
     assert (a["n"], a["gaps"], a["missing"]) == (5787, {15: 5182, 10: 605}, 0)
     assert (a["late"], a["pairs"], a["section_pairs"], a["lower_upper"]) == (1803, 867, 1053, 1460)
     assert (b["late"], b["pairs"], b["section_pairs"], b["lower_upper"]) == (767, 386, 471, 713)
+    # update170(공모전 세션 12/2): 1.5 m/s 361개(과목 쌍 197, 분반 쌍 255, 아랫공대 → 윗공대 315), 쉬는 시간 10분 605개 중 196개
+    c = cn.late_numbers(conns, table, 1.5)
+    assert (c["late"], c["pairs"], c["section_pairs"], c["lower_upper"]) == (361, 197, 255, 315) and c["late_gaps"] == {15: 165, 10: 196}
+    assert a["late_gaps"] == {15: 1488, 10: 315}
+    # 자료 요청 크기: 공대 분반끼리 4,181쌍, 한쪽이라도 공대 분반인 학부 분반 쌍 64,277쌍(같은 건물, 건물 모름 포함)
+    every = cn.read_sections(ROOT / "data" / "history" / "2026-2.json", all_units=True)
+    assert cn.request_pairs(sections) == 4181 and cn.request_pairs(sections, every) == 64277
+
+
+def test_request_pairs_and_split(tmp_path):
+    """자료 요청 쌍: 0~15분 안에 이어지는 다른 과목, 같은 건물과 건물 모름도 넣고, 겹치는 분반은 뺀다. 학과별 실험: 공대와 그 밖으로 나눈다(update170)"""
+    eng = {("A", "001"): [(0, 540, 615, "33")], ("B", "001"): [(0, 630, 705, "")], ("C", "001"): [(0, 630, 705, "33"), (2, 540, 600, "33")],
+           ("D", "001"): [(2, 560, 620, "39")]}  # C 와 D 는 수요일에 겹친다
+    assert cn.request_pairs(eng) == 2  # A→B(건물 모름), A→C(같은 건물). C, D 는 겹쳐 같이 못 듣는다
+    every = {**eng, ("G", "001"): [(0, 720, 795, "220")], ("H", "002"): [(0, 400, 475, "500")]}
+    assert cn.request_pairs(eng, every) == 4  # + B→G, C→G(공대 → 다른 학부). H 는 이어지는 공대 수업이 없다
+    f = tmp_path / "bundles.csv"
+    f.write_text("bundle,college,home,saving,opt_late\n1,공과대학,919A,20,1.5\n1,공과대학,GATE,9,0\n2,공과대학,919A,10,0\n3,사회과학대학,919A,6,0\n"
+                 "4,사회과학대학,919A,8,2\n", encoding="utf-8")
+    sp = cn.split_numbers(f)
+    assert sp["eng"]["n"] == 2 and sp["eng"]["saving"] == 15 and sp["eng"]["late"] == 1
+    assert sp["other"]["n"] == 2 and sp["other"]["saving"] == 7 and sp["other"]["late"] == 1
+    assert cn.bundles_arg(["3.5:1.5=a.csv"]) == {(3.5, 1.5): Path("a.csv")}
 
 
 def test_export_campus_reads_other_slope_table(tmp_path):
