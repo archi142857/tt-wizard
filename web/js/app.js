@@ -6454,7 +6454,8 @@ function routeTt(t, { day = null } = {}) {
 }
 
 // ---- 항목 시트(과목): 과목 시트와 같은 시트. 머리(과목명, 메타, 겹친 과목을 뺐다는 줄), 강의평·수강편람, 색, 넣은 분반(시간·장소 바꾸기), 다른 분반(바꾸기),
-// 맨 아래 오른쪽 삭제 알약(11/16 사용자: '시간표에서 빼기'를 오른쪽 아래 삭제 버튼으로, '둥글게 버튼으로 싸줘'). 바꾼 것은 바로 저장된다. 닫으면 '편람 바뀜'을 본 것으로 친다(T.acknowledge)
+// 넣은 분반 바로 밑 오른쪽 삭제 알약(11/16 사용자: '시간표에서 빼기'를 오른쪽 아래 삭제 버튼으로, '둥글게 버튼으로 싸줘'. 12/2 사용자 '삭제 버튼 넣은 분반 바로 밑으로
+// 오게 바꿔줘': 그전에는 시트 맨 아래라 다른 분반이 많으면 한참 내려야 했다). 바꾼 것은 바로 저장된다. 닫으면 '편람 바뀜'을 본 것으로 친다(T.acknowledge)
 const itemSheet = { tid: "", key: "", undo: null };
 // 넣은 분반의 펼침과 입력 줄(과목 시트의 editState 와 같은 칸)
 let itemEdit = null;
@@ -6495,11 +6496,11 @@ function renderItemSheet() {
   $("is-body").replaceChildren(...[
     colorPickable() ? colorField("is-color", colorNo(it), "sheet-field") : null, // 색: 과목별일 때만(colorPickable)
     note,
-    h("div", { class: "sheet-field item-secs" }, h("span", { class: "field-label" }, "넣은 분반"), cur),
+    h("div", { class: "sheet-field item-secs" }, h("span", { class: "field-label" }, "넣은 분반"), cur,
+      h("div", { class: "sheet-foot" }, h("button", { type: "button", class: "btn-del", "data-act": "remove" }, "삭제"))),
     others.length ? h("div", { class: "sheet-field item-secs" },
       h("div", { class: "list-head" }, h("span", {}, `다른 분반 ${others.length}`)),
-      h("ul", { class: "list secs" }, others.map((s) => otherSec(t, it, s)))) : null,
-    h("div", { class: "sheet-foot" }, h("button", { type: "button", class: "btn-del", "data-act": "remove" }, "삭제"))].filter(Boolean));
+      h("ul", { class: "list secs" }, others.map((s) => otherSec(t, it, s)))) : null].filter(Boolean));
 }
 
 /** 연 항목 시트를 다시 그린다(편람이 늦게 들어왔다: 위젯에서 연 시트는 편람을 1초까지만 기다린다). 본문 안에 있던 초점은 같은 일을 하는 요소로
@@ -10756,7 +10757,8 @@ function renderPage() {
   const dev = pageName === "developer", sources = !dev && pageName !== "licenses";
   $("page-title").textContent = dev ? "개발자 정보" : sources ? "자료 출처" : "오픈소스 라이선스";
   $("page-foot").hidden = !sources; // '강의 시간과 강의실은 수강편람에서 한 번 더 확인하세요'(자료 출처 아래)
-  $("page-texts").hidden = sources || dev;
+  $("page-texts").hidden = true; // 라이선스 전문은 12/2 부터 목록 줄 아래에 편다(아래 licRow)
+  $("page-list").classList.toggle("is-lic", !sources && !dev);
   // 내용이 같으면 다시 그리지 않는다(기록으로 돌아올 때 읽던 자리와 초점이 그대로 있게)
   const key = dev ? "developer" : sources ? `sources ${state.semesterMeta.updated || ""} ${calChecked} ${deptOn() ? `${limSrc} ${!!gradSrc}` : "-"}` : "licenses";
   if ($("page-list").dataset.key === key) return;
@@ -10803,40 +10805,35 @@ function renderPage() {
     ]);
     return;
   }
-  // 오픈소스 라이선스(10/22 밤 사용자: "라이센스는 앱 안에서 전문 쭉 작성해줘"): 위에 쓰는 것 목록, 그 아래 고지문 전문을 차례로 쭉.
-  // 전문이 있는 이름은 글자 그대로 두고(바로 아래에 전문이 있다), 고지문 파일을 못 읽은 것은 원문 링크
-  const oss = ossRows(), rows = [];
-  for (const r of oss) {
-    const v = [r.file ? h("span", { "data-lic": r.file }, r.name) : link(r.href, r.name), ` · ${r.lic}`];
-    if (r.k || !rows.length) rows.push([r.k, v]);
-    else rows[rows.length - 1][1].push(h("br"), ...v);
+  // 오픈소스 라이선스(10/22 밤 사용자: "라이센스는 앱 안에서 전문 쭉 작성해줘", 12/1 '이것도 접어줘. 내용은 다 펼쳐서 볼 수 있게. 처음에는 각 제목만 뜨도록',
+  // 12/2 '기능은 좋은데 디자인이 별로여 어떻게 수정 좀 해봐'): 목록 카드 하나에서 바로 편다. 줄마다 [쓰는 곳][이름 · 라이선스][꺾쇠 20]이 버튼이고 누르면 그 줄 아래에
+  // 전문(고지문의 줄표 줄 자리에서 나눈 칸들)이 펴진다. 12/1 까지는 목록 아래에 이름 머리(섹션 제목 꼴, 바탕 위 큰 글자)를 다시 줄지어 이름이 두 번 나왔다.
+  // 한 칸에 둘이던 것(앱 실행 환경, 안드로이드)은 줄을 나누고 쓰는 곳을 줄마다 쓴다. 고지문을 못 읽은 것(그 파일이 없는 앱 빌드)은 줄이 원문 링크(↗)다
+  let k0 = "";
+  const oss = ossRows().map((r) => { k0 = r.k || k0; return { ...r, k: k0 }; });
+  $("page-list").replaceChildren(...oss.map((r, i) => licRow(r, i)));
+  for (const [i, r] of oss.entries()) {
+    loadLicense(r.file).then((text) => {
+      const body = document.getElementById(`lic-${i}`);
+      if (body && $("page-list").dataset.key === "licenses") body.replaceChildren(...licenseBlocks(text).map((b) => h("p", { class: "lic-block" }, linkify(b))));
+    }, () => {
+      const li = document.getElementById(`lic-${i}`)?.closest("li");
+      if (li && $("page-list").dataset.key === "licenses") li.replaceChildren(h("a", { class: "lic-row", href: r.href, target: "_blank", rel: "noopener" },
+        h("span", { class: "k" }, r.k), h("span", { class: "v" }, `${r.name} · ${r.lic}`), icon(I.out, 20)));
+    });
   }
-  list(rows);
-  renderLicenseTexts(oss.filter((r) => r.file));
 }
 
-// ---- 라이선스 전문. 앱에 넣은 고지문을 읽어 목록 아래에 이름·라이선스 머리와 칸으로 차례로 보인다(앱 안 서버(https://localhost)의 파일이라
-// 인앱 브라우저로는 못 연다). 못 읽은 것(그 파일이 없는 앱 빌드)은 전문을 두지 않고 목록의 이름을 원문 링크로 바꾼다.
-// 처음에는 머리만 보이고 누르면 그 전문이 펼쳐진다(12/1 사용자 '이것도 접어줘. 내용은 다 펼쳐서 볼 수 있게. 처음에는 각 제목만 뜨도록'). 머리는 버튼(aria-expanded,
-// 아래 꺾쇠 20 이 펴면 뒤집힌다. 시간표 목록 시트의 학기 머리와 같은 꼴), 편 것은 이번에 켠 동안 기억한다(licOpen)
+// ---- 라이선스 전문: 앱에 넣은 고지문(앱 안 서버(https://localhost)의 파일이라 인앱 브라우저로는 못 연다)을 읽어 목록 줄 아래에 편다. 편 것은 이번에 켠 동안 기억한다(licOpen)
 const licenseTexts = new Map(), licOpen = new Set();
-async function renderLicenseTexts(list) {
-  const box = $("page-texts");
-  box.replaceChildren();
-  const texts = await Promise.all(list.map((r) => loadLicense(r.file).catch(() => null)));
-  if ($("page-list").dataset.key !== "licenses") return; // 읽는 사이 자료 출처로 바뀌었다
-  box.replaceChildren(...list.flatMap((r, i) => {
-    if (texts[i] === null) {
-      $("page-list").querySelector(`[data-lic="${r.file}"]`)?.replaceWith(h("a", { href: r.href, target: "_blank", rel: "noopener" }, r.name));
-      return [];
-    }
-    const id = `lic-${i}`, open = licOpen.has(r.file);
-    return [h("h2", { class: "section-title lic-title" }, h("button", { type: "button", class: "lic-head", "aria-expanded": String(open), "aria-controls": id, "data-lic-open": r.file },
-      h("span", { class: "lic-name" }, r.name), h("span", { class: "count" }, r.lic), icon(I.down, 20))),
-      h("div", { class: "license-cards", id, hidden: !open }, licenseBlocks(texts[i]).map((b) => h("p", { class: "card license-text" }, linkify(b))))];
-  }));
+/** 라이선스 목록 한 줄: 버튼(aria-expanded, aria-controls)과 그 아래 전문 자리(고지문을 읽으면 채운다) */
+function licRow(r, i) {
+  const id = `lic-${i}`, open = licOpen.has(r.file);
+  return h("li", {}, h("button", { type: "button", class: "lic-row", "aria-expanded": String(open), "aria-controls": id, "data-lic-open": r.file },
+    h("span", { class: "k" }, r.k), h("span", { class: "v" }, `${r.name} · ${r.lic}`), icon(I.down, 20)),
+    h("div", { class: "lic-body", id, hidden: !open }));
 }
-$("page-texts").addEventListener("click", (e) => {
+$("page-list").addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-lic-open]");
   if (!b) return;
   const open = b.getAttribute("aria-expanded") !== "true", box = document.getElementById(b.getAttribute("aria-controls"));

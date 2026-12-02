@@ -307,6 +307,13 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: var(--font
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button, [role="tab"], .seg label, .days label, .btn-add, .rank-hit, .info-row { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+/* 글자 선택(12/2 사용자 '그리고 글씨가 저런식으로 선택이 되네..?': 공유 시트의 고지 한 줄을 길게 누르니 골라져 복사 메뉴가 떴다): 화면의 글(제목, 설명, 고지, 라벨,
+   빈 상태, 스낵바, 링크 칸의 주소)은 고르지 않고 내용만 고른다. 고를 수 있는 것: 입력칸, 과목 시트와 항목 시트와 친구 과목 팝업의 과목 정보(과목명, 번호, 교수, 강의실),
+   자료 출처와 개발자 정보의 글, 라이선스 전문. 그 안의 버튼, 탭, 세그먼트는 위 줄대로 고르지 않는다. 열린 모달 시트는 크로미움이 따로 user-select: text 를 주어(최상위 층)
+   몸의 값을 물려받지 않아 시트에도 적는다 */
+body, dialog { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable="true"], #course-sheet .sheet-head .h, #cs-body, #item-sheet .sheet-head .h, #is-body, #frc-pop .sheet-head .h, #frc-body,
+.src:not(.is-lic) .v, .lic-block { -webkit-user-select: text; user-select: text; }
 a, select, input, label { touch-action: manipulation; }
 img { -webkit-user-drag: none; }
 a { color: var(--accent-text); }
@@ -1108,25 +1115,28 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 .src .k { flex-shrink: 0; width: 4.5rem; color: var(--text3); }
 .src .v { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
 .src a { color: var(--text); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
-/* 라이선스 전문: 오픈소스 라이선스 목록 아래에 고지문마다 이름·라이선스 머리(.section-title)와 칸을 차례로(10/22 밤 사용자: "라이센스는 앱 안에서
-   전문 쭉 작성해줘"). 고지문 그대로, 문단과 빈 줄은 살린다. 줄표만 있던 줄에서 칸(카드)을 나눈다(선을 긋지 않는다. 10/22 사용자).
-   처음에는 머리만(12/1 사용자 '이것도 접어줘. 내용은 다 펼쳐서 볼 수 있게. 처음에는 각 제목만 뜨도록'): 머리 전체가 버튼(높이 touch 48, 오른쪽 끝 아래 꺾쇠 20 muted,
-   펴면 뒤집힌다. 시간표 목록 시트의 학기 머리와 같은 꼴), 접힌 머리끼리는 space-1 로 붙고 첫 머리만 목록 카드에서 section-title 만큼 띄운다. 편 전문 아래는 space-4 */
-h2.section-title.lic-title { margin: var(--space-1) 0 0; }
-#page-texts > h2.lic-title:first-child { margin-top: var(--space-6); }
-.lic-head { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; width: 100%; min-height: var(--touch);
-  padding: var(--space-3) calc(var(--space-1) + 28px) var(--space-3) var(--space-1); position: relative; border: 0; border-radius: var(--radius-sm); background: none;
-  color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.lic-head svg { position: absolute; right: var(--space-1); top: 50%; margin-top: -10px; color: var(--on-bg-text3); transition: transform var(--dur-move) var(--ease-standard); }
-.lic-head[aria-expanded="true"] svg { transform: rotate(180deg); }
-.lic-head:active { background: var(--bg-hover); }
-@media (hover: hover) { .lic-head:hover { background: var(--bg-hover); } }
-.lic-head:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.license-cards { display: grid; gap: var(--space-2); margin: var(--space-1) 0 var(--space-4); }
-.license-cards[hidden] { display: none; }
-.license-text { margin: 0; padding: var(--space-4); white-space: pre-line; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); overflow-wrap: anywhere; word-break: keep-all; }
+/* 오픈소스 라이선스(12/2 사용자 '기능은 좋은데 디자인이 별로여 어떻게 수정 좀 해봐'): 목록 카드 하나에서 줄마다 편다. 줄 전체가 버튼(높이 48 이상, 글 위아래 14):
+   [쓰는 곳 4.5rem text3][이름 · 라이선스 text][아래 꺾쇠 20 text3, 펴면 뒤집힌다]. 누르거나 올리면 카드 양 끝까지 surface-hover, 줄 사이 line 1px 는 자료 출처 목록 그대로.
+   편 전문은 그 줄 아래 칸들(inset, 모서리 12, 안 여백 12, 칸 사이 8, 아래 16): 고지문 그대로이고 줄표만 있던 줄에서 칸을 나눈다(선을 긋지 않는다. 10/22 사용자).
+   12/1(ui168)에는 목록 아래 바탕 위에 이름 머리(섹션 제목 꼴)를 다시 줄지었다 */
+.page-card:has(> .src.is-lic) { overflow: hidden; } /* 누르는 바탕이 모서리 밖으로 나가지 않게 */
+.src.is-lic li { display: block; padding: 0; }
+.src.is-lic .lic-row { display: flex; align-items: flex-start; gap: var(--space-3); box-sizing: border-box; width: calc(100% + 2 * var(--space-4)); min-height: var(--touch);
+  margin: 0 calc(-1 * var(--space-4)); padding: 14px var(--space-4); border: 0; background: none; color: var(--text); font: inherit; font-size: 0.875rem; line-height: 1.25rem;
+  text-align: left; text-decoration: none; cursor: pointer; }
+.src.is-lic .lic-row .k { flex-shrink: 0; width: 4.5rem; color: var(--text3); }
+.src.is-lic .lic-row .v { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.src.is-lic .lic-row svg { flex: none; color: var(--text3); transition: transform var(--dur-move) var(--ease-standard); }
+.src.is-lic .lic-row[aria-expanded="true"] svg { transform: rotate(180deg); }
+.src.is-lic .lic-row:active { background: var(--surface-hover); }
+@media (hover: hover) { .src.is-lic .lic-row:hover { background: var(--surface-hover); } }
+.src.is-lic .lic-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.src.is-lic .lic-body { display: grid; gap: var(--space-2); padding: 0 0 var(--space-4); }
+.src.is-lic .lic-body[hidden] { display: none; }
+.lic-block { margin: 0; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--inset); white-space: pre-line; font-size: 0.875rem; line-height: 1.25rem;
+  color: var(--text2); overflow-wrap: anywhere; word-break: keep-all; }
 /* 고지문 글 속 주소는 링크(10/23 사용자: "라이선스에 있는 링크들 다 하이퍼링크로"). 자료 출처 이름 링크(.src a)와 같은 모양: 글자는 text, 밑줄은 line-strong */
-.license-text a { color: var(--text); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.lic-block a { color: var(--text); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 /* 의견 보내기(디자인 102판 Feedback, bundle.css 그대로): 카드 하나(안 16, 정보 첫 카드와 같은 자리)에 종류 세그먼트(fieldset, 보이지 않는 legend '종류'),
    20 아래 제목 입력칸(50자), 16 아래 내용 칸(500자. 여섯 줄 168에서 글을 따라 열두 줄 312까지 늘고 그다음은 칸 안에서 스크롤. field-sizing 을 모르는
    브라우저는 app.js 가 높이를 맞춘다. 첫 줄은 한 줄 입력칸의 글과 같은 높이: 위 11 + 테두리 1), 그 아래 오른쪽 글자 수(t-caption text3, 자릿수 맞춤).
@@ -1588,6 +1598,7 @@ dialog.sheet.shared-sheet { padding-bottom: 0; }
 /* 과목·일정 시트 맨 아래 오른쪽 삭제(11/16 사용자: '시간표에서 빼기'를 오른쪽 아래 삭제 버튼으로, '둥글게 버튼으로 싸줘'): 알약 radius-full,
    danger-weak 바탕에 danger 글자 14/20 500(태그 .tag.danger 와 같은 짝), 보이는 높이 40·안쪽 좌우 16, 누르는 영역은 ::before 로 48. 오른쪽 끝이 본문 오른쪽 끝 */
 .sheet-foot { display: flex; justify-content: flex-end; padding-top: var(--space-4); }
+.item-secs .sheet-foot { padding-top: var(--space-2); } /* 항목 시트의 삭제는 넣은 분반 바로 밑(12/2 사용자 '삭제 버튼 넣은 분반 바로 밑으로 오게 바꿔줘'): 그 분반 행에 붙여 8 */
 .btn-del { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 var(--space-4); border: 0;
   border-radius: var(--radius-full); background: var(--danger-weak); color: var(--danger); font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
 .btn-del::before { content: ""; position: absolute; inset: -4px 0; }
@@ -1793,10 +1804,6 @@ h2.section-title, .asof, .picked-error, .footnote, .day-summary, .result-head, .
 .sidebar .sb-item:not([aria-current="page"]) { text-shadow: var(--on-bg-halo, none); }
 .sidebar .sb-item:not([aria-current="page"]) svg { filter: var(--on-bg-halo-icon, none); }
 .tt-share svg { filter: var(--on-bg-halo-icon, none); } /* 내 시간표 머리 줄의 공유도 바탕 위 아이콘이다(누르는 동안은 아래에서 뺀다) */
-.lic-head { text-shadow: var(--on-bg-halo, none); } /* 오픈소스 라이선스 머리(버튼이라 h2 의 글자 그림자를 물려받지 않는다)와 그 꺾쇠 */
-.lic-head svg { filter: var(--on-bg-halo-icon, none); }
-.lic-head:active { text-shadow: none; }
-.lic-head:active svg { filter: none; }
 /* 넓은 화면의 하단 바는 오른쪽 칸이 짧으면 화면 아래에 붙지 않고 내용 사이에 놓인다. 그때는 무늬 띠가 바 뒤를 가리지 않아 '취소' 뒤로도 눈이 지나간다(폰의 띠는 늘 가린다) */
 @media (min-width: 42.5em), (horizontal-viewport-segments: 2) { .input-right .bottom-bar .btn-text { text-shadow: var(--on-bg-halo, none); } }
 /* 그 버튼을 올리거나 누르는 동안에는 버튼 면(bg-hover)이 눈을 가린다. 둘레를 두면 그 면 위에서 글자에 짙은 테두리가 보이므로 뺀다(찾는 중에는 면이 없어 그대로 둔다) */
@@ -2028,6 +2035,8 @@ html.is-still *, html.is-still *::before, html.is-still *::after { transition: n
 @media (forced-colors: active) { .combo-list { border-color: CanvasText; } .combo-opt.is-active { outline-color: Highlight; } }
 /* 정보의 '내 학과·학번' 줄 값: 길면 말줄임 */
 .info-row .v.v-dept { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* 이름은 한 줄, 긴 값이 먼저 말줄임(디자인 177판: 폭 320, 360 에서 '내 학과와' / '학번' 두 줄이 되던 것. 계정 줄도 v-dept 라 같이) */
+.info-row:has(> .v-dept) > span:first-child { flex: none; white-space: nowrap; }
 
 /* ---------- 수강 제한 알림(디자인 121판 CourseLimit, bundle.css '수강 제한 알림'): 분반 행의 .tags 줄에 태그와 글(.sec-note: 그 분반을 막는 단계의 대상 글이나
    편람 비고 원문). 글은 태그 오른쪽에 잇고(첫 줄 글자 바닥을 태그 글자에 맞춘다) 12em 이 안 남으면 다음 줄로. t-caption text2, 두 줄에서 말줄임.
@@ -2055,6 +2064,8 @@ html.is-still *, html.is-still *::before, html.is-still *::after { transition: n
 .gr-seg { margin: var(--space-4) 0 0; padding: 0; border: 0; min-width: 0; }
 /* 폭 380 아래는 칸을 글 길이대로 나눈다(같은 폭이면 360에서 '수강한 과목'이 꺾인다. 320까지 한 줄) */
 @media (max-width: 380px) { .gr-seg .seg label { flex: 1 1 auto; padding: 0 var(--space-1); } }
+/* 출발과 도착 셋도 폭 380 까지는 칸을 글 길이대로 나눈다(디자인 177판: 폭 320 에서 '다른 건물'이 두 줄이던 것. 기숙사 71, 행정관 71, 다른 건물 89 로 다 한 줄) */
+@media (max-width: 380px) { #home-seg label { flex: 1 1 auto; padding: 0 var(--space-1); } }
 .gr-view h2.section-title { margin-top: var(--space-6); flex-wrap: wrap; row-gap: 0; }
 .gr-view h2.section-title .count { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 400; letter-spacing: 0; }
 /* 학과가 더 새 판을 허락하면 판 이름이 선택칸(.count 와 같은 글자. 누르는 높이는 위아래로 넘친다) */
