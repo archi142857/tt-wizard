@@ -313,7 +313,9 @@ button, [role="tab"], .seg label, .days label, .btn-add, .rank-hit, .info-row { 
    몸의 값을 물려받지 않아 시트에도 적는다 */
 body, dialog { -webkit-user-select: none; user-select: none; }
 input, textarea, [contenteditable="true"], #course-sheet .sheet-head .h, #cs-body, #item-sheet .sheet-head .h, #is-body, #frc-pop .sheet-head .h, #frc-body,
-.src:not(.is-lic) .v, .lic-block { -webkit-user-select: text; user-select: text; }
+.src:not(.is-lic) .v, .lic-block, #rq-sheet :is(.rq-detail, .rq-parts, .rq-rules, .rq-src) { -webkit-user-select: text; user-select: text; }
+/* 요건 시트의 자료 글과 틀, 이수 규칙, 출처 줄(178판: 학과에 물을 때 옮겨 적는 글). 그 안의 링크는 고르지 않는다 */
+#rq-sheet :is(.rq-detail, .rq-parts, .rq-rules, .rq-src) a { -webkit-user-select: none; user-select: none; }
 a, select, input, label { touch-action: manipulation; }
 img { -webkit-user-drag: none; }
 a { color: var(--accent-text); }
@@ -1126,6 +1128,8 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
   text-align: left; text-decoration: none; cursor: pointer; }
 .src.is-lic .lic-row .k { flex-shrink: 0; width: 4.5rem; color: var(--text3); }
 .src.is-lic .lic-row .v { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+/* 라이선스 이름은 ' · ' 덩어리마다 span.lic 로 덩어리째 다음 줄로(178판, 폭 320에서 'BSD-2-' / 'Clause'로 끊겼다). 칸보다 긴 덩어리만 그 안에서 낱말 사이로 */
+.src.is-lic .lic-row .v .lic { display: inline-block; max-width: 100%; }
 .src.is-lic .lic-row svg { flex: none; color: var(--text3); transition: transform var(--dur-move) var(--ease-standard); }
 .src.is-lic .lic-row[aria-expanded="true"] svg { transform: rotate(180deg); }
 .src.is-lic .lic-row:active { background: var(--surface-hover); }
@@ -1557,7 +1561,7 @@ html[data-theme] .tt-export .ex-legend { background: var(--bg); box-shadow: 0 0 
 .share-act svg { flex: none; width: 20px; height: 20px; }
 .share-act::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: var(--touch); transform: translateY(-50%); }
 .share-act:active { box-shadow: var(--shadow-press), var(--shadow-sm); }
-/* 링크 고지(94판, 10/30 법무 권고): 링크 칸 바로 아래, 칸의 글과 같은 왼쪽 20. 다른 고지와 같은 t-caption text3. 링크 라디오와 링크 복사의 aria-describedby */
+/* 칸 아래 고지(캘린더 자료 고지, 법무 11/13): 칸의 글과 같은 왼쪽 20, 다른 고지와 같은 t-caption text3. 링크 고지(94판)는 12/2 에 뺐다(사용자, 법무) */
 .share-what .share-note { margin: var(--space-2) 0 0; padding: 0 var(--space-5); font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 /* 앱 단추 줄: 다섯 칸(폭 390 시트에서 칸 70, 360에서 64, 320에서 56). 단추는 칸 전체(동그라미 + 이름)이고 동그라미는 56(칸이 좁으면 칸 − 8),
    inset 바탕 가운데에 폰이 주는 앱 아이콘 36(img. 모양·색을 바꾸거나 동그라미로 자르지 않는다) 또는 우리 아이콘 24(text2).
@@ -2215,6 +2219,11 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .gr-teps p.teps-note { margin: var(--space-2) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; }
 .gr-teps + .gr-checks { margin-top: var(--space-4); }
 .gr-teps + .gr-more { margin-top: var(--space-3); } /* 접힌 긴 목록(들은 과목이 없으면 '모두 보기'만)이 바로 아래일 때 */
+/* 학과와 학번의 TEPS 카드(177판, 사용자 12/2 '몰라요도 넣기'): 카드 머리가 legend, 점수 칸 옆 체크 '몰라요'(`점`에서 24, 켜면 점수 칸 disabled 50%). 졸업 요건 시트의 TEPS 칸에도 같은 체크 */
+.setup-card fieldset.gr-teps { margin: 0; }
+.setup-card .gr-teps > legend.setup-legend { padding: 0; margin: 0 0 var(--space-3); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); }
+.gr-teps .teps-unk { min-height: var(--touch); margin-left: var(--space-4); }
+.gr-teps .teps-row .text-input:disabled { opacity: 0.5; }
 .gr-path { margin-top: var(--space-2); padding: var(--space-1) var(--space-3) 0; border: 1px solid var(--line); border-radius: var(--radius-md); }
 .gr-path.is-ok { border-color: var(--success); }
 .gr-path .pn { display: block; padding-top: var(--space-2); font-size: 0.8125rem; line-height: 1.125rem; font-weight: 500; color: var(--text2); }
@@ -2393,6 +2402,12 @@ button.fr-row:active { background: var(--surface-hover); }
 .fr-empty { margin: 0; padding: var(--space-4); font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
 .nick-help { display: flex; justify-content: space-between; gap: var(--space-2); margin: var(--space-1) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 .nick-help > span:only-child { margin-left: auto; } /* 내 닉네임 팝업은 글자 수만(153판) */
+/* 친구 이름(177·178판, 사용자 12/2): 친구 메뉴 머리의 원래 닉네임#번호, 행 아래 줄의 번호, 이름 칸 바로 아래 도움말 '나에게만 보여요'(.nick-help 꼴, 위 4. 라이팅 12/2),
+   '원래 닉네임으로'는 그 아래 8(누르는 영역이 도움말에 닿지 않게). 글자는 칸 왼쪽 끝과 도움말에 맞춘다(안 여백 8 만큼 왼쪽으로) */
+.fr-menu .to-meta .on { color: var(--text2); }
+.fr-menu .to-meta i, .fr-row .m i { font-style: normal; margin-left: 0.25em; font-size: 0.875em; }
+.fr-menu .fm-help { margin: var(--space-1) 0 0; }
+.fr-menu .fm-reset { margin: var(--space-2) 0 0 calc(var(--space-2) * -1); }
 .vis-head { margin: 0; padding: var(--space-4) var(--space-4) 0; font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--heading); }
 .vis { margin: 0; padding: var(--space-2) var(--space-4) var(--space-2); list-style: none; }
 .vis li { display: flex; align-items: flex-start; gap: var(--space-2); padding: 4px 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text); word-break: keep-all; }

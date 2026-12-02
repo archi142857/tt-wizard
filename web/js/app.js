@@ -22,6 +22,33 @@ const SHELL = capacitor?.isNativePlatform?.() ? (capacitor.getPlatform?.() === "
 const IN_APP = SHELL === "android" || SHELL === "ios"; // 스토어 앱: 서비스 워커·설치 안내·새 버전 알림 없음, 외부 링크는 Capacitor Browser
 document.documentElement.dataset.shell = SHELL;
 
+// ---------------------------------------------------------------- 처음 깐 사람처럼 보기(웹 개발자 메뉴의 두 줄, 디자인 177판 ④, 백엔드 12/2 ⓑ)
+// 사용자 12/2 '재설치뿐만 아니라 처음 설치한 사람의 입장에서도 시뮬레이션 해볼 수 있는 방법이 있으면 좋겠음'. 개발자 메뉴가 새 탭으로 이 웹 앱을
+// '?sim=fresh'(처음 깐 사람: 빈 저장소) 또는 '?sim=again'(다시 깐 사람: 이 기기 기록의 사본, 앱 연결의 firstRun 이 true 인 것처럼)로 연다. 그 탭은 기기 저장소 대신
+// 메모리 속 저장소(localStorage, sessionStorage)를 써서 내 기록을 건드리지 않고 새로 고치면 처음부터다. 로그인 모듈 대신 로그아웃한 꼴의 흉내(SIM_ACCOUNT)라
+// 로그인과 맞추기를 하지 않는다(Google 버튼은 '지금은 로그인을 쓸 수 없어요'). 웹 앱에는 앱 연결이 없어 기록을 넘기지 않는다. 스토어 앱에서는 켜지지 않는다.
+// 저장소를 바꾸지 못한 브라우저는 내 기록에 쓰지 않게 여기서 멈추고 보통 주소로 다시 연다
+const SIM = IN_APP ? null : /^(fresh|again)$/.exec(new URLSearchParams(location.search).get("sim") || "")?.[0] || null;
+if (SIM) {
+  const memStorage = (copy) => {
+    const data = new Map(copy);
+    const api = { getItem: (k) => (data.has(String(k)) ? data.get(String(k)) : null), setItem: (k, v) => { data.set(String(k), String(v)); },
+      removeItem: (k) => { data.delete(String(k)); }, clear: () => data.clear(), key: (i) => [...data.keys()][i] ?? null };
+    return new Proxy(api, { // Object.keys(localStorage) 와 length 도 메모리 속 열쇠로
+      get: (t, n) => (n === "length" ? data.size : n in t ? t[n] : data.get(n)),
+      ownKeys: () => [...data.keys()],
+      getOwnPropertyDescriptor: (t, n) => (data.has(n) ? { value: data.get(n), enumerable: true, configurable: true, writable: true } : undefined),
+      has: (t, n) => n in t || data.has(n),
+    });
+  };
+  let copy = [];
+  if (SIM === "again") { try { copy = Object.keys(localStorage).filter((k) => k.startsWith("ttw.")).map((k) => [k, localStorage.getItem(k)]); } catch { copy = []; } }
+  const mem = memStorage(copy), memS = memStorage([]);
+  try { Object.defineProperty(window, "localStorage", { value: mem, configurable: true }); Object.defineProperty(window, "sessionStorage", { value: memS, configurable: true }); } catch { /* 아래 */ }
+  if (window.localStorage !== mem || window.sessionStorage !== memS) { location.replace(location.pathname); throw new Error("sim storage"); }
+  document.documentElement.dataset.sim = SIM;
+}
+
 // ---------------------------------------------------------------- 설정
 
 const APP_VERSION = "0.12.4";
@@ -5333,11 +5360,26 @@ $("tt-file").addEventListener("change", async () => {
 // 보여 주고 '내 시간표에 넣기'(11/4 사용자: 앱도 미리 보기. 그 전에는 앱은 바로 넣었다).
 //
 // 시간표 링크: <웹 앱 주소>#t=<글>. '#' 뒤는 서버로 가지 않는다(웹 서버 기록·링크 미리 보기를 만드는 메신저 서버에 시간표가 가지 않는다).
-// 글: 'z' + base64url(deflate-raw(JSON)), 압축을 못 하는 브라우저는 'j' + base64url(JSON).
-// JSON: [판(1), 학기, 이름, 항목들]. 강좌 항목은 [교과목번호, 강좌번호, 색, 과목명, 바꾼 수업?]만 넣고 교수·학점·구분·편람 수업은 받는 쪽이 그 학기 편람에서 채운다
-// (주소를 짧게: 다섯 과목이 200자 안팎. 이미지에 넣는 자료를 그대로 넣으면 600자쯤). 과목명은 받는 쪽 편람에 그 강좌가 없을 때 쓴다(없는 과목으로 남는다).
-// 보내는 쪽 편람에 없는 강좌와 직접 넣은 일정은 이미지에 넣는 항목 그대로(객체). 메모는 넣지 않는다(이미지와 같다)
-const LINK_VERSION = 1;
+// 글: 'z' + base64url(deflate-raw(JSON)) 와 'j' + base64url(JSON) 가운데 짧은 것(압축을 못 하는 브라우저는 'j').
+// 판 2(12/2 사용자 '이게 링크 공유가 카톡은 짧게 잘 되는데 DM은 저렇게 길게 뜨네 너무 더러워', '어떻게 줄일 수 있는 방법이 없음?'. 인스타그램 DM 은 미리보기 카드 위에
+// 주소 글을 따로 띄운다. 백엔드 12/2: 서버 없이 꼴만 줄이기): JSON [2, 학기, 항목 글, 이름?, 덧붙임?]. 여섯 과목이 387자에서 137자쯤, 여덟 과목이 461자에서 152자쯤.
+//   항목 글: 항목 차례대로 쉼표로 잇는다. 편람 강좌는 '교과목번호:강좌번호' 또는 '교과목번호:강좌번호:색'. 강좌번호의 앞 0 은 뺀다('001' → '1', 받는 쪽이 세 자리로).
+//     색은 차례 색(앞 항목들이 덜 쓴 색 가운데 작은 번호. 과목을 차례로 넣을 때 앱이 주는 색과 같다: linkColor)과 다를 때만 적는다.
+//     과목명·교수·학점·구분·편람 수업은 받는 쪽이 그 학기 편람에서 채우고, 편람에 없으면 교과목번호를 이름으로 둔다.
+//     '~' 는 덧붙임의 다음 것이 그 자리에 온다: 바꾼 수업이 있는 강좌 [교과목번호, 강좌번호, 색, 바꾼 수업], 보내는 쪽 편람에 없는 강좌와 직접 넣은 일정은
+//     이미지에 넣는 항목 꼴의 객체(직접 넣은 일정의 id 는 'c' 로 줄인다. 받는 쪽이 새 id 를 준다)
+//   이름: 기본 이름('시간표 2' 꼴)이면 빈 글이고(받는 쪽이 자기 목록의 다음 번호로), 뒤에 아무것도 없으면 칸째 뺀다.
+//   판 1([1, 학기, 이름, 항목들], 강좌 항목 [교과목번호, 강좌번호, 색, 과목명, 바꾼 수업?])로 만든 링크도 그대로 읽는다. 옛 앱은 판 2 를 '새 버전 앱에서 만든 링크예요'로 알린다.
+// 메모와 친구에게 숨기기는 넣지 않는다(이미지와 같다). 판을 바꾸면 Tachyon 세션에 알린다(요청_Tachyon.md)
+const LINK_VERSION = 2;
+/** 차례 색: 앞 항목들의 색 가운데 가장 덜 쓴 것(같으면 작은 번호. timetables.js freeColor 와 같은 셈). 판 2 링크의 만드는 쪽과 받는 쪽이 같이 쓴다 */
+function linkColor(cols) {
+  const n = Array(T.COLORS).fill(0);
+  for (const c of cols) n[c]++;
+  return n.indexOf(Math.min(...n));
+}
+const linkColorOf = (c) => (Number.isInteger(c) && c >= 0 ? c % T.COLORS : 0); // 색이 없는 항목은 0 으로 그려서(colorNo) 그 색으로 센다
+const LINK_DEFAULT_TITLE = new RegExp(`^${T.DEFAULT_TITLE} \\d+$`); // 기본 이름 '시간표 2'
 const LINK_BASE = "https://archi142857.github.io/tt-wizard/"; // 앱이 만드는 링크의 주소(웹 앱. 앱 연결의 TTW_APP.remote 가 있으면 그것)
 const LINK_MAX = 64 * 1024; // 받은 글이 이보다 길면 읽지 않는다
 const LINK_PROBLEM = {
@@ -5368,27 +5410,58 @@ async function pipeBytes(bytes, stream, max = Infinity) {
   for (const p of parts) { out.set(p, at); at += p.length; }
   return out;
 }
-/** 링크에 넣을 자료(위 머리의 JSON) */
-function linkPayload(t) {
-  const live = state.loaded && state.semester === t.sem ? state.byId : null;
-  const items = t.items.map((raw) => {
-    const it = { ...raw };
-    delete it.memo;
-    const c = !it.custom && live ? live.get(it.course) : null;
-    if (!c || !c.sections.some((s) => s.no === it.no)) return it; // 직접 넣은 일정, 지금 편람에 없는 강좌(또는 편람을 받기 전): 그대로
-    const x = [it.course, it.no, Number.isInteger(it.color) ? it.color : null, it.name];
-    if (it.own) x.push(it.own);
-    return x;
-  });
-  return [LINK_VERSION, t.sem, t.title, items];
-}
-/** 시간표 → 링크의 '#t=' 뒤 글 */
-async function linkCode(t) {
-  const bytes = new TextEncoder().encode(JSON.stringify(linkPayload(t)));
-  if (typeof CompressionStream === "function") {
-    try { return `z${b64url(await pipeBytes(bytes, new CompressionStream("deflate-raw")))}`; } catch { /* 압축 없이 */ }
+/** 링크에 넣을 자료(위 머리의 판 2 JSON). 그 학기 편람으로 강좌를 줄인다(지금 보는 학기가 아니면 그 학기 편람을 받는다. 못 받으면 다 덧붙임으로) */
+async function linkPayload(t) {
+  const live = await coursesFor(t.sem).catch(() => null);
+  const toks = [], extra = [], cols = [];
+  for (const raw of t.items) {
+    const color = linkColorOf(raw.color), c = !raw.custom && live ? live.get(raw.course) : null;
+    if (c && c.sections.some((s) => s.no === raw.no)) {
+      if (raw.own) { toks.push("~"); extra.push([raw.course, raw.no, color, raw.own]); }
+      else {
+        const no = /^\d{3}$/.test(raw.no) ? String(Number(raw.no)) : raw.no;
+        toks.push(color === linkColor(cols) ? `${raw.course}:${no}` : `${raw.course}:${no}:${color}`);
+      }
+    } else { // 직접 넣은 일정, 그 학기 편람에 없는 강좌(또는 편람을 받지 못함): 이미지에 넣는 항목 꼴
+      const { memo, hidden, alts, ...it } = raw;
+      if (it.custom) it.custom = "c";
+      toks.push("~");
+      extra.push(it);
+    }
+    cols.push(color);
   }
-  return `j${b64url(bytes)}`;
+  const out = [LINK_VERSION, t.sem, toks.join(",")], title = LINK_DEFAULT_TITLE.test(t.title) ? "" : t.title;
+  if (title || extra.length) out.push(title);
+  if (extra.length) out.push(extra);
+  return out;
+}
+/** 시간표 → 링크의 '#t=' 뒤 글(압축한 것과 안 한 것 가운데 짧은 것) */
+async function linkCode(t) {
+  const bytes = new TextEncoder().encode(JSON.stringify(await linkPayload(t))), plain = `j${b64url(bytes)}`;
+  if (typeof CompressionStream === "function") {
+    try { const z = `z${b64url(await pipeBytes(bytes, new CompressionStream("deflate-raw")))}`; return z.length < plain.length ? z : plain; } catch { /* 압축 없이 */ }
+  }
+  return plain;
+}
+/** 판 2 의 항목 글과 덧붙임 → 판 1 꼴의 항목들([교과목번호, 강좌번호, 색, 과목명, 바꾼 수업?]과 객체). 어긋난 항목은 건너뛴다. 덧붙임이 배열이 아니면 null */
+function linkItemsV2(list, extra) {
+  if (extra !== undefined && !Array.isArray(extra)) return null;
+  const items = [], cols = [];
+  let k = 0;
+  for (const tok of list ? list.split(",") : []) {
+    if (tok === "~") {
+      const x = extra ? extra[k++] : null;
+      if (Array.isArray(x)) { const [course, no, color, own] = x; items.push([course, no, color, null, own]); cols.push(linkColorOf(color)); }
+      else if (x && typeof x === "object") { items.push(x); cols.push(linkColorOf(x.color)); }
+      continue;
+    }
+    const [course, no, color] = tok.split(":");
+    if (!course || !no) continue;
+    const c = color !== undefined && /^\d+$/.test(color) ? Number(color) % T.COLORS : linkColor(cols);
+    items.push([course, /^\d{1,2}$/.test(no) ? no.padStart(3, "0") : no, c]);
+    cols.push(c);
+  }
+  return items;
 }
 /** 링크의 주소: 웹은 지금 연 주소의 폴더(설치한 웹 앱도 같다. index.html 로 열었어도 그 폴더), 앱은 웹 앱 주소(앱 안의 주소는 기기 안이라 남이 못 연다).
  *  시간표 링크는 그 아래 미리보기 페이지 t/ 다(12/1 사용자 '링크마다 이미지랑 글귀 다 적어주면 좋을 듯': # 뒤는 메신저 서버가 못 봐서 링크 종류마다 주소를 나눈다.
@@ -5412,7 +5485,8 @@ async function readLinkCode(code) {
   }
   if (!Array.isArray(data) || !Number.isInteger(data[0]) || data[0] < 1) return { problem: "broken" };
   if (data[0] > LINK_VERSION) return { problem: "newer" };
-  const [, sem, title, items] = data;
+  const [v, sem] = data, title = data[v === 1 ? 2 : 3];
+  const items = v === 1 ? data[3] : typeof data[2] === "string" ? linkItemsV2(data[2], data[4]) : null;
   if (typeof sem !== "string" || !SEM_ID.test(sem) || !Array.isArray(items)) return { problem: "broken" };
   return { link: { sem, title: typeof title === "string" ? title : "", items } };
 }
@@ -5435,7 +5509,8 @@ async function linkToPayload(link) {
     const [course, no, color, name, own] = x;
     if (typeof course !== "string" || typeof no !== "string") continue;
     const c = byId && byId.get(course), s = c && c.sections.find((y) => y.no === no);
-    const it = s ? T.sectionItem(c, s) : { course, no, name: typeof name === "string" && name ? name : course, instructor: "", credit: 0, cls: "", base: [] };
+    // 받는 쪽 편람에 그 분반이 없으면 없는 과목으로: 이름은 편람의 과목명, 판 1 링크의 과목명, 교과목번호 차례(판 2 는 과목명을 싣지 않는다)
+    const it = s ? T.sectionItem(c, s) : { course, no, name: (c && c.name) || (typeof name === "string" && name ? name : course), instructor: "", credit: 0, cls: "", base: [] };
     if (Array.isArray(own)) it.own = own;
     if (Number.isInteger(color)) it.color = color;
     items.push(it);
@@ -5540,8 +5615,6 @@ function shareSheetMode() {
   const invite = !!shareInvite;
   $("sh-title").textContent = invite ? "친구 초대" : "공유";
   $("share-sheet").querySelector(".share-kind").hidden = invite;
-  const copy = $("sh-link-field").querySelector('[data-share="copy"]');
-  if (invite) copy.removeAttribute("aria-describedby"); else copy.setAttribute("aria-describedby", "sh-link-note");
 }
 function setShareThumb(bytes) {
   if (shareThumb) URL.revokeObjectURL(shareThumb);
@@ -5552,7 +5625,6 @@ function setShareThumb(bytes) {
 function renderShareKind() {
   const k = shareInvite ? "link" : shareKind();
   $("sh-link-field").hidden = k !== "link";
-  $("sh-link-note").hidden = k !== "link" || !!shareInvite;
   $("sh-image-field").hidden = k !== "image";
   $("sh-cal-field").hidden = k !== "cal";
   $("sh-cal-note").hidden = k !== "cal" || !(shareIcsNow && shareIcsNow.info);
@@ -6371,6 +6443,11 @@ const devApi = () => ({
   },
   update() { showSnackbar("새 버전이 있어요", "새로고침", () => location.reload()); announce("새 버전이 있어요"); },
   tour() { tourAt = 0; showView("tour", "tab"); }, // 처음 안내를 처음 장부터(끝내면 지금 탭으로. 이 기기에 '봤다'를 다시 적는다)
+  // 처음 깐 사람처럼(fresh), 다시 깐 사람처럼(again): 새 탭에 메모리 속 저장소로 켠다(위 SIM. 이 탭과 내 기록은 그대로). 새 탭을 못 열면 이 탭에서
+  simulate(kind) {
+    const url = `${location.pathname}?sim=${kind === "again" ? "again" : "fresh"}`, w = window.open(url, "_blank");
+    if (w) w.opener = null; else location.assign(url);
+  },
   image: () => timetablePng(curTt()), // 지금 보는 시간표의 그림(PNG 바이트, 자료 조각까지)
   info() {
     let keys = [];
@@ -7661,10 +7738,12 @@ function setTheme(on) {
  *  내 시간표) 위 가운데 팝업이다(10/23 사용자: "팝업". 디자인 75판). 시간표를 만들어 본 적이 없는 사람에게는 묻지 않는다(돌아갈 '원래'를 본 적이 없다).
  *  닫기·바깥 누르기·뒤로 가기는 그대로 둔다는 뜻이다. 테마 탭에 있으면 묻지 않는다(거기서 고른다).
  *  돌아갈 곳은 테마 탭에서 고른 것이라 제목도 그 이름이다(10/23 밤: '라이트 테마로 돌아갈까요?', '다크 테마로 돌아갈까요?') */
+/** 켤 때 알림의 넷째(디자인 177판 켤 때 차례, launchNotices): 이벤트 테마 기간에 이 기기에서 그 해에 아직 안 물었고 시간표를 만든 적이 있을 때.
+ *  공유받은 시간표를 열 때는 묻지 않는다(앱은 linkSeen). 시간표 탭이나 탐색 첫 화면에서만(다른 탭에 가 있으면 다음에 켤 때 묻는다).
+ *  홈 화면 위젯으로 그 요일 지도나 수업의 항목 시트를 여는 중(goNav)이어도 다음에 켤 때 */
+const themeDue = () => themeOn() && store.get("themeAsked", "") !== season.event && !!store.get("made", false) && !launchLink && !linkSeen
+  && (screen === "input" || screen === "mine") && !(launchNav?.route != null || launchNav?.item || lastNav);
 function askTheme() {
-  if (!themeOn() || store.get("themeAsked", "") === season.event || !store.get("made", false) || launchLink || linkSeen) return; // 공유받은 시간표를 열 때는 묻지 않는다(앱은 linkSeen)
-  if ((screen !== "input" && screen !== "mine") || document.querySelector("dialog[open]")) return; // 그새 다른 화면이나 시트를 열었으면 끼어들지 않고 다음에 켤 때 묻는다
-  if (launchNav?.route != null || launchNav?.item || lastNav) return; // 홈 화면 위젯으로 그 요일 지도나 수업의 항목 시트를 여는 중(goNav): 그 위에 띄우지 않고 다음에 켤 때 묻는다
   store.set("themeAsked", season.event);
   showAsk();
 }
@@ -7674,6 +7753,7 @@ function showAsk(opener) {
   openSheet($("theme-ask"), opener);
 }
 $("theme-ask-yes").addEventListener("click", () => { setTheme(false); renderThemes(); closeSheet($("theme-ask")); });
+$("theme-ask").addEventListener("close", () => setTimeout(launchNotices, 400)); // 다음 켤 때 알림(폰 알림 권한)
 
 // ---- 크리스마스 썰매 그림(디자인 88~91판 '이벤트 테마'의 '썰매 그림', 컴포넌트 XmasSleigh. 10/30 사용자: "크리스마스 테마에 루돌프나 산타같은 이미지 추가되면 좋을 것 같은데",
 // 디자인 시안을 보고 "순록이 산타 썰매 끌고 있는 옆모습 이미지를 만들어 줘. 그건 다 빈자리에 넣자"). 디자인 세션이 그린 그림 하나(icons/xmas-sleigh.svg, 286×92)를
@@ -7706,7 +7786,7 @@ function placeSleighs() {
     let show = on && !twoPane.matches && mineShown() && window.scrollY <= 0 && r.width > 0;
     if (show) {
       const box = sleighBox(r.right - 120, r.top + parseFloat(getComputedStyle(bar).paddingTop) + 60, 120, 10);
-      const near = [...bar.querySelectorAll(".brand img, .offline-tag, [data-open-info] svg"), $("tt-sem"), $("tt-switch").querySelector(".nm"), $("tt-share").querySelector("svg")];
+      const near = [...bar.querySelectorAll(".brand img, .offline-tag, [data-install], [data-open-info] svg"), $("tt-sem"), $("tt-switch").querySelector(".nm"), $("tt-share").querySelector("svg")]; // 설치(178판)
       show = !near.some((el) => boxesOf(el).some((q) => nearBox(box, q)));
     }
     if (top.hidden === show) top.hidden = !show;
@@ -7887,12 +7967,13 @@ const progShort = (id) => { const p = cat.programs[id] || {}; return p.short && 
 /** 학번에 있던 것만(모르면 보인다). keep 은 이미 고른 것이라 그대로 둔다 */
 const forYear = (span, year, keep) => keep || !year || !span || (year >= span[0] && year <= span[1]);
 
-let dd = null; // 고치는 값 { college, unit, prog, others, year, grade, touched: Set }
+let dd = null; // 고치는 값 { college, unit, prog, others, year, grade, teps: { scale, score, unk }, touched: Set }
 let ddFrom = ""; // 연 때 값(저장하기를 켜는 견줌)
 let deptMode = "setup";
-const ddKey = (d) => JSON.stringify([d.college, d.unit, d.prog, d.others, d.year, d.grade]);
+const ddKey = (d) => JSON.stringify([d.college, d.unit, d.prog, d.others, d.year, d.grade, d.teps]);
 function draftOf(v) {
-  const d = { college: "", unit: "", prog: "", others: [], year: null, grade: null, touched: new Set() };
+  // TEPS 카드(177판)는 학과와 학번과 따로 졸업 요건의 값(ttw.grad.teps)에서 연다(넣은 학과가 없어도)
+  const d = { college: "", unit: "", prog: "", others: [], year: null, grade: null, teps: { ...gradStore().teps }, touched: new Set() };
   if (!v || !cat) return d;
   const id = v.major.id, p = cat.programs[id], unit = cat.units.get(p ? p.unit : id);
   if (unit) {
@@ -7955,7 +8036,62 @@ function renderDeptForm() {
   fillSel($("dp-year"), years, d.year, !ok);
   const grades = [1, 2, 3, 4, 5, 6].map((g) => [g, `${g}학년`]);
   fillSel($("dp-grade"), grades, d.year ? d.grade : "", !ok || !d.year);
+  paintDeptTeps();
   $("dept-done").disabled = !(ok && ddReady() && (deptMode === "setup" || ddKey(d) !== ddFrom));
+}
+// 학과와 학번의 넷째 카드 '입학 때 TEPS 점수'(디자인 177·178판, 사용자 12/2 '앱 처음 시작할 때 텝스 점수 받기 -> 기억 안 날 수 있으니 몰라요도 넣기'):
+// 졸업 요건 TEPS 칸과 같은 세그먼트(고르기 전에는 학번으로)와 점수 칸, 체크 '몰라요'(켜면 점수 칸이 꺼지고 값을 비운다), 고지(몰라요면 '졸업 요건 탭에서 언제든
+// 입력할 수 있어요', 라이팅 12/2). 비워 둔 채 시작해도 되고(빈 칸이 모름, 졸업 요건은 지금처럼 확인 필요), 범위를 넘으면 졸업 요건 칸과 같은 오류 줄(셈은 빈 칸처럼).
+// 값은 시작하기·저장하기 때 졸업 요건의 TEPS 칸 값(ttw.grad.teps)으로 둔다(나중에·뒤로는 버린다). 이미 학과와 학번을 넣은 사람에게 이 카드 때문에 다시 띄우지는 않는다
+const ddScale = () => dd.teps.scale || (!dd.year || Number(dd.year) >= 2019 ? "new" : "old");
+function paintDeptTeps() {
+  if (!dd) return;
+  const t = dd.teps, scale = ddScale(), input = $("dp-teps"), err = t.unk ? "" : tepsError(t.score, scale);
+  for (const r of document.querySelectorAll('input[name="dp-teps-scale"]')) r.checked = r.value === scale;
+  if (document.activeElement !== input || t.unk) input.value = t.unk ? "" : t.score;
+  input.disabled = t.unk;
+  input.setAttribute("aria-label", scale === "new" ? "New TEPS 점수" : "구 TEPS 점수");
+  $("dp-teps-unk").checked = t.unk;
+  $("dp-teps-err").textContent = err;
+  $("dp-teps-err").hidden = !err;
+  if (err) { input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", "dp-teps-err dp-teps-note"); }
+  else { input.removeAttribute("aria-invalid"); input.setAttribute("aria-describedby", "dp-teps-note"); }
+  $("dp-teps-note").textContent = t.unk ? "졸업 요건 탭에서 언제든 입력할 수 있어요" : "점수는 이 기기에만 저장돼요";
+}
+/** 카드 값이 바뀌었다(say: 오류 줄을 읽는다) */
+function deptTepsChanged(patch, say = false) {
+  dd.teps = { ...dd.teps, ...patch };
+  paintDeptTeps();
+  $("dept-done").disabled = !(cat && ddReady() && (deptMode === "setup" || ddKey(dd) !== ddFrom));
+  const err = dd.teps.unk ? "" : tepsError(dd.teps.score, ddScale());
+  if (say && err) announce(err, "alert");
+}
+$("dp-teps-card").addEventListener("input", (e) => {
+  const x = e.target;
+  if (x.id !== "dp-teps" || !dd) return;
+  const d = x.value.replace(/\D/g, "").slice(0, 3);
+  if (d !== x.value) x.value = d;
+  dd.teps = { ...dd.teps, score: d };
+  if (d.length === 3) deptTepsChanged({}, true);
+  else $("dept-done").disabled = !(cat && ddReady() && (deptMode === "setup" || ddKey(dd) !== ddFrom));
+});
+$("dp-teps-card").addEventListener("change", (e) => {
+  const x = e.target;
+  if (!dd) return;
+  if (x.id === "dp-teps") deptTepsChanged({ score: x.value.replace(/\D/g, "").slice(0, 3) }, true);
+  else if (x.name === "dp-teps-scale" && x.checked && TEPS_SCALES.includes(x.value)) deptTepsChanged({ scale: x.value }, true);
+  else if (x.id === "dp-teps-unk") deptTepsChanged(x.checked ? { unk: true, score: "" } : { unk: false });
+});
+$("dp-teps").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || !dd) return;
+  e.preventDefault();
+  deptTepsChanged({ score: e.target.value.replace(/\D/g, "").slice(0, 3) }, true);
+});
+/** 시작하기·저장하기: 카드 값을 졸업 요건의 TEPS 값으로(바뀐 것이 있을 때만. 점수를 넣었으면 시험도 그대로 둔다) */
+function saveDeptTeps() {
+  const now = gradStore().teps, t = dd.teps, next = { scale: t.scale || (t.score ? ddScale() : now.scale), score: t.unk ? "" : t.score, unk: !!t.unk };
+  if (next.scale === now.scale && next.score === now.score && next.unk === now.unk) return;
+  setGrad({ teps: next });
 }
 /** 화면을 그 꼴로(setup | dept). 목록을 받기 전에는 칸이 꺼져 있다 */
 function renderDept(mode) {
@@ -8176,6 +8312,7 @@ $("dp-others").addEventListener("click", (e) => {
 $("dept-done").addEventListener("click", () => {
   if (!dd || !ddReady()) return;
   store.set(DEPT, deptValue());
+  saveDeptTeps(); // 입학 때 TEPS 점수 카드(177판)
   store.set(DEPT_ASKED, true);
   loadLimits(); // 수강 제한 알림을 새 값으로
   renderTerm(); // 연도 선택칸은 학번 해부터(149판)
@@ -8267,8 +8404,10 @@ function gradStore() {
     gpaOk: { all: ok && gradObj(v.gpaOk) && v.gpaOk.all === true, major: ok && gradObj(v.gpaOk) && v.gpaOk.major === true }, // 졸업 평점 시트의 두 체크(성적을 다 넣지 않았을 때)
     rowOk: ok && gradObj(v.rowOk) ? Object.fromEntries(Object.entries(v.rowOk).filter(([k, x]) => ROW_KEY.test(k) && x === true)) : {}, // 목록 없는 요건 '이 요건을 채웠어요'(141판)
     // 입학 때 TEPS 점수(162판): 고른 시험(new | old, 고르기 전에는 null 이라 학번으로)과 친 숫자(세 자리까지, 빈 글이 모름)
+    // unk: 체크 '몰라요'(177판. 켜면 점수는 빈 글이고 칸이 꺼진다. 셈은 빈 칸과 같다)
     teps: { scale: ok && gradObj(v.teps) && TEPS_SCALES.includes(v.teps.scale) ? v.teps.scale : null,
-      score: ok && gradObj(v.teps) && typeof v.teps.score === "string" && /^\d{0,3}$/.test(v.teps.score) ? v.teps.score : "" },
+      score: ok && gradObj(v.teps) && v.teps.unk !== true && typeof v.teps.score === "string" && /^\d{0,3}$/.test(v.teps.score) ? v.teps.score : "",
+      unk: ok && gradObj(v.teps) && v.teps.unk === true },
   };
 }
 const setGrad = (patch) => store.set(GRAD, { v: 1, ...gradStore(), ...patch });
@@ -8381,6 +8520,15 @@ async function gradPicks(v, base) {
 // 들은 과목의 편람 칸 {'학기|과목': [이름, 학점, 구분, 학과, 과정]}: 다음부터는 학기 편람(학기마다 모든 학과 과목)을 받지 않고 이것으로 바로 그린다
 // (사용자 11/17 '졸업 요건 로딩이 너무 오래걸림', '해당하는 학과만 쓰면 되니까'). 편람과 맞춰 보기는 그린 뒤 하루 한 번 뒤에서(gradRefresh)
 const GRAD_INFO = "gradInfo", GRAD_INFO_AT = "gradInfoAt";
+/** 성적이나 드랍을 넣은 '학기|과목'인가 */
+const gradMarked = (g, k) => GRADE_OPTS.includes(g.grades[k]) || g.dropped[k] === true;
+/** 대표 시간표가 없는 학기(시간표를 지웠거나 다른 기기에서 옴)의 들은 과목: 그 학기에 성적이나 드랍을 넣은 과목(교과목번호 차례). 12/2 사용자 '뭐 어쨌든 기기에는 성적이
+ *  남아있도록 손을 보긴 해야할 듯', 디자인 12/2: 대표 시간표가 있는 학기는 그 시간표 기준이고(뺀 과목의 성적은 지우지 않아 다시 넣으면 돌아온다), 없는 학기만 이것으로 그 장을 만든다 */
+function markedCourses(g, sem) {
+  const head = `${sem}|`, codes = new Set();
+  for (const k of [...Object.keys(g.grades), ...Object.keys(g.dropped)]) if (k.startsWith(head) && k.length > head.length && gradMarked(g, k)) codes.add(k.slice(head.length));
+  return [...codes].sort().map((course) => ({ course, no: null }));
+}
 async function gradRecords(cur, { refresh = null } = {}) { // refresh: 편람과 다시 맞춰 볼 학기(Set)
   await semReady;
   const g = gradStore(), records = [], prim = new Map();
@@ -8388,7 +8536,7 @@ async function gradRecords(cur, { refresh = null } = {}) { // refresh: 편람과
   const lists = sems.map((sem) => {
     const t = T.parseList(store.get(semKey(T.STORE_KEYS.list, sem), []), sem).find((x) => x.primary && !x._newer);
     prim.set(sem, !!t);
-    return [sem, t ? t.items.filter((it) => !it.custom && it.course) : []];
+    return [sem, t ? t.items.filter((it) => !it.custom && it.course) : markedCourses(g, sem)];
   });
   const saved = store.get(GRAD_INFO, {}), info = {};
   const known = (sem, it) => Array.isArray(saved && saved[`${sem}|${it.course}`]);
@@ -9028,9 +9176,11 @@ function tepsField(v) {
       h("input", { type: "radio", name: "rq-teps-scale", value: x, checked: scale === x, "data-teps": "scale" }), text))),
     h("div", { class: "teps-row" },
       h("input", { class: "text-input", id: "rq-teps", type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "3", autocomplete: "off", enterkeyhint: "done",
-        value: t.score, "data-teps": "score", "aria-label": scale === "new" ? "New TEPS 점수" : "구 TEPS 점수",
+        value: t.score, disabled: t.unk, "data-teps": "score", "aria-label": scale === "new" ? "New TEPS 점수" : "구 TEPS 점수",
         "aria-invalid": err ? "true" : null, "aria-describedby": err ? "rq-teps-err rq-teps-note" : "rq-teps-note" }),
-      h("span", { "aria-hidden": "true" }, "점")),
+      h("span", { "aria-hidden": "true" }, "점"),
+      // 몰라요(177판, 사용자 12/2): 학과와 학번의 TEPS 카드와 한 값. 켜면 점수를 비우고 칸을 끈다
+      h("label", { class: "check teps-unk" }, h("input", { type: "checkbox", checked: t.unk, "data-teps": "unk", "aria-describedby": "rq-teps-note" }), "몰라요")),
     err ? h("p", { class: "error-line", id: "rq-teps-err" }, err) : null,
     h("p", { class: "teps-note", id: "rq-teps-note" }, "점수는 이 기기에만 저장돼요"));
 }
@@ -9279,6 +9429,7 @@ $("rq-body").addEventListener("change", (e) => {
   const x = e.target;
   if (x.dataset.teps === "score") tepsCommit({ score: x.value.replace(/\D/g, "").slice(0, 3) });
   else if (x.dataset.teps === "scale" && x.checked && TEPS_SCALES.includes(x.value)) tepsCommit({ scale: x.value });
+  else if (x.dataset.teps === "unk") tepsCommit(x.checked ? { unk: true, score: "" } : { unk: false });
 });
 $("rq-body").addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || e.target.dataset.teps !== "score") return;
@@ -9288,7 +9439,7 @@ $("rq-body").addEventListener("keydown", (e) => {
 /** 다시 그린 시트에서 같은 일을 하는 요소(점수 칸·시험·과목 체크·평점 체크·요건 체크·모두 보기) */
 function rqFocusSel(a) {
   const d = a.dataset;
-  if (d.teps) return d.teps === "scale" ? `[data-teps="scale"][value="${CSS.escape(a.value)}"]` : '[data-teps="score"]';
+  if (d.teps) return d.teps === "scale" ? `[data-teps="scale"][value="${CSS.escape(a.value)}"]` : d.teps === "unk" ? '[data-teps="unk"]' : '[data-teps="score"]';
   if (d.ck) return `[data-ck="${CSS.escape(d.ck)}"]`;
   if (d.gpa) return `[data-gpa="${CSS.escape(d.gpa)}"]`;
   if (d.rowok) return `[data-rowok="${CSS.escape(d.rowok)}"]`;
@@ -9299,7 +9450,7 @@ async function tepsCommit(patch) {
   const now = gradStore().teps, next = { ...now, ...patch };
   if (patch.scale) next.scale = patch.scale; // 고른 시험은 학번 기본값 대신 그대로 둔다
   else if (!now.scale) next.scale = tepsScaleOf(gradNow.v);
-  if (next.score === now.score && next.scale === now.scale) return;
+  if (next.score === now.score && next.scale === now.scale && next.unk === now.unk) return;
   setGrad({ teps: next });
   const key = rqKey, body = $("rq-body"), top = body.scrollTop, d = $("rq-sheet"), a = document.activeElement;
   const sel = a && body.contains(a) ? rqFocusSel(a) : null;
@@ -9488,9 +9639,12 @@ document.addEventListener("visibilitychange", () => {
 });
 /** 권한을 묻는 때(129판): 과목이 든 내 시간표가 시트·팝업 없이 처음 보일 때 한 번. 켤 때 뜨는 묻는 팝업(테마)과 겹치지 않게 조금 뒤에 다시 보고 묻는다 */
 let ntAskTimer = 0;
+/** 켤 때 알림의 마지막(launchNotices): 아직 안 물었고 과목이 든 내 시간표가 보인다 */
+const notifyDue = () => notifyOn() && !store.get("notifyAsked", false) && screen === "mine" && curTt().items.some((it) => !it.custom);
 function maybeAskNotify() {
   if (ntAskTimer || !notifyOn() || store.get("notifyAsked", false)) return;
-  const ready = () => screen === "mine" && !document.querySelector("dialog[open]") && curTt().items.some((it) => !it.custom);
+  // 켤 때 알림의 차례(177판): 처음 화면이 끝나고 앞의 알림(새 버전, 처리방침, 학교 계정, 이벤트 테마)을 다 닫은 뒤. 그 전이면 마지막 것을 닫을 때 launchNotices 가 다시 부른다
+  const ready = () => screen === "mine" && !document.querySelector("dialog[open]") && curTt().items.some((it) => !it.custom) && !launchAhead();
   if (!ready()) return;
   ntAskTimer = setTimeout(async () => {
     ntAskTimer = 0;
@@ -9536,7 +9690,14 @@ const ACCOUNT_FROM = "2026-11-15"; // 한국 시각 날짜. 처리방침 11/15 �
 // 쓸 일이 없어 뺐다(백엔드 update117: 사용자 11/15 15:00 '데모 빌드 굳이 필요 없지 않냐')
 let devAccount = (() => { try { return sessionStorage.getItem("ttw.devAccount") === "1"; } catch { return false; } })();
 const acctSync = { busy: false, at: 0, failed: "" };
-const accountMod = () => (acctP ||= import("./account.js").then((m) => (acct = m)).catch((e) => { acctP = null; throw e; }));
+// 처음 깐 사람처럼 보기(SIM)의 로그인 모듈: 늘 로그아웃한 꼴. 로그인은 '지금은 로그인을 쓸 수 없어요'(NO_CONFIG), 맞추기는 하지 않는다
+const SIM_ACCOUNT = Object.freeze({
+  available: () => true,
+  onUser: (cb) => { setTimeout(() => cb(null), 0); return () => {}; },
+  signIn: async () => { const e = new Error("sim"); e.code = "NO_CONFIG"; throw e; },
+  signOut: async () => {}, deleteAccount: async () => {}, sync: async () => ({ changed: [] }), forget: () => {},
+});
+const accountMod = () => (acctP ||= (SIM ? Promise.resolve(SIM_ACCOUNT) : import("./account.js")).then((m) => (acct = m)).catch((e) => { acctP = null; throw e; }));
 const accountWanted = () => devAccount || kstToday() >= ACCOUNT_FROM;
 const accountOn = () => !!acct && acct.available() && accountWanted();
 // 로그인·로그아웃·계정 삭제 실패 스낵바(132판). CANCELLED(사용자가 계정 고르기를 닫음)는 알리지 않는다
@@ -9889,7 +10050,12 @@ function wipeDeviceTimetables() {
   let keys = [];
   try { keys = Object.keys(localStorage).filter((k) => /^ttw\.timetables?@/.test(k)); } catch { keys = []; }
   for (const k of keys) store.del(k.slice(4));
-  store.del(GRAD_INFO); store.del(GRAD_INFO_AT); // 졸업 요건 탭이 둔 들은 과목의 편람 칸(시간표에서 나온 것이라 같이 지운다)
+  // 졸업 요건 탭이 둔 들은 과목의 편람 칸: 시간표에서 나온 것이라 같이 지우되, 성적이나 드랍을 넣은 과목은 남긴다(시간표가 없어도 그 학기 장에 남고 편람을 다시 받지 않고 그린다.
+  // 백엔드 12/2 성적 남기기 ②. 성적 자체는 ttw.grad 에 그대로)
+  const g = gradStore(), info = store.get(GRAD_INFO, {});
+  const keep = gradObj(info) ? Object.fromEntries(Object.entries(info).filter(([k]) => gradMarked(g, k))) : {};
+  if (Object.keys(keep).length) store.set(GRAD_INFO, keep); else store.del(GRAD_INFO);
+  store.del(GRAD_INFO_AT);
   // 맞추기 기록(syncKnown·syncLast)도 지운다: 남으면 다시 로그인할 때 서버 시간표를 '이 기기에서 지운 것'으로 본다(update112 forget. 옛 account.js 면 직접)
   if (acct && acct.forget) acct.forget(syncStore); else store.del("syncKnown");
   readMine(mine.sem);
@@ -9901,7 +10067,7 @@ async function acctLeave(kind) {
   const wipe = $(kind === "delete" ? "ad-wipe" : "ao-wipe").checked;
   ok.disabled = true;
   try {
-    if (kind === "delete") await acct.deleteAccount(); else await acct.signOut();
+    if (kind === "delete") await acct.deleteAccount({ store: syncStore }); else await acct.signOut(); // 계정 삭제는 친구에게 붙인 이름도 지운다(update166)
     acctUser = null; // onUser 보다 먼저: 지우는 동안 맞추지 않게
     if (wipe) wipeDeviceTimetables();
     d.returnTo = null;
@@ -9981,7 +10147,8 @@ async function frLoad() {
   if (!acct || !acctUser) { fr = null; return null; }
   if (!syncLib) syncLib = await import("./sync.js").catch(() => null);
   const uid = acctUser.uid;
-  const [profile, list] = await Promise.all([acct.profile(), acct.friends()]); // 받지 못한 목록을 빈 목록으로 보이지 않는다(132판)
+  // 받지 못한 목록을 빈 목록으로 보이지 않는다(132판). 기기 저장소를 주면 친구 줄마다 내가 붙인 이름 alias(update166, 친구가 닉네임을 바꿨으면 지운다)
+  const [profile, list] = await Promise.all([acct.profile(), acct.friends({ store: syncStore })]);
   if (!acctUser || acctUser.uid !== uid) return null;
   fr = { profile, list };
   frFor = uid;
@@ -10021,6 +10188,9 @@ function paintFriends() {
   const had = box.contains(document.activeElement) ? (document.activeElement.dataset.frk || document.activeElement.id) : null;
   const card = (rows) => h("div", { class: "card info-list" }, h("ul", { class: "list" }, rows.map((r) => h("li", {}, r))));
   const who = (p) => h("span", { class: "b" }, h("span", { class: "t" }, ...handleNodes(p)), p.school ? h("span", { class: "m" }, SCHOOL_TAG) : null);
+  // 친구 목록의 행(177판 친구 이름): 내가 붙인 이름이 있으면 .t 는 그 이름만(번호 없이), .m 은 원래 닉네임#번호와 학교 계정. 받은 요청, 보낸 요청, 차단한 사람은 늘 원래 닉네임#번호(who)
+  const friendWho = (p) => (p.alias ? h("span", { class: "b" }, h("span", { class: "t" }, p.alias),
+    h("span", { class: "m" }, p.nick, h("i", {}, `#${p.tag}`), ...(p.school ? [` · ${SCHOOL_TAG}`] : []))) : who(p));
   const act = (k, p, text, cls = "btn-text small") => h("button", { type: "button", class: cls, "data-fr": k, "data-uid": p.uid, "data-frk": `${k}:${p.uid}`,
     "aria-label": `${handleText(p)} ${{ 취소: "요청 취소", 풀기: "차단 풀기" }[text] || text}` }, text);
   const section = (title, n, body) => h("section", { class: "fr-section" }, h("h2", { class: "section-title" }, title, n ? h("span", { class: "count" }, String(n)) : null), body);
@@ -10080,7 +10250,7 @@ function paintFriends() {
     L.incoming.length ? section("받은 요청", L.incoming.length, card(L.incoming.map((p) => h("div", { class: "fr-row" }, who(p),
       h("span", { class: "acts" }, act("decline", p, "거절"), act("accept", p, "수락", "btn-add")))))) : null,
     section("친구", L.friends.length, L.friends.length ? card(L.friends.map((p) => h("button", { type: "button", class: "fr-row", "data-fr": "open", "data-uid": p.uid,
-      "data-frk": `open:${p.uid}`, "aria-label": [handleText(p), p.school ? SCHOOL_TAG : ""].filter(Boolean).join(", ") }, who(p), icon(I.right, 20))))
+      "data-frk": `open:${p.uid}`, "aria-label": [p.alias || "", handleText(p), p.school ? SCHOOL_TAG : ""].filter(Boolean).join(", ") }, friendWho(p), icon(I.right, 20))))
       : h("div", { class: "card" }, h("p", { class: "fr-empty" }, "친구가 아직 없어요"))),
     L.outgoing.length ? section("보낸 요청", L.outgoing.length, card(L.outgoing.map((p) => h("div", { class: "fr-row" }, who(p), h("span", { class: "acts" }, act("cancel", p, "취소")))))) : null,
     L.blocked.length ? section("차단한 사람", 0, card(L.blocked.map((p) => h("div", { class: "fr-row" }, who(p), h("span", { class: "acts" }, act("unblock", p, "풀기")))))) : null,
@@ -10324,10 +10494,14 @@ function nearestSem(sems, want) {
 function friendPerson(uid) {
   return fr && fr.list.friends.find((x) => x.uid === uid);
 }
+/** 친구 시간표 상단 바 제목(177판): 내가 붙인 이름이 있으면 그 이름만, 없으면 닉네임#번호. ⋯ 의 이름도 같은 이름으로 */
+function paintFriendTitle(p) {
+  $("friend-title").replaceChildren(...(p && p.alias ? [p.alias] : handleNodes(p)));
+  $("friend-more").setAttribute("aria-label", `${(p && p.alias) || handleText(p) || "친구"} 메뉴`);
+}
 function renderFriendTt(extra = {}) {
   const uid = extra.uid || frView.uid, p = friendPerson(uid);
-  $("friend-title").replaceChildren(...handleNodes(p));
-  $("friend-more").setAttribute("aria-label", `${handleText(p) || "친구"} 메뉴`);
+  paintFriendTitle(p);
   $("friend-more").hidden = !p;
   if (frView.uid !== uid) frView = { uid, terms: null, sem: "", failed: "" };
   const fetch = !frView.terms && !!p && !!acct;
@@ -10432,11 +10606,63 @@ $("frc-pop").addEventListener("close", () => { frCourse = null; });
 $("friend-more").addEventListener("click", (e) => {
   const p = friendPerson(frView.uid);
   if (!p) return;
-  $("fm-title").replaceChildren(...handleNodes(p));
-  $("fm-meta").replaceChildren(...(p.school ? [h("span", { class: "tag" }, SCHOOL_TAG)] : []));
-  $("fm-meta").hidden = !p.school;
+  paintFriendMenu(p, true);
   openSheet($("fr-menu"), e.currentTarget);
 });
+// 친구 이름(디자인 177·178판, 사용자 12/2 '친구 닉네임도 내가 보는 것만으로는 바꿀 수 있도록. 카카오톡처럼. 만약 친구가 닉네임을 업데이트 했으면 내가 이름을 바꿨더라도
+// 친구가 설정한 이름으로 보이게', 백엔드 update166·168 setFriendName): 친구 메뉴 머리는 원래 닉네임#번호와 학교 계정 태그, 그 아래 시간표 메뉴와 같은 이름 칸(12자,
+// 값은 붙인 이름 아니면 닉네임, 자리표시 닉네임), 도움말 '나에게만 보여요'(라이팅 12/2), 붙였으면 '원래 닉네임으로'. Enter 나 다른 곳을 누르면 바꾸고('이름을 바꿨어요'),
+// Esc 는 고치던 것을 되돌리고, 비우면 원래 닉네임. 붙인 이름은 이 기기에만 두고(지금은 서버에 없다) 친구 목록 행과 친구 시간표 제목에만 쓴다.
+// 남에게 가는 곳(신고, 친구 시간표 이미지, 링크)은 원래 닉네임#번호(법무 12/2)
+const fmName = $("fm-name");
+fmName.after(icon(I.edit, 20)); // 연필(시간표 이름 칸과 같다. 입력 중에는 숨긴다)
+/** 메뉴 머리와 이름 칸. fill 이면 칸 값도 지금 이름으로(고치는 중이 아니면) */
+function paintFriendMenu(p, fill = false) {
+  $("fm-meta").replaceChildren(h("span", { class: "on" }, p.nick, h("i", {}, `#${p.tag}`)), ...(p.school ? [" ", h("span", { class: "tag" }, SCHOOL_TAG)] : []));
+  fmName.placeholder = p.nick;
+  if (fill || document.activeElement !== fmName) fmName.value = p.alias || p.nick;
+  $("fm-reset").hidden = !p.alias;
+}
+let fmQueue = Promise.resolve();
+/** 이름을 바꾼다(빈 글이면 원래 닉네임). 차례로 하나씩: 칸을 떠나며 바꾸는 중에 '원래 닉네임으로'를 눌러도 순서대로 */
+function setFriendAlias(value, uid = frView.uid) {
+  fmQueue = fmQueue.then(async () => {
+    const p = friendPerson(uid);
+    if (!p || !acct || !acct.setFriendName) return;
+    const now = p.alias || p.nick, want = String(value).trim() || p.nick;
+    if (want === now) { if ($("fr-menu").open && frView.uid === uid) paintFriendMenu(p, document.activeElement !== fmName); return; }
+    try {
+      const r = await acct.setFriendName(syncStore, uid, value);
+      p.alias = r.alias || null;
+      if (frView.uid === uid) {
+        if ($("fr-menu").open) paintFriendMenu(p, document.activeElement !== fmName || fmName.value.trim() === want);
+        if (screen === "friend") paintFriendTitle(p);
+      }
+      announce("이름을 바꿨어요");
+    } catch (e) {
+      if ($("fr-menu").open && frView.uid === uid) { fmName.value = now; paintFriendMenu(p); }
+      showSnackbar(FR_ERR[e && e.code] || "하지 못했어요");
+    }
+  });
+  return fmQueue;
+}
+fmName.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { // 고친 것이 있으면 되돌리고(팝업은 그대로), 없으면 팝업을 닫는다
+    const p = friendPerson(frView.uid), now = p ? p.alias || p.nick : "";
+    if (p && e.target.value !== now) { e.preventDefault(); e.stopPropagation(); e.target.value = now; e.target.select(); }
+    return;
+  }
+  if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+  e.preventDefault();
+  setFriendAlias(fmName.value);
+});
+fmName.addEventListener("change", () => setFriendAlias(fmName.value));
+// '원래 닉네임으로': 바로 지우고 칸에 닉네임, 초점은 칸(178판)
+$("fm-reset").addEventListener("click", () => {
+  fmName.focus({ preventScroll: true });
+  setFriendAlias("").then(() => { if ($("fr-menu").open) { const p = friendPerson(frView.uid); if (p) fmName.value = p.alias || p.nick; } });
+});
+$("fr-menu").addEventListener("close", () => snackHome()); // 메뉴 안으로 옮긴 스낵바를 제자리로
 $("fr-menu").addEventListener("click", (e) => {
   const b = e.target.closest("[data-fm]");
   if (!b) return;
@@ -10461,7 +10687,7 @@ $("fa-ask-ok").addEventListener("click", () => {
   const d = $("fr-ask"), k = d.dataset.act, uid = frView.uid;
   d.returnTo = null;
   closeSheet(d);
-  frDo(() => (k === "block" ? acct.block(uid) : acct.unfriend(uid)), () => {
+  frDo(() => (k === "block" ? acct.block(uid, { store: syncStore }) : acct.unfriend(uid, { store: syncStore })), () => { // 붙인 이름도 지운다(update166)
     frView = { uid: "", terms: null, sem: "", failed: "" };
     if (screen === "friend") back(); // 친구 화면으로
     showSnackbar(k === "block" ? "차단했어요" : "친구를 끊었어요");
@@ -10573,16 +10799,25 @@ function policyDue() {
   return n && store.get(POLICY_SEEN, "") !== n.next ? n : null;
 }
 const schoolDue = () => !schoolShown && !!acct && !!acctUser && acctUser.school === true && !!fr && frFor === acctUser.uid && !!fr.profile && fr.profile.showSchool === false;
+const updateDue = () => appAskWaiting && !!appAskApi();
+/** 폰 알림 권한보다 먼저 띄울 켤 때 알림이 남았다(maybeAskNotify 가 그 뒤로 미룬다) */
+const launchAhead = () => updateDue() || !!policyDue() || schoolDue() || themeDue();
+/** 켤 때 알림(디자인 177판 켤 때 차례, 사용자 12/2 '앱 처음 깔고 맨 처음에 들어오면 제일 먼저 뜨는게 기본 테마로 돌아갈까요 인 것 같은데, 이것도 맨 처음에 튜토리얼이라던가
+ *  그런 게 먼저 있고 나서'): 처음 화면들(처음 안내 → 로그인 → 학과와 학번)이 끝나 탭 첫 화면이 시트·팝업 없이 보일 때, 앞의 것을 닫은 뒤 하나씩
+ *  새 버전(앱 업데이트 묻는 팝업) → 처리방침 바뀜 알림 → 학교 계정 표시 알림 → 이벤트 테마 → 폰 알림 권한. 링크로 켰으면 그 시트를 닫은 뒤.
+ *  켜고 0.9초 뒤, 처음 화면을 떠날 때(showView), 하나를 닫을 때마다 다시 부른다 */
 function launchNotices() {
   clearTimeout(launchTimer);
   launchTimer = 0;
   launchBegun = true;
-  const policy = policyDue(), school = schoolDue(), update = appAskWaiting && !!appAskApi();
-  if (!policy && !school && !update) return;
+  const update = updateDue(), policy = policyDue(), school = schoolDue();
+  if (!update && !policy && !school && !themeDue() && !notifyDue()) return;
   if (!launchFree()) { launchTimer = setTimeout(launchNotices, 1500); return; }
-  if (policy) showPolicyNotice(null, policy); // ②, ③은 앞의 것을 닫은 뒤(닫힐 때 다시 부른다)
+  if (update) showAppUpdateAsk();
+  else if (policy) showPolicyNotice(null, policy);
   else if (school) showSchoolNotice();
-  else showAppUpdateAsk();
+  else if (themeDue()) askTheme();
+  else maybeAskNotify();
 }
 // 제목의 문서 이름: 둘 다 바뀌면 '개인정보 처리방침과 이용약관이', 하나만이면 그 이름. [보기]는 처리방침이 바뀌면 처리방침, 이용약관만이면 이용약관 페이지
 const POLICY_WHO = { privacy: "개인정보 처리방침이", terms: "이용약관이" };
@@ -10819,7 +11054,7 @@ function renderPage() {
     }, () => {
       const li = document.getElementById(`lic-${i}`)?.closest("li");
       if (li && $("page-list").dataset.key === "licenses") li.replaceChildren(h("a", { class: "lic-row", href: r.href, target: "_blank", rel: "noopener" },
-        h("span", { class: "k" }, r.k), h("span", { class: "v" }, `${r.name} · ${r.lic}`), icon(I.out, 20)));
+        h("span", { class: "k" }, r.k), h("span", { class: "v" }, ...licText(r)), icon(I.out, 20)));
     });
   }
 }
@@ -10827,10 +11062,17 @@ function renderPage() {
 // ---- 라이선스 전문: 앱에 넣은 고지문(앱 안 서버(https://localhost)의 파일이라 인앱 브라우저로는 못 연다)을 읽어 목록 줄 아래에 편다. 편 것은 이번에 켠 동안 기억한다(licOpen)
 const licenseTexts = new Map(), licOpen = new Set();
 /** 라이선스 목록 한 줄: 버튼(aria-expanded, aria-controls)과 그 아래 전문 자리(고지문을 읽으면 채운다) */
+/** 줄 글 '이름 · 라이선스'(178판): 이름 안의 ' · '와 이름 뒤 구분점 앞은 줄바꿈 없는 빈칸, 라이선스는 ' · ' 덩어리마다 span.lic(앞 덩어리 끝에 U+00A0 와 '·').
+ *  폭 320 에서 'BSD-2-' / 'Clause', 'SIL OFL' / '1.1' 처럼 가운데서 끊기지 않고 덩어리째 넘어가며, 구분점이 줄 머리에 오지 않는다 */
+function licText(r) {
+  const parts = r.lic.split(" · ");
+  return [r.name.split(" · ").join("\u00a0· "), "\u00a0· ",
+    ...parts.flatMap((p, i) => (i < parts.length - 1 ? [h("span", { class: "lic" }, `${p}\u00a0·`), " "] : [h("span", { class: "lic" }, p)]))];
+}
 function licRow(r, i) {
   const id = `lic-${i}`, open = licOpen.has(r.file);
   return h("li", {}, h("button", { type: "button", class: "lic-row", "aria-expanded": String(open), "aria-controls": id, "data-lic-open": r.file },
-    h("span", { class: "k" }, r.k), h("span", { class: "v" }, `${r.name} · ${r.lic}`), icon(I.down, 20)),
+    h("span", { class: "k" }, r.k), h("span", { class: "v" }, ...licText(r)), icon(I.down, 20)),
     h("div", { class: "lic-body", id, hidden: !open }));
 }
 $("page-list").addEventListener("click", (e) => {
@@ -11343,6 +11585,7 @@ function showView(name, dir, extra = {}) {
     focusAfter(name, dir, from);
     if (name === "input") showUpdateIfReady();
     sleighSoon(); // 폰 내 시간표 상단 바의 썰매(돌아온 스크롤 자리)
+    if (firstScreen(from) && !firstScreen(name)) setTimeout(launchNotices, 400); // 처음 화면들이 끝났다: 켤 때 알림 차례(177판)
   };
   // 정보 묶음 안(정보 ↔ 자료 출처·의견 보내기·개발자 정보·오픈소스 라이선스)도 옆으로 밀지 않고 교차 페이드(10/23 저녁 사용자: "정보탭 누를 때 화면 살짝 옆으로 흔들리는 것도
   // 빼줘". 정보는 탭과 같은 층이라 탭을 바꿀 때와 같다). 결과 화면에서 연 자료 출처(탐색 탭)는 그대로 민다
@@ -11405,6 +11648,7 @@ function snackHome() {
   const bar = $("snackbar"), list = $("tt-list-sheet");
   if (addSheet.open) { if (bar.parentNode !== addSheet) addSheet.append(bar); }
   else if (list.open) { if (bar.parentNode !== list) list.append(bar); } // 시간표 목록에서 지웠다(11/16): 목록에 남아 되돌리기를 누른다
+  else if ($("fr-menu").open) { if (bar.parentNode !== $("fr-menu")) $("fr-menu").append(bar); } // 친구 이름을 바꾸지 못했다(177판 친구 메뉴 위)
   else if (bar.parentNode !== snackSpot[0]) snackSpot[0].insertBefore(bar, snackSpot[1]);
 }
 $("tt-list-sheet").addEventListener("close", () => snackHome()); // 목록 시트 안에 옮겨 둔 스낵바를 제자리로(보이던 것은 그대로 보인다)
@@ -11506,7 +11750,10 @@ if (IN_APP && window.TTW_APP && window.TTW_APP.appUpdate) {
   Promise.resolve(window.TTW_APP.appUpdate.state()).then(appUpdateSeen, () => null);
 }
 
-// 설치 권유(웹 브라우저만): 첫 시간표를 만든 뒤 입력 화면 상단 바의 작은 '설치'(컴퓨터는 사이드바 맨 아래의 '설치'). 시스템 창을 닫으면 버튼을 없애고 다시 두지 않는다
+// 설치 권유(웹 브라우저만): 첫 시간표를 만든 뒤 탭 첫 화면 다섯(시간표, 동선 탐색, 졸업 요건, 친구, 테마)의 상단 바 ⓘ 왼쪽에 작은 '설치'(컴퓨터는 사이드바 맨 아래의 '설치').
+// 디자인 178판(12/2 사용자 '웹으로 열었을 때 설치 버튼은 탭마다 전체에 다 해주고, 누르면 바로 설치가 아니라 플레이스토어나 앱스토어로 연결되도록 해야할 듯?'. 177판까지는 입력 화면만):
+// 정식 출시 전인 지금은 누르면 브라우저의 설치 창(beforeinstallprompt, 크롬과 엣지)이고 창을 닫으면 버튼을 없애고 다시 두지 않는다. 아이폰과 아이패드 웹 Safari 는 설치 창이 없어
+// 누르면 정보의 '홈 화면에 추가' 시트(닫으면 초점은 버튼). Play 앱 페이지로 보내는 것(바깥 링크)은 정식 출시 날에(백엔드가 날을 알려 준다)
 let installPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
@@ -11514,11 +11761,17 @@ window.addEventListener("beforeinstallprompt", (e) => {
   updateInstall();
 });
 function updateInstall() {
-  const show = SHELL === "web" && installPrompt && store.get("made", false) && !store.get("installDismissed", false);
-  for (const b of document.querySelectorAll("[data-install]")) b.hidden = !show;
+  const a2hs = !installPrompt && isSafariTab();
+  const show = SHELL === "web" && (!!installPrompt || a2hs) && store.get("made", false) && !store.get("installDismissed", false);
+  for (const b of document.querySelectorAll("[data-install]")) {
+    b.hidden = !show;
+    if (a2hs) b.setAttribute("aria-haspopup", "dialog"); else b.removeAttribute("aria-haspopup");
+  }
+  sleighSoon(); // 폰 내 시간표 상단 바의 썰매는 '설치'와 가까우면 빠진다(178판)
 }
 for (const b of document.querySelectorAll("[data-install]")) {
   b.addEventListener("click", async () => {
+    if (!installPrompt && isSafariTab()) { openSheet($("a2hs-sheet"), b); return; } // 웹 Safari: 홈 화면에 추가 시트
     if (!installPrompt) return;
     const p = installPrompt;
     installPrompt = null;
@@ -11531,6 +11784,7 @@ for (const b of document.querySelectorAll("[data-install]")) {
   });
 }
 window.addEventListener("appinstalled", () => { installPrompt = null; updateInstall(); });
+updateInstall(); // 웹 Safari 는 설치 창 이벤트가 없어 켤 때 본다(첫 시간표를 만든 기기면 '설치')
 
 function renderOnline() {
   for (const el of document.querySelectorAll(".offline-tag")) el.hidden = navigator.onLine !== false;
@@ -11808,9 +12062,8 @@ if (accountWanted()) startAccount(); // 로그인(ACCOUNT_FROM 뒤, 웹은 개�
 if (launchLink) receiveLink(launchLink);
 if (launchInvite) openFriendInvite(launchInvite);
 if (launchNav && (launchNav.sem || launchNav.route !== null || launchNav.item)) goNav({ ...launchNav, tab: null });
-setTimeout(askTheme, 400); // 첫 화면이 그 테마로 보인 뒤에 묻는다
 loadPolicy(); // 알릴 판(data/policy.json, 오면 다시 본다)
-setTimeout(launchNotices, 900); // 처리방침 바뀜 알림(160판): 테마 묻는 팝업이 먼저 뜨면 그 뒤
+setTimeout(launchNotices, 900); // 켤 때 알림(177판 차례: 새 버전 → 처리방침 → 학교 계정 → 이벤트 테마 → 폰 알림 권한). 첫 화면이 그 테마로 보인 뒤에
 // 이미 열어 둔 웹 앱의 주소 칸에 시간표 링크를 붙여 넣었다(주소의 # 만 바뀌면 새로 열리지 않는다)
 window.addEventListener("hashchange", () => {
   if (IN_APP) return;
@@ -11854,3 +12107,27 @@ Promise.resolve(window.TTW_APP?.restored).then((r) => {
   reopening = true;
   location.reload();
 }).catch(() => {});
+// 지웠다 다시 깐 폰(디자인 177판 ②, 사용자 12/2 '앱 처음 깔고 맨 처음에 들어오면 제일 먼저 뜨는게 기본 테마로 돌아갈까요 인 것 같은데, 이것도 맨 처음에 튜토리얼이라던가
+// 그런 게 먼저'): 안드로이드 백업이 예전 기록(처음 안내를 끝낸 표시까지)을 되살려 FRESH 가 아니어도, 앱 연결이 이 설치로 처음 켰다고 하면(TTW_APP.firstRun, 백엔드 update167)
+// 처음 안내부터. 되살아난 시간표, 학과와 학번, 테마는 그대로 쓰고, 이미 물은 로그인, 학과와 학번 처음 화면은 endTour 가 건너뛴다.
+// firstRun 은 앱을 켜 둔 동안 같은 답이라 이 세션에 한 번만(sessionStorage). 기기 저장소를 되살려 새로 여는 중이면 새로 연 화면에서. 링크, 위젯, 초대 링크로 켰으면
+// 그것이 먼저이고 처음 안내는 다음에 켤 때(ttw.tour "open")
+// 웹 개발자 메뉴의 '다시 깐 사람처럼'(SIM again)도 firstRun 이 true 인 것처럼 같은 길로
+const FIRST_RUN_SEEN = "ttw.firstRunTour";
+const firstRunP = SIM ? Promise.resolve(true) : IN_APP && window.TTW_APP && window.TTW_APP.firstRun ? Promise.resolve(window.TTW_APP.firstRun) : null;
+if (firstRunP) {
+  Promise.all([firstRunP, Promise.resolve(window.TTW_APP?.restored).catch(() => null)]).then(([yes]) => {
+    if (yes !== true || reopening) return;
+    try {
+      if (sessionStorage.getItem(FIRST_RUN_SEEN)) return;
+      sessionStorage.setItem(FIRST_RUN_SEEN, "1");
+    } catch {
+      return; // 적을 수 없으면 다시 연 화면마다 처음 안내가 뜰 수 있어 띄우지 않는다
+    }
+    if (FRESH || store.get(TOUR, null) === "open") return; // 처음 깐 폰: 이미 처음 안내 차례다
+    store.set(TOUR, "open");
+    // 탭 첫 화면이나 로그인, 학과와 학번 처음 화면(처음 안내가 그 앞이다. endTour 가 다시 그리로)
+    if (!launchLink && !launchNav && !launchInvite && !linkSeen && !lastNav && (screen === ROOT[tab] || screen === "login" || screen === "setup")
+      && !document.querySelector("dialog[open]")) showView("tour", "init");
+  }, () => {});
+}

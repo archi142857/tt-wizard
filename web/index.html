@@ -158,6 +158,7 @@
     <!-- 크리스마스 썰매 그림(디자인 88판 '썰매 그림'): 폰 한 칸 화면에서만, 글자·아이콘과 8px 안이거나 본문을 내리면 app.js 가 hidden 을 둔다 -->
     <span class="xmas-sleigh" aria-hidden="true" hidden><img src="icons/xmas-sleigh.svg" alt="" width="286" height="92" loading="lazy" decoding="async"></span>
     <span class="spacer"></span>
+    <button type="button" class="btn-text small" data-install hidden>설치</button>
     <button type="button" class="icon-btn" aria-label="정보" data-open-info><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="7.8" r=".6" fill="currentColor"></circle></svg></button>
   </header>
   <main hidden>
@@ -336,6 +337,16 @@
           <div class="setup-field"><label class="field-label" for="dp-grade">학년</label><select class="term-select" id="dp-grade" disabled></select></div>
         </div>
       </section>
+      <!-- 입학 때 TEPS 점수(디자인 177·178판, 사용자 12/2 '앱 처음 시작할 때 텝스 점수 받기 -> 기억 안 날 수 있으니 몰라요도 넣기'): 졸업 요건 TEPS 칸과 같은 세그먼트와 점수 칸,
+           체크 '몰라요'(켜면 점수 칸이 꺼지고 고지가 바뀐다). 비워 둔 채 시작해도 된다. 졸업 요건의 TEPS 칸과 한 값(app.js dd.teps, 시작하기·저장하기 때 ttw.grad.teps) -->
+      <section class="card setup-card" id="dp-teps-card">
+        <fieldset class="gr-teps"><legend class="setup-legend">입학 때 TEPS 점수</legend>
+          <div class="seg"><label><input type="radio" name="dp-teps-scale" value="new">New TEPS</label><label><input type="radio" name="dp-teps-scale" value="old">구 TEPS</label></div>
+          <div class="teps-row"><input class="text-input" id="dp-teps" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" aria-label="New TEPS 점수" aria-describedby="dp-teps-note"><span aria-hidden="true">점</span><label class="check teps-unk"><input type="checkbox" id="dp-teps-unk" aria-describedby="dp-teps-note">몰라요</label></div>
+          <p class="error-line" id="dp-teps-err" hidden></p>
+          <p class="teps-note" id="dp-teps-note">점수는 이 기기에만 저장돼요</p>
+        </fieldset>
+      </section>
     </div>
     <div class="bottom-bar"><button type="button" class="btn-primary" id="dept-done" disabled>시작하기</button></div>
   </main>
@@ -396,6 +407,7 @@
     </a>
     <span class="tag offline-tag" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20M5.8 9.3A5.5 5.5 0 0 0 7 20h10.5M20.9 17.3A4.5 4.5 0 0 0 17.5 10h-.9A7 7 0 0 0 9.9 5.2"></path></svg>오프라인</span>
     <span class="spacer"></span>
+    <button type="button" class="btn-text small" data-install hidden>설치</button>
     <button type="button" class="icon-btn" aria-label="정보" data-open-info><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="7.8" r=".6" fill="currentColor"></circle></svg></button>
   </header>
   <main hidden>
@@ -443,6 +455,7 @@
     </a>
     <span class="tag offline-tag" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20M5.8 9.3A5.5 5.5 0 0 0 7 20h10.5M20.9 17.3A4.5 4.5 0 0 0 17.5 10h-.9A7 7 0 0 0 9.9 5.2"></path></svg>오프라인</span>
     <span class="spacer"></span>
+    <button type="button" class="btn-text small" data-install hidden>설치</button>
     <button type="button" class="icon-btn" aria-label="정보" data-open-info><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="7.8" r=".6" fill="currentColor"></circle></svg></button>
   </header>
   <main hidden>
@@ -493,6 +506,7 @@
     </a>
     <span class="tag offline-tag" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20M5.8 9.3A5.5 5.5 0 0 0 7 20h10.5M20.9 17.3A4.5 4.5 0 0 0 17.5 10h-.9A7 7 0 0 0 9.9 5.2"></path></svg>오프라인</span>
     <span class="spacer"></span>
+    <button type="button" class="btn-text small" data-install hidden>설치</button>
     <button type="button" class="icon-btn" aria-label="정보" data-open-info><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="7.8" r=".6" fill="currentColor"></circle></svg></button>
   </header>
   <main hidden>
@@ -678,7 +692,7 @@
     <fieldset class="share-kind">
       <legend class="sr-only">공유 방식</legend>
       <div class="seg" id="sh-kind">
-        <label><input type="radio" name="share-kind" value="link" checked aria-describedby="sh-link-note">링크</label>
+        <label><input type="radio" name="share-kind" value="link" checked>링크</label>
         <label><input type="radio" name="share-kind" value="image">이미지</label>
         <label><input type="radio" name="share-kind" value="cal" aria-describedby="sh-cal-note">캘린더</label>
       </div>
@@ -686,10 +700,10 @@
     <div class="share-what">
       <div class="share-field" id="sh-link-field">
         <span class="v" id="sh-url" dir="ltr" aria-hidden="true"></span>
-        <button type="button" class="share-act" data-share="copy" aria-describedby="sh-link-note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"></rect><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"></path></svg>링크 복사</button>
+        <button type="button" class="share-act" data-share="copy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"></rect><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"></path></svg>링크 복사</button>
       </div>
-      <!-- 링크 고지(10/30 법무 권고: 주소에 시간표가 그대로 들어가 링크가 있는 사람 누구나 볼 수 있다는 것을 공유하기 전에 알린다. 94판 문구, 115판에 링크 칸 곁으로) -->
-      <p class="share-note" id="sh-link-note">링크가 있는 사람은 누구나 볼 수 있어요</p>
+      <!-- 링크 고지 '링크가 있는 사람은 누구나 볼 수 있어요'(10/30 법무 권고, 94판)는 뺐다(12/2 사용자 '링크가 있는 어쩌구 저 문장은 빼도 될 듯', 법무 12/2: 법으로 둬야 하는
+           글이 아니고 처리방침 제12조 '링크로 공유'에 적혀 있다). 링크 칸은 이미지 칸처럼 .share-what 높이 가운데 -->
       <div class="share-field is-image" id="sh-image-field" hidden>
         <img class="share-thumb" id="sh-thumb" alt="" width="23" height="40">
         <span class="v" id="sh-file"></span>
@@ -729,12 +743,15 @@
   <div class="sr-only" role="alert" data-live="alert"></div>
 </dialog>
 
-<!-- 친구 메뉴(친구 시간표의 ⋯, 디자인 130판: 시간표 메뉴 팝업 꼴): 머리 닉네임#번호와 학교 계정 태그, 친구 끊기 · 차단하기 · 닉네임 신고, [닫기].
-     닉네임 신고는 처리방침·이용 규칙 11/30 판 시행일부터 아래 신고 시트, 그전에는 메일 앱(app.js reportOn) -->
+<!-- 친구 메뉴(친구 시간표의 ⋯, 디자인 130판: 시간표 메뉴 팝업 꼴): 머리(177·178판) 원래 닉네임#번호와 학교 계정 태그, 나만 보는 이름 칸과 도움말, 붙였으면 '원래 닉네임으로',
+     친구 끊기 · 차단하기 · 닉네임 신고, [닫기]. 닉네임 신고는 처리방침·이용 규칙 11/30 판 시행일부터 아래 신고 시트, 그전에는 메일 앱(app.js reportOn) -->
 <dialog class="sheet ask tt-opts fr-menu" id="fr-menu" aria-labelledby="fm-title">
   <div class="sheet-head">
-    <h2 class="sheet-title to-meta-n" id="fm-title" tabindex="-1" autofocus></h2>
-    <p class="to-meta" id="fm-meta" hidden></p>
+    <h2 class="sr-only" id="fm-title" tabindex="-1" autofocus>친구 메뉴</h2>
+    <p class="to-meta" id="fm-meta"></p>
+    <span class="tl-field"><input class="text-input" id="fm-name" type="text" maxlength="12" autocomplete="off" enterkeyhint="done" aria-label="친구 이름" aria-describedby="fm-help"></span>
+    <p class="nick-help fm-help" id="fm-help">나에게만 보여요</p>
+    <button type="button" class="btn-text small fm-reset" id="fm-reset" hidden>원래 닉네임으로</button>
   </div>
   <ul class="to-acts" aria-label="친구 메뉴">
     <li><button type="button" class="menu-row" data-fm="unfriend">친구 끊기</button></li>
@@ -744,6 +761,8 @@
   <div class="sheet-actions">
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
+  <div class="sr-only" role="status" data-live="status"></div>
+  <div class="sr-only" role="alert" data-live="alert"></div>
 </dialog>
 <!-- 친구 시간표 과목 정보(디자인 172판·173판, 사용자 11/28 03:03 '정보는 팝업으로 떴으면 좋겠음'): 친구 시간표의 과목 칸을 누르면 읽기만 하는 가운데 팝업(묻는 팝업 꼴).
      머리 과목명과 메타(과목번호 · 학과 · 학점, 그 학기 편람에서. 못 찾으면 메타 없음), 강의평과 수강편람, 분반(번호와 교수는 편람, 둘째 줄부터 친구 사본의 시간과 강의실), [닫기].
