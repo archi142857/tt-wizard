@@ -17,6 +17,7 @@
 //    캘린더 파일 공유: TTW_APP.shareFile(같은 플러그인, update102)
 // 7) 시간표 링크로 앱 열기: TTW_APP.launchUrl·'ttw:open-url' 이벤트(아래 '앱으로 연 주소').
 // 8) 링크 공유·앱 설정 열기: TTW_APP.shareLink·openSettings(앱 안 플러그인 TTWShell. 아래 '링크 공유·앱 설정').
+//    설치 뒤 첫 실행: TTW_APP.firstRun(같은 플러그인, update167)
 // 9) 홈 화면 위젯(안드로이드): TTW_APP.updateWidgets(앱 안 플러그인 TTWWidget. 아래 '홈 화면 위젯').
 // 10) 폰 알림(안드로이드): TTW_APP.notify(앱 안 플러그인 TTWNotify. 아래 '폰 알림', update109).
 // 10) 공유 카드의 바로 보내기(안드로이드): TTW_APP.shareTargets·shareTo(앱 안 플러그인 TTWShare. 아래 '바로 보내기').
@@ -332,6 +333,9 @@
   //                                      못 하면 code "UNSUPPORTED"(화면은 복사로), 실패는 "FAILED"
   //   TTW_APP.openSettings()             이 앱의 설정 화면(사진 접근을 다시 켤 곳). 거절 스낵바의 [설정]
   // 앱 안 플러그인(ShellPlugin.java·ShellPlugin.swift)이 없는 옛 앱에는 두 함수가 없다(화면은 없으면 웹과 같은 길·버튼 없이).
+  //   TTW_APP.firstRun                   Promise → true | false. 이 설치로 처음 켰다(update167, 프론트엔드 12/2 ⓐ): 새로 깐 폰과, 지웠다 다시 깔아 안드로이드 백업이
+  //                                      예전 기록을 되살린 폰(기록이 있어도 처음 안내부터 보일 수 있게). 앱을 켜 둔 동안(다시 연 화면 포함) 같은 답이고,
+  //                                      업데이트한 사람, iOS, 이 메서드가 없는 옛 앱, 못 물으면 false. 웹에는 TTW_APP 이 없다
   if (plugins.TTWShell) {
     app.shareLink = function (opts) {
       opts = opts || {};
@@ -341,6 +345,9 @@
     };
     app.openSettings = function () { return pluginCall("TTWShell", "openSettings", {}); };
   }
+  app.firstRun = plugins.TTWShell
+    ? pluginCall("TTWShell", "launch", {}).then(function (r) { return !!(r && r.firstRun === true); }, function () { return false; })
+    : Promise.resolve(false);
 
   // ------------------------------------------------------------ 바로 보내기 (안드로이드, TTWShare)
 

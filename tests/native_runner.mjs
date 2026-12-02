@@ -41,7 +41,7 @@ function fakeIndexedDB() {
 }
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
-  saveError = null, shell = true, shellError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
+  saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
   store = {}, campus = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null } = {}) {
   const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], share: [], opened: [], widget: [], update: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
@@ -85,6 +85,7 @@ function setup({ native = true, http = null, online = true, platform = "android"
         ...(shell ? { TTWShell: {
           shareText: (opts) => { calls.shell.push(["shareText", opts]); return shellError ? reject(shellError) : Promise.resolve(); },
           openSettings: (opts) => { calls.shell.push(["openSettings", opts]); return shellError ? reject(shellError) : Promise.resolve(); },
+          ...(launchMethod ? { launch: (opts) => { calls.shell.push(["launch", opts]); return launchError ? reject(launchError) : Promise.resolve({ firstRun }); } } : {}),
         } } : {}),
         ...(update ? { TTWUpdate: {
           state: () => { calls.update.push("state"); return Promise.resolve({ ...update }); },
@@ -349,6 +350,21 @@ const out = {};
     old: await old.win.TTW_APP.shareLink({ url: "https://a.example/" }).then(() => "ok", (e) => e.code),
     oldSettings: await old.win.TTW_APP.openSettings().then(() => "ok", (e) => e.code),
     failed: await failed.win.TTW_APP.shareLink({ url: "https://a.example/" }).then(() => "ok", (e) => e.code),
+  };
+}
+
+// 설치 뒤 첫 실행(TTWShell.launch, update167): 켤 때 한 번 묻고 플러그인 답 그대로. 메서드가 없는 옛 앱, 못 물음, 플러그인 없음(iOS 옛 앱)은 false
+{
+  const yes = setup({ firstRun: true });
+  const no = setup({ firstRun: false });
+  const old = setup({ launchMethod: false });
+  const fail = setup({ launchError: "FAILED" });
+  const none = setup({ shell: false });
+  const web = setup({ native: false });
+  out.firstRun = {
+    answers: [await yes.win.TTW_APP.firstRun, await no.win.TTW_APP.firstRun, await old.win.TTW_APP.firstRun, await fail.win.TTW_APP.firstRun, await none.win.TTW_APP.firstRun],
+    asked: yes.calls.shell.filter(([m]) => m === "launch").length,
+    web: web.win.TTW_APP === undefined,
   };
 }
 

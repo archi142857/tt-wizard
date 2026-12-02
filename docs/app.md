@@ -222,6 +222,11 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
   끄면 새 폰에서 처음부터다(안드로이드 12 이상은 끄더라도 기기끼리 옮기기는 된다). iOS 도 앱 자료가 iCloud·기기 백업에 들어간다.
   받아 둔 편람 JSON(IndexedDB, 많아야 10 MB 남짓)도 같이 들어가지만 앱 빌드가 다르면 쓰지 않는다. 안드로이드 백업 한도(앱마다 25 MB) 안이다.
   처리방침에 적을 사실: '기기 백업을 켜 두었다면 앱에 저장한 내용이 그 기기 백업(Google 계정·iCloud)에 함께 들어갈 수 있어요. 개발자는 볼 수 없어요.'
+  - 다시 깐 폰(update167): 지웠다 다시 깔면 자동 백업이 웹뷰 기록을 되살려 화면이 '처음 켠 기기'(app.js FRESH)로 보지 못해 처음 안내를 건너뛰고, 되살린 기록으로
+    테마 팝업 같은 것이 먼저 떴다(사용자 12/2). 그래서 앱 연결에 `TTW_APP.firstRun`(Promise → true | false)을 둔다: `ShellPlugin.java` 의 `launch` 가 백업에 안 들어가는
+    자리(`getNoBackupFilesDir()/launched`)에 표시를 두고, 표시가 없고 처음 깐 때와 마지막 업데이트가 같으면 첫 실행이다(업데이트한 사람은 false). 같은 프로세스 안에서는
+    같은 답이라 되살린 기록으로 화면을 다시 열어도(reload) 첫 실행이다. iOS, 이 메서드가 없는 옛 앱, 못 물으면 false. 화면은 FRESH 나 firstRun 이면 처음 화면부터(프론트엔드).
+    처음 깐 사람으로 켜 보는 시뮬레이션(내 기록을 건드리지 않음)은 웹 개발자 메뉴(프론트엔드 dev.js). 앱에서 진짜로 해 보려면 앱 정보 > 저장공간 > 데이터 삭제(기기 기록이 지워짐).
 - **오픈소스 고지**: 앱에만 들어가는 다른 사람 코드의 고지문은 저장소 `licenses/` 에 두고 `build_app.py` 가 앱 묶음의 `licenses/` 로 넣는다:
   `capacitor.txt`(MIT, 그 안의 Apache-2.0·BSD·MIT 파일), `androidx.txt`(Apache-2.0), `cordova.txt`(Apache-2.0 와 NOTICE),
   `google.txt`(앱 안 구글 로그인 update111 의 Google Play 서비스·Google ID: Android SDK 라이선스, 앱 안 업데이트 update118 의 Google Play 앱 내 업데이트:

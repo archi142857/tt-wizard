@@ -277,7 +277,12 @@ def test_native_shim():
     assert r["launch"] == {"launched": [link, None, None], "opened": [link + "x"], "ios": [link], "web": True}
     # 링크 공유·앱 설정(TTWShell): 링크만 글 공유로, 플러그인이 없는 옛 앱에는 함수가 없고, 메서드가 없으면 UNSUPPORTED
     sh = r["shell"]
-    assert sh["calls"] == [["shareText", "https://archi142857.github.io/tt-wizard/#t=jAA", "2026년 2학기 시간표 1"], ["openSettings", "", ""]]
+    assert sh["calls"] == [["launch", "", ""], ["shareText", "https://archi142857.github.io/tt-wizard/#t=jAA", "2026년 2학기 시간표 1"], ["openSettings", "", ""]]
+    # 설치 뒤 첫 실행(TTWShell.launch, update167): 켤 때 한 번 묻는다. 옛 앱(메서드 없음), 못 물음, 플러그인 없음은 false, 웹에는 TTW_APP 이 없다
+    assert r["firstRun"] == {"answers": [True, False, False, False, False], "asked": 1, "web": True}
+    shell = (APP / "android" / "app" / "src" / "main" / "java" / "com" / "ttwizard" / "app" / "ShellPlugin.java").read_text(encoding="utf-8")
+    assert 'new File(ctx.getNoBackupFilesDir(), "launched")' in shell  # 백업에 안 들어가는 자리의 표시(다시 깔면 없다)
+    assert "first = info.firstInstallTime == info.lastUpdateTime;" in shell and "private static Boolean firstRun = null;" in shell  # 업데이트한 사람은 아니다, 프로세스마다 한 답
     assert sh["notLink"] == "no link" and sh["none"] == ["undefined", "undefined"]
     assert (sh["old"], sh["oldSettings"], sh["failed"]) == ("UNSUPPORTED", "UNSUPPORTED", "FAILED")
     # 공유 카드의 바로 보내기(TTWShare, update80): 곳 목록(아이콘은 data URL, 받는 것은 true 만), 링크는 글로·이미지는 base64 로 넘긴다.
