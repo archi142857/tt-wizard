@@ -222,12 +222,12 @@ export function friendCopies(lists, now = new Date().toISOString(), look = "") {
 // 내가 이름을 바꿨더라도 친구가 설정한 이름으로 보이게'. 내가 친구에게 붙인 이름은 나만 본다. 법무 12/2: 친구 사본, 초대와 시간표 링크, 이미지, 닉네임 신고처럼
 // 남에게 가는 곳에는 넣지 않는다(신고는 친구가 정한 닉네임으로). 이름마다 그때 친구 닉네임(base)을 같이 두고, 친구가 닉네임을 바꾸면 붙인 이름을 버린다.
 // names = { [친구 uid]: { name, base, at } }. 어디에 두는지는 account.js(지금은 이 기기만)
-export const FRIEND_NAME_MAX = 20;
+export const FRIEND_NAME_MAX = 12; // 닉네임과 같은 12자(디자인 177판: 목록 행 이름과 친구 시간표 제목, 닉네임 자리에 들어간다. update166 의 20 에서)
 
 // 이름에 넣지 않는 글자: 제어 문자, 폭 없는 글자와 글 방향 바꾸는 글자(보이지 않게 섞어 다른 이름처럼 보이게 하지 못하게)
 const NAME_HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
 
-/** 붙일 이름 다듬기: 보이지 않는 글자를 빼고, 앞뒤 공백을 떼고, 가운데 공백은 하나로. 20자(글자 단위)까지. 빈 글이면 "" */
+/** 붙일 이름 다듬기: 보이지 않는 글자를 빼고, 앞뒤 공백을 떼고, 가운데 공백은 하나로. 12자(글자 단위)까지. 빈 글이면 "" */
 export function cleanFriendName(name) {
   const s = String(name ?? "").replace(NAME_HIDDEN, "").replace(/\s+/g, " ").trim();
   return [...s].slice(0, FRIEND_NAME_MAX).join("").trim();
@@ -248,4 +248,81 @@ export function applyFriendNames(rows, names) {
     return { ...r, alias: n.name };
   });
   return { rows: out, names: keep, changed: Object.keys(src).some((k) => !(k in keep)) };
+}
+
+// ---- 졸업 요건 자료 맞추기(백엔드 update168). 사용자 12/2 '성적도 동기화해야지 고치자'.
+// 기기의 ttw.grad(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크, 채운 요건 줄, 입학 때 TEPS)와 ttw.dept(내 학과와 학번)를
+// 서버 users/{uid} 의 grad 칸으로 맞춘다(account.js). 마지막으로 본 화면(view)과 판 숫자(v)는 보내지 않는다. 남에게 가는 곳(친구 사본, 링크, 이미지, 신고)에는 넣지 않는다.
+// 합치는 단위는 통째다: 한쪽만 바뀌었으면 그쪽, 둘 다 바뀌었으면 칸마다 합친다(맵은 열쇠를 합치고 겹치면 이 기기 것, 다른 곳에서 들은 과목은 id 로, 하나짜리 값은 이 기기에 있으면 이 기기 것)
+export const GRAD_FIELDS = ["dropped", "grades", "manual", "versions", "target", "checks", "gpaOk", "rowOk", "teps"];
+export const DEPT_FIELDS = ["major", "others", "year", "grade", "gradeYear", "name", "names"];
+const GRAD_MAPS = ["dropped", "grades", "versions", "checks", "rowOk"];
+
+const isMap = (o) => !!o && typeof o === "object" && !Array.isArray(o);
+const pickOf = (o, keys) => (isMap(o) ? Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])) : {});
+
+/** 기기 값 둘(store 의 grad, dept) → 맞출 꼴 { grad, dept }(없으면 빈 칸) */
+export const gradPart = (grad, dept) => ({ grad: pickOf(grad, GRAD_FIELDS), dept: pickOf(dept, DEPT_FIELDS) });
+
+/** 열쇠 차례와 상관없는 JSON(같은 값인지 견줄 때) */
+export function stableJson(v) {
+  if (Array.isArray(v)) return `[${v.map(stableJson).join(",")}]`;
+  if (isMap(v)) return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stableJson(v[k])}`).join(",")}}`;
+  return JSON.stringify(v === undefined ? null : v);
+}
+
+/** 넣은 것이 있나(아무것도 넣지 않은 새 기기는 서버 것을 그대로 받는다) */
+export function gradHasData(part) {
+  const g = (part && part.grad) || {}, d = (part && part.dept) || {};
+  if (GRAD_MAPS.some((k) => isMap(g[k]) && Object.keys(g[k]).length)) return true;
+  if (Array.isArray(g.manual) && g.manual.length) return true;
+  if (Number.isFinite(g.target)) return true;
+  if (isMap(g.gpaOk) && (g.gpaOk.all === true || g.gpaOk.major === true)) return true;
+  if (isMap(g.teps) && (g.teps.score || g.teps.scale)) return true;
+  return !!(isMap(d.major) && d.major.id);
+}
+
+/** 열쇠마다 세 갈래로 합치기: 이 기기가 지난번 맞춘 값(base) 그대로면 서버 것(지운 것도), 서버가 그대로면 이 기기 것, 둘 다 바뀌었으면 이 기기 것 */
+function merge3(l, r, b) {
+  const ls = stableJson(l), rs = stableJson(r), bs = stableJson(b);
+  return ls === bs ? r : rs === bs ? l : l;
+}
+function merge3Map(l, r, b) {
+  const L = isMap(l) ? l : {}, R = isMap(r) ? r : {}, B = isMap(b) ? b : {}, out = {};
+  for (const k of new Set([...Object.keys(L), ...Object.keys(R), ...Object.keys(B)])) {
+    const v = merge3(L[k], R[k], B[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+const byIdMap = (list) => Object.fromEntries((Array.isArray(list) ? list : []).filter((m) => isMap(m) && typeof m.id === "string").map((m) => [m.id, m]));
+
+/**
+ * 둘 다 바뀌었을 때 합친 값 { grad, dept }. base(지난번 맞춘 값)가 있으면 열쇠마다 세 갈래로(한쪽만 고친 것은 그쪽, 지운 것도 옮겨 간다, 둘 다 고친 것은 이 기기 것),
+ * 없으면(처음 맞추는 기기) 둘을 다 남기고 겹치면 이 기기 것. 하나짜리 값(목표 평점, 졸업 평점 체크, TEPS, 학과와 학번)도 같은 셈이다
+ */
+export function mergeGrad(local, remote, base = null) {
+  const L = (local && local.grad) || {}, R = (remote && remote.grad) || {}, grad = {};
+  const dl = (local && local.dept) || {}, dr = (remote && remote.dept) || {};
+  if (base) {
+    const B = base.grad || {};
+    for (const k of GRAD_MAPS) { const m = merge3Map(L[k], R[k], B[k]); if (Object.keys(m).length || isMap(L[k]) || isMap(R[k])) grad[k] = m; }
+    const lm = byIdMap(L.manual), rm = byIdMap(R.manual), bm = byIdMap(B.manual), mm = merge3Map(lm, rm, bm);
+    if (Array.isArray(L.manual) || Array.isArray(R.manual)) grad.manual = [...Object.keys(lm), ...Object.keys(rm)].filter((id, i, a) => a.indexOf(id) === i && mm[id]).map((id) => mm[id]);
+    for (const k of ["target", "gpaOk", "teps"]) { const v = merge3(L[k], R[k], B[k]); if (v !== undefined) grad[k] = v; }
+    const dept = merge3(dl, dr, base.dept || {});
+    return { grad, dept: isMap(dept) ? { ...dept } : {} };
+  }
+  for (const k of GRAD_MAPS) if (isMap(L[k]) || isMap(R[k])) grad[k] = { ...(isMap(R[k]) ? R[k] : {}), ...(isMap(L[k]) ? L[k] : {}) };
+  if (Array.isArray(L.manual) || Array.isArray(R.manual)) grad.manual = Object.values({ ...byIdMap(R.manual), ...byIdMap(L.manual) });
+  const target = Number.isFinite(L.target) ? L.target : Number.isFinite(R.target) ? R.target : undefined;
+  if (target !== undefined) grad.target = target;
+  if (isMap(L.gpaOk) || isMap(R.gpaOk)) {
+    const a = isMap(L.gpaOk) ? L.gpaOk : {}, b = isMap(R.gpaOk) ? R.gpaOk : {};
+    grad.gpaOk = { all: a.all === true || b.all === true, major: a.major === true || b.major === true };
+  }
+  const tl = isMap(L.teps) && (L.teps.score || L.teps.scale) ? L.teps : null;
+  if (tl || isMap(R.teps)) grad.teps = tl || R.teps;
+  const dept = isMap(dl.major) && dl.major.id ? dl : isMap(dr.major) && dr.major.id ? dr : dl;
+  return { grad, dept: { ...dept } };
 }

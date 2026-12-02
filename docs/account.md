@@ -166,13 +166,21 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
     Federation, 키 파일 없음). 설정 차례와 변수는 그 스크립트 머리 주석. 변수가 없으면 건너뛴다.
   - 시험 `tests/signup_runner.mjs`(가짜 Firebase).
 - 친구 이름(update166, 사용자 12/2 '친구 닉네임도 내가 보는 것만으로는 바꿀 수 있도록. 카카오톡처럼. 만약 친구가 닉네임을 업데이트 했으면 내가 이름을 바꿨더라도
-  친구가 설정한 이름으로 보이게', 법무 12/2 `법무_검토.md` 7절): 내가 친구에게 붙인 이름(20자, 보이지 않는 글자는 뺌, sync.js `cleanFriendName`)은 나만 본다.
+  친구가 설정한 이름으로 보이게', 법무 12/2 `법무_검토.md` 7절): 내가 친구에게 붙인 이름(닉네임과 같은 12자, 디자인 177판. 보이지 않는 글자는 뺌, sync.js `cleanFriendName`)은 나만 본다.
   - `setFriendName(store, uid, name)`: 친구일 때만(아니면 `NOT_FRIEND`). 빈 글이거나 친구 닉네임과 같으면 지운다. 이름마다 그때 친구 닉네임(`base`)을 같이 둔다.
   - `friends({ store })`: 친구 줄마다 `alias`(붙인 이름 | null), 보이는 이름 차례. 친구가 닉네임을 바꿨거나(`base` 와 다름) 친구가 아니게 된(끊음·막음·상대가 끊음)
     이름은 이때 지운다(sync.js `applyFriendNames`). `unfriend`·`block`·`deleteAccount` 에 `{ store }` 를 주면 그 자리에서 지운다. `nick` 은 늘 친구가 정한 닉네임이다.
   - 남에게 가는 곳(친구 사본, 초대와 시간표 링크, 이미지, 닉네임 신고)에는 붙인 이름을 넣지 않는다(법무 12/2 ①). 신고는 친구가 정한 닉네임으로(`report` 에 `nick`).
   - 두는 곳: 지금은 이 기기만(기기 저장소 `friendNames@<내 uid>` = `{ [친구 uid]: { name, base, at } }`, 계정마다 따로). 서버 `users/{uid}` 에 두어 기기끼리 맞추는 것은
     처리방침 그다음 판 시행일부터(법무 12/2: 친구 기능 제공 목적 안, 그 판 2-3절에 묶음). 그때 맞추기를 더한다(화면이 부르는 것은 그대로). 시험 `tests/friend_names_runner.mjs`.
+- 졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자'): 기기 `grad`(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크,
+  채운 요건 줄, 입학 때 TEPS)와 `dept`(학과와 학번)를 `users/{uid}` 의 `grad` 칸 `{ grad, dept, updated, rev }` 하나로(나만 읽고 씀, 규칙 그대로). 마지막으로 본 화면(view)과 판 숫자는
+  안 보낸다. 남에게 가는 곳(친구 사본, 링크, 이미지, 신고)에는 지금처럼 안 넣는다. `GRAD_SYNC_FROM`(처리방침 그다음 판 시행일, 법무 답 뒤, 한국 날짜. 지금 null) 부터 `sync(store)` 가
+  시간표 다음에 같이 맞추고, 그 전에는 지금처럼 기기에만.
+  - 한쪽만 바뀌었으면 그쪽(지운 성적도 옮겨 간다). 둘 다 바뀌었으면 지난번 맞춘 값(기기 `gradSync` 의 `base`)과 견줘 열쇠마다: 한쪽만 고친 것은 그쪽, 둘 다 고친 것은 이 기기 것
+    (sync.js `mergeGrad`). 처음 맞추는 기기는 둘 다 남기고 겹치면 이 기기 것. 아무것도 넣지 않은 새 기기는 서버 것을 그대로 받는다.
+  - 서버 `grad` 칸은 통째로 바꾼다(`setDoc` 의 `mergeFields`, 지운 성적이 서버에 남지 않게). `sync()` 가 `grad: true` 를 주면 화면이 졸업 요건과 학과·학번을 다시 그린다.
+    `forget(store)` 는 `gradSync` 도 지운다. 계정을 지우면 `users` 문서와 같이 지워진다. 시험 `tests/grad_sync_runner.mjs`.
 - 로그아웃·계정 삭제 때 `이 기기의 시간표도 지우기`를 고르면 화면이 기기 시간표를 지운 뒤 `forget(store)` 를 부른다: 맞추기 기록(`syncKnown`·`syncLast`)이 남아 있으면
   다시 로그인할 때 서버 시간표를 '이 기기에서 지운 것'으로 보고 지움 표시를 올린다.
 

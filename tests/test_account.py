@@ -310,18 +310,45 @@ def test_friend_names():
         pytest.skip("node 없음")
     run = subprocess.run(["node", str(ROOT / "tests" / "friend_names_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
     r = json.loads(run.stdout)
-    assert r["clean"] == ["김철수 형", "철수", 20, "", "", 20]  # 보이지 않는 글자와 줄바꿈을 빼고 공백 하나, 20자
+    assert r["clean"] == ["김철수 형", "철수", 12, "", "", 12]  # 보이지 않는 글자와 줄바꿈을 빼고 공백 하나, 닉네임과 같은 12자(디자인 177판)
     assert [x["alias"] for x in r["apply"]["rows"]] == ["A", None, "C"] and sorted(r["apply"]["names"]) == ["a", "c"] and r["apply"]["changed"] is True
     assert r["plainKeys"] == ["nick,school,tag,uid"] * 3  # store 를 안 주면 지금과 같다(옛 화면)
     assert r["set1"] == {"uid": "f1", "nick": "철수", "tag": "111111", "alias": "김철수 형"} and r["setSame"]["alias"] is None
-    assert r["setLong"]["alias"] == "가" * 20 and (r["notFriend"], r["self"], r["nobody"]) == ("NOT_FRIEND", "SELF", "NOT_FRIEND")
+    assert r["setLong"]["alias"] == "가" * 12 and (r["notFriend"], r["self"], r["nobody"]) == ("NOT_FRIEND", "SELF", "NOT_FRIEND")
     assert r["keys"] == ["friendNames@me"]
-    assert r["saved"] == {"f1": {"name": "김철수 형", "base": "철수", "at": "string"}, "f3": {"name": "가" * 20, "base": "수진", "at": "string"}}
-    assert r["named"] == [["f3", "수진", "가" * 20], ["f1", "철수", "김철수 형"], ["f2", "민수", None]]  # 보이는 이름 차례, nick 은 그대로
+    assert r["saved"] == {"f1": {"name": "김철수 형", "base": "철수", "at": "string"}, "f3": {"name": "가" * 12, "base": "수진", "at": "string"}}
+    assert r["named"] == [["f3", "수진", "가" * 12], ["f1", "철수", "김철수 형"], ["f2", "민수", None]]  # 보이는 이름 차례, nick 은 그대로
     assert r["incoming"] == [["x", False]] and r["serverNames"] is False  # 요청 줄에는 없고, 서버에는 아직 두지 않는다
     assert r["renamed"][-1] == ["f1", "철수2", None] and r["afterRename"] == ["f3"]  # 친구가 닉네임을 바꾸면 친구가 정한 이름으로
     assert r["afterUnfriend"] == ["f2"] and r["afterBlock"] is None and r["afterTheyLeft"] is None  # 끊기, 막기, 상대가 끊음
     assert r["beforeDelete"] == ["f1"] and r["afterDelete"] is None and r["signedOut"] is None  # 계정을 지우면 같이
+
+
+def test_grad_sync():
+    """졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자'): 기기 grad(성적 등)와 dept(학과와 학번)를 users/{uid} 의 grad 칸 하나로.
+    켜는 날(GRAD_SYNC_FROM, 처리방침 그다음 판 시행일)은 아직 없어 서버에 안 간다. 켜면 한쪽만 바뀐 것은 그쪽(지운 성적도), 둘 다 바뀐 것은 지난번 맞춘 값과 견줘 열쇠마다,
+    처음 맞추는 기기는 둘 다 남기고 겹치면 이 기기 것. 마지막으로 본 화면(view)은 안 보낸다"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    assert "export const GRAD_SYNC_FROM = null;" in js  # 법무 답과 처리방침 그다음 판 시행일 전에는 기기에만(날을 넣는 묶음이 이 줄도 고친다)
+    assert '{ mergeFields: ["grad", "updated"] }' in js  # grad 칸은 통째로 바꾼다(지운 성적이 서버에 남지 않게)
+    run = subprocess.run(["node", str(ROOT / "tests" / "grad_sync_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    assert r["off"] == {"grad": False, "server": None, "key": None}
+    u = r["upload"]
+    assert u["keys"] == ["dept", "grad", "rev", "updated"] and u["view"] is False and u["v"] is False and u["dept"] == "동물생명공학전공"
+    assert u["gradKeys"] == ["checks", "dropped", "gpaOk", "grades", "manual", "rowOk", "target", "teps", "versions"]
+    assert u["write"] == {"path": "users/me", "keys": ["grad", "updated"], "opts": ["mergeFields"]}
+    d = r["download"]
+    assert d["grad"] is True and d["grades"] == {"2025-1|M1": "A+", "2025-1|M2": "B0"} and d["dept"] == "동물생명공학전공" and d["teps"] == {"scale": "new", "score": "412"}
+    assert r["bUpload"]["server"] == ["2025-1|M1", "2025-2|M3"]  # B 에서 지운 성적은 서버에서도 빠진다
+    assert r["aDownload"] == {"grad": True, "grades": ["2025-1|M1", "2025-2|M3"], "view": "taken"}  # A 에서도 빠지고 A 의 화면은 그대로
+    m = r["merge"]
+    assert m["server"] == {"2025-1|M1": "A0", "2025-2|M3": "A0", "2026-1|X": "B+", "2026-1|Y": "C+"} and m["same"] is True  # A 가 고친 M1 이 B 의 옛 값에 덮이지 않는다
+    f = r["firstDevice"]
+    assert f["grades"]["2024-2|Z"] == "B+" and f["grades"]["2025-1|M1"] == "F" and "2026-1|X" in f["grades"] and f["dept"] == "동물생명공학전공"
+    assert r["noop"] == {"grad": False, "wrote": 0} and r["forgot"] is None and r["deleted"] is False
 
 
 def test_sign_up_step():

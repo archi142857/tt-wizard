@@ -66,7 +66,7 @@ nextUser = { uid: "me", email: "me@example.com", displayName: "나" };
 await account.signIn();
 const store = memStore();
 
-// 1. 순수 함수: 다듬기(보이지 않는 글자, 공백, 20자), 붙이기(닉네임이 바뀌면 버림, 친구가 아니면 버림, 닉네임을 못 읽으면 그대로)
+// 1. 순수 함수: 다듬기(보이지 않는 글자, 공백, 12자), 붙이기(닉네임이 바뀌면 버림, 친구가 아니면 버림, 닉네임을 못 읽으면 그대로)
 const zw = String.fromCharCode(0x200b), rlo = String.fromCharCode(0x202e), nl = String.fromCharCode(10), bell = String.fromCharCode(7);
 out.clean = [cleanFriendName(`  김${zw}철수 ${nl}  형 `), cleanFriendName(`${rlo}철수${bell}`), cleanFriendName("가".repeat(25)).length, cleanFriendName(""), cleanFriendName(null), FRIEND_NAME_MAX];
 out.apply = applyFriendNames([{ uid: "a", nick: "영" }, { uid: "b", nick: "새" }, { uid: "c", nick: "" }],
@@ -76,7 +76,7 @@ out.apply = applyFriendNames([{ uid: "a", nick: "영" }, { uid: "b", nick: "새"
 const plain = await account.friends();
 out.plainKeys = plain.friends.map((r) => Object.keys(r).sort().join(","));
 
-// 3. 이름 붙이기: 다듬은 이름, 닉네임과 같으면 지움, 20자, 친구가 아니면 NOT_FRIEND, 나는 SELF, 계정마다 따로 둔 열쇠
+// 3. 이름 붙이기: 다듬은 이름, 닉네임과 같으면 지움, 12자, 친구가 아니면 NOT_FRIEND, 나는 SELF, 계정마다 따로 둔 열쇠
 out.set1 = await account.setFriendName(store, "f1", `  김철수${zw} 형  `);
 out.setSame = await account.setFriendName(store, "f2", "민수");
 out.setLong = await account.setFriendName(store, "f3", "가".repeat(25));
