@@ -5,6 +5,9 @@
 이 스크립트는 그런 계정을 지운다: 가입 단계가 나간 뒤(SINCE, 한국 날짜) 만들어졌고, 만든 지와 마지막 로그인이 모두 하루가 지났고,
 서버 자료(users/{uid}, profiles/{uid})가 없는 인증 계정. 하루 한 번 돌아서 늦어도 이틀 안에 지운다.
 기록에는 수만 남긴다(메일과 uid 는 찍지 않는다). --dry-run 은 지우지 않고 셈만 한다.
+받는 것은 줄인다(법무 12/2): 계정 목록은 uid 와 만든 때, 마지막 로그인 때만(Identity Toolkit accounts:batchGet 의 fields. Admin SDK list_users 는 메일, 이름,
+사진 주소까지 받아서 쓰지 않는다), 서버 자료는 있는지만(get_all 의 field_paths=[], 내용은 받지 않는다). 지우기는 Admin SDK delete_users(uid 만 보낸다).
+이 작업은 GitHub 실행기(미국)에서 돌아서 처리방침 그다음 판에 GitHub Actions 줄이 들어간 뒤, 그 판 시행일을 SINCE 에 넣는다(법무 12/2).
 
 돌리는 곳: .github/workflows/cleanup-signups.yml(하루 한 번 03:17). Google Cloud 에는 키 파일 없이 들어간다(Workload Identity Federation).
 한 번만 할 설정(사용자, 또는 사용자가 하나씩 허락하면 백엔드가 크롬으로):
@@ -18,7 +21,7 @@
   4. GitHub 저장소 Settings > Secrets and variables > Actions > Variables(비밀값이 아니라 이름): GCP_WIF_PROVIDER =
      projects/<프로젝트 번호>/locations/global/workloadIdentityPools/github/providers/github, GCP_CLEANUP_SA = 1의 서비스 계정 메일.
      둘이 없으면 워크플로는 건너뛴다. SINCE 가 None 이면(가입 단계가 아직 안 나감) 스크립트가 아무것도 지우지 않는다.
-쓰는 것: firebase-admin(Apache-2.0, 워크플로에서만 설치. 레포 시험은 가짜로 돌린다).
+쓰는 것: firebase-admin(Apache-2.0, 워크플로에서만 설치. google-auth 와 requests 도 같이 깔린다. 레포 시험은 가짜로 돌린다).
 """
 
 from __future__ import annotations
@@ -40,45 +43,62 @@ def since_ms(day: str | None) -> int | None:
     return int(dt.datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=KST).timestamp() * 1000)
 
 
+ACCOUNTS_URL = "https://identitytoolkit.googleapis.com/v1/projects/{project}/accounts:batchGet"
+ACCOUNT_FIELDS = "users(localId,createdAt,lastLoginAt),nextPageToken"  # 메일, 이름, 사진 주소는 받지 않는다(법무 12/2 ②)
+SCOPES = ["https://www.googleapis.com/auth/cloud-platform"]
+
+
+def accounts(session, project: str, page: int = 1000):
+    """계정마다 (uid, 만든 때 ms, 마지막 로그인 ms). 마지막 로그인이 없으면 만든 때. session 은 google-auth AuthorizedSession(가짜도 된다)"""
+    token = None
+    while True:
+        params = {"maxResults": page, "fields": ACCOUNT_FIELDS}
+        if token:
+            params["nextPageToken"] = token
+        r = session.get(ACCOUNTS_URL.format(project=project), params=params, timeout=30)
+        r.raise_for_status()
+        body = r.json() or {}
+        for u in body.get("users") or []:
+            made = int(u.get("createdAt") or 0)
+            yield u["localId"], made, int(u.get("lastLoginAt") or made)
+        token = body.get("nextPageToken")
+        if not token:
+            return
+
+
 def candidates(users, now_ms: int, since: int) -> list[str]:
-    """지울 후보(서버 자료는 아직 안 봄): since 뒤에 만들었고, 만든 지·마지막 로그인이 하루 넘은 계정의 uid"""
-    out = []
-    for u in users:
-        meta = u.user_metadata
-        made = meta.creation_timestamp or 0
-        last = meta.last_sign_in_timestamp or made
-        if made >= since and now_ms - made >= DAY_MS and now_ms - last >= DAY_MS:
-            out.append(u.uid)
-    return out
+    """지울 후보(서버 자료는 아직 안 봄): since 뒤에 만들었고, 만든 지·마지막 로그인이 하루 넘은 계정의 uid. users = [(uid, 만든 때, 마지막 로그인)]"""
+    return [uid for uid, made, last in users if made >= since and now_ms - made >= DAY_MS and now_ms - (last or made) >= DAY_MS]
 
 
 def without_data(db, uids: list[str], chunk: int = 100) -> list[str]:
-    """서버 자료(users/{uid}, profiles/{uid})가 하나도 없는 uid 만"""
+    """서버 자료(users/{uid}, profiles/{uid})가 하나도 없는 uid 만. 있는지만 본다(field_paths=[]: 문서 내용은 받지 않는다, 법무 12/2 ①)"""
     out = []
     for i in range(0, len(uids), chunk):
         part = uids[i:i + chunk]
         refs = [db.collection(c).document(u) for u in part for c in ("users", "profiles")]
-        have = {s.reference.id for s in db.get_all(refs) if s.exists}
+        have = {s.reference.id for s in db.get_all(refs, field_paths=[]) if s.exists}
         out += [u for u in part if u not in have]
     return out
 
 
-def run(auth, db, now_ms: int, since: int | None, dry_run: bool = False) -> dict:
-    """{'checked': 본 계정 수, 'candidates': 후보, 'deleted': 지운 수, 'failed': 못 지운 수}"""
+def run(users, delete, db, now_ms: int, since: int | None, dry_run: bool = False) -> dict:
+    """{'checked': 본 계정 수, 'candidates': 후보, 'deleted': 지운 수, 'failed': 못 지운 수}. users = [(uid, 만든 때, 마지막 로그인)],
+    delete(uids) → (지운 수, 못 지운 수)"""
     if since is None:
         return {"checked": 0, "candidates": 0, "deleted": 0, "failed": 0, "skipped": True}
-    users = list(auth.list_users().iterate_all())
+    users = list(users)
     pick = without_data(db, candidates(users, now_ms, since))
     deleted = failed = 0
     if pick and not dry_run:
         for i in range(0, len(pick), 1000):  # delete_users 는 한 번에 1000개까지
-            r = auth.delete_users(pick[i:i + 1000])
-            deleted += r.success_count
-            failed += r.failure_count
+            ok, bad = delete(pick[i:i + 1000])
+            deleted += ok
+            failed += bad
     return {"checked": len(users), "candidates": len(pick), "deleted": deleted, "failed": failed, "skipped": False}
 
 
-def main(argv: list[str] | None = None, *, auth=None, db=None, now_ms: int | None = None) -> int:
+def main(argv: list[str] | None = None, *, users=None, delete=None, db=None, now_ms: int | None = None) -> int:
     ap = argparse.ArgumentParser(description="가입 도중 남은 로그인 계정 지우기(update163)")
     ap.add_argument("--project", default=os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("GCLOUD_PROJECT"),
                     help="Firebase 프로젝트 ID(워크플로의 Google 로그인이 넣는다)")
@@ -89,15 +109,24 @@ def main(argv: list[str] | None = None, *, auth=None, db=None, now_ms: int | Non
     if since is None:
         print("가입 단계가 아직 나가지 않았다(SINCE 없음): 건너뜀")
         return 0
-    if auth is None or db is None:  # 워크플로: Workload Identity Federation 이 넣은 기본 자격으로
+    if users is None or delete is None or db is None:  # 워크플로: Workload Identity Federation 이 넣은 기본 자격으로
         import firebase_admin
+        import google.auth
+        from google.auth.transport.requests import AuthorizedSession
         from firebase_admin import auth as fauth, firestore
         if not args.project:
             sys.exit("Firebase 프로젝트 ID 가 없다(--project 또는 GOOGLE_CLOUD_PROJECT)")
         firebase_admin.initialize_app(options={"projectId": args.project})
-        auth, db = fauth, firestore.client()
+        creds, _ = google.auth.default(scopes=SCOPES)
+        users = accounts(AuthorizedSession(creds), args.project)
+
+        def delete(uids):
+            r = fauth.delete_users(uids)
+            return r.success_count, r.failure_count
+
+        db = firestore.client()
     now = now_ms if now_ms is not None else int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
-    r = run(auth, db, now, since, args.dry_run)
+    r = run(users, delete, db, now, since, args.dry_run)
     print(f"계정 {r['checked']}개를 보고 가입 도중 남은 계정 {r['candidates']}개" + (" (지우지 않음)" if args.dry_run else f"를 지웠다(못 지움 {r['failed']})"))
     return 1 if r["failed"] else 0
 

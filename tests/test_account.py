@@ -104,7 +104,8 @@ def test_account_module_surface():
                  "find", "request", "accept", "decline", "cancel", "unfriend", "block", "unblock", "friendTimetables", "publish", "inviteLink", "reportLink",
                  "tagLink", "isAdmin", "firestore", "report", "syncStatus", "onSyncStatus", "forget",
                  "useSignUp", "signUpPending", "finishSignUp", "cancelSignUp",  # 가입 단계(update163)
-                 "setFriendName"):  # 친구 이름(update166)
+                 "setFriendName",  # 친구 이름(update166)
+                 "gradSyncChoice", "setGradSync"):  # 졸업 요건 자료를 맞출지(update169)
         assert re.search(rf"export (?:async function|function|const) {name}\b", js), name
     # 관리자 일은 웹에만 있는 admin-core.js 로 옮겼다(앱 묶음에 들어가지 않게, update140). 로그아웃하면 관리자 시간을 먼저 닫는다
     for name in ("adminSetTag", "listReports", "closeReport", "adminOrphans", "adminCleanOrphans"):
@@ -336,6 +337,13 @@ def test_grad_sync():
     run = subprocess.run(["node", str(ROOT / "tests" / "grad_sync_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
     r = json.loads(run.stdout)
     assert r["off"] == {"grad": False, "server": None, "key": None}
+    # 이 기기에 이미 넣은 자료가 있으면 처음 올리기 전에 묻는다(법무 12/2 ②): 고르기 전에는 서버에 안 간다. 자료가 없는 기기는 묻지 않고 맞춘다(choice 'sync')
+    assert r["ask"] == {"gradAsk": True, "grad": False, "server": None, "choice": None} and r["setSync"] == "sync"
+    assert r["upload0"] == {"gradAsk": False, "choice": "sync"} and r["firstAsk"] is True
+    assert r["download"]["gradAsk"] is False and r["download"]["choice"] == "sync"
+    # [이 기기에만]은 올리지도 받지도 않고, 서버 것도 지우기를 고르면 grad 칸이 없어진다(users 문서는 남음)
+    assert r["local"] == {"gradAsk": False, "grad": False, "server": False, "grades": ["2023-1|Q"]}
+    assert r["removed"] == {"server": None, "key": None, "choice": "local", "users": True}
     u = r["upload"]
     assert u["keys"] == ["dept", "grad", "rev", "updated"] and u["view"] is False and u["v"] is False and u["dept"] == "동물생명공학전공"
     assert u["gradKeys"] == ["checks", "dropped", "gpaOk", "grades", "manual", "rowOk", "target", "teps", "versions"]

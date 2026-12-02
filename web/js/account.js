@@ -24,7 +24,11 @@
 //   sync(store)                    store = { get(k), set(k, v), keys(), remove?(k) }(화면의 기기 저장소, 'ttw.' 를 뗀 열쇠) → { changed: [학기], uploaded, downloaded, grad }
 //                                  기기 시간표('timetables@<학기>')와 서버를 합쳐 둘 다 맞추고, 친구 기능을 켰으면 친구 사본도 올린다.
 //                                  GRAD_SYNC_FROM(처리방침 그다음 판 시행일, 지금 null) 부터는 졸업 요건 자료(기기 'grad'·'dept')도 맞춘다(update168).
-//                                  grad: 서버 것을 받아 기기 'grad'·'dept' 를 바꿨다(화면은 졸업 요건과 학과·학번을 다시 그린다)
+//                                  grad: 서버 것을 받아 기기 'grad'·'dept' 를 바꿨다(화면은 졸업 요건과 학과·학번을 다시 그린다).
+//                                  gradAsk: 이 기기에 이미 넣은 졸업 요건 자료가 있어 처음 올리기 전에 물어야 한다(법무 12/2 ②: [맞추기] [이 기기에만] → setGradSync)
+//   gradSyncChoice(store)          → 'sync' | 'local' | null   이 기기에서 이 계정의 졸업 요건 자료를 맞출지 고른 것(update169). null 은 아직 안 고름
+//   setGradSync(store, mode, { removeServer }?)  mode 'sync'(맞추기) | 'local'(이 기기에만). 'local' 에 removeServer 를 주면 서버에 둔 졸업 요건 자료도 지운다
+//                                  (다른 기기도 더는 못 받는다). 고른 것은 나중에 바꿀 수 있다(법무 12/2 ②)
 //   syncStatus(store?)             → { state: 'idle'|'syncing'|'offline'|'error'|'signedOut', last: ISO | null }(마지막으로 맞춘 때, 동기화 줄 '방금'·'3분 전')
 //   onSyncStatus(cb)               → 끊기 함수. cb(syncStatus()) 를 바로 한 번, 바뀔 때마다
 //   forget(store)                  이 기기의 맞추기 기록(지난번 서버에 있던 id·마지막 시각)을 지운다. 로그아웃·계정 삭제 때 기기 시간표를 지우면 같이 부른다
@@ -73,6 +77,7 @@ export const REPORT_MAIL = "sanger.lee138@gmail.com"; // 정보 화면의 개발
 const SYNC_KEY = "syncKnown"; // 기기 저장소: { uid, ids }(지난번 맞춘 뒤 서버에 있던 시간표 id)
 const LAST_KEY = "syncLast"; // 기기 저장소: { uid, at }(마지막으로 맞춘 때, update112)
 const GRAD_KEY = "gradSync"; // 기기 저장소: { uid, rev(지난번 맞출 때 서버 grad 의 rev), base(그때 맞춘 졸업 요건 자료) }(update168)
+const gradChoiceKey = (uid) => `gradSyncChoice@${uid}`; // 기기 저장소: 'sync' | 'local'(이 계정의 졸업 요건 자료를 이 기기에서 맞출지, update169)
 
 let fb = null;
 let injected = null; // 시험용: { sdk: { app, auth, firestore }, config, connect, gradSyncFrom(졸업 요건 맞추기를 켜는 날, update168) }
@@ -423,8 +428,8 @@ async function syncNow(uid, store) {
   }
   store.set(SYNC_KEY, { uid, ids: r.known });
   if (await profile()) await publishLists(uid, lists);
-  const grad = gradSyncOn() ? await syncGrad(uid, store, db, F) : false;
-  return { changed: Object.keys(r.local), uploaded: r.upload.length, downloaded: Object.keys(r.local).length, grad };
+  const g = gradSyncOn() ? await syncGrad(uid, store, db, F) : { changed: false, ask: false };
+  return { changed: Object.keys(r.local), uploaded: r.upload.length, downloaded: Object.keys(r.local).length, grad: g.changed, gradAsk: g.ask };
 }
 
 // ---------------------------------------------------------------- 졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자')
@@ -433,7 +438,9 @@ async function syncNow(uid, store) {
 // 서버에 두는 것은 처리방침 그다음 판 시행일부터(법무 답 뒤 GRAD_SYNC_FROM 에 그날, 한국 날짜). 그 전에는 지금처럼 기기에만.
 // 한쪽만 바뀌었으면 그쪽을 따르고(지운 성적도 옮겨 간다), 둘 다 바뀌었으면 지난번 맞춘 값과 견줘 열쇠마다 합친다(sync.js mergeGrad: 한쪽만 고친 것은 그쪽,
 // 둘 다 고친 것은 이 기기 것). 처음 맞추는 기기는 둘을 다 남긴다(겹치면 이 기기 것).
-// 아무것도 넣지 않은 새 기기는 서버 것을 그대로 받는다
+// 아무것도 넣지 않은 새 기기는 서버 것을 그대로 받는다.
+// 법무 12/2 ②: '이 기기에만'이라고 듣고 넣은 값이라, 이 기기에 이미 자료가 있으면 처음 올리기 전에 한 번 묻는다(sync 의 gradAsk → 화면 [맞추기] [이 기기에만] →
+// setGradSync). 고르기 전에는 서버에 아무것도 안 보내고 받지도 않는다. 자료가 없는 기기는 묻지 않고 맞춘다. 고른 것은 기기마다, 계정마다 둔다(gradSyncChoice@uid)
 export const GRAD_SYNC_FROM = null; // 졸업 요건 자료를 서버와 맞추기 시작하는 날('YYYY-MM-DD', 한국 날짜). null 이면 기기에만
 const kstToday = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const gradFrom = () => (injected && injected.gradSyncFrom !== undefined ? injected.gradSyncFrom : GRAD_SYNC_FROM); // 시험은 configure 로 날을 준다
@@ -441,6 +448,12 @@ const gradSyncOn = () => Boolean(gradFrom()) && kstToday() >= gradFrom();
 
 async function syncGrad(uid, store, db, F) {
   const local = gradPart(store.get("grad"), store.get("dept"));
+  const choice = store.get(gradChoiceKey(uid));
+  if (choice === "local") return { changed: false, ask: false };
+  if (choice !== "sync") {
+    if (gradHasData(local)) return { changed: false, ask: true }; // 처음 올리기 전에 묻는다
+    store.set(gradChoiceKey(uid), "sync"); // 넣은 것이 없는 기기는 묻지 않고 맞춘다
+  }
   const saved = store.get(GRAD_KEY), mine = saved && saved.uid === uid && saved.base ? saved : null;
   const base = mine ? gradPart(mine.base.grad, mine.base.dept) : null;
   const ref = F.doc(db, "users", uid), snap = await F.getDoc(ref);
@@ -476,7 +489,33 @@ async function syncGrad(uid, store, db, F) {
     }
   }
   store.set(GRAD_KEY, { uid, rev, base: next });
-  return changed;
+  return { changed, ask: false };
+}
+
+export async function gradSyncChoice(store) {
+  const uid = await me();
+  const v = store && typeof store.get === "function" ? store.get(gradChoiceKey(uid)) : null;
+  return v === "sync" || v === "local" ? v : null;
+}
+
+export async function setGradSync(store, mode, { removeServer = false } = {}) {
+  if (mode !== "sync" && mode !== "local") throw err("FAILED");
+  const uid = mode === "sync" ? await writer() : await me();
+  store.set(gradChoiceKey(uid), mode);
+  if (mode === "local") {
+    const saved = store.get(GRAD_KEY);
+    if (saved && saved.uid === uid) { if (typeof store.remove === "function") store.remove(GRAD_KEY); else store.set(GRAD_KEY, null); }
+    if (removeServer) {
+      const uid2 = await writer();
+      const { db, F } = await load();
+      try {
+        await F.updateDoc(F.doc(db, "users", uid2), { grad: F.deleteField() });
+      } catch (e) {
+        if (!e || e.code !== "not-found") throw err(e && e.code === "unavailable" ? "OFFLINE" : "FAILED", { cause: e });
+      }
+    }
+  }
+  return mode;
 }
 
 /** 친구 사본에 넣을 이 기기의 테마(update141, 11/20 사용자 '친구 시간표는 친구의 테마로 보여줘야 함'): 화면에 켠 이벤트 테마 id, 아니면 라이트·다크.
