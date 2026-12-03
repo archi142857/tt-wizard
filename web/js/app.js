@@ -10435,7 +10435,8 @@ document.addEventListener("click", async (e) => {
     acctSet(j.user, "가입했어요"); // 계정 화면은 로그인 뒤 카드, 친구 탭은 처음 화면, 로그인 처음 화면은 다음 처음 화면(맞추기와 친구 사본은 이때부터)
     if (!onLogin) acctSaid("가입했어요");
   } catch (err) {
-    if (acctJoin === j) showSnackbar(acctError(err));
+    // 서버에 못 썼다: 가입 단계 그대로(켠 확인도 그대로) 스낵바(디자인 183판, 라이팅 12/3 '가입하기', '가입했어요'와 짝)
+    if (acctJoin === j) showSnackbar(err && err.code === "OFFLINE" ? ACCT_ERR.OFFLINE : "가입하지 못했어요");
   } finally {
     joinBusy = false;
   }
@@ -11883,7 +11884,8 @@ function licenseBlocks(text) {
 // 백엔드 update176 account.js sendFeedback, 법무 12/3): 켜는 날(account.js FEEDBACK_FROM, 처리방침 다음 판 시행일. feedbackOn)부터 버튼은 '보내기'이고 앱이 보낸다
 // (계정, 연락처는 안 붙는다). 그 전이나 로그인 모듈이 없으면 위 GitHub 흐름 그대로. 보내는 동안은 aria-busy 이고 500ms 뒤 스피너와 '보내는 중', 두 칸과 종류는 바뀌지 않는다.
 // 보내면 스낵바 '의견을 보냈어요'와 정보로 돌아가고(초점은 '의견 보내기' 행) 글과 종류는 처음으로, 못 보내면 그 화면에 글 그대로 스낵바(글은 라이팅 12/3).
-// 고지는 '보낸 글은 개발자만 확인해요. 개인정보는 작성하지 마세요'(라이팅 안, 법무 12/3: 비공개 저장소라 이쪽)와 끝에 처리방침 링크(법무 12/3 꼭)
+// 고지는 '보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요. 글에 개인정보를 작성하면 그대로 저장되니 조심하세요'(라이팅 12/3: 11/1 사용자 고지의 결, 법무 12/3 '뜻 맞아')와
+// 끝에 처리방침 링크(법무 12/3 꼭: 다음 판을 처리방침 제17조① 단서로 올린 날 시행하는 조건)
 const FEEDBACK_URL = "https://github.com/Archi142857/tt-wizard/issues/new";
 const FEEDBACK_KIND = { // 종류 → 양식 파일, 제목 머리말(양식의 title 과 같다), 내용 칸 이름(12/3 사용자가 정한 말. 양식의 'what' 칸 이름은 백엔드 몫이라 따로 맞춘다)
   bug: { form: "bug.yml", head: "[버그]", what: "제보 내용" },
@@ -11901,7 +11903,8 @@ function paintFbMode() {
   if (fbBusy || fbSend.dataset.mode === mode) return;
   fbSend.dataset.mode = mode;
   fbSend.replaceChildren(...(app ? ["보내기"] : FB_GH.map((n) => n.cloneNode(true))));
-  $("fb-note").replaceChildren(...(app ? ["보낸 글은 개발자만 확인해요. 개인정보는 작성하지 마세요", ...(PRIVACY_URL ? [" · ", ...privacyLink()] : [])] : [FB_NOTE_GH]));
+  $("fb-note").replaceChildren(...(app ? ["보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요. 글에 개인정보를 작성하면 그대로 저장되니 조심하세요", ...(PRIVACY_URL ? [" · ", ...privacyLink()] : [])]
+    : [FB_NOTE_GH]));
 }
 const fbKind = () => document.querySelector('input[name="fb-kind"]:checked')?.value || "bug";
 /** 종류에 맞는 내용 칸 이름, 글자 수, 버튼(내용이 비었거나 빈칸뿐이면 꺼진다. 제목만으로는 켜지지 않는다). 글자 수는 알림 영역이 아니라 내용 칸의 설명이다 */
@@ -11979,7 +11982,7 @@ async function fbSendApp() {
     return;
   }
   syncFeedback(); // 글과 종류는 그대로, 버튼은 다시 '보내기'
-  showSnackbar(fail.code === "OFFLINE" ? "인터넷에 연결되지 않았어요" : fail.code === "LIMIT" ? "잠시 뒤에 다시 보내 주세요" : "보내지 못했어요");
+  showSnackbar(fail.code === "OFFLINE" ? "인터넷에 연결되지 않았어요" : fail.code === "LIMIT" ? "잠시 뒤에 다시 보내 주세요" : "의견을 보내지 못했어요"); // 화면을 떠난 뒤에도 무엇인지 알게(라이팅 12/3)
   if (screen === "feedback") fbSend.focus({ preventScroll: true });
 }
 /** 쓴 글을 채운 새 이슈 주소(docs/feedback.md): template=<양식>&title=<머리말 제목>&what=<내용>&app=<앱 정보>, 값마다 encodeURIComponent.
