@@ -113,6 +113,7 @@ service cloud.firestore {
     match /users/{uid} {
       // 가입 확인 기록(처리방침 제1조②): terms(동의한 이용약관의 시행일 'YYYY-MM-DD')와 agreed(그때 서버 시각)는 둘을 같이 한 번만 쓰고,
       // 그 뒤에는 바꾸거나 떼지 못한다(문서째 지우는 계정 삭제는 된다). 다른 칸(updated, 졸업 요건 정보 grad, 친구에게 붙인 이름 names)은 본인이
+      // 전처럼 마음대로 쓰고 고치고 뗄 수 있다.
       function consentNew() {
         let d = request.resource.data;
         return (!('terms' in d) && !('agreed' in d))

@@ -34,10 +34,11 @@ def test_offer_helpers(out):
     assert o[0] == {"open": True, "biennial": False} and o[1]["open"] is False  # A 는 1학기에만
     assert o[2]["open"] is False  # H 는 2022 뒤로 안 열림(최근 3해 밖)
     assert o[3] == {"open": False, "biennial": True} and o[4] == {"open": True, "biennial": True}  # J 는 2024, 2026 에 열려 2027 은 아니고 2028
-    assert o[5] == {"1": [], "2": [2023, 2024, 2025, 2026]} and o[6] == "전필" and o[7] is None
+    assert o[5] == {"1": [], "2": [2023, 2024, 2025, 2026], "S": [], "W": []} and o[6] == "전필" and o[7] is None  # 계절학기 칸이 없으면 빈 목록(update175)
     assert out["terms"] == [["2026-2", "2027-1", "2027-2", "2028-1"], ["2027-1", "2027-2"], []]
     assert out["target"] == ["2028-2", "2027-1", "2027-1"]  # 4학년 2학기, 지났으면 첫 학기
-    assert out["targets"][0][0] == "2027-1" and out["targets"][0][-1] == "2030-2" and out["targets"][1] == 12  # 6학년 2학기까지(디자인 179판), 학번 모르면 6해
+    # 재학연한 끝(update175, 학칙 제53조): 25학번은 8학년 2학기(2032-2)까지, 학번을 모르면 첫 학기 해부터 8해(16학기). 179판의 6학년 2학기는 사용자 12/3 로 넓혔다
+    assert out["targets"][0][0] == "2027-1" and out["targets"][0][-1] == "2032-2" and out["targets"][1] == 16
     assert out["josa"] == ["과", "와", "과", "과", "과", "과", "와"]
 
 
@@ -105,19 +106,27 @@ def test_plan_on_repo_data(out):
 
 
 def test_offers_build_with_fake_reader(tmp_path):
+    hist = tmp_path / "history"
+    hist.mkdir()
     for name in ("2024-1", "2024-2", "2025-1", "2025-S", "2025-2", "2026-1"):
+        (hist / f"{name}.xls").write_bytes(b"")
+    # history 에 없는 학기는 data/raw 의 날짜별 편람 가운데 가장 늦은 것(update175). history 에 있는 학기의 날짜별 편람은 쓰지 않는다
+    for name in ("2026-W_2026-11-13_0008", "2026-W_2026-11-28_0613", "2026-1_2026-03-02_1200", "2019-W_2019-11-01_0000"):
         (tmp_path / f"{name}.xls").write_bytes(b"")
     data = {"2024-1": {"A": [(3, "전필"), (3, "전필")], "B": [(0, "교양")]}, "2024-2": {"A": [(2, "전선")]},
-            "2025-1": {"C": [(1, "전선"), (2, "전선"), (2, "전선")]}, "2025-2": {}, "2026-1": {"A": [(4, "전필"), (0, "전필")]}}
-    d = ro.build(tmp_path, 2024, reader=lambda f: data[f.stem])
-    assert d["years"] == [2024, 2026] and d["terms"] == ["2024-1", "2024-2", "2025-1", "2025-2", "2026-1"]  # 계절학기는 뺀다
-    assert d["courses"]["A"] == [4, "101", "100", "전필"]  # 학년과 교과구분은 마지막으로 열린 학기(2026-1) 값
-    assert d["courses"]["B"] == [0, "100", "000", "교양"] and d["courses"]["C"] == [2, "010", "000", "전선"]
+            "2025-1": {"C": [(1, "전선"), (2, "전선"), (2, "전선")]}, "2025-S": {"A": [(0, "교양")], "S": [(2, "전선")]}, "2025-2": {},
+            "2026-1": {"A": [(4, "전필"), (0, "전필")]}, "2026-W_2026-11-28_0613": {"B": [(0, "교양")], "S": [(1, "전필")]}}
+    d = ro.build(hist, 2024, reader=lambda f: data[f.stem])
+    assert d["years"] == [2024, 2026] and d["terms"] == ["2024-1", "2024-2", "2025-1", "2025-S", "2025-2", "2026-1", "2026-W"]
+    assert d["courses"]["A"] == [4, "101", "100", "전필", "010", "000"]  # 학년과 교과구분은 마지막으로 열린 정규 학기(2026-1) 값, 계절학기 비트는 끝 두 칸
+    assert d["courses"]["B"] == [0, "100", "000", "교양", "000", "001"] and d["courses"]["C"] == [2, "010", "000", "전선"]  # 계절학기에 안 열렸으면 넷째 칸까지
+    assert d["courses"]["S"] == [1, "000", "000", "전필", "010", "001"]  # 계절학기에만 열렸으면 마지막 계절학기 값
 
 
 def test_offers_file_and_export():
     d = json.loads((ROOT / "data" / "requirements" / "offers.json").read_text(encoding="utf-8"))
-    assert d["years"][0] == 2021 and len(d["courses"]) > 4000
+    assert d["years"][0] == 2021 and len(d["courses"]) > 4000 and {"2025-S", "2025-W", "2026-W"} <= set(d["terms"])
+    assert d["courses"]["F11.101"][4:] and len([v for v in d["courses"].values() if len(v) == 6]) > 300  # 글쓰기는 계절학기에도 열린다(update175)
     assert d["courses"]["5252.301"][1].endswith("1") and d["courses"]["5252.301"][2] == "000000"  # 동물영양학 및 실험: 1학기
     src = (ROOT / "scripts" / "export_web.py").read_text(encoding="utf-8")
     assert '"lecture_lang.json", "offers.json"' in src  # web/data/requirements/ 로 옮긴다
@@ -204,3 +213,58 @@ def test_english_ineligible_cases(out):
     assert e["lower"][2] == ["F21.101:lower"]  # 점수보다 낮은 단계
     assert e["noTerm"][1:3] == ["충족", []]  # 학기를 모르면 따지지 않는다
     assert out["inel"] == [["F21.201", "same_term"], ["F21.301", "order"], ["F21.302", "order"]]
+
+
+def test_u175_terms_targets_and_names(out):
+    """update175(사용자 12/3 '졸업 목표는 최대 학년까지로 해줘. 6학년으로 제한하지 말고', '계절학기도 넣어줘야 함'): 학기 목록, 재학연한 끝, 넣은 학년, 학기 이름"""
+    u = out["u175"]
+    assert u["terms"][0] == ["2027-1", "2027-S", "2027-2", "2027-W", "2028-1", "2028-S"]  # 목표(2028-1) 바로 뒤 여름학기까지(8월 졸업)
+    assert u["terms"][1][0] == "2027-S" and u["terms"][2][0] == "2027-1"  # 지금이 1학기면 그 여름학기도, 지금이 겨울학기면 그 겨울학기는 빼고
+    assert u["terms"][3] == ["2027-1", "2027-2"] and u["terms"][4] == []  # 계절학기를 안 쓰면 정규 학기만
+    assert u["targets"] == ["2032-2", "2033-2", "2031-2", "2032-2", 0, "2034-2"]  # 학사 8년, 복수전공이나 연합전공은 9년, 넣은 학년으로 셈, 이미 지났으면 []
+    assert u["dflt"] == ["2027-2", "2027-1", "2028-2"]  # 처음 목표 4학년 2학기도 넣은 학년으로(지났으면 첫 학기)
+    assert u["names"] == ["3학년 1학기", "3학년 여름학기", "3학년 겨울학기", "3학년 1학기", "2027년 1학기", "2027년 1학기"]
+    assert u["offer"][0]["S"] == [2023, 2024, 2025, 2026] and u["offer"][1]["open"] and not u["offer"][2]["open"]
+    assert u["offer"][3] == [] and not u["offer"][4]["open"]  # 계절학기 칸이 없는 과목은 계절학기에 안 열린다
+    assert u["gradeAt"][0][0] == ["2027-1", 3, 5] and u["gradeAt"][1][0] == ["2027-1", 8]  # 2020학번이라도 2026년에 2학년이면 2027-1 은 3학년
+
+
+def test_u175_seasonal_overflow_and_verdict(out):
+    """계절학기는 정규 학기에 못 넣는 과목과 자리만(학기당 9학점), 목표까지 다 넣었나(ok, short), 가장 이른 목표"""
+    on, off, roomy = out["u175"]["season"]
+    by = {c: t[0] for t in on["terms"] for c in t[4]}
+    assert by["SO"] == "2027-S" and by["Q5"] == "2027-S" and by["Q6"] == "2027-W"  # 여름에만 열리는 과목, 넘친 과목, 여름 편람에서 SO 와 겹친 과목은 겨울로
+    assert [t[0] for t in on["terms"] if not t[2]] == ["2027-1", "2027-2"] and all(t[3] <= 9 for t in on["terms"] if t[2])
+    assert ["2027-W", "W", True, 3, ["Q6"], ["Q6"]] in on["terms"]  # 겨울 편람이 없으면 시간 미정
+    assert on["ok"] and on["short"] == {"courses": 0, "credits": 0}
+    assert not off["ok"] and off["short"] == {"courses": 3, "credits": 9} and ["SO", "not_offered"] in off["left"]  # 계절학기를 안 쓰면 못 넣는다
+    assert roomy["ok"] and all(not t[2] for t in roomy["terms"])  # 정규 학기로 다 들어가면 계절학기는 없다
+    assert out["u175"]["slots"]["ok"] and out["u175"]["slotsTerms"] == [["2027-1", []], ["2027-S", ["free:6x2"]], ["2027-2", []], ["2027-W", ["free:6x2"]]]
+    e = out["u175"]["earliest"]
+    assert e["six"] == ["2028-1", True, 3] and e["linear"] == "2028-1"  # 둘로 나눠 찾은 것과 하나씩 늦춰 본 것이 같다
+    assert e["so"] is None and e["last"] is None  # 목표를 늦춰도 안 되면(열리지 않는 과목), 더 늦출 목표가 없으면 null
+
+
+def test_u175_real_data_seasonal(out):
+    """레포 자료(사례 4): 4학년 2학기까지 정규 학기로는 27학점이 모자라고, 계절학기를 켜면 9학점 안에서 넣어 다 들어간다. 목표를 늦추면 계절학기는 안 쓴다"""
+    r = out["u175"]["real"]
+    assert r["off"] == [False, {"courses": 0, "credits": 27}]
+    assert r["on"][0] is True and r["on"][1] == {"courses": 0, "credits": 0} and r["on"][2] and all(c <= 9 for _, c in r["on"][2])
+    assert r["regularSame"] and r["late"] == [True, 0]
+
+
+def test_u175_foreign_taught_courses(out):
+    """외국어 진행 강좌(사용자 12/3 '이건 수강하는 과목 중에 외국어 강좌가 있으면 채워지는 건데 왜 확인을 못하냐. 이것도 되게 해줘'): 강의 언어로 넣은 과목의 외국어 분반을 고른다"""
+    f = out["u175"]["foreign"]
+    assert f["two"]["marked"] == [["2027-1", "A", ["외국어 진행"], ["001"], "required"], ["2027-2", "X1", ["외국어 진행"], ["001"], "elective"]]  # 전공 조건 먼저, 그다음 아무 과목
+    assert f["two"]["foreignLeft"] == [] and not f["two"]["noted"] and f["two"]["credits"] == f["base"]  # 다 채우면 과목이 아닌 요건에서 빠지고, 학점은 그대로
+    assert f["eng"]["marked"] == [["2027-2", "X1", ["영어 진행"], ["001"], "elective"]]  # 영어만 세는 줄: 중국어 분반(A)은 안 세고, 전공 전선 X1 이 전공 조건까지
+    assert f["eng"]["slots"] == [["2028-1", "외국어 진행 강좌", "영어", 1, 3]]  # 남은 하나는 일반선택 자리를 그 줄의 자리로
+    assert f["free"]["slots"] == [["2028-1", "외국어 진행 강좌", "any", 3, 9]] and f["free"]["foreignLeft"] == []
+    assert f["none"]["noted"] and f["none"]["marked"] == [] and f["none"]["slots"] == []  # 강의 언어 자료가 없으면 지금처럼
+    mm = f["majorMiss"]  # 전공 과목으로 채울 수 없으면 그 하나는 남겨 두고(ok 아님) 과목이 아닌 요건에도
+    assert mm["slots"] == [["2028-1", "외국어 진행 강좌", "any", 1, 3]] and mm["noted"]
+    assert mm["foreignLeft"] == [{"program": "p", "row": "fl", "name": "외국어 진행 강좌", "left": 1, "unit": "과목", "majorLeft": 1, "majorUnit": "과목"}]
+    r = out["u175"]["realForeign"]  # 레포 자료: 25학번 동물생명공학전공(3과목, 전공 1과목)
+    assert r["left"] == {"left": 3, "unit": "과목", "majorLeft": 1, "majorUnit": "과목", "lang": "any", "exclude": []}
+    assert r["foreignLeft"] == [] and not r["noted"] and r["marked"] == 3 and r["major"]  # 전공 과목 하나는 넣은 전공 과목의 영어 분반으로

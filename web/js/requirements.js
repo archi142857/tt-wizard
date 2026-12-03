@@ -954,6 +954,8 @@ function evaluateForeign(r, row, courses, { program, version, sameCourse, lectur
   }
   const left = Math.max(0, want - have), majorLeft = Math.max(0, majorWant - majorHave);
   row.state = "remaining";
+  // 로드맵이 넣을 과목에서 외국어로 진행하는 분반을 고르는 데 쓴다(update175)
+  row.foreignLeft = { left, unit, majorLeft, majorUnit, lang: f.lang || "any", exclude: [...(f.exclude || [])] };
   // 값은 과목 수가 남으면 'N과목 남음'(전공 조건이 같이 남아도), 과목 수는 찼고 전공만 남으면 '전공 N과목 남음'. 같이 남은 전공 조건은
   // 시트 상태 칸 끝에 '· 전공 N과목 포함'(디자인 153판, update137. '· 중급 이상 1과목 포함'과 같은 자리)
   const of = `${want}${unit} 중 ${have}${unit}`;
@@ -1131,7 +1133,8 @@ export function planTerm(suggestions, picks, { cap = 18, exempt = [], fits = () 
 // (사용자 12/2 '전선은 과목, 교양은 자리'). 열리는 학기와 권장 학년은 수강편람(offers.json, scripts/roadmap_offers.py), 시간 겹침은
 // 작년 같은 학기 편람으로 본다(다음 학기 이후 편람은 아직 없다). 기기 안에서만 계산한다(서버 없음).
 
-/** offers.json → 과목 번호 → { grade(편람 학년, 모르면 null), years: { 1: [열린 해…], 2: [...] }, last(자료 끝 해), cls(편람 교과구분) } | null.
+/** offers.json → 과목 번호 → { grade(편람 학년, 모르면 null), years: { 1: [열린 해…], 2: [...], S: [...], W: [...] }, last(자료 끝 해), cls(편람 교과구분) } | null.
+ *  S, W 는 여름학기와 겨울학기(update175, 과목 칸의 다섯째와 여섯째 비트. 없으면 빈 목록).
  *  돌려준 함수에 years([첫 해, 끝 해])와 source(출처 글)도 붙는다(roadmapSources) */
 export function offerTable(offers) {
   const y0 = offers && offers.years ? Number(offers.years[0]) : 0, last = offers && offers.years ? Number(offers.years[1]) : 0;
@@ -1142,9 +1145,8 @@ export function offerTable(offers) {
     const v = map.get(code);
     let out = null;
     if (v) {
-      const years = { 1: [], 2: [] };
-      [...String(v[1] || "")].forEach((b, i) => { if (b === "1") years[1].push(y0 + i); });
-      [...String(v[2] || "")].forEach((b, i) => { if (b === "1") years[2].push(y0 + i); });
+      const years = { 1: [], 2: [], S: [], W: [] };
+      for (const [h, bits] of [[1, v[1]], [2, v[2]], ["S", v[4]], ["W", v[5]]]) [...String(bits || "")].forEach((b, i) => { if (b === "1") years[h].push(y0 + i); });
       out = { grade: Number(v[0]) || null, years, last, cls: v[3] || null };
     }
     memo.set(code, out);
@@ -1174,7 +1176,7 @@ export function roadmapSources(offers, tracks) {
 }
 
 /**
- * 그 해 그 학기(half 1, 2)에 열릴 것 같은가. 자료 끝 해까지 3해(2026 이면 2024~2026) 안에 그 학기에 열린 적이 있으면 열린다고 본다.
+ * 그 해 그 학기(half 1, 2, 계절학기 'S', 'W')에 열릴 것 같은가. 자료 끝 해까지 3해(2026 이면 2024~2026) 안에 그 학기에 열린 적이 있으면 열린다고 본다.
  * 그 3해 안에 해를 걸러 열렸으면(열린 해가 둘 이상이고 사이가 모두 2) 같은 홀짝 해에만(격년).
  * 돌려주는 것: { open, biennial }
  */
@@ -1199,17 +1201,69 @@ export function regularTerms(from, to) {
   return out;
 }
 
-/** 처음 고르는 목표 학기: 4학년 2학기(입학 연도 + 3 의 2학기). 그 학기가 이미 지났으면 첫 학기 */
+/** 계절학기(update175): 정규 학기 바로 뒤의 계절학기(1학기 → 여름, 2학기 → 겨울)와 바로 앞의 계절학기 */
+const seasonAfter = (t) => `${String(t).slice(0, 4)}-${String(t).endsWith("-1") ? "S" : "W"}`;
+const seasonBefore = (t) => (String(t).endsWith("-1") ? `${Number(String(t).slice(0, 4)) - 1}-W` : `${String(t).slice(0, 4)}-S`);
+
+/**
+ * 로드맵 학기(update175, 사용자 12/3 '계절학기도 넣어줘야 함'): from 부터 to 까지 정규 학기. seasonal 이면 정규 학기마다 바로 뒤 계절학기를 넣는다(to 바로 뒤도:
+ * 졸업하려는 학기에 등록했으면 바로 뒤 계절수업도 그 졸업을 목적으로 들을 수 있다. 8월 졸업은 여름, 2월 졸업은 겨울. 2024 하계 수강편람, 2026 동계 운영 계획).
+ * now(지금 학기)를 주면 from 바로 앞 계절학기도 now 뒤면 넣는다(지금이 1학기면 그 여름학기). → ['2027-1', '2027-S', '2027-2', '2027-W', …]
+ */
+export function roadmapTerms(from, to, { now = null, seasonal = false } = {}) {
+  const regs = regularTerms(from, to);
+  if (!seasonal || !regs.length) return regs;
+  const out = [];
+  const before = seasonBefore(regs[0]);
+  if (now && termOrder(before) > termOrder(now)) out.push(before);
+  for (const t of regs) out.push(t, seasonAfter(t));
+  return out;
+}
+
+/** 처음 고르는 목표 학기: 4학년 2학기. 학년(grade, 그 학년인 해 gradeYear. 학과와 학번에 넣은 값)을 알면 그 학년으로, 모르면 학번(입학 연도 + 3 의 2학기)으로 센다.
+ *  그 학기가 이미 지났으면 첫 학기 */
 const yearOf = (y) => (y == null || y === "" || !Number.isFinite(Number(y)) ? null : Number(y));
-export function defaultRoadmapTarget(entryYear, from) {
-  const t = yearOf(entryYear) != null ? `${yearOf(entryYear) + 3}-2` : null;
+const gradeYearOf = (grade, gradeYear) => (Number.isInteger(Number(grade)) && Number(grade) >= 1 && yearOf(gradeYear) != null ? [Number(grade), yearOf(gradeYear)] : null);
+export function defaultRoadmapTarget(entryYear, from, { grade = null, gradeYear = null } = {}) {
+  const gy = gradeYearOf(grade, gradeYear);
+  const y = gy ? gy[1] + (4 - gy[0]) : yearOf(entryYear) != null ? yearOf(entryYear) + 3 : null;
+  const t = y != null ? `${y}-2` : null;
   return t && termOrder(t) >= termOrder(from) ? t : from;
 }
 
-/** 졸업 목표로 고를 수 있는 학기(디자인 179판): 첫 학기부터 6학년 2학기(입학 연도 + 5 의 2학기)까지. 학번을 모르면 첫 학기부터 6해 */
-export function roadmapTargets(entryYear, from) {
-  const y = (yearOf(entryYear) ?? Number(String(from).slice(0, 4))) + 5;
-  return regularTerms(from, `${y}-2`);
+/**
+ * 졸업 목표로 고를 수 있는 학기(update175, 사용자 12/3 '졸업 목표는 최대 학년까지로 해줘. 6학년으로 제한하지 말고'): 첫 학기부터 재학연한 마지막 학년의 2학기까지.
+ * 재학연한은 학사 8년(years, common.json enrollment.years), 복수전공이나 연합전공이 있으면(extend) 1년 더(학칙 제53조①③). 학년(grade, 그 학년인 해 gradeYear)을
+ * 알면 그 학년으로 센다(휴학, 병역으로 쉰 해는 재학연한에 들지 않는다). 모르면 학번으로, 학번도 모르면 첫 학기 해부터. 이미 지났으면 []
+ */
+export function roadmapTargets(entryYear, from, { grade = null, gradeYear = null, extend = false, years = 8 } = {}) {
+  const n = (Number(years) || 8) + (extend ? 1 : 0);
+  const gy = gradeYearOf(grade, gradeYear);
+  const last = gy ? gy[1] + (n - gy[0]) : (yearOf(entryYear) ?? Number(String(from).slice(0, 4))) + n - 1;
+  return regularTerms(from, `${last}-2`);
+}
+
+/**
+ * 로드맵 학기의 학년(update175): gradeAt { year, grade }(그 해의 학년, 학과와 학번에 넣은 값)가 있으면 그 학년에 해 차이를 더하고(앞으로는 쉬지 않는다고 본다),
+ * 없으면 학번으로 센다(nthRegularTerm). 계절학기는 그 해 학년(여름학기는 1학기, 겨울학기는 2학기 차례). → { grade, nth } (모르면 null)
+ */
+export function roadmapTermGrade(term, { entryYear = null, gradeAt = null } = {}) {
+  const m = /^(\d{4})-(1|S|2|W)$/.exec(String(term || ""));
+  if (!m) return { grade: null, nth: null };
+  const gy = gradeAt ? gradeYearOf(gradeAt.grade, gradeAt.year) : null;
+  if (gy) {
+    const g = gy[0] + Number(m[1]) - gy[1];
+    return g >= 1 ? { grade: g, nth: (g - 1) * 2 + (m[2] === "1" || m[2] === "S" ? 1 : 2) } : { grade: null, nth: null };
+  }
+  const nth = yearOf(entryYear) != null ? nthRegularTerm(yearOf(entryYear), term) : null;
+  return { grade: nth ? Math.ceil(nth / 2) : null, nth };
+}
+
+/** 로드맵 학기 이름 '3학년 1학기', '3학년 여름학기'(update175, roadmapTermGrade 의 학년). 학년을 모르면 '2027년 1학기' */
+export function roadmapTermName(term, opts = {}) {
+  const m = /^(\d{4})-(1|S|2|W)$/.exec(String(term || ""));
+  const { grade } = roadmapTermGrade(term, opts);
+  return m && grade ? `${grade}학년 ${SEASON_NAME[m[2]]}` : termName(term);
 }
 
 /** 과/와: 끝 글자 받침(숫자는 읽는 소리로 2, 4, 5, 9 는 받침 없음. 로마자는 L, M, N, R 만 받침) */
@@ -1263,9 +1317,12 @@ const RM_SLOT = 3; // 교양 자리, 일반선택 자리 한 칸 학점
  * 로드맵. picks = [{ program, version, role, rows }](rows = evaluateProgram 결과, 첫째가 주전공).
  * opts:
  *  - from, to: 첫 학기와 목표 학기('2027-1', '2028-2'). 정규 학기만
- *  - entryYear: 학번(몇 학년 몇 학기). 없으면 학년을 모른다
+ *  - seasonal: 계절학기도 쓴다(update175, 사용자 12/3 '계절학기도 넣어줘야 함'). 정규 학기에 못 넣는 과목과 자리만 계절학기에(학기당 seasonCap, 기본 9.
+ *    common.json seasonal). 학기 목록은 roadmapTerms(목표 학기 바로 뒤 계절학기까지, now 를 주면 첫 학기 바로 앞 계절학기도). 과목도 자리도 없는 계절학기는 돌려주지 않는다
+ *  - now: 지금 학기(seasonal 일 때 첫 학기 앞 계절학기를 넣을지)
+ *  - entryYear: 학번(몇 학년 몇 학기). 없으면 학년을 모른다. gradeAt { year, grade }(그 해의 학년, 학과와 학번에 넣은 값)가 있으면 학년은 그것으로 센다(roadmapTermGrade)
  *  - offers: offerTable(offers.json) 결과
- *  - basis: { 1: 편람 과목(parseCourses), 2: ... } 작년 같은 학기 편람. 과목 이름, 학점, 교과구분, 전선 후보, 시간 겹침에 쓴다
+ *  - basis: { 1: 편람 과목(parseCourses), 2: ..., S: ..., W: ... } 작년 같은 학기 편람. 과목 이름, 학점, 교과구분, 전선 후보(1, 2학기만), 시간 겹침에 쓴다
  *  - fits(courses, half): 그 학기 과목들(편람 과목)로 시간표가 하나라도 나오나(앱: engine.countFeasible(cs, { limit: 1 }).count > 0)
  *  - cap: 학기 최대 학점(기본 18), exempt: 상한 밖 과목 번호(term_limit.exempt_codes)
  *  - earned: 지금까지 얻은 학점(creditSummary total), total: 졸업 학점(없으면 주전공 판 credits.grad, 그것도 없으면 130)
@@ -1276,12 +1333,14 @@ const RM_SLOT = 3; // 교양 자리, 일반선택 자리 한 칸 학점
  *  - taken: 들은 과목 번호(같은 과목 묶음 기준. 선이수 확인)
  *  - sameCourse
  * 돌려주는 것:
- *  { terms: [{ term, nth, grade, half, courses: [{ code, name, credits, cls, why: [{ program, row, name }], label, tags, kind, only, biennial, timeUnknown, after }],
+ *  { terms: [{ term, nth, grade, half(1, 2, 계절학기는 'S', 'W'), seasonal(계절학기면 true), courses: [{ code, name, credits, cls, why: [{ program, row, name }], label, tags, kind, only, biennial, timeUnknown, after }],
  *              slots: [{ kind: "ge" | "major" | "free", program, row, name, credits, count, options }], credits }],
  *    left: [{ code, name, credits, why: [...], label, kind, reason: "not_offered" | "no_term" | "prereq" | "full" | "clash", reasonText, with }],
  *    (kind: required 다 들어야 하는 줄, choice 몇 중 몇 줄에서 고름, elective 전공 학점을 채우려 고른 전선. 화면은 elective 를 '전선 n학점'처럼 묶어도 된다)
  *    slotsLeft: { ge, major, free } 넣지 못한 자리 학점, notes: [{ program, row, name, reason }], target: 학기 목표 학점, counts: { total, placed } (과목 줄 수),
- *    sources: roadmapSources 줄(고른 과정에 이수표준형태가 없으면 편람 줄만) }
+ *    sources: roadmapSources 줄(고른 과정에 이수표준형태가 없으면 편람 줄만),
+ *    ok: 목표 학기(와 바로 뒤 계절학기)까지 다 넣었나(넣지 못한 과목도 자리도 없다. update175, 사용자 12/3 '목표까지 졸업 못하면 졸업 못한다는 것도 알려줘야 해'),
+ *    short: { courses: 넣지 못한 과목 수, credits: 넣지 못한 과목과 자리 학점 } }. 목표를 늦추면 되는지는 earliestRoadmapTarget
  *  label: 채우는 요건 이름(주전공 줄이면 줄 이름만, 다른 과정이면 '과정 이름 줄 이름'), tags: '1학기만', '2학기만'(격년이면 '격년 1학기', '격년 2학기',
  *    두 학기 다 격년이면 '격년'), '선이수 OO', 끝에 '시간 미정'(그 학기 시간을 보는 편람에 없는 과목)(디자인 179, 180판, 글은 라이팅 12/3). options: 같은 단계 영어처럼 고를 수 있는 과목
  *  with: clash 일 때 그 학기에 먼저 넣은 과목 가운데 이 과목과 둘만으로도 시간표가 안 나오는 과목 이름(없으면 null)
@@ -1308,17 +1367,20 @@ export function planRoadmap(picks, opts = {}) {
   };
   // 그 학기 편람이 이미 나왔으면(actual: { 학기: 편람 과목 }, 디자인 180판) 그 학기는 그 편람으로: 거기 없는 과목은 그 학기에 안 열린다
   const actual = new Map(Object.entries(opts.actual || {}).map(([term, cs]) => [term, new Map((cs || []).map((c) => [same(c.id), c]))]));
-  const terms = regularTerms(opts.from, opts.to).map((term) => {
-    const nth = nthRegularTerm(opts.entryYear, term);
-    return { term, year: Number(term.slice(0, 4)), half: Number(term.slice(5)), nth, grade: nth ? Math.ceil(nth / 2) : null,
+  const seasonCap = Number(opts.seasonCap) || 9; // 계절수업 신청 학점(하계, 동계 모두 9. update175)
+  const terms = roadmapTerms(opts.from, opts.to, { now: opts.now || null, seasonal: Boolean(opts.seasonal) }).map((term) => {
+    const h = term.slice(5), seasonal = h === "S" || h === "W";
+    const { nth, grade } = roadmapTermGrade(term, { entryYear: opts.entryYear, gradeAt: opts.gradeAt || null });
+    return { term, year: Number(term.slice(0, 4)), half: seasonal ? h : Number(h), seasonal, cap: seasonal ? seasonCap : cap, nth, grade,
       courses: [], slots: [], credits: 0, book: actual.get(term) || null };
   });
-  const byCode = { 1: new Map(), 2: new Map() };
-  for (const h of [1, 2]) for (const c of basis[h] || []) byCode[h].set(same(c.id), c);
+  const regIdx = terms.map((t, i) => i).filter((i) => !terms[i].seasonal), seaIdx = terms.map((t, i) => i).filter((i) => terms[i].seasonal);
+  const byCode = { 1: new Map(), 2: new Map(), S: new Map(), W: new Map() };
+  for (const h of [1, 2, "S", "W"]) for (const c of basis[h] || []) byCode[h].set(same(c.id), c);
   const bookOf = (t) => t.book || byCode[t.half]; // 그 학기 시간을 보는 편람
   const info = (code, fallback = {}) => {
     const fromBook = [...actual.values()].map((m) => m.get(same(code))).find(Boolean);
-    const c = fromBook || byCode[1].get(same(code)) || byCode[2].get(same(code)), o = offerOf(code);
+    const c = fromBook || [1, 2, "S", "W"].map((h) => byCode[h].get(same(code))).find(Boolean), o = offerOf(code);
     return { name: (c && c.name) || fallback.name || code, credits: Number((c && c.credit) ?? fallback.credits) || 0, cls: (c && c.cls) || fallback.cls || (o && o.cls) || null };
   };
 
@@ -1334,7 +1396,7 @@ export function planRoadmap(picks, opts = {}) {
     it.tier = Math.min(it.tier, tier);
     items.set(k, it);
   };
-  const slots = [], notes = [], fills = [];
+  const slots = [], notes = [], fills = [], foreignRows = [];
   let geTotal = null;
   for (const { program, version, rows } of picks || []) {
     const defs = new Map(((version && version.requirements) || []).map((r) => [r.id, r]));
@@ -1342,6 +1404,11 @@ export function planRoadmap(picks, opts = {}) {
       const d = defs.get(r.id) || {}, why = { program: program.id, row: r.id, name: rowName(r) };
       if (r.state === "check") { notes.push({ ...why, reason: r.reason || null }); continue; }
       if (r.state !== "remaining") continue;
+      // 외국어 진행 강좌(update175): 넣을 과목 가운데 외국어로 진행하는 분반이 있는 과목으로 채운다(5). 강의 언어 자료가 없으면 지금처럼 과목이 아닌 요건
+      if (d.foreign && typeof d.foreign === "object" && r.foreignLeft) {
+        foreignRows.push({ ...why, ...r.foreignLeft, pick: picks.find((p) => p.program === program) || null });
+        continue;
+      }
       const left = r.missing || [];
       const major = r.type !== "ge";
       if (d.sum && d.sum.of === "ge") { geTotal = { ...why, left: Math.max(0, ((r.need && r.need.credits) || 0) - ((r.have && r.have.credits) || 0)) }; continue; }
@@ -1470,16 +1537,19 @@ export function planRoadmap(picks, opts = {}) {
   }
   // 권장 학기: 편람 학년이 그 학기 학년과 같은 첫 학기(이미 지났으면 첫 넣을 수 있는 학기)
   // 이수표준형태가 있으면 그 학년과 학기 칸이 같은 첫 학기(학년이 지났으면 그 학기 칸만 맞는 첫 학기)
+  // 계절학기는 넘칠 때만 쓰니 권장 학기는 정규 학기에서 고른다(정규 학기에 안 열리는 과목은 첫 계절학기)
   const prefer = (it) => {
+    const reg = it.allowed.filter((i) => !terms[i].seasonal);
+    if (!reg.length) return it.allowed[0] ?? -1;
     if (it.track.length) {
-      const exact = it.allowed.find((i) => it.track.some((x) => terms[i].grade === x.g && terms[i].half === x.h));
+      const exact = reg.find((i) => it.track.some((x) => terms[i].grade === x.g && terms[i].half === x.h));
       if (exact != null) return exact;
-      const later = it.allowed.find((i) => terms[i].grade != null && it.track.some((x) => terms[i].grade >= x.g && terms[i].half === x.h));
+      const later = reg.find((i) => terms[i].grade != null && it.track.some((x) => terms[i].grade >= x.g && terms[i].half === x.h));
       if (later != null) return later;
     }
-    if (!it.grade) return it.allowed[0] ?? -1;
-    const at = it.allowed.find((i) => terms[i].grade != null && terms[i].grade >= it.grade);
-    return at ?? it.allowed[0] ?? -1;
+    if (!it.grade) return reg[0];
+    const at = reg.find((i) => terms[i].grade != null && terms[i].grade >= it.grade);
+    return at ?? reg[0];
   };
 
   // 3) 넣기: 선이수가 앞인 차례 → 넣을 수 있는 학기가 적은 것 → 늦어도 학기가 이른 것 → 권장 학년
@@ -1496,7 +1566,8 @@ export function planRoadmap(picks, opts = {}) {
     if (!changed) break;
   }
   const main = picks && picks[0] ? picks[0].program.id : null, side = (it) => (it.why.some((w) => w.program === main) ? 0 : 1); // 같은 차례면 주전공 과목부터
-  const order = list.map((it, i) => i).sort((a, b) => tier[a] - tier[b] || depth[a] - depth[b] || list[a].allowed.length - list[b].allowed.length
+  const regCount = list.map((it) => it.allowed.filter((i) => !terms[i].seasonal).length); // 계절학기는 넘칠 때만이라 차례는 정규 학기 수로
+  const order = list.map((it, i) => i).sort((a, b) => tier[a] - tier[b] || depth[a] - depth[b] || regCount[a] - regCount[b]
     || latest[a] - latest[b] || side(list[a]) - side(list[b]) || (list[a].grade || 9) - (list[b].grade || 9) || String(list[a].code).localeCompare(String(list[b].code)));
   const placed = list.map(() => -1);
   const counted = (it) => (free.has(it.code) ? 0 : it.credits);
@@ -1532,7 +1603,7 @@ export function planRoadmap(picks, opts = {}) {
   const allCredits = list.reduce((s, it) => s + it.credits, 0);
   const free0 = Math.max(0, gradCredits - (Number(opts.earned) || 0) - allCredits - slotSum0 - geExtra0);
   const load = list.reduce((s, it) => s + counted(it), 0) + slotSum0 + geExtra0 + free0;
-  const goal = terms.length ? Math.min(cap, Math.max(1, Math.ceil(load / terms.length))) : cap;
+  const goal = regIdx.length ? Math.min(cap, Math.max(1, Math.ceil(load / regIdx.length))) : cap; // 계절학기는 넘칠 때만이라 정규 학기 수로 나눈다
   for (const n of order) {
     const it = list[n];
     const base = { code: it.code, name: it.name, credits: it.credits, cls: it.cls, why: it.why, label: labelOf(it.why), kind: ["required", "choice", "elective"][it.tier] };
@@ -1544,13 +1615,20 @@ export function planRoadmap(picks, opts = {}) {
     const ranked = it.allowed.filter((i) => i > after && i <= latest[n]).sort((a, b) => (a >= want ? 0 : 1) - (b >= want ? 0 : 1) || (a >= want ? a - b : b - a));
     let why = null, at = -1;
     clashWith = null;
+    const reg = ranked.filter((i) => !terms[i].seasonal);
     for (const lim of goal < cap ? [goal, cap] : [cap]) {
-      for (const i of ranked) {
+      for (const i of reg) {
         const r = tryAt(it, i, lim);
         if (!r) { at = i; break; }
         if (lim === cap) why = why === "clash" ? why : r;
       }
       if (at >= 0) break;
+    }
+    // 정규 학기에 못 넣으면 계절학기(update175, 학기당 seasonCap)
+    if (at < 0) for (const i of ranked.filter((x) => terms[x].seasonal)) {
+      const r = tryAt(it, i, terms[i].cap);
+      if (!r) { at = i; break; }
+      why = why === "clash" ? why : r;
     }
     if (at < 0) { miss(why || "full", why === "clash" ? clashWith : null); continue; }
     placed[n] = at;
@@ -1576,16 +1654,173 @@ export function planRoadmap(picks, opts = {}) {
   const rest = grad - (Number(opts.earned) || 0) - demanded - slotSum;
   for (let c = rest; c > 0; c -= RM_SLOT) slots.push({ kind: "free", program: null, row: null, name: null, credits: Math.min(RM_SLOT, c), options: null });
   const all = planned + slots.reduce((s, x) => s + x.credits, 0);
-  const target = terms.length ? Math.min(cap, Math.ceil(all / terms.length)) : 0;
+  const target = regIdx.length ? Math.min(cap, Math.ceil(all / regIdx.length)) : 0;
   const slotsLeft = { ge: 0, major: 0, free: 0 }; // 못 넣은 자리 학점(종류마다, 디자인 180판 ④)
   const kindOrder = { ge: 0, major: 1, free: 2 };
   for (const s of [...slots].sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind])) {
-    const fit = (lim) => terms.map((t, i) => i).filter((i) => terms[i].credits + s.credits <= lim);
-    const under = fit(target), room = under.length ? under : fit(cap);
+    const fit = (idx, lim = null) => idx.filter((i) => terms[i].credits + s.credits <= (lim ?? terms[i].cap));
+    const under = fit(regIdx, target), regRoom = under.length ? under : fit(regIdx, cap);
+    const room = regRoom.length ? regRoom : fit(seaIdx); // 정규 학기에 자리가 없으면 계절학기(update175)
     if (!room.length) { slotsLeft[s.kind] += s.credits; continue; }
     const i = s.kind === "ge" ? room[0] : room.sort((a, b) => terms[a].credits - terms[b].credits || a - b)[0];
     terms[i].slots.push(s);
     terms[i].credits += s.credits;
+  }
+  const counts0 = { total: list.length, placed: placed.filter((x) => x >= 0).length };
+  // 5) 외국어 진행 강좌(update175, 사용자 12/3 '이건 수강하는 과목 중에 외국어 강좌가 있으면 채워지는 건데 왜 확인을 못하냐. 이것도 되게 해줘'):
+  // 강의 언어(opts.lectureLang, lecture_lang.json)로 그 학기(없으면 같은 학기의 가장 최근 편람)에 외국어로 진행한 분반이 있는 과목을 고른다.
+  // 전공 조건(major_count)부터: ① 넣은 과목 가운데 그 과정 전공 ② 모자라면 그 과정 전공 과목을 새로 넣는다(전공 자리나 일반선택 자리를 바꾸고, 없으면 학기 상한 안에서 더함,
+  // kind 'foreign'). 그다음 남은 수: ③ 넣은 과목 아무거나 ④ 고를 목록이 있는 교양 자리를 그 목록의 외국어 분반 과목으로(kind 'choice') ⑤ 일반선택 자리를 이 줄의 자리로
+  // 표시(slot.foreign 'any' | '영어', name 은 줄 이름). 과목은 그 분반만으로 시간표가 나와야 하고, tags 에 '외국어 진행'(영어만 세는 줄은 '영어 진행'),
+  // foreign: { secs: 분반 번호, lang }. 다 못 채우면 foreignLeft 와 notes(지금처럼 과목이 아닌 요건)
+  const foreignLeft = [];
+  const LL = opts.lectureLang && opts.lectureLang.terms ? opts.lectureLang.terms : null;
+  if (foreignRows.length && !LL) for (const f of foreignRows) notes.push({ program: f.program, row: f.row, name: f.name, reason: null });
+  if (foreignRows.length && LL) {
+    const llHalf = {};
+    for (const k of Object.keys(LL)) {
+      const mm = /^(\d{4})-(1|2|S|W)$/.exec(k);
+      if (mm && (!llHalf[mm[2]] || termOrder(k) > termOrder(llHalf[mm[2]]))) llHalf[mm[2]] = k;
+    }
+    const pad = (x) => String(x).padStart(3, "0");
+    const secsOf = (code, t, f) => {
+      const v = (LL[t.term] || LL[llHalf[String(t.half)]] || {})[code];
+      return v ? String(v).split(" ").filter((x) => f.lang !== "영어" || !x.includes(":")).map((x) => pad(x.split(":")[0])) : [];
+    };
+    const restrict = new Map(); // 학기 → (과목 열쇠 → 고른 분반)
+    const asBook = (t, code) => {
+      const c = bookOf(t).get(same(code)), r = restrict.get(t.term) && restrict.get(t.term).get(same(code));
+      return c && r ? { ...c, sections: c.sections.filter((x) => r.includes(pad(x.no))) } : c;
+    };
+    // 그 학기에 그 분반만으로 시간표가 나오나(시간을 모르는 과목은 막지 않는다)
+    const okIn = (t, code, secs) => {
+      const c = bookOf(t).get(same(code));
+      if (!c) return true;
+      const only = { ...c, sections: c.sections.filter((x) => secs.includes(pad(x.no))) };
+      if (!only.sections.length) return false;
+      return fits([...t.courses.filter((x) => same(x.code) !== same(code)).map((x) => asBook(t, x.code)).filter(Boolean), only], t.half);
+    };
+    const deptOf = (code) => {
+      for (const m of [...actual.values(), byCode[1], byCode[2], byCode.S, byCode.W]) { const c = m.get(same(code)); if (c) return c.dept; }
+      return null;
+    };
+    const majorOf = (f, c) => Boolean(f.pick) && isMajorCourse({ code: c.code, cls: c.cls, dept: deptOf(c.code), key: same(c.code) }, f.pick.program, f.pick.version, same);
+    const skip = (f, name) => (f.exclude || []).some((w) => String(name || "").includes(w));
+    const use = (f, c) => {
+      f.left -= f.unit === "학점" ? Number(c.credits) || 0 : 1;
+      if (f.majorLeft > 0 && majorOf(f, c)) f.majorLeft -= f.majorUnit === "학점" ? Number(c.credits) || 0 : 1;
+    };
+    const mark = (t, c, f, secs) => {
+      const m = restrict.get(t.term) || new Map();
+      m.set(same(c.code), secs);
+      restrict.set(t.term, m);
+      c.foreign = { secs, lang: f.lang };
+      const tag = f.lang === "영어" ? "영어 진행" : "외국어 진행";
+      if (!c.tags.includes(tag)) c.tags = [...c.tags.filter((x) => x !== "시간 미정"), tag, ...(c.timeUnknown ? ["시간 미정"] : [])];
+      if (!c.why.some((w) => w.program === f.program && w.row === f.row)) c.why = [...c.why, { program: f.program, row: f.row, name: f.name }];
+      use(f, c);
+    };
+    const usedBy = new Map(); // 줄 → 이 줄에 센 과목 열쇠
+    // 남은 수를 채울 때 전공 조건이 아직 남았으면 그만큼은 남겨 둔다(전공 과목으로만 채울 수 있어서. 단위가 같을 때)
+    const enough = (f) => f.left <= (f.majorUnit === f.unit ? Math.max(0, f.majorLeft) : 0);
+    const usedOf = (f) => usedBy.get(f) || usedBy.set(f, new Set()).get(f);
+    const tryPlaced = (f, wantMajor) => {
+      const used = usedOf(f);
+      for (const t of terms) for (const c of t.courses) {
+        if (wantMajor ? f.majorLeft <= 0 : enough(f)) return;
+        const k = same(c.code);
+        if (used.has(k) || skip(f, c.name) || (wantMajor && !majorOf(f, c))) continue;
+        const had = restrict.get(t.term) && restrict.get(t.term).get(k); // 다른 줄이 이미 고른 분반이면(이 줄의 언어에도 맞으면) 그대로 센다
+        const mine = secsOf(c.code, t, f), secs = had ? (had.every((x) => mine.includes(x)) ? had : []) : mine;
+        if (!secs.length || (!had && !okIn(t, c.code, secs))) continue;
+        used.add(k);
+        if (had) use(f, c); else mark(t, c, f, secs);
+      }
+    };
+    let added = 0;
+    const termsInOrder = () => [...regIdx, ...seaIdx].map((i) => terms[i]);
+    const plannedKeys = () => new Set(terms.flatMap((x) => x.courses.map((c) => same(c.code))));
+    const fresh = (t, c, f, have) => !taken.has(same(c.id)) && !have.has(same(c.id)) && (!c.program || c.program === "학사") && Number(c.credit) > 0 && !skip(f, c.name)
+      && (t.book || offeredIn(offerOf(c.id), t.year, t.half).open);
+    /** 자리 j(없으면 -1: 상한 안에서 더함)를 과목 c(편람 과목)로 바꾸고 이 줄에 센다 */
+    const putCourse = (t, j, c, f, secs, why2, kind) => {
+      const cr = Number(c.credit) || 0;
+      const o = offerOf(c.id), halves = [1, 2].filter((h) => recentYears(o, h).length);
+      const entry = { code: c.id, name: c.name, credits: cr, cls: c.cls, why: why2, label: labelOf(why2), kind, tags: [],
+        only: halves.length === 1 ? halves[0] : null, biennial: false, timeUnknown: false, after: [] };
+      if (j >= 0) { // 자리가 더 크면 남는 학점은 자리로 둔다
+        const sl = t.slots[j];
+        t.credits -= sl.credits;
+        if (sl.credits > cr) { t.slots[j] = { ...sl, credits: sl.credits - cr }; t.credits += sl.credits - cr; } else t.slots.splice(j, 1);
+      }
+      t.courses.push(entry);
+      t.credits += cr;
+      added += 1;
+      usedOf(f).add(same(c.id));
+      mark(t, entry, f, secs);
+    };
+    // (가) 전공 조건: 그 과정 전공 과목 가운데 외국어 분반이 있는 것으로 전공 자리나 일반선택 자리를 바꾼다(자리가 없으면 학기 상한 안에서 더한다).
+    // 그 과정 학과 → 편람 학년이 그 학기 학년 안 → 번호 차례
+    const newMajor = (f) => {
+      const own = new Set((f.pick && f.pick.program.depts) || []);
+      for (const t of termsInOrder()) {
+        if (f.majorLeft <= 0) return;
+        const have = plannedKeys();
+        const cand = [...bookOf(t).values()].filter((c) => fresh(t, c, f, have) && majorOf(f, { code: c.id, cls: c.cls }))
+          .sort((a, b) => Number(!own.has(a.dept)) - Number(!own.has(b.dept)) || Math.abs(((offerOf(a.id) || {}).grade || 9) - (t.grade || 4))
+            - Math.abs(((offerOf(b.id) || {}).grade || 9) - (t.grade || 4)) || String(a.id).localeCompare(String(b.id)));
+        for (const c of cand) {
+          const secs = secsOf(c.id, t, f), cr = Number(c.credit) || 0;
+          if (!secs.length) continue;
+          const j = t.slots.findIndex((x) => (x.kind === "major" || x.kind === "free") && !x.foreign);
+          if ((j >= 0 ? t.credits - t.slots[j].credits + cr : t.credits + cr) > t.cap || !okIn(t, c.id, secs)) continue;
+          putCourse(t, j, c, f, [{ program: f.program, row: f.row, name: f.name }], "foreign");
+          break;
+        }
+      }
+    };
+    // (나) 고를 목록이 있는 교양 자리(몇 중 몇 교양 줄): 그 목록에서 외국어 분반이 있는 과목으로 그 자리를 바꾼다(교양 줄과 이 줄을 같이 채운다)
+    const newFromGe = (f) => {
+      for (const t of termsInOrder()) for (let j = 0; j < t.slots.length; j++) {
+        if (enough(f)) return;
+        const sl = t.slots[j];
+        if (sl.kind !== "ge" || !(sl.options || []).length) continue;
+        const have = plannedKeys();
+        for (const code of sl.options) {
+          const c = bookOf(t).get(same(code));
+          if (!c || !fresh(t, c, f, have)) continue;
+          const secs = secsOf(c.id, t, f), cr = Number(c.credit) || 0;
+          if (!secs.length || t.credits - sl.credits + cr > t.cap || !okIn(t, c.id, secs)) continue;
+          putCourse(t, j, c, f, [{ program: sl.program, row: sl.row, name: sl.name }, { program: f.program, row: f.row, name: f.name }], "choice");
+          j -= 1; // 자리가 빠졌으니 같은 자리 번호를 다시 본다
+          break;
+        }
+      }
+    };
+    // (다) 그래도 남으면 일반선택 자리를 이 줄의 자리로 표시한다(slot.foreign: 외국어로 진행하는 아무 과목. 학점은 그대로 일반선택). 3학점 자리부터
+    const markFree = (f) => {
+      for (const t of termsInOrder()) {
+        const js = t.slots.map((x, j) => j).filter((j) => t.slots[j].kind === "free" && !t.slots[j].foreign).sort((a, b) => t.slots[b].credits - t.slots[a].credits);
+        for (const j of js) {
+          if (enough(f)) return;
+          t.slots[j] = { ...t.slots[j], program: f.program, row: f.row, name: f.name, foreign: f.lang === "영어" ? "영어" : "any" };
+          f.left -= f.unit === "학점" ? t.slots[j].credits : 1;
+        }
+      }
+    };
+    for (const f of foreignRows) { // 전공 조건 먼저(넣은 과목, 그다음 새 과목), 그다음 남은 수(넣은 과목, 교양 자리, 일반선택 자리)
+      tryPlaced(f, true);
+      if (f.majorLeft > 0) newMajor(f);
+      tryPlaced(f, false);
+      if (!enough(f)) newFromGe(f);
+      if (!enough(f)) markFree(f);
+      if (f.left > 0 || f.majorLeft > 0) {
+        foreignLeft.push({ program: f.program, row: f.row, name: f.name, left: Math.max(0, f.left), unit: f.unit, majorLeft: Math.max(0, f.majorLeft), majorUnit: f.majorUnit });
+        notes.push({ program: f.program, row: f.row, name: f.name, reason: null });
+      }
+    }
+    counts0.total += added;
+    counts0.placed += added;
   }
   // 한 학기의 같은 요건 자리(kind, program, row)는 하나로: credits 합과 count(자리 수)(디자인 180판 ③)
   const merge = (ss) => {
@@ -1596,12 +1831,35 @@ export function planRoadmap(picks, opts = {}) {
     }
     return out;
   };
+  const shortCredits = left.reduce((x, it) => x + (Number(it.credits) || 0), 0) + slotsLeft.ge + slotsLeft.major + slotsLeft.free;
   return {
-    terms: terms.map(({ term, nth, grade, half, courses, slots: ss, credits }) => ({ term, nth, grade, half, courses, slots: merge(ss), credits })),
-    left, slotsLeft, notes, target, counts: { total: list.length, placed: placed.filter((x) => x >= 0).length },
+    // 계절학기는 과목이나 자리를 넣은 것만(update175)
+    terms: terms.filter((t) => !t.seasonal || t.courses.length || t.slots.length)
+      .map(({ term, nth, grade, half, seasonal, courses, slots: ss, credits }) => ({ term, nth, grade, half, ...(seasonal ? { seasonal: true } : {}), courses, slots: merge(ss), credits })),
+    left, slotsLeft, notes, target, counts: counts0, foreignLeft,
+    ok: !left.length && !(slotsLeft.ge + slotsLeft.major + slotsLeft.free) && !foreignLeft.length, short: { courses: left.length, credits: shortCredits },
     // 출처 줄(법무 12/3): 고른 과정에 이수표준형태가 있을 때만 그 줄(update172)
     sources: roadmapSources(opts.offers || null, picks.some((p) => p.program && tracks.has(p.program.id)) ? opts.tracks : null),
   };
+}
+
+/**
+ * 목표까지 다 못 넣을 때(plan.ok 가 아닐 때) 다 넣을 수 있는 가장 이른 목표(update175, 사용자 12/3 '목표까지 졸업 못하면 졸업 못한다는 것도 알려줘야 해.
+ * 그냥 졸업 목표 시기까지 로드맵 채워버리지 말고'). targets(roadmapTargets) 가운데 opts.to 뒤의 것만 본다. 맨 끝 목표로도 못 넣으면 null(목표를 늦춰도 안 된다:
+ * 열리지 않는 과목 같은 것), 아니면 둘로 나눠 찾는다(학기가 늘면 넣을 자리도 는다고 본다. 짜기는 1 + log2(목표 수) 번). opts 는 planRoadmap 과 같다.
+ * → { to, plan } | null
+ */
+export function earliestRoadmapTarget(picks, opts, targets) {
+  const later = (targets || []).filter((t) => termOrder(t) > termOrder(opts.to));
+  if (!later.length) return null;
+  const run = (to) => planRoadmap(picks, { ...opts, to });
+  let lo = 0, hi = later.length - 1, best = run(later[hi]);
+  if (!best.ok) return null;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1, p = run(later[mid]);
+    if (p.ok) { hi = mid; best = p; } else lo = mid + 1;
+  }
+  return { to: later[hi], plan: best };
 }
 
 /** 과목 추가 행의 요건 태그: 채우는 요건 이름(가장 센 줄), 확인 필요 줄의 과목이면 '확인 필요'(디자인 124판, 라이팅 11/23 B5: 요건 줄 값과 같은 말) */
@@ -2074,7 +2332,7 @@ export function basisText(index) {
 
 /**
  * 과목 추가의 학기 학점 줄(디자인 124판): '18학점까지 ▾ · 12학점 남음', 넘으면 '3학점 넘음'(over).
- * 정규 학기는 termCreditLimit 의 상한을 처음 값으로 고를 수 있는 값(choices: 기본·학기 예외·평점 3.3 이상 21), 계절학기는 9·6 글자만.
+ * 정규 학기는 termCreditLimit 의 상한을 처음 값으로 고를 수 있는 값(choices: 기본·학기 예외·평점 3.3 이상 21), 계절학기는 common.json seasonal 값 글자만(하계, 동계 모두 9).
  * credits = 그 학기 시간표의 학점(상한 밖 과목은 뺀 withinLimit 의 credits), chosen = 사용자가 고른 값(없으면 처음 값)
  */
 export function limitLine({ common, who = {}, term, credits = 0, chosen = null }) {
@@ -2082,7 +2340,7 @@ export function limitLine({ common, who = {}, term, credits = 0, chosen = null }
   const line = (cap, choices) => ({ value: cap, label: `${cap}학점까지`, choices: choices.map((c) => ({ value: c, label: `${c}학점까지` })),
     rest: credits > cap ? `${credits - cap}학점 넘음` : `${cap - credits}학점 남음`, over: credits > cap });
   if (m) {
-    const s = (common && common.seasonal) || { summer: 9, winter: 6 };
+    const s = (common && common.seasonal) || { summer: 9, winter: 9 }; // 동계도 9학점(update175, 2024 하계부터 2026 동계까지의 계절수업 안내)
     return { ...line(m[1] === "S" ? s.summer : s.winter, []), why: "계절학기" };
   }
   const limits = common.term_limit;

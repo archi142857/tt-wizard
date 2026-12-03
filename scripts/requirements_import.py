@@ -659,7 +659,10 @@ def common_rules(path: Path) -> dict:
         "retake": {"max_grade_from_2015": "A0", "eligible_max": "C+", "later_grade_counts": True,
                    "except_units": ["수의과대학", "의과대학"]},
         "transfer_credit_ratio_max": 0.5,
-        "seasonal": {"summer": 9, "winter": 6},
+        # 동계도 9학점(update175: 2024 하계부터 2026 동계까지의 계절수업 안내. 학교 학사 안내 '수강'의 동계 6학점은 옛 값)
+        "seasonal": {"summer": 9, "winter": 9},
+        # 재학연한(update175, 학칙 제53조와 제66조⑤): 학사 8년, 복수전공과 연합전공은 1년 더, 휴학은 6학기까지. 로드맵 졸업 목표의 끝
+        "enrollment": {"years": 8, "extend_years": 1, "leave_terms_max": 6},
         "multi_overlap": {"max_courses": 3, "from": "2026-03-01", "old_rule": {"shared_credits": 9, "other_dept_credits": 3},
                           "no_overlap": ["minor", "linked", "designed"]},
         "term_limit": {
@@ -689,7 +692,8 @@ def common_rules(path: Path) -> dict:
         "rules": [{k: r[k] for k in ("id", "topic", "rule", "status") if k in r} for r in data["rules"]],
         "sources": data["sources"],
         "note": "학칙 원문(rule.snu.ac.kr)은 robots 로 막혀 보지 않았다. 학교 학사 안내·2026-2 기초교양 수강편람·2024 교과과정 해설의 인용으로 정리했다. "
-                "학기당 상한은 수강편람(2026-2) 값(학교 '수강' 페이지는 옛 값). 학사경고 15학점은 학과 안내 인용(부분).",
+                "학기당 상한은 수강편람(2026-2) 값(학교 '수강' 페이지는 옛 값). 학사경고 15학점은 학과 안내 인용(부분). "
+                "재학연한과 휴학기간은 법학전문대학원 누리집의 학칙 PDF(2017.12.8 시행본), 계절학기 상한은 2024~2026 계절수업 안내로 봤다(update175).",
     }
 
 

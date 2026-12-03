@@ -179,4 +179,94 @@ const wf = realWith(tracksFile), wp = realWith(tracksFile.programs), wo = realWi
 out.sources = { file: wf.sources.map((x) => x.text), sameTerms: JSON.stringify(wf.terms) === JSON.stringify(wp.terms), programs: wp.sources.map((x) => x.key),
   none: real.sources.map((x) => x.key), otherProgram: wo.sources.map((x) => x.key), empty: R.roadmapSources(null, {}),
   bare: R.roadmapSources({ years: [2022, 2027] }, { p: { A: ["1-1"] } }).map((x) => x.text) };
+// 8. update175(사용자 12/3 '졸업 목표는 최대 학년까지로 해줘. 6학년으로 제한하지 말고', '목표까지 졸업 못하면 졸업 못한다는 것도 알려줘야 해', '계절학기도 넣어줘야 함')
+// 8-1. 학기 목록(계절학기), 목표(재학연한), 학년(넣은 학년으로), 학기 이름
+out.u175 = {
+  terms: [R.roadmapTerms("2027-1", "2028-1", { seasonal: true }), R.roadmapTerms("2027-2", "2028-1", { seasonal: true, now: "2027-1" }),
+    R.roadmapTerms("2027-1", "2027-2", { seasonal: true, now: "2026-W" }), R.roadmapTerms("2027-1", "2027-2"), R.roadmapTerms("2028-1", "2027-2", { seasonal: true })],
+  targets: [R.roadmapTargets(2025, "2027-1").slice(-1)[0], R.roadmapTargets(2025, "2027-1", { extend: true }).slice(-1)[0],
+    R.roadmapTargets(2020, "2027-1", { grade: 3, gradeYear: 2026 }).slice(-1)[0], R.roadmapTargets(2020, "2027-1", { grade: 3, gradeYear: 2026, extend: true, years: 8 }).slice(-1)[0],
+    R.roadmapTargets(2016, "2027-1").length, R.roadmapTargets(null, "2027-1").slice(-1)[0]],
+  dflt: [R.defaultRoadmapTarget(2020, "2027-1", { grade: 3, gradeYear: 2026 }), R.defaultRoadmapTarget(2020, "2027-1", { grade: 5, gradeYear: 2026 }), R.defaultRoadmapTarget(2025, "2027-1", { grade: null })],
+  names: [R.roadmapTermName("2027-1", { entryYear: 2025 }), R.roadmapTermName("2027-S", { entryYear: 2025 }), R.roadmapTermName("2027-W", { gradeAt: { year: 2026, grade: 2 } }),
+    R.roadmapTermName("2027-1", { entryYear: 2020, gradeAt: { year: 2026, grade: 2 } }), R.roadmapTermName("2027-1", {}), R.roadmapTermName("2027-1", { entryYear: 2030 })],
+};
+// 8-2. 계절학기 편람 비트와 열림
+const offersQ = R.offerTable({ years: [2021, 2026], courses: {
+  ...Object.fromEntries(["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"].map((id) => [id, [2, "111111", "111111", "전필", "111111", "111111"]])),
+  SO: [2, "000000", "000000", "전필", "001111", "000000"], R1: [2, "111111", "111111", "전필"] } });
+out.u175.offer = [offersQ("SO").years, R.offeredIn(offersQ("SO"), 2027, "S"), R.offeredIn(offersQ("SO"), 2027, "W"), offersQ("R1").years.S, R.offeredIn(offersQ("R1"), 2027, "S")];
+// 8-3. 계절학기는 넘칠 때만: 학기당 6학점, 정규 두 학기(12학점)에 21학점. SO 는 여름에만 열린다. 여름 편람에서 Q6 은 SO 와 시간이 겹쳐 겨울로
+// 이름 끝에 숫자가 있으면 번호가 이어지는 과목(앞 번호 다음 학기 뒤로)이 되니 글자로
+const QN = { Q1: "큐가", Q2: "큐나", Q3: "큐다", Q4: "큐라", Q5: "큐마", Q6: "큐바", SO: "여름과목" };
+const secQ = (id, day) => sec(id, QN[id], 3, "전필", "가학과", [[day, 540, 615, "1", ""]]);
+const bookQ = { courses: ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"].map((id, k) => secQ(id, k % 5)) };
+const bookS = { courses: [secQ("SO", 0), secQ("Q5", 1), secQ("Q6", 0)] };
+const rowQ = (codes) => [{ id: "core", type: "major_required", name: "전공필수", state: "remaining", need: { count: codes.length, credits: codes.length * 3 }, have: { count: 0, credits: 0 },
+  missing: codes.map((c) => m(c)) }];
+const planQ = (codes, o = {}) => R.planRoadmap([{ program, version, role: "single", rows: rowQ(codes) }], { from: "2027-1", to: "2027-2", entryYear: 2025, offers: offersQ,
+  basis: { 1: parseCourses(bookQ), 2: parseCourses(bookQ), S: parseCourses(bookS) }, fits, cap: 6, earned: 130 - codes.length * 3, ...o });
+const briefQ = (p) => ({ terms: p.terms.map((t) => [t.term, t.half, Boolean(t.seasonal), t.credits, t.courses.map((c) => c.code).sort(), t.courses.filter((c) => c.timeUnknown).map((c) => c.code)]),
+  left: p.left.map((x) => [x.code, x.reason]), ok: p.ok, short: p.short });
+const all7 = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "SO"];
+out.u175.season = [briefQ(planQ(all7, { seasonal: true })), briefQ(planQ(all7)), briefQ(planQ(["Q1", "Q2", "Q3", "Q4"], { seasonal: true }))];
+// 넘치는 자리도 계절학기로(일반선택 자리: 졸업 학점까지 12학점 남았는데 정규 두 학기 6학점씩에 과목이 다 찼으면)
+out.u175.slots = briefQ(planQ(["Q1", "Q2", "Q3", "Q4"], { seasonal: true, earned: 106 }));
+out.u175.slotsTerms = planQ(["Q1", "Q2", "Q3", "Q4"], { seasonal: true, earned: 106 }).terms.map((t) => [t.term, t.slots.map((x) => `${x.kind}:${x.credits}x${x.count}`)]);
+// 8-4. 가장 이른 목표: 계절학기 없이 6과목(18학점)을 학기당 6학점이면 정규 세 학기(2028-1). 여름에만 열리는 SO 는 계절학기를 안 쓰면 언제까지 늦춰도 못 넣는다(null)
+const targetsQ = R.roadmapTargets(2025, "2027-1");
+let runs = 0;
+const countingFits = (cs) => { runs++; return fits(cs); };
+const optsQ = (codes, o = {}) => ({ from: "2027-1", to: "2027-2", entryYear: 2025, offers: offersQ, basis: { 1: parseCourses(bookQ), 2: parseCourses(bookQ), S: parseCourses(bookS) },
+  fits: countingFits, cap: 6, earned: 130 - codes.length * 3, ...o });
+const pick6 = [{ program, version, role: "single", rows: rowQ(["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]) }];
+const e6 = R.earliestRoadmapTarget(pick6, optsQ(["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]), targetsQ);
+const eSO = R.earliestRoadmapTarget([{ program, version, role: "single", rows: rowQ(all7) }], optsQ(all7), targetsQ);
+const eLast = R.earliestRoadmapTarget(pick6, optsQ(["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"], { to: targetsQ[targetsQ.length - 1] }), targetsQ);
+// 둘로 나눠 찾은 것이 하나씩 늦춰 본 것과 같은지
+const linear = targetsQ.find((t) => R.planRoadmap(pick6, { ...optsQ(["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]), to: t }).ok);
+out.u175.earliest = { six: e6 && [e6.to, e6.plan.ok, e6.plan.terms.length], so: eSO, last: eLast, linear, runs: runs > 0 };
+// 8-5. 넣은 학년(gradeAt): 2020학번이 2026년에 2학년이면 2027-1 은 3학년(학번으로는 8학년). 권장 학년도 그 학년으로 맞춘다
+const pg = (o) => R.planRoadmap([{ program, version, role: "single", rows }], { from: "2027-1", to: "2028-2", entryYear: 2020, offers, basis, fits, cap: 18, earned: 70, prereqs, ...o });
+out.u175.gradeAt = [pg({ gradeAt: { year: 2026, grade: 2 } }).terms.map((t) => [t.term, t.grade, t.nth]), pg({}).terms.map((t) => [t.term, t.grade])];
+// 8-6. 레포 자료(사례 4 의 가상의 25학번)에 계절학기를 켜면: 계절학기는 9학점 안, 정규 학기로 다 넣으면 계절학기는 없다
+const realOpts = (o) => ({ from: "2027-1", to: R.defaultRoadmapTarget(2025, "2027-1"), entryYear: 2025, offers: R.offerTable(read(join("data", "requirements", "offers.json"))),
+  basis: { 1: parseCourses(read(W("semesters/2026-1.json"))), 2: parseCourses(read(W("semesters/2026-2.json"))), S: parseCourses(read(W("semesters/2026-S.json"))),
+    W: parseCourses(read(W("semesters/2025-W.json"))) }, fits, cap: 18,
+  earned: R.creditSummary(t.courses, [{ program: ab, version: abv, role: "single" }], { sameCourse: same }).total, taken: t.courses.map((c) => c.code), sameCourse: same, ...o });
+const realS = R.planRoadmap([{ program: ab, version: abv, role: "single", rows: abRows }], realOpts({ seasonal: true, now: "2026-W" }));
+const realOff = R.planRoadmap([{ program: ab, version: abv, role: "single", rows: abRows }], realOpts({}));
+const realLate = R.planRoadmap([{ program: ab, version: abv, role: "single", rows: abRows }], realOpts({ seasonal: true, now: "2026-W", to: "2030-2" }));
+out.u175.real = { off: [realOff.ok, realOff.short], on: [realS.ok, realS.short, realS.terms.filter((x) => x.seasonal).map((x) => [x.term, x.credits])],
+  regularSame: JSON.stringify(realS.terms.filter((x) => !x.seasonal).map((x) => x.term)) === JSON.stringify(realOff.terms.map((x) => x.term)),
+  late: [realLate.ok, realLate.terms.filter((x) => x.seasonal).length] };
+// 8-7. 외국어 진행 강좌(사용자 12/3 '이건 수강하는 과목 중에 외국어 강좌가 있으면 채워지는 건데 왜 확인을 못하냐. 이것도 되게 해줘'): 강의 언어(lecture_lang)로
+// 넣은 과목의 외국어 분반을 고른다. 전공 조건부터(A 는 전필), 그다음 아무 과목(X1 은 전선), 모자라면 일반선택 자리를 그 줄의 자리로
+const fl = (left, majorLeft, lang = "any") => ({ id: "fl", type: "other", name: "외국어 진행 강좌", state: "remaining", short: { unit: "과목", left },
+  foreignLeft: { left, unit: "과목", majorLeft, majorUnit: "과목", lang, exclude: ["카과목"] } });
+const versionF = { ...version, requirements: [...version.requirements, { id: "fl", type: "other", foreign: { lang: "any", min_count: 3, major_count: 1 } }] };
+const planF = (row, lectureLang, o = {}) => R.planRoadmap([{ program, version: versionF, role: "single", rows: [...rows, row] }], { from: "2027-1", to: "2028-2", entryYear: 2025,
+  offers, basis, fits, cap: 18, earned: 70, prereqs, lectureLang, ...o });
+const LLF = { terms: { "2026-1": { A: "001", K: "001" }, "2026-2": { X1: "001", Y: "001" } } };
+const briefF = (p) => ({ marked: p.terms.flatMap((t) => t.courses.filter((c) => c.foreign).map((c) => [t.term, c.code, c.tags.filter((x) => /진행/.test(x)), c.foreign.secs, c.kind])),
+  slots: p.terms.flatMap((t) => t.slots.filter((x) => x.foreign).map((x) => [t.term, x.name, x.foreign, x.count, x.credits])), foreignLeft: p.foreignLeft,
+  noted: p.notes.some((n) => n.row === "fl"), credits: p.terms.map((t) => t.credits) });
+out.u175.foreign = {
+  two: briefF(planF(fl(2, 1), LLF)), // A(전공)와 X1
+  eng: briefF(planF(fl(2, 1, "영어"), { terms: { "2026-1": { A: "001:중국어" }, "2026-2": { X1: "001" } } })), // 영어만: A 는 중국어라 안 되고 전공 과목이 없다
+  free: briefF(planF(fl(3, 0), { terms: {} })), // 외국어 분반이 있는 과목이 없으면 일반선택 자리 셋을 그 줄의 자리로
+  none: briefF(planF(fl(2, 1), null)), // 강의 언어 자료가 없으면 지금처럼 과목이 아닌 요건
+  majorMiss: briefF(planF(fl(2, 1), { terms: {} })), // 전공 과목으로 채울 수 없으면 그 한 과목은 남겨 두고(일반선택 자리 하나만) 과목이 아닌 요건에도
+  base: plan().terms.map((t) => t.credits),
+};
+// 레포 자료: 동물생명공학전공 25학번(사례 4)의 외국어진행강좌 줄(3과목, 전공 1과목)은 evaluateProgram 이 남은 값(foreignLeft)을 주고, 로드맵이 강의 언어로 채운다
+{
+  const lectureLang = read(join("data", "requirements", "lecture_lang.json"));
+  const rowsL = R.evaluateProgram(ab, abv, t.courses, { role: "single", sameCourse: same, areas: geAreas, entryYear: 2025, lectureLang });
+  const frow = rowsL.find((r) => r.id === "cals-foreign-lang-lectures");
+  const pl = R.planRoadmap([{ program: ab, version: abv, role: "single", rows: rowsL }], realOpts({ seasonal: true, now: "2026-W", lectureLang }));
+  out.u175.realForeign = { left: frow.foreignLeft, foreignLeft: pl.foreignLeft, noted: pl.notes.some((n) => n.row === frow.id),
+    marked: pl.terms.flatMap((x) => x.courses.filter((c) => c.foreign).map((c) => c.code)).length + pl.terms.flatMap((x) => x.slots.filter((y) => y.foreign)).reduce((n, y) => n + y.count, 0),
+    major: pl.terms.flatMap((x) => x.courses.filter((c) => c.foreign && c.kind !== "foreign" && c.cls !== "교양").map((c) => c.code)) };
+}
 console.log(JSON.stringify(out));

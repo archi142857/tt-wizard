@@ -97,7 +97,10 @@ def test_common_rules():
     t = c["term_limit"]
     assert t["default"] == 18 and t["plus"]["limit"] == 21 and t["warning_limit"] == 15
     assert {"E51.101", "F31.101"} <= set(t["exempt_codes"])
-    assert c["seasonal"] == {"summer": 9, "winter": 6} and c["multi_overlap"]["max_courses"] == 3
+    assert c["seasonal"] == {"summer": 9, "winter": 9} and c["multi_overlap"]["max_courses"] == 3  # 동계도 9학점(update175, 2024~2026 계절수업 안내)
+    assert c["enrollment"] == {"years": 8, "extend_years": 1, "leave_terms_max": 6}  # 재학연한(update175, 학칙 제53조와 제66조⑤)
+    rules = {r["id"]: r for r in c["rules"]}
+    assert "동계 모두 9학점" in rules["seasonal"]["rule"] and rules["enrollment-years"]["status"] == "부분" and "hakchik2017" in c["sources"]
     assert all(r["status"] in STATUS for r in c["rules"])
 
 
@@ -758,7 +761,8 @@ def test_limit_line_fit_label_and_order(tmp_path):
     assert [c["label"] for c in base["choices"]] == ["18학점까지", "21학점까지"]
     assert (plus["value"], plus["rest"], plus["over"]) == (21, "3학점 넘음", True)
     assert (chosen["value"], chosen["rest"]) == (18, "3학점 남음")
-    assert (summer["label"], summer["choices"], summer["rest"]) == ("9학점까지", [], "6학점 남음") and winter["rest"] == "3학점 넘음"
+    assert (summer["label"], summer["choices"], summer["rest"]) == ("9학점까지", [], "6학점 남음")
+    assert (winter["label"], winter["rest"], winter["over"]) == ("9학점까지", "0학점 남음", False)  # 동계도 9학점(update175)
     assert first["value"] == 20 and [c["value"] for c in first["choices"]] == [18, 20, 21]  # 자연대 2024학번부터 첫 두 학기 20
 
 
