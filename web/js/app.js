@@ -8983,8 +8983,9 @@ function gradTakenView(g) {
     return page;
   });
   const lead = h("p", { class: "gr-lead" }, "학기별 대표 시간표 기준");
-  if (terms.length > 1) {
+  if (terms.length) {
     // 학기 넘기기(11/16 사용자 '학기마다 성적 입력하는 건 좌우로 넘길 수 있도록'): 이끄는 글, 가로 칸에 학기마다 한 장, 아래 점(gradPager).
+    // 학기가 하나여도 이 꼴이고 이전·다음은 꺼서 흐리게(12/3 사용자 '좌우로 넘기는 화살표는 하나만 있더라도 비활성화 된 상태로 항상 켜둬'). 점은 장이 둘 이상일 때만
     // 이전·다음은 학기 제목 줄 양끝(11/16 사용자 그림 '화살표 위치 저렇게', '저 빨간 라인 넘어가지 않았으면': 칸과 화살표 모두 본문 양끝 선 안, style.css).
     // 화살표는 장 밖 창(.gr-port)에 하나씩 두어 제자리에 있고 학기 제목, 메타, 과목 카드만 넘어간다(12/1 사용자 '저 빨간색 안에 있는 요소만 움직이게 해줘. 화살표는 움직이지 말고'.
     // 그 전에는 장마다 화살표가 있어 같이 밀렸다). 창 안이라 화살표 위에서 밀어도 넘어간다('물론 스와이프도 되어야 함'). 첫 장의 이전·끝 장의 다음은 흐리게 두고
@@ -8994,8 +8995,8 @@ function gradTakenView(g) {
     out.push(h("div", { class: "gr-pager", "data-noswipe": "" }, lead,
       h("div", { class: "gr-port" }, arrow(-1), arrow(1), h("div", { class: "gr-track" }, terms.map((term, i) => h("div", { class: "gr-slide", role: "group", "aria-label": `${R.termName(term)}, ${n}개 중 ${i + 1}번째`, "data-term": term },
         pages[i])))), // 단추는 장 앞(Tab 차례는 전처럼 이전, 다음, 그 장의 성적)
-      h("div", { class: "gr-dots", "aria-hidden": "true" }, terms.map(() => h("span", {})))));
-  } else out.push(lead, ...pages.flat());
+      h("div", { class: "gr-dots", "aria-hidden": "true", hidden: n < 2 }, terms.map(() => h("span", {})))));
+  } else out.push(lead);
   // 졸업 요건에서 체크한 과목(141판): 학기 묶음 뒤, 머리 'n과목', 줄 메타는 그 과목이 든 요건과 학점 '동물생명공학전공 전공필수 · 3학점', × '유기화학 체크 풀기'.
   // 학점·요건에는 세고 평점에는 넣지 않는다. 시간표에도 있는 과목은 거기서 센다(여기 넣지 않는다)
   const { same, fixed } = gradNow, cks = Object.entries(gradStore().checks).filter(([code]) => !fixed.has(same(code)));
@@ -9113,15 +9114,16 @@ function gradRoadmapView() {
 /** 다음 학기 카드(136~178판 다음 학기 보기의 카드 그대로, 180판에 로드맵 맨 위로. 사용자 12/3 '다음 학기 짜주는 건 틀이라도 남겨는 놓자'): 제목, 한 줄, 시간표 짜기
  *  (그 학기 대표 시간표로 가서 과목 추가를 연다. 검색 전 자리에 남은 요건 과목이 로드맵 첫 장 과목부터 뜬다). 그 학기 편람이 아직 없으면 '수강편람이 없어요'와
  *  작년 같은 학기 편람으로 짜기(백엔드 11/17, 사용자 '작년 기준으로 미리짜보기 뭐 이런 옵션': 로드맵 첫 장 과목을 담은 동선 탐색 입력 화면, previewExplore).
- *  제목은 '다음 학기 미리 짜기'(h2, 181판. 사용자 12/3 '다음 학기에 대한 언급이 없어져서 단순히 2027학년도 1학기만 남기면 별로인 것 같음. 뭔가 다음 학기 미리 짜보기
- *  뭐 이런 키워드가 저 칸에 있기는 해야 할 거 같음', 라이팅 12/3 이 명사형으로)이고 학기 이름은 아래 줄 앞('2027년 1학기 · 수강편람이 없어요').
+ *  제목은 '다음 학기 시간표 미리 짜보기'(h2. 사용자 12/3 오후 '다음 학기 시간표 미리 짜보기로 바꿔줘'. 181판은 '다음 학기 미리 짜기': 사용자 12/3 새벽 '다음 학기에 대한
+ *  언급이 없어져서 단순히 2027학년도 1학기만 남기면 별로인 것 같음. 뭔가 다음 학기 미리 짜보기 뭐 이런 키워드가 저 칸에 있기는 해야 할 거 같음')이고 학기 이름은 아래 줄 앞
+ *  ('2027년 1학기 · 수강편람이 없어요').
  *  미리 보는 중이면 '2027년 1학기 · 작년 편람으로 짜요'(라이팅 12/3: 학기 이름이 둘이면 어느 쪽이 짜는 학기인지 헷갈려 누른 버튼 '작년 편람으로 짜기'와 같은 말로.
  *  제목에 '미리'가 있어 180판까지의 '미리 짜요'에서 뺐다) */
 function rmNextCard() {
   const next = R.nextRegularTerm(gradNow.cur), ready = R.hasCoursebook({ list: state.semesters }, next); // 진짜 편람만(미리 보기 칸은 hasCoursebook 이 뺀다)
   const base = previewBase(next), last = lastYearTerm(next), canPreview = !ready && state.semesters.some(([x, , b]) => x === last && !b);
   return h("div", { class: "card gr-next" },
-    h("h2", { class: "gr-next-t" }, "다음 학기 미리 짜기"),
+    h("h2", { class: "gr-next-t" }, "다음 학기 시간표 미리 짜보기"),
     // '보여 드려요'는 쓰지 않는다(디자인 145판). 미리 보는 동안(base 는 늘 작년 같은 학기)은 '작년 편람으로 짜요'(라이팅 12/3)
     h("p", { class: "gr-next-m" }, `${R.termName(next)} · ${base ? "작년 편람으로 짜요" : ready ? "남은 졸업 요건 과목 우선" : "수강편람이 없어요"}`),
     ready ? h("button", { type: "button", class: "btn-primary gr-next-go", "data-next": next, "data-gk": "next" }, "시간표 짜기") : null,
@@ -9191,13 +9193,15 @@ function rmPager(plan) {
   const pages = terms.map((t) => [h("h2", { class: "section-title" }, rmTermName(t.term), h("span", { class: "count" }, `${R.termName(t.term)} · ${fmtCredit(t.credits)}`)),
     t.courses.length || t.slots.length ? h("div", { class: "card rm-sem" }, h("ul", { class: "rm-list" }, t.courses.map(rmRow), rmSlotRows(t.slots)))
       : h("div", { class: "card gr-none" }, h("p", { class: "empty" }, "넣은 과목이 없어요"))]); // 과목도 자리도 없는 장(181판, 졸업 목표를 늦춰 남는 학기)
-  if (n < 2) return h("div", { class: "rm-pager" }, rmKey(plan), ...pages.flat());
+  if (!n) return h("div", { class: "rm-pager" }, rmKey(plan));
+  // 학기가 하나여도 넘기기 꼴 그대로 두고 이전·다음은 꺼서 흐리게(사용자 12/3 오후 '좌우로 넘기는 화살표는 하나만 있더라도 비활성화 된 상태로 항상 켜둬':
+  // 화살표가 없으면 학기 제목이 화살표 자리 28 만큼 왼쪽으로 붙어 학기 수에 따라 자리가 바뀌었다). 점은 장이 둘 이상일 때만
   const arrow = (d) => h("button", { type: "button", class: `icon-btn gr-pbtn ${d < 0 ? "is-prev" : "is-next"}`, "data-pg": String(d), "aria-label": d < 0 ? "이전 학기" : "다음 학기",
     "data-gk": `pg:${d}` }, icon(d < 0 ? I.left : I.right, 24));
   return h("div", { class: "gr-pager rm-pager", "data-noswipe": "" }, rmKey(plan),
     h("div", { class: "gr-port" }, arrow(-1), arrow(1), h("div", { class: "gr-track" }, terms.map((t, i) => h("div", { class: "gr-slide", role: "group",
       "aria-label": `${rmTermName(t.term)}, ${n}개 중 ${i + 1}번째`, "data-term": t.term }, pages[i])))),
-    h("div", { class: "gr-dots", "aria-hidden": "true" }, terms.map(() => h("span", {}))));
+    h("div", { class: "gr-dots", "aria-hidden": "true", hidden: n < 2 }, terms.map(() => h("span", {}))));
 }
 /** 과목 줄: 교과구분 점, 이름, 오른쪽 학점, 아래 줄 채우는 요건과 태그(엔진 tags 그대로). 읽기는 '생화학 1, 3학점, 전공필수, 1학기에만 열려요'(보이는 칸은 aria-hidden).
  *  줄은 누르지 않는다(과목 옮기기는 다음 판) */
