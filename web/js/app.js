@@ -8072,9 +8072,15 @@ function paintDeptTeps() {
   $("dp-teps-unk").checked = t.unk;
   $("dp-teps-err").textContent = err;
   $("dp-teps-err").hidden = !err;
-  if (err) { input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", "dp-teps-err dp-teps-note"); }
-  else { input.removeAttribute("aria-invalid"); input.setAttribute("aria-describedby", "dp-teps-note"); }
-  $("dp-teps-note").textContent = t.unk ? "졸업 요건 탭에서 언제든 입력할 수 있어요" : "점수는 이 기기에만 저장돼요";
+  // 고지: 몰라요면 '졸업 요건 탭에서 언제든 입력할 수 있어요'(라이팅 12/2), 아니면 '점수는 이 기기에만 저장돼요'. 졸업 요건 정보를 맞추는 기기에서는
+  // 이 기기에만 고지를 두지 않는다(법무 12/2 '처음 켤 때 TEPS 포함', 178판)
+  const note = t.unk ? "졸업 요건 탭에서 언제든 입력할 수 있어요" : gradSyncing() ? "" : "점수는 이 기기에만 저장돼요";
+  const desc = [err ? "dp-teps-err" : null, note ? "dp-teps-note" : null].filter(Boolean).join(" ");
+  if (err) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+  if (desc) input.setAttribute("aria-describedby", desc); else input.removeAttribute("aria-describedby");
+  $("dp-teps-note").textContent = note;
+  $("dp-teps-note").hidden = !note;
+  if (note) $("dp-teps-unk").setAttribute("aria-describedby", "dp-teps-note"); else $("dp-teps-unk").removeAttribute("aria-describedby");
 }
 /** 카드 값이 바뀌었다(say: 오류 줄을 읽는다) */
 function deptTepsChanged(patch, say = false) {
@@ -8330,6 +8336,7 @@ $("dp-others").addEventListener("click", (e) => {
 $("dept-done").addEventListener("click", () => {
   if (!dd || !ddReady()) return;
   store.set(DEPT, deptValue());
+  gradSyncSoon(); // 학과와 학번도 졸업 요건 정보로 맞춘다(update168)
   saveDeptTeps(); // 입학 때 TEPS 점수 카드(177판)
   store.set(DEPT_ASKED, true);
   loadLimits(); // 수강 제한 알림을 새 값으로
@@ -8429,7 +8436,10 @@ function gradStore() {
       unk: ok && gradObj(v.teps) && v.teps.unk === true },
   };
 }
-const setGrad = (patch) => store.set(GRAD, { v: 1, ...gradStore(), ...patch });
+const setGrad = (patch) => {
+  store.set(GRAD, { v: 1, ...gradStore(), ...patch });
+  if (Object.keys(patch).some((k) => k !== "view")) gradSyncSoon(); // 고친 것을 계정에 맞춘다(마지막으로 본 보기는 맞추지 않는다, update168)
+};
 // 입학 때 TEPS 점수(디자인 162판, 백엔드 update148, 11/23 사용자 '텝스 점수도 받아야 한다. 이거에 따라서 영어 들어야 하는 게 달라지네'): 졸업 요건의 조건부 영어 분야
 // (자료 teps_max)를 점수 구간(R.tepsBand)으로 푼다. 성적처럼 이 기기에만 둔다(ttw.grad.teps, 동기화 열쇠 timetables@ 밖. 법무 11/23: 시간표 이미지, 링크, 캘린더 파일,
 // 위젯, Tachyon, 의견 보내기와 출처 알려 주기 글에도 넣지 않는다). 빈 칸이 모름(지금처럼 조건 글과 확인 필요)이고, 범위를 넘으면 오류 줄과 함께 빈 칸처럼 센다
@@ -8609,7 +8619,7 @@ let gradSeq = 0, gradNow = null; // 늦게 끝난 계산은 버린다. gradNow: 
 let gradLoadAt = 0; // '불러오는 중' 줄이 뜬 때(performance.now, 151판: 뜨면 0.2초 이상 둔다)
 let gradTermAt = null; // 수강한 과목에서 가로로 넘겨 보던 학기(다시 그려도 그대로. 처음은 가장 새 학기)
 let gradSrc = null; // 자료 출처의 졸업 요건·성적 계산 줄 { req, gpa }(디자인 124·127판 InfoList. 받기 전 null, 받는 중 false)
-let rmSrc = null; // 자료 출처의 로드맵 줄 [[무엇, 출처]](R.roadmapSources, 법무 12/3: 로드맵 맨 아래와 정보의 자료 출처에 둘 다. 받기 전 null, 받는 중 false)
+let rmSrc = null; // 자료 출처의 로드맵 줄의 글들(R.roadmapSources 의 text, 디자인 182판. 법무 12/3: 로드맵 맨 아래와 정보의 자료 출처에 둘 다. 받기 전 null, 받는 중 false)
 /** 자료 출처 줄 글: 요건 자료의 해와 기준일(index.json), 성적 계산의 학사 안내·수강편람과 그 기준일(common.json).
  *  요건 줄은 문서 11/23 글(법무 11/17 스누지니 출처 꼴, 백엔드 update131·135): 교과과정 해설·학과 누리집·학교 공지(해, 기준일)와 스누지니 전공 탐색(해, 확인한 날).
  *  스누지니 확인일은 백엔드가 index.json 에 넣으면(snugenie_checked_on, 해는 snugenie_year) 그것, 아직이면 조사한 날 11월 17일(조사_스누지니_20261117) */
@@ -8973,8 +8983,9 @@ function gradTakenView(g) {
     return page;
   });
   const lead = h("p", { class: "gr-lead" }, "학기별 대표 시간표 기준");
-  if (terms.length > 1) {
+  if (terms.length) {
     // 학기 넘기기(11/16 사용자 '학기마다 성적 입력하는 건 좌우로 넘길 수 있도록'): 이끄는 글, 가로 칸에 학기마다 한 장, 아래 점(gradPager).
+    // 학기가 하나여도 이 꼴이고 이전·다음은 꺼서 흐리게(12/3 사용자 '좌우로 넘기는 화살표는 하나만 있더라도 비활성화 된 상태로 항상 켜둬'). 점은 장이 둘 이상일 때만
     // 이전·다음은 학기 제목 줄 양끝(11/16 사용자 그림 '화살표 위치 저렇게', '저 빨간 라인 넘어가지 않았으면': 칸과 화살표 모두 본문 양끝 선 안, style.css).
     // 화살표는 장 밖 창(.gr-port)에 하나씩 두어 제자리에 있고 학기 제목, 메타, 과목 카드만 넘어간다(12/1 사용자 '저 빨간색 안에 있는 요소만 움직이게 해줘. 화살표는 움직이지 말고'.
     // 그 전에는 장마다 화살표가 있어 같이 밀렸다). 창 안이라 화살표 위에서 밀어도 넘어간다('물론 스와이프도 되어야 함'). 첫 장의 이전·끝 장의 다음은 흐리게 두고
@@ -8984,8 +8995,8 @@ function gradTakenView(g) {
     out.push(h("div", { class: "gr-pager", "data-noswipe": "" }, lead,
       h("div", { class: "gr-port" }, arrow(-1), arrow(1), h("div", { class: "gr-track" }, terms.map((term, i) => h("div", { class: "gr-slide", role: "group", "aria-label": `${R.termName(term)}, ${n}개 중 ${i + 1}번째`, "data-term": term },
         pages[i])))), // 단추는 장 앞(Tab 차례는 전처럼 이전, 다음, 그 장의 성적)
-      h("div", { class: "gr-dots", "aria-hidden": "true" }, terms.map(() => h("span", {})))));
-  } else out.push(lead, ...pages.flat());
+      h("div", { class: "gr-dots", "aria-hidden": "true", hidden: n < 2 }, terms.map(() => h("span", {})))));
+  } else out.push(lead);
   // 졸업 요건에서 체크한 과목(141판): 학기 묶음 뒤, 머리 'n과목', 줄 메타는 그 과목이 든 요건과 학점 '동물생명공학전공 전공필수 · 3학점', × '유기화학 체크 풀기'.
   // 학점·요건에는 세고 평점에는 넣지 않는다. 시간표에도 있는 과목은 거기서 센다(여기 넣지 않는다)
   const { same, fixed } = gradNow, cks = Object.entries(gradStore().checks).filter(([code]) => !fixed.has(same(code)));
@@ -8997,7 +9008,8 @@ function gradTakenView(g) {
   }
   out.push(h("div", { class: "card info-list" }, h("ul", { class: "list" }, h("li", {},
     h("button", { type: "button", class: "add-row", "data-gm": "1", "data-gk": "gm" }, icon(I.plus, 20), "다른 곳에서 수강한 과목")))));
-  out.push(h("p", { class: "gr-foot" }, "직접 넣은 성적으로 계산한 참고값이에요. 공식 성적과 평점은 마이스누(mySNU)에서 확인해 주세요. 성적은 이 기기에만 저장돼요."));
+  // 졸업 요건 정보를 맞추는 기기에서는 마지막 문장(이 기기에만 고지)을 두지 않는다(법무 12/2, 178판)
+  out.push(h("p", { class: "gr-foot" }, `직접 넣은 성적으로 계산한 참고값이에요. 공식 성적과 평점은 마이스누(mySNU)에서 확인해 주세요.${gradSyncing() ? "" : " 성적은 이 기기에만 저장돼요."}`));
   out.push(h("p", { class: "gr-foot" }, "A+ 4.3 ~ F 0 · S와 U는 빼고, 재수강은 나중 성적만 · 다른 학교 학점은 넣지 않음"));
   return out;
 }
@@ -9102,15 +9114,16 @@ function gradRoadmapView() {
 /** 다음 학기 카드(136~178판 다음 학기 보기의 카드 그대로, 180판에 로드맵 맨 위로. 사용자 12/3 '다음 학기 짜주는 건 틀이라도 남겨는 놓자'): 제목, 한 줄, 시간표 짜기
  *  (그 학기 대표 시간표로 가서 과목 추가를 연다. 검색 전 자리에 남은 요건 과목이 로드맵 첫 장 과목부터 뜬다). 그 학기 편람이 아직 없으면 '수강편람이 없어요'와
  *  작년 같은 학기 편람으로 짜기(백엔드 11/17, 사용자 '작년 기준으로 미리짜보기 뭐 이런 옵션': 로드맵 첫 장 과목을 담은 동선 탐색 입력 화면, previewExplore).
- *  제목은 '다음 학기 미리 짜기'(h2, 181판. 사용자 12/3 '다음 학기에 대한 언급이 없어져서 단순히 2027학년도 1학기만 남기면 별로인 것 같음. 뭔가 다음 학기 미리 짜보기
- *  뭐 이런 키워드가 저 칸에 있기는 해야 할 거 같음', 라이팅 12/3 이 명사형으로)이고 학기 이름은 아래 줄 앞('2027년 1학기 · 수강편람이 없어요').
+ *  제목은 '다음 학기 시간표 미리 짜보기'(h2. 사용자 12/3 오후 '다음 학기 시간표 미리 짜보기로 바꿔줘'. 181판은 '다음 학기 미리 짜기': 사용자 12/3 새벽 '다음 학기에 대한
+ *  언급이 없어져서 단순히 2027학년도 1학기만 남기면 별로인 것 같음. 뭔가 다음 학기 미리 짜보기 뭐 이런 키워드가 저 칸에 있기는 해야 할 거 같음')이고 학기 이름은 아래 줄 앞
+ *  ('2027년 1학기 · 수강편람이 없어요').
  *  미리 보는 중이면 '2027년 1학기 · 작년 편람으로 짜요'(라이팅 12/3: 학기 이름이 둘이면 어느 쪽이 짜는 학기인지 헷갈려 누른 버튼 '작년 편람으로 짜기'와 같은 말로.
  *  제목에 '미리'가 있어 180판까지의 '미리 짜요'에서 뺐다) */
 function rmNextCard() {
   const next = R.nextRegularTerm(gradNow.cur), ready = R.hasCoursebook({ list: state.semesters }, next); // 진짜 편람만(미리 보기 칸은 hasCoursebook 이 뺀다)
   const base = previewBase(next), last = lastYearTerm(next), canPreview = !ready && state.semesters.some(([x, , b]) => x === last && !b);
   return h("div", { class: "card gr-next" },
-    h("h2", { class: "gr-next-t" }, "다음 학기 미리 짜기"),
+    h("h2", { class: "gr-next-t" }, "다음 학기 시간표 미리 짜보기"),
     // '보여 드려요'는 쓰지 않는다(디자인 145판). 미리 보는 동안(base 는 늘 작년 같은 학기)은 '작년 편람으로 짜요'(라이팅 12/3)
     h("p", { class: "gr-next-m" }, `${R.termName(next)} · ${base ? "작년 편람으로 짜요" : ready ? "남은 졸업 요건 과목 우선" : "수강편람이 없어요"}`),
     ready ? h("button", { type: "button", class: "btn-primary gr-next-go", "data-next": next, "data-gk": "next" }, "시간표 짜기") : null,
@@ -9180,13 +9193,15 @@ function rmPager(plan) {
   const pages = terms.map((t) => [h("h2", { class: "section-title" }, rmTermName(t.term), h("span", { class: "count" }, `${R.termName(t.term)} · ${fmtCredit(t.credits)}`)),
     t.courses.length || t.slots.length ? h("div", { class: "card rm-sem" }, h("ul", { class: "rm-list" }, t.courses.map(rmRow), rmSlotRows(t.slots)))
       : h("div", { class: "card gr-none" }, h("p", { class: "empty" }, "넣은 과목이 없어요"))]); // 과목도 자리도 없는 장(181판, 졸업 목표를 늦춰 남는 학기)
-  if (n < 2) return h("div", { class: "rm-pager" }, rmKey(plan), ...pages.flat());
+  if (!n) return h("div", { class: "rm-pager" }, rmKey(plan));
+  // 학기가 하나여도 넘기기 꼴 그대로 두고 이전·다음은 꺼서 흐리게(사용자 12/3 오후 '좌우로 넘기는 화살표는 하나만 있더라도 비활성화 된 상태로 항상 켜둬':
+  // 화살표가 없으면 학기 제목이 화살표 자리 28 만큼 왼쪽으로 붙어 학기 수에 따라 자리가 바뀌었다). 점은 장이 둘 이상일 때만
   const arrow = (d) => h("button", { type: "button", class: `icon-btn gr-pbtn ${d < 0 ? "is-prev" : "is-next"}`, "data-pg": String(d), "aria-label": d < 0 ? "이전 학기" : "다음 학기",
     "data-gk": `pg:${d}` }, icon(d < 0 ? I.left : I.right, 24));
   return h("div", { class: "gr-pager rm-pager", "data-noswipe": "" }, rmKey(plan),
     h("div", { class: "gr-port" }, arrow(-1), arrow(1), h("div", { class: "gr-track" }, terms.map((t, i) => h("div", { class: "gr-slide", role: "group",
       "aria-label": `${rmTermName(t.term)}, ${n}개 중 ${i + 1}번째`, "data-term": t.term }, pages[i])))),
-    h("div", { class: "gr-dots", "aria-hidden": "true" }, terms.map(() => h("span", {}))));
+    h("div", { class: "gr-dots", "aria-hidden": "true", hidden: n < 2 }, terms.map(() => h("span", {}))));
 }
 /** 과목 줄: 교과구분 점, 이름, 오른쪽 학점, 아래 줄 채우는 요건과 태그(엔진 tags 그대로). 읽기는 '생화학 1, 3학점, 전공필수, 1학기에만 열려요'(보이는 칸은 aria-hidden).
  *  줄은 누르지 않는다(과목 옮기기는 다음 판) */
@@ -9490,18 +9505,20 @@ function rqGpa() {
  *  범위를 넘으면 칸 아래 오류 줄(칸에 잇는다), 고지 '점수는 이 기기에만 저장돼요'. 학생 하나에 점수 하나라 어느 시트에서 넣어도 같은 값이다 */
 function tepsField(v) {
   const t = gradStore().teps, scale = tepsScaleOf(v), err = tepsError(t.score, scale);
+  // 졸업 요건 정보를 맞추는 기기에서는 이 기기에만 고지를 두지 않는다(법무 12/2, 178판)
+  const note = gradSyncing() ? null : "rq-teps-note", desc = [err ? "rq-teps-err" : null, note].filter(Boolean).join(" ") || null;
   return h("fieldset", { class: "gr-teps" }, h("legend", { class: "field-label" }, "입학 때 TEPS 점수"),
     h("div", { class: "seg" }, [["new", "New TEPS"], ["old", "구 TEPS"]].map(([x, text]) => h("label", {},
       h("input", { type: "radio", name: "rq-teps-scale", value: x, checked: scale === x, "data-teps": "scale" }), text))),
     h("div", { class: "teps-row" },
       h("input", { class: "text-input", id: "rq-teps", type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "3", autocomplete: "off", enterkeyhint: "done",
         value: t.score, disabled: t.unk, "data-teps": "score", "aria-label": scale === "new" ? "New TEPS 점수" : "구 TEPS 점수",
-        "aria-invalid": err ? "true" : null, "aria-describedby": err ? "rq-teps-err rq-teps-note" : "rq-teps-note" }),
+        "aria-invalid": err ? "true" : null, "aria-describedby": desc }),
       h("span", { "aria-hidden": "true" }, "점"),
       // 몰라요(177판, 사용자 12/2): 학과와 학번의 TEPS 카드와 한 값. 켜면 점수를 비우고 칸을 끈다
-      h("label", { class: "check teps-unk" }, h("input", { type: "checkbox", checked: t.unk, "data-teps": "unk", "aria-describedby": "rq-teps-note" }), "몰라요")),
+      h("label", { class: "check teps-unk" }, h("input", { type: "checkbox", checked: t.unk, "data-teps": "unk", "aria-describedby": note }), "몰라요")),
     err ? h("p", { class: "error-line", id: "rq-teps-err" }, err) : null,
-    h("p", { class: "teps-note", id: "rq-teps-note" }, "점수는 이 기기에만 저장돼요"));
+    note ? h("p", { class: "teps-note", id: note }, "점수는 이 기기에만 저장돼요") : null);
 }
 /** 상태 칸(141판 .gr-sstat): 동그라미, 센 값('<b>12</b> / 18학점', 모르면 합 글의 앞말이나 줄 이름), 오른쪽 값. 확인 필요는 점선과 '확인 필요'만 */
 function rqStat(r) {
@@ -10036,10 +10053,25 @@ const SIM_ACCOUNT = Object.freeze({
   onUser: (cb) => { setTimeout(() => cb(null), 0); return () => {}; },
   signIn: async () => { const e = new Error("sim"); e.code = "NO_CONFIG"; throw e; },
   signOut: async () => {}, deleteAccount: async () => {}, sync: async () => ({ changed: [] }), forget: () => {},
+  useSignUp: () => {}, get CONSENT_FROM() { return TERMS_AT; }, // 처음 설치한 사람이 보는 로그인 카드(시행일부터 Google 버튼만, 175판)
 });
 const accountMod = () => (acctP ||= (SIM ? Promise.resolve(SIM_ACCOUNT) : import("./account.js")).then((m) => (acct = m)).catch((e) => { acctP = null; throw e; }));
 const accountWanted = () => devAccount || kstToday() >= ACCOUNT_FROM;
 const accountOn = () => !!acct && acct.available() && accountWanted();
+// 가입 단계(디자인 175·177판, 사용자 12/1 '동의하는 거 받는 거는 회원가입 할 때만 받으면 되는 거잖아', 법무 12/1·12/2, 백엔드 update163·173): 처리방침과 이용약관
+// 그다음 판 시행일부터 로그인 카드는 Google 버튼만이고, 처음 만드는 계정이면 Google 로그인 뒤 같은 카드가 가입 단계로 바뀐다. 켜는 날은 account.js 의 CONSENT_FROM
+// (한국 날짜. 법무 12/2: 가입 화면은 동의 기록, 가입 정리 작업 SINCE 와 같은 날. 백엔드가 날을 미루면 화면도 같이 미뤄진다). 그 전에는 지금처럼 로그인할 때마다 확인 둘
+const signUpOn = () => !!acct && typeof acct.useSignUp === "function" && typeof acct.CONSENT_FROM === "string" && kstToday() >= acct.CONSENT_FROM;
+const TERMS_AT = "2026-12-10"; // 가입할 때 동의하는 이용약관의 판(시행일). 동의 기록(finishSignUp 의 terms)에 남는다. 이용약관을 바꾸면 그 판의 시행일로
+let acctJoin = null; // 가입 단계: { user, screen(카드를 보인 화면, 아직이면 null) }. 가입하기 전에는 acctUser 가 null 이라 맞추기와 친구는 쉰다
+let acctSeen = null; // Google 창이 끝나기 전에 온 로그인 사용자(새 계정인지 안 뒤에 붙인다)
+let joinBusy = false, joinCancelP = null;
+// 졸업 요건 정보 동기화(디자인 178·181판, 사용자 12/2 '성적도 동기화해야지 고치자', 법무 12/2·12/3, 백엔드 update168·169·172·173): 켜는 날은 account.js 의
+// GRAD_SYNC_FROM(처리방침 그다음 판 시행일, 한국 날짜). 그 전에는 묻기, 스위치, 끔 표시가 모두 없고 이 기기에만 고지도 그대로다
+const gradSyncOn = () => !!acct && typeof acct.setGradSync === "function" && typeof acct.GRAD_SYNC_FROM === "string" && kstToday() >= acct.GRAD_SYNC_FROM;
+let gradChoice = null, gradChoiceFor = ""; // 이 기기에서 고른 값('sync' | 'local' | null)과 그 계정(uid). account.js gradSyncChoice 를 받아 둔다
+/** 이 기기가 졸업 요건 정보를 맞추는 중: 이 기기에만 고지를 두지 않는다(법무 12/2) */
+const gradSyncing = () => gradSyncOn() && !!acctUser && gradChoiceFor === acctUser.uid && gradChoice === "sync";
 // 로그인·로그아웃·계정 삭제 실패 스낵바(132판). CANCELLED(사용자가 계정 고르기를 닫음)는 알리지 않는다
 const ACCT_ERR = { OFFLINE: "인터넷에 연결되지 않았어요", NO_ACCOUNT: "이 기기에서 Google 계정을 사용할 수 없어요", APP_LOGIN: "앱을 업데이트해 주세요", NO_CONFIG: "지금은 로그인을 쓸 수 없어요" };
 const acctError = (e, what = "로그인하지 못했어요") => ACCT_ERR[e && e.code] || what;
@@ -10064,26 +10096,44 @@ async function startAccount() {
   if (!accountOn() || acctOff) return;
   paintFriendTab();
   if (acct.onSyncStatus) acct.onSyncStatus(() => paintAccountSync()); // 동기화 줄(update112): 바뀔 때마다 다시 쓴다
+  if (signUpOn()) acct.useSignUp(true); // 가입 단계를 쓴다(update163: 켜야 가입을 마치기 전의 쓰기가 막힌다)
+  if (screen === "login") renderLogin(); // 모듈이 왔다: 시행일 뒤면 Google 버튼만인 카드로
   acctOff = acct.onUser((u) => {
-    const was = acctUser ? acctUser.uid : null;
-    acctUser = u;
-    if (!u || u.uid !== frFor) fr = null; // 다른 사람이 됐다: 친구 목록을 비운다
-    frShareCheck();
-    paintAccountValue();
-    paintFriendTab();
-    if (screen === "account") renderAccount();
-    if (screen === "friends") renderFriends();
-    if (screen === "info") renderInfo(); // 계정 카드의 계정 삭제 줄(134판)
-    if (u && screen === "login") { store.set(LOGIN_ASKED, true); afterLogin(); showSnackbar("로그인했어요"); } // 로그인 처음 화면에서 로그인했다: 다음으로
-    else if (screen === "login") renderLogin(); // 로그인 모듈이 왔다(구글 단추가 바로 일한다)
-    if (u && u.uid !== was) {
-      acctAdmin = false;
-      if (!IN_APP && acct.isAdmin) acct.isAdmin().then((on) => { acctAdmin = on && acctUser === u; if (on && screen === "account") renderAccount(); }, () => null);
-      syncNow();
-      if (screen !== "friends") frLoad().catch(() => null); // 친구 기능을 켰는지(숨기기 줄)·받은 요청(빨간 점)도 받아 둔다(친구 화면은 renderFriends 가 받는다)
+    if (u && signingIn && signUpOn()) { acctSeen = u; return; } // Google 창이 끝나기 전: 새 계정인지(signIn 의 isNew) 안 뒤에 붙인다
+    if (u && signUpOn() && typeof acct.signUpPending === "function" && !(acctUser && acctUser.uid === u.uid) && !(acctJoin && acctJoin.user.uid === u.uid)) {
+      // 켤 때 로그인돼 있던 계정: 가입을 마치지 않았으면(앱을 끝내 그 자리에서 계정을 지우지 못함) 처음 화면 자리에 가입 단계를 먼저(177판, update163 ④).
+      // 연결이 없어 모르면 false 라 로그인 뒤로 가고, 맞추기가 JOINING 을 받으면 그때 띄운다
+      acct.signUpPending().then((p) => (p ? acctJoinStart(u, "launch") : acctSet(u)), () => acctSet(u));
+      return;
     }
+    acctSet(u);
   });
   if (screen === "info") renderInfo();
+}
+/** 로그인 사용자가 바뀌었다(onUser, 가입을 마쳤을 때). said: 로그인 처음 화면에서 다음으로 갈 때의 스낵바 */
+function acctSet(u, said = "로그인했어요") {
+  if (u && acctJoin && acctJoin.user.uid === u.uid) return; // 가입 단계의 계정: 가입하기 전에는 로그인 뒤로 가지 않는다
+  if (!u) acctJoin = null; // 로그아웃됐다(취소, 떠남)
+  const was = acctUser ? acctUser.uid : null;
+  acctUser = u;
+  if (!u || u.uid !== frFor) fr = null; // 다른 사람이 됐다: 친구 목록을 비운다
+  if (!u || u.uid !== gradChoiceFor) { gradChoice = null; gradChoiceFor = ""; }
+  frShareCheck();
+  paintAccountValue();
+  paintFriendTab();
+  if (screen === "account") renderAccount();
+  if (screen === "friends") renderFriends();
+  if (screen === "info") renderInfo(); // 계정 카드의 계정 삭제 줄(134판)
+  if (u && screen === "login") { store.set(LOGIN_ASKED, true); afterLogin(); acctSaid(said); } // 로그인 처음 화면에서 로그인했다: 다음으로
+  else if (screen === "login") renderLogin(); // 로그인 모듈이 왔다(구글 단추가 바로 일한다)
+  if (u && u.uid !== was) {
+    acctAdmin = false;
+    if (!IN_APP && acct.isAdmin) acct.isAdmin().then((on) => { acctAdmin = on && acctUser === u; if (on && screen === "account") renderAccount(); }, () => null);
+    gradChoiceLoad();
+    syncNow();
+    if (screen !== "friends") frLoad().catch(() => null); // 친구 기능을 켰는지(숨기기 줄)·받은 요청(빨간 점)도 받아 둔다(친구 화면은 renderFriends 가 받는다)
+  }
+  if (was && !u) gradNotesPaint(); // 로그아웃: 이 기기에만 고지가 다시 보인다
 }
 let syncTimer = 0;
 /** 시간표를 고쳤다: 로그인돼 있으면 조금 모아 맞춘다 */
@@ -10092,12 +10142,17 @@ function syncSoon(ms = 3000) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, ms);
 }
+/** 졸업 요건 정보(성적, TEPS, 학과와 학번 등)를 고쳤다: 이 기기가 맞추는 중이면 조금 모아 맞춘다(백엔드 update168 ①) */
+function gradSyncSoon() {
+  if (gradSyncing()) syncSoon();
+}
 async function syncNow() {
   if (!acctUser || !acct) return;
   if (acctSync.busy) { syncSoon(); return; }
   clearTimeout(syncTimer);
   acctSync.busy = true;
   paintAccountSync();
+  let ask = false, joining = null;
   try {
     const r = await acct.sync(syncStore);
     acctSync.at = Date.now();
@@ -10107,11 +10162,19 @@ async function syncNow() {
       if (mineShown()) renderMine();
       if (addActive()) renderAdd();
     }
+    if (r.grad) gradPulled(); // 계정의 졸업 요건 정보를 받았다(update168)
+    if (r.names) frNamesPulled(); // 다른 기기에서 붙인 친구 이름이 왔다(update174, 시행일부터)
+    if (r.gradOff) gradChoicePut("local"); // 다른 기기에서 삭제했다: 스위치만 꺼진 채로, 알림 없이(법무 12/3, 181판)
+    ask = !!r.gradAsk; // 이 기기에 정보가 있고 아직 고르지 않았다: 처음 올리기 전에 묻는다(update169, 178판)
   } catch (e) {
     acctSync.failed = (e && e.code) || "FAILED";
+    if (e && e.code === "JOINING" && acctUser) joining = acctUser; // 가입을 마치지 않은 계정(켤 때 연결이 없어 몰랐다): 가입 단계를 띄운다(update163)
   }
   acctSync.busy = false;
+  if (joining) { acctSync.failed = ""; acctJoinStart(joining, "launch"); return; }
   paintAccountSync();
+  if (acctUser) gradChoiceLoad(); // 정보가 없는 기기는 묻지 않고 맞춘다(account.js 가 고른 값을 둔다)
+  if (ask) gradAskWant(); else { acctFresh = false; sayHeld(); }
 }
 window.addEventListener("online", () => {
   if (!acctUser) return;
@@ -10167,14 +10230,44 @@ function paintAccountSync() {
  *  필수 확인 둘·오류 줄·Google 버튼, skip 이면 그 아래 Google 버튼과 같은 크기의 보조 버튼 '건너뛰기'(.btn-secondary, 로그인 처음 화면, 묻는 팝업 #login-skip. 법무 11/15 오후:
  *  로그인 버튼만큼 잘 보이게). 처리방침 링크는 카드 바로 아래 .info-foot(법무 11/15 오후: 로그인 버튼 가까이 잘 보이게, loginFoot). lead 는 친구 탭만(왜 로그인하는지) */
 function loginCard(lead, skip = false) {
-  return h("div", { class: "card acct" },
+  if (acctJoin) return joinCard();
+  const checks = !signUpOn(); // 시행일 전: 로그인할 때마다 확인 둘(134~174판). 시행일부터는 Google 버튼만(175판)
+  return h("div", { class: "card acct", "data-mode": checks ? "checks" : "g" },
     lead ? h("p", { class: "acct-lead" }, lead) : null,
-    h("div", { class: "check-row" }, h("label", { class: "check" }, h("input", { type: "checkbox", "data-age": "1" }), "만 14세 이상이에요")),
-    h("div", { class: "check-row" }, h("label", { class: "check" }, h("input", { type: "checkbox", "data-terms": "1" }), "이용약관에 동의해요"),
-      h("a", { class: "btn-text small", href: TERMS_URL, target: "_blank", rel: "noopener", "aria-label": "이용약관 보기" }, "보기")),
-    h("p", { class: "acct-err", role: "alert", hidden: true }),
+    ...(checks ? acctChecks() : []),
     h("button", { type: "button", class: "g-btn", "data-signin": "1" }, h("img", { src: GOOGLE_G, alt: "", width: "20", height: "20" }), "Google 계정으로 계속"),
     skip ? h("button", { type: "button", class: "btn-secondary acct-skip", "data-login-skip": "1", "aria-haspopup": "dialog" }, "건너뛰기") : null);
+}
+/** 지금 그릴 로그인 카드: 가입 단계(join), Google 버튼만(g), 확인 둘과 Google 버튼(checks) */
+const loginMode = () => (acctJoin ? "join" : signUpOn() ? "g" : "checks");
+/** 필수 확인 둘(법무 11/11 ③, 11/15 ③: 둘 다 처음 꺼짐)과 확인 없이 누를 때의 오류 줄 */
+const acctChecks = () => [
+  h("div", { class: "check-row" }, h("label", { class: "check" }, h("input", { type: "checkbox", "data-age": "1" }), "만 14세 이상이에요")),
+  h("div", { class: "check-row" }, h("label", { class: "check" }, h("input", { type: "checkbox", "data-terms": "1" }), "이용약관에 동의해요"),
+    h("a", { class: "btn-text small", href: TERMS_URL, target: "_blank", rel: "noopener", "aria-label": "이용약관 보기" }, "보기")),
+  h("p", { class: "acct-err", role: "alert", hidden: true })];
+/** 가입 단계(175·177판, 글은 라이팅 12/1, 법무 12/2): 같은 카드가 그 자리에서 바뀐다. 머리(처음 초점), 고른 Google 계정의 메일, 필수 확인 둘과 오류 줄,
+ *  주요 버튼 '가입하기'(늘 눌리는 모양, 확인 없이 누르면 오류 줄), 가운데 텍스트 버튼 '취소'. 로그인 처음 화면은 그동안 건너뛰기가 없고, 친구 탭은 맨 위 한 줄 대신 머리 */
+function joinCard() {
+  return h("div", { class: "card acct acct-join", "data-mode": "join" },
+    h("h2", { class: "acct-head", tabindex: "-1" }, "가입이 필요한 계정이에요"),
+    h("p", { class: "acct-mail" }, acctJoin.user.email || ""),
+    ...acctChecks(),
+    h("button", { type: "button", class: "btn-primary acct-join-btn", "data-join": "1" }, "가입하기"),
+    h("button", { type: "button", class: "btn-text acct-cancel", "data-join-cancel": "1" }, "취소"));
+}
+/** 로그인 카드 자리(box)를 지금 꼴로: 꼴이 같으면 그대로 둔다(켠 확인과 초점이 남게). 가입 단계로 바뀌면 머리에 초점(175판) */
+function paintLoginCard(box, make) {
+  const was = box.querySelector(":scope > .acct"), mode = loginMode();
+  if (was && was.dataset.mode === mode) return false;
+  const focusG = !!(was && was.contains(document.activeElement)) && mode !== "join";
+  make();
+  if (mode === "join") {
+    acctJoin.screen = screen;
+    const head = box.querySelector(".acct-head");
+    if (head && (was || screen === "login")) head.focus({ preventScroll: true });
+  } else if (focusG) box.querySelector("[data-signin]")?.focus({ preventScroll: true });
+  return true;
 }
 // 확인 없이 누를 때의 오류 글(134판): 빈 것에 따라
 const ACCT_CHECK_ERR = { age: "만 14세 이상인지 확인해 주세요", terms: "이용약관에 동의해 주세요", both: "두 가지 모두 확인해 주세요" };
@@ -10197,22 +10290,93 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("[data-signin]");
   if (!b || signingIn) return;
   if (!acct) { try { await accountMod(); } catch { showSnackbar(ACCT_ERR.OFFLINE); return; } } // 로그인 처음 화면: 모듈을 받기 전에 눌렀다
-  const card = b.closest(".acct"), miss = card ? acctMissing(card) : "";
-  if (miss) { // 확인 없이 눌렀다: 확인 줄 아래 오류 한 줄(알림 영역으로 읽힌다), 초점은 첫 빈 체크
-    const err = card.querySelector(".acct-err");
-    err.textContent = ACCT_CHECK_ERR[miss];
-    err.hidden = false;
-    card.querySelector(miss === "terms" ? "[data-terms]" : "[data-age]").focus();
-    return;
-  }
+  const card = b.closest(".acct");
+  if (card && card.dataset.mode === "checks" && acctCheckFail(card)) return; // 시행일 전: 로그인할 때마다 확인 둘(134판)
   signingIn = true;
+  if (joinCancelP) await joinCancelP; // 방금 취소한 가입의 계정을 지우는 중
+  acctSeen = null;
+  const join = signUpOn(); // 시행일부터: 처음 만드는 계정이면 가입 단계(175판)
+  if (join) acct.useSignUp(true);
+  let u = null;
   try {
-    const u = await acct.signIn();
-    if (u) showSnackbar("로그인했어요"); // 화면은 onUser 가 로그인 뒤로 바꾼다(update115: signIn 이 끝난 뒤에 올 수 있다)
+    u = await acct.signIn();
   } catch (err) {
     if (!err || err.code !== "CANCELLED") showSnackbar(acctError(err));
   }
+  if (u && join && u.isNew) { signingIn = false; acctSeen = null; acctJoinStart(u); return; } // 새 계정: 같은 카드가 가입 단계로(초점은 머리)
+  if (u) { acctHoldNow = await acctHold(); acctFresh = true; } // 첫 맞추기를 시작하기 전에 정한다
   signingIn = false;
+  const seen = acctSeen;
+  acctSeen = null;
+  if (seen) acctSet(seen); // Google 창이 끝나기 전에 온 로그인을 이제 붙인다
+  if (u) acctSaid("로그인했어요"); // 화면은 onUser 가 로그인 뒤로 바꾼다(update115: signIn 이 끝난 뒤에 올 수 있다)
+});
+/** 확인 없이 눌렀다(134판): 확인 줄 아래 오류 한 줄(알림 영역으로 읽힌다), 초점은 첫 빈 체크. 다 켰으면 false */
+function acctCheckFail(card) {
+  const miss = acctMissing(card);
+  if (!miss) return false;
+  const err = card.querySelector(".acct-err");
+  err.textContent = ACCT_CHECK_ERR[miss];
+  err.hidden = false;
+  card.querySelector(miss === "terms" ? "[data-terms]" : "[data-age]").focus();
+  return true;
+}
+/** 가입 단계를 연다(Google 로그인 뒤 새 계정, 또는 켤 때 가입을 마치지 않은 계정). 그동안 acctUser 는 null(로그인 뒤로 가지 않고 맞추기와 친구는 쉰다).
+ *  where 'launch': 켤 때라 처음 화면 자리(로그인 처음 화면 꼴)에 먼저 띄운다(177판. 링크로 켰거나 다른 화면에 들어가 있으면 그 화면에서 계정·친구를 열 때) */
+function acctJoinStart(u, where = "") {
+  acctJoin = { user: u, screen: null };
+  acctUser = null;
+  fr = null;
+  frShareCheck();
+  paintAccountValue();
+  paintFriendTab();
+  if (where === "launch" && screen !== "login" && screen !== "tour" && !launchLink && !launchNav && !launchInvite && !document.querySelector("dialog[open]")
+    && (firstScreen(screen) || screen === ROOT[tab])) { showView("login", "tab"); return; }
+  if (screen === "account") renderAccount();
+  else if (screen === "friends") paintFriends();
+  else if (screen === "login") renderLogin();
+}
+/** 가입하기(175·177판): 확인 둘을 켰으면 계정을 만들고(동의 기록은 약관 판과 서버 시각, update163) 로그인 뒤로. 스낵바 '가입했어요' */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-join]");
+  if (!b || !acctJoin || joinBusy) return;
+  const card = b.closest(".acct");
+  if (acctCheckFail(card)) return;
+  if (navigator.onLine === false) { showSnackbar(ACCT_ERR.OFFLINE); return; } // 연결 없이 쓰면 응답을 기다리며 멈춘다
+  const j = acctJoin;
+  joinBusy = true;
+  try {
+    await acct.finishSignUp({ terms: TERMS_AT });
+    if (acctJoin !== j) return; // 그사이 떠났다(취소)
+    acctHoldNow = await acctHold(); // 첫 맞추기를 시작하기 전에 정한다
+    if (acctJoin !== j) return;
+    acctFresh = true;
+    acctJoin = null;
+    const onLogin = screen === "login";
+    acctSet(j.user, "가입했어요"); // 계정 화면은 로그인 뒤 카드, 친구 탭은 처음 화면, 로그인 처음 화면은 다음 처음 화면(맞추기와 친구 사본은 이때부터)
+    if (!onLogin) acctSaid("가입했어요");
+  } catch (err) {
+    if (acctJoin === j) showSnackbar(acctError(err));
+  } finally {
+    joinBusy = false;
+  }
+});
+/** 취소, 또는 가입 단계를 떠났다(뒤로 가기, 다른 탭): 로그아웃하고 방금 생긴 계정을 지운다(서버 자료가 없을 때만, update163). 스낵바 없음 */
+function acctJoinCancel() {
+  if (!acctJoin) return joinCancelP;
+  acctJoin = null;
+  const go = Promise.resolve().then(() => acct.cancelSignUp()).catch(() => acct.signOut()).catch(() => null);
+  joinCancelP = go.then(() => { joinCancelP = null; });
+  return joinCancelP;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-join-cancel]");
+  if (!b || !acctJoin) return;
+  acctJoinCancel();
+  // 그 자리의 카드가 로그인 카드로 돌아오고 초점은 Google 버튼(177판). onUser(null) 이 오기 전에 먼저 그린다
+  if (screen === "account") renderAccount();
+  else if (screen === "friends") paintFriends();
+  else if (screen === "login") renderLogin();
 });
 // 로그인하지 않으면 못 쓰는 것(11/15 사용자 "로그인 하지 않으면 기기간 동기화, 친구 탭을 이용할 수 없어요"): 계정 화면 아래 줄과 건너뛰기 묻는 팝업(index.html #ls-text)
 const NO_LOGIN = "로그인하지 않으면 기기 간 동기화와 친구 탭을 이용할 수 없어요";
@@ -10226,7 +10390,8 @@ const LOGIN_ASKED = "loginAsked";
 const loginAtLaunch = () => accountWanted() && !store.get(LOGIN_ASKED, false) && !store.get("signedIn", null) && !launchLink && !launchNav && !launchInvite;
 function renderLogin() {
   const box = $("login-body");
-  if (!box.querySelector(".acct")) box.replaceChildren(loginCard(null, true)); // 확인 체크는 다시 그리지 않는다(모듈이 와도). 못 쓰는 것은 건너뛰기 팝업이 말한다
+  // 꼴(확인 둘, Google 버튼만, 가입 단계)이 같으면 다시 그리지 않는다(켠 확인이 남게). 못 쓰는 것은 건너뛰기 팝업이 말한다. 가입 단계에서는 건너뛰기가 없다(175판)
+  paintLoginCard(box, () => box.replaceChildren(loginCard(null, true)));
   $("login-foot").replaceChildren(...loginFoot(false));
   $("login-foot").hidden = !PRIVACY_URL;
 }
@@ -10343,15 +10508,18 @@ function renderAccount() {
   const box = $("account-list"), u = acctUser, foot = $("account-foot");
   const had = box.contains(document.activeElement) || acctAdminSlot().contains(document.activeElement) ? document.activeElement.dataset.acct : null;
   const card = (...rows) => h("div", { class: "card info-list" }, h("ul", { class: "list" }, rows.map((r) => h("li", {}, r))));
-  if (!accountOn() || u === undefined) { box.replaceChildren(); foot.hidden = true; acctAdminSlot().replaceChildren(); acctAdminSlot().hidden = true; return; }
-  if (!u) {
-    box.replaceChildren(loginCard(null));
+  if (!accountOn() || (u === undefined && !acctJoin)) { box.replaceChildren(); foot.hidden = true; acctAdminSlot().replaceChildren(); acctAdminSlot().hidden = true; return; }
+  if (!u) { // 로그인 카드(가입 단계면 그 카드)와 그 아래 못 쓰는 것 · 처리방침
+    paintLoginCard(box, () => box.replaceChildren(loginCard(null)));
     foot.replaceChildren(...loginFoot());
   } else {
+    // 졸업 요건 정보 동기화(178·181판): 시행일부터 동기화 줄 아래 같은 카드에 스위치 줄. 이 기기에서 고른 값(묻기에서 고른 것)이 그대로 보인다
+    const gradRow = gradSyncOn() ? [frSwitch("acct-grad", "졸업 요건 정보도 동기화", "이 기기의 성적과 TEPS 점수, 학과와 학번 등",
+      gradChoiceFor === u.uid && gradChoice === "sync", { "data-acct": "grad" })] : [];
     box.replaceChildren(
       h("div", { class: "card info-list" }, h("div", { class: "acct-me" }, h("span", { class: "mail" }, u.email), u.school ? h("span", { class: "tag" }, SCHOOL_TAG) : null)),
       card(h("button", { type: "button", class: "info-row", "data-acct": "sync" }, h("span", {}, "동기화"),
-        h("span", { class: syncView().state === "error" ? "v is-error" : "v" }, acctSyncText()))),
+        h("span", { class: syncView().state === "error" ? "v is-error" : "v" }, acctSyncText())), ...gradRow),
       card(h("button", { type: "button", class: "info-row", "data-acct": "signout", "aria-haspopup": "dialog" }, h("span", {}, "로그아웃")),
         h("button", { type: "button", class: "info-row danger", "data-acct": "delete", "aria-haspopup": "dialog" }, h("span", {}, "계정 삭제"))));
     foot.textContent = "로그아웃해도 이 기기의 시간표는 남아요";
@@ -10423,6 +10591,140 @@ async function acctLeave(kind) {
 }
 $("acct-out-ok").addEventListener("click", () => acctLeave("signout"));
 $("acct-del-ok").addEventListener("click", () => acctLeave("delete"));
+
+// ---------------------------------------------------------------- 졸업 요건 정보 동기화(디자인 178·181판, 법무 12/2·12/3, 백엔드 update168·169·172)
+// 시행일(GRAD_SYNC_FROM)부터 성적, 드랍, 다른 곳에서 수강한 과목, 체크, 고른 판, 목표 평점, TEPS, 학과와 학번을 계정에 맞춘다(account.sync 가 한다).
+// 묻기: 이 기기에 정보가 있고 아직 고르지 않았으면 처음 올리기 전에 한 번(sync 의 gradAsk). 로그인한 채로 켰으면 켤 때 팝업 줄에서 처리방침 바뀜 알림 바로 다음,
+// 로그인하면 계정 칸이 로그인 뒤로 바뀐 바로 뒤(스낵바 '로그인했어요'는 닫은 뒤). 고르지 않고 닫으면 다음에 켤 때 다시. 계정 화면의 스위치로 언제든 바꾼다.
+// 끄면 [남겨 두기](이 기기만) [삭제](계정 정보를 끔 표시로, 다른 기기도 꺼진다). 다른 기기에서 삭제했으면 스위치만 꺼진 채로(알림 없이)
+let heldSaid = "", heldTimer = 0;
+let acctHoldNow = false; // 방금 로그인·가입한 사용자의 스낵바를 첫 맞추기 뒤로 미룬다(acctHold 가 맞추기를 시작하기 전에 정한다)
+let acctFresh = false; // 방금 로그인·가입했다: 첫 맞추기의 묻기는 켤 때 팝업 줄을 기다리지 않고 계정 칸이 바뀐 바로 뒤(178판)
+/** 졸업 요건 정보를 아직 고르지 않은 계정이면 첫 맞추기가 묻기를 띄울 수 있다: 로그인·가입 스낵바는 그 뒤로(178판: '로그인했어요'는 닫은 뒤) */
+async function acctHold() {
+  if (!gradSyncOn() || typeof acct.gradSyncChoice !== "function") return false;
+  return (await acct.gradSyncChoice(syncStore).catch(() => "-")) === null;
+}
+/** 로그인·가입 스낵바(132·177판). hold 면 첫 맞추기가 끝난 뒤, 묻는 팝업이 뜨면 닫은 뒤 */
+function acctSaid(text, hold = acctHoldNow) {
+  if (!hold) { showSnackbar(text); return; }
+  heldSaid = text;
+  clearTimeout(heldTimer);
+  heldTimer = setTimeout(sayHeld, 10e3); // 맞추기가 늦으면 기다리지 않는다
+}
+function sayHeld() {
+  clearTimeout(heldTimer);
+  acctHoldNow = false;
+  if (!heldSaid) return;
+  const t = heldSaid;
+  heldSaid = "";
+  showSnackbar(t);
+}
+/** 이 기기에서 고른 값을 받아 둔다(account.js gradSyncChoice: 정보가 없는 기기는 첫 맞추기 때 묻지 않고 'sync') */
+function gradChoiceLoad() {
+  if (!acct || !acctUser || typeof acct.gradSyncChoice !== "function") return;
+  const uid = acctUser.uid;
+  acct.gradSyncChoice(syncStore).then((v) => { if (acctUser && acctUser.uid === uid) gradChoicePut(v); }, () => null);
+}
+/** 고른 값이 바뀌었다: 계정 화면의 스위치와 이 기기에만 고지(맞추는 기기에서는 두지 않는다) */
+function gradChoicePut(v) {
+  if (!acctUser) return;
+  const was = gradSyncing();
+  gradChoice = v === "sync" || v === "local" ? v : null;
+  gradChoiceFor = acctUser.uid;
+  const sw = $("account-list").querySelector('[data-acct="grad"]');
+  if (sw) sw.checked = gradChoice === "sync";
+  if (was !== gradSyncing()) gradNotesPaint();
+}
+/** 이 기기에만 고지(TEPS 칸의 '점수는 이 기기에만 저장돼요', 성적 고지의 '성적은 이 기기에만 저장돼요.')를 지금 값으로 다시 그린다 */
+function gradNotesPaint() {
+  if (screen === "grad") renderGrad();
+  if (deptShown() && dd) paintDeptTeps();
+}
+/** 친구에게 붙인 이름이 계정과 맞추며 바뀌었다(sync 결과 names, update174): 친구 목록, 보던 친구 시간표 제목과 친구 메뉴를 새 이름으로 */
+function frNamesPulled() {
+  if (!acctUser) return;
+  frLoad().then(() => {
+    const p = frView.uid ? friendPerson(frView.uid) : null;
+    if (screen === "friends") paintFriends();
+    if (screen === "friend" && p) paintFriendTitle(p);
+    if ($("fr-menu").open && p) paintFriendMenu(p);
+  }, () => null);
+}
+/** 계정의 졸업 요건 정보를 받았다(sync 결과 grad): 졸업 요건, 학과와 학번 줄을 다시 그린다. 새 기기는 학과와 학번이 받아진다(update168) */
+function gradPulled() {
+  if (screen === "grad") renderGrad();
+  if (screen === "info") renderInfo();
+  if (addActive()) renderAdd(); // 남은 요건 과목
+  if (deptShown() && dd && ddKey(dd) === ddFrom) renderDept(deptMode); // 손대지 않은 학과와 학번 화면은 받은 값으로
+}
+let gradAskPending = false, gradAskSkip = false; // 물을 것이 남았다 / 이번에 켠 동안 고르지 않고 닫았다(다음에 켤 때 다시)
+let gaChose = false, goChose = false;
+const gradAskDue = () => gradAskPending && !gradAskSkip && !!acctUser && gradSyncOn();
+/** sync 가 묻기를 달라고 했다: 방금 로그인했고 팝업이 없으면 바로(계정 칸이 바뀐 뒤), 아니면 켤 때 팝업 줄에서(처음 화면들이 끝난 뒤, 처리방침 바뀜 알림 다음) */
+function gradAskWant() {
+  const fresh = acctFresh;
+  acctFresh = false;
+  if (gradAskSkip) { sayHeld(); return; }
+  gradAskPending = true;
+  if (fresh && !firstScreen(screen) && !document.querySelector("dialog[open]") && !updateDue() && !policyDue()) { showGradAsk(); return; }
+  sayHeld();
+  launchNotices();
+}
+function showGradAsk() {
+  gradAskPending = false;
+  gaChose = false;
+  openSheet($("grad-ask"), null);
+}
+async function gradAskChoose(mode) {
+  gaChose = true;
+  closeSheet($("grad-ask"));
+  try {
+    await acct.setGradSync(syncStore, mode);
+    gradChoicePut(mode);
+    if (mode === "sync") syncNow(); // 이제 올린다(합친다)
+  } catch { /* 고른 값이 남지 않았다: 다음에 켤 때 다시 묻는다 */ }
+}
+$("ga-local").addEventListener("click", () => gradAskChoose("local"));
+$("ga-sync").addEventListener("click", () => gradAskChoose("sync"));
+$("grad-ask").addEventListener("close", () => {
+  if (!gaChose) gradAskSkip = true; // Esc, 뒤로: 이번에는 다시 묻지 않는다(올리지도 않는다)
+  sayHeld();
+  setTimeout(launchNotices, 400);
+});
+/** 계정 화면의 스위치: 켜면 이 기기 정보와 계정 정보를 합치고(update169 mergeGrad), 끄면 묻는다(고르지 않고 닫으면 켜진 채, 초점은 스위치) */
+$("account-list").addEventListener("change", async (e) => {
+  const sw = e.target.closest && e.target.closest('[data-acct="grad"]');
+  if (!sw || !acct || !acctUser) return;
+  if (!sw.checked) { goChose = false; openSheet($("grad-off"), sw); return; }
+  try {
+    await acct.setGradSync(syncStore, "sync");
+    gradChoicePut("sync");
+    syncNow();
+  } catch { sw.checked = false; }
+});
+const gradSwitchBack = () => { const sw = $("account-list").querySelector('[data-acct="grad"]'); if (sw) sw.checked = gradChoice === "sync"; };
+$("go-keep").addEventListener("click", async () => { // 남겨 두기: 이 기기만 맞추지 않는다(계정 정보와 다른 기기는 그대로)
+  goChose = true;
+  try { await acct.setGradSync(syncStore, "local"); gradChoicePut("local"); } catch { gradSwitchBack(); }
+  closeSheet($("grad-off"));
+});
+$("go-del").addEventListener("click", async () => { // 삭제: 계정의 졸업 요건 정보를 끔 표시로 바꾸고 모든 기기의 동기화가 꺼진다(각 기기 정보는 남는다, update172)
+  const ok = $("go-del"), d = $("grad-off");
+  goChose = true;
+  let fail = "";
+  if (navigator.onLine === false) fail = "OFFLINE"; // 연결 없이 쓰면 응답을 기다리며 멈춘다
+  else {
+    ok.disabled = true;
+    try { await acct.setGradSync(syncStore, "local", { removeServer: true }); gradChoicePut("local"); } catch (err) { fail = (err && err.code) || "FAILED"; }
+    ok.disabled = false;
+  }
+  closeSheet(d);
+  if (!fail) return;
+  gradSwitchBack(); // 서버에 쓰지 못했다: 스위치는 켜진 채(181판)
+  showSnackbar(fail === "OFFLINE" ? ACCT_ERR.OFFLINE : "졸업 요건 정보를 삭제하지 못했어요");
+});
+$("grad-off").addEventListener("close", () => { if (!goChose) gradSwitchBack(); }); // 고르지 않고 닫았다(Esc, 뒤로): 취소라 켜진 채
 
 // ---------------------------------------------------------------- 친구(백엔드 update110 account.js·sync.js, 디자인 130판 Friends·FriendTimetable)
 // 사용자 11/14 오후 시안을 보고 "나 시간표 탭 안", 숨긴 과목·일정은 회색 칸과 미리보기, 나머지 "그대로". 내 시간표 머리 줄의 친구 버튼(받은 요청이 있으면 빨간 점) → 시간표 탭의
@@ -10536,14 +10838,15 @@ function paintFriends() {
   const section = (title, n, body) => h("section", { class: "fr-section" }, h("h2", { class: "section-title" }, title, n ? h("span", { class: "count" }, String(n)) : null), body);
   // 친구 탭은 로그인 모듈을 받기 전에도 선다(11/15): 받는 동안은 받는 중, 못 받으면 다시 시도, 로그인 설정이 없는 판이면 그 한 줄
   if (!accountWanted()) { box.replaceChildren(); return; }
-  if (!acct || u === undefined) {
+  if (!acct || (u === undefined && !acctJoin)) {
     box.replaceChildren(!acct && acctModFailed ? failLine("친구 화면을 불러오지 못했어요", { "data-fr": "retry-mod", "data-frk": "retry" }) : loadLine("불러오는 중", true));
     if (had === "retry") box.querySelector('[data-frk="retry"]')?.focus({ preventScroll: true });
     return;
   }
   if (!acct.available()) { box.replaceChildren(loadLine(ACCT_ERR.NO_CONFIG, false)); return; }
-  if (!u) { // 로그인 카드와 바로 아래 처리방침(136판)
-    box.replaceChildren(loginCard("친구 시간표는 로그인하면 볼 수 있어요", false), ...(PRIVACY_URL ? [h("p", { class: "info-foot" }, ...loginFoot(false))] : []));
+  if (!u) { // 로그인 카드와 바로 아래 처리방침(136판). 가입 단계면 맨 위 한 줄 대신 머리(175판)
+    paintLoginCard(box, () => box.replaceChildren(loginCard("친구 시간표는 로그인하면 볼 수 있어요", false),
+      ...(PRIVACY_URL ? [h("p", { class: "info-foot" }, ...loginFoot(false))] : [])));
     return;
   }
   if (!fr || frFor !== u.uid) { // 받는 동안·오프라인·못 받음(131·132판): 묶음 자리 가운데
@@ -10952,7 +11255,7 @@ $("friend-more").addEventListener("click", (e) => {
 // 친구 이름(디자인 177·178판, 사용자 12/2 '친구 닉네임도 내가 보는 것만으로는 바꿀 수 있도록. 카카오톡처럼. 만약 친구가 닉네임을 업데이트 했으면 내가 이름을 바꿨더라도
 // 친구가 설정한 이름으로 보이게', 백엔드 update166·168 setFriendName): 친구 메뉴 머리는 원래 닉네임#번호와 학교 계정 태그, 그 아래 시간표 메뉴와 같은 이름 칸(12자,
 // 값은 붙인 이름 아니면 닉네임, 자리표시 닉네임), 도움말 '나에게만 보여요'(라이팅 12/2), 붙였으면 '원래 닉네임으로'. Enter 나 다른 곳을 누르면 바꾸고('이름을 바꿨어요'),
-// Esc 는 고치던 것을 되돌리고, 비우면 원래 닉네임. 붙인 이름은 이 기기에만 두고(지금은 서버에 없다) 친구 목록 행과 친구 시간표 제목에만 쓴다.
+// Esc 는 고치던 것을 되돌리고, 비우면 원래 닉네임. 붙인 이름은 기기에 두고(처리방침 그다음 판 시행일부터 계정과 맞춘다, 백엔드 update174) 친구 목록 행과 친구 시간표 제목에만 쓴다.
 // 남에게 가는 곳(신고, 친구 시간표 이미지, 링크)은 원래 닉네임#번호(법무 12/2)
 const fmName = $("fm-name");
 fmName.after(icon(I.edit, 20)); // 연필(시간표 이름 칸과 같다. 입력 중에는 숨긴다)
@@ -10974,6 +11277,7 @@ function setFriendAlias(value, uid = frView.uid) {
     try {
       const r = await acct.setFriendName(syncStore, uid, value);
       p.alias = r.alias || null;
+      syncSoon(500); // 시행일(NAMES_SYNC_FROM)부터 다른 기기에도 바로(update174: 부르지 않으면 다음 맞추기 때)
       if (frView.uid === uid) {
         if ($("fr-menu").open) paintFriendMenu(p, document.activeElement !== fmName || fmName.value.trim() === want);
         if (screen === "friend") paintFriendTitle(p);
@@ -11142,20 +11446,21 @@ function policyDue() {
 const schoolDue = () => !schoolShown && !!acct && !!acctUser && acctUser.school === true && !!fr && frFor === acctUser.uid && !!fr.profile && fr.profile.showSchool === false;
 const updateDue = () => appAskWaiting && !!appAskApi();
 /** 폰 알림 권한보다 먼저 띄울 켤 때 알림이 남았다(maybeAskNotify 가 그 뒤로 미룬다) */
-const launchAhead = () => updateDue() || !!policyDue() || schoolDue() || themeDue();
+const launchAhead = () => updateDue() || !!policyDue() || gradAskDue() || schoolDue() || themeDue();
 /** 켤 때 알림(디자인 177판 켤 때 차례, 사용자 12/2 '앱 처음 깔고 맨 처음에 들어오면 제일 먼저 뜨는게 기본 테마로 돌아갈까요 인 것 같은데, 이것도 맨 처음에 튜토리얼이라던가
  *  그런 게 먼저 있고 나서'): 처음 화면들(처음 안내 → 로그인 → 학과와 학번)이 끝나 탭 첫 화면이 시트·팝업 없이 보일 때, 앞의 것을 닫은 뒤 하나씩
- *  새 버전(앱 업데이트 묻는 팝업) → 처리방침 바뀜 알림 → 학교 계정 표시 알림 → 이벤트 테마 → 폰 알림 권한. 링크로 켰으면 그 시트를 닫은 뒤.
- *  켜고 0.9초 뒤, 처음 화면을 떠날 때(showView), 하나를 닫을 때마다 다시 부른다 */
+ *  새 버전(앱 업데이트 묻는 팝업) → 처리방침 바뀜 알림 → 졸업 요건 정보 동기화 묻기(178판) → 학교 계정 표시 알림 → 이벤트 테마 → 폰 알림 권한.
+ *  링크로 켰으면 그 시트를 닫은 뒤. 켜고 0.9초 뒤, 처음 화면을 떠날 때(showView), 하나를 닫을 때마다 다시 부른다 */
 function launchNotices() {
   clearTimeout(launchTimer);
   launchTimer = 0;
   launchBegun = true;
-  const update = updateDue(), policy = policyDue(), school = schoolDue();
-  if (!update && !policy && !school && !themeDue() && !notifyDue()) return;
+  const update = updateDue(), policy = policyDue(), gradAsk = gradAskDue(), school = schoolDue();
+  if (!update && !policy && !gradAsk && !school && !themeDue() && !notifyDue()) return;
   if (!launchFree()) { launchTimer = setTimeout(launchNotices, 1500); return; }
   if (update) showAppUpdateAsk();
   else if (policy) showPolicyNotice(null, policy);
+  else if (gradAsk) showGradAsk();
   else if (school) showSchoolNotice();
   else if (themeDue()) askTheme();
   else maybeAskNotify();
@@ -11364,11 +11669,12 @@ function renderPage() {
       gradSrc = false;
       gradBase().then((b) => { gradSrc = gradSources(b); if (screen === "page" && pageName === "sources") renderPage(); }, () => { gradSrc = null; });
     }
-    // 로드맵의 권장 이수 학기와 개설 학기(법무 12/3 문구 '무엇: 출처'를 이 목록의 [무엇, 출처] 줄로). 자료는 로드맵과 같이 받는다(서비스 워커 셸에 있다)
+    // 로드맵의 권장 이수 학기와 개설 학기(법무 12/3, 디자인 182판): 줄 이름은 '로드맵' 하나(72px 칸에 한 줄로)이고 값은 로드맵 맨 아래와 같은 글
+    // (R.roadmapSources 의 text 그대로)을 줄마다 칸 안에서 바꾼다. 이수표준형태 줄이 없으면 편람 줄 하나. 자료는 로드맵과 같이 받는다(서비스 워커 셸에 있다)
     if (deptOn() && rmSrc === null) {
       rmSrc = false;
       Promise.all([rmOfferTable(), rmTrackTable()]).then(([o, t]) => {
-        rmSrc = R.roadmapSources(o, t).map((x) => { const i = String(x.text).indexOf(": "); return i > 0 ? [x.text.slice(0, i), x.text.slice(i + 2)] : [null, x.text]; }).filter(([k]) => k);
+        rmSrc = R.roadmapSources(o, t).map((x) => String(x.text || "")).filter(Boolean);
         if (screen === "page" && pageName === "sources") renderPage();
       }, () => { rmSrc = null; });
     }
@@ -11381,7 +11687,7 @@ function renderPage() {
       deptOn() && limSrc ? ["수강신청", sugangSource(link)] : null,
       deptOn() && gradSrc ? ["졸업 요건", gradSrc.req] : null,
       deptOn() && gradSrc ? ["성적 계산", gradSrc.gpa] : null,
-      ...(deptOn() && rmSrc ? rmSrc : []),
+      deptOn() && rmSrc && rmSrc.length ? ["로드맵", rmSrc.map((t) => h("span", { class: "ln" }, t))] : null,
       // 걷는 길 그래프가 OpenStreetMap 바탕이라 그 그래프와 거기서 나온 경로 모양·걷는 시간은 ODbL(11/5 법무, 백엔드 update95). 모양은 '지도' 줄처럼
       ["길", [link("https://moreadorecampus.com/", "캠퍼스 마법 지도"), " · ", link("https://www.openstreetmap.org/copyright", "OpenStreetMap"), " 바탕, ODbL"]],
       // 공공누리 제1유형: 온라인에서는 가능하면 출처 누리집으로 가는 링크를 준다(국토정보플랫폼. 10/5 디자인)
@@ -11889,6 +12195,8 @@ function transition(apply, dir) {
 /** 화면을 보인다. dir: forward(새 화면) · back(기록을 되돌아옴) · tab(탭을 바꿈) · init(켤 때) */
 function showView(name, dir, extra = {}) {
   if (!VIEW_EL[name]) name = ROOT[tab]; // 없어진 화면의 기록(10/22 밤까지 있던 라이선스 전문 화면 'text')
+  // 가입 단계를 띄운 화면을 떠났다(뒤로 가기, 다른 탭): 취소와 같다(175판, 법무 12/1). 이용약관 보기나 앱을 잠깐 뒤로 보낸 것은 화면이 그대로라 떠난 것이 아니다
+  if (acctJoin && acctJoin.screen && acctJoin.screen === screen && name !== screen) acctJoinCancel();
   if ((name === "result" || name === "map") && !state.result) name = ROOT[tab]; // 결과가 지워졌다(학기를 바꿨다)
   if (name !== "input" || screen === "result") cancelCompute(); // 결과 화면을 떠나면 이어 찾던 것도 멈춘다
   const from = screen;

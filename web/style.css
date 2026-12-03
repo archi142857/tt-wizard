@@ -1117,6 +1117,9 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 .src .k { flex-shrink: 0; width: 4.5rem; color: var(--text3); }
 .src .v { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
 .src a { color: var(--text); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+/* 디자인 182판: 이름 하나(로드맵)에 출처가 둘이면 칸 안에서 줄을 바꾼다(둘째 줄 위 4). 줄 이름은 72px 칸에 한 줄로 든다(123판) */
+.src .ln { display: block; }
+.src .ln + .ln { margin-top: var(--space-1); }
 /* 오픈소스 라이선스(12/2 사용자 '기능은 좋은데 디자인이 별로여 어떻게 수정 좀 해봐'): 목록 카드 하나에서 줄마다 편다. 줄 전체가 버튼(높이 48 이상, 글 위아래 14):
    [쓰는 곳 4.5rem text3][이름 · 라이선스 text][아래 꺾쇠 20 text3, 펴면 뒤집힌다]. 누르거나 올리면 카드 양 끝까지 surface-hover, 줄 사이 line 1px 는 자료 출처 목록 그대로.
    편 전문은 그 줄 아래 칸들(inset, 모서리 12, 안 여백 12, 칸 사이 8, 아래 16): 고지문 그대로이고 줄표만 있던 줄에서 칸을 나눈다(선을 긋지 않는다. 10/22 사용자).
@@ -2377,6 +2380,15 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .btn-secondary:active { background: var(--surface-hover); }
 @media (hover: hover) { .btn-secondary:hover { background: var(--surface-hover); } }
 .acct .acct-skip { margin-top: var(--space-2); }
+/* 가입 때만 동의(디자인 175판, bundle.css 그대로. 처리방침 그다음 판 시행일부터): 로그인 카드는 Google 버튼만이라 카드 맨 위 버튼은 위 여백 없음.
+   가입 단계 .acct-join: 머리 .acct-head(처음 초점, 초점 테두리 없음), 고른 계정의 메일 .acct-mail, 필수 확인 둘(.check-row 그대로), 오류 줄 .acct-err,
+   주요 버튼 .acct-join-btn(카드 폭, cta. 크리스마스는 빨강), 가운데 텍스트 버튼 .acct-cancel */
+.acct > .g-btn:first-child { margin-top: 0; }
+.acct-head { margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--heading); word-break: keep-all; }
+.acct-head:focus { outline: none; }
+.acct-mail { margin: var(--space-1) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); overflow-wrap: anywhere; }
+.acct .acct-join-btn { margin-top: var(--space-4); }
+.acct .acct-cancel { display: flex; margin: var(--space-1) auto 0; }
 .g-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: var(--touch); margin-top: var(--space-2); padding: 0 12px; box-sizing: border-box;
   border: 1px solid #747775; border-radius: 24px; background: #FFFFFF; color: #1F1F1F; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; cursor: pointer; }
 .g-btn img { flex: none; width: 20px; height: 20px; }

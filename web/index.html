@@ -971,6 +971,25 @@
     <button type="button" class="btn-text danger" id="acct-del-ok">삭제</button>
   </div>
 </dialog>
+<!-- 졸업 요건 정보 동기화(디자인 178·181판, 글은 라이팅 12/3·법무 12/3. 처리방침 그다음 판 시행일부터, app.js 졸업 요건 정보 동기화):
+     묻기는 이 기기에 정보가 있고 아직 고르지 않았을 때 처음 올리기 전에 한 번(두 갈래가 같은 무게라 텍스트 버튼 둘, 처음 초점은 제목. 고르지 않고 닫으면 다음에 켤 때 다시).
+     끌 때는 [남겨 두기](이 기기만) [삭제](계정 정보를 지우고 다른 기기의 동기화도 꺼진다). 고르지 않고 닫으면 스위치는 켜진 채, 초점은 스위치 -->
+<dialog class="sheet ask" id="grad-ask" aria-labelledby="ga-title" aria-describedby="ga-text">
+  <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="ga-title" tabindex="-1" autofocus>졸업 요건 정보도 동기화할까요?</h2></div></div>
+  <div class="sheet-body"><p id="ga-text">성적과 TEPS 점수, 학과와 학번 등을 계정에 두고 다른 기기에서도 이어서 봐요. 계정 화면에서 언제든 바꿀 수 있어요</p></div>
+  <div class="sheet-actions">
+    <button type="button" class="btn-text" id="ga-local">이 기기에만</button>
+    <button type="button" class="btn-text" id="ga-sync">동기화</button>
+  </div>
+</dialog>
+<dialog class="sheet ask" id="grad-off" aria-labelledby="go-title" aria-describedby="go-text">
+  <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="go-title" tabindex="-1" autofocus>계정에 둔 졸업 요건 정보도 삭제할까요?</h2></div></div>
+  <div class="sheet-body"><p id="go-text">이 기기의 정보는 그대로 남아요. 삭제하면 다른 기기에서도 동기화가 꺼져요</p></div>
+  <div class="sheet-actions">
+    <button type="button" class="btn-text" id="go-keep">남겨 두기</button>
+    <button type="button" class="btn-text danger" id="go-del">삭제</button>
+  </div>
+</dialog>
 
 <!-- 켤 때 한 번 뜨는 알림 둘(디자인 160판, app.js launchNotices). 처리방침·이용 규칙 바뀜 알림(법무 11/23 ②): 제목만, [닫기] [보기](처리방침 페이지를 앱 밖으로).
      날짜 앞뒤는 줄바꿈 없는 공백(어느 폭에서나 '…이용 규칙이' / '11월 30일부터 바뀌어요' 두 줄). 글은 app.js 가 시행일(POLICY_NEXT)로 채운다 -->
