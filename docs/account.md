@@ -158,7 +158,8 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
     `JOINING`). 켜지 않으면 지금처럼(앱 옛 판, 묶음을 올리는 차례와 상관없이 깨지지 않게).
   - `signUpPending()`: 로그인돼 있는데 서버 자료가 없다(가입 도중 앱이 꺼졌다) → 화면이 가입 단계를 다시 띄운다. 연결이 없어 모르면 false(쓰기 전에 다시 본다).
   - `finishSignUp({ terms })`: `users/{uid}` 에 `updated`(서버 시각)를 merge 로 써 계정 자리를 만든다. 동의 기록(`terms`: 약관 시행일 글, `agreed`: 서버 시각)은
-    `CONSENT_FROM`(처리방침 그다음 판 시행일, 지금 null) 부터만 남기고, 그때 규칙에서 처음 한 번만 쓰고 못 고치게 한다(법무 12/1). 있는 계정은 기록 없이 그대로.
+    `CONSENT_FROM`(처리방침 그다음 판 시행일 `2026-12-10`, update173: 12/3 에 올림. 한국 날짜) 부터만 남기고, 그때 규칙에서 처음 한 번만 쓰고 못 고치게 한다(법무 12/1).
+    `terms` 는 동의한 이용약관의 시행일(그날부터 `2026-12-10`). 있는 계정은 기록 없이 그대로. 시험은 `configure({ consentFrom })` 로 날을 준다(안 주면 꺼짐).
   - `cancelSignUp()`: 서버 자료가 하나도 없을 때만 방금 생긴 인증 계정을 지우고(`removed: true`) 로그아웃한다. 서버 자료가 있거나 못 보면 지우지 않고 로그아웃만
     (있는 계정을 잘못 지우면 닉네임·친구가 주인 없이 남는다). 못 지운 계정은 아래 정해진 작업이 지운다.
   - 가입 도중 남은 인증 계정(가입 단계가 나간 뒤 만들어졌고, 서버 자료가 없고, 만든 지 하루가 지난 것): `scripts/cleanup_signups.py` 를 GitHub Actions 가 하루 한 번
@@ -166,7 +167,8 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
     Federation, 키 파일 없음). 설정 차례와 변수는 그 스크립트 머리 주석. 변수가 없으면 건너뛴다. 서비스 계정 역할은 쓰는 권한 셋만 묶은 맞춤 역할
     (`firebaseauth.users.get`, `firebaseauth.users.delete`, `datastore.entities.get`. 법무 12/3, update172).
     받는 것은 줄인다(update169, 법무 12/2): 계정 목록은 uid, 만든 때, 마지막 로그인 때만(Identity Toolkit `accounts:batchGet` 의 `fields`), 서버 자료는 있는지만
-    (`get_all` 의 `field_paths=[]`). GitHub 실행기(미국)에서 돌아서 처리방침 그다음 판에 GitHub Actions 줄을 넣고 그 판 시행일을 `SINCE` 에 넣는다.
+    (`get_all` 의 `field_paths=[]`). GitHub 실행기(미국)에서 돌아서 처리방침 그다음 판에 GitHub Actions 줄을 넣고 그 판 시행일을 `SINCE` 에 넣었다(`2026-12-10`, update173).
+    가입 화면도 그날 켠다(법무 12/3: 그날 정리 작업이 실제로 돌아야 한다. 키 없는 연결과 저장소 변수가 그 전에 있어야 하고, 안 되면 가입 화면을 그만큼 늦춘다).
   - 시험 `tests/signup_runner.mjs`(가짜 Firebase).
 - 친구 이름(update166, 사용자 12/2 '친구 닉네임도 내가 보는 것만으로는 바꿀 수 있도록. 카카오톡처럼. 만약 친구가 닉네임을 업데이트 했으면 내가 이름을 바꿨더라도
   친구가 설정한 이름으로 보이게', 법무 12/2 `법무_검토.md` 7절): 내가 친구에게 붙인 이름(닉네임과 같은 12자, 디자인 177판. 보이지 않는 글자는 뺌, sync.js `cleanFriendName`)은 나만 본다.
@@ -178,7 +180,7 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
     처리방침 그다음 판 시행일부터(법무 12/2: 친구 기능 제공 목적 안, 그 판 2-3절에 묶음). 그때 맞추기를 더한다(화면이 부르는 것은 그대로). 시험 `tests/friend_names_runner.mjs`.
 - 졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자'): 기기 `grad`(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크,
   채운 요건 줄, 입학 때 TEPS)와 `dept`(학과와 학번)를 `users/{uid}` 의 `grad` 칸 `{ grad, dept, updated, rev }` 하나로(나만 읽고 씀, 규칙 그대로). 마지막으로 본 화면(view)과 판 숫자는
-  안 보낸다. 남에게 가는 곳(친구 사본, 링크, 이미지, 신고)에는 지금처럼 안 넣는다. `GRAD_SYNC_FROM`(처리방침 그다음 판 시행일, 법무 답 뒤, 한국 날짜. 지금 null) 부터 `sync(store)` 가
+  안 보낸다. 남에게 가는 곳(친구 사본, 링크, 이미지, 신고)에는 지금처럼 안 넣는다. `GRAD_SYNC_FROM`(처리방침 그다음 판 시행일 `2026-12-10`, update173, 한국 날짜. 시험은 `configure({ gradSyncFrom })`, 안 주면 꺼짐) 부터 `sync(store)` 가
   시간표 다음에 같이 맞추고, 그 전에는 지금처럼 기기에만.
   - 한쪽만 바뀌었으면 그쪽(지운 성적도 옮겨 간다). 둘 다 바뀌었으면 지난번 맞춘 값(기기 `gradSync` 의 `base`)과 견줘 열쇠마다: 한쪽만 고친 것은 그쪽, 둘 다 고친 것은 이 기기 것
     (sync.js `mergeGrad`). 처음 맞추는 기기는 둘 다 남기고 겹치면 이 기기 것. 아무것도 넣지 않은 새 기기는 서버 것을 그대로 받는다.

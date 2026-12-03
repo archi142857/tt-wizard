@@ -31,7 +31,9 @@ const fsM = {
   writeBatch: () => { const ops = []; return { set: (r, d, o) => ops.push(() => fsM.setDoc(r, d, o)), delete: (r) => ops.push(() => docs.delete(r.path)), commit: async () => { for (const f of ops) await f(); } }; },
   serverTimestamp: () => TS,
 };
-account.configure({ sdk: { app: { initializeApp: () => ({}) }, auth: authM, firestore: fsM }, config: { apiKey: "k", projectId: "p" }, connect: async () => {} });
+// 동의 기록을 남기기 시작하는 날(CONSENT_FROM)은 시험에서 준다: 앞은 그날 전(update173 부터 CONSENT_FROM 에 날이 들어가 날짜에 따라 달라지지 않게)
+const sdkM = { app: { initializeApp: () => ({}) }, auth: authM, firestore: fsM };
+account.configure({ sdk: sdkM, config: { apiKey: "k", projectId: "p" }, connect: async () => {}, consentFrom: "2999-01-01" });
 const store = () => { const m = new Map(); return { get: (k) => (m.has(k) ? m.get(k) : null), set: (k, v) => m.set(k, v), keys: () => [...m.keys()], remove: (k) => m.delete(k) }; };
 const code = (p) => p.then(() => "ok", (e) => e.code || String(e));
 const out = {};
@@ -86,4 +88,13 @@ out.offlinePending = await (async () => { setUser({ uid: "u7", email: "g@gmail.c
 globalThis.offline = false;
 out.deletedEnd = [...deleted];
 out.invite = account.inviteLink({ nick: "영표", tag: "482193" });
+
+// 6. 처리방침 그다음 판 시행일(CONSENT_FROM, update173)부터는 가입하기가 동의 기록(동의한 이용약관의 시행일 terms, 서버 시각 agreed)을 남긴다
+account.configure({ sdk: sdkM, config: { apiKey: "k", projectId: "p" }, connect: async () => {}, consentFrom: "2000-01-01" });
+account.useSignUp(true);
+nextUser = { uid: "u8", email: "h@gmail.com", displayName: "H" };
+await account.signIn();
+await account.finishSignUp({ terms: "2026-12-10" });
+out.consentDoc = docs.get("users/u8");
+await account.signOut();
 console.log(JSON.stringify(out));

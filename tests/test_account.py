@@ -332,7 +332,7 @@ def test_grad_sync():
     if shutil.which("node") is None:
         pytest.skip("node 없음")
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
-    assert "export const GRAD_SYNC_FROM = null;" in js  # 법무 답과 처리방침 그다음 판 시행일 전에는 기기에만(날을 넣는 묶음이 이 줄도 고친다)
+    assert 'export const GRAD_SYNC_FROM = "2026-12-10";' in js  # 법무 답과 처리방침 그다음 판 시행일 전에는 기기에만(날을 넣는 묶음이 이 줄도 고친다)
     assert '{ mergeFields: ["grad", "updated"] }' in js  # grad 칸은 통째로 바꾼다(지운 성적이 서버에 남지 않게)
     run = subprocess.run(["node", str(ROOT / "tests" / "grad_sync_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
     r = json.loads(run.stdout)
@@ -380,14 +380,16 @@ def test_sign_up_step():
     r = json.loads(run.stdout)
     assert r["first"]["isNew"] is True and r["syncOld"] == "ok"  # 가입 단계를 안 쓰는 화면(옛 판)은 그대로
     assert r["second"]["isNew"] is True and r["pending"] is True and (r["syncJoining"], r["nickJoining"]) == ("JOINING", "JOINING") and r["u2Before"] is False
-    assert r["u2Doc"] == {"updated": {"ts": True}} and r["pendingAfter"] is False and r["syncAfter"] == "ok"  # 동의 기록은 아직(CONSENT_FROM 없음)
+    assert r["u2Doc"] == {"updated": {"ts": True}} and r["pendingAfter"] is False and r["syncAfter"] == "ok"  # 동의 기록은 CONSENT_FROM 전에는 아직
     assert r["again"]["isNew"] is False and r["cancelExisting"] == {"removed": False} and r["afterCancelExisting"] is None
     assert r["third"]["isNew"] is True and r["cancelNew"] == {"removed": True} and r["deleted"] == ["u3"] and r["afterCancelNew"] is None
     assert r["resume"] is True and r["failDelete"] == {"removed": False} and r["offlineCancel"] == {"removed": False} and r["offlinePending"] is False
     assert r["deletedEnd"] == ["u3"]
     assert r["invite"] == "https://archi142857.github.io/tt-wizard/f/#friend=%EC%98%81%ED%91%9C%23482193"  # 링크 미리보기 페이지 f/
+    # 그날부터는 동의한 이용약관의 시행일과 서버 시각을 남긴다(update173: 처리방침 그다음 판을 12/3 에 올려 12/10 시행, 날은 한국 날짜)
+    assert r["consentDoc"] == {"updated": {"ts": True}, "terms": "2026-12-10", "agreed": {"ts": True}}
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
-    assert "export const CONSENT_FROM = null;" in js  # 처리방침 그다음 판 시행일을 정하면 넣는다(그 전에는 동의 기록을 남기지 않는다)
+    assert 'export const CONSENT_FROM = "2026-12-10";' in js and "const today = () => new Date(Date.now() + 9 * 3600 * 1000)" in js
 
 
 def test_sdk_only_after_sign_in():

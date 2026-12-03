@@ -82,8 +82,9 @@ def test_accounts_take_only_uid_and_two_times():
 
 def test_main_skips_until_sign_up_ships_and_reports_failures(capsys):
     delete, db = FakeDelete(fail={"left2"}), FakeDb(set())
-    assert cs.SINCE is None  # 가입 단계(account.js useSignUp)와 처리방침 그다음 판 시행일(법무 12/2)에 그날을 넣는다
-    assert cs.main([], users=people(), delete=delete, db=db, now_ms=NOW) == 0 and delete.deleted == []
+    # 가입 단계(account.js useSignUp)와 처리방침 그다음 판 시행일(법무 12/2)에 그날을 넣었다(update173: 12/3 에 올려 12/10 시행). 날이 없으면 건너뛴다
+    assert cs.SINCE == "2026-12-10"
+    assert cs.main(["--since", ""], users=people(), delete=delete, db=db, now_ms=NOW) == 0 and delete.deleted == []
     assert "건너뜀" in capsys.readouterr().out
     assert cs.main(["--since", "2027-01-05"], users=people(), delete=delete, db=db, now_ms=NOW) == 1  # 못 지운 것이 있으면 실패로(다음 날 다시)
     out = capsys.readouterr().out

@@ -32,7 +32,7 @@ import datetime as dt
 import os
 import sys
 
-SINCE: str | None = None  # 가입 단계(account.js useSignUp)를 켠 웹 묶음이 나간 날('YYYY-MM-DD', 한국 날짜). 그 전에 만든 계정은 옛 흐름(로그인 때 동의)이라 지우지 않는다
+SINCE: str | None = "2026-12-10"  # update173: 처리방침 그다음 판 시행일(12/3 에 올림). 가입 화면도 그날 켠다(프론트엔드). 가입 단계(account.js useSignUp)를 켠 웹 묶음이 나간 날('YYYY-MM-DD', 한국 날짜). 그 전에 만든 계정은 옛 흐름(로그인 때 동의)이라 지우지 않는다
 DAY_MS = 24 * 60 * 60 * 1000
 KST = dt.timezone(dt.timedelta(hours=9))
 

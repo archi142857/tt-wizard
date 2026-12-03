@@ -2,7 +2,8 @@
 원문(docs/legal/*.md)에서 만든 그대로인지, 문안의 【】 를 다 풀었는지, 링크(글 속 주소·메일·기관 누리집)와 개발자 메일 제목,
 앱에 들어가기 전의 기능 줄(의견 보내기, Tachyon으로 보내기)이 빠지는지, 처리방침을 바꾼 판의 시행일·바뀐 기록·이전 판
 (web/privacy/2026-11-01/ update81, 2026-11-11/ update99. 11/20 판은 시행하지 않고 11/15 판으로 갈음, update116.
-11/30 판은 update145: 11/23 에 올려 7일 알림, 11/15 판은 privacy/2026-11-15/·terms/2026-11-15/ 이전 판)."""
+11/30 판은 update145: 11/23 에 올려 7일 알림, 11/15 판은 privacy/2026-11-15/·terms/2026-11-15/ 이전 판.
+12/10 판은 update173: 12/3 에 올려 7일 알림, 11/30 판은 privacy/2026-11-30/, terms/2026-11-30/ 이전 판)."""
 import re
 import sys
 from pathlib import Path
@@ -22,7 +23,7 @@ def test_pages_are_built_from_sources():
 
 
 @pytest.mark.parametrize("name", ["privacy", "support", "terms", "delete-account", "privacy-2026-11-01", "privacy-2026-11-11",
-                                  "privacy-2026-11-15", "terms-2026-11-15"])
+                                  "privacy-2026-11-15", "privacy-2026-11-30", "terms-2026-11-15", "terms-2026-11-30"])
 def test_page_shape(name):
     folder, title, *_ = lp.PAGES[name]
     text = (ROOT / "web" / folder / "index.html").read_text(encoding="utf-8")
@@ -55,9 +56,13 @@ def test_privacy_sections_and_dates():
     assert "<li>2026년 11월 15일 로그인(계정 및 친구)에 관한 사항을 추가하고, 베타 테스터 닉네임, 기기에만 저장하는 정보(학과, 학번, 수강한 과목, 성적)" in text
     old = "https://archi142857.github.io/tt-wizard/privacy/2026-11-15/"
     assert f"11월 13일에 공지한 11월 20일 방침(테스트용 구글 그룹)은 그룹을 개설하지 않아 시행하지 않고 11월 15일 방침으로 갈음하였습니다. 이전 방침: <a href=\"{old}\">{old}</a>" in text
-    # 11/30 판(update145, 사용자 11/23 '앞당겨', 법무 11/23. 문체는 update149): 이 판의 줄
-    assert f"<li>{lp.REVISED} 계정 번호, 앱 내 닉네임 신고, 친구에게 공개되는 시간표 테마에 관한 사항을 명시하고, 학교 계정 표시가 항상 표시되도록 변경하였습니다." in text
-    assert "아울러 방침 전체의 조문 체계와 표현을 정비하였습니다(내용은 같습니다)." in text
+    # 11/30 판(update145, 사용자 11/23 '앞당겨', 법무 11/23. 문체는 update149): 그 판의 줄과 이전 방침
+    assert "<li>2026년 11월 30일 계정 번호, 앱 내 닉네임 신고, 친구에게 공개되는 시간표 테마에 관한 사항을 명시하고, 학교 계정 표시가 항상 표시되도록 변경하였습니다." in text
+    old = "https://archi142857.github.io/tt-wizard/privacy/2026-11-30/"
+    assert f'아울러 방침 전체의 조문 체계와 표현을 정비하였습니다(내용은 같습니다). 이전 방침: <a href="{old}">{old}</a>' in text
+    # 12/10 판(update173, 사용자 12/3 '오늘', 법무 12/3, 공유 폴더 2-4절): 이 판의 줄
+    assert (f"<li>{lp.REVISED} 로그인한 이용자의 졸업 요건 정보를 서버에도 저장하여 기기 간에 동기화할 수 있도록 변경하고, 친구에게 붙인 이름, 가입 확인 절차 및 기록, "
+            "가입을 마치지 않은 계정의 삭제에 관한 사항을 추가하였습니다") in text
     assert "다만, 새로운 기능을 켜는 이용자에게만 적용되는 내용은 해당 기능을 켜는 화면에 이 방침의 링크를 두어 알리고 즉시 시행합니다." in text
     assert "2026년 11월 20일" not in text
     # 공유 카드가 앱에 들어가서(프론트엔드 ui100a, update83) 제1조④ 줄이 이 판에 있다
@@ -65,6 +70,21 @@ def test_privacy_sections_and_dates():
     for site in lp.SITES:
         assert f'href="https://{site}"' in text
     assert 'href="mailto:privacy@github.com"' in text and 'href="https://support.google.com/policies?p=privpol_privts"' in text
+
+
+def test_next_version_lines():
+    """12/10 판(update173, 공유 폴더 2-4절, 법무 12/3 '그 글로 올려'): 라이팅 12/3 두 곳(제14조 정리 작업 줄을 두 문장으로, 제2조① '그 이용약관의 시행일')과
+    update172 끔 표시를 전제로 한 문장, 졸업 요건 정보 줄, 친구에게 붙인 이름, 가입 확인 기록, GitHub Actions"""
+    text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
+    for words in ("가입을 마치지 않은 계정의 정리(제7조)는 로그인 계정을 조회하거나 삭제하고 서버 자료가 있는지 확인하는 권한만 가진 별도의 서비스 계정으로 실행합니다. "
+                  "이 계정에는 비밀 키가 없으며, 이 서비스의 코드 저장소에서 실행되는 작업에서만 사용할 수 있습니다.",
+                  "가입 확인 기록은 이용자가 이용약관에 동의하였는지와 그 이용약관의 시행일을 확인하는 데에만 이용합니다.",
+                  "이용자는 기기마다 동기화를 끌 수 있으며, 끌 때 서버에 저장된 정보를 삭제할 수 있습니다. 삭제하면 다른 기기의 동기화도 꺼집니다.",
+                  "친구에게 붙인 이름: 이용자가 친구에게 따로 붙인 이름(12자 이내) 및 이름을 붙일 때의 친구 닉네임.",
+                  "가입 확인 기록(동의한 이용약관의 시행일 및 동의 시각)", "자동 작업의 실행(GitHub Actions)",
+                  "로드맵 설정(졸업 목표 학기, 학기당 최대 학점)은 기기에만 저장합니다."):
+        assert text.count(words) == 1, words
+    assert "동의한 이용약관의 시행일을 확인하는" not in text and "비밀 키 없이" not in text
 
 
 def test_feedback_lines_wait_for_app(monkeypatch):
@@ -90,22 +110,35 @@ def test_old_version_stays_as_published():
     그 앞 이전 판은 다음 판 시행일로 굳혔다(update99). 판마다 그때 들어 있던 줄이 있고, 지금 판으로 가는 링크가 있다"""
     for name, effective, until, ending in (("2026-11-01", "2026년 11월 1일", "2026년 11월 11일", "이전 판이에요"),
                                            ("2026-11-11", "2026년 11월 11일", "2026년 11월 15일", "이전 판입니다"),
-                                           ("2026-11-15", "2026년 11월 15일", lp.REVISED, "이전 판입니다")):
+                                           ("2026-11-15", "2026년 11월 15일", "2026년 11월 30일", "이전 판입니다"),
+                                           ("2026-11-30", "2026년 11월 30일", lp.REVISED, "이전 판입니다")):
         src = re.sub(r"<!--.*?-->", "", (ROOT / "docs" / "legal" / f"privacy-{name}.md").read_text(encoding="utf-8"), flags=re.S)
-        assert re.findall(r"【[^】]*】", src) == (["【이 판 시행일】"] if name == "2026-11-15" else []), name
+        assert re.findall(r"【[^】]*】", src) == (["【이 판 시행일】"] if name == "2026-11-30" else []), name
         text = (ROOT / "web" / "privacy" / name / "index.html").read_text(encoding="utf-8")
         assert f'<p class="date">시행일: {effective}</p>' in text and f"{effective}부터 {until} 전날까지의 {ending}" in text
-        assert "정보 탭의 ‘의견 보내기’는" in text and ("구글 그룹" in text) == (name == "2026-11-15")  # 11/15 판은 17절 갈음 줄에만
         assert '<a href="../../privacy/">지금 판 개인정보 처리방침</a>' in text
+        if name == "2026-11-30":  # 11/30 판(update145, 문체 update149): 조 체계, 닉네임 신고, 의견 보내기는 정보 화면
+            assert "<h2>제17조(개인정보 처리방침의 변경)</h2>" in text and "닉네임 신고: 처리 완료 후 1년간 보유합니다." in text
+            assert "정보 화면의 ‘의견 보내기’는" in text and "교수 성명, 출발 및 도착 지점, 학과, 학번, 성적은 전송하지 않습니다." in text
+            assert "졸업 요건 정보" not in text and "친구에게 붙인 이름" not in text
+            continue
+        assert "정보 탭의 ‘의견 보내기’는" in text and ("구글 그룹" in text) == (name == "2026-11-15")  # 11/15 판은 17절 갈음 줄에만
         assert ("구글 설문지" in text) == (name != "2026-11-01")
         assert ("로그인(계정과 친구)" in text) == (name == "2026-11-15") and "닉네임 신고" not in text
     # 이용 규칙도 11/15 판을 이전 판으로(새 판 9절 '이전 판', 문서 11/23). 신고는 그때 메일이었다
     src = re.sub(r"<!--.*?-->", "", (ROOT / "docs" / "legal" / "terms-2026-11-15.md").read_text(encoding="utf-8"), flags=re.S)
-    assert re.findall(r"【[^】]*】", src) == ["【이 판 시행일】"]
+    assert re.findall(r"【[^】]*】", src) == []  # '…전날까지'는 11/30 판 시행일로 굳혔다(update173)
     text = (ROOT / "web" / "terms" / "2026-11-15" / "index.html").read_text(encoding="utf-8")
-    assert '<p class="date">시행일: 2026년 11월 15일</p>' in text and f"2026년 11월 15일부터 {lp.TERMS_REVISED} 전날까지의 이전 판입니다" in text
+    assert '<p class="date">시행일: 2026년 11월 15일</p>' in text and "2026년 11월 15일부터 2026년 11월 30일 전날까지의 이전 판입니다" in text
     assert "규칙에 어긋나는 닉네임은 메일로 신고할 수 있습니다(5절)" in text and '<a href="../../terms/">지금 판 이용약관</a>' in text
     assert "<h1>TT Wizard 이용 규칙</h1>" in text  # 이전 판은 그때 이름 그대로(update149)
+    # 이용약관 11/30 판(update173 에 이전 판으로): 그때 글 그대로, '…전날까지'는 지금 판 시행일
+    src = re.sub(r"<!--.*?-->", "", (ROOT / "docs" / "legal" / "terms-2026-11-30.md").read_text(encoding="utf-8"), flags=re.S)
+    assert re.findall(r"【[^】]*】", src) == ["【이 판 시행일】"]
+    text = (ROOT / "web" / "terms" / "2026-11-30" / "index.html").read_text(encoding="utf-8")
+    assert '<p class="date">시행일: 2026년 11월 30일</p>' in text and f"2026년 11월 30일부터 {lp.TERMS_REVISED} 전날까지의 이전 판입니다" in text
+    assert "<h1>TT Wizard 이용약관</h1>" in text and "① 이 약관은 서비스에 적용되며, 로그인 시 이용자의 동의를 받습니다." in text
+    assert "① 이 약관은 2026년 11월 30일부터 시행합니다." in text and '<a href="../../terms/">지금 판 이용약관</a>' in text and text.count("<strong>") == 3
 
 
 def test_login_version_lines():
@@ -116,7 +149,7 @@ def test_login_version_lines():
     for words in ("로그인은 선택 사항입니다. 로그인하지 않은 경우 이용자가 서비스에 입력한 과목, 시간표, 메모는 이용자의 기기에만 저장되고 개발자에게 전송되지 않습니다.",
                   "② 로그인한 이용자에 대하여 서버에 저장하는 정보(계정 및 친구 기능)는 다음과 같습니다. 로그인은 선택 사항입니다.",
                   "로그인 서비스가 함께 보관하는 Google 계정 이름 및 프로필 사진 주소(앱 화면에는 사용하지 않습니다), 학교 계정(snu.ac.kr) 여부",
-                  "교수 성명, 출발 및 도착 지점, 학과, 학번, 성적은 전송하지 않습니다.\n</li>",
+                  "교수 성명과 출발 및 도착 지점은 전송하지 않습니다.\n</li>",  # 12/10 판: 학과, 학번, 성적은 졸업 요건 정보 줄로
                   "‘친구에게 숨기기’를 선택한 과목과 일정은 이름과 강의실 없이 시간만 회색 칸으로 표시됩니다",
                   "(「개인정보 보호법」 제15조 제1항 제4호)", "Google LLC의 Firebase Authentication(미국.",
                   "계정 이름 및 프로필 사진 주소, 계정 번호 및 닉네임#번호(자료의 식별명), 접속 기록(IP 주소, 기기 및 브라우저 정보)",
@@ -125,7 +158,7 @@ def test_login_version_lines():
                   "로그인 화면과 로그인 중계 페이지(tt-wizard.firebaseapp.com)는 Google(Firebase)이 제공하며",
                   "정보 화면 상단에서 ‘계정 삭제’(또는 ‘계정’ → ‘계정 삭제’)를 누르고 확인 창에서 ‘삭제’를 누르면",
                   "최대 180일이 걸릴 수 있으며", "앱과 웹은 쿠키를 사용하지 않으며 분석 도구도 사용하지 않습니다", "해당 화면의 쿠키에는 Google의 개인정보 처리방침이 적용됩니다.</p>",
-                  "비공개 테스트 참가와 로그인은 만 14세 이상만 할 수 있으며(로그인 시 확인합니다)"):
+                  "비공개 테스트 참가와 로그인은 만 14세 이상만 할 수 있으며(처음 로그인하여 가입할 때 확인합니다)"):
         assert text.count(words) == 1, words
     delete = "https://archi142857.github.io/tt-wizard/delete-account/"
     assert f'계정 삭제 안내(<a href="{delete}">{delete}</a>)에 따라 이메일로 요청하시기 바랍니다' in text
@@ -156,12 +189,12 @@ def test_lawful_basis_and_bold_terms():
     assert "<li>정보주체의 동의를 받아 처리하는 개인정보(제1호): 비공개 테스트 참가 신청(구글 설문지), 베타 테스터 닉네임(닉네임 설문)" in basis
     assert basis.count("(제4호)") == 3 and basis.count("(제6호)") == 2  # 로그인·문의·테스트 운영은 제4호, 편람에 공개된 정보·건네받은 측정 기록은 제6호
     for words in ("이는 이용자가 로그인하여 요청한 서비스를 제공하고 이용약관에 따라 서비스를 운영하기 위한 처리입니다(「개인정보 보호법」 제15조 제1항 제4호).",
-                  "시간표 사본, 닉네임, 친구 목록은 이용자가 앱에서 전송한 것이고, 닉네임 신고는 신고인이 앱에서 전송한 것입니다.",
+                  "가입 확인 기록, 시간표 사본, 졸업 요건 정보, 닉네임, 친구 목록, 친구에게 붙인 이름은 이용자가 앱에서 전송한 것이고, 닉네임 신고는 신고인이 앱에서 전송한 것입니다.",
                   "⑥ 만 14세 미만 아동의 개인정보는 수집하지 않으므로(제15조) 법정대리인이 따로 권리를 행사할 일은 없습니다.",
                   "⑦ 이용자는 다른 사람의 개인정보를 닉네임이나 일정 제목에 넣어서는 안 됩니다(이용약관 제6조).",
                   "안드로이드 앱의 업데이트 확인, 관리자 권한 및 처리의 법적 근거에 관한 사항을 명시하였습니다"):
         assert text.count(words) == 1, words
-    assert '<p class="date">시행일: 2026년 11월 30일</p>' in text
+    assert f'<p class="date">시행일: {lp.REVISED}</p>' in text and lp.REVISED == "2026년 12월 10일"  # update173 에 12/3 에 올림
     assert "<strong>" not in text  # 굵게는 이용약관만
     terms = (ROOT / "web" / "terms" / "index.html").read_text(encoding="utf-8")
     strong = re.findall(r"<p><strong>(.*?)</strong></p>", terms, flags=re.S)
@@ -182,7 +215,13 @@ def test_terms_and_delete_account_pages():
     old = "https://archi142857.github.io/tt-wizard/terms/2026-11-15/"
     assert f'<p class="date">시행일: {lp.TERMS_REVISED}</p>' in terms and f"<p>① 이 약관은 {lp.TERMS_REVISED}부터 시행합니다.</p>" in terms
     assert f'<li>2026년 11월 15일 최초 시행(이전 약관: <a href="{old}">{old}</a>)' in terms
-    assert f"<li>{lp.TERMS_REVISED} 계정 번호에 관한 사항을 명시하고, 닉네임 신고를 앱에서 할 수 있도록 하였으며" in terms  # 11/30 판(update145)
+    assert "<li>2026년 11월 30일 계정 번호에 관한 사항을 명시하고, 닉네임 신고를 앱에서 할 수 있도록 하였으며" in terms  # 11/30 판(update145)
+    old = "https://archi142857.github.io/tt-wizard/terms/2026-11-30/"
+    assert f'이전 약관: <a href="{old}">{old}</a>' in terms
+    # 12/10 판(update173): 동의는 처음 로그인하여 가입할 때, 졸업 요건 정보 동기화와 수강 로드맵
+    assert (f"<li>{lp.TERMS_REVISED} 이용약관에 대한 동의를 처음 로그인하여 가입할 때 받도록 하고(제3조), 졸업 요건 정보의 동기화 및 수강 로드맵에 관한 사항을 "
+            "추가하였습니다(제4조, 제11조).") in terms
+    assert "① 이 약관은 서비스에 적용되며, 개발자는 이용자가 처음 로그인하여 가입할 때 이 약관에 대한 동의를 받습니다." in terms
     assert "친구 메뉴의 ‘닉네임 신고’를 통하여 신고할 수 있습니다. 신고인이 누구인지는 상대방에게 알리지 않습니다." in terms and "메일로 신고" not in terms
     assert "로그인은 Google 계정으로 하며, 만 14세 이상인 경우에만 로그인할 수 있습니다." in terms and "서울대학교의 공식 서비스가 아닙니다." in terms
     assert "친구에게 공개되는 정보의 범위는 개인정보 처리방침 제1조 제3항에서 정합니다." in terms  # 처리방침 제1조③과 같은 날 올린다(법무 11/23)
@@ -201,6 +240,7 @@ def test_terms_and_delete_account_pages():
     assert "계정 번호(6자리)는 다른 이용자에게 다시 부여되지 않도록 누구의 것이었는지 알 수 없는 상태로 보관합니다." in page
     assert "닉네임 신고는 처리 완료 후 1년간 보관합니다. 신고인 또는 피신고인이 계정을 삭제하더라도 해당 기간 동안 보관합니다." in page
     support = (ROOT / "web" / "support" / "index.html").read_text(encoding="utf-8")
+    assert "가입할 때 동의하는 약관은 이용약관(" in support and "로그인 시 동의하는" not in support  # update173(공유 폴더 2-3절, 이용약관과 같은 날)
     for path in ("delete-account", "terms"):
         url = f"https://archi142857.github.io/tt-wizard/{path}/"
         assert f'<a href="{url}">{url}</a>' in support

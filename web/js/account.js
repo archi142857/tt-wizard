@@ -23,7 +23,7 @@
 //                                store 를 주면 이 기기에 둔 이 계정의 친구 이름도 지운다(update166, 법무 12/2 '계정 삭제 때 같이')
 //   sync(store)                    store = { get(k), set(k, v), keys(), remove?(k) }(화면의 기기 저장소, 'ttw.' 를 뗀 열쇠) → { changed: [학기], uploaded, downloaded, grad }
 //                                  기기 시간표('timetables@<학기>')와 서버를 합쳐 둘 다 맞추고, 친구 기능을 켰으면 친구 사본도 올린다.
-//                                  GRAD_SYNC_FROM(처리방침 그다음 판 시행일, 지금 null) 부터는 졸업 요건 자료(기기 'grad'·'dept')도 맞춘다(update168).
+//                                  GRAD_SYNC_FROM(처리방침 그다음 판 시행일 2026-12-10, update173) 부터는 졸업 요건 자료(기기 'grad'·'dept')도 맞춘다(update168).
 //                                  grad: 서버 것을 받아 기기 'grad'·'dept' 를 바꿨다(화면은 졸업 요건과 학과·학번을 다시 그린다).
 //                                  gradAsk: 이 기기에 이미 넣은 졸업 요건 자료가 있어 처음 올리기 전에 물어야 한다(법무 12/2 ②: [맞추기] [이 기기에만] → setGradSync)
 //                                  gradOff: 다른 기기에서 [지우기]로 계정의 맞추기를 꺼서 이 기기도 껐다(update172. 기기 자료는 그대로, 고른 값은 'local')
@@ -85,9 +85,10 @@ let fb = null;
 let injected = null; // 시험용: { sdk: { app, auth, firestore }, config, connect, gradSyncFrom(졸업 요건 맞추기를 켜는 날, update168) }
 let apps = 0;
 
-/** 시험(node·에뮬레이터)에서 SDK 와 설정을 넣는다 */
-export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = undefined } = {}) {
-  injected = { sdk, config, connect, gradSyncFrom };
+/** 시험(node·에뮬레이터)에서 SDK 와 설정을 넣는다. 켜는 날(gradSyncFrom, consentFrom)을 주지 않으면 꺼진 채다(update173: 날이 들어간 뒤에도
+ *  시험이 날짜에 따라 달라지지 않게. 앱은 configure 를 부르지 않아 GRAD_SYNC_FROM, CONSENT_FROM 을 쓴다) */
+export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null } = {}) {
+  injected = { sdk, config, connect, gradSyncFrom, consentFrom };
   fb = null;
   signUp = null; // 가입 단계 기록(update163)은 사람마다
   apps += 1;
@@ -252,7 +253,7 @@ export async function signIn() {
 // 가입 전에는 서버에 아무것도 쓰지 않고, 떠나면 바로 로그아웃하고 지운다. 동의 기록은 users/{uid} 에 약관 시행일 글과 서버 시각 둘만, 처음 한 번
 // (처리방침 그다음 판 시행 뒤부터: CONSENT_FROM). 가입 도중 남은 인증 계정은 scripts/cleanup_signups.py 가 하루 한 번 지운다(늦어도 5일 안, 법무 12/1)
 
-export const CONSENT_FROM = null; // 동의 기록을 남기기 시작하는 날('YYYY-MM-DD', 처리방침 그다음 판 시행일). null 이면 남기지 않는다
+export const CONSENT_FROM = "2026-12-10"; // 동의 기록을 남기기 시작하는 날('YYYY-MM-DD', 처리방침 그다음 판 시행일: 12/3 에 올림, update173). null 이면 남기지 않는다
 let signUpOn = false; // 가입 단계를 쓰는 화면인가(useSignUp)
 let signUp = null; // { uid, pending }: 이 계정에 서버 자료가 없는지 본 것(로그인·signUpPending 때 한 번, finishSignUp·cancelSignUp 이 고친다)
 
@@ -289,8 +290,10 @@ export async function signUpPending() {
   return pendingFor(auth.currentUser.uid).catch(() => false); // 연결이 없으면 모른다: 동기화가 다음에 다시 본다(쓰기 전에 writer 가 본다)
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
-const consentOn = () => Boolean(CONSENT_FROM) && today() >= CONSENT_FROM;
+// 켜는 날은 한국 날짜다(update173: 전에는 UTC 날짜라 시행일 0~9시에 아직 꺼져 있었다). 시험은 configure 로 날을 준다
+const consentFrom = () => (injected && injected.consentFrom !== undefined ? injected.consentFrom : CONSENT_FROM);
+const today = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+const consentOn = () => Boolean(consentFrom()) && today() >= consentFrom();
 
 export async function finishSignUp({ terms = null } = {}) {
   const uid = await me();
@@ -448,7 +451,7 @@ async function syncNow(uid, store) {
 // 제 맞추기를 끈다(gradOff). 그사이 다른 기기가 다시 켜서 자료가 올라갔어도 epoch 가 이 기기가 맞춘 때와 다르면 끈다. 새 기기도 꺼진 계정이면 끈다.
 // 꺼진 뒤 이 기기에서 다시 켜면(setGradSync 'sync', offAt 보다 나중) 지난번 맞춘 값 없이 이 기기 자료와 계정 자료를 합치고(mergeGrad), 자료가 없어도 올려 꺼짐 표시를 푼다.
 // 다시 올리는 자료에는 epoch 와 offAt 을 그대로 둔다(다음 [지우기]는 새 epoch)
-export const GRAD_SYNC_FROM = null; // 졸업 요건 자료를 서버와 맞추기 시작하는 날('YYYY-MM-DD', 한국 날짜). null 이면 기기에만
+export const GRAD_SYNC_FROM = "2026-12-10"; // 졸업 요건 자료를 서버와 맞추기 시작하는 날('YYYY-MM-DD', 한국 날짜, 처리방침 그다음 판 시행일: update173). null 이면 기기에만
 const kstToday = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const gradFrom = () => (injected && injected.gradSyncFrom !== undefined ? injected.gradSyncFrom : GRAD_SYNC_FROM); // 시험은 configure 로 날을 준다
 const gradSyncOn = () => Boolean(gradFrom()) && kstToday() >= gradFrom();
