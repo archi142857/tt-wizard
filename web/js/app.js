@@ -9112,37 +9112,37 @@ function gradRoadmapView() {
   return out;
 }
 /** 다음 학기 카드(136~178판 다음 학기 보기의 카드 그대로, 180판에 로드맵 맨 위로. 사용자 12/3 '다음 학기 짜주는 건 틀이라도 남겨는 놓자'): 제목, 한 줄, 시간표 짜기
- *  (그 학기 대표 시간표로 가서 과목 추가를 연다. 검색 전 자리에 남은 요건 과목이 로드맵 첫 장 과목부터 뜬다). 그 학기 편람이 아직 없으면 '수강편람이 없어요'와
+ *  (그 학기 대표 시간표로 가서 과목 추가를 연다. 검색 전 자리에 남은 요건 과목이 로드맵 첫 장 과목부터 뜬다). 그 학기 편람이 아직 없으면 '수강편람이 아직 나오지 않았어요'와
  *  작년 같은 학기 편람으로 짜기(백엔드 11/17, 사용자 '작년 기준으로 미리짜보기 뭐 이런 옵션': 로드맵 첫 장 과목을 담은 동선 탐색 입력 화면, previewExplore).
- *  제목은 '다음 학기 시간표 미리 짜보기'(h2. 사용자 12/3 오후 '다음 학기 시간표 미리 짜보기로 바꿔줘'. 181판은 '다음 학기 미리 짜기': 사용자 12/3 새벽 '다음 학기에 대한
+ *  제목은 '다음 학기 시간표 미리 짜 보기'(h2. 사용자 12/3 오후 '다음 학기 시간표 미리 짜보기로 바꿔줘'를 라이팅 12/3 이 보조 용언만 띄어. 181판은 '다음 학기 미리 짜기': 사용자 12/3 새벽 '다음 학기에 대한
  *  언급이 없어져서 단순히 2027학년도 1학기만 남기면 별로인 것 같음. 뭔가 다음 학기 미리 짜보기 뭐 이런 키워드가 저 칸에 있기는 해야 할 거 같음')이고 학기 이름은 아래 줄 앞
- *  ('2027년 1학기 · 수강편람이 없어요').
- *  미리 보는 중이면 '2027년 1학기 · 작년 편람으로 짜요'(라이팅 12/3: 학기 이름이 둘이면 어느 쪽이 짜는 학기인지 헷갈려 누른 버튼 '작년 편람으로 짜기'와 같은 말로.
- *  제목에 '미리'가 있어 180판까지의 '미리 짜요'에서 뺐다) */
+ *  ('2027년 1학기 · 수강편람이 아직 나오지 않았어요').
+ *  미리 보는 중이면 '2027년 1학기 · 수강편람이 나오기 전까지 작년 편람으로 짜요'(사용자 12/3 오후 '아직 편람 업데이트가 안되어서 작년 편람으로 짠다는 걸 인지할 수 있게',
+ *  글은 라이팅 12/3: '나오기 전까지'가 아직 안 나온 것과 그때까지만인 것을 같이 말한다. 학기 이름이 둘이면 어느 쪽이 짜는 학기인지 헷갈려 작년 학기 이름은 넣지 않는다.
+ *  제목에 '미리'가 있어 180판까지의 '미리 짜요'에서 뺐다). 폰에서 두 줄이 될 수 있다(꼴은 디자인이 본다) */
 function rmNextCard() {
   const next = R.nextRegularTerm(gradNow.cur), ready = R.hasCoursebook({ list: state.semesters }, next); // 진짜 편람만(미리 보기 칸은 hasCoursebook 이 뺀다)
   const base = previewBase(next), last = lastYearTerm(next), canPreview = !ready && state.semesters.some(([x, , b]) => x === last && !b);
   return h("div", { class: "card gr-next" },
-    h("h2", { class: "gr-next-t" }, "다음 학기 시간표 미리 짜보기"),
-    // '보여 드려요'는 쓰지 않는다(디자인 145판). 미리 보는 동안(base 는 늘 작년 같은 학기)은 '작년 편람으로 짜요'(라이팅 12/3)
-    h("p", { class: "gr-next-m" }, `${R.termName(next)} · ${base ? "작년 편람으로 짜요" : ready ? "남은 졸업 요건 과목 우선" : "수강편람이 없어요"}`),
+    h("h2", { class: "gr-next-t" }, "다음 학기 시간표 미리 짜 보기"),
+    // '보여 드려요'는 쓰지 않는다(디자인 145판). 미리 보는 동안(base 는 늘 작년 같은 학기)은 '수강편람이 나오기 전까지 작년 편람으로 짜요'(라이팅 12/3)
+    h("p", { class: "gr-next-m" }, `${R.termName(next)} · ${base ? "수강편람이 나오기 전까지 작년 편람으로 짜요" : ready ? "남은 졸업 요건 과목 우선" : "수강편람이 아직 나오지 않았어요"}`),
     ready ? h("button", { type: "button", class: "btn-primary gr-next-go", "data-next": next, "data-gk": "next" }, "시간표 짜기") : null,
     canPreview ? h("button", { type: "button", class: "btn-secondary gr-next-go", "data-pre": next, "data-gk": "pre" }, "작년 편람으로 짜기") : null); // 10자(151판, 점검표 6의 예외)
 }
-/** 조건 카드(수강한 과목의 평점 카드 꼴 .card.gpa.rm-cond, 다음 학기 카드 아래 space-6): 졸업 목표와 그 아래 '2028년 2학기까지 학기 4개', 학기당 최대 학점과 그 아래 결과 줄(aria-live) */
+/** 조건 카드(수강한 과목의 평점 카드 꼴 .card.gpa.rm-cond, 다음 학기 카드 아래 space-6): 졸업 목표, 학기당 최대 학점과 그 아래 결과 줄(aria-live).
+ *  졸업 목표 아래 줄 '2028년 2학기까지 학기 4개'(180판)는 뺐다(사용자 12/3 오후 '이건 굳이 없어도 될 말인듯'. 학기마다의 해는 장 제목 옆에 있다) */
 function rmCond(plan) {
-  const { from, to, targets } = rmTerms(), { cap } = rmStore();
+  const { to, targets } = rmTerms(), { cap } = rmStore();
   return h("div", { class: "card gpa rm-cond" }, h("ul", { class: "list" },
     h("li", {}, h("label", { class: "k", for: "rm-goal" }, "졸업 목표"),
-      h("select", { class: "browse-select", id: "rm-goal", "data-rm": "to", "data-gk": "rm:to", "aria-describedby": "rm-goal-s" },
-        targets.map((t) => h("option", { value: t, selected: t === to }, rmTermName(t)))),
-      h("span", { class: "s", id: "rm-goal-s" }, rmGoalText(from, to))),
+      h("select", { class: "browse-select", id: "rm-goal", "data-rm": "to", "data-gk": "rm:to" },
+        targets.map((t) => h("option", { value: t, selected: t === to }, rmTermName(t))))),
     h("li", {}, h("label", { class: "k", for: "rm-cap" }, "학기당 최대 학점"),
       h("select", { class: "browse-select", id: "rm-cap", "data-rm": "cap", "data-gk": "rm:cap", "aria-describedby": "rm-need" },
         RM_CAPS.map((n) => h("option", { value: String(n), selected: n === cap }, `${n}학점`))),
       h("span", { class: "need", id: "rm-need", "aria-live": "polite" }, plan ? rmNeed(plan) : null))));
 }
-const rmGoalText = (from, to) => `${R.termName(to)}까지 학기 ${R.regularTerms(from, to).length}개`;
 /** 결과 줄: '요건 과목 25개 중 23개를 넣었어요', 다 넣으면 '요건 과목 23개를 모두 넣었어요'(넣은 수만 700). 넣을 요건 과목이 없으면 비운다 */
 function rmNeed(plan) {
   const { total, placed } = plan.counts;
@@ -9273,8 +9273,6 @@ function rmRepaint() {
   let plan = null;
   try { plan = rmPlan(); } catch { rmFail(); return; }
   if (!plan) { if (!view.querySelector(".rm-wait")) { while (cond.nextSibling) cond.nextSibling.remove(); cond.after(h("div", { class: "rm-wait" })); } rmLoad(); return; }
-  const { from, to } = rmTerms();
-  $("rm-goal-s").textContent = rmGoalText(from, to);
   $("rm-need").replaceChildren(...rmNeed(plan));
   while (cond.nextSibling) cond.nextSibling.remove();
   cond.after(...rmBody(plan));
@@ -11794,16 +11792,16 @@ function licenseBlocks(text) {
 
 // ---------------------------------------------------------------- 의견 보내기
 // 디자인 102판 'Feedback'(10/31 사용자: "그 버그 제보나 기능 제안 이런 거 받는 창구 필요함", 창구는 "GitHub 이슈", "앱에서 입력해서 제보하면 깃허브에 쌓이도록"):
-// 정보 안의 하위 화면. 종류(버그 제보 | 기능 제안), 제목(50자, 비워도 된다), 내용(500자. 이름은 종류를 따라 '있었던 일'·'제안')을 쓰고 'GitHub에 올리기'를 누르면
+// 정보 안의 하위 화면. 종류(버그 제보 | 기능 제안), 제목(50자, 비워도 된다), 내용(500자. 이름은 종류를 따라 '제보 내용'·'제안 내용'. 12/3 사용자 "각각 제보 내용, 제안 내용으로 바꿔줘")을 쓰고 'GitHub에 올리기'를 누르면
 // 그 글을 채운 GitHub 새 이슈 주소를 바깥 링크처럼 연다(스토어 앱은 Capacitor Browser, 웹은 새 탭). 올리기는 열린 화면에서 쓴 사람이 자기 GitHub 계정으로 한다:
 // 앱은 아무것도 보내지 않는다(서버 없음). 주소와 칸은 백엔드 update73 의 양식(.github/ISSUE_TEMPLATE 의 bug.yml·idea.yml)과 docs/feedback.md 가 정했고
 // tests/test_issue_forms.py 가 이 파일의 주소를 본다(라벨 칸은 넣지 않는다: 쓰기 권한이 없는 사람이 주면 GitHub 가 404, 라벨은 양식이 단다).
 // 쓴 글은 기기에 두지 않는다. 누른 뒤 이 화면을 떠나면 비우고, 누르기 전에 떠나면 고른 종류와 함께 앱을 닫을 때까지 남는다(뒤로를 잘못 눌러도 잃지 않게).
 // 스낵바는 띄우지 않는다(열린 GitHub 화면이 알린다). 한도 안의 글은 주소가 6,000자를 넘지 않아 길이 오류 줄은 없다(한글은 주소에서 9자: 제목 50·내용 500·앱 정보로 5,300자 안팎)
 const FEEDBACK_URL = "https://github.com/Archi142857/tt-wizard/issues/new";
-const FEEDBACK_KIND = { // 종류 → 양식 파일, 제목 머리말(양식의 title 과 같다), 내용 칸 이름(양식의 'what' 칸 이름과 같아 GitHub 로 넘어가서도 같은 말이 보인다)
-  bug: { form: "bug.yml", head: "[버그]", what: "있었던 일" },
-  idea: { form: "idea.yml", head: "[제안]", what: "제안" },
+const FEEDBACK_KIND = { // 종류 → 양식 파일, 제목 머리말(양식의 title 과 같다), 내용 칸 이름(12/3 사용자가 정한 말. 양식의 'what' 칸 이름은 백엔드 몫이라 따로 맞춘다)
+  bug: { form: "bug.yml", head: "[버그]", what: "제보 내용" },
+  idea: { form: "idea.yml", head: "[제안]", what: "제안 내용" },
 };
 const fbWhat = $("fb-what"), fbTitle = $("fb-title"), fbSend = $("fb-send");
 let fbSent = false; // 'GitHub에 올리기'를 누른 뒤 고치지 않았다(이 화면을 떠나면 비운다)
