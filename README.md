@@ -372,7 +372,7 @@ docs/                        방법과 결정 (travel_time_method, experiments, 
   screenshots/               이 README 의 앱 화면 캡처
 licenses/                    앱에만 들어가는 다른 사람 코드의 고지문 (Capacitor, AndroidX, Cordova, Google)
 tests/                       pytest, node 시험(*_runner.mjs), Firestore 규칙 시험(rules_test.mjs)
-.github/workflows/           sync(편람 갱신), pages(웹 배포), app(앱 빌드), release(서명한 AAB), firebase(규칙 시험)
+.github/workflows/           sync(편람 갱신), pages(웹 배포), app(앱 빌드), release(서명한 AAB), firebase(규칙 시험), cleanup-signups(가입을 마치지 않은 계정 삭제)
 ```
 
 </details>
@@ -396,7 +396,7 @@ tests/                       pytest, node 시험(*_runner.mjs), Firestore 규칙
 | 코드: `ttwizard/`, `scripts/`, `tests/`, `firebase/`, `web/` 의 HTML, CSS, JS(`web/vendor/` 빼고), `app/`(아이콘 빼고), 가짜 예시 자료 `data/sample/` | 이 저장소 | MIT (`LICENSE`) |
 | `data/magicmap/` 의 받은 파일 셋(`roads_graph_updated.json`, `roads.geojson`, `building_pair_times.csv`) | [캠퍼스 마법 지도](https://moreadorecampus.com/) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). © [OpenStreetMap 기여자](https://www.openstreetmap.org/copyright), © [캠퍼스 마법 지도](https://moreadorecampus.com/). 보행 그래프가 OpenStreetMap 바탕이라 그 파생 데이터베이스이고, 다른 분이 이 자료를 쓸 때의 조건은 ODbL 입니다. TT Wizard 는 이 저장소에 싣는 것(2026-09-29)과 스토어 무료 배포(2026-11-05)를 제공자에게 허락받았고, 광고나 유료 기능에 쓰게 되면 제공자와 다시 협의하기로 했습니다. MIT 대상이 아닙니다(`data/magicmap/README.md`) |
 | 받은 그래프로 만든 것: `data/magicmap/` 의 나머지(`roads_graph_slope.json`), 그 위에서 계산한 `travel.csv`, `travel_slope.csv`, `route_stats.csv`, `route_paths.json` | 캠퍼스 마법 지도 + 이 저장소 | 받은 파일과 같이 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © [OpenStreetMap 기여자](https://www.openstreetmap.org/copyright), © [캠퍼스 마법 지도](https://moreadorecampus.com/)(`data/README.md`). 경사를 반영한 값(`travel_slope.csv`, `route_stats.csv` 의 경사 칸)과 수치지형도로 그린 패치는 국토지리정보원 출처(공공누리 제1유형, 아래 줄)도 같이 따릅니다 |
-| OpenStreetMap 에서 온 것: `data/osm_*.geojson`, `building_entrances.*`(출입구 자리), `graph_patch/dorm.geojson`, `basemap.json` 의 초록, 길 선, 도로면(큰길 등급) 층 | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). GeoJSON 은 파일 안 `meta`, `basemap.json` 은 층마다 `src_layers` 에도 적었습니다. 전문은 `web/licenses/odbl.txt` 에 있습니다 |
+| OpenStreetMap 에서 온 것: `data/osm_*.geojson`, `data/hubs.csv` 의 정류장 좌표(주요 거점 '행정관 정류장'), `building_entrances.*`(출입구 자리), `graph_patch/dorm.geojson`, `basemap.json` 의 초록, 길 선, 도로면(큰길 등급) 층 | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). GeoJSON 은 파일 안 `meta`, `basemap.json` 은 층마다 `src_layers` 에도 적었습니다. 전문은 `web/licenses/odbl.txt` 에 있습니다 |
 | 국토지리정보원 수치지형도에서 온 것: `basemap.json` 의 건물, 도로면 모양, 인도, 물, 경사를 반영한 이동시간(`travel_slope.csv`)과 층 추정(`building_entrances.*`의 `floor_est`), 1:1,000 으로 그린 길과 접속선(`graph_patch/gwanaksa.geojson`, `links.geojson`, `campus.geojson` 의 일부). 등고선과 고도, 높이차, 경사, 지형 모형은 2026-11-03 부터 저장소에 두지 않습니다 | 국토지리정보원 수치지형도(1:5,000, 1:1,000, [국토정보플랫폼](https://map.ngii.go.kr)) | 공공누리 제1유형(출처 표시). 원본은 저장소에 없습니다. 공간정보관리법의 절차가 따로 있습니다(`docs/topo.md`). 출처 문장과 조건은 `web/licenses/kogl-type1.txt` 에 있습니다 |
 | 수강편람: `data/raw/`, `lectures.json`, `data/history/`, `data/changes/`, `stats.csv`, `buildings_history.csv` | 서울대학교 수강신청 시스템 강좌검색 | 서울대학교 자료. MIT 대상이 아닙니다 |
 | 건물 번호, 이름, 좌표: `buildings.csv`, `campus_buildings.csv` | [서울대학교 캠퍼스맵](https://map.snu.ac.kr) | 서울대학교 자료. MIT 대상이 아닙니다 |
