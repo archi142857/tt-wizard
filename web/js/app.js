@@ -7966,7 +7966,9 @@ function catalogData() {
 }
 /** 보이는 학기 중 가장 최근의 해(학년을 셈한다) */
 const latestYear = () => Number(String(state.current || kstToday()).slice(0, 4)) || new Date().getFullYear();
-const clampGrade = (g) => Math.min(6, Math.max(1, g));
+/** 학년 끝: 재학연한(학사 8년, 복수전공이나 연합전공이 있으면 9년. 디자인 183판, 백엔드 update175: 로드맵 졸업 목표가 재학연한까지라 학년도 그만큼. 182판까지 6학년) */
+const gradeTop = (others) => ((others || []).some((o) => o.kind === "double") ? 9 : 8);
+const clampGrade = (g, others) => Math.min(gradeTop(others), Math.max(1, g));
 function deptSaved() {
   const v = store.get(DEPT, null);
   if (!(v && v.major && v.major.id && Number.isInteger(v.year))) return null;
@@ -7974,7 +7976,7 @@ function deptSaved() {
   return Number.isInteger(v.major.entry) && v.major.entry !== v.year + 1 ? { ...v, major: { ...v.major, entry: v.year + 1 } } : v;
 }
 /** 지금 학년: 저장한 해보다 새 해의 학기 자료가 왔으면 그만큼 더한다 */
-const deptGrade = (v) => clampGrade((Number(v.grade) || 1) + Math.max(0, latestYear() - (Number(v.gradeYear) || latestYear())));
+const deptGrade = (v) => clampGrade((Number(v.grade) || 1) + Math.max(0, latestYear() - (Number(v.gradeYear) || latestYear())), v.others);
 /** 정보 줄·졸업 요건 머리 값 '동물생명공학전공 외 · 25학번'. 다른 전공이 있으면 수 없이 '외'만(11/15 사용자: "외 2 이게 뭐임. 차라리 외 만 남겨두던지 상세하게 적던지".
  *  한 줄 값이라 다 적으면 잘린다. 다른 전공은 누르면 나오는 학과와 학번 화면에) */
 function deptLabel(v) {
@@ -8015,7 +8017,7 @@ function deptValue() {
   const u = ddUnit(), entry = askEntry(u) && dd.year ? dd.year + 1 : null; // 전공 진입은 묻지 않고 학번 + 1(보통 1학년을 마치고 고른다)
   const id = u.splits ? (dd.prog === UNDECIDED ? u.id : dd.prog) : u.programs[0] || u.id;
   return {
-    v: 1, major: { id, entry }, others: dd.others.map((o) => ({ ...o })), year: dd.year, grade: dd.grade || clampGrade(latestYear() - dd.year + 1), gradeYear: latestYear(),
+    v: 1, major: { id, entry }, others: dd.others.map((o) => ({ ...o })), year: dd.year, grade: dd.grade || clampGrade(latestYear() - dd.year + 1, dd.others), gradeYear: latestYear(),
     name: u.splits && dd.prog && dd.prog !== UNDECIDED ? progName(dd.prog) : u.name, // 고른 가장 아래 칸의 이름, 미정이면 학과 이름
     names: dd.others.map((o) => progShort(o.id)),
   };
@@ -8052,7 +8054,10 @@ function renderDeptForm() {
   const top = latestYear(), years = [];
   for (let y = top; y >= top - 11; y -= 1) years.push([y, `${String(y).slice(2)}학번`]);
   fillSel($("dp-year"), years, d.year, !ok);
-  const grades = [1, 2, 3, 4, 5, 6].map((g) => [g, `${g}학년`]);
+  // 학년 1~8학년, 복수전공이나 연합전공을 넣었으면 9학년까지(183판). 9학년을 고른 뒤 그 전공을 빼면 8학년
+  const gTop = gradeTop(d.others);
+  if (d.grade > gTop) d.grade = gTop;
+  const grades = range(1, gTop).map((g) => [g, `${g}학년`]);
   fillSel($("dp-grade"), grades, d.year ? d.grade : "", !ok || !d.year);
   paintDeptTeps();
   $("dept-done").disabled = !(ok && ddReady() && (deptMode === "setup" || ddKey(d) !== ddFrom));
@@ -8189,7 +8194,7 @@ function applyGuess(g) {
 }
 function setDeptYear(y) {
   dd.year = y || null;
-  if (!dd.touched.has("grade")) dd.grade = y ? clampGrade(latestYear() - y + 1) : null;
+  if (!dd.touched.has("grade")) dd.grade = y ? clampGrade(latestYear() - y + 1, dd.others) : null;
 }
 $("view-dept").addEventListener("change", (e) => {
   const t = e.target;
@@ -9111,7 +9116,7 @@ function rmPlan() {
     delete opts.lectureLang;
     plan = R.planRoadmap(view.plan || [], opts);
   }
-  gradNow.rm = { key, plan };
+  gradNow.rm = { key, plan, opts, early: undefined }; // early: 가장 이른 목표({ to } | null, 셈하기 전 undefined. rmEarliest)
   // 시간표 짜기로 연 과목 추가의 남은 요건 과목(기본 순)은 로드맵 첫 정규 학기 장의 과목부터(179·180판. reqRows. 첫 장이 계절학기일 수 있다)
   const first = plan.terms.find((t) => !t.seasonal);
   rmFirst = first ? { term: first.term, keys: new Map(first.courses.map((c, i) => [same(c.code), i])), same } : null;
@@ -9123,7 +9128,7 @@ function gradRoadmapView() {
   let plan = null, failed = false;
   try { plan = rmPlan(); } catch { failed = true; }
   const out = [rmNextCard(), rmCond(plan)];
-  if (plan) out.push(...rmBody(plan));
+  if (plan) { out.push(...rmBody(plan)); rmEarliest(); }
   else {
     out.push(h("div", { class: "rm-wait" }));
     if (failed) queueMicrotask(() => rmFail()); else rmLoad();
@@ -9160,13 +9165,58 @@ function rmCond(plan) {
     h("li", {}, h("label", { class: "k", for: "rm-cap" }, "학기당 최대 학점"),
       h("select", { class: "browse-select", id: "rm-cap", "data-rm": "cap", "data-gk": "rm:cap", "aria-describedby": "rm-need" },
         RM_CAPS.map((n) => h("option", { value: String(n), selected: n === cap }, `${n}학점`))),
-      h("span", { class: "need", id: "rm-need", "aria-live": "polite" }, plan ? rmNeed(plan) : null))));
+      h("span", { class: "need", id: "rm-need", "aria-live": "polite" }, plan ? rmNeed(plan) : null))), plan ? rmShort(plan) : null);
+}
+/** 졸업 판정 띠(디자인 183판, 사용자 12/3 '목표까지 졸업 못하면 졸업 못한다는 것도 알려줘야 해. 그냥 졸업 목표 시기까지 로드맵 채워버리지 말고', 백엔드 update175
+ *  ok, earliestRoadmapTarget. 글은 라이팅 12/3, 법무 12/3 '졸업 사정으로 안 읽혀'): 목표까지 다 넣지 못하면(엔진 ok 가 false) 조건 카드 맨 아래 .rm-short.
+ *  제목 '4학년 2학기까지는 졸업 요건을 다 채우지 못해요'(학기는 고른 목표, '졸업 요건'은 줄바꿈 없는 공백으로 묶어 좁은 폭에서 '…까지는' 뒤에서 꺾인다),
+ *  가장 이른 목표가 있으면 '가장 빠른 졸업 목표는 5학년 1학기예요'와 카드 폭 '이 목표로 바꾸기'(위 글을 aria-describedby), 늦춰도 안 되면 제목만
+ *  '졸업 목표를 늦춰도 졸업 요건을 다 채우지 못해요'(까닭은 넣지 못한 과목의 줄). 가장 이른 목표는 짜기를 몇 번 더 해서 그림을 먼저 그리고 뒤에 셈한다(rmEarliest:
+ *  그 사이는 제목만). 제목은 결과 줄의 aria-live 가 이어 읽어(rmNeed) 보이는 제목은 aria-hidden. 다 넣으면 띠가 없다 */
+const RM_NB = "\u00a0";
+function rmShortTitle(plan) {
+  const e = gradNow.rm && gradNow.rm.plan === plan ? gradNow.rm.early : undefined;
+  return e === null ? `졸업 목표를 늦춰도 졸업${RM_NB}요건을 다 채우지 못해요` : `${rmTermName(rmTerms().to)}까지는 졸업${RM_NB}요건을 다 채우지 못해요`;
+}
+function rmShort(plan) {
+  if (!plan || plan.ok !== false) return null;
+  const e = gradNow.rm && gradNow.rm.plan === plan ? gradNow.rm.early : undefined;
+  return h("div", { class: "rm-short" }, h("p", { class: "rm-short-t", "aria-hidden": "true" }, rmShortTitle(plan)),
+    e ? h("p", { class: "rm-short-m", id: "rm-short-m" }, `가장 빠른 졸업 목표는 ${rmTermName(e.to)}예요`) : null,
+    e ? h("button", { type: "button", class: "btn-secondary rm-short-go", "data-rmgo": e.to, "data-gk": "rmgo", "aria-describedby": "rm-short-m" }, "이 목표로 바꾸기") : null);
+}
+/** 띠와 결과 줄의 이어 읽는 제목을 지금 짠 것으로(조건 카드는 그대로 두고) */
+function paintRmShort() {
+  const cond = $("grad-body").querySelector(".gr-view.rm-view .rm-cond"), plan = gradNow && gradNow.rm && gradNow.rm.plan;
+  if (!cond || !plan) return;
+  const old = cond.querySelector(":scope > .rm-short"), next = rmShort(plan), had = old && old.contains(document.activeElement);
+  if (old) old.remove();
+  if (next) cond.append(next);
+  const need = $("rm-need"), kids = rmNeed(plan), box = h("span", {}, ...kids);
+  if (need.textContent !== box.textContent) need.replaceChildren(...box.childNodes); // 같은 글이면 그대로 둔다(aria-live 가 다시 읽지 않게)
+  if (had) $("rm-goal")?.focus({ preventScroll: true }); // 띠 안에 있던 초점은 졸업 목표 선택칸으로(띠를 다시 그렸다)
+}
+/** 가장 이른 목표(R.earliestRoadmapTarget, 짜기 1 + log2(목표 수) 번): 다 넣지 못했을 때만 그린 뒤에 셈하고 띠를 다시 그린다. 같은 조건이면 한 번 */
+function rmEarliest() {
+  const r = gradNow && gradNow.rm;
+  if (!r || r.plan.ok !== false || r.early !== undefined || r.earlyAt || typeof R.earliestRoadmapTarget !== "function") return;
+  r.earlyAt = setTimeout(() => {
+    if (!gradNow || gradNow.rm !== r) return; // 그사이 다시 짰다(그 짠 것이 다시 부른다)
+    const run = (o) => R.earliestRoadmapTarget(gradNow.view.plan || [], o, rmTerms().targets);
+    let e = null;
+    try { e = run(r.opts); } catch {
+      try { const o = { ...r.opts }; delete o.lectureLang; e = run(o); } catch { e = null; } // 짜기와 같이 강의 언어 없이 한 번 더
+    }
+    r.early = e && e.to ? { to: e.to } : null;
+    paintRmShort();
+  }, 0);
 }
 /** 결과 줄: '요건 과목 25개 중 23개를 넣었어요', 다 넣으면 '요건 과목 23개를 모두 넣었어요'(넣은 수만 700). 넣을 요건 과목이 없으면 비운다 */
 function rmNeed(plan) {
   const { total, placed } = plan.counts;
-  if (!total) return [];
-  return placed < total ? ["요건 과목 ", `${total}개 중 `, h("b", {}, String(placed)), "개를 넣었어요"] : ["요건 과목 ", h("b", {}, String(total)), "개를 모두 넣었어요"];
+  const said = plan.ok === false ? [h("span", { class: "sr-only" }, `${total ? " " : ""}${rmShortTitle(plan)}`)] : []; // 띠 제목도 같은 알림으로(183판)
+  if (!total) return said;
+  return [...(placed < total ? ["요건 과목 ", `${total}개 중 `, h("b", {}, String(placed)), "개를 넣었어요"] : ["요건 과목 ", h("b", {}, String(total)), "개를 모두 넣었어요"]), ...said];
 }
 // 자리(엔진 slots kind, 180판): 교양 자리(이름은 요건, 교양 학점만 남으면 '교양'), 전공 자리(작년 편람에 고를 전선이 모자란 만큼, 이름은 과목 줄 label 규칙),
 // 일반선택 자리(졸업 학점까지 남는 만큼, 이름 '일반선택'). [종류, 아래 줄 앞말, 풀이와 넣지 못한 자리 줄의 이름]. 한 장의 같은 요건 자리는 한 줄(학점 합, 아래 줄은 수만)
@@ -9182,8 +9232,7 @@ function rmBody(plan) {
   const rest = rmRestRows(plan);
   if (plan.left.length || rest.length) { // 과목 없이 못 넣은 자리만 남아도 묶음을 보인다(180판)
     out.push(h("h2", { class: "section-title rm-st" }, "넣지 못한 과목", h("span", { class: "count" }, String(plan.left.length + rest.length))),
-      h("div", { class: "card rm-out" }, h("ul", { class: "rm-list" }, plan.left.map(rmOutRow), rest)),
-      h("p", { class: "rm-tip" }, "졸업 목표를 늦추거나 학기당 최대 학점을 늘려 보세요"));
+      h("div", { class: "card rm-out" }, h("ul", { class: "rm-list" }, plan.left.map(rmOutRow), rest))); // 아래 팁 한 줄은 183판에 없앴다(조건 카드의 띠가 말한다)
   }
   const notes = rmNotes(plan);
   if (notes.length) {
@@ -9296,10 +9345,11 @@ function rmRepaint() {
   let plan = null;
   try { plan = rmPlan(); } catch { rmFail(); return; }
   if (!plan) { if (!view.querySelector(".rm-wait")) { while (cond.nextSibling) cond.nextSibling.remove(); cond.after(h("div", { class: "rm-wait" })); } rmLoad(); return; }
-  $("rm-need").replaceChildren(...rmNeed(plan));
+  paintRmShort();
   while (cond.nextSibling) cond.nextSibling.remove();
   cond.after(...rmBody(plan));
   gradPager(view.querySelector(".gr-pager"));
+  rmEarliest();
 }
 // 자료 받기(처음 한 번): 0.5초가 넘으면 넘기기 자리에 '불러오는 중'과 같은 꼴의 '짜는 중'(뜨면 0.2초 이상 둔다). 못 받으면 졸업 요건과 같은 꼴
 let rmSeq = 0, rmLoadAt = 0;
@@ -9855,9 +9905,17 @@ $("gm-ok").addEventListener("click", () => {
 
 // 탭 안의 누름과 바꿈(다시 그려도 그대로인 바깥 요소에 한 번)
 $("grad-body").addEventListener("click", (e) => {
-  const el = e.target.closest("[data-rq], [data-rules], [data-next], [data-pre], [data-make], [data-del], [data-gm], [data-go], [data-retry], [data-unck], [data-rmretry]");
+  const el = e.target.closest("[data-rq], [data-rules], [data-next], [data-pre], [data-make], [data-del], [data-gm], [data-go], [data-retry], [data-unck], [data-rmretry], [data-rmgo]");
   if (!el) return;
   const d = el.dataset;
+  if (d.rmgo) { // 이 목표로 바꾸기(183판): 목표를 그 학기로 바꿔 다시 짜면 띠가 사라지니 초점은 졸업 목표 선택칸으로
+    store.set(ROADMAP, { ...rmStore(), to: d.rmgo });
+    const sel = $("rm-goal");
+    if (sel) sel.value = d.rmgo;
+    rmRepaint();
+    sel?.focus({ preventScroll: true });
+    return;
+  }
   if (d.rmretry) { // 로드맵을 짜지 못했어요 → 다시 시도: 그 자리를 비우고 다시 받는다(초점은 빈 자리 앞 조건 카드의 마지막 선택칸)
     const w = rmSlot();
     if (w) { w.replaceChildren(); $("rm-cap")?.focus({ preventScroll: true }); rmLoad(); }
@@ -11821,6 +11879,11 @@ function licenseBlocks(text) {
 // tests/test_issue_forms.py 가 이 파일의 주소를 본다(라벨 칸은 넣지 않는다: 쓰기 권한이 없는 사람이 주면 GitHub 가 404, 라벨은 양식이 단다).
 // 쓴 글은 기기에 두지 않는다. 누른 뒤 이 화면을 떠나면 비우고, 누르기 전에 떠나면 고른 종류와 함께 앱을 닫을 때까지 남는다(뒤로를 잘못 눌러도 잃지 않게).
 // 스낵바는 띄우지 않는다(열린 GitHub 화면이 알린다). 한도 안의 글은 주소가 6,000자를 넘지 않아 길이 오류 줄은 없다(한글은 주소에서 9자: 제목 50·내용 500·앱 정보로 5,300자 안팎)
+// 앱 안에서 보내기(디자인 183판, 사용자 12/3 오후 '저거 깃허브 페이지로 넘기지 말고 앱 안에서 자동으로 제보, 제안 되도록 바꿔줘', 받는 곳은 '비공개 GitHub 이슈로'.
+// 백엔드 update176 account.js sendFeedback, 법무 12/3): 켜는 날(account.js FEEDBACK_FROM, 처리방침 다음 판 시행일. feedbackOn)부터 버튼은 '보내기'이고 앱이 보낸다
+// (계정, 연락처는 안 붙는다). 그 전이나 로그인 모듈이 없으면 위 GitHub 흐름 그대로. 보내는 동안은 aria-busy 이고 500ms 뒤 스피너와 '보내는 중', 두 칸과 종류는 바뀌지 않는다.
+// 보내면 스낵바 '의견을 보냈어요'와 정보로 돌아가고(초점은 '의견 보내기' 행) 글과 종류는 처음으로, 못 보내면 그 화면에 글 그대로 스낵바(글은 라이팅 12/3).
+// 고지는 '보낸 글은 개발자만 확인해요. 개인정보는 작성하지 마세요'(라이팅 안, 법무 12/3: 비공개 저장소라 이쪽)와 끝에 처리방침 링크(법무 12/3 꼭)
 const FEEDBACK_URL = "https://github.com/Archi142857/tt-wizard/issues/new";
 const FEEDBACK_KIND = { // 종류 → 양식 파일, 제목 머리말(양식의 title 과 같다), 내용 칸 이름(12/3 사용자가 정한 말. 양식의 'what' 칸 이름은 백엔드 몫이라 따로 맞춘다)
   bug: { form: "bug.yml", head: "[버그]", what: "제보 내용" },
@@ -11828,9 +11891,22 @@ const FEEDBACK_KIND = { // 종류 → 양식 파일, 제목 머리말(양식의 
 };
 const fbWhat = $("fb-what"), fbTitle = $("fb-title"), fbSend = $("fb-send");
 let fbSent = false; // 'GitHub에 올리기'를 누른 뒤 고치지 않았다(이 화면을 떠나면 비운다)
+const FB_GH = [...fbSend.childNodes].map((n) => n.cloneNode(true)), FB_NOTE_GH = $("fb-note").textContent; // GitHub 흐름의 버튼('GitHub에 올리기'와 바깥 링크 아이콘)과 고지
+/** 앱 안에서 보내나(켜는 날이 지났고 로그인 모듈에 보내기가 있다) */
+const fbInApp = () => !!acct && typeof acct.feedbackOn === "function" && typeof acct.sendFeedback === "function" && acct.feedbackOn();
+let fbBusy = null; // 보내는 중: { timer, shown }
+/** 버튼 글과 고지를 모드에 맞게(보내는 중에는 그대로) */
+function paintFbMode() {
+  const app = fbInApp(), mode = app ? "app" : "gh";
+  if (fbBusy || fbSend.dataset.mode === mode) return;
+  fbSend.dataset.mode = mode;
+  fbSend.replaceChildren(...(app ? ["보내기"] : FB_GH.map((n) => n.cloneNode(true))));
+  $("fb-note").replaceChildren(...(app ? ["보낸 글은 개발자만 확인해요. 개인정보는 작성하지 마세요", ...(PRIVACY_URL ? [" · ", ...privacyLink()] : [])] : [FB_NOTE_GH]));
+}
 const fbKind = () => document.querySelector('input[name="fb-kind"]:checked')?.value || "bug";
 /** 종류에 맞는 내용 칸 이름, 글자 수, 버튼(내용이 비었거나 빈칸뿐이면 꺼진다. 제목만으로는 켜지지 않는다). 글자 수는 알림 영역이 아니라 내용 칸의 설명이다 */
 function syncFeedback() {
+  paintFbMode();
   $("fb-what-label").textContent = FEEDBACK_KIND[fbKind()].what;
   // 글자 수는 maxlength 와 같은 UTF-16 단위. Safari 는 maxlength 를 글자 묶음(이모지 하나 = 1)으로 세어 조금 넘게 들어올 수 있어 한도에서 멈춰 보인다
   $("fb-count").textContent = `${Math.min(fbWhat.value.length, fbWhat.maxLength)}/${fbWhat.maxLength}`;
@@ -11857,6 +11933,7 @@ function clearFeedback() {
   syncFeedback();
 }
 $("fb-kind").addEventListener("change", () => { fbSent = false; syncFeedback(); }); // 종류를 바꿔도 쓴 글은 그대로, 내용 칸 이름만 바뀐다
+$("fb-kind").addEventListener("click", (e) => { if (fbBusy && e.target.matches('input[name="fb-kind"]')) e.preventDefault(); }); // 보내는 동안 종류는 그대로(화살표 키도 누름으로 온다)
 for (const el of [fbTitle, fbWhat]) el.addEventListener("input", () => { fbSent = false; syncFeedback(); });
 fbTitle.addEventListener("keydown", (e) => { // 제목에서 Enter(화상 키보드의 '다음')는 내용 칸으로. 한글 조합 중의 Enter 는 무시한다
   if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
@@ -11864,18 +11941,57 @@ fbTitle.addEventListener("keydown", (e) => { // 제목에서 Enter(화상 키보
   fbWhat.focus();
 });
 fbSend.addEventListener("click", () => {
-  if (!fbWhat.value.trim()) return;
+  if (!fbWhat.value.trim() || fbBusy) return;
+  if (fbInApp()) { fbSendApp(); return; }
   openOut(feedbackUrl());
   fbSent = true;
   fbSend.focus({ preventScroll: true }); // 브라우저를 닫고 돌아오면 초점은 이 버튼(Safari 는 누른 버튼에 초점을 주지 않는다)
 });
+/** 앱 안에서 보내기(183판). 떠나도 보내기는 이어지고 결과는 스낵바가 알린다 */
+async function fbSendApp() {
+  const f = feedbackFields(), ok = (v) => (v.toWellFormed ? v.toWellFormed() : v);
+  fbBusy = { timer: 0, shown: 0 };
+  fbBusy.timer = setTimeout(() => {
+    if (!fbBusy) return;
+    fbBusy.shown = performance.now();
+    fbSend.replaceChildren(h("span", { class: "spinner", "aria-hidden": "true" }), "보내는 중"); // busyButton 과 같은 꼴(초점은 버튼에 그대로)
+  }, 500);
+  fbSend.setAttribute("aria-busy", "true");
+  fbTitle.readOnly = fbWhat.readOnly = true;
+  let fail = null;
+  try { await acct.sendFeedback({ kind: f.kind, title: ok(f.title), what: ok(f.what), app: ok(f.app) }); } catch (e) { fail = e || {}; }
+  clearTimeout(fbBusy.timer);
+  if (fbBusy.shown) { const rest = 200 - (performance.now() - fbBusy.shown); if (rest > 0) await sleep(rest); } // 한번 뜬 스피너는 200ms 이상
+  fbBusy = null;
+  fbSend.removeAttribute("aria-busy");
+  fbTitle.readOnly = fbWhat.readOnly = false;
+  fbSend.dataset.mode = "";
+  if (!fail) {
+    const here = screen === "feedback";
+    clearFeedback();
+    let said = false;
+    const say = () => { if (!said) { said = true; showSnackbar("의견을 보냈어요"); } };
+    if (!here) { say(); return; } // 이미 떠났으면 화면은 두고 스낵바만
+    // 정보로(뒤로와 같은 교차 페이드), 초점은 '의견 보내기' 행. 화면을 바꾸면 스낵바가 닫히니(showView) 바꾼 뒤에 띄운다
+    const row = $("view-info").querySelector('[data-info="feedback"]');
+    if (row) openers[`${tab}:feedback`] = row;
+    if (depth > 0) { window.addEventListener("popstate", () => setTimeout(say, 0), { once: true }); setTimeout(say, 800); back(); } else { back(); say(); }
+    return;
+  }
+  syncFeedback(); // 글과 종류는 그대로, 버튼은 다시 '보내기'
+  showSnackbar(fail.code === "OFFLINE" ? "인터넷에 연결되지 않았어요" : fail.code === "LIMIT" ? "잠시 뒤에 다시 보내 주세요" : "보내지 못했어요");
+  if (screen === "feedback") fbSend.focus({ preventScroll: true });
+}
 /** 쓴 글을 채운 새 이슈 주소(docs/feedback.md): template=<양식>&title=<머리말 제목>&what=<내용>&app=<앱 정보>, 값마다 encodeURIComponent.
  *  제목이 비었으면 내용의 첫 줄(50자까지)을 제목으로 */
-function feedbackUrl() {
+function feedbackFields() {
   const kind = FEEDBACK_KIND[fbKind()], what = fbWhat.value.trim();
   let title = fbTitle.value.trim() || [...what.split("\n")[0].trim()].slice(0, Number(fbTitle.maxLength)).join("");
   if (!title.startsWith(kind.head)) title = `${kind.head} ${title}`; // 쓴 사람이 머리말을 이미 붙였으면 한 번만
-  const q = { template: kind.form, title, what, app: appInfo() };
+  return { kind: fbKind(), form: kind.form, title, what, app: appInfo() };
+}
+function feedbackUrl() {
+  const f = feedbackFields(), q = { template: f.form, title: f.title, what: f.what, app: f.app };
   // 짝 잃은 서로게이트가 있으면 encodeURIComponent 가 멈추므로(URIError) 먼저 고친다
   return `${FEEDBACK_URL}?${Object.entries(q).map(([k, v]) => `${k}=${encodeURIComponent(v.toWellFormed ? v.toWellFormed() : v)}`).join("&")}`;
 }
@@ -11912,6 +12028,7 @@ function osName() {
 function renderFeedback() {
   askOsHint();
   syncFeedback();
+  if (!acct) accountMod().then(() => { if (screen === "feedback") syncFeedback(); }, () => {}); // 켤 때 아직 안 왔으면 오면 모드를 맞춘다
 }
 
 // ---------------------------------------------------------------- 탭, 화면 이동과 뒤로 가기(디자인 규칙 '탭', '뒤로 가기')
