@@ -1,0 +1,79 @@
+{
+ "created": [],
+ "deleted": [],
+ "updated": [
+  {
+   "key": "M3639.003000-001",
+   "fields": [
+    "instructor"
+   ],
+   "before": {
+    "instructor": ""
+   },
+   "after": {
+    "instructor": "최승홍"
+   }
+  },
+  {
+   "key": "M3639.003000-002",
+   "fields": [
+    "instructor"
+   ],
+   "before": {
+    "instructor": ""
+   },
+   "after": {
+    "instructor": "노은미"
+   }
+  },
+  {
+   "key": "M3639.003000-003",
+   "fields": [
+    "instructor"
+   ],
+   "before": {
+    "instructor": ""
+   },
+   "after": {
+    "instructor": "서준민"
+   }
+  },
+  {
+   "key": "M3639.003000-007",
+   "fields": [
+    "instructor"
+   ],
+   "before": {
+    "instructor": ""
+   },
+   "after": {
+    "instructor": "전정민"
+   }
+  },
+  {
+   "key": "M3639.003000-009",
+   "fields": [
+    "instructor"
+   ],
+   "before": {
+    "instructor": ""
+   },
+   "after": {
+    "instructor": "노은미"
+   }
+  },
+  {
+   "key": "M3639.003000-013",
+   "fields": [
+    "instructor"
+   ],
+   "before": {
+    "instructor": ""
+   },
+   "after": {
+    "instructor": "김경수"
+   }
+  }
+ ],
+ "term": "2026-W"
+}

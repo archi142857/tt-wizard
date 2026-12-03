@@ -42,7 +42,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 2,
@@ -142,7 +142,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -302,7 +302,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -402,7 +402,7 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -443,7 +443,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -557,7 +557,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -591,7 +591,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 1,
@@ -625,7 +625,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 1,
@@ -727,7 +727,7 @@
   "credit": 1.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -795,7 +795,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -807,7 +807,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -843,7 +843,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -855,7 +855,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -867,7 +867,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -879,7 +879,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -891,7 +891,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -1481,7 +1481,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -1515,7 +1515,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -1542,7 +1542,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -1569,7 +1569,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 1,
@@ -1596,7 +1596,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 1,
@@ -1793,7 +1793,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "석박사통합",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -2235,7 +2235,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -2281,7 +2281,7 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -2552,7 +2552,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -2918,15 +2918,15 @@
   ]
  },
  {
-  "course_id": "M3311.000600",
+  "course_id": "M2868.006700",
   "section_no": "001",
   "course_name": "대학원논문연구",
-  "instructor": "황준석",
-  "department": "협동과정 기술경영·경제·정책전공",
+  "instructor": "강진호",
+  "department": "국제농업기술학과",
   "credit": 3.0,
   "classification": "논문",
   "program": "석박사통합",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -2938,7 +2938,7 @@
   "credit": 3.0,
   "classification": "논문",
   "program": "석박사통합",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -2950,19 +2950,19 @@
   "credit": 3.0,
   "classification": "논문",
   "program": "석박사통합",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
-  "course_id": "M2868.006700",
+  "course_id": "M3311.000600",
   "section_no": "001",
   "course_name": "대학원논문연구",
-  "instructor": "강진호",
-  "department": "국제농업기술학과",
+  "instructor": "황준석",
+  "department": "협동과정 기술경영·경제·정책전공",
   "credit": 3.0,
   "classification": "논문",
   "program": "석박사통합",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -2974,7 +2974,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -3224,7 +3224,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -3843,7 +3843,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -3855,7 +3855,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -3867,7 +3867,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -3879,7 +3879,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -3891,7 +3891,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -3903,7 +3903,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -3915,7 +3915,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -3927,7 +3927,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -3951,7 +3951,7 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -4126,7 +4126,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -4446,7 +4446,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 1,
@@ -4840,7 +4840,7 @@
   "credit": 1.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -4852,7 +4852,7 @@
   "credit": 1.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -4864,7 +4864,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "석박사통합",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -4931,7 +4931,7 @@
   "credit": 1.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -4943,7 +4943,7 @@
   "credit": 1.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -4955,7 +4955,7 @@
   "credit": 1.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -5205,7 +5205,7 @@
   "credit": 3.0,
   "classification": "전선",
   "program": "석박사통합",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -5389,7 +5389,7 @@
   "credit": 3.0,
   "classification": "전필",
   "program": "석사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -5401,7 +5401,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -5633,7 +5633,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -5667,7 +5667,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -6068,7 +6068,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -6670,7 +6670,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -6862,7 +6862,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -7024,7 +7024,7 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -7180,7 +7180,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -7241,7 +7241,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 2,
@@ -7268,7 +7268,7 @@
   "credit": 1.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 2,
@@ -7519,7 +7519,7 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 1,
@@ -7668,7 +7668,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -7702,7 +7702,7 @@
   "credit": 1.0,
   "classification": "전선",
   "program": "석박사통합",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -7831,7 +7831,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 1,
@@ -7899,7 +7899,7 @@
   "credit": 3.0,
   "classification": "교양",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": [
    {
     "day": 0,
@@ -7962,36 +7962,36 @@
   "course_id": "M3639.003000",
   "section_no": "001",
   "course_name": "현장실습 2",
-  "instructor": "",
+  "instructor": "최승홍",
   "department": "첨단융합학부",
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
   "course_id": "M3639.003000",
   "section_no": "002",
   "course_name": "현장실습 2",
-  "instructor": "",
+  "instructor": "노은미",
   "department": "첨단융합학부",
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
   "course_id": "M3639.003000",
   "section_no": "003",
   "course_name": "현장실습 2",
-  "instructor": "",
+  "instructor": "서준민",
   "department": "첨단융합학부",
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8003,7 +8003,7 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8015,7 +8015,7 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8027,19 +8027,19 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
   "course_id": "M3639.003000",
   "section_no": "007",
   "course_name": "현장실습 2",
-  "instructor": "",
+  "instructor": "전정민",
   "department": "첨단융합학부",
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8051,19 +8051,19 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
   "course_id": "M3639.003000",
   "section_no": "009",
   "course_name": "현장실습 2",
-  "instructor": "",
+  "instructor": "노은미",
   "department": "첨단융합학부",
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8075,7 +8075,7 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8087,7 +8087,7 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8099,19 +8099,31 @@
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
   "course_id": "M3639.003000",
   "section_no": "013",
   "course_name": "현장실습 2",
-  "instructor": "",
+  "instructor": "김경수",
   "department": "첨단융합학부",
   "credit": 2.0,
   "classification": "전선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
+  "meetings": []
+ },
+ {
+  "course_id": "M2177.010700",
+  "section_no": "001",
+  "course_name": "현장실습 3",
+  "instructor": "임영섭",
+  "department": "공과대학",
+  "credit": 3.0,
+  "classification": "일선",
+  "program": "학사",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8123,19 +8135,19 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
   "course_id": "M2177.010700",
-  "section_no": "001",
+  "section_no": "002",
   "course_name": "현장실습 3",
   "instructor": "임영섭",
   "department": "공과대학",
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8147,19 +8159,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
-  "meetings": []
- },
- {
-  "course_id": "M2177.010700",
-  "section_no": "002",
-  "course_name": "현장실습 3",
-  "instructor": "임영섭",
-  "department": "공과대학",
-  "credit": 3.0,
-  "classification": "일선",
-  "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8171,7 +8171,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
@@ -8183,7 +8183,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "설강",
+  "status": "폐강대상",
   "meetings": []
  },
  {
