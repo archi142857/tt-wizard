@@ -32,6 +32,7 @@
 | `adminKeys/{uid}` | 관리자 비밀번호를 그 사람 기기에서 PBKDF2-SHA256(21만 번, 소금 uid)로 섞은 값 `h`(update140) | 아무도 못 읽음(아직 없는지만 본인이 앎). 처음 한 번 본인이 정하고, 바꾸기는 열린 동안 본인만, 주인이 처음으로 돌림 |
 | `adminSessions/{uid}` | 관리자 화면이 열린 때 `{until, proof, n}`(update140) | 본인만 읽음. 비밀번호로 만든 증명이 맞고 2분 안에 맞는 값을 넣어 봤을 때만 열리고(60분 안), 잠그기는 `until` 을 지금으로. 주인이 다른 관리자를 잠금 |
 | `adminTries/{uid}` | 잠금을 풀기 전에 넣어 본 값 `{n, at, guess: sha256(h\|n), w(한 시간 칸이 시작한 때), k(그 칸에서 넣어 본 수)}`(update143 보안 점검) | 본인만 읽음. 맞든 틀리든 받고(맞는지 알려 주지 않는다) 한 시간 칸에 열 번까지. 주인이 다른 관리자 것을 지움 |
+| `feedback/{id}`, `feedbackLimit/all` | 의견 보내기(update176) `{kind: 'bug'\|'idea', title(60자), what(1~500자), app(160자), at(서버 시각)}`. 계정, uid, 연락처는 없다. `feedbackLimit/all` = `{w(한 시간 칸이 시작한 때), k(그 칸에서 받은 수, 30까지), last(같이 둔 의견)}` | 누구나(로그인 안 해도) 의견 하나와 칸을 같이 쓴다. 칸은 누구나 읽고, 의견은 아무도 못 읽고 고치지 못한다(비공개 저장소의 Actions 가 서비스 계정으로 읽어 이슈로 옮기고 지운다). 켜는 날(`feedbackOpen`) 전에는 아무도 못 쓴다 |
 
 규칙은 콘솔 Firestore > 규칙에 그대로 붙여 게시한다(백엔드가 사용자 크롬에서. 규칙 파일이 바뀌면 다시 게시). 규칙 파일의 설명은 사람이 읽는 글로 둔다
 (사용자 11/17 '파이어베이스 규칙 좀 사람처럼 써봐': 판 번호·세션 이름 없이 무엇을 왜 막는지만). 시험: `.github/workflows/firebase.yml`(에뮬레이터, `tests/rules_test.mjs` 152가지,
@@ -76,6 +77,17 @@
 - 읽기·처리는 관리자만: 관리자 화면의 `닉네임 신고`(처리 안 한 것을 새것 먼저, [처리], admin-core.js `reports({ all })`·`closeReport(id)`: `state: 'closed'`, `closed` 때).
   신고한 사람은 신고된 사람에게 알리지 않는다(관리자 화면에도 보이지 않는다). 처리하고 1년이 지나면 관리자가 콘솔에서 지운다. 신고한 사람·신고된 사람이 계정을 지워도
   신고는 그때까지 남는다.
+
+### 의견 보내기(update176)
+
+사용자 12/3 '저거 깃허브 페이지로 넘기지 말고 앱 안에서 자동으로 제보, 제안 되도록 바꿔줘', 받는 곳은 '비공개 GitHub 이슈로'(12/3). 흐름은 `docs/feedback.md` 2절.
+- `feedbackOn()`: 켜는 날(`FEEDBACK_FROM`, 한국 날짜. 처리방침 다음 판 시행일이라 법무 답 뒤에 정한다. 그 전에는 `null`)이 지났나. 켜기 전 앱은 지금처럼 GitHub 를 연다.
+  규칙의 `feedbackOpen()` 날을 같이 바꾼다(`tests/test_account.py` 가 둘이 같은지 본다).
+- `sendFeedback({ kind: 'bug' | 'idea', title, what, app })` → `{ id }`. `title` 은 머리말(`[버그] `, `[제안] `)을 붙인 제목(비워도 됨), `what` 은 내용(꼭), `app` 은 앱 정보
+  (`0.12.4 · Android 14 · 앱 · 2026년 2학기`). 앞뒤 빈칸을 떼고 60, 500, 160자에서 자른다(`FEEDBACK_LIMITS`). 로그인하지 않아도 되고(로그인한 적 없는 기기도 이때만 SDK 를 받는다),
+  계정, uid 는 붙이지 않는다. 트랜잭션 하나로 `feedbackLimit/all` 칸과 의견을 같이 쓴다: 모두 합해 한 시간 칸에 `FEEDBACK_HOURLY`(30)개까지. 칸이 이어지는지는 규칙이 서버 시각으로
+  보고, 기기 시계로 짐작한 쪽이 막히면 다른 쪽으로 한 번 더 쓴다.
+  실패 `err.code`: `OFF`(켜는 날 전), `BAD_KIND`, `EMPTY`, `OFFLINE`(연결 없음), `LIMIT`(이번 한 시간 칸이 다 참), `FAILED`. 시험은 `tests/feedback_runner.mjs`(가짜 Firestore)와 `rules_test.mjs`.
 
 ### 번호 바꿔 주기(관리자, update134·136·138·139)
 

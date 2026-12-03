@@ -1,0 +1,52 @@
+# 의견 옮기기(TT Wizard 백엔드 update176): 앱이 Firestore 에 둔 의견(버그 제보, 기능 제안)을 이 비공개 저장소의 이슈로 옮기고 지운다(한 시간마다).
+# 이 파일은 비공개 저장소 tt-wizard-feedback 의 .github/workflows/feedback.yml 로 둔다(공개 레포 docs/feedback_repo/ 에 원본).
+# 스크립트는 공개 레포 archi142857/tt-wizard 의 main 에서 받아 돌린다(scripts/feedback_mover.py, 설정 차례는 그 머리 주석).
+# 저장소 변수 GCP_WIF_PROVIDER·GCP_FEEDBACK_SA 가 없으면 건너뛴다. 기록에는 수만 남는다.
+name: feedback
+
+on:
+  schedule:
+    - cron: "41 * * * *" # 한 시간마다
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "옮기지 않고 셈만"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write # 이 저장소에 이슈 만들기
+  id-token: write # Workload Identity Federation(키 없이 Google Cloud 에 들어가기)
+
+concurrency:
+  group: feedback
+  cancel-in-progress: false
+
+jobs:
+  move:
+    if: vars.GCP_WIF_PROVIDER != '' && vars.GCP_FEEDBACK_SA != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: archi142857/tt-wizard
+          ref: main
+          sparse-checkout: scripts/feedback_mover.py
+          sparse-checkout-cone-mode: false
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_FEEDBACK_SA }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install --quiet google-auth==2.40.3 requests==2.32.5
+      - name: Move
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FEEDBACK_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
+        run: python scripts/feedback_mover.py $DRY_RUN

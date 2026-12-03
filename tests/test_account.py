@@ -98,7 +98,8 @@ def test_account_module_surface():
     assert 'last.delete(F.doc(db, "handles", key))' in js and '"handles", oldKey), { retired: true }' not in js
     assert 'last.delete(F.doc(db, "limits", uid))' in js
     # 하루 요청 수는 없앴다(update138 에 넣었다가 사용자 11/17 22:54, update139). 신고 까닭 네 가지(법무 11/17)
-    assert "REQUEST_DAY_LIMIT" not in js and '"LIMIT"' not in js and 'F.doc(db, "limits"' not in js.replace('last.delete(F.doc(db, "limits", uid))', "")
+    req_fn = js.split("export async function request(")[1].split("\nexport ")[0]  # 친구 요청에는 하루 한도가 없다(LIMIT 은 의견 보내기의 한 시간 칸, update176)
+    assert "REQUEST_DAY_LIMIT" not in js and '"LIMIT"' not in req_fn and 'F.doc(db, "limits"' not in js.replace('last.delete(F.doc(db, "limits", uid))', "")
     assert 'export const REPORT_REASONS = ["nick", "impersonation", "stranger", "other"];' in js and ".slice(0, 200)" in js
     for name in ("available", "ready", "onUser", "signIn", "signOut", "deleteAccount", "sync", "profile", "setNick", "friends",
                  "find", "request", "accept", "decline", "cancel", "unfriend", "block", "unblock", "friendTimetables", "publish", "inviteLink", "reportLink",
@@ -431,3 +432,35 @@ def test_sdk_only_after_sign_in():
     assert r["signOut"] == "ok" and r["markAfterSignOut"] is None
     assert r["readyEmpty"] is None and r["markEmpty"] is None
     assert r["readyOld"] == "OFFLINE" and r["markOld"] == "1"  # 받으려 했다(시험에는 네트워크가 없다)
+
+
+def test_feedback_send_and_rules_match():
+    """의견 보내기(update176, 사용자 12/3 '앱 안에서 자동으로 제보, 제안 되도록', 받는 곳 '비공개 GitHub 이슈로'): account.js sendFeedback 과 규칙이 같은 값을 쓴다"""
+    acc = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    rules = (ROOT / "firebase" / "firestore.rules").read_text(encoding="utf-8")
+    m = re.search(r'export const FEEDBACK_FROM = (null|"(\d{4})-(\d{2})-(\d{2})");', acc)
+    assert m, "FEEDBACK_FROM 꼴"
+    gate = re.search(r"function feedbackOpen\(\) \{\s*return request\.time >= (.+?);\s*\}", rules).group(1)
+    if m.group(1) == "null":
+        assert gate == "timestamp.date(2099, 1, 1)"  # 켜는 날을 정하기 전에는 규칙도 먼 날(아무도 못 둔다)
+    else:  # 한국 날짜 0시
+        y, mo, d = (int(m.group(i)) for i in (2, 3, 4))
+        assert gate == f"timestamp.date({y}, {mo}, {d}) - duration.value(9, 'h')"
+    assert "export const FEEDBACK_HOURLY = 30;" in acc and "d.k <= 30)" in rules.split("function feedbackWindowOk()")[1].split("}")[0]
+    assert 'export const FEEDBACK_LIMITS = { title: 60, what: 500, app: 160 };' in acc
+    block = rules.split("match /feedback/{id}")[1].split("\n    }")[0]
+    assert "title.size() <= 60" in block and "what.size() <= 500" in block and "app.size() <= 160" in block and "'uid'" not in block
+    assert "allow create:" in block and "allow read" not in block and "allow update" not in block and "allow delete" not in block
+
+
+def test_feedback_client_runner():
+    """가짜 Firestore 로 sendFeedback: 켜는 날, 고르기, 자르기, 한 시간 칸(30), 기기 시계가 틀릴 때 한 번 더, 연결 없음"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    run = subprocess.run(["node", str(ROOT / "tests" / "feedback_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    o = json.loads(run.stdout)
+    assert o["off"] == [False, {"code": "OFF"}]
+    assert o["sent"] == {"on": True, "keys": ["app", "at", "kind", "title", "what"], "what": "내 시간표 탭이 비어 있어요", "at": True, "gate": [1, True]}  # 계정, uid 없음
+    assert o["bad"] == [{"code": "BAD_KIND"}, {"code": "EMPTY"}] and o["cut"] == [60, 500, 160, 2]
+    assert o["limit"] == {"code": "LIMIT"} and o["newWindow"] == 1 and o["skew"] == 6
+    assert o["offline"] == {"code": "OFFLINE"} and o["navOffline"] == {"code": "OFFLINE"}

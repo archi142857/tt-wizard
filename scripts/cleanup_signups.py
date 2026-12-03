@@ -15,7 +15,8 @@
      firebaseauth.users.delete(delete_users), datastore.entities.get(get_all). 이 작업이 쓰는 것만 묶은 맞춤 역할이다(법무 12/3: 'Firebase Authentication 관리자'와
      'Cloud Datastore 뷰어'는 쓰는 것보다 넓다, update172). 서비스 계정 > 만들기: 이름 ttw-signup-cleanup, 역할은 이 맞춤 역할 하나. 키는 만들지 않는다.
   2. IAM 및 관리자 > 워크로드 아이덴티티 제휴 > 풀 만들기: 풀 github, 제공업체 OpenID Connect github(발급자 https://token.actions.githubusercontent.com,
-     속성 매핑 google.subject=assertion.sub · attribute.repository=assertion.repository, 속성 조건 assertion.repository=='archi142857/tt-wizard').
+     속성 매핑 google.subject=assertion.sub · attribute.repository=assertion.repository, 속성 조건
+     assertion.repository in ['archi142857/tt-wizard', 'archi142857/tt-wizard-feedback']: 의견 옮기기의 비공개 저장소도 같은 풀을 쓴다(update176, scripts/feedback_mover.py).
   3. 1의 서비스 계정 > 권한 > 액세스 권한 부여: 주 구성원
      principalSet://iam.googleapis.com/projects/<프로젝트 번호>/locations/global/workloadIdentityPools/github/attribute.repository/archi142857/tt-wizard,
      역할 '워크로드 아이덴티티 사용자'(roles/iam.workloadIdentityUser). 'IAM Service Account Credentials API' 를 켠다.

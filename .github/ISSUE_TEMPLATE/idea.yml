@@ -11,7 +11,7 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: 제안
+      label: 제안 내용
       description: 무엇이 있으면 좋겠는지, 무엇을 바꾸면 좋겠는지 적어 주세요.
     validations:
       required: true

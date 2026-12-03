@@ -8,7 +8,8 @@ import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, 
 
 const env = await initializeTestEnvironment({
   projectId: "demo-ttw",
-  firestore: { rules: readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8"), host: "127.0.0.1", port: 8085 },
+  // 의견 보내기 켜는 날(feedbackOpen, update176)은 정하기 전에 먼 날이라 시험에서는 지난날로 바꿔 넣는다(먼 날이면 막히는 것은 test_account.py 가 글로 본다)
+  firestore: { rules: readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8").replace("timestamp.date(2099, 1, 1)", "timestamp.date(2020, 1, 1)"), host: "127.0.0.1", port: 8085 },
 });
 await env.clearFirestore();
 const db = (uid, token = {}) => env.authenticatedContext(uid, token).firestore();
@@ -440,6 +441,36 @@ await check("옛 판 앱의 계정 지우기(번호 받은 뒤)", assertSucceeds
   b.delete(doc(d, "profiles", "R"));
   await b.commit();
 })()));
+// ---------- 의견 보내기(update176): 로그인 없이 의견 하나와 한 시간 칸(feedbackLimit/all)을 같이 쓴다. 읽기, 고치기, 지우기는 아무도(서비스 계정만)
+const fb = (id, over = {}) => ({ kind: "bug", title: "[버그] 시간표가 안 보여요", what: "내 시간표 탭이 비어 있어요", app: "0.12.4 · Android 14 · 앱 · 2026년 2학기", at: serverTimestamp(), ...over });
+const sendFb = (d, id, gate, over = {}) => { const b = writeBatch(d); b.set(doc(d, "feedback", id), fb(id, over)); b.set(doc(d, "feedbackLimit", "all"), { ...gate, last: id }); return b.commit(); };
+await check("로그인 없이 의견 보내기(새 칸)", assertSucceeds(sendFb(anon, "fb1", { w: serverTimestamp(), k: 1 })));
+const gateNow = async () => { let g = null; await owner(async (o) => { g = (await getDoc(doc(o, "feedbackLimit", "all"))).data(); }); return g; };
+const g1 = await gateNow();
+await check("같은 칸에서 하나 더(로그인한 사람도 uid 없이)", assertSucceeds(sendFb(db("A"), "fb2", { w: g1.w, k: 2 })));
+await check("받은 수는 누구나 읽음", assertSucceeds(getDoc(doc(anon, "feedbackLimit", "all"))));
+await check("의견 읽기 막음", assertFails(getDoc(doc(anon, "feedback", "fb1"))));
+await check("의견 읽기 막음(로그인)", assertFails(getDoc(doc(db("A"), "feedback", "fb1"))));
+await check("의견 목록 막음", assertFails(getDocs(collection(anon, "feedback"))));
+await check("의견 고치기 막음", assertFails(updateDoc(doc(anon, "feedback", "fb1"), { what: "바꿈" })));
+await check("의견 지우기 막음", assertFails(deleteDoc(doc(anon, "feedback", "fb1"))));
+await check("칸 없이 의견만 막음", assertFails(setDoc(doc(anon, "feedback", "fb3"), fb("fb3"))));
+await check("칸 수를 건너뛰기 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 4 })));
+await check("이어지는 칸에서 새 칸 막음", assertFails(sendFb(anon, "fb3", { w: serverTimestamp(), k: 1 })));
+await check("있는 의견을 가리키는 칸 막음", assertFails(setDoc(doc(anon, "feedbackLimit", "all"), { w: g1.w, k: 3, last: "fb1" })));
+await check("모르는 종류 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { kind: "praise" })));
+await check("빈 내용 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { what: "" })));
+await check("500자 넘는 내용 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { what: "가".repeat(501) })));
+await check("60자 넘는 제목 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { title: "가".repeat(61) })));
+await check("모르는 칸 막음(uid)", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { uid: "A" })));
+await check("기기 시각 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { at: Timestamp.fromDate(new Date()) })));
+await check("500자 내용은 받음", assertSucceeds(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { what: "가".repeat(500), title: "" })));
+await owner((o) => setDoc(doc(o, "feedbackLimit", "all"), { w: g1.w, k: 30, last: "fb3" }));
+await check("한 시간 칸이 차면(30개) 막음", assertFails(sendFb(anon, "fb4", { w: g1.w, k: 31 })));
+await owner((o) => setDoc(doc(o, "feedbackLimit", "all"), { w: Timestamp.fromMillis(Date.now() - 61 * 60e3), k: 30, last: "fb3" }));
+await check("칸이 지나면 새 칸으로 받음", assertSucceeds(sendFb(anon, "fb4", { w: serverTimestamp(), k: 1 })));
+await check("다른 이름의 칸 문서 막음", assertFails((async () => { const b = writeBatch(anon); b.set(doc(anon, "feedback", "fb5"), fb("fb5")); b.set(doc(anon, "feedbackLimit", "x"), { w: serverTimestamp(), k: 1, last: "fb5" }); await b.commit(); })()));
+
 await env.cleanup();
 process.stdout.write(JSON.stringify(results));
 process.exitCode = results.every(([, r]) => r === "ok") ? 0 : 1;

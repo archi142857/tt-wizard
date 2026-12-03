@@ -89,8 +89,8 @@ let apps = 0;
 
 /** 시험(node·에뮬레이터)에서 SDK 와 설정을 넣는다. 켜는 날(gradSyncFrom, consentFrom)을 주지 않으면 꺼진 채다(update173: 날이 들어간 뒤에도
  *  시험이 날짜에 따라 달라지지 않게. 앱은 configure 를 부르지 않아 GRAD_SYNC_FROM, CONSENT_FROM 을 쓴다) */
-export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null, namesSyncFrom = null } = {}) {
-  injected = { sdk, config, connect, gradSyncFrom, consentFrom, namesSyncFrom };
+export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null, namesSyncFrom = null, feedbackFrom = null } = {}) {
+  injected = { sdk, config, connect, gradSyncFrom, consentFrom, namesSyncFrom, feedbackFrom };
   fb = null;
   signUp = null; // 가입 단계 기록(update163)은 사람마다
   apps += 1;
@@ -941,6 +941,59 @@ export async function report(p, reason, note = "") {
     }
   }
   throw err("ALREADY"); // 오늘 이미 그 사람을 신고했다
+}
+
+// ---------------------------------------------------------------- 의견 보내기(update176)
+// 사용자 12/3 '저거 깃허브 페이지로 넘기지 말고 앱 안에서 자동으로 제보, 제안 되도록 바꿔줘', 받는 곳은 '비공개 GitHub 이슈로'(12/3): 쓴 글을 Firestore feedback/{id}
+// 에 두면 비공개 저장소의 Actions 가 한 시간마다 이슈로 옮기고 지운다(scripts/feedback_mover.py, docs/feedback.md 2절). 로그인하지 않아도 되고 계정, uid, 연락처는
+// 붙이지 않는다. 모두 합해 한 시간에 FEEDBACK_HOURLY 개까지(feedbackLimit/all, 규칙 '의견 보내기'). 켜는 날(FEEDBACK_FROM)은 처리방침 다음 판 시행일이고
+// (법무 답 뒤, 규칙의 날도 같이), 그 전에는 null 이라 앱은 지금처럼 GitHub 를 연다. 로그인한 적 없는 기기도 보낼 때만 SDK 를 받는다(처리방침 다음 판에 적을 것)
+
+export const FEEDBACK_FROM = null; // 의견 보내기를 켜는 날('YYYY-MM-DD', 한국 날짜). firestore.rules 의 feedbackOpen 날과 같게
+export const FEEDBACK_HOURLY = 30; // 규칙의 한 시간 칸 수와 같게
+export const FEEDBACK_KINDS = ["bug", "idea"];
+export const FEEDBACK_LIMITS = { title: 60, what: 500, app: 160 }; // 규칙과 같은 글자 수(제목은 머리말 '[버그] '까지)
+const feedbackFrom = () => (injected && injected.feedbackFrom !== undefined ? injected.feedbackFrom : FEEDBACK_FROM);
+export const feedbackOn = () => Boolean(feedbackFrom()) && today() >= feedbackFrom();
+
+/**
+ * 의견 하나 보내기. { kind: 'bug' | 'idea', title(머리말을 붙인 제목, 비워도 됨), what(내용, 꼭), app(앱 정보 '0.10.0 · Android 14 · 앱 · 2026년 2학기') }
+ * → { id }. 실패하면 err.code: OFF(켜는 날 전), BAD_KIND, EMPTY, OFFLINE, LIMIT(이번 한 시간 칸이 다 참), FAILED
+ */
+export async function sendFeedback({ kind, title = "", what = "", app = "" } = {}) {
+  if (!feedbackOn()) throw err("OFF");
+  if (!FEEDBACK_KINDS.includes(kind)) throw err("BAD_KIND");
+  const body = String(what ?? "").trim().slice(0, FEEDBACK_LIMITS.what);
+  if (!body) throw err("EMPTY");
+  const head = String(title ?? "").trim().slice(0, FEEDBACK_LIMITS.title), info = String(app ?? "").trim().slice(0, FEEDBACK_LIMITS.app);
+  if (globalThis.navigator && globalThis.navigator.onLine === false) throw err("OFFLINE");
+  const { db, F } = await load();
+  const gate = F.doc(db, "feedbackLimit", "all");
+  // 칸이 이어지는지는 서버 시각으로 규칙이 본다. 기기 시계로 짐작한 쪽이 막히면 다른 쪽으로 한 번 더
+  const attempt = async (flip) => {
+    const ref = F.doc(F.collection(db, "feedback"));
+    await F.runTransaction(db, async (tx) => {
+      const g = await tx.get(gate);
+      const d = g.exists() ? g.data() : null;
+      const w = d && d.w && typeof d.w.toMillis === "function" ? d.w.toMillis() : null;
+      let same = w != null && Date.now() < w + 3600e3;
+      if (flip) same = !same && w != null;
+      if (same && Number(d.k) >= FEEDBACK_HOURLY) throw err("LIMIT");
+      tx.set(gate, same ? { w: d.w, k: Number(d.k) + 1, last: ref.id } : { w: F.serverTimestamp(), k: 1, last: ref.id });
+      tx.set(ref, { kind, title: head, what: body, app: info, at: F.serverTimestamp() });
+    });
+    return { id: ref.id };
+  };
+  for (const flip of [false, true]) {
+    try {
+      return await attempt(flip);
+    } catch (e) {
+      if (e && e.code === "LIMIT") throw e;
+      if (e && (e.code === "unavailable" || e.code === "deadline-exceeded")) throw err("OFFLINE", { cause: e });
+      if (!(e && e.code === "permission-denied") || flip) throw err("FAILED", { cause: e });
+    }
+  }
+  throw err("FAILED");
 }
 
 // ---------------------------------------------------------------- 계정 지우기

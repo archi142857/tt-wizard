@@ -463,5 +463,43 @@ service cloud.firestore {
 
       allow delete: if isAdmin();
     }
+
+    // ===== 의견 보내기 =====
+    // 앱의 버그 제보와 기능 제안을 로그인 없이 받는다(계정, uid, 연락처는 붙이지 않는다). 비공개 저장소의 Actions 가 서비스 계정으로 읽어
+    // 이슈로 옮기고 지운다(서비스 계정은 규칙을 거치지 않는다). 앱에서는 읽지도 고치지도 지우지도 못한다.
+    // 모두 합해 한 시간 칸에 30개까지: feedbackLimit/all = { w(칸이 시작한 때), k(그 칸에서 받은 수), last(이번에 둔 의견) } 를 의견과 같이 쓴다.
+    // 켜는 날(account.js 의 FEEDBACK_FROM, 처리방침 다음 판 시행일) 전에는 아무도 못 둔다. 날을 정하면 여기 날도 같이 바꾼다(그 전에는 먼 날).
+    function feedbackOpen() {
+      return request.time >= timestamp.date(2099, 1, 1);
+    }
+
+    function feedbackWindowOk() {
+      let d = request.resource.data;
+      return (resource != null && request.time < resource.data.w + duration.value(60, 'm'))
+        ? (d.w == resource.data.w && d.k == resource.data.k + 1 && d.k <= 30)
+        : (d.w == request.time && d.k == 1);
+    }
+
+    match /feedbackLimit/{id} {
+      // 받은 수만 보인다(앱이 한도를 넘었는지 미리 안다)
+      allow get: if id == 'all';
+      allow create, update: if id == 'all' && feedbackOpen()
+        && request.resource.data.keys().hasOnly(['w', 'k', 'last'])
+        && request.resource.data.last is string
+        && existsAfter(/databases/$(database)/documents/feedback/$(request.resource.data.last))
+        && !exists(/databases/$(database)/documents/feedback/$(request.resource.data.last))
+        && feedbackWindowOk();
+    }
+
+    match /feedback/{id} {
+      allow create: if feedbackOpen()
+        && request.resource.data.keys().hasOnly(['kind', 'title', 'what', 'app', 'at'])
+        && request.resource.data.kind in ['bug', 'idea']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 60
+        && request.resource.data.what is string && request.resource.data.what.size() > 0 && request.resource.data.what.size() <= 500
+        && request.resource.data.app is string && request.resource.data.app.size() <= 160
+        && request.resource.data.at == request.time
+        && getAfter(/databases/$(database)/documents/feedbackLimit/all).data.last == id;
+    }
   }
 }

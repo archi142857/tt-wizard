@@ -13,7 +13,7 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: 있었던 일
+      label: 제보 내용
       description: 무엇을 했고 무엇이 보였는지, 원래는 어땠어야 하는지 적어 주세요.
     validations:
       required: true

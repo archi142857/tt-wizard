@@ -1,0 +1,172 @@
+"""의견 옮기기(백엔드 update176, 사용자 12/3 '저거 깃허브 페이지로 넘기지 말고 앱 안에서 자동으로 제보, 제안 되도록 바꿔줘', 받는 곳 '비공개 GitHub 이슈로').
+
+앱(web/js/account.js sendFeedback)이 Firestore feedback/{id} 에 둔 의견(종류, 제목, 내용, 앱 정보, 받은 때. 계정과 uid 는 없다)을
+비공개 저장소의 이슈로 옮기고 Firestore 에서 지운다. 그 비공개 저장소의 Actions 가 한 시간마다 돌린다(워크플로는 이 레포 docs/feedback_repo/feedback.yml,
+이 스크립트는 공개 레포 main 에서 받아 돌린다). 이슈는 그 저장소의 GITHUB_TOKEN(issues: write)으로 만들고, Google Cloud 에는 키 파일 없이
+(Workload Identity Federation) 들어간다. 공개 레포에는 글이 남지 않는다.
+기록에는 수만 남긴다(제목, 내용, 앱 정보는 찍지 않는다). 이슈 본문 끝에 <!-- feedback:<id> --> 를 둬서, 이슈를 만들고 지우기 전에 멈췄어도
+다음에 같은 의견을 다시 올리지 않는다. 도배 막기(법무 12/3 ④): 규칙이 모두 합해 한 시간에 30개까지 받고, 이 작업은 하루(한국 날짜)에 이슈를 DAILY_MAX 개까지만
+만든다(넘은 의견은 Firestore 에 두었다가 다음 날 옮긴다). --dry-run 은 옮기지 않고 셈만 한다.
+권한(법무 12/3 ③, 처리방침에 적을 실제 권한): 서비스 계정 ttw-feedback-mover 는 Firestore 문서 목록, 읽기, 지우기(datastore.entities.list, get, delete)뿐이지만
+데이터베이스 전체에 걸린다. 의견만 둔 데이터베이스를 따로 만들면 좁힐 수 있는데 그건 유료 요금제(Blaze)에서만 된다(Firestore '무료 데이터베이스는 프로젝트에 하나',
+추가 데이터베이스는 요금제를 올려야 함). 이 스크립트는 feedback 컬렉션만 읽고 지운다. 가입 정리 계정(ttw-signup-cleanup)과는 따로다.
+
+한 번만 할 설정(사용자, 또는 사용자가 하나씩 허락하면 백엔드가 크롬으로. 가입 정리 scripts/cleanup_signups.py 의 설정과 같이 하면 된다):
+  1. GitHub 에 비공개 저장소 하나(이름 tt-wizard-feedback). 라벨 bug, enhancement 를 둔다(새 저장소에는 기본으로 있다).
+     docs/feedback_repo/feedback.yml 을 그 저장소의 .github/workflows/feedback.yml 로 올린다.
+  2. Google Cloud 콘솔, Firebase 프로젝트 > IAM 및 관리자 > 역할 > 역할 만들기: 이름 ttw-feedback-mover, 권한 셋 datastore.entities.list(의견 목록),
+     datastore.entities.get, datastore.entities.delete(옮긴 의견 지우기). 서비스 계정 > 만들기: 이름 ttw-feedback-mover, 역할은 이 맞춤 역할 하나. 키는 만들지 않는다.
+  3. 워크로드 아이덴티티 풀 github(가입 정리 설정 2)의 제공업체 속성 조건에 이 저장소도 넣는다:
+     assertion.repository in ['archi142857/tt-wizard', 'archi142857/tt-wizard-feedback']
+  4. 2의 서비스 계정 > 권한 > 액세스 권한 부여: 주 구성원
+     principalSet://iam.googleapis.com/projects/<프로젝트 번호>/locations/global/workloadIdentityPools/github/attribute.repository/archi142857/tt-wizard-feedback,
+     역할 '워크로드 아이덴티티 사용자'(roles/iam.workloadIdentityUser).
+  5. 비공개 저장소 Settings > Secrets and variables > Actions > Variables: GCP_WIF_PROVIDER(가입 정리와 같은 값), GCP_FEEDBACK_SA = 2의 서비스 계정 메일.
+     둘이 없으면 워크플로는 건너뛴다.
+쓰는 것: google-auth(Apache-2.0), requests(Apache-2.0). 워크플로에서만 설치하고 레포 시험은 가짜로 돌린다.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import os
+import re
+import sys
+
+PROJECT = "tt-wizard"
+DOCS_URL = "https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents/feedback"
+DOC_URL = "https://firestore.googleapis.com/v1/{name}"
+ISSUES_URL = "https://api.github.com/repos/{repo}/issues"
+SCOPES = ["https://www.googleapis.com/auth/datastore"]
+KST = dt.timezone(dt.timedelta(hours=9))
+MAX_PER_RUN = 60  # 규칙이 한 시간에 30개까지라 두 시간 치
+DAILY_MAX = 100  # 하루(한국 날짜)에 만드는 이슈 수(법무 12/3 ④ '작업의 하루 상한')
+MARK = re.compile(r"<!-- feedback:([A-Za-z0-9]{1,40}) -->")
+KINDS = {"bug": ("[버그]", "제보 내용", "bug"), "idea": ("[제안]", "제안 내용", "enhancement")}  # 머리말, 본문 제목(앱 칸 이름), 라벨(이슈 양식과 같다)
+
+
+def _value(field: dict | None) -> str:
+    if not field:
+        return ""
+    for k in ("stringValue", "timestampValue"):
+        if k in field:
+            return str(field[k])
+    return ""
+
+
+def feedback_docs(session, project: str = PROJECT, page: int = 100):
+    """Firestore REST 로 feedback 문서 → [(name, id, fields)]. session 은 google-auth AuthorizedSession(가짜도 된다)"""
+    out, token = [], None
+    while True:
+        params = {"pageSize": page}
+        if token:
+            params["pageToken"] = token
+        r = session.get(DOCS_URL.format(project=project), params=params, timeout=30)
+        r.raise_for_status()
+        j = r.json()
+        for d in j.get("documents", []):
+            name = d["name"]
+            out.append((name, name.rsplit("/", 1)[-1], d.get("fields", {})))
+        token = j.get("nextPageToken")
+        if not token:
+            return out
+
+
+def issue_of(doc_id: str, fields: dict) -> dict:
+    """의견 하나 → 이슈 { title, body, labels }. 제목은 앱이 붙인 머리말 그대로(비었거나 머리말이 없으면 붙이고, 비면 내용 첫 줄 50자)"""
+    kind = _value(fields.get("kind"))
+    head, section, label = KINDS.get(kind, ("[의견]", "내용", None))
+    what = _value(fields.get("what")).strip()
+    title = _value(fields.get("title")).strip()
+    if not title or title == head:
+        first = what.splitlines()[0] if what else ""
+        title = f"{head} {first[:50]}".strip()
+    elif not title.startswith("["):
+        title = f"{head} {title}"
+    at = _value(fields.get("at"))
+    when = ""
+    if at:
+        try:
+            when = dt.datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(KST).strftime("%Y-%m-%d %H:%M")
+        except ValueError:
+            when = at
+    app = _value(fields.get("app")).strip() or "모름"
+    body = f"### {section}\n\n{what}\n\n### 앱 정보\n\n{app}\n\n받은 때: {when or '모름'}(한국 시각)\n\n<!-- feedback:{doc_id} -->\n"
+    return {"title": title[:120], "body": body, "labels": [label] if label else []}
+
+
+def seen_ids(gh, repo: str, pages: int = 3, today: str | None = None) -> tuple[set[str], int]:
+    """최근 이슈 본문의 <!-- feedback:<id> -->(이미 옮긴 의견)와 그 가운데 오늘(한국 날짜) 만든 수"""
+    out: set[str] = set()
+    made_today = 0
+    today = today or dt.datetime.now(KST).strftime("%Y-%m-%d")
+    for p in range(1, pages + 1):
+        r = gh.get(ISSUES_URL.format(repo=repo), params={"state": "all", "per_page": 100, "page": p, "sort": "created", "direction": "desc"}, timeout=30)
+        r.raise_for_status()
+        items = r.json()
+        for it in items:
+            ids = MARK.findall(it.get("body") or "")
+            out.update(ids)
+            made = str(it.get("created_at") or "")
+            if ids and made:
+                try:
+                    day = dt.datetime.fromisoformat(made.replace("Z", "+00:00")).astimezone(KST).strftime("%Y-%m-%d")
+                except ValueError:
+                    day = ""
+                made_today += day == today
+        if len(items) < 100:
+            break
+    return out, made_today
+
+
+def move(session, gh, repo: str, project: str = PROJECT, dry_run: bool = False, today: str | None = None) -> dict:
+    """옮기기: 아직 없는 의견은 이슈를 만들고, 이슈가 있는(이번에 만든 것이나 전에 만든 것) 의견은 Firestore 에서 지운다. 하루 DAILY_MAX 개를 넘으면 남긴다. → 수만"""
+    docs = feedback_docs(session, project)[:MAX_PER_RUN]
+    seen, made_today = seen_ids(gh, repo, today=today) if docs else (set(), 0)
+    made = already = removed = failed = held = 0
+    for name, doc_id, fields in docs:
+        if dry_run:
+            continue
+        if doc_id in seen:
+            already += 1
+        elif made_today + made >= DAILY_MAX:
+            held += 1  # 오늘 한도: 다음 날 옮긴다
+            continue
+        else:
+            r = gh.post(ISSUES_URL.format(repo=repo), json=issue_of(doc_id, fields), timeout=30)
+            if r.status_code >= 300:
+                failed += 1
+                continue
+            made += 1
+        d = session.delete(DOC_URL.format(name=name), timeout=30)
+        if d.status_code < 300 or d.status_code == 404:
+            removed += 1
+        else:
+            failed += 1
+    return {"found": len(docs), "made": made, "already": already, "removed": removed, "failed": failed, "held": held}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--dry-run", action="store_true", help="옮기지 않고 셈만")
+    a = ap.parse_args(argv)
+    repo, token = os.environ.get("FEEDBACK_REPO", ""), os.environ.get("GITHUB_TOKEN", "")
+    if not repo or not token:
+        print("FEEDBACK_REPO 나 GITHUB_TOKEN 이 없어 건너뜀")
+        return 0
+    import google.auth  # 워크플로에서만 설치
+    import requests
+    from google.auth.transport.requests import AuthorizedSession
+
+    creds, _ = google.auth.default(scopes=SCOPES)
+    session = AuthorizedSession(creds)
+    gh = requests.Session()
+    gh.headers.update({"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+    n = move(session, gh, repo, os.environ.get("FIREBASE_PROJECT", PROJECT), a.dry_run)
+    print(f"의견 {n['found']}개: 이슈 만듦 {n['made']}, 이미 있음 {n['already']}, 지움 {n['removed']}, 남김 {n['held']}, 실패 {n['failed']}" + (" (셈만)" if a.dry_run else ""))
+    return 1 if n["failed"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
