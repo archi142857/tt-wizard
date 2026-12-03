@@ -269,4 +269,39 @@ out.u175.foreign = {
     marked: pl.terms.flatMap((x) => x.courses.filter((c) => c.foreign).map((c) => c.code)).length + pl.terms.flatMap((x) => x.slots.filter((y) => y.foreign)).reduce((n, y) => n + y.count, 0),
     major: pl.terms.flatMap((x) => x.courses.filter((c) => c.foreign && c.kind !== "foreign" && c.cls !== "교양").map((c) => c.code)) };
 }
+// 8-8. update177(프론트엔드 12/3 ① 'why.find is not a function'): 외국어 분반 과목을 새로 넣는 두 길. 전공 조건은 그 과정 전공 과목(M9, 전공 자리를 바꿈, kind foreign),
+// 남은 수는 고를 목록이 있는 교양 자리(GA, GB 가운데 GB 가 외국어 분반, kind choice). 넣은 과목에는 '외국어 진행'과 고른 분반
+{
+  const secF = (id, name, cls, dept, secs) => [id, name, dept, 3, cls, "학사", secs.map(([no, day]) => [no, "", "", [[day, 540, 615, "1", ""]]])];
+  const bF1 = { courses: [secF("A", "가과목", "전필", "가학과", [["001", 0]]), secF("GA", "교양가", "교양", "교양학과", [["001", 1]]), secF("GB", "교양나", "교양", "교양학과", [["001", 2], ["002", 3]])] };
+  const bF2 = { courses: [secF("M9", "엠구", "전선", "가학과", [["001", 4], ["002", 0]])] };
+  const offersF = R.offerTable({ years: [2021, 2026], courses: { A: [3, "111111", "000000", "전필"], GA: [1, "111111", "111111", "교양"], GB: [1, "111111", "111111", "교양"], M9: [3, "000000", "111111", "전선"] } });
+  const versionG = { credits: { grad: 130 }, requirements: [{ id: "core", type: "major_required", courses: [] }, { id: "total", type: "other", sum: { of: "major" } },
+    { id: "geopt", type: "ge" }, { id: "fl", type: "other", foreign: { lang: "any", min_count: 2, major_count: 1 } }] };
+  const rowsG = [
+    { id: "core", type: "major_required", name: "전공필수", state: "remaining", need: { count: 1, credits: 3 }, have: { count: 0, credits: 0 }, missing: [m("A")] },
+    { id: "total", type: "other", name: "전공 학점", state: "remaining", need: { count: null, credits: 9 }, have: { count: 0, credits: 0 }, short: { unit: "학점", left: 9 } },
+    { id: "geopt", type: "ge", name: "고르는 교양", state: "remaining", need: { count: 1, credits: 3 }, have: { count: 0, credits: 0 }, missing: [m("GA"), m("GB")], short: { unit: "과목", left: 1 } },
+    { id: "fl", type: "other", name: "외국어 진행 강좌", state: "remaining", short: { unit: "과목", left: 2 }, foreignLeft: { left: 2, unit: "과목", majorLeft: 1, majorUnit: "과목", lang: "any", exclude: [] } },
+  ];
+  const LLG = { terms: { "2026-1": { GB: "002" }, "2026-2": { M9: "002" } } };
+  const pg2 = R.planRoadmap([{ program, version: versionG, role: "single", rows: rowsG }], { from: "2027-1", to: "2027-2", entryYear: 2025, offers: offersF,
+    basis: { 1: parseCourses(bF1), 2: parseCourses(bF2) }, fits, cap: 18, earned: 115, lectureLang: LLG });
+  out.u177 = {
+    added: pg2.terms.flatMap((t) => t.courses.filter((c) => c.foreign).map((c) => [t.term, c.code, c.kind, c.foreign.secs, c.tags.filter((x) => /진행/.test(x)), c.why.map((w) => w.row)])),
+    foreignLeft: pg2.foreignLeft, noted: pg2.notes.some((n) => n.row === "fl"), ok: pg2.ok,
+    geSlots: pg2.terms.flatMap((t) => t.slots.filter((x) => x.row === "geopt").map((x) => x.count)),
+  };
+  // 전공 학점 줄이 없으면 M9 는 넣은 과목이 아니라서 새로 넣는다(2학기 일반선택 자리를 바꿈, kind foreign)
+  const pg3 = R.planRoadmap([{ program, version: versionG, role: "single", rows: rowsG.filter((r) => r.id !== "total") }], { from: "2027-1", to: "2027-2", entryYear: 2025,
+    offers: offersF, basis: { 1: parseCourses(bF1), 2: parseCourses(bF2) }, fits, cap: 18, earned: 115, lectureLang: LLG });
+  out.u177.newMajor = { added: pg3.terms.flatMap((t) => t.courses.filter((c) => c.kind === "foreign").map((c) => [t.term, c.code, c.foreign.secs, c.label])),
+    credits: pg3.terms.map((t) => t.credits), free: pg3.terms.map((t) => t.slots.filter((x) => x.kind === "free").reduce((n, x) => n + x.credits, 0)), ok: pg3.ok };
+    // 첫 학기 앞 계절학기(프론트엔드 12/3 ②): 지금이 2026-2 이고 12/3 이면 2026-W 수강신청(10/27~11/3)이 끝나 빼고, 10/1 이면 넣는다. 학기 자료가 없으면 그 해 보통 끝나는 날
+  const cal = read(join("data", "calendar", "terms.json"));
+  out.u177.season = [R.roadmapTerms("2027-1", "2027-1", { seasonal: true, now: "2026-2", today: "2026-12-03", calendar: cal }),
+    R.roadmapTerms("2027-1", "2027-1", { seasonal: true, now: "2026-2", today: "2026-10-01", calendar: cal }),
+    R.roadmapTerms("2027-2", "2027-2", { seasonal: true, now: "2027-1", today: "2027-05-20" }), R.roadmapTerms("2027-2", "2027-2", { seasonal: true, now: "2027-1", today: "2027-05-13" }),
+    [R.seasonOpen("2026-W", "2026-11-03", cal), R.seasonOpen("2026-W", "2026-11-04", cal), R.seasonOpen("2025-W", "2025-11-04", cal), R.seasonOpen("2027-1", "2026-01-01")]];
+}
 console.log(JSON.stringify(out));

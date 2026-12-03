@@ -23,10 +23,10 @@ class Resp:
             raise RuntimeError(self.status_code)
 
 
-def doc(i, kind="bug", title="[버그] 시간표가 안 보여요", what="내 시간표 탭이 비어 있어요\n둘째 줄", app="0.12.4 · Android 14 · 앱 · 2026년 2학기"):
-    return {"name": f"projects/tt-wizard/databases/(default)/documents/feedback/{i}",
+def doc(i, kind="bug", title="[버그] 시간표가 안 보여요", what="내 시간표 탭이 비어 있어요\n둘째 줄", app="0.12.4 · Android 14 · 앱 · 2026년 2학기", at="2026-12-17T06:30:00.123Z"):
+    return {"name": f"projects/tt-wizard/databases/(default)/documents/feedback/{i}", "createTime": at,
             "fields": {"kind": {"stringValue": kind}, "title": {"stringValue": title}, "what": {"stringValue": what}, "app": {"stringValue": app},
-                       "at": {"timestampValue": "2026-12-17T06:30:00.123Z"}}}
+                       "at": {"timestampValue": at}}}
 
 
 class FakeFirestore:
@@ -34,8 +34,10 @@ class FakeFirestore:
         self.docs, self.deleted, self.fail = list(docs), [], set(fail_delete)
 
     def get(self, url, params=None, timeout=None):
-        assert url == fm.DOCS_URL.format(project="tt-wizard")
-        return Resp(200, {"documents": self.docs} if self.docs else {})
+        assert url == fm.DOCS_URL.format(project="tt-wizard") and params["orderBy"] == "at" and 0 < params["pageSize"] <= fm.MAX_PER_RUN  # 한 쪽만, 오래된 것부터
+        self.reads = getattr(self, "reads", 0) + 1
+        docs = sorted(self.docs, key=lambda d: d["fields"]["at"]["timestampValue"])[: params["pageSize"]]
+        return Resp(200, {"documents": docs, "nextPageToken": "more"} if docs else {})
 
     def delete(self, url, timeout=None):
         i = url.rsplit("/", 1)[-1]
@@ -72,14 +74,15 @@ def test_issue_shape():
 def test_move_makes_issue_then_deletes_and_skips_moved(capsys):
     fs, gh = FakeFirestore([doc("a1"), doc("a2", kind="idea", title="[제안] 다크 모드")]), FakeGitHub(existing=["…\n<!-- feedback:a2 -->\n"])
     n = fm.move(fs, gh, "archi142857/tt-wizard-feedback")
-    assert n == {"found": 2, "made": 1, "already": 1, "removed": 2, "failed": 0, "held": 0}  # a2 는 전에 이슈를 만들고 지우기 전에 멈춘 것: 다시 안 올리고 지우기만
+    assert n == {"found": 2, "made": 1, "already": 1, "removed": 2, "failed": 0, "held": 0, "expired": 0}  # a2 는 전에 이슈를 만들고 지우기 전에 멈춘 것: 다시 안 올리고 지우기만
     assert [p["title"] for p in gh.posts] == ["[버그] 시간표가 안 보여요"] and fs.deleted == ["a1", "a2"]
     assert capsys.readouterr().out == ""  # move 는 아무것도 찍지 않는다(글이 기록에 남지 않게)
 
 
 def test_move_keeps_doc_when_issue_fails_and_dry_run():
     fs, gh = FakeFirestore([doc("b1")]), FakeGitHub(fail_post=True)
-    assert fm.move(fs, gh, "archi142857/tt-wizard-feedback") == {"found": 1, "made": 0, "already": 0, "removed": 0, "failed": 1, "held": 0} and fs.deleted == []
+    now = fm.dt.datetime(2026, 12, 18, tzinfo=fm.dt.timezone.utc)  # 받은 지 하루
+    assert fm.move(fs, gh, "archi142857/tt-wizard-feedback", now=now) == {"found": 1, "made": 0, "already": 0, "removed": 0, "failed": 1, "held": 0, "expired": 0} and fs.deleted == []
     fs2, gh2 = FakeFirestore([doc("b2")]), FakeGitHub()
     assert fm.move(fs2, gh2, "archi142857/tt-wizard-feedback", dry_run=True)["found"] == 1 and gh2.posts == [] and fs2.deleted == []
     fs3, gh3 = FakeFirestore([doc("b3")], fail_delete={"b3"}), FakeGitHub()
@@ -105,7 +108,35 @@ def test_daily_cap_holds_rest():
     """하루 상한(법무 12/3 ④): 오늘(한국 날짜) 이미 DAILY_MAX 개를 만들었으면 새 의견은 이슈를 만들지 않고 Firestore 에 남긴다(다음 날 옮김)"""
     marks = [f"<!-- feedback:old{i} -->" for i in range(fm.DAILY_MAX)]
     fs, gh = FakeFirestore([doc("c1"), doc("c2")]), FakeGitHub(existing=marks, made_at="2026-12-17T03:00:00Z")  # 한국 12/17 12시
-    n = fm.move(fs, gh, "archi142857/tt-wizard-feedback", today="2026-12-17")
+    now = fm.dt.datetime(2026, 12, 17, 3, tzinfo=fm.dt.timezone.utc)
+    n = fm.move(fs, gh, "archi142857/tt-wizard-feedback", today="2026-12-17", now=now)
     assert n["held"] == 2 and n["made"] == 0 and gh.posts == [] and fs.deleted == []
     n2 = fm.move(FakeFirestore([doc("c1")]), FakeGitHub(existing=marks, made_at="2026-12-16T03:00:00Z"), "archi142857/tt-wizard-feedback", today="2026-12-17")
     assert n2["made"] == 1 and n2["held"] == 0  # 어제 만든 것은 오늘 수에 안 든다
+
+
+def test_expire_after_seven_days():
+    """못 옮긴 의견도 받은 지 7일이 되기 전에 지운다(법무 12/3 '옮기면 바로 삭제, 늦어도 7일'): 하루 한도에 걸린 것, 이슈를 못 만든 것"""
+    marks = [f"<!-- feedback:old{i} -->" for i in range(fm.DAILY_MAX)]
+    now = fm.dt.datetime(2026, 12, 25, 3, tzinfo=fm.dt.timezone.utc)
+    fs = FakeFirestore([doc("old", at="2026-12-17T06:30:00Z"), doc("new", at="2026-12-24T06:30:00Z")])
+    n = fm.move(fs, FakeGitHub(existing=marks, made_at="2026-12-25T01:00:00Z"), "archi142857/tt-wizard-feedback", today="2026-12-25", now=now)
+    assert n["expired"] == 1 and n["held"] == 1 and fs.deleted == ["old"]  # 7일 넘은 것만 이슈 없이 지우고, 하루 된 것은 남긴다
+    fs2 = FakeFirestore([doc("bad", at="2026-12-17T06:30:00Z")])
+    assert fm.move(fs2, FakeGitHub(fail_post=True), "archi142857/tt-wizard-feedback", now=now)["expired"] == 1 and fs2.deleted == ["bad"]
+    edge = fm.dt.datetime(2026, 12, 17, 6, 30, tzinfo=fm.dt.timezone.utc) + fm.EXPIRE  # 7일 되기 2시간 전: 이때부터 지운다(한 시간마다 돌아도 7일을 넘지 않게)
+    assert fm.EXPIRE < fm.dt.timedelta(days=7) - fm.dt.timedelta(hours=1)
+    for when, gone in ((edge - fm.dt.timedelta(minutes=1), []), (edge, ["bad"])):
+        fs3 = FakeFirestore([doc("bad", at="2026-12-17T06:30:00Z")])
+        fm.move(fs3, FakeGitHub(fail_post=True), "archi142857/tt-wizard-feedback", now=when)
+        assert fs3.deleted == gone
+
+
+def test_reads_one_page_oldest_first():
+    """도배로 쌓여도 한 번에 MAX_PER_RUN 개만 읽는다(Firestore 무료 읽기 하루 5만): 받은 때가 이른 것부터, 다음 쪽은 읽지 않는다"""
+    many = [doc(f"d{i:03d}", at=f"2026-12-{10 + i // 60:02d}T{i % 24:02d}:{i % 60:02d}:00Z") for i in range(150)]
+    fs = FakeFirestore(many)
+    n = fm.move(fs, FakeGitHub(), "archi142857/tt-wizard-feedback", today="2026-12-12", now=fm.dt.datetime(2026, 12, 12, 12, tzinfo=fm.dt.timezone.utc))
+    assert fs.reads == 1 and n["found"] == fm.MAX_PER_RUN and n["made"] == fm.MAX_PER_RUN
+    oldest = sorted(many, key=lambda d: d["fields"]["at"]["timestampValue"])[: fm.MAX_PER_RUN]
+    assert fs.deleted == [d["name"].rsplit("/", 1)[-1] for d in oldest]

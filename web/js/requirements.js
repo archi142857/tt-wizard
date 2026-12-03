@@ -1206,16 +1206,32 @@ const seasonAfter = (t) => `${String(t).slice(0, 4)}-${String(t).endsWith("-1") 
 const seasonBefore = (t) => (String(t).endsWith("-1") ? `${Number(String(t).slice(0, 4)) - 1}-W` : `${String(t).slice(0, 4)}-S`);
 
 /**
+ * 계절학기 수강신청이 아직 안 끝났나(update177, 프론트엔드 12/3 '수강신청이 끝난 2026-W 가 첫 장이 된다'). today = 한국 날짜 'YYYY-MM-DD'.
+ * 끝나는 날은 calendar(calendar.json)의 registration.seasonal[학기] = [시작, 끝]. 없으면 그 해 usual_end(여름 05-13, 겨울 11-03: 2026 하계 5/6~5/13,
+ * 2025 동계 10/28~11/4, 2026 동계 10/27~11/3 수강신청 안내)
+ */
+export function seasonOpen(term, today, calendar = null) {
+  const m = /^(\d{4})-(S|W)$/.exec(String(term || ""));
+  if (!m || !today) return Boolean(m);
+  const reg = (calendar && calendar.registration) || {};
+  const known = reg.seasonal && reg.seasonal[term];
+  const usual = { S: "05-13", W: "11-03", ...(reg.usual_end || {}) };
+  const end = Array.isArray(known) && known[1] ? known[1] : `${m[1]}-${usual[m[2]]}`;
+  return String(today) <= end;
+}
+
+/**
  * 로드맵 학기(update175, 사용자 12/3 '계절학기도 넣어줘야 함'): from 부터 to 까지 정규 학기. seasonal 이면 정규 학기마다 바로 뒤 계절학기를 넣는다(to 바로 뒤도:
  * 졸업하려는 학기에 등록했으면 바로 뒤 계절수업도 그 졸업을 목적으로 들을 수 있다. 8월 졸업은 여름, 2월 졸업은 겨울. 2024 하계 수강편람, 2026 동계 운영 계획).
- * now(지금 학기)를 주면 from 바로 앞 계절학기도 now 뒤면 넣는다(지금이 1학기면 그 여름학기). → ['2027-1', '2027-S', '2027-2', '2027-W', …]
+ * now(지금 학기)를 주면 from 바로 앞 계절학기도 now 뒤면 넣는다(지금이 1학기면 그 여름학기). today(한국 날짜)를 주면 그 계절학기의 수강신청이 끝났으면 빼고(seasonOpen,
+ * calendar 는 calendar.json), → ['2027-1', '2027-S', '2027-2', '2027-W', …]
  */
-export function roadmapTerms(from, to, { now = null, seasonal = false } = {}) {
+export function roadmapTerms(from, to, { now = null, seasonal = false, today = null, calendar = null } = {}) {
   const regs = regularTerms(from, to);
   if (!seasonal || !regs.length) return regs;
   const out = [];
   const before = seasonBefore(regs[0]);
-  if (now && termOrder(before) > termOrder(now)) out.push(before);
+  if (now && termOrder(before) > termOrder(now) && (!today || seasonOpen(before, today, calendar))) out.push(before);
   for (const t of regs) out.push(t, seasonAfter(t));
   return out;
 }
@@ -1319,7 +1335,7 @@ const RM_SLOT = 3; // 교양 자리, 일반선택 자리 한 칸 학점
  *  - from, to: 첫 학기와 목표 학기('2027-1', '2028-2'). 정규 학기만
  *  - seasonal: 계절학기도 쓴다(update175, 사용자 12/3 '계절학기도 넣어줘야 함'). 정규 학기에 못 넣는 과목과 자리만 계절학기에(학기당 seasonCap, 기본 9.
  *    common.json seasonal). 학기 목록은 roadmapTerms(목표 학기 바로 뒤 계절학기까지, now 를 주면 첫 학기 바로 앞 계절학기도). 과목도 자리도 없는 계절학기는 돌려주지 않는다
- *  - now: 지금 학기(seasonal 일 때 첫 학기 앞 계절학기를 넣을지)
+ *  - now: 지금 학기(seasonal 일 때 첫 학기 앞 계절학기를 넣을지), today: 한국 날짜와 calendar(calendar.json): 그 계절학기 수강신청이 끝났으면 넣지 않는다(seasonOpen, update177)
  *  - entryYear: 학번(몇 학년 몇 학기). 없으면 학년을 모른다. gradeAt { year, grade }(그 해의 학년, 학과와 학번에 넣은 값)가 있으면 학년은 그것으로 센다(roadmapTermGrade)
  *  - offers: offerTable(offers.json) 결과
  *  - basis: { 1: 편람 과목(parseCourses), 2: ..., S: ..., W: ... } 작년 같은 학기 편람. 과목 이름, 학점, 교과구분, 전선 후보(1, 2학기만), 시간 겹침에 쓴다
@@ -1368,7 +1384,7 @@ export function planRoadmap(picks, opts = {}) {
   // 그 학기 편람이 이미 나왔으면(actual: { 학기: 편람 과목 }, 디자인 180판) 그 학기는 그 편람으로: 거기 없는 과목은 그 학기에 안 열린다
   const actual = new Map(Object.entries(opts.actual || {}).map(([term, cs]) => [term, new Map((cs || []).map((c) => [same(c.id), c]))]));
   const seasonCap = Number(opts.seasonCap) || 9; // 계절수업 신청 학점(하계, 동계 모두 9. update175)
-  const terms = roadmapTerms(opts.from, opts.to, { now: opts.now || null, seasonal: Boolean(opts.seasonal) }).map((term) => {
+  const terms = roadmapTerms(opts.from, opts.to, { now: opts.now || null, seasonal: Boolean(opts.seasonal), today: opts.today || null, calendar: opts.calendar || null }).map((term) => {
     const h = term.slice(5), seasonal = h === "S" || h === "W";
     const { nth, grade } = roadmapTermGrade(term, { entryYear: opts.entryYear, gradeAt: opts.gradeAt || null });
     return { term, year: Number(term.slice(0, 4)), half: seasonal ? h : Number(h), seasonal, cap: seasonal ? seasonCap : cap, nth, grade,
@@ -1774,7 +1790,7 @@ export function planRoadmap(picks, opts = {}) {
           if (!secs.length) continue;
           const j = t.slots.findIndex((x) => (x.kind === "major" || x.kind === "free") && !x.foreign);
           if ((j >= 0 ? t.credits - t.slots[j].credits + cr : t.credits + cr) > t.cap || !okIn(t, c.id, secs)) continue;
-          putCourse(t, j, c, f, [{ program: f.program, row: f.row, name: f.name }], "foreign");
+          putCourse(t, j, c, f, secs, [{ program: f.program, row: f.row, name: f.name }], "foreign");
           break;
         }
       }
@@ -1791,7 +1807,7 @@ export function planRoadmap(picks, opts = {}) {
           if (!c || !fresh(t, c, f, have)) continue;
           const secs = secsOf(c.id, t, f), cr = Number(c.credit) || 0;
           if (!secs.length || t.credits - sl.credits + cr > t.cap || !okIn(t, c.id, secs)) continue;
-          putCourse(t, j, c, f, [{ program: sl.program, row: sl.row, name: sl.name }, { program: f.program, row: f.row, name: f.name }], "choice");
+          putCourse(t, j, c, f, secs, [{ program: sl.program, row: sl.row, name: sl.name }, { program: f.program, row: f.row, name: f.name }], "choice");
           j -= 1; // 자리가 빠졌으니 같은 자리 번호를 다시 본다
           break;
         }

@@ -148,3 +148,12 @@ def test_text_helpers(tmp_path):
     assert got["file"] == "2026년 2학기 시간표_1.ics" and got["plain"] == "2026년 2학기 시간표.ics"  # 디자인 122판 꼴
     assert got["labels"] == ["2026년 1학기", "2026년 여름학기", "2026년 겨울학기", "x"]
     assert got["range"] == "9월 1일~12월 14일" and got["none"] == ""
+
+
+def test_seasonal_registration_dates():
+    """계절수업 수강신청 기간(update177, 로드맵 seasonOpen): 학교 공지의 날짜, 출처, 보통 끝나는 날"""
+    d = json.loads(CAL.read_text(encoding="utf-8"))
+    r = d["registration"]
+    assert r["seasonal"]["2026-W"] == ["2026-10-27", "2026-11-03"] and r["seasonal"]["2026-S"] == ["2026-05-06", "2026-05-13"]
+    assert all(a <= b and a[:4] == t[:4] for t, (a, b) in r["seasonal"].items()) and r["usual_end"] == {"S": "05-13", "W": "11-03"}
+    assert all(s in d["sources"] for s in r["src"])

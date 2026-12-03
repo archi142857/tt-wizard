@@ -268,3 +268,15 @@ def test_u175_foreign_taught_courses(out):
     r = out["u175"]["realForeign"]  # 레포 자료: 25학번 동물생명공학전공(3과목, 전공 1과목)
     assert r["left"] == {"left": 3, "unit": "과목", "majorLeft": 1, "majorUnit": "과목", "lang": "any", "exclude": []}
     assert r["foreignLeft"] == [] and not r["noted"] and r["marked"] == 3 and r["major"]  # 전공 과목 하나는 넣은 전공 과목의 영어 분반으로
+
+
+def test_u177_new_foreign_courses_and_season_window(out):
+    """update177(프론트엔드 12/3): ① 외국어 분반 과목을 새로 넣는 두 길이 멈추지 않는다(전에는 분반을 빠뜨려 'why.find is not a function')
+    ② 첫 학기 앞 계절학기는 수강신청이 끝났으면 뺀다(calendar.json registration, 모르는 학기는 그 해 보통 끝나는 날)"""
+    u = out["u177"]
+    assert u["added"] == [["2027-1", "GB", "choice", ["002"], ["외국어 진행"], ["geopt", "fl"]], ["2027-2", "M9", "elective", ["002"], ["외국어 진행"], ["total", "fl"]]]
+    assert u["foreignLeft"] == [] and not u["noted"] and u["ok"] and u["geSlots"] == []  # 교양 자리는 그 목록의 외국어 분반 과목(GB)으로 바뀌었다
+    assert u["newMajor"] == {"added": [["2027-2", "M9", ["002"], "외국어 진행 강좌"]], "credits": [9, 6], "free": [3, 3], "ok": True}  # 일반선택 자리 하나를 전공 과목으로
+    assert u["season"][0] == ["2027-1", "2027-S"] and u["season"][1] == ["2026-W", "2027-1", "2027-S"]  # 12/3 은 2026-W 수강신청(10/27~11/3)이 끝남, 10/1 은 아직
+    assert u["season"][2] == ["2027-2", "2027-W"] and u["season"][3] == ["2027-S", "2027-2", "2027-W"]  # 자료에 없는 2027-S 는 보통 끝나는 날(5/13)까지
+    assert u["season"][4] == [True, False, True, False]

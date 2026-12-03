@@ -58,3 +58,9 @@
 ## 5. 앱 묶음
 
 `js/ics.js` 와 `data/calendar.json` 은 화면이 부르기 전까지 앱 묶음에 넣지 않는다(`build_app.py` 의 `UNTIL_USED`, `docs/app.md`). 화면이 부르면 저절로 들어간다.
+
+## 계절수업 수강신청 기간(update177)
+
+`data/calendar/terms.json` 의 `registration` = `{note, seasonal: {학기: [시작, 끝]}, usual_end: {S: '05-13', W: '11-03'}, src}`. 학교 공지의 날짜만 옮긴다
+(2025 동계 10/28~11/4, 2026 하계 5/6~5/13, 2026 동계 10/27~11/3). 로드맵이 첫 학기 바로 앞 계절학기를 넣을지 본다(`requirements.js` `seasonOpen`):
+그 학기의 끝나는 날이 지났으면 빼고, 자료에 없는 학기는 그 해 `usual_end`(최근 수강신청이 끝난 날)로 본다. 새 학기 안내가 나오면 줄을 더한다.

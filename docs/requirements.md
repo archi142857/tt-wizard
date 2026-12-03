@@ -329,8 +329,10 @@ update127(11/16, 사용자 '이런 조사 안 된 것들 다 최대한 조사해
   `roadmapTermName(term, 같은 것)` 은 `3학년 1학기`, `3학년 여름학기`(학년을 모르면 `2027년 1학기`. 글은 라이팅 확인).
 - 계절학기(update175, 사용자 12/3 '계절학기도 넣어줘야 함'): `roadmapTerms(from, to, {now, seasonal})` 는 정규 학기마다 바로 뒤 계절학기를 넣는다(목표 학기 바로 뒤도:
   졸업하려는 학기에 등록했으면 바로 뒤 계절수업도 그 졸업을 목적으로 들을 수 있다, 2024 하계 수강편람과 2026 동계 운영 계획). `now` 를 주면 첫 학기 바로 앞 계절학기도 `now` 뒤면.
+  `today`(한국 날짜)와 `calendar`(calendar.json)를 주면 그 계절학기 수강신청이 끝났을 때는 뺀다(`seasonOpen(term, today, calendar)`, update177 프론트엔드 12/3 '수강신청이 끝난 2026-W 가
+  첫 장이 된다'). 끝나는 날은 `registration.seasonal[학기][1]`, 없으면 그 해 `usual_end`(여름 05-13, 겨울 11-03).
   계절수업 신청 학점은 하계와 동계 모두 9학점(`common.json` `seasonal`. 동계 6학점은 옛 학사 안내 값이라 update175 에 고쳤다. 과목 추가의 `limitLine` 도 같은 값).
-- `planRoadmap(picks, {from, to, seasonal, now, seasonCap, entryYear, gradeAt, offers, basis: {1, 2, S, W}, actual, fits, cap, exempt, earned, total, prereqs, tracks, taken, lectureLang, sameCourse})`
+- `planRoadmap(picks, {from, to, seasonal, now, today, calendar, seasonCap, entryYear, gradeAt, offers, basis: {1, 2, S, W}, actual, fits, cap, exempt, earned, total, prereqs, tracks, taken, lectureLang, sameCourse})`
   - `picks` 는 `gradView` 의 `plan`(`[{program, version, role, rows}]`, update172 프론트엔드 12/3 ①): 시트와 같은 셈의 줄(체크한 교양 과목은 교양으로, 자기 판 교양 줄과 그 정의,
     '이 요건을 채웠어요', 졸업 평점 같은 줄). 전공을 아직 안 정했으면 교양 줄만. `taken` 은 `gradView` 의 `taken`, `earned` 는 `total`.
   - 남은 줄 → 과목: 다 들어야 하는 줄(rowStrength need)의 과목은 모두(tier 0), 몇 중 몇 줄은 전공이면 열리는 과목을 낮은 학년부터 골라(tier 1), 교양이면 그 줄 이름의 자리.

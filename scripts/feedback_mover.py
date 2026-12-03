@@ -6,7 +6,9 @@
 (Workload Identity Federation) 들어간다. 공개 레포에는 글이 남지 않는다.
 기록에는 수만 남긴다(제목, 내용, 앱 정보는 찍지 않는다). 이슈 본문 끝에 <!-- feedback:<id> --> 를 둬서, 이슈를 만들고 지우기 전에 멈췄어도
 다음에 같은 의견을 다시 올리지 않는다. 도배 막기(법무 12/3 ④): 규칙이 모두 합해 한 시간에 30개까지 받고, 이 작업은 하루(한국 날짜)에 이슈를 DAILY_MAX 개까지만
-만든다(넘은 의견은 Firestore 에 두었다가 다음 날 옮긴다). --dry-run 은 옮기지 않고 셈만 한다.
+만든다(넘은 의견은 Firestore 에 두었다가 다음 날 옮긴다). 못 옮긴 의견도 받은 지 7일이 되기 전에 지운다(법무 12/3: 처리방침 보유를
+'옮기면 바로 삭제, 늦어도 7일'로 적을 수 있게. 한 시간마다 돌아서 EXPIRE(7일에서 2시간 뺌)가 지난 첫 차례에 지운다). 한 번에 받은 때가 이른 MAX_PER_RUN 개만 읽는다(도배로 쌓여도 Firestore 무료 읽기 하루 5만을 이 작업이
+다 쓰지 않게: 한 시간 60개, 하루 1440개). --dry-run 은 옮기지 않고 셈만 한다.
 권한(법무 12/3 ③, 처리방침에 적을 실제 권한): 서비스 계정 ttw-feedback-mover 는 Firestore 문서 목록, 읽기, 지우기(datastore.entities.list, get, delete)뿐이지만
 데이터베이스 전체에 걸린다. 의견만 둔 데이터베이스를 따로 만들면 좁힐 수 있는데 그건 유료 요금제(Blaze)에서만 된다(Firestore '무료 데이터베이스는 프로젝트에 하나',
 추가 데이터베이스는 요금제를 올려야 함). 이 스크립트는 feedback 컬렉션만 읽고 지운다. 가입 정리 계정(ttw-signup-cleanup)과는 따로다.
@@ -40,8 +42,9 @@ DOC_URL = "https://firestore.googleapis.com/v1/{name}"
 ISSUES_URL = "https://api.github.com/repos/{repo}/issues"
 SCOPES = ["https://www.googleapis.com/auth/datastore"]
 KST = dt.timezone(dt.timedelta(hours=9))
-MAX_PER_RUN = 60  # 규칙이 한 시간에 30개까지라 두 시간 치
+MAX_PER_RUN = 60  # 한 번에 읽고 옮기는 수. 규칙이 한 시간에 30개까지라 두 시간 치(지우기도 이만큼이라 도배가 이어져도 7일 넘은 것이 남지 않는다)
 DAILY_MAX = 100  # 하루(한국 날짜)에 만드는 이슈 수(법무 12/3 ④ '작업의 하루 상한')
+EXPIRE = dt.timedelta(days=7) - dt.timedelta(hours=2)  # 못 옮긴 의견도 이만큼 지나면 지운다(법무 12/3 '늦어도 7일': 한 시간마다 도는 작업이 조금 늦어도 7일을 넘지 않게)
 MARK = re.compile(r"<!-- feedback:([A-Za-z0-9]{1,40}) -->")
 KINDS = {"bug": ("[버그]", "제보 내용", "bug"), "idea": ("[제안]", "제안 내용", "enhancement")}  # 머리말, 본문 제목(앱 칸 이름), 라벨(이슈 양식과 같다)
 
@@ -55,22 +58,16 @@ def _value(field: dict | None) -> str:
     return ""
 
 
-def feedback_docs(session, project: str = PROJECT, page: int = 100):
-    """Firestore REST 로 feedback 문서 → [(name, id, fields)]. session 은 google-auth AuthorizedSession(가짜도 된다)"""
-    out, token = [], None
-    while True:
-        params = {"pageSize": page}
-        if token:
-            params["pageToken"] = token
-        r = session.get(DOCS_URL.format(project=project), params=params, timeout=30)
-        r.raise_for_status()
-        j = r.json()
-        for d in j.get("documents", []):
-            name = d["name"]
-            out.append((name, name.rsplit("/", 1)[-1], d.get("fields", {})))
-        token = j.get("nextPageToken")
-        if not token:
-            return out
+def feedback_docs(session, project: str = PROJECT, limit: int = MAX_PER_RUN):
+    """Firestore REST 로 feedback 문서 가운데 받은 때(at)가 이른 limit 개 → [(name, id, fields, createTime)]. 한 쪽만 읽는다(나머지는 다음 번).
+    session 은 google-auth AuthorizedSession(가짜도 된다)"""
+    r = session.get(DOCS_URL.format(project=project), params={"pageSize": limit, "orderBy": "at"}, timeout=30)
+    r.raise_for_status()
+    out = []
+    for d in r.json().get("documents", []):
+        name = d["name"]
+        out.append((name, name.rsplit("/", 1)[-1], d.get("fields", {}), d.get("createTime", "")))
+    return sorted(out, key=lambda d: _value(d[2].get("at")) or d[3])[:limit]  # 오래된 것부터
 
 
 def issue_of(doc_id: str, fields: dict) -> dict:
@@ -120,31 +117,51 @@ def seen_ids(gh, repo: str, pages: int = 3, today: str | None = None) -> tuple[s
     return out, made_today
 
 
-def move(session, gh, repo: str, project: str = PROJECT, dry_run: bool = False, today: str | None = None) -> dict:
-    """옮기기: 아직 없는 의견은 이슈를 만들고, 이슈가 있는(이번에 만든 것이나 전에 만든 것) 의견은 Firestore 에서 지운다. 하루 DAILY_MAX 개를 넘으면 남긴다. → 수만"""
-    docs = feedback_docs(session, project)[:MAX_PER_RUN]
+def _age(stamp: str, now: dt.datetime) -> dt.timedelta:
+    try:
+        return now - dt.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except ValueError:
+        return dt.timedelta(0)
+
+
+def move(session, gh, repo: str, project: str = PROJECT, dry_run: bool = False, today: str | None = None, now: dt.datetime | None = None) -> dict:
+    """옮기기: 아직 없는 의견은 이슈를 만들고, 이슈가 있는(이번에 만든 것이나 전에 만든 것) 의견은 Firestore 에서 지운다. 하루 DAILY_MAX 개를 넘으면 남기고,
+    못 옮긴 채 EXPIRE 가 지난 의견은 이슈 없이 지운다(expired). → 수만"""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    docs = feedback_docs(session, project)
     seen, made_today = seen_ids(gh, repo, today=today) if docs else (set(), 0)
-    made = already = removed = failed = held = 0
-    for name, doc_id, fields in docs:
+    made = already = removed = failed = held = expired = 0
+
+    def drop(name) -> bool:
+        d = session.delete(DOC_URL.format(name=name), timeout=30)
+        return d.status_code < 300 or d.status_code == 404
+
+    for name, doc_id, fields, created in docs:
         if dry_run:
             continue
+        old = _age(_value(fields.get("at")) or created, now) >= EXPIRE
         if doc_id in seen:
             already += 1
         elif made_today + made >= DAILY_MAX:
-            held += 1  # 오늘 한도: 다음 날 옮긴다
+            if old and drop(name):
+                expired += 1  # 오늘 한도를 넘었고 7일이 다 됐다: 이슈 없이 지운다
+            else:
+                held += 1  # 다음 날 옮긴다
             continue
         else:
             r = gh.post(ISSUES_URL.format(repo=repo), json=issue_of(doc_id, fields), timeout=30)
             if r.status_code >= 300:
-                failed += 1
+                if old and drop(name):
+                    expired += 1
+                else:
+                    failed += 1
                 continue
             made += 1
-        d = session.delete(DOC_URL.format(name=name), timeout=30)
-        if d.status_code < 300 or d.status_code == 404:
+        if drop(name):
             removed += 1
         else:
             failed += 1
-    return {"found": len(docs), "made": made, "already": already, "removed": removed, "failed": failed, "held": held}
+    return {"found": len(docs), "made": made, "already": already, "removed": removed, "failed": failed, "held": held, "expired": expired}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -164,7 +181,8 @@ def main(argv: list[str] | None = None) -> int:
     gh = requests.Session()
     gh.headers.update({"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
     n = move(session, gh, repo, os.environ.get("FIREBASE_PROJECT", PROJECT), a.dry_run)
-    print(f"의견 {n['found']}개: 이슈 만듦 {n['made']}, 이미 있음 {n['already']}, 지움 {n['removed']}, 남김 {n['held']}, 실패 {n['failed']}" + (" (셈만)" if a.dry_run else ""))
+    print(f"의견 {n['found']}개: 이슈 만듦 {n['made']}, 이미 있음 {n['already']}, 지움 {n['removed']}, 남김 {n['held']}, 7일 지나 지움 {n['expired']}, 실패 {n['failed']}"
+          + (" (셈만)" if a.dry_run else ""))
     return 1 if n["failed"] else 0
 
 
