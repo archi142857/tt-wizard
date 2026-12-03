@@ -22,7 +22,7 @@ const SHELL = capacitor?.isNativePlatform?.() ? (capacitor.getPlatform?.() === "
 const IN_APP = SHELL === "android" || SHELL === "ios"; // 스토어 앱: 서비스 워커·설치 안내·새 버전 알림 없음, 외부 링크는 Capacitor Browser
 document.documentElement.dataset.shell = SHELL;
 
-// ---------------------------------------------------------------- 처음 깐 사람처럼 보기(웹 개발자 메뉴의 두 줄, 디자인 177판 ④, 백엔드 12/2 ⓑ)
+// ---------------------------------------------------------------- 처음 설치한 사람처럼 보기(웹 개발자 메뉴의 두 줄, 디자인 177판 ④, 백엔드 12/2 ⓑ)
 // 사용자 12/2 '재설치뿐만 아니라 처음 설치한 사람의 입장에서도 시뮬레이션 해볼 수 있는 방법이 있으면 좋겠음'. 개발자 메뉴가 새 탭으로 이 웹 앱을
 // '?sim=fresh'(처음 깐 사람: 빈 저장소) 또는 '?sim=again'(다시 깐 사람: 이 기기 기록의 사본, 앱 연결의 firstRun 이 true 인 것처럼)로 연다. 그 탭은 기기 저장소 대신
 // 메모리 속 저장소(localStorage, sessionStorage)를 써서 내 기록을 건드리지 않고 새로 고치면 처음부터다. 로그인 모듈 대신 로그아웃한 꼴의 흉내(SIM_ACCOUNT)라
@@ -532,9 +532,11 @@ function previewExplore(sem) {
     try {
       if (state.semester !== sem || !(state.loaded || state.loading)) await switchSemester(sem);
       if (state.semester !== sem || !state.loaded) return; // 못 불러왔으면 배너(다시 시도), 그사이 다른 학기를 골랐으면 그대로
-      const req = deptOn() && deptSaved() ? await reqCompute(reqSig()).catch(() => null) : null;
+      // 담을 과목은 로드맵 첫 장 과목(자리는 빼고, 181판). 로드맵을 아직 못 짰으면 전처럼 남은 요건 과목(R.planTerm)
+      const first = rmPreviewPicks(sem);
+      const req = !first && deptOn() && deptSaved() ? await reqCompute(reqSig()).catch(() => null) : null;
       if (state.semester !== sem || busy) return;
-      const picks = req ? previewPicks(req) : [];
+      const picks = first || (req ? previewPicks(req) : []);
       if (!picks.length) { showSnackbar("담을 남은 요건 과목이 이 편람에 없어요"); return; }
       const sig = (ps) => ps.map((p) => p.id).sort().join("|");
       const before = state.picks.map((p) => ({ ...p, excluded: new Set(p.excluded) }));
@@ -548,6 +550,14 @@ function previewExplore(sem) {
       previewing = false;
     }
   });
+}
+/** 작년 편람으로 짜기에 담을 로드맵 첫 장 과목(디자인 181판 '작년 편람으로 짜기도 로드맵 첫 장의 과목(자리는 빼고)'): 미리 보는 편람(작년 같은 학기)에 있는 과목만,
+ *  로드맵 차례. 그 학기 로드맵을 아직 안 짰으면 null */
+function rmPreviewPicks(sem) {
+  if (!rmFirst || rmFirst.term !== sem) return null;
+  const byKey = new Map(state.courses.filter((c) => c.program === "학사" && c.sections.length).map((c) => [rmFirst.same(c.id), c]));
+  return [...rmFirst.keys.entries()].sort((a, b) => a[1] - b[1]).map(([k]) => byKey.get(k)).filter(Boolean)
+    .map((c) => ({ id: c.id, excluded: new Set(), ...snapshot(c) }));
 }
 /** 미리 짜기에 담을 과목(백엔드 R.planTerm): 남은 요건 과목을 요건 순으로 줄마다 남은 만큼, 학기 학점 상한(성적 기준대로의 기본. 고르는 칸은 11/17 사용자
  *  '학점 상한은 그냥 빼버려'로 없앴다) 안에서, 추가 설정(공강 요일·점심시간)을 지키는 시간표가 하나라도 나오게. 상한 밖 과목(term_limit.exempt_codes)은 학점을 세지 않는다 */
@@ -6443,7 +6453,7 @@ const devApi = () => ({
   },
   update() { showSnackbar("새 버전이 있어요", "새로고침", () => location.reload()); announce("새 버전이 있어요"); },
   tour() { tourAt = 0; showView("tour", "tab"); }, // 처음 안내를 처음 장부터(끝내면 지금 탭으로. 이 기기에 '봤다'를 다시 적는다)
-  // 처음 깐 사람처럼(fresh), 다시 깐 사람처럼(again): 새 탭에 메모리 속 저장소로 켠다(위 SIM. 이 탭과 내 기록은 그대로). 새 탭을 못 열면 이 탭에서
+  // 처음 설치한 사람처럼(fresh), 다시 설치한 사람처럼(again): 새 탭에 메모리 속 저장소로 켠다(위 SIM. 이 탭과 내 기록은 그대로). 새 탭을 못 열면 이 탭에서
   simulate(kind) {
     const url = `${location.pathname}?sim=${kind === "again" ? "again" : "fresh"}`, w = window.open(url, "_blank");
     if (w) w.opener = null; else location.assign(url);
@@ -7160,6 +7170,7 @@ function renderAddBrowse(show) {
 // 요건 이름(확인 필요 요건의 과목이면 '확인 필요', 목록 아래쪽). 시간 겹침·수강 제한 태그가 먼저다. 계산은 졸업 요건 탭과 같은 기록이되 고치는 학기의 시간표는 계획이라
 // 들은 과목에서 뺀다(넣어도 행이 그대로 남아 넣음이 된다). 학기 학점 줄(limitLine '18학점까지 ▾ · 12학점 남음')은 11/17 사용자 '학점 상한은 그냥 빼버려'로 없앴다. 학과·학번과 같이 켠다(deptOn)
 let reqMemo = { sig: "", data: null }, reqBusy = "";
+let rmFirst = null; // 로드맵 첫 학기({ term, keys: 같은 과목 열쇠 → 차례, same }, rmPlan): 그 학기 과목 추가의 남은 요건 과목(기본 순)은 이 과목부터(179판)
 let reqOn = store.get("addReq", true) !== false; // 넓은 화면 둘러보기 선택칸에서 남은 요건 과목을 골랐다(처음은 고름. 다른 목록을 고르면 끔)
 let reqOrder = store.get("reqOrder", "req") === "walk" ? "walk" : "req"; // 남은 요건 과목의 차례(기본 순 = 요건 순이 처음, 따로 기억. 11/17 사용자 '기본순 만들어주고')
 const reqSig = () => [state.semester, state.courses.length, state.semesterMeta.updated || "", JSON.stringify(store.get(DEPT, null)), JSON.stringify(store.get(GRAD, null))].join("|");
@@ -7202,7 +7213,14 @@ async function reqCompute(sig) {
 /** 남은 요건 과목 행: 차례는 rankSuggestions(기본 순(요건 순) | 덜 걷는 순, 이 시간표의 빈 자리 gapFit). 과목마다 이 시간표에 넣은 분반, 없으면 가장 덜 느는 분반, 없으면 첫 분반 */
 function reqRows(req, t = curTt()) {
   const fit = state.campus ? gapFit(fitBase(t), req.sugg.map((x) => x.course), travelFor(state.mode), state.home, { levels: null }) : null;
-  return R.rankSuggestions(req.sugg, fit, { order: reqOrder }).map((x) => {
+  let ranked = R.rankSuggestions(req.sugg, fit, { order: reqOrder });
+  // 기본 순이면 로드맵 첫 학기 과목부터(179판 '시간표 짜기로 연 과목 추가의 남은 요건 과목은 로드맵 첫 학기 과목부터'. 그 안은 로드맵 차례, 나머지는 그대로)
+  const first = reqOrder === "req" && rmFirst && rmFirst.term === state.semester ? rmFirst : null;
+  if (first) {
+    const at = (x) => first.keys.get(first.same(x.course.id)) ?? Infinity;
+    ranked = ranked.map((x, i) => [x, i]).sort((a, b) => (at(a[0]) === at(b[0]) ? a[1] - b[1] : at(a[0]) - at(b[0]))).map(([x]) => x);
+  }
+  return ranked.map((x) => {
     const c = x.course, it = t.items.find((y) => y.course === c.id);
     const s = (it && c.sections.find((y) => y.no === it.no)) || (x.fit && x.fit.section) || [...c.sections].sort(secOrder)[0];
     return { c, s, marks: NO_MARKS, sugg: x };
@@ -8386,7 +8404,8 @@ const GRAD = "grad";
 const GRADE_OPTS = ["A+", "A0", "A-", "B+", "B0", "B-", "C+", "C0", "C-", "D+", "D0", "D-", "F", "S", "U"];
 const GM_CLS = ["교양", "전필", "전선", "일선", "교직"]; // 다른 곳에서 들은 과목의 이수 구분
 // 11/15 사용자: "'요건' 탭은 '졸업 요건'으로", "'들은 과목'은 '수강한 과목'으로 바꾸고, 수강한 과목 탭이랑 성적 탭이랑 합치자", "세번째 탭으로 다음 학기 시간표 추천"
-const GRAD_VIEWS = [["req", "졸업 요건"], ["taken", "수강한 과목"], ["next", "다음 학기"]]; // 셋째는 다음 학기 추천(폰 폭에서 한 줄로 서게 짧게)
+// 셋째는 로드맵(179판, 12/2 사용자 '졸업 요건 탭의 다음 학기를 로드맵으로 바꾸고'. 136~178판은 '다음 학기' 추천 카드). 열쇠 next 는 기기에 둔 마지막 보기라 그대로
+const GRAD_VIEWS = [["req", "졸업 요건"], ["taken", "수강한 과목"], ["next", "로드맵"]];
 const gradObj = (o) => !!o && typeof o === "object" && !Array.isArray(o);
 const CHECK_CODE = /^[A-Za-z0-9.]{1,32}$/; // 체크한 과목의 번호(편람 교과목번호 꼴)
 const ROW_KEY = /^[A-Za-z0-9._-]{1,64}\|[A-Za-z0-9._-]{1,96}$/; // 요건 줄 열쇠 '과정 id|요건 id'
@@ -8590,6 +8609,7 @@ let gradSeq = 0, gradNow = null; // 늦게 끝난 계산은 버린다. gradNow: 
 let gradLoadAt = 0; // '불러오는 중' 줄이 뜬 때(performance.now, 151판: 뜨면 0.2초 이상 둔다)
 let gradTermAt = null; // 수강한 과목에서 가로로 넘겨 보던 학기(다시 그려도 그대로. 처음은 가장 새 학기)
 let gradSrc = null; // 자료 출처의 졸업 요건·성적 계산 줄 { req, gpa }(디자인 124·127판 InfoList. 받기 전 null, 받는 중 false)
+let rmSrc = null; // 자료 출처의 로드맵 줄 [[무엇, 출처]](R.roadmapSources, 법무 12/3: 로드맵 맨 아래와 정보의 자료 출처에 둘 다. 받기 전 null, 받는 중 false)
 /** 자료 출처 줄 글: 요건 자료의 해와 기준일(index.json), 성적 계산의 학사 안내·수강편람과 그 기준일(common.json).
  *  요건 줄은 문서 11/23 글(법무 11/17 스누지니 출처 꼴, 백엔드 update131·135): 교과과정 해설·학과 누리집·학교 공지(해, 기준일)와 스누지니 전공 탐색(해, 확인한 날).
  *  스누지니 확인일은 백엔드가 index.json 에 넣으면(snugenie_checked_on, 해는 snugenie_year) 그것, 아직이면 조사한 날 11월 17일(조사_스누지니_20261117) */
@@ -8695,7 +8715,7 @@ async function renderGrad() {
     h("fieldset", { class: "gr-seg" }, h("legend", { class: "sr-only" }, "졸업 요건 보기"),
       h("div", { class: "seg" }, GRAD_VIEWS.map(([k, t]) => h("label", {},
         h("input", { type: "radio", name: "gr-view", value: k, checked: g.view === k, "data-gk": `seg:${k}` }), t)))),
-    h("div", { class: "gr-view" }, g.view === "taken" ? gradTakenView(g) : g.view === "next" ? gradNextView() : gradReqView()),
+    h("div", { class: g.view === "next" ? "gr-view rm-view" : "gr-view" }, g.view === "taken" ? gradTakenView(g) : g.view === "next" ? gradRoadmapView() : gradReqView()),
   );
   gradPager();
   if (had) body.querySelector(`[data-gk="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
@@ -8707,21 +8727,30 @@ async function renderGrad() {
  *  .gr-port 는 touch-action: pan-y) 학기 제목 줄 양끝의 이전·다음(창에 하나씩 두어 넘겨도 제자리, 12/1 사용자. 첫·끝 장에서는 그쪽을 흐리게, disabled), 아래 점.
  *  보이는 장 밖은 inert(Tab·스크린리더는 보이는 장만).
  *  칸 높이는 가장 긴 학기(flex 칸이라 알아서, 11/16 사용자 '가장 긴 목록 기준으로 칸 크기를 정해줘. 남는 만큼은 여백으로'). 탭 사이 밀어 넘기기는 이 안에서 하지 않는다(data-noswipe) */
-function gradPager() {
-  const pg = $("grad-body").querySelector(".gr-pager");
+// 로드맵의 학기 넘기기(.rm-pager, 180판)도 같은 꼴이다: 처음은 첫 장이고 보던 학기는 rmTermAt(수강한 과목은 gradTermAt, 처음은 가장 새 학기)
+function gradPager(pg = $("grad-body").querySelector(".gr-pager")) {
   if (!pg) return;
   const port = pg.querySelector(".gr-port"), track = port.querySelector(".gr-track"), slides = [...track.children], n = slides.length, dots = [...pg.querySelectorAll(".gr-dots > span")];
   const btns = [...port.querySelectorAll(":scope > [data-pg]")]; // 이전·다음(창에 하나씩, 제자리)
-  let at = slides.findIndex((s) => s.dataset.term === gradTermAt), drag = null, dragged = false;
-  if (at < 0) at = n - 1;
+  const rm = pg.classList.contains("rm-pager");
+  let at = slides.findIndex((s) => s.dataset.term === (rm ? rmTermAt : gradTermAt)), drag = null, dragged = false;
+  if (at < 0) at = rm ? 0 : n - 1;
+  // 로드맵은 창 높이가 보이는 장(181판, 프론트엔드 12/3: 학기마다 줄 수가 크게 달라 가장 긴 장에 맞추면 짧은 장 아래가 길게 빈다). 넘긴 뒤 dur-move 로 그 장 높이로,
+  // 끄는 동안은 두 장 가운데 긴 쪽. 수강한 과목은 가장 긴 장 그대로(flex 칸이라 알아서)
+  const fit = (...js) => { if (rm) port.style.height = `${Math.max(...js.filter((j) => slides[j]).map((j) => slides[j].offsetHeight))}px`; };
+  if (rm && window.ResizeObserver) { // 글자 크기나 폭이 바뀌어 장 높이가 바뀌면 다시 맞춘다(끄는 동안은 그대로)
+    const ro = new ResizeObserver(() => { if (!port.isConnected) { ro.disconnect(); return; } if (!(drag && drag.on)) fit(at); });
+    slides.forEach((x) => ro.observe(x));
+  }
   // 그 장으로: 보던 학기, 다른 장은 inert, 점, 이전·다음의 흐림. 옛 장 안에 있던 초점(밀어서 넘긴 성적 칸)은 민 쪽 단추로, 흐려진 단추에 있던 초점은 다른 쪽으로.
   // 단추·밀기로 넘기면 읽어 준다
   const go = (i, say) => {
     i = Math.max(0, Math.min(n - 1, i));
     const a = document.activeElement, dir = i < at ? "-1" : "1", from = slides[at] && slides[at].contains(a) && i !== at;
     at = i;
-    gradTermAt = slides[i].dataset.term;
+    if (rm) rmTermAt = slides[i].dataset.term; else gradTermAt = slides[i].dataset.term;
     track.style.transform = `translateX(${-i * 100}%)`;
+    fit(i);
     slides.forEach((s, j) => { s.inert = j !== i; });
     dots.forEach((d, j) => d.classList.toggle("is-on", j === i));
     for (const b of btns) {
@@ -8732,10 +8761,12 @@ function gradPager() {
     if (from || (btns.includes(a) && a.disabled)) (btns.find((b) => b.dataset.pg === (from ? dir : a.dataset.pg === "1" ? "-1" : "1") && !b.disabled) || btns.find((b) => !b.disabled))?.focus({ preventScroll: true });
     if (say) announce(slides[i].getAttribute("aria-label"));
   };
-  track.classList.add("is-still"); // 처음 자리는 옮기는 모습 없이
+  track.classList.add("is-still"); // 처음 자리는 옮기는 모습 없이(창 높이도)
+  port.classList.add("is-still");
   go(at, false);
   track.getBoundingClientRect();
   track.classList.remove("is-still");
+  port.classList.remove("is-still");
   port.addEventListener("click", (e) => {
     const b = e.target.closest("[data-pg]");
     if (dragged) { dragged = false; return; } // 화살표 위에서 밀었다: 놓을 때의 누름은 넘기지 않는다(밀기가 이미 넘겼다)
@@ -8761,6 +8792,7 @@ function gradPager() {
     }
     d.dx = (at === 0 && dx > 0) || (at === n - 1 && dx < 0) ? dx / 3 : dx;
     d.v = dx / Math.max(1, performance.now() - d.t);
+    fit(at, at + (dx < 0 ? 1 : -1)); // 로드맵: 끄는 동안은 두 장 가운데 긴 쪽
     track.style.transform = `translateX(calc(${-at * 100}% + ${d.dx}px))`;
   });
   const up = (e) => {
@@ -8908,13 +8940,16 @@ function gradTakenView(g) {
     .sort((a, b) => R.termOrder(a) - R.termOrder(b));
   const out = [gpaCard(g)];
   const by = new Map(taken.tidy.replaced.map((x) => [x.index, x.by])); // 재수강해서 빠진 기록 → 다시 들은 학기
+  const bad = new Set((gradNow.view.ineligible || []).map((x) => `${x.term}|${x.code}`)); // 수강부적격 영어 과목의 기록(학기|번호, 180판·update172)
   const pages = terms.map((term) => {
     const page = []; // 이 학기 한 장: 제목 줄, 재수강 안내 한 줄, 과목 카드(대표 시간표가 없으면 빈 카드)
     const t = byTerm.get(term), tg = grades && grades.byTerm[term];
     // 학기 평점에서 뺀 재수강 과목이 있으면 제목 바로 아래 한 줄 '재수강한 과목은 반영하지 않았어요'(늘 보인다. 11/16 사용자: 처음엔 평점 옆 ? 를 눌러 폈는데
     // '물음표 저런식으로 하지 말고 저 문장은 띄워줘')
     const why = t && tg && tg.gpa != null && t.rows.some((r) => by.has(r.index));
-    page.push(h("h2", { class: "section-title" }, R.termName(term), t ? h("span", { class: "count" }, `${t.text}${tg && tg.gpa != null ? ` · 평점 ${tg.gpa.toFixed(2)}` : ""}`) : null));
+    // 제목은 초점을 받을 수 있게(tabindex -1): 성적으로 만든 장에서 줄이 빠지면 다음 줄이 없을 때 초점이 여기로(디자인 180판, 아래 data-mark)
+    page.push(h("h2", { class: "section-title", tabindex: "-1", "data-gk": `term:${term}` }, R.termName(term),
+      t ? h("span", { class: "count" }, `${t.text}${tg && tg.gpa != null ? ` · 평점 ${tg.gpa.toFixed(2)}` : ""}`) : null));
     if (why) page.push(h("p", { class: "gr-tip" }, "재수강한 과목은 반영하지 않았어요"));
     if (!t) {
       const can = state.semesters.some(([x]) => x === term);
@@ -8926,7 +8961,8 @@ function gradTakenView(g) {
       const rec = records[r.index], again = by.get(r.index);
       // 재수강해서 빠진 과목: 이름 옆 빨간 '(2025년 겨울학기 재수강)', 메타는 '교양 · 2학점'만(11/16 사용자 "재수강은 저런식으로 빨간 글씨로 써줘. 문장형으로 하지 말고")
       const meta = again ? `${rec.cls ? `${rec.cls} · ` : ""}${r.credits}학점` : r.meta;
-      return h("li", { class: "tk" }, h("span", { class: "b" }, h("span", { class: "t" }, r.name, again ? h("span", { class: "rt" }, `(${R.termName(again)} 재수강)`) : null),
+      return h("li", { class: "tk" }, h("span", { class: "b" }, h("span", { class: "t" }, r.name, again ? h("span", { class: "rt" }, `(${R.termName(again)} 재수강)`) : null,
+        bad.has(`${rec.term}|${rec.code}`) ? h("span", { class: "rt" }, "(수강부적격)") : null),
         h("span", { class: "m" }, meta)),
         rec.manual
           ? h("button", { type: "button", class: "icon-btn remove", "aria-label": `${r.name} 빼기`, "data-del": rec.mid, "data-gk": `del:${rec.mid}` }, icon(I.x, 20))
@@ -8966,20 +9002,298 @@ function gradTakenView(g) {
   return out;
 }
 
-/** 다음 학기 추천 보기(11/15 사용자 "세번째 탭으로 다음 학기 시간표 추천"): 다음 정규 학기 카드와 시간표 짜기(그 학기 대표 시간표로 가서 과목 추가를 연다.
- *  검색 전 자리에 남은 요건 과목이 먼저 뜬다). 그 학기 편람이 아직 없으면 글만. 11/16 데모 때 붙였던 미리 보기·추천 시간표(update124·125)는 뺐다(update126, 사용자 '데모 끝나서 빼줘') */
-function gradNextView() {
-  const { cur } = gradNow;
-  const next = R.nextRegularTerm(cur), ready = R.hasCoursebook({ list: state.semesters }, next); // 진짜 편람만(미리 보기 칸은 hasCoursebook 이 뺀다)
-  // 편람이 없으면 작년 같은 학기 편람으로 짜기(백엔드 11/17, 사용자 '작년 기준으로 미리짜보기 뭐 이런 옵션'): 남은 요건 과목을 담은 동선 탐색 입력 화면으로(previewExplore).
-  // 미리 보는 중이면 그 편람을 적는다(디자인 151판 '2026년 1학기 편람으로 미리 짜요', 버튼 '작년 편람으로 짜기')
+// ---------------------------------------------------------------- 로드맵(디자인 179·180판, 백엔드 update171 R.planRoadmap. docs/requirements.md '로드맵')
+// 12/2 사용자 '보낸 사진들처럼 자신의 상황에 맞는 로드맵을 짜주는 기능이 있었으면 좋겠음. 이건 졸업 요건 탭의 다음 학기를 로드맵으로 바꾸고 거기서 보여주면 될 것 같다.
+// 졸업 목표 시기를 정하면 정해진 조건들을 만족하면서 시간이 겹치지 않도록 로드맵을 짜주는', 답 '전선은 과목으로 채우고, 교양 영역은 지성의 열쇠 3학점 같은 자리로'.
+// 12/3 '다음 학기 짜주는 건 틀이라도 남겨는 놓자', '로드맵도 수강한 과목처럼 좌우로 넘겨볼 수 있도록 하자'(180판).
+// 셋째 보기(136~178판은 다음 학기 카드 하나): 위에서 아래로 다음 학기 카드(그대로, 시간표 짜기), 조건 카드(졸업 목표, 학기당 최대 학점과 결과 줄), 교과구분 풀이와
+// 학기 넘기기(수강한 과목의 .gr-pager 그대로 한 장씩), 넣지 못한 과목, 과목이 아닌 요건, 추정 고지. 열리는 학기와 권장 학년은 offers.json(258KB, 로드맵을 열 때만 받는다),
+// 시간 겹침은 학기마다 목록에서 가장 늦은 같은 학기 편람(2027-1 이면 2026-1)으로 엔진이 본다. 고른 둘은 이 기기에만 둔다(ttw.roadmap. 계정의 졸업 요건 자료 맞추기에도
+// 넣지 않는다, 백엔드 12/2)
+const ROADMAP = "roadmap", RM_CAPS = range(12, 21);
+/** 고른 졸업 목표(정규 학기 'YYYY-1'·'YYYY-2', 고르기 전에는 null)와 학기당 최대 학점(12~21, 처음 18) */
+function rmStore() {
+  const v = store.get(ROADMAP, null), ok = gradObj(v);
+  return { to: ok && typeof v.to === "string" && /^\d{4}-[12]$/.test(v.to) ? v.to : null, cap: ok && RM_CAPS.includes(v.cap) ? v.cap : 18 };
+}
+/** 첫 학기(다음 정규 학기), 고를 졸업 목표(첫 학기부터 6학년 2학기, R.roadmapTargets), 고른 목표(없거나 고를 수 없으면 4학년 2학기, R.defaultRoadmapTarget) */
+function rmTerms() {
+  const { v, cur } = gradNow, from = R.nextRegularTerm(cur), list = R.roadmapTargets(v.year, from), targets = list.length ? list : [from];
+  const saved = rmStore().to, dflt = R.defaultRoadmapTarget(v.year, from);
+  return { from, targets, to: targets.includes(saved) ? saved : targets.includes(dflt) ? dflt : targets[targets.length - 1] };
+}
+/** 학기 이름 '3학년 1학기'(학번으로 센 정규 학기. 모르면 '2027년 1학기') */
+const rmTermName = (term) => { const n = R.nthRegularTerm(gradNow.v.year, term); return n ? `${Math.ceil(n / 2)}학년 ${term.slice(5)}학기` : R.termName(term); };
+
+let rmOffersP = null, rmOffers = null; // 열리는 학기 표(R.offerTable). 받으면 rmOffers
+let rmTracksP = null, rmTracks; // 교과과정 이수표준형태(tracks.json, 64KB, update172. 법무 12/3 됨). 받기 전 undefined, 못 받으면 null(편람 학년으로 짠다)
+const rmBookP = new Map(), rmBook = new Map(); // 시간 겹침을 볼 편람(학기 → parseCourses 결과). 받는 중, 받은 것
+let rmTermAt = null; // 넘겨 보던 장의 학기(처음은 첫 장. 보기를 오가도, 조건을 바꿔 다시 짜도 그 학기가 있으면 그 장. 180판)
+function rmOfferTable() {
+  if (rmOffers) return Promise.resolve(rmOffers);
+  return (rmOffersP ||= getJson("data/requirements/offers.json").then((j) => (rmOffers = R.offerTable(j))).catch((e) => { rmOffersP = null; throw e; }));
+}
+function rmTrackTable() {
+  if (rmTracks !== undefined) return Promise.resolve(rmTracks);
+  return (rmTracksP ||= getJson("data/requirements/tracks.json").then((j) => (rmTracks = j), () => (rmTracks = null)));
+}
+/** 첫 학기 편람이 나와 있으면 그 학기(엔진 actual: 그 학기는 그 편람으로 본다. 없는 과목은 그 학기에 안 열리고 시간도 그 편람, update172) */
+const rmReal = (from) => (R.hasCoursebook({ list: state.semesters }, from) ? from : null);
+/** 시간 겹침을 볼 편람: 1학기와 2학기마다 학기 목록에서 가장 늦은 진짜 편람(미리 보기 칸은 뺀다) */
+function rmBasisTerms() {
+  const out = {};
+  for (const [sem, , b] of state.semesters) {
+    const m = /^\d{4}-([12])$/.exec(sem);
+    if (m && !b && (!out[m[1]] || R.termOrder(sem) > R.termOrder(out[m[1]]))) out[m[1]] = sem;
+  }
+  return out;
+}
+function rmCourses(sem) {
+  if (rmBook.has(sem)) return Promise.resolve(rmBook.get(sem));
+  if (!rmBookP.has(sem)) {
+    rmBookP.set(sem, (async () => {
+      const entry = state.semesters.find(([x, , b]) => x === sem && !b);
+      let cj = state.cache.get(sem);
+      if (!cj && entry) { cj = await getJson(`data/${entry[1]}`); state.cache.set(sem, cj); }
+      const list = cj ? parseCourses(cj) : [];
+      rmBook.set(sem, list);
+      return list;
+    })().catch((e) => { rmBookP.delete(sem); throw e; }));
+  }
+  return rmBookP.get(sem);
+}
+/** 과정 파일의 요건 줄(교양 줄은 학번으로 고른 자기 판에서도 찾는다) */
+function rmDef(pid, rid) {
+  const p = gradNow.picks.find((x) => x.program.id === pid);
+  return p ? [...(p.version.requirements || []), ...((p.own && p.own.requirements) || [])].find((x) => String(x.id) === String(rid)) || null : null;
+}
+/** 로드맵(받아 둔 자료로 바로 짠다). 자료가 아직 없으면 null. 같은 조건이면 이 그림(gradNow)에서 한 번만.
+ *  과정 줄은 요건 보기와 같은 셈인 gradView 의 plan, 들은 과목은 그 taken, 얻은 학점은 그 total(백엔드 update172) */
+function rmPlan() {
+  const bt = rmBasisTerms(), { from, to } = rmTerms(), real = rmReal(from);
+  if (!rmOffers || rmTracks === undefined || [bt[1], bt[2], real].some((s) => s && !rmBook.has(s))) return null;
+  const { v, base, picks, view, same } = gradNow, { cap } = rmStore();
+  const key = [from, to, cap, bt[1], bt[2], real].join("|");
+  if (gradNow.rm && gradNow.rm.key === key) return gradNow.rm.plan;
+  const main = picks[0];
+  const plan = R.planRoadmap(view.plan || [], { from, to, entryYear: v.year, offers: rmOffers, basis: { 1: rmBook.get(bt[1]) || [], 2: rmBook.get(bt[2]) || [] },
+    ...(real ? { actual: { [real]: rmBook.get(real) } } : {}), fits: (cs) => countFeasible(cs, { limit: 1 }).count > 0, cap,
+    exempt: (base.common.term_limit && base.common.term_limit.exempt_codes) || [], earned: view.total,
+    total: (main.version.credits && main.version.credits.grad) || (base.common.graduation && base.common.graduation.credits_min) || 130,
+    ...(rmTracks ? { tracks: rmTracks } : {}), taken: view.taken || [], sameCourse: same });
+  gradNow.rm = { key, plan };
+  // 시간표 짜기로 연 과목 추가의 남은 요건 과목(기본 순)은 로드맵 첫 장 과목부터(179·180판. reqRows)
+  rmFirst = plan.terms.length ? { term: plan.terms[0].term, keys: new Map(plan.terms[0].courses.map((c, i) => [same(c.code), i])), same } : null;
+  return plan;
+}
+
+/** 로드맵 보기. 자료를 받아 두었으면 바로 다 그리고, 아니면 다음 학기 카드와 조건 카드, 빈 자리(.rm-wait)를 두고 받기 시작한다(0.5초가 넘으면 '짜는 중') */
+function gradRoadmapView() {
+  let plan = null, failed = false;
+  try { plan = rmPlan(); } catch { failed = true; }
+  const out = [rmNextCard(), rmCond(plan)];
+  if (plan) out.push(...rmBody(plan));
+  else {
+    out.push(h("div", { class: "rm-wait" }));
+    if (failed) queueMicrotask(() => rmFail()); else rmLoad();
+  }
+  return out;
+}
+/** 다음 학기 카드(136~178판 다음 학기 보기의 카드 그대로, 180판에 로드맵 맨 위로. 사용자 12/3 '다음 학기 짜주는 건 틀이라도 남겨는 놓자'): 제목, 한 줄, 시간표 짜기
+ *  (그 학기 대표 시간표로 가서 과목 추가를 연다. 검색 전 자리에 남은 요건 과목이 로드맵 첫 장 과목부터 뜬다). 그 학기 편람이 아직 없으면 '수강편람이 없어요'와
+ *  작년 같은 학기 편람으로 짜기(백엔드 11/17, 사용자 '작년 기준으로 미리짜보기 뭐 이런 옵션': 로드맵 첫 장 과목을 담은 동선 탐색 입력 화면, previewExplore).
+ *  제목은 '다음 학기 미리 짜기'(h2, 181판. 사용자 12/3 '다음 학기에 대한 언급이 없어져서 단순히 2027학년도 1학기만 남기면 별로인 것 같음. 뭔가 다음 학기 미리 짜보기
+ *  뭐 이런 키워드가 저 칸에 있기는 해야 할 거 같음', 라이팅 12/3 이 명사형으로)이고 학기 이름은 아래 줄 앞('2027년 1학기 · 수강편람이 없어요').
+ *  미리 보는 중이면 '2027년 1학기 · 작년 편람으로 짜요'(라이팅 12/3: 학기 이름이 둘이면 어느 쪽이 짜는 학기인지 헷갈려 누른 버튼 '작년 편람으로 짜기'와 같은 말로.
+ *  제목에 '미리'가 있어 180판까지의 '미리 짜요'에서 뺐다) */
+function rmNextCard() {
+  const next = R.nextRegularTerm(gradNow.cur), ready = R.hasCoursebook({ list: state.semesters }, next); // 진짜 편람만(미리 보기 칸은 hasCoursebook 이 뺀다)
   const base = previewBase(next), last = lastYearTerm(next), canPreview = !ready && state.semesters.some(([x, , b]) => x === last && !b);
-  return [h("div", { class: "card gr-next" },
-    h("p", { class: "gr-next-t" }, R.termName(next)),
-    // 11/16 사용자 '그냥 수강편람이 없어요만 남겨 이 학기는 빼'(카드 제목이 학기). '보여 드려요'는 쓰지 않는다(디자인 145판). 미리 보는 동안은 '2026년 1학기 편람으로 미리 짜요'(151판: 괄호와 '작년'이 겹친다)
-    h("p", { class: "gr-next-m" }, base ? `${R.termName(base)} 편람으로 미리 짜요` : ready ? "남은 졸업 요건 과목 우선" : "수강편람이 없어요"),
+  return h("div", { class: "card gr-next" },
+    h("h2", { class: "gr-next-t" }, "다음 학기 미리 짜기"),
+    // '보여 드려요'는 쓰지 않는다(디자인 145판). 미리 보는 동안(base 는 늘 작년 같은 학기)은 '작년 편람으로 짜요'(라이팅 12/3)
+    h("p", { class: "gr-next-m" }, `${R.termName(next)} · ${base ? "작년 편람으로 짜요" : ready ? "남은 졸업 요건 과목 우선" : "수강편람이 없어요"}`),
     ready ? h("button", { type: "button", class: "btn-primary gr-next-go", "data-next": next, "data-gk": "next" }, "시간표 짜기") : null,
-    canPreview ? h("button", { type: "button", class: "btn-secondary gr-next-go", "data-pre": next, "data-gk": "pre" }, "작년 편람으로 짜기") : null)]; // 10자(151판, 점검표 6의 예외)
+    canPreview ? h("button", { type: "button", class: "btn-secondary gr-next-go", "data-pre": next, "data-gk": "pre" }, "작년 편람으로 짜기") : null); // 10자(151판, 점검표 6의 예외)
+}
+/** 조건 카드(수강한 과목의 평점 카드 꼴 .card.gpa.rm-cond, 다음 학기 카드 아래 space-6): 졸업 목표와 그 아래 '2028년 2학기까지 학기 4개', 학기당 최대 학점과 그 아래 결과 줄(aria-live) */
+function rmCond(plan) {
+  const { from, to, targets } = rmTerms(), { cap } = rmStore();
+  return h("div", { class: "card gpa rm-cond" }, h("ul", { class: "list" },
+    h("li", {}, h("label", { class: "k", for: "rm-goal" }, "졸업 목표"),
+      h("select", { class: "browse-select", id: "rm-goal", "data-rm": "to", "data-gk": "rm:to", "aria-describedby": "rm-goal-s" },
+        targets.map((t) => h("option", { value: t, selected: t === to }, rmTermName(t)))),
+      h("span", { class: "s", id: "rm-goal-s" }, rmGoalText(from, to))),
+    h("li", {}, h("label", { class: "k", for: "rm-cap" }, "학기당 최대 학점"),
+      h("select", { class: "browse-select", id: "rm-cap", "data-rm": "cap", "data-gk": "rm:cap", "aria-describedby": "rm-need" },
+        RM_CAPS.map((n) => h("option", { value: String(n), selected: n === cap }, `${n}학점`))),
+      h("span", { class: "need", id: "rm-need", "aria-live": "polite" }, plan ? rmNeed(plan) : null))));
+}
+const rmGoalText = (from, to) => `${R.termName(to)}까지 학기 ${R.regularTerms(from, to).length}개`;
+/** 결과 줄: '요건 과목 25개 중 23개를 넣었어요', 다 넣으면 '요건 과목 23개를 모두 넣었어요'(넣은 수만 700). 넣을 요건 과목이 없으면 비운다 */
+function rmNeed(plan) {
+  const { total, placed } = plan.counts;
+  if (!total) return [];
+  return placed < total ? ["요건 과목 ", `${total}개 중 `, h("b", {}, String(placed)), "개를 넣었어요"] : ["요건 과목 ", h("b", {}, String(total)), "개를 모두 넣었어요"];
+}
+// 자리(엔진 slots kind, 180판): 교양 자리(이름은 요건, 교양 학점만 남으면 '교양'), 전공 자리(작년 편람에 고를 전선이 모자란 만큼, 이름은 과목 줄 label 규칙),
+// 일반선택 자리(졸업 학점까지 남는 만큼, 이름 '일반선택'). [종류, 아래 줄 앞말, 풀이와 넣지 못한 자리 줄의 이름]. 한 장의 같은 요건 자리는 한 줄(학점 합, 아래 줄은 수만)
+const RM_SLOTS = [["ge", "교양 영역에서", "교양 자리"], ["major", "전공에서", "전공 자리"], ["free", "졸업 학점을 채울", "일반선택 자리"]];
+const RM_NUM = ["한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
+const rmCount = (n) => `${RM_NUM[n - 1] || n} 과목`;
+/** 넘기기 아래 나머지: 넘기기(풀이와 장), 넣지 못한 과목, 과목이 아닌 요건, 추정 고지와 자료 기준일 */
+function rmBody(plan) {
+  const out = [], slots = plan.terms.flatMap((t) => t.slots);
+  // 과목도 자리도 없을 때만 넘기기 대신 가운데 한 줄(181판: 남은 요건 과목이 없어도 넣을 자리가 있으면 넘기기 그대로 자리 줄, 결과 줄은 비운다)
+  const none = !plan.counts.total && !slots.length;
+  out.push(none ? h("div", { class: "gr-empty rm-none" }, h("p", {}, "남은 요건 과목이 없어요")) : rmPager(plan));
+  const rest = rmRestRows(plan);
+  if (plan.left.length || rest.length) { // 과목 없이 못 넣은 자리만 남아도 묶음을 보인다(180판)
+    out.push(h("h2", { class: "section-title rm-st" }, "넣지 못한 과목", h("span", { class: "count" }, String(plan.left.length + rest.length))),
+      h("div", { class: "card rm-out" }, h("ul", { class: "rm-list" }, plan.left.map(rmOutRow), rest)),
+      h("p", { class: "rm-tip" }, "졸업 목표를 늦추거나 학기당 최대 학점을 늘려 보세요"));
+  }
+  const notes = rmNotes(plan);
+  if (notes.length) {
+    out.push(h("h2", { class: "section-title rm-st" }, "과목이 아닌 요건", h("span", { class: "count" }, String(notes.length))),
+      h("div", { class: "card info-list" }, h("ul", { class: "list" }, notes.map(grRow))));
+  }
+  // 고지 세 문장(181판, 라이팅 12/3: 무엇인지, 바뀔 수 있는 것, 확인할 곳. 법무 12/3), 자료 기준일 줄, 그 아래 출처 두 줄(법무 12/3 문구. 엔진 sources:
+  // 고른 과정에 이수표준형태가 없으면 편람 줄만. '무엇: 출처' 꼴이라 한 줄에 묶지 않는다, 라이팅 12/3)
+  out.push(h("p", { class: "gr-foot" }, "학교가 공개한 문서와 수강편람으로 짠 예상이에요. 다음 학기부터는 지난해 같은 학기 편람으로 시간이 겹치지 않게 맞췄고, 개설 학기와 선이수는 바뀔 수 있어요. 학교 공식 로드맵이 아니니 수강 계획은 학과 안내와 수강편람으로 확인해 주세요."));
+  const basis = R.basisText(gradNow.base.index);
+  out.push(h("p", { class: "gr-foot" }, basis ? `${basis} · ` : "", h("a", { href: "#sources", "data-go": "sources", "data-gk": "sources" }, "자료 출처")));
+  for (const x of plan.sources || []) out.push(h("p", { class: "gr-foot" }, String(x.text || "")));
+  return out;
+}
+/** 풀이(시간표 격자 아래 교과구분 풀이와 같은 줄): 넣은 과목에 있는 교과구분만, 끝에 있는 자리 종류(그 색 점선 동그라미). 보이는 글이 과목 줄에도 있어 aria-hidden */
+function rmKey(plan) {
+  const keys = new Set(plan.terms.flatMap((t) => t.courses).map((c) => clsKey(c.cls))), kinds = new Set(plan.terms.flatMap((t) => t.slots).map((s) => s.kind));
+  return h("div", { class: "cls-legend rm-key", "aria-hidden": "true" },
+    CLS_GROUPS.filter(([, k]) => keys.has(k)).map(([name, k]) => h("span", {}, h("span", { class: "dot", style: { background: `var(--cls-${k})` } }), name)),
+    RM_SLOTS.filter(([k]) => kinds.has(k)).map(([k, , name]) => h("span", {}, h("span", { class: `dot rm-slot-key${k === "ge" ? "" : ` is-${k}`}` }), name)));
+}
+/** 학기 넘기기(180판, 사용자 12/3 '로드맵도 수강한 과목처럼 좌우로 넘겨볼 수 있도록 하자'): 수강한 과목의 넘기기 그대로(gradPager). 이끄는 글 자리에 풀이,
+ *  장마다 제목 '3학년 1학기'와 '2027년 1학기 · 17학점', 그 아래 과목 줄 카드. 장 이름 '3학년 1학기, 4개 중 1번째'. 학기가 하나면 넘기기 없이 한 장 */
+function rmPager(plan) {
+  const terms = plan.terms, n = terms.length;
+  const pages = terms.map((t) => [h("h2", { class: "section-title" }, rmTermName(t.term), h("span", { class: "count" }, `${R.termName(t.term)} · ${fmtCredit(t.credits)}`)),
+    t.courses.length || t.slots.length ? h("div", { class: "card rm-sem" }, h("ul", { class: "rm-list" }, t.courses.map(rmRow), rmSlotRows(t.slots)))
+      : h("div", { class: "card gr-none" }, h("p", { class: "empty" }, "넣은 과목이 없어요"))]); // 과목도 자리도 없는 장(181판, 졸업 목표를 늦춰 남는 학기)
+  if (n < 2) return h("div", { class: "rm-pager" }, rmKey(plan), ...pages.flat());
+  const arrow = (d) => h("button", { type: "button", class: `icon-btn gr-pbtn ${d < 0 ? "is-prev" : "is-next"}`, "data-pg": String(d), "aria-label": d < 0 ? "이전 학기" : "다음 학기",
+    "data-gk": `pg:${d}` }, icon(d < 0 ? I.left : I.right, 24));
+  return h("div", { class: "gr-pager rm-pager", "data-noswipe": "" }, rmKey(plan),
+    h("div", { class: "gr-port" }, arrow(-1), arrow(1), h("div", { class: "gr-track" }, terms.map((t, i) => h("div", { class: "gr-slide", role: "group",
+      "aria-label": `${rmTermName(t.term)}, ${n}개 중 ${i + 1}번째`, "data-term": t.term }, pages[i])))),
+    h("div", { class: "gr-dots", "aria-hidden": "true" }, terms.map(() => h("span", {}))));
+}
+/** 과목 줄: 교과구분 점, 이름, 오른쪽 학점, 아래 줄 채우는 요건과 태그(엔진 tags 그대로). 읽기는 '생화학 1, 3학점, 전공필수, 1학기에만 열려요'(보이는 칸은 aria-hidden).
+ *  줄은 누르지 않는다(과목 옮기기는 다음 판) */
+function rmRow(c) {
+  const tags = c.tags || [], say = [c.name, fmtCredit(c.credits), c.label, ...tags].filter(Boolean).join(", ");
+  return h("li", {}, h("span", { class: "dot", "aria-hidden": "true", style: { background: clsColor(c.cls) } }), h("span", { class: "sr-only" }, say),
+    h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, c.name),
+      c.label || tags.length ? h("span", { class: "rm-m" }, c.label ? h("span", {}, c.label) : null, tags.map((x) => h("span", { class: "tag" }, x))) : null),
+    h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(c.credits)));
+}
+/** 한 장의 자리 줄: 같은 요건(종류, 과정, 요건)의 자리는 한 줄로 합친다(학점 합, 수는 엔진 count 가 있으면 그것). 차례는 엔진이 준 차례(교양, 전공, 일반선택) */
+function rmSlotRows(slots) {
+  const groups = new Map();
+  for (const s of slots) {
+    const k = [s.kind, s.program, s.row, s.name].join("|"), g = groups.get(k);
+    if (g) { g.credits += Number(s.credits) || 0; g.count += Number(s.count) || 1; } else groups.set(k, { ...s, credits: Number(s.credits) || 0, count: Number(s.count) || 1 });
+  }
+  return [...groups.values()].map(rmSlotRow);
+}
+/** 자리 줄(li.is-slot, 아직 고르지 않은 과목): 점선 동그라미(교양 자리 교양 색, .is-major 전선 색, .is-free 기타 색), 이름(text2), 아래 줄, 학점.
+ *  읽기는 '지성의 열쇠 자리, 3학점, 교양 영역에서 한 과목' */
+function rmSlotRow(s) {
+  const kind = RM_SLOTS.find(([k]) => k === s.kind) || RM_SLOTS[0], d = s.kind === "ge" ? rmDef(s.program, s.row) : null;
+  // 이름: 교양 자리는 요건(교양 학점 합 줄에서 온 자리는 '교양'), 전공 자리는 과목 줄 label 규칙(주전공은 요건 이름만, 다른 과정은 과정 이름을 붙인다), 일반선택 자리는 '일반선택'
+  const main = gradNow.picks[0].program.id, prog = gradNow.picks.find((p) => p.program.id === s.program);
+  const name = s.kind === "free" || !s.name ? "일반선택" : d && d.sum && d.sum.of === "ge" ? "교양"
+    : s.kind === "major" && prog && s.program !== main ? `${prog.program.program || prog.program.name || ""} ${s.name}`.trim() : s.name;
+  const sub = s.kind === "ge" && (s.options || []).length ? `정해진 목록에서 ${rmCount(s.count)}` : `${kind[1]} ${rmCount(s.count)}`;
+  return h("li", { class: `is-slot${s.kind === "ge" ? "" : ` is-${kind[0]}`}` }, h("span", { class: "dot", "aria-hidden": "true" }),
+    h("span", { class: "sr-only" }, `${name} 자리, ${fmtCredit(s.credits)}, ${sub}`),
+    h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, name), h("span", { class: "rm-m" }, h("span", {}, sub))),
+    h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(s.credits)));
+}
+/** 넣지 못한 과목 줄: 점, 이름, 학점과 아래 줄 까닭(엔진 reasonText. 겹친 과목을 하나로 못 집으면 '다른 과목과 시간이 겹쳐요') */
+function rmOutRow(x) {
+  return h("li", {}, h("span", { class: "dot", "aria-hidden": "true", style: { background: clsColor(x.cls) } }),
+    h("span", { class: "sr-only" }, [x.name, fmtCredit(x.credits), x.reasonText].filter(Boolean).join(", ")),
+    h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, x.name), h("span", { class: "rm-m" }, h("span", { class: "rm-why" }, x.reasonText))),
+    h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(x.credits)));
+}
+/** 넣지 못한 자리 줄: 종류마다 한 줄(점선 동그라미, 이름은 풀이의 말 '일반선택 자리', 학점 합, 까닭 '학기당 최대 학점까지 다 찼어요'. 180~181판).
+ *  엔진 slotsLeft 는 종류마다 학점({ ge, major, free }, update172). 합(옛 엔진의 수)만 있으면 한 줄 '남은 자리'(기타 색 점선, 181판) */
+function rmRestRows(plan) {
+  const by = plan.slotsLeft && typeof plan.slotsLeft === "object" ? plan.slotsLeft : null;
+  const list = by ? RM_SLOTS.filter(([k]) => Number(by[k]) > 0).map(([k, , name]) => [k, name, Number(by[k])])
+    : Number(plan.slotsLeft) > 0 ? [[null, "남은 자리", Number(plan.slotsLeft)]] : [];
+  const why = "학기당 최대 학점까지 다 찼어요"; // 라이팅 12/3: 이 화면의 '자리'는 칸 이름이라 '넣을 자리가 없어요'와 겹쳐 읽힌다
+  return list.map(([k, name, n]) => h("li", { class: `is-slot${k === "ge" ? "" : k ? ` is-${k}` : " is-free"}` }, h("span", { class: "dot", "aria-hidden": "true" }),
+    h("span", { class: "sr-only" }, `${name}, ${fmtCredit(n)}, ${why}`),
+    h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, name), h("span", { class: "rm-m" }, h("span", { class: "rm-why" }, why))),
+    h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(n))));
+}
+/** 과목이 아닌 요건: 엔진 notes(확인 필요 줄, 과목 목록이 없는 남은 줄)의 요건 보기 줄과 채우지 않은 졸업 평점. 요건 보기 차례(공통 → 주전공 → 다른 전공) */
+function rmNotes(plan) {
+  const { view, picks } = gradNow, main = picks[0].program.id, want = new Set();
+  for (const n of plan.notes) {
+    const b = view.bundles.find((x) => x.kind === "program" && x.id === n.program);
+    if (b && b.rows.some((r) => String(r.id) === String(n.row))) want.add(`${b.id}|${n.row}`);
+    else if (n.program === main) want.add(`common|${n.row}`); // 주전공의 교양 줄은 공통 묶음에
+  }
+  want.add("common|grad-gpa"); // 졸업 평점(학과의 '전체·전공 평점' 줄도 이 줄로 본다): 채우지 않았으면
+  return view.bundles.flatMap((b) => b.rows.filter((r) => want.has(`${b.id}|${r.id}`) && grKind(r) !== "met").map((r) => ({ b, r })));
+}
+/** 조건을 바꿨거나 자료가 왔다: 다음 학기 카드와 조건 카드는 그대로 두고(초점과 결과 줄의 aria-live 가 그대로) 그 아래를 다시 그린다. 스크롤 자리는 그대로,
+ *  넘겨 보던 학기가 남아 있으면 그 장(rmTermAt) */
+function rmRepaint() {
+  const view = $("grad-body").querySelector(".gr-view.rm-view"), cond = view && view.querySelector(".rm-cond");
+  if (!cond || !gradNow) return;
+  let plan = null;
+  try { plan = rmPlan(); } catch { rmFail(); return; }
+  if (!plan) { if (!view.querySelector(".rm-wait")) { while (cond.nextSibling) cond.nextSibling.remove(); cond.after(h("div", { class: "rm-wait" })); } rmLoad(); return; }
+  const { from, to } = rmTerms();
+  $("rm-goal-s").textContent = rmGoalText(from, to);
+  $("rm-need").replaceChildren(...rmNeed(plan));
+  while (cond.nextSibling) cond.nextSibling.remove();
+  cond.after(...rmBody(plan));
+  gradPager(view.querySelector(".gr-pager"));
+}
+// 자료 받기(처음 한 번): 0.5초가 넘으면 넘기기 자리에 '불러오는 중'과 같은 꼴의 '짜는 중'(뜨면 0.2초 이상 둔다). 못 받으면 졸업 요건과 같은 꼴
+let rmSeq = 0, rmLoadAt = 0;
+const rmSlot = () => $("grad-body").querySelector(".gr-view.rm-view > .rm-wait");
+function rmLoad() {
+  const seq = ++rmSeq, bt = rmBasisTerms();
+  const timer = setTimeout(() => {
+    const w = rmSlot();
+    if (!w || seq !== rmSeq || w.firstChild) return;
+    rmLoadAt = performance.now();
+    w.replaceChildren(h("div", { class: "fr-load rm-loading" }, h("span", { class: "spinner small", "aria-hidden": "true" }), h("span", {}, "짜는 중")));
+    announce("짜는 중");
+  }, 500);
+  Promise.all([rmOfferTable(), rmTrackTable(), ...[bt[1], bt[2], rmReal(rmTerms().from)].filter(Boolean).map(rmCourses)]).then(async () => {
+    clearTimeout(timer);
+    const w = rmSlot();
+    if (seq !== rmSeq || !w) return;
+    const wait = w.querySelector(".rm-loading") ? rmLoadAt + 200 - performance.now() : 0;
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    if (seq === rmSeq && rmSlot()) rmRepaint();
+  }, () => { clearTimeout(timer); if (seq === rmSeq) rmFail(); });
+}
+function rmFail() {
+  const w = rmSlot();
+  if (!w) return;
+  const off = navigator.onLine === false; // 연결되면 저절로 다시 그린다(online → renderGrad, .gr-off)
+  w.replaceChildren(off ? h("div", { class: "fr-load gr-off" }, h("span", {}, "연결되면 불러와요"))
+    : h("div", { class: "ranks-more fr-fail" }, h("p", { class: "error-line" }, "로드맵을 짜지 못했어요"),
+      h("button", { type: "button", class: "btn-text", "data-rmretry": "1", "data-gk": "rmretry" }, "다시 시도")));
+  announce(off ? "연결되면 불러와요" : "로드맵을 짜지 못했어요", off ? "status" : "alert");
 }
 
 /** 숫자 뒤 조사 이/가: 마지막 자리를 읽는 소리로(2·4·5·9 는 받침 없음) */
@@ -9032,6 +9346,7 @@ function gpaCard(g) {
  *  과목 목록이 없는 확인 필요 요건은 '이 요건을 채웠어요'(체크하면 엔진 gradView rowChecks 가 그 요건을 충족으로, byChecks). 체크하면 바로 다시 센다(renderGrad → 이 시트 다시 그리기).
  *  확인 필요는 학과 졸업요건 ↗(바깥 브라우저)·고지·출처 알려 주기 ↗(GitHub 양식을 인앱 브라우저로), 남음·충족은 출처 줄. 맨 아래 자료 기준일 */
 let rqKey = null; // 열린 요건 시트의 줄(체크하면 그 줄로 다시 그린다)
+let rqBad = new Map(); // 그 줄의 수강부적격 영어 과목(같은 과목 열쇠 → { code, name, credits, term, why }. 엔진 sheet.groups[i].ineligible, update172)
 function openRq(key, opener) {
   rqOpen = new Set();
   rqKeep = new Set();
@@ -9065,7 +9380,11 @@ function rqCk(c) {
   const keys = [c.code, ...(c.alt_codes || [])].map(same);
   const f = keys.map((k) => fixed.get(k)).find(Boolean);
   if (f) {
-    return h("li", {}, h("div", { class: "gr-ck" }, grSt("met"), h("span", { class: "t" }, h("span", { class: "sr-only" }, "수강, "), name,
+    // 들었지만 수강부적격으로 인정되지 않는 영어 과목(180판, 사용자 12/3 '270이라고 넣었을 때 왜 충족이라고 뜨냐 대영1부터 수강해야 하는 거잖아', 백엔드 update172
+    // 과목 줄 ineligible·분야 ineligible): 들은 줄 꼴 그대로, 동그라미는 채우지 않은 둘레, 과목명 바로 뒤 빨간 '(수강부적격)'(재수강 표시와 같은 꼴). 체크 칸으로 바꾸지 않는다
+    const bad = !!c.ineligible || keys.some((k) => rqBad.has(k));
+    return h("li", {}, h("div", { class: "gr-ck" }, grSt(bad ? "left" : "met"), h("span", { class: "t" }, h("span", { class: "sr-only" }, "수강, "), name,
+      bad ? h("span", { class: "rt" }, "(수강부적격)") : null,
       h("small", {}, [`${Number(f.credits) || 0}학점 · ${R.termName(f.term)}`, rqTook(c, f)].filter(Boolean).join(" · ")))));
   }
   const ck = Object.keys(checks).some((k) => keys.includes(same(k))), hint = ck ? null : rqHint(c);
@@ -9252,6 +9571,7 @@ function paintRq(key) {
   if (!r) return false;
   rqKey = key;
   const s = r.sheet, body = [], raw = rqRaw(bid, rid), ex = (raw && raw.extra) || {}, k = grKind(r), gpa = bid === "common" && rid === "grad-gpa";
+  rqBad = new Map((s.groups || []).flatMap((g) => g.ineligible || []).map((x) => [gradNow.same(x.code), x]));
   $("rq-title").textContent = s.title;
   $("rq-meta").textContent = s.meta || "";
   $("rq-meta").hidden = !s.meta;
@@ -9497,9 +9817,14 @@ $("gm-ok").addEventListener("click", () => {
 
 // 탭 안의 누름과 바꿈(다시 그려도 그대로인 바깥 요소에 한 번)
 $("grad-body").addEventListener("click", (e) => {
-  const el = e.target.closest("[data-rq], [data-rules], [data-next], [data-pre], [data-make], [data-del], [data-gm], [data-go], [data-retry], [data-unck]");
+  const el = e.target.closest("[data-rq], [data-rules], [data-next], [data-pre], [data-make], [data-del], [data-gm], [data-go], [data-retry], [data-unck], [data-rmretry]");
   if (!el) return;
   const d = el.dataset;
+  if (d.rmretry) { // 로드맵을 짜지 못했어요 → 다시 시도: 그 자리를 비우고 다시 받는다(초점은 빈 자리 앞 조건 카드의 마지막 선택칸)
+    const w = rmSlot();
+    if (w) { w.replaceChildren(); $("rm-cap")?.focus({ preventScroll: true }); rmLoad(); }
+    return;
+  }
   if (d.unck) { // 체크한 과목 풀기: 그 줄이 없어지니 초점은 다른 곳에서 들은 과목 넣기로
     const checks = { ...gradStore().checks }, name = (checks[d.unck] || {}).name || d.unck;
     delete checks[d.unck];
@@ -9539,9 +9864,24 @@ $("grad-body").addEventListener("change", (e) => {
     if (el.value === "drop") { dropped[d.mark] = true; delete grades[d.mark]; }
     else { delete dropped[d.mark]; if (GRADE_OPTS.includes(el.value)) grades[d.mark] = el.value; else delete grades[d.mark]; }
     setGrad({ dropped, grades });
+    // 대표 시간표가 없는 학기의 장(성적이나 드랍을 넣은 과목으로 만든 장)에서 '성적'으로 비우면 그 줄이 빠진다: 초점은 다음 줄 선택칸, 없으면 장 제목
+    // (디자인 180판, ui172 확인 ④. 마지막 줄이면 그 장은 '대표 시간표가 없어요')
+    const term = d.mark.slice(0, d.mark.indexOf("|"));
+    if (gradNow && gradNow.prim.get(term) === false && el.value !== "drop" && !GRADE_OPTS.includes(el.value)) {
+      const li = el.closest("li"), rows = li ? [...li.parentElement.children] : [];
+      const next = rows.slice(rows.indexOf(li) + 1).map((x) => x.querySelector("select[data-mark]")).find(Boolean);
+      const gk = next ? next.dataset.gk : `term:${term}`;
+      renderGrad().then(() => $("grad-body").querySelector(`[data-gk="${CSS.escape(gk)}"]`)?.focus({ preventScroll: true }));
+      return;
+    }
   } else if (d.ver) setGrad({ versions: { ...gradStore().versions, [d.ver]: el.value } });
   else if (d.target) setGrad({ target: Number(el.value) });
-  else return;
+  else if (d.rm) { // 로드맵 조건(179판): 이 기기에만 두고 바로 다시 짠다(조건 카드는 그대로라 초점과 스크롤 자리가 그대로, 결과 줄은 aria-live 로 읽힌다)
+    const s = rmStore();
+    store.set(ROADMAP, d.rm === "to" ? { ...s, to: el.value } : { ...s, cap: Number(el.value) });
+    rmRepaint();
+    return;
+  } else return;
   renderGrad();
 });
 
@@ -9690,7 +10030,7 @@ const ACCOUNT_FROM = "2026-11-15"; // 한국 시각 날짜. 처리방침 11/15 �
 // 쓸 일이 없어 뺐다(백엔드 update117: 사용자 11/15 15:00 '데모 빌드 굳이 필요 없지 않냐')
 let devAccount = (() => { try { return sessionStorage.getItem("ttw.devAccount") === "1"; } catch { return false; } })();
 const acctSync = { busy: false, at: 0, failed: "" };
-// 처음 깐 사람처럼 보기(SIM)의 로그인 모듈: 늘 로그아웃한 꼴. 로그인은 '지금은 로그인을 쓸 수 없어요'(NO_CONFIG), 맞추기는 하지 않는다
+// 처음 설치한 사람처럼 보기(SIM)의 로그인 모듈: 늘 로그아웃한 꼴. 로그인은 '지금은 로그인을 쓸 수 없어요'(NO_CONFIG), 맞추기는 하지 않는다
 const SIM_ACCOUNT = Object.freeze({
   available: () => true,
   onUser: (cb) => { setTimeout(() => cb(null), 0); return () => {}; },
@@ -10641,7 +10981,8 @@ function setFriendAlias(value, uid = frView.uid) {
       announce("이름을 바꿨어요");
     } catch (e) {
       if ($("fr-menu").open && frView.uid === uid) { fmName.value = now; paintFriendMenu(p); }
-      showSnackbar(FR_ERR[e && e.code] || "하지 못했어요");
+      // 오프라인이면 '인터넷에 연결되지 않았어요', 그 밖은 '이름을 바꾸지 못했어요'('이름을 바꿨어요'와 짝. 디자인 180판, 라이팅 12/3)
+      showSnackbar(e && e.code === "OFFLINE" ? FR_ERR.OFFLINE : "이름을 바꾸지 못했어요");
     }
   });
   return fmQueue;
@@ -10995,7 +11336,7 @@ function renderPage() {
   $("page-texts").hidden = true; // 라이선스 전문은 12/2 부터 목록 줄 아래에 편다(아래 licRow)
   $("page-list").classList.toggle("is-lic", !sources && !dev);
   // 내용이 같으면 다시 그리지 않는다(기록으로 돌아올 때 읽던 자리와 초점이 그대로 있게)
-  const key = dev ? "developer" : sources ? `sources ${state.semesterMeta.updated || ""} ${calChecked} ${deptOn() ? `${limSrc} ${!!gradSrc}` : "-"}` : "licenses";
+  const key = dev ? "developer" : sources ? `sources ${state.semesterMeta.updated || ""} ${calChecked} ${deptOn() ? `${limSrc} ${!!gradSrc} ${!!rmSrc}` : "-"}` : "licenses";
   if ($("page-list").dataset.key === key) return;
   $("page-list").dataset.key = key;
   const link = (href, text) => h("a", { href, target: "_blank", rel: "noopener" }, text);
@@ -11023,6 +11364,14 @@ function renderPage() {
       gradSrc = false;
       gradBase().then((b) => { gradSrc = gradSources(b); if (screen === "page" && pageName === "sources") renderPage(); }, () => { gradSrc = null; });
     }
+    // 로드맵의 권장 이수 학기와 개설 학기(법무 12/3 문구 '무엇: 출처'를 이 목록의 [무엇, 출처] 줄로). 자료는 로드맵과 같이 받는다(서비스 워커 셸에 있다)
+    if (deptOn() && rmSrc === null) {
+      rmSrc = false;
+      Promise.all([rmOfferTable(), rmTrackTable()]).then(([o, t]) => {
+        rmSrc = R.roadmapSources(o, t).map((x) => { const i = String(x.text).indexOf(": "); return i > 0 ? [x.text.slice(0, i), x.text.slice(i + 2)] : [null, x.text]; }).filter(([k]) => k);
+        if (screen === "page" && pageName === "sources") renderPage();
+      }, () => { rmSrc = null; });
+    }
     list([
       ["과목", [link(CATALOG_URL, "서울대학교 수강편람"), state.semesterMeta.updated ? ` · ${asofLong(state.semesterMeta.updated)}` : ""]],
       ["건물", "서울대학교 캠퍼스맵"],
@@ -11032,6 +11381,7 @@ function renderPage() {
       deptOn() && limSrc ? ["수강신청", sugangSource(link)] : null,
       deptOn() && gradSrc ? ["졸업 요건", gradSrc.req] : null,
       deptOn() && gradSrc ? ["성적 계산", gradSrc.gpa] : null,
+      ...(deptOn() && rmSrc ? rmSrc : []),
       // 걷는 길 그래프가 OpenStreetMap 바탕이라 그 그래프와 거기서 나온 경로 모양·걷는 시간은 ODbL(11/5 법무, 백엔드 update95). 모양은 '지도' 줄처럼
       ["길", [link("https://moreadorecampus.com/", "캠퍼스 마법 지도"), " · ", link("https://www.openstreetmap.org/copyright", "OpenStreetMap"), " 바탕, ODbL"]],
       // 공공누리 제1유형: 온라인에서는 가능하면 출처 누리집으로 가는 링크를 준다(국토정보플랫폼. 10/5 디자인)
@@ -12112,7 +12462,7 @@ Promise.resolve(window.TTW_APP?.restored).then((r) => {
 // 처음 안내부터. 되살아난 시간표, 학과와 학번, 테마는 그대로 쓰고, 이미 물은 로그인, 학과와 학번 처음 화면은 endTour 가 건너뛴다.
 // firstRun 은 앱을 켜 둔 동안 같은 답이라 이 세션에 한 번만(sessionStorage). 기기 저장소를 되살려 새로 여는 중이면 새로 연 화면에서. 링크, 위젯, 초대 링크로 켰으면
 // 그것이 먼저이고 처음 안내는 다음에 켤 때(ttw.tour "open")
-// 웹 개발자 메뉴의 '다시 깐 사람처럼'(SIM again)도 firstRun 이 true 인 것처럼 같은 길로
+// 웹 개발자 메뉴의 '다시 설치한 사람처럼'(SIM again)도 firstRun 이 true 인 것처럼 같은 길로
 const FIRST_RUN_SEEN = "ttw.firstRunTour";
 const firstRunP = SIM ? Promise.resolve(true) : IN_APP && window.TTW_APP && window.TTW_APP.firstRun ? Promise.resolve(window.TTW_APP.firstRun) : null;
 if (firstRunP) {

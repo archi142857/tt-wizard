@@ -2243,7 +2243,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .tk .t { font-size: 1rem; line-height: 1.5rem; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
 .tk .m { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 /* 재수강해서 빠진 과목: 이름 옆 빨간 '(2025년 겨울학기 재수강)'(11/16 사용자 "재수강은 저런식으로 빨간 글씨로 써줘. 문장형으로 하지 말고") */
-.tk .t .rt { margin-left: 0.375em; font-size: 0.875rem; font-weight: 500; color: var(--danger); white-space: nowrap; }
+.tk .t .rt, .gr-ck .t .rt { margin-left: 0.375em; font-size: 0.875rem; font-weight: 500; color: var(--danger); white-space: nowrap; } /* 재수강 표시. 180판부터 요건 시트와 수강한 과목의 (수강부적격)도(사용자 12/3) */
 /* 학기 평점에서 재수강해서 빠진 과목을 뺐으면 제목 바로 아래 한 줄 '재수강한 과목은 반영하지 않았어요'(13/18 on-bg-text2, 늘 보인다.
    11/16 사용자: 처음엔 평점 옆 ? 를 눌러 폈는데 '물음표 저런식으로 하지 말고 저 문장은 띄워줘') */
 .gr-view p.gr-tip { margin: calc(var(--space-1) * -1) var(--space-1) var(--space-2); font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-bg-text2); word-break: keep-all;
@@ -2271,12 +2271,41 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 /* 직전 두 학기에 재수강 전 성적도 넣었으면 그 줄 아래 한 줄(늘 보인다. 144판의 평점 옆 ? 는 11/16 사용자 '물음표 저런식으로 하지 말고 저 문장은 띄워줘'로 뺐다) */
 .gpa p.gpa-tip { flex-basis: 100%; margin: var(--space-1) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text2); word-break: keep-all; }
 .gr-view > .card.gpa:first-child { margin-top: var(--space-4); }
-/* 다음 학기 추천(11/15 사용자: 졸업 요건 탭 셋째 보기): 다음 정규 학기와 한 줄, 시간표 짜기(주요 버튼, 카드 폭).
- *  11/16 데모 때 붙였던 추천 시간표 보기·과목 직접 고르기(텍스트 버튼)는 뺐다(백엔드 update126, 사용자 '데모 끝나서 빼줘') */
+/* 다음 학기 카드(136판, 11/15 사용자: 졸업 요건 탭 셋째 보기. 180판부터 로드맵 맨 위, 사용자 12/3 '다음 학기 짜주는 건 틀이라도 남겨는 놓자'): 다음 정규 학기와 한 줄,
+ *  시간표 짜기(주요 버튼, 카드 폭). 11/16 데모 때 붙였던 추천 시간표 보기·과목 직접 고르기(텍스트 버튼)는 뺐다(백엔드 update126, 사용자 '데모 끝나서 빼줘') */
 .gr-next { margin-top: var(--space-4); padding: var(--space-4) var(--space-4) var(--space-5); }
 .gr-next-t { margin: 0; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); }
 .gr-next-m { margin: var(--space-1) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; }
 .gr-next-go { width: 100%; margin-top: var(--space-4); }
+/* 179~180판 로드맵(bundle.css 그대로. 사용자 12/2 '졸업 요건 탭의 다음 학기를 로드맵으로', 12/3 '로드맵도 수강한 과목처럼 좌우로 넘겨볼 수 있도록', 백엔드 R.planRoadmap):
+   맨 위 다음 학기 카드(.gr-next, 위 그대로), 조건 카드(평점 카드 꼴 .card.gpa.rm-cond), 학기 넘기기(수강한 과목의 .gr-pager 그대로, 이끄는 글 자리에 풀이 .rm-key),
+   장마다 과목 줄 카드 .rm-sem. 179판의 넓은 화면 두 칸(.rm-sems 그리드)과 첫 학기 카드의 버튼 칸(.rm-act)은 없앴다 */
+.rm-cond { margin-top: var(--space-6); }
+.rm-cond .need b { font-weight: 700; color: var(--text); }
+.rm-pager > .cls-legend.rm-key { margin: var(--space-4) var(--space-1) 0; }
+.rm-key .rm-slot-key { box-sizing: border-box; background: none; border: 1.5px dashed var(--cls-gen); }
+.rm-sem, .rm-out { padding: var(--space-1) var(--space-4); }
+.rm-list { list-style: none; margin: 0; padding: 0; }
+.rm-list > li { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; }
+.rm-list > li + li { border-top: 1px solid var(--line); }
+.rm-list .dot { margin-top: 8px; }
+.rm-list .is-slot .dot { box-sizing: border-box; background: none; border: 1.5px dashed var(--cls-gen); }
+/* 180판 자리 종류(백엔드 12/3 update171 slots kind): 교양 자리(위), 전공 자리 .is-major 는 전선 색, 일반선택 자리 .is-free 는 기타 색. 풀이 칸도 같다 */
+.rm-key .rm-slot-key.is-major, .rm-list .is-slot.is-major .dot { border-color: var(--cls-elec); }
+.rm-key .rm-slot-key.is-free, .rm-list .is-slot.is-free .dot { border-color: var(--cls-etc); }
+.rm-b { flex: 1; min-width: 0; }
+.rm-n { display: block; font-size: 1rem; line-height: 1.5rem; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+.rm-list .is-slot .rm-n { color: var(--text2); }
+.rm-m { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: 2px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
+.rm-m .tag { font-size: 0.75rem; line-height: 1rem; }
+.rm-m .rm-why { color: var(--text2); }
+.rm-cr { flex: none; font-size: 0.875rem; line-height: 1.5rem; color: var(--text2); font-variant-numeric: tabular-nums; }
+.rm-tip { margin: var(--space-2) var(--space-1) 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-bg-text2); word-break: keep-all; }
+.gr-view h2.section-title.rm-st { margin-top: var(--space-6); }
+/* 181판: 로드맵 넘기기의 창 높이는 보이는 장(넘긴 뒤 dur-move 로 그 장 높이로, 끄는 동안은 두 장 가운데 긴 쪽. app.js gradPager). 수강한 과목은 가장 긴 장 그대로 */
+.rm-pager .gr-port { transition: height var(--dur-move) var(--ease-standard); }
+.rm-pager .gr-port.is-still { transition: none; }
+@media (prefers-reduced-motion: reduce) { .rm-pager .gr-port { transition: none; } }
 /* 자료가 없을 때: 가운데 학사모 32, 글, 주요 버튼(학과와 학번 넣기) */
 .gr-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-5) var(--space-6); text-align: center; }
 .gr-empty svg { color: var(--on-bg-text3); }
@@ -2465,7 +2494,7 @@ button.fr-row:active { background: var(--surface-hover); }
 .fra-links { display: flex; flex-wrap: wrap; column-gap: var(--space-2); margin: var(--space-3) 0 0 calc(var(--space-3) * -1); } /* 초대 링크 보내기 · QR 코드(11/17), 아이콘이 칸 왼쪽 선(152판: .btn-text 안 여백 12) */
 .fr-wk-empty { margin: 0; padding: var(--space-8) var(--space-4); text-align: center; font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
 /* 바탕 위 글자·버튼(졸업 요건 탭·친구): 크리스마스 눈 위에서 둘레(위 '바탕 위 글자'와 같은 까닭), 바탕 위 텍스트 버튼을 누르거나 올리면 bg-hover 면(카드 위 버튼의 surface-hover 가 아니라)이고 그동안 둘레를 뺀다 */
-.gr-head, .gr-foot, .gr-lead, .gr-sub, .gr-rules, .gr-empty p, .gr-empty .btn-text, .fr-me, .fr-ttl, .fr-sem .m, .pv-note, .fr-head .btn-text { text-shadow: var(--on-bg-halo, none); }
+.gr-head, .gr-foot, .gr-lead, .gr-sub, .gr-rules, .gr-empty p, .gr-empty .btn-text, .fr-me, .fr-ttl, .fr-sem .m, .pv-note, .fr-head .btn-text, .rm-tip { text-shadow: var(--on-bg-halo, none); }
 .gr-empty svg, .gr-rules svg { filter: var(--on-bg-halo-icon, none); }
 .gr-empty .btn-text:active, .fr-head .btn-text:active { background: var(--bg-hover); text-shadow: none; }
 @media (hover: hover) { .gr-empty .btn-text:hover, .fr-head .btn-text:hover { background: var(--bg-hover); text-shadow: none; } }
