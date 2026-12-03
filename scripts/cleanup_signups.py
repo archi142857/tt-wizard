@@ -11,8 +11,9 @@
 
 돌리는 곳: .github/workflows/cleanup-signups.yml(하루 한 번 03:17). Google Cloud 에는 키 파일 없이 들어간다(Workload Identity Federation).
 한 번만 할 설정(사용자, 또는 사용자가 하나씩 허락하면 백엔드가 크롬으로):
-  1. Google Cloud 콘솔, Firebase 프로젝트 > IAM 및 관리자 > 서비스 계정 > 만들기: 이름 ttw-signup-cleanup, 역할 둘
-     'Firebase Authentication 관리자'(roles/firebaseauth.admin), 'Cloud Datastore 뷰어'(roles/datastore.viewer). 키는 만들지 않는다.
+  1. Google Cloud 콘솔, Firebase 프로젝트 > IAM 및 관리자 > 역할 > 역할 만들기: 이름 ttw-signup-cleanup, 권한 셋 firebaseauth.users.get(accounts:batchGet),
+     firebaseauth.users.delete(delete_users), datastore.entities.get(get_all). 이 작업이 쓰는 것만 묶은 맞춤 역할이다(법무 12/3: 'Firebase Authentication 관리자'와
+     'Cloud Datastore 뷰어'는 쓰는 것보다 넓다, update172). 서비스 계정 > 만들기: 이름 ttw-signup-cleanup, 역할은 이 맞춤 역할 하나. 키는 만들지 않는다.
   2. IAM 및 관리자 > 워크로드 아이덴티티 제휴 > 풀 만들기: 풀 github, 제공업체 OpenID Connect github(발급자 https://token.actions.githubusercontent.com,
      속성 매핑 google.subject=assertion.sub · attribute.repository=assertion.repository, 속성 조건 assertion.repository=='archi142857/tt-wizard').
   3. 1의 서비스 계정 > 권한 > 액세스 권한 부여: 주 구성원

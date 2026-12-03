@@ -9,6 +9,7 @@
 // - 배포 때 스크립트·스타일 주소에 붙는 판(?v=, export_web.py --stamp)은 떼고 저장한다. 파일마다 가장 최근 것 하나
 // - 3D·2D 모델(web/model/, 파일이 커서)은 다루지 않는다
 // - 시간표·친구 초대 링크의 미리보기 페이지(t/, f/, update163)도 셸에 둔다: 설치한 웹 앱에서 연결 없이 링크를 눌러도 웹 앱으로 넘어간다
+// - 로드맵 자료(offers.json 개설 학기와 권장 학년, tracks.json 이수표준형태, update172)도 셸에: 연결 없이도 졸업 요건 탭 로드맵을 짠다
 const CACHE = "ttw-v2";
 const SHELL = [
   "./", "index.html", "t/", "f/", "style.css", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js", "js/ics.js", "js/limits.js", "js/requirements.js", "js/basemap.js", "manifest.webmanifest",
@@ -17,6 +18,7 @@ const SHELL = [
   "licenses/fredoka.txt", "licenses/odbl.txt", "licenses/kogl-type1.txt", "licenses/leaflet.txt",
   "data/campus.json", "data/courses.json", "data/semesters.json", "data/basemap.json", "data/calendar.json", "data/requirements/catalog.json", "data/limits.json",
   "data/requirements/index.json", "data/requirements/common.json", "data/requirements/course_map.json", "data/requirements/ge_areas.json", "data/requirements/lecture_lang.json",
+  "data/requirements/offers.json", "data/requirements/tracks.json",
 ];
 const WAIT_MS = 3000;
 const FONT_CACHE = "ttw-font-v1";

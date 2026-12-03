@@ -26,9 +26,11 @@
 //                                  GRAD_SYNC_FROM(처리방침 그다음 판 시행일, 지금 null) 부터는 졸업 요건 자료(기기 'grad'·'dept')도 맞춘다(update168).
 //                                  grad: 서버 것을 받아 기기 'grad'·'dept' 를 바꿨다(화면은 졸업 요건과 학과·학번을 다시 그린다).
 //                                  gradAsk: 이 기기에 이미 넣은 졸업 요건 자료가 있어 처음 올리기 전에 물어야 한다(법무 12/2 ②: [맞추기] [이 기기에만] → setGradSync)
+//                                  gradOff: 다른 기기에서 [지우기]로 계정의 맞추기를 꺼서 이 기기도 껐다(update172. 기기 자료는 그대로, 고른 값은 'local')
 //   gradSyncChoice(store)          → 'sync' | 'local' | null   이 기기에서 이 계정의 졸업 요건 자료를 맞출지 고른 것(update169). null 은 아직 안 고름
-//   setGradSync(store, mode, { removeServer }?)  mode 'sync'(맞추기) | 'local'(이 기기에만). 'local' 에 removeServer 를 주면 서버에 둔 졸업 요건 자료도 지운다
-//                                  (다른 기기도 더는 못 받는다). 고른 것은 나중에 바꿀 수 있다(법무 12/2 ②)
+//   setGradSync(store, mode, { removeServer }?)  mode 'sync'(맞추기) | 'local'(이 기기에만). 'local' 만이면 [남겨 두기](이 기기만 끔, 디자인 178판),
+//                                  removeServer 를 주면 [지우기]: 계정의 졸업 요건 자료를 지우고 꺼짐 표시를 둬서 다른 기기도 다음 sync 에서 끈다(update172).
+//                                  꺼진 뒤 'sync' 로 다시 켜면 이 기기 자료와 계정 자료를 합친다(mergeGrad). 고른 것은 나중에 바꿀 수 있다(법무 12/2 ②)
 //   syncStatus(store?)             → { state: 'idle'|'syncing'|'offline'|'error'|'signedOut', last: ISO | null }(마지막으로 맞춘 때, 동기화 줄 '방금'·'3분 전')
 //   onSyncStatus(cb)               → 끊기 함수. cb(syncStatus()) 를 바로 한 번, 바뀔 때마다
 //   forget(store)                  이 기기의 맞추기 기록(지난번 서버에 있던 id·마지막 시각)을 지운다. 로그아웃·계정 삭제 때 기기 시간표를 지우면 같이 부른다
@@ -428,8 +430,8 @@ async function syncNow(uid, store) {
   }
   store.set(SYNC_KEY, { uid, ids: r.known });
   if (await profile()) await publishLists(uid, lists);
-  const g = gradSyncOn() ? await syncGrad(uid, store, db, F) : { changed: false, ask: false };
-  return { changed: Object.keys(r.local), uploaded: r.upload.length, downloaded: Object.keys(r.local).length, grad: g.changed, gradAsk: g.ask };
+  const g = gradSyncOn() ? await syncGrad(uid, store, db, F) : { changed: false, ask: false, off: false };
+  return { changed: Object.keys(r.local), uploaded: r.upload.length, downloaded: Object.keys(r.local).length, grad: g.changed, gradAsk: g.ask, gradOff: g.off };
 }
 
 // ---------------------------------------------------------------- 졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자')
@@ -441,41 +443,61 @@ async function syncNow(uid, store) {
 // 아무것도 넣지 않은 새 기기는 서버 것을 그대로 받는다.
 // 법무 12/2 ②: '이 기기에만'이라고 듣고 넣은 값이라, 이 기기에 이미 자료가 있으면 처음 올리기 전에 한 번 묻는다(sync 의 gradAsk → 화면 [맞추기] [이 기기에만] →
 // setGradSync). 고르기 전에는 서버에 아무것도 안 보내고 받지도 않는다. 자료가 없는 기기는 묻지 않고 맞춘다. 고른 것은 기기마다, 계정마다 둔다(gradSyncChoice@uid)
+// 계정 꺼짐(update172, 디자인 178판 '[지우기]는 계정의 grad 칸을 지우고 모든 기기에서 맞추기를 꺼. 각 기기 자료는 남겨'): [지우기]는 grad 칸을 자료 대신
+// 꺼짐 표시 { off: true, epoch, offAt, rev, updated } 로 바꾼다. 맞추던 기기는 다음 sync 에서 이것을 보고(빈 서버 값을 보고 제 자료를 지우거나 다시 올리지 않고)
+// 제 맞추기를 끈다(gradOff). 그사이 다른 기기가 다시 켜서 자료가 올라갔어도 epoch 가 이 기기가 맞춘 때와 다르면 끈다. 새 기기도 꺼진 계정이면 끈다.
+// 꺼진 뒤 이 기기에서 다시 켜면(setGradSync 'sync', offAt 보다 나중) 지난번 맞춘 값 없이 이 기기 자료와 계정 자료를 합치고(mergeGrad), 자료가 없어도 올려 꺼짐 표시를 푼다.
+// 다시 올리는 자료에는 epoch 와 offAt 을 그대로 둔다(다음 [지우기]는 새 epoch)
 export const GRAD_SYNC_FROM = null; // 졸업 요건 자료를 서버와 맞추기 시작하는 날('YYYY-MM-DD', 한국 날짜). null 이면 기기에만
 const kstToday = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const gradFrom = () => (injected && injected.gradSyncFrom !== undefined ? injected.gradSyncFrom : GRAD_SYNC_FROM); // 시험은 configure 로 날을 준다
 const gradSyncOn = () => Boolean(gradFrom()) && kstToday() >= gradFrom();
 
+const newRev = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const dropKey = (store, k) => { if (typeof store.remove === "function") store.remove(k); else store.set(k, null); };
+
 async function syncGrad(uid, store, db, F) {
   const local = gradPart(store.get("grad"), store.get("dept"));
   const choice = store.get(gradChoiceKey(uid));
-  if (choice === "local") return { changed: false, ask: false };
+  if (choice === "local") return { changed: false, ask: false, off: false };
+  const saved = store.get(GRAD_KEY), own = saved && saved.uid === uid ? saved : null;
+  const mine = own && own.base ? own : null;
+  const ref = F.doc(db, "users", uid), snap = await F.getDoc(ref);
+  const g0 = snap.exists() ? snap.data().grad : null, g = g0 && typeof g0 === "object" ? g0 : null;
+  const offMark = Boolean(g && g.off === true);
+  const epoch = g && typeof g.epoch === "string" ? g.epoch : null, offAt = g && typeof g.offAt === "string" ? g.offAt : "";
+  const resumed = Boolean(own && typeof own.resume === "string" && own.resume >= offAt); // 꺼진 뒤(또는 처음) 이 기기에서 켰다
+  const missed = Boolean(mine && epoch && (mine.epoch || null) !== epoch); // 이 기기가 맞춘 뒤 다른 기기에서 [지우기]
+  if ((offMark || missed) && !resumed) {
+    store.set(gradChoiceKey(uid), "local"); // 이 기기도 끈다. 기기 자료는 그대로
+    if (own) dropKey(store, GRAD_KEY);
+    return { changed: false, ask: false, off: true };
+  }
   if (choice !== "sync") {
-    if (gradHasData(local)) return { changed: false, ask: true }; // 처음 올리기 전에 묻는다
+    if (gradHasData(local)) return { changed: false, ask: true, off: false }; // 처음 올리기 전에 묻는다
     store.set(gradChoiceKey(uid), "sync"); // 넣은 것이 없는 기기는 묻지 않고 맞춘다
   }
-  const saved = store.get(GRAD_KEY), mine = saved && saved.uid === uid && saved.base ? saved : null;
-  const base = mine ? gradPart(mine.base.grad, mine.base.dept) : null;
-  const ref = F.doc(db, "users", uid), snap = await F.getDoc(ref);
-  const g = snap.exists() ? snap.data().grad : null;
-  const remote = g && typeof g === "object" ? gradPart(g.grad, g.dept) : null;
+  const prev = resumed ? null : mine; // 다시 켰으면 지난번 맞춘 값 없이 합친다(지운 것으로 보지 않는다)
+  const base = prev ? gradPart(prev.base.grad, prev.base.dept) : null;
+  const remote = g && !offMark ? gradPart(g.grad, g.dept) : null;
   const lh = stableJson(local), rh = remote ? stableJson(remote) : null;
   let next = local, up = false;
-  if (!remote) up = gradHasData(local);
+  if (!remote) up = gradHasData(local) || offMark; // 꺼진 계정을 다시 켜면 자료가 없어도 올려 꺼짐 표시를 푼다
   else if (lh === rh) next = local;
   else if (!gradHasData(local)) next = remote;
   else if (!gradHasData(remote)) up = true;
   else {
-    const localChanged = !base || stableJson(base) !== lh, remoteChanged = !mine || mine.rev !== (g.rev || null);
+    const localChanged = !base || stableJson(base) !== lh, remoteChanged = !prev || prev.rev !== (g.rev || null);
     if (localChanged && !remoteChanged) up = true;
     else if (!localChanged && remoteChanged) next = remote;
     else { next = mergeGrad(local, remote, base); up = stableJson(next) !== rh; }
   }
   let rev = g ? g.rev || null : null;
   if (up) {
-    rev = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    // grad 칸은 통째로 바꾼다(지운 성적이 서버에 남지 않게): mergeFields 는 적은 칸만 쓰고 그 칸은 덮는다
-    await F.setDoc(ref, { grad: { grad: next.grad, dept: next.dept, updated: new Date().toISOString(), rev }, updated: F.serverTimestamp() }, { mergeFields: ["grad", "updated"] });
+    rev = newRev();
+    // grad 칸은 통째로 바꾼다(지운 성적이 서버에 남지 않게): mergeFields 는 적은 칸만 쓰고 그 칸은 덮는다. 꺼진 적이 있으면 epoch, offAt 은 그대로
+    const g2 = { grad: next.grad, dept: next.dept, updated: new Date().toISOString(), rev, ...(epoch ? { epoch, offAt } : {}) };
+    await F.setDoc(ref, { grad: g2, updated: F.serverTimestamp() }, { mergeFields: ["grad", "updated"] });
   }
   const changed = stableJson(next) !== lh;
   if (changed) {
@@ -488,8 +510,8 @@ async function syncGrad(uid, store, db, F) {
       store.set("dept", { ...base, v: base.v || 1, ...next.dept });
     }
   }
-  store.set(GRAD_KEY, { uid, rev, base: next });
-  return { changed, ask: false };
+  store.set(GRAD_KEY, { uid, rev, base: next, ...(epoch ? { epoch } : {}) });
+  return { changed, ask: false, off: false };
 }
 
 export async function gradSyncChoice(store) {
@@ -500,21 +522,23 @@ export async function gradSyncChoice(store) {
 
 export async function setGradSync(store, mode, { removeServer = false } = {}) {
   if (mode !== "sync" && mode !== "local") throw err("FAILED");
-  const uid = mode === "sync" ? await writer() : await me();
-  store.set(gradChoiceKey(uid), mode);
-  if (mode === "local") {
-    const saved = store.get(GRAD_KEY);
-    if (saved && saved.uid === uid) { if (typeof store.remove === "function") store.remove(GRAD_KEY); else store.set(GRAD_KEY, null); }
-    if (removeServer) {
-      const uid2 = await writer();
-      const { db, F } = await load();
-      try {
-        await F.updateDoc(F.doc(db, "users", uid2), { grad: F.deleteField() });
-      } catch (e) {
-        if (!e || e.code !== "not-found") throw err(e && e.code === "unavailable" ? "OFFLINE" : "FAILED", { cause: e });
-      }
+  const uid = mode === "sync" || removeServer ? await writer() : await me();
+  const was = store.get(gradChoiceKey(uid));
+  const saved = store.get(GRAD_KEY), own = saved && saved.uid === uid ? saved : null;
+  if (mode === "local" && removeServer) {
+    // [지우기](update172, 디자인 178판): 계정의 졸업 요건 자료를 지우고 꺼짐 표시를 둔다. 다른 기기는 다음 sync 에서 보고 맞추기를 끈다(기기 자료는 그대로).
+    // 서버에 쓴 뒤에 이 기기를 끈다(못 쓰면 OFFLINE 이나 FAILED, 고른 값은 그대로)
+    const { db, F } = await load();
+    const id = newRev(), at = new Date().toISOString();
+    try {
+      await F.setDoc(F.doc(db, "users", uid), { grad: { off: true, epoch: id, offAt: at, rev: id, updated: at }, updated: F.serverTimestamp() }, { mergeFields: ["grad", "updated"] });
+    } catch (e) {
+      throw err(e && e.code === "unavailable" ? "OFFLINE" : "FAILED", { cause: e });
     }
   }
+  store.set(gradChoiceKey(uid), mode);
+  if (mode === "local") { if (own) dropKey(store, GRAD_KEY); }
+  else if (was !== "sync") store.set(GRAD_KEY, { ...(own || {}), uid, resume: new Date().toISOString() }); // 켠 때: 꺼짐 표시보다 나중이면 다시 맞춘다
   return mode;
 }
 

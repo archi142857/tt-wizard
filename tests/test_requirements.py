@@ -1389,8 +1389,9 @@ def test_teps_resolves_english(tmp_path):
     """update148(사용자 11/23 '텝스 점수도 받아야 한다. 이거에 따라서 영어 들어야 하는 게 달라지네'): 입학 때 TEPS 구간으로 조건부 영어를 푼다.
     New TEPS 267(2014~2023학번 297)·386·452·525(예전 TEPS 550·700·800·900)가 구간 경계(2026학년도 1학기 기초교양 수강편람 105~107쪽). 경계 이하이면 영어 분야가
     덧붙은 조건(겹쳐 셈), 넘으면 빠진다(update151 부터 시트에는 '필수 아님'으로 남는다). 시트에 teps {band, english, basic, path}. 점수를 모르면 그대로 조건부.
-    update162: 영어 분야는 그 구간에서 들을 수 있는 단계 위 과목만 센다(낮은 단계는 수강부적격). 인문대 2019~2024학번도 452 로 푼다"""
-    g = lambda code, cr=3: {"code": code, "name": code, "credits": cr, "cls": "교양", "term": "2025-1", "status": "taken"}
+    update162: 영어 분야는 그 구간에서 들을 수 있는 단계 위 과목만 센다(낮은 단계는 수강부적격). 인문대 2019~2024학번도 452 로 푼다.
+    update172: 구간 단계보다 높은 과목은 바로 아래 단계를 앞 학기에 들었을 때만 센다(구간 0 은 기초영어 → 대학영어 1)"""
+    g = lambda code, cr=3, term="2025-1": {"code": code, "name": code, "credits": cr, "cls": "교양", "term": term, "status": "taken"}
     bio = [{"program": "animal-biotech", "role": "parallel", "entryYear": 2025, "title": "동물생명공학전공"}]
     hum = [{"program": "p-0ec7f3f7", "role": "single", "entryYear": 2025, "title": "인문"}]
     hum22 = [{"program": "p-0ec7f3f7", "role": "single", "entryYear": 2022, "title": "인문"}]
@@ -1399,6 +1400,7 @@ def test_teps_resolves_english(tmp_path):
              + [{"kind": "view", "picks": bio, "records": two + [g("F21.201")], "teps": 2}]
              + [{"kind": "view", "picks": hum, "records": [g(c)], "teps": t} for c, t in (("F21.301", 3), ("F21.201", 2), ("F21.101", 0))]
              + [{"kind": "view", "picks": hum22, "records": [g("L0441.000600")], "teps": 1}]
+             + [{"kind": "view", "picks": hum, "records": [g("F21.100", 2, "2024-2"), g("F21.101")], "teps": 0}]
              + [{"kind": "teps", "scores": [[0, "new"], [267, "new"], [268, "new"], [386, "new"], [387, "new"], [452, "new"], [453, "new"], [525, "new"],
                                             [526, "new"], [600, "new"], [601, "new"], [-1, "new"], ["480", "new"], [480.5, "new"], [550, "old"], [551, "old"],
                                             [900, "old"], [901, "old"], [990, "old"], [5, "old"], [300, "toeic"],
@@ -1416,7 +1418,11 @@ def test_teps_resolves_english(tmp_path):
     one, two_need, basic = (r["hum-ge25-english"] for r in rows[4:7])
     assert one["value"] == "충족" and one["teps"]["english"] == 1  # 인문대 2025~: 453 이상이면 1과목
     assert two_need["value"] == "1과목 남음" and two_need["teps"] == {"band": 2, "english": 2, "basic": False, "path": ["대학영어 2", "고급영어"]}
-    assert basic["value"] == "1과목 남음" and basic["teps"] == {"band": 0, "english": 2, "basic": True, "path": ["대학영어 1", "대학영어 2"]}  # 기초영어를 먼저(영어 요건엔 안 셈)
+    # 기초영어를 먼저(영어 요건엔 안 셈). update172: 기초영어를 앞 학기에 안 들은 대학영어 1 은 수강부적격이라 세지 않고 시트에 까닭(order)
+    assert basic["value"] == "2과목 남음" and basic["teps"] == {"band": 0, "english": 2, "basic": True, "path": ["대학영어 1", "대학영어 2"]}
+    assert basic["ineligible"] == [[["F21.101:order"], ["F21.101:order"]]] * 2 and basic["groupCourses"][1][0] == "F21.101"
+    after = rows[8]["hum-ge25-english"]
+    assert after["value"] == "1과목 남음" and after["ineligible"] == [[[], []]] * 2  # 기초영어 다음 학기의 대학영어 1 은 센다
     old = rows[7]["hum-ge-english"]
     assert old["value"] == "1과목 남음" and old["teps"] == {"band": 1, "english": 2, "basic": False, "path": ["대학영어 1", "대학영어 2"]}
     # update151(디자인 162판: TEPS 칸은 그 분야 머리와 조건 글 아래): 점수로 풀 수 있는 분야는 점수와 상관없이 teps 상태가 있고(모름 ask, 필요 on,
@@ -1441,8 +1447,10 @@ def test_teps_resolves_english(tmp_path):
 def test_english_levels_and_colleges(tmp_path):
     """update162(사용자 12/1 '텝스 점수에 따라 들을 수 있는 과목 자체가 차이날 거야. 단순히 1과목 들으면 되는 게 아니고'):
     점수를 알면 영어 분야는 그 단계 위 과목만 세고 목록도 그것만(대학영어 2 구간이 들은 대학영어 1 은 안 든다), 기초영어는 외국어·영어 어디에도 안 든다.
-    수의대는 늘 영어 1과목, 453 이상이면 '고급영어: 발표'. 생활과학대 2025학번은 452 이하만 영어가 필요하다(그 외 대학은 525). 사범대 외국어는 영어가 아니어도 된다"""
-    g = lambda code, cr=3: {"code": code, "name": code, "credits": cr, "cls": "교양", "term": "2025-1", "status": "taken"}
+    수의대는 늘 영어 1과목, 453 이상이면 '고급영어: 발표'. 생활과학대 2025학번은 452 이하만 영어가 필요하다(그 외 대학은 525). 사범대 외국어는 영어가 아니어도 된다.
+    update172(사용자 12/3 '270이라고 넣었을 때 왜 충족이라고 뜨냐 대영1부터 수강해야 하는 거잖아'): 수강부적격 과목은 외국어에도 안 세고, 시트 분야 목록에서
+    들은 과목 다음에 ineligible 까닭(lower 낮은 단계, order 아래 단계를 앞 학기에 안 들음, same_term 아래 단계와 같은 학기)으로 남긴다"""
+    g = lambda code, cr=3, term="2025-1": {"code": code, "name": code, "credits": cr, "cls": "교양", "term": term, "status": "taken"}
     progs = programs()
     find = lambda college, name: next(pid for pid, p in progs.items() if p["college"] == college and p["program"].startswith(name))
     pick = lambda pid, year: [{"program": pid, "role": "single", "entryYear": year, "title": "x"}]
@@ -1450,7 +1458,7 @@ def test_english_levels_and_colleges(tmp_path):
     vet, cs, edu = find("수의과대학", "수의예과"), find("생활과학대학", "소비자학"), find("사범대학", "교육학과")
     cases = [{"kind": "view", "picks": bio, "records": [g("F22.101"), g("F22.102"), g("F21.101")], "teps": 2},   # 대학영어 1 은 대학영어 2 구간에 안 든다
              {"kind": "view", "picks": bio, "records": [g("F21.100", 2), g("F22.101")], "teps": 0},              # 기초영어는 외국어에도 안 든다
-             {"kind": "view", "picks": bio, "records": [g("F21.100", 2), g("F21.101"), g("F22.101")], "teps": 0},
+             {"kind": "view", "picks": bio, "records": [g("F21.100", 2, "2024-2"), g("F21.101"), g("F22.101")], "teps": 0},
              {"kind": "view", "picks": pick(vet, 2025), "records": [g("F21.301"), g("F22.101")], "teps": 3},
              {"kind": "view", "picks": pick(vet, 2025), "records": [g("F21.303"), g("F22.101")], "teps": 4},
              {"kind": "view", "picks": pick(vet, 2025), "records": [g("F21.101"), g("F22.101")], "teps": 1},
@@ -1459,12 +1467,16 @@ def test_english_levels_and_colleges(tmp_path):
              {"kind": "view", "picks": pick(cs, 2025), "records": [g("F22.101"), g("F22.102")], "teps": 3},
              {"kind": "view", "picks": bio, "records": [g("F22.101"), g("F22.102")], "teps": 3},
              {"kind": "view", "picks": pick(edu, 2025), "records": [g("F22.101"), g("F22.102")], "teps": 4},
-             {"kind": "view", "picks": pick("p-0ec7f3f7", 2022), "records": [g("L0441.000600"), g("F21.201")], "teps": 1}]
+             {"kind": "view", "picks": pick("p-0ec7f3f7", 2022), "records": [g("L0441.000600", 3, "2022-1"), g("F21.201")], "teps": 1},
+             {"kind": "view", "picks": bio, "records": [g("F21.100", 2), g("F21.101"), g("F22.101")], "teps": 0},             # 기초영어와 같은 학기
+             {"kind": "view", "picks": bio, "records": [g("F22.101"), g("F21.202")], "teps": 1}]                               # 사용자 12/3: 270 에 대학영어 2 만
     got = _run(tmp_path, cases)
     rows = [{k: x for b in v["bundles"] for k, x in b["rows"].items()} for v in got]
     low = rows[0]["ge-cals-natural-foreign"]
     assert low["value"] == "1과목 남음" and low["groups"] == [["외국어", "충족"], ["영어", "1과목 남음"]]
-    assert low["groupCourses"][1] == ["F21.201", "F21.202", "F21.301", "F21.302", "F21.303", "F21.304", "F21.305", "F21.306", "F21.307"]
+    # update172: 들은 낮은 단계 과목은 영어 목록 맨 앞(들은 과목 자리)에 수강부적격(lower)으로. 외국어 분야는 들은 두 과목 다음
+    assert low["groupCourses"][1] == ["F21.101", "F21.201", "F21.202", "F21.301", "F21.302", "F21.303", "F21.304", "F21.305", "F21.306", "F21.307"]
+    assert low["groupCourses"][0][:3] == ["F22.101", "F22.102", "F21.101"] and low["ineligible"] == [[["F21.101:lower"], ["F21.101:lower"]]] * 2
     basic, basic2 = rows[1]["ge-cals-natural-foreign"], rows[2]["ge-cals-natural-foreign"]
     assert basic["value"] == "1과목 남음" and basic["groups"] == [["외국어", "1과목 남음"], ["영어", "1과목 남음"]] and basic["teps"]["basic"] is True
     assert basic2["value"] == "충족" and "F21.100" not in basic2["groupCourses"][1]
@@ -1481,7 +1493,14 @@ def test_english_levels_and_colleges(tmp_path):
     edu_row = next(x for k, x in rows[10].items() if k.endswith("ge-lang"))
     assert edu_row["value"] == "충족" and edu_row["groups"] == [["외국어", "충족"], ["영어", ""]]  # 전에는 영어 목록 2과목을 세서 '2과목 남음'
     hum = rows[11]["hum-ge-english"]
-    assert hum["value"] == "충족" and hum["groups"] == [["영어", "충족"], ["영어 2과목", "충족"]]  # 옛 번호 줄도 새 번호로 들은 대학영어 2 를 센다
+    assert hum["value"] == "충족" and hum["groups"] == [["영어", "충족"], ["영어 2과목", "충족"]]  # 옛 번호 줄도 새 번호로 들은 대학영어 2 를 센다(옛 번호 대학영어 1 다음 학기)
+    same_term, skip = rows[12]["ge-cals-natural-foreign"], rows[13]["ge-cals-natural-foreign"]
+    assert same_term["value"] == "1과목 남음" and same_term["groups"] == [["외국어", "1과목 남음"], ["영어", "1과목 남음"]]
+    assert same_term["ineligible"][1] == [["F21.101:same_term"], ["F21.101:same_term"]]
+    assert skip["value"] == "1과목 남음" and skip["groups"] == [["외국어", "1과목 남음"], ["영어", "1과목 남음"]]  # 전에는 '충족'
+    assert skip["ineligible"][1] == [["F21.202:order"], ["F21.202:order"]] and skip["groupCourses"][1][0] == "F21.202"
+    # 보기 전체의 수강부적격 과목(수강한 과목 보기 표시): 줄마다의 것을 번호로 모은 것
+    assert got[13]["ineligible"] == ["F21.202:order:2025-1"] and got[12]["ineligible"] == ["F21.101:same_term:2025-1"] and got[3]["ineligible"] == []
 
 
 @node

@@ -166,6 +166,7 @@ const out = read(casesPath).map((c) => {
       const v = gradView({ picks, records: c.records, grades, common, sameCourse: same, gpaChecks: c.gpaChecks || null, rowChecks: c.rowChecks || null,
         areas: c.areas === false ? null : geAreas, lectureLang: c.lectureLang || null, teps: c.teps ?? null });
       return { total: v.total, missing: v.missing, ge: v.credits.ge, general: v.credits.general, byChecks: v.bundles[0].rows.find((r) => r.id === "grad-gpa").byChecks,
+        ineligible: (v.ineligible || []).map((x) => `${x.code}:${x.why}:${x.term}`),
         bundles: v.bundles.map((b) => ({ kind: b.kind, id: b.id, title: b.title, label: b.label, choices: b.choices.map((x) => x.label),
           rules: (b.rules || []).map((x) => [x.id, x.name, x.sources.map((y) => y.text)]),
           rows: Object.fromEntries(b.rows.map((r) => [r.id, { name: r.name, value: r.value.text, aria: r.aria, summary: r.sheet.summary, progress: r.progress,
@@ -173,6 +174,8 @@ const out = read(casesPath).map((c) => {
             teps: r.sheet.teps || null, tepsGroups: r.sheet.groups ? r.sheet.groups.map((g) => [g.name, g.teps || null, g.need]) : null,
             english: r.sheet.groups ? r.sheet.groups.map((g) => Boolean(g.english)) : null,
             groupCourses: r.sheet.groups ? r.sheet.groups.map((g) => (g.courses || []).map((x) => x.code)) : null,
+            ineligible: r.sheet.groups ? r.sheet.groups.map((g) => [(g.ineligible || []).map((x) => `${x.code}:${x.why}`),
+              (g.courses || []).filter((x) => x.ineligible).map((x) => `${x.code}:${x.ineligible}`)]) : null,
             strong: r.sheet.strong, because: r.sheet.because, meta: r.sheet.meta, link: r.sheet.link, checked: r.sheet.checked,
             courses: r.sheet.courses.map((x) => [x.code, x.taken, x.meta]), sources: r.sheet.sources.map((x) => x.text) }])) })) };
     }

@@ -3,7 +3,7 @@
 Undergraduate_Course_List_2024.pdf)의 '학사과정 전공과목 이수표준형태' 표에서 학과·전공마다 과목의 권장 학년과 학기를 읽는다.
 
   python scripts/roadmap_tracks.py <PDF> --out <폴더>          # 조사 자료(이수표준형태_2024.json, 이수표준형태_2024.md)
-  python scripts/roadmap_tracks.py <PDF> --repo                # 법무 답 뒤: data/requirements/tracks.json(앱 과정 id 로)
+  python scripts/roadmap_tracks.py <PDF> --repo                # data/requirements/tracks.json(앱 과정 id 로. 법무 12/3 됨, update172)
 
 - 표는 학년(1~4) 줄 × 학기(I, II) 칸이다. 칸의 과목 번호만 읽는다(과목 이름과 해설 글은 옮기지 않는다). * 는 전공필수, ** 는 선택필수 표시
 - 표 머리 바로 위 줄이 '이수표준형태'면 새 표, 쪽 맨 위에서 같은 머리로 시작하면 앞 쪽 표가 이어진 것
@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CODE = re.compile(r"(M\d{4}\.\d{6}|[A-Z]\d{2,4}\.\d{3}[A-Z]?|\d{3,4}[A-Z]?\.\d{3,4}[A-Z]?)(\*{0,2})")
 DEPT = re.compile(r"^(\d{3,4}[A-Z]?)\.$")
-SOURCE = "서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사) 학사과정 전공과목 이수표준형태"
+SOURCE = "서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태"  # 출처 줄 글(법무 12/3): 화면은 앞에 '권장 이수 학기: '
 
 
 def norm(name: str) -> str:
@@ -152,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("pdf")
     ap.add_argument("--out", help="조사 자료를 쓸 폴더")
-    ap.add_argument("--repo", action="store_true", help="data/requirements/tracks.json 을 쓴다(법무 답 뒤)")
+    ap.add_argument("--repo", action="store_true", help="data/requirements/tracks.json 을 쓴다")
     a = ap.parse_args(argv)
     tables = read_pdf(Path(a.pdf))
     progs = programs_index()

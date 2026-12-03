@@ -341,9 +341,20 @@ def test_grad_sync():
     assert r["ask"] == {"gradAsk": True, "grad": False, "server": None, "choice": None} and r["setSync"] == "sync"
     assert r["upload0"] == {"gradAsk": False, "choice": "sync"} and r["firstAsk"] is True
     assert r["download"]["gradAsk"] is False and r["download"]["choice"] == "sync"
-    # [이 기기에만]은 올리지도 받지도 않고, 서버 것도 지우기를 고르면 grad 칸이 없어진다(users 문서는 남음)
+    # [이 기기에만]은 올리지도 받지도 않는다
     assert r["local"] == {"gradAsk": False, "grad": False, "server": False, "grades": ["2023-1|Q"]}
-    assert r["removed"] == {"server": None, "key": None, "choice": "local", "users": True}
+    # update172(디자인 178판 '[지우기]는 계정의 grad 칸을 지우고 모든 기기에서 맞추기를 꺼. 각 기기 자료는 남겨'): grad 칸이 자료 대신 꺼짐 표시가 되고
+    # (users 문서와 A 자료는 남음), 맞추던 B 와 새 기기 E 는 다음 sync 에서 끈다(gradOff, 다시 올리지 않음). 다시 켜면 이 기기 자료와 계정 자료를 합치고
+    # (지난번 맞춘 값 없이), 꺼짐 표시를 못 본 G 는 그사이 다시 켜졌어도 끈다. 다시 켜진 계정의 새 기기 H 는 지금처럼 받는다
+    assert r["removed"] == {"keys": ["epoch", "off", "offAt", "rev", "updated"], "off": True, "sameRev": True, "key": None, "choice": "local", "users": True, "aGrades": True}
+    assert r["bOff"] == {"gradOff": True, "grad": False, "choice": "local", "key": None, "same": True, "server": True}
+    assert r["bAgain"] == {"gradOff": False, "gradAsk": False} and r["eOff"] == {"gradOff": True, "gradAsk": False, "choice": "local", "grades": {}}
+    assert r["aOn"] == {"gradOff": False, "gradAsk": False, "off": False, "epoch": True, "offAt": True,
+                        "grades": ["2024-2|Z", "2025-1|M1", "2025-2|M3", "2026-1|X", "2026-1|Y"], "keyEpoch": True, "resume": False}
+    both = ["2024-2|Z", "2025-1|M1", "2025-2|M3", "2026-1|X", "2026-1|Y", "2027-1|W"]
+    assert r["bOn"] == {"gradOff": False, "server": both, "b": both}  # 꺼진 동안 B 에 넣은 W 도 남는다
+    assert r["gOff"] == {"gradOff": True, "choice": "local", "same": True, "hadData": True}
+    assert r["hOn"] == {"gradOff": False, "grad": True, "choice": "sync", "w": True} and r["resumeKept"] is False
     u = r["upload"]
     assert u["keys"] == ["dept", "grad", "rev", "updated"] and u["view"] is False and u["v"] is False and u["dept"] == "동물생명공학전공"
     assert u["gradKeys"] == ["checks", "dropped", "gpaOk", "grades", "manual", "rowOk", "target", "teps", "versions"]

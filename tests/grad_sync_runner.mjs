@@ -134,10 +134,47 @@ await account.sync(D);
 await account.setGradSync(D, "local");
 const dSync = await account.sync(D);
 out.local = { gradAsk: dSync.gradAsk, grad: dSync.grad, server: "2023-1|Q" in serverGrad().grad.grades, grades: Object.keys(grades(D)) };
-// 7-2. 나중에 A 가 [이 기기에만]으로 바꾸며 서버 것도 지우면 서버의 grad 칸이 없어지고 A 의 맞추기 기록도 지운다
+// 7-2. 나중에 A 가 [지우기](update172, 디자인 178판)를 고르면 서버의 grad 칸이 자료 대신 꺼짐 표시가 되고 A 의 맞추기 기록도 지운다.
+// 그 전에 맞춰 둔 기기 G(자료 없이 시작해서 받음)는 그 뒤로 꺼짐 표시를 못 본 채 있다
+const G = memStore({});
+await account.sync(G);
+const gBefore = Object.keys(grades(G)).sort();
 await account.setGradSync(A, "local", { removeServer: true });
-out.removed = { server: serverGrad(), key: A.get("gradSync"), choice: await account.gradSyncChoice(A), users: docs.has("users/me") };
+const offMark = serverGrad();
+out.removed = { keys: Object.keys(offMark).sort(), off: offMark.off, sameRev: offMark.rev === offMark.epoch, key: A.get("gradSync"), choice: await account.gradSyncChoice(A),
+  users: docs.has("users/me"), aGrades: Object.keys(grades(A)).length > 0 };
+// 7-3. 맞추던 B 는 다음 sync 에서 꺼짐 표시를 보고 제 맞추기를 끈다(gradOff). B 자료는 그대로, 서버에 다시 올리지 않는다
+const bKeep = Object.keys(grades(B)).sort();
+const bOff = await account.sync(B);
+out.bOff = { gradOff: bOff.gradOff, grad: bOff.grad, choice: await account.gradSyncChoice(B), key: B.get("gradSync"), same: JSON.stringify(Object.keys(grades(B)).sort()) === JSON.stringify(bKeep),
+  server: JSON.stringify(serverGrad()) === JSON.stringify(offMark) };
+const bAgain = await account.sync(B);
+out.bAgain = { gradOff: bAgain.gradOff, gradAsk: bAgain.gradAsk };
+// 7-4. 꺼진 계정에 새 기기 E(자료 없음): 묻지도 받지도 않고 끈다
+const E = memStore({});
+const eOff = await account.sync(E);
+out.eOff = { gradOff: eOff.gradOff, gradAsk: eOff.gradAsk, choice: await account.gradSyncChoice(E), grades: grades(E) };
+// 7-5. 꺼진 동안 B 에 성적 하나를 더 넣고, A 에서 다시 켠다: A 자료가 올라가 꺼짐 표시가 풀린다(epoch, offAt 은 그대로)
+const gB3 = B.get("grad"); gB3.grades["2027-1|W"] = "A-"; B.set("grad", gB3);
 await account.setGradSync(A, "sync");
+const aOn = await account.sync(A);
+const onA = serverGrad();
+out.aOn = { gradOff: aOn.gradOff, gradAsk: aOn.gradAsk, off: "off" in onA, epoch: onA.epoch === offMark.epoch, offAt: onA.offAt === offMark.offAt, grades: Object.keys(onA.grad.grades).sort(),
+  keyEpoch: A.get("gradSync").epoch === offMark.epoch, resume: "resume" in A.get("gradSync") };
+// 7-6. B 도 다시 켜면 지난번 맞춘 값 없이 합친다: B 의 W 와 A 자료가 다 남는다(지운 것으로 보지 않는다)
+await account.setGradSync(B, "sync");
+const bOn = await account.sync(B);
+out.bOn = { gradOff: bOn.gradOff, server: Object.keys(serverGrad().grad.grades).sort(), b: Object.keys(grades(B)).sort() };
+// 7-7. 꺼짐 표시를 못 본 G 는 그사이 다시 켜졌어도(epoch 가 다름) 끈다. G 자료는 그대로
+const gOff = await account.sync(G);
+out.gOff = { gradOff: gOff.gradOff, choice: await account.gradSyncChoice(G), same: JSON.stringify(Object.keys(grades(G)).sort()) === JSON.stringify(gBefore), hadData: gBefore.length > 0 };
+// 7-8. 다시 켜진 계정의 새 기기 H 는 지금처럼 받는다
+const H = memStore({});
+const hOn = await account.sync(H);
+out.hOn = { gradOff: hOn.gradOff, grad: hOn.grad, choice: await account.gradSyncChoice(H), w: "2027-1|W" in grades(H) };
+// 7-9. 이미 켠 기기에서 다시 'sync' 를 골라도 합치기 기록(base)은 그대로(resume 을 새로 두지 않는다)
+await account.setGradSync(A, "sync");
+out.resumeKept = "resume" in A.get("gradSync");
 
 // 8. forget 은 맞추기 기록(gradSync)도 지운다. 계정을 지우면 users 문서와 같이 서버의 졸업 요건 자료도 없다
 account.forget(A);

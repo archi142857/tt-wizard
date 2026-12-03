@@ -2,6 +2,7 @@
 node 로 tests/roadmap_runner.mjs 를 돌려 본다(가짜 과정 + 레포 자료 동물생명공학전공)."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -51,8 +52,9 @@ def test_plan_places_by_half_grade_and_prereq(out):
     assert b["left"] == [["H", "not_offered", "required"]]
     assert b["notes"] == [["eng", "강의 언어 자료가 없는 조건"], ["thesis", "thesis"]]
     slots = [s for t in b["terms"] for s in t[5]]
-    assert slots.count("ge:지성의 열쇠:3") == 2 and slots.count("ge:교양 학점:3") == 2  # 교양은 자리(영역 2, 교양 총 학점의 나머지)
-    assert slots.count("free:null:3") == 6 and b["slotsLeft"] == 0 and b["target"] == 15  # 졸업 130 - 들은 70 - 과목 30 - 교양 자리 12
+    assert "ge:지성의 열쇠:6x2" in slots and slots.count("ge:교양 학점:3x1") == 2  # 교양은 자리(영역 2, 교양 총 학점의 나머지). 한 학기 같은 요건 자리는 하나로(180판 ③)
+    assert sum(int(x.split("x")[1]) for x in slots if x.startswith("free:")) == 6  # 졸업 130 - 들은 70 - 과목 30 - 교양 자리 12 = 일반선택 18학점
+    assert b["slotsLeft"] == {"ge": 0, "major": 0, "free": 0} and b["target"] == 15
     assert all(t[3] <= 18 for t in b["terms"])
     assert out["tags"]["D"][3] == ["A"] and out["tags"]["A"][0] == 1 and out["tags"]["C"][0] is None
 
@@ -67,18 +69,18 @@ def test_plan_reports_what_does_not_fit(out):
     t = out["taken"]  # 들은 A, C 는 빼고, 상한 밖 B 는 학점을 세지 않는다
     codes = [c for x in t["terms"] for c in x[4]]
     assert "A" not in codes and "C" not in codes and t["terms"][1][3] == 15
-    assert [s for x in t["terms"] for s in x[5]].count("major:전공 학점:3") == 2  # 채울 전선이 모자라면 전공 자리
+    assert sum(int(s.split("x")[1]) for x in t["terms"] for s in x[5] if s.startswith("major:전공 학점")) == 2  # 채울 전선이 모자라면 전공 자리
 
 
 def test_labels_tags_reasons_counts(out):
     """디자인 179판 셋: ① 요건 이름(주전공이면 줄 이름만, 다른 과정이면 과정 이름 앞에)과 태그 ② 못 넣은 까닭 글 ③ 넣은 과목 수"""
     lab = out["labels"]
-    assert lab["A"] == ["전공필수", ["1학기에만 열려요"]] and lab["C"] == ["전공필수", []]
-    assert lab["D"] == ["전공필수", ["1학기에만 열려요", "선이수 가과목"]] and lab["G"][0] == "선택필수"
+    assert lab["A"] == ["전공필수", ["1학기만"]] and lab["C"] == ["전공필수", []]
+    assert lab["D"] == ["전공필수", ["1학기만", "선이수 가과목"]] and lab["G"][0] == "선택필수"
     assert out["leftText"] == [["H", "남은 학기에 열리지 않아요", "전공필수"]]
     assert out["counts"] == {"total": 10, "placed": 9}
     assert ["K", "가과목", "가과목과 시간이 겹쳐요"] in out["clashText"]
-    assert ["A", "나학과 전공필수", ["1학기에만 열려요"]] in out["otherLabel"]
+    assert ["A", "나학과 전공필수", ["1학기만"]] in out["otherLabel"]
 
 
 def test_tracks_and_numbered_series(out):
@@ -99,7 +101,7 @@ def test_plan_on_repo_data(out):
     for code in ("5252.307A", "5252.309A", "M1702.000600"):
         assert by[code][1] == 2
     assert by["M1702.000400"][0] in ("2028-1", "2028-2") and all(t[2] <= 18 for t in r["terms"])
-    assert r["slotsLeft"] > 0  # 이 가상의 학생은 들은 학점이 적어 4학년 2학기까지 18학점으로 다 못 채운다(화면이 알린다)
+    assert sum(r["slotsLeft"].values()) > 0  # 이 가상의 학생은 들은 학점이 적어 4학년 2학기까지 18학점으로 다 못 채운다(화면이 알린다)
 
 
 def test_offers_build_with_fake_reader(tmp_path):
@@ -121,6 +123,25 @@ def test_offers_file_and_export():
     assert '"lecture_lang.json", "offers.json"' in src  # web/data/requirements/ 로 옮긴다
 
 
+def test_tracks_file_sources_and_export(out):
+    """update172(법무 12/3 '이수표준형태(tracks.json): 돼', 출처 줄 둘): tracks.json 을 레포에 두고 웹으로 옮긴다. 출처 글은 자료의 source 와 roadmapSources"""
+    t = json.loads((ROOT / "data" / "requirements" / "tracks.json").read_text(encoding="utf-8"))
+    assert t["source"] == "서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태" and len(t["programs"]) >= 90
+    ab = t["programs"]["animal-biotech"]
+    assert ab["519.002"] == ["2-1"] and ab["5252.202A"] == ["2-2"]  # 동물생명공학전공 표: 칸 값만(과목 이름, 해설 글은 없음)
+    assert all(re.fullmatch(r"[1-6]-[12]", k) for v in t["programs"].values() for ks in v.values() for k in ks)
+    o = json.loads((ROOT / "data" / "requirements" / "offers.json").read_text(encoding="utf-8"))
+    assert o["source"] == "서울대학교 수강편람(2021~2026학년도)"
+    src = (ROOT / "scripts" / "export_web.py").read_text(encoding="utf-8")
+    assert '"offers.json",\n                 "tracks.json"' in src
+    s = out["sources"]
+    assert s["file"] == ["권장 이수 학기: 서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태",
+                         "개설 학기와 권장 학년: 서울대학교 수강편람(2021~2026학년도)"]
+    assert s["sameTerms"] and s["programs"] == ["tracks", "offers"]
+    assert s["none"] == ["offers"] and s["otherProgram"] == ["offers"] and s["empty"] == []  # 고른 과정에 이수표준형태가 없으면 편람 줄만
+    assert s["bare"] == ["권장 이수 학기: 서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태", "개설 학기와 권장 학년: 서울대학교 수강편람(2022~2027학년도)"]
+
+
 def test_tracks_match_programs():
     import roadmap_tracks as rt  # PDF 는 레포에 없어서 읽기는 조사 때만 돈다(pdfplumber)
 
@@ -134,3 +155,52 @@ def test_tracks_match_programs():
     assert got["ab"] == {"500.301A": ["2-2", "3-2"], "519.002": ["2-1"], "M1702.000100": ["1-2"]}  # 학과 전체 표는 그 학과 전공 모두에
     assert got["fb"] == {"M1702.000100": ["1-2"]} and got["cbe"] == {"458.201": ["2-1"]}
     assert rt.norm("물리⋅천문학부") == rt.norm("물리·천문학부") == "물리천문학부"
+
+
+def test_grad_view_plan_feeds_roadmap(out):
+    """update172(프론트엔드 12/3 ① 'gradView 가 과정마다 센 줄을 돌려줘'): view.plan 은 시트와 같은 셈의 줄(체크한 교양 과목은 교양으로)이고 view.taken 과 함께
+    planRoadmap 에 그대로 넘긴다. 화면이 evaluateProgram 을 다시 부르면 체크한 교양 과목이 교양 학점에서 빠졌다"""
+    v = out["viewPlan"]
+    assert v["n"] == 1 and v["program"] == "animal-biotech" and v["role"] == "single" and v["same"] is True
+    assert v["geView"] == v["geDirect"] + 3 and v["taken"] is True and v["placed"] is True
+
+
+def test_spread_courses_by_term_target(out):
+    """update172(프론트엔드 12/3 ④ '목표를 늦추면 과목은 앞 장에 몰리고 6학년 2학기는 0학점이야. 과목도 학기 목표 학점으로 고르게'):
+    과목도 목표 학점(넣을 것 모두 ÷ 학기 수, 상한 안) 안의 학기부터 넣고, 목표 안에 자리가 없을 때만 상한까지 채운다"""
+    one, two, more = out["spread"]
+    assert one == [3, ["P1", "P2", "P3", "P4"], [3, 3, 3, 3]]  # 전에는 넷 다 첫 학기(12학점, 상한 18 안)
+    assert two == [6, ["P1+P2", "P3+P4"], [6, 6]]
+    assert more[1] == ["P1+P2+P3", "P4", "", ""] and sum(more[2]) == 40  # 일반선택 자리까지 40학점이면 목표 10: 과목 셋(9학점) 다음은 둘째 학기로
+
+
+def test_design180_tags_actual_and_slots_left(out):
+    """디자인 180판: 격년 태그, 시간 미정 태그(끝), 이미 나온 학기 편람에 없는 과목은 그 학기에 안 열림, 못 넣은 자리는 종류마다"""
+    t = out["tags180"]
+    assert t["N"] == ["2027-1", ["1학기만", "시간 미정"], False, True]
+    assert t["J"] == ["2028-1", ["격년 1학기", "시간 미정"], True, True] and t["C"][1] == []
+    a = out["actual"]
+    assert a["C"] == ["2027-1", False] and a["N"] == ["2028-1", True]  # 2027-1 편람에 N 이 없다
+    assert out["slotsLeft"] == [{"ge": 0, "major": 0, "free": 0}, {"ge": 12, "major": 0, "free": 0}]
+
+
+def test_english_order_in_roadmap(out):
+    """영어는 그 구간 단계부터 한 단계씩, 앞 단계 다음 학기 뒤로(update172). 영어 과목만큼 외국어 자리가 준다"""
+    p0, p1, p2, p3 = out["engPlan"]
+    assert p0 == {"courses": [["2026-1", "F21.100"], ["2026-2", "F21.101"]], "slots": 1}  # 기초영어 구간: 기초영어 → 대학영어 1
+    assert p1 == {"courses": [["2026-1", "F21.101"]], "slots": 1}
+    assert p2 == {"courses": [], "slots": 1}  # 대학영어 1 을 들었으면 영어는 끝
+    assert p3["courses"] == [["2026-1", "F21.101"]]  # 수강부적격으로 들은 대학영어 2 는 없는 셈
+
+
+def test_english_ineligible_cases(out):
+    """사용자 12/3 'TEPS 270 에 대학영어 2 만 들었는데 충족'. 2025학년도 2학기 기초교양 수강편람 137~141쪽"""
+    e = out["engEval"]
+    assert e["only2"] == ["remaining", "1과목 남음", ["F21.202:order"], ["F21.202:order"], "2과목 남음"]  # 외국어 과목 수에서도 빠진다
+    assert e["order"][:2] == ["met", "충족"] and e["order"][2] == []
+    assert e["same"][2] == ["F21.202:same_term"] and e["same"][1] == "충족"  # 같은 학기 두 단계: 높은 쪽만
+    assert e["direct2"][1:3] == ["충족", []]  # 구간 2 는 대학영어 2 부터 바로
+    assert e["basicFirst"][2] == ["F21.101:order"] and e["basicThen"][1:3] == ["충족", []]  # 기초영어 구간은 기초영어 먼저
+    assert e["lower"][2] == ["F21.101:lower"]  # 점수보다 낮은 단계
+    assert e["noTerm"][1:3] == ["충족", []]  # 학기를 모르면 따지지 않는다
+    assert out["inel"] == [["F21.201", "same_term"], ["F21.301", "order"], ["F21.302", "order"]]

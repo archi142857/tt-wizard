@@ -163,7 +163,8 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
     (있는 계정을 잘못 지우면 닉네임·친구가 주인 없이 남는다). 못 지운 계정은 아래 정해진 작업이 지운다.
   - 가입 도중 남은 인증 계정(가입 단계가 나간 뒤 만들어졌고, 서버 자료가 없고, 만든 지 하루가 지난 것): `scripts/cleanup_signups.py` 를 GitHub Actions 가 하루 한 번
     돌려 지운다(`.github/workflows/cleanup-signups.yml`, 늦어도 5일 안, 법무 12/1 개인정보 보호법 제21조 '지체 없이'). Google Cloud 에 키 없이 들어간다(Workload Identity
-    Federation, 키 파일 없음). 설정 차례와 변수는 그 스크립트 머리 주석. 변수가 없으면 건너뛴다.
+    Federation, 키 파일 없음). 설정 차례와 변수는 그 스크립트 머리 주석. 변수가 없으면 건너뛴다. 서비스 계정 역할은 쓰는 권한 셋만 묶은 맞춤 역할
+    (`firebaseauth.users.get`, `firebaseauth.users.delete`, `datastore.entities.get`. 법무 12/3, update172).
     받는 것은 줄인다(update169, 법무 12/2): 계정 목록은 uid, 만든 때, 마지막 로그인 때만(Identity Toolkit `accounts:batchGet` 의 `fields`), 서버 자료는 있는지만
     (`get_all` 의 `field_paths=[]`). GitHub 실행기(미국)에서 돌아서 처리방침 그다음 판에 GitHub Actions 줄을 넣고 그 판 시행일을 `SINCE` 에 넣는다.
   - 시험 `tests/signup_runner.mjs`(가짜 Firebase).
@@ -184,9 +185,16 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   - 서버 `grad` 칸은 통째로 바꾼다(`setDoc` 의 `mergeFields`, 지운 성적이 서버에 남지 않게). `sync()` 가 `grad: true` 를 주면 화면이 졸업 요건과 학과·학번을 다시 그린다.
   - 처음 올리기 전에 묻기(update169, 법무 12/2 ②: '이 기기에만'이라고 듣고 넣은 값이라): 이 기기에 넣은 자료가 있는데 아직 안 골랐으면 `sync()` 가 `gradAsk: true` 를 주고
     서버에 아무것도 안 보내고 받지도 않는다. 화면이 [맞추기] [이 기기에만]을 물어 `setGradSync(store, 'sync' | 'local')`. 자료가 없는 기기는 묻지 않고 맞춘다. 고른 것은 기기마다,
-    계정마다(`gradSyncChoice@uid`) 두고 나중에 바꿀 수 있다. `'local'` 에 `{ removeServer: true }` 를 주면 서버의 `grad` 칸도 지운다. 그날 같이: 처리방침 바뀜 알림에
+    계정마다(`gradSyncChoice@uid`) 두고 나중에 바꿀 수 있다. 그날 같이: 처리방침 바뀜 알림에
     '로그인하면 졸업 요건 자료(성적 포함)도 계정에 저장', 맞추는 사람에게는 앱의 '이 기기에만' 고지를 안 보이게, Play 데이터 보안(학과, 학번, 성적, TEPS 는 개인 정보 > 기타 정보,
     공유 없음, 앱 기능) 고치기(법무 12/2 ①③④).
+  - 끄기(update172, 디자인 178판 계정 > 졸업 요건 자료 맞추기): [남겨 두기]는 `setGradSync(store, 'local')`(이 기기만 끔, 계정 자료와 다른 기기는 그대로).
+    [지우기]는 `setGradSync(store, 'local', { removeServer: true })`: 서버 `grad` 칸을 자료 대신 꺼짐 표시 `{ off: true, epoch, offAt, rev, updated }` 로 바꾸고(못 쓰면 `OFFLINE`, `FAILED`,
+    고른 값은 그대로) 이 기기를 끈다. 맞추던 다른 기기는 다음 `sync()` 에서 이것을 보고 제 맞추기를 끈다(`gradOff: true`, 고른 값 `'local'`, 기기 자료는 그대로. 빈 서버 값을 보고
+    제 자료를 지우거나 다시 올리지 않는다). 꺼진 계정의 새 기기도 묻지 않고 끈다. 그사이 다른 기기가 다시 켜서 자료가 올라갔어도 `epoch` 가 이 기기가 맞춘 때와 다르면 끈다.
+  - 다시 켜기: 꺼진 뒤 `setGradSync(store, 'sync')`(기기 `gradSync` 에 켠 때 `resume`, 꺼짐 표시의 `offAt` 보다 나중일 때만 산다)면 지난번 맞춘 값 없이 이 기기 자료와 계정 자료를
+    합친다(`mergeGrad`, 한쪽에만 있는 것은 남고 겹치면 이 기기 것). 자료가 없어도 올려 꺼짐 표시를 풀고, 올리는 자료에는 `epoch`, `offAt` 을 그대로 둔다(다음 [지우기]는 새 `epoch`).
+    이미 켠 기기에서 다시 `'sync'` 를 골라도 `resume` 을 새로 두지 않는다(지운 것이 되살아나지 않게).
     `forget(store)` 는 `gradSync` 도 지운다. 계정을 지우면 `users` 문서와 같이 지워진다. 시험 `tests/grad_sync_runner.mjs`.
 - 로그아웃·계정 삭제 때 `이 기기의 시간표도 지우기`를 고르면 화면이 기기 시간표를 지운 뒤 `forget(store)` 를 부른다: 맞추기 기록(`syncKnown`·`syncLast`)이 남아 있으면
   다시 로그인할 때 서버 시간표를 '이 기기에서 지운 것'으로 보고 지움 표시를 올린다.

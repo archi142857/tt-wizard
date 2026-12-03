@@ -5,7 +5,8 @@ data/requirements/offers.json 으로 쓴다. export_web.py 가 web/data/requirem
   python scripts/roadmap_offers.py                 # 2021-1 ~ 있는 마지막 정규 학기
   python scripts/roadmap_offers.py --from 2019
 
-꼴: {"checked_on", "years": [첫 해, 끝 해], "terms": [넣은 학기…], "note", "courses": {교과목번호: [학년, 1학기 비트, 2학기 비트, 교과구분]}}
+꼴: {"checked_on", "years": [첫 해, 끝 해], "terms": [넣은 학기…], "source", "note", "courses": {교과목번호: [학년, 1학기 비트, 2학기 비트, 교과구분]}}
+  - source: 출처 줄 글(법무 12/3, update172) '서울대학교 수강편람(2021~2026학년도)'. 화면은 앞에 '개설 학기와 권장 학년: '(requirements.js roadmapSources)
   - 학년: 그 과목이 마지막으로 열린 학기의 분반 '학년' 칸 가운데 가장 많은 값(1~6, 모르면 0). 대학원 과목(이수과정이 학사나 빈칸이 아닌 것)은 뺀다
   - 비트: 첫 해부터 끝 해까지 해마다 '1'(그 학기에 열림) 또는 '0'. 예: years [2021, 2026], "011011" 은 2022, 2023, 2025, 2026 에 열렸다
   - 교과구분: 마지막으로 열린 학기 분반의 교과구분(전필, 전선, 교양 …) 가운데 가장 많은 것. 화면에서 작년 편람에 없는 과목의 색에 쓴다
@@ -88,6 +89,7 @@ def build(history: Path = HISTORY, first_year: int = 2021, reader=read_term) -> 
         "checked_on": date.today().isoformat(),
         "years": years,
         "terms": [f"{y}-{s}" for y, s, _ in terms],
+        "source": f"서울대학교 수강편람({years[0]}~{years[1]}학년도)",
         "note": "수강편람(학사나 빈칸 이수과정)의 학년 칸과 정규 학기마다 열린 해. 학년과 교과구분은 마지막으로 열린 학기 분반 값 가운데 가장 많은 것(학년 0 은 모름). 비트는 years 첫 해부터 해마다 1(열림), 0",
         "courses": courses,
     }
