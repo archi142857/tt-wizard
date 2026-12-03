@@ -2154,7 +2154,8 @@ div.info-row { cursor: default; }
    이전·다음(누르는 영역 48)은 학기 제목 줄 양끝(11/16 사용자 그림 '화살표 위치 저렇게'): 꺾쇠 아이콘 칸(24)이 본문 양끝 안쪽에 붙고(뒤로 단추처럼 12 를 바깥으로, 바깥은 창이 자른다),
    제목 줄 가운데 높이. 창(.gr-port)에 하나씩 두어 장을 넘겨도 제자리다(12/1 사용자 '저 빨간색 안에 있는 요소만 움직이게 해줘. 화살표는 움직이지 말고').
    창 안이라 위에서 밀어도 넘어간다('물론 스와이프도 되어야 함'). 제목 글은 왼쪽 24 를, 센 학점은 다음 단추의 누르는 영역(본문 끝 36)을 비킨다(넘치면 다음 줄로) */
-.gr-port { position: relative; overflow: hidden; touch-action: pan-y; } /* 학기 넘기기의 창: 장 하나 폭, 가로 밀기는 app.js(처음 안내와 같다), 세로는 페이지 스크롤 */
+.gr-port { position: relative; overflow: hidden; overflow: clip; touch-action: pan-y; } /* 학기 넘기기의 창: 장 하나 폭, 가로 밀기는 app.js(처음 안내와 같다), 세로는 페이지 스크롤.
+   clip: 다음 화살표는 창 오른쪽 밖으로 12 나가 있어(is-next) hidden 이면 누를 때 받은 초점이 창을 12 가로로 밀었다(장이 왼쪽으로 붙고 다음 장 끝이 보임). 모르는 브라우저는 hidden */
 .gr-track { display: flex; align-items: flex-start; transition: transform var(--dur-move) var(--ease-standard); } /* 11/17 사용자 '넘기는 속도가 너무 느림': scroll-snap 대신 200ms */
 .gr-track.is-drag, .gr-track.is-still { transition: none; }
 .gr-track.is-drag { user-select: none; }

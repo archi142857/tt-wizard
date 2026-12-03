@@ -9020,22 +9020,27 @@ function gradTakenView(g) {
 // 12/3 '다음 학기 짜주는 건 틀이라도 남겨는 놓자', '로드맵도 수강한 과목처럼 좌우로 넘겨볼 수 있도록 하자'(180판).
 // 셋째 보기(136~178판은 다음 학기 카드 하나): 위에서 아래로 다음 학기 카드(그대로, 시간표 짜기), 조건 카드(졸업 목표, 학기당 최대 학점과 결과 줄), 교과구분 풀이와
 // 학기 넘기기(수강한 과목의 .gr-pager 그대로 한 장씩), 넣지 못한 과목, 과목이 아닌 요건, 추정 고지. 열리는 학기와 권장 학년은 offers.json(258KB, 로드맵을 열 때만 받는다),
-// 시간 겹침은 학기마다 목록에서 가장 늦은 같은 학기 편람(2027-1 이면 2026-1)으로 엔진이 본다. 고른 둘은 이 기기에만 둔다(ttw.roadmap. 계정의 졸업 요건 자료 맞추기에도
-// 넣지 않는다, 백엔드 12/2)
+// 시간 겹침은 학기마다 목록에서 가장 늦은 같은 학기 편람(2027-1 이면 2026-1, 여름학기와 겨울학기도)으로 엔진이 본다. 고른 둘은 이 기기에만 둔다(ttw.roadmap. 계정의 졸업 요건
+// 자료 맞추기에도 넣지 않는다, 백엔드 12/2). 백엔드 update175(12/3): 졸업 목표는 재학연한까지, 계절학기 장, 외국어 진행 강좌 채우기. 목표까지 졸업 못 할 때 알림은 디자인 판 뒤
 const ROADMAP = "roadmap", RM_CAPS = range(12, 21);
 /** 고른 졸업 목표(정규 학기 'YYYY-1'·'YYYY-2', 고르기 전에는 null)와 학기당 최대 학점(12~21, 처음 18) */
 function rmStore() {
   const v = store.get(ROADMAP, null), ok = gradObj(v);
   return { to: ok && typeof v.to === "string" && /^\d{4}-[12]$/.test(v.to) ? v.to : null, cap: ok && RM_CAPS.includes(v.cap) ? v.cap : 18 };
 }
-/** 첫 학기(다음 정규 학기), 고를 졸업 목표(첫 학기부터 6학년 2학기, R.roadmapTargets), 고른 목표(없거나 고를 수 없으면 4학년 2학기, R.defaultRoadmapTarget) */
+/** 학년을 세는 기준(백엔드 update175): 학과와 학번에 넣은 학년(deptGrade)과 그 해(latestYear). 휴학이나 병역으로 쉰 해는 재학연한에 들지 않아 학번으로 세면 목표가 잘린다.
+ *  학년을 넣지 않았으면 null(엔진이 학번으로 센다) */
+const rmGradeAt = () => (Number(gradNow.v.grade) ? { year: latestYear(), grade: deptGrade(gradNow.v) } : null);
+/** 첫 학기(다음 정규 학기), 고를 졸업 목표(첫 학기부터 재학연한 마지막 학년의 2학기: 학사 8년, 복수전공(연합전공 포함)이 있으면 9년, 학칙 제53조. R.roadmapTargets,
+ *  사용자 12/3 '졸업 목표는 최대 학년까지로 해줘. 6학년으로 제한하지 말고', 백엔드 update175), 고른 목표(없거나 고를 수 없으면 4학년 2학기, R.defaultRoadmapTarget) */
 function rmTerms() {
-  const { v, cur } = gradNow, from = R.nextRegularTerm(cur), list = R.roadmapTargets(v.year, from), targets = list.length ? list : [from];
-  const saved = rmStore().to, dflt = R.defaultRoadmapTarget(v.year, from);
+  const { v, cur, base } = gradNow, from = R.nextRegularTerm(cur), at = rmGradeAt(), g = at ? { grade: at.grade, gradeYear: at.year } : {};
+  const list = R.roadmapTargets(v.year, from, { ...g, extend: (v.others || []).some((o) => o.kind === "double"), years: ((base.common || {}).enrollment || {}).years });
+  const targets = list.length ? list : [from], saved = rmStore().to, dflt = R.defaultRoadmapTarget(v.year, from, g);
   return { from, targets, to: targets.includes(saved) ? saved : targets.includes(dflt) ? dflt : targets[targets.length - 1] };
 }
-/** 학기 이름 '3학년 1학기'(학번으로 센 정규 학기. 모르면 '2027년 1학기') */
-const rmTermName = (term) => { const n = R.nthRegularTerm(gradNow.v.year, term); return n ? `${Math.ceil(n / 2)}학년 ${term.slice(5)}학기` : R.termName(term); };
+/** 학기 이름 '3학년 1학기', 계절학기는 '3학년 여름학기'(R.roadmapTermName, 넣은 학년으로 센다. 학년을 모르면 '2027년 1학기') */
+const rmTermName = (term) => { const at = rmGradeAt(); return R.roadmapTermName(term, { entryYear: gradNow.v.year, ...(at ? { gradeAt: at } : {}) }); };
 
 let rmOffersP = null, rmOffers = null; // 열리는 학기 표(R.offerTable). 받으면 rmOffers
 let rmTracksP = null, rmTracks; // 교과과정 이수표준형태(tracks.json, 64KB, update172. 법무 12/3 됨). 받기 전 undefined, 못 받으면 null(편람 학년으로 짠다)
@@ -9051,11 +9056,11 @@ function rmTrackTable() {
 }
 /** 첫 학기 편람이 나와 있으면 그 학기(엔진 actual: 그 학기는 그 편람으로 본다. 없는 과목은 그 학기에 안 열리고 시간도 그 편람, update172) */
 const rmReal = (from) => (R.hasCoursebook({ list: state.semesters }, from) ? from : null);
-/** 시간 겹침을 볼 편람: 1학기와 2학기마다 학기 목록에서 가장 늦은 진짜 편람(미리 보기 칸은 뺀다) */
+/** 시간 겹침을 볼 편람: 1학기, 2학기, 여름학기, 겨울학기마다 학기 목록에서 가장 늦은 진짜 편람(미리 보기 칸은 뺀다. 계절학기는 백엔드 update175) */
 function rmBasisTerms() {
   const out = {};
   for (const [sem, , b] of state.semesters) {
-    const m = /^\d{4}-([12])$/.exec(sem);
+    const m = /^\d{4}-([12SW])$/.exec(sem);
     if (m && !b && (!out[m[1]] || R.termOrder(sem) > R.termOrder(out[m[1]]))) out[m[1]] = sem;
   }
   return out;
@@ -9083,19 +9088,33 @@ function rmDef(pid, rid) {
  *  과정 줄은 요건 보기와 같은 셈인 gradView 의 plan, 들은 과목은 그 taken, 얻은 학점은 그 total(백엔드 update172) */
 function rmPlan() {
   const bt = rmBasisTerms(), { from, to } = rmTerms(), real = rmReal(from);
-  if (!rmOffers || rmTracks === undefined || [bt[1], bt[2], real].some((s) => s && !rmBook.has(s))) return null;
-  const { v, base, picks, view, same } = gradNow, { cap } = rmStore();
-  const key = [from, to, cap, bt[1], bt[2], real].join("|");
+  if (!rmOffers || rmTracks === undefined || [bt[1], bt[2], bt.S, bt.W, real].some((s) => s && !rmBook.has(s))) return null;
+  const { v, base, picks, view, same } = gradNow, { cap } = rmStore(), at = rmGradeAt();
+  const key = [from, to, cap, bt[1], bt[2], bt.S, bt.W, real, at ? `${at.year}:${at.grade}` : ""].join("|");
   if (gradNow.rm && gradNow.rm.key === key) return gradNow.rm.plan;
   const main = picks[0];
-  const plan = R.planRoadmap(view.plan || [], { from, to, entryYear: v.year, offers: rmOffers, basis: { 1: rmBook.get(bt[1]) || [], 2: rmBook.get(bt[2]) || [] },
+  // 계절학기(백엔드 update175, 사용자 12/3 '계절학기도 넣어줘야 함'): 정규 학기에 못 넣는 것만 학기당 9학점까지, 쓴 계절학기만 장이 된다(목표 학기 바로 뒤 계절학기까지).
+  // 첫 학기 바로 앞 계절학기(now)는 넘기지 않는다: 지금 학기로만 보면 수강신청이 끝난 겨울학기(12/3 의 2026-W)도 첫 장이 된다. 신청 날짜 자료가 생기면 백엔드와 다시 본다.
+  // 외국어 진행 강좌(사용자 12/3 '이것도 되게 해줘'): 강의 언어(요건 보기에 넘기는 lecture_lang.json)를 넘기면 넣을 과목의 외국어 분반으로 채운다(다 채우면 과목이 아닌 요건에서 빠진다)
+  const opts = { from, to, entryYear: v.year, ...(at ? { gradeAt: at } : {}), offers: rmOffers,
+    basis: { 1: rmBook.get(bt[1]) || [], 2: rmBook.get(bt[2]) || [], S: rmBook.get(bt.S) || [], W: rmBook.get(bt.W) || [] },
+    seasonal: true, seasonCap: (base.common.seasonal || {}).summer || 9, ...(base.lectureLang ? { lectureLang: base.lectureLang } : {}),
     ...(real ? { actual: { [real]: rmBook.get(real) } } : {}), fits: (cs) => countFeasible(cs, { limit: 1 }).count > 0, cap,
     exempt: (base.common.term_limit && base.common.term_limit.exempt_codes) || [], earned: view.total,
     total: (main.version.credits && main.version.credits.grad) || (base.common.graduation && base.common.graduation.credits_min) || 130,
-    ...(rmTracks ? { tracks: rmTracks } : {}), taken: view.taken || [], sameCourse: same });
+    ...(rmTracks ? { tracks: rmTracks } : {}), taken: view.taken || [], sameCourse: same };
+  let plan;
+  try { plan = R.planRoadmap(view.plan || [], opts); } catch (e) {
+    // 강의 언어로 채우다 엔진이 멈추면(update175: 교양 자리나 새 전공 과목으로 채울 때, 요청_백엔드 12/3) 강의 언어 없이 다시 짠다.
+    // 로드맵은 그대로 보이고 외국어 진행 강좌는 전처럼 과목이 아닌 요건이다
+    if (!opts.lectureLang) throw e;
+    delete opts.lectureLang;
+    plan = R.planRoadmap(view.plan || [], opts);
+  }
   gradNow.rm = { key, plan };
-  // 시간표 짜기로 연 과목 추가의 남은 요건 과목(기본 순)은 로드맵 첫 장 과목부터(179·180판. reqRows)
-  rmFirst = plan.terms.length ? { term: plan.terms[0].term, keys: new Map(plan.terms[0].courses.map((c, i) => [same(c.code), i])), same } : null;
+  // 시간표 짜기로 연 과목 추가의 남은 요건 과목(기본 순)은 로드맵 첫 정규 학기 장의 과목부터(179·180판. reqRows. 첫 장이 계절학기일 수 있다)
+  const first = plan.terms.find((t) => !t.seasonal);
+  rmFirst = first ? { term: first.term, keys: new Map(first.courses.map((c, i) => [same(c.code), i])), same } : null;
   return plan;
 }
 
@@ -9187,7 +9206,8 @@ function rmKey(plan) {
     RM_SLOTS.filter(([k]) => kinds.has(k)).map(([k, , name]) => h("span", {}, h("span", { class: `dot rm-slot-key${k === "ge" ? "" : ` is-${k}`}` }), name)));
 }
 /** 학기 넘기기(180판, 사용자 12/3 '로드맵도 수강한 과목처럼 좌우로 넘겨볼 수 있도록 하자'): 수강한 과목의 넘기기 그대로(gradPager). 이끄는 글 자리에 풀이,
- *  장마다 제목 '3학년 1학기'와 '2027년 1학기 · 17학점', 그 아래 과목 줄 카드. 장 이름 '3학년 1학기, 4개 중 1번째'. 학기가 하나면 넘기기 없이 한 장 */
+ *  장마다 제목 '3학년 1학기'와 '2027년 1학기 · 17학점', 그 아래 과목 줄 카드. 장 이름 '3학년 1학기, 4개 중 1번째'. 계절학기 장(엔진이 쓴 계절학기만, update175)도
+ *  같은 꼴로 학기 차례에 끼운다('3학년 여름학기', '2027년 여름학기 · 7학점'). 학기가 하나여도 넘기기 꼴(아래) */
 function rmPager(plan) {
   const terms = plan.terms, n = terms.length;
   const pages = terms.map((t) => [h("h2", { class: "section-title" }, rmTermName(t.term), h("span", { class: "count" }, `${R.termName(t.term)} · ${fmtCredit(t.credits)}`)),
@@ -9222,14 +9242,17 @@ function rmSlotRows(slots) {
   return [...groups.values()].map(rmSlotRow);
 }
 /** 자리 줄(li.is-slot, 아직 고르지 않은 과목): 점선 동그라미(교양 자리 교양 색, .is-major 전선 색, .is-free 기타 색), 이름(text2), 아래 줄, 학점.
- *  읽기는 '지성의 열쇠 자리, 3학점, 교양 영역에서 한 과목' */
+ *  읽기는 '지성의 열쇠 자리, 3학점, 교양 영역에서 한 과목'. 일반선택 자리를 외국어 진행 강좌 줄의 자리로 쓴 것(엔진 slot.foreign 'any' | '영어', 백엔드 update175)은
+ *  일반선택 색 그대로 이름은 그 줄('외국어 진행 강좌'), 아래 줄 '외국어로 진행하는 한 과목'(영어만이면 '영어로', 라이팅 12/3 안) */
 function rmSlotRow(s) {
   const kind = RM_SLOTS.find(([k]) => k === s.kind) || RM_SLOTS[0], d = s.kind === "ge" ? rmDef(s.program, s.row) : null;
-  // 이름: 교양 자리는 요건(교양 학점 합 줄에서 온 자리는 '교양'), 전공 자리는 과목 줄 label 규칙(주전공은 요건 이름만, 다른 과정은 과정 이름을 붙인다), 일반선택 자리는 '일반선택'
-  const main = gradNow.picks[0].program.id, prog = gradNow.picks.find((p) => p.program.id === s.program);
-  const name = s.kind === "free" || !s.name ? "일반선택" : d && d.sum && d.sum.of === "ge" ? "교양"
-    : s.kind === "major" && prog && s.program !== main ? `${prog.program.program || prog.program.name || ""} ${s.name}`.trim() : s.name;
-  const sub = s.kind === "ge" && (s.options || []).length ? `정해진 목록에서 ${rmCount(s.count)}` : `${kind[1]} ${rmCount(s.count)}`;
+  // 이름: 교양 자리는 요건(교양 학점 합 줄에서 온 자리는 '교양'), 전공 자리와 외국어 진행 강좌 자리는 과목 줄 label 규칙(주전공은 요건 이름만, 다른 과정은 과정 이름을 붙인다),
+  // 일반선택 자리는 '일반선택'
+  const main = gradNow.picks[0].program.id, prog = gradNow.picks.find((p) => p.program.id === s.program), lang = s.kind === "free" && s.foreign && s.name;
+  const name = (s.kind === "free" && !lang) || !s.name ? "일반선택" : d && d.sum && d.sum.of === "ge" ? "교양"
+    : (s.kind === "major" || lang) && prog && s.program !== main ? `${prog.program.program || prog.program.name || ""} ${s.name}`.trim() : s.name;
+  const sub = lang ? `${s.foreign === "영어" ? "영어로" : "외국어로"} 진행하는 ${rmCount(s.count)}`
+    : s.kind === "ge" && (s.options || []).length ? `정해진 목록에서 ${rmCount(s.count)}` : `${kind[1]} ${rmCount(s.count)}`;
   return h("li", { class: `is-slot${s.kind === "ge" ? "" : ` is-${kind[0]}`}` }, h("span", { class: "dot", "aria-hidden": "true" }),
     h("span", { class: "sr-only" }, `${name} 자리, ${fmtCredit(s.credits)}, ${sub}`),
     h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, name), h("span", { class: "rm-m" }, h("span", {}, sub))),
@@ -9290,7 +9313,7 @@ function rmLoad() {
     w.replaceChildren(h("div", { class: "fr-load rm-loading" }, h("span", { class: "spinner small", "aria-hidden": "true" }), h("span", {}, "짜는 중")));
     announce("짜는 중");
   }, 500);
-  Promise.all([rmOfferTable(), rmTrackTable(), ...[bt[1], bt[2], rmReal(rmTerms().from)].filter(Boolean).map(rmCourses)]).then(async () => {
+  Promise.all([rmOfferTable(), rmTrackTable(), ...[bt[1], bt[2], bt.S, bt.W, rmReal(rmTerms().from)].filter(Boolean).map(rmCourses)]).then(async () => {
     clearTimeout(timer);
     const w = rmSlot();
     if (seq !== rmSeq || !w) return;
