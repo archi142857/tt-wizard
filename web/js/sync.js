@@ -221,7 +221,7 @@ export function friendCopies(lists, now = new Date().toISOString(), look = "") {
 // ---- 친구 이름(백엔드 update166). 사용자 12/2 '친구 닉네임도 내가 보는 것만으로는 바꿀 수 있도록. 카카오톡처럼. 만약 친구가 닉네임을 업데이트 했으면
 // 내가 이름을 바꿨더라도 친구가 설정한 이름으로 보이게'. 내가 친구에게 붙인 이름은 나만 본다. 법무 12/2: 친구 사본, 초대와 시간표 링크, 이미지, 닉네임 신고처럼
 // 남에게 가는 곳에는 넣지 않는다(신고는 친구가 정한 닉네임으로). 이름마다 그때 친구 닉네임(base)을 같이 두고, 친구가 닉네임을 바꾸면 붙인 이름을 버린다.
-// names = { [친구 uid]: { name, base, at } }. 어디에 두는지는 account.js(지금은 이 기기만)
+// names = { [친구 uid]: { name, base, at } }. 어디에 두는지는 account.js(기기, 처리방침 그다음 판 시행일부터 서버의 users/{uid}.names 와 맞춤: update174)
 export const FRIEND_NAME_MAX = 12; // 닉네임과 같은 12자(디자인 177판: 목록 행 이름과 친구 시간표 제목, 닉네임 자리에 들어간다. update166 의 20 에서)
 
 // 이름에 넣지 않는 글자: 제어 문자, 폭 없는 글자와 글 방향 바꾸는 글자(보이지 않게 섞어 다른 이름처럼 보이게 하지 못하게)
@@ -248,6 +248,36 @@ export function applyFriendNames(rows, names) {
     return { ...r, alias: n.name };
   });
   return { rows: out, names: keep, changed: Object.keys(src).some((k) => !(k in keep)) };
+}
+
+/**
+ * 친구 이름 맞추기(update174): 기기 것(local), 서버 것(remote), 지난번 맞춘 것(base, 처음이면 null) → 합친 names.
+ * 친구마다 한쪽만 바뀌었으면 그쪽(지운 것도 옮겨 간다), 둘 다 바뀌었으면 at 이 나중인 것(한쪽이 지웠으면 남긴 쪽). base 가 없으면 둘 다 남기고 겹치면 at 이 나중인 것.
+ * 이름은 cleanFriendName 으로 다시 다듬고 { name, base, at } 만 남긴다(빈 이름은 버림)
+ */
+export function mergeFriendNames(local, remote, base) {
+  const obj = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
+  const ok = (v) => {
+    if (!v || typeof v !== "object") return null;
+    const name = cleanFriendName(v.name);
+    return name ? { name, base: String(v.base ?? ""), at: String(v.at ?? "") } : null;
+  };
+  const key = (v) => (v ? `${v.name}\u0000${v.base}\u0000${v.at}` : "");
+  const later = (a, b) => (!a ? b : !b ? a : a.at >= b.at ? a : b);
+  const L = obj(local), R = obj(remote), B = base && typeof base === "object" ? obj(base) : null;
+  const out = {};
+  for (const k of new Set([...Object.keys(L), ...Object.keys(R), ...(B ? Object.keys(B) : [])])) {
+    const l = ok(L[k]), r = ok(R[k]);
+    let v;
+    if (key(l) === key(r)) v = l;
+    else if (!B) v = later(l, r);
+    else {
+      const b = ok(B[k]);
+      v = key(l) === key(b) ? r : key(r) === key(b) ? l : later(l, r);
+    }
+    if (v) out[k] = v;
+  }
+  return out;
 }
 
 // ---- 졸업 요건 자료 맞추기(백엔드 update168). 사용자 12/2 '성적도 동기화해야지 고치자'.

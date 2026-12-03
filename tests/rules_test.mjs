@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, writeBatch, Timestamp, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, writeBatch, Timestamp, serverTimestamp, deleteField } from "firebase/firestore";
 
 const env = await initializeTestEnvironment({
   projectId: "demo-ttw",
@@ -44,6 +44,23 @@ await check("내 시간표 쓰기", assertSucceeds(setDoc(doc(db("A"), "users", 
 await check("남의 시간표 읽기 막음", assertFails(getDoc(doc(db("B"), "users", "A", "timetables", "t1"))));
 await check("로그인 안 하면 막음", assertFails(getDoc(doc(anon, "profiles", "A"))));
 await check("id 다른 문서 막음", assertFails(setDoc(doc(db("A"), "users", "A", "timetables", "t2"), tt)));
+
+// 가입 확인 기록(update174, 법무 12/1): terms 와 agreed(서버 시각)는 같이 한 번만, 그 뒤에는 바꾸거나 떼지 못함. 다른 칸과 계정 삭제는 그대로
+const userDoc = (uid) => doc(db(uid), "users", uid);
+await check("가입 확인 기록 처음 쓰기(finishSignUp)", assertSucceeds(setDoc(userDoc("U"), { updated: serverTimestamp(), terms: "2026-12-10", agreed: serverTimestamp() }, { merge: true })));
+await check("가입 확인 시행일 바꾸기 막음", assertFails(setDoc(userDoc("U"), { terms: "2026-12-11" }, { merge: true })));
+await check("가입 확인 시각 바꾸기 막음", assertFails(setDoc(userDoc("U"), { agreed: serverTimestamp() }, { merge: true })));
+await check("가입 확인 기록 떼기 막음", assertFails(updateDoc(userDoc("U"), { terms: deleteField() })));
+await check("가입 확인 기록 둔 채 문서 통째로 쓰기 막음", assertFails(setDoc(userDoc("U"), { updated: serverTimestamp() })));
+await check("기록 둔 채 졸업 요건 칸 쓰기", assertSucceeds(setDoc(userDoc("U"), { grad: { grad: {}, dept: {}, rev: "r1" }, updated: serverTimestamp() }, { mergeFields: ["grad", "updated"] })));
+await check("기록 둔 채 친구 이름 칸 쓰기", assertSucceeds(setDoc(userDoc("U"), { names: { f1: { name: "철수형", base: "철수", at: "2026-12-10T00:00:00Z" } }, updated: serverTimestamp() }, { mergeFields: ["names", "updated"] })));
+await check("남의 가입 확인 기록 쓰기 막음", assertFails(setDoc(doc(db("A"), "users", "V"), { terms: "2026-12-10", agreed: serverTimestamp() })));
+await check("기기 시각으로 가입 확인 막음", assertFails(setDoc(userDoc("V"), { updated: serverTimestamp(), terms: "2026-12-10", agreed: Timestamp.fromDate(new Date()) })));
+await check("꼴 아닌 시행일 막음", assertFails(setDoc(userDoc("V"), { terms: "12월 10일", agreed: serverTimestamp() })));
+await check("시행일만 쓰기 막음", assertFails(setDoc(userDoc("V"), { terms: "2026-12-10" })));
+await check("기록 없는 계정 문서(있는 계정)", assertSucceeds(setDoc(userDoc("V"), { updated: serverTimestamp() })));
+await check("기록 없는 문서 고치기", assertSucceeds(setDoc(userDoc("V"), { updated: serverTimestamp() }, { merge: true })));
+await check("계정 삭제는 기록째 지움", assertSucceeds(deleteDoc(userDoc("U"))));
 
 // 계정 번호와 찾는 열쇠
 await check("번호 받기 A", assertSucceeds(claim("A", "영표", "482193")));

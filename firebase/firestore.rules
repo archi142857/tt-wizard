@@ -111,7 +111,20 @@ service cloud.firestore {
     // 교수 이름과 출발 지점은 앱이 처음부터 올리지 않는다.
 
     match /users/{uid} {
-      allow read, write: if isMe(uid);
+      // 가입 확인 기록(처리방침 제1조②): terms(동의한 이용약관의 시행일 'YYYY-MM-DD')와 agreed(그때 서버 시각)는 둘을 같이 한 번만 쓰고,
+      // 그 뒤에는 바꾸거나 떼지 못한다(문서째 지우는 계정 삭제는 된다). 다른 칸(updated, 졸업 요건 정보 grad, 친구에게 붙인 이름 names)은 본인이
+      function consentNew() {
+        let d = request.resource.data;
+        return (!('terms' in d) && !('agreed' in d))
+          || (d.terms is string && d.terms.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d.agreed == request.time);
+      }
+      function consentKept() {
+        return request.resource.data.get('terms', null) == resource.data.get('terms', null)
+          && request.resource.data.get('agreed', null) == resource.data.get('agreed', null);
+      }
+      allow read, delete: if isMe(uid);
+      allow create: if isMe(uid) && consentNew();
+      allow update: if isMe(uid) && (('terms' in resource.data || 'agreed' in resource.data) ? consentKept() : consentNew());
 
       match /timetables/{id} {
         allow read, delete: if isMe(uid);

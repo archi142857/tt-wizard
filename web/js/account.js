@@ -27,6 +27,7 @@
 //                                  grad: 서버 것을 받아 기기 'grad'·'dept' 를 바꿨다(화면은 졸업 요건과 학과·학번을 다시 그린다).
 //                                  gradAsk: 이 기기에 이미 넣은 졸업 요건 자료가 있어 처음 올리기 전에 물어야 한다(법무 12/2 ②: [맞추기] [이 기기에만] → setGradSync)
 //                                  gradOff: 다른 기기에서 [지우기]로 계정의 맞추기를 꺼서 이 기기도 껐다(update172. 기기 자료는 그대로, 고른 값은 'local')
+//                                  names: 이 기기의 친구 이름이 서버 것과 맞추며 바뀌었다(update174, NAMES_SYNC_FROM 부터. 친구 목록을 다시 그릴 때)
 //   gradSyncChoice(store)          → 'sync' | 'local' | null   이 기기에서 이 계정의 졸업 요건 자료를 맞출지 고른 것(update169). null 은 아직 안 고름
 //   setGradSync(store, mode, { removeServer }?)  mode 'sync'(맞추기) | 'local'(이 기기에만). 'local' 만이면 [남겨 두기](이 기기만 끔, 디자인 178판),
 //                                  removeServer 를 주면 [지우기]: 계정의 졸업 요건 자료를 지우고 꺼짐 표시를 둬서 다른 기기도 다음 sync 에서 끈다(update172).
@@ -45,7 +46,8 @@
 //                                nick 은 늘 친구가 정한 닉네임이다: 신고, 링크, 이미지처럼 남에게 가는 곳에는 nick 을 쓴다(법무 12/2).
 //                                친구가 아니게 됐거나(끊음, 막음) 친구가 닉네임을 바꾼 이름은 이때 지운다(사용자 12/2 '친구가 설정한 이름으로')
 //   setFriendName(store, uid, name) → { uid, nick, tag, alias }   친구에게 내가 붙일 이름(나만 봄, 12자, 보이지 않는 글자는 뺌). 빈 글이거나 친구 닉네임과
-//                                같으면 지운다(alias null). 친구가 아니면 NOT_FRIEND. 지금은 이 기기에만 둔다(서버 users/{uid} 는 처리방침 그다음 판 시행일부터, 법무 12/2)
+//                                같으면 지운다(alias null). 친구가 아니면 NOT_FRIEND. 기기에 두고, 처리방침 그다음 판 시행일(NAMES_SYNC_FROM)부터 sync 가
+//                                서버 users/{uid} 의 names 와 맞춘다(법무 12/2, update174. 다른 기기에 바로 보이게 하려면 sync 를 한 번)
 //   find('영표#482193')             → { uid, nick, tag, school }   닉네임#번호로 찾은 사람. 닉네임이 지금 닉네임과 다르거나 번호만이면 NOT_FOUND
 //                                  (화면은 '닉네임이나 번호가 맞지 않아요'만 보이고 지금 닉네임은 보이지 않는다, 법무 11/17)
 //   request('영표#482193')          → { uid, accepted }. 예전 초대 링크의 '닉네임#0420' 도 된다. 상대가 먼저 보낸 요청이 있으면 그걸 수락한다(accepted: true).
@@ -69,7 +71,7 @@
 //                                  신고를 읽고 처리하는 것은 관리자 화면(admin-core.js reports·closeReport). 처리하고 1년 지나면 콘솔에서 지운다
 
 import FIREBASE from "./firebase-config.js";
-import { mergeTimetables, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames,
+import { mergeTimetables, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames, mergeFriendNames,
   gradPart, stableJson, gradHasData, mergeGrad, GRAD_FIELDS, DEPT_FIELDS } from "./sync.js";
 import { parseList, serialize, STORE_KEYS } from "./timetables.js";
 
@@ -87,8 +89,8 @@ let apps = 0;
 
 /** 시험(node·에뮬레이터)에서 SDK 와 설정을 넣는다. 켜는 날(gradSyncFrom, consentFrom)을 주지 않으면 꺼진 채다(update173: 날이 들어간 뒤에도
  *  시험이 날짜에 따라 달라지지 않게. 앱은 configure 를 부르지 않아 GRAD_SYNC_FROM, CONSENT_FROM 을 쓴다) */
-export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null } = {}) {
-  injected = { sdk, config, connect, gradSyncFrom, consentFrom };
+export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null, namesSyncFrom = null } = {}) {
+  injected = { sdk, config, connect, gradSyncFrom, consentFrom, namesSyncFrom };
   fb = null;
   signUp = null; // 가입 단계 기록(update163)은 사람마다
   apps += 1;
@@ -434,7 +436,36 @@ async function syncNow(uid, store) {
   store.set(SYNC_KEY, { uid, ids: r.known });
   if (await profile()) await publishLists(uid, lists);
   const g = gradSyncOn() ? await syncGrad(uid, store, db, F) : { changed: false, ask: false, off: false };
-  return { changed: Object.keys(r.local), uploaded: r.upload.length, downloaded: Object.keys(r.local).length, grad: g.changed, gradAsk: g.ask, gradOff: g.off };
+  const n = namesSyncOn() ? await syncNames(uid, store, db, F) : { changed: false };
+  return { changed: Object.keys(r.local), uploaded: r.upload.length, downloaded: Object.keys(r.local).length, grad: g.changed, gradAsk: g.ask, gradOff: g.off,
+    names: n.changed };
+}
+
+// ---------------------------------------------------------------- 친구에게 붙인 이름 맞추기(update174, 처리방침 그다음 판 제1조②, 제4조)
+// 기기 'friendNames@<uid>' 를 users/{uid} 의 names 칸 { [친구 uid]: { name, base(그때 친구 닉네임), at } } 과 맞춘다(나만 읽고 쓴다, 규칙 그대로).
+// 기기 'friendNamesSync@<uid>' = { base: 지난번 맞춘 names }. 친구마다 한쪽만 바뀌었으면 그쪽(지운 것도), 둘 다 바뀌었으면 at 이 나중인 것(sync.js mergeFriendNames).
+// 처음 맞추는 기기는 둘 다 남긴다. 친구가 아니게 됐거나 닉네임이 바뀐 이름은 friends({ store }) 가 기기에서 빼고 다음 sync 에서 서버에서도 빠진다('확인되면 삭제').
+// 계정을 지우면 users 문서와 같이 지워진다. 처리방침 그다음 판 시행일(NAMES_SYNC_FROM, 한국 날짜)부터, 그 전에는 지금처럼 기기에만
+export const NAMES_SYNC_FROM = "2026-12-10";
+const namesFrom = () => (injected && injected.namesSyncFrom !== undefined ? injected.namesSyncFrom : NAMES_SYNC_FROM); // 시험은 configure 로 날을 준다
+const namesSyncOn = () => Boolean(namesFrom()) && kstToday() >= namesFrom();
+const namesSyncKey = (uid) => `friendNamesSync@${uid}`;
+
+async function syncNames(uid, store, db, F) {
+  const local = readNames(store, uid);
+  const saved = store.get(namesSyncKey(uid));
+  const base = saved && typeof saved === "object" && saved.base && typeof saved.base === "object" ? saved.base : null;
+  const ref = F.doc(db, "users", uid), snap = await F.getDoc(ref);
+  const raw = snap.exists() ? snap.data().names : null;
+  const next = mergeFriendNames(local, raw, base);
+  if (raw == null ? Object.keys(next).length > 0 : stableJson(next) !== stableJson(raw)) {
+    // names 칸은 통째로 바꾼다(지운 이름이 서버에 남지 않게, 꼴이 틀린 값은 다듬은 것으로)
+    await F.setDoc(ref, { names: next, updated: F.serverTimestamp() }, { mergeFields: ["names", "updated"] });
+  }
+  const changed = stableJson(next) !== stableJson(local);
+  if (changed) writeNames(store, uid, next);
+  store.set(namesSyncKey(uid), { base: next });
+  return { changed };
 }
 
 // ---------------------------------------------------------------- 졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자')
@@ -687,7 +718,7 @@ async function people(uids) {
 }
 
 // 친구 이름(update166): 기기 저장소 'friendNames@<내 uid>' = { [친구 uid]: { name, base(그때 친구 닉네임), at } }. 계정마다 따로라 이 기기에서 다른 계정으로
-// 로그인하면 보이지 않는다. 서버(users/{uid} 의 names)에 두어 기기끼리 맞추는 것은 처리방침 그다음 판 시행일부터(법무 12/2, `법무_검토.md` 7절)
+// 로그인하면 보이지 않는다. 서버(users/{uid} 의 names)에 두어 기기끼리 맞추는 것은 처리방침 그다음 판 시행일부터(법무 12/2, `법무_검토.md` 7절. sync 의 syncNames, update174)
 const namesKey = (uid) => `friendNames@${uid}`;
 
 function readNames(store, uid) {
@@ -941,6 +972,7 @@ export async function deleteAccount({ store = null } = {}) {
   last.delete(F.doc(db, "users", uid));
   await last.commit();
   writeNames(store, uid, {}); // 이 기기의 친구 이름(update166)
+  if (store) dropKey(store, namesSyncKey(uid)); // 친구 이름 맞추기 기록(update174)
   try {
     await A.deleteUser(auth.currentUser);
   } catch (e) {

@@ -162,7 +162,10 @@ def test_admin_core_surface():
 def test_firestore_rules():
     rules = (ROOT / "firebase" / "firestore.rules").read_text(encoding="utf-8")
     assert "rules_version = '2';" in rules and "allow read, write: if true" not in rules
-    assert re.search(r"match /users/\{uid\} \{\s*allow read, write: if isMe\(uid\);", rules)
+    # 내 문서는 나만. 가입 확인 기록(terms, agreed)은 같이 한 번만 쓰고 바꾸거나 떼지 못한다(update174, 법무 12/1. 에뮬레이터 시험은 rules_test.mjs)
+    assert "allow read, delete: if isMe(uid);\n      allow create: if isMe(uid) && consentNew();" in rules
+    assert "allow update: if isMe(uid) && (('terms' in resource.data || 'agreed' in resource.data) ? consentKept() : consentNew());" in rules
+    assert "d.terms.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d.agreed == request.time" in rules
     assert "allow read: if isMe(uid) || (signedIn() && friends(request.auth.uid, uid));" in rules  # 친구 사본은 친구만
     assert "!exists(/databases/$(database)/documents/blocks/$(request.resource.data.to)/list/$(request.auth.uid))" in rules  # 막은 사람은 요청 못 함
     assert "resource.data.to == request.auth.uid && resource.data.state == 'pending'" in rules  # 받은 사람만 수락
@@ -323,6 +326,30 @@ def test_friend_names():
     assert r["renamed"][-1] == ["f1", "철수2", None] and r["afterRename"] == ["f3"]  # 친구가 닉네임을 바꾸면 친구가 정한 이름으로
     assert r["afterUnfriend"] == ["f2"] and r["afterBlock"] is None and r["afterTheyLeft"] is None  # 끊기, 막기, 상대가 끊음
     assert r["beforeDelete"] == ["f1"] and r["afterDelete"] is None and r["signedOut"] is None  # 계정을 지우면 같이
+
+
+def test_friend_names_sync():
+    """친구에게 붙인 이름 맞추기(update174, 처리방침 그다음 판 제1조②, 제4조): 기기 friendNames@<uid> 를 users/{uid} 의 names 칸과 맞춘다(그 칸과 updated 만 씀).
+    켜는 날(NAMES_SYNC_FROM, 2026-12-10) 전에는 기기에만. 친구마다 한쪽만 바뀐 것은 그쪽(지운 것도), 둘 다 바뀌면 at 이 나중인 것, 처음 맞추는 기기는 둘 다 남긴다.
+    서버 값은 다듬어 받고(꼴이 틀리면 다듬은 것으로 다시 씀), 친구가 아니게 됐거나 닉네임이 바뀐 이름은 friends 가 빼고 다음 sync 에서 서버에서도 빠진다"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    assert 'export const NAMES_SYNC_FROM = "2026-12-10";' in js
+    run = subprocess.run(["node", str(ROOT / "tests" / "names_sync_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    n = lambda name, base, at: {"name": name, "base": base, "at": at}
+    both = {"f1": n("철수형", "철수", "2026-12-10T01:00:00Z"), "f2": n("민수", "민수2", "2026-12-10T01:00:00Z")}
+    assert r["off"] == {"names": False, "server": None, "key": None}
+    assert r["up"] == {"names": False, "server": both, "base": {"base": both}, "writes": [{"path": "users/me", "keys": ["names", "updated"], "opts": ["mergeFields"]}]}
+    assert r["again"] == {"names": False, "writes": 1} and r["down"] == {"names": True, "b": both}
+    renamed = {"f1": n("철수 선배", "철수", "2026-12-10T02:00:00Z")}
+    assert r["move"] == {"b": True, "a": True, "aNames": renamed, "server": renamed}  # A 의 새 이름과 B 가 지운 f2 가 서로 옮겨 감
+    assert r["both"] == {"a": "비 이름", "b": "비 이름", "server": "비 이름"}  # 둘 다 고치면 at 이 나중인 것
+    assert r["first"] == {"names": True, "c": {"f1": n("비 이름", "철수", "2026-12-10T04:00:00Z"), "f3": n("수진이", "수진", "2026-12-02T00:00:00Z")}, "server": ["f1", "f3"]}
+    cleaned = {"f1": n("긴" * 12, "철수", "2026-12-11T00:00:00Z")}
+    assert r["clean"] == cleaned and r["cleanServer"] == cleaned
+    assert r["prune"] == {"before": ["f1", "f3", "f6"], "aliases": [["f6", None], ["f1", "철수형"]], "e": ["f1"], "server": ["f1"]}
 
 
 def test_grad_sync():

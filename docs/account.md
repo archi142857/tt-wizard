@@ -19,7 +19,7 @@
 
 | 경로 | 무엇 | 누가 |
 | --- | --- | --- |
-| `users/{uid}`, `users/{uid}/timetables/{id}` | 내 시간표 사본(기기 꼴, 교수 이름·출발 지점 뺌, 수업은 `{day,start,end,building,room}`), 지운 것은 `{id, sem, deleted, updated}` | 나만 |
+| `users/{uid}`, `users/{uid}/timetables/{id}` | 내 시간표 사본(기기 꼴, 교수 이름·출발 지점 뺌, 수업은 `{day,start,end,building,room}`), 지운 것은 `{id, sem, deleted, updated}`. `users/{uid}` 에는 `updated`, 졸업 요건 정보 `grad`(update168), 친구에게 붙인 이름 `names`(update174), 가입 확인 기록 `terms`(동의한 이용약관 시행일 `YYYY-MM-DD`)와 `agreed`(서버 시각) | 나만. 가입 확인 기록은 둘을 같이 한 번만 쓰고 바꾸거나 떼지 못한다(update174, 법무 12/1. 계정 삭제로 문서째 지우는 것은 된다) |
 | `profiles/{uid}` | 닉네임·계정 번호 `tag`(친구 기능을 켤 때)·찾는 열쇠 `handle`(`닉네임#번호`, 닉네임은 소문자·띄어쓰기 없이, update138)·`oldHandle`(네 자리 때 열쇠, 그때 만든 사람만), `showSchool`(학교 계정 보이기, 처음 true)·`school`(보이게 두었고 확인된 snu.ac.kr 메일일 때만 true, 규칙이 토큰으로 본다, update112) | 로그인한 사람이 uid 로 하나씩 읽음(목록째는 막음, update116), 나만 씀(관리자는 번호와 열쇠만). 닉네임 글자(한글·영문·숫자·밑줄, 가운데 공백 하나)와 거르는 말은 규칙도 본다(sync.js `NICK_RE`·`BANNED` 와 같게, update143 보안 점검) |
 | `numbers/{번호}` | uid. 계정 번호(숫자 여섯 자리, 0으로 시작해도 됨) 하나에 한 사람(update136·139). 거둔 번호는 `{retired: true}`(누구 것이었는지 없이 남아 다시 안 줌) | 본인과 관리자만 읽음(남은 못 읽어 번호만으로 누구인지 모른다. 빈 번호인지는 누구나, update138), 내 프로필이 가리킬 때만 만들고 프로필을 지울 때만 거둠(관리자는 번호 바꿔 주기), 아무도 못 지움(콘솔만) |
 | `handles/{닉네임#번호}` | uid. 친구 찾는 열쇠(update138). 예전 `닉네임#네 자리` 열쇠도 여기(그때 초대 링크가 열리게, 닉네임을 바꾸거나 계정을 지울 때까지) | 로그인한 사람이 열쇠로 하나씩 읽음(목록째는 막음), 내 프로필이 가리킬 때만 만들고 더는 안 가리킬 때 지움(닉네임 바꾸기·번호 바꿔 주기·계정 삭제. 닉네임이 들어 있어 남기지 않는다) |
@@ -176,8 +176,14 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   - `friends({ store })`: 친구 줄마다 `alias`(붙인 이름 | null), 보이는 이름 차례. 친구가 닉네임을 바꿨거나(`base` 와 다름) 친구가 아니게 된(끊음·막음·상대가 끊음)
     이름은 이때 지운다(sync.js `applyFriendNames`). `unfriend`·`block`·`deleteAccount` 에 `{ store }` 를 주면 그 자리에서 지운다. `nick` 은 늘 친구가 정한 닉네임이다.
   - 남에게 가는 곳(친구 사본, 초대와 시간표 링크, 이미지, 닉네임 신고)에는 붙인 이름을 넣지 않는다(법무 12/2 ①). 신고는 친구가 정한 닉네임으로(`report` 에 `nick`).
-  - 두는 곳: 지금은 이 기기만(기기 저장소 `friendNames@<내 uid>` = `{ [친구 uid]: { name, base, at } }`, 계정마다 따로). 서버 `users/{uid}` 에 두어 기기끼리 맞추는 것은
-    처리방침 그다음 판 시행일부터(법무 12/2: 친구 기능 제공 목적 안, 그 판 2-3절에 묶음). 그때 맞추기를 더한다(화면이 부르는 것은 그대로). 시험 `tests/friend_names_runner.mjs`.
+  - 두는 곳: 기기 저장소 `friendNames@<내 uid>` = `{ [친구 uid]: { name, base, at } }`(계정마다 따로). 처리방침 그다음 판 시행일(`NAMES_SYNC_FROM` = `2026-12-10`,
+    한국 날짜, update174)부터 `sync(store)` 가 서버 `users/{uid}` 의 `names` 칸(같은 꼴, 나만 읽고 씀, 규칙 그대로)과 맞춘다(법무 12/2: 친구 기능 제공 목적 안, 처리방침 제1조②, 제4조).
+    기기 `friendNamesSync@<uid>` 에 지난번 맞춘 names(`base`)를 두고 친구마다 한쪽만 바뀌었으면 그쪽(지운 것도), 둘 다 바뀌었으면 `at` 이 나중인 것(sync.js `mergeFriendNames`).
+    처음 맞추는 기기는 둘 다 남긴다. 서버 값은 `cleanFriendName` 으로 다듬어 받고, 꼴이 틀리면 다듬은 것으로 다시 쓴다(`names`, `updated` 칸만, 칸째 바꿈).
+    친구가 아니게 됐거나(끊음, 막음, 상대가 끊음) 닉네임이 바뀐 이름은 `friends({ store })` 가 기기에서 빼고 다음 `sync` 에서 서버에서도 빠진다(처리방침 제4조 '확인되면 삭제').
+    `sync` 결과의 `names` 는 이 기기 이름이 바뀌었는지(친구 목록을 다시 그릴 때). 이름을 바꾼 뒤 다른 기기에 바로 보이게 하려면 `sync` 를 한 번 부른다(아니면 다음 sync 에).
+    계정을 지우면 `users` 문서와 같이 지워지고 이 기기의 이름과 맞추기 기록도 지운다. 시험 `tests/friend_names_runner.mjs`, `tests/names_sync_runner.mjs`(시험은
+    `configure({ namesSyncFrom })` 로 날을 준다, 안 주면 꺼짐).
 - 졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자'): 기기 `grad`(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크,
   채운 요건 줄, 입학 때 TEPS)와 `dept`(학과와 학번)를 `users/{uid}` 의 `grad` 칸 `{ grad, dept, updated, rev }` 하나로(나만 읽고 씀, 규칙 그대로). 마지막으로 본 화면(view)과 판 숫자는
   안 보낸다. 남에게 가는 곳(친구 사본, 링크, 이미지, 신고)에는 지금처럼 안 넣는다. `GRAD_SYNC_FROM`(처리방침 그다음 판 시행일 `2026-12-10`, update173, 한국 날짜. 시험은 `configure({ gradSyncFrom })`, 안 주면 꺼짐) 부터 `sync(store)` 가
