@@ -9512,6 +9512,7 @@ function rqHead(id, name, cond, st) {
 }
 /** 과목 목록(ul.gr-checks). 20줄을 넘으면(149판: 교양 영역 목록 지성의 열쇠 76·58·49·38, 외국어 85, 베리타스 57) 들은 과목(앱이 센 줄)과 체크한 줄만 두고 접는다:
  *  그 아래 '모두 보기' + 아래 꺾쇠 16(.btn-text.small.gr-more, aria-expanded, 이름 '문화 해석과 상상 과목 모두 보기'), 펴면 들은 것 먼저 그다음 가나다로 다 보이고 끝에 '접기' + 위 꺾쇠.
+ *  버튼은 div.gr-more-bar 에 싼다. 편 동안(.is-open) 그 줄은 목록이 보이는 내내 시트 아래 끝에 붙는다(12/4 사용자 '접기가 목록 맨 밑에 있어서 불편한데', 시안 A와 B 가운데 A).
  *  들은 줄이 없으면 머리 바로 아래 '모두 보기'. 체크했다 푼 줄은 시트를 닫기 전까지 접어도 남긴다(그 자리에서 사라지지 않게). id: 이 시트에서 목록을 가리는 이름, name: 분야 이름 */
 const RQ_FOLD = 20;
 let rqOpen = new Set(), rqKeep = new Set(); // 이 시트에서 편 목록, 접어도 남길 과목 번호(openRq 가 비운다)
@@ -9526,9 +9527,19 @@ function rqList(id, name, courses) {
   if (kept.length === all.length) return [h("ul", { class: "gr-checks" }, all.map(rqCk))];
   const open = rqOpen.has(id), rows = open ? all : kept;
   return [rows.length ? h("ul", { class: "gr-checks" }, rows.map(rqCk)) : null,
-    h("button", { type: "button", class: "btn-text small gr-more", "aria-expanded": String(open), "aria-label": `${name} 과목 ${open ? "접기" : "모두 보기"}`, "data-more": id },
-      open ? "접기" : "모두 보기", icon(open ? I.up : I.down, 16))];
+    h("div", { class: `gr-more-bar${open ? " is-open" : ""}` },
+      h("button", { type: "button", class: "btn-text small gr-more", "aria-expanded": String(open), "aria-label": `${name} 과목 ${open ? "접기" : "모두 보기"}`, "data-more": id },
+        open ? "접기" : "모두 보기", icon(open ? I.up : I.down, 16)))];
 }
+/** 편 목록의 '접기' 줄(.gr-more-bar.is-open)이 시트 아래 끝에 붙어 있는 동안(목록이 그 줄 밑으로 지나간다)만 is-stuck: 위에 선을 긋는다(시트 머리의 is-scrolled 와 같다).
+ *  목록이 끝나 줄이 제자리(목록 바로 아래)에 오면 뗀다. 시트를 스크롤할 때와 다시 그린 뒤에 부른다 */
+function rqStick() {
+  for (const f of $("rq-body").querySelectorAll(".gr-more-bar.is-open")) {
+    const ul = f.previousElementSibling;
+    f.classList.toggle("is-stuck", !!ul && ul.getBoundingClientRect().bottom > f.getBoundingClientRect().top + 0.5);
+  }
+}
+$("rq-sheet").addEventListener("scroll", rqStick, { passive: true });
 /** 분야 하나(141판 section.gr-field): 머리와 그 아래 것들 */
 function rqField(id, name, cond, st, ...items) {
   return h("section", { class: "gr-field", "aria-labelledby": id }, rqHead(id, name, cond, st), ...items);
@@ -9769,28 +9780,34 @@ function paintRq(key) {
   const basis = R.basisText(gradNow.base.index);
   if (basis) body.push(h("p", { class: "rq-src" }, basis));
   $("rq-body").replaceChildren(...body);
+  requestAnimationFrame(rqStick); // 처음 열 때는 시트가 뜬 뒤에 잰다
   return true;
 }
 // 체크: 과목(ttw.grad.checks)·졸업 평점 조건(gpaOk)·목록 없는 요건(rowOk)을 바꾸고(이 기기에만) 다시 센다. 시트는 그 줄로 다시 그리고 초점·스크롤 자리는 그대로, 바뀐 줄 값을 읽어 준다
 // 긴 목록의 '모두 보기'·'접기'(149판): 시트를 그 자리에서 다시 그린다. 펴면 초점은 새로 보인 첫 줄, 접으면 그 분야 머리가 보이게 두고 초점은 '모두 보기'
+// 스크롤하는 것은 시트(dialog)다. 12/4 까지는 스크롤하지 않는 #rq-body 의 scrollTop 을 재고 옮겨서 접어도 그 분야 머리로 가지 않았다
 $("rq-body").addEventListener("click", (e) => {
   const b = e.target.closest("[data-more]");
   if (!b || !rqKey || !gradNow) return;
-  const id = b.dataset.more, open = !rqOpen.has(id), body = $("rq-body"), top = body.scrollTop;
-  const seen = new Set([...(b.parentElement.querySelectorAll("[data-ck]"))].map((x) => x.dataset.ck));
+  const d = $("rq-sheet"), body = $("rq-body"), id = b.dataset.more, open = !rqOpen.has(id), top = d.scrollTop;
+  const boxOf = (x) => x.closest(".gr-field, .gr-path") || body; // 버튼이 든 분야(갈래가 있으면 그 갈래)
+  const seen = new Set([...boxOf(b).querySelectorAll("[data-ck]")].map((x) => x.dataset.ck));
   if (open) rqOpen.add(id); else rqOpen.delete(id);
   if (!paintRq(rqKey)) return;
-  body.scrollTop = top;
+  d.scrollTop = top;
   const nb = body.querySelector(`[data-more="${CSS.escape(id)}"]`);
   if (!nb) return;
   if (open) {
-    const first = [...nb.parentElement.querySelectorAll("[data-ck]")].find((x) => !seen.has(x.dataset.ck));
-    (first || nb).focus({ preventScroll: true });
+    const first = [...boxOf(nb).querySelectorAll("[data-ck]")].find((x) => !seen.has(x.dataset.ck)) || nb;
+    first.focus({ preventScroll: true });
+    first.scrollIntoView({ block: "nearest" }); // 아래에 붙은 '접기' 줄 밑에 가리지 않게(style.css 의 scroll-padding-bottom 만큼 띄운다)
   } else {
-    const head = nb.closest(".gr-field, .gr-path"), r = (head || nb).getBoundingClientRect(), box = body.getBoundingClientRect();
-    if (r.top < box.top) body.scrollTop += r.top - box.top - 8;
+    const r = boxOf(nb).getBoundingClientRect(), headEnd = d.querySelector(":scope > .sheet-head").getBoundingClientRect().bottom;
+    if (r.top < headEnd) d.scrollTop += r.top - headEnd - 8; // 그 분야 머리가 붙은 시트 머리 바로 아래에 보이게
     nb.focus({ preventScroll: true });
+    nb.scrollIntoView({ block: "nearest" }); // 들은 줄이 많아 '모두 보기'가 화면 밖이면 거기까지
   }
+  rqStick();
 });
 $("rq-body").addEventListener("change", async (e) => {
   const el = e.target.closest("[data-ck], [data-gpa], [data-rowok]");

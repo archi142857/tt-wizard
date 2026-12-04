@@ -2194,6 +2194,19 @@ div.info-row { cursor: default; }
 .gr-field { margin-top: var(--space-6); }
 .gr-field.is-solo { margin-top: var(--space-4); } /* 분야가 하나뿐인 목록(143판): 머리 없이 과목 줄만. 이름·조건·값이 시트 제목·자료 글·상태 칸과 겹친다 */
 .gr-more { margin: var(--space-1) 0 0 calc(var(--space-2) * -1); } /* 20줄 넘는 목록의 '모두 보기'·'접기'(149판): 위 4, 글이 목록 왼쪽 끝과 같은 자리 */
+/* 편 목록의 '접기' 줄 div.gr-more-bar.is-open(12/4 사용자 '접기가 목록 맨 밑에 있어서 불편한데', 시안 A): 목록이 보이는 동안 시트 아래 끝에 붙고, 목록이 끝나면 목록 바로 아래 제자리.
+   시트 폭 그대로(좌우 -20) 시트 바탕, 높이 48 = 버튼 36 + 위아래 6(넓힌 누르는 영역 48 이 줄 안에 든다), 글은 목록 왼쪽 끝(접힌 때의 '모두 보기'와 같은 자리) */
+.gr-more-bar.is-open { position: sticky; bottom: 0; z-index: 1; margin: 0 calc(var(--space-5) * -1); padding: 6px var(--space-5) 6px calc(var(--space-5) - var(--space-2));
+  background: var(--raised); }
+.gr-more-bar.is-open > .gr-more { margin: 0; }
+/* 갈래 칸(.gr-path) 안이면 칸 안쪽 폭, 아래 모서리는 칸 테두리를 따라 둥글게(지금 자료에는 20줄 넘는 갈래가 없다) */
+.gr-path .gr-more-bar.is-open { margin: 0 calc(var(--space-3) * -1); padding-right: var(--space-3); padding-left: calc(var(--space-3) - var(--space-2));
+  border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px); }
+/* 붙어 있는 동안(app.js rqStick 의 is-stuck)만 위에 선(시트 머리의 is-scrolled 와 같다). 시트는 아래 안전 영역만큼 안쪽 여백이 있어 줄이 그 위에 붙는다:
+   그 아래(홈 막대 자리)로 지나가는 목록은 같은 바탕의 그림자로 덮는다 */
+.gr-more-bar.is-open.is-stuck { box-shadow: 0 -1px 0 var(--line), 0 var(--safe-bottom) 0 var(--raised); }
+/* 키보드 초점이 붙은 줄 밑에 가리지 않게(WCAG 2.2 SC 2.4.11): 아래 안전 영역 + 줄 높이 + 8 */
+dialog.sheet:has(.gr-more-bar.is-open) { scroll-padding-bottom: calc(var(--safe-bottom) + max(36px, 1.25rem) + 12px + var(--space-2)); }
 .gr-fh { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); padding-bottom: var(--space-1); }
 .gr-fh .n { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 700; color: var(--heading); }
 .gr-fh .c { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
@@ -2222,7 +2235,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .gr-teps p.error-line { margin: var(--space-2) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--danger); }
 .gr-teps p.teps-note { margin: var(--space-2) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; }
 .gr-teps + .gr-checks { margin-top: var(--space-4); }
-.gr-teps + .gr-more { margin-top: var(--space-3); } /* 접힌 긴 목록(들은 과목이 없으면 '모두 보기'만)이 바로 아래일 때 */
+.gr-teps + .gr-more-bar > .gr-more { margin-top: var(--space-3); } /* 접힌 긴 목록(들은 과목이 없으면 '모두 보기'만)이 바로 아래일 때 */
 /* 학과와 학번의 TEPS 카드(177판, 사용자 12/2 '몰라요도 넣기'): 카드 머리가 legend, 점수 칸 옆 체크 '몰라요'(`점`에서 24, 켜면 점수 칸 disabled 50%). 졸업 요건 시트의 TEPS 칸에도 같은 체크 */
 .setup-card fieldset.gr-teps { margin: 0; }
 .setup-card .gr-teps > legend.setup-legend { padding: 0; margin: 0 0 var(--space-3); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); }
