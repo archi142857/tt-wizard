@@ -4,7 +4,7 @@
      지어낸 지도다(실제 캠퍼스나 지도 자료를 보고 그리지 않았다. 법무 10/22). 경로 선과 핀으로만 모양을 내고 학교 이름·상징은 넣지 않는다.
      그림 이름·대체 텍스트·스토어 글에서 이 그림을 학교의 어떤 장소·상징으로도 부르지 않는다(그림은 스크린리더에 읽히지 않는다: widget_map_preview 의 importantForAccessibility).
      광고·유료 테마 전에는 바꾸거나 허락받는다(그때는 update71 의 지어낸 길 판 widget_map_preview_art_plain 으로. 법무 10/22 조건). update79 에 넣었다.
-     색은 colors.xml 의 widget_map_*·route·pin·home(기기 라이트·다크). 디자인이 만든 파일: design\v3\작업 자료\홈 화면 위젯\스크립트.zip 의 sha_art.py -->
+     색은 colors.xml 의 widget_map_*·route·pin·home(기기 라이트·다크). 디자인이 만든 파일: 디자인·홍보\브랜드\v3\작업 자료\홈 화면 위젯\스크립트.zip 의 sha_art.py -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="320dp"
     android:height="140dp"

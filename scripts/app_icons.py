@@ -1,4 +1,4 @@
-"""앱 아이콘(디자인 세션 design\\v3\\app-icons) → 안드로이드 mipmap·iOS AppIcon. 아이콘을 바꿀 때만 돌린다.
+"""앱 아이콘(디자인 세션 디자인·홍보\\브랜드\\v3\\app-icons) →안드로이드 mipmap·iOS AppIcon. 아이콘을 바꿀 때만 돌린다.
 
   python scripts/app_icons.py
 
@@ -59,7 +59,7 @@ XMAS_XML = """<?xml version="1.0" encoding="utf-8"?>
 def load(name: str) -> Image.Image:
     path = SRC / name
     if not path.exists():
-        raise SystemExit(f"{path}: 없음 (디자인 세션 design\\v3\\app-icons 에서 복사)")
+        raise SystemExit(f"{path}: 없음 (디자인 세션 디자인·홍보\\브랜드\\v3\\app-icons 에서 복사)")
     return Image.open(path).convert("RGBA")
 
 
