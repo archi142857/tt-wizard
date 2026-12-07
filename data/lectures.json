@@ -795,7 +795,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "폐강대상",
+  "status": "설강",
   "meetings": []
  },
  {
@@ -807,7 +807,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "폐강대상",
+  "status": "설강",
   "meetings": []
  },
  {
@@ -843,7 +843,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "폐강대상",
+  "status": "설강",
   "meetings": []
  },
  {
@@ -855,7 +855,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "폐강대상",
+  "status": "설강",
   "meetings": []
  },
  {
@@ -867,7 +867,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "폐강대상",
+  "status": "설강",
   "meetings": []
  },
  {
@@ -879,7 +879,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "폐강대상",
+  "status": "설강",
   "meetings": []
  },
  {
@@ -891,7 +891,7 @@
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
-  "status": "폐강대상",
+  "status": "설강",
   "meetings": []
  },
  {
@@ -1147,22 +1147,22 @@
     "day": 0,
     "start": 900,
     "end": 1070,
-    "building": "16",
-    "room": "16-234"
+    "building": "223",
+    "room": "223-107(무선랜제공)"
    },
    {
     "day": 2,
     "start": 900,
     "end": 1070,
-    "building": "16",
-    "room": "16-234"
+    "building": "223",
+    "room": "223-107(무선랜제공)"
    },
    {
     "day": 4,
     "start": 900,
     "end": 1070,
-    "building": "16",
-    "room": "16-234"
+    "building": "223",
+    "room": "223-107(무선랜제공)"
    }
   ]
  },
@@ -1181,22 +1181,22 @@
     "day": 0,
     "start": 720,
     "end": 890,
-    "building": "16",
-    "room": "16-234"
+    "building": "223",
+    "room": "223-107(무선랜제공)"
    },
    {
     "day": 2,
     "start": 720,
     "end": 890,
-    "building": "16",
-    "room": "16-234"
+    "building": "223",
+    "room": "223-107(무선랜제공)"
    },
    {
     "day": 4,
     "start": 720,
     "end": 890,
-    "building": "16",
-    "room": "16-234"
+    "building": "223",
+    "room": "223-107(무선랜제공)"
    }
   ]
  },
@@ -2140,21 +2140,21 @@
     "start": 720,
     "end": 890,
     "building": "83",
-    "room": "83-502(무선랜제공)"
+    "room": "83-404(무선랜제공)"
    },
    {
     "day": 2,
     "start": 720,
     "end": 890,
     "building": "83",
-    "room": "83-502(무선랜제공)"
+    "room": "83-404(무선랜제공)"
    },
    {
     "day": 4,
     "start": 720,
     "end": 890,
     "building": "83",
-    "room": "83-502(무선랜제공)"
+    "room": "83-404(무선랜제공)"
    }
   ]
  },
@@ -2942,11 +2942,11 @@
   "meetings": []
  },
  {
-  "course_id": "701.803",
+  "course_id": "M3311.000600",
   "section_no": "001",
   "course_name": "대학원논문연구",
-  "instructor": "김동일",
-  "department": "교육학과",
+  "instructor": "황준석",
+  "department": "협동과정 기술경영·경제·정책전공",
   "credit": 3.0,
   "classification": "논문",
   "program": "석박사통합",
@@ -2954,11 +2954,11 @@
   "meetings": []
  },
  {
-  "course_id": "M3311.000600",
+  "course_id": "701.803",
   "section_no": "001",
   "course_name": "대학원논문연구",
-  "instructor": "황준석",
-  "department": "협동과정 기술경영·경제·정책전공",
+  "instructor": "김동일",
+  "department": "교육학과",
   "credit": 3.0,
   "classification": "논문",
   "program": "석박사통합",
@@ -3332,22 +3332,22 @@
     "day": 0,
     "start": 540,
     "end": 710,
-    "building": "16",
-    "room": "16-234"
+    "building": "223",
+    "room": "223-405"
    },
    {
     "day": 2,
     "start": 540,
     "end": 710,
-    "building": "16",
-    "room": "16-234"
+    "building": "223",
+    "room": "223-405"
    },
    {
     "day": 4,
     "start": 540,
     "end": 710,
-    "building": "16",
-    "room": "16-234"
+    "building": "223",
+    "room": "223-405"
    }
   ]
  },
