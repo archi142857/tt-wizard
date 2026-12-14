@@ -11733,12 +11733,8 @@ $("view-frpv").addEventListener("change", (e) => {
   if (x.name !== "pv-share" && x.name !== "pv-show") return;
   const t = frpvSem ? primaryOf(frpvSem) : null;
   if (!t) return;
-  let next;
-  if (x.name === "pv-share") { // 학기를 끄고 켠다(shareOff, sync.friendCopies)
-    next = { ...t, updated: new Date().toISOString() };
-    if (x.checked) delete next.shareOff; else next.shareOff = true;
-  } else next = T.updateItem(t, x.value, { hidden: x.checked ? undefined : true }); // 항목을 숨긴다(sync.friendItems: 시간만)
-  putTtIn(frpvSem, next);
+  // 학기를 끄고 켠다(고른 때도 적는다: 다른 기기와 합칠 때 나중에 고른 것이 남는다), 또는 항목을 숨긴다(sync.friendItems: 시간만)
+  putTtIn(frpvSem, x.name === "pv-share" ? T.setShare(t, x.checked) : T.updateItem(t, x.value, { hidden: x.checked ? undefined : true }));
   renderFrPreview();
 });
 
@@ -12462,8 +12458,8 @@ function showView(name, dir, extra = {}) {
   transition(apply, swap || inInfo ? "tab" : dir);
 }
 
-/** 초점: 새 화면은 그 h1, 되돌아오면 그 화면을 연 요소, 탭을 바꾸면 그 탭에서 마지막에 있던 자리(없으면 h1). 스크린리더가 화면이 바뀐 것을 읽는다.
- *  넓은 화면의 과목 추가를 열면 마우스가 있는 기기는 바로 검색창(누른 까닭이 찾기라), 터치 기기는 칸의 제목(화상 키보드를 띄우지 않는다) */
+/** 초점: 새 화면은 그 h1, 되돌아오면 그 화면을 연 요소, 탭을 바꾸면 그 탭에서 마지막에 있던 자리(없으면 h1. 터치 기기에서 그 자리가 글 칸이면 h1: 탭만 바꿨는데 화상 키보드가
+ *  올라오지 않게). 스크린리더가 화면이 바뀐 것을 읽는다. 넓은 화면의 과목 추가를 열면 마우스가 있는 기기는 바로 검색창(누른 까닭이 찾기라), 터치 기기는 칸의 제목(화상 키보드를 띄우지 않는다) */
 function focusAfter(name, dir, from) {
   if (dir === "init" || Date.now() < snapUntil) return; // 켤 때와 홈 화면 위젯에서 지도로 가는 동안(routeDay)은 옮기지 않는다(누른 적 없는 화면의 제목에 초점 테두리가 뜬다)
   if (name === "add") { // 폰의 시트에서 넓은 화면의 칸으로 옮겨 왔으면 초점도 옮겨 온다. 폰 폭이면 시트가 초점을 가졌다(제목, 마우스 기기는 검색창)
@@ -12477,7 +12473,7 @@ function focusAfter(name, dir, from) {
   const opener = relive(openers[`${tab}:${from}`], name), last = relive(lastFocus[tab], name);
   if (dir === "forward" && name === "add" && splitAdd() && finePointer.matches && !addQ.disabled) addQ.focus({ preventScroll: true });
   else if (dir === "forward") h1();
-  else if (dir === "tab") { if (ok(last)) last.focus({ preventScroll: true }); else h1(); }
+  else if (dir === "tab") { if (ok(last) && !(coarsePointer.matches && typingField(last))) last.focus({ preventScroll: true }); else h1(); }
   else if (ok(opener)) opener.focus({ preventScroll: true });
   else if (name === "input") $("run").focus({ preventScroll: true });
   else h1();
@@ -12492,7 +12488,9 @@ function relive(el, name) {
 
 window.addEventListener("popstate", (e) => {
   if (rebuild) { const f = rebuild; rebuild = null; f(); return; } // 탭을 바꾸며 되감은 것
-  for (const d of document.querySelectorAll("dialog[open]")) d.close(); // 화면이 바뀌면 열린 시트도 함께 닫는다
+  // 화면이 바뀌면 열린 시트도 함께 닫는다. 주소 칸에 시간표 링크를 붙였을 때(아래 hashchange)는 켤 때 알림을 닫지 않는다: 읽지 않은 알림이 본 것이 된다. 그 시트는 알림을 닫은 뒤에 뜬다(openShared)
+  const link = !!linkCodeOf(location.hash);
+  for (const d of document.querySelectorAll("dialog[open]")) if (!link || !d.matches(LAUNCH_ASKS)) d.close();
   let st = e.state && e.state.view ? e.state : null;
   // 모르는 기록은 켤 때 연 탭의 첫 화면(새로 연 뒤 남은 정보의 기록도: 정보를 연 적이 없어 깊이를 모른다)
   if (!st || !ROOT[st.tab] || baseDepth(st.tab) === null || (st.depth || 0) < baseDepth(st.tab)) st = { tab: launchTab, view: ROOT[launchTab], depth: 0 };

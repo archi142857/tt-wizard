@@ -1110,7 +1110,7 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 .info-row:active svg { color: var(--text2); } /* 누른·올린 면 위의 꺾쇠·링크 아이콘·펼침 화살표(muted 는 그 면에서 3:1 에 못 미친다) */
 .info-row:focus-visible { outline-offset: -2px; }
 .info-foot { margin: var(--space-4) var(--space-1) 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-bg-text3); }
-.info-foot .foot-keep { display: block; margin-bottom: var(--space-1); } /* 로그인 카드 아래 첫 줄(로그인 전에 만든 시간표 안내, 188판): 아래 줄과 4px */
+.info-foot .foot-keep { display: block; margin-bottom: var(--space-1); text-wrap: balance; } /* 로그인 카드 아래 첫 줄(로그인 전에 만든 시간표 안내, 188판): 아래 줄과 4px, 두 줄이면 고르게(끝 낱말 하나만 떨어지지 않게) */
 .page-card { margin-top: var(--space-2); padding: var(--space-1) var(--space-4); }
 .src { margin: 0; padding: 0; list-style: none; }
 .src li { display: flex; gap: var(--space-3); padding: var(--space-2) 0; font-size: 0.875rem; line-height: 1.25rem; }
