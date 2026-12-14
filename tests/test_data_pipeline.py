@@ -1,11 +1,14 @@
 """엑셀 파싱과 갱신 정책 테스트 (네트워크 없이)."""
 
 import json
+import shutil
+import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -111,6 +114,33 @@ def test_new_semester_archives_previous(tmp_path):
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert path.name == "2026-2.json" and payload["meta"] == {"semester": "2026-2", "updated": "2026-12-20T10:00+09:00"}
     assert {c[0] for c in payload["courses"]} == {s.course_id for s in secs}
+
+
+def test_raw_only_keeps_one_file(tmp_path, monkeypatch):
+    """PC 에 원본만 받아 두기(--raw-only): data/raw 에 파일 하나만 생기고 다른 자료는 그대로다. 이름은 course_limits 가 읽는 꼴"""
+    data = tmp_path / "data"
+    for name, path in {"DATA": data, "CHANGES": data / "changes", "RAW": data / "raw", "LECTURES": data / "lectures.json", "STATE": data / "sync_state.json",
+                       "STATS": data / "stats.csv"}.items():
+        monkeypatch.setattr(sync, name, path)
+    monkeypatch.setattr(sync, "now_kst", lambda: datetime(2027, 1, 20, 9, 5, tzinfo=KST))
+    monkeypatch.setattr(sync.sc, "new_session", lambda: None)
+    monkeypatch.setattr(sync.sc, "current_coursebook", lambda s: sync.sc.Coursebook(2027, "U000200001U000300001"))
+    monkeypatch.setattr(sync.sc, "download_excel", lambda s, cb, lang: b"\xd0\xcf\x11\xe0 xls")
+    assert sync.main(["--raw-only"]) == 0
+    files = [p.relative_to(data).as_posix() for p in data.rglob("*") if p.is_file()]
+    assert files == ["raw/2027-1_2027-01-20_0905.xls"]
+    assert sync.course_limits.stamp_of(data / files[0]) == "2027-01-20T09:05+09:00"
+
+
+def test_raw_originals_stay_out_of_the_repo():
+    """수강편람 엑셀 원본은 공개 저장소에 올리지 않는다(2026-12-14 사용자 'PC에만 두기', 법무 12/14: 산출물, 캐시, Releases 에도)"""
+    flow = (ROOT / ".github" / "workflows" / "sync.yml").read_text(encoding="utf-8")
+    assert "git add data/" in flow and not any(w in flow for w in ("upload-artifact", "actions/cache", "gh release", "softprops", "git add -f"))
+    if shutil.which("git") is None or not (ROOT / ".git").exists():
+        pytest.skip("git 저장소가 아님")
+    for name in ("2027-1_2027-01-20_0905.xls", "2027-1_2027-01-20_0905.xlsx", "latest.xls", "history/2026-2.xls", "history/2026-2.xlsx"):
+        assert subprocess.run(["git", "check-ignore", "--no-index", "-q", f"data/raw/{name}"], cwd=ROOT).returncode == 0, name
+    assert subprocess.run(["git", "check-ignore", "--no-index", "-q", "data/lectures.json"], cwd=ROOT).returncode == 1
 
 
 def test_build_history(tmp_path):

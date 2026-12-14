@@ -12,7 +12,7 @@ python scripts/experiments.py --bundles 500 --seed 1 --no-history --no-stress
 
 ## 공통
 
-- **편람.** 지금 학기는 `data/lectures.json`(웹 화면과 같은 자료), 지난 학기는 `data/raw/history/<학기>.xls`.
+- **편람.** 지금 학기는 `data/lectures.json`(웹 화면과 같은 자료), 지난 학기는 `data/raw/history/<학기>.xls`(2026-12-14 뒤에 받은 원본은 저장소에 없고 PC 에만 있다. `docs/limits.md`).
   학년·개설학과·수강신청인원·비고는 lectures.json 에 없어서 같은 학기 엑셀에서 읽는다.
 - **대상 분반.** 학부(이수과정 학사)·설강·수업시간이 있는 분반. 조합 실험(2·3)에서는 모든 수업의 건물이 정해진
   분반만 후보로 둔다. 강의실 미정 수업은 이동을 만들지 않아서(앱 규칙) 넣어 두면 1위가 그쪽으로 쏠린다.

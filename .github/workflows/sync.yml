@@ -2,6 +2,7 @@
 # 6시간마다 깨어나서 scripts/sync.py 를 부르고, 실제로 내려받을지는 스크립트가 정책(12h / 부스트 6h)으로 정한다.
 # 켜는 법: 레포 Settings → Actions → "Allow all actions", 그리고 Settings → Actions → General →
 #          Workflow permissions 를 "Read and write" 로. 끄려면 이 파일의 schedule 을 지우거나 워크플로를 Disable.
+# 받은 엑셀 원본은 올리지 않는다(.gitignore 의 data/raw). 이 실행 안에서만 읽고, 산출물, 캐시, Releases 에도 두지 않는다(공개 저장소라 남이 받을 수 있다).
 # 주의: GitHub 서버에서 sugang.snu.ac.kr 에 접속한다. 실행당 요청 2~3회라 부담은 작지만, 차단되면 로컬에서 수동 실행으로 전환.
 
 name: sync-coursebook

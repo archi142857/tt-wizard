@@ -11,7 +11,8 @@
 2. 정책상 아직 때가 아니면 종료 (GitHub Actions cron은 6시간마다 이 스크립트를 부르고, 실제 다운로드
    여부는 여기서 결정한다)
 3. 엑셀 다운로드 → 파싱 → 이전 lectures.json과 (교과목번호, 강좌번호) 키로 비교
-4. 바뀐 게 있으면 lectures.json 갱신 + changes/ 에 diff 기록 + raw/ 에 날짜별 원본 보관.
+4. 바뀐 게 있으면 lectures.json 갱신 + changes/ 에 diff 기록. 받은 엑셀은 raw/<학기>_<시각>.xls 로 두고 6의 비고를 읽는 데 쓴다.
+   원본은 저장소에 올리지 않는다(.gitignore, 2026-12-14 사용자 'PC에만 두기'): GitHub Actions 에서는 그 실행이 끝나면 없어지고, PC 에는 --raw-only 로 받아 둔다.
    학기가 바뀌었으면 먼저 끝난 학기의 lectures.json 을 history/<학기>.json(웹 형식)에 보관한다(웹 화면 학기 선택)
 5. stats.csv 에 (시각, 분반 수, 강의실 확정 수) 한 줄 추가 — 보고서 그래프용
 6. 수강 제한 알림(update105): 일정표 줄을 학기마다 data/registration.json 에 모으고(첫 화면에서 지난 줄이 빠져도 남긴다),
@@ -21,6 +22,7 @@
   python scripts/sync.py            # 정책대로
   python scripts/sync.py --force    # 무조건 다운로드
   python scripts/sync.py --dry-run  # 다운로드만 하고 파일은 안 건드림
+  python scripts/sync.py --raw-only # 지금 학기 엑셀 원본만 data/raw/ 에 받아 둔다(PC 용. 다른 자료는 그대로)
 """
 
 from __future__ import annotations
@@ -143,16 +145,30 @@ def append_stats(ts: datetime, label: str, stats: dict) -> None:
             "courses_multi_section", "courses_multi_building", "multi_building_ratio", "buildings")])
 
 
-def main() -> int:
+def keep_raw(data: bytes, label: str, now: datetime) -> Path:
+    """받은 엑셀을 raw/<학기>_<받은 시각>.xls 로(course_limits 와 roadmap_offers 가 이름에서 학기와 시각을 읽는다)"""
+    path = RAW / f"{label}_{now.strftime('%Y-%m-%d_%H%M')}{sc.excel_extension(data)}"
+    path.write_bytes(data)
+    return path
+
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    args = ap.parse_args()
+    ap.add_argument("--raw-only", action="store_true", help="지금 학기 엑셀 원본만 data/raw/ 에 받아 둔다(다른 자료는 그대로)")
+    args = ap.parse_args(argv)
 
     DATA.mkdir(exist_ok=True)
     CHANGES.mkdir(exist_ok=True)
     RAW.mkdir(exist_ok=True)
     now = now_kst()
+    if args.raw_only:
+        s = sc.new_session()
+        cb = sc.current_coursebook(s)
+        path = keep_raw(sc.download_excel(s, cb, "ko"), cb.label, now)
+        print(f"{cb.label} 편람 원본 {path.stat().st_size // 1024} KB → {path}")
+        return 0
     state = load_state()
     state.setdefault("lectures_semester", state.get("semester"))  # lectures.json 이 담고 있는 학기
 
@@ -208,9 +224,9 @@ def main() -> int:
         state["lectures_semester"] = cb.label
         d["term"] = cb.label  # 편람 알림(export_web notify.json, update109)이 어느 학기 바뀜인지 안다
         (CHANGES / f"{stamp}.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-        (RAW / f"{cb.label}_{stamp}{ext}").write_bytes(data)  # 바뀐 때만 원본 보관 (용량 관리)
+        raw = keep_raw(data, cb.label, now)
         try:  # 수강 제한 알림 자료. 읽기가 틀어져도 편람 갱신은 그대로 간다
-            lim = course_limits.build_file(RAW / f"{cb.label}_{stamp}{ext}", cb.label)
+            lim = course_limits.build_file(raw, cb.label)
             print(f"수강 제한 규칙: 규칙 {lim['counts']['rule']} · 기호만 {lim['counts']['mark']} · 원문 {lim['counts']['note']}")
         except Exception as e:  # noqa: BLE001
             print(f"수강 제한 규칙을 만들지 못함(지난 파일 그대로): {e}")
