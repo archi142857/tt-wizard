@@ -1380,13 +1380,14 @@ function renderCourseSheet() {
     body.replaceChildren(h("p", {}, "이번 학기 수강편람에 없는 과목이에요"));
     return;
   }
-  body.replaceChildren(
+  body.replaceChildren(...[
     // 수강 제한 안내(123판): 분반 목록 머리 위, 보이는 분반 행에 태그나 비고 원문이 있을 때만
     limitNote(c.sections.map((s) => secLimit(s.courseId, s.no, state.semester))),
     h("div", { class: "list-head" },
       h("span", { id: "cs-count" }),
       h("label", { class: "check" }, h("input", { type: "checkbox", id: "cs-all", "data-act": "all" }), "전체 선택")),
-    h("ul", { class: "list secs" }, c.sections.map((s) => { const li = h("li", { class: "sec", "data-key": s.key }); fillSec(li, p, s); return li; })));
+    h("ul", { class: "list secs" }, c.sections.map((s) => { const li = h("li", { class: "sec", "data-key": s.key }); fillSec(li, p, s); return li; })),
+  ].filter(Boolean));
   refreshSheetHead();
 }
 /** 연 과목 시트의 분반 행과 수강 제한 안내만 다시(수강 제한 자료가 늦게 들어왔다. 목록과 스크롤 자리는 그대로) */
