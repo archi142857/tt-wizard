@@ -4131,27 +4131,21 @@ async function showMore() {
   }
   // 목록 위쪽의 높이가 달라져도(시간 축이 넓어져 칸이 길어진다, 다 올려서 제목의 희미한 줄이 없어진다) 보던 목록 자리가 밀리지 않게 달라진 만큼 스크롤을 맞춘다.
   // 목록을 보고 있을 때만이다(목록 머리가 상단 바 위로 지나갔을 때). 기다리는 동안 위로 올라가 시간표를 보고 있으면 그 자리가 그대로여야 한다.
-  // 재는 동안 전환을 끈다(style.css 의 is-still): 동작 줄이기에서는 모든 속성이 1ms 전환이라 바뀐 높이가 한 틀 뒤에야 잡힌다
-  // (스크롤 붙잡기를 끈 크롬에서 목록이 그만큼 밀렸다. 붙잡기가 없는 Safari 26 까지가 그렇다. 크롬과 Safari 27 부터는 붙잡기가 대신 맞춰 준다)
+  // (스크롤 붙잡기가 없는 Safari 26 까지에서 목록이 그만큼 밀렸다. 크롬과 Safari 27 부터는 붙잡기가 대신 맞춰 준다)
   const top = $("ranks").getBoundingClientRect().top;
   const inList = top < document.querySelector("#view-result .topbar").getBoundingClientRect().bottom;
   let refocus = "";
-  document.documentElement.classList.add("is-still");
-  try {
-    if (grew) { // 시간표와 미리보기 막대를 새 축으로 다시 그린다
-      // 기다리는 동안 요일 탭이나 카드로 간 초점은 다시 그린 뒤 같은 탭·카드로 돌려준다
-      const d = (stay && document.activeElement && document.activeElement.dataset) || {};
-      refocus = d.rank ? `#ranks [data-rank="${d.rank}"]` : d.day ? `#daytabs [data-day="${d.day}"]` : "";
-      renderResult();
-    } else {
-      $("rank-count").replaceChildren(...rankTitle(R));
-      $("ranks").append(...R.ranked.slice(from).map((ev, i) => rankItem(ev, from + i)));
-      renderMore();
-    }
-    if (inList) window.scrollBy(0, $("ranks").getBoundingClientRect().top - top);
-  } finally {
-    document.documentElement.classList.remove("is-still");
+  if (grew) { // 시간표와 미리보기 막대를 새 축으로 다시 그린다
+    // 기다리는 동안 요일 탭이나 카드로 간 초점은 다시 그린 뒤 같은 탭·카드로 돌려준다
+    const d = (stay && document.activeElement && document.activeElement.dataset) || {};
+    refocus = d.rank ? `#ranks [data-rank="${d.rank}"]` : d.day ? `#daytabs [data-day="${d.day}"]` : "";
+    renderResult();
+  } else {
+    $("rank-count").replaceChildren(...rankTitle(R));
+    $("ranks").append(...R.ranked.slice(from).map((ev, i) => rankItem(ev, from + i)));
+    renderMore();
   }
+  if (inList) window.scrollBy(0, $("ranks").getBoundingClientRect().top - top);
   if (refocus) document.querySelector(refocus)?.focus({ preventScroll: true });
   // 초점은 새 카드의 첫 장으로(버튼은 새 카드 뒤에 있어서, 버튼에 두면 붙은 카드를 거슬러 올라가야 한다). 새 카드가 없으면(다 올렸다) 마지막 카드로
   if (!stay) $("ranks").querySelector(`[data-rank="${Math.min(from, R.ranked.length - 1)}"]`)?.focus({ preventScroll: true });
@@ -4343,9 +4337,8 @@ function renderMine() {
   const clash = clashKeys(entries);
   if (itemsErrFor && itemsErrFor !== `${mine.sem}|${t.id}`) itemsError(null); // 이미지로 추가 오류 줄은 다른 시간표·학기로 바뀌면 거둔다
   renderMineHead(t);
-  $("tt-legend").hidden = ttColor !== "cls" || !entries.length; // 격자 높이를 채울 때 색 풀이 자리를 뺀다(renderItems 에서도 같은 값)
+  renderItems(entries, clash); // 격자보다 먼저: 격자 높이가 색 풀이(wkFillHour)와 빈 시간표의 추가 줄(wkEmptyHour) 자리를 잰다
   renderWeek(t, entries, clash);
-  renderItems(entries, clash);
   $("route-run").disabled = !canRoute(t); // 동선 탐색에 보낼 과목이 없으면 꺼진다(비었으면 빈 격자가 까닭을 보인다)
   if (addActive()) markAddRows(); // 과목 추가: 격자·목록에서 빼거나 되돌리거나 다른 시간표로 바꾸면 결과 행의 넣음 표시도
   maybeAskNotify(); // 폰 알림 권한(129판): 과목이 든 내 시간표가 시트·팝업 없이 처음 보일 때 한 번
@@ -4381,7 +4374,7 @@ function renderMineHead(t) {
 
 /**
  * 주간 격자: 월–금(토·일 항목이 있으면 그 요일까지), 9~18시(항목이 더 이르거나 늦으면 정시로 넓힌다). 한 시간 = max(mine-hour-min, 30rem ÷ 시간 수),
- * 두 칸 화면(태블릿과 컴퓨터)은 창에 맞춘 높이(아래 wkFillHour, mine-hour-fit 3rem ~ mine-hour-max 8rem).
+ * 두 칸 화면(태블릿과 컴퓨터)은 창에 맞춘 높이(아래 wkFillHour, mine-hour-fit 3rem ~ mine-hour-max 8rem), 폰의 빈 시간표는 추가 줄이 다 보이는 높이(wkEmptyHour).
  * 칸은 요일·시각 순 <ol> 이고 자리만 절대 배치다. 칸 글자는 t-label: 강의실은 늘 보이고(좁으면 건물과 호 사이에서 줄을 바꾼다) 과목명은 남는 줄만큼,
  * 칸이 낮아 과목명 한 줄도 못 두면 강의실을 건물만('43-1동'). 시간이 겹치는 칸은 반씩 나란히. 시간이 미정인 항목은 격자에 없다(목록에 '미정')
  */
@@ -4419,7 +4412,19 @@ function frFillHour(box, body, hours, rem) {
   const room = window.innerHeight - (card.top + window.scrollY) - chrome - pad;
   return Math.max(FR_HOUR_MIN * rem, Math.min(MINE_HOUR_MAX * rem, Math.floor((room / hours) * 10) / 10));
 }
-// 창 높이가 바뀌면(두 칸 화면) 격자를 다시 채운다
+// 빈 내 시간표(항목이 하나도 없다)는 한 칸 화면(폰)에서 격자를 낮춘다(디자인 188판. 12/14 사용자가 QA 에 전한 의견 "처음 들어왔을 때 기능이 많아서 어디부터 손대야
+// 할지 살짝 막막하고"): 추가 줄(과목 추가 | 직접 추가 | 이미지로 추가)의 아래 끝이 동선 확인하기 12px(space-3) 위에 온다. 그전에는 390×844 까지의 폰에서 그 줄이 꺼진
+// 동선 확인하기에 가리거나 화면 밖이라 누를 것이 보이지 않았다. 한 시간은 FR_HOUR_MIN(1.5rem)부터 mine-hour-min 까지이고 그래도 안 들어가면 페이지가 스크롤한다.
+// 두 칸 화면이거나 아직 그려지지 않았으면 0(보통 높이)
+function wkEmptyHour(body, hours, rem) {
+  if (twoPane.matches || !mineShown()) return 0;
+  const row = $("items").querySelector(".add-trio"), r = row && row.getBoundingClientRect(), cta = $("route-run").getBoundingClientRect();
+  if (!r || !r.height) return 0;
+  if (!cta.height) return wkFill; // 화상 키보드가 떠서 하단 바를 숨겼다(is-typing): 지난 높이 그대로
+  const room = cta.top - 12 - (r.bottom + window.scrollY - body.getBoundingClientRect().height);
+  return Math.max(FR_HOUR_MIN * rem, Math.min(MINE_HOUR_MIN * rem, Math.floor((room / hours) * 10) / 10));
+}
+// 창 높이가 바뀌면(두 칸 화면, 폰의 빈 시간표) 격자를 다시 채운다
 let wkFillRaf = 0;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(wkFillRaf);
@@ -4452,8 +4457,9 @@ function renderWeek(t, entries, clash, opts = {}) {
   const body = h("div", { class: "wk-body" });
   box.replaceChildren(h("div", { class: "wk-head", "aria-hidden": "true" }, h("span"), days.map((d) => h("span", {}, DAY_KO[d]))), body);
   const fill = opts.fit ? frFillHour(box, body, hours, rem) : opts.hourPx ? 0 : wkFillHour(box, body, hours, rem);
+  const low = own && !t.items.length ? wkEmptyHour(body, hours, rem) : 0; // 폰의 빈 시간표
   const hourPx = opts.fit ? fill || MINE_HOUR_MIN * rem
-    : opts.hourPx || (fill ? Math.max(MINE_HOUR_FIT * rem, fill) : Math.max(MINE_HOUR_MIN * rem, (30 * rem) / hours));
+    : opts.hourPx || low || (fill ? Math.max(MINE_HOUR_FIT * rem, fill) : Math.max(MINE_HOUR_MIN * rem, (30 * rem) / hours));
   box.style.setProperty("--hour-h", `${hourPx}px`);
   for (let i = 0; i <= hours; i++) {
     body.append(h("div", { class: "wk-line", "aria-hidden": "true", style: { top: `${i * hourPx}px` } }));
@@ -4461,7 +4467,7 @@ function renderWeek(t, entries, clash, opts = {}) {
   }
   if (own) {
     wkWidth = box.clientWidth;
-    wkFill = wkFillWide.matches ? hourPx : 0;
+    wkFill = wkFillWide.matches || low ? hourPx : 0;
     wkGeom = { h0, hourPx };
   }
   const at = (m) => ({ top: `${((m.start - h0 * 60) / 60) * hourPx}px`, height: `${((m.end - m.start) / 60) * hourPx - 2}px`,
@@ -4958,9 +4964,9 @@ const FULL_TEXT = "시간표는 학기마다 50개까지 만들 수 있어요"; 
 // 못 불러올 때의 오류 줄(readTimetableImage 의 problem)
 const IMPORT_PROBLEM = {
   jpeg: "사진으로 전송된 이미지에는 시간표 정보가 없어요. 파일로 받은 이미지를 선택해 주세요.",
-  "no-data": "시간표 정보가 없는 이미지예요",
+  "no-data": "시간표 정보가 없는 이미지예요. 화면 캡처 말고 공유에서 이미지로 저장한 파일을 선택해 주세요.",
   broken: "이미지 파일이 깨졌어요",
-  "not-png": "PNG 이미지가 아니에요",
+  "not-png": "PNG 이미지가 아니에요. 공유에서 이미지로 저장한 파일을 선택해 주세요.",
   newer: "새 버전 앱에서 만든 이미지예요",
 };
 /** 사진 저장이 되는 곳: 웹(파일로 내려받기)과 앱 연결이 된다고 알린 앱(사진). 앱은 앱 연결이 켤 때 플러그인에 물어 둔 값(TTW_APP.canSaveImage.
@@ -6204,9 +6210,14 @@ let shared = null; // 공유받은 시간표 시트에 보이는 것 { payload, 
  *  카톡 링크가 앱으로 바로 열리게 되자 구경만 하려고 눌러도 시간표가 쌓였다). 시트가 떠 있을 때 다른 링크가 오면 그 시간표로 바꾼다(openShared) */
 let lastLink = null; // 앱: 시트를 띄운 링크와 그때(같은 주소가 켤 때 주소와 이벤트로 두 번 와도 한 번만 띄운다)
 let linkSeen = false; // 시간표 링크를 받는 중이다(앱: 켤 때 연 주소. 이벤트 테마 묻는 팝업을 띄우지 않는다)
+let linkBusy = 0; // 받은 링크를 시트로 띄우기까지 세는 수. 그동안 켤 때 알림은 기다렸다가 그 시트를 닫은 뒤에 뜬다(launchFree)
 const LAUNCH_DONE = "ttw.launchLink"; // 앱: 켤 때 연 주소를 받았다(sessionStorage. 웹뷰를 새로 열어도 launchUrl 이 같으면 시트를 다시 띄우지 않는다)
-async function receiveLink(code) {
+function receiveLink(code) {
   linkSeen = true;
+  linkBusy += 1;
+  return showLink(code).finally(() => { linkBusy -= 1; });
+}
+async function showLink(code) {
   const r = await readLinkCode(code);
   await semReady; // 학기 목록과 보는 학기(mine.sem)가 정해진 뒤에
   if (IN_APP) {
@@ -6298,13 +6309,13 @@ async function routeDay(day, want = null) {
 const linkCodeOf = (url) => { const m = /#(?:.*&)?t=([A-Za-z0-9_-]+)/.exec(String(url || "")); return m ? m[1] : null; };
 /** 공유받은 시간표 시트(웹·앱): 학기·이름·학점, 격자(누르지 않는다), 시간 미정 줄, '내 시간표에 넣기'(디자인 118판, 11/4 사용자: 앱도 미리 보기).
  *  보던 화면 위에 띄우고 닫으면 그 화면 그대로다(탭·화면을 옮기지 않는다). 다른 시트·팝업이 열려 있으면 닫지 않고 그 위에 띄운다(닫으면 그리로 돌아간다: 쓰던 글을
- *  잃지 않게). 맨 위 시트(topSheet·안드로이드 뒤로 가기)는 index.html 차례로 보니 이 시트를 맨 뒤로 옮겨 띄운다. 떠 있을 때 새 링크가 오면 내용만 바꾸고
- *  (50개 오류 줄은 지운다) 초점은 다시 제목 */
+ *  잃지 않게). 켤 때 알림(LAUNCH_ASKS)이 떠 있으면 그것을 닫은 뒤에 띄운다(12/14 제보: 이 시트가 처리방침 알림의 [닫기]를 덮었다). 맨 위 시트(topSheet·안드로이드
+ *  뒤로 가기)는 index.html 차례로 보니 이 시트를 맨 뒤로 옮겨 띄운다. 떠 있을 때 새 링크가 오면 내용만 바꾸고(50개 오류 줄은 지운다) 초점은 다시 제목 */
 function openShared(payload) {
   const t = T.timetableFromImage(payload, []); // 보이기만 한다(이름 겹침은 넣을 때 그 학기 목록으로 본다)
   if (!t) { showSnackbar(LINK_PROBLEM.broken); return; }
-  const d = $("shared-sheet");
-  if (d.closing) { d.addEventListener("close", () => openShared(payload), { once: true }); return; } // 닫히는 중: 닫힌 뒤에 다시 띄운다
+  const d = $("shared-sheet"), first = d.closing ? d : document.querySelector(LAUNCH_ASKS);
+  if (first) { first.addEventListener("close", () => openShared(payload), { once: true }); return; } // 닫히는 중인 이 시트, 켤 때 알림: 닫힌 뒤에 다시 띄운다
   shared = { payload, t };
   const entries = ttEntries(t), untimed = entries.filter((e) => !e.meetings.length);
   const sum = Math.round(T.credits(t) * 10) / 10;
@@ -6333,10 +6344,10 @@ $("sd-add").addEventListener("click", () => {
     return;
   }
   shared = null;
-  // 아래에 열려 있던 시트·팝업도 닫고 '넣으면'대로(디자인 118판). 초점은 맨 아래 시트를 연 자리로, 답하지 않고 닫힌 이벤트 테마 묻는 팝업은 다음에 켤 때 묻는다
+  // 아래에 열려 있던 시트·팝업도 닫고 '넣으면'대로(디자인 118판). 초점은 맨 아래 시트를 연 자리로
   const d = $("shared-sheet"), below = [...document.querySelectorAll("dialog[open]")].filter((x) => x !== d);
   if (below.length) d.returnTo = below[0].returnTo || null;
-  for (const x of below) { if (x.id === "theme-ask") store.del("themeAsked"); x.close(); }
+  for (const x of below) x.close();
   closeSheet(d);
   showReceived(got);
 });
@@ -6479,7 +6490,7 @@ const devApi = () => ({
 /** 동선 확인하기(10/23 사용자: "동선 탐색에 넣기는 없애버리고 걍 동선 확인하기를 분반 정보 포함해서 동선탐색으로 보내"): 이 시간표의 과목을 그 분반만 켜서(다른 분반은 끈다)
  *  동선 탐색의 담은 과목으로 바꿔 넣고, 항목에서 바꾼 시간·장소(강의실 미정에 고른 건물 등, 항목의 own)는 탐색의 직접 입력으로 옮긴 뒤 동선 탐색 탭의 입력 화면을 연다
  *  (11/30 사용자 '시간표에서 동선 확인하기 누르면 바로 넘어가지 말고, 걍 동선 탐색 탭으로만 넘겨줘. 출발 도착 지점도 골라야 하니까.' 그 전에는 시간표 만들기까지 돌렸다.
- *  입력 화면은 맨 위부터, 시간표 만들기는 사용자가 누른다. 켠 분반이 과목마다 하나라 조합은 이 시간표 하나다. 탐색의 조건·추가 설정은 그대로 쓴다: 맞는 조합이 없으면
+ *  입력 화면은 조건이 보이는 자리에서 열고(188판), 시간표 만들기는 사용자가 누른다. 켠 분반이 과목마다 하나라 조합은 이 시간표 하나다. 탐색의 조건·추가 설정은 그대로 쓴다: 맞는 조합이 없으면
  *  입력 화면의 오류 줄). 전에 담아 둔 과목이 달랐으면 입력 화면에 되돌리기 스낵바. 직접 넣은 일정과 편람에서 사라진 과목·분반은 탐색에 담을 수 없어 빠진다.
  *  홈 화면 위젯(day 가 있을 때, routeDay)은 그 요일 지도를 띄워야 해서 전처럼 시간표 만들기까지 돌린다 */
 const canRoute = (t) => state.loaded && state.semester === mine.sem && t.items.some((it) => !it.custom && state.byId.get(it.course)?.sections.some((s) => s.key === T.itemKey(it)));
@@ -6515,7 +6526,15 @@ function routeTt(t, { day = null } = {}) {
   const snack = replaced ? () => showSnackbar("담은 과목을 이 시간표로 바꿨어요", "되돌리기", undo) : null;
   if (day === null) { // 동선 확인하기: 입력 화면까지(출발과 도착을 고르고 시간표 만들기는 사용자가 누른다). 결과는 changed() 가 거뒀다
     scrollOf["explore:input"] = 0;
-    switchTab("explore", () => { if (snack) snack(); });
+    switchTab("explore", () => {
+      // 조건이 하단 버튼에 가리면 맨 아래까지 내린 채로 연다(188판. 12/14 사용자 '가. 에서 조건까지 가주면 좋을듯'): 출발과 도착이 바로 보이고 시간표 만들기를 한 번 누르면
+      // 결과다(맨 위에서 열면 첫 누름은 조건까지 내리기만 한다, condHidden). 다 보이면 맨 위 그대로, 초점도 탭을 바꿀 때처럼
+      if (screen === "input" && condHidden()) {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        $("cond-title").focus({ preventScroll: true });
+      }
+      if (snack) snack();
+    });
     return;
   }
   // 위젯에서 왔으면: 결과 화면을 그린 뒤 그 요일을 고르고 전체 화면 지도로(그날 걷는 수업이 없으면 결과 화면의 그 요일까지).
@@ -9225,12 +9244,14 @@ function rmEarliest() {
     paintRmShort();
   });
 }
-/** 결과 줄: '요건 과목 25개 중 23개를 넣었어요', 다 넣으면 '요건 과목 23개를 모두 넣었어요'(넣은 수만 700). 넣을 요건 과목이 없으면 비운다 */
+/** 결과 줄: '요건 과목 25개 중 23개를 넣었어요', 다 넣으면 '요건 과목 23개를 모두 넣었어요'(넣은 수만 700). 요건 과목은 다 넣었는데 자리를 못 넣어 졸업 판정 띠가 같이
+ *  보이면 '요건 과목 23개는 모두 넣었어요'(184판, 라이팅 12/14). 넣을 요건 과목이 없으면 비운다 */
 function rmNeed(plan) {
   const { total, placed } = plan.counts;
   const said = plan.ok === false ? [h("span", { class: "sr-only" }, `${total ? " " : ""}${rmShortTitle(plan)}`)] : []; // 띠 제목도 같은 알림으로(183판)
   if (!total) return said;
-  return [...(placed < total ? ["요건 과목 ", `${total}개 중 `, h("b", {}, String(placed)), "개를 넣었어요"] : ["요건 과목 ", h("b", {}, String(total)), "개를 모두 넣었어요"]), ...said];
+  return [...(placed < total ? ["요건 과목 ", `${total}개 중 `, h("b", {}, String(placed)), "개를 넣었어요"]
+    : ["요건 과목 ", h("b", {}, String(total)), `개${plan.ok === false ? "는" : "를"} 모두 넣었어요`]), ...said];
 }
 // 자리(엔진 slots kind, 180판): 교양 자리(이름은 요건, 교양 학점만 남으면 '교양'), 전공 자리(작년 편람에 고를 전선이 모자란 만큼, 이름은 과목 줄 label 규칙),
 // 일반선택 자리(졸업 학점까지 남는 만큼, 이름 '일반선택'). [종류, 아래 줄 앞말, 풀이와 넣지 못한 자리 줄의 이름]. 한 장의 같은 요건 자리는 한 줄(학점 합, 아래 줄은 수만)
@@ -9255,7 +9276,7 @@ function rmBody(plan) {
   }
   // 고지 세 문장(181판, 라이팅 12/3: 무엇인지, 바뀔 수 있는 것, 확인할 곳. 법무 12/3), 자료 기준일 줄, 그 아래 출처 두 줄(법무 12/3 문구. 엔진 sources:
   // 고른 과정에 이수표준형태가 없으면 편람 줄만. '무엇: 출처' 꼴이라 한 줄에 묶지 않는다, 라이팅 12/3)
-  out.push(h("p", { class: "gr-foot" }, "학교가 공개한 문서와 수강편람으로 짠 예상이에요. 다음 학기부터는 지난해 같은 학기 편람으로 시간이 겹치지 않게 맞췄고, 개설 학기와 선이수는 바뀔 수 있어요. 학교 공식 로드맵이 아니니 수강 계획은 학과 안내와 수강편람으로 확인해 주세요."));
+  out.push(h("p", { class: "gr-foot" }, "학교가 공개한 문서와 수강편람을 바탕으로 짠 예상이에요. 다음 학기부터는 지난해 같은 학기 편람으로 시간이 겹치지 않게 맞췄고, 개설 학기와 선이수는 바뀔 수 있어요. 학교 공식 로드맵이 아니니 수강 계획은 학과 안내와 수강편람으로 확인해 주세요."));
   const basis = R.basisText(gradNow.base.index);
   out.push(h("p", { class: "gr-foot" }, basis ? `${basis} · ` : "", h("a", { href: "#sources", "data-go": "sources", "data-gk": "sources" }, "자료 출처")));
   for (const x of plan.sources || []) out.push(h("p", { class: "gr-foot" }, String(x.text || "")));
@@ -10111,7 +10132,7 @@ const notifyDue = () => notifyOn() && !store.get("notifyAsked", false) && screen
 function maybeAskNotify() {
   if (ntAskTimer || !notifyOn() || store.get("notifyAsked", false)) return;
   // 켤 때 알림의 차례(177판): 처음 화면이 끝나고 앞의 알림(새 버전, 처리방침, 학교 계정, 이벤트 테마)을 다 닫은 뒤. 그 전이면 마지막 것을 닫을 때 launchNotices 가 다시 부른다
-  const ready = () => screen === "mine" && !document.querySelector("dialog[open]") && curTt().items.some((it) => !it.custom) && !launchAhead();
+  const ready = () => screen === "mine" && !linkBusy && !document.querySelector("dialog[open]") && curTt().items.some((it) => !it.custom) && !launchAhead();
   if (!ready()) return;
   ntAskTimer = setTimeout(async () => {
     ntAskTimer = 0;
@@ -10492,8 +10513,18 @@ document.addEventListener("click", (e) => {
 // 로그인하지 않으면 못 쓰는 것(11/15 사용자 "로그인 하지 않으면 기기간 동기화, 친구 탭을 이용할 수 없어요"): 계정 화면 아래 줄과 건너뛰기 묻는 팝업(index.html #ls-text)
 const NO_LOGIN = "로그인하지 않으면 기기 간 동기화와 친구 탭을 이용할 수 없어요";
 const privacyLink = () => (PRIVACY_URL ? [h("a", { href: PRIVACY_URL, target: "_blank", rel: "noopener" }, "개인정보 처리방침")] : []);
-/** 로그인 카드 바로 아래 줄(.info-foot, 136판. 법무 11/15 오후: 처리방침 링크를 로그인 버튼 가까이): 계정 화면은 못 쓰는 것 · 처리방침, 로그인 처음 화면·친구 탭은 처리방침만 */
-const loginFoot = (why = true) => [...(why ? [NO_LOGIN, ...(PRIVACY_URL ? [" · "] : [])] : []), ...privacyLink()];
+// 로그인 전에 만든 시간표(188판, 글은 라이팅 12/14. 12/14 사용자가 QA 에 전한 의견 "비로그인 상태에서 만든 시간표와 로그인 후 계정 시간표가 어떻게 합쳐지는지 첫 화면에서
+// 안내가 있으면"): 이 기기에 계정과 맞춘 적 없는 시간표(항목이 하나라도 든 것)가 있을 때만 카드 바로 아래에 한 줄. 가입 단계에는 없다.
+// 맞춘 적이 있는지는 account.js 가 남기는 기록(syncKnown 의 ids: 지난번 맞춘 뒤 서버에 있던 시간표 id)으로 본다
+const LOGIN_KEEP = "로그인하면 계정의 시간표가 추가되고, 이 기기의 시간표도 남아요";
+function unsyncedTt() {
+  const ids = (store.get("syncKnown", null) || {}).ids, known = new Set(Array.isArray(ids) ? ids : []);
+  return storedSems().some((sem) => T.parseList(store.get(semKey(T.STORE_KEYS.list, sem), []), sem).some((t) => (t.items || []).length > 0 && !known.has(t.id)));
+}
+/** 로그인 카드 바로 아래 줄(.info-foot, 136판. 법무 11/15 오후: 처리방침 링크를 로그인 버튼 가까이): 계정 화면은 못 쓰는 것 · 처리방침, 로그인 처음 화면·친구 탭은 처리방침만.
+ *  그 위에 로그인 전에 만든 시간표 안내(위) */
+const loginFoot = (why = true) => [...(!acctJoin && unsyncedTt() ? [h("span", { class: "foot-keep" }, LOGIN_KEEP)] : []),
+  ...(why ? [NO_LOGIN, ...(PRIVACY_URL ? [" · "] : [])] : []), ...privacyLink()];
 // 로그인 처음 화면(11/15 사용자 "로그인 창도 맨 처음에 띄우되, 로그인을 안 하면 동기화, 친구 탭을 이용할 수 없다. 이렇게 하자", 13:58 "건너뛰기 버튼을 두자"): 로그인을 연 뒤, 아직 묻지 않았고(loginAsked)
 // 이 기기에서 로그인한 적이 없으면(account.js 의 표시 ttw.signedIn) 켤 때 한 번, 학과와 학번 처음 화면보다 먼저. 링크·바로가기·초대 링크로 켜면 그것이 먼저(다음에 켤 때).
 // 로그인하거나 건너뛰면 묻지 않는다. 로그인 모듈을 받지 못했거나 로그인 설정이 없는 배포면 묻지 않고 넘어간다(다음에 켤 때 다시)
@@ -10956,8 +10987,8 @@ function paintFriends() {
   }
   if (!acct.available()) { box.replaceChildren(loadLine(ACCT_ERR.NO_CONFIG, false)); return; }
   if (!u) { // 로그인 카드와 바로 아래 처리방침(136판). 가입 단계면 맨 위 한 줄 대신 머리(175판)
-    paintLoginCard(box, () => box.replaceChildren(loginCard("친구 시간표는 로그인하면 볼 수 있어요", false),
-      ...(PRIVACY_URL ? [h("p", { class: "info-foot" }, ...loginFoot(false))] : [])));
+    paintLoginCard(box, () => box.replaceChildren(loginCard("친구 시간표는 로그인하면 볼 수 있어요", false), h("p", { class: "info-foot" })));
+    box.querySelector(":scope > .info-foot").replaceChildren(...loginFoot(false)); // 카드가 그대로여도 줄은 다시(그새 시간표를 만들었으면 안내가 생긴다)
     return;
   }
   if (!fr || frFor !== u.uid) { // 받는 동안·오프라인·못 받음(131·132판): 묶음 자리 가운데
@@ -11548,7 +11579,8 @@ function loadPolicy() {
   }).catch(() => { /* 없거나 못 받았으면 앱에 적힌 판 */ }));
 }
 let launchTimer = 0, launchBegun = false, schoolShown = false, appAskWaiting = false, appAskGo = false;
-const launchFree = () => tabList().includes(tab) && screen === ROOT[tab] && !firstScreen(screen) && !document.querySelector("dialog[open]");
+const LAUNCH_ASKS = ["update-ask", "policy-ask", "grad-ask", "school-ask", "theme-ask", "nt-ask"].map((id) => `#${id}[open]`).join(", "); // 떠 있는 켤 때 알림(launchNotices 의 차례)
+const launchFree = () => tabList().includes(tab) && screen === ROOT[tab] && !firstScreen(screen) && !linkBusy && !document.querySelector("dialog[open]");
 /** 지금 알릴 판: 새 판을 사이트에 올린 날부터 시행일 전날까지인 판 가운데 시행일이 가장 늦은 것, 이 기기에서 아직 안 본 것 */
 function policyDue() {
   const d = kstToday(), n = policyNotes.filter((p) => d >= p.posted && d < p.next).pop();
@@ -11645,12 +11677,15 @@ $("update-ask").addEventListener("close", () => {
 // 스위치는 없앴다). 격자 위 카드 '친구에게 보이기'(그 학기 대표 시간표의 shareOff. 끄면 격자 자리에 '친구에게 보이지 않는 학기예요'), 격자 아래 묶음 '과목·일정'
 // (항목마다 보이기 스위치, 처음 켜짐. 끄면 hidden: 친구에게는 시간만 회색 칸. 학기를 끄면 꺼져 흐리다)과 숨기면 어떻게 보이는지(134판 고지, 법무 11/15)
 let frpvSem = "";
-/** 이 기기에 대표 시간표가 있는 학기(새 학기가 앞) */
-function primarySems() {
+/** 이 기기에 시간표를 둔 학기 */
+function storedSems() {
   let keys = [];
   try { keys = Object.keys(localStorage).filter((k) => k.startsWith("ttw.timetables@")); } catch { keys = []; }
-  const sems = keys.map((k) => k.slice("ttw.timetables@".length)).filter((s) => /^\d{4}-[12SW]$/.test(s));
-  return sems.filter((s) => primaryOf(s)).sort((a, b) => semRank(b) - semRank(a));
+  return keys.map((k) => k.slice("ttw.timetables@".length)).filter((s) => /^\d{4}-[12SW]$/.test(s));
+}
+/** 이 기기에 대표 시간표가 있는 학기(새 학기가 앞) */
+function primarySems() {
+  return storedSems().filter((s) => primaryOf(s)).sort((a, b) => semRank(b) - semRank(a));
 }
 /** 그 학기의 대표 시간표(이 기기) */
 const primaryOf = (sem) => T.parseList(store.get(semKey(T.STORE_KEYS.list, sem), []), sem).find((x) => x.primary && !x._newer) || null;
@@ -12147,7 +12182,7 @@ function back() {
 
 /** 탭을 바꾼다: 그 탭에서 마지막으로 보던 화면과 스크롤 자리로. 고른 탭을 다시 누르면 그 탭의 첫 화면으로, 첫 화면이면 맨 위로.
  *  정보에서 누르면: 정보를 연 탭이면 정보만큼 기록을 되돌리고(그 탭의 마지막 화면), 다른 탭이면 탭을 바꿀 때처럼 되감아 쌓는다.
- *  after: 다른 탭으로 바꾸고 그 화면을 보인 뒤 부른다(동선 확인하기가 탐색 탭에서 시간표 만들기를 돌린다) */
+ *  after: 다른 탭으로 바꾸고 그 화면이 다 바뀐 뒤 부른다(동선 확인하기의 여는 자리와 되돌리기 스낵바, 위젯에서 온 지도) */
 function switchTab(next, after) {
   if (rebuild || !tabList().includes(next)) return;
   if (next === tab) { toFirst(); return; }
@@ -12160,7 +12195,7 @@ function switchTab(next, after) {
     enterTab(next);
     const top = target[target.length - 1];
     showView(top.view, "tab", top.extra);
-    if (after) after();
+    if (after) viewDone.then(after); // 화면 바꾸기(apply)가 끝난 뒤에: 화면 전환이 있으면 apply 가 한 박자 늦게 돌아, 먼저 부르면 after 가 띄운 스낵바를 거둔다
   };
   if (depth > 0) { rebuild = apply; history.go(-depth); } else apply();
 }
@@ -12195,6 +12230,7 @@ function renderTabs() {
     }
     for (const b of list.querySelectorAll("[data-tab]")) {
       const on = b.dataset.tab === tab;
+      if (b.firstChild && b.hasAttribute("aria-current") === on) continue; // 모양이 그대로인 탭은 다시 그리지 않는다(고른 탭과 앞서 고른 탭만 바뀐다)
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
       let pic = icon(TAB_ICON[b.dataset.tab][on ? 1 : 0], bar ? 20 : 24);
       // 탭 막대는 아이콘을 늘 감싼다(이름 위 배치에서 알약이 아이콘만 감싼다, style.css .is-tight). 친구는 받은 요청의 빨간 점 자리(paintFriendTab)
@@ -12302,7 +12338,9 @@ let tabFit = () => {};
     fit();
     const cell = ul.querySelector(".tab");
     const grow = cell ? Math.max(0, ul.getBoundingClientRect().height - parseFloat(getComputedStyle(cell).minHeight)) : 0;
-    document.documentElement.style.setProperty("--tabbar-grow", `${Math.round(grow)}px`);
+    const root = document.documentElement, was = root.style.getPropertyValue("--tabbar-grow"), px = `${Math.round(grow)}px`;
+    root.style.setProperty("--tabbar-grow", px);
+    if (was !== px && wkFill > 0) renderWeekNow(); // 막대 위 끝에 맞춘 격자(wkFillHour, wkEmptyHour)를 다시 맞춘다. 켤 때 내 시간표를 그린 뒤에 막대가 높아진다
   };
   new ResizeObserver(update).observe(ul);
   document.fonts?.ready.then(update); // 글꼴이 들어오면 낱말 폭이 달라진다
@@ -12350,7 +12388,7 @@ function jumpVeil(on) {
  *  탭을 바꾸면(정보 묶음 안도) 교차 페이드(150ms). 안 되면 바로 바뀐다. */
 let snapUntil = 0; // 이때(ms)까지 화면 바꾸기를 움직이지 않는다: 홈 화면 위젯에서 그 요일 지도로 가는 동안(routeDay. 내 시간표 → 탐색 → 결과 → 지도)
 let swipeDir = 0; // 탭 사이 밀어 넘기기로 바꾸는 중: 1 다음 탭, -1 앞 탭(아래 '탭 사이 밀어 넘기기'. 다음 탭 전환이 쓰고 비운다)
-let viewDone = Promise.resolve(); // 마지막 화면 전환의 화면 바꾸기(apply)가 끝나면 풀린다. routeDay 가 기다린다(늦게 도는 apply 가 바로 바꾼 화면을 덮지 않게)
+let viewDone = Promise.resolve(); // 마지막 화면 전환의 화면 바꾸기(apply)가 끝나면 풀린다. routeDay 가 기다린다(늦게 도는 apply 가 바로 바꾼 화면을 덮지 않게). switchTab 의 after 도
 function transition(apply, dir) {
   const swiped = dir === "tab" ? swipeDir : 0; // 탭 사이 밀어 넘기기면 새 화면이 민 쪽에서 들어온다(style.css swipe-next·swipe-prev)
   swipeDir = 0;
@@ -12466,7 +12504,7 @@ window.addEventListener("popstate", (e) => {
   const crossed = st.tab !== tab; // 다른 탭의 첫 화면에서 뒤로 가 켤 때 연 탭으로 왔다(앞으로 가기면 그 반대), 정보의 첫 화면에서 뒤로 가 연 탭으로 왔다
   if (crossed) enterTab(st.tab);
   showView(st.view, crossed ? "tab" : dir, st);
-  if (afterPop) { const f = afterPop; afterPop = null; if (tab === "mine") f(); } // 받은 시간표를 넣고 정보에서 내 시간표 탭으로 돌아왔다(goMine)
+  if (afterPop) { const f = afterPop; afterPop = null; if (tab === "mine") viewDone.then(f); } // 받은 시간표를 넣고 정보에서 내 시간표 탭으로 돌아왔다(goMine. switchTab 처럼 화면이 다 바뀐 뒤에)
 });
 
 // ---------------------------------------------------------------- 스낵바 (되돌리기, 새 버전)
