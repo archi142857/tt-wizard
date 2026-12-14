@@ -8679,7 +8679,7 @@ async function renderGrad() {
   };
   // 한꺼번에 받기 시작한다: 요건 기본 자료·학과 목록·고른 과정 파일과, 학사일정 → 들은 과목의 학기 편람(전에는 하나씩 차례로 기다렸다, 사용자 11/17)
   gradWarm(v);
-  const recP = calendarData().catch(() => null).then((cal) => { const cur = termNow(cal); return gradRecords(cur).then((x) => ({ cur, ...x })); });
+  const recP = calendarData().catch(() => null).then((cal) => { const cur = termNow(cal); return gradRecords(cur).then((x) => ({ cal, cur, ...x })); });
   recP.catch(() => null); // 아래에서 기다린다(그 전에 끝나 실패해도 처리되지 않은 거부로 남지 않게)
   let base, picks;
   try {
@@ -8690,7 +8690,7 @@ async function renderGrad() {
   } catch { return failed(); }
   if (seq !== gradSeq) return;
   if (!picks || !picks[0].version) return empty("아직 이 학과와 학번의 졸업 요건 정보가 없어요");
-  const { cur, records, prim, cachedOnly } = await recP;
+  const { cal, cur, records, prim, cachedOnly } = await recP;
   if (seq !== gradSeq || !(await settle())) return;
   gradRefresh(cur, cachedOnly);
   const counted = picks.filter((p) => p.version);
@@ -8722,7 +8722,7 @@ async function renderGrad() {
   const others = anyGrade ? counted.slice(1).map((p) => ({ short: progShort(p.id), gpa: R.gpa(recs, { sameCourse: same, isMajor: majorOf(p), finalTerms: true }).major })) : [];
   // 요건 시트의 체크박스: 시간표·직접 넣은 과목으로 들은 것(끌 수 없음, 그 학기)과 체크로만 들은 것
   const fixed = new Map(R.tidyRecords(recs, same).courses.filter((c) => !c.failed).map((c) => [c.key, c]));
-  gradNow = { v, base, picks: counted, records: recs, all: records, view, taken, grades, others, cur, prim, same, fixed };
+  gradNow = { v, base, picks: counted, records: recs, all: records, view, taken, grades, others, cur, cal, prim, same, fixed }; // cal: 학기 자료(못 받았으면 null)
   const g = gradStore();
   const had = body.contains(document.activeElement) ? document.activeElement.dataset.gk : null;
   body.replaceChildren(
@@ -9094,16 +9094,18 @@ function rmDef(pid, rid) {
 function rmPlan() {
   const bt = rmBasisTerms(), { from, to } = rmTerms(), real = rmReal(from);
   if (!rmOffers || rmTracks === undefined || [bt[1], bt[2], bt.S, bt.W, real].some((s) => s && !rmBook.has(s))) return null;
-  const { v, base, picks, view, same } = gradNow, { cap } = rmStore(), at = rmGradeAt();
-  const key = [from, to, cap, bt[1], bt[2], bt.S, bt.W, real, at ? `${at.year}:${at.grade}` : ""].join("|");
+  const { v, base, picks, view, same, cur, cal } = gradNow, { cap } = rmStore(), at = rmGradeAt(), today = kstToday();
+  const key = [from, to, cap, bt[1], bt[2], bt.S, bt.W, real, at ? `${at.year}:${at.grade}` : "", today].join("|");
   if (gradNow.rm && gradNow.rm.key === key) return gradNow.rm.plan;
   const main = picks[0];
   // 계절학기(백엔드 update175, 사용자 12/3 '계절학기도 넣어줘야 함'): 정규 학기에 못 넣는 것만 학기당 9학점까지, 쓴 계절학기만 장이 된다(목표 학기 바로 뒤 계절학기까지).
-  // 첫 학기 바로 앞 계절학기(now)는 넘기지 않는다: 지금 학기로만 보면 수강신청이 끝난 겨울학기(12/3 의 2026-W)도 첫 장이 된다. 신청 날짜 자료가 생기면 백엔드와 다시 본다.
+  // 첫 학기 바로 앞 계절학기는 지금 학기(now) 뒤이고 그 수강신청이 오늘(today)까지 끝나지 않았으면 첫 장이 될 수 있다(학기 자료 calendar 의 신청 기간, 백엔드 update177 seasonOpen,
+  // 디자인 185판): 4월이면 여름학기부터, 12월이면 신청이 끝난 겨울학기는 빼고 다음 1학기부터.
   // 외국어 진행 강좌(사용자 12/3 '이것도 되게 해줘'): 강의 언어(요건 보기에 넘기는 lecture_lang.json)를 넘기면 넣을 과목의 외국어 분반으로 채운다(다 채우면 과목이 아닌 요건에서 빠진다)
   const opts = { from, to, entryYear: v.year, ...(at ? { gradeAt: at } : {}), offers: rmOffers,
     basis: { 1: rmBook.get(bt[1]) || [], 2: rmBook.get(bt[2]) || [], S: rmBook.get(bt.S) || [], W: rmBook.get(bt.W) || [] },
-    seasonal: true, seasonCap: (base.common.seasonal || {}).summer || 9, ...(base.lectureLang ? { lectureLang: base.lectureLang } : {}),
+    seasonal: true, now: cur, today, ...(cal ? { calendar: cal } : {}), seasonCap: (base.common.seasonal || {}).summer || 9,
+    ...(base.lectureLang ? { lectureLang: base.lectureLang } : {}),
     ...(real ? { actual: { [real]: rmBook.get(real) } } : {}), fits: (cs) => countFeasible(cs, { limit: 1 }).count > 0, cap,
     exempt: (base.common.term_limit && base.common.term_limit.exempt_codes) || [], earned: view.total,
     total: (main.version.credits && main.version.credits.grad) || (base.common.graduation && base.common.graduation.credits_min) || 130,
@@ -9116,7 +9118,9 @@ function rmPlan() {
     delete opts.lectureLang;
     plan = R.planRoadmap(view.plan || [], opts);
   }
-  gradNow.rm = { key, plan, opts, early: undefined }; // early: 가장 이른 목표({ to } | null, 셈하기 전 undefined. rmEarliest)
+  gradNow.rm = { key, plan, opts, early: undefined }; // early: 가장 이른 목표({ to } | null, 셈하기 전 undefined. rmFindEarly)
+  // 졸업 판정 띠는 제목, 글, 버튼을 한 번에 그린다(디자인 184판): 다 넣지 못했으면 그리기 전에 가장 이른 목표를 셈한다. 500ms 를 넘기면 그만두고 제목만 먼저 그린다(rmEarliest)
+  if (plan.ok === false) rmFindEarly(gradNow.rm, performance.now() + 500);
   // 시간표 짜기로 연 과목 추가의 남은 요건 과목(기본 순)은 로드맵 첫 정규 학기 장의 과목부터(179·180판. reqRows. 첫 장이 계절학기일 수 있다)
   const first = plan.terms.find((t) => !t.seasonal);
   rmFirst = first ? { term: first.term, keys: new Map(first.courses.map((c, i) => [same(c.code), i])), same } : null;
@@ -9171,8 +9175,8 @@ function rmCond(plan) {
  *  ok, earliestRoadmapTarget. 글은 라이팅 12/3, 법무 12/3 '졸업 사정으로 안 읽혀'): 목표까지 다 넣지 못하면(엔진 ok 가 false) 조건 카드 맨 아래 .rm-short.
  *  제목 '4학년 2학기까지는 졸업 요건을 다 채우지 못해요'(학기는 고른 목표, '졸업 요건'은 줄바꿈 없는 공백으로 묶어 좁은 폭에서 '…까지는' 뒤에서 꺾인다),
  *  가장 이른 목표가 있으면 '가장 빠른 졸업 목표는 5학년 1학기예요'와 카드 폭 '이 목표로 바꾸기'(위 글을 aria-describedby), 늦춰도 안 되면 제목만
- *  '졸업 목표를 늦춰도 졸업 요건을 다 채우지 못해요'(까닭은 넣지 못한 과목의 줄). 가장 이른 목표는 짜기를 몇 번 더 해서 그림을 먼저 그리고 뒤에 셈한다(rmEarliest:
- *  그 사이는 제목만). 제목은 결과 줄의 aria-live 가 이어 읽어(rmNeed) 보이는 제목은 aria-hidden. 다 넣으면 띠가 없다 */
+ *  '졸업 목표를 늦춰도 졸업 요건을 다 채우지 못해요'(까닭은 넣지 못한 과목의 줄). 제목, 글, 버튼은 한 번에 그린다(184판: 제목만 먼저 그리면 띠가 두 번 자라 아래 장이
+ *  두 번 밀린다. 셈이 오래 걸릴 때만 제목 먼저, rmPlan). 제목은 결과 줄의 aria-live 가 이어 읽어(rmNeed) 보이는 제목은 aria-hidden. 다 넣으면 띠가 없다 */
 const RM_NB = "\u00a0";
 function rmShortTitle(plan) {
   const e = gradNow.rm && gradNow.rm.plan === plan ? gradNow.rm.early : undefined;
@@ -9196,20 +9200,30 @@ function paintRmShort() {
   if (need.textContent !== box.textContent) need.replaceChildren(...box.childNodes); // 같은 글이면 그대로 둔다(aria-live 가 다시 읽지 않게)
   if (had) $("rm-goal")?.focus({ preventScroll: true }); // 띠 안에 있던 초점은 졸업 목표 선택칸으로(띠를 다시 그렸다)
 }
-/** 가장 이른 목표(R.earliestRoadmapTarget, 짜기 1 + log2(목표 수) 번): 다 넣지 못했을 때만 그린 뒤에 셈하고 띠를 다시 그린다. 같은 조건이면 한 번 */
+/** 가장 이른 목표(R.earliestRoadmapTarget, 짜기 1 + log2(남은 목표 수) 번)를 셈해 r.early 에 둔다: { to }, 목표를 늦춰도 안 되면 null.
+ *  until(performance.now 시각)을 넘기면 그만두고 셈하기 전 그대로 둔다: 엔진이 시간 겹침을 물을 때(fits)마다 시각을 본다 */
+function rmFindEarly(r, until = Infinity) {
+  if (typeof R.earliestRoadmapTarget !== "function") return;
+  const late = new Error("late"), opts = { ...r.opts, fits: (cs) => { if (performance.now() > until) throw late; return r.opts.fits(cs); } };
+  const run = () => R.earliestRoadmapTarget(gradNow.view.plan || [], opts, rmTerms().targets);
+  let e = null;
+  try { e = run(); } catch (x) {
+    if (x === late) return;
+    delete opts.lectureLang; // 짜기와 같이 강의 언어 없이 한 번 더
+    try { e = run(); } catch (y) { if (y === late) return; }
+  }
+  r.early = e && e.to ? { to: e.to } : null;
+}
+/** 그리기 전에 다 셈하지 못했으면(500ms 를 넘김, rmPlan) 제목만 있는 띠를 그린 뒤에 끝까지 셈하고 글과 버튼을 붙인다. 같은 조건이면 한 번 */
 function rmEarliest() {
   const r = gradNow && gradNow.rm;
-  if (!r || r.plan.ok !== false || r.early !== undefined || r.earlyAt || typeof R.earliestRoadmapTarget !== "function") return;
-  r.earlyAt = setTimeout(() => {
+  if (!r || r.plan.ok !== false || r.early !== undefined || r.later) return;
+  r.later = true;
+  nextPaint().then(() => {
     if (!gradNow || gradNow.rm !== r) return; // 그사이 다시 짰다(그 짠 것이 다시 부른다)
-    const run = (o) => R.earliestRoadmapTarget(gradNow.view.plan || [], o, rmTerms().targets);
-    let e = null;
-    try { e = run(r.opts); } catch {
-      try { const o = { ...r.opts }; delete o.lectureLang; e = run(o); } catch { e = null; } // 짜기와 같이 강의 언어 없이 한 번 더
-    }
-    r.early = e && e.to ? { to: e.to } : null;
+    rmFindEarly(r);
     paintRmShort();
-  }, 0);
+  });
 }
 /** 결과 줄: '요건 과목 25개 중 23개를 넣었어요', 다 넣으면 '요건 과목 23개를 모두 넣었어요'(넣은 수만 700). 넣을 요건 과목이 없으면 비운다 */
 function rmNeed(plan) {
@@ -11920,8 +11934,9 @@ function paintFbMode() {
   if (fbBusy || fbSend.dataset.mode === mode) return;
   fbSend.dataset.mode = mode;
   fbSend.replaceChildren(...(app ? ["보내기"] : FB_GH.map((n) => n.cloneNode(true))));
-  $("fb-note").replaceChildren(...(app ? ["보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요. 글에 개인정보를 작성하면 그대로 저장되니 조심하세요", ...(PRIVACY_URL ? [" · ", ...privacyLink()] : [])]
-    : [FB_NOTE_GH]));
+  // 앱 안 고지는 문장마다 줄을 연다(.sn, 디자인 184판: 한 덩이로 고르게 나누면 '보낼 수 없어요' 안에서 꺾인다). 처리방침 링크는 둘째 문장 뒤
+  $("fb-note").replaceChildren(...(app ? [h("span", { class: "sn" }, "보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요."), " ",
+    h("span", { class: "sn" }, "글에 개인정보를 작성하면 그대로 저장되니 조심하세요", ...(PRIVACY_URL ? [" · ", ...privacyLink()] : []))] : [FB_NOTE_GH]));
 }
 const fbKind = () => document.querySelector('input[name="fb-kind"]:checked')?.value || "bug";
 /** 종류에 맞는 내용 칸 이름, 글자 수, 버튼(내용이 비었거나 빈칸뿐이면 꺼진다. 제목만으로는 켜지지 않는다). 글자 수는 알림 영역이 아니라 내용 칸의 설명이다 */

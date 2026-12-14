@@ -1,4 +1,4 @@
-/* TT Wizard 화면. TT Wizard 디자인 규칙 v3(공유 폴더 디자인_시스템.md, design\v3\TT Wizard 디자인 규칙.md)을 옮겼다.
+/* TT Wizard 화면. TT Wizard 디자인 규칙 v3(공유 폴더 디자인_시스템.md, 디자인·홍보\브랜드\v3\TT Wizard 디자인 규칙.md)을 옮겼다.
    토큰 이름은 디자인 시스템 tokens.json 과 같고, 컴포넌트 규칙은 components/bundle.css 를 따른다(클래스 이름도 같다).
    글자는 rem, 폭 구간은 em. 굵기는 400·500·700만, 글자는 12px 이상. 색은 아래 토큰으로만 칠한다.
    연도·학기 선택칸, 시간표 칸, 지도 번호표, 후보 카드는 사용자 요청(2026-10-01)으로 v2 모양을 v3 토큰으로 옮겼다.
@@ -1158,6 +1158,7 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 .text-area::placeholder { color: var(--text3); opacity: 1; }
 .fb-count { margin: var(--space-1) 0 0; text-align: right; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); font-variant-numeric: tabular-nums; }
 .fb-note { margin: var(--space-4) var(--space-1) 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-bg-text3); word-break: keep-all; text-wrap: balance; }
+.fb-note .sn { display: block; } /* 앱 안 고지의 두 문장은 문장마다 줄을 연다(184판) */
 .fb-send { margin-top: var(--space-4); }
 .fb-send svg { flex: none; }
 
