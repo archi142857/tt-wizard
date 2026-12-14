@@ -175,8 +175,8 @@ const realWith = (tracks) => R.planRoadmap([{ program: ab, version: abv, role: "
   from: "2027-1", to: R.defaultRoadmapTarget(2025, "2027-1"), entryYear: 2025, offers: R.offerTable(read(join("data", "requirements", "offers.json"))),
   basis: { 1: parseCourses(read(W("semesters/2026-1.json"))), 2: parseCourses(read(W("semesters/2026-2.json"))) }, fits, cap: 18,
   earned: R.creditSummary(t.courses, [{ program: ab, version: abv, role: "single" }], { sameCourse: same }).total, taken: t.courses.map((c) => c.code), sameCourse: same, tracks });
-const wf = realWith(tracksFile), wp = realWith(tracksFile.programs), wo = realWith({ other: { A: ["1-1"] } });
-out.sources = { file: wf.sources.map((x) => x.text), sameTerms: JSON.stringify(wf.terms) === JSON.stringify(wp.terms), programs: wp.sources.map((x) => x.key),
+const wf = realWith(tracksFile), wn = realWith({ ...tracksFile, prereqs: [] }), wp = realWith(tracksFile.programs), wo = realWith({ other: { A: ["1-1"] } });
+out.sources = { file: wf.sources.map((x) => x.text), sameTerms: JSON.stringify(wn.terms) === JSON.stringify(wp.terms), programs: wp.sources.map((x) => x.key),
   none: real.sources.map((x) => x.key), otherProgram: wo.sources.map((x) => x.key), empty: R.roadmapSources(null, {}),
   bare: R.roadmapSources({ years: [2022, 2027] }, { p: { A: ["1-1"] } }).map((x) => x.text) };
 // 8. update175(사용자 12/3 '졸업 목표는 최대 학년까지로 해줘. 6학년으로 제한하지 말고', '목표까지 졸업 못하면 졸업 못한다는 것도 알려줘야 해', '계절학기도 넣어줘야 함')
@@ -303,5 +303,74 @@ out.u175.foreign = {
     R.roadmapTerms("2027-1", "2027-1", { seasonal: true, now: "2026-2", today: "2026-10-01", calendar: cal }),
     R.roadmapTerms("2027-2", "2027-2", { seasonal: true, now: "2027-1", today: "2027-05-20" }), R.roadmapTerms("2027-2", "2027-2", { seasonal: true, now: "2027-1", today: "2027-05-13" }),
     [R.seasonOpen("2026-W", "2026-11-03", cal), R.seasonOpen("2026-W", "2026-11-04", cal), R.seasonOpen("2025-W", "2025-11-04", cal), R.seasonOpen("2027-1", "2026-01-01")]];
+}
+// 9. update178(사용자 12/14 '시작', 자료 조사 12/14): 학과 안내의 권장 학기와 선이수(tracks.json 의 more, prereqs), 몇 중 몇 줄, 일반선택이 되는 줄, 번호가 바뀐 과목
+{
+  const u = (out.u178 = {});
+  const chart = { source: "책자", programs: { p: { P1: ["4-2"] } }, more: [{ source: "가학과 홈페이지", programs: { p: { P1: ["4-1"] } } }], prereqs: [
+    { source: "가학과 홈페이지", programs: { p: { D: [{ code: "A", kind: "recommended" }], F: [{ code: "E", kind: "required", from: "2028-1" }] } } },
+    { source: "나학과 홈페이지", programs: { q: { D: [{ code: "A0", kind: "required" }, { code: "C", kind: "recommended" }] } } }] };
+  // 9-1. 고른 과정의 화살표만. 같은 화살표가 둘이면 필수 쪽이고, 번호는 같은 과목으로 맞춘다
+  const links = (pids, as) => Object.fromEntries([...R.trackPrereqs(chart, pids, as)].map(([k, v]) => [k, v.map((x) => [x.code, x.kind, x.from || null].filter(Boolean).join(" "))]));
+  u.links = [links(["p"]), links(["p", "q"], (c) => (c === "A0" ? "A" : c)), links(["z"]), R.trackPrereqs(null, ["p"]).size];
+  // 9-2. 출처 줄: 권장 학기와 선이수가 같은 문서면 한 줄, 고른 과정 것만
+  const src = (pids) => R.roadmapSources(null, chart, pids).map((x) => x.text);
+  u.sources = [src(null), src(["p"]), src(["q"]), src(["z"])];
+  // 9-3. P1 의 앞 과목이 P2: 필수는 한 학기에 같이 못 넣고, 권장은 되도록 앞에, from 이 있으면 그 학기부터 필수. 화살표(after)는 앞 학기에 놓였거나 이미 들은 과목만
+  const two = [{ ...rowsP[0], need: { count: 2, credits: 6 }, missing: [m("P1"), m("P2")] }];
+  const pair = (link, o = {}) => {
+    const p = R.planRoadmap([{ program, version, role: "single", rows: two }], { from: "2027-1", to: "2027-2", entryYear: 2025, offers: offersP,
+      basis: { 1: parseCourses(P), 2: parseCourses(P) }, fits, cap: 18, earned: 124, tracks: { programs: {}, prereqs: [{ source: "가", programs: { p: { P1: link } } }] }, ...o });
+    return [p.terms.map((t) => t.courses.map((c) => [c.code, ...c.after.map((x) => `<${x}`), ...c.tags.filter((x) => /^선이수/.test(x))].join(" ")).sort()), p.left.map((x) => `${x.code} ${x.reason}`)];
+  };
+  const must = [{ code: "P2", kind: "required" }], soft = [{ code: "P2", kind: "recommended" }], later = [{ code: "P2", kind: "required", from: "2028-1" }];
+  u.required = [pair(must), pair(must, { to: "2027-1" }), pair(must, { to: "2027-1", taken: ["P2"] })];
+  u.recommended = [pair(soft), pair(soft, { to: "2027-1" })];
+  u.later = [pair(later, { to: "2027-1" }), pair(later, { from: "2028-1", to: "2028-1" })];
+  u.outside = pair([{ code: "P4", kind: "required" }]); // 로드맵에 없고 듣지도 않은 앞 과목: 막지 않고 화살표도 없다
+  u.cycle = pair(soft, { tracks: { programs: {}, prereqs: [{ source: "가", programs: { p: { P1: soft, P2: [{ code: "P1", kind: "recommended" }] } } }] }, to: "2027-1" }); // 돌고 도는 화살표에도 멈추지 않는다
+  // 9-4. 몇 중 몇 줄: 모자란 과목 수와 학점이 다 찰 때까지 고른다(전에는 한 과목만). 다시 안 열리는 과목(closed)은 뒤로
+  const pick = (need, have, missing = ["P1", "P2", "P3", "P4"].map((c) => m(c))) => R.planRoadmap([{ program, version, role: "single",
+    rows: [{ id: "core", type: "major_elective", name: "선택필수", state: "remaining", need, have, missing }] }], { from: "2027-1", to: "2028-2", entryYear: 2025, offers: offersP,
+    basis: { 1: parseCourses(P), 2: parseCourses(P) }, fits, cap: 18, earned: 120 }).terms.flatMap((t) => t.courses.map((c) => c.code)).sort();
+  u.choose = [pick({ count: 3, credits: null }, { count: 1, credits: 3 }), pick({ count: null, credits: 9 }, { count: 1, credits: 3 }), pick({ count: 1, credits: 9 }, { count: 0, credits: 0 }),
+    pick({ count: 1, credits: 3 }, { count: 0, credits: 0 }, [{ ...m("P1"), closed: true }, m("P2")])];
+  // 9-5. 일반선택이 되는 줄(credit: general): 요건은 채우지만 전공 학점은 다른 과목으로 채운다
+  const general = (credit) => R.planRoadmap([{ program, version: { credits: { grad: 130 }, requirements: [{ id: "core", type: "major_required", courses: [], ...(credit ? { credit } : {}) },
+    { id: "total", type: "other", sum: { of: "major" } }] }, role: "single", rows: [{ ...rows[0], need: { count: 1, credits: 3 }, missing: [m("A")] }, { ...rows[2], need: { count: null, credits: 3 } }] }],
+  { from: "2027-1", to: "2028-2", entryYear: 2025, offers, basis, fits, cap: 18, earned: 124 }).terms.flatMap((t) => t.courses.map((c) => c.code)).length;
+  u.general = [general(null), general("general")];
+  // 9-6. 번호가 바뀌거나 없어진 과목은 지금 열리는 번호와 그 학기로: 그 줄의 대체 번호(alt_codes), 번호가 바뀐 짝(course_map.same, now). 대체가 없으면 못 넣는다
+  const offersN = R.offerTable({ years: [2021, 2026], courses: { OLD: [2, "111110", "000000", "전필"], NEW: [1, "000000", "000111", "전필"], WAS: [2, "111000", "000000", "전필"],
+    NOW: [2, "000111", "000000", "전필"], GONE: [2, "111000", "000000", "전필"] } });
+  const versionN = { credits: { grad: 130 }, requirements: [{ id: "core", type: "major_required", courses: [{ code: "OLD", alt_codes: ["NEW"] }, { code: "WAS" }, { code: "GONE" }] }] };
+  const sameN = R.buildSameCourse({ rows: [], same: [{ codes: ["WAS", "NOW"] }], now: { WAS: { code: "NOW", name: "지금 이름" } } }, [{ versions: [versionN] }]);
+  const pn = R.planRoadmap([{ program, version: versionN, role: "single", rows: [{ ...rows[0], need: { count: 3, credits: 9 }, missing: [m("OLD"), m("WAS"), m("GONE")] }] }],
+    { from: "2027-1", to: "2027-2", entryYear: 2025, offers: offersN, basis: { 1: [], 2: [] }, fits, cap: 18, earned: 121, sameCourse: sameN });
+  u.renumbered = [pn.terms.map((t) => t.courses.map((c) => c.code)), pn.left.map((x) => `${x.code} ${x.reason}`), sameN.group("NEW"), sameN.group("Z")];
+  // 9-7. 레포 자료: 폐지된 물질 및 에너지 수지(1학기)는 화학생물공학의 이해(2학기)로, 2024년에 번호가 바뀐 물리학전공 전필은 새 번호로
+  const repo = (id, year, role, o = {}) => {
+    const p = read(W(`requirements/programs/${id}.json`)), v = R.pickVersionFor(p, { entryYear: year }).version, as = R.buildSameCourse(courseMap, [p]);
+    return R.planRoadmap([{ program: p, version: v, role, rows: R.evaluateProgram(p, v, [], { role, sameCourse: as, areas: geAreas, entryYear: year }) }], { from: "2027-1", to: "2030-2", entryYear: 2026,
+      offers: R.offerTable(read(join("data", "requirements", "offers.json"))), basis: { 1: parseCourses(read(W("semesters/2026-1.json"))), 2: parseCourses(read(W("semesters/2026-2.json"))) },
+      fits, cap: 18, earned: 0, taken: [], sameCourse: as, tracks: tracksFile, ...o });
+  };
+  const at = (p, codes) => p.terms.flatMap((t) => t.courses.filter((c) => codes.includes(c.code)).map((c) => [c.code, t.half]));
+  const cbe = repo("chem-bio-eng", 2021, "double"), cbe26 = repo("chem-bio-eng", 2026, "single"), physId = read(W("requirements/index.json")).programs.find((x) => x.program === "물리학전공").id;
+  const phys = repo(physId, 2022, "single");
+  u.repo = { closed: at(cbe, ["M1587.000300", "M1587.001500"]), inorganic: at(cbe26, ["458.311A"]), phys: at(phys, ["M2173.004300", "M1419.001300", "300.211", "884.303"]).sort(),
+    physLeft: phys.left.filter((x) => x.reason === "not_offered").map((x) => x.code) };
+  // 화살표는 늘 앞 학기(또는 들은 과목)에서 온다. 필수 선이수를 어긴 것도 없다
+  const ab26 = repo("chem-bio-eng", 2025, "single"), where = new Map(ab26.terms.flatMap((t, i) => t.courses.map((c) => [c.code, i])));
+  const arrows = ab26.terms.flatMap((t, i) => t.courses.flatMap((c) => c.after.map((x) => [x, c.code, where.get(x) < i])));
+  u.repo.arrows = [arrows.length > 5, arrows.every((x) => x[2])];
+  // 9-8. 과목 수와 학점을 같이 적은 교양 줄(6과목 20학점): 자리 학점은 정수이고 합은 줄의 학점. 다 못 넣어도 남은 자리 학점에 소수가 없다
+  const mixed = (count, credits, left, o = {}) => {
+    const p = R.planRoadmap([{ program, version: { credits: { grad: 130 }, requirements: [{ id: "mix", type: "ge" }] }, role: "single",
+      rows: [{ id: "mix", type: "ge", name: "교양", state: "remaining", need: { count, credits }, have: { count: count - left, credits: 0 }, short: { unit: "과목", left }, missing: [] }] }],
+    { from: "2027-1", to: "2028-2", entryYear: 2025, offers: offersP, basis: { 1: [], 2: [] }, fits, cap: 18, earned: 130 - credits, ...o });
+    return [p.terms.flatMap((t) => t.slots.filter((x) => x.kind === "ge").map((x) => [x.credits, x.count])), p.slotsLeft.ge, p.terms.map((t) => t.credits)];
+  };
+  u.mixed = [mixed(6, 20, 6), mixed(2, 5, 2), mixed(6, 20, 1), mixed(6, 20, 6, { cap: 3 })];
 }
 console.log(JSON.stringify(out));

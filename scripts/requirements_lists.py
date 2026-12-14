@@ -367,19 +367,36 @@ def rule_pe(r, ctx):
 STAR_COND = "언어와 문학·문화와 예술·역사와 철학 영역의 권장과목 1과목이 필요해요."
 
 
-def star_group(ctx) -> dict:
-    """옛 학문의 세계 권장과목(★ 44과목, 조사 2차 인문대 college_common). 목록이 없으면 학생 확인"""
+def star_group(ctx, areas: list[str] | None = None) -> dict:
+    """옛 학문의 세계 권장과목(★ 44과목, 조사 2차 인문대 college_common). areas 면 그 영역의 것만(간호대는 두 영역). 목록이 없으면 학생 확인"""
     star = ctx.get("star") or []
+    if areas:
+        pre = tuple(p for a in areas for p in OLD_AREAS[a])
+        star = [c for c in star if any(x.startswith(pre) for x in [c["code"], *(c.get("alt_codes") or [])])]
     if not star:
         return {"name": "권장과목", "area": True, "cond": STAR_COND}
     return {"name": "권장과목", "codes": [c["code"] for c in star], "area": True, "min_count": 1, "also": True}
 
 
+STAR_AREAS = re.compile(r"'((?:언어와 문학|문화와 예술|역사와 철학)(?:, (?:언어와 문학|문화와 예술|역사와 철학))*)' 영역 권장과목\(\*표시\) 1과목 필수")
+
+
 def rule_world(r, ctx):
-    """옛 학문의 세계: N개 영역 중 k개 · 묶음마다 3학점 · 영역 하나 3학점 · 세 영역 6학점(권장과목)"""
+    """옛 학문의 세계: N개 영역 중 k개 · 묶음마다 3학점 · 영역 하나 3학점 · 세 영역 6학점(권장과목) · 'A 또는 B 3 + C 3 + …'(생활과학대, update178)"""
     t = r["text"]
     if ctx["cur"] != "old" or "학문의 세계" not in t:
         return None
+    star = STAR_AREAS.search(t)
+    if star:
+        t = (t[:star.start()] + t[star.end():]).rstrip(" ,")
+    stars = [star_group(ctx, star.group(1).split(", "))] if star else []
+    name = "|".join(WORLD)
+    if re.match(rf"^학문의 세계 \d+학점: (?:{name})(?: 또는 (?:{name}))* 3(?: \+ (?:{name})(?: 또는 (?:{name}))* 3)+$", t):
+        groups = []
+        for part in t.split(": ", 1)[1].split(" + "):
+            names = part[:-2].split(" 또는 ")
+            groups.append({"name": " · ".join(names), "prefixes": [p for n in names for p in OLD_AREAS[n]], "area": True, "min_credits": 3})
+        return [{"min_count": None, "min_credits": _num(r"(\d+)\s*학점:", t), "extra": {"groups": groups + stars}, "name": "학문의 세계"}]
     if "묶음마다" in t:
         bundles = re.findall(r"\[([^\]]+)\]", t)
         per = _num(r"묶음마다\s*(\d+)\s*학점", t)
@@ -401,19 +418,33 @@ def rule_world(r, ctx):
     if m:
         g = {"name": "언어와 문학 · 문화와 예술 · 역사와 철학", "prefixes": [p for n in WORLD[:3] for p in OLD_AREAS[n]], "area": True}
         return [{"min_count": None, "min_credits": int(m.group(1)), "extra": {"groups": [g, star_group(ctx)]}, "name": "학문의 세계"}]
-    n = _num(r"학문의 세계\s*(\d+)\s*학점", t)
-    k = _num(r"중\s*(\d)\s*개\s*(?:영역|분야)\s*이상", t)
+    n = _num(r"학문의 세계\s*(\d+)\s*학점", t) or _num(r"(\d+)\s*학점 이상", t)
+    k = _num(r"중\s*(\d)\s*개\s*(?:영역|분야)(?:\s*이상|에서)", t)
     if n and k:
-        if re.search(r"7개 영역|언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회, 자연과 기술, 생명과 환경", t):
+        cut = re.search(r"중\s*\d\s*개", t).start()
+        if " + " in t[cut:]:
+            return None  # 치의학과: '… 중 2개 분야 이상 6학점 + 역사와 철학 3 + …'는 한 줄로 못 센다
+        head = t[:cut]
+        told, listed = _num(r"(\d)개 (?:영역|분야)", head), [a for a in WORLD if a in head]
+        if told == 7 or len(listed) == 7:
             areas = WORLD
-        elif re.search(r"5개 (?:영역|분야)", t):
+        elif listed and told in (None, len(listed)):  # 적힌 영역 그대로(컴퓨터공학부 6개, 간호대 4개)
+            areas = listed
+        elif told == 5:
             areas = WORLD[:5]
         else:
             return None
-        groups = [area_group(a, "old") for a in areas]
+        groups = [area_group(a, "old") for a in areas] + stars
         if "권장과목" in t:
             groups.append(star_group(ctx))
-        return [{"min_count": None, "min_credits": n, "extra": {"groups": groups, "min_areas": k}, "name": "학문의 세계"}]
+        m = re.search(rf"({name}) 또는 ({name}) 영역 (\d)학점 이상 포함", t)
+        if m:  # 경영대: 그중 자연과 기술 또는 생명과 환경 3학점
+            groups.append({"name": f"{m.group(1)} · {m.group(2)}", "prefixes": OLD_AREAS[m.group(1)] + OLD_AREAS[m.group(2)], "area": True,
+                           "min_credits": int(m.group(3)), "also": True})
+        out = {"min_count": None, "min_credits": n, "extra": {"groups": groups, "min_areas": k}, "name": "학문의 세계"}
+        if "(college_common" in r["text"]:
+            out["text"] = re.sub(r"\(college_common[^)]*\)", "", r["text"])  # 조사 메모가 글에 남은 것(공과대학 2019학번)
+        return [out]
     return None
 
 
@@ -1025,6 +1056,11 @@ def _replace(r: dict, specs: list[dict], auto: str) -> list[dict]:
     return out
 
 
+def ge_area(r: dict) -> bool:
+    """조사 자료가 '분배 이수'로 적은 교양 영역 줄(지성의 열쇠, 학문의 세계). 앱에서는 다른 교양 줄과 같이 공통 쪽에 서고 로드맵의 교양 자리가 되게 ge 로 바꾼다(update178)"""
+    return r["type"] == "distribution" and r["text"].startswith(("지성의 열쇠", "학문의 세계"))
+
+
 def apply(prog: dict, tables: Tables, star: list[dict] | None = None) -> dict:
     """과정 하나의 판마다 셀 수 없는 줄을 규칙으로 바꾼다. 바꾼 줄 수를 규칙 이름별로 돌려준다"""
     done: dict[str, int] = {}
@@ -1038,7 +1074,7 @@ def apply(prog: dict, tables: Tables, star: list[dict] | None = None) -> dict:
             work = dict(r)
             work["extra_research"] = r.get("extra")
             specs, name = None, None
-            if r["type"] == "ge" or (r["type"] == "distribution" and r["text"].startswith("지성의 열쇠")):
+            if r["type"] == "ge" or ge_area(r):
                 years = r.get("entry_years") or v["entry_years"]  # 입학 연도로 나눈 교양 줄(ge_by_entry)은 줄의 학번으로
                 ctx = {"cur": curriculum(r["text"], years), "years": years, "ge_total": ge_total,
                        "tables": tables, "star": star or []}
@@ -1056,7 +1092,7 @@ def apply(prog: dict, tables: Tables, star: list[dict] | None = None) -> dict:
             if not specs:
                 reqs.append(r)
                 continue
-            new = _replace(r, specs, name)
+            new = _replace(r, [{**sp, "type": "ge"} for sp in specs] if ge_area(r) else specs, name)
             if not all(countable(x) for x in new):
                 reqs.append(r)
                 continue

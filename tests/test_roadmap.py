@@ -145,6 +145,7 @@ def test_tracks_file_sources_and_export(out):
     assert '"offers.json",\n                 "tracks.json"' in src
     s = out["sources"]
     assert s["file"] == ["권장 이수 학기: 서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태",
+                         "선이수: 서울대학교 농업생명과학대학 학생회 전공로드맵(각 전공 사무실 검토, 2025년 1월)",
                          "개설 학기와 권장 학년: 서울대학교 수강편람(2021~2026학년도)"]
     assert s["sameTerms"] and s["programs"] == ["tracks", "offers"]
     assert s["none"] == ["offers"] and s["otherProgram"] == ["offers"] and s["empty"] == []  # 고른 과정에 이수표준형태가 없으면 편람 줄만
@@ -280,3 +281,111 @@ def test_u177_new_foreign_courses_and_season_window(out):
     assert u["season"][0] == ["2027-1", "2027-S"] and u["season"][1] == ["2026-W", "2027-1", "2027-S"]  # 12/3 은 2026-W 수강신청(10/27~11/3)이 끝남, 10/1 은 아직
     assert u["season"][2] == ["2027-2", "2027-W"] and u["season"][3] == ["2027-S", "2027-2", "2027-W"]  # 자료에 없는 2027-S 는 보통 끝나는 날(5/13)까지
     assert u["season"][4] == [True, False, True, False]
+
+
+# ---------------------------------------------------------------- update178: 학과 안내의 권장 학기와 선이수
+
+def test_prereq_links_and_sources(out):
+    """선이수는 고른 과정의 것만, 두 과정에 다 있으면 필수 쪽. 출처 줄은 권장 학기와 선이수가 같은 문서면 하나(라이팅 12/15)"""
+    u = out["u178"]
+    assert u["links"] == [{"D": ["A recommended"], "F": ["E required 2028-1"]}, {"D": ["A0 required", "C recommended"], "F": ["E required 2028-1"]}, {}, 0]
+    both, after = "권장 이수 학기와 선이수: 가학과 홈페이지", "선이수: 나학과 홈페이지"
+    assert u["sources"] == [["권장 이수 학기: 책자", both, after], ["권장 이수 학기: 책자", both], [after], []]
+
+
+def test_prereq_order_in_plan(out):
+    u = out["u178"]
+    order, one_term, took = u["required"]
+    assert order == [[["P2"], ["P1 <P2 선이수 피과목나"]], []]  # 필수는 앞 과목 다음 학기에, 태그도 붙는다
+    assert one_term == [[["P2"]], ["P1 prereq"]] and took == [[["P1 <P2"]], []]  # 학기가 하나뿐이면 못 넣고, 앞 과목을 들었으면 바로
+    assert u["recommended"] == [[[["P2"], ["P1 <P2"]], []], [[["P1", "P2"]], []]]  # 권장은 되도록 차례로, 자리가 없으면 같은 학기에(화살표는 없다)
+    assert u["later"] == [[[["P1", "P2"]], []], [[["P2"]], ["P1 prereq"]]]  # 2028-1 부터 필수: 그 전 학기에는 권장, 그 학기부터는 필수
+    assert u["outside"] == [[["P1"], ["P2"]], []] and u["cycle"] == [[["P1", "P2"]], []]
+    assert u["repo"]["arrows"] == [True, True]
+
+
+def test_choose_rows_general_rows_and_renumbered_courses(out):
+    u = out["u178"]
+    assert u["choose"] == [["P1", "P2"], ["P1", "P2"], ["P1", "P2", "P3"], ["P2"]]  # 모자란 과목 수와 학점이 다 찰 때까지, closed 는 뒤로
+    assert u["general"] == [1, 2]  # 일반선택이 되는 과목은 전공 학점을 채우지 않는다
+    assert u["renumbered"] == [[["NOW"], ["NEW"]], ["GONE not_offered"], ["OLD", "NEW"], ["Z"]]
+    r = u["repo"]
+    assert r["closed"] == [["M1587.001500", 2]]  # 화학생물공학부 2021학번 복수전공: 폐지된 물질 및 에너지 수지(1학기) 대신 화학생물공학의 이해(2학기)
+    assert r["inorganic"] == [["458.311A", 2]]
+    assert r["phys"] == [["M1419.001300", 1], ["M2173.004300", 1]] and r["physLeft"] == []  # 역학 1, 양자물리 1 은 2024년부터 새 번호
+
+
+def test_slot_credits_are_whole(out):
+    """과목 수와 학점을 같이 적은 교양 줄(6과목 20학점). 전에는 자리가 3.33…학점씩이라 남은 자리가 '21.333…학점'으로 나왔다"""
+    six, two, last, narrow = out["u178"]["mixed"]
+    assert six == [[[10, 3], [4, 1], [3, 1], [3, 1]], 0, [10, 4, 3, 3]]  # 4, 4, 3, 3, 3, 3 이고 합은 20
+    assert two == [[[3, 1], [2, 1]], 0, [3, 2, 0, 0]]
+    assert last[0] == [[3, 1]]  # 한 과목만 남았으면 평균을 반올림
+    assert narrow[0] == [[3, 1]] * 4 and narrow[1] == 8  # 못 넣은 자리도 정수
+
+
+def test_read_department_tables(tmp_path):
+    """자료 조사의 학기표와 선이수 표 읽기: 빼는 칸(번호 모름, 변경 예고, 무순서, 그림이 틀린 칸, 같은 학기 칸, 개편안)과 시행 학기"""
+    import roadmap_tracks as rt
+
+    f = tmp_path / "학기표.csv"
+    head = "과정 id,과목 번호,학년,학기,배치 유형\n"
+    f.write_text(head + "p,M3639.001500,1,2,과목\np,M3639.001700,2,1~2,과목\np,M3639.001800,무순서,무순서,과목\np,모름,2,1,과목\np,M3639.001900,3,1,변경 예고\n"
+                 "chem-bio-eng,458.311A,3,1,과목\nchem-bio-eng,458.306,3,2,과목\nchem-bio-eng,458.306,4,1,과목\n", encoding="utf-8-sig")
+    assert rt.read_csv(f) == {"chem-bio-eng": {"458.306": ["3-2", "4-1"]}, "p": {"M3639.001500": ["1-2"], "M3639.001700": ["2-1", "2-2"]}}
+    assert [rt.since(x) for x in ("2027-1부터", "2028학년도부터", "2027-2부터 필수", "", None)] == ["2027-1", "2028-1", "2027-2", None, None]
+    g = tmp_path / "선이수.csv"
+    g.write_text("과정 id,앞 과목 번호,뒤 과목 번호,필수인지 권장인지,시행 시점,비고\n"
+                 "p,M3639.001500,M3639.001700,필수,2028학년도부터,\np,M3639.001700,M3639.001500,권장,,\np,M3639.001500,M3639.001700,권장,,\n"
+                 "p,모름,M3639.001700,필수,,\np,M3639.002000,M3639.001900,권장,,2027학년도 개편안\np,M3639.002200,M3639.002300,권장,,\n"
+                 "q,M3639.001500,M3639.001700,권장,,\n", encoding="utf-8-sig")
+    cells = {"p": {"M3639.002200": ["2-1"], "M3639.002300": ["2-1"]}}
+    got, cut = rt.read_prereqs(g, cells, ["p"])
+    assert got == {"p": {"M3639.001500": [{"code": "M3639.001700", "kind": "recommended"}],
+                         "M3639.001700": [{"code": "M3639.001500", "kind": "required", "from": "2028-1"}]}}
+    assert cut == {"번호 모름": 1, "개편안": 1, "같은 학기 칸": 1}
+    data = rt.with_more({"programs": {}, "prereqs": [{"source": "옛", "programs": {"p": {}}}, {"source": "남", "programs": {"q": {}}}]}, {"source": "새", "programs": {"p": {}}}, "prereqs")
+    assert [x["source"] for x in data["prereqs"]] == ["남", "새"]  # 같은 과정의 옛 안내만 바뀐다
+
+
+def test_booklet_numbers_and_misprints():
+    """2024 책자의 번호 꼴과 오타(2026-12-15): 앞뒤가 잘린 번호('5878.0014', 'L0440.000')가 들어가지 않는다"""
+    import roadmap_tracks as rt
+
+    read = lambda text: [m.group(1) for m in rt.CODE.finditer(rt.TYPO.sub(lambda m: rt.TYPOS[m.group(0)], text))]
+    assert read("M15878.001400 반도체 소재 및 공정\nM1587.000300 물질") == ["M1587.001400", "M1587.000300"]
+    assert read("538.301* 환경경영학\n38.301* 환경경영학") == ["538.301", "538.301"]
+    assert read("500.E304* 농업교육학개론 500.E305 교육봉사활동 L0440.000600 T2183.000100 F34.104L 5252.202A") == [
+        "500.E304", "500.E303", "L0440.000600", "T2183.000100", "F34.104L", "5252.202A"]
+
+
+def test_tracks_file_links():
+    """tracks.json 의 선이수: 번호와 종류가 바르고, 과정 안에서 돌고 돌지 않는다. 화학생물공학부는 2026학년도 이수체계도가 책자를 덮는다"""
+    import roadmap_tracks as rt
+
+    t = json.loads((ROOT / "data" / "requirements" / "tracks.json").read_text(encoding="utf-8"))
+    ids = {f.stem for f in (ROOT / "data" / "requirements" / "programs").glob("*.json")}
+    assert all(rt.CODE.fullmatch(c) for c in {c for x in [t, *t["more"]] for v in x["programs"].values() for c in v})
+    assert "5878.0014" not in t["programs"]["chem-bio-eng"]
+    seen = set()
+    for x in t["prereqs"]:
+        assert x["source"].startswith("서울대학교 ") and "누리집" not in x["source"] and x["checked_on"]
+        for pid, links in x["programs"].items():
+            assert pid in ids and pid not in seen  # 한 과정은 한 안내에만
+            seen.add(pid)
+            before = {b: {p["code"] for p in ps} for b, ps in links.items()}
+            for b, ps in links.items():
+                for p in ps:
+                    assert rt.CODE.fullmatch(b) and rt.CODE.fullmatch(p["code"]) and p["kind"] in ("required", "recommended") and set(p) <= {"code", "kind", "from"}
+                    assert "from" not in p or re.fullmatch(r"20\d\d-[12]", p["from"])
+            left = dict(before)  # 앞 과목이 다 빠진 것부터 지워 나가서 남는 것이 없으면 도는 곳이 없다
+            while left:
+                free = [b for b, ps in left.items() if not ps & set(left)]
+                assert free, (pid, left)
+                for b in free:
+                    del left[b]
+    assert {"animal-biotech", "chem-bio-eng", "life-sciences", "p-76b45405"} <= seen
+    cells = rt.cells_of(t)["chem-bio-eng"]
+    assert cells["458.311A"] == ["3-2"] and cells["458.402"] == ["3-2"] and cells["400.313"] == ["4-2"] and cells["M1587.001400"] == ["4-1"]
+    life = next(x["programs"]["life-sciences"] for x in t["prereqs"] if "life-sciences" in x["programs"])
+    assert {"code": "F35.104L", "kind": "required"} in life["M1410.000100"] and "300.313" not in {p["code"] for p in life.get("300.319", [])}

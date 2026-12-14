@@ -4,18 +4,26 @@ Undergraduate_Course_List_2024.pdf)의 '학사과정 전공과목 이수표준�
 
   python scripts/roadmap_tracks.py <PDF> --out <폴더>          # 조사 자료(이수표준형태_2024.json, 이수표준형태_2024.md)
   python scripts/roadmap_tracks.py <PDF> --repo                # data/requirements/tracks.json(앱 과정 id 로. 법무 12/3 됨, update172)
+  python scripts/roadmap_tracks.py --csv <학기표.csv> --source "<출처>" --repo   # 책자에 없거나 책자보다 새로운 학과 안내를 tracks.json 의 more 에(update178)
+  python scripts/roadmap_tracks.py --prereqs <선이수.csv> --source "<출처>" [--only <과정 id>] --repo   # 학과 이수체계도의 선이수 화살표를 prereqs 에(update178)
 
 - 표는 학년(1~4) 줄 × 학기(I, II) 칸이다. 칸의 과목 번호만 읽는다(과목 이름과 해설 글은 옮기지 않는다). * 는 전공필수, ** 는 선택필수 표시
 - 표 머리 바로 위 줄이 '이수표준형태'면 새 표, 쪽 맨 위에서 같은 머리로 시작하면 앞 쪽 표가 이어진 것
 - 학과 머리(번호. 이름, 큰 글씨)와 전공 머리(…전공으로 끝나는 굵은 낱말. '복수전공', '부전공' 이수규정 머리와 '타전공' 같은 것은 뺌)로 표가 어느 학과, 전공 것인지 정한다.
   학과 머리 바로 아래 전공 머리보다 앞에 있는 표(학부 1학년 전공탐색 과목 같은 것)는 학과 전체 것
 - 앱 과정과 짝: 과정 파일의 program(전공 이름) 또는 unit(학과 이름)을 띄어쓰기와 가운뎃점을 빼고 맞춘다
-pdfplumber 가 있어야 한다(pip install pdfplumber)
+- --csv 는 자료 조사가 학과 그림에서 옮긴 학기표다(칸: 과정 id, 과목 번호, 학년, 학기, 배치 유형). 번호를 모르는 칸, 무순서 추천, 아직 시행 전인
+  '변경 예고' 칸, 그림이 틀린 칸(CHART_ERRORS)은 뺀다. '1~2'는 두 학기 다. 첨단융합학부(2024학년도 신설)는 책자에 이수표준형태 표가 없고,
+  화학생물공학부는 2026학년도 이수체계도가 책자보다 새롭다(그림에 없는 과목은 책자 값이 남는다)
+- --prereqs 는 같은 조사의 화살표 표다(한 줄이 앞 과목 하나와 뒤 과목 하나). 빼는 것: 번호를 모르는 쪽이 있는 화살표(과목군 묶음), 개편안이라 아직 없는 과목,
+  권장 학기가 같은 칸인 두 과목(한 학기에 듣게 짠 것이라 뒤로 미루면 안 된다). 표에 없는 것은 OFFICIAL 에 근거와 함께 적는다. 그림은 레포에 두지 않는다(법무 12/2)
+PDF 를 읽을 때만 pdfplumber 가 있어야 한다(pip install pdfplumber)
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 import sys
@@ -24,8 +32,22 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CODE = re.compile(r"(M\d{4}\.\d{6}|[A-Z]\d{2,4}\.\d{3}[A-Z]?|\d{3,4}[A-Z]?\.\d{3,4}[A-Z]?)(\*{0,2})")
+CODE = re.compile(r"([A-Z]\d{4}\.\d{6}|\d{3,4}\.[A-Z]\d{3}|[A-Z]\d{2,4}\.\d{3}[A-Z]?|\d{3,4}[A-Z]?\.\d{3,4}[A-Z]?)(\*{0,2})")
 DEPT = re.compile(r"^(\d{3,4}[A-Z]?)\.$")
+# 책자에 잘못 적힌 번호: 같은 이름으로 편람에 열린 번호로 바로잡는다(2026-12-15. 전에는 앞뒤가 잘린 번호가 들어갔다)
+TYPOS = {
+    "M15878.001400": "M1587.001400",  # 67쪽 반도체 소재 및 공정(66쪽에는 맞게 적혀 있다)
+    "M151.0021": "M1513.0021", "M151.0022": "M1513.0022", "M151.0023": "M1513.0023",  # 60쪽 친환경 선박 추진 시스템, 조선해양 학사논문연구 1, 2
+    "500.E305": "500.E303", "500.E.400": "500.E400",  # 73쪽 교육봉사활동, 교직실무
+    "M1788.M000": "M1788.000",  # 88쪽 도자공예사, 90쪽 금속공예사
+    "M183.000900": "M1853.000900",  # 98쪽 다중언어교육의 이해
+    "M2183.03300": "M2183.003300",  # 127쪽 이론(화성, 대위, 분석) 6
+    "38.301": "538.301",  # 154쪽 환경경영학
+    "M0000.00500": "M0000.000500",  # 165쪽 확률과정론
+}
+TYPO = re.compile(r"(?<![\w.])(?:" + "|".join(map(re.escape, TYPOS)) + ")")
+# 학과 그림의 학기가 틀린 칸: 넣지 않고 책자 값을 그대로 둔다
+CHART_ERRORS = {("chem-bio-eng", "458.311A")}  # 무기 및 재료화학: 그림만 3-1. 학부 글의 2026학번 표준이수형태와 책자는 3-2 이고, 편람에는 2015년부터 2학기에만 열렸다
 SOURCE = "서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태"  # 출처 줄 글(법무 12/3): 화면은 앞에 '권장 이수 학기: '
 
 
@@ -102,10 +124,92 @@ def read_pdf(path: Path) -> list[dict]:
                     year = int(lab[0])
                     slot = cur["rows"].setdefault(year, {1: [], 2: []})
                     for half, text in ((1, row[1]), (2, row[2])):
-                        for m in CODE.finditer(text or ""):
+                        for m in CODE.finditer(TYPO.sub(lambda m: TYPOS[m.group(0)], text or "")):
                             if (m.group(1), m.group(2)) not in slot[half]:
                                 slot[half].append((m.group(1), m.group(2)))
     return tables
+
+
+def spread(text: str) -> list[int]:
+    """'2' → [2], '1~2' → [1, 2], '무순서' → []"""
+    ns = [int(x) for x in re.findall(r"\d+", str(text or ""))]
+    return list(range(ns[0], ns[-1] + 1)) if ns else []
+
+
+def read_csv(path: Path) -> dict[str, dict[str, list[str]]]:
+    """자료 조사의 학기표 → {과정 id: {번호: ['2-1', …]}}"""
+    out: dict = defaultdict(lambda: defaultdict(list))
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            code = (r.get("과목 번호") or "").strip()
+            if not CODE.fullmatch(code) or r.get("배치 유형") == "변경 예고" or (r["과정 id"], code) in CHART_ERRORS:
+                continue
+            for year in spread(r["학년"]):
+                for half in spread(r["학기"]):
+                    if (k := f"{year}-{half}") not in out[r["과정 id"]][code]:
+                        out[r["과정 id"]][code].append(k)
+    return {pid: {c: sorted(ks) for c, ks in sorted(v.items())} for pid, v in sorted(out.items())}
+
+
+def with_more(data: dict, extra: dict, key: str = "more") -> dict:
+    """tracks.json 에 학과 안내 하나(source, programs)를 더한다(key: 권장 학기는 more, 선이수는 prereqs). 같은 과정이 든 옛 안내는 바꾼다"""
+    keep = [m for m in data.get(key) or [] if not set(m["programs"]) & set(extra["programs"])]
+    return {**data, key: keep + [extra]}
+
+
+# 그림에 없거나 한 줄로 못 옮긴 선이수를 학부 글에서: 과정 id → [(앞, 뒤, 필수인가)]. 생명과학부 학부 교과과정(biosci.snu.ac.kr, 2026-12-14)과 2024 교과목 개요.
+# 생물학실험은 모든 학번 절에 선이수로 적혀 있고, 특수연구 1 과 두 번째 연구실습은 뒤 과목과 한 학기에 같이 들어도 된다고 해서 권장으로 둔다
+OFFICIAL = {"life-sciences": [
+    *((lab, exp, True) for lab in ("F35.104L", "F35.105L") for exp in ("M1410.000100", "M1410.000200")),  # 생물학실험 1, 2 → 생명과학전공실험 1, 2
+    *((bio, exp, False) for bio in ("F35.104", "F35.105") for exp in ("M1410.000100", "M1410.000200")),  # 생물학 1, 2 → 전공실험(2025학번부터의 차례)
+    ("M1410.000100", "3346.328", False), ("M1410.000200", "3346.328", False),  # 전공실험 → 특수연구 1
+    *(("3346.328", lab, False) for lab in ("3346.324", "3346.414", "3346.325A", "3346.329A")),  # 특수연구 1 → 연구실습 1~4
+    *((lab, "3346.412A", False) for lab in ("3346.324", "3346.414", "3346.325A", "3346.329A")),  # 연구실습 → 학위논문연구(넷 중 둘)
+    ("3346.330", "3346.218", False),  # 생물학자를 위한 전산학개론 → 생물정보학개론
+]}
+
+
+def since(text: str) -> str | None:
+    """'2027-1부터' → '2027-1', '2028학년도부터' → '2028-1', 안 적혔으면 None"""
+    m = re.search(r"(20\d\d)(?:-([12])|학년도)부터", str(text or ""))
+    return f"{m.group(1)}-{m.group(2) or 1}" if m else None
+
+
+def read_prereqs(path: Path, cells: dict[str, dict[str, list[str]]], only: list[str] | None = None) -> tuple[dict, dict]:
+    """자료 조사의 화살표 표 → ({과정 id: {뒤 과목: [{code, kind, from}]}}, 뺀 까닭마다 수). cells: 과정마다 권장 학기(같은 칸인 화살표를 뺀다)"""
+    edges: list = []
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            if only and r["과정 id"] not in only:
+                continue
+            why = "개편안" if "개편안" in (r.get("비고") or "") else None
+            edges.append((r["과정 id"], r["앞 과목 번호"].strip(), r["뒤 과목 번호"].strip(), r["필수인지 권장인지"] == "필수", since(r["시행 시점"]), why))
+    for pid in dict.fromkeys(e[0] for e in edges):
+        edges += [(pid, a, b, must, None, None) for a, b, must in OFFICIAL.get(pid, [])]
+    out: dict = defaultdict(dict)
+    cut: dict[str, int] = defaultdict(int)
+    for pid, a, b, must, start, why in edges:
+        if not (CODE.fullmatch(a) and CODE.fullmatch(b)):
+            why = why or "번호 모름"
+        elif (cell := cells.get(pid, {}).get(a)) and cell == cells[pid].get(b):
+            why = why or "같은 학기 칸"
+        if why:
+            cut[why] += 1
+            continue
+        row = {"code": a, "kind": "required" if must else "recommended", **({"from": start} if must and start else {})}
+        have = out[pid].setdefault(b, [])
+        if not any(x["code"] == a for x in have):
+            have.append(row)
+    return {pid: {b: sorted(v, key=lambda x: x["code"]) for b, v in sorted(bs.items())} for pid, bs in sorted(out.items())}, dict(cut)
+
+
+def cells_of(data: dict) -> dict[str, dict[str, list[str]]]:
+    """tracks.json → {과정 id: {번호: 권장 학기}}(학과 안내가 책자를 덮는다)"""
+    out: dict = defaultdict(dict)
+    for x in [data, *(data.get("more") or [])]:
+        for pid, v in (x.get("programs") or {}).items():
+            out[pid].update(v)
+    return out
 
 
 def programs_index(root: Path = ROOT) -> list[dict]:
@@ -150,14 +254,37 @@ def report(tables: list[dict], matched: dict, progs: list[dict]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("pdf")
+    ap.add_argument("pdf", nargs="?")
     ap.add_argument("--out", help="조사 자료를 쓸 폴더")
     ap.add_argument("--repo", action="store_true", help="data/requirements/tracks.json 을 쓴다")
+    ap.add_argument("--csv", help="자료 조사의 학기표(책자에 없는 학과)")
+    ap.add_argument("--prereqs", help="자료 조사의 선이수 화살표 표")
+    ap.add_argument("--only", action="append", help="--csv, --prereqs 에서 이 과정 id 만(여러 번)")
+    ap.add_argument("--source", help="--csv, --prereqs 의 출처 글(화면은 앞에 '권장 이수 학기: ', '선이수: ')")
+    ap.add_argument("--checked-on", default=date.today().isoformat(), help="자료를 본 날(기본은 오늘)")
     a = ap.parse_args(argv)
+    path = ROOT / "data" / "requirements" / "tracks.json"
+    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if a.csv or a.prereqs:
+        if not a.source:
+            ap.error("--csv 와 --prereqs 에는 --source 가 있어야 한다")
+        cut: dict = {}
+        if a.csv:
+            key, programs = "more", {pid: v for pid, v in read_csv(Path(a.csv)).items() if not a.only or pid in a.only}
+        else:
+            key, (programs, cut) = "prereqs", read_prereqs(Path(a.prereqs), cells_of(old), a.only)
+        extra = {"checked_on": a.checked_on, "source": a.source, "programs": programs}
+        if a.repo:
+            path.write_text(json.dumps(with_more(old, extra, key), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        count = (lambda v: f"과목 {len(v)}개") if a.csv else (lambda v: f"화살표 {sum(map(len, v.values()))}개")
+        print(", ".join(f"{pid} {count(v)}" for pid, v in programs.items()) + (f" · 뺀 것 {cut}" if cut else ""))
+        return 0
+    if not a.pdf:
+        ap.error("PDF 나 --csv, --prereqs 가 있어야 한다")
     tables = read_pdf(Path(a.pdf))
     progs = programs_index()
     matched = match(tables, progs)
-    data = {"checked_on": date.today().isoformat(), "source": SOURCE, "programs": matched}
+    data = {"checked_on": a.checked_on, "source": SOURCE, "programs": matched}
     if a.out:
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
@@ -165,7 +292,8 @@ def main(argv: list[str] | None = None) -> int:
         (out / "이수표준형태_2024.json").write_text(json.dumps({"tables": raw, **data}, ensure_ascii=False, indent=1), encoding="utf-8")
         (out / "이수표준형태_2024.md").write_text(report(tables, matched, progs), encoding="utf-8")
     if a.repo:
-        (ROOT / "data" / "requirements" / "tracks.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        data.update({k: old[k] for k in ("more", "prereqs") if old.get(k)})  # 학과 안내에서 옮긴 것은 그대로
+        path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"표 {len(tables)}개, 짝 지은 앱 과정 {len(matched)}개 / {len(progs)}")
     return 0
 

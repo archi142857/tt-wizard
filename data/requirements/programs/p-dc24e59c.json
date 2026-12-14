@@ -250,7 +250,7 @@
     },
     {
      "id": "biz-ge-keys",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
@@ -2587,13 +2587,13 @@
     },
     {
      "id": "biz-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 7개 영역(언어와 문학·문화와 예술·역사와 철학·정치와 경제·인간과 사회·자연과 기술·생명과 환경) 중 4개 영역 이상, 자연과 기술 또는 생명과 환경 영역 3학점 이상 포함",
-     "min_count": 4,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
      "status": "확인",
@@ -2602,9 +2602,84 @@
       "s20"
      ],
      "note": "2023학년도 대학별 교양 이수규정과 경영대 2023학번 PDF가 같다(4개 영역). 2022·2024 해설은 3개 영역이라 적었지만 2023 판 해설은 없다.",
-     "extra": {
+     "extra_research": {
       "area": "학문의 세계"
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       },
+       {
+        "name": "자연과 기술",
+        "prefixes": [
+         "046.",
+         "L0550."
+        ],
+        "area": true
+       },
+       {
+        "name": "생명과 환경",
+        "prefixes": [
+         "047.",
+         "L0551."
+        ],
+        "area": true
+       },
+       {
+        "name": "자연과 기술 · 생명과 환경",
+        "prefixes": [
+         "046.",
+         "L0550.",
+         "047.",
+         "L0551."
+        ],
+        "area": true,
+        "min_credits": 3,
+        "also": true
+       }
+      ],
+      "min_areas": 4
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "biz-ge-pe-old",
@@ -3458,13 +3533,13 @@
     },
     {
      "id": "biz-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 7개 영역(언어와 문학·문화와 예술·역사와 철학·정치와 경제·인간과 사회·자연과 기술·생명과 환경) 중 3개 영역 이상, 자연과 기술 또는 생명과 환경 영역 3학점 이상 포함",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
      "status": "확인",
@@ -3473,9 +3548,84 @@
       "s21"
      ],
      "note": "경영대 2021~2022학번 PDF와 2022 해설(2022학년도 신입생 기준)이 같다. 2021 판 해설은 없어 2021학번은 경영대 PDF 묶음을 따른다.",
-     "extra": {
+     "extra_research": {
       "area": "학문의 세계"
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       },
+       {
+        "name": "자연과 기술",
+        "prefixes": [
+         "046.",
+         "L0550."
+        ],
+        "area": true
+       },
+       {
+        "name": "생명과 환경",
+        "prefixes": [
+         "047.",
+         "L0551."
+        ],
+        "area": true
+       },
+       {
+        "name": "자연과 기술 · 생명과 환경",
+        "prefixes": [
+         "046.",
+         "L0550.",
+         "047.",
+         "L0551."
+        ],
+        "area": true,
+        "min_credits": 3,
+        "also": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "biz-ge-pe-old",

@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import requirements_lists  # noqa: E402  (update127: 셀 수 없던 줄을 셀 수 있는 꼴로)
 import requirement_rules  # noqa: E402  (update135: 규칙 설명 줄·외국어진행강좌 셈 꼴·백엔드가 찾은 사실)
+import sti_rules  # noqa: E402  (update178: 첨단융합학부 다섯 전공)
 import english_rules  # noqa: E402  (update162: 단과대학·학번별 영어 이수 규정으로 외국어·영어 줄 맞추기)
 import snugenie  # noqa: E402  (update135: 스누지니 전공 탐색 조사 자료로 확인)
 
@@ -72,6 +73,39 @@ def name_rows(prog: dict) -> int:
             name = ROW_NAMES.get((prog.get("id"), r.get("id")))
             if name:
                 r["name"] = name
+                n += 1
+    return n
+
+
+# 요건 글도 화면에 그대로 보인다. 조사하며 적은 줄 id 와 메모가 남은 곳을 사람이 읽는 말로(update178): (과정 id, 요건 id) → [(옛 글, 새 글)]
+ROW_TEXTS = {
+    ("p-121aa7bb", "ece-core"): [("(ece-intro)", "")],
+    ("p-18cd75ef", "cse-core"): [("(공대 공통 3학점은 cse-eng-common)", "(공대 공통 3학점은 별도)")],
+    ("p-18cd75ef", "cse-ge-world"): [("(college_common.other eng-social-creative)", "")],
+    ("p-97f3ee92", "gw-recommended"): [(
+        "목록은 2026학번 판('25.11.05). 'new_in_2026_list' 표시 줄은 2026학번 판에서 굵은 글씨로 새로 들어간 줄이고, 나머지 굵은 곳은 과목번호만 새 번호(F…)로 "
+        "바뀐 것이다 → 표시 없는 줄이 2025학번 판과 같다고 본다.", "목록은 2026학번 안내(2025년 11월 5일) 기준")],
+    ("p-a758e356", "cls-other-sdm"): [
+        ("그 밖 졸업요건은 '기존 전공' 프로그램의 cls-other와 같다(", "그 밖의 졸업 요건은 기존 전공을 주전공으로 할 때와 같음("),
+        ("그 밖 졸업요건은 '기존 전공' 프로그램의 cls-other(2019~2024학번 판: 135학점 등)와 같다",
+         "그 밖의 졸업 요건은 기존 전공을 주전공으로 할 때와 같음(졸업 135학점, 등록 8학기, 첫 전공 선택 뒤 4개 학기, 평점 2.0, 졸업논문 등)")],
+    ("p-b148f5f4", "sw-practicum"): [
+        ("은 이 학번엔 전공필수(sw-core) — ", ": 전공필수. "), ("(2025-1 부터 ", "(2025-1부터 "),
+        ("들으려면 인간행동과 사회환경·사회복지실천론 선이수, 실습 특강(2025-1부터 실습 전 4회) 필요",
+         "수강하려면 인간행동과 사회환경, 사회복지실천론 선이수와 실습 특강(2025년 1학기부터 실습 전 4회) 필요")],
+}
+
+
+def plain_texts(prog: dict) -> int:
+    """ROW_TEXTS 대로 요건 글을 고친다. 고친 줄 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        for r in v.get("requirements") or []:
+            new = r.get("text") or ""
+            for a, b in ROW_TEXTS.get((prog.get("id"), r.get("id"))) or []:
+                new = new.replace(a, b)
+            if new != (r.get("text") or ""):
+                r["text"] = new
                 n += 1
     return n
 
@@ -825,11 +859,13 @@ def main(argv: list[str] | None = None) -> int:
             counted[f"스누지니 {k}"] = counted.get(f"스누지니 {k}", 0) + n
         for k, n in requirements_lists.apply(prog, tables, star).items():
             counted[k] = counted.get(k, 0) + n
+        counted["첨단융합학부"] = counted.get("첨단융합학부", 0) + int(sti_rules.apply(prog))  # update178
         counted["규칙 설명"] = counted.get("규칙 설명", 0) + requirement_rules.mark_rules(prog)  # update135
         counted["전공 학점 줄"] = counted.get("전공 학점 줄", 0) + requirements_lists.add_major_totals(prog)  # update135
         for k, n in english_rules.fix_program(prog).items():  # update162: 셀 수 있는 꼴로 바꾼 뒤 영어 규정(TEPS 경계·영어 분야·기초영어 뺌)
             counted[f"영어 규정 {k}"] = counted.get(f"영어 규정 {k}", 0) + n
         counted["대체 번호 정리"] = counted.get("대체 번호 정리", 0) + clean_alts(prog, old_codes)  # 11/17: '번호(설명)' → 번호, 조사 자료의 옛 번호
+        counted["글 다듬기"] = counted.get("글 다듬기", 0) + plain_texts(prog)  # update178: 화면 글에 남은 줄 id 와 조사 메모
         counted["출처 제목"] = counted.get("출처 제목", 0) + clean_sources(prog)  # update150: 누리집 → 홈페이지, 조사 메모는 memo 로. update152: 수강편람·스누지니 제목
         (out / "programs" / f"{prog['id']}.json").write_text(json.dumps(prog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     index = [index_entry(one.get(k), two.get(k), k[0], built) for k in keys]

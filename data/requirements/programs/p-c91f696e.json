@@ -555,7 +555,7 @@
     },
     {
      "id": "naoe-ge-keys",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
@@ -1980,20 +1980,67 @@
     },
     {
      "id": "naoe-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 5개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회) 중 4개 영역 이상",
-     "min_count": 4,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
      "status": "확인",
      "src": [
       "s14",
       "s15"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 4
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "naoe-eng-common",
@@ -3317,19 +3364,66 @@
     },
     {
      "id": "naoe-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 5개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회) 중 3개 영역 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
      "status": "확인",
      "src": [
       "s17"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "naoe-eng-common",
@@ -4642,19 +4736,66 @@
     },
     {
      "id": "naoe-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 5개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회) 중 3개 영역 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
      "status": "확인",
      "src": [
       "s17"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "naoe-eng-common",
@@ -5966,19 +6107,66 @@
     },
     {
      "id": "naoe-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 5개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회) 중 3개 영역 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
      "status": "확인",
      "src": [
       "s17"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "naoe-eng-common",
@@ -7313,19 +7501,66 @@
     },
     {
      "id": "naoe-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "학문의 세계 6학점: 5개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회) 중 2개 영역 이상. 공대 사회성·창의성 교과목군은 별도(college_common.other eng-social-creative)",
-     "min_count": 2,
+     "text": "학문의 세계 6학점: 5개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회) 중 2개 영역 이상. 공대 사회성·창의성 교과목군은 별도",
+     "min_count": null,
      "min_credits": 6,
      "courses": [],
      "status": "확인",
      "src": [
       "s28"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 2
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "naoe-social-creative",

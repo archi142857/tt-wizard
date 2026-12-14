@@ -948,6 +948,50 @@ def test_converted_rows_are_countable():
     assert n >= 1500 and no_list_ge_2025 <= 80, (n, no_list_ge_2025)
 
 
+def test_world_rows_from_text():
+    """옛 학문의 세계 글 꼴(update178): 글에 적힌 영역만 세고, 'A 또는 B 3 + C 3'(생활과학대)은 묶음마다 3학점, 권장과목(*표시)은 적힌 영역의 것만,
+    경영대는 그중 두 영역 3학점이 덧붙는다. 한 줄로 못 세는 글(치의학과)과 새 교양 체계는 그대로 둔다"""
+    star = [{"code": c} for c in ("041.035", "042.012", "043.010")]
+    rule = lambda text, cur="old": rl.rule_world({"id": "x", "type": "distribution", "text": text}, {"cur": cur, "star": star})
+    names = lambda row: [g["name"] for g in row["extra"]["groups"]]
+    [row] = rule("학문의 세계 12학점: 언어와 문학 또는 문화와 예술 3 + 역사와 철학 3 + 정치와 경제 3 + 인간과 사회 3, "
+                 "'언어와 문학, 문화와 예술, 역사와 철학' 영역 권장과목(*표시) 1과목 필수")
+    assert row["min_credits"] == 12 and names(row) == ["언어와 문학 · 문화와 예술", "역사와 철학", "정치와 경제", "인간과 사회", "권장과목"]
+    assert [g.get("min_credits") for g in row["extra"]["groups"]] == [3, 3, 3, 3, None] and "min_areas" not in row["extra"]
+    assert row["extra"]["groups"][0]["prefixes"] == ["041.", "L0545.", "042.", "L0546."] and row["extra"]["groups"][-1]["codes"] == ["041.035", "042.012", "043.010"]
+    [row] = rule("학문의 세계 12학점: 언어와 문학·문화와 예술·역사와 철학·정치와 경제 중 3개 영역 이상에서 12학점, '언어와 문학, 문화와 예술' 영역 권장과목(*표시) 1과목 필수")
+    assert row["extra"]["min_areas"] == 3 and names(row) == [*rl.WORLD[:4], "권장과목"]  # 간호대: 네 영역, 권장과목은 두 영역의 것
+    assert row["extra"]["groups"][-1]["codes"] == ["041.035", "042.012"] and row["extra"]["groups"][-1]["also"] is True
+    [row] = rule("학문의 세계 12학점: 6개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회, 생명과 환경) 중 4개 영역 이상")
+    assert names(row) == [*rl.WORLD[:5], "생명과 환경"] and row["extra"]["min_areas"] == 4  # 컴퓨터공학부: 자연과 기술은 안 센다
+    [row] = rule("학문의 세계 7개 영역(" + "·".join(rl.WORLD) + ") 중 4개 영역에서 12학점 이상")
+    assert row["min_credits"] == 12 and names(row) == rl.WORLD
+    [row] = rule("학문의 세계 12학점: 7개 영역(" + "·".join(rl.WORLD) + ") 중 3개 영역 이상, 자연과 기술 또는 생명과 환경 영역 3학점 이상 포함")
+    extra = row["extra"]["groups"][-1]
+    assert row["extra"]["min_areas"] == 3 and extra == {"name": "자연과 기술 · 생명과 환경", "prefixes": ["046.", "L0550.", "047.", "L0551."], "area": True,
+                                                        "min_credits": 3, "also": True}
+    assert rule("학문의 세계 12학점: 언어와 문학·문화와 예술·정치와 경제 중 2개 분야 이상 6학점 + 역사와 철학 3 + 인간과 사회 3") is None
+    assert rule("학문의 세계 12학점: 5개 영역 중 3개 영역 이상", cur="new") is None
+    assert rule("학문의 세계 12학점: 8개 영역(언어와 문학, 문화와 예술) 중 3개 영역 이상") is None  # 적힌 수와 영역이 어긋난다
+
+
+def test_area_rows_stand_with_ge():
+    """조사 자료가 '분배 이수'로 적은 교양 영역 줄(지성의 열쇠, 학문의 세계)은 확인된 것이면 모두 교양 줄이다(update178): 공통 카드에 서고 로드맵의 교양 자리가 된다.
+    화면에 나오는 이름과 글에는 줄 id 나 조사 메모가 없다"""
+    import re
+    inner = re.compile(r"\b[a-z]{2,}(?:[-_][a-z0-9]+)+\b")
+    seen = 0
+    for pid, prog in programs().items():
+        for v in prog["versions"]:
+            for r in v["requirements"]:
+                if r["text"].startswith(("지성의 열쇠", "학문의 세계")) and r["status"] == "확인":
+                    seen += 1
+                    assert r["type"] == "ge", (pid, v["entry_years"], r["id"])
+                for k in ("text", "name"):
+                    assert not inner.search(r.get(k) or ""), (pid, r["id"], r[k])
+    assert seen >= 400, seen
+
+
 @node
 def test_area_lists_undecided_and_nearest(tmp_path):
     """update128(사용자 11/16 '영역이 나뉘면 영역 다 나눠줘야지… 최대한 정보를 다 넣어', '아예 없는 것도 있냐'):
