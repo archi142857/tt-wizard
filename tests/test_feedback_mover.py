@@ -67,6 +67,8 @@ def test_issue_shape():
     assert "받은 때: 2026-12-17 15:30(한국 시각)" in a["body"] and a["body"].endswith("<!-- feedback:abc123 -->\n")
     b = fm.issue_of("x", doc("x", kind="idea", title="", what="위젯에 다음 수업 장소도\n자세히")["fields"])
     assert b["title"] == "[제안] 위젯에 다음 수업 장소도" and b["labels"] == ["enhancement"] and b["body"].startswith("### 제안 내용\n\n")  # 제목이 비면 내용 첫 줄
+    s = fm.issue_of("s", doc("s", kind="source", title="[출처] 동물생명공학전공 · 졸업논문", what="https://a.snu.ac.kr/b.pdf\n\n3쪽 표")["fields"])  # 졸업 요건 출처 알려 주기(update180)
+    assert s["title"] == "[출처] 동물생명공학전공 · 졸업논문" and s["labels"] == ["documentation"] and s["body"].startswith("### 문서 주소와 내용\n\nhttps://a.snu.ac.kr/b.pdf\n\n3쪽 표")
     c = fm.issue_of("y", doc("y", title="머리말 없음", app="")["fields"])
     assert c["title"] == "[버그] 머리말 없음" and "### 앱 정보\n\n모름" in c["body"]
 

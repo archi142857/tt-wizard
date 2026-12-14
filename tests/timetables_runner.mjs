@@ -43,6 +43,11 @@ const later = (c, mins) => ({ ...c, sections: c.sections.map((x) => ({ ...x, mee
   const afterDelete = T.deleteTimetable(list, a.id);
   out.titles.primaryAfterDelete = afterDelete.filter((x) => x.primary).length;
   out.titles.setPrimary = T.setPrimary(list, d.id).map((x) => !!x.primary);
+  // '친구에게 보이기'는 학기의 값(update179): 대표가 바뀌면 새 대표로 옮기고 전 대표에서는 뺀다. 끈 시간표를 복사해도 사본에는 없다
+  const LATER = new Date("2026-10-23T10:00:00Z"), bits = (l) => l.map((x) => [!!x.primary, !!x.shareOff, x.shareAt || "", x.updated]);
+  const off = [T.setShare(a, false, NOW), b];
+  out.share = { off: bits(off), moved: bits(T.setPrimary(off, b.id, LATER)), deleted: bits(T.deleteTimetable(off, a.id)), copy: "shareOff" in T.copyTimetable(off[0], off, NOW),
+    on: bits([T.setShare(T.setPrimary(off, b.id, LATER)[1], true, LATER)]), same: T.keepShare(list) === list, kept: bits(T.parseList(JSON.parse(JSON.stringify(off)), "2026-2")) };
   // 이름을 안 주면 '시간표 n'(비는 가장 작은 번호). 빈칸뿐인 이름도 안 준 것으로
   let plain = [];
   for (let k = 0; k < 3; k++) plain.push(T.createTimetable(plain, "2026-2", { title: k === 1 ? "   " : "", now: NOW }));

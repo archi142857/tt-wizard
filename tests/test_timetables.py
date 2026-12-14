@@ -42,6 +42,16 @@ def test_titles_and_primary(out):
     assert t["plainCopy"] == "시간표 1 (2)"  # 복사본은 '이름 (2)'부터
 
 
+def test_share_moves_with_primary(out):
+    """'친구에게 보이기'를 끈 학기(디자인 188판, update179): 새 대표가 이어받는다. [대표, 끔, 고른 때, 고친 때]"""
+    s, at = out["share"], "2026-10-22T10:00:00.000Z"
+    assert s["off"] == [[True, True, at, at], [False, False, "", at]] == s["kept"]
+    assert s["moved"] == [[False, False, "", "2026-10-22T10:00:00.001Z"], [True, True, at, "2026-10-23T10:00:00.001Z"]]  # 바뀐 것은 다른 기기도 받게 1ms 늦춘다
+    assert s["deleted"] == [[True, True, at, "2026-10-22T10:00:00.002Z"]]
+    assert s["on"] == [[True, False, "2026-10-23T10:00:00.000Z", "2026-10-23T10:00:00.000Z"]]
+    assert s["copy"] is False and s["same"] is True  # 고른 적이 없으면 받은 목록 그대로
+
+
 def test_add_items(out):
     i = out["items"]
     assert i["askOverlap"] == ["A-001"] and i["askUnchanged"] and i["askRemoved"] == []  # 겹치면 넣지 않고 무엇과 겹치는지 알린다

@@ -10,11 +10,12 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 
 ## 저장 형식
 
-학기마다 목록 하나. 기기에만 둔다(서버로 보내지 않는다).
+학기마다 목록 하나. 기기에 두고, 로그인하면 계정과도 맞춘다(`docs/account.md`).
 
 ```
 시간표 { v: 1, id, sem: "2026-2", title, created, updated,      ISO 시각
          primary?: true,                                        학기마다 하나('대표 시간표', 앞으로 위젯·오늘 수업이 쓴다)
+         shareOff?: true, shareAt?,                             그 학기의 '친구에게 보이기'(끔, 마지막으로 고른 때). 대표에만 있다(`docs/account.md`)
          source: "manual" | "search",                           직접 만든 것 | 탐색 결과에서 저장한 것
          from?: { home, mode },                                 탐색에서 저장했을 때의 출발·이동 기준
          items: [항목, ...] }
@@ -45,7 +46,8 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 | `nextTitle(list)` | 새 시간표의 기본 이름 `시간표 n`(n 은 1 부터 이 학기에 비는 가장 작은 번호). 저장하기는 이름을 묻지 않고 이것으로 만든다 |
 | `renameTimetable(t, title, list)` | `{t}` 또는 `{problem: "empty" \| "duplicate"}`. 이름은 공백을 줄이고 `TITLE_MAX`(30)자까지 |
 | `copyTimetable(t, list)` | 복사본 `이름 (2)`부터 비는 번호(디자인 규칙 `시간표 1 (2)`. 이름 끝의 ` (n)` 은 떼고 붙인다). 대표는 옮기지 않는다 |
-| `deleteTimetable(list, id)`, `setPrimary(list, id)` | 지우기(대표를 지우면 가장 최근에 고친 것이 대표), 대표 바꾸기 |
+| `deleteTimetable(list, id)`, `setPrimary(list, id)` | 지우기(대표를 지우면 가장 최근에 고친 것이 대표), 대표 바꾸기. 새 대표가 그 학기의 '친구에게 보이기'를 이어받는다 |
+| `setShare(t, on)`, `keepShare(list)` | 대표 시간표의 '친구에게 보이기'를 켜고 끄기, 학기에서 가장 나중에 고른 것을 대표에 모으기(update179, `docs/account.md`) |
 | `sectionItem(course, section, {meetings, alts})` | 편람 분반 → 강좌 항목. `meetings` 가 편람과 다르면 `own` 으로 |
 | `customItem({title, meetings, memo, color})` | 직접 넣은 일정 항목. `meetings` 는 `{day, start, end, building, room(또는 place)}` 나 저장한 꼴의 배열. `color` 는 시트에서 고른 색(0~7 정수만, 아니면 버린다. update151) |
 | `nextColor(t)` | 이 시간표에 새 항목을 넣으면 받을 색(0~7, `addItem` 이 주는 안 쓰는 가장 작은 번호). 직접 추가 시트의 색 줄이 처음 골라 둘 값(디자인 162판, update151) |

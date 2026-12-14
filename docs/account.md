@@ -19,7 +19,7 @@
 
 | 경로 | 무엇 | 누가 |
 | --- | --- | --- |
-| `users/{uid}`, `users/{uid}/timetables/{id}` | 내 시간표 사본(기기 꼴, 교수 이름·출발 지점 뺌, 수업은 `{day,start,end,building,room}`), 지운 것은 `{id, sem, deleted, updated}`. `users/{uid}` 에는 `updated`, 졸업 요건 정보 `grad`(update168), 친구에게 붙인 이름 `names`(update174), 가입 확인 기록 `terms`(동의한 이용약관 시행일 `YYYY-MM-DD`)와 `agreed`(서버 시각) | 나만. 가입 확인 기록은 둘을 같이 한 번만 쓰고 바꾸거나 떼지 못한다(update174, 법무 12/1. 계정 삭제로 문서째 지우는 것은 된다) |
+| `users/{uid}`, `users/{uid}/timetables/{id}` | 내 시간표 사본(기기 꼴, 교수 이름·출발 지점 뺌, 수업은 `{day,start,end,building,room}`), 지운 것은 `{id, sem, deleted, updated}`(대표였던 것은 `친구에게 보이기`의 `shareOff`, `shareAt` 도). `users/{uid}` 에는 `updated`, 졸업 요건 정보 `grad`(update168), 친구에게 붙인 이름 `names`(update174), 가입 확인 기록 `terms`(동의한 이용약관 시행일 `YYYY-MM-DD`)와 `agreed`(서버 시각) | 나만. 가입 확인 기록은 둘을 같이 한 번만 쓰고 바꾸거나 떼지 못한다(update174, 법무 12/1. 계정 삭제로 문서째 지우는 것은 된다) |
 | `profiles/{uid}` | 닉네임·계정 번호 `tag`(친구 기능을 켤 때)·찾는 열쇠 `handle`(`닉네임#번호`, 닉네임은 소문자·띄어쓰기 없이, update138)·`oldHandle`(네 자리 때 열쇠, 그때 만든 사람만), `showSchool`(학교 계정 보이기, 처음 true)·`school`(보이게 두었고 확인된 snu.ac.kr 메일일 때만 true, 규칙이 토큰으로 본다, update112) | 로그인한 사람이 uid 로 하나씩 읽음(목록째는 막음, update116), 나만 씀(관리자는 번호와 열쇠만). 닉네임 글자(한글·영문·숫자·밑줄, 가운데 공백 하나)와 거르는 말은 규칙도 본다(sync.js `NICK_RE`·`BANNED` 와 같게, update143 보안 점검) |
 | `numbers/{번호}` | uid. 계정 번호(숫자 여섯 자리, 0으로 시작해도 됨) 하나에 한 사람(update136·139). 거둔 번호는 `{retired: true}`(누구 것이었는지 없이 남아 다시 안 줌) | 본인과 관리자만 읽음(남은 못 읽어 번호만으로 누구인지 모른다. 빈 번호인지는 누구나, update138), 내 프로필이 가리킬 때만 만들고 프로필을 지울 때만 거둠(관리자는 번호 바꿔 주기), 아무도 못 지움(콘솔만) |
 | `handles/{닉네임#번호}` | uid. 친구 찾는 열쇠(update138). 예전 `닉네임#네 자리` 열쇠도 여기(그때 초대 링크가 열리게, 닉네임을 바꾸거나 계정을 지울 때까지) | 로그인한 사람이 열쇠로 하나씩 읽음(목록째는 막음), 내 프로필이 가리킬 때만 만들고 더는 안 가리킬 때 지움(닉네임 바꾸기·번호 바꿔 주기·계정 삭제. 닉네임이 들어 있어 남기지 않는다) |
@@ -32,7 +32,7 @@
 | `adminKeys/{uid}` | 관리자 비밀번호를 그 사람 기기에서 PBKDF2-SHA256(21만 번, 소금 uid)로 섞은 값 `h`(update140) | 아무도 못 읽음(아직 없는지만 본인이 앎). 처음 한 번 본인이 정하고, 바꾸기는 열린 동안 본인만, 주인이 처음으로 돌림 |
 | `adminSessions/{uid}` | 관리자 화면이 열린 때 `{until, proof, n}`(update140) | 본인만 읽음. 비밀번호로 만든 증명이 맞고 2분 안에 맞는 값을 넣어 봤을 때만 열리고(60분 안), 잠그기는 `until` 을 지금으로. 주인이 다른 관리자를 잠금 |
 | `adminTries/{uid}` | 잠금을 풀기 전에 넣어 본 값 `{n, at, guess: sha256(h\|n), w(한 시간 칸이 시작한 때), k(그 칸에서 넣어 본 수)}`(update143 보안 점검) | 본인만 읽음. 맞든 틀리든 받고(맞는지 알려 주지 않는다) 한 시간 칸에 열 번까지. 주인이 다른 관리자 것을 지움 |
-| `feedback/{id}`, `feedbackLimit/all` | 의견 보내기(update176) `{kind: 'bug'\|'idea', title(60자), what(1~500자), app(160자), at(서버 시각)}`. 계정, uid, 연락처는 없다. `feedbackLimit/all` = `{w(한 시간 칸이 시작한 때), k(그 칸에서 받은 수, 30까지), last(같이 둔 의견)}` | 누구나(로그인 안 해도) 의견 하나와 칸을 같이 쓴다. 칸은 누구나 읽고, 의견은 아무도 못 읽고 고치지 못한다(비공개 저장소의 Actions 가 서비스 계정으로 읽어 이슈로 옮기고 지운다). 켜는 날(`feedbackOpen`) 전에는 아무도 못 쓴다 |
+| `feedback/{id}`, `feedbackLimit/all` | 의견 보내기(update176) `{kind: 'bug'\|'idea'\|'source'(출처 알려 주기, update180), title(60자), what(1~500자), app(160자), at(서버 시각)}`. 계정, uid, 연락처는 없다. `feedbackLimit/all` = `{w(한 시간 칸이 시작한 때), k(그 칸에서 받은 수, 30까지), last(같이 둔 의견)}` | 누구나(로그인 안 해도) 의견 하나와 칸을 같이 쓴다. 칸은 누구나 읽고, 의견은 아무도 못 읽고 고치지 못한다(비공개 저장소의 Actions 가 서비스 계정으로 읽어 이슈로 옮기고 지운다). 켜는 날(`feedbackOpen`) 전에는 아무도 못 쓴다 |
 
 규칙은 콘솔 Firestore > 규칙에 그대로 붙여 게시한다(백엔드가 사용자 크롬에서. 규칙 파일이 바뀌면 다시 게시). 규칙 파일의 설명은 사람이 읽는 글로 둔다
 (사용자 11/17 '파이어베이스 규칙 좀 사람처럼 써봐': 판 번호·세션 이름 없이 무엇을 왜 막는지만). 시험: `.github/workflows/firebase.yml`(에뮬레이터, `tests/rules_test.mjs` 152가지,
@@ -83,11 +83,12 @@
 사용자 12/3 '저거 깃허브 페이지로 넘기지 말고 앱 안에서 자동으로 제보, 제안 되도록 바꿔줘', 받는 곳은 '비공개 GitHub 이슈로'(12/3). 흐름은 `docs/feedback.md` 2절.
 - `feedbackOn()`: 켜는 날(`FEEDBACK_FROM`, 한국 날짜. 처리방침 다음 판 시행일이라 법무 답 뒤에 정한다. 그 전에는 `null`)이 지났나. 켜기 전 앱은 지금처럼 GitHub 를 연다.
   규칙의 `feedbackOpen()` 날을 같이 바꾼다(`tests/test_account.py` 가 둘이 같은지 본다).
-- `sendFeedback({ kind: 'bug' | 'idea', title, what, app })` → `{ id }`. `title` 은 머리말(`[버그] `, `[제안] `)을 붙인 제목(비워도 됨), `what` 은 내용(꼭), `app` 은 앱 정보
+- `sendFeedback({ kind: 'bug' | 'idea' | 'source', title, what, app })` → `{ id }`. `title` 은 머리말(`[버그] `, `[제안] `)을 붙인 제목(비워도 됨), `what` 은 내용(꼭), `app` 은 앱 정보
   (`0.12.4 · Android 14 · 앱 · 2026년 2학기`). 앞뒤 빈칸을 떼고 60, 500, 160자에서 자른다(`FEEDBACK_LIMITS`). 로그인하지 않아도 되고(로그인한 적 없는 기기도 이때만 SDK 를 받는다),
   계정, uid 는 붙이지 않는다. 트랜잭션 하나로 `feedbackLimit/all` 칸과 의견을 같이 쓴다: 모두 합해 한 시간 칸에 `FEEDBACK_HOURLY`(30)개까지. 칸이 이어지는지는 규칙이 서버 시각으로
   보고, 기기 시계로 짐작한 쪽이 막히면 다른 쪽으로 한 번 더 쓴다.
-  실패 `err.code`: `OFF`(켜는 날 전), `BAD_KIND`, `EMPTY`, `OFFLINE`(연결 없음), `LIMIT`(이번 한 시간 칸이 다 참), `FAILED`. 시험은 `tests/feedback_runner.mjs`(가짜 Firestore)와 `rules_test.mjs`.
+  `source` 는 졸업 요건 '출처 알려 주기'(update180, `docs/feedback.md` 2-1절): `title` 은 `[출처] 과정 이름 · 줄 이름`, `what` 은 첫 줄이 공개 문서 주소(꼭), 한 줄 비우고 문서 내용.
+  실패 `err.code`: `OFF`(켜는 날 전), `BAD_KIND`, `EMPTY`, `NO_URL`(`source` 의 첫 줄이 http 주소가 아님), `OFFLINE`(연결 없음), `LIMIT`(이번 한 시간 칸이 다 참), `FAILED`. 시험은 `tests/feedback_runner.mjs`(가짜 Firestore)와 `rules_test.mjs`.
 
 ### 번호 바꿔 주기(관리자, update134·136·138·139)
 
@@ -220,8 +221,23 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   다시 로그인할 때 서버 시간표를 '이 기기에서 지운 것'으로 보고 지움 표시를 올린다.
 
 - 맞추기: 기기 자료가 먼저. 같은 id 는 `updated` 가 늦은 쪽, 지운 것은 지움 표시로 다른 기기에서도 지운다(지난번 서버에 있던 id 를 기기 `syncKnown` 에 둔다).
-  처음 로그인 때 이름이 겹치면 '이름 (2)'. 학기마다 대표는 하나(늦게 고친 쪽). 받은 시간표는 이 기기의 출발 지점·교수 이름을 이어 쓴다.
-- 친구에게 숨기기: 항목 `hidden: true`, 시간표 `shareOff: true`(timetables.js parseList 가 남긴다). 친구 기능을 켠 뒤(닉네임이 있으면) 맞출 때마다 친구 사본을 올린다.
+  이름이 겹치면 '이름 (2)'. 학기마다 대표는 하나(늦게 고친 쪽, `setPrimary` 는 새 대표의 `updated` 를 지금으로). 받은 시간표는 이 기기의 출발 지점·교수 이름을 이어 쓴다.
+  지우고 맞춘 뒤(맞추기 3초, 스낵바 5초)에 되돌린 것은 `syncKnown` 에 없는데 목록에 있는 것으로 알아보고 되살려 올린다(update179. 그 전에는 다음에 맞출 때 다시 사라졌다).
+- 이 계정과 처음 맞추는 기기(`syncKnown` 이 없거나 다른 계정 것, `mergeTimetables` 의 `first`)는 계정 것을 지킨다(디자인 12/14, update179): 이 기기 것은 그대로 남고 계정 것이 더해지며,
+  이름이 겹치면 이 기기 것에 '(2)'를 붙여 올리고, 계정의 대표에 든 것이 있으면 그대로 대표다(비어 있으면 늦게 고친 쪽). 학기마다 50개(`PER_SEMESTER_MAX`)는 새로 만들 때만 보는 수라
+  합쳐서 넘으면 다 둔다.
+- 친구에게 숨기기: 항목 `hidden: true`. 친구 기능을 켠 뒤(닉네임이 있으면) 맞출 때마다 친구 사본을 올린다.
+- '친구에게 보이기'는 **학기의 값**이다(디자인 188판, 처리방침 "'친구에게 보이기'를 켠 학기별 대표 시간표"): 끈 학기는 대표를 바꾸거나 지워도, 하나뿐인 시간표를 지우고 새로 만들어도,
+  다른 기기와 합쳐도 다시 켤 때까지 꺼져 있다. 값은 그때의 대표 시간표에 둔다: `shareOff: true`(끔), `shareAt`(마지막으로 고른 때). 고른 적이 없으면 둘 다 없고 보인다.
+  대표가 바뀌면 `timetables.keepShare` 가 그 학기에서 가장 나중에 고른 것을 새 대표로 옮기고 다른 시간표에서는 뺀다(`setPrimary`, `deleteTimetable`, `mergeTimetables`, `friendCopies` 가 부른다).
+  지운 시간표의 값은 지움 표시에 남는다. 옮기느라 바뀐 시간표는 `updated` 를 1ms 만 늦춘다: 다른 기기도 받지만, 아직 맞추지 않은 기기에서 고친 내용은 덮지 않는다.
+  스위치는 `setShare(t, 켬)` 으로 바꾼다(고른 때를 적는다. 적지 않고 `shareOff` 만 바꾸면 자주 맞추지 않는 두 기기에서 앞에 고른 것이 이길 수 있다).
+  - 시간표 내용과 따로 합친다(`mergeTimetables`): 이 기기와 서버의 그 학기 문서(지움 표시도)를 통틀어 가장 나중에 고른 것을 대표에 둔다. 그래서 한 기기에서 끈 것을 모르는 다른 기기가
+    같은 시간표를 늦게 고쳐 올려도, 고친 내용만 남고 꺼진 것은 그대로다.
+  - `shareAt` 을 모르는 옛 앱(0.12.5 까지)에서 끈 것은 `updated` 를 고른 때로 본다. 켠 것은 `openedByOldApp` 으로 안다: 꺼 둔 것이 서버에 올라간 뒤(`last`, 지난번 맞춘 때의 1분 앞)
+    그 대표가 서버에서 값 없이 새것이 됐고, 그 값이 그 학기의 다른 시간표에도 없을 때다(있으면 켠 것이 아니라 대표를 바꾼 것이다).
+  - 남은 틈 하나: 끄고 나서 맞추기 전에(3초 안이나 오프라인) 그 학기에 하나뿐인 시간표를 지우면 끈 기록이 어디에도 없어 새로 만든 시간표가 보인다.
+  - update178 까지는 새 대표로 옮기지 않아 꺼 둔 학기가 다시 보였다. 그때 전 대표에 남은 값은 처음 맞출 때 새 대표가 이어받아 다시 꺼진다. 앱은 0.12.5 까지 그대로고 다음 판부터 고친 것이 든다.
 - 앱 안 로그인(update111): 웹뷰는 구글 로그인 창을 못 띄운다(구글이 막는다). 그래서 앱 플러그인 `TTWAuth`(`AuthPlugin.java`)가 폰의 구글 계정 고르기
   (AndroidX Credential Manager 의 'Google 계정으로 로그인' 시트, `GetSignInWithGoogleOption`)로 id 토큰을 받고, `native.js` 의 `TTW_APP.googleSignIn({ clientId })` 로
   `account.js` 에 넘긴다. `account.js` 는 `GoogleAuthProvider.credential(idToken)` 으로 Firebase 에 들어간다(웹뷰 안 Firebase 가 로그인 상태를 IndexedDB 에 둔다).

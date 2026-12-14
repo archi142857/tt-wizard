@@ -50,6 +50,12 @@ out.bad = [await tryCode(() => account.sendFeedback({ ...msg, kind: "praise" }))
 const long = await account.sendFeedback({ kind: "idea", title: "가".repeat(80), what: "나".repeat(700), app: "다".repeat(200) });
 const l = docs.get(`feedback/${long.id}`);
 out.cut = [l.title.length, l.what.length, l.app.length, docs.get("feedbackLimit/all").k];
+// 2-1. 출처 알려 주기(update180): 첫 줄이 문서 주소여야 하고, 나머지는 같은 길
+const src = { kind: "source", title: "[출처] 동물생명공학전공 · 졸업논문", what: "https://animalbiotech.snu.ac.kr/졸업요건.pdf\n\n3쪽 표에 논문 과목이 적혀 있어요", app: msg.app };
+docs.delete("feedbackLimit/all");
+const s1 = docs.get(`feedback/${(await account.sendFeedback(src)).id}`);
+out.source = [s1.kind, s1.title, s1.what === src.what, (await account.sendFeedback({ ...src, what: "http://a.snu.ac.kr" })).id !== undefined,
+  ...(await Promise.all(["3쪽 표를 봐 주세요 https://a.snu.ac.kr", "a.snu.ac.kr/b", "https://", "javascript://a.b"].map((what) => tryCode(() => account.sendFeedback({ ...src, what }))))).map((x) => x.code)];
 // 3. 한 시간 칸이 차면 LIMIT, 칸이 지나면 새 칸
 docs.set("feedbackLimit/all", { w: stamp(now() - 10 * 60e3), k: 30, last: "x" });
 out.limit = await tryCode(() => account.sendFeedback(msg));

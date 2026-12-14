@@ -1,9 +1,10 @@
 // TT Wizard 저장한 시간표 — 백엔드 세션. 화면(app.js)의 '내 시간표'(SNUTT 처럼 분반을 직접 골라 만드는 시간표)와
 // 탐색 결과의 '저장하기'가 쓰는 자료 형식과 다루는 함수. 화면·기기 저장은 하지 않는다(순수 함수. 받은 것을 고치지 않고 새로 돌려준다).
 //
-// 저장 형식(학기마다 목록 하나. app.js 가 store.set(semKey("timetables"), serialize(list)) 처럼 기기에 둔다. 서버로 보내지 않는다.
+// 저장 형식(학기마다 목록 하나. app.js 가 store.set(semKey("timetables"), serialize(list)) 처럼 기기에 둔다. 로그인하면 sync.js 가 계정과 맞춘다.
 //   기기에 두는 열쇠는 STORE_KEYS, 첫 탭 고르기는 hasTimetables, 칸 색 설정은 colorMode)
 //   시간표 { v: 1, id, sem: "2026-2", title, created, updated(ISO 시각), primary?: true(학기마다 하나, '대표 시간표'),
+//            shareOff?: true, shareAt?(그 학기의 '친구에게 보이기'를 끔, 마지막으로 고른 때. 대표에만 있다: keepShare),
 //            source: "manual" | "search", from?: {home, mode}(탐색에서 저장했을 때의 출발·이동 기준), items: [항목, ...] }
 //   강좌 항목 { course: 교과목번호, no: 강좌번호, name, instructor, credit, cls,   ← 과목이 편람에서 사라져도 보이게 적어 둔다
 //              base: 저장(또는 '편람대로')할 때의 편람 수업 [[요일, 시작, 끝, 건물, 강의실], ...],
@@ -123,28 +124,81 @@ export function renameTimetable(t, title, list, now = new Date()) {
 export function copyTimetable(t, list, now = new Date()) {
   if (list.length >= PER_SEMESTER_MAX) return null;
   const at = now.toISOString();
-  const { primary, ...rest } = t;
+  const { primary, shareOff, shareAt, ...rest } = t;
   return { ...rest, id: newId("t"), title: uniqueTitle(t.title, list.map((x) => x.title), { copy: true }), created: at, updated: at,
     items: t.items.map((it) => ({ ...it })) };
 }
 
-/** 지우고 남은 목록. 대표를 지웠으면 가장 최근에 고친 것이 대표가 된다 */
+/** 지우고 남은 목록. 대표를 지웠으면 가장 최근에 고친 것이 대표가 된다('친구에게 보이기'도 이어받는다: keepShare) */
 export function deleteTimetable(list, id) {
   const gone = list.find((x) => x.id === id);
   const rest = list.filter((x) => x.id !== id);
   if (gone && gone.primary && rest.length) {
     const next = rest.reduce((a, b) => (b.updated > a.updated ? b : a));
-    return rest.map((x) => (x === next ? { ...x, primary: true } : x));
+    return keepShare(rest.map((x) => (x === next ? { ...x, primary: true, updated: justAfter(x.updated) } : x)), [gone]);
   }
   return rest;
 }
 
-/** 대표 시간표 바꾸기(학기마다 하나) */
-export function setPrimary(list, id) {
-  return list.map((x) => {
+/** 대표 시간표 바꾸기(학기마다 하나). 새 대표는 지금 고친 것으로 해서 다른 기기의 대표도 바뀌고(sync.mergeTimetables 는 늦게 고친 쪽), '친구에게 보이기'를 이어받는다 */
+export function setPrimary(list, id, now = new Date()) {
+  return keepShare(list.map((x) => {
     const { primary, ...rest } = x;
-    return x.id === id ? { ...rest, primary: true } : rest;
+    return x.id === id ? { ...rest, primary: true, updated: now.toISOString() } : rest;
+  }));
+}
+
+// ---------------------------------------------------------------- 친구에게 보이기(학기의 값)
+//
+// 디자인 188판: "끈 학기는 대표 시간표를 바꾸거나 지워도, 다른 기기에서 로그인해 합쳐도 사용자가 다시 켤 때까지 꺼져 있다". 값은 그 학기의 대표 시간표에 둔다:
+//   shareOff(true 면 끔), shareAt(마지막으로 고른 때, ISO). 고른 적이 없으면 둘 다 없고 친구에게 보인다.
+// 대표가 바뀌면 그 학기에서 가장 나중에 고른 것을 새 대표가 이어받고 다른 시간표에서는 뺀다(update179. 그 전에는 새 대표로 옮기지 않아 다시 보였다)
+
+/** '친구에게 보이기'를 마지막으로 고른 때. 고른 적이 없으면 ""(shareAt 을 모르는 0.12.5 까지의 앱에서 끈 것은 고친 때로 본다) */
+export const shareTime = (t) => t.shareAt || (t.shareOff ? t.updated || "" : "");
+/** a 보다 b 를 나중에 골랐나. 고른 때가 같은데 다르면 늦게 고친 쪽(고른 때를 적지 않고 바꾼 화면), 그것도 같으면 끈 쪽 */
+export function laterShare(a, b) {
+  const x = shareTime(a), y = shareTime(b);
+  if (x !== y) return y > x;
+  if (!a.shareOff === !b.shareOff) return false;
+  return x && a.updated !== b.updated ? String(b.updated) > String(a.updated) : !!b.shareOff;
+}
+
+/** '친구에게 보이기'를 켜고 끈 시간표 */
+export function setShare(t, on, now = new Date()) {
+  const { shareOff, ...rest } = t;
+  const at = now.toISOString();
+  return { ...rest, ...(on ? {} : { shareOff: true }), shareAt: at, updated: at };
+}
+
+/**
+ * 학기 목록의 '친구에게 보이기'를 대표에 모은다: 가장 나중에 고른 것(laterShare). others = 목록에 없지만 견줄 것(지운 시간표, 서버 문서).
+ * 값이 바뀐 시간표는 고친 때를 1ms 늦춰 다른 기기도 받게 한다(지금으로 하면 아직 맞추지 않은 다른 기기의 고친 내용을 덮는다). 바뀐 것이 없으면 받은 목록 그대로
+ */
+export function keepShare(list, others = []) {
+  const top = list.find((t) => t.primary && !t._newer);
+  if (!top) return list;
+  const pick = [...list.filter((t) => !t._newer), ...others].reduce((a, b) => (laterShare(a, b) ? b : a), top), at = shareTime(pick);
+  let changed = false;
+  const put = (t, share) => { changed = true; return { ...t, ...share, updated: justAfter(t.updated) }; };
+  const out = list.map((t) => {
+    if (t._newer) return t;
+    if (t === top) {
+      if (pick === top) return t;
+      const { shareOff, shareAt, ...rest } = t;
+      return put(rest, { ...(pick.shareOff ? { shareOff: true } : {}), ...(at ? { shareAt: at } : {}) });
+    }
+    if (!t.shareOff && !t.shareAt) return t;
+    const { shareOff, shareAt, ...rest } = t;
+    return put(rest, {});
   });
+  return changed ? out : list;
+}
+
+/** 이 때보다 1ms 늦은 때(ISO). 때가 아니면 지금 */
+export function justAfter(iso) {
+  const ms = Date.parse(iso);
+  return new Date(Number.isFinite(ms) ? ms + 1 : Date.now()).toISOString();
 }
 
 // ---------------------------------------------------------------- 항목 넣고 빼기
@@ -386,6 +440,8 @@ export function parseList(raw, sem) {
       created: String(r.created || ""), updated: String(r.updated || r.created || ""), source: r.source === "search" ? "search" : "manual", items };
     if (r.primary === true) t.primary = true;
     if (r.shareOff === true) t.shareOff = true; // 친구에게 보이기 끔(update110)
+    if (typeof r.shareAt === "string" && r.shareAt) t.shareAt = r.shareAt; // 그것을 마지막으로 고른 때(update179)
+    else if (t.shareOff && t.updated) t.shareAt = t.updated; // shareAt 을 모르는 판에서 끈 것
     if (r.from && typeof r.from === "object") t.from = { home: String(r.from.home ?? ""), mode: String(r.from.mode ?? "") };
     out.push(t);
   }

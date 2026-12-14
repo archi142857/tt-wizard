@@ -464,7 +464,7 @@ await check("500자 넘는 내용 막음", assertFails(sendFb(anon, "fb3", { w: 
 await check("60자 넘는 제목 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { title: "가".repeat(61) })));
 await check("모르는 칸 막음(uid)", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { uid: "A" })));
 await check("기기 시각 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { at: Timestamp.fromDate(new Date()) })));
-await check("500자 내용은 받음", assertSucceeds(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { what: "가".repeat(500), title: "" })));
+await check("500자 내용은 받음(졸업 요건 출처)", assertSucceeds(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { kind: "source", what: "가".repeat(500), title: "" })));
 await owner((o) => setDoc(doc(o, "feedbackLimit", "all"), { w: g1.w, k: 30, last: "fb3" }));
 await check("한 시간 칸이 차면(30개) 막음", assertFails(sendFb(anon, "fb4", { w: g1.w, k: 31 })));
 await owner((o) => setDoc(doc(o, "feedbackLimit", "all"), { w: Timestamp.fromMillis(Date.now() - 61 * 60e3), k: 30, last: "fb3" }));

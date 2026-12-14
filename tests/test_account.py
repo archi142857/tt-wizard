@@ -66,6 +66,40 @@ def test_merge(r):
     assert t["title"] == "고친 이름" and t["from"]["home"] == "919" and t["items"][0]["instructor"] == "김교수" and r["newer"]["upload"] == []
 
 
+def test_share_is_a_term_setting(r):
+    """'친구에게 보이기'는 학기의 값이다(디자인 188판 '사용자가 다시 켤 때까지 꺼져 있다', update179): 대표를 바꾸거나 지워도, 하나뿐인 것을 지우고 새로 만들어도,
+    다른 기기와 합쳐도 이어받는다. 다시 켜면 꺼진 것만 보던 기기도 따라 켜진다. [친구에게 보이나, 기기 1, 기기 2, 더 주고받을 것이 없나]"""
+    s = r["share"]
+    assert s["primary"] == [False, "시간표 1, 시간표 2*-", "시간표 1, 시간표 2*-", True]
+    assert s["deleted"] == [False, "시간표 2*-", "시간표 2*-", True]
+    assert s["last"] == [False, "시간표 1*-", "시간표 1*-", True]
+    assert s["on"] == [True, "시간표 1, 시간표 2*+", "시간표 1, 시간표 2*+", True]
+    assert s["onLast"] == [True, "시간표 1*+", "시간표 1*+", True]
+    assert s["oldApp"] == [True, "시간표 1*+", "시간표 1*+", True]
+    assert s["left"] == [False, "시간표 1, 시간표 2*-", "시간표 1, 시간표 2*-", True]  # 이미 다시 보이던 학기도 꺼진다
+    # 내용과 따로 합친다: 끈 것을 모르는 기기가 같은 시간표를 늦게 고쳐도 꺼져 있고(고친 내용은 남는다), 켠 것도 마찬가지다
+    assert s["stale"] == s["late"] == [False, "고침*-", "고침*-", True]
+    assert s["moved"] == [False, "고침*-, 시간표 2", "고침*-, 시간표 2", True]  # 대표는 늦게 고친 쪽이고 값은 그대로 따라간다
+    assert s["onStale"] == [True, "고침*+", "고침*+", True]
+    assert s["copy"] is None
+
+
+def test_first_sync_keeps_the_account(r):
+    """이 계정과 처음 맞추는 기기(로그인 전에 하나 넣어 본 새 폰): 계정의 대표와 이름은 그대로, 이 기기 것은 '(2)'로 더한다(디자인 12/14, update179)"""
+    kept, empty, later = r["share"]["first"]
+    assert kept == [[["new", "시간표 1 (2)", False], ["acc", "시간표 1", True]], [["new", "시간표 1 (2)", False]]]
+    assert empty[0] == [["new", "시간표 1 (2)", True], ["acc", "시간표 1", False]]  # 계정의 대표에 든 것이 없으면 늦게 고친 쪽
+    assert later == [[["new", "시간표 1", True], ["acc", "시간표 1 (2)", False]], [["new", "시간표 1", True]]]  # 맞춰 온 기기는 늦게 고친 쪽
+    js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    assert "mergeTimetables(lists, remote, known || [], undefined, { first: !known, last })" in js
+
+
+def test_undo_after_sync(r):
+    """지운 것을 맞춘 뒤에 되돌려도 남는다(전에는 다음에 맞출 때 다시 사라졌다, update179). 다른 기기에서 지운 것은 그대로 지운다"""
+    back, gone = r["share"]["undo"]
+    assert back == ["시간표 1*, 시간표 2", "시간표 1*, 시간표 2"] and gone == ["시간표 1*", "시간표 1*"]
+
+
 def test_friend_copy(r):
     """친구에게: 대표 시간표의 강좌(정한 시간·강의실)와 직접 넣은 일정의 제목·시간만. 메모·일정 장소·보이기 끈 시간표는 안 보인다.
     숨긴 항목은 시간만(이름·과목 번호·강의실·색 없이, 친구 화면의 회색 칸. 디자인 130판, update112)"""
@@ -449,6 +483,11 @@ def test_feedback_send_and_rules_match():
     assert "export const FEEDBACK_HOURLY = 30;" in acc and "d.k <= 30)" in rules.split("function feedbackWindowOk()")[1].split("}")[0]
     assert 'export const FEEDBACK_LIMITS = { title: 60, what: 500, app: 160 };' in acc
     block = rules.split("match /feedback/{id}")[1].split("\n    }")[0]
+    kinds = json.loads(re.search(r"export const FEEDBACK_KINDS = (\[.+?\]);", acc).group(1))
+    assert kinds == ["bug", "idea", "source"] and f"data.kind in {kinds}".replace('"', "'") in block  # 앱, 규칙, 옮기는 작업이 같은 종류를 받는다
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import feedback_mover
+    assert list(feedback_mover.KINDS) == kinds
     assert "title.size() <= 60" in block and "what.size() <= 500" in block and "app.size() <= 160" in block and "'uid'" not in block
     assert "allow create:" in block and "allow read" not in block and "allow update" not in block and "allow delete" not in block
 
@@ -462,5 +501,6 @@ def test_feedback_client_runner():
     assert o["off"] == [False, {"code": "OFF"}]
     assert o["sent"] == {"on": True, "keys": ["app", "at", "kind", "title", "what"], "what": "내 시간표 탭이 비어 있어요", "at": True, "gate": [1, True]}  # 계정, uid 없음
     assert o["bad"] == [{"code": "BAD_KIND"}, {"code": "EMPTY"}] and o["cut"] == [60, 500, 160, 2]
+    assert o["source"] == ["source", "[출처] 동물생명공학전공 · 졸업논문", True, True, "NO_URL", "NO_URL", "NO_URL", "NO_URL"]
     assert o["limit"] == {"code": "LIMIT"} and o["newWindow"] == 1 and o["skew"] == 6
     assert o["offline"] == {"code": "OFFLINE"} and o["navOffline"] == {"code": "OFFLINE"}

@@ -7,9 +7,9 @@
 // 서버에 올리지 않는 것: 강좌 항목의 교수 이름(instructor, 기기에서 편람으로 채운다: 화면은 timetables.reconcile 이 지금 편람의 이름을 쓴다), 출발 지점 설정(from: 사는 곳을 짐작할 수 있다).
 // 친구에게 보이는 것: 학기마다 대표 시간표의 강좌(과목명·시간·강의실)와 직접 넣은 일정의 제목·시간. 메모·장소는 안 보인다.
 // '친구에게 숨기기'(hidden) 항목은 시간만 간다(이름·과목 번호·강의실·색 없이 { hidden: true, meetings: [{ day, start, end }] }, 친구 화면의 회색 칸.
-// 디자인 130판·사용자 11/14 '숨길 과목은 회색 박스로', update112). '친구에게 보이기'를 끈 시간표(shareOff)는 아무것도 안 간다.
+// 디자인 130판·사용자 11/14 '숨길 과목은 회색 박스로', update112). '친구에게 보이기'를 끈 학기(대표 시간표의 shareOff)는 아무것도 안 간다.
 
-import { parseList, uniqueTitle } from "./timetables.js";
+import { parseList, uniqueTitle, keepShare, shareTime, laterShare, justAfter } from "./timetables.js";
 
 export const NICK_MIN = 2;
 export const NICK_MAX = 12;
@@ -99,31 +99,53 @@ export function fromServer(doc, local = null) {
 }
 
 const newer = (a, b) => String(a || "") > String(b || "");
+const latest = (list) => list.reduce((a, b) => (newer(b.updated, a.updated) ? b : a));
+
+/** 서버 문서(지움 표시도)에 적힌 '친구에게 보이기' { shareOff?, shareAt }. 고른 적이 없으면 null */
+const shareIn = (r) => (shareTime(r) ? { ...(r.shareOff ? { shareOff: true } : {}), shareAt: shareTime(r) } : null);
+/** 서버 문서들에서 그 학기의 '친구에게 보이기'를 마지막으로 고른 것 { shareOff?, shareAt, updated }. 없으면 null */
+const shareOnServer = (remote, sem) => (remote || []).filter((r) => r && r.sem === sem && shareTime(r)).map((r) => ({ ...shareIn(r), updated: r.updated }))
+  .reduce((a, b) => (a && !laterShare(a, b) ? a : b), null);
+
+/**
+ * shareAt 을 모르는 옛 앱(0.12.5 까지)에서 켰나: 꺼 둔 것이 서버에 올라간 뒤(last) 그 대표(t)가 서버(r)에서 값 없이 새것이 됐다. 값이 그 학기의 다른 시간표에 있으면(left)
+ * 켠 것이 아니라 대표가 바뀐 것이다. 옛 앱은 열 때 먼저 맞추므로 끈 것을 모른 채 고쳐 올린 경우는 드물어 켠 것으로 본다
+ */
+const openedByOldApp = (t, r, left, last) => !!t && !!t.shareOff && !!r && !r.deleted && !!r.primary && !shareTime(r) && newer(r.updated, t.updated)
+  && !!last && !newer(shareTime(t), last) && !(left && !newer(shareTime(t), left.shareAt));
 
 /**
  * 기기 시간표들과 서버 문서들을 합친다.
- *   local  = { sem: [시간표, ...] }(parseList 결과), remote = [서버 문서(지움 표시 { id, sem, deleted: true, updated } 포함)],
- *   known  = 지난번 맞춘 뒤 서버에 있던 시간표 id 들(처음이면 빈 것), now = 지움 표시에 적을 때(ISO)
+ *   local  = { sem: [시간표, ...] }(parseList 결과), remote = [서버 문서(지움 표시 { id, sem, deleted: true, updated, shareOff?, shareAt? } 포함)],
+ *   known  = 지난번 맞춘 뒤 서버에 있던 시간표 id 들(처음이면 빈 것), now = 지움 표시에 적을 때(ISO), first = 이 기기가 이 계정과 처음 맞추나,
+ *   last   = 이 때까지 이 기기에서 고른 것은 서버에 올라갔다(지난번 맞춘 때, ISO. 모르면 "")
  * → { local: { sem: 새 목록 }(바뀐 학기만), upload: [올릴 문서], known: [이제 서버에 있는 id] }
- * 학기마다 대표는 하나: 둘 이상이면 늦게 고친 쪽, 없으면 가장 늦게 고친 시간표(지운 뒤 deleteTimetable 과 같다).
- * 서버에서 새로 온 시간표의 이름이 기기 것과 겹치면 '이름 (2)'.
+ * 학기마다 대표는 하나: 둘 이상이면 늦게 고친 쪽, 없으면 가장 늦게 고친 시간표(지운 뒤 deleteTimetable 과 같다). 서버에서 새로 온 시간표의 이름이 기기 것과 겹치면 '이름 (2)'.
+ * 처음 맞추는 기기(first)는 계정 것을 지킨다(디자인 12/14, update179): 계정의 대표에 든 것이 있으면 그대로 대표이고, 이름이 겹치면 로그인 전에 만든 이 기기 것에 '(2)'.
+ * '친구에게 보이기'는 학기의 값이라 시간표 내용과 따로 합친다(timetables.keepShare): 이 기기와 서버의 그 학기 문서(지움 표시도)를 통틀어 가장 나중에 고른 것을 대표에 둔다.
+ * 그래서 한 기기에서 끈 것이 그것을 모르는 다른 기기의 고침에 덮이거나, 대표를 바꾸고 지워서 다시 보이지 않는다.
  */
-export function mergeTimetables(local, remote, known = [], now = new Date().toISOString()) {
+export function mergeTimetables(local, remote, known = [], now = new Date().toISOString(), { first = false, last = "" } = {}) {
   const wasKnown = new Set(known);
   const remoteById = new Map((remote || []).filter((d) => d && typeof d.id === "string").map((d) => [d.id, d]));
-  const out = {}, changed = new Set(), upload = [], nowKnown = new Set();
+  const out = {}, changed = new Set(), send = new Set(), marks = [], nowKnown = new Set();
+  const shares = {}; // 학기마다 이 기기와 서버에 적힌 '친구에게 보이기'(가장 나중에 고른 것을 대표가 이어받는다)
   const localIds = new Set();
+  for (const sem of Object.keys(local || {})) out[sem] = [];
   for (const [sem, list] of Object.entries(local || {})) {
-    out[sem] = [];
     for (const t of list || []) {
       localIds.add(t.id);
       const r = remoteById.get(t.id);
       if (!r) { // 서버에 없다: 올린다
         out[sem].push(t);
-        upload.push(toServer(t));
+        send.add(t.id);
         nowKnown.add(t.id);
-      } else if (r.deleted) { // 다른 기기에서 지웠다. 그 뒤에 이 기기에서 고쳤으면 살린다
-        if (newer(t.updated, r.updated)) { out[sem].push(t); upload.push(toServer(t)); nowKnown.add(t.id); } else changed.add(sem);
+      } else if (r.deleted) { // 지운 것이다. 그 뒤에 이 기기에서 고쳤거나, 지운 것을 맞춘 뒤에 되돌렸으면(known 에는 없는데 목록에 있다) 살린다
+        if (newer(t.updated, r.updated) || (!first && !wasKnown.has(t.id))) {
+          out[sem].push(t);
+          send.add(t.id);
+          nowKnown.add(t.id);
+        } else changed.add(sem);
       } else if (newer(r.updated, t.updated)) { // 서버가 새것
         const x = fromServer(r, t);
         if (x && x.sem === sem) out[sem].push(x);
@@ -132,42 +154,64 @@ export function mergeTimetables(local, remote, known = [], now = new Date().toIS
         nowKnown.add(t.id);
       } else {
         out[sem].push(t);
-        if (newer(t.updated, r.updated) || r.sem !== t.sem) upload.push(toServer(t));
+        if (newer(t.updated, r.updated) || r.sem !== t.sem) send.add(t.id);
         nowKnown.add(t.id);
       }
     }
+    const mine = (list || []).filter((t) => !t._newer), top = mine.find((t) => t.primary), r = top && remoteById.get(top.id);
+    shares[sem] = openedByOldApp(top, r, shareOnServer((remote || []).filter((d) => d && !d.deleted), sem), last) ? [...mine, { shareAt: r.updated }] : mine;
+  }
+  if (first) { // 이름이 겹치면 이 기기 것에 번호를 붙여 올린다(계정 것은 다른 기기에서 보던 이름 그대로)
+    for (const [sem, list] of Object.entries(out)) {
+      const theirs = [...remoteById.values()].filter((r) => !r.deleted && r.sem === sem).map((r) => r.title);
+      list.forEach((t, i) => {
+        if (t._newer || remoteById.has(t.id) || !theirs.includes(t.title)) return;
+        list[i] = { ...t, title: uniqueTitle(t.title, [...theirs, ...list.map((y) => y.title)]) };
+        changed.add(sem);
+      });
+    }
   }
   for (const r of remoteById.values()) {
-    if (localIds.has(r.id) || r.deleted) continue;
-    if (wasKnown.has(r.id)) { // 이 기기에서 지웠다 → 서버에도 지움 표시
-      upload.push({ id: r.id, sem: r.sem, deleted: true, updated: now });
+    if (nowKnown.has(r.id)) continue;
+    if (!r.deleted && !localIds.has(r.id) && !wasKnown.has(r.id)) { // 다른 기기에서 만든 것
+      const x = fromServer(r, null);
+      if (!x) continue;
+      const list = (out[x.sem] ||= []);
+      x.title = uniqueTitle(x.title, list.map((y) => y.title));
+      list.push(x);
+      changed.add(x.sem);
+      nowKnown.add(x.id);
       continue;
     }
-    const x = fromServer(r, null); // 다른 기기에서 만든 것
-    if (!x) continue;
-    const list = (out[x.sem] ||= []);
-    x.title = uniqueTitle(x.title, list.map((y) => y.title));
-    list.push(x);
-    changed.add(x.sem);
-    nowKnown.add(x.id);
+    if (!r.deleted) marks.push({ id: r.id, sem: r.sem, deleted: true, updated: now, ...shareIn(r) }); // 이 기기에서 지웠다 → 서버에도 지움 표시
   }
-  // 학기마다 대표 하나
+  // 학기마다 대표 하나, '친구에게 보이기' 하나
   for (const [sem, list] of Object.entries(out)) {
     const primaries = list.filter((t) => t.primary);
     const pool = (primaries.length ? primaries : list).filter((t) => !t._newer);
-    const keep = pool.length ? pool.reduce((a, b) => (newer(b.updated, a.updated) ? b : a)) : null;
-    if (!keep) continue;
-    if (primaries.length === 1 && primaries[0] === keep) continue;
-    out[sem] = list.map((t) => {
-      if (t === keep) return t.primary ? t : { ...t, primary: true };
-      if (!t.primary) return t;
-      const { primary, ...rest } = t;
-      return rest;
-    });
-    changed.add(sem);
+    if (!pool.length) continue;
+    const theirs = first ? pool.filter((t) => t.items.length && (remoteById.get(t.id) || {}).primary) : [];
+    const keep = latest(theirs.length ? theirs : pool);
+    if (primaries.length !== 1 || primaries[0] !== keep) {
+      out[sem] = list.map((t) => {
+        if (t === keep) return t.primary ? t : { ...t, primary: true, updated: justAfter(t.updated) };
+        if (!t.primary) return t;
+        const { primary, ...rest } = t;
+        return rest;
+      });
+      if (!keep.primary) send.add(keep.id); // 대표가 지워져 새로 골랐다: 다른 기기도 같은 것을 대표로 하게 올린다
+      changed.add(sem);
+    }
+    const left = shareOnServer(remote, sem), shared = keepShare(out[sem], [...(shares[sem] || []), ...(left ? [left] : [])]);
+    if (shared !== out[sem]) {
+      shared.forEach((t, i) => { if (t !== out[sem][i]) send.add(t.id); });
+      out[sem] = shared;
+      changed.add(sem);
+    }
   }
   const result = {};
   for (const sem of changed) result[sem] = out[sem] || [];
+  const upload = [...Object.values(out).flat().filter((t) => send.has(t.id)).map(toServer), ...marks];
   return { local: result, upload, known: [...nowKnown] };
 }
 
@@ -212,7 +256,7 @@ export const newerSemFirst = (a, b) => semOrder(b && b.sem) - semOrder(a && a.se
 export function friendCopies(lists, now = new Date().toISOString(), look = "") {
   const out = {}, lk = typeof look === "string" && /^[a-z]{1,16}$/.test(look) ? { look } : {};
   for (const [sem, list] of Object.entries(lists || {})) {
-    const t = (list || []).find((x) => x.primary && !x._newer);
+    const t = keepShare(list || []).find((x) => x.primary && !x._newer);
     out[sem] = t && !t.shareOff ? { sem, items: friendItems(t), updated: t.updated || now, ...lk } : null;
   }
   return out;

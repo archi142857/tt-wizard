@@ -14,7 +14,7 @@
 추가 데이터베이스는 요금제를 올려야 함). 이 스크립트는 feedback 컬렉션만 읽고 지운다. 가입 정리 계정(ttw-signup-cleanup)과는 따로다.
 
 한 번만 할 설정(사용자, 또는 사용자가 하나씩 허락하면 백엔드가 크롬으로. 가입 정리 scripts/cleanup_signups.py 의 설정과 같이 하면 된다):
-  1. GitHub 에 비공개 저장소 하나(이름 tt-wizard-feedback). 라벨 bug, enhancement 를 둔다(새 저장소에는 기본으로 있다).
+  1. GitHub 에 비공개 저장소 하나(이름 tt-wizard-feedback). 라벨 bug, enhancement, documentation 을 둔다(새 저장소에는 기본으로 있다).
      docs/feedback_repo/feedback.yml 을 그 저장소의 .github/workflows/feedback.yml 로 올린다.
   2. Google Cloud 콘솔, Firebase 프로젝트 > IAM 및 관리자 > 역할 > 역할 만들기: 이름 ttw-feedback-mover, 권한 셋 datastore.entities.list(의견 목록),
      datastore.entities.get, datastore.entities.delete(옮긴 의견 지우기). 서비스 계정 > 만들기: 이름 ttw-feedback-mover, 역할은 이 맞춤 역할 하나. 키는 만들지 않는다.
@@ -46,7 +46,8 @@ MAX_PER_RUN = 60  # 한 번에 읽고 옮기는 수. 규칙이 한 시간에 30�
 DAILY_MAX = 100  # 하루(한국 날짜)에 만드는 이슈 수(법무 12/3 ④ '작업의 하루 상한')
 EXPIRE = dt.timedelta(days=7) - dt.timedelta(hours=2)  # 못 옮긴 의견도 이만큼 지나면 지운다(법무 12/3 '늦어도 7일': 한 시간마다 도는 작업이 조금 늦어도 7일을 넘지 않게)
 MARK = re.compile(r"<!-- feedback:([A-Za-z0-9]{1,40}) -->")
-KINDS = {"bug": ("[버그]", "제보 내용", "bug"), "idea": ("[제안]", "제안 내용", "enhancement")}  # 머리말, 본문 제목(앱 칸 이름), 라벨(이슈 양식과 같다)
+KINDS = {"bug": ("[버그]", "제보 내용", "bug"), "idea": ("[제안]", "제안 내용", "enhancement"),  # 머리말, 본문 제목(앱 칸 이름), 라벨(이슈 양식과 같다)
+         "source": ("[출처]", "문서 주소와 내용", "documentation")}  # 졸업 요건 출처 알려 주기(update180). 제목에 과정과 요건 줄 이름이 들어 있다
 
 
 def _value(field: dict | None) -> str:
