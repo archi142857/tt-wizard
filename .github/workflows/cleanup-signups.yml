@@ -5,7 +5,7 @@ name: cleanup-signups
 
 on:
   schedule:
-    - cron: "17 18 * * *" # 날마다 한국 시각 03:17
+    - cron: "30 18 * * *" # 날마다 한국 시각 03:30(사용자 12/15). GitHub 예약은 몇 시간 늦게 돌기도 한다
   workflow_dispatch:
     inputs:
       dry_run:

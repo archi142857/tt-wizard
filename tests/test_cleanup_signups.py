@@ -97,6 +97,6 @@ def test_workflow_uses_no_keys():
     assert "id-token: write" in wf and "google-github-actions/auth@v2" in wf and "workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}" in wf
     assert "if: vars.GCP_WIF_PROVIDER != '' && vars.GCP_CLEANUP_SA != ''" in wf  # 변수를 넣기 전에는 돌지 않는다
     assert "secrets." not in wf and "credentials_json" not in wf  # 키 파일·비밀값을 쓰지 않는다
-    assert 'cron: "17 18 * * *"' in wf and "firebase-admin==7.8.0" in wf and "scripts/cleanup_signups.py" in wf
+    assert 'cron: "30 18 * * *"' in wf and "firebase-admin==7.8.0" in wf and "scripts/cleanup_signups.py" in wf
     src = (ROOT / "scripts" / "cleanup_signups.py").read_text(encoding="utf-8")
     assert "list_users" not in src.replace("Admin SDK list_users 는", "")  # 계정 목록은 Admin SDK 로 받지 않는다(메일까지 와서)

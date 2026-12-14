@@ -9,9 +9,9 @@
 사진 주소까지 받아서 쓰지 않는다), 서버 자료는 있는지만(get_all 의 field_paths=[], 내용은 받지 않는다). 지우기는 Admin SDK delete_users(uid 만 보낸다).
 이 작업은 GitHub 실행기(미국)에서 돌아서 처리방침 그다음 판에 GitHub Actions 줄이 들어간 뒤, 그 판 시행일을 SINCE 에 넣는다(법무 12/2).
 
-돌리는 곳: .github/workflows/cleanup-signups.yml(하루 한 번 03:17). Google Cloud 에는 키 파일 없이 들어간다(Workload Identity Federation).
+돌리는 곳: .github/workflows/cleanup-signups.yml(하루 한 번 03:30). Google Cloud 에는 키 파일 없이 들어간다(Workload Identity Federation).
 한 번만 할 설정(사용자, 또는 사용자가 하나씩 허락하면 백엔드가 크롬으로):
-  1. Google Cloud 콘솔, Firebase 프로젝트 > IAM 및 관리자 > 역할 > 역할 만들기: 이름 ttw-signup-cleanup, 권한 셋 firebaseauth.users.get(accounts:batchGet),
+  1. Google Cloud 콘솔, Firebase 프로젝트 > IAM 및 관리자 > 역할 > 역할 만들기: 이름 ttw-signup-cleanup(ID 는 하이픈을 못 써서 ttw_signup_cleanup), 권한 셋 firebaseauth.users.get(accounts:batchGet),
      firebaseauth.users.delete(delete_users), datastore.entities.get(get_all). 이 작업이 쓰는 것만 묶은 맞춤 역할이다(법무 12/3: 'Firebase Authentication 관리자'와
      'Cloud Datastore 뷰어'는 쓰는 것보다 넓다, update172). 서비스 계정 > 만들기: 이름 ttw-signup-cleanup, 역할은 이 맞춤 역할 하나. 키는 만들지 않는다.
   2. IAM 및 관리자 > 워크로드 아이덴티티 제휴 > 풀 만들기: 풀 github, 제공업체 OpenID Connect github(발급자 https://token.actions.githubusercontent.com,
