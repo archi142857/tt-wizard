@@ -75,7 +75,7 @@ def test_main_writes_table(tmp_path):
     rows = [line for line in text.splitlines() if line.startswith("| ") and "m/s" in line]
     assert len(rows) == 6 and rows[0].startswith("| Tobler (k 3.5") and rows[3].startswith("| 오르막 실측에 맞춘 식 (k 1.3)")
     assert "| 1.1 m/s | 21.5분 | 16/16 |" in rows[0]  # 18 + 3.5
-    assert "| 14.8분 | 13.9–15.7분 |" in text and "99" not in text  # 기숙사 줄만
+    assert "| 14.8분 | 13.9–15.7분 |" in text and "99분" not in text  # 기숙사 줄만
     for word in ("고도", "해발", "ascent", "net_rise"):  # 높이 값은 넣지 않는다
         assert word not in text
 

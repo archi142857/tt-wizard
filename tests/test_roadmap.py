@@ -80,7 +80,7 @@ def test_labels_tags_reasons_counts(out):
     assert lab["D"] == ["전공필수", ["1학기만", "선이수 가과목"]] and lab["G"][0] == "선택필수"
     assert out["leftText"] == [["H", "남은 학기에 열리지 않아요", "전공필수"]]
     assert out["counts"] == {"total": 10, "placed": 9}
-    assert ["K", "가과목", "가과목과 시간이 겹쳐요"] in out["clashText"]
+    assert ["K", "가과목", "가과목 수업과 시간이 겹쳐요"] in out["clashText"]
     assert ["A", "나학과 전공필수", ["1학기만"]] in out["otherLabel"]
 
 
@@ -590,3 +590,63 @@ def test_plan_completes_every_major_row(out):
     assert {reason for *_, reason in w["asked"]} == {"목록을 다 들어도 모자란 조건"}
     assert {rid for _, _, rid, _ in w["asked"]} <= {"vocal-core", "comp-core", "cond-core", "musicology-core", "piano-core", "wind-core", "string-core", "korean-core",
                                                      "korean-req-elective", "edu-his-extra", "premed-major-elective", "sdm-core"}
+
+
+def test_moving_courses(out):
+    """과목 옮기기(update193, 사용자 12/15 '나. 놓게 하고 경고만 보이기'): 옮긴 과목만 그 학기로 가고 나머지는 제자리다. 문제가 있는 학기에도 놓고, 그 까닭을 moved 와 moveTo 로 알려 준다"""
+    v = out["moves"]
+    base = v["base"]
+    assert base["moved"] == [] and v["empty"] == base and v["ghost"] == base  # 모르는 과목, 지난 학기, 목표보다 뒤인 학기, 원래 학기는 옮긴 것이 아니다
+    at = lambda p: {c: t[0] for t in p["terms"] for c in t[1]}  # noqa: E731
+    bars = lambda p: [(m["code"], m["from"], m["to"], [(r["reason"], r["with"]) for r in m["reasons"]]) for m in p["moved"]]  # noqa: E731
+    others = lambda p, *skip: {c: t for c, t in at(p).items() if c not in skip}  # noqa: E731
+    closed = v["closed"]  # 1학기에만 열리는 A 를 2학기로. D 는 그 뒤에 있으니 A 에만 까닭이 붙는다
+    assert at(closed)["A"] == "2027-2" and others(closed, "A") == others(base, "A") and bars(closed) == [("A", "2027-1", "2027-2", [("not_offered", None)])]
+    assert [t[2] for t in closed["terms"]] == [t[2] for t in base["terms"]]  # 최대 학점을 안 넘으면 자리도 그대로
+    one, two = v["both"]  # 선이수 A 를 D 뒤로, D 를 앞으로: 까닭은 다 옮긴 모습으로 보고, 옮긴 차례와 상관없다
+    assert one == two and bars(one) == [("A", "2027-1", "2028-2", [("not_offered", None), ("next", "라과목")]), ("D", "2028-1", "2027-1", [("prereq", "가과목")])]
+    assert (closed["moved"][0]["reason"], one["moved"][1]["reason"], one["moved"][1]["with"]) == ("not_offered", "prereq", "가과목")
+    room = v["room"]  # 최대 12학점: 2028-1 에 3학점을 더 담으면 그 학기 일반선택 3학점만 빈 학기로 간다
+    assert at(room)["C"] == "2028-1" and room["moved"][0]["reasons"] == [] and others(room, "C") == others(v["small"], "C")
+    assert [t[3] for t in room["terms"]] == [12, 12, 12, 9] and [t[2] for t in room["terms"]] == [["ge6", "free3"], [], ["ge6"], ["free3"]]
+    assert v["full"]["terms"][1][3] == 15 and bars(v["full"]) == [("X1", "2028-2", "2027-2", [("full", None)])]  # 과목만으로 최대 학점을 넘는다
+    assert bars(v["clash"]) == [("K", "2028-1", "2027-1", [("clash", "가과목")])] and at(v["clash"])["A"] == "2027-1"
+    assert bars(v["lost"]) == [("H", None, "2027-2", [("not_offered", None)])] and v["lost"]["left"] == [] and v["lost"]["ok"]  # 못 넣던 과목도 옮기면 넣은 것으로 센다
+    ways = v["ways"]
+    assert ways["H"] is None and ways["ZZZ"] is None  # 로드맵이 넣은 과목만 옮긴다
+    assert ways["A"] == [["2027-1", True, True, []], ["2027-2", False, False, [["not_offered", None]]], ["2028-1", False, False, [["next", "라과목"]]],
+                         ["2028-2", False, False, [["not_offered", None], ["next", "라과목"]]]]
+    assert ways["D"][0] == ["2027-1", False, False, [["prereq", "가과목"]]] and ways["then"][:2] == [["2027-1", False, True, []], ["2027-2", True, False, [["not_offered", None]]]]
+
+
+def test_moved_courses_keep_their_prerequisites(out):
+    """까닭은 걸리는 과목마다 하나씩이고, 옮겨서 앞뒤가 뒤집힌 선이수도 after 와 must 에 남는다(update193, 프론트엔드 12/15: 화면이 그 과목을 짚어 보인다). '선이수 OO' 태그는 앞 학기 것만"""
+    base, early, late, soft = out["moves"]["tied"]  # D 의 필수 선이수는 A 와 C, X1 은 필수 A 와 권장 B
+    tags = lambda c: [t for t in c[3] if t.startswith("선이수")]  # noqa: E731
+    assert base == {"D": ["2028-1", ["A", "C"], ["A", "C"], ["1학기만", "선이수 가과목", "선이수 다과목"]], "X1": ["2028-2", ["A", "B"], ["A"], ["2학기만", "선이수 가과목"]], "reasons": []}
+    for got in (early, late, soft):
+        assert [got["D"][1:3], got["X1"][1:3]] == [[["A", "C"], ["A", "C"]], [["A", "B"], ["A"]]]
+    assert early["D"][0] == "2027-1" and tags(early["D"]) == [] and early["reasons"] == [["D", [["prereq", "가과목"], ["prereq", "다과목"]]]]  # D 를 둘과 같은 학기로
+    assert late["reasons"] == [["A", [["not_offered", None], ["next", "라과목"], ["next", "엑스1"]]]]  # A 를 둘보다 뒤로
+    assert tags(late["D"]) == ["선이수 다과목"] and tags(late["X1"]) == []
+    assert soft["reasons"] == [["B", []]]  # 권장 선이수는 뒤로 가도 까닭이 아니다
+
+
+def test_moving_foreign_taught_courses(out):
+    """외국어 진행 강좌로 세는 과목을 옮겨도 다른 과목으로 바뀌지 않는다(update193, 프론트엔드 12/15). 새 학기에 외국어 분반이 없을 때만 모자란 만큼 새로 채운다"""
+    v = out["moves"]["foreign"]
+    before, after = v["listed"]  # A 는 1학기에만 열리고 외국어로 진행한다: 2학기로 옮겨도(안 열림) 전처럼 센다
+    assert before["at"]["A"] == ["2027-1", True] and after["at"] == {**before["at"], "A": ["2027-2", True]} and after["left"] == 0
+    base = v["base"]  # 전공 조건은 C, 나머지 하나는 교양 자리에 넣은 GB
+    assert base["at"] == {"C": ["2027-1", True], "GB": ["2027-2", True]} and base["left"] == 0
+    assert base["can"] == [["", "", "", ""], ["not_offered", "", "not_offered", ""], None]  # 채우려고 넣은 GB 도 옮길 수 있다
+    assert v["open"]["at"] == {**base["at"], "GB": ["2028-2", True]} and v["open"]["moved"] == [["GB", "2027-2", "2028-2", []]]
+    assert v["closed"]["at"] == {**base["at"], "GB": ["2027-1", True]} and v["closed"]["moved"] == [["GB", "2027-2", "2027-1", ["not_offered"]]]
+    lost = v["lost"]  # C 는 2학기에도 열리지만 외국어 분반이 없다: M9 가 새로 들어오고, 새로 들어온 과목은 옮길 수 없다
+    assert lost["at"] == {"C": ["2027-2", False], "GB": ["2027-2", True], "M9": ["2027-2", True]} and lost["left"] == 0 and lost["can"][1:] == [base["can"][1], None]
+
+
+def test_moving_courses_on_repo_data(out):
+    """레포 자료 네 과정에서 여섯 번씩 이어 옮긴다: 나머지 과목(외국어 진행 강좌를 채우려고 넣은 것도)은 제자리, 자리는 최대 학점 안에서만, 학점 합은 그대로, 미리 알려 준 까닭이 옮긴 뒤와 같다"""
+    r = out["moves"]["repo"]
+    assert r["bad"] == [] and r["moves"] == 24 and r["foreign"] >= 1 and r["reasons"].get("not_offered", 0) >= 5

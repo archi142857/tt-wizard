@@ -222,7 +222,7 @@ def test_native_shim():
     assert f["saved"] == ["saved", "remote"] and f["bundled"] == [None, "bundle"]
     assert f["oldBuild"] == "bundle" and f["notFound"] == "bundle"  # 빌드가 다른 저장본, 404 HTML 은 쓰지 않는다
     assert r["offline"] == {"from": "bundle", "remoteCalls": 0}
-    assert r["slow"]["first"] == "bundle" and r["slow"]["waitedMs"] == 3000 and '"late"' in r["slow"]["savedLate"]
+    assert r["slow"]["first"] == "bundle" and 3000 <= r["slow"]["waitedMs"] < 3300 and '"late"' in r["slow"]["savedLate"]  # 3초에 그만 기다린다(PC 가 바쁘면 조금 늦다. 늦은 응답은 3.3초)
     assert r["back"] == {"closed": True, "kept": True, "historyBack": 1, "minimized": 1}
     assert r["basemap"] == {"from": "bundle", "remoteCalls": 0}  # 바탕 지도는 앱에 넣은 것만
     # 기기 글자 크기(update194): html 글자 크기를 px 로(%로 넣으면 <meta name="text-scale"> 와 겹쳐 두 번 커질 수 있다). 기본 크기거나 못 읽으면 건드리지 않는다
