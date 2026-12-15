@@ -9465,8 +9465,10 @@ function gpaCard(g) {
  *  시간표·직접 넣은 과목으로 들은 것은 충족 동그라미와 '3학점 · 2025년 1학기'(앱이 센 것), 그 밖은 체크 칸·이름·학점(체크하면 '직접 체크'). 갈래 줄은 갈래마다 .gr-path
  *  (다 들으면 테 success). 졸업 평점은 같은 꼴의 줄 둘(성적을 다 넣었으면 앱이 계산한 동그라미와 '넣은 성적으로 계산 · 3.62', 아니면 체크 칸과 넣은 성적의 평점).
  *  과목 목록이 없는 확인 필요 요건은 '이 요건을 채웠어요'(체크하면 엔진 gradView rowChecks 가 그 요건을 충족으로, byChecks). 체크하면 바로 다시 센다(renderGrad → 이 시트 다시 그리기).
- *  확인 필요는 학과 졸업요건 ↗(바깥 브라우저)·고지·출처 알려 주기 ↗(GitHub 양식을 인앱 브라우저로), 남음·충족은 출처 줄. 맨 아래 자료 기준일 */
+ *  확인 필요는 학과 졸업요건 ↗(바깥 브라우저)·고지·출처 알려 주기 ↗(GitHub 양식을 인앱 브라우저로. 앱 안에서 보내기가 켜지면 이 시트 위의 팝업 openSrc), 남음·충족은 출처 줄.
+ *  맨 아래 자료 기준일 */
 let rqKey = null; // 열린 요건 시트의 줄(체크하면 그 줄로 다시 그린다)
+let rqSrc = null; // 그 줄이 확인 필요이고 앱 안에서 보낼 수 있으면 출처 알려 주기 팝업이 쓸 { key, prog 과정 이름, row 줄 이름 }
 let rqBad = new Map(); // 그 줄의 수강부적격 영어 과목(같은 과목 열쇠 → { code, name, credits, term, why }. 엔진 sheet.groups[i].ineligible, update172)
 function openRq(key, opener) {
   rqOpen = new Set();
@@ -9700,6 +9702,7 @@ function paintRules(bid, key) {
 }
 function paintRq(key) {
   const cut = key.indexOf("|"), bid = key.slice(0, cut), rid = key.slice(cut + 1);
+  rqSrc = null;
   if (rid === RULES_ROW) return paintRules(bid, key);
   const b = gradNow.view.bundles.find((x) => x.id === bid), r = b && b.rows.find((x) => String(x.id) === rid);
   if (!r) return false;
@@ -9802,13 +9805,21 @@ function paintRq(key) {
       h("span", { class: "t" }, "이 요건을 채웠어요", r.byChecks ? h("small", {}, "직접 체크") : null)))));
   }
   if (k === "check" && !gpa) {
-    if (s.link) body.push(ext(s.link, "학과 졸업요건", "학과 졸업요건 페이지", true));
-    body.push(h("p", { class: "rq-note" }, "공개된 학교 문서 주소만 적어 주세요. 이름, 학번, 성적, 이수 내역은 적지 마세요. 누구나 볼 수 있어요."));
+    const dept = s.link ? ext(s.link, "학과 졸업요건", "학과 졸업요건 페이지", true) : null;
     // 미리 채우는 것은 과정(catalog short)·줄 이름과 앱 정보뿐(학과·학번·판 이름·성적·들은 과목은 넣지 않는다. 법무 11/14, 백엔드 update107). 의견 보내기를 거치지 않는다
     const prog = b.kind === "program" ? (cat.programs[b.id] || {}).short || progShort(b.id) : b.title;
-    const q = { template: "source.yml", title: `[출처] ${prog} · ${r.name}`, program: prog, row: r.name, app: appInfo() };
-    body.push(ext(`${FEEDBACK_URL}?${Object.entries(q).map(([k2, x]) => `${k2}=${encodeURIComponent(x.toWellFormed ? x.toWellFormed() : x)}`).join("&")}`,
-      "출처 알려 주기", "출처 알려 주기, GitHub 양식", false));
+    if (fbInApp()) { // 앱 안에서 보내기(192판): 고지는 팝업(openSrc)으로 옮기고 단추 둘이 한 줄에 선다. GitHub 로 나가지 않으니 ↗ 도 없다
+      rqSrc = { key, prog, row: r.name };
+      const acts = dept || h("div", { class: "rq-acts" });
+      acts.append(h("button", { type: "button", class: "btn-text small", "aria-haspopup": "dialog", "data-tell": "" }, "출처 알려 주기"));
+      body.push(acts);
+    } else {
+      if (dept) body.push(dept);
+      body.push(h("p", { class: "rq-note" }, "공개된 학교 문서 주소만 적어 주세요. 이름, 학번, 성적, 이수 내역은 적지 마세요. 누구나 볼 수 있어요."));
+      const q = { template: "source.yml", title: `[출처] ${prog} · ${r.name}`, program: prog, row: r.name, app: appInfo() };
+      body.push(ext(`${FEEDBACK_URL}?${Object.entries(q).map(([k2, x]) => `${k2}=${encodeURIComponent(x.toWellFormed ? x.toWellFormed() : x)}`).join("&")}`,
+        "출처 알려 주기", "출처 알려 주기, GitHub 양식", false));
+    }
   } else {
     for (const src of s.sources || []) body.push(h("p", { class: "rq-src" }, src.text));
   }
@@ -9822,6 +9833,8 @@ function paintRq(key) {
 // 긴 목록의 '모두 보기'·'접기'(149판): 시트를 그 자리에서 다시 그린다. 펴면 초점은 새로 보인 첫 줄, 접으면 그 분야 머리가 보이게 두고 초점은 '모두 보기'
 // 스크롤하는 것은 시트(dialog)다. 12/4 까지는 스크롤하지 않는 #rq-body 의 scrollTop 을 재고 옮겨서 접어도 그 분야 머리로 가지 않았다
 $("rq-body").addEventListener("click", (e) => {
+  const tell = e.target.closest("[data-tell]");
+  if (tell) { openSrc(tell); return; }
   const b = e.target.closest("[data-more]");
   if (!b || !rqKey || !gradNow) return;
   const d = $("rq-sheet"), body = $("rq-body"), id = b.dataset.more, open = !rqOpen.has(id), top = d.scrollTop;
@@ -9927,6 +9940,115 @@ async function tepsCommit(patch) {
   if (err) announce(err, "alert");
   else if (head) announce([".n", ".v", ".c"].map((x) => head.querySelector(x)).filter((x) => x && x.textContent).slice(0, 2).map((x) => x.textContent).join(", "));
 }
+
+// ---- 출처 알려 주기 팝업(디자인 192판, 사용자 12/14 '앱 안에서'. 보내는 꼴은 백엔드 update180 docs/feedback.md 2-1절): 앱 안에서 보내기가 켜진 날(fbInApp)부터 확인 필요 시트의
+// '출처 알려 주기'가 그 시트를 둔 채 위에 연다. 문서 주소(꼭)와 문서 내용(300자, 비워도 된다). 같이 보내는 것은 머리 메타에 보이는 과정 이름과 요건 줄 이름, 앱 정보뿐이다
+// (학번, 규정 판, 성적, 수강한 과목은 넣지 않는다, 법무 12/14). 적던 글은 앱을 닫을 때까지 그 요건에만 남고(기기에 저장하지 않는다) 보내면 지운다.
+// 보내는 동안에도 닫을 수 있고 보내기는 이어진다: 팝업이 닫혀 있으면 결과는 스낵바로 알린다. 글은 라이팅과 법무 12/15
+const srcAdd = $("src-add"), saUrl = $("sa-url"), saWhat = $("sa-what"), saSend = $("sa-send");
+const srcDrafts = new Map(); // 요건 줄(rqKey) → { url, what, busy 보내는 중, shown 스피너가 뜬 때 }
+let srcAt = null; // 팝업을 연 요건(rqSrc)
+function srcDraft(key) {
+  let m = srcDrafts.get(key);
+  if (!m) srcDrafts.set(key, m = { url: "", what: "", busy: false, shown: 0 });
+  return m;
+}
+function openSrc(opener) {
+  if (!rqSrc) return;
+  srcAt = rqSrc;
+  const m = srcDraft(srcAt.key), note = $("sa-note");
+  $("sa-meta").textContent = `${srcAt.prog} · ${srcAt.row}`;
+  if (!note.querySelector("a")) for (const a of privacyLink()) { a.className = "sn"; note.append(a); }
+  saUrl.value = m.url;
+  saWhat.value = m.what;
+  srcUrlError("");
+  $("sa-err").hidden = true;
+  $("sa-err").textContent = "";
+  syncSrc();
+  openSheet(srcAdd, opener, { over: true });
+  fitArea(saWhat);
+}
+/** 글자 수(의견 보내기와 같은 셈), 보내기(주소가 비면 꺼진다), 보내는 중(두 칸은 고칠 수 없고 0.5초가 넘으면 스피너) */
+function syncSrc() {
+  const m = srcDraft(srcAt.key), wait = m.shown > 0;
+  $("sa-count").textContent = `${Math.min(saWhat.value.length, saWhat.maxLength)}/${saWhat.maxLength}`;
+  saUrl.readOnly = saWhat.readOnly = m.busy;
+  saSend.disabled = !m.busy && !saUrl.value.trim();
+  if (m.busy) saSend.setAttribute("aria-busy", "true"); else saSend.removeAttribute("aria-busy");
+  if (!!saSend.querySelector(".spinner") !== wait) saSend.replaceChildren(...(wait ? [h("span", { class: "spinner small", "aria-hidden": "true" }), "보내는 중"] : ["보내기"]));
+}
+/** 주소 칸 아래 오류 줄(고치기 시작하면 사라진다) */
+function srcUrlError(text) {
+  $("sa-url-err").textContent = text;
+  $("sa-url-err").hidden = !text;
+  saUrl.setAttribute("aria-invalid", String(!!text));
+}
+/** 적은 주소를 보낼 꼴로. 주소가 아니면(메일 주소도) "". https:// 가 없으면 붙이고, 퍼센트로 적힌 한글은 푼다(학교 문서는 파일 이름이 한글인 것이 많아 그대로면 글 한도를 다 쓴다.
+ *  옛 한글 부호라 못 푸는 것, 빈칸과 보이지 않는 글자는 주소가 깨지지 않게 그대로 둔다) */
+function srcUrl(raw) {
+  const v = raw.trim();
+  let u;
+  try { u = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(v) ? v : `https://${v}`); } catch { return ""; }
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password || !/[^.]\.[^.]/.test(u.hostname)) return "";
+  return u.href.replace(/(?:%[89a-f][\da-f])+/gi, (x) => {
+    try { const s = decodeURIComponent(x); return /[\s\p{C}]/u.test(s) ? x : s; } catch { return x; }
+  });
+}
+/** 결과 스낵바: 요건 시트 안에 뜬다(snackHome). 팝업이 떠 있으면 그 밖은 읽히지 않으니 닫힌 뒤에 */
+function srcSay(text) {
+  const say = () => { showSnackbar(text); announce(text); };
+  if (srcAdd.open) srcAdd.addEventListener("close", say, { once: true }); else say();
+}
+async function sendSrc() {
+  if (!srcAt || srcAdd.closing) return;
+  const at = srcAt, m = srcDraft(at.key), ok = (v) => (v.toWellFormed ? v.toWellFormed() : v);
+  if (m.busy) return;
+  const url = srcUrl(saUrl.value), what = saWhat.value.trim(), text = what ? `${url}\n\n${what}` : url;
+  const bad = !url ? "인터넷 주소를 입력해 주세요" : text.length > fbWhat.maxLength ? "주소가 너무 길어요" : ""; // 글 전체 한도는 의견 보내기와 같다(500자)
+  $("sa-err").hidden = true;
+  $("sa-err").textContent = "";
+  srcUrlError(bad);
+  if (bad) { announce(bad, "alert"); saUrl.focus(); return; }
+  const here = () => srcAdd.open && !srcAdd.closing && srcAt.key === at.key;
+  m.busy = true;
+  const timer = setTimeout(() => { m.shown = performance.now(); if (here()) syncSrc(); }, 500);
+  syncSrc();
+  let fail = null;
+  try { await acct.sendFeedback({ kind: "source", title: ok(`[출처] ${at.prog} · ${at.row}`), what: ok(text), app: ok(appInfo()) }); } catch (e) { fail = e || {}; }
+  clearTimeout(timer);
+  const rest = m.shown && here() ? 200 - (performance.now() - m.shown) : 0; // 한번 뜬 스피너는 200ms 이상
+  if (rest > 0) await sleep(rest);
+  m.busy = false;
+  m.shown = 0;
+  if (!fail) {
+    srcDrafts.delete(at.key);
+    srcSay("출처를 보냈어요");
+    if (here()) closeSheet(srcAdd); // 팝업만 닫힌다: 보던 요건 시트 그대로, 초점은 '출처 알려 주기'
+    return;
+  }
+  const why = sendFail(fail, "출처를 보내지 못했어요");
+  if (!here()) { srcSay(why); return; }
+  syncSrc();
+  $("sa-err").textContent = why;
+  $("sa-err").hidden = false;
+  announce(why, "alert");
+  saSend.focus({ preventScroll: true });
+  saSend.scrollIntoView({ block: "nearest" }); // 낮은 화면에서 새로 생긴 오류 줄에 밀린 버튼까지
+}
+saUrl.addEventListener("input", () => { srcDraft(srcAt.key).url = saUrl.value; srcUrlError(""); syncSrc(); });
+saUrl.addEventListener("keydown", (e) => { // Enter(화상 키보드의 '다음')는 다음 칸으로
+  if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+  e.preventDefault();
+  saWhat.focus();
+});
+saWhat.addEventListener("input", () => {
+  srcDraft(srcAt.key).what = saWhat.value;
+  if (srcUrl(saUrl.value)) srcUrlError(""); // '주소가 너무 길어요'는 글을 줄여도 풀린다
+  syncSrc();
+  fitArea(saWhat);
+});
+saSend.addEventListener("click", sendSrc);
+window.addEventListener("resize", () => { if (srcAdd.open) fitArea(saWhat); });
 
 /** 다른 곳에서 들은 과목 팝업(새 시간표 팝업 꼴): 과목 이름·학점·이수 구분·학기. 추가는 이름을 넣으면 켜진다 */
 const gmSheet = $("gm-add");
@@ -11476,8 +11598,8 @@ $("fa-ask-ok").addEventListener("click", () => {
   closeSheet(d);
   frDo(() => (k === "block" ? acct.block(uid, { store: syncStore }) : acct.unfriend(uid, { store: syncStore })), () => { // 붙인 이름도 지운다(update166)
     frView = { uid: "", terms: null, sem: "", failed: "" };
-    if (screen === "friend") back(); // 친구 화면으로
-    showSnackbar(k === "block" ? "차단했어요" : "친구를 끊었어요");
+    const say = () => showSnackbar(k === "block" ? "차단했어요" : "친구를 끊었어요");
+    if (screen === "friend") backThen(say); else say(); // 친구 화면으로, 스낵바는 화면이 다 바뀐 뒤에
   });
 });
 
@@ -11979,16 +12101,17 @@ function syncFeedback() {
   fbSend.disabled = !fbWhat.value.trim();
   fitFeedback();
 }
-/** 내용 칸 높이: 여섯 줄(168)에서 글을 따라 열두 줄(312)까지(style.css 의 min·max-height). field-sizing 을 아는 브라우저는 CSS 가 하고, 모르는 브라우저는 여기서 맞춘다.
- *  잠깐 줄였다 늘리는 동안 문서가 짧아져 스크롤이 밀리지 않게 자리를 되돌린다 */
+/** 글을 따라 느는 칸의 높이(style.css 의 min·max-height 사이): 내용 칸은 여섯 줄(168)에서 열두 줄(312)까지, 출처 팝업의 문서 내용은 세 줄에서 여섯 줄까지.
+ *  field-sizing 을 아는 브라우저는 CSS 가 하고, 모르는 브라우저는 여기서 맞춘다. 잠깐 줄였다 늘리는 동안 문서(팝업)가 짧아져 스크롤이 밀리지 않게 자리를 되돌린다 */
 const FIELD_SIZING = !!window.CSS?.supports?.("field-sizing", "content");
-function fitFeedback() {
-  if (FIELD_SIZING || screen !== "feedback") return;
-  const y = window.scrollY;
-  fbWhat.style.height = "auto";
-  fbWhat.style.height = `${fbWhat.scrollHeight + fbWhat.offsetHeight - fbWhat.clientHeight}px`; // 테두리까지(box-sizing: border-box)
-  if (window.scrollY !== y) window.scrollTo(0, y);
+function fitArea(el) {
+  if (FIELD_SIZING) return;
+  const box = el.closest("dialog") || document.scrollingElement, y = box.scrollTop;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; // 테두리까지(box-sizing: border-box)
+  if (box.scrollTop !== y) box.scrollTop = y;
 }
+const fitFeedback = () => { if (screen === "feedback") fitArea(fbWhat); };
 window.addEventListener("resize", fitFeedback); // 폭이 바뀌면 줄이 다시 나뉜다
 /** 다 비우고 처음(버그 제보)으로 */
 function clearFeedback() {
@@ -12013,6 +12136,8 @@ fbSend.addEventListener("click", () => {
   fbSent = true;
   fbSend.focus({ preventScroll: true }); // 브라우저를 닫고 돌아오면 초점은 이 버튼(Safari 는 누른 버튼에 초점을 주지 않는다)
 });
+/** 앱 안에서 못 보낸 까닭(라이팅 12/3). 의견 보내기와 출처 알려 주기가 같이 쓴다 */
+const sendFail = (e, other) => (e.code === "OFFLINE" ? "인터넷에 연결되지 않았어요" : e.code === "LIMIT" ? "잠시 뒤에 다시 보내 주세요" : other);
 /** 앱 안에서 보내기(183판). 떠나도 보내기는 이어지고 결과는 스낵바가 알린다 */
 async function fbSendApp() {
   const f = feedbackFields(), ok = (v) => (v.toWellFormed ? v.toWellFormed() : v);
@@ -12035,17 +12160,16 @@ async function fbSendApp() {
   if (!fail) {
     const here = screen === "feedback";
     clearFeedback();
-    let said = false;
-    const say = () => { if (!said) { said = true; showSnackbar("의견을 보냈어요"); } };
+    const say = () => showSnackbar("의견을 보냈어요");
     if (!here) { say(); return; } // 이미 떠났으면 화면은 두고 스낵바만
-    // 정보로(뒤로와 같은 교차 페이드), 초점은 '의견 보내기' 행. 화면을 바꾸면 스낵바가 닫히니(showView) 바꾼 뒤에 띄운다
+    // 정보로(뒤로와 같은 교차 페이드), 초점은 '의견 보내기' 행. 스낵바는 화면이 다 바뀐 뒤에
     const row = $("view-info").querySelector('[data-info="feedback"]');
     if (row) openers[`${tab}:feedback`] = row;
-    if (depth > 0) { window.addEventListener("popstate", () => setTimeout(say, 0), { once: true }); setTimeout(say, 800); back(); } else { back(); say(); }
+    backThen(say);
     return;
   }
   syncFeedback(); // 글과 종류는 그대로, 버튼은 다시 '보내기'
-  showSnackbar(fail.code === "OFFLINE" ? "인터넷에 연결되지 않았어요" : fail.code === "LIMIT" ? "잠시 뒤에 다시 보내 주세요" : "의견을 보내지 못했어요"); // 화면을 떠난 뒤에도 무엇인지 알게(라이팅 12/3)
+  showSnackbar(sendFail(fail, "의견을 보내지 못했어요")); // 화면을 떠난 뒤에도 무엇인지 알게(라이팅 12/3)
   if (screen === "feedback") fbSend.focus({ preventScroll: true });
 }
 /** 쓴 글을 채운 새 이슈 주소(docs/feedback.md): template=<양식>&title=<머리말 제목>&what=<내용>&app=<앱 정보>, 값마다 encodeURIComponent.
@@ -12174,6 +12298,12 @@ function go(name, extra = {}) {
 function back() {
   if (depth > 0) history.back();
   else showView(ROOT[tab], "back");
+}
+/** 뒤로 가고, 그 화면이 다 바뀐 뒤 f 를 한 번 부른다: 화면을 바꾸면 스낵바가 닫혀서(showView) 결과를 알리는 스낵바는 이때 띄운다. 기록이 움직이지 않으면 0.8초 뒤에 부른다 */
+function backThen(f) {
+  let called = false;
+  const run = () => { if (!called) { called = true; f(); } };
+  if (depth > 0) { window.addEventListener("popstate", () => viewDone.then(run), { once: true }); setTimeout(run, 800); back(); } else { back(); viewDone.then(run); }
 }
 
 /** 탭을 바꾼다: 그 탭에서 마지막으로 보던 화면과 스크롤 자리로. 고른 탭을 다시 누르면 그 탭의 첫 화면으로, 첫 화면이면 맨 위로.
@@ -12516,9 +12646,10 @@ function snackHome() {
   if (addSheet.open) { if (bar.parentNode !== addSheet) addSheet.append(bar); }
   else if (list.open) { if (bar.parentNode !== list) list.append(bar); } // 시간표 목록에서 지웠다(11/16): 목록에 남아 되돌리기를 누른다
   else if ($("fr-menu").open) { if (bar.parentNode !== $("fr-menu")) $("fr-menu").append(bar); } // 친구 이름을 바꾸지 못했다(177판 친구 메뉴 위)
+  else if ($("rq-sheet").open) { if (bar.parentNode !== $("rq-sheet")) $("rq-sheet").append(bar); } // 출처를 보냈다(192판 보던 요건 시트 위)
   else if (bar.parentNode !== snackSpot[0]) snackSpot[0].insertBefore(bar, snackSpot[1]);
 }
-$("tt-list-sheet").addEventListener("close", () => snackHome()); // 목록 시트 안에 옮겨 둔 스낵바를 제자리로(보이던 것은 그대로 보인다)
+for (const id of ["tt-list-sheet", "rq-sheet"]) $(id).addEventListener("close", () => snackHome()); // 시트 안에 옮겨 둔 스낵바를 제자리로(보이던 것은 그대로 보인다)
 function showSnackbar(text, action = "", fn = null) {
   const bar = $("snackbar");
   snackHome();

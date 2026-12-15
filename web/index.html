@@ -645,6 +645,34 @@
   <div class="sr-only" role="status" data-live="status"></div>
   <div class="sr-only" role="alert" data-live="alert"></div>
 </dialog>
+<!-- 출처 알려 주기 팝업(디자인 192판, 사용자 12/14 '앱 안에서'): 앱 안에서 보내기가 켜진 날부터 확인 필요 시트의 출처 알려 주기가 그 시트 위에 연다(app.js openSrc, 새 시간표 팝업과 같은 짜임).
+     메타는 같이 보내는 과정 이름과 요건 줄 이름, 칸은 문서 주소(꼭)와 문서 내용(300자), 그 아래 고지(법무 12/14, 12/15. 처리방침 링크는 app.js), [닫기] [보내기]. 보내면 이 팝업만 닫힌다 -->
+<dialog class="sheet ask tt-new src-add" id="src-add" aria-labelledby="sa-title">
+  <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="sa-title" tabindex="-1" autofocus>출처 알려 주기</h2><p class="sheet-meta" id="sa-meta"></p></div></div>
+  <div class="tn-body">
+    <div class="tn-field">
+      <label class="field-label" for="sa-url">학교나 학과 홈페이지의 문서 주소</label>
+      <input class="text-input" id="sa-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-invalid="false" aria-describedby="sa-url-err">
+      <p class="error-line" id="sa-url-err" hidden></p>
+    </div>
+    <div class="tn-field">
+      <label class="field-label" for="sa-what">문서 내용</label>
+      <textarea class="text-area" id="sa-what" maxlength="300" aria-describedby="sa-count"></textarea>
+      <p class="fb-count" id="sa-count">0/300</p>
+    </div>
+    <p class="src-note" id="sa-note">
+      <span class="sn">공개된 학교 문서만 알려 주세요.</span>
+      <span class="sn">이름, 학번, 성적, 이수 내역은 적지 마세요.</span>
+      <span class="sn">보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요.</span>
+    </p>
+    <p class="error-line" id="sa-err" hidden></p>
+  </div>
+  <div class="sheet-actions">
+    <button type="button" class="btn-text" data-close>닫기</button>
+    <button type="button" class="btn-text" id="sa-send" aria-describedby="sa-err sa-note" disabled>보내기</button>
+  </div>
+  <div class="sr-only" role="alert" data-live="alert"></div>
+</dialog>
 <!-- 다른 곳에서 들은 과목 팝업(디자인 124판, 새 시간표 팝업과 같은 짜임): 학점 교류·교환·대학원 과목. 과목 이름·학점·이수 구분·학기. 추가는 이름을 넣으면 켜진다 -->
 <dialog class="sheet ask tt-new" id="gm-add" aria-labelledby="gm-title">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="gm-title" tabindex="-1" autofocus>다른 곳에서 수강한 과목</h2></div></div>
@@ -1009,13 +1037,25 @@
     <button type="button" class="btn-text" id="sa-ok">확인</button>
   </div>
 </dialog>
-<!-- 앱 업데이트 묻는 팝업(안드로이드 앱, 사용자 11/26 '업데이트 창도 우리 스타일로'): Play 의 업데이트 창 대신. 네이티브가 물어도 된다고 할 때(TTW_APP.appUpdate 상태의 ask)
-     켤 때 알림들 뒤에 띄운다. 제목만, [닫기] [업데이트](Play 스토어의 이 앱 페이지를 연다: openStore). app.js showAppUpdateAsk -->
-<dialog class="sheet ask" id="update-ask" aria-labelledby="ua-title">
+<!-- 앱 업데이트 묻는 창(안드로이드 앱, 디자인 193판. 사용자 12/15 '새 버전 업데이트 알림 너무 심심해. 훨씬 업데이트가 더 강조되도록'): Play 의 업데이트 창 대신. 네이티브가 물어도 된다고 할 때
+     (TTW_APP.appUpdate 상태의 ask) 켤 때 알림 가운데 맨 먼저. 그림(색은 테마 토큰), 제목(바뀐 것은 적지 않는다: 사용자 12/15 '대신에 업데이트된 사항은 적지 마'), [업데이트](Play 스토어의 이 앱 페이지: openStore), [닫기]. app.js showAppUpdateAsk -->
+<dialog class="sheet ask update-ask" id="update-ask" aria-labelledby="ua-title">
+  <div class="ua-art">
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <path d="M64 144V80a14 14 0 0 1 14-14h204a14 14 0 0 1 14 14v64z" fill="var(--raised)" opacity="0.3"/>
+      <g class="ua-tt"><rect x="109" y="30" width="142" height="160" rx="16" fill="var(--raised)"/>
+        <path d="M127 43h6M152 43h6M177 43h6M202 43h6M227 43h6" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+        <path d="M119 55h122M119 79h122M119 103h122M119 127h122" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+        <rect x="119" y="57" width="22" height="34" rx="5" fill="var(--item-0)"/><rect x="169" y="57" width="22" height="34" rx="5" fill="var(--item-0)"/><rect x="144" y="73" width="22" height="42" rx="5" fill="var(--item-1)"/><rect x="194" y="73" width="22" height="42" rx="5" fill="var(--item-1)"/>
+        <rect x="219" y="89" width="22" height="60" rx="5" fill="var(--item-4)"/><rect x="119" y="111" width="22" height="40" rx="5" fill="var(--item-2)"/><rect x="169" y="103" width="22" height="46" rx="5" fill="var(--item-3)"/></g>
+      <g class="ua-up"><circle cx="248" cy="42" r="27" fill="var(--accent)"/><circle cx="248" cy="42" r="22" fill="var(--on-color)"/>
+        <path d="M248 52V33M239.5 41l8.5-8.5 8.5 8.5" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </svg>
+  </div>
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="ua-title" tabindex="-1" autofocus>새 버전이 있어요</h2></div></div>
-  <div class="sheet-actions">
+  <div class="ua-acts">
+    <button type="button" class="btn-primary" id="ua-go">업데이트</button>
     <button type="button" class="btn-text" data-close>닫기</button>
-    <button type="button" class="btn-text" id="ua-go">업데이트</button>
   </div>
 </dialog>
 
