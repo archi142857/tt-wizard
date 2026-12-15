@@ -223,7 +223,8 @@
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 1"
     },
     {
      "id": "cse-ge-math2",
@@ -315,7 +316,8 @@
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 2"
     },
     {
      "id": "cse-ge-stat",
@@ -1032,7 +1034,7 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "다른 전공 병행 때 전필·공대 공통·전선 내규필수 구성(단일과 같은지)",
+     "text": "병행 시 과목 구성: 전공필수, 공과대학 공통, 전공선택 중 내규로 정한 필수 과목이 단일전공과 같은지는 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -6139,7 +6141,7 @@
       "single",
       "parallel"
      ],
-     "text": "교양 합 미확인(2018 판 44, 2020 판 51)",
+     "text": "교양 학점: 2019학번 기준은 공개된 자료에서 확인되지 않음(2018학번 44학점, 2020학번 51학점)",
      "min_count": null,
      "min_credits": null,
      "courses": [],

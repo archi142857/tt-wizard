@@ -193,7 +193,7 @@
       "single",
       "parallel"
      ],
-     "text": "색소폰 전공은 관현악 1·2를 이수하지 않는다(2024 목록 \"단 색소폰, 기타 제외\")",
+     "text": "색소폰 전공은 관현악 1·2를 이수하지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -243,7 +243,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "관현악과 부전공 30학점(해설 표 2). 관악 내규에 부전공 조항 없음",
+     "text": "관현악과 부전공 30학점. 관악전공 내규에는 부전공 조항이 없음",
      "min_count": null,
      "min_credits": 30,
      "courses": [],
@@ -748,7 +748,7 @@
       "single",
       "parallel"
      ],
-     "text": "색소폰 전공은 관현악 1·2를 이수하지 않는다(2024 목록 \"단 색소폰, 기타 제외\")",
+     "text": "색소폰 전공은 관현악 1·2를 이수하지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -798,7 +798,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "관현악과 부전공 30학점(해설 표 2). 관악 내규에 부전공 조항 없음",
+     "text": "관현악과 부전공 30학점. 관악전공 내규에는 부전공 조항이 없음",
      "min_count": null,
      "min_credits": 30,
      "courses": [],
@@ -1331,7 +1331,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "관현악과 부전공 30학점(해설 표 2). 관악 내규에 부전공 조항 없음",
+     "text": "관현악과 부전공 30학점. 관악전공 내규에는 부전공 조항이 없음",
      "min_count": null,
      "min_credits": 30,
      "courses": [],
@@ -1890,7 +1890,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "관현악과 부전공 30학점(해설 표 2). 관악 내규에 부전공 조항 없음",
+     "text": "관현악과 부전공 30학점. 관악전공 내규에는 부전공 조항이 없음",
      "min_count": null,
      "min_credits": 30,
      "courses": [],

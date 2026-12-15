@@ -287,11 +287,13 @@ def rule_keys(r, ctx):
         b = {"id_suffix": "social", "min_count": 1, "min_credits": int(m.group(3)), "name": "인간의 이해와 사회 분석",
              "text": "지성의 열쇠 '인간의 이해와 사회 분석' 1과목(3학점) 필수", "extra": {"groups": [area_group(KEYS[2], "new")]}}
         return [a, b]
-    if re.search(r"4개 영역 각 3학점|4개 영역에서 영역마다 3학점씩", t):
-        return [{"min_count": None, "min_credits": n or 12, "name": "지성의 열쇠", "extra": {"groups": [area_group(x, "new", min_credits=3) for x in KEYS]}}]
-    quoted = re.findall(r"'(문화 해석과 상상|역사적 탐구와 철학적 사유|인간의 이해와 사회 분석|과학적 사고와 응용)'", t)
-    if quoted and re.search(r"각\s*(\d)\s*학점", t):
-        each = _num(r"각\s*(\d)\s*학점", t)
+    each = _num(r"4개 영역(?:에서 영역마다| 각) (\d)학점", t)
+    if each:  # 줄의 학점은 영역 수만큼: 글의 첫 'N학점'은 한 영역의 학점이다(update186. 전에는 12학점 줄이 3학점이 됐다)
+        return [{"min_count": None, "min_credits": each * len(KEYS), "name": "지성의 열쇠", "extra": {"groups": [area_group(x, "new", min_credits=each) for x in KEYS]}}]
+    each = _num(r"각\s*(\d)\s*학점", t)
+    # '각 N학점' 앞에 적은 영역만: 뒤 괄호의 '과학적 사고와 응용'은 칸이 비어 있다는 풀이다(update186, QA 12/15 '9학점을 다 들어도 3학점 남음')
+    quoted = re.findall(r"'(문화 해석과 상상|역사적 탐구와 철학적 사유|인간의 이해와 사회 분석|과학적 사고와 응용)'", re.split(r"각\s*\d\s*학점", t)[0]) if each else []
+    if quoted:
         return [{"min_count": None, "min_credits": n or each * len(quoted), "name": "지성의 열쇠",
                  "extra": {"groups": [area_group(x, "new", min_credits=each) for x in quoted]}}]
     per = re.findall(r"(문화 해석과 상상|역사적 탐구와 철학적 사유|인간의 이해와 사회 분석|과학적 사고와 응용)\s*(\d)(?!\s*개)", t)

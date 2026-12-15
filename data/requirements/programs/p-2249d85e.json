@@ -55,7 +55,7 @@
       "single",
       "parallel"
      ],
-     "text": "교양 36학점 이상(2026학년도 시행 이수규정 '□ 사범대학 (융합학습과학 전공)')",
+     "text": "교양 36학점 이상(2026학년도 시행 이수규정)",
      "min_count": null,
      "min_credits": 36,
      "courses": [],
@@ -252,7 +252,7 @@
       "single",
       "parallel"
      ],
-     "text": "지성의 확장 > 예술과 체육: 표의 학점 칸 2, 비고 '체육 영역 1학점'",
+     "text": "예술과 체육(지성의 확장): 이수규정의 학점은 2학점이나 비고에는 '체육 영역 1학점'으로 적혀 있음",
      "min_count": null,
      "min_credits": 1,
      "courses": [],
@@ -274,7 +274,7 @@
       "single",
       "parallel"
      ],
-     "text": "교양 36학점 이상(2026학년도 시행 이수규정 '□ 사범대학 (융합학습과학 전공)')",
+     "text": "교양 36학점 이상(2026학년도 시행 이수규정)",
      "min_count": null,
      "min_credits": 36,
      "courses": [],
@@ -287,7 +287,8 @@
      "entry_years": [
       2019,
       2024
-     ]
+     ],
+     "name": "교양 학점"
     },
     {
      "id": "edu-lsci-ge-writing-old",
@@ -402,7 +403,7 @@
       "single",
       "parallel"
      ],
-     "text": "지성의 확장 > 예술과 체육: 표의 학점 칸 2, 비고 '체육 영역 1학점'",
+     "text": "예술과 체육(지성의 확장): 이수규정의 학점은 2학점이나 비고에는 '체육 영역 1학점'으로 적혀 있음",
      "min_count": null,
      "min_credits": 1,
      "courses": [],
@@ -507,7 +508,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수(교과과정 표 *): 학습과학기초, 인간 발달과 전인적 성장",
+     "text": "전공필수: 학습과학기초, 인간 발달과 전인적 성장",
      "min_count": 2,
      "min_credits": 6,
      "courses": [
@@ -536,7 +537,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업·전공(단일·복수·부전공) 학점: 공개 자료에서 못 찾음",
+     "text": "졸업 학점과 전공 학점(단일전공, 복수전공, 부전공): 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],

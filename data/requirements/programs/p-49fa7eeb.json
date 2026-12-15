@@ -338,7 +338,8 @@
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 1"
     },
     {
      "id": "ie-ge-math2",
@@ -430,7 +431,8 @@
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 2"
     },
     {
      "id": "ie-ge-stat",

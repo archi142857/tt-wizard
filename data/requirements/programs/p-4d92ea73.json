@@ -65,7 +65,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "전필 후보: 프로그래밍방법론·컴퓨터 프로그래밍 중 1",
+     "text": "전공필수: 프로그래밍방법론과 컴퓨터프로그래밍 중 1과목(2024년 전공별 교과목 목록 기준)",
      "min_count": 1,
      "min_credits": null,
      "courses": [
@@ -91,7 +91,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "전필 후보: 논리설계 및 실험·논리설계 중 1",
+     "text": "전공필수: 논리설계 및 실험, 논리설계 중 1과목(2024년 전공별 교과목 목록 기준)",
      "min_count": 1,
      "min_credits": null,
      "courses": [
@@ -117,7 +117,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "전필 후보: 반도체집적공정·반도체화학공정 중 1",
+     "text": "전공필수: 반도체집적공정과 반도체화학공정 중 1과목(2024년 전공별 교과목 목록 기준)",
      "min_count": 1,
      "min_credits": null,
      "courses": [

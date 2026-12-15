@@ -13,6 +13,8 @@
   2019,
   2026
  ],
+ "years": 2,
+ "max_years": 4,
  "version_key": "entry",
  "predecessor": null,
  "structure": {
@@ -489,7 +491,7 @@
       "single",
       "parallel"
      ],
-     "text": "지성의 열쇠 9학점: 문화 해석과 상상 3, 역사적 탐구와 철학적 사유 3, 인간의 이해와 사회 분석 3(영역 지정, 과학적 사고와 응용은 칸 비어 있음)",
+     "text": "지성의 열쇠 9학점: 문화 해석과 상상 3, 역사적 탐구와 철학적 사유 3, 인간의 이해와 사회 분석 3(영역 지정, 과학적 사고와 응용은 요건 없음)",
      "min_count": null,
      "min_credits": 9,
      "courses": [],
@@ -1779,7 +1781,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공 23학점 이상(전필·전선 합). 전공필수 목록·학점 구분은 미확인(2021 이전 학과 규정 원문 없음)",
+     "text": "전공 23학점 이상(전공필수와 전공선택의 합). 전공필수 과목과 학점 구분은 확인되지 않음",
      "min_count": null,
      "min_credits": 23,
      "courses": [],
@@ -1797,7 +1799,7 @@
       "single",
       "parallel"
      ],
-     "text": "예체능 3학점 규정이 있었는지 미확인",
+     "text": "예체능 3학점: 2019~2020학번에도 적용되는지는 확인되지 않음(2021학번부터 적용)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2086,7 +2088,8 @@
      ],
      "extra": {
       "ge_area": "전체 교양"
-     }
+     },
+     "name": "자유 선택 교양"
     },
     {
      "id": "premed-ge-total",

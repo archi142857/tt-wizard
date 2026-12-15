@@ -6,6 +6,7 @@ Undergraduate_Course_List_2024.pdf)의 '학사과정 전공과목 이수표준�
   python scripts/roadmap_tracks.py <PDF> --repo                # data/requirements/tracks.json(앱 과정 id 로. 법무 12/3 됨, update172)
   python scripts/roadmap_tracks.py --csv <학기표.csv> --source "<출처>" --repo   # 책자에 없거나 책자보다 새로운 학과 안내를 tracks.json 의 more 에(update178)
   python scripts/roadmap_tracks.py --prereqs <선이수.csv> --source "<출처>" [--only <과정 id>] --repo   # 학과 이수체계도의 선이수 화살표를 prereqs 에(update178)
+  python scripts/roadmap_tracks.py --rules <조사_교양_기초_선이수_20261215 폴더> --repo   # 과목에 걸린 선이수와 거꾸로 들으면 안 되는 짝을 prereqs 에(update187)
 
 - 표는 학년(1~4) 줄 × 학기(I, II) 칸이다. 칸의 과목 번호만 읽는다(과목 이름과 해설 글은 옮기지 않는다). * 는 전공필수, ** 는 선택필수 표시
 - 표 머리 바로 위 줄이 '이수표준형태'면 새 표, 쪽 맨 위에서 같은 머리로 시작하면 앞 쪽 표가 이어진 것
@@ -17,6 +18,9 @@ Undergraduate_Course_List_2024.pdf)의 '학사과정 전공과목 이수표준�
   화학생물공학부는 2026학년도 이수체계도가 책자보다 새롭다(그림에 없는 과목은 책자 값이 남는다)
 - --prereqs 는 같은 조사의 화살표 표다(한 줄이 앞 과목 하나와 뒤 과목 하나). 빼는 것: 번호를 모르는 쪽이 있는 화살표(과목군 묶음), 개편안이라 아직 없는 과목,
   권장 학기가 같은 칸인 두 과목(한 학기에 듣게 짠 것이라 뒤로 미루면 안 된다). 표에 없는 것은 OFFICIAL 에 근거와 함께 적는다. 그림은 레포에 두지 않는다(법무 12/2)
+- --rules 는 과목에 걸린 조건이다(update187, 사용자 12/15 '필수 선이수랑 권장 선이수는 꼭!!! 구분해야 함. 필수가 훨씬 중요해'). 학과와 상관없이 그 과목을 들으려면
+  지켜야 해서 links 에 두고(모든 과정에 쓴다), 그 학부 강좌에만 걸린 조건과 권장은 programs 에 둔다. 폴더의 선이수.csv, 선이수_전공.csv, 역수강_금지.csv 와
+  요건 줄 글에 이미 있는 선이수(ROW_LINKS)를 읽는다. 다시 돌리면 이 자료(id: "rules")만 바뀌고 학과 안내는 그대로다
 PDF 를 읽을 때만 pdfplumber 가 있어야 한다(pip install pdfplumber)
 """
 
@@ -153,7 +157,7 @@ def read_csv(path: Path) -> dict[str, dict[str, list[str]]]:
 
 def with_more(data: dict, extra: dict, key: str = "more") -> dict:
     """tracks.json 에 학과 안내 하나(source, programs)를 더한다(key: 권장 학기는 more, 선이수는 prereqs). 같은 과정이 든 옛 안내는 바꾼다"""
-    keep = [m for m in data.get(key) or [] if not set(m["programs"]) & set(extra["programs"])]
+    keep = [m for m in data.get(key) or [] if m.get("id") or not set(m["programs"]) & set(extra["programs"])]
     return {**data, key: keep + [extra]}
 
 
@@ -201,6 +205,96 @@ def read_prereqs(path: Path, cells: dict[str, dict[str, list[str]]], only: list[
         if not any(x["code"] == a for x in have):
             have.append(row)
     return {pid: {b: sorted(v, key=lambda x: x["code"]) for b, v in sorted(bs.items())} for pid, bs in sorted(out.items())}, dict(cut)
+
+
+# 조사 표의 '문서 제목' → 출처 줄 글(화면은 앞에 '선이수: '). 2024 교과목 개요의 권장(수학 1 → 2 같은 번호 차례)은 넣지 않는다: 이름 번호로 이미 잇는다(requirements.js 의 series)
+GE_BOOK = "서울대학교 학부대학 기초교양 수강편람(2026학년도 2학기)"
+RULE_SOURCES = {
+    "학부대학 2026학년도 2학기 기초교양 수강편람": GE_BOOK,
+    "전기·정보공학부 공지: 2026학년도 1학기 선이수 지정 교과목 수강 신청 안내": "서울대학교 전기·정보공학부 홈페이지 선이수 지정 교과목 안내(2026)",
+    "전기·정보공학부 공지: 2026학년도 2학기 선이수 지정 교과목 수강 신청 안내": "서울대학교 전기·정보공학부 홈페이지 선이수 지정 교과목 안내(2026)",
+    "서울대학교 수강편람(수강신청 시스템) 비고": "서울대학교 수강편람의 비고(2025~2026학년도)",
+}
+# 이름의 번호가 이어져도 차례가 아닌 과목(학부대학 2026-2 편람: 사회봉사는 2026년에 선이수제가 없어졌고, 나머지는 순서를 적은 글이 없다)
+APART = [["E20.103", "E20.104", "E20.105"], ["C20.120", "C20.121"], ["E52.103", "E52.104"]]
+CORE_APP = ["F37.202", "F37.204", "F37.205", "F37.301", "F37.302", "F37.303"]  # 컴퓨터의 개념 및 실습, 컴퓨팅 핵심 둘, 컴퓨팅 응용 셋
+# 요건 줄 글(programs/*.json)에 이미 적혀 있던 필수 선이수: 과정 id → (줄 id, 출처, [(앞 과목(여럿이면 하나만), 뒤 과목들, 조건)]). with 는 같은 학기에 들어도 되는 것.
+# 전기·정보공학부와 디지털헬스케어전공 줄은 조사 표에 있다. 줄 글이 바뀌면 tests/test_roadmap.py 가 잡는다
+ROW_LINKS = {
+    "p-2408e57e": ("rus-prereq", "서울대학교 노어노문학과 홈페이지 졸업이수규정(2026)", [  # 러시아문학사 1, 2
+        (["F23.201"], ["106.345", "106.328"], {"entry_min": 2026}),
+        (["F23.202"], ["106.345", "106.328"], {"entry_min": 2026, "with": True}),
+        (["F23.305"], ["106.345", "106.328"], {"entry_min": 2026, "with": True}),
+        (["106.345"], ["106.328"], {"entry_min": 2026}),
+        (["F23.201"], ["106.345", "106.328"], {"entry_max": 2025, "with": True}),
+        (["F23.202"], ["106.345", "106.328"], {"entry_max": 2025, "with": True}),
+        (["F23.304", "032.046"], ["106.345", "106.328"], {"entry_max": 2025, "with": True}),
+        (["106.326A"], ["106.338"], {})]),  # 러시아어의 과거와 현재 → 러시아어학개론
+    "p-26c40934": ("econ-prereq", "서울대학교 경제학부 홈페이지 선이수 교과목 지정 안내(2025)", [  # 거시경제이론, 경제수학
+        (["212.202"], ["212.309", "M1314.001900", "212.303", "M1314.003700", "212.471"], {}),
+        (["212.214"], ["212.471"], {})]),
+    "p-76b45405": ("iss-prereq", "서울대학교 첨단융합학부 홈페이지 선이수과목 지정 안내(2026)", [(CORE_APP, ["M3637.002500"], {"from": "2027-1"})]),  # 프로그래밍 개발 방법론
+    "p-a346f2bb": ("dent-prereq", "서울대학교 교과과정(2024학년도 기준) 전공별 교과목(대학원)", [  # 세포분자생물학, 유전학(2021학번부터)
+        ([c], ["3346.001", "300.310"], {"entry_min": 2021}) for c in ("F35.103", "F35.103L", "F34.103", "F34.103L")]),
+    "p-a7785a82": ("bm-prereq", "서울대학교 바이오소재공학전공 홈페이지 학부교과과정(2025)", [(["5262.365"], ["5262.366"], {})]),
+    "p-b148f5f4": ("sw-practicum", "서울대학교 사회복지학과 홈페이지 실습절차와 요건(2026)", [(["209.219"], ["209.319"], {}), (["209.320"], ["209.319"], {})]),
+    "p-d3470527": ("comm-prereq", "서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)", [
+        (["F11.202"], ["M1312.003000"], {}), (["F12.102"], ["M1312.003000"], {}), (["2114.304"], ["M1312.000800"], {})]),
+    "p-d569f217": ("edu-his-practicum-pre", "서울대학교 역사교육과 홈페이지 학과내규(2026)", [  # 학교현장실습: 강독 셋과 역사교육론, 교재연구 및 지도법 둘은 같은 학기도 된다
+        *(([c], ["T2184.001200"], {}) for c in ("712.202", "M1858.000200", "712.201", "712.301")),
+        *(([c], ["T2184.001200"], {"with": True}) for c in ("712.401", "712.402"))]),
+}
+
+
+def put_link(table: dict, b: str, row: dict) -> None:
+    """뒤 과목 b 의 앞 과목 줄 하나를 더한다(같은 짝은 한 번만. 학번이 다르면 따로)"""
+    have = table.setdefault(b, [])
+    if not any((x["code"], x.get("entry_min"), x.get("entry_max")) == (row["code"], row.get("entry_min"), row.get("entry_max")) for x in have):
+        have.append(row)
+
+
+def read_rules(folder: Path, checked_on: str) -> list[dict]:
+    """조사 폴더 → prereqs 에 넣을 안내들 [{id: "rules", checked_on, source, programs, links, apart}]. 출처가 같은 것끼리 하나다.
+    줄: code, kind(required | recommended | order 거꾸로 들으면 안 됨), any(뒤 과목 안에서 번호가 같은 줄 가운데 하나만 들으면 됨. 하나뿐이면 '이에 준하는 과목'도 되는 것),
+    with(같은 학기도 됨), from(그 학기부터 필수), entry_min, entry_max(학번)"""
+    books: dict[str, dict] = {}
+
+    def book(source: str) -> dict:
+        return books.setdefault(source, {"id": "rules", "checked_on": checked_on, "source": source, "programs": {}, "links": {}})
+
+    def rows(name: str) -> list[dict]:
+        with open(folder / name, encoding="utf-8-sig", newline="") as f:
+            return [{k: (v or "").strip() for k, v in r.items()} for r in csv.DictReader(f)]
+
+    wrong = [(r["먼저 들을 과목 번호"], r["나중에 들을 과목 번호"]) for r in rows("역수강_금지.csv")]
+    for r in rows("선이수.csv") + rows("선이수_전공.csv"):
+        a, b, must, source = r["앞 과목 번호"], r["뒤 과목 번호"], r["필수인지 권장인지"] == "필수", RULE_SOURCES.get(r["문서 제목"])
+        if not must and (source is None or (a, b) in wrong or r["적힌 정도"] == "조건이 안 적힘" or re.sub(r"\d$", "", r["앞 과목명"]) == re.sub(r"\d$", "", r["뒤 과목명"])):
+            continue  # 이름 번호로만 이은 권장, 거꾸로 들으면 안 되는 짝(아래에서 order 로)
+        if not (source and CODE.fullmatch(a) and CODE.fullmatch(b)):
+            raise SystemExit(f"읽지 못한 줄: {a} → {b} ({r['문서 제목']})")
+        x = book(source)
+        own = r["과정 id"] != "모든 과정" and (not must or "강좌에는 없는 조건" in r["비고"])  # 그 학부 강좌에만 걸린 조건과 학과의 권장
+        table = x["programs"].setdefault(r["과정 id"], {}) if own else x["links"]
+        year = re.match(r"(20\d\d)학번부터", r["적용 학번"])
+        row = {"code": a, "kind": "required" if must else "recommended", **({"any": 1} if r["연결 유형"] == "여럿 중 하나" else {}),
+               **({"entry_min": int(year.group(1))} if year else {})}
+        put_link(table, b, row)
+    ge = book(GE_BOOK)
+    for a, b in wrong:
+        if not any(p["code"] == a and p["kind"] == "required" for p in ge["links"].get(b, [])):
+            put_link(ge["links"], b, {"code": a, "kind": "order"})
+    ge["apart"] = APART
+    for pid, (_, source, links) in ROW_LINKS.items():
+        for before, afters, cond in links:
+            for b in afters:
+                for a in before:
+                    put_link(book(source)["programs"].setdefault(pid, {}), b, {"code": a, "kind": "required", **({"any": 1} if len(before) > 1 else {}), **cond})
+    out = []
+    for x in books.values():  # 앞 과목은 표의 차례 그대로 둔다(여럿 중 하나일 때 흔한 것이 앞이다)
+        x["programs"], x["links"] = {pid: dict(sorted(v.items())) for pid, v in sorted(x["programs"].items())}, dict(sorted(x["links"].items()))
+        out.append({k: v for k, v in x.items() if v or k == "programs"})
+    return out
 
 
 def cells_of(data: dict) -> dict[str, dict[str, list[str]]]:
@@ -259,12 +353,27 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo", action="store_true", help="data/requirements/tracks.json 을 쓴다")
     ap.add_argument("--csv", help="자료 조사의 학기표(책자에 없는 학과)")
     ap.add_argument("--prereqs", help="자료 조사의 선이수 화살표 표")
+    ap.add_argument("--rules", help="자료 조사의 선이수 폴더(선이수.csv, 선이수_전공.csv, 역수강_금지.csv)")
     ap.add_argument("--only", action="append", help="--csv, --prereqs 에서 이 과정 id 만(여러 번)")
     ap.add_argument("--source", help="--csv, --prereqs 의 출처 글(화면은 앞에 '권장 이수 학기: ', '선이수: ')")
     ap.add_argument("--checked-on", default=date.today().isoformat(), help="자료를 본 날(기본은 오늘)")
     a = ap.parse_args(argv)
     path = ROOT / "data" / "requirements" / "tracks.json"
     old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if a.rules:
+        rules = read_rules(Path(a.rules), a.checked_on)
+        if a.repo:
+            keep = [m for m in old.get("prereqs") or [] if m.get("id") != "rules"]
+            path.write_text(json.dumps({**old, "prereqs": keep + rules}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        kinds = defaultdict(int)
+        for x in rules:
+            for t in [x.get("links") or {}, *x["programs"].values()]:
+                for ps in t.values():
+                    for p in ps:
+                        kinds[p["kind"]] += 1
+            print(f"{x['source']}: 모든 과정 {sum(map(len, (x.get('links') or {}).values()))}, 과정 {', '.join(x['programs']) or '없음'}")
+        print(dict(kinds))
+        return 0
     if a.csv or a.prereqs:
         if not a.source:
             ap.error("--csv 와 --prereqs 에는 --source 가 있어야 한다")

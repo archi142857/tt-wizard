@@ -190,8 +190,10 @@ export function mergeTimetables(local, remote, known = [], now = new Date().toIS
     const primaries = list.filter((t) => t.primary);
     const pool = (primaries.length ? primaries : list).filter((t) => !t._newer);
     if (!pool.length) continue;
-    const theirs = first ? pool.filter((t) => t.items.length && (remoteById.get(t.id) || {}).primary) : [];
-    const keep = latest(theirs.length ? theirs : pool);
+    // 계정의 대표: 대표를 바꿔도 전 대표의 서버 문서에는 primary 가 남으니 그 가운데 가장 늦게 고친 것이다(update188, QA 12/15: 든 것이 있는 것만 먼저 추려서,
+    // 빈 시간표를 대표로 정한 계정은 새 기기에서 전 대표가 대표가 됐다). 그것이 비어 있으면 늦게 고친 쪽
+    const theirs = first ? pool.filter((t) => (remoteById.get(t.id) || {}).primary) : [], acct = theirs.length ? latest(theirs) : null;
+    const keep = acct && acct.items.length ? acct : latest(pool);
     if (primaries.length !== 1 || primaries[0] !== keep) {
       out[sem] = list.map((t) => {
         if (t === keep) return t.primary ? t : { ...t, primary: true, updated: justAfter(t.updated) };
