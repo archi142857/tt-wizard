@@ -8322,8 +8322,9 @@ function findScore(item, q) {
   return best;
 }
 const COMBO_FIND = 8; // 치면 이만큼까지
-/** 고르기·치기 한 칸. browse() 는 누를 때의 목록, all() 은 칠 때 찾을 거리, current() 는 지금 값의 글, pick(item) 은 고른 줄 */
-function makeCombo(input, list, { browse, all, current, pick }) {
+/** 고르기·치기 한 칸. browse() 는 누를 때의 목록, all() 은 칠 때 찾을 거리, current() 는 지금 값의 글, pick(item) 은 고른 줄.
+ *  고르지 않고 나가면 지금 값으로 돌아간다. 비울 수 있는 칸은 leave(친 글)이 그 앞에서 값을 정한다(Esc 는 부르지 않는다) */
+function makeCombo(input, list, { browse, all, current, pick, leave }) {
   const c = { editing: false, shown: [], active: -1, timer: 0 };
   const optId = (i) => `${input.id}-o${i}`;
   const setActive = (i) => {
@@ -8339,7 +8340,11 @@ function makeCombo(input, list, { browse, all, current, pick }) {
     c.active = -1;
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-activedescendant");
-    if (restore) { c.editing = false; input.value = current(); }
+    if (restore) {
+      if (leave && c.editing) leave(input.value);
+      c.editing = false;
+      input.value = current();
+    }
   };
   c.open = () => {
     const q = c.editing ? findKey(input.value) : "";
@@ -8355,14 +8360,14 @@ function makeCombo(input, list, { browse, all, current, pick }) {
   };
   const choose = (i) => { const x = c.shown[i]; if (!x) return; c.close(false); c.editing = false; pick(x); input.value = current(); };
   input.addEventListener("input", () => { c.editing = true; c.open(); });
-  input.addEventListener("click", () => { if (list.hidden) c.open(); });
+  input.addEventListener("click", () => { if (list.hidden && !input.readOnly) c.open(); });
   input.addEventListener("keydown", (e) => {
-    if (e.isComposing || e.keyCode === 229) return;
+    if (e.isComposing || e.keyCode === 229 || input.readOnly) return;
     const n = c.shown.length;
     if (e.key === "ArrowDown") { e.preventDefault(); if (list.hidden) c.open(); else if (n) setActive(Math.min(c.active + 1, n - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); if (!list.hidden && n) setActive(Math.max(c.active - 1, 0)); }
     else if (e.key === "Enter" && !list.hidden) { e.preventDefault(); choose(c.active >= 0 ? c.active : n === 1 ? 0 : -1); }
-    else if (e.key === "Escape" && (!list.hidden || c.editing)) { e.preventDefault(); e.stopPropagation(); c.close(); } // 팝업은 닫지 않는다
+    else if (e.key === "Escape" && (!list.hidden || c.editing)) { e.preventDefault(); e.stopPropagation(); c.editing = false; c.close(); } // 팝업은 닫지 않는다
     else if (e.key === "Tab" && !list.hidden) c.close();
   });
   input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input && !list.hidden) c.close(); }, 0));
@@ -10568,7 +10573,7 @@ function openSrc(opener) {
   if (!note.querySelector("a")) for (const a of privacyLink()) { a.className = "sn"; note.append(a); }
   saUrl.value = m.url;
   saWhat.value = m.what;
-  srcUrlError("");
+  srcUrlError(saUrl, "");
   $("sa-err").hidden = true;
   $("sa-err").textContent = "";
   syncSrc();
@@ -10578,17 +10583,18 @@ function openSrc(opener) {
 /** 글자 수(의견 보내기와 같은 셈), 보내기(주소가 비면 꺼진다), 보내는 중(두 칸은 고칠 수 없고 0.5초가 넘으면 스피너) */
 function syncSrc() {
   const m = srcDraft(srcAt.key), wait = m.shown > 0;
-  $("sa-count").textContent = `${Math.min(saWhat.value.length, saWhat.maxLength)}/${saWhat.maxLength}`;
+  $("sa-count").textContent = countOf(saWhat);
   saUrl.readOnly = saWhat.readOnly = m.busy;
   saSend.disabled = !m.busy && !saUrl.value.trim();
   if (m.busy) saSend.setAttribute("aria-busy", "true"); else saSend.removeAttribute("aria-busy");
   if (!!saSend.querySelector(".spinner") !== wait) saSend.replaceChildren(...(wait ? [h("span", { class: "spinner small", "aria-hidden": "true" }), "보내는 중"] : ["보내기"]));
 }
-/** 주소 칸 아래 오류 줄(고치기 시작하면 사라진다) */
-function srcUrlError(text) {
-  $("sa-url-err").textContent = text;
-  $("sa-url-err").hidden = !text;
-  saUrl.setAttribute("aria-invalid", String(!!text));
+/** 주소 칸(팝업과 의견 보내기의 출처) 아래 오류 줄. 고치기 시작하면 사라진다 */
+function srcUrlError(input, text) {
+  const line = $(`${input.id}-err`);
+  line.textContent = text;
+  line.hidden = !text;
+  input.setAttribute("aria-invalid", String(!!text));
 }
 /** 적은 주소를 보낼 꼴로. 주소가 아니면(메일 주소도) "". https:// 가 없으면 붙이고, 퍼센트로 적힌 한글은 푼다(학교 문서는 파일 이름이 한글인 것이 많아 그대로면 글 한도를 다 쓴다.
  *  옛 한글 부호라 못 푸는 것, 빈칸과 보이지 않는 글자는 주소가 깨지지 않게 그대로 둔다) */
@@ -10601,6 +10607,11 @@ function srcUrl(raw) {
     try { const s = decodeURIComponent(x); return /[\s\p{C}]/u.test(s) ? x : s; } catch { return x; }
   });
 }
+/** 출처로 보낼 글(첫 줄에 주소, 한 줄 비우고 문서 내용)과 보내지 못할 까닭. 글 전체 한도는 의견 보내기와 같다(500자) */
+function srcText(rawUrl, rawWhat) {
+  const url = srcUrl(rawUrl), what = rawWhat.trim(), text = what ? `${url}\n\n${what}` : url;
+  return { text, bad: !url ? "인터넷 주소를 입력해 주세요" : text.length > fbWhat.maxLength ? "주소가 너무 길어요" : "" };
+}
 /** 결과 스낵바: 요건 시트 안에 뜬다(snackHome). 팝업이 떠 있으면 그 밖은 읽히지 않으니 닫힌 뒤에 */
 function srcSay(text) {
   const say = () => { showSnackbar(text); announce(text); };
@@ -10610,11 +10621,10 @@ async function sendSrc() {
   if (!srcAt || srcAdd.closing) return;
   const at = srcAt, m = srcDraft(at.key), ok = (v) => (v.toWellFormed ? v.toWellFormed() : v);
   if (m.busy) return;
-  const url = srcUrl(saUrl.value), what = saWhat.value.trim(), text = what ? `${url}\n\n${what}` : url;
-  const bad = !url ? "인터넷 주소를 입력해 주세요" : text.length > fbWhat.maxLength ? "주소가 너무 길어요" : ""; // 글 전체 한도는 의견 보내기와 같다(500자)
+  const { text, bad } = srcText(saUrl.value, saWhat.value);
   $("sa-err").hidden = true;
   $("sa-err").textContent = "";
-  srcUrlError(bad);
+  srcUrlError(saUrl, bad);
   if (bad) { announce(bad, "alert"); saUrl.focus(); return; }
   const here = () => srcAdd.open && !srcAdd.closing && srcAt.key === at.key;
   m.busy = true;
@@ -10642,7 +10652,7 @@ async function sendSrc() {
   saSend.focus({ preventScroll: true });
   saSend.scrollIntoView({ block: "nearest" }); // 낮은 화면에서 새로 생긴 오류 줄에 밀린 버튼까지
 }
-saUrl.addEventListener("input", () => { srcDraft(srcAt.key).url = saUrl.value; srcUrlError(""); syncSrc(); });
+saUrl.addEventListener("input", () => { srcDraft(srcAt.key).url = saUrl.value; srcUrlError(saUrl, ""); syncSrc(); });
 saUrl.addEventListener("keydown", (e) => { // Enter(화상 키보드의 '다음')는 다음 칸으로
   if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
   e.preventDefault();
@@ -10650,7 +10660,7 @@ saUrl.addEventListener("keydown", (e) => { // Enter(화상 키보드의 '다음'
 });
 saWhat.addEventListener("input", () => {
   srcDraft(srcAt.key).what = saWhat.value;
-  if (srcUrl(saUrl.value)) srcUrlError(""); // '주소가 너무 길어요'는 글을 줄여도 풀린다
+  if (srcUrl(saUrl.value)) srcUrlError(saUrl, ""); // '주소가 너무 길어요'는 글을 줄여도 풀린다
   syncSrc();
   fitArea(saWhat);
 });
@@ -12687,38 +12697,54 @@ function licenseBlocks(text) {
 // 보내면 스낵바 '의견을 보냈어요'와 정보로 돌아가고(초점은 '의견 보내기' 행) 글과 종류는 처음으로, 못 보내면 그 화면에 글 그대로 스낵바(글은 라이팅 12/3).
 // 고지는 '보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요. 글에 개인정보를 작성하면 그대로 저장되니 조심하세요'(라이팅 12/3: 11/1 사용자 고지의 결, 법무 12/3 '뜻 맞아')와
 // 끝에 처리방침 링크(법무 12/3 꼭: 다음 판을 처리방침 제17조① 단서로 올린 날 시행하는 조건)
+// 출처(디자인 196판, 사용자 12/15 '가, 다': 졸업 요건의 작은 창은 그대로 두고 여기서도 보낸다): 앱 안에서 보낼 때만 셋째 종류가 있다. 고르면 제목과 내용 대신
+// 학과(비워도 된다), 문서 주소(꼭), 문서 내용(300자, 비워도 된다)이고 고지, 주소 확인, 보낸 뒤의 글은 출처 알려 주기 팝업과 같다. 어느 요건인지는 묻지 않는다.
+// 보내는 것은 학과 이름, 두 칸의 글, 앱 정보뿐이다(학번, 규정 판, 성적, 수강한 과목은 넣지 않는다, 법무 12/14). 쓴 글은 버그 제보와 기능 제안의 글과도 팝업의 글과도
+// 따로 남고, 보내면 보낸 쪽만 비운다
 const FEEDBACK_URL = "https://github.com/Archi142857/tt-wizard/issues/new";
 const FEEDBACK_KIND = { // 종류 → 양식 파일, 제목 머리말(양식의 title 과 같다), 내용 칸 이름(12/3 사용자가 정한 말. 양식의 'what' 칸 이름은 백엔드 몫이라 따로 맞춘다)
   bug: { form: "bug.yml", head: "[버그]", what: "제보 내용" },
   idea: { form: "idea.yml", head: "[제안]", what: "제안 내용" },
 };
-const fbWhat = $("fb-what"), fbTitle = $("fb-title"), fbSend = $("fb-send");
+const fbWhat = $("fb-what"), fbTitle = $("fb-title"), fbSend = $("fb-send"), fbUnit = $("fb-unit"), fbUrl = $("fb-url"), fbDoc = $("fb-doc");
 let fbSent = false; // 'GitHub에 올리기'를 누른 뒤 고치지 않았다(이 화면을 떠나면 비운다)
 const FB_GH = [...fbSend.childNodes].map((n) => n.cloneNode(true)), FB_NOTE_GH = $("fb-note").textContent; // GitHub 흐름의 버튼('GitHub에 올리기'와 바깥 링크 아이콘)과 고지
 /** 앱 안에서 보내나(켜는 날이 지났고 로그인 모듈에 보내기가 있다) */
 const fbInApp = () => !!acct && typeof acct.feedbackOn === "function" && typeof acct.sendFeedback === "function" && acct.feedbackOn();
 let fbBusy = null; // 보내는 중: { timer, shown }
-/** 버튼 글과 고지를 모드에 맞게(보내는 중에는 그대로) */
+const fbKind = () => document.querySelector('input[name="fb-kind"]:checked')?.value || "bug";
+const setFbKind = (kind) => { document.querySelector(`input[name="fb-kind"][value="${kind}"]`).checked = true; };
+/** 버튼 글과 고지, 출처 칸의 유무를 모드(GitHub | 앱 안 | 앱 안 출처)에 맞게(보내는 중에는 그대로) */
 function paintFbMode() {
-  const app = fbInApp(), mode = app ? "app" : "gh";
-  if (fbBusy || fbSend.dataset.mode === mode) return;
+  if (fbBusy) return;
+  const app = fbInApp();
+  $("fb-kind-src").hidden = !app;
+  if (!app && fbKind() === "source") setFbKind("bug");
+  const mode = !app ? "gh" : fbKind() === "source" ? "src" : "app";
+  if (fbSend.dataset.mode === mode) return;
   fbSend.dataset.mode = mode;
   fbSend.replaceChildren(...(app ? ["보내기"] : FB_GH.map((n) => n.cloneNode(true))));
-  // 앱 안 고지는 문장마다 줄을 연다(.sn, 디자인 184판: 한 덩이로 고르게 나누면 '보낼 수 없어요' 안에서 꺾인다). 처리방침 링크는 둘째 문장 뒤
-  $("fb-note").replaceChildren(...(app ? [h("span", { class: "sn" }, "보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요."), " ",
-    h("span", { class: "sn" }, "글에 개인정보를 작성하면 그대로 저장되니 조심하세요", ...(PRIVACY_URL ? [" · ", ...privacyLink()] : []))] : [FB_NOTE_GH]));
+  // 앱 안 고지는 문장마다 줄을 연다(.sn, 디자인 184판: 한 덩이로 고르게 나누면 '보낼 수 없어요' 안에서 꺾인다). 처리방침 링크는 둘째 문장 뒤.
+  // 출처의 고지는 팝업의 세 문장 그대로이고(글을 한 곳에만 둔다) 링크도 제 줄이다
+  $("fb-note").replaceChildren(...(mode === "src" ? [...$("sa-note").querySelectorAll("span.sn")].flatMap((n) => [n.cloneNode(true), " "]).concat(privacyLink().map((a) => { a.className = "sn"; return a; }))
+    : app ? [h("span", { class: "sn" }, "보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요."), " ",
+      h("span", { class: "sn" }, "글에 개인정보를 작성하면 그대로 저장되니 조심하세요", ...(PRIVACY_URL ? [" · ", ...privacyLink()] : []))] : [FB_NOTE_GH]));
 }
-const fbKind = () => document.querySelector('input[name="fb-kind"]:checked')?.value || "bug";
-/** 종류에 맞는 내용 칸 이름, 글자 수, 버튼(내용이 비었거나 빈칸뿐이면 꺼진다. 제목만으로는 켜지지 않는다). 글자 수는 알림 영역이 아니라 내용 칸의 설명이다 */
+/** 글자 수 '83/500'. maxlength 와 같은 UTF-16 단위. Safari 는 maxlength 를 글자 묶음(이모지 하나 = 1)으로 세어 조금 넘게 들어올 수 있어 한도에서 멈춰 보인다 */
+const countOf = (el) => `${Math.min(el.value.length, el.maxLength)}/${el.maxLength}`;
+/** 종류에 맞는 칸과 내용 칸 이름, 글자 수, 버튼(내용이, 출처는 주소가 비었거나 빈칸뿐이면 꺼진다. 제목만으로는 켜지지 않는다). 글자 수는 알림 영역이 아니라 내용 칸의 설명이다 */
 function syncFeedback() {
   paintFbMode();
-  $("fb-what-label").textContent = FEEDBACK_KIND[fbKind()].what;
-  // 글자 수는 maxlength 와 같은 UTF-16 단위. Safari 는 maxlength 를 글자 묶음(이모지 하나 = 1)으로 세어 조금 넘게 들어올 수 있어 한도에서 멈춰 보인다
-  $("fb-count").textContent = `${Math.min(fbWhat.value.length, fbWhat.maxLength)}/${fbWhat.maxLength}`;
-  fbSend.disabled = !fbWhat.value.trim();
+  const src = fbKind() === "source";
+  $("fb-text").hidden = src;
+  $("fb-src").hidden = !src;
+  if (!src) $("fb-what-label").textContent = FEEDBACK_KIND[fbKind()].what;
+  $("fb-count").textContent = countOf(fbWhat);
+  $("fb-doc-count").textContent = countOf(fbDoc);
+  fbSend.disabled = !(src ? fbUrl : fbWhat).value.trim();
   fitFeedback();
 }
-/** 글을 따라 느는 칸의 높이(style.css 의 min·max-height 사이): 내용 칸은 여섯 줄(168)에서 열두 줄(312)까지, 출처 팝업의 문서 내용은 세 줄에서 여섯 줄까지.
+/** 글을 따라 느는 칸의 높이(style.css 의 min·max-height 사이): 내용 칸은 여섯 줄(168)에서 열두 줄(312)까지, 출처의 문서 내용은 세 줄에서 여섯 줄까지.
  *  field-sizing 을 아는 브라우저는 CSS 가 하고, 모르는 브라우저는 여기서 맞춘다. 잠깐 줄였다 늘리는 동안 문서(팝업)가 짧아져 스크롤이 밀리지 않게 자리를 되돌린다 */
 const FIELD_SIZING = !!window.CSS?.supports?.("field-sizing", "content");
 function fitArea(el) {
@@ -12728,17 +12754,67 @@ function fitArea(el) {
   el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; // 테두리까지(box-sizing: border-box)
   if (box.scrollTop !== y) box.scrollTop = y;
 }
-const fitFeedback = () => { if (screen === "feedback") fitArea(fbWhat); };
+const fitFeedback = () => { if (screen === "feedback") fitArea(fbKind() === "source" ? fbDoc : fbWhat); };
 window.addEventListener("resize", fitFeedback); // 폭이 바뀌면 줄이 다시 나뉜다
-/** 다 비우고 처음(버그 제보)으로 */
-function clearFeedback() {
-  fbTitle.value = fbWhat.value = "";
-  document.querySelector('input[name="fb-kind"][value="bug"]').checked = true;
-  fbSent = false;
-  fbWhat.style.height = "";
+/** 보낸 쪽(버그 제보와 기능 제안은 한 글, src 는 출처의 세 칸)만 비우고 처음(버그 제보)으로 */
+function clearFeedback(src = false) {
+  if (src) {
+    fbDept = null;
+    fbUrl.value = fbDoc.value = "";
+    paintFbDept();
+  } else {
+    fbTitle.value = fbWhat.value = "";
+    fbSent = false;
+  }
+  (src ? fbDoc : fbWhat).style.height = "";
+  setFbKind("bug");
   syncFeedback();
 }
-$("fb-kind").addEventListener("change", () => { fbSent = false; syncFeedback(); }); // 종류를 바꿔도 쓴 글은 그대로, 내용 칸 이름만 바뀐다
+// 출처의 학과: 학과와 학번의 고르기·치기 칸과 같되 비울 수 있다. 넣어 둔 학과의 이름이 들어 있다
+let fbDept = null; // 학과 이름. null 은 손대지 않음(넣어 둔 학과), "" 은 비움
+const fbDeptNow = () => fbDept ?? (deptSaved()?.name || "");
+/** 학번으로 거르지 않은 모든 학과(부)와 전공, 연합전공과 연계전공. text 가 칸에 보이고 제목으로 보내는 이름이다(연합전공은 팝업의 메타처럼 '연합전공 인공지능') */
+function fbDeptItems() {
+  if (!cat) return [];
+  const out = [], add = (text, name, meta) => out.push({ text, name, meta, keys: [name, text] });
+  for (const g of cat.colleges) for (const u of g.units) {
+    add(u.name, u.name, g.name);
+    if (u.splits) for (const id of u.programs) if (cat.programs[id] && progName(id) !== u.name) add(progName(id), progName(id), `${g.name} · ${u.name}`);
+  }
+  for (const u of cat.others) for (const id of u.programs) if (cat.programs[id]) add(progShort(id), progName(id), progName(id) === u.name ? "" : u.name);
+  return out;
+}
+/** 고르지 않고 남긴 글의 학과: 다 지웠으면 "", 이름이 꼭 맞으면 그 학과, 아니면 null(앞의 학과로 돌아간다) */
+function fbDeptOf(typed) {
+  const q = findKey(typed);
+  return q ? fbDeptItems().find((x) => x.keys.some((k) => findKey(k) === q))?.text ?? null : "";
+}
+const fbCombo = makeCombo(fbUnit, $("fb-unit-list"), {
+  browse: fbDeptItems,
+  all: fbDeptItems,
+  current: fbDeptNow,
+  pick: (x) => {
+    fbDept = x.text;
+    announce(x.meta ? `${x.meta} · ${x.name}` : x.name);
+    if (!fbUrl.value.trim()) fbUrl.focus({ preventScroll: true }); // 다음에 적을 칸
+  },
+  leave: (typed) => { fbDept = fbDeptOf(typed) ?? fbDept; },
+});
+/** 학과 칸: 목록을 받기 전에는 꺼져 있다 */
+function paintFbDept() {
+  fbUnit.disabled = !cat;
+  if (!fbCombo.editing) fbUnit.value = fbDeptNow();
+}
+/** 학과 목록을 받는다. 못 받아도 학과 말고는 적어 보낼 수 있다 */
+function loadFbDept() {
+  paintFbDept();
+  if (!cat) catalogData().then(paintFbDept, () => { if (screen === "feedback" && fbKind() === "source") showSnackbar("학과 목록을 불러오지 못했어요", "다시 시도", loadFbDept); });
+}
+$("fb-kind").addEventListener("change", () => { // 종류를 바꿔도 쓴 글은 그대로: 내용 칸 이름만 바뀌거나 출처의 칸으로 바뀐다
+  fbSent = false;
+  syncFeedback();
+  if (fbKind() === "source") loadFbDept();
+});
 $("fb-kind").addEventListener("click", (e) => { if (fbBusy && e.target.matches('input[name="fb-kind"]')) e.preventDefault(); }); // 보내는 동안 종류는 그대로(화살표 키도 누름으로 온다)
 for (const el of [fbTitle, fbWhat]) el.addEventListener("input", () => { fbSent = false; syncFeedback(); });
 fbTitle.addEventListener("keydown", (e) => { // 제목에서 Enter(화상 키보드의 '다음')는 내용 칸으로. 한글 조합 중의 Enter 는 무시한다
@@ -12746,8 +12822,18 @@ fbTitle.addEventListener("keydown", (e) => { // 제목에서 Enter(화상 키보
   e.preventDefault();
   fbWhat.focus();
 });
+fbUrl.addEventListener("input", () => { srcUrlError(fbUrl, ""); syncFeedback(); });
+fbUrl.addEventListener("keydown", (e) => { // Enter(화상 키보드의 '다음')는 다음 칸으로
+  if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+  e.preventDefault();
+  fbDoc.focus();
+});
+fbDoc.addEventListener("input", () => {
+  if (srcUrl(fbUrl.value)) srcUrlError(fbUrl, ""); // '주소가 너무 길어요'는 글을 줄여도 풀린다
+  syncFeedback();
+});
 fbSend.addEventListener("click", () => {
-  if (!fbWhat.value.trim() || fbBusy) return;
+  if (fbBusy || fbSend.disabled) return;
   if (fbInApp()) { fbSendApp(); return; }
   openOut(feedbackUrl());
   fbSent = true;
@@ -12755,9 +12841,21 @@ fbSend.addEventListener("click", () => {
 });
 /** 앱 안에서 못 보낸 까닭(라이팅 12/3). 의견 보내기와 출처 알려 주기가 같이 쓴다 */
 const sendFail = (e, other) => (e.code === "OFFLINE" ? "인터넷에 연결되지 않았어요" : e.code === "LIMIT" ? "잠시 뒤에 다시 보내 주세요" : other);
-/** 앱 안에서 보내기(183판). 떠나도 보내기는 이어지고 결과는 스낵바가 알린다 */
+/** 출처로 보낼 것. 주소가 아니거나 학과를 치다 말았으면(앞의 학과로 돌아온 것을 보게) 그 칸으로 가고 null */
+function fbSrcFields() {
+  const half = fbCombo.editing && fbDeptOf(fbUnit.value) === null;
+  fbCombo.close();
+  if (half) { fbUnit.focus(); return null; }
+  const { text, bad } = srcText(fbUrl.value, fbDoc.value);
+  srcUrlError(fbUrl, bad);
+  if (bad) { announce(bad, "alert"); fbUrl.focus(); return null; }
+  return { kind: "source", title: `[출처] ${fbDeptNow()}`.trim(), what: text, app: appInfo() };
+}
+/** 앱 안에서 보내기(183판, 출처는 196판). 떠나도 보내기는 이어지고 결과는 스낵바가 알린다 */
 async function fbSendApp() {
-  const f = feedbackFields(), ok = (v) => (v.toWellFormed ? v.toWellFormed() : v);
+  const src = fbKind() === "source", f = src ? fbSrcFields() : feedbackFields(), ok = (v) => (v.toWellFormed ? v.toWellFormed() : v);
+  if (!f) return;
+  const lock = (on) => { for (const el of [fbTitle, fbWhat, fbUnit, fbUrl, fbDoc]) el.readOnly = on; };
   fbBusy = { timer: 0, shown: 0 };
   fbBusy.timer = setTimeout(() => {
     if (!fbBusy) return;
@@ -12765,19 +12863,19 @@ async function fbSendApp() {
     fbSend.replaceChildren(h("span", { class: "spinner", "aria-hidden": "true" }), "보내는 중"); // busyButton 과 같은 꼴(초점은 버튼에 그대로)
   }, 500);
   fbSend.setAttribute("aria-busy", "true");
-  fbTitle.readOnly = fbWhat.readOnly = true;
+  lock(true);
   let fail = null;
   try { await acct.sendFeedback({ kind: f.kind, title: ok(f.title), what: ok(f.what), app: ok(f.app) }); } catch (e) { fail = e || {}; }
   clearTimeout(fbBusy.timer);
   if (fbBusy.shown) { const rest = 200 - (performance.now() - fbBusy.shown); if (rest > 0) await sleep(rest); } // 한번 뜬 스피너는 200ms 이상
   fbBusy = null;
   fbSend.removeAttribute("aria-busy");
-  fbTitle.readOnly = fbWhat.readOnly = false;
+  lock(false);
   fbSend.dataset.mode = "";
   if (!fail) {
     const here = screen === "feedback";
-    clearFeedback();
-    const say = () => showSnackbar("의견을 보냈어요");
+    clearFeedback(src);
+    const say = () => showSnackbar(src ? "출처를 보냈어요" : "의견을 보냈어요");
     if (!here) { say(); return; } // 이미 떠났으면 화면은 두고 스낵바만
     // 정보로(뒤로와 같은 교차 페이드), 초점은 '의견 보내기' 행. 스낵바는 화면이 다 바뀐 뒤에
     const row = $("view-info").querySelector('[data-info="feedback"]');
@@ -12786,7 +12884,7 @@ async function fbSendApp() {
     return;
   }
   syncFeedback(); // 글과 종류는 그대로, 버튼은 다시 '보내기'
-  showSnackbar(sendFail(fail, "의견을 보내지 못했어요")); // 화면을 떠난 뒤에도 무엇인지 알게(라이팅 12/3)
+  showSnackbar(sendFail(fail, src ? "출처를 보내지 못했어요" : "의견을 보내지 못했어요")); // 화면을 떠난 뒤에도 무엇인지 알게(라이팅 12/3)
   if (screen === "feedback") fbSend.focus({ preventScroll: true });
 }
 /** 쓴 글을 채운 새 이슈 주소(docs/feedback.md): template=<양식>&title=<머리말 제목>&what=<내용>&app=<앱 정보>, 값마다 encodeURIComponent.
@@ -12831,11 +12929,13 @@ function osName() {
   if (plat === "Chrome OS" || /CrOS/.test(ua)) return "ChromeOS";
   return plat === "Linux" || /Linux/.test(ua) ? "Linux" : "";
 }
-/** 이 화면을 보일 때: 칸 이름·글자 수·버튼·높이를 맞추고 운영체제 판을 물어 둔다 */
+/** 이 화면을 보일 때: 칸 이름·글자 수·버튼·높이를 맞추고 운영체제 판을 물어 둔다. 앱 안에서 보내면 출처의 학과 목록도 받는다 */
 function renderFeedback() {
+  const show = () => { syncFeedback(); if (fbInApp()) loadFbDept(); };
   askOsHint();
-  syncFeedback();
-  if (!acct) accountMod().then(() => { if (screen === "feedback") syncFeedback(); }, () => {}); // 켤 때 아직 안 왔으면 오면 모드를 맞춘다
+  if (!fbBusy) { fbCombo.close(); srcUrlError(fbUrl, ""); } // 학과 목록을 연 채 떠났어도 닫힌 채로
+  show();
+  if (!acct) accountMod().then(() => { if (screen === "feedback") show(); }, () => {}); // 켤 때 아직 안 왔으면 오면 모드를 맞춘다
 }
 
 // ---------------------------------------------------------------- 탭, 화면 이동과 뒤로 가기(디자인 규칙 '탭', '뒤로 가기')
@@ -13525,7 +13625,7 @@ const vv = window.visualViewport;
 const viewH = () => (vv ? vv.height * vv.scale : window.innerHeight);
 let fullH = 0; // 키보드 없을 때의 높이. 화면을 돌리면 다시 잰다
 let typingGrace = 0; // 초점을 받은 뒤 키보드가 올라오는 동안(버튼이 키보드를 따라 올라왔다 사라지지 않게 먼저 숨긴다)
-const typingField = (el) => !!el && ((el.tagName === "INPUT" && /^(search|text)$/.test(el.type)) || el.tagName === "TEXTAREA");
+const typingField = (el) => !!el && ((el.tagName === "INPUT" && /^(search|text|url)$/.test(el.type)) || el.tagName === "TEXTAREA");
 function updateTyping() {
   const cur = viewH();
   if (cur > fullH) fullH = cur;
