@@ -31,7 +31,7 @@ def fake_web(tmp_path: Path) -> Path:
     shutil.copytree(ROOT / "web" / "vendor" / "leaflet", web / "vendor" / "leaflet")
     shutil.copytree(ROOT / "web" / "licenses", web / "licenses")
     for extra in ("model/index.html", "field/index.html", "vendor/three/three.min.js", "privacy/index.html", "support/index.html", "terms/index.html",
-                  "delete-account/index.html", "t/index.html", "f/index.html", "js/t/keep.js"):  # js/t: 웹 바로 아래가 아닌 t 는 남긴다
+                  "delete-account/index.html", "t/index.html", "f/index.html", "intro/one.webp", "js/t/keep.js"):  # js/t: 웹 바로 아래가 아닌 t 는 남긴다
         (web / extra).parent.mkdir(parents=True, exist_ok=True)
         (web / extra).write_text("x", encoding="utf-8")
     (web / "data" / "semesters").mkdir(parents=True)
@@ -94,7 +94,7 @@ def test_build_app_bundle(tmp_path, monkeypatch):
             "vendor/pretendard/woff2-dynamic-subset/PretendardVariable.subset.0.woff2", "app-build.json",
             "licenses/capacitor.txt", "licenses/androidx.txt", "licenses/cordova.txt", "licenses/snutt.txt", "licenses/pretendard.txt",
             "licenses/fredoka.txt", "licenses/odbl.txt", "licenses/kogl-type1.txt", "licenses/leaflet.txt"} <= files
-    assert not [f for f in files if f == "sw.js" or f.startswith(("model/", "field/", "vendor/three/", "privacy/", "support/", "terms/", "delete-account/", "t/", "f/"))
+    assert not [f for f in files if f == "sw.js" or f.startswith(("model/", "field/", "vendor/three/", "privacy/", "support/", "terms/", "delete-account/", "t/", "f/", "intro/"))
                 or f.endswith("package.json") or f.startswith("icons/og-")]
     assert "js/t/keep.js" in files  # 링크 미리보기 페이지는 web 바로 아래 t/·f/ 만 뺀다(update163)
     assert (web / "js" / "dev.js").exists() and "js/dev.js" not in files  # 웹에만 둔 개발자 메뉴는 앱 묶음에 넣지 않는다(법무 10/24)
@@ -201,6 +201,17 @@ def test_app_license_files_have_extensions():
     for f in files:
         assert "." in f.rsplit("/", 1)[-1], f"{f}: 확장자가 없으면 앱에서 index.html 이 온다"
         assert (ROOT / "web" / f).exists() or (f.startswith("licenses/") and (ROOT / f).exists()), f
+
+def test_patch_index_drops_the_web_intro():
+    """웹 소개(index.html 의 <!-- intro --> 와 <!-- /intro --> 사이)는 앱에 넣지 않는다(update196). 짝이 안 맞으면 멈춘다"""
+    page = '<html><head></head><body>\n<p>앞</p>\n  <!-- intro -->\n  <section><img src="intro/one.webp"></section>\n  <!-- /intro -->\n<p>뒤</p>\n<script type="module" src="js/app.js"></script></body></html>'
+    html = build_app.patch_index(page, False)
+    assert "intro" not in html and "<p>앞</p>\n<p>뒤</p>" in html
+    assert build_app.patch_index(html.replace('<script src="js/native.js"></script>\n', ""), False) == html  # 소개가 없는 판은 그대로
+    for half in ("<!-- intro -->", "<!-- /intro -->"):
+        with pytest.raises(SystemExit):
+            build_app.patch_index(page.replace(half, ""), False)
+
 
 def test_patch_index_stops_on_unknown_markup():
     with pytest.raises(SystemExit):

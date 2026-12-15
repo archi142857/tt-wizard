@@ -31,7 +31,7 @@ app/
   `TTWShare`(공유 카드의 바로 보내기: 카카오톡·인스타·문자, 안드로이드 `SharePlugin.java`. 아래 '공유 카드의 바로 보내기').
   안드로이드는 앱 화면 `AppActivity`(update108 전 이름 `MainActivity`)가, iOS 는 `MainViewController`(`SceneDelegate.swift`)가 등록한다.
   화면은 이것들을 직접 부르지 않고 `native.js` 의 `TTW_APP` 으로 쓴다.
-- 앱 묶음(`www/`)에서 빼는 것: 서비스 워커 `sw.js`(앱은 파일을 품고 있다), 3D·2D 모델(`model/`, `vendor/three/`), 실측 페이지(`field/`), 설명(`README.md`),
+- 앱 묶음(`www/`)에서 빼는 것: 서비스 워커 `sw.js`(앱은 파일을 품고 있다), 3D·2D 모델(`model/`, `vendor/three/`), 실측 페이지(`field/`), 웹 소개(`intro/` 와 `index.html` 의 `<!-- intro -->` 칸, update196), 설명(`README.md`),
   node 시험용 표시(`js/package.json`), 웹에만 둔 개발자 메뉴(`js/dev.js`, 10/24. 스토어 앱은 열지 않고 숨긴 기능을 바이너리에 넣지 않는다, 법무: Apple 2.5.19).
   앱은 `dev.js` 를 부르지 않아서 묶음에 없어도 오류가 나지 않는다(`build_app.py` 의 `SKIP_DIRS`·`SKIP_FILES`).
 - 화면이 아직 부르지 않는 모듈·자료(update100 졸업 요건·성적 계산 `js/requirements.js`, `data/requirements/`, `docs/requirements.md`,

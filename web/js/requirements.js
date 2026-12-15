@@ -936,14 +936,16 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null, inel = nu
  * floor·cond: 학생이 아는 조건에 따라 기준이 낮아지면(진단평가 면제 46 → 최소 36) floor 이상 기준 미만은 확인 필요(because = cond).
  * partner: 함께 이수하는 과정의 종류마다 주전공 학점이 다른 줄(복수·연합 45, 부·연계 48. update190). 종류를 알면(partners) 그 가운데 적은 학점 하나로 세고
  * (복수전공에 부전공을 더해도 복수전공의 기준), 모르거나 자료에 없는 종류면 min_credits·floor·cond 대로 센다.
+ * not: 전공 과목이어도 그 합에 안 세는 과목 번호(컴퓨터공학부 복수전공 39학점의 '공대 공통 제외', update196).
  * 과목 목록은 없다(row.all·taken 빈 목록). 센 값은 학점
  */
 function evaluateSum(r, row, courses, { program, version, role, partners, sameCourse }) {
   const s = r.sum;
   const each = s.partner ? (partners || []).map((k) => s.partner[k] ?? null) : [], low = Math.min(...each.filter((n) => n != null));
   const known = each.length > 0 && Number.isFinite(low) && (low === s.floor || !each.includes(null)) ? low : null;
+  const off = new Set((s.not || []).map(sameCourse));
   const pick = (c) => {
-    if (c.failed) return false;
+    if (c.failed || off.has(c.key || sameCourse(c.code))) return false;
     if (s.of === "ge") return c.cls === "교양";
     if (s.of === "cls") return (s.cls || []).includes(c.cls);
     if (s.of === "major") return isMajorCourse(c, program, version, sameCourse) && (!s.cls || s.cls.includes(c.cls));
@@ -1437,16 +1439,6 @@ export function roadmapTermName(term, opts = {}) {
   return m && grade ? `${grade}학년 ${SEASON_NAME[m[2]]}` : termName(term);
 }
 
-/** 과/와: 끝 글자 받침(숫자는 읽는 소리로 2, 4, 5, 9 는 받침 없음. 로마자는 L, M, N, R 만 받침) */
-export function josaGwa(word) {
-  const s = String(word || "").replace(/[\s)\]>」』"'.]+$/u, "");
-  const ch = s.charAt(s.length - 1);
-  const k = ch.charCodeAt(0) - 0xac00;
-  if (k >= 0 && k < 11172) return k % 28 === 0 ? "와" : "과";
-  if (/[0-9]/.test(ch)) return /[2459]/.test(ch) ? "와" : "과";
-  return /[lmnrLMNR]/.test(ch) ? "과" : "와";
-}
-
 // 못 넣은 까닭 글(디자인 179판 ②, 글은 라이팅 검수). clash 는 겹치는 과목 이름을 넣는다
 const RM_REASON = {
   not_offered: () => "남은 학기에 열리지 않아요", no_term: () => "남은 학기에 열리지 않아요",
@@ -1813,7 +1805,8 @@ function planOnce(picks, opts) {
         continue;
       }
       if ((d.sum && d.sum.of === "major") || ((r.type === "double" || r.type === "minor") && !left.length && r.need && r.need.credits != null)) {
-        fills.push({ ...why, pick: picks.find((p) => p.program === program), cls: (d.sum && d.sum.cls) || null, need: Math.max(0, r.need.credits - ((r.have && r.have.credits) || 0)) });
+        fills.push({ ...why, pick: picks.find((p) => p.program === program), cls: (d.sum && d.sum.cls) || null, not: new Set(((d.sum && d.sum.not) || []).map(same)),
+          need: Math.max(0, r.need.credits - ((r.have && r.have.credits) || 0)) });
         continue;
       }
       // 분야로 나뉜 전공 줄은 줄의 남은 과목(r.missing: 못 채운 분야만, 덧붙은 조건만 남으면 없음) 말고 모든 분야의 안 들은 과목에서 고른다(update190)
@@ -1917,13 +1910,13 @@ function planOnce(picks, opts) {
   // 전공 학점 채우기: 그 과정 학과의 전선(작년 편람 두 학기)을 권장 학년 차례로(사용자 12/2 '전선은 과목')
   for (const f of fills) {
     // 전선만 세는 줄(전공선택 30학점)은 넣은 전선만 뺀다(update190. 전에는 전필까지 빼서 전선이 거의 안 들어갔다)
-    const planned = [...items.values()].filter((it) => it.major.has(f.program) && (!f.cls || f.cls.includes(it.cls))).reduce((s, it) => s + it.credits, 0);
+    const planned = [...items.entries()].filter(([k, it]) => it.major.has(f.program) && !f.not.has(k) && (!f.cls || f.cls.includes(it.cls))).map(([, it]) => it).reduce((s, it) => s + it.credits, 0);
     let need = f.need - planned;
     if (need <= 0 || !f.pick) continue;
     const pool = new Map();
     for (const h of [1, 2]) for (const c of basis[h] || []) {
       const k = same(c.id);
-      if (c.cls !== "전선" || taken.has(k) || items.has(k) || pool.has(k) || (c.program && c.program !== "학사")) continue;
+      if (c.cls !== "전선" || taken.has(k) || items.has(k) || pool.has(k) || f.not.has(k) || (c.program && c.program !== "학사")) continue;
       if (!isMajorCourse({ code: c.id, cls: c.cls, dept: c.dept, key: k }, f.pick.program, f.pick.version, same)) continue;
       pool.set(k, c);
     }

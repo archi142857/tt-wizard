@@ -137,7 +137,13 @@ def test_required_and_total_rows():
     at = {r["id"]: r for r in cse}
     need, total = at["cse-double"], at["cse-double-total"]
     assert (need["name"], need["min_count"], need["min_credits"], len(need["courses"])) == ("복수전공 필수", 7, None, 7)
-    assert (total["name"], total["min_count"], total["min_credits"], total["courses"], total["sum"]) == ("복수전공 전체 학점", None, 39, [], {"of": "major"})
+    assert (total["name"], total["min_count"], total["min_credits"], total["courses"], total["sum"]["of"]) == ("복수전공 전체 학점", None, 39, [], "major")
+
+    # 글에 '공대 공통 제외'라고 적힌 세 판은 공대 공통 과목을 합에서 뺀다(update196). 그 말이 없는 옛 판과 다른 과정에는 없다
+    off = {(pid, r["id"], tuple(v["entry_years"])): r["sum"]["not"] for pid, prog, v, r in every_row() if (r.get("sum") or {}).get("not")}
+    common = {c["code"] for c in at["cse-eng-common"]["courses"]}
+    assert sorted(off) == [(NAMES["컴퓨터공학부"], "cse-double-total", y) for y in ((2021, 2023), (2024, 2024), (2025, 2026))]
+    assert all(set(codes) == common and len(common) == 47 for codes in off.values())
     assert [r["id"] for r in cse].index("cse-double-total") == [r["id"] for r in cse].index("cse-double") + 1 and need["text"] == total["text"]
     left = set()
     for pid, prog, v, r in every_row():  # 목록을 다 들어도 전체 학점에 안 닿는 줄이 남아 있지 않다
@@ -420,9 +426,11 @@ def test_double_major_can_be_finished(tmp_path):
     more = took(*[(f"4190.9{i:02d}", 3) for i in range(6)], cls="전선", dept="컴퓨터공학부")
     view = lambda records: {"kind": "view", "records": records, "picks": [
         {"program": host, "role": "parallel", "entryYear": 2025}, {"program": cse, "role": "double", "entryYear": 2025, "selectionTerm": "2025-2"}]}
-    half, done = [made_rows(x, cse) for x in _run(tmp_path, [view(must), view(must + more)])]
+    common = took(("400.018", 3), ("400.023", 3), ("400.313", 3), ("400.320", 3), ("M2177.004300", 3), cls="전선", dept="공과대학")
+    half, done, eng = [made_rows(x, cse) for x in _run(tmp_path, [view(must), view(must + more), view(must + common)])]
     assert half["cse-double"]["value"] == "충족" and half["cse-double-total"]["value"] == "18학점 남음"
     assert done["cse-double"]["value"] == done["cse-double-total"]["value"] == "충족"
+    assert eng["cse-double-total"]["value"] == "18학점 남음"  # 공대 공통 과목은 39학점에 안 든다(QA 12/15)
 
 
 @node

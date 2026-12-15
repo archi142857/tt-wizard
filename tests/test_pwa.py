@@ -41,7 +41,7 @@ def test_service_worker_precache_list():
             continue
         assert (WEB / path).exists(), path
     # 지도 타일(다른 사이트)과 큰 모델 파일은 다루지 않는다
-    assert "url.origin !== self.location.origin" in sw and "/model/" in sw
+    assert "url.origin !== self.location.origin" in sw and '["/model/", "/intro/"].some((x) => url.pathname.includes(x))' in sw  # 큰 모델과 한 번 보는 소개 그림은 저장하지 않는다
 
 
 def test_service_worker_skips_stale_browser_cache():

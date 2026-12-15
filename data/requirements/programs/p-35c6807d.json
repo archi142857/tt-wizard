@@ -131,28 +131,7 @@
      "text": "계절 스포츠: 요트·윈드서핑 중 1과목, 스키·스노보드 중 1과목",
      "min_count": 2,
      "min_credits": 2,
-     "courses": [
-      {
-       "code": "722.263",
-       "name": "요트",
-       "credits": 1
-      },
-      {
-       "code": "722.353A",
-       "name": "윈드서핑",
-       "credits": 1
-      },
-      {
-       "code": "722.351A",
-       "name": "스키",
-       "credits": 1
-      },
-      {
-       "code": "722.451",
-       "name": "스노보드",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "부분",
      "src": [
       "s1",
@@ -1321,28 +1300,7 @@
      "text": "계절 스포츠: 요트·윈드서핑 중 1과목, 스키·스노보드 중 1과목",
      "min_count": 2,
      "min_credits": 2,
-     "courses": [
-      {
-       "code": "722.263",
-       "name": "요트",
-       "credits": 1
-      },
-      {
-       "code": "722.353A",
-       "name": "윈드서핑",
-       "credits": 1
-      },
-      {
-       "code": "722.351A",
-       "name": "스키",
-       "credits": 1
-      },
-      {
-       "code": "722.451",
-       "name": "스노보드",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "부분",
      "src": [
       "s1",
@@ -2628,28 +2586,7 @@
      "text": "계절 스포츠: 요트·윈드서핑 중 1과목, 스키·스노보드 중 1과목",
      "min_count": 2,
      "min_credits": 2,
-     "courses": [
-      {
-       "code": "722.263",
-       "name": "요트",
-       "credits": 1
-      },
-      {
-       "code": "722.353A",
-       "name": "윈드서핑",
-       "credits": 1
-      },
-      {
-       "code": "722.351A",
-       "name": "스키",
-       "credits": 1
-      },
-      {
-       "code": "722.451",
-       "name": "스노보드",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "부분",
      "src": [
       "s1",
@@ -3910,28 +3847,7 @@
      "text": "계절 스포츠: 요트·윈드서핑 중 1과목, 스키·스노보드 중 1과목",
      "min_count": 2,
      "min_credits": 2,
-     "courses": [
-      {
-       "code": "722.263",
-       "name": "요트",
-       "credits": 1
-      },
-      {
-       "code": "722.353A",
-       "name": "윈드서핑",
-       "credits": 1
-      },
-      {
-       "code": "722.351A",
-       "name": "스키",
-       "credits": 1
-      },
-      {
-       "code": "722.451",
-       "name": "스노보드",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "부분",
      "src": [
       "s1",
@@ -5191,28 +5107,7 @@
      "text": "계절 스포츠: 요트·윈드서핑 중 1과목, 스키·스노보드 중 1과목",
      "min_count": 2,
      "min_credits": 2,
-     "courses": [
-      {
-       "code": "722.263",
-       "name": "요트",
-       "credits": 1
-      },
-      {
-       "code": "722.353A",
-       "name": "윈드서핑",
-       "credits": 1
-      },
-      {
-       "code": "722.351A",
-       "name": "스키",
-       "credits": 1
-      },
-      {
-       "code": "722.451",
-       "name": "스노보드",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "부분",
      "src": [
       "s1",

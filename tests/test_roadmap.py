@@ -39,7 +39,6 @@ def test_offer_helpers(out):
     assert out["target"] == ["2028-2", "2027-1", "2027-1"]  # 4학년 2학기, 지났으면 첫 학기
     # 재학연한 끝(update175, 학칙 제53조): 25학번은 8학년 2학기(2032-2)까지, 학번을 모르면 첫 학기 해부터 8해(16학기). 179판의 6학년 2학기는 사용자 12/3 로 넓혔다
     assert out["targets"][0][0] == "2027-1" and out["targets"][0][-1] == "2032-2" and out["targets"][1] == 16
-    assert out["josa"] == ["과", "와", "과", "과", "과", "과", "와"]
 
 
 def test_plan_places_by_half_grade_and_prereq(out):

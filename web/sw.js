@@ -7,7 +7,7 @@
 //   GitHub Pages 는 파일을 10분 동안 묻지 않고 다시 쓰게 해서, 그대로 두면 배포하고 한동안 옛 화면이 보인다.
 //   저장해 둔 것이 있으면 3초까지 기다리고, 늦거나 끊기면 저장해 둔 것을 쓴다(그 뒤에 온 응답은 다음을 위해 저장)
 // - 배포 때 스크립트·스타일 주소에 붙는 판(?v=, export_web.py --stamp)은 떼고 저장한다. 파일마다 가장 최근 것 하나
-// - 3D·2D 모델(web/model/, 파일이 커서)은 다루지 않는다
+// - 3D·2D 모델(web/model/, 파일이 커서)과 처음 온 사람에게 한 번 보이는 소개의 그림(web/intro/)은 다루지 않는다
 // - 시간표·친구 초대 링크의 미리보기 페이지(t/, f/, update163)도 셸에 둔다: 설치한 웹 앱에서 연결 없이 링크를 눌러도 웹 앱으로 넘어간다
 // - 로드맵 자료(offers.json 개설 학기와 권장 학년, tracks.json 이수표준형태, update172)도 셸에: 연결 없이도 졸업 요건 탭 로드맵을 짠다
 const CACHE = "ttw-v2";
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.pathname.includes("/model/")) return;
+  if (url.origin !== self.location.origin || ["/model/", "/intro/"].some((x) => url.pathname.includes(x))) return;
   const key = keyOf(req.url);
   // 설정을 붙인 요청을 못 만드는 브라우저(옛 페이지 이동 요청)거나 끊겼으면 그냥 한 번 더
   const net = fetch(req, { cache: "no-cache" }).catch(() => fetch(req));

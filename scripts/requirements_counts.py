@@ -274,7 +274,7 @@ def one_list(prog: dict, course_map: dict | None, pairs: list[dict] | None, coun
     """분야나 갈래에 든 과목을 줄의 목록에서 뺀다. 요건 시트는 줄의 과목과 분야, 갈래의 과목을 모두 그려서 같은 과목이 두 번 나왔다(사범대 교양 외국어, 공대 수학 등).
     번호만 적힌 분야와 갈래(codes)에는 줄의 과목을 옮겨 적고(줄에 없는 번호가 있으면 영역 표로 이름을 찾는 분야라 그대로), 줄의 과목에만 있던 대체 번호와 학점도 옮긴다.
     어느 분야에도 없는 과목이 하나라도 있으면 그대로 둔다.
-    앱이 세는 줄만 고친다(countable). 고친 줄 수"""
+    앱이 세는 줄(countable)과, 세지 않아도 분야마다 제 목록이 다 있는 줄(체육교육과 계절 스포츠)만 고친다. 고친 줄 수"""
     same = SameCourse(course_map, pairs, prog)
     n = 0
     for v in prog.get("versions") or []:
@@ -282,7 +282,7 @@ def one_list(prog: dict, course_map: dict | None, pairs: list[dict] | None, coun
             e = r.get("extra") or {}
             parts = [(k, g) for k in ("groups", "paths") for g in e.get(k) or [] if isinstance(g, dict)]
             own = r.get("courses") or []
-            if r.get("type") == "rule" or not own or not parts or not countable(r):
+            if r.get("type") == "rule" or not own or not parts or not (countable(r) or all(k == "groups" and g.get("courses") for k, g in parts)):
                 continue
             at = {same.find(c["code"]): c for c in own}
             bare = [g for _, g in parts if not isinstance(g.get("courses"), list) and g.get("codes") and all(same.find(x) in at for x in g["codes"])]
@@ -316,6 +316,8 @@ WHOLE_NOTE = "다른 학과 인정 과목·대학원 과목은 학과 승인이 
 WHOLE = {"double": "복수전공", "minor": "부전공"}
 # 같은 실기를 학기마다 다시 듣는 줄은 목록을 한 번씩 세서는 맞지 않아 그대로 둔다(나중 할 일)
 SKIP_WHOLE = {("p-085d9249", "piano-double"), ("p-085d9249", "piano-minor")}
+# 전체 학점에 안 세는 과목: (과정, 줄) → (글에 있는 말, 그 과목이 적힌 줄). 컴퓨터공학부 복수전공 39학점은 '공대 공통 제외'
+NOT_IN_WHOLE = {("p-18cd75ef", "cse-double"): ("공대 공통", "cse-eng-common")}
 
 
 def split_whole(prog: dict) -> int:
@@ -337,6 +339,9 @@ def split_whole(prog: dict) -> int:
             total.update({"courses": [], "min_count": None, "name": f"{whole} 전체 학점", "auto": "whole"})
             if prog.get("depts"):
                 total["sum"] = {"of": "major"}
+                word, where = NOT_IN_WHOLE.get((prog["id"], r["id"]), (None, None))
+                if word and word in r["text"] and "제외" in r["text"]:
+                    total["sum"]["not"] = sorted({c["code"] for x in v["requirements"] if x["id"] == where for c in x["courses"]})
                 if re.search(r"인정|타 ?학과|대학원|까지", r["text"]):
                     total["sum"]["note"] = WHOLE_NOTE
             n += 1

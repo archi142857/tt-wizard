@@ -21,7 +21,6 @@ out.offer = [R.offeredIn(offers("A"), 2027, 1), R.offeredIn(offers("A"), 2027, 2
 out.terms = [R.regularTerms("2026-2", "2028-1"), R.regularTerms("2026-W", "2027-2"), R.regularTerms("2028-1", "2027-2")];
 out.target = [R.defaultRoadmapTarget(2025, "2027-1"), R.defaultRoadmapTarget(2020, "2027-1"), R.defaultRoadmapTarget(null, "2027-1")];
 out.targets = [R.roadmapTargets(2025, "2027-1"), R.roadmapTargets(null, "2027-1").length];
-out.josa = ["유기화학 1", "물리화학 2", "동물생화학", "세포생물학", "반응공학", "화공열역학 3", "A"].map((w) => R.josaGwa(w));
 
 // 1. 가짜 과정: 전필 줄(A 1학기만 3학년, B 2학기만, C 둘 다 2학년, D 1학기만 4학년이고 A 가 선이수, H 는 2022 뒤로 안 열림),
 //    몇 중 몇 줄(E, F, G 가운데 2과목), 교양 영역(지성의 열쇠 6학점 = 영역 2), 전공 학점 30(전선 X1, X2 로 채움), 남은 줄 하나는 알림
