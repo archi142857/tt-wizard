@@ -1069,7 +1069,7 @@ TT Wizard 화면. 정적 사이트라 서버 없이 돈다: `data/*.json` 을 �
     졸업이수규정, 전공 교과목(2025학년도, 11월 17일 확인)`: 문서 11/23, 법무 11/17 스누지니 출처 꼴, 백엔드 update131·135)·`성적 계산`(`서울대학교 학사 안내(성적·학점)와
     2026학년도 2학기 기초교양 수강편람(11월 12일 기준)`. 괄호 안은 실제로 본 페이지 이름, 134판). 해와 기준일은 index.json·common.json(`gradSources`). 스누지니 확인일은
     index.json 의 `snugenie_checked_on`(해는 `snugenie_year`, 없으면 `data_year`)이고, 백엔드가 넣기 전에는 조사한 날 11월 17일(`SNUGENIE_CHECKED`)
-  - 서비스 워커 SHELL 에 `js/requirements.js`(app.js 가 바로 부른다)와 `data/requirements/index.json`·`common.json`·`course_map.json`. 과정 파일은 처음 열 때 저장된다
+  - 서비스 워커 SHELL 에 `js/requirements.js`, `js/roadmap.js`(app.js 가 바로 부른다)와 `data/requirements/index.json`·`common.json`·`course_map.json`. 과정 파일은 처음 열 때 저장된다
 - 의견 보내기(디자인 102판 Feedback. 10/31 사용자: "그 버그 제보나 기능 제안 이런 거 받는 창구 필요함", "앱에서 입력해서 제보하면 깃허브에 쌓이도록"): 정보 둘째 카드 맨 위 줄 `의견 보내기` › →
   정보 안의 하위 화면 `#view-feedback`(화면 이름 `feedback`, 기록 `#feedback`, 정보 묶음 안이라 교차 페이드). 카드 하나 `.fb-card`(안 16)에 종류 세그먼트 `버그 제보 | 기능 제안`
   (`<fieldset>` + 보이지 않는 `<legend>종류</legend>`, 라디오 `fb-kind`, 처음 버그 제보), 20 아래 `제목`(`#fb-title` 50자, 비워도 된다. Enter 는 내용 칸으로), 16 아래 내용
@@ -1181,6 +1181,7 @@ python -m http.server 8000 -d web
 | `js/timetables.js` | 저장한 시간표의 자료 형식과 순수 함수(레포 `docs/timetables.md`) |
 | `js/requirements.js` | 졸업 요건·성적·학기 학점 상한·로드맵 계산. 폰 안에서만(레포 `docs/requirements.md`) |
 | `js/limits.js` | 수강 제한 태그 고르기. 폰 안에서만(레포 `docs/limits.md`) |
+| `js/roadmap.js` | 로드맵의 줄 배치(`rmLay`)와 선이수 선의 길(`rmGeo`, `rmPath`, `rmTip`). 가로 판과 로드맵 이미지가 같이 쓰고 DOM 은 쓰지 않는다 |
 | `js/ics.js` | 시간표 → 캘린더 파일(.ics, 레포 `docs/calendar.md`) |
 | `js/account.js` | 로그인·기기 간 동기화·친구(Firebase Authentication·Cloud Firestore). SDK 는 로그인할 때만 gstatic 에서 받는다(레포 `docs/account.md`) |
 | `js/sync.js` | 동기화·친구 사본·닉네임의 순수 함수(서버를 부르지 않는다) |
