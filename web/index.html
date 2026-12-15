@@ -285,16 +285,37 @@
         <div class="seg" id="fb-kind">
           <label><input type="radio" name="fb-kind" value="bug" checked>버그 제보</label>
           <label><input type="radio" name="fb-kind" value="idea">기능 제안</label>
+          <label id="fb-kind-src" hidden><input type="radio" name="fb-kind" value="source">요건 출처</label>
         </div>
       </fieldset>
-      <div class="fb-field">
-        <label class="field-label" for="fb-title">제목</label>
-        <input class="text-input" id="fb-title" type="text" maxlength="50" autocomplete="off" enterkeyhint="next">
+      <div id="fb-text">
+        <div class="fb-field">
+          <label class="field-label" for="fb-title">제목</label>
+          <input class="text-input" id="fb-title" type="text" maxlength="50" autocomplete="off" enterkeyhint="next">
+        </div>
+        <div class="fb-field">
+          <label class="field-label" for="fb-what" id="fb-what-label">제보 내용</label>
+          <textarea class="text-area" id="fb-what" maxlength="500" aria-describedby="fb-count"></textarea>
+          <p class="fb-count" id="fb-count">0/500</p>
+        </div>
       </div>
-      <div class="fb-field">
-        <label class="field-label" for="fb-what" id="fb-what-label">제보 내용</label>
-        <textarea class="text-area" id="fb-what" maxlength="500" aria-describedby="fb-count"></textarea>
-        <p class="fb-count" id="fb-count">0/500</p>
+      <!-- 출처(디자인 196판, 사용자 12/15 '가, 다'): 앱 안에서 보낼 때만 셋째 종류가 보이고, 고르면 위 두 칸 대신 이 칸 셋이다. 학과는 학과와 학번의 고르기·치기 칸(비워도 된다),
+           문서 주소와 문서 내용은 출처 알려 주기 팝업(#src-add)의 칸과 같다 -->
+      <div class="fb-src" id="fb-src" hidden>
+        <div class="fb-field">
+          <label class="field-label" for="fb-unit" id="fb-unit-l">학과</label>
+          <div class="combo"><input class="term-select combo-input" id="fb-unit" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fb-unit-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="고르기" disabled><ul class="combo-list" id="fb-unit-list" role="listbox" aria-labelledby="fb-unit-l" hidden></ul></div>
+        </div>
+        <div class="fb-field">
+          <label class="field-label" for="fb-url">학교나 학과 홈페이지의 문서 주소</label>
+          <input class="text-input" id="fb-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-invalid="false" aria-describedby="fb-url-err">
+          <p class="error-line" id="fb-url-err" hidden></p>
+        </div>
+        <div class="fb-field">
+          <label class="field-label" for="fb-doc">문서 내용</label>
+          <textarea class="text-area" id="fb-doc" maxlength="300" aria-describedby="fb-doc-count"></textarea>
+          <p class="fb-count" id="fb-doc-count">0/300</p>
+        </div>
       </div>
     </div>
     <p class="fb-note" id="fb-note">GitHub 계정으로 올리는 글에 개인정보를 작성하면 외부에 공개될 수 있으니 조심하세요</p>
