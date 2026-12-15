@@ -1,10 +1,11 @@
-# Firestore 규칙과 로그인·동기화·친구 모듈 시험(백엔드 update110): Firebase 에뮬레이터(Auth·Firestore)에서 돌린다. 실제 프로젝트·키는 쓰지 않는다(demo-ttw).
+# Firestore 규칙과 로그인·동기화·친구·관리자 모듈 시험(백엔드 update110): Firebase 에뮬레이터(Auth·Firestore)에서 돌린다. 실제 프로젝트·키는 쓰지 않는다(demo-ttw).
+# 규칙은 콘솔에 올리면 바로 쓰이니, main 에 합치기 전에 backend-* 브랜치에서도 돌린다(update195).
 name: firebase
 
 on:
   push:
-    branches: [main]
-    paths: ["firebase/**", "web/js/account.js", "web/js/sync.js", "web/js/timetables.js", "tests/rules_test.mjs", "tests/account_e2e.mjs", ".github/workflows/firebase.yml"]
+    branches: [main, "backend-*"]
+    paths: ["firebase/**", "web/js/account.js", "web/js/admin-core.js", "web/js/sync.js", "web/js/timetables.js", "tests/rules_test.mjs", "tests/account_e2e.mjs", ".github/workflows/firebase.yml"]
   workflow_dispatch:
 
 permissions:

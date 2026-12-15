@@ -33,6 +33,12 @@ const peek = async (path) => {
   const j = await r.json();
   return Object.fromEntries(Object.entries(j.fields || {}).map(([k, v]) => [k, value(v)]));
 };
+/** 관리자 기록을 남은 차례대로(규칙을 거치지 않고) */
+const logsIn = async () => {
+  const j = await (await fetch(`${base}/adminLog?pageSize=300`, { headers: { Authorization: "Bearer owner" } })).json();
+  return (j.documents || []).map((d) => ({ at: d.fields.at.timestampValue, act: d.fields.act.stringValue, who: d.fields.who.stringValue, n: Number(d.fields.n.integerValue), by: d.fields.by.stringValue }))
+    .sort((a, b) => a.at.localeCompare(b.at));
+};
 const str = (s) => ({ stringValue: s });
 const int = (n) => ({ integerValue: String(n) });
 const no = (p) => p.then(() => "ok", (e) => e.code);
@@ -229,7 +235,7 @@ as("google-c", "other@gmail.com");
 out.stateC0 = await core.state();
 out.setC = typeof (await core.setPassword(PW2)).until;
 out.cReports = (await core.reports({ all: true })).length;
-out.cNotOwner = [await no(core.admins()), await no(core.addAdmin(`친구#${tagB}`)), await no(core.resetPassword(B))];
+out.cNotOwner = [await no(core.admins()), await no(core.addAdmin(`친구#${tagB}`)), await no(core.resetPassword(B)), await no(core.logs())];
 as("google-b", "friend@gmail.com");
 await core.resetPassword(C);
 as("google-c", "other@gmail.com");
@@ -286,10 +292,20 @@ out.orphans = await core.orphans();
 out.cleaned = await core.cleanOrphans(out.orphans);
 out.orphanLeft = [await peek(`numbers/${ghostNum}`), await peek("handles/유령#0777")];
 out.orphansAfter = await core.orphans();
+// 회원 명단(update195, 법무 12/15): 처리방침 12/24 판이 시행되는 날부터만. 닉네임을 정한 계정의 닉네임#번호와 학교 계정 표시, 인원 수까지
+out.members = await core.members().catch((e) => e.code);
+// 관리자 기록(update195): 관리자가 한 일이 모두 남고 주인만 본다
+out.logs = (await core.logs()).rows;
+as("google-a", "yp@snu.ac.kr"); // 지운 계정으로 다시 들어온 사람(관리자 아님)
+await account.ready();
+out.logsNotAdmin = await no(core.logs());
+as("google-b", "friend@gmail.com");
+await account.ready();
 // 로그아웃하면 관리자 시간도 닫힌다(같은 기기의 다음 사람이 쓰지 못하게)
 await account.signOut();
 as("google-b", "friend@gmail.com");
 out.afterSignOut = [(await core.state()).until, await no(core.reports())];
+out.lastLog = (await logsIn()).at(-1);
 process.stdout.write(JSON.stringify(out) + "\n");
 
 // 결과 확인(CI 가 여기서 멈추면 실패)
@@ -403,7 +419,7 @@ assert.deepEqual(out.adminList, [[B, "owner", "친구", tagB, true], [C, "admin"
 assert.deepEqual(out.stateC0, { role: "admin", key: "none", until: null });
 assert.equal(out.setC, "string");
 assert.equal(out.cReports, 2);
-assert.deepEqual(out.cNotOwner, ["LOCKED", "LOCKED", "LOCKED"]);
+assert.deepEqual(out.cNotOwner, ["LOCKED", "LOCKED", "LOCKED", "LOCKED"]);
 assert.deepEqual(out.stateC1, { role: "admin", key: "none", until: null });
 assert.equal(out.removeSelf, "SELF");
 assert.deepEqual(out.stateC2, [false, null]);
@@ -428,5 +444,25 @@ assert.deepEqual(out.cleaned, { numbers: 1, handles: 1 });
 assert.deepEqual(out.orphanLeft, [{ retired: true }, null]);
 assert.deepEqual(out.orphansAfter, { numbers: [], handles: [] });
 assert.deepEqual(out.afterSignOut, [null, "LOCKED"]);
+if (core.membersOpen()) {
+  assert.equal(out.members.total, out.members.rows.length);
+  assert.equal(out.members.next, null);
+  assert.deepEqual(Object.keys(out.members.rows[0]).sort(), ["nick", "school", "tag", "uid"]);
+  assert.ok(out.members.rows.some((r) => r.nick === "친구" && r.tag === tagB && r.school === false) && !out.members.rows.some((r) => r.uid === A)); // 지운 계정은 없다
+} else assert.equal(out.members, "NOT_YET");
+// 새것 먼저 온 것을 남은 차례대로 돌려서 본다. 실패한 일(잠김, 이미 쓰는 번호, 없는 사람)은 남지 않고, 틀린 비밀번호는 남는다
+assert.deepEqual(out.logs.map((r) => r.act).reverse().filter((a) => a !== "members"), [
+  "password", "try", "open", "lock", "try", "try", "open", "retag", "retag", "reports", "close", "reports", "reports", "add", // 주인 B
+  "password", "try", "open", "reports", // 더한 관리자 C
+  "reset", "remove", "password", "lock", "try", "try", "open", "try", "try", "try", "try", "try", "orphans", "clean", "orphans"]);
+const logOf = (act) => out.logs.filter((r) => r.act === act).reverse();
+assert.deepEqual(logOf("retag").map((r) => [r.who, r.n]), [[`${tagA},${newTag}`, 1], [`${tagC},${newTagC}`, 1]]);
+assert.deepEqual([logOf("reports")[0], logOf("close")[0], logOf("add")[0], logOf("reset")[0], logOf("remove")[0]].map((r) => [r.who, r.n]),
+  [["all", 2], [newTagC, 1], [newTagC, 1], [newTagC, 1], [newTagC, 1]]);
+assert.deepEqual([logOf("clean")[0].who.split(",").sort(), logOf("clean")[0].n], [[ghostNum, "0777"].sort(), 2]);
+assert.deepEqual(logOf("password").map((r) => [r.by, r.me]), [[`친구#${tagB}`, true], [`영표#${newTagC}`, false], [`친구#${tagB}`, true]]);
+assert.ok(out.logs.every((r) => /^(all|[0-9,]*)$/.test(r.who) && r.at && r.device)); // 닉네임은 적지 않는다
+assert.equal(out.logsNotAdmin, "LOCKED");
+assert.deepEqual([out.lastLog.act, out.lastLog.by], ["lock", B]); // 로그아웃하면서 잠근 것
 process.stdout.write("account e2e ok\n");
 process.exit(0);

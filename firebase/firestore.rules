@@ -10,6 +10,7 @@ rules_version = '2';
 //   2. 남에게 보이는 건 친구를 찾을 때 쓰는 닉네임과 번호, 그리고 친구에게만 열어 둔 시간표 사본뿐이다.
 //      친구는 '닉네임#번호'를 정확히 알아야 찾을 수 있다. 번호만으로는 누구인지 알 수 없다.
 //   3. 남의 자료를 고칠 수 있는 사람은 관리자뿐이고, 관리자도 번호를 바꿔 주고 신고를 처리하고 지운 계정이 남긴 번호·열쇠를 정리하는 일만 할 수 있다.
+//      회원 명단(닉네임과 번호)과 신고도 관리자만 본다. 관리자가 한 일은 지울 수 없는 기록으로 남는다(아래 '관리자 기록').
 //      관리자는 구글 계정만으로는 안 되고, 비밀번호로 잠금을 푼 동안(30분)만 관리자다. 비밀번호는 이 파일에도 앱에도 없다(아래 '관리자').
 //      비밀번호는 한 시간에 열 번까지만 넣어 볼 수 있다(아래 adminTries, 무차별 대입 막기).
 
@@ -137,8 +138,64 @@ service cloud.firestore {
     }
 
 
-    // ===== 관리자 표시 =====
-    // 앱은 '내가 관리자인지'만 확인한다(웹 개발자 메뉴에 관리 도구를 보일지). 쓰기는 콘솔에서만 한다.
+    // ===== 관리자 기록 =====
+    // 관리자가 한 일을 남긴다. 바꾸는 일은 같은 쓰기에 그 일의 기록이 들어 있을 때만 받고, 목록을 보는 일은 화면이 기록을 먼저 남긴 뒤에 읽는다.
+    // adminLog/{id} = { by(누가, uid), at(언제, 서버 시각), device(브라우저와 운영체제 이름), act(무엇을), who(누구 것), n(몇 사람 것이나 몇 건) }
+    //   act: try 비밀번호 넣어 봄, open 열기, lock 잠그기, password 비밀번호 정하기와 바꾸기, members 회원 명단 열람, reports 신고 열람, close 신고 끝내기,
+    //        retag 번호 변경(옛 번호, 새 번호 차례), orphans 남은 번호와 열쇠 찾기, clean 정리, add 관리자 더하기, reset 비밀번호 처음으로, remove 관리자 빼기
+    //   who: 계정 번호(여럿이면 쉼표로), 모두면 all, 없으면 빈 글. 숫자만 받는다: 닉네임과 신고 글은 적지 않는다.
+    // 읽기는 주인만 한다. 고치거나 지우는 것은 아무도 못 한다. 1년이 지난 것은 콘솔에서 지운다.
+    //
+    // adminLast/{uid} = { id, at, act, who }: 이번 쓰기에 남긴 기록의 이름(id)과 그 내용. 관리자의 쓰기를 받는 다른 규칙은 이 문서 하나만 본다.
+    //   at 이 지금(서버 시각)이면 같은 쓰기에 든 것이다. 그 일을 할 수 있는 관리자인지와 기록이 정말 같이 남는지는 이 문서의 규칙이 보고,
+    //   그것이 안 맞으면 같이 든 쓰기가 모두 막힌다. 묶음 하나에서 볼 수 있는 다른 문서가 20개뿐이라 쓰기마다 따로 보지 않는다.
+
+    function lastPath() {
+      return /databases/$(database)/documents/adminLast/$(request.auth.uid);
+    }
+
+    function logPath(id) {
+      return /databases/$(database)/documents/adminLog/$(id);
+    }
+
+    // 이번 쓰기에 남기는 기록이 acts 가운데 하나인가
+    function logged(acts) {
+      let last = getAfter(lastPath()).data;
+      return last.at == request.time && last.act in acts;
+    }
+
+    // 게다가 그 기록에 이 계정 번호가 적혀 있나(누구 것인지 다르게 적지 못하게)
+    function loggedOf(acts, tag) {
+      return logged(acts) && tag in getAfter(lastPath()).data.who.split(',');
+    }
+
+    match /adminLast/{uid} {
+      // 잠긴 동안에는 잠금에 딸린 일(넣어 보기, 열기, 잠그기, 비밀번호 정하기)만 남길 수 있다
+      allow create, update: if isMe(uid)
+        && exists(/databases/$(database)/documents/admins/$(uid))
+        && request.resource.data.keys().hasOnly(['id', 'at', 'act', 'who'])
+        && request.resource.data.at == request.time
+        && (request.resource.data.act in ['try', 'open', 'lock', 'password']
+            || (isAdmin() && request.resource.data.act in ['members', 'reports', 'close', 'retag', 'orphans', 'clean', 'add', 'reset', 'remove']))
+        && !exists(logPath(request.resource.data.id))        // 새 기록이 같은 쓰기에서 만들어진다(내용이 같은지는 기록의 규칙이 본다)
+        && existsAfter(logPath(request.resource.data.id));
+    }
+
+    match /adminLog/{id} {
+      allow read: if isOwner();
+      allow create: if signedIn()
+        && getAfter(lastPath()).data.id == id
+        && logged([request.resource.data.act])
+        && getAfter(lastPath()).data.who == request.resource.data.who
+        && request.resource.data.keys().hasOnly(['by', 'at', 'device', 'act', 'who', 'n'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.device is string && request.resource.data.device.size() <= 40
+        && request.resource.data.who is string && request.resource.data.who.size() <= 200
+        && request.resource.data.who.matches('^(all|([0-9]{4}|[0-9]{6})(,([0-9]{4}|[0-9]{6}))*)?$')
+        && request.resource.data.n is int && request.resource.data.n >= 0;
+    }
+
 
     // ===== 관리자 =====
     // admins/{uid}: 콘솔에서 만든 사람이 주인이고, 주인이 관리자 화면에서 다른 사람을 더한다(role 'admin'). 남은 누가 관리자인지 못 읽는다.
@@ -159,8 +216,8 @@ service cloud.firestore {
         && request.resource.data.role == 'admin'
         && request.resource.data.added == request.time
         && request.resource.data.by == request.auth.uid
-        && exists(/databases/$(database)/documents/profiles/$(uid));
-      allow delete: if isOwner() && uid != request.auth.uid;
+        && loggedOf(['add'], get(profilePath(uid)).data.tag); // 프로필이 없으면 여기서 막힌다
+      allow delete: if isOwner() && uid != request.auth.uid && logged(['remove']);
     }
 
     function keyShape() {
@@ -173,10 +230,10 @@ service cloud.firestore {
       // 아무도 못 읽는다. 아직 없는지만 본인이 안다(처음 비밀번호 정하기를 띄울지)
       allow get: if isMe(uid) && resource == null;
       // 처음 한 번은 관리자 본인이 정한다. 바꾸기는 잠금을 푼 동안 본인만
-      allow create: if isMe(uid) && exists(/databases/$(database)/documents/admins/$(uid)) && keyShape();
-      allow update: if isMe(uid) && isAdmin() && keyShape();
+      allow create: if isMe(uid) && exists(/databases/$(database)/documents/admins/$(uid)) && keyShape() && logged(['password']);
+      allow update: if isMe(uid) && isAdmin() && keyShape() && logged(['password']);
       // 주인은 다른 관리자의 비밀번호를 처음으로 돌린다(관리자에서 뺄 때도 같이 지운다)
-      allow delete: if isOwner() && uid != request.auth.uid;
+      allow delete: if isOwner() && uid != request.auth.uid && logged(['reset', 'remove']);
     }
 
     // 넣어 본 값: adminTries/{uid} = { n(하나씩 오름), at(서버 시각), guess(sha256(h|n)), w(한 시간 칸이 시작한 때), k(그 칸에서 넣어 본 수) }
@@ -202,9 +259,10 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && request.resource.data.guess is string
         && request.resource.data.guess.matches('^[0-9a-f]{64}$')
-        && tryWindowOk();
+        && tryWindowOk()
+        && logged(['try']);
       // 주인은 다른 관리자의 것을 지운다(관리자에서 빼거나 비밀번호를 처음으로 돌릴 때)
-      allow delete: if isOwner() && uid != request.auth.uid;
+      allow delete: if isOwner() && uid != request.auth.uid && logged(['reset', 'remove']);
     }
 
     function unlocks() {
@@ -226,16 +284,17 @@ service cloud.firestore {
 
     match /adminSessions/{uid} {
       allow get: if isMe(uid);
-      // 잠금 풀기는 비밀번호를 아는 사람만 만들 수 있는 증명으로, 잠그기는 끝나는 때를 지금(서버 시각)으로 하고 증명을 비운다
+      // 잠금 풀기는 비밀번호를 아는 사람만 만들 수 있는 증명으로, 잠그기는 끝나는 때를 지금(서버 시각)으로 하고 증명을 비운다.
+      // 잠그기도 화면이 기록을 같이 남기지만, 기록이 없어도 받는다: 무슨 일이 있어도 잠글 수는 있어야 한다.
       allow create, update: if isMe(uid)
         && exists(/databases/$(database)/documents/admins/$(uid))
         && request.resource.data.keys().hasOnly(['until', 'proof', 'n'])
         && request.resource.data.n == (resource == null ? 1 : resource.data.n + 1)
         && request.resource.data.until is timestamp
         && request.resource.data.proof is string
-        && (unlocks() || locks());
+        && (locks() || (unlocks() && logged(['open'])));
       // 주인은 다른 관리자를 바로 잠근다(관리자에서 빼거나 비밀번호를 처음으로 돌릴 때)
-      allow delete: if isOwner() && uid != request.auth.uid;
+      allow delete: if isOwner() && uid != request.auth.uid && logged(['reset', 'remove']);
     }
 
 
@@ -255,13 +314,13 @@ service cloud.firestore {
         && isNumber(n)
         && request.resource.data.keys().hasOnly(['uid'])
         && profileAfter(request.resource.data.uid).data.tag == n
-        && (request.resource.data.uid == request.auth.uid || isAdmin());
+        && (request.resource.data.uid == request.auth.uid || loggedOf(['retag'], n));
 
       // 번호 거두기: 더는 아무 프로필도 그 번호를 쓰지 않을 때만. 계정을 지울 때(본인), 번호를 바꿔 준 뒤의 옛 번호와 지운 계정이 남긴 번호(관리자)가 그렇다.
       allow update: if signedIn()
         && retiring()
         && resource.data.get('uid', '') != ''
-        && (resource.data.uid == request.auth.uid || isAdmin())
+        && (resource.data.uid == request.auth.uid || loggedOf(['retag', 'clean'], n))
         && !stillUses(resource.data.uid, n);
     }
 
@@ -280,7 +339,7 @@ service cloud.firestore {
       // 네 자리 열쇠는 아직 번호를 받지 않은 옛 판 앱이 닉네임을 정할 때만 새로 생긴다.
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid'])
-        && (request.resource.data.uid == request.auth.uid || isAdmin())
+        && (request.resource.data.uid == request.auth.uid || loggedOf(['retag'], key.split('#')[1]))
         && profileAfter(request.resource.data.uid).data.get('handle', '') == key
         && (isNumber(profileAfter(request.resource.data.uid).data.tag)
             || (request.resource.data.uid == request.auth.uid
@@ -291,13 +350,19 @@ service cloud.firestore {
       // 열쇠에는 닉네임이 들어 있어서 계정을 지우면 남기지 않고 지운다.
       allow delete: if signedIn()
         && (resource == null
-            || ((resource.data.get('uid', '') == request.auth.uid || isAdmin()) && !stillHolds(resource.data.uid, key)));
+            || ((resource.data.get('uid', '') == request.auth.uid || loggedOf(['retag', 'clean'], key.split('#')[1]))
+                && !stillHolds(resource.data.uid, key)));
     }
 
 
     // ===== 프로필 =====
     // profiles/{uid} = { nick, tag(번호), handle(지금 열쇠), oldHandle(예전 열쇠, 있는 사람만), updated, showSchool, school }
-    // 친구 목록과 친구 찾기가 uid 로 하나씩 읽는다. 목록을 통째로 읽거나 닉네임으로 검색할 수는 없다.
+    // 친구 목록과 친구 찾기가 uid 로 하나씩 읽는다. 목록을 통째로 읽거나 닉네임으로 검색할 수는 없다(관리자 화면의 회원 명단만 된다).
+
+    // 회원 명단을 여는 때: 처리방침 2026년 12월 24일 판이 시행되는 날 한국 0시부터(admin-core.js 의 MEMBERS_FROM 과 같은 날로 둔다).
+    function membersOpen() {
+      return request.time >= timestamp.date(2026, 12, 24) - duration.value(9, 'h');
+    }
 
     // '학교 계정' 표시는 본인이 보이게 두었고, 로그인한 메일이 확인된 snu.ac.kr 일 때만 켤 수 있다.
     function schoolOk(d) {
@@ -338,6 +403,7 @@ service cloud.firestore {
 
     match /profiles/{uid} {
       allow get: if signedIn();
+      allow list: if isAdmin() && membersOpen();
 
       // 지금 방식: 번호는 numbers 에, 열쇠 '닉네임#번호'는 handles 에 내 것으로 있어야 한다.
       // 한번 받은 번호는 내가 바꿀 수 없다. 예전 네 자리 번호에서 넘어올 때 딱 한 번만 새 번호를 받는다.
@@ -363,7 +429,8 @@ service cloud.firestore {
 
       // 관리자가 번호를 바꿔 줄 때: 번호(tag)·열쇠(handle)·고친 때(updated)만 바뀐다. 닉네임은 건드리지 못한다.
       // 새 번호와 새 열쇠는 같은 쓰기에서 이 사람 몫으로 만든 것이어야 한다.
-      allow update: if isAdmin()
+      allow update: if signedIn()
+        && loggedOf(['retag'], resource.data.tag) && loggedOf(['retag'], request.resource.data.tag)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tag', 'handle', 'updated'])
         && isNumber(request.resource.data.tag)
         && numberAfter(request.resource.data.tag).data.uid == uid
@@ -438,7 +505,7 @@ service cloud.firestore {
     // 신고는 본인 이름으로 만들기만 한다. 같은 사람은 하루에 한 번만 신고할 수 있다(문서 이름에 날이 들어 있다).
     // 때(created·closed)는 서버 시각만 받는다.
     // 읽고 처리 표시를 하는 건 관리자뿐이다. 신고한 사람이 누구인지는 신고된 사람에게 알리지 않는다.
-    // 처리를 마치고 1년이 지나면 관리자가 지운다.
+    // 처리를 마치고 1년이 지난 것은 콘솔에서 지운다.
 
     match /reports/{id} {
       allow create: if signedIn()
@@ -455,13 +522,11 @@ service cloud.firestore {
 
       allow read: if isAdmin();
 
-      // 관리자는 처리 표시만 한다(처리한 때를 같이 적는다).
-      allow update: if isAdmin()
+      // 관리자는 처리 표시만 한다(처리한 때를 같이 적는다). 지우기는 콘솔에서만 한다.
+      allow update: if isAdmin() && logged(['close'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'closed'])
         && request.resource.data.state == 'closed'
         && request.resource.data.closed == request.time;
-
-      allow delete: if isAdmin();
     }
 
     // ===== 의견 보내기 =====

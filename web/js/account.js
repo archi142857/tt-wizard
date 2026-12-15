@@ -344,7 +344,9 @@ async function lockAdmin(uid, db, F) {
   const s = await readDoc(F, F.doc(db, "adminSessions", uid));
   const d = s.exists() ? s.data() : null;
   if (!d || !d.until || d.until.toMillis() <= Date.now()) return;
-  await F.setDoc(F.doc(db, "adminSessions", uid), { until: F.serverTimestamp(), proof: "", n: (d.n || 0) + 1 });
+  const core = await import("./admin-core.js").catch(() => null); // 잠근 것도 관리자 기록에 남긴다(update195). 그 파일을 못 받으면 잠그기만
+  if (core) await core.endSession({ uid, db, F }, d.n);
+  else await F.setDoc(F.doc(db, "adminSessions", uid), { until: F.serverTimestamp(), proof: "", n: (d.n || 0) + 1 });
 }
 
 // ---------------------------------------------------------------- 시간표 맞추기

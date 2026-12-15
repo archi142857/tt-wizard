@@ -3,7 +3,10 @@
 // 이 파일을 불러 open(api, opener) 를 부른다. 서버 일은 admin-core.js, 지키는 것은 서버 규칙(firebase/firestore.rules '관리자')이 한다.
 // 스토어 앱 묶음에는 넣지 않는다(scripts/build_app.py). 디자인 규칙 밖의 도구라 있는 모양(시트, 입력 칸, 버튼, 정보 행)만 쓴다.
 //   잠금: 처음이면 비밀번호 정하기(두 번), 그다음부터 비밀번호 넣기 → 30분 열림(잠그기·로그아웃하면 바로 잠김)
-//   열리면: 개발자 메뉴(js/dev.js) · 번호 바꿔 주기 · 닉네임 신고 · 지운 계정이 남긴 번호·열쇠 · 관리자(주인만: 더하기·비밀번호 처음으로·빼기) · 내 비밀번호 바꾸기
+//   열리면: 개발자 메뉴(js/dev.js) · 번호 바꿔 주기 · 닉네임을 정한 회원(명단, 12/24 부터) · 닉네임 신고 · 지운 계정이 남긴 번호·열쇠 · 관리자(주인만: 더하기·비밀번호 처음으로·빼기)
+//   · 관리자 기록(주인만) · 내 비밀번호 바꾸기
+//   회원 명단과 관리자 기록(update195, 사용자 12/15 '현재 회원 명단이라던가', 법무 12/15): 명단은 닉네임#번호와 학교 계정 표시, 인원 수까지만. 파일로 받거나 통째로 복사하는 버튼은 두지 않고,
+//   잠그거나 시트를 닫으면 화면에서 지운다. 큰 대시보드 꼴은 디자인이 정하면 다시 그린다
 //   개발자 메뉴는 update140 부터 여기로만 연다(11/18 사용자 '원래 있던 개발자 루트는 지워야겠지?': 시간표에 과목 하나 + 동선 확인하기로 열던 길은 없앰)
 //   글과 꼴은 디자인 154판(update141): 칸마다 머리(15/22 700 heading)와 칸 사이 선, 칸 오류는 칸 아래 .error-line(alert), 진행은 버튼 안(aria-busy),
 //   화면 글 규칙의 '처리' 대신 '남은 신고 보기'·'끝내기', '→' 대신 '…으로 바꿨어요', 도움말 끝 마침표·'님' 빼기
@@ -11,6 +14,7 @@
 //   텍스트 버튼 글 끝은 칸 끝), 계정 화면의 '관리자 화면' 카드는 '로그아웃해도 …' 글 아래(app.js renderAccount)
 
 let api = null, sheet = null, body = null, core = null, st = null, timer = 0, found = null;
+let next = {}; // 명단과 기록의 다음 쪽(admin-core members, logs 의 next)
 
 const CSS = `
 .adm-sheet .adm-open { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: 0.9375rem; color: var(--text2); }
@@ -38,14 +42,17 @@ const CSS = `
 const ERR = { BAD_HANDLE: "닉네임#번호로 넣어 주세요", BAD_TAG: "새 번호는 숫자 여섯 자리예요", NOT_FOUND: "그 닉네임#번호를 쓰는 계정이 없어요",
   TAKEN: "다른 사람이 쓰거나 거둔 번호예요", LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요", SIGNED_OUT: "로그인해 주세요", OFFLINE: "연결되면 다시 해 주세요",
   SHORT: "", WRONG_PASSWORD: "비밀번호가 맞지 않아요(기기 시계가 많이 틀려도 그래요)", NOT_ALLOWED: "비밀번호를 정할 수 없어요. 계정 화면을 새로 열어 주세요",
-  SELF: "나는 여기서 바꿀 수 없어요", ALREADY: "이미 관리자예요", NO_CRYPTO: "이 브라우저에서는 열 수 없어요(https 주소로 열어 주세요)" };
+  NOT_YET: "12월 24일부터 볼 수 있어요", SELF: "나는 여기서 바꿀 수 없어요", ALREADY: "이미 관리자예요", NO_CRYPTO: "이 브라우저에서는 열 수 없어요(https 주소로 열어 주세요)" };
 // 오류 code 가 어느 칸 탓인지(그 칸에 aria-invalid. 디자인 154판 '칸 오류는 칸 아래 오류 줄')
 const FIELD = { set: { SHORT: "adm-pw", WRONG_PASSWORD: "adm-pw" }, unlock: { SHORT: "adm-pw", WRONG_PASSWORD: "adm-pw", TOO_MANY: "adm-pw" },
   retag: { BAD_HANDLE: "adm-retag-from", NOT_FOUND: "adm-retag-from", BAD_TAG: "adm-retag-to", TAKEN: "adm-retag-to" },
   add: { BAD_HANDLE: "adm-add", NOT_FOUND: "adm-add", SELF: "adm-add", ALREADY: "adm-add" }, change: { SHORT: "adm-new" } };
 // 버튼 안 진행 글(디자인 154판: '여는 중'·'바꾸는 중' 같은 진행은 버튼 aria-busy 로. 줄 안 텍스트 버튼은 글을 바꾸지 않는다)
 const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 중", add: "더하는 중", change: "바꾸는 중",
-  dev: "여는 중", reports: "불러오는 중", orphans: "찾는 중", clean: "정리하는 중" };
+  dev: "여는 중", reports: "불러오는 중", members: "불러오는 중", logs: "불러오는 중", orphans: "찾는 중", clean: "정리하는 중" };
+// 관리자 기록의 일 이름(admin-core note 의 act). 버튼에 쓴 말에 맞추되 기록만 봐도 무엇을 했는지 알게(라이팅 12/15)
+const ACT = { try: "비밀번호 넣기", open: "관리자 화면 열기", lock: "관리자 화면 잠그기", password: "새 비밀번호 정하기", members: "회원 명단 보기", reports: "신고 보기", close: "신고 끝내기",
+  retag: "번호 바꾸기", orphans: "남은 번호와 열쇠 찾기", clean: "남은 번호와 열쇠 정리", add: "관리자 더하기", reset: "비밀번호 처음으로", remove: "관리자 빼기" };
 const REASON = { nick: "부적절한 닉네임", impersonation: "다른 사람 사칭", stranger: "모르는 사람의 친구 요청", other: "기타" }; // 신고 시트와 같은 이름(라이팅 11/23 B14)
 const two = (n) => String(n).padStart(2, "0");
 /** 한 시간에 열 번을 넘게 넣어 보면(update143 보안 점검, admin-core TOO_MANY) 다시 넣을 때를 알린다. 글은 디자인 159판(몇 번인지 적고, '~ㄹ 수 있어요' 꼴은 화면 글에 쓰지 않는다) */
@@ -93,7 +100,7 @@ function build() {
   api.wireSheet(sheet);
   sheet.addEventListener("submit", (e) => { e.preventDefault(); submit(e.target); });
   sheet.addEventListener("click", (e) => { const b = e.target.closest("[data-adm]"); if (b) act(b.dataset.adm, b); });
-  sheet.addEventListener("close", () => { found = null; for (const i of sheet.querySelectorAll('input[type="password"]')) i.value = ""; }); // 닫아도 끝나는 때의 잠금은 그대로 건다
+  sheet.addEventListener("close", () => { found = null; next = {}; body.replaceChildren(); }); // 비밀번호 칸과 명단을 남기지 않는다(열 때 새로 그린다). 끝나는 때의 잠금은 그대로 건다
 }
 
 /** 시트 안 알림 영역에 읽힐 글(지웠다가 조금 뒤에 넣어 같은 글도 다시 읽힌다) */
@@ -145,6 +152,7 @@ function busyOn(b, text) {
 /** 서버에 묻고 그에 맞는 화면(정하기·열기·도구)을 그린다 */
 async function refresh() {
   clearTimeout(timer);
+  next = {};
   try {
     st = await core.state();
   } catch (e) {
@@ -180,6 +188,7 @@ function paintTools() {
   const err = (id) => h("p", { class: "error-line", id, hidden: true });
   const msg = () => h("p", { class: "adm-msg" }); // 알림은 note() 가 시트의 status 영역으로(빈 줄은 숨어서 그 자리에 role=status 를 두지 않는다)
   const input = (id, attrs) => h("input", { class: "text-input", id, autocomplete: "off", spellcheck: "false", ...attrs });
+  const list = (kind) => [h("ul", { class: "sheet-list", hidden: true }), h("button", { type: "button", class: "btn-secondary", "data-adm": kind, "data-more": true, hidden: true }, "더 보기")];
   body.replaceChildren(
     h("div", { class: "adm-open" }, h("span", { role: "status" }, `${clock(st.until)}까지 열려 있어요`), h("button", { type: "button", class: "btn-text", "data-adm": "lock" }, "잠그기")),
     sec("개발자 메뉴", h("div", { class: "adm-box", "data-box": "dev" },
@@ -194,6 +203,10 @@ function paintTools() {
       err("adm-retag-err"),
       h("button", { type: "submit", class: "btn-secondary" }, "바꾸기"),
       msg())),
+    sec(["닉네임을 정한 회원", h("span", { class: "count", hidden: true })], h("div", { class: "adm-box", "data-box": "members" },
+      ...(core.membersOpen() ? [h("button", { type: "button", class: "btn-secondary", "data-adm": "members" }, "명단 보기"), ...list("members")]
+        : [h("p", { class: "adm-help" }, ERR.NOT_YET)]),
+      err(), msg())),
     sec(["닉네임 신고", h("span", { class: "count", hidden: true })], h("div", { class: "adm-box", "data-box": "reports" },
       h("button", { type: "button", class: "btn-secondary", "data-adm": "reports" }, "남은 신고 보기"),
       h("ul", { class: "sheet-list", hidden: true }),
@@ -211,6 +224,10 @@ function paintTools() {
       err("adm-add-err"),
       h("button", { type: "submit", class: "btn-secondary" }, "더하기"),
       msg())) : null,
+    owner ? sec("관리자 기록", h("div", { class: "adm-box", "data-box": "logs" },
+      h("p", { class: "adm-help" }, "관리자가 한 일을 기록해 1년 동안 보관해요. 1년이 지난 기록은 콘솔에서 지워 주세요"),
+      h("button", { type: "button", class: "btn-secondary", "data-adm": "logs" }, "기록 보기"), ...list("logs"),
+      err(), msg())) : null,
     sec("내 비밀번호 바꾸기", h("form", { class: "adm-form", "data-form": "change", novalidate: true },
       h("label", { class: "field-label", for: "adm-new" }, "새 비밀번호"),
       input("adm-new", { type: "password", autocomplete: "new-password", "aria-describedby": "adm-change-err" }),
@@ -300,9 +317,15 @@ async function act(k, b) {
   const stop = busyOn(b, b.classList.contains("btn-secondary") ? PROGRESS[k] : "");
   if (!stop) return;
   try {
-    if (k === "lock") { await core.lock(); await refresh(); api.showSnackbar("잠갔어요"); return; }
+    if (k === "lock") {
+      try { await core.lock(); } catch (e) { api.showSnackbar(`잠그지 못했어요. ${ERR[e && e.code === "OFFLINE" ? "OFFLINE" : ""] || "다시 해 주세요"}`); return; }
+      await refresh();
+      api.showSnackbar("잠갔어요");
+      return;
+    }
     if (k === "dev") return await openDev(b);
     if (k === "reports") return await showReports();
+    if (k === "members" || k === "logs") return await showPage(k, b.dataset.more !== undefined);
     if (k === "close") return await closeReport(b);
     if (k === "orphans" || k === "clean") return await orphanStep(k);
     if (k === "reset" || k === "remove") {
@@ -332,11 +355,44 @@ async function openDev(b) {
   dev.open(api, sheet.returnTo);
 }
 
-/** 남은 신고 수: 머리 '닉네임 신고' 옆 .count(0 이면 숨김) */
-function countReports(n) {
-  const c = body.querySelector('[data-box="reports"]').closest(".adm-sec").querySelector(".adm-label .count");
+/** 칸 머리 옆 수(.count, 0 이면 숨김): '닉네임 신고'는 남은 신고, '닉네임을 정한 회원'은 모두 몇 명 */
+function countIn(box, n) {
+  const c = body.querySelector(`[data-box="${box}"]`).closest(".adm-sec").querySelector(".adm-label .count");
   c.textContent = n ? n.toLocaleString("ko-KR") : "";
   c.hidden = !n;
+}
+const countReports = (n) => countIn("reports", n);
+
+/** 회원 명단의 줄: 닉네임#번호 / 학교 계정(본인이 보이게 둔 사람만) */
+const memberRow = (r) => [first(`${r.nick}#${r.tag}`), r.school ? "학교 계정" : ""];
+/** 관리자 기록의 줄: 한 일 · 누구 것(계정 번호. 명단과 남은 것 찾기는 본 것 모두의 수) / 언제 · 누가 · 어느 기기에서 */
+function logRow(r) {
+  const n = r.n.toLocaleString("ko-KR"), who = r.who.split(",").filter(Boolean).map((x) => `#${x}`);
+  const of = r.act === "members" ? `전체 ${n}명` : r.act === "orphans" ? `${n}개 확인` : r.act === "reports" ? `${n}건` : r.act === "clean" ? `${n}개` : r.act === "retag" && who.length === 2 ? `${who[0]}에서 ${who[1]}${ro(who[1])}` : who.join(", ");
+  return [first(`${ACT[r.act] || r.act}${of ? ` · ${of}` : ""}`), [r.at ? at(r.at) : "", r.me ? "나" : r.by || "지운 계정", r.device].filter(Boolean).join(" · ")];
+}
+const first = (text) => api.h("span", {}, text);
+
+/** 회원 명단과 관리자 기록을 쪽마다 읽어 잇는다(more: '더 보기'). 명단은 볼 때마다 서버에 기록이 남는다(admin-core members) */
+async function showPage(kind, more) {
+  const { h } = api, box = body.querySelector(`[data-box="${kind}"]`), list = box.querySelector("ul"), btn = box.querySelector("[data-more]");
+  clear(box);
+  try {
+    const r = await core[kind](more && next[kind] ? { after: next[kind] } : {});
+    if (!box.isConnected) return; // 읽는 사이에 닫거나 잠갔으면 그리지 않는다
+    const rows = r.rows.map(kind === "members" ? memberRow : logRow).map(([top, small]) => h("li", { class: "info-row adm-row" }, h("span", { class: "adm-who" }, top, small ? h("small", {}, small) : null)));
+    if (more) list.append(...rows); else list.replaceChildren(...rows);
+    next[kind] = r.next;
+    list.hidden = !list.children.length;
+    if (kind === "members") countIn("members", r.total);
+    if (more && !r.next) box.querySelector(`[data-adm="${kind}"]`).focus(); // 누른 '더 보기'가 숨는다
+    btn.hidden = !r.next;
+    const n = rows.length.toLocaleString("ko-KR");
+    note(box, list.hidden ? (kind === "members" ? "닉네임을 정한 회원이 없어요" : "기록이 없어요") : "");
+    if (!list.hidden) tell("status", more ? `${n}줄을 더 불러왔어요` : `${n}줄을 불러왔어요`);
+  } catch (e) {
+    await locked(e, box, kind === "members" ? "명단을 불러오지 못했어요" : "기록을 불러오지 못했어요");
+  }
 }
 
 /** 남은 신고(새것 먼저): 줄마다 그때 닉네임#번호 / 까닭 · 보낸 때 / 덧붙인 말, 오른쪽 [끝내기]. 신고한 사람은 보이지 않는다(법무 11/17) */

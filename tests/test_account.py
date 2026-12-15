@@ -164,7 +164,7 @@ def test_admin_core_surface():
     core = (ROOT / "web" / "js" / "admin-core.js").read_text(encoding="utf-8")
     ui = (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
     for name in ("state", "setPassword", "unlock", "lock", "reconnect", "changePassword", "retag", "reports", "closeReport", "orphans", "cleanOrphans",
-                 "admins", "addAdmin", "removeAdmin", "resetPassword"):
+                 "admins", "addAdmin", "removeAdmin", "resetPassword", "membersOpen", "members", "logs", "endSession", "deviceName"):  # 명단과 기록(update195)
         assert re.search(rf"export (?:async function|function|const) {name}\b", core), name
     assert 'name: "PBKDF2", hash: "SHA-256", salt: enc.encode(`ttw-admin:${uid}`), iterations: ROUNDS' in core and "const ROUNDS = 210000;" in core
     assert "const proof = await sha256(`${h}|${until}|${n}`);" in core
@@ -200,6 +200,59 @@ def test_admin_core_surface():
     assert "margin-left: auto; margin-right: calc(var(--space-3) * -1); }" in ui
     # 넓은 화면 과목 추가 둘러보기 선택칸: 전체 과목 → 남은 요건 과목 → 교양 전체 → 학과(사용자 11/20)
     assert 'all = sel.querySelector(`option[value="${ALL_COURSES}"]`);' in app and "if (all) all.after(opt); else sel.prepend(opt);" in app
+
+
+def test_admin_log_and_members():
+    """관리자 기록과 회원 명단(update195, 사용자 12/15 '현재 회원 명단이라던가', 법무 12/15). 에뮬레이터 시험은 rules_test.mjs, account_e2e.mjs"""
+    rules = (ROOT / "firebase" / "firestore.rules").read_text(encoding="utf-8")
+    core = (ROOT / "web" / "js" / "admin-core.js").read_text(encoding="utf-8")
+    ui = (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
+    # 명단을 여는 날: 규칙(한국 0시)과 화면이 같은 날이고, 그날 시행하는 처리방침 판이 있다
+    y, m, d = re.search(r"function membersOpen\(\) \{\s*return request\.time >= timestamp\.date\((\d+), (\d+), (\d+)\) - duration\.value\(9, 'h'\);", rules).groups()
+    day = re.search(r'export const MEMBERS_FROM = "(\d{4}-\d{2}-\d{2})";', core).group(1)
+    assert day == f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
+    policy = json.loads((ROOT / "data" / "policy.json").read_text(encoding="utf-8"))
+    assert day in [p["next"] for p in [policy, *policy["past"]] if "privacy" in p["docs"]]
+    profiles = rules[rules.index("match /profiles/{uid}"):rules.index("// ===== 친구 요청")]
+    assert "allow get: if signedIn();\n      allow list: if isAdmin() && membersOpen();" in profiles and "allow read" not in profiles
+    assert "if (!membersOpen()) throw err(\"NOT_YET\");" in core
+    # 명단에 담는 것은 닉네임, 번호, 학교 계정 표시뿐이고(계정 문서 users 는 관리자도 못 읽는다) 파일로 받거나 복사하는 길이 없다
+    assert "return { uid: d.id, nick: p.nick, tag: p.tag, school: p.school === true && p.showSchool !== false };" in core
+    assert '"users"' not in core and not re.search(r"clipboard|download|Blob\(", core + ui)
+    users = rules[rules.index("match /users/{uid}"):rules.index("// ===== 관리자 기록")]
+    assert "isAdmin" not in users and "isOwner" not in users
+    # 기록: 본인이 남기기만, 주인만 읽고, 아무도 못 고치고 못 지운다
+    log = rules[rules.index("match /adminLog/{id}"):rules.index("// ===== 관리자 =====")]
+    assert "allow read: if isOwner();" in log and "allow create: if" in log and not re.search(r"allow [^:]*(?:update|delete|write)", log)
+    last = rules[rules.index("match /adminLast/{uid}"):rules.index("match /adminLog/{id}")]
+    assert not re.search(r"allow [^:]*(?:read|get|list|delete|write)", last)
+    # 일의 이름이 세 곳에서 같다: 규칙이 받는 것, 화면이 아는 것, 코드가 남기는 것. 잠긴 동안 남길 수 있는 것은 잠금에 딸린 넷뿐
+    locked, opened = [re.findall(r"'(\w+)'", x) for x in re.findall(r"request\.resource\.data\.act in \[(.+?)\]", last)]
+    assert sorted(locked) == ["lock", "open", "password", "try"]
+    names = re.search(r"const ACT = \{(.+?)\};", ui, re.S).group(1)
+    assert sorted(locked + opened) == sorted(re.findall(r"(\w+): \"", names))
+    used = set(re.findall(r'note(?:First)?\((?:b, ctx|tx, ctx|b, \{ uid, db, F \}|ctx), "(\w+)"', core)) | {"remove", "reset"}  # 뒤의 둘은 dropAdmin 이 받는다
+    assert used == set(locked + opened)
+    # 관리자의 쓰기는 모두 기록과 한 묶음이다. 혼자 쓰는 것은 잠그기의 마지막 길 하나뿐(기록이 막혀도 잠글 수는 있어야 한다)
+    assert core.count("F.setDoc(") == 1 and "return F.setDoc(ref, end);" in core and "F.updateDoc(" not in core and "F.deleteDoc(" not in core
+    assert core.count("F.writeBatch(") == core.count("note(b, ") - 1  # 묶음마다 기록 하나(하나 빼는 것은 note 함수 머리)
+    assert "(locks() || (unlocks() && logged(['open'])))" in rules
+    assert "const CLEAN_STEP = 6;" in core  # 묶음 하나에서 규칙이 볼 수 있는 다른 문서는 20개까지: 정리 하나에 둘, 기록에 다섯
+    # 목록을 보는 일은 세고, 남기고, 읽는 차례
+    for fn in ("reports", "members", "orphans"):
+        body = core.split(f"export async function {fn}(")[1].split("\n}")[0]
+        assert 0 < body.index("countOf(F, ") < body.index(f'await noteFirst(ctx, "{fn}", "all"') < body.index("readDocs(F, "), fn
+    # 화면: 시트를 닫거나 잠그면 명단이 사라지고, 잠그지 못했으면 잠갔다고 하지 않는다
+    assert 'sheet.addEventListener("close", () => { found = null; next = {}; body.replaceChildren(); });' in ui
+    assert 'try { await core.lock(); } catch (e) { api.showSnackbar(`잠그지 못했어요.' in ui
+    for text in ('"닉네임을 정한 회원"', '"명단 보기"', '"더 보기"', '"관리자 기록"', '"기록 보기"', '"관리자가 한 일을 기록해 1년 동안 보관해요. 1년이 지난 기록은 콘솔에서 지워 주세요"', 'NOT_YET: "12월 24일부터 볼 수 있어요"'):
+        assert text in ui, text
+    # 로그아웃하면서 잠그는 것도 기록에 남는다
+    acc = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    assert 'if (core) await core.endSession({ uid, db, F }, d.n);' in acc
+    # 규칙 시험은 관리자 코드가 바뀔 때도, main 에 합치기 전 브랜치에서도 돈다
+    flow = (ROOT / ".github" / "workflows" / "firebase.yml").read_text(encoding="utf-8")
+    assert '"web/js/admin-core.js"' in flow and 'branches: [main, "backend-*"]' in flow
 
 
 def test_firestore_rules():
@@ -240,12 +293,12 @@ def test_firestore_rules():
     assert "d.until <= request.time + duration.value(60, 'm')" in rules
     assert "request.resource.data.n == (resource == null ? 1 : resource.data.n + 1)" in rules
     admins = rules[rules.index("match /admins/{uid}"):rules.index("function keyShape()")]
-    assert "request.resource.data.role == 'admin'" in admins and "allow update" not in admins and "allow delete: if isOwner() && uid != request.auth.uid;" in admins
+    assert "request.resource.data.role == 'admin'" in admins and "allow update" not in admins and "allow delete: if isOwner() && uid != request.auth.uid && logged(['remove']);" in admins
     # 보안 점검(update143) 무차별 대입 막기: 넣어 본 값은 맞든 틀리든 adminTries 에 남고(맞는지 알리지 않는다) 한 시간 칸에 열 번까지,
     # 잠금 풀기는 2분 안에 남긴 맞는 값이 있어야. 넣어 보기 규칙은 비밀번호 문서를 읽지 않는다(맞는지 알아보는 길이 되지 않게)
     tries = rules[rules.index("match /adminTries/{uid}"):rules.index("function unlocks()")]
     assert "allow get: if isMe(uid);" in tries and "allow list" not in tries and "adminKeys" not in tries and "hashing" not in tries
-    assert "&& request.resource.data.at == request.time" in tries and "&& tryWindowOk();" in tries
+    assert "&& request.resource.data.at == request.time" in tries and "&& tryWindowOk()\n        && logged(['try']);" in tries
     assert "? (d.w == resource.data.w && d.k == resource.data.k + 1 && d.k <= 10)\n        : (d.w == request.time && d.k == 1);" in rules
     unl = rules[rules.index("function unlocks()"):rules.index("function locks()")]
     assert "&& get(tries).data.at > request.time - duration.value(2, 'm')" in unl
@@ -266,9 +319,9 @@ def test_firestore_rules():
     banned = json.loads(re.search(r"export const BANNED = (\[.*?\]);", sync).group(1))
     words = re.search(r"\.matches\('\.\*\((.*?)\)\.\*'\)", rules).group(1).split("|")
     assert sorted(set(words)) == sorted({w.lower().replace(" ", "").replace("_", "") for w in banned})
-    # 신고: 본인 이름으로 만들기만, 읽기·처리 표시·지우기는 관리자만
+    # 신고: 본인 이름으로 만들기만, 읽기·처리 표시는 관리자만, 지우기는 콘솔에서만(update195)
     reports = rules[rules.index("match /reports/{id}"):]
-    assert "allow read: if isAdmin();" in reports and "allow delete: if isAdmin();" in reports
+    assert "allow read: if isAdmin();" in reports and "allow delete" not in reports
     assert "request.resource.data.reason in ['nick', 'impersonation', 'stranger', 'other']" in reports and "note.size() <= 200" in reports
     assert "allow get: if signedIn() && (id.split('_')[0] == request.auth.uid || id.split('_')[1] == request.auth.uid);" in rules
     # 보안 점검(update143): 요청·신고의 때는 서버 시각만(아무 값으로 목록 차례를 흔들거나 문서를 키우지 못하게). 앱은 처음부터 serverTimestamp 를 쓴다
