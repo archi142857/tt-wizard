@@ -477,8 +477,9 @@ def rule_writing(r, ctx):
     w1 = tables.find("대학 글쓰기 1", cur)
     if not w1:
         return None
-    m = re.search(r"대학 글쓰기 2\s*:\s*(인문학|사회과학|과학기술)\s*글쓰기", t)
-    kinds = [m.group(1)] if m else [k for k in WRITING2 if k in t] or list(WRITING2)
+    one = r"(?:인문학|사회과학|과학기술)\s*글쓰기"
+    m = re.search(rf"대학 글쓰기 2\s*:\s*({one}(?:\s*또는\s*{one})*)", t)  # 의류학과는 '사회과학글쓰기 또는 과학기술글쓰기'(update190. 전에는 앞의 것만 읽었다)
+    kinds = [k for k in WRITING2 if k in (m.group(1) if m else t)] or list(WRITING2)
     w2 = [tables.find(f"대학 글쓰기 2: {k}글쓰기", cur) for k in kinds]
     if not all(w2):
         return None

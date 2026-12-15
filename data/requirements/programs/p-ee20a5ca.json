@@ -150,7 +150,7 @@
       "parallel"
      ],
      "text": "500.170 산림과학개론 이수 필수(전선 인정)",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -162,7 +162,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ems-thesis",
@@ -172,7 +173,7 @@
       "parallel"
      ],
      "text": "환경재료과학 논문연구 M1699.000400 수강·S 취득으로 졸업논문 심사 통과(2019-08 졸업자부터). 7학기 시작 30일 안에 지도교수 신청, 졸업학기 공개 구두·포스터 발표, 심사위원 3명",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -186,7 +187,8 @@
       "s1",
       "s4",
       "s2"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ems-elective-scope",
@@ -919,7 +921,7 @@
       "parallel"
      ],
      "text": "500.170 산림과학개론 이수 필수(전선 인정)",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -931,7 +933,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ems-thesis",
@@ -941,7 +944,7 @@
       "parallel"
      ],
      "text": "환경재료과학 논문연구 M1699.000400 수강·S 취득으로 졸업논문 심사 통과(2019-08 졸업자부터). 7학기 시작 30일 안에 지도교수 신청, 졸업학기 공개 구두·포스터 발표, 심사위원 3명",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -955,7 +958,8 @@
       "s1",
       "s4",
       "s2"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ems-elective-scope",
@@ -1162,7 +1166,7 @@
       "parallel"
      ],
      "text": "500.170 산림과학개론 이수 필수(전선 인정)",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -1174,7 +1178,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ems-thesis",
@@ -1184,7 +1189,7 @@
       "parallel"
      ],
      "text": "환경재료과학 논문연구 M1699.000400 수강·S 취득으로 졸업논문 심사 통과(2019-08 졸업자부터). 7학기 시작 30일 안에 지도교수 신청, 졸업학기 공개 구두·포스터 발표, 심사위원 3명",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -1198,7 +1203,8 @@
       "s1",
       "s4",
       "s2"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ems-elective-scope",
@@ -1433,7 +1439,7 @@
       "parallel"
      ],
      "text": "500.170 산림과학개론 이수 필수(전선 인정)",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -1445,7 +1451,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ems-thesis",
@@ -1455,7 +1462,7 @@
       "parallel"
      ],
      "text": "환경재료과학 논문연구 M1699.000400 수강·S 취득으로 졸업논문 심사 통과(2019-08 졸업자부터). 7학기 시작 30일 안에 지도교수 신청, 졸업학기 공개 구두·포스터 발표, 심사위원 3명",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -1469,7 +1476,8 @@
       "s1",
       "s4",
       "s2"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ems-elective-scope",
@@ -1504,6 +1512,29 @@
       "s2",
       "s1"
      ]
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-cals-natural-old-total",
@@ -1550,6 +1581,29 @@
       "min_count": 3,
       "major_count": 1
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "입학년도별 이수 기준 글(2019~2021)을 못 읽어 전공 요건 차이 미확인. 학점은 같음.",

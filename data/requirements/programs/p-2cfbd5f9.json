@@ -49,7 +49,7 @@
    "requirements": [
     {
      "id": "sdmd-apply",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double"
      ],

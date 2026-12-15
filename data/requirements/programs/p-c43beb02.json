@@ -238,34 +238,50 @@
      ],
      "text": "글쓰기와 말하기 4학점: 대학 글쓰기 1 [1-1,1-2] + 대학 글쓰기 2 (인문학·사회과학·과학기술 글쓰기 중 택 1) [1-2,2-1]",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.201",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.202",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s7",
       "s8"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "F11.101",
+          "name": "대학 글쓰기 1",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "F11.201",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.202",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.203",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "hum-ge25-msc",
@@ -712,28 +728,84 @@
      "text": "심화전공 추가: 아시아사 세미나 또는 아시아사특강 1과목 + 중국사·일본사 이외 지역 교과목(과목명에 '중국'·'일본'이 없는 과목) 1과목",
      "min_count": 2,
      "min_credits": 6,
-     "courses": [
-      {
-       "code": "M3545.000300",
-       "name": "아시아사세미나",
-       "credits": 3
-      },
-      {
-       "code": "M3545.000400",
-       "name": "아시아사특강",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1",
       "s2",
       "s10"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "아시아사세미나 또는 아시아사특강",
+        "courses": [
+         {
+          "code": "M3545.000300",
+          "name": "아시아사세미나",
+          "credits": 3
+         },
+         {
+          "code": "M3545.000400",
+          "name": "아시아사특강",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "중국사·일본사 이외 지역 교과목",
+        "courses": [
+         {
+          "code": "M3545.000100",
+          "name": "동아시아 사회경제사 특강",
+          "credits": 3
+         },
+         {
+          "code": "M3545.000200",
+          "name": "세계사 속의 중앙유라시아사",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001500",
+          "name": "동남아시아의 역사와 해상무역",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001600",
+          "name": "개관 베트남사",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001800",
+          "name": "근세무슬림제국과 그 유산",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001900",
+          "name": "서아시아사 특강",
+          "credits": 3
+         },
+         {
+          "code": "M3545.002000",
+          "name": "몽골세계제국사",
+          "credits": 3
+         },
+         {
+          "code": "M3545.002200",
+          "name": "동아시아역사고전독해",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "ah-type-map",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -749,6 +821,48 @@
       "s1",
       "s2"
      ]
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "역사학부는 2023학년도 신설. 2019~2022학번은 옛 국사학과·동양사학과·서양사학과(별도 프로그램 항목). 22학번 이전 학생이 역사학부로 학적을 바꾸면 이 규정(답사 2회 포함)을 따른다. 2023~2026학번 사이 학번 구분 문구 없음.",
@@ -1634,28 +1748,84 @@
      "text": "심화전공 추가: 아시아사 세미나 또는 아시아사특강 1과목 + 중국사·일본사 이외 지역 교과목(과목명에 '중국'·'일본'이 없는 과목) 1과목",
      "min_count": 2,
      "min_credits": 6,
-     "courses": [
-      {
-       "code": "M3545.000300",
-       "name": "아시아사세미나",
-       "credits": 3
-      },
-      {
-       "code": "M3545.000400",
-       "name": "아시아사특강",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1",
       "s2",
       "s10"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "아시아사세미나 또는 아시아사특강",
+        "courses": [
+         {
+          "code": "M3545.000300",
+          "name": "아시아사세미나",
+          "credits": 3
+         },
+         {
+          "code": "M3545.000400",
+          "name": "아시아사특강",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "중국사·일본사 이외 지역 교과목",
+        "courses": [
+         {
+          "code": "M3545.000100",
+          "name": "동아시아 사회경제사 특강",
+          "credits": 3
+         },
+         {
+          "code": "M3545.000200",
+          "name": "세계사 속의 중앙유라시아사",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001500",
+          "name": "동남아시아의 역사와 해상무역",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001600",
+          "name": "개관 베트남사",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001800",
+          "name": "근세무슬림제국과 그 유산",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001900",
+          "name": "서아시아사 특강",
+          "credits": 3
+         },
+         {
+          "code": "M3545.002000",
+          "name": "몽골세계제국사",
+          "credits": 3
+         },
+         {
+          "code": "M3545.002200",
+          "name": "동아시아역사고전독해",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "ah-type-map",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -1671,6 +1841,48 @@
       "s1",
       "s2"
      ]
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "역사학부는 2023학년도 신설. 2019~2022학번은 옛 국사학과·동양사학과·서양사학과(별도 프로그램 항목). 22학번 이전 학생이 역사학부로 학적을 바꾸면 이 규정(답사 2회 포함)을 따른다. 2023~2026학번 사이 학번 구분 문구 없음.",
@@ -2556,28 +2768,84 @@
      "text": "심화전공 추가: 아시아사 세미나 또는 아시아사특강 1과목 + 중국사·일본사 이외 지역 교과목(과목명에 '중국'·'일본'이 없는 과목) 1과목",
      "min_count": 2,
      "min_credits": 6,
-     "courses": [
-      {
-       "code": "M3545.000300",
-       "name": "아시아사세미나",
-       "credits": 3
-      },
-      {
-       "code": "M3545.000400",
-       "name": "아시아사특강",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1",
       "s2",
       "s10"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "아시아사세미나 또는 아시아사특강",
+        "courses": [
+         {
+          "code": "M3545.000300",
+          "name": "아시아사세미나",
+          "credits": 3
+         },
+         {
+          "code": "M3545.000400",
+          "name": "아시아사특강",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "중국사·일본사 이외 지역 교과목",
+        "courses": [
+         {
+          "code": "M3545.000100",
+          "name": "동아시아 사회경제사 특강",
+          "credits": 3
+         },
+         {
+          "code": "M3545.000200",
+          "name": "세계사 속의 중앙유라시아사",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001500",
+          "name": "동남아시아의 역사와 해상무역",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001600",
+          "name": "개관 베트남사",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001800",
+          "name": "근세무슬림제국과 그 유산",
+          "credits": 3
+         },
+         {
+          "code": "M3545.001900",
+          "name": "서아시아사 특강",
+          "credits": 3
+         },
+         {
+          "code": "M3545.002000",
+          "name": "몽골세계제국사",
+          "credits": 3
+         },
+         {
+          "code": "M3545.002200",
+          "name": "동아시아역사고전독해",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "ah-type-map",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -2593,6 +2861,48 @@
       "s1",
       "s2"
      ]
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "역사학부는 2023학년도 신설. 2019~2022학번은 옛 국사학과·동양사학과·서양사학과(별도 프로그램 항목). 22학번 이전 학생이 역사학부로 학적을 바꾸면 이 규정(답사 2회 포함)을 따른다. 2023~2026학번 사이 학번 구분 문구 없음.",

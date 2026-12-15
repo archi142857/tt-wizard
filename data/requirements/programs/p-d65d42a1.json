@@ -109,7 +109,7 @@
       "parallel"
      ],
      "text": "응용생물학논문연구 1·2(전필) — 동시 수강 불가",
-     "min_count": null,
+     "min_count": 2,
      "min_credits": null,
      "courses": [
       {
@@ -127,11 +127,12 @@
      "src": [
       "s1",
       "s2"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ab-elective-scope",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -840,7 +841,7 @@
       "parallel"
      ],
      "text": "응용생물학논문연구 1·2(전필) — 동시 수강 불가",
-     "min_count": null,
+     "min_count": 2,
      "min_credits": null,
      "courses": [
       {
@@ -858,11 +859,12 @@
      "src": [
       "s1",
       "s2"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ab-elective-scope",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1034,7 +1036,13 @@
       {
        "code": "M1678.000400",
        "name": "유기화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "3343.205"
+       ],
+       "or_codes": [
+        "3343.205"
+       ]
       },
       {
        "code": "5192.250",
@@ -1044,7 +1052,13 @@
       {
        "code": "519.204",
        "name": "생화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "300.312"
+       ],
+       "or_codes": [
+        "300.312"
+       ]
       },
       {
        "code": "519.253",
@@ -1102,39 +1116,36 @@
       "parallel"
      ],
      "text": "응용생물학실험 1·2(5192.463·5192.464, 전필) — 동시 수강 불가. 지금의 응용생물학논문연구 1·2(M1677.000200·000300)와 같은 과목",
-     "min_count": null,
+     "min_count": 2,
      "min_credits": null,
      "courses": [
       {
-       "code": "5192.463",
-       "name": "응용생물학실험 1",
-       "credits": 3
-      },
-      {
-       "code": "5192.464",
-       "name": "응용생물학실험 2",
-       "credits": 3
-      },
-      {
        "code": "M1677.000200",
        "name": "응용생물학논문연구 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "5192.463"
+       ]
       },
       {
        "code": "M1677.000300",
        "name": "응용생물학논문연구 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "5192.464"
+       ]
       }
      ],
      "status": "확인",
      "src": [
       "s9",
       "s12"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ab-elective-scope",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1308,7 +1319,13 @@
       {
        "code": "M1678.000400",
        "name": "유기화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "3343.205"
+       ],
+       "or_codes": [
+        "3343.205"
+       ]
       },
       {
        "code": "5192.250",
@@ -1318,7 +1335,13 @@
       {
        "code": "300.312",
        "name": "생화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "519.204"
+       ],
+       "or_codes": [
+        "519.204"
+       ]
       },
       {
        "code": "519.253",
@@ -1376,39 +1399,36 @@
       "parallel"
      ],
      "text": "응용생물학실험 1·2(5192.463·5192.464, 전필) — 동시 수강 불가. 지금의 응용생물학논문연구 1·2(M1677.000200·000300)와 같은 과목",
-     "min_count": null,
+     "min_count": 2,
      "min_credits": null,
      "courses": [
       {
-       "code": "5192.463",
-       "name": "응용생물학실험 1",
-       "credits": 3
-      },
-      {
-       "code": "5192.464",
-       "name": "응용생물학실험 2",
-       "credits": 3
-      },
-      {
        "code": "M1677.000200",
        "name": "응용생물학논문연구 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "5192.463"
+       ]
       },
       {
        "code": "M1677.000300",
        "name": "응용생물학논문연구 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "5192.464"
+       ]
       }
      ],
      "status": "확인",
      "src": [
       "s9",
       "s12"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ab-elective-scope",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1555,7 +1575,13 @@
       {
        "code": "M1678.000400",
        "name": "유기화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "3343.205"
+       ],
+       "or_codes": [
+        "3343.205"
+       ]
       },
       {
        "code": "5192.250",
@@ -1565,7 +1591,13 @@
       {
        "code": "300.312",
        "name": "생화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "519.204"
+       ],
+       "or_codes": [
+        "519.204"
+       ]
       },
       {
        "code": "519.253",
@@ -1622,39 +1654,36 @@
       "parallel"
      ],
      "text": "응용생물학실험 1·2(5192.463·5192.464, 전필) — 동시 수강 불가. 지금의 응용생물학논문연구 1·2(M1677.000200·000300)와 같은 과목",
-     "min_count": null,
+     "min_count": 2,
      "min_credits": null,
      "courses": [
       {
-       "code": "5192.463",
-       "name": "응용생물학실험 1",
-       "credits": 3
-      },
-      {
-       "code": "5192.464",
-       "name": "응용생물학실험 2",
-       "credits": 3
-      },
-      {
        "code": "M1677.000200",
        "name": "응용생물학논문연구 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "5192.463"
+       ]
       },
       {
        "code": "M1677.000300",
        "name": "응용생물학논문연구 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "5192.464"
+       ]
       }
      ],
      "status": "확인",
      "src": [
       "s9",
       "s12"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "ab-elective-scope",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"

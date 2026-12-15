@@ -758,7 +758,29 @@
      "src": [
       "s3",
       "s7"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "econ-minor",
@@ -801,7 +823,29 @@
       "s3",
       "s7"
      ],
-     "note": "'전공필수과목을 포함하여'가 5과목 전부인지 불분명 → min_count 비움. 타학과 인정과목은 부전공에 못 씀(경제학부 개설과목만)."
+     "note": "'전공필수과목을 포함하여'가 5과목 전부인지 불분명 → min_count 비움. 타학과 인정과목은 부전공에 못 씀(경제학부 개설과목만).",
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "econ-principles",
@@ -1325,7 +1369,32 @@
      "src": [
       "s3",
       "s7"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17",
+      "s18",
+      "s19",
+      "s10",
+      "s9"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "econ-minor",
@@ -1368,7 +1437,32 @@
       "s3",
       "s7"
      ],
-     "note": "'전공필수과목을 포함하여'가 5과목 전부인지 불분명 → min_count 비움. 타학과 인정과목은 부전공에 못 씀(경제학부 개설과목만)."
+     "note": "'전공필수과목을 포함하여'가 5과목 전부인지 불분명 → min_count 비움. 타학과 인정과목은 부전공에 못 씀(경제학부 개설과목만).",
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17",
+      "s18",
+      "s19",
+      "s10",
+      "s9"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "econ-principles",

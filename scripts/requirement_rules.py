@@ -14,74 +14,92 @@ from __future__ import annotations
 
 import re
 
+import requirements_lists
+
 CHECKED = "2026-11-17"
 
-# 확인 필요 목록에서 '규칙 설명(요건 아님)'으로 가른 줄: 과정 id → 줄 id
+# 확인 필요 목록에서 '규칙 설명(요건 아님)'으로 가른 줄: 과정 id → 줄 id.
+# update190 에서 더한 것: 인정 범위(타 학과 과목 N학점까지), 신청·진입 조건, 선이수 안내, 다른 줄들의 합을 풀어 쓴 글, 고른 학생에게만 걸리는 특별 과정.
+# 채울 것이 없는 글인데 '확인 필요' 요건으로 서서 학생이 무엇을 확인할지 알 수 없었다. 앱은 '이수 규칙'에 글로 보인다
 RULE_ROWS = {
     "animal-biotech": ["animal-rename", "animal-stat-once"],
+    "chem-bio-eng": ["cbe-core46-sum"],
     "life-sciences": ["bio-ge-alt", "bio-ge-exempt"],
     "p-0975d7e3": ["edu-eng-teach-literacy"],
+    "p-101b786d": ["comp-grad-courses", "comp-sequence"],
     "p-121aa7bb": ["ece-overlap", "ece-prereq"],
-    "p-13df6045": ["korean-practice-rules"],
-    "p-1643f5b3": ["sti-elective-cap", "sti-track-ilseon"],
-    "p-18cd75ef": ["cse-similar"],
+    "p-13df6045": ["korean-parallel", "korean-practice-rules"],
+    "p-1643f5b3": ["sti-elective-cap", "sti-ge-major-credit", "sti-track-ilseon"],
+    "p-18cd75ef": ["cse-parallel-courses", "cse-similar"],
     "p-1bcbd6fe": ["asia-must-pair"],
     "p-1f9e8c1b": ["jo-y2-practice-2024"],
-    "p-21e29be7": ["ai-other-dept"],
-    "p-234741e0": ["nur-double-minor", "nur-ge-world"],
-    "p-2408e57e": ["rus-native"],
+    "p-21e29be7": ["ai-kjc", "ai-other-dept"],
+    "p-234741e0": ["nur-double-minor", "nur-free", "nur-ge-world"],
+    "p-2408e57e": ["rus-native", "rus-prereq"],
     "p-26c40934": ["econ-prereq"],
+    "p-2bae4102": ["vocal-sequence"],
     "p-2c21b927": ["cl-ge-world"],
-    "p-2cfbd5f9": ["sdmd-limits"],
+    "p-2cfbd5f9": ["sdmd-apply", "sdmd-limits"],
     "p-2d920bdb": ["edu-fr-teach-literacy"],
-    "p-35c6807d": ["edu-pe-ge-pe", "edu-pe-geold-pe", "edu-pe-grad-practical", "edu-pe-teach-literacy"],
+    "p-35c6807d": ["edu-pe-ge-pe", "edu-pe-ge-pe-excluded", "edu-pe-geold-pe", "edu-pe-teach-literacy"],
     "p-38d77850": ["chem-elective", "chem-ge-exempt"],
-    "p-3b4ed39d": ["astro-ge-calc", "astro-ge-exempt"],
+    "p-3b4ed39d": ["astro-elective", "astro-ge-calc", "astro-ge-exempt"],
     "p-3b9c97b2": ["edu-bio-teach-literacy"],
     "p-41637bd4": ["edu-kor-teach-literacy"],
-    "p-41df1808": ["cls-overlap", "cls-pre-cap", "cls-second", "cls-substitute"],
-    "p-44f16156": ["kh22-elective"],
-    "p-4ccd7012": ["korean-practice-rules"],
+    "p-41df1808": ["cls-choice-prereq", "cls-overlap", "cls-pre-cap", "cls-second", "cls-sti", "cls-substitute"],
+    "p-44f16156": ["kh22-elective", "kh22-transfer"],
+    "p-4ccd7012": ["korean-parallel", "korean-practice-rules"],
     "p-509f9c7c": ["cs-ge-world"],
     "p-526889bd": ["hst-overlap"],
     "p-558e07aa": ["cs-elective"],
     "p-56afea81": ["edu-eth-overlap", "edu-eth-teach-literacy"],
-    "p-58922b29": ["math-ge-exempt"],
-    "p-5e5648a7": ["hist-classification", "hist-no-overlap"],
-    "p-60140ad3": ["aes-overlap"],
+    "p-58922b29": ["math-ge-calc", "math-ge-exempt"],
+    "p-5e5648a7": ["hist-classification", "hist-no-overlap", "wh-type-map"],
+    "p-60140ad3": ["aes-elective-60", "aes-overlap"],
     "p-638ed6b5": ["stat-ge-calc", "stat-ge-exempt", "stat-no-mathstat", "stat-transfer"],
-    "p-67f0f7cb": ["fn-ge-free", "fn-ge-world"],
+    "p-67f0f7cb": ["fn-dietitian", "fn-ge-free", "fn-ge-world"],
     "p-73756aa5": ["asia-must-pair"],
     "p-76162784": ["phys-elective", "phys-ge-calc", "phys-ge-exempt"],
-    "p-76b45405": ["iss-prereq", "sti-elective-cap", "sti-track-ilseon"],
+    "p-76b45405": ["iss-prereq", "sti-elective-cap", "sti-ge-major-credit", "sti-track-ilseon"],
+    "p-79fbff13": ["vetpre-other-elective"],
     "p-7e32b985": ["edu-chem-elective", "edu-chem-teach-literacy"],
-    "p-7fccc8d9": ["dh-prereq", "sti-elective-cap", "sti-track-ilseon"],
-    "p-89f20073": ["ah22-transfer"],
-    "p-8a8be90a": ["sti-elective-cap", "sti-track-ilseon"],
+    "p-7fccc8d9": ["dh-prereq", "sti-elective-cap", "sti-ge-major-credit", "sti-track-ilseon"],
+    "p-89f20073": ["ah22-elective", "ah22-transfer"],
+    "p-8a8be90a": ["sti-elective-cap", "sti-ge-major-credit", "sti-track-ilseon"],
     "p-8af8eacd": ["asia-must-pair"],
-    "p-923b6f9e": ["korean-practice-rules"],
-    "p-97f3ee92": ["gw-freshman-seminar"],
-    "p-9baede1b": ["edu-phy-teach-literacy"],
-    "p-a346f2bb": ["dent-ge-math"],
-    "p-a758e356": ["sdm-cls-courses", "sdm-limits"],
-    "p-b13fbed6": ["socio-overlap"],
-    "p-b1cc35e9": ["hist-classification", "hist-no-overlap"],
+    "p-8bc02fbf": ["musicology-y1-elective"],
+    "p-923b6f9e": ["korean-parallel", "korean-practice-rules"],
+    "p-97f3ee92": ["gw-after-transfer", "gw-freshman-seminar"],
+    "p-9baede1b": ["edu-phy-elective", "edu-phy-teach-literacy"],
+    "p-a0bdc6e6": ["comp-grad-courses", "comp-sequence"],
+    "p-a346f2bb": ["dent-ge-math", "dent-load", "dent-prereq", "dent-year3-only"],
+    "p-a758e356": ["sdm-apply", "sdm-cls-courses", "sdm-limits"],
+    "p-a9188efc": ["spa-explore"],
+    "p-b13fbed6": ["socio-overlap", "socio-recog"],
+    "p-b148f5f4": ["sw-recog"],
+    "p-b1cc35e9": ["hist-classification", "hist-no-overlap", "kh-type-map"],
+    "p-b9aaeb80": ["ger-entry"],
     "p-bf59d12c": ["edu-ed-overlap", "edu-ed-teach-literacy"],
-    "p-c1c26b61": ["sti-elective-cap", "sti-track-ilseon"],
-    "p-c43beb02": ["hist-classification", "hist-no-overlap"],
+    "p-c1c26b61": ["sti-elective-cap", "sti-ge-major-credit", "sti-track-ilseon"],
+    "p-c43beb02": ["ah-type-map", "hist-classification", "hist-no-overlap"],
     "p-cae89602": ["edu-soc-teach-literacy"],
     "p-d3470527": ["comm-elective"],
-    "p-d569f217": ["edu-his-elective-credit", "edu-his-teach-literacy"],
+    "p-d569f217": ["edu-his-elective-credit", "edu-his-practicum-pre", "edu-his-teach-literacy"],
+    "p-d65d42a1": ["ab-elective-scope"],
+    "p-d8bff34e": ["me-aero-equiv"],
     "p-db64f2a8": ["cf-ge-world"],
     "p-dcff7393": ["edu-ger-teach-literacy"],
     "p-ddda9e11": ["edu-math-geold-comp", "edu-math-teach-literacy"],
+    "p-e171f470": ["chn-entry"],
+    "p-e2c4f272": ["bse-multi-apply"],
     "p-e5fab35c": ["sees-ge-exempt"],
     "p-ef30f28f": ["asia-must-pair"],
-    "p-f17d6c49": ["edu-geo-teach-literacy"],
-    "p-f3e53a1e": ["korean-practice-rules"],
+    "p-f17d6c49": ["edu-geo-elective-credit", "edu-geo-teach-literacy"],
+    "p-f3e53a1e": ["korean-parallel", "korean-practice-rules"],
     "p-f61bbb8f": ["edu-earth-teach-literacy"],
-    "p-f76a4a1c": ["korean-practice-rules"],
+    "p-f76a4a1c": ["korean-parallel", "korean-practice-rules"],
     "p-fccadae3": ["med-elective-scope"],
+    "p-ff402de1": ["vewd-teaching"],
     "p-ff570a3c": ["alc-elective-scope"],
 }
 
@@ -96,8 +114,12 @@ def countless(r: dict) -> bool:
 
 
 def counts(r: dict) -> bool:
-    """앱이 세는 줄인가(학점 합·분야·갈래·목록과 기준 수). 확인 필요 목록 때 규칙 설명으로 갈랐어도 그 뒤 셀 수 있게 된 줄(전선 학점 합 등)은 요건이다"""
-    return bool(r.get("sum") or r.get("same_as") or r.get("foreign") or r.get("extra")
+    """앱이 세는 줄인가(학점 합·분야·갈래·목록과 기준 수). 확인 필요 목록 때 규칙 설명으로 갈랐어도 그 뒤 셀 수 있게 된 줄(전선 학점 합 등)은 요건이다.
+    자료가 '확인'이면 앱의 판단(requirements_lists.countable)과 같다: 인정 한도(max_credits)만 적힌 줄은 못 센다(update190).
+    아니면 셀 꼴이 있는지만 본다(조사가 더 되면 요건이 될 줄이다)"""
+    if r.get("status") == "확인":
+        return requirements_lists.countable(r)
+    return bool(r.get("sum") or r.get("same_as") or r.get("foreign") or (r.get("extra") or {}).get("groups") or (r.get("extra") or {}).get("paths")
                 or (r.get("courses") and (r.get("min_count") is not None or r.get("min_credits") is not None)))
 
 

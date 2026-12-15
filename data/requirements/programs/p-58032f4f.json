@@ -606,7 +606,31 @@
      "src": [
       "s3",
       "s4"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s5"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "anth-minor",
@@ -628,7 +652,31 @@
      "src": [
       "s3",
       "s4"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s5"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "anth-thesis",

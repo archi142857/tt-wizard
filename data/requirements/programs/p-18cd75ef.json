@@ -143,28 +143,7 @@
      "text": "[1-1] 수학 1+수학연습 1 또는 고급수학 1+고급수학연습 1(연습 같은 학기)",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1"
@@ -236,28 +215,7 @@
      "text": "[1-2] 수학 2+수학연습 2 또는 고급수학 2+고급수학연습 2",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.107",
-       "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.107L",
-       "name": "고급수학연습 2",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1"
@@ -1019,18 +977,31 @@
      ],
      "text": "다른 전공 병행 시 주전공 45학점(부·연계·학생설계 병행은 48)",
      "min_count": null,
-     "min_credits": 45,
+     "min_credits": 48,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s7",
       "s8"
      ],
-     "note": "학부 PDF(주전공 다전공 병행) 접근 실패 → 2024 해설 값만"
+     "note": "학부 PDF(주전공 다전공 병행) 접근 실패 → 2024 해설 값만",
+     "sum": {
+      "of": "major",
+      "partner": {
+       "double": 45,
+       "joint": 45,
+       "linked": 48,
+       "minor": 48,
+       "designed": 48
+      },
+      "floor": 45,
+      "cond": "복수전공이나 연합전공과 함께 이수하면 주전공 45학점이에요."
+     },
+     "auto": "shape"
     },
     {
      "id": "cse-parallel-courses",
-     "type": "major_required",
+     "type": "rule",
      "applies_to": [
       "parallel"
      ],
@@ -1085,8 +1056,8 @@
       "double"
      ],
      "text": "복수전공(2025~2026학번 기준): 전필 7과목 21학점 + 전선 18학점 이상 = 39학점(공대 공통교과목 제외)",
-     "min_count": null,
-     "min_credits": 39,
+     "min_count": 7,
+     "min_credits": null,
      "courses": [
       {
        "code": "4190.101",
@@ -1128,7 +1099,29 @@
      "src": [
       "s3"
      ],
-     "note": "학생이 '입학년도' 이후 기준 중 골라 졸업기준을 정할 수 있음(2019-8 졸업자부터). 학부장 인정 타과 과목은 복수전공 6학점까지"
+     "note": "학생이 '입학년도' 이후 기준 중 골라 졸업기준을 정할 수 있음(2019-8 졸업자부터). 학부장 인정 타과 과목은 복수전공 6학점까지",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cse-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공(2025~2026학번 기준): 전필 7과목 21학점 + 전선 18학점 이상 = 39학점(공대 공통교과목 제외)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s3"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cse-minor",
@@ -1165,7 +1158,31 @@
      "src": [
       "s10"
      ],
-     "note": "PDF를 WebFetch 요약으로만 읽음(열 머리와 칸 수가 어긋난다는 경고 있음). 부전공 과목은 전선 인정 대상 아님"
+     "note": "PDF를 WebFetch 요약으로만 읽음(열 머리와 칸 수가 어긋난다는 경고 있음). 부전공 과목은 전선 인정 대상 아님",
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11",
+      "s12",
+      "s13",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "2026학번 = 2025학번(학부 졸업 규정 PDF가 '2025~2026학번'을 한 블록으로 묶음, 2026 길잡이 49 같음). 표준 형태 쪽은 2017~2026학번 판을 고를 수 있으나 스크립트로만 바뀌어 2026 판만 봄"
@@ -1213,22 +1230,18 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.203"
+       ]
       }
      ],
      "status": "확인",
@@ -1307,48 +1320,7 @@
      "text": "수학 1+수학연습 1 또는 고급수학 1+고급수학연습 1(연습 같은 학기)",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0442.000100",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000200",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "L0442.000500",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000600",
-       "name": "고급수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s22"
@@ -1385,31 +1357,18 @@
          {
           "code": "L0442.000100",
           "name": "수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
          },
          {
           "code": "L0442.000200",
           "name": "수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "수학 1 + 수학연습 1",
-        "codes": [
-         "F31.104",
-         "F31.104L"
-        ],
-        "courses": [
-         {
-          "code": "F31.104",
-          "name": "수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.104L",
-          "name": "수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
          }
         ]
        },
@@ -1423,37 +1382,25 @@
          {
           "code": "L0442.000500",
           "name": "고급수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.106"
+          ]
          },
          {
           "code": "L0442.000600",
           "name": "고급수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "고급수학 1 + 고급수학연습 1",
-        "codes": [
-         "F31.106",
-         "F31.106L"
-        ],
-        "courses": [
-         {
-          "code": "F31.106",
-          "name": "고급수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.106L",
-          "name": "고급수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.106L"
+          ]
          }
         ]
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 1"
     },
     {
      "id": "cse-ge-math2",
@@ -1465,48 +1412,7 @@
      "text": "수학 2+수학연습 2 또는 고급수학 2+고급수학연습 2",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0442.000300",
-       "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000400",
-       "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "L0442.000700",
-       "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.107",
-       "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000800",
-       "name": "고급수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.107L",
-       "name": "고급수학연습 2",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s22"
@@ -1543,31 +1449,18 @@
          {
           "code": "L0442.000300",
           "name": "수학 2",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.105"
+          ]
          },
          {
           "code": "L0442.000400",
           "name": "수학연습 2",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "수학 2 + 수학연습 2",
-        "codes": [
-         "F31.105",
-         "F31.105L"
-        ],
-        "courses": [
-         {
-          "code": "F31.105",
-          "name": "수학 2",
-          "credits": 2
-         },
-         {
-          "code": "F31.105L",
-          "name": "수학연습 2",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.105L"
+          ]
          }
         ]
        },
@@ -1581,37 +1474,25 @@
          {
           "code": "L0442.000700",
           "name": "고급수학 2",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.107"
+          ]
          },
          {
           "code": "L0442.000800",
           "name": "고급수학연습 2",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "고급수학 2 + 고급수학연습 2",
-        "codes": [
-         "F31.107",
-         "F31.107L"
-        ],
-        "courses": [
-         {
-          "code": "F31.107",
-          "name": "고급수학 2",
-          "credits": 2
-         },
-         {
-          "code": "F31.107L",
-          "name": "고급수학연습 2",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.107L"
+          ]
          }
         ]
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 2"
     },
     {
      "id": "cse-ge-stat",
@@ -1627,22 +1508,18 @@
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -1664,22 +1541,18 @@
       {
        "code": "033.014",
        "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.201"
+       ]
       },
       {
        "code": "033.015",
        "name": "공학수학 2",
-       "credits": 3
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.202"
+       ]
       }
      ],
      "status": "확인",
@@ -1701,232 +1574,186 @@
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.009",
        "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
       },
       {
        "code": "034.005",
        "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
       },
       {
        "code": "034.003",
        "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
       },
       {
        "code": "034.002",
        "name": "물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.107",
-       "name": "물리학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.107"
+       ]
       },
       {
        "code": "034.010",
        "name": "물리학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F33.107L",
-       "name": "물리학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.107L"
+       ]
       },
       {
        "code": "034.006",
        "name": "물리의 기본 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.104",
-       "name": "물리의 기본 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.104"
+       ]
       },
       {
        "code": "034.004",
        "name": "고급물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.109",
-       "name": "고급물리학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.109"
+       ]
       },
       {
        "code": "034.007",
        "name": "물리학",
-       "credits": 3
-      },
-      {
-       "code": "F33.105",
-       "name": "물리학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.105"
+       ]
       },
       {
        "code": "034.011",
        "name": "물리학실험",
-       "credits": 1
-      },
-      {
-       "code": "F33.105L",
-       "name": "물리학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.105L"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.022",
        "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
       },
       {
        "code": "034.017",
        "name": "화학 2",
-       "credits": 3
-      },
-      {
-       "code": "F34.105",
-       "name": "화학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.105"
+       ]
       },
       {
        "code": "034.023",
        "name": "화학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F34.105L",
-       "name": "화학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.105L"
+       ]
       },
       {
        "code": "034.020",
        "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.103"
+       ]
       },
       {
        "code": "034.024",
        "name": "화학실험",
-       "credits": 1
-      },
-      {
-       "code": "F34.103L",
-       "name": "화학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.103L"
+       ]
       },
       {
        "code": "L0443.000100",
        "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.106",
-       "name": "고급화학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.106"
+       ]
       },
       {
        "code": "034.027",
        "name": "생물학 1",
-       "credits": 3
-      },
-      {
-       "code": "F35.104",
-       "name": "생물학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.104"
+       ]
       },
       {
        "code": "034.031",
        "name": "생물학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F35.104L",
-       "name": "생물학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.104L"
+       ]
       },
       {
        "code": "034.028",
        "name": "생물학 2",
-       "credits": 3
-      },
-      {
-       "code": "F35.105",
-       "name": "생물학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.105"
+       ]
       },
       {
        "code": "034.032",
        "name": "생물학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F35.105L",
-       "name": "생물학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.105L"
+       ]
       },
       {
        "code": "034.029",
        "name": "생물학",
-       "credits": 3
-      },
-      {
-       "code": "F35.103",
-       "name": "생물학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.103"
+       ]
       },
       {
        "code": "034.033",
        "name": "생물학실험",
-       "credits": 1
-      },
-      {
-       "code": "F35.103L",
-       "name": "생물학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.103L"
+       ]
       }
      ],
      "status": "확인",
@@ -1948,12 +1775,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -2309,45 +2134,67 @@
       "parallel"
      ],
      "text": "전선 내규필수 8학점: 소프트웨어 개발의 원리와 실습(4) + 컴퓨터공학세미나 또는 IT-리더십세미나(1, 1과목만) + 창의적통합설계 1 또는 2(3)",
-     "min_count": null,
-     "min_credits": 8,
-     "courses": [
-      {
-       "code": "M1522.002400",
-       "name": "소프트웨어 개발의 원리와 실습",
-       "credits": 4
-      },
-      {
-       "code": "4190.209",
-       "name": "컴퓨터공학세미나",
-       "credits": 1
-      },
-      {
-       "code": "4190.422",
-       "name": "IT-리더십세미나",
-       "credits": 1
-      },
-      {
-       "code": "M1522.007600",
-       "name": "컴퓨팅 살펴보기",
-       "credits": 1
-      },
-      {
-       "code": "M1522.000200",
-       "name": "창의적통합설계1",
-       "credits": 3
-      },
-      {
-       "code": "M1522.000300",
-       "name": "창의적통합설계2",
-       "credits": 3
-      }
-     ],
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16",
       "s19"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "소프트웨어 개발의 원리와 실습",
+        "courses": [
+         {
+          "code": "M1522.002400",
+          "name": "소프트웨어 개발의 원리와 실습",
+          "credits": 4
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "컴퓨터공학세미나 또는 IT-리더십세미나",
+        "courses": [
+         {
+          "code": "4190.209",
+          "name": "컴퓨터공학세미나",
+          "credits": 1
+         },
+         {
+          "code": "4190.422",
+          "name": "IT-리더십세미나",
+          "credits": 1
+         },
+         {
+          "code": "M1522.007600",
+          "name": "컴퓨팅 살펴보기",
+          "credits": 1
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "창의적통합설계 1 또는 2",
+        "courses": [
+         {
+          "code": "M1522.000200",
+          "name": "창의적통합설계1",
+          "credits": 3
+         },
+         {
+          "code": "M1522.000300",
+          "name": "창의적통합설계2",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "cse-major-total",
@@ -2377,16 +2224,29 @@
      ],
      "text": "병행: 복수·연합 45 = 전필 30 + 내규 8 + 전선 7, 부·연계 48 = 30 + 8 + 10",
      "min_count": null,
-     "min_credits": 45,
+     "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
       "s16"
-     ]
+     ],
+     "sum": {
+      "of": "major",
+      "partner": {
+       "double": 45,
+       "joint": 45,
+       "linked": 48,
+       "minor": 48,
+       "designed": 48
+      },
+      "floor": 45,
+      "cond": "복수전공이나 연합전공과 함께 이수하면 주전공 45학점이에요."
+     },
+     "auto": "shape"
     },
     {
      "id": "cse-parallel-courses",
-     "type": "major_required",
+     "type": "rule",
      "applies_to": [
       "parallel"
      ],
@@ -2442,7 +2302,7 @@
      ],
      "text": "복수전공(2024학번): 전필 7과목 24 + 전선 15 이상 = 39(공대 공통 제외)",
      "min_count": 7,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "4190.101",
@@ -2483,7 +2343,29 @@
      "status": "확인",
      "src": [
       "s20"
-     ]
+     ],
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cse-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공(2024학번): 전필 7과목 24 + 전선 15 이상 = 39(공대 공통 제외)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cse-minor",
@@ -2520,7 +2402,31 @@
      "src": [
       "s21"
      ],
-     "note": "2024학번 열의 시스템프로그래밍 학점(3/4)이 요약에서 엇갈림"
+     "note": "2024학번 열의 시스템프로그래밍 학점(3/4)이 요약에서 엇갈림",
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s16",
+      "s17",
+      "s20",
+      "s23"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "cse-ge-world",
@@ -2638,22 +2544,18 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.203"
+       ]
       }
      ],
      "status": "확인",
@@ -2732,48 +2634,7 @@
      "text": "수학 1+수학연습 1 또는 고급수학 1+고급수학연습 1(연습 같은 학기)",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0442.000100",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000200",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "L0442.000500",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000600",
-       "name": "고급수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s22"
@@ -2810,31 +2671,18 @@
          {
           "code": "L0442.000100",
           "name": "수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
          },
          {
           "code": "L0442.000200",
           "name": "수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "수학 1 + 수학연습 1",
-        "codes": [
-         "F31.104",
-         "F31.104L"
-        ],
-        "courses": [
-         {
-          "code": "F31.104",
-          "name": "수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.104L",
-          "name": "수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
          }
         ]
        },
@@ -2848,37 +2696,25 @@
          {
           "code": "L0442.000500",
           "name": "고급수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.106"
+          ]
          },
          {
           "code": "L0442.000600",
           "name": "고급수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "고급수학 1 + 고급수학연습 1",
-        "codes": [
-         "F31.106",
-         "F31.106L"
-        ],
-        "courses": [
-         {
-          "code": "F31.106",
-          "name": "고급수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.106L",
-          "name": "고급수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.106L"
+          ]
          }
         ]
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 1"
     },
     {
      "id": "cse-ge-math2",
@@ -2890,48 +2726,7 @@
      "text": "수학 2+수학연습 2 또는 고급수학 2+고급수학연습 2",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0442.000300",
-       "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000400",
-       "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "L0442.000700",
-       "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.107",
-       "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000800",
-       "name": "고급수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.107L",
-       "name": "고급수학연습 2",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s22"
@@ -2968,31 +2763,18 @@
          {
           "code": "L0442.000300",
           "name": "수학 2",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.105"
+          ]
          },
          {
           "code": "L0442.000400",
           "name": "수학연습 2",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "수학 2 + 수학연습 2",
-        "codes": [
-         "F31.105",
-         "F31.105L"
-        ],
-        "courses": [
-         {
-          "code": "F31.105",
-          "name": "수학 2",
-          "credits": 2
-         },
-         {
-          "code": "F31.105L",
-          "name": "수학연습 2",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.105L"
+          ]
          }
         ]
        },
@@ -3006,37 +2788,25 @@
          {
           "code": "L0442.000700",
           "name": "고급수학 2",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.107"
+          ]
          },
          {
           "code": "L0442.000800",
           "name": "고급수학연습 2",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "고급수학 2 + 고급수학연습 2",
-        "codes": [
-         "F31.107",
-         "F31.107L"
-        ],
-        "courses": [
-         {
-          "code": "F31.107",
-          "name": "고급수학 2",
-          "credits": 2
-         },
-         {
-          "code": "F31.107L",
-          "name": "고급수학연습 2",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.107L"
+          ]
          }
         ]
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 2"
     },
     {
      "id": "cse-ge-stat",
@@ -3052,22 +2822,18 @@
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -3089,22 +2855,18 @@
       {
        "code": "033.014",
        "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.201"
+       ]
       },
       {
        "code": "033.015",
        "name": "공학수학 2",
-       "credits": 3
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.202"
+       ]
       }
      ],
      "status": "확인",
@@ -3126,232 +2888,186 @@
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.009",
        "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
       },
       {
        "code": "034.005",
        "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
       },
       {
        "code": "034.003",
        "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
       },
       {
        "code": "034.002",
        "name": "물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.107",
-       "name": "물리학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.107"
+       ]
       },
       {
        "code": "034.010",
        "name": "물리학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F33.107L",
-       "name": "물리학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.107L"
+       ]
       },
       {
        "code": "034.006",
        "name": "물리의 기본 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.104",
-       "name": "물리의 기본 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.104"
+       ]
       },
       {
        "code": "034.004",
        "name": "고급물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.109",
-       "name": "고급물리학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.109"
+       ]
       },
       {
        "code": "034.007",
        "name": "물리학",
-       "credits": 3
-      },
-      {
-       "code": "F33.105",
-       "name": "물리학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.105"
+       ]
       },
       {
        "code": "034.011",
        "name": "물리학실험",
-       "credits": 1
-      },
-      {
-       "code": "F33.105L",
-       "name": "물리학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.105L"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.022",
        "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
       },
       {
        "code": "034.017",
        "name": "화학 2",
-       "credits": 3
-      },
-      {
-       "code": "F34.105",
-       "name": "화학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.105"
+       ]
       },
       {
        "code": "034.023",
        "name": "화학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F34.105L",
-       "name": "화학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.105L"
+       ]
       },
       {
        "code": "034.020",
        "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.103"
+       ]
       },
       {
        "code": "034.024",
        "name": "화학실험",
-       "credits": 1
-      },
-      {
-       "code": "F34.103L",
-       "name": "화학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.103L"
+       ]
       },
       {
        "code": "L0443.000100",
        "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.106",
-       "name": "고급화학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.106"
+       ]
       },
       {
        "code": "034.027",
        "name": "생물학 1",
-       "credits": 3
-      },
-      {
-       "code": "F35.104",
-       "name": "생물학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.104"
+       ]
       },
       {
        "code": "034.031",
        "name": "생물학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F35.104L",
-       "name": "생물학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.104L"
+       ]
       },
       {
        "code": "034.028",
        "name": "생물학 2",
-       "credits": 3
-      },
-      {
-       "code": "F35.105",
-       "name": "생물학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.105"
+       ]
       },
       {
        "code": "034.032",
        "name": "생물학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F35.105L",
-       "name": "생물학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.105L"
+       ]
       },
       {
        "code": "034.029",
        "name": "생물학",
-       "credits": 3
-      },
-      {
-       "code": "F35.103",
-       "name": "생물학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.103"
+       ]
       },
       {
        "code": "034.033",
        "name": "생물학실험",
-       "credits": 1
-      },
-      {
-       "code": "F35.103L",
-       "name": "생물학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.103L"
+       ]
       }
      ],
      "status": "확인",
@@ -3373,12 +3089,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -3734,45 +3448,67 @@
       "parallel"
      ],
      "text": "전선 내규필수 8학점: 소프트웨어 개발의 원리와 실습(4) + 컴퓨터공학세미나 또는 IT-리더십세미나(1, 1과목만) + 창의적통합설계 1 또는 2(3)",
-     "min_count": null,
-     "min_credits": 8,
-     "courses": [
-      {
-       "code": "M1522.002400",
-       "name": "소프트웨어 개발의 원리와 실습",
-       "credits": 4
-      },
-      {
-       "code": "4190.209",
-       "name": "컴퓨터공학세미나",
-       "credits": 1
-      },
-      {
-       "code": "4190.422",
-       "name": "IT-리더십세미나",
-       "credits": 1
-      },
-      {
-       "code": "M1522.007600",
-       "name": "컴퓨팅 살펴보기",
-       "credits": 1
-      },
-      {
-       "code": "M1522.000200",
-       "name": "창의적통합설계1",
-       "credits": 3
-      },
-      {
-       "code": "M1522.000300",
-       "name": "창의적통합설계2",
-       "credits": 3
-      }
-     ],
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16",
       "s19"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "소프트웨어 개발의 원리와 실습",
+        "courses": [
+         {
+          "code": "M1522.002400",
+          "name": "소프트웨어 개발의 원리와 실습",
+          "credits": 4
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "컴퓨터공학세미나 또는 IT-리더십세미나",
+        "courses": [
+         {
+          "code": "4190.209",
+          "name": "컴퓨터공학세미나",
+          "credits": 1
+         },
+         {
+          "code": "4190.422",
+          "name": "IT-리더십세미나",
+          "credits": 1
+         },
+         {
+          "code": "M1522.007600",
+          "name": "컴퓨팅 살펴보기",
+          "credits": 1
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "창의적통합설계 1 또는 2",
+        "courses": [
+         {
+          "code": "M1522.000200",
+          "name": "창의적통합설계1",
+          "credits": 3
+         },
+         {
+          "code": "M1522.000300",
+          "name": "창의적통합설계2",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "cse-major-total",
@@ -3802,16 +3538,29 @@
      ],
      "text": "병행: 복수·연합 45 = 전필 30 + 내규 8 + 전선 7, 부·연계 48 = 30 + 8 + 10",
      "min_count": null,
-     "min_credits": 45,
+     "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
       "s16"
-     ]
+     ],
+     "sum": {
+      "of": "major",
+      "partner": {
+       "double": 45,
+       "joint": 45,
+       "linked": 48,
+       "minor": 48,
+       "designed": 48
+      },
+      "floor": 45,
+      "cond": "복수전공이나 연합전공과 함께 이수하면 주전공 45학점이에요."
+     },
+     "auto": "shape"
     },
     {
      "id": "cse-parallel-courses",
-     "type": "major_required",
+     "type": "rule",
      "applies_to": [
       "parallel"
      ],
@@ -3867,7 +3616,7 @@
      ],
      "text": "복수전공(2021~2023학번): 전필 8과목 26 + 전선 13 이상 = 39(공대 공통 제외)",
      "min_count": 8,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "4190.101",
@@ -3914,7 +3663,29 @@
      "src": [
       "s26"
      ],
-     "note": "표에 시스템프로그래밍(3)으로 적힘(같은 시기 편람·목록은 4학점) — 표 그대로 둠"
+     "note": "표에 시스템프로그래밍(3)으로 적힘(같은 시기 편람·목록은 4학점) — 표 그대로 둠",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cse-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공(2021~2023학번): 전필 8과목 26 + 전선 13 이상 = 39(공대 공통 제외)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s26"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cse-minor",
@@ -4013,22 +3784,18 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.203"
+       ]
       }
      ],
      "status": "확인",
@@ -4107,48 +3874,7 @@
      "text": "수학 1+수학연습 1 또는 고급수학 1+고급수학연습 1(연습 같은 학기)",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0442.000100",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000200",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "L0442.000500",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000600",
-       "name": "고급수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s22"
@@ -4185,31 +3911,18 @@
          {
           "code": "L0442.000100",
           "name": "수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
          },
          {
           "code": "L0442.000200",
           "name": "수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "수학 1 + 수학연습 1",
-        "codes": [
-         "F31.104",
-         "F31.104L"
-        ],
-        "courses": [
-         {
-          "code": "F31.104",
-          "name": "수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.104L",
-          "name": "수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
          }
         ]
        },
@@ -4223,37 +3936,25 @@
          {
           "code": "L0442.000500",
           "name": "고급수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.106"
+          ]
          },
          {
           "code": "L0442.000600",
           "name": "고급수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "고급수학 1 + 고급수학연습 1",
-        "codes": [
-         "F31.106",
-         "F31.106L"
-        ],
-        "courses": [
-         {
-          "code": "F31.106",
-          "name": "고급수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.106L",
-          "name": "고급수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.106L"
+          ]
          }
         ]
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 1"
     },
     {
      "id": "cse-ge-math2",
@@ -4265,48 +3966,7 @@
      "text": "수학 2+수학연습 2 또는 고급수학 2+고급수학연습 2",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0442.000300",
-       "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000400",
-       "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "L0442.000700",
-       "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.107",
-       "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000800",
-       "name": "고급수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.107L",
-       "name": "고급수학연습 2",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s22"
@@ -4343,31 +4003,18 @@
          {
           "code": "L0442.000300",
           "name": "수학 2",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.105"
+          ]
          },
          {
           "code": "L0442.000400",
           "name": "수학연습 2",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "수학 2 + 수학연습 2",
-        "codes": [
-         "F31.105",
-         "F31.105L"
-        ],
-        "courses": [
-         {
-          "code": "F31.105",
-          "name": "수학 2",
-          "credits": 2
-         },
-         {
-          "code": "F31.105L",
-          "name": "수학연습 2",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.105L"
+          ]
          }
         ]
        },
@@ -4381,37 +4028,25 @@
          {
           "code": "L0442.000700",
           "name": "고급수학 2",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.107"
+          ]
          },
          {
           "code": "L0442.000800",
           "name": "고급수학연습 2",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "고급수학 2 + 고급수학연습 2",
-        "codes": [
-         "F31.107",
-         "F31.107L"
-        ],
-        "courses": [
-         {
-          "code": "F31.107",
-          "name": "고급수학 2",
-          "credits": 2
-         },
-         {
-          "code": "F31.107L",
-          "name": "고급수학연습 2",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.107L"
+          ]
          }
         ]
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 2"
     },
     {
      "id": "cse-ge-stat",
@@ -4427,22 +4062,18 @@
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -4464,22 +4095,18 @@
       {
        "code": "033.014",
        "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.201"
+       ]
       },
       {
        "code": "033.015",
        "name": "공학수학 2",
-       "credits": 3
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.202"
+       ]
       }
      ],
      "status": "확인",
@@ -4501,232 +4128,186 @@
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.009",
        "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
       },
       {
        "code": "034.005",
        "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
       },
       {
        "code": "034.003",
        "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
       },
       {
        "code": "034.002",
        "name": "물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.107",
-       "name": "물리학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.107"
+       ]
       },
       {
        "code": "034.010",
        "name": "물리학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F33.107L",
-       "name": "물리학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.107L"
+       ]
       },
       {
        "code": "034.006",
        "name": "물리의 기본 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.104",
-       "name": "물리의 기본 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.104"
+       ]
       },
       {
        "code": "034.004",
        "name": "고급물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.109",
-       "name": "고급물리학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.109"
+       ]
       },
       {
        "code": "034.007",
        "name": "물리학",
-       "credits": 3
-      },
-      {
-       "code": "F33.105",
-       "name": "물리학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.105"
+       ]
       },
       {
        "code": "034.011",
        "name": "물리학실험",
-       "credits": 1
-      },
-      {
-       "code": "F33.105L",
-       "name": "물리학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.105L"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.022",
        "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
       },
       {
        "code": "034.017",
        "name": "화학 2",
-       "credits": 3
-      },
-      {
-       "code": "F34.105",
-       "name": "화학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.105"
+       ]
       },
       {
        "code": "034.023",
        "name": "화학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F34.105L",
-       "name": "화학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.105L"
+       ]
       },
       {
        "code": "034.020",
        "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.103"
+       ]
       },
       {
        "code": "034.024",
        "name": "화학실험",
-       "credits": 1
-      },
-      {
-       "code": "F34.103L",
-       "name": "화학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.103L"
+       ]
       },
       {
        "code": "L0443.000100",
        "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.106",
-       "name": "고급화학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.106"
+       ]
       },
       {
        "code": "034.027",
        "name": "생물학 1",
-       "credits": 3
-      },
-      {
-       "code": "F35.104",
-       "name": "생물학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.104"
+       ]
       },
       {
        "code": "034.031",
        "name": "생물학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F35.104L",
-       "name": "생물학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.104L"
+       ]
       },
       {
        "code": "034.028",
        "name": "생물학 2",
-       "credits": 3
-      },
-      {
-       "code": "F35.105",
-       "name": "생물학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.105"
+       ]
       },
       {
        "code": "034.032",
        "name": "생물학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F35.105L",
-       "name": "생물학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.105L"
+       ]
       },
       {
        "code": "034.029",
        "name": "생물학",
-       "credits": 3
-      },
-      {
-       "code": "F35.103",
-       "name": "생물학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.103"
+       ]
       },
       {
        "code": "034.033",
        "name": "생물학실험",
-       "credits": 1
-      },
-      {
-       "code": "F35.103L",
-       "name": "생물학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.103L"
+       ]
       }
      ],
      "status": "확인",
@@ -4748,12 +4329,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -5108,45 +4687,67 @@
       "parallel"
      ],
      "text": "전선 내규필수 8학점: 소프트웨어 개발의 원리와 실습(4) + 컴퓨터공학세미나 또는 IT-리더십세미나(1, 1과목만) + 창의적통합설계 1 또는 2(3)",
-     "min_count": null,
-     "min_credits": 8,
-     "courses": [
-      {
-       "code": "M1522.002400",
-       "name": "소프트웨어 개발의 원리와 실습",
-       "credits": 4
-      },
-      {
-       "code": "4190.209",
-       "name": "컴퓨터공학세미나",
-       "credits": 1
-      },
-      {
-       "code": "4190.422",
-       "name": "IT-리더십세미나",
-       "credits": 1
-      },
-      {
-       "code": "M1522.007600",
-       "name": "컴퓨팅 살펴보기",
-       "credits": 1
-      },
-      {
-       "code": "M1522.000200",
-       "name": "창의적통합설계1",
-       "credits": 3
-      },
-      {
-       "code": "M1522.000300",
-       "name": "창의적통합설계2",
-       "credits": 3
-      }
-     ],
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16",
       "s19"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "소프트웨어 개발의 원리와 실습",
+        "courses": [
+         {
+          "code": "M1522.002400",
+          "name": "소프트웨어 개발의 원리와 실습",
+          "credits": 4
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "컴퓨터공학세미나 또는 IT-리더십세미나",
+        "courses": [
+         {
+          "code": "4190.209",
+          "name": "컴퓨터공학세미나",
+          "credits": 1
+         },
+         {
+          "code": "4190.422",
+          "name": "IT-리더십세미나",
+          "credits": 1
+         },
+         {
+          "code": "M1522.007600",
+          "name": "컴퓨팅 살펴보기",
+          "credits": 1
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "창의적통합설계 1 또는 2",
+        "courses": [
+         {
+          "code": "M1522.000200",
+          "name": "창의적통합설계1",
+          "credits": 3
+         },
+         {
+          "code": "M1522.000300",
+          "name": "창의적통합설계2",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "cse-major-total",
@@ -5175,16 +4776,29 @@
      ],
      "text": "병행: 복수·연합 45 = 전필 31 + 내규 8 + 전선 6, 부·연계 48 = 31 + 8 + 9",
      "min_count": null,
-     "min_credits": 45,
+     "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
       "s30"
-     ]
+     ],
+     "sum": {
+      "of": "major",
+      "partner": {
+       "double": 45,
+       "joint": 45,
+       "linked": 48,
+       "minor": 48,
+       "designed": 48
+      },
+      "floor": 45,
+      "cond": "복수전공이나 연합전공과 함께 이수하면 주전공 45학점이에요."
+     },
+     "auto": "shape"
     },
     {
      "id": "cse-parallel-courses",
-     "type": "major_required",
+     "type": "rule",
      "applies_to": [
       "parallel"
      ],
@@ -5240,7 +4854,7 @@
      ],
      "text": "복수전공(2020학번): 전필 8과목 28(자료구조 4·시스템프로그래밍 4) + 전선 11 이상 = 39",
      "min_count": 8,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "4190.101",
@@ -5286,7 +4900,29 @@
      "status": "확인",
      "src": [
       "s32"
-     ]
+     ],
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cse-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공(2020학번): 전필 8과목 28(자료구조 4·시스템프로그래밍 4) + 전선 11 이상 = 39",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s32"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cse-minor",
@@ -5322,7 +4958,31 @@
      "status": "부분",
      "src": [
       "s27"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30",
+      "s31",
+      "s32",
+      "s34"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "cse-ge-world",
@@ -5373,6 +5033,31 @@
    ],
    "requirements": [
     {
+     "id": "cse-ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 45학점 이상",
+     "min_count": null,
+     "min_credits": 45,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35",
+      "s36",
+      "s37",
+      "s41",
+      "s42"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cse-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -5386,22 +5071,18 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.203"
+       ]
       }
      ],
      "status": "확인",
@@ -5480,48 +5161,7 @@
      "text": "수학 1+수학연습 1 또는 고급수학 1+고급수학연습 1(연습 같은 학기)",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0442.000100",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000200",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "L0442.000500",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000600",
-       "name": "고급수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s22"
@@ -5558,31 +5198,18 @@
          {
           "code": "L0442.000100",
           "name": "수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
          },
          {
           "code": "L0442.000200",
           "name": "수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "수학 1 + 수학연습 1",
-        "codes": [
-         "F31.104",
-         "F31.104L"
-        ],
-        "courses": [
-         {
-          "code": "F31.104",
-          "name": "수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.104L",
-          "name": "수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
          }
         ]
        },
@@ -5596,37 +5223,25 @@
          {
           "code": "L0442.000500",
           "name": "고급수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.106"
+          ]
          },
          {
           "code": "L0442.000600",
           "name": "고급수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "고급수학 1 + 고급수학연습 1",
-        "codes": [
-         "F31.106",
-         "F31.106L"
-        ],
-        "courses": [
-         {
-          "code": "F31.106",
-          "name": "고급수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.106L",
-          "name": "고급수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.106L"
+          ]
          }
         ]
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 1"
     },
     {
      "id": "cse-ge-math2",
@@ -5638,48 +5253,7 @@
      "text": "수학 2+수학연습 2 또는 고급수학 2+고급수학연습 2",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0442.000300",
-       "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000400",
-       "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "L0442.000700",
-       "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.107",
-       "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000800",
-       "name": "고급수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.107L",
-       "name": "고급수학연습 2",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s22"
@@ -5716,31 +5290,18 @@
          {
           "code": "L0442.000300",
           "name": "수학 2",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.105"
+          ]
          },
          {
           "code": "L0442.000400",
           "name": "수학연습 2",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "수학 2 + 수학연습 2",
-        "codes": [
-         "F31.105",
-         "F31.105L"
-        ],
-        "courses": [
-         {
-          "code": "F31.105",
-          "name": "수학 2",
-          "credits": 2
-         },
-         {
-          "code": "F31.105L",
-          "name": "수학연습 2",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.105L"
+          ]
          }
         ]
        },
@@ -5754,37 +5315,25 @@
          {
           "code": "L0442.000700",
           "name": "고급수학 2",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.107"
+          ]
          },
          {
           "code": "L0442.000800",
           "name": "고급수학연습 2",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "고급수학 2 + 고급수학연습 2",
-        "codes": [
-         "F31.107",
-         "F31.107L"
-        ],
-        "courses": [
-         {
-          "code": "F31.107",
-          "name": "고급수학 2",
-          "credits": 2
-         },
-         {
-          "code": "F31.107L",
-          "name": "고급수학연습 2",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.107L"
+          ]
          }
         ]
        }
       ]
      },
-     "auto": "rule_options"
+     "auto": "rule_options",
+     "name": "수학 2"
     },
     {
      "id": "cse-ge-stat",
@@ -5800,22 +5349,18 @@
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -5837,22 +5382,18 @@
       {
        "code": "033.014",
        "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.201"
+       ]
       },
       {
        "code": "033.015",
        "name": "공학수학 2",
-       "credits": 3
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.202"
+       ]
       }
      ],
      "status": "확인",
@@ -5874,232 +5415,186 @@
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.009",
        "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
       },
       {
        "code": "034.005",
        "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
       },
       {
        "code": "034.003",
        "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
       },
       {
        "code": "034.002",
        "name": "물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.107",
-       "name": "물리학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.107"
+       ]
       },
       {
        "code": "034.010",
        "name": "물리학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F33.107L",
-       "name": "물리학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.107L"
+       ]
       },
       {
        "code": "034.006",
        "name": "물리의 기본 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.104",
-       "name": "물리의 기본 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.104"
+       ]
       },
       {
        "code": "034.004",
        "name": "고급물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.109",
-       "name": "고급물리학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.109"
+       ]
       },
       {
        "code": "034.007",
        "name": "물리학",
-       "credits": 3
-      },
-      {
-       "code": "F33.105",
-       "name": "물리학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.105"
+       ]
       },
       {
        "code": "034.011",
        "name": "물리학실험",
-       "credits": 1
-      },
-      {
-       "code": "F33.105L",
-       "name": "물리학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.105L"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.022",
        "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
       },
       {
        "code": "034.017",
        "name": "화학 2",
-       "credits": 3
-      },
-      {
-       "code": "F34.105",
-       "name": "화학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.105"
+       ]
       },
       {
        "code": "034.023",
        "name": "화학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F34.105L",
-       "name": "화학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.105L"
+       ]
       },
       {
        "code": "034.020",
        "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.103"
+       ]
       },
       {
        "code": "034.024",
        "name": "화학실험",
-       "credits": 1
-      },
-      {
-       "code": "F34.103L",
-       "name": "화학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.103L"
+       ]
       },
       {
        "code": "L0443.000100",
        "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.106",
-       "name": "고급화학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.106"
+       ]
       },
       {
        "code": "034.027",
        "name": "생물학 1",
-       "credits": 3
-      },
-      {
-       "code": "F35.104",
-       "name": "생물학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.104"
+       ]
       },
       {
        "code": "034.031",
        "name": "생물학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F35.104L",
-       "name": "생물학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.104L"
+       ]
       },
       {
        "code": "034.028",
        "name": "생물학 2",
-       "credits": 3
-      },
-      {
-       "code": "F35.105",
-       "name": "생물학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.105"
+       ]
       },
       {
        "code": "034.032",
        "name": "생물학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F35.105L",
-       "name": "생물학실험 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.105L"
+       ]
       },
       {
        "code": "034.029",
        "name": "생물학",
-       "credits": 3
-      },
-      {
-       "code": "F35.103",
-       "name": "생물학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.103"
+       ]
       },
       {
        "code": "034.033",
        "name": "생물학실험",
-       "credits": 1
-      },
-      {
-       "code": "F35.103L",
-       "name": "생물학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.103L"
+       ]
       }
      ],
      "status": "확인",
@@ -6121,34 +5616,15 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
      "src": [
       "s22"
-     ]
-    },
-    {
-     "id": "cse-ge-total",
-     "type": "ge",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교양 학점: 2019학번 기준은 공개된 자료에서 확인되지 않음(2018학번 44학점, 2020학번 51학점)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s39",
-      "s33"
      ]
     },
     {
@@ -6276,40 +5752,56 @@
       "parallel"
      ],
      "text": "전선 내규필수 4학점: 컴퓨터공학세미나 또는 IT-리더십세미나(1, 1과목만) + 창의적통합설계 1 또는 2(3)",
-     "min_count": null,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "4190.209",
-       "name": "컴퓨터공학세미나",
-       "credits": 1
-      },
-      {
-       "code": "4190.422",
-       "name": "IT-리더십세미나",
-       "credits": 1
-      },
-      {
-       "code": "M1522.007600",
-       "name": "컴퓨팅 살펴보기",
-       "credits": 1
-      },
-      {
-       "code": "M1522.000200",
-       "name": "창의적통합설계1",
-       "credits": 3
-      },
-      {
-       "code": "M1522.000300",
-       "name": "창의적통합설계2",
-       "credits": 3
-      }
-     ],
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s35",
       "s19"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "컴퓨터공학세미나 또는 IT-리더십세미나",
+        "courses": [
+         {
+          "code": "4190.209",
+          "name": "컴퓨터공학세미나",
+          "credits": 1
+         },
+         {
+          "code": "4190.422",
+          "name": "IT-리더십세미나",
+          "credits": 1
+         },
+         {
+          "code": "M1522.007600",
+          "name": "컴퓨팅 살펴보기",
+          "credits": 1
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "창의적통합설계 1 또는 2",
+        "courses": [
+         {
+          "code": "M1522.000200",
+          "name": "창의적통합설계1",
+          "credits": 3
+         },
+         {
+          "code": "M1522.000300",
+          "name": "창의적통합설계2",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "cse-major-total",
@@ -6348,7 +5840,7 @@
     },
     {
      "id": "cse-parallel-courses",
-     "type": "major_required",
+     "type": "rule",
      "applies_to": [
       "parallel"
      ],
@@ -6404,7 +5896,7 @@
      ],
      "text": "복수전공(2019학번): 전필 9과목 32(소프트웨어 개발의 원리와 실습 포함) + 전선 7 이상 = 39",
      "min_count": 9,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "4190.101",
@@ -6455,7 +5947,29 @@
      "status": "확인",
      "src": [
       "s37"
-     ]
+     ],
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cse-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공(2019학번): 전필 9과목 32(소프트웨어 개발의 원리와 실습 포함) + 전선 7 이상 = 39",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s37"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cse-minor",

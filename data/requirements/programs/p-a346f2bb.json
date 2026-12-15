@@ -336,7 +336,7 @@
     },
     {
      "id": "dent-prereq",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -374,7 +374,7 @@
     },
     {
      "id": "dent-year3-only",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -390,7 +390,7 @@
     },
     {
      "id": "dent-load",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -548,26 +548,28 @@
      "text": "[수학] 중 1개 교과목 3학점(권장: 생명과학을 위한 수학 1 또는 2). 연습이 있는 과목은 연습을 같은 학기에",
      "min_count": 1,
      "min_credits": 3,
-     "courses": [
-      {
-       "code": "F31.111",
-       "name": "생명과학을 위한 수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.112",
-       "name": "생명과학을 위한 수학 2",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s3"
      ],
      "note": "과목 목록은 권장 과목만. [수학] 영역 판정은 편람 영역으로.",
-     "extra": {
+     "extra_research": {
       "ge_area": "수학·과학·컴퓨팅"
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "수학",
+        "prefixes": [
+         "F31.",
+         "F32."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "dent-ge-science",
@@ -577,8 +579,8 @@
       "parallel"
      ],
      "text": "[과학] 12학점: 물리학(실험 포함), 화학 또는 고급화학(화학실험 포함), 생물학(생물학실험 포함) 세 가지 모두",
-     "min_count": 6,
-     "min_credits": 12,
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
       {
        "code": "F33.105",
@@ -589,22 +591,93 @@
        "code": "F33.105L",
        "name": "물리학실험",
        "credits": 1
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.106",
-       "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.103L",
-       "name": "화학실험",
-       "credits": 1
-      },
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s3"
+     ],
+     "note": "2015학년도 1학기 이전에 들은 물리학 1·2, 화학 1·2, 생물학 1·2(실험 포함)는 각각 물리학·화학·생물학으로 인정.",
+     "extra_research": {
+      "ge_area": "수학·과학·컴퓨팅"
+     },
+     "name": "물리학",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-science-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "[과학] 12학점: 물리학(실험 포함), 화학 또는 고급화학(화학실험 포함), 생물학(생물학실험 포함) 세 가지 모두",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s3"
+     ],
+     "extra_research": {
+      "ge_area": "수학·과학·컴퓨팅"
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "F34.103",
+         "F34.103L"
+        ],
+        "courses": [
+         {
+          "code": "F34.103",
+          "name": "화학",
+          "credits": 3
+         },
+         {
+          "code": "F34.103L",
+          "name": "화학실험",
+          "credits": 1
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "F34.106",
+         "F34.103L"
+        ],
+        "courses": [
+         {
+          "code": "F34.106",
+          "name": "고급화학",
+          "credits": 3
+         },
+         {
+          "code": "F34.103L",
+          "name": "화학실험",
+          "credits": 1
+         }
+        ]
+       }
+      ]
+     },
+     "name": "화학",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-science-3",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "[과학] 12학점: 물리학(실험 포함), 화학 또는 고급화학(화학실험 포함), 생물학(생물학실험 포함) 세 가지 모두",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [
       {
        "code": "F35.103",
        "name": "생물학",
@@ -620,10 +693,11 @@
      "src": [
       "s3"
      ],
-     "note": "2015학년도 1학기 이전에 들은 물리학 1·2, 화학 1·2, 생물학 1·2(실험 포함)는 각각 물리학·화학·생물학으로 인정.",
-     "extra": {
+     "extra_research": {
       "ge_area": "수학·과학·컴퓨팅"
-     }
+     },
+     "name": "생물학",
+     "auto": "shape"
     },
     {
      "id": "dent-ge-computing",
@@ -635,45 +709,26 @@
      "text": "[컴퓨팅] 중 1개 교과목 3학점",
      "min_count": 1,
      "min_credits": 3,
-     "courses": [
-      {
-       "code": "F37.101",
-       "name": "컴퓨팅 기초: 처음 만나는 컴퓨팅",
-       "credits": 3
-      },
-      {
-       "code": "F37.102",
-       "name": "컴퓨팅 기초: 처음 만나는 데이터",
-       "credits": 3
-      },
-      {
-       "code": "F37.204",
-       "name": "컴퓨팅 핵심: 컴퓨터로 생각하기",
-       "credits": 3
-      },
-      {
-       "code": "F37.205",
-       "name": "컴퓨팅 핵심: 데이터 중심의 인공지능",
-       "credits": 3
-      },
-      {
-       "code": "F37.302",
-       "name": "컴퓨팅 응용: 데이터사이언스의 기초",
-       "credits": 3
-      },
-      {
-       "code": "F37.206",
-       "name": "컴퓨팅 탐색: 실생활에서 활용하기",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s3"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "수학·과학·컴퓨팅"
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "컴퓨팅",
+        "prefixes": [
+         "F37."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "dent-ge-keys",
@@ -780,6 +835,65 @@
      "text": "전체 교양 교과목 4학점: 체육 2개 교과목 이상(실기만 인정)과 사회봉사 1 포함",
      "min_count": null,
      "min_credits": 4,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s3"
+     ],
+     "extra_research": {
+      "ge_area": "전체 교양",
+      "pe_min_count": 2
+     },
+     "sum": {
+      "of": "ge",
+      "after": 40
+     },
+     "name": "자유 선택 교양",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-free-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 4학점: 체육 2개 교과목 이상(실기만 인정)과 사회봉사 1 포함",
+     "min_count": 2,
+     "min_credits": 2,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s3"
+     ],
+     "extra_research": {
+      "ge_area": "전체 교양",
+      "pe_min_count": 2
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "체육",
+        "prefixes": [
+         "E43."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "name": "체육",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-free-3",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 4학점: 체육 2개 교과목 이상(실기만 인정)과 사회봉사 1 포함",
+     "min_count": 1,
+     "min_credits": null,
      "courses": [
       {
        "code": "E20.103",
@@ -791,10 +905,12 @@
      "src": [
       "s3"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "전체 교양",
       "pe_min_count": 2
-     }
+     },
+     "name": "사회봉사 1",
+     "auto": "shape"
     },
     {
      "id": "dent-ge-total",
@@ -1165,7 +1281,7 @@
     },
     {
      "id": "dent-prereq",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1203,7 +1319,7 @@
     },
     {
      "id": "dent-year3-only",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1219,7 +1335,7 @@
     },
     {
      "id": "dent-load",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1377,25 +1493,27 @@
      "text": "수량적 분석과 추론 1개 교과목 3학점(권장: 생명과학을 위한 수학 1 또는 2). 연습이 있는 과목은 연습을 같은 학기에",
      "min_count": 1,
      "min_credits": 3,
-     "courses": [
-      {
-       "code": "033.007",
-       "name": "생명과학을 위한 수학 1",
-       "credits": 3
-      },
-      {
-       "code": "033.008",
-       "name": "생명과학을 위한 수학 2",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "수량적 분석과 추론"
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "수량적 분석과 추론",
+        "prefixes": [
+         "033.",
+         "L0442."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "dent-ge-science",
@@ -1405,8 +1523,8 @@
       "parallel"
      ],
      "text": "과학적 사고와 실험 12학점: 물리학(실험 포함), 화학 또는 고급화학(화학실험 포함), 생물학(생물학실험 포함) 세 가지 모두",
-     "min_count": 6,
-     "min_credits": 12,
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
       {
        "code": "034.007",
@@ -1417,22 +1535,92 @@
        "code": "034.011",
        "name": "물리학실험",
        "credits": 1
-      },
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1
-      },
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "extra_research": {
+      "ge_area": "과학적 사고와 실험"
+     },
+     "name": "물리학",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-science-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 12학점: 물리학(실험 포함), 화학 또는 고급화학(화학실험 포함), 생물학(생물학실험 포함) 세 가지 모두",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "extra_research": {
+      "ge_area": "과학적 사고와 실험"
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "034.020",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "L0443.000100",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1
+         }
+        ]
+       }
+      ]
+     },
+     "name": "화학",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-science-3",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 12학점: 물리학(실험 포함), 화학 또는 고급화학(화학실험 포함), 생물학(생물학실험 포함) 세 가지 모두",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [
       {
        "code": "034.029",
        "name": "생물학",
@@ -1448,9 +1636,11 @@
      "src": [
       "s11"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "과학적 사고와 실험"
-     }
+     },
+     "name": "생물학",
+     "auto": "shape"
     },
     {
      "id": "dent-ge-free",
@@ -1513,14 +1703,106 @@
      "src": [
       "s11"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "학문의 세계",
       "per_area": {
        "언어와 문학·문화와 예술·정치와 경제(2개 분야 이상)": 6,
        "역사와 철학": 3,
        "인간과 사회": 3
       }
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학 · 문화와 예술 · 정치와 경제",
+        "prefixes": [
+         "041.",
+         "L0545.",
+         "042.",
+         "L0546.",
+         "044.",
+         "L0548."
+        ],
+        "area": true,
+        "min_credits": 6
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ]
+     },
+     "name": "학문의 세계",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-world-split",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 배분 6학점 이상: 3개 영역(언어와 문학, 문화와 예술, 정치와 경제) 중 2개 영역 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "extra_research": {
+      "ge_area": "학문의 세계",
+      "per_area": {
+       "언어와 문학·문화와 예술·정치와 경제(2개 분야 이상)": 6,
+       "역사와 철학": 3,
+       "인간과 사회": 3
+      }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 2
+     },
+     "name": "학문의 세계 배분",
+     "auto": "shape"
     },
     {
      "id": "dent-ge-elective",
@@ -1532,21 +1814,40 @@
      "text": "선택 교양 3학점: 체육 2개 교과목 이상(실기만 인정) + 사회봉사 1",
      "min_count": null,
      "min_credits": 3,
-     "courses": [
-      {
-       "code": "053.003",
-       "name": "사회봉사 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "선택교양",
       "pe_min_count": 2
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "체육",
+        "prefixes": [
+         "051.",
+         "L0652."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "사회봉사 1",
+        "courses": [
+         {
+          "code": "053.003",
+          "name": "사회봉사 1",
+          "credits": 1
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     }
    ],
    "changed": "교양만 옛 체계(44: 사고와 표현 4·외국어 6·수량 3·과학 12·학문의 세계 12·선택 교양 3·전체 4, 컴퓨팅 없음). 전공·진입 요건은 같다(2021 규정).",
@@ -1853,7 +2154,7 @@
     },
     {
      "id": "dent-year3-only",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1869,7 +2170,7 @@
     },
     {
      "id": "dent-load",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2030,25 +2331,27 @@
      "text": "수량적 분석과 추론 1개 교과목 3학점(권장: 생명과학을 위한 수학 1 또는 2). 연습이 있는 과목은 연습을 같은 학기에",
      "min_count": 1,
      "min_credits": 3,
-     "courses": [
-      {
-       "code": "033.007",
-       "name": "생명과학을 위한 수학 1",
-       "credits": 3
-      },
-      {
-       "code": "033.008",
-       "name": "생명과학을 위한 수학 2",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "수량적 분석과 추론"
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "수량적 분석과 추론",
+        "prefixes": [
+         "033.",
+         "L0442."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "dent-ge-science",
@@ -2058,8 +2361,8 @@
       "parallel"
      ],
      "text": "과학적 사고와 실험 12학점: 물리학(실험 포함), 화학 또는 고급화학(화학실험 포함), 생물학(생물학실험 포함) 세 가지 모두",
-     "min_count": 6,
-     "min_credits": 12,
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
       {
        "code": "034.007",
@@ -2070,22 +2373,92 @@
        "code": "034.011",
        "name": "물리학실험",
        "credits": 1
-      },
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1
-      },
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "extra_research": {
+      "ge_area": "과학적 사고와 실험"
+     },
+     "name": "물리학",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-science-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 12학점: 물리학(실험 포함), 화학 또는 고급화학(화학실험 포함), 생물학(생물학실험 포함) 세 가지 모두",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "extra_research": {
+      "ge_area": "과학적 사고와 실험"
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "034.020",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "L0443.000100",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1
+         }
+        ]
+       }
+      ]
+     },
+     "name": "화학",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-science-3",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 12학점: 물리학(실험 포함), 화학 또는 고급화학(화학실험 포함), 생물학(생물학실험 포함) 세 가지 모두",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [
       {
        "code": "034.029",
        "name": "생물학",
@@ -2101,9 +2474,11 @@
      "src": [
       "s11"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "과학적 사고와 실험"
-     }
+     },
+     "name": "생물학",
+     "auto": "shape"
     },
     {
      "id": "dent-ge-free",
@@ -2122,10 +2497,15 @@
       "s22",
       "s23"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "전체 교양"
      },
-     "name": "자유 선택 교양"
+     "sum": {
+      "of": "ge",
+      "after": 40
+     },
+     "name": "자유 선택 교양",
+     "auto": "shape"
     },
     {
      "id": "dent-ge-total",
@@ -2163,14 +2543,106 @@
      "src": [
       "s11"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "학문의 세계",
       "per_area": {
        "언어와 문학·문화와 예술·정치와 경제(2개 분야 이상)": 6,
        "역사와 철학": 3,
        "인간과 사회": 3
       }
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학 · 문화와 예술 · 정치와 경제",
+        "prefixes": [
+         "041.",
+         "L0545.",
+         "042.",
+         "L0546.",
+         "044.",
+         "L0548."
+        ],
+        "area": true,
+        "min_credits": 6
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ]
+     },
+     "name": "학문의 세계",
+     "auto": "shape"
+    },
+    {
+     "id": "dent-ge-world-split",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 배분 6학점 이상: 3개 영역(언어와 문학, 문화와 예술, 정치와 경제) 중 2개 영역 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "extra_research": {
+      "ge_area": "학문의 세계",
+      "per_area": {
+       "언어와 문학·문화와 예술·정치와 경제(2개 분야 이상)": 6,
+       "역사와 철학": 3,
+       "인간과 사회": 3
+      }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 2
+     },
+     "name": "학문의 세계 배분",
+     "auto": "shape"
     },
     {
      "id": "dent-ge-elective",
@@ -2182,21 +2654,40 @@
      "text": "선택 교양 3학점: 체육 2개 교과목 이상(실기만 인정) + 사회봉사 1",
      "min_count": null,
      "min_credits": 3,
-     "courses": [
-      {
-       "code": "053.003",
-       "name": "사회봉사 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
      ],
-     "extra": {
+     "extra_research": {
       "ge_area": "선택교양",
       "pe_min_count": 2
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "체육",
+        "prefixes": [
+         "051.",
+         "L0652."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "사회봉사 1",
+        "courses": [
+         {
+          "code": "053.003",
+          "name": "사회봉사 1",
+          "credits": 1
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     }
    ],
    "changed": "학사과정 이수규정이 2021 개정 전 '종전 규정'(세부 미확인: 전필·선택필수·선이수 등). 교양은 학부대학 2019·2020 판(외국어 4~6, 전체 4~6; 나머지는 2021~2024 와 같음).",

@@ -62,17 +62,37 @@
       {
        "code": "100.137",
        "name": "동양사학입문",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M2169.004700",
+        "M3545.002300"
+       ],
+       "or_codes": [
+        "M2169.004700",
+        "M3545.002300"
+       ]
       },
       {
        "code": "111.154A",
        "name": "동양사한문사료강독",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3533.000500"
+       ],
+       "or_codes": [
+        "M3533.000500"
+       ]
       },
       {
        "code": "111.404",
        "name": "동양사학연구지도",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3533.000600"
+       ],
+       "or_codes": [
+        "M3533.000600"
+       ]
       }
      ],
      "status": "확인",
@@ -108,7 +128,7 @@
     },
     {
      "id": "ah22-elective",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -848,17 +868,37 @@
       {
        "code": "100.137",
        "name": "동양사학입문",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M2169.004700",
+        "M3545.002300"
+       ],
+       "or_codes": [
+        "M2169.004700",
+        "M3545.002300"
+       ]
       },
       {
        "code": "111.154A",
        "name": "동양사한문사료강독",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3533.000500"
+       ],
+       "or_codes": [
+        "M3533.000500"
+       ]
       },
       {
        "code": "111.404",
        "name": "동양사학연구지도",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3533.000600"
+       ],
+       "or_codes": [
+        "M3533.000600"
+       ]
       }
      ],
      "status": "확인",
@@ -894,7 +934,7 @@
     },
     {
      "id": "ah22-elective",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",

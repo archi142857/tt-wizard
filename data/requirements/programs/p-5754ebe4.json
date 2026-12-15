@@ -1606,7 +1606,28 @@
      "src": [
       "s11"
      ],
-     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함')."
+     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함').",
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ere-minor",
@@ -1622,7 +1643,28 @@
      "src": [
       "s11"
      ],
-     "note": "필수 과목 미확인."
+     "note": "필수 과목 미확인.",
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ere-thesis",
@@ -3940,7 +3982,28 @@
      "src": [
       "s11"
      ],
-     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함')."
+     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함').",
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s38"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ere-minor",
@@ -3956,7 +4019,28 @@
      "src": [
       "s11"
      ],
-     "note": "필수 과목 미확인."
+     "note": "필수 과목 미확인.",
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s38"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ere-thesis",
@@ -4203,15 +4287,21 @@
       "single",
       "parallel"
      ],
-     "text": "교양 학점(2019학번)",
+     "text": "교양 41학점 이상",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 41,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s40",
-      "s41"
-     ]
+      "s47",
+      "s48",
+      "s49"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
     },
     {
      "id": "ere-ge-writing",

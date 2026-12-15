@@ -254,7 +254,8 @@ def test_evaluate_chem_bio(tmp_path):
     assert one["cbe-sel1"]["state"] == "remaining" and len(one["cbe-sel1"]["missing"]) == 3
     assert one["cbe-sel2"]["state"] == "met" and one["cbe-ge-writing"]["state"] == "met"
     assert one["cbe-eng-intro"]["state"] == "remaining"
-    assert one["cbe-core46-sum"]["state"] == "check" and one["cbe-core46-sum"]["reason"] == "자료 부분"
+    assert one["cbe-life-respect"]["state"] == "check" and one["cbe-life-respect"]["reason"] == "자료 부분"
+    assert "cbe-core46-sum" not in one  # 다른 줄을 더해 설명한 줄은 이수 규칙으로(update190)
     assert one["cbe-ge-total"] == {"state": "remaining", "reason": None, "have": 2, "missing": []}  # 교양 학점 합(update127): 글쓰기 두 과목
     assert "cbe-double" not in one and "cbe-minor" not in one  # 단일전공에는 복수·부전공 줄이 없다
     # update135: 스누지니 2025학년도 전필 목록과 같아 '확인'(남음), 2026학번은 그 해 목록이 비어 '부분' 그대로
@@ -505,7 +506,7 @@ def _pid(name):
 
 @node
 def test_shared_course_and_substitution(tmp_path):
-    """들은 과목 하나가 셀 수 있는 줄 둘에 걸리면 두 줄 다 확인 필요(목록이 다른 줄 안에 다 들면 그대로), 대체 과목을 둘 다 들어도 확인 필요."""
+    """들은 과목 하나가 셀 수 있는 줄 둘에 걸리면 두 줄 다 확인 필요(목록이 다른 줄 안에 다 들거나 자료가 함께 세라고 적었으면 그대로), 대체 과목을 둘 다 들어도 확인 필요."""
     nuc = _pid("원자핵공학과")
     rec = lambda code, term="2025-1": {"code": code, "name": code, "credits": 3, "cls": "전필", "dept": "원자핵공학과", "term": term}
     sel1 = next(r for r in programs()["chem-bio-eng"]["versions"] if r["entry_years"] == [2021, 2023])
@@ -518,10 +519,14 @@ def test_shared_course_and_substitution(tmp_path):
          "records": [rec(old["code"]), rec(old["alt_codes"][0], term="2025-2")]},
         {"kind": "evaluate", "program": "life-sciences", "entryYear": 2025, "role": "single",
          "records": [{**rec(c["code"]), "cls": "교양"} for c in bio]},
+        {"kind": "evaluate", "program": nuc, "entryYear": 2024, "role": "single", "records": [rec("400.018")]},
     ])
-    shared, alone, sub, nested = got
-    assert shared["nuc-core"]["state"] == "check" and shared["nuc-core"]["reason"] == "여러 요건에 걸린 과목"
-    assert shared["nuc-lab"]["state"] == "check" and alone["nuc-core"]["state"] == "remaining" and alone["nuc-lab"]["state"] == "remaining"
+    both, alone, sub, nested, shared = got
+    assert shared["nuc-lab"]["state"] == "check" and shared["nuc-lab"]["reason"] == "여러 요건에 걸린 과목"  # 창의공학설계: 실험교과목과 공대 공통
+    assert shared["nuc-eng-common"]["state"] == "check" and shared["nuc-core"]["state"] == "remaining"
+    # 핵공학기초실험은 전공필수이면서 '실험교과목 3과목(핵공학기초실험 포함)'에도 든다: 자료의 shares 로 두 줄에 같이 센다(update190)
+    assert [both[k]["state"] for k in ("nuc-core", "nuc-lab")] == ["remaining"] * 2 and [both[k]["have"] for k in ("nuc-core", "nuc-lab")] == [1, 1]
+    assert alone["nuc-core"]["state"] == "remaining" and alone["nuc-lab"]["state"] == "remaining"
     assert sub["cbe-sel1"] == {"state": "check", "reason": "대체 과목을 둘 다 들음", "have": 1, "missing": []}
     assert nested["bio-ge-bio"]["state"] != "check" and nested["bio-ge-science"]["state"] != "check"  # 과학 영역 안의 생물학: 같이 센다
 
@@ -593,7 +598,7 @@ def test_grad_view(tmp_path):
     assert have == 12  # 남은 학점(21)은 8과목으로 채워진다
     assert [x[1] for x in row["courses"]].count(True) == 4 and row["courses"][0][2] == f"{core[0]['credits']}학점 · 2025년 1학기"
     assert row["checked"] == "11월 12일 기준" and row["sources"]
-    check = main["rows"]["cbe-core46-sum"]
+    check = main["rows"]["cbe-life-respect"]
     assert check["value"] == "확인 필요" and check["because"] == "2025학번 세부 규정이 공개 자료에 다 나오지 않았어요."
     assert check["progress"] is None  # 과목 목록이 없는 확인 필요 줄은 센 값이 없다
     _, animal, bio = two["bundles"]
@@ -645,7 +650,7 @@ def test_group_and_path_rows(tmp_path):
         {"kind": "rows", "program": "life-sciences", "entryYear": 2025, "ids": ids, "records": [rec(c) for c in paths[0]["courses"]]},
         {"kind": "rows", "program": "chem-bio-eng", "entryYear": 2019, "ids": [cbe["id"]], "records": [rec(social[0])]},
         {"kind": "rows", "program": "chem-bio-eng", "entryYear": 2019, "ids": [cbe["id"]], "records": [rec(social[0]), rec(creative[0])]},
-        {"kind": "rows", "program": "p-38d77850", "entryYear": 2025, "role": "minor", "ids": ["chem-minor"], "records":
+        {"kind": "rows", "program": "p-38d77850", "entryYear": 2025, "role": "minor", "ids": ["chem-minor", "chem-minor-total"], "records":
             [rec(c) for g in _req("p-38d77850", "chem-minor", 1)["extra"]["groups"] for c in g["courses"]]},
     ])
     only_core, both, checked, math, one_social, two_social, minor = got
@@ -669,7 +674,8 @@ def test_group_and_path_rows(tmp_path):
     assert s["state"] == "remaining" and s["value"] == "3학점 남음" and [g[3] for g in s["groups"]] == ["충족", "3학점 남음"]
     assert s["progress"] == {"have": 3, "need": 6, "unit": "학점"}
     assert two_social[cbe["id"]]["state"] == "met"
-    assert minor["chem-minor"]["state"] == "check" and minor["chem-minor"]["reason"] == "과목 목록이 없는 조건"  # 21학점은 목록 밖 과목까지
+    # 필수 과목과 전체 21학점을 두 줄로 나눴다(update190). 전에는 21학점이 목록 밖 과목까지라 한 줄이 늘 확인 필요였다
+    assert minor["chem-minor"]["state"] == "met" and minor["chem-minor-total"]["state"] == "remaining" and minor["chem-minor-total"]["value"] == "9학점 남음"
 
 
 @node
@@ -705,7 +711,7 @@ def test_row_checks_and_final_terms(tmp_path):
     평점: finalTerms 면 학기 평점에서 재수강으로 빠진 앞 수강을 빼고, 직전 두 학기는 학사 규정대로 그 성적도 넣는다(2026-2 수강신청 안내)."""
     core = _req("chem-bio-eng", "cbe-core12")["courses"]
     pick = [{"program": "chem-bio-eng", "role": "single", "entryYear": 2025, "title": "화학생물공학부"}]
-    ticks = {"common|cbe-ge-total": True, "chem-bio-eng|cbe-core46-sum": True, "chem-bio-eng|cbe-core12": True,
+    ticks = {"common|cbe-ge-total": True, "chem-bio-eng|cbe-foreign-lang-lectures": True, "chem-bio-eng|cbe-core12": True,
              "chem-bio-eng|cbe-life-respect": True, "common|cbe-ge-keys": False, "common|grad-gpa": True, "common|cbe-life-respect": True}
     r = lambda code, cr, grade, term, **kw: {"code": code, "credits": cr, "grade": grade, "term": term,
                                              "status": kw.pop("status", "taken"), "cls": "전선", **kw}
@@ -719,10 +725,10 @@ def test_row_checks_and_final_terms(tmp_path):
     view, plain, final = got
     common, main = view["bundles"]
     assert common["id"] == "common" and main["id"] == "chem-bio-eng"
-    ge, sum46, life = common["rows"]["cbe-ge-total"], main["rows"]["cbe-core46-sum"], main["rows"]["cbe-life-respect"]
+    ge, lang, life = common["rows"]["cbe-ge-total"], main["rows"]["cbe-foreign-lang-lectures"], main["rows"]["cbe-life-respect"]
     assert life["value"] == "충족" and life["byChecks"] is True and life["progress"] is None and life["summary"] is None and life["because"] is None
     assert ge["value"] == "53학점 남음" and ge["byChecks"] is False  # 교양 학점은 이제 앱이 센다(update127) → 옛 체크는 쓰지 않는다
-    assert sum46["value"] == "충족" and sum46["byChecks"] is True and sum46["aria"].endswith(", 충족")
+    assert lang["value"] == "충족" and lang["byChecks"] is True and lang["aria"].endswith(", 충족")
     assert main["rows"]["cbe-core12"]["value"] != "충족" and main["rows"]["cbe-core12"]["byChecks"] is False  # 목록이 있는 줄은 과목 체크로
     assert common["rows"]["cbe-ge-keys"]["value"] == "3영역 남음"  # false 는 그대로(지성의 열쇠는 이제 영역으로 센다. 영역마다 3학점 = 1과목이라 '9학점' 말고 영역, update129)
     assert common["rows"]["grad-gpa"]["value"] == "확인 필요"  # 졸업 평점은 gpaChecks 로만
@@ -948,6 +954,8 @@ def test_old_curriculum_areas_and_star(tmp_path):
 def test_converted_rows_are_countable():
     """requirements_lists.apply 가 바꾼 줄은 모두 앱이 셀 수 있는 꼴이고(countable), 2025학번 판에서 '과목 목록이 없는 조건'인 교양 줄이 크게 줄었다."""
     import requirements_lists as rl
+    # 한 줄에 같이 있던 조건을 나누고 남은 몫이라 앱이 못 센다(update190): 생명존중 교육 이수증, 학과 칸을 못 정한 과정의 복수전공 전체 학점
+    opened = {"ece-edu", "nuc-edu", "naoe-edu-life"}
     n = 0
     no_list_ge_2025 = 0
     for pid, prog in programs().items():
@@ -955,7 +963,8 @@ def test_converted_rows_are_countable():
             for r in v["requirements"]:
                 if r.get("auto"):
                     n += 1
-                    assert rl.countable(r), (pid, r["id"])
+                    blank = r["id"] in opened or (r["id"] == "asia-double-total" and not prog["depts"])
+                    assert rl.countable(r) != blank, (pid, r["id"])
                     for gr in (r.get("extra") or {}).get("groups") or []:
                         assert gr.get("prefixes") or gr.get("courses") or gr.get("codes") or gr.get("cond"), (pid, r["id"])
                 if r["type"] == "ge" and v["entry_years"][0] <= 2025 <= v["entry_years"][1] and r["status"] == "확인" and not rl.countable(r):
@@ -1445,7 +1454,7 @@ def test_english_rules_in_data():
                     rule = er.english_rule(college, prog["unit"], lo)
                     assert all(er.english_rule(college, prog["unit"], y) == rule for y in range(lo, hi + 1)), (pid, r["id"])
                     want = er.english_groups(rule, "new" if "F21." in er.foreign_group(r)["prefixes"] else "old")
-                    assert eng == want, (pid, r["id"])
+                    assert [er._by_code(g) for g in eng] == [er._by_code(g) for g in want], (pid, r["id"])  # 과목으로 채워진 분야도 있다(update190 one_list)
                     n[college] = n.get(college, 0) + 1
                 if eng or er.foreign_group(r):
                     basic = {c["code"] for c in r["extra"].get("not_counted") or []}

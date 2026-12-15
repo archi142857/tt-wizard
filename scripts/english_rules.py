@@ -119,9 +119,14 @@ def with_basic(extra: dict, cur: str) -> dict:
     return out
 
 
+def _by_code(g: dict) -> dict:
+    """번호로 적힌 분야와 과목으로 채운 분야(scripts/requirements_counts.py one_list)를 같게 본다"""
+    return {**{k: v for k, v in g.items() if k != "courses"}, "codes": [c["code"] for c in g["courses"]]} if g.get("courses") else g
+
+
 def _bare(g: dict) -> dict:
     """비교용 셈 값(표시 english 와 조건 글은 빼고 조건이 있는지만)"""
-    return {**{k: v for k, v in g.items() if k not in ("english", "cond")}, "cond": bool(g.get("cond"))}
+    return {**{k: v for k, v in _by_code(g).items() if k not in ("english", "cond")}, "cond": bool(g.get("cond"))}
 
 
 def _cite(prog: dict, r: dict, sources) -> None:
@@ -141,7 +146,7 @@ def fix_foreign(prog: dict, r: dict, years: tuple[int, int]) -> list[dict]:
         row = copy.deepcopy(r)
         e = row["extra"]
         old = [g for g in e["groups"] if is_english(g)]
-        new = english_groups(rule, cur)
+        new = [next((g for g in old if _by_code(g) == _by_code(x)), x) for x in english_groups(rule, cur)]  # 이미 맞는 분야는 그대로
         groups, put = [], False
         for g in e["groups"]:
             if is_english(g):

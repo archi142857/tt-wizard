@@ -162,116 +162,84 @@
      ]
     },
     {
-     "id": "ai-sel-linalg",
+     "id": "ai-sel",
      "type": "major_choose",
      "applies_to": [
       "double"
      ],
-     "text": "전공선택필수 영역 ① 선형대수: 전기시스템선형대수·산업경영수리기법·선형대수학 1 중 1",
-     "min_count": 1,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "430.216",
-       "name": "전기시스템선형대수",
-       "credits": 3.0
-      },
-      {
-       "code": "406.327",
-       "name": "산업경영수리기법",
-       "credits": 3.0
-      },
-      {
-       "code": "300.203A",
-       "name": "선형대수학 1",
-       "credits": 3.0
-      }
-     ],
+     "text": "전공선택필수 6학점 이상: 4개 영역(선형대수, 기계학습, 인공지능, 딥러닝의 기초) 중 2개 영역 이상",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
      "status": "확인",
      "src": [
       "s3"
      ],
-     "extra": {
+     "extra_research": {
       "one_of_group": "ai-selreq(4영역 중 2영역 이상, 6학점 이상)"
-     }
-    },
-    {
-     "id": "ai-sel-ml",
-     "type": "major_choose",
-     "applies_to": [
-      "double"
-     ],
-     "text": "전공선택필수 영역 ② 기계학습: 기계학습 개론·기계학습 기초 중 1",
-     "min_count": 1,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "4190.428",
-       "name": "기계학습 개론",
-       "credits": 3.0
-      },
-      {
-       "code": "M2608.002900",
-       "name": "기계학습 기초",
-       "credits": 3.0
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s3"
-     ],
+     },
      "extra": {
-      "one_of_group": "ai-selreq(4영역 중 2영역 이상, 6학점 이상)"
-     }
-    },
-    {
-     "id": "ai-sel-ai",
-     "type": "major_choose",
-     "applies_to": [
-      "double"
-     ],
-     "text": "전공선택필수 영역 ③ 인공지능",
-     "min_count": 1,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "4190.408",
-       "name": "인공지능",
-       "credits": 3.0
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s3"
-     ],
-     "extra": {
-      "one_of_group": "ai-selreq(4영역 중 2영역 이상, 6학점 이상)"
-     }
-    },
-    {
-     "id": "ai-sel-dl",
-     "type": "major_choose",
-     "applies_to": [
-      "double"
-     ],
-     "text": "전공선택필수 영역 ④ 딥러닝의 기초",
-     "min_count": 1,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M2177.004300",
-       "name": "딥러닝의 기초",
-       "credits": 3.0
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s3"
-     ],
-     "note": "4영역 중 2영역 이상(6학점 이상)만 채우면 된다. 비슷한 과목을 여럿 들으면 하나만 인정.",
-     "extra": {
-      "one_of_group": "ai-selreq(4영역 중 2영역 이상, 6학점 이상)"
-     }
+      "groups": [
+       {
+        "name": "선형대수",
+        "courses": [
+         {
+          "code": "430.216",
+          "name": "전기시스템선형대수",
+          "credits": 3.0
+         },
+         {
+          "code": "406.327",
+          "name": "산업경영수리기법",
+          "credits": 3.0
+         },
+         {
+          "code": "300.203A",
+          "name": "선형대수학 1",
+          "credits": 3.0
+         }
+        ]
+       },
+       {
+        "name": "기계학습",
+        "courses": [
+         {
+          "code": "4190.428",
+          "name": "기계학습 개론",
+          "credits": 3.0
+         },
+         {
+          "code": "M2608.002900",
+          "name": "기계학습 기초",
+          "credits": 3.0
+         }
+        ]
+       },
+       {
+        "name": "인공지능",
+        "courses": [
+         {
+          "code": "4190.408",
+          "name": "인공지능",
+          "credits": 3.0
+         }
+        ]
+       },
+       {
+        "name": "딥러닝의 기초",
+        "courses": [
+         {
+          "code": "M2177.004300",
+          "name": "딥러닝의 기초",
+          "credits": 3.0
+         }
+        ]
+       }
+      ],
+      "min_groups": 2
+     },
+     "name": "전공선택필수",
+     "auto": "shape"
     },
     {
      "id": "ai-other-dept",
@@ -307,7 +275,7 @@
     },
     {
      "id": "ai-kjc",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double"
      ],

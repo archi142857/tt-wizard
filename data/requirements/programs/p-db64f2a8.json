@@ -79,6 +79,28 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cf-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -576,6 +598,28 @@
      },
      "name": "전공 학점",
      "auto": "major_total"
+    },
+    {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s14"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
     },
     {
      "id": "cf-ge-writing",
@@ -1094,6 +1138,29 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s20",
+      "s21"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cf-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -1592,6 +1659,27 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cf-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -1792,12 +1880,10 @@
       {
        "code": "M2808.003100",
        "name": "아동가족학논문작성",
-       "credits": 1.0
-      },
-      {
-       "code": "M2808.002200",
-       "name": "아동가족학연구",
-       "credits": 1.0
+       "credits": 1.0,
+       "alt_codes": [
+        "M2808.002200"
+       ]
       }
      ],
      "status": "확인",
@@ -2096,6 +2182,28 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s27"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cf-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -2234,10 +2342,15 @@
       "s26"
      ],
      "note": "외국어 4학점이면 16, 6학점이면 14.",
-     "extra": {
+     "extra_research": {
       "area": "전체 교양"
      },
-     "name": "자유 선택 교양"
+     "sum": {
+      "of": "ge",
+      "after": 22
+     },
+     "name": "자유 선택 교양",
+     "auto": "shape"
     },
     {
      "id": "cf-seminar",
@@ -2279,12 +2392,10 @@
       {
        "code": "M2808.003100",
        "name": "아동가족학논문작성",
-       "credits": 1.0
-      },
-      {
-       "code": "M2808.002200",
-       "name": "아동가족학연구",
-       "credits": 1.0
+       "credits": 1.0,
+       "alt_codes": [
+        "M2808.002200"
+       ]
       }
      ],
      "status": "확인",

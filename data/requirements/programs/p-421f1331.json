@@ -383,7 +383,7 @@
      "src": [
       "s1"
      ],
-     "extra": {
+     "extra_research": {
       "groups": [
        {
         "name": "ⓐ 그래픽디자인프로젝트 1·2",
@@ -455,7 +455,85 @@
        }
       ],
       "min_groups": 2
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "ⓐ 그래픽디자인프로젝트 1·2",
+        "courses": [
+         {
+          "code": "M2182.001700",
+          "name": "그래픽디자인프로젝트1",
+          "credits": 3,
+          "credits_from": "편람 2026-1"
+         },
+         {
+          "code": "M3389.002100",
+          "name": "그래픽디자인프로젝트2",
+          "credits": 3,
+          "credits_from": "편람 2026-2"
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "ⓑ 브랜드디자인프로젝트 1·2",
+        "courses": [
+         {
+          "code": "M1774.000400",
+          "name": "브랜드디자인프로젝트1",
+          "credits": 3,
+          "credits_from": "편람 2026-1"
+         },
+         {
+          "code": "M1774.000500",
+          "name": "브랜드디자인프로젝트2",
+          "credits": 3,
+          "credits_from": "편람 2026-2"
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "ⓒ 미디어디자인프로젝트 1·2",
+        "courses": [
+         {
+          "code": "6125.4301",
+          "name": "미디어디자인프로젝트1",
+          "credits": 3,
+          "credits_from": "편람 2026-1"
+         },
+         {
+          "code": "6125.4302",
+          "name": "미디어디자인프로젝트2",
+          "credits": 3,
+          "credits_from": "편람 2026-2"
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "ⓓ UI,UX디자인프로젝트 1·2",
+        "courses": [
+         {
+          "code": "M3411.000200",
+          "name": "UI,UX디자인프로젝트1",
+          "credits": 3,
+          "credits_from": "편람 2026-1"
+         },
+         {
+          "code": "M3389.001300",
+          "name": "UI,UX디자인프로젝트2",
+          "credits": 3,
+          "credits_from": "편람 2026-2"
+         }
+        ],
+        "min_count": 2
+       }
+      ],
+      "min_groups": 2
+     },
+     "auto": "shape"
     },
     {
      "id": "design-double",
@@ -519,46 +597,62 @@
      ],
      "text": "글쓰기와 말하기 4학점: 대학 글쓰기 1 필수 + 대학 글쓰기 2(인문학·사회과학·과학기술글쓰기) 중 택 1",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2,
-       "alt_codes": [
-        "L0440.000600"
-       ]
-      },
-      {
-       "code": "F11.201",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "L0440.000700"
-       ]
-      },
-      {
-       "code": "F11.202",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "L0440.000800"
-       ]
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "L0440.000900"
-       ]
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s4"
      ],
-     "note": "대학 글쓰기 1(F11.101) 필수, 대학 글쓰기 2 세 과목 중 1과목. 권장 이수학기 [1-1](미대) / [1-1,1-2]·[2-1](음대)."
+     "note": "대학 글쓰기 1(F11.101) 필수, 대학 글쓰기 2 세 과목 중 1과목. 권장 이수학기 [1-1](미대) / [1-1,1-2]·[2-1](음대).",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "F11.101",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "L0440.000600"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "F11.201",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "L0440.000700"
+          ]
+         },
+         {
+          "code": "F11.202",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "L0440.000800"
+          ]
+         },
+         {
+          "code": "F11.203",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "L0440.000900"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "ge-foreign",
@@ -1123,7 +1217,7 @@
      "src": [
       "s1"
      ],
-     "extra": {
+     "extra_research": {
       "groups": [
        {
         "name": "ⓐ 그래픽디자인프로젝트 1·2",
@@ -1195,7 +1289,85 @@
        }
       ],
       "min_groups": 2
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "ⓐ 그래픽디자인프로젝트 1·2",
+        "courses": [
+         {
+          "code": "M2182.001700",
+          "name": "그래픽디자인프로젝트1",
+          "credits": 3,
+          "credits_from": "편람 2026-1"
+         },
+         {
+          "code": "M3389.002100",
+          "name": "그래픽디자인프로젝트2",
+          "credits": 3,
+          "credits_from": "편람 2026-2"
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "ⓑ 브랜드디자인프로젝트 1·2",
+        "courses": [
+         {
+          "code": "M1774.000400",
+          "name": "브랜드디자인프로젝트1",
+          "credits": 3,
+          "credits_from": "편람 2026-1"
+         },
+         {
+          "code": "M1774.000500",
+          "name": "브랜드디자인프로젝트2",
+          "credits": 3,
+          "credits_from": "편람 2026-2"
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "ⓒ 미디어디자인프로젝트 1·2",
+        "courses": [
+         {
+          "code": "6125.4301",
+          "name": "미디어디자인프로젝트1",
+          "credits": 3,
+          "credits_from": "편람 2026-1"
+         },
+         {
+          "code": "6125.4302",
+          "name": "미디어디자인프로젝트2",
+          "credits": 3,
+          "credits_from": "편람 2026-2"
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "ⓓ UI,UX디자인프로젝트 1·2",
+        "courses": [
+         {
+          "code": "M3411.000200",
+          "name": "UI,UX디자인프로젝트1",
+          "credits": 3,
+          "credits_from": "편람 2026-1"
+         },
+         {
+          "code": "M3389.001300",
+          "name": "UI,UX디자인프로젝트2",
+          "credits": 3,
+          "credits_from": "편람 2026-2"
+         }
+        ],
+        "min_count": 2
+       }
+      ],
+      "min_groups": 2
+     },
+     "auto": "shape"
     },
     {
      "id": "design-double",
@@ -1262,41 +1434,8 @@
      ],
      "text": "사고와 표현 4학점: 대학 글쓰기 1 필수 + 대학 글쓰기 2(인문학·사회과학·과학기술글쓰기) 중 택 1",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2,
-       "alt_codes": [
-        "F11.101"
-       ]
-      },
-      {
-       "code": "L0440.000700",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.201"
-       ]
-      },
-      {
-       "code": "L0440.000800",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.202"
-       ]
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.203"
-       ]
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16",
@@ -1305,7 +1444,56 @@
       "s19",
       "s20"
      ],
-     "note": "2025-1부터 같은 과목이 F11 번호로 열린다(옛 학번이 지금 들으면 F11 번호)."
+     "note": "2025-1부터 같은 과목이 F11 번호로 열린다(옛 학번이 지금 들으면 F11 번호).",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "ge-foreign",
@@ -1730,41 +1918,8 @@
      ],
      "text": "사고와 표현 4학점: 대학 글쓰기 1 필수 + 대학 글쓰기 2(인문학·사회과학·과학기술글쓰기) 중 택 1",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2,
-       "alt_codes": [
-        "F11.101"
-       ]
-      },
-      {
-       "code": "L0440.000700",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.201"
-       ]
-      },
-      {
-       "code": "L0440.000800",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.202"
-       ]
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.203"
-       ]
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16",
@@ -1773,7 +1928,56 @@
       "s19",
       "s20"
      ],
-     "note": "2025-1부터 같은 과목이 F11 번호로 열린다(옛 학번이 지금 들으면 F11 번호)."
+     "note": "2025-1부터 같은 과목이 F11 번호로 열린다(옛 학번이 지금 들으면 F11 번호).",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "ge-foreign",

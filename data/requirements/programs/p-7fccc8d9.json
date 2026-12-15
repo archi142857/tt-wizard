@@ -350,7 +350,10 @@
       {
        "code": "E31.103",
        "name": "학생자율연구: 탐구",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "054.001"
+       ]
       },
       {
        "code": "M3634.000400",
@@ -376,11 +379,6 @@
        "code": "M3638.003900",
        "name": "혁신신약 창의 연구",
        "credits": 3
-      },
-      {
-       "code": "054.001",
-       "name": "학생자율연구 1",
-       "credits": 2.0
       },
       {
        "code": "M3638.001200",
@@ -587,24 +585,8 @@
      ],
      "text": "글쓰기와 말하기 4학점: 대학 글쓰기 1(1학년, 2학점) + 대학 글쓰기 2: 과학기술 글쓰기(3~4학년, 2학점, 교과인증과정 이수 요건). 과학기술 글쓰기는 '대학 글쓰기 2: 과학기술 커뮤니케이션'으로 대체 인정",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.204",
-       "name": "대학 글쓰기 2: 과학기술 커뮤니케이션",
-       "credits": null
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s25",
@@ -613,7 +595,39 @@
       "s28",
       "s29"
      ],
-     "note": "과학기술 커뮤니케이션 번호는 F11.204(첨단융합학부 2024~2026 비교표, 수강편람 2026-2 부록 2). 편람 자료(2026-2까지)에는 개설 기록이 없다."
+     "note": "과학기술 커뮤니케이션 번호는 F11.204(첨단융합학부 2024~2026 비교표, 수강편람 2026-2 부록 2). 편람 자료(2026-2까지)에는 개설 기록이 없다.",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "F11.101",
+          "name": "대학 글쓰기 1",
+          "credits": 2.0
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "F11.203",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2.0
+         },
+         {
+          "code": "F11.204",
+          "name": "대학 글쓰기 2: 과학기술 커뮤니케이션",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "sti-ge-lang",
@@ -995,7 +1009,7 @@
     },
     {
      "id": "sti-ge-major-credit",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1129,7 +1143,7 @@
      ],
      "text": "부전공: 전공 24학점 이상 + 디지털헬스케어 전필 2개 이상",
      "min_count": 2,
-     "min_credits": 24,
+     "min_credits": null,
      "courses": [
       {
        "code": "M3634.000700",
@@ -1147,7 +1161,30 @@
       "s33",
       "s34"
      ],
-     "note": "부전공 24학점 이상. 타 학과(부) 학생(첨단융합학부 학생 포함)."
+     "note": "부전공 24학점 이상. 타 학과(부) 학생(첨단융합학부 학생 포함).",
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "dh-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공: 전공 24학점 이상 + 디지털헬스케어 전필 2개 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s33",
+      "s34"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "dh-double",
@@ -1157,7 +1194,7 @@
      ],
      "text": "복수전공: 전공 39학점 이상, 디지털헬스케어전공 전필 모두, 졸업논문 제출",
      "min_count": 2,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M3634.000700",
@@ -1175,7 +1212,30 @@
       "s35",
       "s36"
      ],
-     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음."
+     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "dh-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공: 전공 39학점 이상, 디지털헬스케어전공 전필 모두, 졸업논문 제출",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35",
+      "s36"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     }
    ],
    "note": "1차(2025학번) 요건에서 바뀐 것: sti-future1(탐색 및 개척 한 과목), sti-future3 없음, sti-ge-sci(과학 두 분야), sti-ge-msc-total(20학점·영역 필수만), sti-ge-veritas(6, 확인), sti-ge-writing(과학기술 커뮤니케이션 F11.204 번호 보탬). 전공필수 [표4]·트랙·졸업논문·복수/부전공은 같다."
@@ -1322,15 +1382,12 @@
      "min_credits": null,
      "courses": [
       {
-       "code": "M3639.000100",
-       "name": "첨단융합전공과 나의 미래 1: 탐색",
-       "credits": 3,
-       "closed": true
-      },
-      {
        "code": "M3639.002800",
        "name": "첨단융합전공과 나의 미래 1: 탐색 및 개척",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3639.000100"
+       ]
       }
      ],
      "status": "확인",
@@ -1488,7 +1545,10 @@
       {
        "code": "E31.103",
        "name": "학생자율연구: 탐구",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "054.001"
+       ]
       },
       {
        "code": "M3634.000400",
@@ -1514,11 +1574,6 @@
        "code": "M3638.003900",
        "name": "혁신신약 창의 연구",
        "credits": 3
-      },
-      {
-       "code": "054.001",
-       "name": "학생자율연구 1",
-       "credits": 2.0
       },
       {
        "code": "M3638.001200",
@@ -1724,24 +1779,8 @@
      ],
      "text": "글쓰기와 말하기 4학점: 대학 글쓰기 1(1학년, 2학점) + 대학 글쓰기 2: 과학기술 글쓰기(3~4학년, 2학점, 교과인증과정 이수 요건). 과학기술 글쓰기는 '대학 글쓰기 2: 과학기술 커뮤니케이션'으로 대체 인정",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.204",
-       "name": "대학 글쓰기 2: 과학기술 커뮤니케이션",
-       "credits": null
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s25",
@@ -1750,7 +1789,39 @@
       "s28",
       "s29"
      ],
-     "note": "과학기술 커뮤니케이션 번호는 F11.204(첨단융합학부 2024~2026 비교표, 수강편람 2026-2 부록 2). 편람 자료(2026-2까지)에는 개설 기록이 없다."
+     "note": "과학기술 커뮤니케이션 번호는 F11.204(첨단융합학부 2024~2026 비교표, 수강편람 2026-2 부록 2). 편람 자료(2026-2까지)에는 개설 기록이 없다.",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "F11.101",
+          "name": "대학 글쓰기 1",
+          "credits": 2.0
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "F11.203",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2.0
+         },
+         {
+          "code": "F11.204",
+          "name": "대학 글쓰기 2: 과학기술 커뮤니케이션",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "sti-ge-lang",
@@ -2087,7 +2158,7 @@
     },
     {
      "id": "sti-ge-major-credit",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2224,7 +2295,7 @@
      ],
      "text": "부전공: 전공 24학점 이상 + 디지털헬스케어 전필 2개 이상",
      "min_count": 2,
-     "min_credits": 24,
+     "min_credits": null,
      "courses": [
       {
        "code": "M3634.000700",
@@ -2242,7 +2313,30 @@
       "s33",
       "s34"
      ],
-     "note": "부전공 24학점 이상. 타 학과(부) 학생(첨단융합학부 학생 포함)."
+     "note": "부전공 24학점 이상. 타 학과(부) 학생(첨단융합학부 학생 포함).",
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "dh-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공: 전공 24학점 이상 + 디지털헬스케어 전필 2개 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s33",
+      "s34"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "dh-double",
@@ -2252,7 +2346,7 @@
      ],
      "text": "복수전공: 전공 39학점 이상, 디지털헬스케어전공 전필 모두, 졸업논문 제출",
      "min_count": 2,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M3634.000700",
@@ -2270,7 +2364,30 @@
       "s35",
       "s36"
      ],
-     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음."
+     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "dh-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공: 전공 39학점 이상, 디지털헬스케어전공 전필 모두, 졸업논문 제출",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35",
+      "s36"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "sti-future3",
@@ -2457,15 +2574,12 @@
      "min_credits": null,
      "courses": [
       {
-       "code": "M3639.000100",
-       "name": "첨단융합전공과 나의 미래 1: 탐색",
-       "credits": 3,
-       "closed": true
-      },
-      {
        "code": "M3639.002800",
        "name": "첨단융합전공과 나의 미래 1: 탐색 및 개척",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3639.000100"
+       ]
       }
      ],
      "status": "확인",
@@ -2623,7 +2737,10 @@
       {
        "code": "E31.103",
        "name": "학생자율연구: 탐구",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "054.001"
+       ]
       },
       {
        "code": "M3634.000400",
@@ -2649,11 +2766,6 @@
        "code": "M3638.003900",
        "name": "혁신신약 창의 연구",
        "credits": 3
-      },
-      {
-       "code": "054.001",
-       "name": "학생자율연구 1",
-       "credits": 2.0
       },
       {
        "code": "M3638.001200",
@@ -2861,41 +2973,53 @@
      ],
      "text": "사고와 표현 4학점: 대학 글쓰기 1(1학년 2학기, 2학점) + 대학 글쓰기 2: 과학기술 글쓰기(3~4학년 중 필수, 2학점, 교과인증과정 이수 요건). 과학기술 글쓰기는 '대학 글쓰기 2: 과학기술 커뮤니케이션'으로 대체 인정",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2.0
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.204",
-       "name": "대학 글쓰기 2: 과학기술 커뮤니케이션",
-       "credits": null
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s46",
       "s47",
       "s48",
       "s49"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2.0,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2.0,
+          "alt_codes": [
+           "F11.203"
+          ]
+         },
+         {
+          "code": "F11.204",
+          "name": "대학 글쓰기 2: 과학기술 커뮤니케이션",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "sti-ge-lang",
@@ -2975,102 +3099,82 @@
       {
        "code": "L0442.000100",
        "name": "수학 1",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F31.104"
+       ]
       },
       {
        "code": "L0442.000300",
        "name": "수학 2",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F31.105"
+       ]
       },
       {
        "code": "033.014",
        "name": "공학수학 1",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F31.201"
+       ]
       },
       {
        "code": "033.015",
        "name": "공학수학 2",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F31.202"
+       ]
       },
       {
        "code": "L0442.000900",
        "name": "미적분학 1",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F31.109"
+       ]
       },
       {
        "code": "L0442.001100",
        "name": "미적분학 2",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F31.110"
+       ]
       },
       {
        "code": "L0442.000500",
        "name": "고급수학 1",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F31.106"
+       ]
       },
       {
        "code": "L0442.000700",
        "name": "고급수학 2",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F31.107"
+       ]
       },
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "L0442.001300",
        "name": "생명과학을 위한 통계학",
-       "credits": 3.0
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3.0
-      },
-      {
-       "code": "F31.109",
-       "name": "미적분학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F31.110",
-       "name": "미적분학 2",
-       "credits": 3.0
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.107",
-       "name": "고급수학 2",
-       "credits": 2.0
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3.0
-      },
-      {
-       "code": "F32.103",
-       "name": "생명과학을 위한 통계학",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F32.103"
+       ]
       }
      ],
      "status": "확인",
@@ -3096,112 +3200,90 @@
       {
        "code": "034.007",
        "name": "물리학",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F33.105"
+       ]
       },
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.002",
        "name": "물리학 2",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F33.107"
+       ]
       },
       {
        "code": "034.020",
        "name": "화학",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F34.103"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.017",
        "name": "화학 2",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F34.105"
+       ]
       },
       {
        "code": "034.029",
        "name": "생물학",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F35.103"
+       ]
       },
       {
        "code": "034.027",
        "name": "생물학 1",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F35.104"
+       ]
       },
       {
        "code": "034.028",
        "name": "생물학 2",
-       "credits": 3.0
-      },
-      {
-       "code": "F33.105",
-       "name": "물리학",
-       "credits": 3.0
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F33.107",
-       "name": "물리학 2",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.105",
-       "name": "화학 2",
-       "credits": 3.0
-      },
-      {
-       "code": "F35.103",
-       "name": "생물학",
-       "credits": 3.0
-      },
-      {
-       "code": "F35.104",
-       "name": "생물학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F35.105",
-       "name": "생물학 2",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F35.105"
+       ]
       },
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "L0442.001300",
        "name": "생명과학을 위한 통계학",
-       "credits": 3.0
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3.0
-      },
-      {
-       "code": "F32.103",
-       "name": "생명과학을 위한 통계학",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F32.103"
+       ]
       }
      ],
      "status": "확인",
@@ -3227,62 +3309,50 @@
       {
        "code": "L0444.000400",
        "name": "컴퓨팅 기초: 처음 만나는 컴퓨팅",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F37.101"
+       ]
       },
       {
        "code": "L0444.000500",
        "name": "컴퓨팅 핵심: 컴퓨터로 생각하기",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F37.204"
+       ]
       },
       {
        "code": "L0444.000600",
        "name": "컴퓨팅 응용: 기계학습 개념 및 실습",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F37.301"
+       ]
       },
       {
        "code": "L0444.000700",
        "name": "컴퓨팅 응용: 자연어처리의 기초",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F37.303"
+       ]
       },
       {
        "code": "L0444.000800",
        "name": "컴퓨팅 응용: 데이터사이언스의 기초",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F37.302"
+       ]
       },
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3.0
-      },
-      {
-       "code": "F37.101",
-       "name": "컴퓨팅 기초: 처음 만나는 컴퓨팅",
-       "credits": 3.0
-      },
-      {
-       "code": "F37.204",
-       "name": "컴퓨팅 핵심: 컴퓨터로 생각하기",
-       "credits": 3.0
-      },
-      {
-       "code": "F37.301",
-       "name": "컴퓨팅 응용: 기계학습 개념 및 실습",
-       "credits": 3.0
-      },
-      {
-       "code": "F37.302",
-       "name": "컴퓨팅 응용: 데이터사이언스의 기초",
-       "credits": 3.0
-      },
-      {
-       "code": "F37.303",
-       "name": "컴퓨팅 응용: 자연어처리의 기초",
-       "credits": 3.0
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3.0
+       "credits": 3.0,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -3347,7 +3417,7 @@
     },
     {
      "id": "sti-ge-major-credit",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -3525,7 +3595,7 @@
      ],
      "text": "부전공: 전공 24학점 이상 + 디지털헬스케어 전필 2개 이상",
      "min_count": 2,
-     "min_credits": 24,
+     "min_credits": null,
      "courses": [
       {
        "code": "M3634.000700",
@@ -3543,7 +3613,30 @@
       "s33",
       "s34"
      ],
-     "note": "부전공 24학점 이상. 타 학과(부) 학생(첨단융합학부 학생 포함)."
+     "note": "부전공 24학점 이상. 타 학과(부) 학생(첨단융합학부 학생 포함).",
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "dh-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공: 전공 24학점 이상 + 디지털헬스케어 전필 2개 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s33",
+      "s34"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "dh-double",
@@ -3553,7 +3646,7 @@
      ],
      "text": "복수전공: 전공 39학점 이상, 디지털헬스케어전공 전필 모두, 졸업논문 제출",
      "min_count": 2,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M3634.000700",
@@ -3571,7 +3664,30 @@
       "s35",
       "s36"
      ],
-     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음."
+     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "dh-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공: 전공 39학점 이상, 디지털헬스케어전공 전필 모두, 졸업논문 제출",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35",
+      "s36"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "sti-future3",

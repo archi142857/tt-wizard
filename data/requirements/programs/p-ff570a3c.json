@@ -215,7 +215,30 @@
       "s1",
       "s4"
      ],
-     "note": "'주전공과 동일'이 48(병행 기준)인지 60인지 문장만으로는 단정 못 해 표 2 값 48 을 둔다."
+     "note": "'주전공과 동일'이 48(병행 기준)인지 60인지 문장만으로는 단정 못 해 표 2 값 48 을 둔다.",
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-cals-natural",
@@ -999,8 +1022,8 @@
       "minor"
      ],
      "text": "부전공: 전공필수 중 실험과목 8학점 이상(응용생명화학실험 1·2 필수)을 포함해 24학점 이상",
-     "min_count": null,
-     "min_credits": 24,
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
       {
        "code": "5191.413A",
@@ -1016,7 +1039,29 @@
      "status": "확인",
      "src": [
       "s14"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "alc-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공: 전공필수 중 실험과목 8학점 이상(응용생명화학실험 1·2 필수)을 포함해 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s14"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "alc-double",

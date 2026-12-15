@@ -210,7 +210,7 @@
       "s4"
      ],
      "note": "학부(과)별 추가 규정이 있으면 아래 학과 교양 요건이 우선. 교양 과목 번호는 편람 2025-1부터 새 번호(F3x.xxx, 실험·연습은 끝에 L)로 바뀌었다. alt_codes 는 2024-2까지 쓰던 옛 번호다(재수강·이전 학기 이수 대조용).",
-     "extra": {
+     "extra_research": {
       "paths": [
        {
         "name": "(1) 수학 1·2와 수학연습 1·2",
@@ -339,7 +339,183 @@
         ]
        }
       ]
-     }
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "(1) 수학 1·2와 수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.104",
+          "name": "수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000100"
+          ]
+         },
+         {
+          "code": "F31.104L",
+          "name": "수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000200"
+          ]
+         },
+         {
+          "code": "F31.105",
+          "name": "수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000300"
+          ]
+         },
+         {
+          "code": "F31.105L",
+          "name": "수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000400"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
+        ]
+       },
+       {
+        "name": "(2) 고급수학 1·2와 고급수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.106",
+          "name": "고급수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000500"
+          ]
+         },
+         {
+          "code": "F31.106L",
+          "name": "고급수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000600"
+          ]
+         },
+         {
+          "code": "F31.107",
+          "name": "고급수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000700"
+          ]
+         },
+         {
+          "code": "F31.107L",
+          "name": "고급수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000800"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
+        ]
+       },
+       {
+        "name": "(3) 미적분학 1·2와 미적분학연습 1·2",
+        "credits": 8,
+        "courses": [
+         {
+          "code": "F31.109",
+          "name": "미적분학 1",
+          "credits": 3,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000900"
+          ]
+         },
+         {
+          "code": "F31.109L",
+          "name": "미적분학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.001000"
+          ]
+         },
+         {
+          "code": "F31.110",
+          "name": "미적분학 2",
+          "credits": 3,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001100"
+          ]
+         },
+         {
+          "code": "F31.110L",
+          "name": "미적분학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001200"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
+        ]
+       },
+       {
+        "name": "(4) 생명과학을 위한 수학 1·2",
+        "credits": 6,
+        "codes": [
+         "F31.111",
+         "F31.112"
+        ],
+        "courses": [
+         {
+          "code": "F31.111",
+          "name": "생명과학을 위한 수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "033.007"
+          ]
+         },
+         {
+          "code": "F31.112",
+          "name": "생명과학을 위한 수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "033.008"
+          ]
+         }
+        ],
+        "alt": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "bio-ge-science",
@@ -835,7 +1011,7 @@
     },
     {
      "id": "bio-ge-alt",
-     "type": "ge",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1647,7 +1823,7 @@
       "s4"
      ],
      "note": "학부(과)별 추가 규정이 있으면 아래 학과 교양 요건이 우선. 교양 과목 번호는 편람 2025-1부터 새 번호(F3x.xxx, 실험·연습은 끝에 L)로 바뀌었다. alt_codes 는 2024-2까지 쓰던 옛 번호다(재수강·이전 학기 이수 대조용).",
-     "extra": {
+     "extra_research": {
       "paths": [
        {
         "name": "(1) 수학 1·2와 수학연습 1·2",
@@ -1776,7 +1952,183 @@
         ]
        }
       ]
-     }
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "(1) 수학 1·2와 수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.104",
+          "name": "수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000100"
+          ]
+         },
+         {
+          "code": "F31.104L",
+          "name": "수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000200"
+          ]
+         },
+         {
+          "code": "F31.105",
+          "name": "수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000300"
+          ]
+         },
+         {
+          "code": "F31.105L",
+          "name": "수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000400"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
+        ]
+       },
+       {
+        "name": "(2) 고급수학 1·2와 고급수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.106",
+          "name": "고급수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000500"
+          ]
+         },
+         {
+          "code": "F31.106L",
+          "name": "고급수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000600"
+          ]
+         },
+         {
+          "code": "F31.107",
+          "name": "고급수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000700"
+          ]
+         },
+         {
+          "code": "F31.107L",
+          "name": "고급수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000800"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
+        ]
+       },
+       {
+        "name": "(3) 미적분학 1·2와 미적분학연습 1·2",
+        "credits": 8,
+        "courses": [
+         {
+          "code": "F31.109",
+          "name": "미적분학 1",
+          "credits": 3,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000900"
+          ]
+         },
+         {
+          "code": "F31.109L",
+          "name": "미적분학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.001000"
+          ]
+         },
+         {
+          "code": "F31.110",
+          "name": "미적분학 2",
+          "credits": 3,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001100"
+          ]
+         },
+         {
+          "code": "F31.110L",
+          "name": "미적분학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001200"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
+        ]
+       },
+       {
+        "name": "(4) 생명과학을 위한 수학 1·2",
+        "credits": 6,
+        "codes": [
+         "F31.111",
+         "F31.112"
+        ],
+        "courses": [
+         {
+          "code": "F31.111",
+          "name": "생명과학을 위한 수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "033.007"
+          ]
+         },
+         {
+          "code": "F31.112",
+          "name": "생명과학을 위한 수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "033.008"
+          ]
+         }
+        ],
+        "alt": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "bio-ge-science",
@@ -2259,7 +2611,7 @@
     },
     {
      "id": "bio-ge-alt",
-     "type": "ge",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2979,7 +3331,7 @@
     },
     {
      "id": "bio-ge-alt",
-     "type": "ge",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -3182,140 +3534,7 @@
      "text": "지정된 전공선택 4과목(12학점) 이상: 분자세포생물학, 개체생물학, 생물다양성 세 분야에서 1과목 이상씩",
      "min_count": 4,
      "min_credits": 12,
-     "courses": [
-      {
-       "code": "300.312",
-       "name": "생화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "M2173.004600"
-       ]
-      },
-      {
-       "code": "300.313",
-       "name": "생화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "M2173.004700"
-       ]
-      },
-      {
-       "code": "3346.205",
-       "name": "세포생물학",
-       "credits": 3
-      },
-      {
-       "code": "300.319",
-       "name": "분자생물학",
-       "credits": 3
-      },
-      {
-       "code": "300.317",
-       "name": "생물물리학",
-       "credits": 3
-      },
-      {
-       "code": "3346.330",
-       "name": "생물학자를 위한 전산학 개론",
-       "credits": 4
-      },
-      {
-       "code": "3346.206",
-       "name": "유전공학개론",
-       "credits": 3
-      },
-      {
-       "code": "3346.408",
-       "name": "생물공학",
-       "credits": 3
-      },
-      {
-       "code": "3346.208A",
-       "name": "조직세포학",
-       "credits": 3
-      },
-      {
-       "code": "3346.403",
-       "name": "면역학",
-       "credits": 3
-      },
-      {
-       "code": "300.310",
-       "name": "유전학",
-       "credits": 3
-      },
-      {
-       "code": "3346.207A",
-       "name": "미생물학 1",
-       "credits": 3,
-       "alt_codes": [
-        "M1410.004700"
-       ]
-      },
-      {
-       "code": "3346.322A",
-       "name": "미생물학 2",
-       "credits": 3,
-       "alt_codes": [
-        "M1410.004800"
-       ]
-      },
-      {
-       "code": "3346.407",
-       "name": "바이러스학",
-       "credits": 3
-      },
-      {
-       "code": "3346.321",
-       "name": "동물생리학",
-       "credits": 3
-      },
-      {
-       "code": "3346.404",
-       "name": "신경생물학",
-       "credits": 3
-      },
-      {
-       "code": "3346.402",
-       "name": "발생생물학",
-       "credits": 3
-      },
-      {
-       "code": "3346.211",
-       "name": "현대식물학",
-       "credits": 3
-      },
-      {
-       "code": "3346.320",
-       "name": "식물생리학",
-       "credits": 3
-      },
-      {
-       "code": "3346.415",
-       "name": "생태학",
-       "credits": 3
-      },
-      {
-       "code": "3346.401",
-       "name": "진화생물학",
-       "credits": 3
-      },
-      {
-       "code": "M1410.003000",
-       "name": "계통분류학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1410.003100",
-       "name": "생물분류학",
-       "credits": 3
-      },
-      {
-       "code": "3346.204",
-       "name": "생물다양성과 환경",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s23"
@@ -3326,18 +3545,6 @@
        {
         "name": "분자세포생물학",
         "min_count": 1,
-        "codes": [
-         "300.312",
-         "300.313",
-         "3346.205",
-         "300.319",
-         "300.317",
-         "3346.330",
-         "3346.206",
-         "3346.408",
-         "3346.208A",
-         "3346.403"
-        ],
         "courses": [
          {
           "code": "300.312",
@@ -3405,17 +3612,6 @@
        {
         "name": "개체생물학",
         "min_count": 1,
-        "codes": [
-         "300.310",
-         "3346.207A",
-         "3346.322A",
-         "3346.407",
-         "3346.321",
-         "3346.404",
-         "3346.402",
-         "3346.211",
-         "3346.320"
-        ],
         "courses": [
          {
           "code": "300.310",
@@ -3479,13 +3675,6 @@
        {
         "name": "생물다양성",
         "min_count": 1,
-        "codes": [
-         "3346.415",
-         "3346.401",
-         "M1410.003000",
-         "M1410.003100",
-         "3346.204"
-        ],
         "courses": [
          {
           "code": "3346.415",
@@ -3839,7 +4028,7 @@
       "s34",
       "s35"
      ],
-     "extra": {
+     "extra_research": {
       "paths": [
        {
         "name": "(1) 수학 1·2와 수학연습 1·2",
@@ -3968,7 +4157,183 @@
         ]
        }
       ]
-     }
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "(1) 수학 1·2와 수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.104",
+          "name": "수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000100"
+          ]
+         },
+         {
+          "code": "F31.104L",
+          "name": "수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000200"
+          ]
+         },
+         {
+          "code": "F31.105",
+          "name": "수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000300"
+          ]
+         },
+         {
+          "code": "F31.105L",
+          "name": "수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000400"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
+        ]
+       },
+       {
+        "name": "(2) 고급수학 1·2와 고급수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.106",
+          "name": "고급수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000500"
+          ]
+         },
+         {
+          "code": "F31.106L",
+          "name": "고급수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000600"
+          ]
+         },
+         {
+          "code": "F31.107",
+          "name": "고급수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000700"
+          ]
+         },
+         {
+          "code": "F31.107L",
+          "name": "고급수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000800"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
+        ]
+       },
+       {
+        "name": "(3) 미적분학 1·2와 미적분학연습 1·2",
+        "credits": 8,
+        "courses": [
+         {
+          "code": "F31.109",
+          "name": "미적분학 1",
+          "credits": 3,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000900"
+          ]
+         },
+         {
+          "code": "F31.109L",
+          "name": "미적분학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.001000"
+          ]
+         },
+         {
+          "code": "F31.110",
+          "name": "미적분학 2",
+          "credits": 3,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001100"
+          ]
+         },
+         {
+          "code": "F31.110L",
+          "name": "미적분학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001200"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
+        ]
+       },
+       {
+        "name": "(4) 생명과학을 위한 수학 1·2",
+        "credits": 6,
+        "codes": [
+         "F31.111",
+         "F31.112"
+        ],
+        "courses": [
+         {
+          "code": "F31.111",
+          "name": "생명과학을 위한 수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "033.007"
+          ]
+         },
+         {
+          "code": "F31.112",
+          "name": "생명과학을 위한 수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "033.008"
+          ]
+         }
+        ],
+        "alt": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "bio-ge-old-science",
@@ -4569,7 +4934,7 @@
     },
     {
      "id": "bio-ge-alt",
-     "type": "ge",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -5000,8 +5365,8 @@
       "minor"
      ],
      "text": "부전공: 전필 18(6과목 모두) + 전선 3 이상, 모든 학점을 생명과학부 개설과목으로",
-     "min_count": null,
-     "min_credits": 21,
+     "min_count": 6,
+     "min_credits": null,
      "courses": [
       {
        "code": "300.310",
@@ -5043,7 +5408,29 @@
      "status": "확인",
      "src": [
       "s44"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "bio-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공: 전필 18(6과목 모두) + 전선 3 이상, 모든 학점을 생명과학부 개설과목으로",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s44"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "bio-ge-old-total",
@@ -5194,7 +5581,7 @@
       "s34",
       "s35"
      ],
-     "extra": {
+     "extra_research": {
       "paths": [
        {
         "name": "(1) 수학 1·2와 수학연습 1·2",
@@ -5323,7 +5710,183 @@
         ]
        }
       ]
-     }
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "(1) 수학 1·2와 수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.104",
+          "name": "수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000100"
+          ]
+         },
+         {
+          "code": "F31.104L",
+          "name": "수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000200"
+          ]
+         },
+         {
+          "code": "F31.105",
+          "name": "수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000300"
+          ]
+         },
+         {
+          "code": "F31.105L",
+          "name": "수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000400"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
+        ]
+       },
+       {
+        "name": "(2) 고급수학 1·2와 고급수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.106",
+          "name": "고급수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000500"
+          ]
+         },
+         {
+          "code": "F31.106L",
+          "name": "고급수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000600"
+          ]
+         },
+         {
+          "code": "F31.107",
+          "name": "고급수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000700"
+          ]
+         },
+         {
+          "code": "F31.107L",
+          "name": "고급수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000800"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
+        ]
+       },
+       {
+        "name": "(3) 미적분학 1·2와 미적분학연습 1·2",
+        "credits": 8,
+        "courses": [
+         {
+          "code": "F31.109",
+          "name": "미적분학 1",
+          "credits": 3,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000900"
+          ]
+         },
+         {
+          "code": "F31.109L",
+          "name": "미적분학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.001000"
+          ]
+         },
+         {
+          "code": "F31.110",
+          "name": "미적분학 2",
+          "credits": 3,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001100"
+          ]
+         },
+         {
+          "code": "F31.110L",
+          "name": "미적분학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001200"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
+        ]
+       },
+       {
+        "name": "(4) 생명과학을 위한 수학 1·2",
+        "credits": 6,
+        "codes": [
+         "F31.111",
+         "F31.112"
+        ],
+        "courses": [
+         {
+          "code": "F31.111",
+          "name": "생명과학을 위한 수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "033.007"
+          ]
+         },
+         {
+          "code": "F31.112",
+          "name": "생명과학을 위한 수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "033.008"
+          ]
+         }
+        ],
+        "alt": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "bio-ge-old-science",
@@ -5924,7 +6487,7 @@
     },
     {
      "id": "bio-ge-alt",
-     "type": "ge",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -6212,7 +6775,17 @@
       {
        "code": "M1410.003000",
        "name": "계통분류학 및 실험",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "3346.217",
+        "3346.215",
+        "3346.216"
+       ],
+       "or_codes": [
+        "3346.217",
+        "3346.215",
+        "3346.216"
+       ]
       },
       {
        "code": "M1410.003100",
@@ -6360,8 +6933,8 @@
       "minor"
      ],
      "text": "부전공: 전필 18(6과목 모두) + 전선 3 이상, 모든 학점을 생명과학부 개설과목으로",
-     "min_count": null,
-     "min_credits": 21,
+     "min_count": 6,
+     "min_credits": null,
      "courses": [
       {
        "code": "300.310",
@@ -6403,7 +6976,29 @@
      "status": "확인",
      "src": [
       "s49"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "bio-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공: 전필 18(6과목 모두) + 전선 3 이상, 모든 학점을 생명과학부 개설과목으로",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s49"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "bio-ge-old-total",
@@ -6552,7 +7147,7 @@
       "s34",
       "s35"
      ],
-     "extra": {
+     "extra_research": {
       "paths": [
        {
         "name": "(1) 수학 1·2와 수학연습 1·2",
@@ -6681,7 +7276,183 @@
         ]
        }
       ]
-     }
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "(1) 수학 1·2와 수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.104",
+          "name": "수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000100"
+          ]
+         },
+         {
+          "code": "F31.104L",
+          "name": "수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000200"
+          ]
+         },
+         {
+          "code": "F31.105",
+          "name": "수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000300"
+          ]
+         },
+         {
+          "code": "F31.105L",
+          "name": "수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000400"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
+        ]
+       },
+       {
+        "name": "(2) 고급수학 1·2와 고급수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.106",
+          "name": "고급수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000500"
+          ]
+         },
+         {
+          "code": "F31.106L",
+          "name": "고급수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000600"
+          ]
+         },
+         {
+          "code": "F31.107",
+          "name": "고급수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000700"
+          ]
+         },
+         {
+          "code": "F31.107L",
+          "name": "고급수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000800"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
+        ]
+       },
+       {
+        "name": "(3) 미적분학 1·2와 미적분학연습 1·2",
+        "credits": 8,
+        "courses": [
+         {
+          "code": "F31.109",
+          "name": "미적분학 1",
+          "credits": 3,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000900"
+          ]
+         },
+         {
+          "code": "F31.109L",
+          "name": "미적분학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.001000"
+          ]
+         },
+         {
+          "code": "F31.110",
+          "name": "미적분학 2",
+          "credits": 3,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001100"
+          ]
+         },
+         {
+          "code": "F31.110L",
+          "name": "미적분학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001200"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
+        ]
+       },
+       {
+        "name": "(4) 생명과학을 위한 수학 1·2",
+        "credits": 6,
+        "codes": [
+         "F31.111",
+         "F31.112"
+        ],
+        "courses": [
+         {
+          "code": "F31.111",
+          "name": "생명과학을 위한 수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "033.007"
+          ]
+         },
+         {
+          "code": "F31.112",
+          "name": "생명과학을 위한 수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "033.008"
+          ]
+         }
+        ],
+        "alt": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "bio-ge-old-science",
@@ -7283,7 +8054,7 @@
     },
     {
      "id": "bio-ge-alt",
-     "type": "ge",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -7571,7 +8342,17 @@
       {
        "code": "M1410.003000",
        "name": "계통분류학 및 실험",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "3346.217",
+        "3346.215",
+        "3346.216"
+       ],
+       "or_codes": [
+        "3346.217",
+        "3346.215",
+        "3346.216"
+       ]
       },
       {
        "code": "M1410.003100",
@@ -7719,8 +8500,8 @@
       "minor"
      ],
      "text": "부전공: 전필 18(6과목 모두) + 전선 3 이상, 모든 학점을 생명과학부 개설과목으로",
-     "min_count": null,
-     "min_credits": 21,
+     "min_count": 6,
+     "min_credits": null,
      "courses": [
       {
        "code": "300.310",
@@ -7762,7 +8543,29 @@
      "status": "확인",
      "src": [
       "s49"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "bio-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공: 전필 18(6과목 모두) + 전선 3 이상, 모든 학점을 생명과학부 개설과목으로",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s49"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "bio-ge-old-total",
@@ -7913,7 +8716,7 @@
       "s34",
       "s35"
      ],
-     "extra": {
+     "extra_research": {
       "paths": [
        {
         "name": "(1) 수학 1·2와 수학연습 1·2",
@@ -8042,7 +8845,183 @@
         ]
        }
       ]
-     }
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "(1) 수학 1·2와 수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.104",
+          "name": "수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000100"
+          ]
+         },
+         {
+          "code": "F31.104L",
+          "name": "수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000200"
+          ]
+         },
+         {
+          "code": "F31.105",
+          "name": "수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000300"
+          ]
+         },
+         {
+          "code": "F31.105L",
+          "name": "수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000400"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
+        ]
+       },
+       {
+        "name": "(2) 고급수학 1·2와 고급수학연습 1·2",
+        "credits": 6,
+        "courses": [
+         {
+          "code": "F31.106",
+          "name": "고급수학 1",
+          "credits": 2,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000500"
+          ]
+         },
+         {
+          "code": "F31.106L",
+          "name": "고급수학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000600"
+          ]
+         },
+         {
+          "code": "F31.107",
+          "name": "고급수학 2",
+          "credits": 2,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000700"
+          ]
+         },
+         {
+          "code": "F31.107L",
+          "name": "고급수학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.000800"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
+        ]
+       },
+       {
+        "name": "(3) 미적분학 1·2와 미적분학연습 1·2",
+        "credits": 8,
+        "courses": [
+         {
+          "code": "F31.109",
+          "name": "미적분학 1",
+          "credits": 3,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.000900"
+          ]
+         },
+         {
+          "code": "F31.109L",
+          "name": "미적분학연습 1",
+          "credits": 1,
+          "credits_from": "편람 2026-1",
+          "alt_codes": [
+           "L0442.001000"
+          ]
+         },
+         {
+          "code": "F31.110",
+          "name": "미적분학 2",
+          "credits": 3,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001100"
+          ]
+         },
+         {
+          "code": "F31.110L",
+          "name": "미적분학연습 2",
+          "credits": 1,
+          "credits_from": "편람 2026-2",
+          "alt_codes": [
+           "L0442.001200"
+          ]
+         }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
+        ]
+       },
+       {
+        "name": "(4) 생명과학을 위한 수학 1·2",
+        "credits": 6,
+        "codes": [
+         "F31.111",
+         "F31.112"
+        ],
+        "courses": [
+         {
+          "code": "F31.111",
+          "name": "생명과학을 위한 수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "033.007"
+          ]
+         },
+         {
+          "code": "F31.112",
+          "name": "생명과학을 위한 수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "033.008"
+          ]
+         }
+        ],
+        "alt": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "bio-ge-old-science",

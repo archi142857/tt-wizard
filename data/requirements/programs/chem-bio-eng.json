@@ -265,7 +265,7 @@
     },
     {
      "id": "cbe-core46-sum",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -515,74 +515,102 @@
      "text": "과학 16학점(학기별 8학점): 물리학 1·2와 물리학실험 1·2, 화학 1·2와 화학실험 1·2",
      "min_count": 8,
      "min_credits": 16,
-     "courses": [
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.107",
-       "name": "물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.107L",
-       "name": "물리학실험 2",
-       "credits": 1
-      },
-      {
-       "code": "F33.104",
-       "name": "물리의 기본 2",
-       "credits": 3
-      },
-      {
-       "code": "F33.109",
-       "name": "고급물리학 2",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.105",
-       "name": "화학 2",
-       "credits": 3
-      },
-      {
-       "code": "F34.105L",
-       "name": "화학실험 2",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s6",
       "s1"
      ],
-     "note": "물리학 1·2 는 물리의 기본 1·2(고교 물리Ⅱ 안 들은 학생 원칙) 또는 고급물리학 1·2 로 대체 가능. 이론·실험 같은 학기."
+     "note": "물리학 1·2 는 물리의 기본 1·2(고교 물리Ⅱ 안 들은 학생 원칙) 또는 고급물리학 1·2 로 대체 가능. 이론·실험 같은 학기.",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "F33.106",
+          "name": "물리학 1",
+          "credits": 3
+         },
+         {
+          "code": "F33.103",
+          "name": "물리의 기본 1",
+          "credits": 3
+         },
+         {
+          "code": "F33.108",
+          "name": "고급물리학 1",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학 2",
+        "courses": [
+         {
+          "code": "F33.107",
+          "name": "물리학 2",
+          "credits": 3
+         },
+         {
+          "code": "F33.104",
+          "name": "물리의 기본 2",
+          "credits": 3
+         },
+         {
+          "code": "F33.109",
+          "name": "고급물리학 2",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학실험",
+        "courses": [
+         {
+          "code": "F33.106L",
+          "name": "물리학실험 1",
+          "credits": 1
+         },
+         {
+          "code": "F33.107L",
+          "name": "물리학실험 2",
+          "credits": 1
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "화학",
+        "courses": [
+         {
+          "code": "F34.104",
+          "name": "화학 1",
+          "credits": 3
+         },
+         {
+          "code": "F34.104L",
+          "name": "화학실험 1",
+          "credits": 1
+         },
+         {
+          "code": "F34.105",
+          "name": "화학 2",
+          "credits": 3
+         },
+         {
+          "code": "F34.105L",
+          "name": "화학실험 2",
+          "credits": 1
+         }
+        ],
+        "min_count": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "cbe-ge-computing",
@@ -1199,7 +1227,7 @@
     },
     {
      "id": "cbe-core46-sum",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -1482,109 +1510,137 @@
      "text": "과학적 사고와 실험 16학점(학기별 8학점): 물리학 1·2와 물리학실험 1·2, 화학 1·2와 화학실험 1·2",
      "min_count": 8,
      "min_credits": 16,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.106"
-       ]
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F33.106L"
-       ]
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.103"
-       ]
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.108"
-       ]
-      },
-      {
-       "code": "034.002",
-       "name": "물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.107"
-       ]
-      },
-      {
-       "code": "034.010",
-       "name": "물리학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F33.107L"
-       ]
-      },
-      {
-       "code": "034.006",
-       "name": "물리의 기본 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.104"
-       ]
-      },
-      {
-       "code": "034.004",
-       "name": "고급물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.109"
-       ]
-      },
-      {
-       "code": "034.016",
-       "name": "화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F34.104"
-       ]
-      },
-      {
-       "code": "034.022",
-       "name": "화학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F34.104L"
-       ]
-      },
-      {
-       "code": "034.017",
-       "name": "화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F34.105"
-       ]
-      },
-      {
-       "code": "034.023",
-       "name": "화학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F34.105L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s18"
      ],
-     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학 2",
+        "courses": [
+         {
+          "code": "034.002",
+          "name": "물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.107"
+          ]
+         },
+         {
+          "code": "034.006",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.104"
+          ]
+         },
+         {
+          "code": "034.004",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.109"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학실험",
+        "courses": [
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         },
+         {
+          "code": "034.010",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F33.107L"
+          ]
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "화학",
+        "courses": [
+         {
+          "code": "034.016",
+          "name": "화학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F34.104"
+          ]
+         },
+         {
+          "code": "034.022",
+          "name": "화학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F34.104L"
+          ]
+         },
+         {
+          "code": "034.017",
+          "name": "화학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F34.105"
+          ]
+         },
+         {
+          "code": "034.023",
+          "name": "화학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F34.105L"
+          ]
+         }
+        ],
+        "min_count": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "cbe-ge-computing",
@@ -2176,7 +2232,7 @@
     },
     {
      "id": "cbe-core46-sum",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -2455,109 +2511,137 @@
      "text": "과학적 사고와 실험 16학점(학기별 8학점): 물리학 1·2와 물리학실험 1·2, 화학 1·2와 화학실험 1·2",
      "min_count": 8,
      "min_credits": 16,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.106"
-       ]
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F33.106L"
-       ]
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.103"
-       ]
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.108"
-       ]
-      },
-      {
-       "code": "034.002",
-       "name": "물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.107"
-       ]
-      },
-      {
-       "code": "034.010",
-       "name": "물리학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F33.107L"
-       ]
-      },
-      {
-       "code": "034.006",
-       "name": "물리의 기본 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.104"
-       ]
-      },
-      {
-       "code": "034.004",
-       "name": "고급물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.109"
-       ]
-      },
-      {
-       "code": "034.016",
-       "name": "화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F34.104"
-       ]
-      },
-      {
-       "code": "034.022",
-       "name": "화학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F34.104L"
-       ]
-      },
-      {
-       "code": "034.017",
-       "name": "화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F34.105"
-       ]
-      },
-      {
-       "code": "034.023",
-       "name": "화학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F34.105L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s18"
      ],
-     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학 2",
+        "courses": [
+         {
+          "code": "034.002",
+          "name": "물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.107"
+          ]
+         },
+         {
+          "code": "034.006",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.104"
+          ]
+         },
+         {
+          "code": "034.004",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.109"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학실험",
+        "courses": [
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         },
+         {
+          "code": "034.010",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F33.107L"
+          ]
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "화학",
+        "courses": [
+         {
+          "code": "034.016",
+          "name": "화학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F34.104"
+          ]
+         },
+         {
+          "code": "034.022",
+          "name": "화학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F34.104L"
+          ]
+         },
+         {
+          "code": "034.017",
+          "name": "화학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F34.105"
+          ]
+         },
+         {
+          "code": "034.023",
+          "name": "화학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F34.105L"
+          ]
+         }
+        ],
+        "min_count": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "cbe-ge-computing",
@@ -3141,7 +3225,7 @@
     },
     {
      "id": "cbe-core46-sum",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -3419,109 +3503,137 @@
      "text": "과학적 사고와 실험 16학점(학기별 8학점): 물리학 1·2와 물리학실험 1·2, 화학 1·2와 화학실험 1·2",
      "min_count": 8,
      "min_credits": 16,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.106"
-       ]
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F33.106L"
-       ]
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.103"
-       ]
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.108"
-       ]
-      },
-      {
-       "code": "034.002",
-       "name": "물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.107"
-       ]
-      },
-      {
-       "code": "034.010",
-       "name": "물리학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F33.107L"
-       ]
-      },
-      {
-       "code": "034.006",
-       "name": "물리의 기본 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.104"
-       ]
-      },
-      {
-       "code": "034.004",
-       "name": "고급물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.109"
-       ]
-      },
-      {
-       "code": "034.016",
-       "name": "화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F34.104"
-       ]
-      },
-      {
-       "code": "034.022",
-       "name": "화학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F34.104L"
-       ]
-      },
-      {
-       "code": "034.017",
-       "name": "화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F34.105"
-       ]
-      },
-      {
-       "code": "034.023",
-       "name": "화학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F34.105L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s18"
      ],
-     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학 2",
+        "courses": [
+         {
+          "code": "034.002",
+          "name": "물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.107"
+          ]
+         },
+         {
+          "code": "034.006",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.104"
+          ]
+         },
+         {
+          "code": "034.004",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.109"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학실험",
+        "courses": [
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         },
+         {
+          "code": "034.010",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F33.107L"
+          ]
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "화학",
+        "courses": [
+         {
+          "code": "034.016",
+          "name": "화학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F34.104"
+          ]
+         },
+         {
+          "code": "034.022",
+          "name": "화학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F34.104L"
+          ]
+         },
+         {
+          "code": "034.017",
+          "name": "화학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F34.105"
+          ]
+         },
+         {
+          "code": "034.023",
+          "name": "화학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F34.105L"
+          ]
+         }
+        ],
+        "min_count": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "cbe-ge-computing",
@@ -4096,7 +4208,7 @@
     },
     {
      "id": "cbe-core46-sum",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -4374,109 +4486,137 @@
      "text": "과학적 사고와 실험 16학점(학기별 8학점): 물리학 1·2와 물리학실험 1·2, 화학 1·2와 화학실험 1·2",
      "min_count": 8,
      "min_credits": 16,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.106"
-       ]
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F33.106L"
-       ]
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.103"
-       ]
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.108"
-       ]
-      },
-      {
-       "code": "034.002",
-       "name": "물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.107"
-       ]
-      },
-      {
-       "code": "034.010",
-       "name": "물리학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F33.107L"
-       ]
-      },
-      {
-       "code": "034.006",
-       "name": "물리의 기본 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.104"
-       ]
-      },
-      {
-       "code": "034.004",
-       "name": "고급물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.109"
-       ]
-      },
-      {
-       "code": "034.016",
-       "name": "화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F34.104"
-       ]
-      },
-      {
-       "code": "034.022",
-       "name": "화학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F34.104L"
-       ]
-      },
-      {
-       "code": "034.017",
-       "name": "화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F34.105"
-       ]
-      },
-      {
-       "code": "034.023",
-       "name": "화학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F34.105L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s18"
      ],
-     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학 2",
+        "courses": [
+         {
+          "code": "034.002",
+          "name": "물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.107"
+          ]
+         },
+         {
+          "code": "034.006",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.104"
+          ]
+         },
+         {
+          "code": "034.004",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.109"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "물리학실험",
+        "courses": [
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         },
+         {
+          "code": "034.010",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F33.107L"
+          ]
+         }
+        ],
+        "min_count": 2
+       },
+       {
+        "name": "화학",
+        "courses": [
+         {
+          "code": "034.016",
+          "name": "화학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F34.104"
+          ]
+         },
+         {
+          "code": "034.022",
+          "name": "화학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F34.104L"
+          ]
+         },
+         {
+          "code": "034.017",
+          "name": "화학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F34.105"
+          ]
+         },
+         {
+          "code": "034.023",
+          "name": "화학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F34.105L"
+          ]
+         }
+        ],
+        "min_count": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "cbe-ge-computing",

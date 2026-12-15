@@ -351,7 +351,7 @@
     },
     {
      "id": "socio-recog",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -519,12 +519,10 @@
       {
        "code": "208.408",
        "name": "환경보전론",
-       "credits": null
-      },
-      {
-       "code": "M1310.001500",
-       "name": "인류세와 지속가능성",
-       "credits": null
+       "credits": null,
+       "alt_codes": [
+        "M1310.001500"
+       ]
       },
       {
        "code": "209.231",
@@ -644,7 +642,7 @@
      ],
      "text": "복수전공(25학번 이후): 사회학과 주전공생과 같은 전공필수 5과목 + 전공선택 24학점(= 39)",
      "min_count": 5,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "205.203",
@@ -676,7 +674,29 @@
      "src": [
       "s3"
      ],
-     "note": "신청: 2학기·33학점 이상, 선발 인원 학과 입학정원 30% 이내. 페이지의 '과목연계성 확인 시 전공선택 9학점까지 중복인정' 문장은 학교 새 규정(아래 socio-overlap)과 다름."
+     "note": "신청: 2학기·33학점 이상, 선발 인원 학과 입학정원 30% 이내. 페이지의 '과목연계성 확인 시 전공선택 9학점까지 중복인정' 문장은 학교 새 규정(아래 socio-overlap)과 다름.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "socio-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공(25학번 이후): 사회학과 주전공생과 같은 전공필수 5과목 + 전공선택 24학점(= 39)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s3"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "socio-minor",
@@ -686,7 +706,7 @@
      ],
      "text": "부전공: 사회학과 전공필수 2과목과 전공선택 4과목을 포함하여 21학점",
      "min_count": 2,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "205.203",
@@ -718,7 +738,29 @@
      "src": [
       "s3"
      ],
-     "note": "전필 5과목 중 2과목(min_count). 주전공과 부전공에 같은 과목 이중 인정 안 함. 신청: 2학기·33학점·평점 2.7 이상."
+     "note": "전필 5과목 중 2과목(min_count). 주전공과 부전공에 같은 과목 이중 인정 안 함. 신청: 2학기·33학점·평점 2.7 이상.",
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "socio-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공: 사회학과 전공필수 2과목과 전공선택 4과목을 포함하여 21학점",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s3"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "socio-overlap",
@@ -817,7 +859,7 @@
     },
     {
      "id": "socio-recog",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -985,12 +1027,10 @@
       {
        "code": "208.408",
        "name": "환경보전론",
-       "credits": null
-      },
-      {
-       "code": "M1310.001500",
-       "name": "인류세와 지속가능성",
-       "credits": null
+       "credits": null,
+       "alt_codes": [
+        "M1310.001500"
+       ]
       },
       {
        "code": "209.231",
@@ -1110,7 +1150,7 @@
      ],
      "text": "복수전공(~24학번): 사회학과 주전공생과 같은 전공필수 4과목 + 전공선택 27학점(= 39)",
      "min_count": 4,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "205.203",
@@ -1137,7 +1177,29 @@
      "src": [
       "s9"
      ],
-     "note": "학사안내 복수전공 이수학점 '~18학번/~24학번: 전공필수 4과목 + 전공선택 27학점'. 다른 학과 학생의 학번 기준으로 읽음."
+     "note": "학사안내 복수전공 이수학점 '~18학번/~24학번: 전공필수 4과목 + 전공선택 27학점'. 다른 학과 학생의 학번 기준으로 읽음.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "socio-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공(~24학번): 사회학과 주전공생과 같은 전공필수 4과목 + 전공선택 27학점(= 39)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "socio-minor",
@@ -1271,7 +1333,7 @@
     },
     {
      "id": "socio-recog",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -1723,7 +1785,7 @@
      ],
      "text": "복수전공(~24학번): 사회학과 주전공생과 같은 전공필수 4과목 + 전공선택 27학점(= 39)",
      "min_count": 4,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "205.203",
@@ -1750,7 +1812,29 @@
      "src": [
       "s9"
      ],
-     "note": "학사안내 복수전공 이수학점 '~18학번/~24학번: 전공필수 4과목 + 전공선택 27학점'. 다른 학과 학생의 학번 기준으로 읽음."
+     "note": "학사안내 복수전공 이수학점 '~18학번/~24학번: 전공필수 4과목 + 전공선택 27학점'. 다른 학과 학생의 학번 기준으로 읽음.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "socio-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공(~24학번): 사회학과 주전공생과 같은 전공필수 4과목 + 전공선택 27학점(= 39)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "socio-minor",

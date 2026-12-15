@@ -63,6 +63,29 @@
    ],
    "requirements": [
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "gw-ge-writing1",
      "type": "ge",
      "applies_to": [
@@ -558,26 +581,6 @@
        "credits": 1.0
       },
       {
-       "code": "F31.109",
-       "name": "미적분학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F31.109L",
-       "name": "미적분학연습 1",
-       "credits": 1.0
-      },
-      {
-       "code": "F31.110",
-       "name": "미적분학 2",
-       "credits": 3.0
-      },
-      {
-       "code": "F31.110L",
-       "name": "미적분학연습 2",
-       "credits": 1.0
-      },
-      {
        "code": "F34.104",
        "name": "화학 1",
        "credits": 3.0
@@ -628,26 +631,6 @@
        "credits": 1.0
       },
       {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F33.107",
-       "name": "물리학 2",
-       "credits": 3.0
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1.0
-      },
-      {
-       "code": "F33.107L",
-       "name": "물리학실험 2",
-       "credits": 1.0
-      },
-      {
        "code": "M3228.001300",
        "name": "기계시스템 설계와 로봇 프로그래밍의 기초",
        "credits": 3.0
@@ -683,36 +666,6 @@
        "credits": 1.0
       },
       {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F33.107",
-       "name": "물리학 2",
-       "credits": 3.0
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1.0
-      },
-      {
-       "code": "F33.107L",
-       "name": "물리학실험 2",
-       "credits": 1.0
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.105",
-       "name": "화학 2",
-       "credits": 3.0
-      },
-      {
        "code": "F34.104L",
        "name": "화학실험 1",
        "credits": 1.0
@@ -723,48 +676,13 @@
        "credits": 1.0
       },
       {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3.0
-      },
-      {
        "code": "F31.201",
        "name": "공학수학 1",
        "credits": 3.0
       },
       {
-       "code": "F33.107",
-       "name": "물리학 2",
-       "credits": 3.0
-      },
-      {
        "code": "414.110",
        "name": "조선해양공학의 이해",
-       "credits": 3.0
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1(또는 F31.106 고급수학 1)",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1(또는 F31.106L 고급수학연습 1)",
-       "credits": 1.0
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2(또는 F31.107 고급수학 2)",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2(또는 F31.107L 고급수학연습 2)",
-       "credits": 1.0
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
        "credits": 3.0
       },
       {
@@ -775,61 +693,6 @@
       {
        "code": "M3229.002900",
        "name": "항공우주공학입문",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.105",
-       "name": "화학 2",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1.0
-      },
-      {
-       "code": "F34.105L",
-       "name": "화학실험 2",
-       "credits": 1.0
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2",
-       "credits": 1.0
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3.0
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1.0
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1(원문 번호 F33.104)",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1(원문 번호 F33.104L)",
-       "credits": 1.0
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
        "credits": 3.0
       },
       {
@@ -856,11 +719,6 @@
        "code": "F33.105L",
        "name": "물리학실험",
        "credits": 1.0
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3.0
       },
       {
        "code": "F34.103L",
@@ -942,7 +800,7 @@
     },
     {
      "id": "gw-after-transfer",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"

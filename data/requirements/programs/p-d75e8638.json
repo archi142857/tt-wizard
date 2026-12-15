@@ -162,28 +162,7 @@
      "text": "[1-1] 수학 1+수학연습 1 또는 고급수학 1+고급수학연습 1",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1"
@@ -254,38 +233,7 @@
      "text": "[1-1] 과학 8학점: 물리학 1(물리의 기본 1·고급물리학 1로 대체 가능)+물리학실험 1, 화학 1+화학실험 1(이론·실험 같은 학기)",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1"
@@ -532,12 +480,10 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       }
      ],
      "status": "확인",
@@ -614,48 +560,7 @@
      "text": "[1-1] 수학 1+수학연습 1 또는 고급수학 1+고급수학연습 1(연습 같은 학기)",
      "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0442.000100",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000200",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "L0442.000500",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000600",
-       "name": "고급수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
@@ -692,31 +597,18 @@
          {
           "code": "L0442.000100",
           "name": "수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
          },
          {
           "code": "L0442.000200",
           "name": "수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "수학 1 + 수학연습 1",
-        "codes": [
-         "F31.104",
-         "F31.104L"
-        ],
-        "courses": [
-         {
-          "code": "F31.104",
-          "name": "수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.104L",
-          "name": "수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
          }
         ]
        },
@@ -730,31 +622,18 @@
          {
           "code": "L0442.000500",
           "name": "고급수학 1",
-          "credits": 2
+          "credits": 2,
+          "alt_codes": [
+           "F31.106"
+          ]
          },
          {
           "code": "L0442.000600",
           "name": "고급수학연습 1",
-          "credits": 1
-         }
-        ]
-       },
-       {
-        "name": "고급수학 1 + 고급수학연습 1",
-        "codes": [
-         "F31.106",
-         "F31.106L"
-        ],
-        "courses": [
-         {
-          "code": "F31.106",
-          "name": "고급수학 1",
-          "credits": 2
-         },
-         {
-          "code": "F31.106L",
-          "name": "고급수학연습 1",
-          "credits": 1
+          "credits": 1,
+          "alt_codes": [
+           "F31.106L"
+          ]
          }
         ]
        }
@@ -776,62 +655,50 @@
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.009",
        "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
       },
       {
        "code": "034.005",
        "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
       },
       {
        "code": "034.003",
        "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.022",
        "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
       }
      ],
      "status": "확인",
@@ -852,12 +719,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",

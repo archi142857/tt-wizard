@@ -82,6 +82,29 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 40학점 이상",
+     "min_count": null,
+     "min_credits": 40,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cs-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -490,7 +513,7 @@
      ],
      "text": "소비자학 복수전공 39학점: 기초 6과목 중 4과목 이상 + 소비자학연구로 졸업논문",
      "min_count": 4,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M1471.001300",
@@ -531,7 +554,30 @@
       "s6",
       "s8"
      ],
-     "note": "2019학년도 복수전공 선발자부터. 신입생세미나는 학점 불인정. 평점 2.0 이상일 때만 복수전공 학점 인정. 연구방법론 선이수(2023-1~) 같음."
+     "note": "2019학년도 복수전공 선발자부터. 신입생세미나는 학점 불인정. 평점 2.0 이상일 때만 복수전공 학점 인정. 연구방법론 선이수(2023-1~) 같음.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cs-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "소비자학 복수전공 39학점: 기초 6과목 중 4과목 이상 + 소비자학연구로 졸업논문",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s8"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cs-minor",
@@ -541,7 +587,7 @@
      ],
      "text": "소비자학 부전공 24학점: 기초 6과목 중 4과목 이상",
      "min_count": 4,
-     "min_credits": 24,
+     "min_credits": null,
      "courses": [
       {
        "code": "M1471.001300",
@@ -582,7 +628,30 @@
       "s6",
       "s8"
      ],
-     "note": "2019학년도 부전공 선발자부터. 신입생세미나 불인정, 평점 2.0 조건."
+     "note": "2019학년도 부전공 선발자부터. 신입생세미나 불인정, 평점 2.0 조건.",
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cs-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "소비자학 부전공 24학점: 기초 6과목 중 4과목 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s8"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     }
    ],
    "note": "교양은 2025와 같고 영어 1과목 필수 기준만 TEPS 800(452) → 900(525). 전공은 학과 현행 규정(학번 구분 없음)을 그대로 쓴다 — 학과에 2026학번 칸이 따로 없어 '부분'."
@@ -639,6 +708,28 @@
      },
      "name": "전공 학점",
      "auto": "major_total"
+    },
+    {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 40학점 이상",
+     "min_count": null,
+     "min_credits": 40,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s15"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
     },
     {
      "id": "cs-ge-writing",
@@ -1061,7 +1152,7 @@
      ],
      "text": "소비자학 복수전공 39학점: 기초 6과목 중 4과목 이상 + 소비자학연구로 졸업논문",
      "min_count": 4,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M1471.001300",
@@ -1102,7 +1193,30 @@
       "s6",
       "s8"
      ],
-     "note": "2019학년도 복수전공 선발자부터. 신입생세미나는 학점 불인정. 평점 2.0 이상일 때만 복수전공 학점 인정. 연구방법론 선이수(2023-1~) 같음."
+     "note": "2019학년도 복수전공 선발자부터. 신입생세미나는 학점 불인정. 평점 2.0 이상일 때만 복수전공 학점 인정. 연구방법론 선이수(2023-1~) 같음.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cs-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "소비자학 복수전공 39학점: 기초 6과목 중 4과목 이상 + 소비자학연구로 졸업논문",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s8"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cs-minor",
@@ -1112,7 +1226,7 @@
      ],
      "text": "소비자학 부전공 24학점: 기초 6과목 중 4과목 이상",
      "min_count": 4,
-     "min_credits": 24,
+     "min_credits": null,
      "courses": [
       {
        "code": "M1471.001300",
@@ -1153,7 +1267,30 @@
       "s6",
       "s8"
      ],
-     "note": "2019학년도 부전공 선발자부터. 신입생세미나 불인정, 평점 2.0 조건."
+     "note": "2019학년도 부전공 선발자부터. 신입생세미나 불인정, 평점 2.0 조건.",
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cs-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "소비자학 부전공 24학점: 기초 6과목 중 4과목 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s8"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     }
    ],
    "changed": "영어 1과목 필수 기준 TEPS 800(452) 이하 — 그 밖에는 2026과 같고 1차 요건 그대로.",
@@ -1217,6 +1354,30 @@
      },
      "name": "전공 학점",
      "auto": "major_total"
+    },
+    {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 40학점 이상",
+     "min_count": null,
+     "min_credits": 40,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s19",
+      "s11",
+      "s23"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
     },
     {
      "id": "cs-ge-writing",
@@ -1366,22 +1527,18 @@
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -1555,7 +1712,7 @@
      ],
      "text": "소비자학 복수전공 39학점: 기초 6과목 중 4과목 이상 + 소비자학연구로 졸업논문",
      "min_count": 4,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M1471.001300",
@@ -1596,7 +1753,30 @@
       "s6",
       "s8"
      ],
-     "note": "2019학년도 복수전공 선발자부터. 신입생세미나는 학점 불인정. 평점 2.0 이상일 때만 복수전공 학점 인정. 연구방법론 선이수(2023-1~) 같음."
+     "note": "2019학년도 복수전공 선발자부터. 신입생세미나는 학점 불인정. 평점 2.0 이상일 때만 복수전공 학점 인정. 연구방법론 선이수(2023-1~) 같음.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cs-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "소비자학 복수전공 39학점: 기초 6과목 중 4과목 이상 + 소비자학연구로 졸업논문",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s8"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cs-minor",
@@ -1606,7 +1786,7 @@
      ],
      "text": "소비자학 부전공 24학점: 기초 6과목 중 4과목 이상",
      "min_count": 4,
-     "min_credits": 24,
+     "min_credits": null,
      "courses": [
       {
        "code": "M1471.001300",
@@ -1647,7 +1827,30 @@
       "s6",
       "s8"
      ],
-     "note": "2019학년도 부전공 선발자부터. 신입생세미나 불인정, 평점 2.0 조건."
+     "note": "2019학년도 부전공 선발자부터. 신입생세미나 불인정, 평점 2.0 조건.",
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cs-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "소비자학 부전공 24학점: 기초 6과목 중 4과목 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s8"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cs-ge-world",
@@ -1829,6 +2032,29 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 40학점 이상",
+     "min_count": null,
+     "min_credits": 40,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s19",
+      "s28"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cs-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -1964,22 +2190,18 @@
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -2010,10 +2232,15 @@
       "s27"
      ],
      "note": "외국어 4학점이면 16, 6학점이면 14.",
-     "extra": {
+     "extra_research": {
       "area": "전체 교양"
      },
-     "name": "자유 선택 교양"
+     "sum": {
+      "of": "ge",
+      "after": 26
+     },
+     "name": "자유 선택 교양",
+     "auto": "shape"
     },
     {
      "id": "cs-seminar",
@@ -2148,7 +2375,7 @@
      ],
      "text": "소비자학 복수전공 39학점: 기초 6과목 중 4과목 이상 + 소비자학연구로 졸업논문",
      "min_count": 4,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M1471.001300",
@@ -2189,7 +2416,30 @@
       "s6",
       "s8"
      ],
-     "note": "2019학년도 복수전공 선발자부터. 신입생세미나는 학점 불인정. 평점 2.0 이상일 때만 복수전공 학점 인정. 연구방법론 선이수(2023-1~) 같음."
+     "note": "2019학년도 복수전공 선발자부터. 신입생세미나는 학점 불인정. 평점 2.0 이상일 때만 복수전공 학점 인정. 연구방법론 선이수(2023-1~) 같음.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cs-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "소비자학 복수전공 39학점: 기초 6과목 중 4과목 이상 + 소비자학연구로 졸업논문",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s8"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cs-minor",
@@ -2199,7 +2449,7 @@
      ],
      "text": "소비자학 부전공 24학점: 기초 6과목 중 4과목 이상",
      "min_count": 4,
-     "min_credits": 24,
+     "min_credits": null,
      "courses": [
       {
        "code": "M1471.001300",
@@ -2240,7 +2490,30 @@
       "s6",
       "s8"
      ],
-     "note": "2019학년도 부전공 선발자부터. 신입생세미나 불인정, 평점 2.0 조건."
+     "note": "2019학년도 부전공 선발자부터. 신입생세미나 불인정, 평점 2.0 조건.",
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "cs-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "소비자학 부전공 24학점: 기초 6과목 중 4과목 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s8"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cs-ge-world",

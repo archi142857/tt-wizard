@@ -547,7 +547,31 @@
      "status": "부분",
      "src": [
       "s3"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9",
+      "s10",
+      "s4"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "psy-minor",
@@ -570,7 +594,31 @@
       "s3",
       "s2"
      ],
-     "note": "심리학개론은 교양 과목이라 21학점과 따로 세는 것으로 읽음(확인 필요). 부전공은 타학과(부) 개설 심리학과 전공선택 인정 교과목(21개)을 전공으로 인정하지 않음."
+     "note": "심리학개론은 교양 과목이라 21학점과 따로 세는 것으로 읽음(확인 필요). 부전공은 타학과(부) 개설 심리학과 전공선택 인정 교과목(21개)을 전공으로 인정하지 않음.",
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9",
+      "s10",
+      "s4"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "psy-thesis",

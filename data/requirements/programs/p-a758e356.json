@@ -52,6 +52,29 @@
    ],
    "requirements": [
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s16",
+      "s17"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cls-ge-writing1",
      "type": "ge",
      "applies_to": [
@@ -349,6 +372,32 @@
      "text": "전체 교양 8학점(자유 선택, '사회봉사 1' 필수 포함)",
      "min_count": null,
      "min_credits": 8,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s2",
+      "s3",
+      "s4"
+     ],
+     "note": "2023학번부터 졸업학기(계절학기 포함)에는 사회봉사 1 수강 불가.",
+     "sum": {
+      "of": "ge",
+      "after": 28
+     },
+     "name": "자유 선택 교양",
+     "auto": "shape"
+    },
+    {
+     "id": "cls-ge-free-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 8학점(자유 선택, '사회봉사 1' 필수 포함)",
+     "min_count": 1,
+     "min_credits": null,
      "courses": [
       {
        "code": "E20.103",
@@ -363,8 +412,8 @@
       "s3",
       "s4"
      ],
-     "note": "2023학번부터 졸업학기(계절학기 포함)에는 사회봉사 1 수강 불가.",
-     "name": "자유 선택 교양"
+     "name": "사회봉사 1",
+     "auto": "shape"
     },
     {
      "id": "cls-dept-core",
@@ -480,11 +529,6 @@
        "credits": 1.0
       },
       {
-       "code": "991.401",
-       "name": "종합설계",
-       "credits": 3.0
-      },
-      {
        "code": "M2199.001900",
        "name": "주제심화세미나",
        "credits": 3.0
@@ -524,7 +568,7 @@
     },
     {
      "id": "sdm-apply",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -699,6 +743,30 @@
    ],
    "requirements": [
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29",
+      "s16",
+      "s32",
+      "s17"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cls-ge-writing1",
      "type": "ge",
      "applies_to": [
@@ -712,12 +780,10 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F11.101"
+       ]
       }
      ],
      "status": "확인",
@@ -744,32 +810,26 @@
       {
        "code": "L0440.000700",
        "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F11.201"
+       ]
       },
       {
        "code": "L0440.000800",
        "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F11.202"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.201",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.202",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F11.203"
+       ]
       }
      ],
      "status": "확인",
@@ -859,52 +919,42 @@
       {
        "code": "L0442.000100",
        "name": "수학 1",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F31.104"
+       ]
       },
       {
        "code": "L0442.000200",
        "name": "수학연습 1",
-       "credits": 1.0
+       "credits": 1.0,
+       "alt_codes": [
+        "F31.104L"
+       ]
       },
       {
        "code": "L0442.000500",
        "name": "고급수학 1",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F31.106"
+       ]
       },
       {
        "code": "L0442.000600",
        "name": "고급수학연습 1",
-       "credits": 1.0
+       "credits": 1.0,
+       "alt_codes": [
+        "F31.106L"
+       ]
       },
       {
        "code": "033.012",
        "name": "수학의 기초와 응용 1",
-       "credits": 4.0
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1.0
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1.0
-      },
-      {
-       "code": "F31.103",
-       "name": "수학의 기초와 응용 1",
-       "credits": 4.0
+       "credits": 4.0,
+       "alt_codes": [
+        "F31.103"
+       ]
       }
      ],
      "status": "확인",
@@ -1149,7 +1199,7 @@
     },
     {
      "id": "sdm-apply",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1302,12 +1352,10 @@
       {
        "code": "053.003",
        "name": "사회봉사 1",
-       "credits": 1.0
-      },
-      {
-       "code": "E20.103",
-       "name": "사회봉사 1",
-       "credits": 1.0
+       "credits": 1.0,
+       "alt_codes": [
+        "E20.103"
+       ]
       }
      ],
      "status": "확인",
@@ -1370,6 +1418,30 @@
    ],
    "requirements": [
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29",
+      "s16",
+      "s32",
+      "s17"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "cls-ge-writing1",
      "type": "ge",
      "applies_to": [
@@ -1383,12 +1455,10 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F11.101"
+       ]
       }
      ],
      "status": "확인",
@@ -1415,32 +1485,26 @@
       {
        "code": "L0440.000700",
        "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F11.201"
+       ]
       },
       {
        "code": "L0440.000800",
        "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F11.202"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.201",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.202",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2.0
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F11.203"
+       ]
       }
      ],
      "status": "확인",
@@ -1530,52 +1594,42 @@
       {
        "code": "L0442.000100",
        "name": "수학 1",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F31.104"
+       ]
       },
       {
        "code": "L0442.000200",
        "name": "수학연습 1",
-       "credits": 1.0
+       "credits": 1.0,
+       "alt_codes": [
+        "F31.104L"
+       ]
       },
       {
        "code": "L0442.000500",
        "name": "고급수학 1",
-       "credits": 2.0
+       "credits": 2.0,
+       "alt_codes": [
+        "F31.106"
+       ]
       },
       {
        "code": "L0442.000600",
        "name": "고급수학연습 1",
-       "credits": 1.0
+       "credits": 1.0,
+       "alt_codes": [
+        "F31.106L"
+       ]
       },
       {
        "code": "033.012",
        "name": "수학의 기초와 응용 1",
-       "credits": 4.0
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1.0
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2.0
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1.0
-      },
-      {
-       "code": "F31.103",
-       "name": "수학의 기초와 응용 1",
-       "credits": 4.0
+       "credits": 4.0,
+       "alt_codes": [
+        "F31.103"
+       ]
       }
      ],
      "status": "확인",
@@ -1820,7 +1874,7 @@
     },
     {
      "id": "sdm-apply",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1973,12 +2027,10 @@
       {
        "code": "053.003",
        "name": "사회봉사 1",
-       "credits": 1.0
-      },
-      {
-       "code": "E20.103",
-       "name": "사회봉사 1",
-       "credits": 1.0
+       "credits": 1.0,
+       "alt_codes": [
+        "E20.103"
+       ]
       }
      ],
      "status": "확인",

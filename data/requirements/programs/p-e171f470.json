@@ -97,12 +97,10 @@
       {
        "code": "M1234.001700",
        "name": "한문 강독",
-       "credits": 3
-      },
-      {
-       "code": "102.203",
-       "name": "한문강독 1",
-       "credits": 2
+       "credits": 3,
+       "alt_codes": [
+        "102.203"
+       ]
       },
       {
        "code": "M1234.000700",
@@ -223,8 +221,33 @@
      "note": "첫 항목만 '타 대학 소속인 경우'로 명시, 나머지 적용 범위는 원문이 밝히지 않음."
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "chn-entry",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -269,34 +292,50 @@
      ],
      "text": "글쓰기와 말하기 4학점: 대학 글쓰기 1 [1-1,1-2] + 대학 글쓰기 2 (인문학·사회과학·과학기술 글쓰기 중 택 1) [1-2,2-1]",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.201",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.202",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s7",
       "s8"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "F11.101",
+          "name": "대학 글쓰기 1",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "F11.201",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.202",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.203",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "hum-ge25-msc",
@@ -677,6 +716,31 @@
        }
       ]
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학번별 규정 문구가 없다. 전필은 '한문 강독·중국문학사·고급중국어' 세 자리로 같고, 자리마다 과목이 교과 개편 학기에 바뀌었다(change_points). 학번 구분은 공개 자료에 없음.",
@@ -760,12 +824,10 @@
       {
        "code": "M1234.001700",
        "name": "한문 강독",
-       "credits": 3
-      },
-      {
-       "code": "102.203",
-       "name": "한문강독 1",
-       "credits": 2
+       "credits": 3,
+       "alt_codes": [
+        "102.203"
+       ]
       },
       {
        "code": "M1234.000700",
@@ -886,8 +948,33 @@
      "note": "첫 항목만 '타 대학 소속인 경우'로 명시, 나머지 적용 범위는 원문이 밝히지 않음."
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "chn-entry",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1542,6 +1629,31 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학번별 규정 문구가 없다. 전필은 '한문 강독·중국문학사·고급중국어' 세 자리로 같고, 자리마다 과목이 교과 개편 학기에 바뀌었다(change_points). 학번 구분은 공개 자료에 없음.",
@@ -1625,12 +1737,10 @@
       {
        "code": "M1234.001700",
        "name": "한문 강독",
-       "credits": 3
-      },
-      {
-       "code": "102.203",
-       "name": "한문강독 1",
-       "credits": 2
+       "credits": 3,
+       "alt_codes": [
+        "102.203"
+       ]
       },
       {
        "code": "M1234.000700",
@@ -1751,8 +1861,33 @@
      "note": "첫 항목만 '타 대학 소속인 경우'로 명시, 나머지 적용 범위는 원문이 밝히지 않음."
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "chn-entry",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2407,6 +2542,31 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학번별 규정 문구가 없다. 전필은 '한문 강독·중국문학사·고급중국어' 세 자리로 같고, 자리마다 과목이 교과 개편 학기에 바뀌었다(change_points). 학번 구분은 공개 자료에 없음.",
@@ -2490,12 +2650,10 @@
       {
        "code": "M1234.001700",
        "name": "한문 강독",
-       "credits": 3
-      },
-      {
-       "code": "102.203",
-       "name": "한문강독 1",
-       "credits": 2
+       "credits": 3,
+       "alt_codes": [
+        "102.203"
+       ]
       },
       {
        "code": "M1234.000700",
@@ -2616,8 +2774,33 @@
      "note": "첫 항목만 '타 대학 소속인 경우'로 명시, 나머지 적용 범위는 원문이 밝히지 않음."
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "chn-entry",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -3272,6 +3455,31 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학번별 규정 문구가 없다. 전필은 '한문 강독·중국문학사·고급중국어' 세 자리로 같고, 자리마다 과목이 교과 개편 학기에 바뀌었다(change_points). 학번 구분은 공개 자료에 없음.",

@@ -255,6 +255,12 @@
            "L0442.000400"
           ]
          }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
         ]
        },
        {
@@ -297,6 +303,12 @@
            "L0442.000800"
           ]
          }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
         ]
        },
        {
@@ -339,6 +351,12 @@
            "L0442.001200"
           ]
          }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
         ]
        }
       ]
@@ -793,56 +811,7 @@
      "text": "학과 지정 교양: 대기과학, 지구시스템과학, 해양학 중 2과목 이상(해당 학기에 실험 함께)",
      "min_count": 2,
      "min_credits": 8,
-     "courses": [
-      {
-       "code": "F36.101",
-       "name": "대기과학",
-       "credits": 3,
-       "alt_codes": [
-        "034.038"
-       ]
-      },
-      {
-       "code": "F36.101L",
-       "name": "대기과학실험",
-       "credits": 1,
-       "alt_codes": [
-        "034.039"
-       ]
-      },
-      {
-       "code": "F36.103",
-       "name": "지구시스템과학",
-       "credits": 3,
-       "alt_codes": [
-        "034.040"
-       ]
-      },
-      {
-       "code": "F36.103L",
-       "name": "지구시스템과학실험",
-       "credits": 1,
-       "alt_codes": [
-        "034.041"
-       ]
-      },
-      {
-       "code": "F36.105",
-       "name": "해양학",
-       "credits": 3,
-       "alt_codes": [
-        "034.042"
-       ]
-      },
-      {
-       "code": "F36.105L",
-       "name": "해양학실험",
-       "credits": 1,
-       "alt_codes": [
-        "034.043"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s6",
@@ -852,10 +821,6 @@
       "groups": [
        {
         "name": "대기과학",
-        "codes": [
-         "F36.101",
-         "F36.101L"
-        ],
         "courses": [
          {
           "code": "F36.101",
@@ -877,10 +842,6 @@
        },
        {
         "name": "지구시스템과학",
-        "codes": [
-         "F36.103",
-         "F36.103L"
-        ],
         "courses": [
          {
           "code": "F36.103",
@@ -902,10 +863,6 @@
        },
        {
         "name": "해양학",
-        "codes": [
-         "F36.105",
-         "F36.105L"
-        ],
         "courses": [
          {
           "code": "F36.105",
@@ -1323,7 +1280,30 @@
      "src": [
       "s12",
       "s13"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s16",
+      "s17"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-minor",
@@ -1620,7 +1600,30 @@
      "src": [
       "s9",
       "s14"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s16",
+      "s17"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-ge-exempt",
@@ -1868,6 +1871,12 @@
            "L0442.000400"
           ]
          }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
         ]
        },
        {
@@ -1910,6 +1919,12 @@
            "L0442.000800"
           ]
          }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
         ]
        },
        {
@@ -1952,6 +1967,12 @@
            "L0442.001200"
           ]
          }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
         ]
        }
       ]
@@ -2395,56 +2416,7 @@
      "text": "학과 지정 교양: 대기과학, 지구시스템과학, 해양학 중 2과목 이상(해당 학기에 실험 함께)",
      "min_count": 2,
      "min_credits": 8,
-     "courses": [
-      {
-       "code": "F36.101",
-       "name": "대기과학",
-       "credits": 3,
-       "alt_codes": [
-        "034.038"
-       ]
-      },
-      {
-       "code": "F36.101L",
-       "name": "대기과학실험",
-       "credits": 1,
-       "alt_codes": [
-        "034.039"
-       ]
-      },
-      {
-       "code": "F36.103",
-       "name": "지구시스템과학",
-       "credits": 3,
-       "alt_codes": [
-        "034.040"
-       ]
-      },
-      {
-       "code": "F36.103L",
-       "name": "지구시스템과학실험",
-       "credits": 1,
-       "alt_codes": [
-        "034.041"
-       ]
-      },
-      {
-       "code": "F36.105",
-       "name": "해양학",
-       "credits": 3,
-       "alt_codes": [
-        "034.042"
-       ]
-      },
-      {
-       "code": "F36.105L",
-       "name": "해양학실험",
-       "credits": 1,
-       "alt_codes": [
-        "034.043"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s6",
@@ -2454,10 +2426,6 @@
       "groups": [
        {
         "name": "대기과학",
-        "codes": [
-         "F36.101",
-         "F36.101L"
-        ],
         "courses": [
          {
           "code": "F36.101",
@@ -2479,10 +2447,6 @@
        },
        {
         "name": "지구시스템과학",
-        "codes": [
-         "F36.103",
-         "F36.103L"
-        ],
         "courses": [
          {
           "code": "F36.103",
@@ -2504,10 +2468,6 @@
        },
        {
         "name": "해양학",
-        "codes": [
-         "F36.105",
-         "F36.105L"
-        ],
         "courses": [
          {
           "code": "F36.105",
@@ -2916,7 +2876,29 @@
      "src": [
       "s12",
       "s13"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s26",
+      "s27"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-minor",
@@ -3203,7 +3185,29 @@
      "src": [
       "s22",
       "s23"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s26",
+      "s27"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "2025 표준형태(= 2024 표준형태와 같음) 목록, 교양 진단평가 없음.",
@@ -3273,56 +3277,7 @@
      "text": "학과 지정 교양: 대기과학, 지구시스템과학, 해양학 중 2과목 이상(해당 학기에 실험 함께)",
      "min_count": 2,
      "min_credits": 8,
-     "courses": [
-      {
-       "code": "034.038",
-       "name": "대기과학",
-       "credits": 3,
-       "alt_codes": [
-        "F36.101"
-       ]
-      },
-      {
-       "code": "034.039",
-       "name": "대기과학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F36.101L"
-       ]
-      },
-      {
-       "code": "034.040",
-       "name": "지구시스템과학",
-       "credits": 3,
-       "alt_codes": [
-        "F36.103"
-       ]
-      },
-      {
-       "code": "034.041",
-       "name": "지구시스템과학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F36.103L"
-       ]
-      },
-      {
-       "code": "034.042",
-       "name": "해양학",
-       "credits": 3,
-       "alt_codes": [
-        "F36.105"
-       ]
-      },
-      {
-       "code": "034.043",
-       "name": "해양학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F36.105L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s29",
@@ -3333,10 +3288,6 @@
       "groups": [
        {
         "name": "대기과학",
-        "codes": [
-         "F36.101",
-         "F36.101L"
-        ],
         "courses": [
          {
           "code": "F36.101",
@@ -3358,10 +3309,6 @@
        },
        {
         "name": "지구시스템과학",
-        "codes": [
-         "F36.103",
-         "F36.103L"
-        ],
         "courses": [
          {
           "code": "F36.103",
@@ -3383,10 +3330,6 @@
        },
        {
         "name": "해양학",
-        "codes": [
-         "F36.105",
-         "F36.105L"
-        ],
         "courses": [
          {
           "code": "F36.105",
@@ -3796,7 +3739,29 @@
      "src": [
       "s12",
       "s13"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s26",
+      "s39"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-minor",
@@ -4083,7 +4048,29 @@
      "src": [
       "s22",
       "s23"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s26",
+      "s39"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-ge-old-total",
@@ -4276,6 +4263,12 @@
            "L0442.000400"
           ]
          }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
         ]
        },
        {
@@ -4318,6 +4311,12 @@
            "L0442.000800"
           ]
          }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
         ]
        },
        {
@@ -4360,6 +4359,12 @@
            "L0442.001200"
           ]
          }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
         ]
        }
       ]
@@ -4922,56 +4927,7 @@
      "text": "학과 지정 교양: 대기과학, 지구시스템과학, 해양학 중 2과목 이상(해당 학기에 실험 함께)",
      "min_count": 2,
      "min_credits": 8,
-     "courses": [
-      {
-       "code": "034.038",
-       "name": "대기과학",
-       "credits": 3,
-       "alt_codes": [
-        "F36.101"
-       ]
-      },
-      {
-       "code": "034.039",
-       "name": "대기과학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F36.101L"
-       ]
-      },
-      {
-       "code": "034.040",
-       "name": "지구시스템과학",
-       "credits": 3,
-       "alt_codes": [
-        "F36.103"
-       ]
-      },
-      {
-       "code": "034.041",
-       "name": "지구시스템과학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F36.103L"
-       ]
-      },
-      {
-       "code": "034.042",
-       "name": "해양학",
-       "credits": 3,
-       "alt_codes": [
-        "F36.105"
-       ]
-      },
-      {
-       "code": "034.043",
-       "name": "해양학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F36.105L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s29",
@@ -4982,10 +4938,6 @@
       "groups": [
        {
         "name": "대기과학",
-        "codes": [
-         "F36.101",
-         "F36.101L"
-        ],
         "courses": [
          {
           "code": "F36.101",
@@ -5007,10 +4959,6 @@
        },
        {
         "name": "지구시스템과학",
-        "codes": [
-         "F36.103",
-         "F36.103L"
-        ],
         "courses": [
          {
           "code": "F36.103",
@@ -5032,10 +4980,6 @@
        },
        {
         "name": "해양학",
-        "codes": [
-         "F36.105",
-         "F36.105L"
-        ],
         "courses": [
          {
           "code": "F36.105",
@@ -5407,7 +5351,29 @@
      "src": [
       "s12",
       "s13"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s26",
+      "s45"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-minor",
@@ -5680,7 +5646,29 @@
       "s41",
       "s42",
       "s44"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s26",
+      "s45"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-ge-old-total",
@@ -5873,6 +5861,12 @@
            "L0442.000400"
           ]
          }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
         ]
        },
        {
@@ -5915,6 +5909,12 @@
            "L0442.000800"
           ]
          }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
         ]
        },
        {
@@ -5957,6 +5957,12 @@
            "L0442.001200"
           ]
          }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
         ]
        }
       ]
@@ -6852,7 +6858,28 @@
      "src": [
       "s12",
       "s13"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s50"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-minor",
@@ -7123,7 +7150,28 @@
      "status": "부분",
      "src": [
       "s47"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s50"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-ge-old-total",
@@ -7314,6 +7362,12 @@
            "L0442.000400"
           ]
          }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
         ]
        },
        {
@@ -7356,6 +7410,12 @@
            "L0442.000800"
           ]
          }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
         ]
        },
        {
@@ -7398,6 +7458,12 @@
            "L0442.001200"
           ]
          }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
         ]
        }
       ]
@@ -8291,7 +8357,29 @@
      "src": [
       "s12",
       "s13"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s55",
+      "s56"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-minor",
@@ -8557,7 +8645,29 @@
      "status": "부분",
      "src": [
       "s52"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s55",
+      "s56"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "sees-ge-old-total",
@@ -8750,6 +8860,12 @@
            "L0442.000400"
           ]
          }
+        ],
+        "codes": [
+         "F31.104",
+         "F31.104L",
+         "F31.105",
+         "F31.105L"
         ]
        },
        {
@@ -8792,6 +8908,12 @@
            "L0442.000800"
           ]
          }
+        ],
+        "codes": [
+         "F31.106",
+         "F31.106L",
+         "F31.107",
+         "F31.107L"
         ]
        },
        {
@@ -8834,6 +8956,12 @@
            "L0442.001200"
           ]
          }
+        ],
+        "codes": [
+         "F31.109",
+         "F31.109L",
+         "F31.110",
+         "F31.110L"
         ]
        }
       ]

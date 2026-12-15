@@ -72,6 +72,28 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s7"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "nur-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -210,24 +232,72 @@
       "parallel"
      ],
      "text": "화학(또는 고급화학)·화학실험, 생물학·생물학실험 = 8학점(이론과 실험은 같은 학기)",
-     "min_count": null,
-     "min_credits": 8,
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "extra_research": {
+      "area": "수학·과학·컴퓨팅"
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "F34.103",
+         "F34.103L"
+        ],
+        "courses": [
+         {
+          "code": "F34.103",
+          "name": "화학",
+          "credits": 3.0
+         },
+         {
+          "code": "F34.103L",
+          "name": "화학실험",
+          "credits": 1.0
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "F34.106",
+         "F34.103L"
+        ],
+        "courses": [
+         {
+          "code": "F34.106",
+          "name": "고급화학",
+          "credits": 3.0
+         },
+         {
+          "code": "F34.103L",
+          "name": "화학실험",
+          "credits": 1.0
+         }
+        ]
+       }
+      ]
+     },
+     "name": "화학",
+     "auto": "shape"
+    },
+    {
+     "id": "nur-ge-msc-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "화학(또는 고급화학)·화학실험, 생물학·생물학실험 = 8학점(이론과 실험은 같은 학기)",
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.106",
-       "name": "고급화학",
-       "credits": 3.0
-      },
-      {
-       "code": "F34.103L",
-       "name": "화학실험",
-       "credits": 1.0
-      },
       {
        "code": "F35.103",
        "name": "생물학",
@@ -243,10 +313,11 @@
      "src": [
       "s1"
      ],
-     "extra": {
+     "extra_research": {
       "area": "수학·과학·컴퓨팅"
      },
-     "name": "과학"
+     "name": "생물학",
+     "auto": "shape"
     },
     {
      "id": "nur-ge-keys",
@@ -701,7 +772,7 @@
     },
     {
      "id": "nur-free",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -906,6 +977,29 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11",
+      "s14",
+      "s15"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "nur-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -1049,58 +1143,101 @@
       "parallel"
      ],
      "text": "과학적 사고와 실험 8학점: [1-1] 화학(또는 고급화학)(3)+화학실험(1), [1-2] 생물학(3)+생물학실험(1) (이론·실험 같은 학기)",
-     "min_count": 4,
-     "min_credits": 8,
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10"
+     ],
+     "note": "옛 교양 체계 과목. 2025-1부터 같은 이름 과목이 F·E 번호로 바뀌어 함께 적었다(옛 학번이 새 번호 과목을 들었을 때의 영역 인정은 학부대학 대응 기준 확인 필요).",
+     "extra_research": {
+      "area": "과학적 사고와 실험"
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "034.020",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "L0443.000100",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "name": "화학",
+     "auto": "shape"
+    },
+    {
+     "id": "nur-ge-msc-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 8학점: [1-1] 화학(또는 고급화학)(3)+화학실험(1), [1-2] 생물학(3)+생물학실험(1) (이론·실험 같은 학기)",
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.106",
-       "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1
-      },
-      {
-       "code": "F34.103L",
-       "name": "화학실험",
-       "credits": 1
-      },
       {
        "code": "034.029",
        "name": "생물학",
-       "credits": 3
-      },
-      {
-       "code": "F35.103",
-       "name": "생물학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.103"
+       ]
       },
       {
        "code": "034.033",
        "name": "생물학실험",
-       "credits": 1
-      },
-      {
-       "code": "F35.103L",
-       "name": "생물학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.103L"
+       ]
       }
      ],
      "status": "확인",
@@ -1108,10 +1245,11 @@
       "s9",
       "s10"
      ],
-     "note": "옛 교양 체계 과목. 2025-1부터 같은 이름 과목이 F·E 번호로 바뀌어 함께 적었다(옛 학번이 새 번호 과목을 들었을 때의 영역 인정은 학부대학 대응 기준 확인 필요).",
-     "extra": {
+     "extra_research": {
       "area": "과학적 사고와 실험"
-     }
+     },
+     "name": "생물학",
+     "auto": "shape"
     },
     {
      "id": "nur-ge-free",
@@ -1439,7 +1577,7 @@
     },
     {
      "id": "nur-free",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1766,6 +1904,28 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19",
+      "s20"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "nur-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -1911,58 +2071,101 @@
       "parallel"
      ],
      "text": "과학적 사고와 실험 8학점: [1-1] 화학(또는 고급화학)(3)+화학실험(1), [1-2] 생물학(3)+생물학실험(1) (이론·실험 같은 학기)",
-     "min_count": 4,
-     "min_credits": 8,
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10"
+     ],
+     "note": "옛 교양 체계 과목. 2025-1부터 같은 이름 과목이 F·E 번호로 바뀌어 함께 적었다(옛 학번이 새 번호 과목을 들었을 때의 영역 인정은 학부대학 대응 기준 확인 필요).",
+     "extra_research": {
+      "area": "과학적 사고와 실험"
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "034.020",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "L0443.000100",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "name": "화학",
+     "auto": "shape"
+    },
+    {
+     "id": "nur-ge-msc-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 8학점: [1-1] 화학(또는 고급화학)(3)+화학실험(1), [1-2] 생물학(3)+생물학실험(1) (이론·실험 같은 학기)",
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.106",
-       "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1
-      },
-      {
-       "code": "F34.103L",
-       "name": "화학실험",
-       "credits": 1
-      },
       {
        "code": "034.029",
        "name": "생물학",
-       "credits": 3
-      },
-      {
-       "code": "F35.103",
-       "name": "생물학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.103"
+       ]
       },
       {
        "code": "034.033",
        "name": "생물학실험",
-       "credits": 1
-      },
-      {
-       "code": "F35.103L",
-       "name": "생물학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.103L"
+       ]
       }
      ],
      "status": "확인",
@@ -1970,10 +2173,11 @@
       "s9",
       "s10"
      ],
-     "note": "옛 교양 체계 과목. 2025-1부터 같은 이름 과목이 F·E 번호로 바뀌어 함께 적었다(옛 학번이 새 번호 과목을 들었을 때의 영역 인정은 학부대학 대응 기준 확인 필요).",
-     "extra": {
+     "extra_research": {
       "area": "과학적 사고와 실험"
-     }
+     },
+     "name": "생물학",
+     "auto": "shape"
     },
     {
      "id": "nur-ge-free",
@@ -2308,7 +2512,7 @@
     },
     {
      "id": "nur-free",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2757,58 +2961,101 @@
       "parallel"
      ],
      "text": "과학적 사고와 실험 8학점: [1-1] 화학(또는 고급화학)(3)+화학실험(1), [1-2] 생물학(3)+생물학실험(1) (이론·실험 같은 학기)",
-     "min_count": 4,
-     "min_credits": 8,
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10"
+     ],
+     "note": "옛 교양 체계 과목. 2025-1부터 같은 이름 과목이 F·E 번호로 바뀌어 함께 적었다(옛 학번이 새 번호 과목을 들었을 때의 영역 인정은 학부대학 대응 기준 확인 필요).",
+     "extra_research": {
+      "area": "과학적 사고와 실험"
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "034.020",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "L0443.000100",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "name": "화학",
+     "auto": "shape"
+    },
+    {
+     "id": "nur-ge-msc-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 8학점: [1-1] 화학(또는 고급화학)(3)+화학실험(1), [1-2] 생물학(3)+생물학실험(1) (이론·실험 같은 학기)",
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.103",
-       "name": "화학",
-       "credits": 3
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "F34.106",
-       "name": "고급화학",
-       "credits": 3
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1
-      },
-      {
-       "code": "F34.103L",
-       "name": "화학실험",
-       "credits": 1
-      },
       {
        "code": "034.029",
        "name": "생물학",
-       "credits": 3
-      },
-      {
-       "code": "F35.103",
-       "name": "생물학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.103"
+       ]
       },
       {
        "code": "034.033",
        "name": "생물학실험",
-       "credits": 1
-      },
-      {
-       "code": "F35.103L",
-       "name": "생물학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.103L"
+       ]
       }
      ],
      "status": "확인",
@@ -2816,10 +3063,11 @@
       "s9",
       "s10"
      ],
-     "note": "옛 교양 체계 과목. 2025-1부터 같은 이름 과목이 F·E 번호로 바뀌어 함께 적었다(옛 학번이 새 번호 과목을 들었을 때의 영역 인정은 학부대학 대응 기준 확인 필요).",
-     "extra": {
+     "extra_research": {
       "area": "과학적 사고와 실험"
-     }
+     },
+     "name": "생물학",
+     "auto": "shape"
     },
     {
      "id": "nur-ge-free",
@@ -3184,7 +3432,7 @@
     },
     {
      "id": "nur-free",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"

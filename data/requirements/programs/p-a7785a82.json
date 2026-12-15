@@ -945,6 +945,30 @@
      ]
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s17"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "ge-cals-natural-old-total",
      "type": "ge",
      "applies_to": [
@@ -989,6 +1013,30 @@
       "min_count": 3,
       "major_count": 1
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s17"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "전필에 물리화학 1(519.301) 추가 — 16과목 47학점",
@@ -1184,6 +1232,30 @@
      ]
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s18"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "ge-cals-natural-old-total",
      "type": "ge",
      "applies_to": [
@@ -1228,6 +1300,30 @@
       "min_count": 3,
       "major_count": 1
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s18"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "물리화학 1(519.301) 대신 물리화학(519.001)이 전필 — 16과목 47학점",

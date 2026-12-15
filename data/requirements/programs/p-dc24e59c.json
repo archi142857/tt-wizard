@@ -77,6 +77,30 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s1",
+      "s8",
+      "s9"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "biz-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -359,9 +383,22 @@
       "s1"
      ],
      "note": "체육 실기 과목 번호 목록은 길잡이에 없다(편람 교과구분으로 가려야 함).",
-     "extra": {
+     "extra_research": {
       "area": "지성의 확장"
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "체육",
+        "prefixes": [
+         "E43."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "name": "체육",
+     "auto": "shape"
     },
     {
      "id": "biz-ge-free",
@@ -415,7 +452,7 @@
       "s2"
      ],
      "note": "경제원론 1·2를 모두 들으면 경영을 위한 경제학(구 경제원론)을 들은 것으로 본다(교과구분 정정은 안 됨). 어느 학과 경제원론인지는 문서에 없다(경제학부 200.105·200.106, 농경제사회학부 M2649.001100·M2649.001200 모두 같은 이름).",
-     "extra": {
+     "extra_research": {
       "substitutes": [
        {
         "for": "M2171.001900",
@@ -426,7 +463,8 @@
         "status": "부분"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-area-1",
@@ -513,11 +551,6 @@
        "alt_codes": [
         "251.209"
        ]
-      },
-      {
-       "code": "251.209",
-       "name": "조직행위론",
-       "credits": 3.0
       },
       {
        "code": "251.303",
@@ -816,7 +849,37 @@
      "id": "biz-english-courses",
      "type": "other",
      "applies_to": [
-      "single",
+      "single"
+     ],
+     "text": "영어 진행 전공강좌: 단일(심화) 5과목, 다전공·편입·전과 3과목, 복수전공 3과목 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s3"
+     ],
+     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
+     "extra_research": {
+      "min_count_by_path": {
+       "single": 5,
+       "parallel": 3,
+       "double": 3
+      }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 5,
+      "major_count": 5
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
+    },
+    {
+     "id": "biz-english-courses-2",
+     "type": "other",
+     "applies_to": [
       "parallel",
       "double"
      ],
@@ -829,14 +892,20 @@
       "s2",
       "s3"
      ],
-     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
-     "extra": {
+     "extra_research": {
       "min_count_by_path": {
        "single": 5,
        "parallel": 3,
        "double": 3
       }
-     }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 3,
+      "major_count": 3
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
     },
     {
      "id": "biz-english-score",
@@ -874,7 +943,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다."
+     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다.",
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-minor",
@@ -883,7 +957,7 @@
       "minor"
      ],
      "text": "경영학 부전공: 각론 7영역에서 영역마다 1과목 이상, 21학점 이상",
-     "min_count": 7,
+     "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
@@ -892,7 +966,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다))."
+     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다)).",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     }
    ],
    "note": "1차 2025학번 요건 그대로. 경영대가 '졸업기준(2025~2026학번)' 한 파일로 묶었고, 2026 길잡이·2026 이수규정의 경영대 교양 표도 2025와 같다(TEPS 525 기준 그대로)."
@@ -948,6 +1027,28 @@
      },
      "name": "전공 학점",
      "auto": "major_total"
+    },
+    {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s15"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
     },
     {
      "id": "biz-ge-writing",
@@ -1137,7 +1238,7 @@
       "s2"
      ],
      "note": "경제원론 1·2를 모두 들으면 경영을 위한 경제학(구 경제원론)을 들은 것으로 본다(교과구분 정정은 안 됨). 어느 학과 경제원론인지는 문서에 없다(경제학부 200.105·200.106, 농경제사회학부 M2649.001100·M2649.001200 모두 같은 이름).",
-     "extra": {
+     "extra_research": {
       "substitutes": [
        {
         "for": "M2171.001900",
@@ -1148,7 +1249,8 @@
         "status": "부분"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-area-1",
@@ -1235,11 +1337,6 @@
        "alt_codes": [
         "251.209"
        ]
-      },
-      {
-       "code": "251.209",
-       "name": "조직행위론",
-       "credits": 3.0
       },
       {
        "code": "251.303",
@@ -1538,7 +1635,37 @@
      "id": "biz-english-courses",
      "type": "other",
      "applies_to": [
-      "single",
+      "single"
+     ],
+     "text": "영어 진행 전공강좌: 단일(심화) 5과목, 다전공·편입·전과 3과목, 복수전공 3과목 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s3"
+     ],
+     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
+     "extra_research": {
+      "min_count_by_path": {
+       "single": 5,
+       "parallel": 3,
+       "double": 3
+      }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 5,
+      "major_count": 5
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
+    },
+    {
+     "id": "biz-english-courses-2",
+     "type": "other",
+     "applies_to": [
       "parallel",
       "double"
      ],
@@ -1551,14 +1678,20 @@
       "s2",
       "s3"
      ],
-     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
-     "extra": {
+     "extra_research": {
       "min_count_by_path": {
        "single": 5,
        "parallel": 3,
        "double": 3
       }
-     }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 3,
+      "major_count": 3
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
     },
     {
      "id": "biz-english-score",
@@ -1596,7 +1729,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다."
+     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다.",
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-minor",
@@ -1605,7 +1743,7 @@
       "minor"
      ],
      "text": "경영학 부전공: 각론 7영역에서 영역마다 1과목 이상, 21학점 이상",
-     "min_count": 7,
+     "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
@@ -1614,7 +1752,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다))."
+     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다)).",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-ge-quant",
@@ -1630,32 +1773,26 @@
       {
        "code": "033.009",
        "name": "경영학을 위한 수학",
-       "credits": 3
-      },
-      {
-       "code": "F31.113",
-       "name": "경영학을 위한 수학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.113"
+       ]
       },
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -1683,12 +1820,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -1825,6 +1960,27 @@
      },
      "name": "전공 학점",
      "auto": "major_total"
+    },
+    {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s16"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
     },
     {
      "id": "biz-ge-writing",
@@ -2021,7 +2177,7 @@
       "s18"
      ],
      "note": "경제원론 1·2를 모두 들으면 경영을 위한 경제학(구 경제원론)을 들은 것으로 본다(교과구분 정정은 안 됨). 어느 학과 경제원론인지는 문서에 없다(경제학부 200.105·200.106, 농경제사회학부 M2649.001100·M2649.001200 모두 같은 이름).",
-     "extra": {
+     "extra_research": {
       "substitutes": [
        {
         "for": "M2171.001900",
@@ -2032,7 +2188,8 @@
         "status": "부분"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-area-1",
@@ -2119,11 +2276,6 @@
        "alt_codes": [
         "251.209"
        ]
-      },
-      {
-       "code": "251.209",
-       "name": "조직행위론",
-       "credits": 3.0
       },
       {
        "code": "251.303",
@@ -2422,7 +2574,37 @@
      "id": "biz-english-courses",
      "type": "other",
      "applies_to": [
-      "single",
+      "single"
+     ],
+     "text": "영어 진행 전공강좌: 단일(심화) 5과목, 다전공·편입·전과 3과목, 복수전공 3과목 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s3"
+     ],
+     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
+     "extra_research": {
+      "min_count_by_path": {
+       "single": 5,
+       "parallel": 3,
+       "double": 3
+      }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 5,
+      "major_count": 5
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
+    },
+    {
+     "id": "biz-english-courses-2",
+     "type": "other",
+     "applies_to": [
       "parallel",
       "double"
      ],
@@ -2435,14 +2617,20 @@
       "s2",
       "s3"
      ],
-     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
-     "extra": {
+     "extra_research": {
       "min_count_by_path": {
        "single": 5,
        "parallel": 3,
        "double": 3
       }
-     }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 3,
+      "major_count": 3
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
     },
     {
      "id": "biz-english-score",
@@ -2480,7 +2668,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다."
+     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다.",
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-minor",
@@ -2489,7 +2682,7 @@
       "minor"
      ],
      "text": "경영학 부전공: 각론 7영역에서 영역마다 1과목 이상, 21학점 이상",
-     "min_count": 7,
+     "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
@@ -2498,7 +2691,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다))."
+     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다)).",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-ge-quant",
@@ -2514,32 +2712,26 @@
       {
        "code": "033.009",
        "name": "경영학을 위한 수학",
-       "credits": 3
-      },
-      {
-       "code": "F31.113",
-       "name": "경영학을 위한 수학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.113"
+       ]
       },
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -2567,12 +2759,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -2773,6 +2963,28 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17",
+      "s22"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "biz-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -2967,7 +3179,7 @@
       "s18"
      ],
      "note": "경제원론 1·2를 모두 들으면 경영을 위한 경제학(구 경제원론)을 들은 것으로 본다(교과구분 정정은 안 됨). 어느 학과 경제원론인지는 문서에 없다(경제학부 200.105·200.106, 농경제사회학부 M2649.001100·M2649.001200 모두 같은 이름).",
-     "extra": {
+     "extra_research": {
       "substitutes": [
        {
         "for": "M2171.001900",
@@ -2978,7 +3190,8 @@
         "status": "부분"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-area-1",
@@ -3065,11 +3278,6 @@
        "alt_codes": [
         "251.209"
        ]
-      },
-      {
-       "code": "251.209",
-       "name": "조직행위론",
-       "credits": 3.0
       },
       {
        "code": "251.303",
@@ -3368,7 +3576,37 @@
      "id": "biz-english-courses",
      "type": "other",
      "applies_to": [
-      "single",
+      "single"
+     ],
+     "text": "영어 진행 전공강좌: 단일(심화) 5과목, 다전공·편입·전과 3과목, 복수전공 3과목 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s3"
+     ],
+     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
+     "extra_research": {
+      "min_count_by_path": {
+       "single": 5,
+       "parallel": 3,
+       "double": 3
+      }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 5,
+      "major_count": 5
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
+    },
+    {
+     "id": "biz-english-courses-2",
+     "type": "other",
+     "applies_to": [
       "parallel",
       "double"
      ],
@@ -3381,14 +3619,20 @@
       "s2",
       "s3"
      ],
-     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
-     "extra": {
+     "extra_research": {
       "min_count_by_path": {
        "single": 5,
        "parallel": 3,
        "double": 3
       }
-     }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 3,
+      "major_count": 3
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
     },
     {
      "id": "biz-english-score",
@@ -3426,7 +3670,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다."
+     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다.",
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-minor",
@@ -3435,7 +3684,7 @@
       "minor"
      ],
      "text": "경영학 부전공: 각론 7영역에서 영역마다 1과목 이상, 21학점 이상",
-     "min_count": 7,
+     "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
@@ -3444,7 +3693,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다))."
+     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다)).",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-ge-quant",
@@ -3460,32 +3714,26 @@
       {
        "code": "033.009",
        "name": "경영학을 위한 수학",
-       "credits": 3
-      },
-      {
-       "code": "F31.113",
-       "name": "경영학을 위한 수학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.113"
+       ]
       },
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -3513,12 +3761,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -3719,6 +3965,28 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s18",
+      "s25"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "biz-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -3873,10 +4141,15 @@
       "s23"
      ],
      "note": "외국어 4학점이면 5, 6학점이면 3.",
-     "extra": {
+     "extra_research": {
       "area": "전체 교양"
      },
-     "name": "자유 선택 교양"
+     "sum": {
+      "of": "ge",
+      "after": 33
+     },
+     "name": "자유 선택 교양",
+     "auto": "shape"
     },
     {
      "id": "biz-basic",
@@ -3912,7 +4185,7 @@
       "s18"
      ],
      "note": "경제원론 1·2를 모두 들으면 경영을 위한 경제학(구 경제원론)을 들은 것으로 본다(교과구분 정정은 안 됨). 어느 학과 경제원론인지는 문서에 없다(경제학부 200.105·200.106, 농경제사회학부 M2649.001100·M2649.001200 모두 같은 이름).",
-     "extra": {
+     "extra_research": {
       "substitutes": [
        {
         "for": "M2171.001900",
@@ -3923,7 +4196,8 @@
         "status": "부분"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-area-1",
@@ -4010,11 +4284,6 @@
        "alt_codes": [
         "251.209"
        ]
-      },
-      {
-       "code": "251.209",
-       "name": "조직행위론",
-       "credits": 3.0
       },
       {
        "code": "251.303",
@@ -4313,7 +4582,37 @@
      "id": "biz-english-courses",
      "type": "other",
      "applies_to": [
-      "single",
+      "single"
+     ],
+     "text": "영어 진행 전공강좌: 단일(심화) 5과목, 다전공·편입·전과 3과목, 복수전공 3과목 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s3"
+     ],
+     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
+     "extra_research": {
+      "min_count_by_path": {
+       "single": 5,
+       "parallel": 3,
+       "double": 3
+      }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 5,
+      "major_count": 5
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
+    },
+    {
+     "id": "biz-english-courses-2",
+     "type": "other",
+     "applies_to": [
       "parallel",
       "double"
      ],
@@ -4326,14 +4625,20 @@
       "s2",
       "s3"
      ],
-     "note": "전공 영어강좌만(교양·일반선택 불가). 타학과 전선 인정 과목, 다전공 전공 과목, 국제교류 전선 인정 과목도 됨. 앱은 과목의 영어 강의 여부 자료가 있어야 셀 수 있다.",
-     "extra": {
+     "extra_research": {
       "min_count_by_path": {
        "single": 5,
        "parallel": 3,
        "double": 3
       }
-     }
+     },
+     "foreign": {
+      "lang": "영어",
+      "min_count": 3,
+      "major_count": 3
+     },
+     "name": "영어 진행 전공강좌",
+     "auto": "shape"
     },
     {
      "id": "biz-english-score",
@@ -4371,7 +4676,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다."
+     "note": "2018학번부터의 기준(파일 2024-02-05 수정판). 2017학번까지는 전필 30·졸업논문(보고서) 필요였다.",
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-minor",
@@ -4380,7 +4690,7 @@
       "minor"
      ],
      "text": "경영학 부전공: 각론 7영역에서 영역마다 1과목 이상, 21학점 이상",
-     "min_count": 7,
+     "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
@@ -4389,7 +4699,12 @@
       "s5",
       "s6"
      ],
-     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다))."
+     "note": "2018학번부터. 부전공은 다른 전공과 겹쳐 인정되지 않는다(해설 4.나.(2)(다)).",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "shape"
     },
     {
      "id": "biz-ge-quant",
@@ -4405,32 +4720,26 @@
       {
        "code": "033.009",
        "name": "경영학을 위한 수학",
-       "credits": 3
-      },
-      {
-       "code": "F31.113",
-       "name": "경영학을 위한 수학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.113"
+       ]
       },
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -4458,12 +4767,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",

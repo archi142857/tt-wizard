@@ -97,12 +97,24 @@
       {
        "code": "109.321",
        "name": "한국사한문강독",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3533.001400"
+       ],
+       "or_codes": [
+        "M3533.001400"
+       ]
       },
       {
        "code": "109.319B",
        "name": "한국사논문쓰기",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3533.001500"
+       ],
+       "or_codes": [
+        "M3533.001500"
+       ]
       }
      ],
      "status": "확인",
@@ -293,21 +305,56 @@
       "minor"
      ],
      "text": "부전공 21학점: 전필 2과목(한국사를 보는 관점과 자료·한국사한문강독) 6학점 + 시대사 2과목 6학점 포함",
-     "min_count": 4,
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "100.133",
+       "name": "한국사를 보는 관점과 자료",
+       "credits": 3
+      },
+      {
+       "code": "109.321",
+       "name": "한국사한문강독",
+       "credits": 3,
+       "alt_codes": [
+        "M3533.001400"
+       ],
+       "or_codes": [
+        "M3533.001400"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "부전공 필수",
+     "auto": "shape"
+    },
+    {
+     "id": "kh22-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점: 전필 2과목(한국사를 보는 관점과 자료·한국사한문강독) 6학점 + 시대사 2과목 6학점 포함",
+     "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
       "s2"
      ],
+     "name": "부전공 전체 학점",
      "sum": {
       "of": "major"
      },
-     "auto": "rule_major_sum"
+     "auto": "shape"
     },
     {
      "id": "kh22-transfer",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -962,6 +1009,31 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s7",
+      "s8",
+      "s9",
+      "s1",
+      "s2"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "1차에는 없던 옛 과정. 학과 페이지는 2007 이전/2008 이후로만 나눔.",
@@ -1047,12 +1119,24 @@
       {
        "code": "109.321",
        "name": "한국사한문강독",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3533.001400"
+       ],
+       "or_codes": [
+        "M3533.001400"
+       ]
       },
       {
        "code": "109.319B",
        "name": "한국사논문쓰기",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3533.001500"
+       ],
+       "or_codes": [
+        "M3533.001500"
+       ]
       }
      ],
      "status": "확인",
@@ -1243,21 +1327,56 @@
       "minor"
      ],
      "text": "부전공 21학점: 전필 2과목(한국사를 보는 관점과 자료·한국사한문강독) 6학점 + 시대사 2과목 6학점 포함",
-     "min_count": 4,
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "100.133",
+       "name": "한국사를 보는 관점과 자료",
+       "credits": 3
+      },
+      {
+       "code": "109.321",
+       "name": "한국사한문강독",
+       "credits": 3,
+       "alt_codes": [
+        "M3533.001400"
+       ],
+       "or_codes": [
+        "M3533.001400"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "부전공 필수",
+     "auto": "shape"
+    },
+    {
+     "id": "kh22-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점: 전필 2과목(한국사를 보는 관점과 자료·한국사한문강독) 6학점 + 시대사 2과목 6학점 포함",
+     "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
       "s2"
      ],
+     "name": "부전공 전체 학점",
      "sum": {
       "of": "major"
      },
-     "auto": "rule_major_sum"
+     "auto": "shape"
     },
     {
      "id": "kh22-transfer",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1912,6 +2031,31 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s7",
+      "s8",
+      "s9",
+      "s1",
+      "s2"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "1차에는 없던 옛 과정. 학과 페이지는 2007 이전/2008 이후로만 나눔.",

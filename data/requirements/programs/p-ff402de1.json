@@ -120,7 +120,7 @@
       "parallel"
      ],
      "text": "산업인력개발학 학사논문연구 M1671.001300(2학점, 전필) 이수, 졸업논문 합격",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -134,11 +134,12 @@
       "s1",
       "s4",
       "s2"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "vewd-teaching",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"

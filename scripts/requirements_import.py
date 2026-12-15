@@ -28,6 +28,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import requirements_lists  # noqa: E402  (update127: 셀 수 없던 줄을 셀 수 있는 꼴로)
+import requirements_counts  # noqa: E402  (update190: 셈이 틀리던 줄 바로잡기)
+import requirements_shapes  # noqa: E402  (update190: 글로 못 읽던 줄을 줄마다 세는 꼴로)
 import requirement_rules  # noqa: E402  (update135: 규칙 설명 줄·외국어진행강좌 셈 꼴·백엔드가 찾은 사실)
 import sti_rules  # noqa: E402  (update178: 첨단융합학부 다섯 전공)
 import english_rules  # noqa: E402  (update162: 단과대학·학번별 영어 이수 규정으로 외국어·영어 줄 맞추기)
@@ -70,6 +72,9 @@ ROW_NAMES = {
     ("p-3b9c97b2", "edu-bio-ge-phys"): "물리학",               # '물리학+실험, 물리학 1(…)+실험 1… 중 택1'
     ("p-7e32b985", "edu-chem-ge-phys"): "물리학", ("p-7e32b985", "edu-chem-ge-bio"): "생물학",
     ("p-f61bbb8f", "edu-earth-ge-phys"): "물리학", ("p-f61bbb8f", "edu-earth-ge-chem"): "화학", ("p-f61bbb8f", "edu-earth-ge-bio"): "생물학",
+    # 둘 다 '학과 지정 교양'(2024학번 이전은 '학과 내규 교양')으로 보이던 줄(update190)
+    ("p-38d77850", "chem-ge-chem"): "화학", ("p-38d77850", "chem-ge-phys"): "물리학",
+    ("p-638ed6b5", "stat-ge-stat"): "통계학", ("p-638ed6b5", "stat-ge-calc"): "미적분학",
 }
 
 
@@ -91,8 +96,8 @@ def name_rows(prog: dict) -> int:
 GE_HEADS = [(re.compile(head), name) for head, name in (
     (r"(?:글쓰기와 말하기|학문의 기초 <사고와 표현>): 대학 글쓰기 1\(", "대학 글쓰기 1"),
     (r"(?:글쓰기와 말하기|학문의 기초 <사고와 표현>): 대학 글쓰기 2", "대학 글쓰기 2"),
-    (r"\[1-1\] 수학 1\+수학연습 1 또는", "수학 1"),
-    (r"\[1-2\] 수학 2\+수학연습 2 또는", "수학 2"),
+    (r"(?:\[1-1\] )?수학 1\+수학연습 1 또는", "수학 1"),
+    (r"(?:\[1-2\] )?수학 2\+수학연습 2 또는", "수학 2"),
     (r"수학·과학·컴퓨팅\(\[1-1\]부터\): 수학 영역", "수학"),
     (r"과학\(1\): 물리학", "물리학"),
     (r"학문의 토대 > 글쓰기와 말하기", "글쓰기와 말하기"),
@@ -928,6 +933,7 @@ def main(argv: list[str] | None = None) -> int:
             counted[k] = counted.get(k, 0) + n
         for k, n in snugenie.apply(prog, sg, same, owner(prog, depts_of)).items():  # update135
             counted[f"스누지니 {k}"] = counted.get(f"스누지니 {k}", 0) + n
+        counted["줄마다 적은 꼴"] = counted.get("줄마다 적은 꼴", 0) + requirements_shapes.reshape(prog)  # update190
         for k, n in requirements_lists.apply(prog, tables, star).items():
             counted[k] = counted.get(k, 0) + n
         counted["첨단융합학부"] = counted.get("첨단융합학부", 0) + int(sti_rules.apply(prog))  # update178
@@ -936,8 +942,18 @@ def main(argv: list[str] | None = None) -> int:
         for k, n in english_rules.fix_program(prog).items():  # update162: 셀 수 있는 꼴로 바꾼 뒤 영어 규정(TEPS 경계·영어 분야·기초영어 뺌)
             counted[f"영어 규정 {k}"] = counted.get(f"영어 규정 {k}", 0) + n
         counted["대체 번호 정리"] = counted.get("대체 번호 정리", 0) + clean_alts(prog, old_codes)  # 11/17: '번호(설명)' → 번호, 조사 자료의 옛 번호
+        counted["대체 번호 고침"] = counted.get("대체 번호 고침", 0) + requirements_counts.fix_alts(prog)  # update190
+        counted["대신 들어도 되는 과목"] = counted.get("대신 들어도 되는 과목", 0) + requirements_counts.add_accepted(prog)  # update190
+        counted["같은 과목 하나로"] = counted.get("같은 과목 하나로", 0) + requirements_counts.merge_same(prog, course_map, pairs)  # update190
+        requirements_counts.fill_codes(prog)  # update190: 갈래마다 번호 목록
+        counted["과목 한 번만 적기"] = counted.get("과목 한 번만 적기", 0) + requirements_counts.one_list(prog, course_map, pairs, requirements_lists.countable)  # update190
+        counted["복수전공과 부전공 나눔"] = counted.get("복수전공과 부전공 나눔", 0) + requirements_counts.split_whole(prog)  # update190
         counted["글 다듬기"] = counted.get("글 다듬기", 0) + plain_texts(prog)  # update178: 화면 글에 남은 줄 id 와 조사 메모
         counted["화면 글"] = counted.get("화면 글", 0) + screen_texts(prog, own_words)  # update184: 조사 글 → 화면 글
+        counted["복수·부전공 전체 학점 줄"] = counted.get("복수·부전공 전체 학점 줄", 0) + requirements_counts.add_role_totals(prog)  # update190: 글이 이미 화면 글이다
+        counted["교양 학점 줄"] = counted.get("교양 학점 줄", 0) + requirements_counts.add_ge_totals(prog, ge_table, requirements_lists.by_entry)  # update190
+        counted["역할 맞춤"] = counted.get("역할 맞춤", 0) + requirements_counts.fit_roles(prog)  # update190
+        counted["함께 세는 줄"] = counted.get("함께 세는 줄", 0) + requirements_counts.add_shares(prog)  # update190
         counted["교양 줄 이름"] = counted.get("교양 줄 이름", 0) + ge_names(prog)  # update189
         counted["출처 제목"] = counted.get("출처 제목", 0) + clean_sources(prog)  # update150: 누리집 → 홈페이지, 조사 메모는 memo 로. update152: 수강편람·스누지니 제목
         (out / "programs" / f"{prog['id']}.json").write_text(json.dumps(prog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

@@ -231,7 +231,7 @@
      ],
      "text": "다른 전공 병행: 복수·연합이면 45학점 이상, 부·연계·학생설계면 48학점 이상",
      "min_count": null,
-     "min_credits": 45,
+     "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
@@ -240,9 +240,18 @@
      ],
      "note": "parallel_by_type 참고. 병행 때 공대공통·논문을 그 학점 안에 넣는 방식은 문서에 없음(필수 자체는 학부 학생 공통 규정).",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "partner": {
+       "double": 45,
+       "joint": 45,
+       "linked": 48,
+       "minor": 48,
+       "designed": 48
+      },
+      "floor": 45,
+      "cond": "복수전공이나 연합전공과 함께 이수하면 주전공 45학점이에요."
      },
-     "auto": "rule_major_sum"
+     "auto": "shape"
     },
     {
      "id": "me-ge-total",
@@ -276,35 +285,51 @@
      ],
      "text": "글쓰기와 말하기 4학점: [1-1] 대학 글쓰기 1, [1-2] 대학 글쓰기 2(인문학·사회과학·과학기술 글쓰기 중 택 1)",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.201",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.202",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s6",
       "s7"
      ],
-     "note": "대학 글쓰기 1을 먼저 들어야 대학 글쓰기 2를 들을 수 있다(학부대학 공통)."
+     "note": "대학 글쓰기 1을 먼저 들어야 대학 글쓰기 2를 들을 수 있다(학부대학 공통).",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "F11.101",
+          "name": "대학 글쓰기 1",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "F11.201",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.202",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.203",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-foreign",
@@ -453,7 +478,7 @@
       "s1"
      ],
      "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. 이론·실험 같은 학기.",
-     "extra": {
+     "extra_research": {
       "groups": [
        {
         "field": "물리 필수(8학점)",
@@ -611,7 +636,169 @@
         ]
        }
       ]
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1·2",
+        "courses": [
+         {
+          "code": "F33.106",
+          "name": "물리학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "고교 물리Ⅱ를 안 들었으면 물리의 기본 1이 원칙(물리학성취도평가로 물리학 1 가능), 고급물리학 1로 대체 가능"
+         },
+         {
+          "code": "F33.106L",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F33.103",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 1 대체"
+         },
+         {
+          "code": "F33.108",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 1 대체"
+         },
+         {
+          "code": "F33.107",
+          "name": "물리학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리의 기본 2 또는 고급물리학 2로 대체 가능"
+         },
+         {
+          "code": "F33.107L",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F33.104",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 2 대체"
+         },
+         {
+          "code": "F33.109",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 2 대체"
+         }
+        ],
+        "min_credits": 8
+       },
+       {
+        "name": "그 밖의 과학",
+        "courses": [
+         {
+          "code": "F34.104",
+          "name": "화학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.104L",
+          "name": "화학실험 1",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.105",
+          "name": "화학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.105L",
+          "name": "화학실험 2",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.103",
+          "name": "화학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.106",
+          "name": "고급화학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "화학 대체"
+         },
+         {
+          "code": "F34.103L",
+          "name": "화학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.104",
+          "name": "생물학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.104L",
+          "name": "생물학실험 1",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.105",
+          "name": "생물학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.105L",
+          "name": "생물학실험 2",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.103",
+          "name": "생물학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.103L",
+          "name": "생물학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F32.102",
+          "name": "통계학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F32.102L",
+          "name": "통계학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ],
+        "min_credits": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-computing",
@@ -796,7 +983,7 @@
      ],
      "text": "다른 학과 학생의 기계공학부 복수전공(2023~2026학번): 전필 18 + 논문 3(기계시스템설계 1·2) + 전선 18 이상 = 39학점 이상",
      "min_count": 8,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M3228.001300",
@@ -844,7 +1031,30 @@
       "s2",
       "s10"
      ],
-     "note": "복수전공은 학칙에 따라 두 학과가 같이 인정하는 타 학과 과목을 3학점까지 겹쳐 인정할 수 있다고 함께 적는다."
+     "note": "복수전공은 학칙에 따라 두 학과가 같이 인정하는 타 학과 과목을 3학점까지 겹쳐 인정할 수 있다고 함께 적는다.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "me-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "다른 학과 학생의 기계공학부 복수전공(2023~2026학번): 전필 18 + 논문 3(기계시스템설계 1·2) + 전선 18 이상 = 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s10"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "me-minor",
@@ -854,7 +1064,7 @@
      ],
      "text": "부전공(2023~2026학번): 2학년 전필 4과목 12학점 + 전선 9학점 이상 = 21학점 이상",
      "min_count": 4,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "M2794.001000",
@@ -881,11 +1091,34 @@
      "src": [
       "s2",
       "s10"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "me-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공(2023~2026학번): 2학년 전필 4과목 12학점 + 전선 9학점 이상 = 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s10"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "me-aero-equiv",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"
@@ -1121,7 +1354,7 @@
      ],
      "text": "다른 전공 병행: 복수·연합이면 45학점 이상, 부·연계·학생설계면 48학점 이상",
      "min_count": null,
-     "min_credits": 45,
+     "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
@@ -1130,9 +1363,18 @@
      ],
      "note": "parallel_by_type 참고. 병행 때 공대공통·논문을 그 학점 안에 넣는 방식은 문서에 없음(필수 자체는 학부 학생 공통 규정).",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "partner": {
+       "double": 45,
+       "joint": 45,
+       "linked": 48,
+       "minor": 48,
+       "designed": 48
+      },
+      "floor": 45,
+      "cond": "복수전공이나 연합전공과 함께 이수하면 주전공 45학점이에요."
      },
-     "auto": "rule_major_sum"
+     "auto": "shape"
     },
     {
      "id": "me-ge-total",
@@ -1165,46 +1407,62 @@
      ],
      "text": "사고와 표현 4학점: [1-1] 대학 글쓰기 1, [1-2] 대학 글쓰기 2(인문학·사회과학·과학기술 글쓰기 중 택 1)",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2,
-       "alt_codes": [
-        "F11.101"
-       ]
-      },
-      {
-       "code": "L0440.000700",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.201"
-       ]
-      },
-      {
-       "code": "L0440.000800",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.202"
-       ]
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.203"
-       ]
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16"
      ],
-     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-foreign",
@@ -1375,197 +1633,213 @@
      "text": "과학적 사고와 실험 12학점: [1-1] 물리학 1·물리학실험 1, [1-2] 물리학 2·물리학실험 2(8학점), 그리고 화학 1·2, 생물학 1·2, 화학(또는 고급화학), 생물학, 통계학과 각 실험 중 4학점",
      "min_count": null,
      "min_credits": 12,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.106"
-       ]
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F33.106L"
-       ]
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.103"
-       ]
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.108"
-       ]
-      },
-      {
-       "code": "034.002",
-       "name": "물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.107"
-       ]
-      },
-      {
-       "code": "034.010",
-       "name": "물리학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F33.107L"
-       ]
-      },
-      {
-       "code": "034.006",
-       "name": "물리의 기본 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.104"
-       ]
-      },
-      {
-       "code": "034.004",
-       "name": "고급물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.109"
-       ]
-      },
-      {
-       "code": "034.016",
-       "name": "화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F34.104"
-       ]
-      },
-      {
-       "code": "034.022",
-       "name": "화학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F34.104L"
-       ]
-      },
-      {
-       "code": "034.017",
-       "name": "화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F34.105"
-       ]
-      },
-      {
-       "code": "034.023",
-       "name": "화학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F34.105L"
-       ]
-      },
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.103"
-       ]
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.106"
-       ]
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F34.103L"
-       ]
-      },
-      {
-       "code": "034.027",
-       "name": "생물학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F35.104"
-       ]
-      },
-      {
-       "code": "034.031",
-       "name": "생물학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F35.104L"
-       ]
-      },
-      {
-       "code": "034.028",
-       "name": "생물학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F35.105"
-       ]
-      },
-      {
-       "code": "034.032",
-       "name": "생물학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F35.105L"
-       ]
-      },
-      {
-       "code": "034.029",
-       "name": "생물학",
-       "credits": 3,
-       "alt_codes": [
-        "F35.103"
-       ]
-      },
-      {
-       "code": "034.033",
-       "name": "생물학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F35.103L"
-       ]
-      },
-      {
-       "code": "033.019",
-       "name": "통계학",
-       "credits": 3,
-       "alt_codes": [
-        "F32.102"
-       ]
-      },
-      {
-       "code": "033.020",
-       "name": "통계학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F32.102L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s17"
      ],
-     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1·2",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         },
+         {
+          "code": "034.002",
+          "name": "물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.107"
+          ]
+         },
+         {
+          "code": "034.010",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F33.107L"
+          ]
+         },
+         {
+          "code": "034.006",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.104"
+          ]
+         },
+         {
+          "code": "034.004",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.109"
+          ]
+         }
+        ],
+        "min_credits": 8
+       },
+       {
+        "name": "그 밖의 과학",
+        "courses": [
+         {
+          "code": "034.016",
+          "name": "화학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F34.104"
+          ]
+         },
+         {
+          "code": "034.022",
+          "name": "화학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F34.104L"
+          ]
+         },
+         {
+          "code": "034.017",
+          "name": "화학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F34.105"
+          ]
+         },
+         {
+          "code": "034.023",
+          "name": "화학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F34.105L"
+          ]
+         },
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         },
+         {
+          "code": "034.027",
+          "name": "생물학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F35.104"
+          ]
+         },
+         {
+          "code": "034.031",
+          "name": "생물학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F35.104L"
+          ]
+         },
+         {
+          "code": "034.028",
+          "name": "생물학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F35.105"
+          ]
+         },
+         {
+          "code": "034.032",
+          "name": "생물학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F35.105L"
+          ]
+         },
+         {
+          "code": "034.029",
+          "name": "생물학",
+          "credits": 3,
+          "alt_codes": [
+           "F35.103"
+          ]
+         },
+         {
+          "code": "034.033",
+          "name": "생물학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F35.103L"
+          ]
+         },
+         {
+          "code": "033.019",
+          "name": "통계학",
+          "credits": 3,
+          "alt_codes": [
+           "F32.102"
+          ]
+         },
+         {
+          "code": "033.020",
+          "name": "통계학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F32.102L"
+          ]
+         }
+        ],
+        "min_credits": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-computing",
@@ -1656,7 +1930,7 @@
      ],
      "text": "다른 학과 학생의 기계공학부 복수전공(2023~2026학번): 전필 18 + 논문 3(기계시스템설계 1·2) + 전선 18 이상 = 39학점 이상",
      "min_count": 8,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M3228.001300",
@@ -1704,7 +1978,30 @@
       "s2",
       "s10"
      ],
-     "note": "복수전공은 학칙에 따라 두 학과가 같이 인정하는 타 학과 과목을 3학점까지 겹쳐 인정할 수 있다고 함께 적는다."
+     "note": "복수전공은 학칙에 따라 두 학과가 같이 인정하는 타 학과 과목을 3학점까지 겹쳐 인정할 수 있다고 함께 적는다.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "me-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "다른 학과 학생의 기계공학부 복수전공(2023~2026학번): 전필 18 + 논문 3(기계시스템설계 1·2) + 전선 18 이상 = 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s10"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "me-minor",
@@ -1714,7 +2011,7 @@
      ],
      "text": "부전공(2023~2026학번): 2학년 전필 4과목 12학점 + 전선 9학점 이상 = 21학점 이상",
      "min_count": 4,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "M2794.001000",
@@ -1741,11 +2038,34 @@
      "src": [
       "s2",
       "s10"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "me-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공(2023~2026학번): 2학년 전필 4과목 12학점 + 전선 9학점 이상 = 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s10"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "me-aero-equiv",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"
@@ -2045,7 +2365,7 @@
      ],
      "text": "다른 전공 병행: 복수·연합이면 45학점 이상, 부·연계·학생설계면 48학점 이상",
      "min_count": null,
-     "min_credits": 45,
+     "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
@@ -2054,9 +2374,18 @@
      ],
      "note": "parallel_by_type 참고. 병행 때 공대공통·논문을 그 학점 안에 넣는 방식은 문서에 없음(필수 자체는 학부 학생 공통 규정).",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "partner": {
+       "double": 45,
+       "joint": 45,
+       "linked": 48,
+       "minor": 48,
+       "designed": 48
+      },
+      "floor": 45,
+      "cond": "복수전공이나 연합전공과 함께 이수하면 주전공 45학점이에요."
      },
-     "auto": "rule_major_sum"
+     "auto": "shape"
     },
     {
      "id": "me-ge-total",
@@ -2089,46 +2418,62 @@
      ],
      "text": "사고와 표현 4학점: [1-1] 대학 글쓰기 1, [1-2] 대학 글쓰기 2(인문학·사회과학·과학기술 글쓰기 중 택 1)",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2,
-       "alt_codes": [
-        "F11.101"
-       ]
-      },
-      {
-       "code": "L0440.000700",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.201"
-       ]
-      },
-      {
-       "code": "L0440.000800",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.202"
-       ]
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.203"
-       ]
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16"
      ],
-     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-foreign",
@@ -2299,197 +2644,213 @@
      "text": "과학적 사고와 실험 12학점: [1-1] 물리학 1·물리학실험 1, [1-2] 물리학 2·물리학실험 2(8학점), 그리고 화학 1·2, 생물학 1·2, 화학(또는 고급화학), 생물학, 통계학과 각 실험 중 4학점",
      "min_count": null,
      "min_credits": 12,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.106"
-       ]
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F33.106L"
-       ]
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.103"
-       ]
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.108"
-       ]
-      },
-      {
-       "code": "034.002",
-       "name": "물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.107"
-       ]
-      },
-      {
-       "code": "034.010",
-       "name": "물리학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F33.107L"
-       ]
-      },
-      {
-       "code": "034.006",
-       "name": "물리의 기본 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.104"
-       ]
-      },
-      {
-       "code": "034.004",
-       "name": "고급물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.109"
-       ]
-      },
-      {
-       "code": "034.016",
-       "name": "화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F34.104"
-       ]
-      },
-      {
-       "code": "034.022",
-       "name": "화학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F34.104L"
-       ]
-      },
-      {
-       "code": "034.017",
-       "name": "화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F34.105"
-       ]
-      },
-      {
-       "code": "034.023",
-       "name": "화학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F34.105L"
-       ]
-      },
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.103"
-       ]
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.106"
-       ]
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F34.103L"
-       ]
-      },
-      {
-       "code": "034.027",
-       "name": "생물학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F35.104"
-       ]
-      },
-      {
-       "code": "034.031",
-       "name": "생물학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F35.104L"
-       ]
-      },
-      {
-       "code": "034.028",
-       "name": "생물학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F35.105"
-       ]
-      },
-      {
-       "code": "034.032",
-       "name": "생물학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F35.105L"
-       ]
-      },
-      {
-       "code": "034.029",
-       "name": "생물학",
-       "credits": 3,
-       "alt_codes": [
-        "F35.103"
-       ]
-      },
-      {
-       "code": "034.033",
-       "name": "생물학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F35.103L"
-       ]
-      },
-      {
-       "code": "033.019",
-       "name": "통계학",
-       "credits": 3,
-       "alt_codes": [
-        "F32.102"
-       ]
-      },
-      {
-       "code": "033.020",
-       "name": "통계학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F32.102L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s17"
      ],
-     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1·2",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         },
+         {
+          "code": "034.002",
+          "name": "물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.107"
+          ]
+         },
+         {
+          "code": "034.010",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F33.107L"
+          ]
+         },
+         {
+          "code": "034.006",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.104"
+          ]
+         },
+         {
+          "code": "034.004",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.109"
+          ]
+         }
+        ],
+        "min_credits": 8
+       },
+       {
+        "name": "그 밖의 과학",
+        "courses": [
+         {
+          "code": "034.016",
+          "name": "화학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F34.104"
+          ]
+         },
+         {
+          "code": "034.022",
+          "name": "화학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F34.104L"
+          ]
+         },
+         {
+          "code": "034.017",
+          "name": "화학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F34.105"
+          ]
+         },
+         {
+          "code": "034.023",
+          "name": "화학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F34.105L"
+          ]
+         },
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         },
+         {
+          "code": "034.027",
+          "name": "생물학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F35.104"
+          ]
+         },
+         {
+          "code": "034.031",
+          "name": "생물학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F35.104L"
+          ]
+         },
+         {
+          "code": "034.028",
+          "name": "생물학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F35.105"
+          ]
+         },
+         {
+          "code": "034.032",
+          "name": "생물학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F35.105L"
+          ]
+         },
+         {
+          "code": "034.029",
+          "name": "생물학",
+          "credits": 3,
+          "alt_codes": [
+           "F35.103"
+          ]
+         },
+         {
+          "code": "034.033",
+          "name": "생물학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F35.103L"
+          ]
+         },
+         {
+          "code": "033.019",
+          "name": "통계학",
+          "credits": 3,
+          "alt_codes": [
+           "F32.102"
+          ]
+         },
+         {
+          "code": "033.020",
+          "name": "통계학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F32.102L"
+          ]
+         }
+        ],
+        "min_credits": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-computing",
@@ -2587,7 +2948,7 @@
      ],
      "text": "다른 학과 학생의 기계공학부 복수전공(2023~2026학번): 전필 18 + 논문 3(기계시스템설계 1·2) + 전선 18 이상 = 39학점 이상",
      "min_count": 8,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "M3228.001300",
@@ -2635,7 +2996,30 @@
       "s2",
       "s10"
      ],
-     "note": "복수전공은 학칙에 따라 두 학과가 같이 인정하는 타 학과 과목을 3학점까지 겹쳐 인정할 수 있다고 함께 적는다."
+     "note": "복수전공은 학칙에 따라 두 학과가 같이 인정하는 타 학과 과목을 3학점까지 겹쳐 인정할 수 있다고 함께 적는다.",
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "me-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "다른 학과 학생의 기계공학부 복수전공(2023~2026학번): 전필 18 + 논문 3(기계시스템설계 1·2) + 전선 18 이상 = 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s10"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "me-minor",
@@ -2645,7 +3029,7 @@
      ],
      "text": "부전공(2023~2026학번): 2학년 전필 4과목 12학점 + 전선 9학점 이상 = 21학점 이상",
      "min_count": 4,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "M2794.001000",
@@ -2672,11 +3056,34 @@
      "src": [
       "s2",
       "s10"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "me-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공(2023~2026학번): 2학년 전필 4과목 12학점 + 전선 9학점 이상 = 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2",
+      "s10"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "me-aero-equiv",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"
@@ -3002,7 +3409,7 @@
      ],
      "text": "다른 전공 병행: 복수·연합이면 45학점 이상, 부·연계·학생설계면 48학점 이상",
      "min_count": null,
-     "min_credits": 45,
+     "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
@@ -3011,9 +3418,18 @@
      ],
      "note": "parallel_by_type 참고. 병행 때 공대공통·논문을 그 학점 안에 넣는 방식은 문서에 없음(필수 자체는 학부 학생 공통 규정).",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "partner": {
+       "double": 45,
+       "joint": 45,
+       "linked": 48,
+       "minor": 48,
+       "designed": 48
+      },
+      "floor": 45,
+      "cond": "복수전공이나 연합전공과 함께 이수하면 주전공 45학점이에요."
      },
-     "auto": "rule_major_sum"
+     "auto": "shape"
     },
     {
      "id": "me-ge-total",
@@ -3046,46 +3462,62 @@
      ],
      "text": "사고와 표현 4학점: [1-1] 대학 글쓰기 1, [1-2] 대학 글쓰기 2(인문학·사회과학·과학기술 글쓰기 중 택 1)",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2,
-       "alt_codes": [
-        "F11.101"
-       ]
-      },
-      {
-       "code": "L0440.000700",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.201"
-       ]
-      },
-      {
-       "code": "L0440.000800",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.202"
-       ]
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.203"
-       ]
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16"
      ],
-     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-foreign",
@@ -3256,197 +3688,213 @@
      "text": "과학적 사고와 실험 12학점: [1-1] 물리학 1·물리학실험 1, [1-2] 물리학 2·물리학실험 2(8학점), 그리고 화학 1·2, 생물학 1·2, 화학(또는 고급화학), 생물학, 통계학과 각 실험 중 4학점",
      "min_count": null,
      "min_credits": 12,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.106"
-       ]
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F33.106L"
-       ]
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.103"
-       ]
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.108"
-       ]
-      },
-      {
-       "code": "034.002",
-       "name": "물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.107"
-       ]
-      },
-      {
-       "code": "034.010",
-       "name": "물리학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F33.107L"
-       ]
-      },
-      {
-       "code": "034.006",
-       "name": "물리의 기본 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.104"
-       ]
-      },
-      {
-       "code": "034.004",
-       "name": "고급물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.109"
-       ]
-      },
-      {
-       "code": "034.016",
-       "name": "화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F34.104"
-       ]
-      },
-      {
-       "code": "034.022",
-       "name": "화학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F34.104L"
-       ]
-      },
-      {
-       "code": "034.017",
-       "name": "화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F34.105"
-       ]
-      },
-      {
-       "code": "034.023",
-       "name": "화학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F34.105L"
-       ]
-      },
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.103"
-       ]
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.106"
-       ]
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F34.103L"
-       ]
-      },
-      {
-       "code": "034.027",
-       "name": "생물학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F35.104"
-       ]
-      },
-      {
-       "code": "034.031",
-       "name": "생물학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F35.104L"
-       ]
-      },
-      {
-       "code": "034.028",
-       "name": "생물학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F35.105"
-       ]
-      },
-      {
-       "code": "034.032",
-       "name": "생물학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F35.105L"
-       ]
-      },
-      {
-       "code": "034.029",
-       "name": "생물학",
-       "credits": 3,
-       "alt_codes": [
-        "F35.103"
-       ]
-      },
-      {
-       "code": "034.033",
-       "name": "생물학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F35.103L"
-       ]
-      },
-      {
-       "code": "033.019",
-       "name": "통계학",
-       "credits": 3,
-       "alt_codes": [
-        "F32.102"
-       ]
-      },
-      {
-       "code": "033.020",
-       "name": "통계학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F32.102L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s17"
      ],
-     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1·2",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         },
+         {
+          "code": "034.002",
+          "name": "물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.107"
+          ]
+         },
+         {
+          "code": "034.010",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F33.107L"
+          ]
+         },
+         {
+          "code": "034.006",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.104"
+          ]
+         },
+         {
+          "code": "034.004",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.109"
+          ]
+         }
+        ],
+        "min_credits": 8
+       },
+       {
+        "name": "그 밖의 과학",
+        "courses": [
+         {
+          "code": "034.016",
+          "name": "화학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F34.104"
+          ]
+         },
+         {
+          "code": "034.022",
+          "name": "화학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F34.104L"
+          ]
+         },
+         {
+          "code": "034.017",
+          "name": "화학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F34.105"
+          ]
+         },
+         {
+          "code": "034.023",
+          "name": "화학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F34.105L"
+          ]
+         },
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         },
+         {
+          "code": "034.027",
+          "name": "생물학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F35.104"
+          ]
+         },
+         {
+          "code": "034.031",
+          "name": "생물학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F35.104L"
+          ]
+         },
+         {
+          "code": "034.028",
+          "name": "생물학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F35.105"
+          ]
+         },
+         {
+          "code": "034.032",
+          "name": "생물학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F35.105L"
+          ]
+         },
+         {
+          "code": "034.029",
+          "name": "생물학",
+          "credits": 3,
+          "alt_codes": [
+           "F35.103"
+          ]
+         },
+         {
+          "code": "034.033",
+          "name": "생물학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F35.103L"
+          ]
+         },
+         {
+          "code": "033.019",
+          "name": "통계학",
+          "credits": 3,
+          "alt_codes": [
+           "F32.102"
+          ]
+         },
+         {
+          "code": "033.020",
+          "name": "통계학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F32.102L"
+          ]
+         }
+        ],
+        "min_credits": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-computing",
@@ -3544,7 +3992,7 @@
      ],
      "text": "다른 학과 학생의 기계공학부 복수전공(2020~2022학번): 전필 33 + 논문 3(기계시스템설계 1·2) + 전공 3 이상 = 39학점 이상",
      "min_count": 13,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "400.018",
@@ -3615,7 +4063,29 @@
      "status": "확인",
      "src": [
       "s35"
-     ]
+     ],
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "me-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "다른 학과 학생의 기계공학부 복수전공(2020~2022학번): 전필 33 + 논문 3(기계시스템설계 1·2) + 전공 3 이상 = 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "me-minor",
@@ -3624,69 +4094,85 @@
       "minor"
      ],
      "text": "부전공(2020~2022학번): 2학년 전필 4과목 12학점 + 3학년 전필 중 9학점 이상 = 21학점 이상",
-     "min_count": 7,
+     "min_count": null,
      "min_credits": 21,
-     "courses": [
-      {
-       "code": "M2794.001000",
-       "name": "고체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001100",
-       "name": "열역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001200",
-       "name": "동역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001300",
-       "name": "유체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001700",
-       "name": "기계제품설계",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013200",
-       "name": "기계공학실험",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013400",
-       "name": "메카트로닉스",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013500",
-       "name": "기계시스템 모델링 및 제어",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001800",
-       "name": "재료와 제조공정",
-       "credits": 3
-      },
-      {
-       "code": "M2794.002600",
-       "name": "열전달",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s36"
      ],
-     "note": "앞 4과목(고체역학·열역학·동역학·유체역학)은 모두 필수, 뒤 6과목(3학년 전필) 중 9학점."
+     "note": "앞 4과목(고체역학·열역학·동역학·유체역학)은 모두 필수, 뒤 6과목(3학년 전필) 중 9학점.",
+     "extra": {
+      "groups": [
+       {
+        "name": "2학년 전공필수",
+        "courses": [
+         {
+          "code": "M2794.001000",
+          "name": "고체역학",
+          "credits": 3
+         },
+         {
+          "code": "M2794.001100",
+          "name": "열역학",
+          "credits": 3
+         },
+         {
+          "code": "M2794.001200",
+          "name": "동역학",
+          "credits": 3
+         },
+         {
+          "code": "M2794.001300",
+          "name": "유체역학",
+          "credits": 3
+         }
+        ],
+        "min_count": 4
+       },
+       {
+        "name": "3학년 전공필수",
+        "courses": [
+         {
+          "code": "M2794.001700",
+          "name": "기계제품설계",
+          "credits": 3
+         },
+         {
+          "code": "M2794.013200",
+          "name": "기계공학실험",
+          "credits": 3
+         },
+         {
+          "code": "M2794.013400",
+          "name": "메카트로닉스",
+          "credits": 3
+         },
+         {
+          "code": "M2794.013500",
+          "name": "기계시스템 모델링 및 제어",
+          "credits": 3
+         },
+         {
+          "code": "M2794.001800",
+          "name": "재료와 제조공정",
+          "credits": 3
+         },
+         {
+          "code": "M2794.002600",
+          "name": "열전달",
+          "credits": 3
+         }
+        ],
+        "min_credits": 9
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-aero-equiv",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"
@@ -4009,7 +4495,7 @@
      ],
      "text": "다른 전공 병행: 복수·연합이면 45학점 이상, 부·연계·학생설계면 48학점 이상",
      "min_count": null,
-     "min_credits": 45,
+     "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
@@ -4018,9 +4504,18 @@
      ],
      "note": "parallel_by_type 참고. 병행 때 공대공통·논문을 그 학점 안에 넣는 방식은 문서에 없음(필수 자체는 학부 학생 공통 규정).",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "partner": {
+       "double": 45,
+       "joint": 45,
+       "linked": 48,
+       "minor": 48,
+       "designed": 48
+      },
+      "floor": 45,
+      "cond": "복수전공이나 연합전공과 함께 이수하면 주전공 45학점이에요."
      },
-     "auto": "rule_major_sum"
+     "auto": "shape"
     },
     {
      "id": "me-ge-total",
@@ -4052,46 +4547,62 @@
      ],
      "text": "사고와 표현 4학점: [1-1] 대학 글쓰기 1, [1-2] 대학 글쓰기 2(인문학·사회과학·과학기술 글쓰기 중 택 1)",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2,
-       "alt_codes": [
-        "F11.101"
-       ]
-      },
-      {
-       "code": "L0440.000700",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.201"
-       ]
-      },
-      {
-       "code": "L0440.000800",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.202"
-       ]
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.203"
-       ]
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16"
      ],
-     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-foreign",
@@ -4254,197 +4765,213 @@
      "text": "과학적 사고와 실험 12학점: [1-1] 물리학 1·물리학실험 1, [1-2] 물리학 2·물리학실험 2(8학점), 그리고 화학 1·2, 생물학 1·2, 화학(또는 고급화학), 생물학, 통계학과 각 실험 중 4학점",
      "min_count": null,
      "min_credits": 12,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.106"
-       ]
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F33.106L"
-       ]
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.103"
-       ]
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.108"
-       ]
-      },
-      {
-       "code": "034.002",
-       "name": "물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.107"
-       ]
-      },
-      {
-       "code": "034.010",
-       "name": "물리학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F33.107L"
-       ]
-      },
-      {
-       "code": "034.006",
-       "name": "물리의 기본 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.104"
-       ]
-      },
-      {
-       "code": "034.004",
-       "name": "고급물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.109"
-       ]
-      },
-      {
-       "code": "034.016",
-       "name": "화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F34.104"
-       ]
-      },
-      {
-       "code": "034.022",
-       "name": "화학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F34.104L"
-       ]
-      },
-      {
-       "code": "034.017",
-       "name": "화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F34.105"
-       ]
-      },
-      {
-       "code": "034.023",
-       "name": "화학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F34.105L"
-       ]
-      },
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.103"
-       ]
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.106"
-       ]
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F34.103L"
-       ]
-      },
-      {
-       "code": "034.027",
-       "name": "생물학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F35.104"
-       ]
-      },
-      {
-       "code": "034.031",
-       "name": "생물학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F35.104L"
-       ]
-      },
-      {
-       "code": "034.028",
-       "name": "생물학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F35.105"
-       ]
-      },
-      {
-       "code": "034.032",
-       "name": "생물학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F35.105L"
-       ]
-      },
-      {
-       "code": "034.029",
-       "name": "생물학",
-       "credits": 3,
-       "alt_codes": [
-        "F35.103"
-       ]
-      },
-      {
-       "code": "034.033",
-       "name": "생물학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F35.103L"
-       ]
-      },
-      {
-       "code": "033.019",
-       "name": "통계학",
-       "credits": 3,
-       "alt_codes": [
-        "F32.102"
-       ]
-      },
-      {
-       "code": "033.020",
-       "name": "통계학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F32.102L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s17"
      ],
-     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1·2",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         },
+         {
+          "code": "034.002",
+          "name": "물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.107"
+          ]
+         },
+         {
+          "code": "034.010",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F33.107L"
+          ]
+         },
+         {
+          "code": "034.006",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.104"
+          ]
+         },
+         {
+          "code": "034.004",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.109"
+          ]
+         }
+        ],
+        "min_credits": 8
+       },
+       {
+        "name": "그 밖의 과학",
+        "courses": [
+         {
+          "code": "034.016",
+          "name": "화학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F34.104"
+          ]
+         },
+         {
+          "code": "034.022",
+          "name": "화학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F34.104L"
+          ]
+         },
+         {
+          "code": "034.017",
+          "name": "화학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F34.105"
+          ]
+         },
+         {
+          "code": "034.023",
+          "name": "화학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F34.105L"
+          ]
+         },
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         },
+         {
+          "code": "034.027",
+          "name": "생물학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F35.104"
+          ]
+         },
+         {
+          "code": "034.031",
+          "name": "생물학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F35.104L"
+          ]
+         },
+         {
+          "code": "034.028",
+          "name": "생물학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F35.105"
+          ]
+         },
+         {
+          "code": "034.032",
+          "name": "생물학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F35.105L"
+          ]
+         },
+         {
+          "code": "034.029",
+          "name": "생물학",
+          "credits": 3,
+          "alt_codes": [
+           "F35.103"
+          ]
+         },
+         {
+          "code": "034.033",
+          "name": "생물학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F35.103L"
+          ]
+         },
+         {
+          "code": "033.019",
+          "name": "통계학",
+          "credits": 3,
+          "alt_codes": [
+           "F32.102"
+          ]
+         },
+         {
+          "code": "033.020",
+          "name": "통계학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F32.102L"
+          ]
+         }
+        ],
+        "min_credits": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-computing",
@@ -4542,7 +5069,7 @@
      ],
      "text": "다른 학과 학생의 기계공학부 복수전공(2020~2022학번): 전필 33 + 논문 3(기계시스템설계 1·2) + 전공 3 이상 = 39학점 이상",
      "min_count": 13,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "400.018",
@@ -4613,7 +5140,29 @@
      "status": "확인",
      "src": [
       "s35"
-     ]
+     ],
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "me-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "다른 학과 학생의 기계공학부 복수전공(2020~2022학번): 전필 33 + 논문 3(기계시스템설계 1·2) + 전공 3 이상 = 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "me-minor",
@@ -4622,69 +5171,85 @@
       "minor"
      ],
      "text": "부전공(2020~2022학번): 2학년 전필 4과목 12학점 + 3학년 전필 중 9학점 이상 = 21학점 이상",
-     "min_count": 7,
+     "min_count": null,
      "min_credits": 21,
-     "courses": [
-      {
-       "code": "M2794.001000",
-       "name": "고체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001100",
-       "name": "열역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001200",
-       "name": "동역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001300",
-       "name": "유체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001700",
-       "name": "기계제품설계",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013200",
-       "name": "기계공학실험",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013400",
-       "name": "메카트로닉스",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013500",
-       "name": "기계시스템 모델링 및 제어",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001800",
-       "name": "재료와 제조공정",
-       "credits": 3
-      },
-      {
-       "code": "M2794.002600",
-       "name": "열전달",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s36"
      ],
-     "note": "앞 4과목(고체역학·열역학·동역학·유체역학)은 모두 필수, 뒤 6과목(3학년 전필) 중 9학점."
+     "note": "앞 4과목(고체역학·열역학·동역학·유체역학)은 모두 필수, 뒤 6과목(3학년 전필) 중 9학점.",
+     "extra": {
+      "groups": [
+       {
+        "name": "2학년 전공필수",
+        "courses": [
+         {
+          "code": "M2794.001000",
+          "name": "고체역학",
+          "credits": 3
+         },
+         {
+          "code": "M2794.001100",
+          "name": "열역학",
+          "credits": 3
+         },
+         {
+          "code": "M2794.001200",
+          "name": "동역학",
+          "credits": 3
+         },
+         {
+          "code": "M2794.001300",
+          "name": "유체역학",
+          "credits": 3
+         }
+        ],
+        "min_count": 4
+       },
+       {
+        "name": "3학년 전공필수",
+        "courses": [
+         {
+          "code": "M2794.001700",
+          "name": "기계제품설계",
+          "credits": 3
+         },
+         {
+          "code": "M2794.013200",
+          "name": "기계공학실험",
+          "credits": 3
+         },
+         {
+          "code": "M2794.013400",
+          "name": "메카트로닉스",
+          "credits": 3
+         },
+         {
+          "code": "M2794.013500",
+          "name": "기계시스템 모델링 및 제어",
+          "credits": 3
+         },
+         {
+          "code": "M2794.001800",
+          "name": "재료와 제조공정",
+          "credits": 3
+         },
+         {
+          "code": "M2794.002600",
+          "name": "열전달",
+          "credits": 3
+         }
+        ],
+        "min_credits": 9
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-aero-equiv",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"
@@ -5030,46 +5595,62 @@
      ],
      "text": "사고와 표현 4학점: [1-1] 대학 글쓰기 1, [1-2] 대학 글쓰기 2(인문학·사회과학·과학기술 글쓰기 중 택 1)",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2,
-       "alt_codes": [
-        "F11.101"
-       ]
-      },
-      {
-       "code": "L0440.000700",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.201"
-       ]
-      },
-      {
-       "code": "L0440.000800",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.202"
-       ]
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.203"
-       ]
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s16"
      ],
-     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-foreign",
@@ -5232,197 +5813,213 @@
      "text": "과학적 사고와 실험 12학점: [1-1] 물리학 1·물리학실험 1, [1-2] 물리학 2·물리학실험 2(8학점), 그리고 화학 1·2, 생물학 1·2, 화학(또는 고급화학), 생물학, 통계학과 각 실험 중 4학점",
      "min_count": null,
      "min_credits": 12,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.106"
-       ]
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F33.106L"
-       ]
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.103"
-       ]
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F33.108"
-       ]
-      },
-      {
-       "code": "034.002",
-       "name": "물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.107"
-       ]
-      },
-      {
-       "code": "034.010",
-       "name": "물리학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F33.107L"
-       ]
-      },
-      {
-       "code": "034.006",
-       "name": "물리의 기본 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.104"
-       ]
-      },
-      {
-       "code": "034.004",
-       "name": "고급물리학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F33.109"
-       ]
-      },
-      {
-       "code": "034.016",
-       "name": "화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F34.104"
-       ]
-      },
-      {
-       "code": "034.022",
-       "name": "화학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F34.104L"
-       ]
-      },
-      {
-       "code": "034.017",
-       "name": "화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F34.105"
-       ]
-      },
-      {
-       "code": "034.023",
-       "name": "화학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F34.105L"
-       ]
-      },
-      {
-       "code": "034.020",
-       "name": "화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.103"
-       ]
-      },
-      {
-       "code": "L0443.000100",
-       "name": "고급화학",
-       "credits": 3,
-       "alt_codes": [
-        "F34.106"
-       ]
-      },
-      {
-       "code": "034.024",
-       "name": "화학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F34.103L"
-       ]
-      },
-      {
-       "code": "034.027",
-       "name": "생물학 1",
-       "credits": 3,
-       "alt_codes": [
-        "F35.104"
-       ]
-      },
-      {
-       "code": "034.031",
-       "name": "생물학실험 1",
-       "credits": 1,
-       "alt_codes": [
-        "F35.104L"
-       ]
-      },
-      {
-       "code": "034.028",
-       "name": "생물학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F35.105"
-       ]
-      },
-      {
-       "code": "034.032",
-       "name": "생물학실험 2",
-       "credits": 1,
-       "alt_codes": [
-        "F35.105L"
-       ]
-      },
-      {
-       "code": "034.029",
-       "name": "생물학",
-       "credits": 3,
-       "alt_codes": [
-        "F35.103"
-       ]
-      },
-      {
-       "code": "034.033",
-       "name": "생물학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F35.103L"
-       ]
-      },
-      {
-       "code": "033.019",
-       "name": "통계학",
-       "credits": 3,
-       "alt_codes": [
-        "F32.102"
-       ]
-      },
-      {
-       "code": "033.020",
-       "name": "통계학실험",
-       "credits": 1,
-       "alt_codes": [
-        "F32.102L"
-       ]
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s17"
      ],
-     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+     "note": "물리학 1·2 는 물리의 기본·고급물리학으로 대체 가능. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)",
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학 1·2",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         },
+         {
+          "code": "034.002",
+          "name": "물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.107"
+          ]
+         },
+         {
+          "code": "034.010",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F33.107L"
+          ]
+         },
+         {
+          "code": "034.006",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.104"
+          ]
+         },
+         {
+          "code": "034.004",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F33.109"
+          ]
+         }
+        ],
+        "min_credits": 8
+       },
+       {
+        "name": "그 밖의 과학",
+        "courses": [
+         {
+          "code": "034.016",
+          "name": "화학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F34.104"
+          ]
+         },
+         {
+          "code": "034.022",
+          "name": "화학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F34.104L"
+          ]
+         },
+         {
+          "code": "034.017",
+          "name": "화학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F34.105"
+          ]
+         },
+         {
+          "code": "034.023",
+          "name": "화학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F34.105L"
+          ]
+         },
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         },
+         {
+          "code": "034.027",
+          "name": "생물학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F35.104"
+          ]
+         },
+         {
+          "code": "034.031",
+          "name": "생물학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F35.104L"
+          ]
+         },
+         {
+          "code": "034.028",
+          "name": "생물학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F35.105"
+          ]
+         },
+         {
+          "code": "034.032",
+          "name": "생물학실험 2",
+          "credits": 1,
+          "alt_codes": [
+           "F35.105L"
+          ]
+         },
+         {
+          "code": "034.029",
+          "name": "생물학",
+          "credits": 3,
+          "alt_codes": [
+           "F35.103"
+          ]
+         },
+         {
+          "code": "034.033",
+          "name": "생물학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F35.103L"
+          ]
+         },
+         {
+          "code": "033.019",
+          "name": "통계학",
+          "credits": 3,
+          "alt_codes": [
+           "F32.102"
+          ]
+         },
+         {
+          "code": "033.020",
+          "name": "통계학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F32.102L"
+          ]
+         }
+        ],
+        "min_credits": 4
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "me-ge-computing",
@@ -5546,7 +6143,7 @@
     },
     {
      "id": "me-aero-equiv",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"

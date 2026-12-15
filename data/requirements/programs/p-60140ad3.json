@@ -143,7 +143,7 @@
     },
     {
      "id": "aes-elective-60",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -248,34 +248,50 @@
      ],
      "text": "글쓰기와 말하기 4학점: 대학 글쓰기 1 [1-1,1-2] + 대학 글쓰기 2 (인문학·사회과학·과학기술 글쓰기 중 택 1) [1-2,2-1]",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.201",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.202",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s6",
       "s7"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "F11.101",
+          "name": "대학 글쓰기 1",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "F11.201",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.202",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.203",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "hum-ge25-msc",
@@ -656,6 +672,31 @@
        }
       ]
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "split": "인문대학 공통 교양이 학번마다 달라 나눔(update127)"
@@ -784,7 +825,7 @@
     },
     {
      "id": "aes-elective-60",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -1499,6 +1540,31 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "split": "인문대학 공통 교양이 학번마다 달라 나눔(update127)"
@@ -1627,7 +1693,7 @@
     },
     {
      "id": "aes-elective-60",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -2342,6 +2408,31 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "split": "인문대학 공통 교양이 학번마다 달라 나눔(update127)"
@@ -2460,7 +2551,7 @@
     },
     {
      "id": "aes-elective-60",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -3175,6 +3266,26 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "심화(단일) 전공의 전선 인정과목 산입 한도 없음(22학번부터 30학점까지). 전필(19학번~ 4중 3)·전선(18학번~ 30 = 미학과 18 이상·인정 12까지)·부전공(18학번~)은 같음.",
@@ -3294,7 +3405,7 @@
     },
     {
      "id": "aes-elective-60",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single"
      ],
@@ -4009,6 +4120,26 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "심화(단일) 전공의 전선 인정과목 산입 한도 없음(22학번부터 30학점까지). 전필(19학번~ 4중 3)·전선(18학번~ 30 = 미학과 18 이상·인정 12까지)·부전공(18학번~)은 같음.",

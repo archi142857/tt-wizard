@@ -126,51 +126,76 @@
       "parallel"
      ],
      "text": "트랙필수: 고른 트랙의 과목 전부 — 트랙 A(물리학) 3과목 9학점 또는 트랙 B(생물학·화학) 4과목 12학점. 고르지 않은 트랙의 트랙필수는 전선 인정",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "5261.325",
-       "name": "농업동력 및 트랙터",
-       "credits": 3
-      },
-      {
-       "code": "5261.326",
-       "name": "바이오시스템제어 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "5261.425",
-       "name": "생물환경시스템설계",
-       "credits": 3
-      },
-      {
-       "code": "5261.223C",
-       "name": "생체분자개론",
-       "credits": 3
-      },
-      {
-       "code": "5261.429",
-       "name": "생체역학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "5261.323",
-       "name": "생체물성공학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1704.000700",
-       "name": "바이오센서 응용 및 실험",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1",
       "s2"
      ],
-     "note": "A = 5261.325·5261.326·5261.425, B = 5261.223C·5261.429·5261.323·M1704.000700."
+     "note": "A = 5261.325·5261.326·5261.425, B = 5261.223C·5261.429·5261.323·M1704.000700.",
+     "extra": {
+      "paths": [
+       {
+        "name": "트랙 A",
+        "codes": [
+         "5261.325",
+         "5261.326",
+         "5261.425"
+        ],
+        "courses": [
+         {
+          "code": "5261.325",
+          "name": "농업동력 및 트랙터",
+          "credits": 3
+         },
+         {
+          "code": "5261.326",
+          "name": "바이오시스템제어 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "5261.425",
+          "name": "생물환경시스템설계",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "트랙 B",
+        "codes": [
+         "5261.223C",
+         "5261.429",
+         "5261.323",
+         "M1704.000700"
+        ],
+        "courses": [
+         {
+          "code": "5261.223C",
+          "name": "생체분자개론",
+          "credits": 3
+         },
+         {
+          "code": "5261.429",
+          "name": "생체역학 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "5261.323",
+          "name": "생체물성공학 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "M1704.000700",
+          "name": "바이오센서 응용 및 실험",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "bse-major-total",
@@ -185,7 +210,12 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "전공 학점",
+     "auto": "shape"
     },
     {
      "id": "bse-multi",
@@ -200,7 +230,12 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "전공 학점",
+     "auto": "shape"
     },
     {
      "id": "bse-thesis",
@@ -261,7 +296,7 @@
     },
     {
      "id": "bse-multi-apply",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"
@@ -876,32 +911,6 @@
    ],
    "requirements": [
     {
-     "id": "major-total",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 48학점 이상",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s15",
-      "s16"
-     ],
-     "sum": {
-      "of": "major",
-      "by_role": {
-       "single": 60,
-       "parallel": 48
-      }
-     },
-     "name": "전공 학점",
-     "auto": "major_total"
-    },
-    {
      "id": "bse-core",
      "type": "major_required",
      "applies_to": [
@@ -951,50 +960,75 @@
       "parallel"
      ],
      "text": "트랙필수: 고른 트랙 과목 전부 — 트랙 A(물리학) 3과목 9학점 또는 트랙 B(생물학·화학) 4과목 12학점. 고르지 않은 트랙 과목은 전선 인정",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "5261.425",
-       "name": "생물환경시스템설계",
-       "credits": 3
-      },
-      {
-       "code": "5261.326",
-       "name": "바이오시스템제어 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "5261.325",
-       "name": "농업동력 및 트랙터",
-       "credits": 3
-      },
-      {
-       "code": "5261.429",
-       "name": "생체역학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "5261.223C",
-       "name": "생체분자개론",
-       "credits": 3
-      },
-      {
-       "code": "5261.323",
-       "name": "생체물성공학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1704.000700",
-       "name": "바이오센서 응용 및 실험",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s13"
      ],
-     "note": "A = 5261.425·5261.326·5261.325, B = 5261.429·5261.223C·5261.323·M1704.000700. 트랙은 2학년 진입 뒤 첫 학기 말에 고른다."
+     "note": "A = 5261.425·5261.326·5261.325, B = 5261.429·5261.223C·5261.323·M1704.000700. 트랙은 2학년 진입 뒤 첫 학기 말에 고른다.",
+     "extra": {
+      "paths": [
+       {
+        "name": "트랙 A",
+        "codes": [
+         "5261.325",
+         "5261.326",
+         "5261.425"
+        ],
+        "courses": [
+         {
+          "code": "5261.325",
+          "name": "농업동력 및 트랙터",
+          "credits": 3
+         },
+         {
+          "code": "5261.326",
+          "name": "바이오시스템제어 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "5261.425",
+          "name": "생물환경시스템설계",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "트랙 B",
+        "codes": [
+         "5261.429",
+         "5261.223C",
+         "5261.323",
+         "M1704.000700"
+        ],
+        "courses": [
+         {
+          "code": "5261.429",
+          "name": "생체역학 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "5261.223C",
+          "name": "생체분자개론",
+          "credits": 3
+         },
+         {
+          "code": "5261.323",
+          "name": "생체물성공학 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "M1704.000700",
+          "name": "바이오센서 응용 및 실험",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "bse-major-total",
@@ -1009,7 +1043,12 @@
      "status": "확인",
      "src": [
       "s13"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "전공 학점",
+     "auto": "shape"
     },
     {
      "id": "bse-multi",
@@ -1024,7 +1063,12 @@
      "status": "확인",
      "src": [
       "s13"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "전공 학점",
+     "auto": "shape"
     },
     {
      "id": "bse-thesis",
@@ -1083,7 +1127,7 @@
     },
     {
      "id": "bse-multi-apply",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"
@@ -1200,31 +1244,6 @@
    ],
    "requirements": [
     {
-     "id": "major-total",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 48학점 이상",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s21"
-     ],
-     "sum": {
-      "of": "major",
-      "by_role": {
-       "single": 60,
-       "parallel": 48
-      }
-     },
-     "name": "전공 학점",
-     "auto": "major_total"
-    },
-    {
      "id": "bse-core",
      "type": "major_required",
      "applies_to": [
@@ -1274,50 +1293,75 @@
       "parallel"
      ],
      "text": "트랙필수: 트랙 A 3과목 9학점 또는 트랙 B 4과목 12학점(트랙 B 바이오센서 과목은 5261.402)",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "5261.425",
-       "name": "생물환경시스템설계",
-       "credits": 3
-      },
-      {
-       "code": "5261.326",
-       "name": "바이오시스템제어 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "5261.325",
-       "name": "농업동력 및 트랙터",
-       "credits": 3
-      },
-      {
-       "code": "5261.429",
-       "name": "생체역학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "5261.223C",
-       "name": "생체분자개론",
-       "credits": 3
-      },
-      {
-       "code": "5261.323",
-       "name": "생체물성공학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "5261.402",
-       "name": "바이오센서·생체계측 및 실험",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s20"
      ],
-     "note": "A = 5261.325·5261.326·5261.425, B = 5261.223C·5261.429·5261.323·M1704.000700."
+     "note": "A = 5261.325·5261.326·5261.425, B = 5261.223C·5261.429·5261.323·M1704.000700.",
+     "extra": {
+      "paths": [
+       {
+        "name": "트랙 A",
+        "codes": [
+         "5261.325",
+         "5261.326",
+         "5261.425"
+        ],
+        "courses": [
+         {
+          "code": "5261.325",
+          "name": "농업동력 및 트랙터",
+          "credits": 3
+         },
+         {
+          "code": "5261.326",
+          "name": "바이오시스템제어 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "5261.425",
+          "name": "생물환경시스템설계",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "트랙 B",
+        "codes": [
+         "5261.429",
+         "5261.223C",
+         "5261.323",
+         "5261.402"
+        ],
+        "courses": [
+         {
+          "code": "5261.429",
+          "name": "생체역학 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "5261.223C",
+          "name": "생체분자개론",
+          "credits": 3
+         },
+         {
+          "code": "5261.323",
+          "name": "생체물성공학 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "5261.402",
+          "name": "바이오센서·생체계측 및 실험",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "bse-major-total",
@@ -1332,7 +1376,12 @@
      "status": "확인",
      "src": [
       "s13"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "전공 학점",
+     "auto": "shape"
     },
     {
      "id": "bse-multi",
@@ -1347,7 +1396,12 @@
      "status": "확인",
      "src": [
       "s13"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "전공 학점",
+     "auto": "shape"
     },
     {
      "id": "bse-thesis",
@@ -1406,7 +1460,7 @@
     },
     {
      "id": "bse-multi-apply",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"
@@ -1589,99 +1643,169 @@
      "id": "bse-track",
      "type": "major_choose",
      "applies_to": [
-      "single",
-      "parallel"
+      "single"
      ],
      "text": "단일전공 교과목 23학점: Track 공통 9학점 + 고른 Track 1(기계) 또는 Track 2(생물)에서 14학점",
      "min_count": null,
-     "min_credits": 23,
-     "courses": [
-      {
-       "code": "5272.202",
-       "name": "응용공학수학 2 (Track 공통)",
-       "credits": 3
-      },
-      {
-       "code": "5261.423",
-       "name": "마이크로프로세서응용 (Track 공통)",
-       "credits": 3
-      },
-      {
-       "code": "5261.402",
-       "name": "바이오센서·생체계측 및 실험 (Track 공통)",
-       "credits": 3
-      },
-      {
-       "code": "5272.424",
-       "name": "농촌지리정보시스템 및 원격탐사 (Track 공통)",
-       "credits": 3
-      },
-      {
-       "code": "M1704.000600",
-       "name": "농업인공지능개론 (Track 공통)",
-       "credits": 3
-      },
-      {
-       "code": "5261.328A",
-       "name": "농업기계분석과 설계 (Track 1)",
-       "credits": 3
-      },
-      {
-       "code": "5261.330",
-       "name": "기계요소설계학 (Track 1)",
-       "credits": 3
-      },
-      {
-       "code": "5261.325",
-       "name": "농업동력 및 트랙터 (Track 1)",
-       "credits": 3
-      },
-      {
-       "code": "5261.425",
-       "name": "생물환경시스템설계 (Track 1)",
-       "credits": 3
-      },
-      {
-       "code": "5261.329",
-       "name": "정밀농업시스템공학 (Track 1)",
-       "credits": 3
-      },
-      {
-       "code": "5261.222",
-       "name": "동역학 (Track 1)",
-       "credits": 3
-      },
-      {
-       "code": "5261.223C",
-       "name": "생체분자개론 (Track 2)",
-       "credits": 3
-      },
-      {
-       "code": "5261.324",
-       "name": "바이오시스템실험 (Track 2)",
-       "credits": 2
-      },
-      {
-       "code": "5261.424",
-       "name": "수확후 공정공학 및 실험 (Track 2)",
-       "credits": 3
-      },
-      {
-       "code": "519.002",
-       "name": "유기화학 (Track 2)",
-       "credits": 3
-      },
-      {
-       "code": "5251.308",
-       "name": "식품공정학 (Track 2)",
-       "credits": 3
-      }
-     ],
+     "min_credits": 9,
+     "courses": [],
      "status": "확인",
      "src": [
       "s23"
      ],
-     "note": "표3 의 Track 2 '바이오시스템공학생물'은 번호를 못 찾았다."
+     "note": "표3 의 Track 2 '바이오시스템공학생물'은 번호를 못 찾았다.",
+     "extra": {
+      "groups": [
+       {
+        "name": "트랙공통",
+        "courses": [
+         {
+          "code": "5272.202",
+          "name": "응용공학수학 2",
+          "credits": 3
+         },
+         {
+          "code": "5261.423",
+          "name": "마이크로프로세서응용",
+          "credits": 3
+         },
+         {
+          "code": "5261.402",
+          "name": "바이오센서·생체계측 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "5272.424",
+          "name": "농촌지리정보시스템 및 원격탐사",
+          "credits": 3
+         },
+         {
+          "code": "M1704.000600",
+          "name": "농업인공지능개론",
+          "credits": 3
+         },
+         {
+          "code": "326.313",
+          "name": "회귀분석 및 실습",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "마이크로프로세서응용, 바이오센서·생체계측 및 실험, 회귀분석 및 실습",
+        "courses": [
+         {
+          "code": "5261.423",
+          "name": "마이크로프로세서응용",
+          "credits": 3
+         },
+         {
+          "code": "5261.402",
+          "name": "바이오센서·생체계측 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "326.313",
+          "name": "회귀분석 및 실습",
+          "credits": 3
+         }
+        ],
+        "min_count": 2,
+        "also": true
+       }
+      ]
+     },
+     "name": "트랙공통",
+     "auto": "shape"
+    },
+    {
+     "id": "bse-track-2",
+     "type": "major_choose",
+     "applies_to": [
+      "single"
+     ],
+     "text": "단일전공 교과목 23학점: Track 공통 9학점 + 고른 Track 1(기계) 또는 Track 2(생물)에서 14학점",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "트랙 1",
+        "courses": [
+         {
+          "code": "5261.328A",
+          "name": "농업기계분석과 설계",
+          "credits": 3
+         },
+         {
+          "code": "5261.330",
+          "name": "기계요소설계학",
+          "credits": 3
+         },
+         {
+          "code": "5261.325",
+          "name": "농업동력 및 트랙터",
+          "credits": 3
+         },
+         {
+          "code": "5261.425",
+          "name": "생물환경시스템설계",
+          "credits": 3
+         },
+         {
+          "code": "5261.329",
+          "name": "정밀농업시스템공학",
+          "credits": 3
+         },
+         {
+          "code": "5261.222",
+          "name": "동역학",
+          "credits": 3
+         }
+        ],
+        "min_credits": 14
+       },
+       {
+        "name": "트랙 2",
+        "courses": [
+         {
+          "code": "5261.223C",
+          "name": "생체분자개론",
+          "credits": 3
+         },
+         {
+          "code": "5261.324",
+          "name": "바이오시스템실험",
+          "credits": 2
+         },
+         {
+          "code": "5261.424",
+          "name": "수확후 공정공학 및 실험",
+          "credits": 3
+         },
+         {
+          "code": "519.002",
+          "name": "유기화학",
+          "credits": 3
+         },
+         {
+          "code": "5251.308",
+          "name": "식품공정학",
+          "credits": 3
+         }
+        ],
+        "min_credits": 14
+       }
+      ],
+      "min_groups": 1
+     },
+     "name": "선택한 트랙",
+     "auto": "shape"
     },
     {
      "id": "bse-major-total",
@@ -1700,7 +1824,8 @@
      "sum": {
       "of": "major"
      },
-     "auto": "rule_major_sum"
+     "name": "전공 학점",
+     "auto": "shape"
     },
     {
      "id": "bse-multi",
@@ -1719,7 +1844,8 @@
      "sum": {
       "of": "major"
      },
-     "auto": "rule_major_sum"
+     "name": "전공 학점",
+     "auto": "shape"
     },
     {
      "id": "bse-thesis",
@@ -1770,11 +1896,37 @@
      "status": "부분",
      "src": [
       "s23"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23",
+      "s24",
+      "s25",
+      "s26",
+      "s27",
+      "s28"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "bse-multi-apply",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "double",
       "minor"

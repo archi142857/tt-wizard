@@ -24,7 +24,7 @@ def out():
     need = [ROOT / "web" / "data" / "semesters" / "2026-1.json", ROOT / "web" / "data" / "requirements" / "course_map.json"]
     if not all(p.exists() for p in need):
         pytest.skip("web/data 가 없다(python scripts/export_web.py)")
-    r = subprocess.run([NODE, str(ROOT / "tests" / "roadmap_runner.mjs"), str(ROOT)], capture_output=True, text=True, cwd=ROOT, timeout=120)
+    r = subprocess.run([NODE, str(ROOT / "tests" / "roadmap_runner.mjs"), str(ROOT)], capture_output=True, text=True, cwd=ROOT, timeout=400)  # 40초쯤이지만 PC 가 바쁘면 두 배 넘게 걸린다
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
@@ -357,7 +357,9 @@ def test_ge_slots_add_up(out):
     free, stated, took, none = u["total"]
     assert free["열쇠"] == [9, 3] and free["자유 선택"] == [27, 9]  # 33 + 3 = 36학점
     assert stated["교양"] == [6, 2] and took["열쇠"] == [6, 2] and took["교양"] == [3, 1] and "교양" not in none  # 판의 교양 학점 15 - 얻은 교양 6 - 열쇠 6 = 3
-    assert u["ge"]["n"] > 400 and u["ge"]["off"] == []  # 레포 자료 모두
+    # 레포 자료 모두. 건축학과 두 과정은 요건 줄을 다 채우면 교양 40학점을 넘는 것이 맞다: 공학수학 1 을 교양이 아닌 과목으로 대신할 수 있어 '수학 6~9학점'이다(update190)
+    off = [x for x in u["ge"]["off"] if not (x[0] in ("건축학전공(5년제)", "건축공학전공") and 0 < x[3] - x[2] <= 3)]
+    assert u["ge"]["n"] > 400 and off == [] and len(u["ge"]["off"]) == 4
 
 
 def test_required_courses_not_offered_yet(out):
@@ -564,3 +566,27 @@ def test_required_links_hold_for_every_program(out):
     """레포 자료 모두(주전공 과정마다 2022, 2026학번): 넣은 과목의 필수 선이수가 다 앞에 있고, 글쓰기를 고르는 자리는 한 학기에 하나. 이름이나 학점을 모르는 과목을 넣지 않는다"""
     r = out["u187"]["repo"]
     assert r["plans"] > 200 and r["links"] > 100 and r["broken"] == [] and r["writing"] == [] and r["named"] == []
+
+
+def test_picked_courses_fill_the_row(out):
+    """분야나 갈래가 있는 줄과 서로 겹치는 줄(update190): 넣은 과목을 다 들으면 줄이 찬다. 전에는 분야를 보지 않고 앞에서부터 골라 '트랙 하나에서 14학점' 같은 줄이 안 찼다"""
+    w = out["u190"]
+    # 트랙 하나에서 6학점, 들은 과목이 있는 트랙부터, 분야마다 하나, 꼭 듣는 과목이 낀 목록, 한 분야에서 둘 이상
+    assert w["groups"] == ["A1 A2", "B1", "A1 B1", "A1 B3", "A1 A2 B1"]
+    # 작은 줄이 큰 줄 안에 들면 세 과목으로 둘을 채우고, 함께 셀 수 없는 두 줄에는 다른 과목을
+    assert w["rows"] == ["A1 A2 B1", "A1 B2"]
+    assert w["electives"] == 2  # '전공선택 6학점'은 넣은 전필 9학점을 빼지 않는다
+    # 교양: 다 들어야 하는 글쓰기 1 은 과목으로 나머지는 자리로, 갈래를 고르면 자리, 갈래가 하나면 과목, 전공필수가 대신 채운 글쓰기 2 는 자리 없음.
+    # 대신 들어도 될 뿐인 과목(or_codes, 사범대의 논술 과목)이 전공필수에 있어도 글쓰기 2 자리는 둔다: 교양 학점은 그대로 채워야 한다
+    assert w["ge"] == [["W1", [2]], ["", [3]], ["W1 W2", []], ["D1 W1", []], ["D1 W1", [2]]]
+    assert w["teaching"] == [[], ["교직"]]
+
+
+def test_plan_completes_every_major_row(out):
+    """레포 자료 모두(2022, 2026학번): 로드맵대로 다 들은 학생의 전공 쪽 줄에 남은 것이 없다. 앱이 끝까지 못 세는 줄은 '목록을 다 들어도 모자란 조건' 으로만 남는다
+    (학기마다 다시 듣는 전공실기, 학과가 인정하는 과목까지 세는 줄)"""
+    w = out["u190"]
+    assert w["still"] == []
+    assert {reason for *_, reason in w["asked"]} == {"목록을 다 들어도 모자란 조건"}
+    assert {rid for _, _, rid, _ in w["asked"]} <= {"vocal-core", "comp-core", "cond-core", "musicology-core", "piano-core", "wind-core", "string-core", "korean-core",
+                                                     "korean-req-elective", "edu-his-extra", "premed-major-elective", "sdm-core"}

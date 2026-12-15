@@ -100,7 +100,7 @@
       "parallel"
      ],
      "text": "500.170 산림과학개론(2학점) 반드시 이수(전선 인정)",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -113,7 +113,8 @@
      "src": [
       "s1",
       "s2"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "forestenv-thesis",
@@ -822,7 +823,7 @@
       "parallel"
      ],
      "text": "500.170 산림과학개론(2학점) 반드시 이수(전선 인정)",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -835,7 +836,8 @@
      "src": [
       "s1",
       "s2"
-     ]
+     ],
+     "auto": "shape"
     },
     {
      "id": "forestenv-thesis",

@@ -208,38 +208,64 @@
      "text": "교과교육: 화학교육론 포함 3과목 8학점 이상",
      "min_count": 3,
      "min_credits": 8,
-     "courses": [
-      {
-       "code": "718.316",
-       "name": "화학교육론",
-       "credits": 3
-      },
-      {
-       "code": "718.419",
-       "name": "화학교재연구 및 지도법",
-       "credits": 3
-      },
-      {
-       "code": "718.442",
-       "name": "화학교육연구",
-       "credits": 3
-      },
-      {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1"
      ],
-     "extra": {
+     "extra_research": {
       "group": "교직",
       "must_include": [
        "718.316"
       ]
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "교과교육",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         },
+         {
+          "code": "718.419",
+          "name": "화학교재연구 및 지도법",
+          "credits": 3
+         },
+         {
+          "code": "718.442",
+          "name": "화학교육연구",
+          "credits": 3
+         },
+         {
+          "code": "700.401A",
+          "name": "과학논리 및 논술",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "화학교육론",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape",
+     "shares": [
+      "edu-chem-core",
+      "edu-chem-req-electives",
+      "edu-chem-ge-writing"
+     ]
     },
     {
      "id": "edu-chem-basic",
@@ -328,6 +354,36 @@
      "note": "학과 목록 학점 합은 18이라 19를 채우려면 추천 타과 과목이 필요할 수 있음."
     },
     {
+     "id": "edu-chem-teach-intro",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교육학개론(701.101A, 2학점) 필수",
+     "min_count": 1,
+     "min_credits": 2,
+     "courses": [
+      {
+       "code": "701.101A",
+       "name": "교육학개론",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s3",
+      "s4",
+      "s1"
+     ],
+     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
+     "credit": "general",
+     "extra_research": {
+      "group": "교직"
+     },
+     "auto": "shape"
+    },
+    {
      "id": "edu-chem-teach-theory",
      "type": "other",
      "applies_to": [
@@ -392,37 +448,11 @@
       "s1"
      ],
      "note": "'기타 교직이론에 관한 과목'도 인정될 수 있음(국어교육과 자료). 밑줄 과목은 과학교육계 개설 교직 분반 이수.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
-    },
-    {
-     "id": "edu-chem-teach-intro",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교육학개론(701.101A, 2학점) 필수",
-     "min_count": 1,
-     "min_credits": 2,
-     "courses": [
-      {
-       "code": "701.101A",
-       "name": "교육학개론",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s3",
-      "s4",
-      "s1"
-     ],
-     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
-     "extra": {
-      "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-literacy",
@@ -463,7 +493,8 @@
       "s1"
      ],
      "note": "교직소양 최저는 6학점으로 적힌 곳도 있으나 2024학번 이후는 네 과목(7학점) 필수. 선택 교직소양(다문화교육의 이해 700.025, 인공지능 교과 융합 교육론 기초 T2184.002200, 중급 교과-소프트웨어 융합교육론 T1831.001200)은 교직 학점으로 셈.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직",
       "optional_courses": [
        {
@@ -488,7 +519,8 @@
         "catalog_class": "교직 (사범대학, 2026-2)"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-practice",
@@ -524,9 +556,11 @@
       "s1"
      ],
      "note": "학교현장실습은 4학년 1학기 4주, 7학기 이상 등록·98학점 이상 취득 뒤(국어·지리·역사·체육 자료). 선수 조건은 앱이 학기·학점으로 일부 확인 가능.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-total",
@@ -622,14 +656,23 @@
       {
        "code": "F11.203",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "700.401A"
+       ],
+       "or_codes": [
+        "700.401A"
+       ]
       }
      ],
      "status": "확인",
      "src": [
       "s10"
      ],
-     "note": "'대학 글쓰기 2'는 '과학논리 및 논술'로 대체 가능. 대체해도 교양 최저 학점은 채워야 함."
+     "note": "'대학 글쓰기 2'는 '과학논리 및 논술'로 대체 가능. 대체해도 교양 최저 학점은 채워야 함.",
+     "shares": [
+      "edu-chem-req-electives"
+     ]
     },
     {
      "id": "edu-chem-ge-lang",
@@ -1328,38 +1371,64 @@
      "text": "교과교육: 화학교육론 포함 3과목 8학점 이상",
      "min_count": 3,
      "min_credits": 8,
-     "courses": [
-      {
-       "code": "718.316",
-       "name": "화학교육론",
-       "credits": 3
-      },
-      {
-       "code": "718.419",
-       "name": "화학교재연구 및 지도법",
-       "credits": 3
-      },
-      {
-       "code": "718.442",
-       "name": "화학교육연구",
-       "credits": 3
-      },
-      {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1"
      ],
-     "extra": {
+     "extra_research": {
       "group": "교직",
       "must_include": [
        "718.316"
       ]
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "교과교육",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         },
+         {
+          "code": "718.419",
+          "name": "화학교재연구 및 지도법",
+          "credits": 3
+         },
+         {
+          "code": "718.442",
+          "name": "화학교육연구",
+          "credits": 3
+         },
+         {
+          "code": "700.401A",
+          "name": "과학논리 및 논술",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "화학교육론",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape",
+     "shares": [
+      "edu-chem-core",
+      "edu-chem-req-electives",
+      "edu-chem-geold-writing"
+     ]
     },
     {
      "id": "edu-chem-basic",
@@ -1448,6 +1517,36 @@
      "note": "학과 목록 학점 합은 18이라 19를 채우려면 추천 타과 과목이 필요할 수 있음."
     },
     {
+     "id": "edu-chem-teach-intro",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교육학개론(701.101A, 2학점) 필수",
+     "min_count": 1,
+     "min_credits": 2,
+     "courses": [
+      {
+       "code": "701.101A",
+       "name": "교육학개론",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s3",
+      "s4",
+      "s1"
+     ],
+     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
+     "credit": "general",
+     "extra_research": {
+      "group": "교직"
+     },
+     "auto": "shape"
+    },
+    {
      "id": "edu-chem-teach-theory",
      "type": "other",
      "applies_to": [
@@ -1512,37 +1611,11 @@
       "s1"
      ],
      "note": "'기타 교직이론에 관한 과목'도 인정될 수 있음(국어교육과 자료). 밑줄 과목은 과학교육계 개설 교직 분반 이수.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
-    },
-    {
-     "id": "edu-chem-teach-intro",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교육학개론(701.101A, 2학점) 필수",
-     "min_count": 1,
-     "min_credits": 2,
-     "courses": [
-      {
-       "code": "701.101A",
-       "name": "교육학개론",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s3",
-      "s4",
-      "s1"
-     ],
-     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
-     "extra": {
-      "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-literacy",
@@ -1583,7 +1656,8 @@
       "s1"
      ],
      "note": "교직소양 최저는 6학점으로 적힌 곳도 있으나 2024학번 이후는 네 과목(7학점) 필수. 선택 교직소양(다문화교육의 이해 700.025, 인공지능 교과 융합 교육론 기초 T2184.002200, 중급 교과-소프트웨어 융합교육론 T1831.001200)은 교직 학점으로 셈.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직",
       "optional_courses": [
        {
@@ -1608,7 +1682,8 @@
         "catalog_class": "교직 (사범대학, 2026-2)"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-practice",
@@ -1644,9 +1719,11 @@
       "s1"
      ],
      "note": "학교현장실습은 4학년 1학기 4주, 7학기 이상 등록·98학점 이상 취득 뒤(국어·지리·역사·체육 자료). 선수 조건은 앱이 학기·학점으로 일부 확인 가능.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-total",
@@ -1716,7 +1793,29 @@
      "src": [
       "s11",
       "s12"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
+     "min_count": null,
+     "min_credits": 52,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s16",
+      "s19"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-chem-minor",
@@ -1732,7 +1831,29 @@
      "src": [
       "s11",
       "s12"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s16",
+      "s19"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-chem-geold-total",
@@ -1769,22 +1890,22 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "700.401A",
+        "F11.203"
+       ],
+       "or_codes": [
+        "700.401A"
+       ]
       }
      ],
      "status": "확인",
@@ -1793,7 +1914,10 @@
       "s18",
       "s16"
      ],
-     "note": "'대학 글쓰기 2'는 학과 '과학논리 및 논술'로 대체 가능(대체해도 교양 총학점은 채워야 함). 옛 번호(2024년까지)와 2025-1 뒤 같은 이름 새 번호를 함께 넣음. 생물교육과 안내: 2025학년도 신설 교양 과목은 2024학번 이전에게 교양 총학점에는 들지만 영역 필수로는 인정되지 않음(예: 컴퓨팅 기초-처음 만나는 데이터, 컴퓨팅 핵심-데이터 중심의 인공지능, 베리타스)."
+     "note": "'대학 글쓰기 2'는 학과 '과학논리 및 논술'로 대체 가능(대체해도 교양 총학점은 채워야 함). 옛 번호(2024년까지)와 2025-1 뒤 같은 이름 새 번호를 함께 넣음. 생물교육과 안내: 2025학년도 신설 교양 과목은 2024학번 이전에게 교양 총학점에는 들지만 영역 필수로는 인정되지 않음(예: 컴퓨팅 기초-처음 만나는 데이터, 컴퓨팅 핵심-데이터 중심의 인공지능, 베리타스).",
+     "shares": [
+      "edu-chem-req-electives"
+     ]
     },
     {
      "id": "edu-chem-geold-lang",
@@ -1805,108 +1929,7 @@
      "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
      "min_count": 2,
      "min_credits": 6,
-     "courses": [
-      {
-       "code": "L0441.000600",
-       "name": "대학영어 1",
-       "credits": 3
-      },
-      {
-       "code": "F21.101",
-       "name": "대학영어 1",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000700",
-       "name": "대학영어 2: 글쓰기",
-       "credits": 3
-      },
-      {
-       "code": "F21.201",
-       "name": "대학영어 2: 글쓰기",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000800",
-       "name": "대학영어 2: 말하기",
-       "credits": 3
-      },
-      {
-       "code": "F21.202",
-       "name": "대학영어 2: 말하기",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001500",
-       "name": "고급영어: 문학",
-       "credits": 3
-      },
-      {
-       "code": "F21.301",
-       "name": "고급영어: 문학",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001300",
-       "name": "고급영어: 문화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "F21.302",
-       "name": "고급영어: 문화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001400",
-       "name": "고급영어: 발표",
-       "credits": 3
-      },
-      {
-       "code": "F21.303",
-       "name": "고급영어: 발표",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000900",
-       "name": "고급영어: 산문",
-       "credits": 3
-      },
-      {
-       "code": "F21.304",
-       "name": "고급영어: 산문",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001200",
-       "name": "고급영어: 연극",
-       "credits": 3
-      },
-      {
-       "code": "F21.305",
-       "name": "고급영어: 연극",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001100",
-       "name": "고급영어: 영화",
-       "credits": 3
-      },
-      {
-       "code": "F21.306",
-       "name": "고급영어: 영화",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001000",
-       "name": "고급영어: 학술작문",
-       "credits": 3
-      },
-      {
-       "code": "F21.307",
-       "name": "고급영어: 학술작문",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s17",
@@ -1933,23 +1956,93 @@
        },
        {
         "name": "영어",
-        "codes": [
-         "L0441.000600",
-         "L0441.000700",
-         "L0441.000800",
-         "L0441.000900",
-         "L0441.001000",
-         "L0441.001100",
-         "L0441.001200",
-         "L0441.001300",
-         "L0441.001400",
-         "L0441.001500"
-        ],
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
         "teps_max": 525,
-        "english": true
+        "english": true,
+        "courses": [
+         {
+          "code": "L0441.000600",
+          "name": "대학영어 1",
+          "credits": 3,
+          "alt_codes": [
+           "F21.101"
+          ]
+         },
+         {
+          "code": "L0441.000700",
+          "name": "대학영어 2: 글쓰기",
+          "credits": 3,
+          "alt_codes": [
+           "F21.201"
+          ]
+         },
+         {
+          "code": "L0441.000800",
+          "name": "대학영어 2: 말하기",
+          "credits": 3,
+          "alt_codes": [
+           "F21.202"
+          ]
+         },
+         {
+          "code": "L0441.000900",
+          "name": "고급영어: 산문",
+          "credits": 3,
+          "alt_codes": [
+           "F21.304"
+          ]
+         },
+         {
+          "code": "L0441.001000",
+          "name": "고급영어: 학술작문",
+          "credits": 3,
+          "alt_codes": [
+           "F21.307"
+          ]
+         },
+         {
+          "code": "L0441.001100",
+          "name": "고급영어: 영화",
+          "credits": 3,
+          "alt_codes": [
+           "F21.306"
+          ]
+         },
+         {
+          "code": "L0441.001200",
+          "name": "고급영어: 연극",
+          "credits": 3,
+          "alt_codes": [
+           "F21.305"
+          ]
+         },
+         {
+          "code": "L0441.001300",
+          "name": "고급영어: 문화와 사회",
+          "credits": 3,
+          "alt_codes": [
+           "F21.302"
+          ]
+         },
+         {
+          "code": "L0441.001400",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "F21.303"
+          ]
+         },
+         {
+          "code": "L0441.001500",
+          "name": "고급영어: 문학",
+          "credits": 3,
+          "alt_codes": [
+           "F21.301"
+          ]
+         }
+        ]
        }
       ],
       "not_counted": [
@@ -1980,42 +2073,34 @@
       {
        "code": "L0442.000100",
        "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.104"
+       ]
       },
       {
        "code": "L0442.000200",
        "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.104L"
+       ]
       },
       {
        "code": "L0442.000500",
        "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.106"
+       ]
       },
       {
        "code": "L0442.000600",
        "name": "고급수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.106L"
+       ]
       }
      ],
      "status": "확인",
@@ -2040,102 +2125,82 @@
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.009",
        "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
       },
       {
        "code": "034.003",
        "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
       },
       {
        "code": "034.005",
        "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.022",
        "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
       },
       {
        "code": "034.027",
        "name": "생물학 1",
-       "credits": 3
-      },
-      {
-       "code": "F35.104",
-       "name": "생물학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.104"
+       ]
       },
       {
        "code": "034.031",
        "name": "생물학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F35.104L",
-       "name": "생물학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.104L"
+       ]
       },
       {
        "code": "034.044",
        "name": "지구과학",
-       "credits": 3
-      },
-      {
-       "code": "F36.102",
-       "name": "지구과학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F36.102"
+       ]
       },
       {
        "code": "034.045",
        "name": "지구과학실험",
-       "credits": 1
-      },
-      {
-       "code": "F36.102L",
-       "name": "지구과학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F36.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -2160,42 +2225,34 @@
       {
        "code": "L0444.000400",
        "name": "컴퓨팅 기초: 처음 만나는 컴퓨팅",
-       "credits": 3
-      },
-      {
-       "code": "F37.101",
-       "name": "컴퓨팅 기초: 처음 만나는 컴퓨팅",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.101"
+       ]
       },
       {
        "code": "L0444.000500",
        "name": "컴퓨팅 핵심: 컴퓨터로 생각하기",
-       "credits": 3
-      },
-      {
-       "code": "F37.204",
-       "name": "컴퓨팅 핵심: 컴퓨터로 생각하기",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.204"
+       ]
       },
       {
        "code": "L0444.000800",
        "name": "컴퓨팅 응용: 데이터사이언스의 기초",
-       "credits": 3
-      },
-      {
-       "code": "F37.302",
-       "name": "컴퓨팅 응용: 데이터사이언스의 기초",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.302"
+       ]
       },
       {
        "code": "L0444.000700",
        "name": "컴퓨팅 응용: 자연어처리의 기초",
-       "credits": 3
-      },
-      {
-       "code": "F37.303",
-       "name": "컴퓨팅 응용: 자연어처리의 기초",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.303"
+       ]
       },
       {
        "code": "L0444.000600",
@@ -2205,12 +2262,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -2581,38 +2636,64 @@
      "text": "교과교육: 화학교육론 포함 3과목 8학점 이상",
      "min_count": 3,
      "min_credits": 8,
-     "courses": [
-      {
-       "code": "718.316",
-       "name": "화학교육론",
-       "credits": 3
-      },
-      {
-       "code": "718.419",
-       "name": "화학교재연구 및 지도법",
-       "credits": 3
-      },
-      {
-       "code": "718.442",
-       "name": "화학교육연구",
-       "credits": 3
-      },
-      {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1"
      ],
-     "extra": {
+     "extra_research": {
       "group": "교직",
       "must_include": [
        "718.316"
       ]
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "교과교육",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         },
+         {
+          "code": "718.419",
+          "name": "화학교재연구 및 지도법",
+          "credits": 3
+         },
+         {
+          "code": "718.442",
+          "name": "화학교육연구",
+          "credits": 3
+         },
+         {
+          "code": "700.401A",
+          "name": "과학논리 및 논술",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "화학교육론",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape",
+     "shares": [
+      "edu-chem-core",
+      "edu-chem-req-electives",
+      "edu-chem-geold-writing"
+     ]
     },
     {
      "id": "edu-chem-basic",
@@ -2701,6 +2782,36 @@
      "note": "학과 목록 학점 합은 18이라 19를 채우려면 추천 타과 과목이 필요할 수 있음."
     },
     {
+     "id": "edu-chem-teach-intro",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교육학개론(701.101A, 2학점) 필수",
+     "min_count": 1,
+     "min_credits": 2,
+     "courses": [
+      {
+       "code": "701.101A",
+       "name": "교육학개론",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s3",
+      "s4",
+      "s1"
+     ],
+     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
+     "credit": "general",
+     "extra_research": {
+      "group": "교직"
+     },
+     "auto": "shape"
+    },
+    {
      "id": "edu-chem-teach-theory",
      "type": "other",
      "applies_to": [
@@ -2765,37 +2876,11 @@
       "s1"
      ],
      "note": "'기타 교직이론에 관한 과목'도 인정될 수 있음(국어교육과 자료). 밑줄 과목은 과학교육계 개설 교직 분반 이수.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
-    },
-    {
-     "id": "edu-chem-teach-intro",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교육학개론(701.101A, 2학점) 필수",
-     "min_count": 1,
-     "min_credits": 2,
-     "courses": [
-      {
-       "code": "701.101A",
-       "name": "교육학개론",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s3",
-      "s4",
-      "s1"
-     ],
-     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
-     "extra": {
-      "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-literacy",
@@ -2830,7 +2915,8 @@
       "s21"
      ],
      "note": "교원양성혁신센터 무시험검정 표: 2013~2020·2021 이후 입학자 교직소양 6학점(3과목), 2024 이후 입학자 7학점(4과목). 선택 교직소양(다문화교육의 이해 700.025, 교과-소프트웨어 융합역량 교육론 I T2184.001900, 인공지능 교과 융합 교육론 기초 T2184.002200)은 교직 학점으로 셈.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직",
       "optional_courses": [
        {
@@ -2855,7 +2941,8 @@
         "catalog_class": "교직 (사범대학, 2026-2)"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-practice",
@@ -2891,9 +2978,11 @@
       "s1"
      ],
      "note": "학교현장실습은 4학년 1학기 4주, 7학기 이상 등록·98학점 이상 취득 뒤(국어·지리·역사·체육 자료). 선수 조건은 앱이 학기·학점으로 일부 확인 가능.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-total",
@@ -3013,22 +3102,22 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "700.401A",
+        "F11.203"
+       ],
+       "or_codes": [
+        "700.401A"
+       ]
       }
      ],
      "status": "확인",
@@ -3037,7 +3126,10 @@
       "s18",
       "s16"
      ],
-     "note": "'대학 글쓰기 2'는 학과 '과학논리 및 논술'로 대체 가능(대체해도 교양 총학점은 채워야 함). 옛 번호(2024년까지)와 2025-1 뒤 같은 이름 새 번호를 함께 넣음. 생물교육과 안내: 2025학년도 신설 교양 과목은 2024학번 이전에게 교양 총학점에는 들지만 영역 필수로는 인정되지 않음(예: 컴퓨팅 기초-처음 만나는 데이터, 컴퓨팅 핵심-데이터 중심의 인공지능, 베리타스)."
+     "note": "'대학 글쓰기 2'는 학과 '과학논리 및 논술'로 대체 가능(대체해도 교양 총학점은 채워야 함). 옛 번호(2024년까지)와 2025-1 뒤 같은 이름 새 번호를 함께 넣음. 생물교육과 안내: 2025학년도 신설 교양 과목은 2024학번 이전에게 교양 총학점에는 들지만 영역 필수로는 인정되지 않음(예: 컴퓨팅 기초-처음 만나는 데이터, 컴퓨팅 핵심-데이터 중심의 인공지능, 베리타스).",
+     "shares": [
+      "edu-chem-req-electives"
+     ]
     },
     {
      "id": "edu-chem-geold-lang",
@@ -3049,108 +3141,7 @@
      "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
      "min_count": 2,
      "min_credits": 6,
-     "courses": [
-      {
-       "code": "L0441.000600",
-       "name": "대학영어 1",
-       "credits": 3
-      },
-      {
-       "code": "F21.101",
-       "name": "대학영어 1",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000700",
-       "name": "대학영어 2: 글쓰기",
-       "credits": 3
-      },
-      {
-       "code": "F21.201",
-       "name": "대학영어 2: 글쓰기",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000800",
-       "name": "대학영어 2: 말하기",
-       "credits": 3
-      },
-      {
-       "code": "F21.202",
-       "name": "대학영어 2: 말하기",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001500",
-       "name": "고급영어: 문학",
-       "credits": 3
-      },
-      {
-       "code": "F21.301",
-       "name": "고급영어: 문학",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001300",
-       "name": "고급영어: 문화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "F21.302",
-       "name": "고급영어: 문화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001400",
-       "name": "고급영어: 발표",
-       "credits": 3
-      },
-      {
-       "code": "F21.303",
-       "name": "고급영어: 발표",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000900",
-       "name": "고급영어: 산문",
-       "credits": 3
-      },
-      {
-       "code": "F21.304",
-       "name": "고급영어: 산문",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001200",
-       "name": "고급영어: 연극",
-       "credits": 3
-      },
-      {
-       "code": "F21.305",
-       "name": "고급영어: 연극",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001100",
-       "name": "고급영어: 영화",
-       "credits": 3
-      },
-      {
-       "code": "F21.306",
-       "name": "고급영어: 영화",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001000",
-       "name": "고급영어: 학술작문",
-       "credits": 3
-      },
-      {
-       "code": "F21.307",
-       "name": "고급영어: 학술작문",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s17",
@@ -3177,23 +3168,93 @@
        },
        {
         "name": "영어",
-        "codes": [
-         "L0441.000600",
-         "L0441.000700",
-         "L0441.000800",
-         "L0441.000900",
-         "L0441.001000",
-         "L0441.001100",
-         "L0441.001200",
-         "L0441.001300",
-         "L0441.001400",
-         "L0441.001500"
-        ],
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
         "teps_max": 525,
-        "english": true
+        "english": true,
+        "courses": [
+         {
+          "code": "L0441.000600",
+          "name": "대학영어 1",
+          "credits": 3,
+          "alt_codes": [
+           "F21.101"
+          ]
+         },
+         {
+          "code": "L0441.000700",
+          "name": "대학영어 2: 글쓰기",
+          "credits": 3,
+          "alt_codes": [
+           "F21.201"
+          ]
+         },
+         {
+          "code": "L0441.000800",
+          "name": "대학영어 2: 말하기",
+          "credits": 3,
+          "alt_codes": [
+           "F21.202"
+          ]
+         },
+         {
+          "code": "L0441.000900",
+          "name": "고급영어: 산문",
+          "credits": 3,
+          "alt_codes": [
+           "F21.304"
+          ]
+         },
+         {
+          "code": "L0441.001000",
+          "name": "고급영어: 학술작문",
+          "credits": 3,
+          "alt_codes": [
+           "F21.307"
+          ]
+         },
+         {
+          "code": "L0441.001100",
+          "name": "고급영어: 영화",
+          "credits": 3,
+          "alt_codes": [
+           "F21.306"
+          ]
+         },
+         {
+          "code": "L0441.001200",
+          "name": "고급영어: 연극",
+          "credits": 3,
+          "alt_codes": [
+           "F21.305"
+          ]
+         },
+         {
+          "code": "L0441.001300",
+          "name": "고급영어: 문화와 사회",
+          "credits": 3,
+          "alt_codes": [
+           "F21.302"
+          ]
+         },
+         {
+          "code": "L0441.001400",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "F21.303"
+          ]
+         },
+         {
+          "code": "L0441.001500",
+          "name": "고급영어: 문학",
+          "credits": 3,
+          "alt_codes": [
+           "F21.301"
+          ]
+         }
+        ]
        }
       ],
       "not_counted": [
@@ -3224,42 +3285,34 @@
       {
        "code": "L0442.000100",
        "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.104"
+       ]
       },
       {
        "code": "L0442.000200",
        "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.104L"
+       ]
       },
       {
        "code": "L0442.000500",
        "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.106"
+       ]
       },
       {
        "code": "L0442.000600",
        "name": "고급수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.106L"
+       ]
       }
      ],
      "status": "확인",
@@ -3284,102 +3337,82 @@
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.009",
        "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
       },
       {
        "code": "034.003",
        "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
       },
       {
        "code": "034.005",
        "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.022",
        "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
       },
       {
        "code": "034.027",
        "name": "생물학 1",
-       "credits": 3
-      },
-      {
-       "code": "F35.104",
-       "name": "생물학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.104"
+       ]
       },
       {
        "code": "034.031",
        "name": "생물학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F35.104L",
-       "name": "생물학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.104L"
+       ]
       },
       {
        "code": "034.044",
        "name": "지구과학",
-       "credits": 3
-      },
-      {
-       "code": "F36.102",
-       "name": "지구과학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F36.102"
+       ]
       },
       {
        "code": "034.045",
        "name": "지구과학실험",
-       "credits": 1
-      },
-      {
-       "code": "F36.102L",
-       "name": "지구과학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F36.102L"
+       ]
       }
      ],
      "status": "확인",
@@ -3404,42 +3437,34 @@
       {
        "code": "L0444.000400",
        "name": "컴퓨팅 기초: 처음 만나는 컴퓨팅",
-       "credits": 3
-      },
-      {
-       "code": "F37.101",
-       "name": "컴퓨팅 기초: 처음 만나는 컴퓨팅",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.101"
+       ]
       },
       {
        "code": "L0444.000500",
        "name": "컴퓨팅 핵심: 컴퓨터로 생각하기",
-       "credits": 3
-      },
-      {
-       "code": "F37.204",
-       "name": "컴퓨팅 핵심: 컴퓨터로 생각하기",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.204"
+       ]
       },
       {
        "code": "L0444.000800",
        "name": "컴퓨팅 응용: 데이터사이언스의 기초",
-       "credits": 3
-      },
-      {
-       "code": "F37.302",
-       "name": "컴퓨팅 응용: 데이터사이언스의 기초",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.302"
+       ]
       },
       {
        "code": "L0444.000700",
        "name": "컴퓨팅 응용: 자연어처리의 기초",
-       "credits": 3
-      },
-      {
-       "code": "F37.303",
-       "name": "컴퓨팅 응용: 자연어처리의 기초",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.303"
+       ]
       },
       {
        "code": "L0444.000600",
@@ -3449,12 +3474,10 @@
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -3856,38 +3879,64 @@
      "text": "교과교육: 화학교육론 포함 3과목 8학점 이상",
      "min_count": 3,
      "min_credits": 8,
-     "courses": [
-      {
-       "code": "718.316",
-       "name": "화학교육론",
-       "credits": 3
-      },
-      {
-       "code": "718.419",
-       "name": "화학교재연구 및 지도법",
-       "credits": 3
-      },
-      {
-       "code": "718.442",
-       "name": "화학교육연구",
-       "credits": 3
-      },
-      {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s1"
      ],
-     "extra": {
+     "extra_research": {
       "group": "교직",
       "must_include": [
        "718.316"
       ]
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "교과교육",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         },
+         {
+          "code": "718.419",
+          "name": "화학교재연구 및 지도법",
+          "credits": 3
+         },
+         {
+          "code": "718.442",
+          "name": "화학교육연구",
+          "credits": 3
+         },
+         {
+          "code": "700.401A",
+          "name": "과학논리 및 논술",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "화학교육론",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape",
+     "shares": [
+      "edu-chem-core",
+      "edu-chem-req-electives",
+      "edu-chem-geold-writing"
+     ]
     },
     {
      "id": "edu-chem-basic",
@@ -3976,6 +4025,36 @@
      "note": "학과 목록 학점 합은 18이라 19를 채우려면 추천 타과 과목이 필요할 수 있음."
     },
     {
+     "id": "edu-chem-teach-intro",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교육학개론(701.101A, 2학점) 필수",
+     "min_count": 1,
+     "min_credits": 2,
+     "courses": [
+      {
+       "code": "701.101A",
+       "name": "교육학개론",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s3",
+      "s4",
+      "s1"
+     ],
+     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
+     "credit": "general",
+     "extra_research": {
+      "group": "교직"
+     },
+     "auto": "shape"
+    },
+    {
      "id": "edu-chem-teach-theory",
      "type": "other",
      "applies_to": [
@@ -4040,37 +4119,11 @@
       "s1"
      ],
      "note": "'기타 교직이론에 관한 과목'도 인정될 수 있음(국어교육과 자료). 밑줄 과목은 과학교육계 개설 교직 분반 이수.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
-    },
-    {
-     "id": "edu-chem-teach-intro",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교육학개론(701.101A, 2학점) 필수",
-     "min_count": 1,
-     "min_credits": 2,
-     "courses": [
-      {
-       "code": "701.101A",
-       "name": "교육학개론",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s3",
-      "s4",
-      "s1"
-     ],
-     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
-     "extra": {
-      "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-literacy",
@@ -4105,7 +4158,8 @@
       "s21"
      ],
      "note": "교원양성혁신센터 무시험검정 표: 2013~2020·2021 이후 입학자 교직소양 6학점(3과목), 2024 이후 입학자 7학점(4과목). 선택 교직소양(다문화교육의 이해 700.025, 교과-소프트웨어 융합역량 교육론 I T2184.001900, 인공지능 교과 융합 교육론 기초 T2184.002200)은 교직 학점으로 셈.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직",
       "optional_courses": [
        {
@@ -4130,7 +4184,8 @@
         "catalog_class": "교직 (사범대학, 2026-2)"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-practice",
@@ -4166,9 +4221,11 @@
       "s1"
      ],
      "note": "학교현장실습은 4학년 1학기 4주, 7학기 이상 등록·98학점 이상 취득 뒤(국어·지리·역사·체육 자료). 선수 조건은 앱이 학기·학점으로 일부 확인 가능.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-total",
@@ -4235,7 +4292,31 @@
      "src": [
       "s11",
       "s12"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
+     "min_count": null,
+     "min_credits": 52,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s18",
+      "s24",
+      "s23",
+      "s25"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-chem-minor",
@@ -4251,7 +4332,31 @@
      "src": [
       "s11",
       "s12"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s18",
+      "s24",
+      "s23",
+      "s25"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-chem-geold-total",
@@ -4289,22 +4394,22 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "700.401A",
+        "F11.203"
+       ],
+       "or_codes": [
+        "700.401A"
+       ]
       }
      ],
      "status": "확인",
@@ -4313,7 +4418,10 @@
       "s18",
       "s16"
      ],
-     "note": "'대학 글쓰기 2'는 학과 '과학논리 및 논술'로 대체 가능(대체해도 교양 총학점은 채워야 함). 옛 번호(2024년까지)와 2025-1 뒤 같은 이름 새 번호를 함께 넣음. 생물교육과 안내: 2025학년도 신설 교양 과목은 2024학번 이전에게 교양 총학점에는 들지만 영역 필수로는 인정되지 않음(예: 컴퓨팅 기초-처음 만나는 데이터, 컴퓨팅 핵심-데이터 중심의 인공지능, 베리타스)."
+     "note": "'대학 글쓰기 2'는 학과 '과학논리 및 논술'로 대체 가능(대체해도 교양 총학점은 채워야 함). 옛 번호(2024년까지)와 2025-1 뒤 같은 이름 새 번호를 함께 넣음. 생물교육과 안내: 2025학년도 신설 교양 과목은 2024학번 이전에게 교양 총학점에는 들지만 영역 필수로는 인정되지 않음(예: 컴퓨팅 기초-처음 만나는 데이터, 컴퓨팅 핵심-데이터 중심의 인공지능, 베리타스).",
+     "shares": [
+      "edu-chem-req-electives"
+     ]
     },
     {
      "id": "edu-chem-geold-lang",
@@ -4325,108 +4433,7 @@
      "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
      "min_count": 2,
      "min_credits": 6,
-     "courses": [
-      {
-       "code": "L0441.000600",
-       "name": "대학영어 1",
-       "credits": 3
-      },
-      {
-       "code": "F21.101",
-       "name": "대학영어 1",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000700",
-       "name": "대학영어 2: 글쓰기",
-       "credits": 3
-      },
-      {
-       "code": "F21.201",
-       "name": "대학영어 2: 글쓰기",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000800",
-       "name": "대학영어 2: 말하기",
-       "credits": 3
-      },
-      {
-       "code": "F21.202",
-       "name": "대학영어 2: 말하기",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001500",
-       "name": "고급영어: 문학",
-       "credits": 3
-      },
-      {
-       "code": "F21.301",
-       "name": "고급영어: 문학",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001300",
-       "name": "고급영어: 문화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "F21.302",
-       "name": "고급영어: 문화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001400",
-       "name": "고급영어: 발표",
-       "credits": 3
-      },
-      {
-       "code": "F21.303",
-       "name": "고급영어: 발표",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000900",
-       "name": "고급영어: 산문",
-       "credits": 3
-      },
-      {
-       "code": "F21.304",
-       "name": "고급영어: 산문",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001200",
-       "name": "고급영어: 연극",
-       "credits": 3
-      },
-      {
-       "code": "F21.305",
-       "name": "고급영어: 연극",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001100",
-       "name": "고급영어: 영화",
-       "credits": 3
-      },
-      {
-       "code": "F21.306",
-       "name": "고급영어: 영화",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001000",
-       "name": "고급영어: 학술작문",
-       "credits": 3
-      },
-      {
-       "code": "F21.307",
-       "name": "고급영어: 학술작문",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s17",
@@ -4453,23 +4460,93 @@
        },
        {
         "name": "영어",
-        "codes": [
-         "L0441.000600",
-         "L0441.000700",
-         "L0441.000800",
-         "L0441.000900",
-         "L0441.001000",
-         "L0441.001100",
-         "L0441.001200",
-         "L0441.001300",
-         "L0441.001400",
-         "L0441.001500"
-        ],
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
         "teps_max": 525,
-        "english": true
+        "english": true,
+        "courses": [
+         {
+          "code": "L0441.000600",
+          "name": "대학영어 1",
+          "credits": 3,
+          "alt_codes": [
+           "F21.101"
+          ]
+         },
+         {
+          "code": "L0441.000700",
+          "name": "대학영어 2: 글쓰기",
+          "credits": 3,
+          "alt_codes": [
+           "F21.201"
+          ]
+         },
+         {
+          "code": "L0441.000800",
+          "name": "대학영어 2: 말하기",
+          "credits": 3,
+          "alt_codes": [
+           "F21.202"
+          ]
+         },
+         {
+          "code": "L0441.000900",
+          "name": "고급영어: 산문",
+          "credits": 3,
+          "alt_codes": [
+           "F21.304"
+          ]
+         },
+         {
+          "code": "L0441.001000",
+          "name": "고급영어: 학술작문",
+          "credits": 3,
+          "alt_codes": [
+           "F21.307"
+          ]
+         },
+         {
+          "code": "L0441.001100",
+          "name": "고급영어: 영화",
+          "credits": 3,
+          "alt_codes": [
+           "F21.306"
+          ]
+         },
+         {
+          "code": "L0441.001200",
+          "name": "고급영어: 연극",
+          "credits": 3,
+          "alt_codes": [
+           "F21.305"
+          ]
+         },
+         {
+          "code": "L0441.001300",
+          "name": "고급영어: 문화와 사회",
+          "credits": 3,
+          "alt_codes": [
+           "F21.302"
+          ]
+         },
+         {
+          "code": "L0441.001400",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "F21.303"
+          ]
+         },
+         {
+          "code": "L0441.001500",
+          "name": "고급영어: 문학",
+          "credits": 3,
+          "alt_codes": [
+           "F21.301"
+          ]
+         }
+        ]
        }
       ],
       "not_counted": [
@@ -4500,42 +4577,34 @@
       {
        "code": "L0442.000100",
        "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.104"
+       ]
       },
       {
        "code": "L0442.000200",
        "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.104L"
+       ]
       },
       {
        "code": "L0442.000500",
        "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.106"
+       ]
       },
       {
        "code": "L0442.000600",
        "name": "고급수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.106L"
+       ]
       }
      ],
      "status": "확인",
@@ -4560,152 +4629,122 @@
       {
        "code": "L0442.000300",
        "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.105"
+       ]
       },
       {
        "code": "L0442.000400",
        "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.105L"
+       ]
       },
       {
        "code": "L0442.000700",
        "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.107",
-       "name": "고급수학 2",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.107"
+       ]
       },
       {
        "code": "L0442.000800",
        "name": "고급수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.107L",
-       "name": "고급수학연습 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.107L"
+       ]
       },
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.009",
        "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
       },
       {
        "code": "034.003",
        "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
       },
       {
        "code": "034.005",
        "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.022",
        "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
       },
       {
        "code": "034.027",
        "name": "생물학 1",
-       "credits": 3
-      },
-      {
-       "code": "F35.104",
-       "name": "생물학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.104"
+       ]
       },
       {
        "code": "034.031",
        "name": "생물학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F35.104L",
-       "name": "생물학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.104L"
+       ]
       },
       {
        "code": "034.044",
        "name": "지구과학",
-       "credits": 3
-      },
-      {
-       "code": "F36.102",
-       "name": "지구과학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F36.102"
+       ]
       },
       {
        "code": "034.045",
        "name": "지구과학실험",
-       "credits": 1
-      },
-      {
-       "code": "F36.102L",
-       "name": "지구과학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F36.102L"
+       ]
       },
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",
@@ -5107,39 +5146,77 @@
      "text": "교과교육: 화학교육론과 과학논리 및 논술을 포함하여 3과목 8학점 이상",
      "min_count": 3,
      "min_credits": 8,
-     "courses": [
-      {
-       "code": "718.316",
-       "name": "화학교육론",
-       "credits": 3
-      },
-      {
-       "code": "718.419",
-       "name": "화학교재연구 및 지도법",
-       "credits": 3
-      },
-      {
-       "code": "718.442",
-       "name": "화학교육연구",
-       "credits": 3
-      },
-      {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s26"
      ],
      "note": "과학논리 및 논술은 모든 학번에서 '전선이지만 필수'라 실제 차이는 없음(문장만 다름).",
-     "extra": {
+     "extra_research": {
       "group": "교직",
       "must_include": [
        "718.316"
       ]
-     }
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "교과교육",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         },
+         {
+          "code": "718.419",
+          "name": "화학교재연구 및 지도법",
+          "credits": 3
+         },
+         {
+          "code": "718.442",
+          "name": "화학교육연구",
+          "credits": 3
+         },
+         {
+          "code": "700.401A",
+          "name": "과학논리 및 논술",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "화학교육론",
+        "courses": [
+         {
+          "code": "718.316",
+          "name": "화학교육론",
+          "credits": 3
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       },
+       {
+        "name": "과학논리 및 논술",
+        "courses": [
+         {
+          "code": "700.401A",
+          "name": "과학논리 및 논술",
+          "credits": 2
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape",
+     "shares": [
+      "edu-chem-core",
+      "edu-chem-req-electives",
+      "edu-chem-geold-writing"
+     ]
     },
     {
      "id": "edu-chem-basic",
@@ -5228,6 +5305,36 @@
      "note": "학과 목록 학점 합은 18이라 19를 채우려면 추천 타과 과목이 필요할 수 있음."
     },
     {
+     "id": "edu-chem-teach-intro",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교육학개론(701.101A, 2학점) 필수",
+     "min_count": 1,
+     "min_credits": 2,
+     "courses": [
+      {
+       "code": "701.101A",
+       "name": "교육학개론",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s3",
+      "s4",
+      "s1"
+     ],
+     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
+     "credit": "general",
+     "extra_research": {
+      "group": "교직"
+     },
+     "auto": "shape"
+    },
+    {
      "id": "edu-chem-teach-theory",
      "type": "other",
      "applies_to": [
@@ -5246,7 +5353,10 @@
       {
        "code": "T1831.000300",
        "name": "생활지도 및 상담",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "700.001A"
+       ]
       },
       {
        "code": "700.002",
@@ -5282,11 +5392,6 @@
        "code": "700.023",
        "name": "교육평가",
        "credits": 2
-      },
-      {
-       "code": "700.001A",
-       "name": "생활지도(옛 이름·번호)",
-       "credits": 2
       }
      ],
      "status": "확인",
@@ -5297,37 +5402,11 @@
       "s1"
      ],
      "note": "'기타 교직이론에 관한 과목'도 인정될 수 있음(국어교육과 자료). 밑줄 과목은 과학교육계 개설 교직 분반 이수. 2020년 이전 이수분은 옛 번호(학과 2019~2020학번 자료): 생활지도 700.001A(지금은 생활지도 및 상담 T1831.000300).",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
-    },
-    {
-     "id": "edu-chem-teach-intro",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교육학개론(701.101A, 2학점) 필수",
-     "min_count": 1,
-     "min_credits": 2,
-     "courses": [
-      {
-       "code": "701.101A",
-       "name": "교육학개론",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s3",
-      "s4",
-      "s1"
-     ],
-     "note": "교육학과 전공필수 교육학개론(700.109, 3학점)과 다른 과목.",
-     "extra": {
-      "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-literacy",
@@ -5343,7 +5422,10 @@
       {
        "code": "700.020A",
        "name": "특수교육학개론",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "700.020"
+       ]
       },
       {
        "code": "700.021",
@@ -5353,17 +5435,10 @@
       {
        "code": "T2184.000200",
        "name": "학교폭력예방 및 학생의 이해",
-       "credits": 2
-      },
-      {
-       "code": "700.020",
-       "name": "특수교육학개론(옛 번호)",
-       "credits": 2
-      },
-      {
-       "code": "700.026",
-       "name": "학교폭력의 예방 및 대책(옛 이름·번호)",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "700.026"
+       ]
       }
      ],
      "status": "확인",
@@ -5372,7 +5447,8 @@
       "s21"
      ],
      "note": "교원양성혁신센터 무시험검정 표: 2013~2020·2021 이후 입학자 교직소양 6학점(3과목), 2024 이후 입학자 7학점(4과목). 선택 교직소양(다문화교육의 이해 700.025, 교과-소프트웨어 융합역량 교육론 I T2184.001900, 인공지능 교과 융합 교육론 기초 T2184.002200)은 교직 학점으로 셈. 2020년 이전 이수분은 옛 번호(학과 2019~2020학번 자료): 700.020·700.026.",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직",
       "optional_courses": [
        {
@@ -5397,7 +5473,8 @@
         "catalog_class": "교직 (사범대학, 2026-2)"
        }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-practice",
@@ -5413,32 +5490,26 @@
       {
        "code": "T2184.001200",
        "name": "학교현장실습",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "700.018"
+       ]
       },
       {
        "code": "T2184.001300",
        "name": "교육봉사활동1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "700.019A"
+       ]
       },
       {
        "code": "T2184.001400",
        "name": "교육봉사활동2",
-       "credits": 1
-      },
-      {
-       "code": "700.018",
-       "name": "근무교육실습(옛 이름·번호)",
-       "credits": 2
-      },
-      {
-       "code": "700.019A",
-       "name": "교육봉사 1(옛 번호)",
-       "credits": 1
-      },
-      {
-       "code": "700.024",
-       "name": "교육봉사 2(옛 번호)",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "700.024"
+       ]
       }
      ],
      "status": "확인",
@@ -5448,9 +5519,11 @@
       "s1"
      ],
      "note": "학교현장실습은 4학년 1학기 4주, 7학기 이상 등록·98학점 이상 취득 뒤(국어·지리·역사·체육 자료). 선수 조건은 앱이 학기·학점으로 일부 확인 가능. 2020년 이전 이수분은 옛 번호(학과 2019~2020학번 자료): 근무교육실습 700.018·교육봉사 700.019A/700.024(편람 2021-1부터는 T2184 번호만 열림).",
-     "extra": {
+     "credit": "general",
+     "extra_research": {
       "group": "교직"
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "edu-chem-teach-total",
@@ -5517,7 +5590,31 @@
      "src": [
       "s11",
       "s12"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
+     "min_count": null,
+     "min_credits": 52,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17",
+      "s29",
+      "s23",
+      "s26"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-chem-minor",
@@ -5533,7 +5630,31 @@
      "src": [
       "s11",
       "s12"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17",
+      "s29",
+      "s23",
+      "s26"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-chem-geold-total",
@@ -5571,22 +5692,22 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "700.401A",
+        "F11.203"
+       ],
+       "or_codes": [
+        "700.401A"
+       ]
       }
      ],
      "status": "확인",
@@ -5595,7 +5716,10 @@
       "s18",
       "s16"
      ],
-     "note": "'대학 글쓰기 2'는 학과 '과학논리 및 논술'로 대체 가능(대체해도 교양 총학점은 채워야 함). 옛 번호(2024년까지)와 2025-1 뒤 같은 이름 새 번호를 함께 넣음. 생물교육과 안내: 2025학년도 신설 교양 과목은 2024학번 이전에게 교양 총학점에는 들지만 영역 필수로는 인정되지 않음(예: 컴퓨팅 기초-처음 만나는 데이터, 컴퓨팅 핵심-데이터 중심의 인공지능, 베리타스)."
+     "note": "'대학 글쓰기 2'는 학과 '과학논리 및 논술'로 대체 가능(대체해도 교양 총학점은 채워야 함). 옛 번호(2024년까지)와 2025-1 뒤 같은 이름 새 번호를 함께 넣음. 생물교육과 안내: 2025학년도 신설 교양 과목은 2024학번 이전에게 교양 총학점에는 들지만 영역 필수로는 인정되지 않음(예: 컴퓨팅 기초-처음 만나는 데이터, 컴퓨팅 핵심-데이터 중심의 인공지능, 베리타스).",
+     "shares": [
+      "edu-chem-req-electives"
+     ]
     },
     {
      "id": "edu-chem-geold-lang",
@@ -5607,108 +5731,7 @@
      "text": "외국어 2개 교과목 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
      "min_count": 2,
      "min_credits": 4,
-     "courses": [
-      {
-       "code": "L0441.000600",
-       "name": "대학영어 1",
-       "credits": 3
-      },
-      {
-       "code": "F21.101",
-       "name": "대학영어 1",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000700",
-       "name": "대학영어 2: 글쓰기",
-       "credits": 3
-      },
-      {
-       "code": "F21.201",
-       "name": "대학영어 2: 글쓰기",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000800",
-       "name": "대학영어 2: 말하기",
-       "credits": 3
-      },
-      {
-       "code": "F21.202",
-       "name": "대학영어 2: 말하기",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001500",
-       "name": "고급영어: 문학",
-       "credits": 3
-      },
-      {
-       "code": "F21.301",
-       "name": "고급영어: 문학",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001300",
-       "name": "고급영어: 문화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "F21.302",
-       "name": "고급영어: 문화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001400",
-       "name": "고급영어: 발표",
-       "credits": 3
-      },
-      {
-       "code": "F21.303",
-       "name": "고급영어: 발표",
-       "credits": 3
-      },
-      {
-       "code": "L0441.000900",
-       "name": "고급영어: 산문",
-       "credits": 3
-      },
-      {
-       "code": "F21.304",
-       "name": "고급영어: 산문",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001200",
-       "name": "고급영어: 연극",
-       "credits": 3
-      },
-      {
-       "code": "F21.305",
-       "name": "고급영어: 연극",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001100",
-       "name": "고급영어: 영화",
-       "credits": 3
-      },
-      {
-       "code": "F21.306",
-       "name": "고급영어: 영화",
-       "credits": 3
-      },
-      {
-       "code": "L0441.001000",
-       "name": "고급영어: 학술작문",
-       "credits": 3
-      },
-      {
-       "code": "F21.307",
-       "name": "고급영어: 학술작문",
-       "credits": 3
-      }
-     ],
+     "courses": [],
      "status": "확인",
      "src": [
       "s17",
@@ -5735,23 +5758,93 @@
        },
        {
         "name": "영어",
-        "codes": [
-         "L0441.000600",
-         "L0441.000700",
-         "L0441.000800",
-         "L0441.000900",
-         "L0441.001000",
-         "L0441.001100",
-         "L0441.001200",
-         "L0441.001300",
-         "L0441.001400",
-         "L0441.001500"
-        ],
         "area": true,
         "min_count": 1,
         "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
         "teps_max": 525,
-        "english": true
+        "english": true,
+        "courses": [
+         {
+          "code": "L0441.000600",
+          "name": "대학영어 1",
+          "credits": 3,
+          "alt_codes": [
+           "F21.101"
+          ]
+         },
+         {
+          "code": "L0441.000700",
+          "name": "대학영어 2: 글쓰기",
+          "credits": 3,
+          "alt_codes": [
+           "F21.201"
+          ]
+         },
+         {
+          "code": "L0441.000800",
+          "name": "대학영어 2: 말하기",
+          "credits": 3,
+          "alt_codes": [
+           "F21.202"
+          ]
+         },
+         {
+          "code": "L0441.000900",
+          "name": "고급영어: 산문",
+          "credits": 3,
+          "alt_codes": [
+           "F21.304"
+          ]
+         },
+         {
+          "code": "L0441.001000",
+          "name": "고급영어: 학술작문",
+          "credits": 3,
+          "alt_codes": [
+           "F21.307"
+          ]
+         },
+         {
+          "code": "L0441.001100",
+          "name": "고급영어: 영화",
+          "credits": 3,
+          "alt_codes": [
+           "F21.306"
+          ]
+         },
+         {
+          "code": "L0441.001200",
+          "name": "고급영어: 연극",
+          "credits": 3,
+          "alt_codes": [
+           "F21.305"
+          ]
+         },
+         {
+          "code": "L0441.001300",
+          "name": "고급영어: 문화와 사회",
+          "credits": 3,
+          "alt_codes": [
+           "F21.302"
+          ]
+         },
+         {
+          "code": "L0441.001400",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "F21.303"
+          ]
+         },
+         {
+          "code": "L0441.001500",
+          "name": "고급영어: 문학",
+          "credits": 3,
+          "alt_codes": [
+           "F21.301"
+          ]
+         }
+        ]
        }
       ],
       "not_counted": [
@@ -5782,42 +5875,34 @@
       {
        "code": "L0442.000100",
        "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.104"
+       ]
       },
       {
        "code": "L0442.000200",
        "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.104L"
+       ]
       },
       {
        "code": "L0442.000500",
        "name": "고급수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.106",
-       "name": "고급수학 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.106"
+       ]
       },
       {
        "code": "L0442.000600",
        "name": "고급수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.106L",
-       "name": "고급수학연습 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.106L"
+       ]
       }
      ],
      "status": "확인",
@@ -5842,152 +5927,122 @@
       {
        "code": "L0442.000300",
        "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.105"
+       ]
       },
       {
        "code": "L0442.000400",
        "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.105L"
+       ]
       },
       {
        "code": "L0442.000700",
        "name": "고급수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.107",
-       "name": "고급수학 2",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.107"
+       ]
       },
       {
        "code": "L0442.000800",
        "name": "고급수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.107L",
-       "name": "고급수학연습 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.107L"
+       ]
       },
       {
        "code": "034.001",
        "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
       },
       {
        "code": "034.009",
        "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
       },
       {
        "code": "034.003",
        "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
       },
       {
        "code": "034.005",
        "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
       },
       {
        "code": "034.016",
        "name": "화학 1",
-       "credits": 3
-      },
-      {
-       "code": "F34.104",
-       "name": "화학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
       },
       {
        "code": "034.022",
        "name": "화학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F34.104L",
-       "name": "화학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
       },
       {
        "code": "034.027",
        "name": "생물학 1",
-       "credits": 3
-      },
-      {
-       "code": "F35.104",
-       "name": "생물학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F35.104"
+       ]
       },
       {
        "code": "034.031",
        "name": "생물학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F35.104L",
-       "name": "생물학실험 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F35.104L"
+       ]
       },
       {
        "code": "034.044",
        "name": "지구과학",
-       "credits": 3
-      },
-      {
-       "code": "F36.102",
-       "name": "지구과학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F36.102"
+       ]
       },
       {
        "code": "034.045",
        "name": "지구과학실험",
-       "credits": 1
-      },
-      {
-       "code": "F36.102L",
-       "name": "지구과학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F36.102L"
+       ]
       },
       {
        "code": "035.001",
        "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "F37.202",
-       "name": "컴퓨터의 개념 및 실습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
       }
      ],
      "status": "확인",

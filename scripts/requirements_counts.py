@@ -1,0 +1,465 @@
+"""졸업 요건 줄을 셈이 맞는 꼴로 바로잡는다(update190, 백엔드 12/15 전수 확인).
+
+requirements_import.py 가 부른다. 조사 자료는 사람이 읽게 적은 글이라 목록을 그대로 세면 틀리는 곳이 있었다(줄마다 세는 꼴은 requirements_shapes.py).
+  1. fix_alts    대체 번호(alt_codes) 가운데 잘못 읽힌 것을 고치고, 그 자리에 인정될 뿐 다른 과목인 번호를 or_codes 로 가린다
+                 (앱은 alt_codes 를 '같은 과목의 다른 번호'로 보아 둘을 다 들으면 재수강으로 친다)
+  2. add_accepted  조사 자료의 글과 쪽지에만 적혀 있던 '대신 들어도 되는 과목'을 or_codes 로(그 과목으로 들은 학생에게 '남음'으로 보였다)
+  3. merge_same  한 목록에 옛 번호와 새 번호로 두 번 적힌 과목을 하나로('대학 글쓰기 1' 하나로 두 과목이 찼다)
+  4. one_list    분야와 갈래에 든 과목을 줄의 목록에서 뺀다(시트가 둘을 다 그려서 같은 과목이 두 번 나왔다)
+  5. split_whole 필수 과목과 전체 학점이 한 줄에 적힌 복수전공과 부전공을 '필수' 줄과 '전체 학점' 줄로
+                 (목록에는 필수만 있어서 전공선택을 아무리 들어도 전체 학점이 차지 않았다)
+  6. add_role_totals  복수전공이나 부전공을 고른 학생에게 전체 학점 줄이 없던 과정에 그 줄을(판의 학점 credits.double, credits.minor)
+  7. add_ge_totals    교양 줄은 있는데 세는 '교양 학점' 줄이 없던 판에 그 줄을(판의 학점과 학교 교양 학점 표가 같을 때만)
+  8. fit_roles        역할마다 기준이 다른 학점 합 줄에서 기준이 없는 역할을 뺀다(복수전공생에게 '기준 수가 없는 조건'으로 보였다)
+  9. add_shares       한 과목을 두 줄에 함께 세는 것이 규정인 줄 짝을 적는다(사범대 기본이수와 전공필수처럼. 앱이 '확인 필요'로 두던 것)
+표준 라이브러리만 쓴다.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+
+# ---------------------------------------------------------------- 대체 번호
+
+# 조사 자료의 대체 번호가 범위로 적혀 있거나('652.275~652.278') 다른 과목을 가리키던 것: (과정, 번호) → 맞는 대체 번호
+WRONG_ALTS = {
+    ("p-8bc02fbf", "M3535.001700"): ["652.275"],  # 음악학세미나 1~4 = 음악이론세미나 1~4(차례대로)
+    ("p-8bc02fbf", "M3535.001800"): ["652.276"],
+    ("p-8bc02fbf", "M3535.001900"): ["652.277"],
+    ("p-8bc02fbf", "M3535.002000"): ["652.278"],
+    ("p-38d77850", "034.024"): ["F34.103L"],  # 화학실험. F34.104L 은 '화학실험 1'(034.022)
+}
+
+# 같은 과목이 아니라 그 자리에 인정되는 다른 과목(둘 다 들을 수 있다). 번호 → 다른 과목의 번호
+OTHER_COURSES = {
+    "445.213A": ["M1569.003000", "M1569.002800"],  # 재료물리화학1: 세라믹재료개론이나 금속재료개론으로 대신(재료공학부 2026-09 안내)
+    "200.113A": ["M1312.002900"],  # 커뮤니케이션의 이해와 커뮤니케이션학 입문은 2021~2025년에 함께 열렸다
+    "M1312.002900": ["200.113A"],
+    "6521.2220": ["6521.2240"],  # 작곡실기: 전자음악 전공은 전자음악실기
+    "M2183.003200": ["M2183.000100"],  # 지휘자를 위한 피아노: 2021년 1학기까지 선택실기(피아노)
+}
+
+# 한 과목이 둘로 나뉜 것(국악과 합주, 2022년부터 1과 2): 옛 번호 → 나뉜 두 과목. 목록에서는 두 과목으로 적는다
+SPLIT_COURSES = {
+    "6541.1249": [("M2183.003900", "정악합주1"), ("M2183.004000", "정악합주2")],
+    "6541.2250": [("M2183.004100", "국악관악합주1"), ("M2183.004200", "국악관악합주2")],
+    "6541.4427": [("M2183.004300", "국악현악합주1"), ("M2183.004400", "국악현악합주2")],
+    "6541.3320": [("M2183.004500", "민속악합주1"), ("M2183.004600", "민속악합주2")],
+    "6541.4424": [("M2183.004700", "국악실내악1"), ("M2183.004800", "국악실내악2")],
+}
+
+
+def _lists(r: dict):
+    """요건 줄에 든 과목 목록들(줄의 courses, 분야와 갈래의 courses)"""
+    e = r.get("extra") or {}
+    yield r, "courses"
+    for k in ("groups", "paths"):
+        for g in e.get(k) or []:
+            if isinstance(g, dict) and isinstance(g.get("courses"), list):
+                yield g, "courses"
+
+
+def fix_alts(prog: dict) -> int:
+    """잘못 읽힌 대체 번호를 고치고(WRONG_ALTS), 둘로 나뉜 과목을 두 과목으로 적고(SPLIT_COURSES), 다른 과목인 대체 번호를 or_codes 로 가린다. 고친 과목 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        for r in v.get("requirements") or []:
+            for box, key in _lists(r):
+                out = []
+                for c in box.get(key) or []:
+                    right, others = WRONG_ALTS.get((prog["id"], c.get("code"))), c.get("or_codes") or []
+                    if right is not None and [a for a in c.get("alt_codes") or [] if a not in others] != right:
+                        c["alt_codes"] = [*right, *others]
+                        n += 1
+                    parts = SPLIT_COURSES.get(c.get("code"))
+                    if parts and len(c.get("alt_codes") or []) > 1:
+                        n += 1
+                        for i, (code, name) in enumerate(parts):
+                            d = {k: x for k, x in c.items() if k != "alt_codes"}
+                            d.update({"code": code, "name": name})
+                            if i == 0:
+                                d["alt_codes"] = [c["code"]]  # 옛 번호로 들은 것은 첫 과목으로 센다
+                            out.append(d)
+                        continue
+                    other = [a for a in OTHER_COURSES.get(c.get("code"), []) if a in (c.get("alt_codes") or [])]
+                    if set(other) - set(others):
+                        c["or_codes"] = [*other, *(a for a in others if a not in other)]
+                        n += 1
+                    out.append(c)
+                if box.get(key) is not None:
+                    box[key] = out
+    return n
+
+
+# ---------------------------------------------------------------- 대신 들어도 되는 과목
+
+# 목록의 과목 대신 들어도 그 자리에 인정되는 과목. 조사 자료에는 줄의 글과 쪽지에만 있었다: (줄 id, 이 학번까지만(None 이면 모두), 목록의 번호, 대신 인정되는 번호들)
+ACCEPTED = [
+    # 역사학부로 합쳐지기 전에 들어온 학생(2022학번까지)이 지금 듣는 과목
+    ("ah22-core", None, "100.137", ["M2169.004700", "M3545.002300"]),  # 동양사학입문 ← 아시아사입문(2022학년도까지, 2023학년도부터)
+    ("ah22-core", None, "111.154A", ["M3533.000500"]),  # 동양사한문사료강독 ← 한문사료강독 2
+    ("ah22-core", None, "111.404", ["M3533.000600"]),  # 동양사학연구지도 ← 역사학 논문쓰기 2
+    ("kh22-core", None, "109.319B", ["M3533.001500"]),  # 한국사논문쓰기 ← 역사학 논문쓰기 1
+    ("kh22-core", None, "109.321", ["M3533.001400"]),  # 한국사한문강독 ← 한문사료강독 1
+    ("kh22-minor", None, "109.321", ["M3533.001400"]),
+    # 영어영문학과 2026년 개편: 2025학번까지의 개관 과목
+    ("eng-survey-19", None, "M1236.000700", ["M1236.005200"]),  # 영국문학개관 1 ← 영문학의 형성
+    ("eng-survey-19", None, "M1236.000800", ["M1236.004900"]),  # 영국문학개관 2 ← 영국 문학과 현대적 쟁점
+    ("eng-survey-19", None, "M1236.000900", ["M1236.005700"]),  # 미국문학개관 ← 미국문학 주제탐구
+    ("chem-ge-chem", None, "034.024", ["034.022"]),  # 화학실험 ← 화학실험 1(화학실험은 2025년부터 열리지 않는다)
+    # 커뮤니케이션학 입문 ← 커뮤니케이션의 이해(2025년까지 열렸다)
+    ("comm-core", 2025, "M1312.002900", ["200.113A"]), ("comm-double", 2025, "M1312.002900", ["200.113A"]), ("comm-minor", 2025, "M1312.002900", ["200.113A"]),
+    ("bio-dist", 2022, "M1410.003000", ["3346.217", "3346.215", "3346.216"]),  # 계통분류학 및 실험 ← 옛 계통학 실험 과목
+    # 응용생물학전공: 다른 학과의 유기화학 1과 생화학 1
+    ("ab-core", 2023, "M1678.000400", ["3343.205"]), ("ab-core", 2023, "519.204", ["300.312"]), ("ab-core", 2021, "300.312", ["519.204"]),
+]
+# 사범대학: 대학 글쓰기 2 는 학과의 '교과 논리 및 논술' 과목으로 대신할 수 있다(교양 학점은 그만큼 더 채워야 한다)
+TEACH_WRITING = re.compile(r"edu-\w+-(?:ge|geold)-writing")
+
+
+def _accept(course: dict, codes: list[str]) -> bool:
+    """과목 하나에 대신 인정되는 번호를 더한다(alt_codes 와 or_codes 둘 다). 더했으면 True"""
+    new = [a for a in codes if a != course["code"] and a not in (course.get("or_codes") or [])]
+    if not new:
+        return False
+    course["alt_codes"] = list(dict.fromkeys([*(course.get("alt_codes") or []), *new]))
+    course["or_codes"] = [*(course.get("or_codes") or []), *new]
+    return True
+
+
+def add_accepted(prog: dict) -> int:
+    """글과 쪽지에만 적혀 있던 '대신 들어도 되는 과목'을 목록의 과목에 적는다(ACCEPTED, TEACH_WRITING). 더한 과목 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        rows = v.get("requirements") or []
+        last = v["entry_years"][1]
+        for r in rows:
+            for box, key in _lists(r):
+                for c in box.get(key) or []:
+                    codes = [a for i, until, code, accepted in ACCEPTED if i == r["id"] and code == c.get("code") and (until is None or last <= until) for a in accepted]
+                    n += _accept(c, codes)
+            if not TEACH_WRITING.fullmatch(r["id"]) or "대체 가능" not in (r.get("note") or ""):
+                continue
+            own = {c["code"] for x in rows if x["type"] not in ("ge", "rule") for box, key in _lists(x) for c in box.get(key) or [] if "논술" in (c.get("name") or "")}
+            second = [next((c for c in box.get(key) or [] if (c.get("name") or "").startswith("대학 글쓰기 2")), None) for box, key in _lists(r)]
+            if len(own) != 1 or not any(second):
+                raise ValueError(f"{prog['id']} {r['id']}: 대학 글쓰기 2 를 대신할 과목이 {len(own)}개")
+            n += sum(_accept(c, sorted(own)) for c in second if c)
+    return n
+
+
+# ---------------------------------------------------------------- 같은 과목
+
+class SameCourse:
+    """같은 과목으로 볼 번호 묶음. 앱(web/js/requirements.js buildSameCourse)과 같은 규칙: 교양 대응표, 번호가 바뀐 짝, 과목의 alt_codes(or_codes 는 빼고)"""
+
+    def __init__(self, course_map: dict | None, pairs: list[dict] | None, prog: dict | None = None):
+        self.parent: dict[str, str] = {}
+        first: dict[str, str] = {}
+        for row in (course_map or {}).get("rows") or []:
+            codes = [row[y]["code"] for y in ("2024", "2025", "2026") if row.get(y) and row[y].get("code")]
+            old, new = (row.get("2024") or {}).get("code"), (row.get("2025") or {}).get("code")
+            if old and new and first.setdefault(old, new) != new:
+                codes = codes[1:]  # 옛 과목 하나가 둘로 나뉘었으면(학생자율세미나) 처음 것만 잇는다
+            for c in codes[1:]:
+                self.join(codes[0], c)
+        for p in pairs or []:
+            self.join(p.get("old"), p.get("new"))
+        for v in (prog or {}).get("versions") or []:
+            for c in (c for r in v.get("requirements") or [] for box, key in _lists(r) for c in box.get(key) or []):
+                for a in c.get("alt_codes") or []:
+                    if a not in (c.get("or_codes") or []):
+                        self.join(c.get("code"), a)
+
+    def find(self, a: str) -> str:
+        while self.parent.get(a, a) != a:
+            a = self.parent[a]
+        return a
+
+    def join(self, a: str | None, b: str | None) -> None:
+        if not a or not b:
+            return
+        ra, rb = self.find(a), self.find(b)
+        if ra != rb:
+            self.parent[rb] = ra
+
+
+def _merge(courses: list[dict], same: SameCourse) -> tuple[list[dict], dict[str, str]]:
+    """목록에서 같은 과목을 처음 것 하나로(다시 안 열리는 번호 closed 가 먼저면 지금 열리는 번호로). → (새 목록, {뺀 번호: 남긴 번호})"""
+    out, at, gone = [], {}, {}
+    for c in courses:
+        k = same.find(c.get("code") or "")
+        if not c.get("code") or k not in at:
+            at[k] = c
+            out.append(c)
+            continue
+        keep = at[k]
+        if keep.get("closed") and not c.get("closed"):
+            out[next(i for i, x in enumerate(out) if x is keep)] = at[k] = c
+            gone = {a: (c["code"] if b == keep["code"] else b) for a, b in gone.items()}
+            keep, c = c, keep
+        if c["code"] != keep["code"]:
+            gone[c["code"]] = keep["code"]
+        alts = [a for a in [*(keep.get("alt_codes") or []), c["code"], *(c.get("alt_codes") or [])] if a != keep["code"]]
+        if alts:
+            keep["alt_codes"] = list(dict.fromkeys(alts))
+        others = [a for a in [*(keep.get("or_codes") or []), *(c.get("or_codes") or [])] if a != keep["code"]]
+        if others:
+            keep["or_codes"] = list(dict.fromkeys(others))
+        if keep.get("credits") is None and c.get("credits") is not None:
+            keep["credits"] = c["credits"]
+    return out, gone
+
+
+def merge_same(prog: dict, course_map: dict | None, pairs: list[dict] | None) -> int:
+    """한 목록에 번호만 다르게 두 번 적힌 과목을 하나로(뺀 번호는 alt_codes 로). 고친 줄 수.
+    갈래(paths)도 같다: 옛 번호의 '수학 1 + 수학연습 1'과 새 번호의 같은 갈래가 따로 있으면 시트에 두 번 나오고, 여럿을 골라야 하는 줄에서는 한 갈래를 둘로 셌다"""
+    same = SameCourse(course_map, pairs, prog)
+    n = 0
+    for v in prog.get("versions") or []:
+        for r in v.get("requirements") or []:
+            e = r.get("extra") or {}
+            changed = False
+            cs, gone = _merge(r.get("courses") or [], same)
+            if len(cs) != len(r.get("courses") or []):
+                r["courses"], changed = cs, True
+            for k in ("groups", "paths"):
+                for g in e.get(k) or []:
+                    if not isinstance(g, dict):
+                        continue
+                    if isinstance(g.get("courses"), list):
+                        gs, dropped = _merge(g["courses"], same)
+                        if len(gs) != len(g["courses"]):
+                            g["courses"], changed = gs, True
+                            gone.update(dropped)
+                    if isinstance(g.get("codes"), list):
+                        codes = list(dict.fromkeys(gone.get(c, c) for c in g["codes"]))
+                        seen, uniq = set(), []
+                        for c in codes:
+                            if same.find(c) not in seen:
+                                seen.add(same.find(c))
+                                uniq.append(c)
+                        if uniq != g["codes"]:
+                            g["codes"], changed = uniq, True
+                    for c in g.get("courses") or []:
+                        if isinstance(c, dict) and c.get("code") in gone:  # 줄 목록에서 빠진 번호는 갈래에서도 남은 번호로
+                            c["alt_codes"] = [*dict.fromkeys([*(c.get("alt_codes") or []), c["code"]])]
+                            c["code"], changed = gone[c["code"]], True
+            ways, uniq_ways = set(), []
+            for p in e.get("paths") or []:
+                key = frozenset(same.find(c) for c in (p.get("codes") or [x["code"] for x in p.get("courses") or []])) if isinstance(p, dict) else None
+                if not key or key not in ways:
+                    uniq_ways.append(p)
+                ways.add(key)
+            if len(uniq_ways) != len(e.get("paths") or []):
+                e["paths"], changed = uniq_ways, True
+            n += changed
+    return n
+
+
+def fill_codes(prog: dict) -> int:
+    """갈래(extra.paths)마다 codes 를 채운다. 1차 조사의 자연과학대학 줄에는 과목(courses)만 있어서, 로드맵이 갈래의 번호를 읽다가 멈출 수 있었다. 채운 갈래 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        for r in v.get("requirements") or []:
+            for p in (r.get("extra") or {}).get("paths") or []:
+                if isinstance(p, dict) and not p.get("codes") and p.get("courses"):
+                    p["codes"] = [c["code"] for c in p["courses"]]
+                    n += 1
+    return n
+
+
+def one_list(prog: dict, course_map: dict | None, pairs: list[dict] | None, countable) -> int:
+    """분야나 갈래에 든 과목을 줄의 목록에서 뺀다. 요건 시트는 줄의 과목과 분야, 갈래의 과목을 모두 그려서 같은 과목이 두 번 나왔다(사범대 교양 외국어, 공대 수학 등).
+    번호만 적힌 분야와 갈래(codes)에는 줄의 과목을 옮겨 적고(줄에 없는 번호가 있으면 영역 표로 이름을 찾는 분야라 그대로), 줄의 과목에만 있던 대체 번호와 학점도 옮긴다.
+    어느 분야에도 없는 과목이 하나라도 있으면 그대로 둔다.
+    앱이 세는 줄만 고친다(countable). 고친 줄 수"""
+    same = SameCourse(course_map, pairs, prog)
+    n = 0
+    for v in prog.get("versions") or []:
+        for r in v.get("requirements") or []:
+            e = r.get("extra") or {}
+            parts = [(k, g) for k in ("groups", "paths") for g in e.get(k) or [] if isinstance(g, dict)]
+            own = r.get("courses") or []
+            if r.get("type") == "rule" or not own or not parts or not countable(r):
+                continue
+            at = {same.find(c["code"]): c for c in own}
+            bare = [g for _, g in parts if not isinstance(g.get("courses"), list) and g.get("codes") and all(same.find(x) in at for x in g["codes"])]
+            inside = {same.find(x) for g in bare for x in g["codes"]} | {same.find(c["code"]) for _, g in parts for c in g.get("courses") or []}
+            if set(at) - inside:
+                continue
+            for g in bare:
+                g["courses"] = [copy.deepcopy(at[same.find(x)]) for x in g["codes"]]
+            for k, g in parts:
+                if k == "groups" and "courses" in g:
+                    g.pop("codes", None)  # 갈래는 codes 를 둔다(0.12.5 까지의 앱은 로드맵이 갈래의 번호를 읽는다)
+                for c in g.get("courses") or []:
+                    c0 = at.get(same.find(c["code"])) or {}
+                    for key in ("alt_codes", "or_codes"):
+                        mine = [c0["code"]] if key == "alt_codes" and c0 else []  # 줄에는 새 번호, 분야에는 옛 번호로 적힌 것
+                        more = [a for a in dict.fromkeys([*mine, *(c0.get(key) or [])]) if a != c["code"] and a not in (c.get(key) or [])]
+                        if more:
+                            c[key] = [*(c.get(key) or []), *more]
+                    if c0.get("closed"):
+                        c["closed"] = True
+                    if c.get("credits") is None and c0.get("credits") is not None:
+                        c["credits"] = c0["credits"]
+            r["courses"] = []
+            n += 1
+    return n
+
+
+# ---------------------------------------------------------------- 복수전공과 부전공
+
+WHOLE_NOTE = "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."  # 전공 학점 합 줄(requirements_lists.rule_major_sum)과 같은 글
+WHOLE = {"double": "복수전공", "minor": "부전공"}
+# 같은 실기를 학기마다 다시 듣는 줄은 목록을 한 번씩 세서는 맞지 않아 그대로 둔다(나중 할 일)
+SKIP_WHOLE = {("p-085d9249", "piano-double"), ("p-085d9249", "piano-minor")}
+
+
+def split_whole(prog: dict) -> int:
+    """'전필 7과목 21학점 + 전선 18학점 이상 = 39학점'처럼 필수 과목과 전체 학점이 한 줄에 적힌 복수전공과 부전공 → 두 줄.
+    필수 줄은 id, 글, 목록을 그대로 두고 과목 수로 센다(적힌 수, 없으면 목록 모두). 전체 학점 줄(<id>-total)은 전공 과목 학점 합으로 센다.
+    학과를 못 정한 과정(depts 없음)의 전체 학점 줄은 셀 수 없어 확인 필요로 둔다. 나눈 줄 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        out = []
+        for r in v.get("requirements") or []:
+            cs = r.get("courses") or []
+            plain = r.get("type") in WHOLE and r.get("status") == "확인" and cs and not r.get("extra") and not r.get("sum") and r.get("min_credits") is not None
+            if not plain or (prog["id"], r["id"]) in SKIP_WHOLE or any(c.get("credits") is None for c in cs) \
+                    or sum(float(c["credits"]) for c in cs) >= r["min_credits"]:
+                out.append(r)
+                continue
+            whole = WHOLE[r["type"]]
+            total = copy.deepcopy(r)
+            total.update({"courses": [], "min_count": None, "name": f"{whole} 전체 학점", "auto": "whole"})
+            if prog.get("depts"):
+                total["sum"] = {"of": "major"}
+                if re.search(r"인정|타 ?학과|대학원|까지", r["text"]):
+                    total["sum"]["note"] = WHOLE_NOTE
+            n += 1
+            need = copy.deepcopy(r)
+            need.update({"min_count": r["min_count"] if r.get("min_count") is not None else len(cs), "min_credits": None, "name": f"{whole} 필수", "auto": "whole"})
+            total["id"] = f"{r['id']}-total"
+            total.pop("note", None)  # 쪽지는 필수 줄에 한 번만
+            out += [need, total]
+        v["requirements"] = out
+    return n
+
+
+def _lists_enough(r: dict, role: str, need: float) -> bool:
+    """이 줄이 그 역할의 전체 학점을 이미 세는가: 전공 학점 합(교과구분을 가린 것은 그것만으로 전체 학점 이상일 때)이거나, 기준 학점이 전체 학점 이상인 과목 목록"""
+    if role not in (r.get("applies_to") or [role]):
+        return False
+    s = r.get("sum")
+    if isinstance(s, dict):
+        if s.get("cls"):  # 응용생명화학전공의 부전공은 '전필 30학점 모두'가 곧 전체 30학점이다
+            return s.get("of") == "major" and (r.get("min_credits") or 0) >= need
+        return s.get("of") == "major" and (role in (s.get("by_role") or {}) or r.get("min_credits") is not None)
+    return r.get("type") == role and r.get("status") == "확인" and (r.get("min_credits") or 0) >= need and not (set(r.get("extra") or {}) - {"groups", "not_counted", "min_groups", "min_areas"})
+
+
+# 조사한 학점을 그대로 믿기 어려워 전체 학점 줄을 더하지 않는 과정: 성악과(복수 68, 부 60은 전필 합인지 전체인지 자료마다 다르다)
+DOUBTFUL_TOTALS = {"p-2bae4102"}
+KEEP_NAME = re.compile(r"^(?:복수전공|부전공) 이수규정|^복수전공과 부전공|^다전공")
+
+
+def add_role_totals(prog: dict) -> int:
+    """판의 복수전공·부전공 학점이 '확인'인데 그 학점을 세는 줄이 없으면 '복수전공 전체 학점', '부전공 전체 학점' 줄을 더한다.
+    그 역할의 줄이 하나도 없는 판이 많았다: 복수전공을 골라도 무엇을 얼마나 들어야 하는지 앱이 알려 주지 못했다. 더한 줄 수.
+    같은 역할에 조사가 덜 된 줄이 있으면 이름이 겹치니 '복수전공 필수'로 적는다(글이 이수규정 안내인 줄은 그대로)"""
+    if not prog.get("depts") or prog["id"] in DOUBTFUL_TOTALS:
+        return 0
+    n = 0
+    for v in prog.get("versions") or []:
+        cr, rows = v.get("credits") or {}, v.get("requirements") or []
+        for role, whole in WHOLE.items():
+            need = cr.get(role)
+            if cr.get("status") != "확인" or not need or any(_lists_enough(r, role, need) for r in rows):
+                continue
+            mine = [i for i, r in enumerate(rows) if r.get("type") == role]
+            for i in mine:
+                if rows[i].get("status") != "확인" and not rows[i].get("name") and not KEEP_NAME.match(rows[i].get("text") or ""):
+                    rows[i]["name"] = f"{whole} 필수"
+            row = {"id": f"{role}-total", "type": role, "applies_to": [role], "text": f"{whole} {need}학점 이상", "min_count": None, "min_credits": need,
+                   "courses": [], "status": "확인", "src": list(cr.get("src") or []), "sum": {"of": "major"}, "name": f"{whole} 전체 학점", "auto": "role_total"}
+            rows.insert(mine[-1] + 1 if mine else len(rows), row)
+            n += 1
+        v["requirements"] = rows
+    return n
+
+
+GE_TOTAL_ROW = re.compile(r".+-ge(?:old)?-total")  # 학과 조사 자료의 교양 학점 줄
+
+
+def add_ge_totals(prog: dict, ge_table: dict | None, by_entry) -> int:
+    """교양 줄은 있는데 교양 학점을 세는 줄이 없는 판에 '교양 학점' 줄을 더한다. 입학 연도로 고르는 판(by_entry)이고,
+    판의 교양 학점이 학교 교양 학점 표(ge_credits.json)의 그 학번 값과 모두 같을 때만. 더한 줄 수.
+    조사할 때 정하지 못한 교양 학점 줄(GE_TOTAL_ROW, '2019학번 기준은 공개된 자료에서 확인되지 않음')이 있으면 따로 더하지 않고
+    그 줄을 채운다: 둘이 같이 있으면 '교양 45학점 이상'과 '확인되지 않음'이 나란히 나온다. 자료끼리 달랐던 줄('충돌')의 글은 쪽지에 남긴다"""
+    table = ((ge_table or {}).get("table") or {}).get(prog.get("ge_key") or "") or {}
+    n = 0
+    for v in prog.get("versions") or []:
+        cr, rows = v.get("credits") or {}, v.get("requirements") or []
+        ge = [i for i, r in enumerate(rows) if r.get("type") == "ge"]
+        total = any((r.get("sum") or {}).get("of") == "ge" and not r["sum"].get("after") for r in rows)
+        lo, hi = v["entry_years"]
+        if not ge or total or not by_entry(v) or not cr.get("ge") or any(table.get(str(y)) != cr["ge"] for y in range(lo, hi + 1)):
+            continue
+        row = {"id": "ge-total", "type": "ge", "applies_to": ["single", "parallel"], "text": f"교양 {cr['ge']}학점 이상", "min_count": None,
+               "min_credits": cr["ge"], "courses": [], "status": "확인", "src": list(cr.get("src") or []), "sum": {"of": "ge"}, "name": "교양 학점",
+               "auto": "ge_total"}
+        own = next((r for r in rows if r["type"] == "ge" and r["status"] != "확인" and not r.get("courses") and GE_TOTAL_ROW.fullmatch(r["id"])), None)
+        if own:
+            row["id"] = own["id"]
+            if own["status"] == "충돌" and own["text"].startswith(f"{row['text']}("):
+                row["text"] = own["text"]
+            elif own["status"] == "충돌":
+                row["note"] = own["text"]
+            rows.remove(own)
+        rows.insert(ge[0], row)
+        n += 1
+    return n
+
+
+# 한 과목을 두 줄에 함께 세는 줄 짝(줄 id 꼴 둘). 앱은 목록이 일부만 겹치는 두 줄에 한 과목이 걸리면 어느 줄에 셀지 몰라 '확인 필요'로 두는데, 아래는 함께 세는 것이 규정이다
+SHARES = [
+    (r"edu-\w+-(?:basic|subjedu)", r"edu-.+"),  # 사범대 기본이수와 교과교육: 전공으로 들은 과목 가운데 정해진 것이 있는지 보는 조건(교원자격)이라 전공필수·전공선택으로 쓴 과목을 다시 센다
+    (r"nuc-lab", r"nuc-core"),  # 원자핵공학과 실험 3과목: '핵공학기초실험 포함'이고 그 과목은 전공필수다
+    (r"(?:archae|arch5)-ge-writing", r"(?:archae|arch5)-core-major"),  # 건축학과 2020~2024학번: 전공필수 과목이 대학 글쓰기 2 를 대신한다
+    (TEACH_WRITING.pattern, r"edu-\w+-(?!ge-|geold-).+"),  # 사범대 대학 글쓰기 2: 학과의 논술 과목으로 대신하면 그 과목은 전공으로도 센다
+]
+
+
+def add_shares(prog: dict) -> int:
+    """SHARES 의 두 줄이 같은 판에 있고 겹치는 과목이 있으면 앞 줄에 shares(함께 세는 줄의 id)를 적는다. 적은 줄 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        rows = [(r, {x for box, k in _lists(r) for c in box.get(k) or [] for x in [c["code"], *(c.get("alt_codes") or [])]}) for r in v.get("requirements") or [] if r["type"] != "rule"]
+        for one, two in SHARES:
+            for a, mine in rows:
+                if not re.fullmatch(one, a["id"]):
+                    continue
+                ids = [b["id"] for b, other in rows if b is not a and re.fullmatch(two, b["id"]) and mine & other and a["id"] not in (b.get("shares") or [])
+                       and b["id"] not in (a.get("shares") or [])]
+                if ids:
+                    a["shares"] = list(dict.fromkeys([*(a.get("shares") or []), *ids]))
+                    n += 1
+    return n
+
+
+def fit_roles(prog: dict) -> int:
+    """역할마다 기준이 다른 학점 합 줄(sum.by_role)에서 기준이 적히지 않은 역할을 applies_to 에서 뺀다. 고친 줄 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        for r in v.get("requirements") or []:
+            roles = (r.get("sum") or {}).get("by_role")
+            if not roles or r.get("min_credits") is not None or not r.get("applies_to"):
+                continue
+            keep = [x for x in r["applies_to"] if x in roles]
+            if keep and keep != r["applies_to"]:
+                r["applies_to"] = keep
+                n += 1
+    return n

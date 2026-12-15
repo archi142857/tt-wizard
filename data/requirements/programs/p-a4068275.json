@@ -145,35 +145,61 @@
       "parallel"
      ],
      "text": "수학 6–9학점: [1-1] 공학수학 1, [1-2] 수학 1+수학연습 1, [2-1] 공학수학 2. 공학수학 1은 선형대수학 또는 머신러닝을 위한 기초 수학 및 프로그래밍 실습으로 대체 가능(대체하면 교양학점 불인정)",
-     "min_count": null,
-     "min_credits": 6,
-     "courses": [
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3
-      }
-     ],
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s1"
      ],
-     "note": "표의 학점 칸이 6-9 — 세 과목 모두 듣되 공학수학 1을 대체하면 6. 고급수학 1 허용 문장은 없음"
+     "note": "표의 학점 칸이 6-9 — 세 과목 모두 듣되 공학수학 1을 대체하면 6. 고급수학 1 허용 문장은 없음",
+     "extra": {
+      "groups": [
+       {
+        "name": "수학 1, 공학수학 2",
+        "courses": [
+         {
+          "code": "F31.104",
+          "name": "수학 1",
+          "credits": 2
+         },
+         {
+          "code": "F31.104L",
+          "name": "수학연습 1",
+          "credits": 1
+         },
+         {
+          "code": "F31.202",
+          "name": "공학수학 2",
+          "credits": 3
+         }
+        ],
+        "min_count": 3
+       },
+       {
+        "name": "공학수학 1",
+        "courses": [
+         {
+          "code": "F31.201",
+          "name": "공학수학 1",
+          "credits": 3
+         },
+         {
+          "code": "881.007",
+          "name": "선형대수학",
+          "credits": 3
+         },
+         {
+          "code": "M2177.005800",
+          "name": "머신러닝을 위한 기초 수학 및 프로그래밍 실습",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "arch5-ge-sci",
@@ -184,28 +210,74 @@
      ],
      "text": "과학 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 — 이 8학점 반드시 + 그 밖 [과학] 영역에서 4학점(실험 포함)",
      "min_count": null,
-     "min_credits": 12,
+     "min_credits": 8,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "note": "고교 물리 2를 이수했으면 '물리학 1·2', 아니면 '물리의 기본 1·2'가 원칙. 물리의 기본 대상자가 물리학을 들으려면 물리학성취도평가 점수 필요. 건축학과 표엔 '컴퓨팅' 칸이 없음",
+     "extra": {
+      "groups": [
+       {
+        "name": "과학",
+        "prefixes": [
+         "F33.",
+         "F34.",
+         "F35.",
+         "F36."
+        ],
+        "area": true
+       },
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "F33.106",
+          "name": "물리학 1",
+          "credits": 3
+         },
+         {
+          "code": "F33.103",
+          "name": "물리의 기본 1",
+          "credits": 3
+         },
+         {
+          "code": "F33.108",
+          "name": "고급물리학 1",
+          "credits": 3
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       },
+       {
+        "name": "물리학실험 1",
+        "courses": [
+         {
+          "code": "F33.106L",
+          "name": "물리학실험 1",
+          "credits": 1
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape"
+    },
+    {
+     "id": "arch5-ge-sci-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 — 이 8학점 반드시 + 그 밖 [과학] 영역에서 4학점(실험 포함)",
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
       {
        "code": "F32.102",
        "name": "통계학",
@@ -221,7 +293,8 @@
      "src": [
       "s1"
      ],
-     "note": "고교 물리 2를 이수했으면 '물리학 1·2', 아니면 '물리의 기본 1·2'가 원칙. 물리의 기본 대상자가 물리학을 들으려면 물리학성취도평가 점수 필요. 건축학과 표엔 '컴퓨팅' 칸이 없음"
+     "name": "통계학",
+     "auto": "shape"
     },
     {
      "id": "arch5-ge-keys",
@@ -696,43 +769,58 @@
       "parallel"
      ],
      "text": "사고와 표현 2–4학점: [1-1] 대학 글쓰기 1(필수), [1-2] 대학 글쓰기 2: 과학기술글쓰기 — 건축디자인이론 2 또는 건축공학시스템설계 이수로 대체 가능(대체하면 교양학점 불인정)",
-     "min_count": 1,
-     "min_credits": 2,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "M1498.002000",
-       "name": "건축디자인이론 2",
-       "credits": 3
-      },
-      {
-       "code": "4013.315",
-       "name": "건축공학시스템설계",
-       "credits": 3
-      }
-     ],
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         },
+         {
+          "code": "M1498.002000",
+          "name": "건축디자인이론 2",
+          "credits": 3
+         },
+         {
+          "code": "4013.315",
+          "name": "건축공학시스템설계",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape",
+     "shares": [
+      "arch5-core-major"
      ]
     },
     {
@@ -804,54 +892,72 @@
       "parallel"
      ],
      "text": "수량적 분석과 추론 6–9학점: [1-1] 공학수학 1, [1-2] 수학 1+수학연습 1, [2-1] 공학수학 2. 공학수학 1은 선형대수학 또는 '머신러닝을 위한 기초 수학 및 프로그래밍 실습'으로 대체 가능(대체하면 교양학점 불인정)",
-     "min_count": null,
-     "min_credits": 6,
-     "courses": [
-      {
-       "code": "033.014",
-       "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "L0442.000100",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000200",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "033.015",
-       "name": "공학수학 2",
-       "credits": 3
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3
-      }
-     ],
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "수학 1, 공학수학 2",
+        "courses": [
+         {
+          "code": "L0442.000100",
+          "name": "수학 1",
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
+         },
+         {
+          "code": "L0442.000200",
+          "name": "수학연습 1",
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
+         },
+         {
+          "code": "033.015",
+          "name": "공학수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F31.202"
+          ]
+         }
+        ],
+        "min_count": 3
+       },
+       {
+        "name": "공학수학 1",
+        "courses": [
+         {
+          "code": "033.014",
+          "name": "공학수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F31.201"
+          ]
+         },
+         {
+          "code": "881.007",
+          "name": "선형대수학",
+          "credits": 3
+         },
+         {
+          "code": "M2177.005800",
+          "name": "머신러닝을 위한 기초 수학 및 프로그래밍 실습",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "arch5-ge-sci",
@@ -862,73 +968,106 @@
      ],
      "text": "과학적 사고와 실험 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 8학점은 반드시 + 그 밖 과학적 사고와 실험 영역 4학점(실험 포함)",
      "min_count": null,
-     "min_credits": 12,
+     "min_credits": 8,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "과학적 사고와 실험",
+        "prefixes": [
+         "034.",
+         "L0443."
+        ],
+        "area": true
+       },
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       },
+       {
+        "name": "물리학실험 1",
+        "courses": [
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape"
+    },
+    {
+     "id": "arch5-ge-sci-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 8학점은 반드시 + 그 밖 과학적 사고와 실험 영역 4학점(실험 포함)",
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
      "src": [
       "s11"
-     ]
+     ],
+     "name": "통계학",
+     "auto": "shape"
     },
     {
      "id": "arch5-ge-total",
@@ -1390,43 +1529,58 @@
       "parallel"
      ],
      "text": "사고와 표현 2–4학점: [1-1] 대학 글쓰기 1(필수), [1-2] 대학 글쓰기 2: 과학기술글쓰기 — 건축디자인이론 2 또는 건축공학시스템설계 이수로 대체 가능(대체하면 교양학점 불인정)",
-     "min_count": 1,
-     "min_credits": 2,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "M1498.002000",
-       "name": "건축디자인이론 2",
-       "credits": 3
-      },
-      {
-       "code": "4013.315",
-       "name": "건축공학시스템설계",
-       "credits": 3
-      }
-     ],
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         },
+         {
+          "code": "M1498.002000",
+          "name": "건축디자인이론 2",
+          "credits": 3
+         },
+         {
+          "code": "4013.315",
+          "name": "건축공학시스템설계",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape",
+     "shares": [
+      "arch5-core-major"
      ]
     },
     {
@@ -1498,54 +1652,72 @@
       "parallel"
      ],
      "text": "수량적 분석과 추론 6–9학점: [1-1] 공학수학 1, [1-2] 수학 1+수학연습 1, [2-1] 공학수학 2. 공학수학 1은 선형대수학 또는 '머신러닝을 위한 기초 수학 및 프로그래밍 실습'으로 대체 가능(대체하면 교양학점 불인정)",
-     "min_count": null,
-     "min_credits": 6,
-     "courses": [
-      {
-       "code": "033.014",
-       "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "L0442.000100",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000200",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "033.015",
-       "name": "공학수학 2",
-       "credits": 3
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3
-      }
-     ],
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "수학 1, 공학수학 2",
+        "courses": [
+         {
+          "code": "L0442.000100",
+          "name": "수학 1",
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
+         },
+         {
+          "code": "L0442.000200",
+          "name": "수학연습 1",
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
+         },
+         {
+          "code": "033.015",
+          "name": "공학수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F31.202"
+          ]
+         }
+        ],
+        "min_count": 3
+       },
+       {
+        "name": "공학수학 1",
+        "courses": [
+         {
+          "code": "033.014",
+          "name": "공학수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F31.201"
+          ]
+         },
+         {
+          "code": "881.007",
+          "name": "선형대수학",
+          "credits": 3
+         },
+         {
+          "code": "M2177.005800",
+          "name": "머신러닝을 위한 기초 수학 및 프로그래밍 실습",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "arch5-ge-sci",
@@ -1556,73 +1728,106 @@
      ],
      "text": "과학적 사고와 실험 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 8학점은 반드시 + 그 밖 과학적 사고와 실험 영역 4학점(실험 포함)",
      "min_count": null,
-     "min_credits": 12,
+     "min_credits": 8,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "과학적 사고와 실험",
+        "prefixes": [
+         "034.",
+         "L0443."
+        ],
+        "area": true
+       },
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       },
+       {
+        "name": "물리학실험 1",
+        "courses": [
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape"
+    },
+    {
+     "id": "arch5-ge-sci-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 8학점은 반드시 + 그 밖 과학적 사고와 실험 영역 4학점(실험 포함)",
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
      "src": [
       "s11"
-     ]
+     ],
+     "name": "통계학",
+     "auto": "shape"
     },
     {
      "id": "arch5-ge-total",
@@ -2037,43 +2242,58 @@
       "parallel"
      ],
      "text": "사고와 표현 2–4학점: [1-1] 대학 글쓰기 1(필수), [1-2] 대학 글쓰기 2: 과학기술글쓰기 — 건축디자인이론 2 또는 건축공학시스템설계 이수로 대체 가능(대체하면 교양학점 불인정)",
-     "min_count": 1,
-     "min_credits": 2,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "M1498.002000",
-       "name": "건축디자인이론 2",
-       "credits": 3
-      },
-      {
-       "code": "4013.315",
-       "name": "건축공학시스템설계",
-       "credits": 3
-      }
-     ],
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         },
+         {
+          "code": "M1498.002000",
+          "name": "건축디자인이론 2",
+          "credits": 3
+         },
+         {
+          "code": "4013.315",
+          "name": "건축공학시스템설계",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape",
+     "shares": [
+      "arch5-core-major"
      ]
     },
     {
@@ -2145,54 +2365,72 @@
       "parallel"
      ],
      "text": "수량적 분석과 추론 6–9학점: [1-1] 공학수학 1, [1-2] 수학 1+수학연습 1, [2-1] 공학수학 2. 공학수학 1은 선형대수학 또는 '머신러닝을 위한 기초 수학 및 프로그래밍 실습'으로 대체 가능(대체하면 교양학점 불인정)",
-     "min_count": null,
-     "min_credits": 6,
-     "courses": [
-      {
-       "code": "033.014",
-       "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "L0442.000100",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "L0442.000200",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "033.015",
-       "name": "공학수학 2",
-       "credits": 3
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3
-      }
-     ],
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "수학 1, 공학수학 2",
+        "courses": [
+         {
+          "code": "L0442.000100",
+          "name": "수학 1",
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
+         },
+         {
+          "code": "L0442.000200",
+          "name": "수학연습 1",
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
+         },
+         {
+          "code": "033.015",
+          "name": "공학수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F31.202"
+          ]
+         }
+        ],
+        "min_count": 3
+       },
+       {
+        "name": "공학수학 1",
+        "courses": [
+         {
+          "code": "033.014",
+          "name": "공학수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F31.201"
+          ]
+         },
+         {
+          "code": "881.007",
+          "name": "선형대수학",
+          "credits": 3
+         },
+         {
+          "code": "M2177.005800",
+          "name": "머신러닝을 위한 기초 수학 및 프로그래밍 실습",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "arch5-ge-sci",
@@ -2203,73 +2441,106 @@
      ],
      "text": "과학적 사고와 실험 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 8학점은 반드시 + 그 밖 과학적 사고와 실험 영역 4학점(실험 포함)",
      "min_count": null,
-     "min_credits": 12,
+     "min_credits": 8,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "과학적 사고와 실험",
+        "prefixes": [
+         "034.",
+         "L0443."
+        ],
+        "area": true
+       },
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       },
+       {
+        "name": "물리학실험 1",
+        "courses": [
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape"
+    },
+    {
+     "id": "arch5-ge-sci-2",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 8학점은 반드시 + 그 밖 과학적 사고와 실험 영역 4학점(실험 포함)",
+     "min_count": 2,
+     "min_credits": null,
      "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
       {
        "code": "033.019",
        "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
       },
       {
        "code": "033.020",
        "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
       }
      ],
      "status": "확인",
      "src": [
       "s11"
-     ]
+     ],
+     "name": "통계학",
+     "auto": "shape"
     },
     {
      "id": "arch5-ge-total",
@@ -2677,6 +2948,28 @@
    ],
    "requirements": [
     {
+     "id": "arch5-ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 40학점 이상",
+     "min_count": null,
+     "min_credits": 40,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24",
+      "s19"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "arch5-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -2690,22 +2983,18 @@
       {
        "code": "L0440.000600",
        "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
       },
       {
        "code": "L0440.000900",
        "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F11.203"
+       ]
       }
      ],
      "status": "미확인",
@@ -2745,62 +3034,50 @@
       {
        "code": "L0442.000100",
        "name": "수학 1",
-       "credits": 2
-      },
-      {
-       "code": "F31.104",
-       "name": "수학 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.104"
+       ]
       },
       {
        "code": "L0442.000200",
        "name": "수학연습 1",
-       "credits": 1
-      },
-      {
-       "code": "F31.104L",
-       "name": "수학연습 1",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.104L"
+       ]
       },
       {
        "code": "L0442.000300",
        "name": "수학 2",
-       "credits": 2
-      },
-      {
-       "code": "F31.105",
-       "name": "수학 2",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "F31.105"
+       ]
       },
       {
        "code": "L0442.000400",
        "name": "수학연습 2",
-       "credits": 1
-      },
-      {
-       "code": "F31.105L",
-       "name": "수학연습 2",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "F31.105L"
+       ]
       },
       {
        "code": "033.014",
        "name": "공학수학 1",
-       "credits": 3
-      },
-      {
-       "code": "F31.201",
-       "name": "공학수학 1",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.201"
+       ]
       },
       {
        "code": "033.015",
        "name": "공학수학 2",
-       "credits": 3
-      },
-      {
-       "code": "F31.202",
-       "name": "공학수학 2",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "F31.202"
+       ]
       }
      ],
      "status": "미확인",
@@ -2818,91 +3095,106 @@
      ],
      "text": "과학적 사고와 실험 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 8학점은 반드시 + 그 밖 과학적 사고와 실험 영역 4학점(실험 포함)",
      "min_count": null,
-     "min_credits": 12,
-     "courses": [
-      {
-       "code": "034.001",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.106",
-       "name": "물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "034.009",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "F33.106L",
-       "name": "물리학실험 1",
-       "credits": 1
-      },
-      {
-       "code": "034.005",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.103",
-       "name": "물리의 기본 1",
-       "credits": 3
-      },
-      {
-       "code": "034.003",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "F33.108",
-       "name": "고급물리학 1",
-       "credits": 3
-      },
-      {
-       "code": "033.019",
-       "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "F32.102",
-       "name": "통계학",
-       "credits": 3
-      },
-      {
-       "code": "033.020",
-       "name": "통계학실험",
-       "credits": 1
-      },
-      {
-       "code": "F32.102L",
-       "name": "통계학실험",
-       "credits": 1
-      }
-     ],
+     "min_credits": 8,
+     "courses": [],
      "status": "확인",
      "src": [
       "s11"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "과학적 사고와 실험",
+        "prefixes": [
+         "034.",
+         "L0443."
+        ],
+        "area": true
+       },
+       {
+        "name": "물리학 1",
+        "courses": [
+         {
+          "code": "034.001",
+          "name": "물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.106"
+          ]
+         },
+         {
+          "code": "034.005",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.103"
+          ]
+         },
+         {
+          "code": "034.003",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F33.108"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       },
+       {
+        "name": "물리학실험 1",
+        "courses": [
+         {
+          "code": "034.009",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "alt_codes": [
+           "F33.106L"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
-     "id": "arch5-ge-total",
+     "id": "arch5-ge-sci-2",
      "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "교양 40학점 이상(2018학번과 2020학번의 기준이 모두 40학점)",
-     "min_count": null,
-     "min_credits": 40,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s22",
-      "s23"
+     "text": "과학적 사고와 실험 12학점: 물리학 1(물리의 기본 1·고급물리학 1 대체 가능)+물리학실험 1, 통계학+통계학실험 8학점은 반드시 + 그 밖 과학적 사고와 실험 영역 4학점(실험 포함)",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "033.019",
+       "name": "통계학",
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
+      },
+      {
+       "code": "033.020",
+       "name": "통계학실험",
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
+      }
      ],
-     "name": "교양 학점"
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "name": "통계학",
+     "auto": "shape"
     },
     {
      "id": "arch5-core-common",

@@ -231,7 +231,7 @@
     },
     {
      "id": "spa-explore",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -276,7 +276,7 @@
      ],
      "text": "복수전공 39: 전필 6(스페인소설·중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성·발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어진행 3과목(서문 전공 1)",
      "min_count": 2,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "107.328A",
@@ -292,7 +292,29 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "spa-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39: 전필 6(스페인소설·중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성·발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어진행 3과목(서문 전공 1)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "spa-minor",
@@ -302,7 +324,7 @@
      ],
      "text": "부전공 21: 전필 6(스페인소설·중남미소설; 2022학년도까지 이수한 스페인어문법 2 인정 단서), 외국어시험·논문 없음",
      "min_count": 2,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "107.328A",
@@ -318,7 +340,30 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "spa-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21: 전필 6(스페인소설·중남미소설; 2022학년도까지 이수한 스페인어문법 2 인정 단서), 외국어시험·논문 없음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     }
     },
     {
      "id": "hum-ge-total",
@@ -351,34 +396,50 @@
      ],
      "text": "글쓰기와 말하기 4학점: 대학 글쓰기 1 [1-1,1-2] + 대학 글쓰기 2 (인문학·사회과학·과학기술 글쓰기 중 택 1) [1-2,2-1]",
      "min_count": 2,
-     "min_credits": 4,
-     "courses": [
-      {
-       "code": "F11.101",
-       "name": "대학 글쓰기 1",
-       "credits": 2
-      },
-      {
-       "code": "F11.201",
-       "name": "대학 글쓰기 2: 인문학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.202",
-       "name": "대학 글쓰기 2: 사회과학글쓰기",
-       "credits": 2
-      },
-      {
-       "code": "F11.203",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2
-      }
-     ],
+     "min_credits": null,
+     "courses": [],
      "status": "확인",
      "src": [
       "s7",
       "s8"
-     ]
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "F11.101",
+          "name": "대학 글쓰기 1",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "F11.201",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.202",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2
+         },
+         {
+          "code": "F11.203",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
     },
     {
      "id": "hum-ge25-msc",
@@ -976,7 +1037,7 @@
     },
     {
      "id": "spa-explore",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -1021,7 +1082,7 @@
      ],
      "text": "복수전공 39: 전필 6(스페인소설·중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성·발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어진행 3과목(서문 전공 1)",
      "min_count": 2,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "107.328A",
@@ -1037,7 +1098,29 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "spa-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39: 전필 6(스페인소설·중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성·발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어진행 3과목(서문 전공 1)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "spa-minor",
@@ -1047,7 +1130,7 @@
      ],
      "text": "부전공 21: 전필 6(스페인소설·중남미소설; 2022학년도까지 이수한 스페인어문법 2 인정 단서), 외국어시험·논문 없음",
      "min_count": 2,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "107.328A",
@@ -1063,7 +1146,30 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "spa-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21: 전필 6(스페인소설·중남미소설; 2022학년도까지 이수한 스페인어문법 2 인정 단서), 외국어시험·논문 없음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     }
     },
     {
      "id": "hum-ge-total",
@@ -1923,7 +2029,7 @@
     },
     {
      "id": "spa-explore",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -1968,7 +2074,7 @@
      ],
      "text": "복수전공 39: 전필 6(스페인소설·중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성·발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어진행 3과목(서문 전공 1)",
      "min_count": 2,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "107.328A",
@@ -1984,7 +2090,29 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "spa-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39: 전필 6(스페인소설·중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성·발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어진행 3과목(서문 전공 1)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "spa-minor",
@@ -1994,7 +2122,7 @@
      ],
      "text": "부전공 21: 전필 6(스페인소설·중남미소설; 2022학년도까지 이수한 스페인어문법 2 인정 단서), 외국어시험·논문 없음",
      "min_count": 2,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "107.328A",
@@ -2010,7 +2138,30 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "spa-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21: 전필 6(스페인소설·중남미소설; 2022학년도까지 이수한 스페인어문법 2 인정 단서), 외국어시험·논문 없음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     }
     },
     {
      "id": "hum-ge-total",
@@ -2870,7 +3021,7 @@
     },
     {
      "id": "spa-explore",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -2915,7 +3066,7 @@
      ],
      "text": "복수전공 39: 전필 6(스페인소설·중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성·발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어진행 3과목(서문 전공 1)",
      "min_count": 2,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [
       {
        "code": "107.328A",
@@ -2931,7 +3082,29 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "spa-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39: 전필 6(스페인소설·중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성·발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어진행 3과목(서문 전공 1)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "spa-minor",
@@ -2941,7 +3114,7 @@
      ],
      "text": "부전공 21: 전필 6(스페인소설·중남미소설; 2022학년도까지 이수한 스페인어문법 2 인정 단서), 외국어시험·논문 없음",
      "min_count": 2,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "107.328A",
@@ -2957,7 +3130,30 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "spa-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21: 전필 6(스페인소설·중남미소설; 2022학년도까지 이수한 스페인어문법 2 인정 단서), 외국어시험·논문 없음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s2"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     }
     },
     {
      "id": "hum-ge-total",
