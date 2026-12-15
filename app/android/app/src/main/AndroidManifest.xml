@@ -144,6 +144,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 인터넷이 연결됐는지 보기(update194, QA 12/15). 이것이 없으면 웹뷰의 navigator.onLine 이 늘 참이라 '오프라인' 표시가 안 뜨고 연결을 먼저 보는 자리가 앱에서 안 먹는다.
+         설치할 때 주는 일반 권한이라 묻지 않는다(법무 12/15) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 안드로이드 9 이하에서 시간표 이미지를 사진(Pictures/TT Wizard)에 저장할 때만 묻는다(디자인 79판 '모든 기기에 둔다', ImagePlugin.java).
          10 이상은 MediaStore 에 제 파일을 더해서 권한이 없다. 거절해도 공유 시트로는 내보낼 수 있다 -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />

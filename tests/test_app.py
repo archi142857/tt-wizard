@@ -225,6 +225,8 @@ def test_native_shim():
     assert r["slow"]["first"] == "bundle" and r["slow"]["waitedMs"] == 3000 and '"late"' in r["slow"]["savedLate"]
     assert r["back"] == {"closed": True, "kept": True, "historyBack": 1, "minimized": 1}
     assert r["basemap"] == {"from": "bundle", "remoteCalls": 0}  # 바탕 지도는 앱에 넣은 것만
+    # 기기 글자 크기(update194): html 글자 크기를 px 로(%로 넣으면 <meta name="text-scale"> 와 겹쳐 두 번 커질 수 있다). 기본 크기거나 못 읽으면 건드리지 않는다
+    assert r["fontScale"] == {"big": ["18.4px", "20.8px", "32px", "13.6px"], "asIs": [None] * 6}
     # 앱 안 업데이트(update118): 상태 다섯 칸만 넘기고(ask 는 update154), 같은 상태는 이벤트 한 번, 모양이 다른 것은 버린다. start 는 result 를 붙이고 complete 는 참·거짓
     u = r["appUpdate"]
     assert u["st"] == {"status": "available", "versionCode": 119, "staleDays": 0, "progress": -1, "ask": False}
@@ -321,12 +323,12 @@ def test_android_app_update():
     for m in ("state", "start", "complete", "shown", "later", "openStore"):
         assert f"public void {m}(PluginCall call)" in plugin
     assert "AppUpdateType.FLEXIBLE" in plugin and "AppUpdateType.IMMEDIATE" not in plugin  # 앱을 막는 업데이트(즉시)는 쓰지 않는다
-    assert "UpdatePolicy.shouldAsk(" in plugin and "manager.completeUpdate()" in plugin and "AppActivity.launchedOwnRecently(" in plugin
+    assert "UpdatePolicy.shouldAsk(" in plugin and "manager.completeUpdate()" in plugin
     # update154: 앱이 앞에 올 때 Play 의 창을 스스로 띄우지 않고 상태의 ask 로 화면의 팝업에 맡긴다. Play 의 창은 start(화면이 부를 때)에서만
     check = plugin.split("private void check()")[1].split("\n    }\n")[0]
     assert "startFlow(" not in check and plugin.count("startFlow(info, call)") == 1 and 'o.put("ask", ask);' in plugin
     assert '"market://details?id="' in plugin and '"https://play.google.com/store/apps/details?id="' in plugin and '"com.android.vending"' in plugin
-    assert "LauncherIcon.mayComeBack(getContext())" in plugin  # 화면 꺼짐·잠김·우리 작업 위의 다른 앱 화면이면 깔지 않는다(계절 아이콘과 같은 잣대)
+    assert "return LauncherIcon.mayComeBack(getContext());" in plugin  # 이 앱이 연 창에 갔거나 화면 꺼짐·잠김·우리 작업 위의 다른 앱 화면이면 깔지 않는다(계절 아이콘과 같은 잣대)
     policy = (java / "UpdatePolicy.java").read_text(encoding="utf-8")
     assert "ASK_AGAIN_MS = DAY_MS" in policy and "REST_AFTER_DECLINE_MS = 3 * DAY_MS" in policy
     assert (APP / "android" / "app" / "src" / "test" / "java" / "com" / "ttwizard" / "app" / "UpdatePolicyTest.java").exists()
@@ -343,7 +345,7 @@ def test_android_app_update():
 
 
 def test_android_plugins_permissions_and_links():
-    """앱 안 플러그인(TTWImage 이미지 공유·저장, TTWShell 링크 공유·설정)이 등록돼 있고, 권한은 인터넷과 안드로이드 9 이하의 사진 저장뿐이다.
+    """앱 안 플러그인(TTWImage 이미지 공유·저장, TTWShell 링크 공유·설정)이 등록돼 있고, 권한은 아래 적은 것뿐이다(더하려면 법무에 먼저 묻는다).
     시간표 링크(웹 앱 첫 주소)는 App Links 로 앱이 연다."""
     java = APP / "android" / "app" / "src" / "main" / "java" / "com" / "ttwizard" / "app"
     plugin = (java / "ImagePlugin.java").read_text(encoding="utf-8")
@@ -356,6 +358,11 @@ def test_android_plugins_permissions_and_links():
     shell = (java / "ShellPlugin.java").read_text(encoding="utf-8")
     assert '@CapacitorPlugin(name = "TTWShell")' in shell and "public void shareText(PluginCall call)" in shell and "public void openSettings(PluginCall call)" in shell
     assert '"text/plain"' in shell and "Intent.EXTRA_TEXT" in shell and "Settings.ACTION_APPLICATION_DETAILS_SETTINGS" in shell
+    # 기기 글자 크기(update194): 웹뷰의 확대를 묶는 것과 배율을 넘기는 것은 늘 같이다(묶기만 하면 글자를 키운 사람의 화면 글자가 작아진다).
+    # 화면을 부르기 전(load)에 넣고, 글자 크기를 바꾸면 액티비티가 새로 만들어져야 다시 읽는다(configChanges 에 fontScale 이 없어야 한다)
+    load = shell.split("public void load() {", 1)[1].split("\n    }\n")[0]
+    assert "setTextZoom(100)" in load and 'addJavascriptInterface(new Device(getContext().getResources().getConfiguration().fontScale), "TTWDevice")' in load
+    assert "@JavascriptInterface\n        public float fontScale()" in shell and "window.TTWDevice.fontScale()" in (APP / "src" / "native.js").read_text(encoding="utf-8")
     # 공유 카드의 바로 보내기(TTWShare, update80): SDK 없이 공유 인텐트를 그 앱으로 좁힌다. 인스타 스토리의 ADD_TO_STORY(Facebook 앱 ID 필요)는 쓰지 않는다.
     # 곳 id 는 native.js 가 알리는 것과 같다. 이미지는 TTWImage 와 같은 캐시·FileProvider 로
     send = (java / "SharePlugin.java").read_text(encoding="utf-8")
@@ -371,7 +378,8 @@ def test_android_plugins_permissions_and_links():
         assert main.index(f"registerPlugin({name}.class)") < main.index("super.onCreate(savedInstanceState)")
     manifest = (APP / "android" / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
     assert re.findall(r'<uses-permission android:name="([^"]+)"(?! tools:node="remove")', manifest) == [
-        "android.permission.INTERNET", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.POST_NOTIFICATIONS"]  # 알림: update109(법무 11/13)
+        "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",  # 연결 상태: update194(법무 12/15). 없으면 navigator.onLine 이 늘 참이다
+        "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.POST_NOTIFICATIONS"]  # 알림: update109(법무 11/13)
     # 앱 안 구글 로그인(update111)의 라이브러리가 들여오는 생체 인증 권한은 병합 매니페스트에서 뺀다
     assert re.findall(r'<uses-permission android:name="([^"]+)" tools:node="remove" />', manifest) == [
         "android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"]
@@ -489,9 +497,13 @@ def test_launcher_aliases_for_season_icon():
     assert "sdk >= Build.VERSION_CODES.R && month == 12 ? XMAS : DEFAULT" in icon  # 12월 한 달, 안드로이드 11 이상
     assert icon.count("PackageManager.DONT_KILL_APP") == 4 and "AppActivity.visible() || mayComeBack(c)" in icon
     assert "isInteractive()" in icon and "isKeyguardLocked()" in icon and "getAppTasks()" in icon
+    # 문자처럼 따로 열리는 앱에 공유한 동안에는 바꾸지 않는다(update194, QA 12/15: 바꾸면 돌아올 앱이 없어진다). 연 창에서 돌아올 때까지, 길어도 30분
+    assert icon.split("static boolean mayComeBack(Context c) {", 1)[1].lstrip().startswith("if (AppActivity.leftForOwnWindow()) return true;")
     # 바꾸는 때: 앱 화면이 안 보이게 됐을 때와 위젯 받는 곳(0시 알람·시각 바뀜·앱 업데이트)
     app = (java / "AppActivity.java").read_text(encoding="utf-8")
     assert "if (!isChangingConfigurations()) LauncherIcon.sync(this);" in app
+    assert "< (ownWindowOpen ? OWN_AWAY_MS : OWN_BACK_MS)" in app and "OWN_AWAY_MS = 30 * 60 * 1000L" in app
+    assert "ownWindowOpen = false;" in app.split("public void onResume() {", 1)[1].split("\n    }\n")[0] and app.count("markOwnLaunch();") == 2
     updater = (java / "WidgetUpdater.java").read_text(encoding="utf-8")
     body = updater.split("public void onReceive(Context context, Intent intent) {", 1)[1]
     assert body.lstrip().startswith("LauncherIcon.sync(context);")

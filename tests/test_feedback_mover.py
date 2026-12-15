@@ -70,6 +70,8 @@ def test_issue_shape():
     assert b["title"] == "[제안] 위젯에 다음 수업 장소도" and b["labels"] == ["enhancement"] and b["body"].startswith("### 제안 내용\n\n")  # 제목이 비면 내용 첫 줄
     s = fm.issue_of("s", doc("s", kind="source", title="[출처] 동물생명공학전공 · 졸업논문", what="https://a.snu.ac.kr/b.pdf\n\n3쪽 표")["fields"])  # 졸업 요건 출처 알려 주기(update180)
     assert s["title"] == "[출처] 동물생명공학전공 · 졸업논문" and s["labels"] == ["documentation"] and s["body"].startswith("### 문서 주소와 내용\n\nhttps://a.snu.ac.kr/b.pdf\n\n3쪽 표")
+    for title, want in (("[출처] 생명과학부", "[출처] 생명과학부"), ("[출처]", "[출처] https://a.snu.ac.kr/b.pdf")):  # 의견 보내기 화면의 출처: 학과만, 또는 머리말만(문서 주소를 붙인다)
+        assert fm.issue_of("s", doc("s", kind="source", title=title, what="https://a.snu.ac.kr/b.pdf\n\n3쪽 표")["fields"])["title"] == want
     c = fm.issue_of("y", doc("y", title="머리말 없음", app="")["fields"])
     assert c["title"] == "[버그] 머리말 없음" and "### 앱 정보\n\n모름" in c["body"]
 

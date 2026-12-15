@@ -22,16 +22,26 @@ public class AppActivity extends BridgeActivity {
         return started > 0;
     }
 
-    /** 이 앱이 다른 창(사진 고르기·공유 시트·로그인·링크·설정·Play 의 업데이트 창)을 마지막으로 연 때(elapsedRealtime, 0 이면 없음) */
-    private static long ownLaunchAt;
+    /** 이 앱이 연 다른 창(사진 고르기·공유 시트·로그인·링크·설정·Play 의 업데이트 창)에서 아직 안 돌아왔다 */
+    private static boolean ownWindowOpen;
+    /** 그 창을 연 때, 돌아온 뒤에는 돌아온 때(elapsedRealtime, 0 이면 없음) */
+    private static long ownWindowAt;
+    /** 그 창에 가 있는 것으로 보는 가장 긴 시간. 창에서 홈으로 나가 버린 사람도 이 뒤에는 앱을 내린 것으로 본다 */
+    private static final long OWN_AWAY_MS = 30 * 60 * 1000L;
+    /** 돌아온 지 이만큼 안에 다시 가려진 것도 그 창 때문으로 본다(공유 시트가 닫히며 고른 앱으로 넘어가는 사이) */
+    private static final long OWN_BACK_MS = 3000;
 
     static void markOwnLaunch() {
-        ownLaunchAt = SystemClock.elapsedRealtime();
+        ownWindowOpen = true;
+        ownWindowAt = SystemClock.elapsedRealtime();
     }
 
-    /** 앱이 가려진 것이 이 앱이 연 창 때문인가(UpdatePlugin: 그때는 받은 업데이트를 깔지 않는다. 돌아왔을 때 앱이 처음부터 다시 뜨면 안 된다) */
-    static boolean launchedOwnRecently(long ms) {
-        return ownLaunchAt > 0 && SystemClock.elapsedRealtime() - ownLaunchAt < ms;
+    /**
+     * 앱이 가려진 것이 이 앱이 연 창 때문인가. 사용자가 그 창에서 곧 돌아오니 그동안 앱이 닫히는 일을 하지 않는다(LauncherIcon.mayComeBack:
+     * 계절 아이콘 바꾸기, 받은 업데이트 깔기). 창을 연 때로만 재면 공유 시트에서 보낼 앱을 오래 고른 사람을 놓쳐서 돌아왔는지로 본다(update194).
+     */
+    static boolean leftForOwnWindow() {
+        return ownWindowAt > 0 && SystemClock.elapsedRealtime() - ownWindowAt < (ownWindowOpen ? OWN_AWAY_MS : OWN_BACK_MS);
     }
 
     @Override
@@ -72,6 +82,13 @@ public class AppActivity extends BridgeActivity {
     public void onStart() {
         super.onStart();
         started++;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (ownWindowOpen) ownWindowAt = SystemClock.elapsedRealtime(); // 연 창에서 돌아왔다
+        ownWindowOpen = false;
     }
 
     @Override

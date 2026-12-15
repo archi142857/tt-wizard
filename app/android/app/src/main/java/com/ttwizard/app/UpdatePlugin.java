@@ -33,7 +33,7 @@ import com.google.android.play.core.install.model.UpdateAvailability;
  *      화면이 '다시 시작'을 부르면(complete) Play 가 깔고 앱을 다시 연다.
  *   3) 화면이 묻지 않아도 사용자가 앱을 내리면(홈·다른 앱·뒤로 가기로 닫기) Play 가 조용히 깐다. 다음에 켜면 새 판이다.
  *      이 앱이 연 창(사진 고르기·공유 시트·로그인·링크·설정)에 가려진 것과 화면이 꺼지거나 잠긴 것은 내린 것으로 보지 않는다(돌아왔을 때 앱이 처음부터 다시 뜨지 않게.
- *      계절 아이콘과 같은 잣대 LauncherIcon.mayComeBack 에 '방금 이 앱이 창을 열었나'(AppActivity.launchedOwnRecently)를 더한다).
+ *      계절 아이콘과 같은 잣대 LauncherIcon.mayComeBack 으로 본다).
  * Play 스토어에서 받지 않은 앱(디버그·직접 깐 APK)이나 Play 스토어가 없는 기기는 Play 가 알려 주지 않아 아무것도 하지 않는다(status "none").
  * 개발자에게 가는 것은 없다. Play 는 새 판이 있는지와 크기를 셈하려고 기기 정보·앱 판을 받는다(Play 문서 '데이터 보안', docs/app.md '앱 안 업데이트').
  *
@@ -57,8 +57,6 @@ public class UpdatePlugin extends Plugin {
     private static final long FIRST_DELAY_MS = 3000;
     /** 앱으로 돌아왔을 때 물을 때까지 */
     private static final long RESUME_DELAY_MS = 1500;
-    /** 이 앱이 다른 창을 연 지 이만큼 안에 가려지면 사용자가 앱을 내린 것이 아니다(AppActivity.launchedOwnRecently) */
-    private static final long OWN_LAUNCH_MS = 3000;
     /** Play 스토어 앱(없으면 웹)의 이 앱 페이지 */
     private static final String STORE_PACKAGE = "com.android.vending";
     private static final String STORE_APP = "market://details?id=";
@@ -382,8 +380,8 @@ public class UpdatePlugin extends Plugin {
         return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** 사용자가 곧 이 작업으로 돌아올 수 있다: 방금 이 앱이 다른 창을 열었거나, 화면이 꺼졌거나 잠겼거나, 우리 작업 맨 위가 다른 앱 화면이다 */
+    /** 사용자가 곧 이 작업으로 돌아올 수 있다: 이 앱이 연 창에서 아직 안 돌아왔거나, 화면이 꺼졌거나 잠겼거나, 우리 작업 맨 위가 다른 앱 화면이다 */
     private boolean mayComeBack() {
-        return AppActivity.launchedOwnRecently(OWN_LAUNCH_MS) || LauncherIcon.mayComeBack(getContext());
+        return LauncherIcon.mayComeBack(getContext());
     }
 }
