@@ -1521,7 +1521,7 @@ html[data-theme] .rm-export .rx-key { border-radius: 12px; background: var(--bg)
 .rm-export .rx-stage, .rm-export .rx-stage > * { position: absolute; box-sizing: border-box; }
 .rm-export .rx-stage > * { text-align: center; white-space: nowrap; }
 .rm-export .rx-year { height: 49px; font-size: 30px; line-height: 40px; color: var(--heading); }
-.rm-export .rx-year i { margin-left: 10px; font-size: 22px; font-weight: 400; color: var(--text3); }
+.rm-export .rx-year i { margin-left: calc(10em / 22); font-size: calc(22em / 30); font-weight: 400; color: var(--text3); } /* 10, 22. 학년 이름을 줄이면(app.js rxFit) 같이 준다 */
 .rm-export .rx-year .ln { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--line); }
 .rm-export .rx-sem { font-size: 24px; line-height: 34px; color: var(--heading); }
 .rm-export .rx-sem i { margin-left: 8px; font-size: 21px; color: var(--text3); }
@@ -1538,6 +1538,10 @@ html[data-theme] .rm-export .rx-key { border-radius: 12px; background: var(--bg)
 .rm-export .rx-box i { color: var(--text3); font-weight: 400; }
 .rm-export .rx-box.is-slot { border: 2px dashed var(--ring); color: var(--text2); }
 .rm-export .rx-box.is-taken { gap: 9px; border: 2px solid var(--line); background: var(--card); color: var(--text2); }
+/* 197판 경고: 화면의 판과 같은 테와 태그. 테는 둘레 하나(box-shadow 0 0 0 3px)와 카드 색 테두리라 캔버스로 옮길 때 그대로 그려진다. 태그는 선보다 위에 그린다. 칸이 130보다 좁으면(.is-slim) 태그 글은 `경고` */
+.rm-export .rx-box.is-warn { z-index: 1; border: 3px solid var(--card); box-shadow: 0 0 0 3px var(--warning); }
+.rm-export .rx-tag { position: absolute; left: 50%; top: -21px; padding: 0 10px; transform: translateX(-50%); border-radius: 6px; background: var(--warning); color: var(--card); font-size: 18px; line-height: 24px; font-weight: 700; white-space: nowrap; }
+.rm-export.is-slim .rx-tag { top: -19px; padding: 0 8px; font-size: 16px; line-height: 22px; }
 .rm-export .rx-box .d { flex: none; width: 13px; height: 13px; border-radius: 50%; }
 .rm-export .rx-box.is-taken .t { flex: 1; } /* 점은 칸 왼쪽에 나란히 */
 .rm-export p.rx-left { margin-top: 16px; font-size: 23px; line-height: 34px; color: var(--on-bg-text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1;
@@ -2472,6 +2476,7 @@ fieldset.rm-by { margin: var(--space-5) 0 0; padding: 0; border: 0; min-width: 0
 .rm-ln .tip.must { fill: var(--must); }
 .rm-ln .tip.rec { fill: var(--rec); }
 .rm-box { position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 2px 5.5px; border: 1.5px solid transparent; border-radius: var(--radius-sm);
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; /* 꾹 눌러 옮긴다(195판) */
   color: var(--fill-fg, var(--text)); font-size: 0.8125rem; line-height: 1.0625rem; font-weight: 500; text-align: center; scroll-margin: calc(2.125rem + 40px) 24px 16px; } /* 초점이 옮겨 갈 때 붙은 이름 줄에 가리지 않게 */
 .rm-map.is-on .rm-box { scroll-margin-bottom: 220px; } /* 아래 판에도 */
 .rm-box > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
@@ -2509,6 +2514,33 @@ html[data-scheme="dark"]:not([data-theme]) .rm-map.is-on .rm-veil { opacity: 0.7
 .rm-tag { position: absolute; left: 50%; top: -11.5px; z-index: 1; padding: 0 6px; transform: translateX(-50%); border-radius: var(--radius-2xs); background: var(--card); box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--text2); font-size: 0.6875rem; line-height: 1rem; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .rm-box.is-must .rm-tag { background: var(--heading); box-shadow: none; color: var(--card); }
+/* 197판 경고(사용자 12/15 '나. 놓게 하고 경고만 보이기'): 까닭이 있는 학기에 놓은 과목. 교과구분 색은 그대로고 테와 태그만 단다. 테 2와 칸 사이에 카드 색 1.5(칸 테두리 자리)를 두어 이벤트 테마의
+   짙은 칸에서도 보인다. 태그는 칸마다 하나라, 다른 과목의 바로 앞 선이수로 남을 때는 그 테와 태그가 먼저다 */
+.rm-box.is-warn:not(.is-must, .is-rec, .is-from) { border-color: var(--card); box-shadow: 0 0 0 2px var(--warning); }
+.rm-tag.is-warn { background: var(--warning); box-shadow: none; color: var(--card); }
+.rm-box:is(.is-must, .is-rec, .is-from) .rm-tag.is-warn { display: none; }
+/* 195판 과목 옮기기(사용자 12/15 '로드맵에서 과목 꾹 눌러서 옮길 수 있도록 하면 좋을 듯'): 든 과목(.is-lift)은 손가락을 따라오고 제자리에는 점선 자국(.is-from)이 남는다. 지난 학기는 누를 때와 같은
+   회색(.rm-off)으로 덮인다. 놓일 학기는 파란 테(.rm-over)와 파란 이름 칸(.is-over)이다. 197판: 까닭이 있는 학기(.is-warn)에도 놓는다. 덮지 않고 이름 칸이 옅은 경고 색이 되며 아래 줄에 까닭이 적힌다.
+   그 위로 가져가면 놓일 학기의 테와 이름 칸이 경고 색이고 든 과목에 놓은 뒤와 같은 테와 태그가 붙는다 */
+.rm-off { position: absolute; top: 0; bottom: 0; z-index: 2; background: var(--scrim); pointer-events: none; animation: rm-off var(--dur-move) var(--ease-standard) backwards; }
+@keyframes rm-off { from { opacity: 0; } }
+html[data-scheme="dark"]:not([data-theme]) .rm-off { opacity: 0.77; }
+.rm-map.is-move .rm-card .rm-ln:not(.is-up) { opacity: 0; }
+.rm-map.is-move .rm-heads .is-off { background: none; color: var(--text2); }
+.rm-map.is-move .rm-heads .is-off b { font-weight: 500; }
+.rm-map.is-move .rm-heads .is-over { background: var(--accent); color: var(--on-color); }
+.rm-map.is-move .rm-heads .is-over span { color: inherit; }
+.rm-map.is-move .rm-heads .is-warn { background: var(--warning-weak); }
+.rm-map.is-move .rm-heads .is-warn span { color: var(--warning); font-weight: 500; }
+.rm-map.is-move .rm-heads .is-over.is-warn { background: var(--warning); color: var(--card); }
+.rm-map.is-move .rm-heads .is-over.is-warn span { color: inherit; }
+.rm-over { position: absolute; top: 3px; bottom: 3px; z-index: 0; box-sizing: border-box; border: 2px solid var(--accent); border-radius: calc(var(--radius-sm) + 6px); background: color-mix(in srgb, var(--accent) 8%, transparent); pointer-events: none; }
+.rm-over.is-warn { border-color: var(--warning); background: color-mix(in srgb, var(--warning) 8%, transparent); }
+.rm-box.is-from { border: 1.5px dashed var(--accent); background: var(--card) !important; color: var(--text3) !important; }
+.rm-box.is-lift { position: fixed; left: 0; top: 0; z-index: 30; border-color: var(--accent); box-shadow: var(--shadow-md); pointer-events: none; }
+.rm-box.is-lift.is-warn { border-color: var(--card); box-shadow: 0 0 0 2px var(--warning), var(--shadow-md); }
+.rm-map.is-move { -webkit-user-select: none; user-select: none; }
+@media (hover: hover) { html:has(.rm-map.is-move), html:has(.rm-map.is-move) * { cursor: grabbing !important; } }
 /* 아래 판: 판을 보는 동안 화면 아래(탭 막대 위)에 붙어 있고 판과 같이 지나간다. 모달이 아니라 뒤의 판을 계속 밀고 누를 수 있다 */
 dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space) + var(--space-2)); z-index: 6; box-sizing: border-box; width: auto; max-width: calc(var(--width-input) - var(--space-8) * 2); height: auto; max-height: 45vh; margin: var(--space-2) auto 0;
   padding: var(--space-4); overflow: auto; overscroll-behavior: contain; border: 0; border-radius: var(--radius-xl); background: var(--raised); color: var(--text); box-shadow: var(--shadow-md); }
@@ -2516,7 +2548,12 @@ dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space)
 .rm-info h3 { margin: 0; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); word-break: keep-all; overflow-wrap: anywhere; }
 .rm-info h3:focus { outline: none; }
 .rm-info > .icon-btn { position: absolute; right: 4px; top: 4px; }
+.rm-info > .rm-mv { position: absolute; right: calc(4px + var(--touch)); top: 4px; font-weight: 700; }
+/* 옮기기 단추 자리: 이름 첫 줄에서만 비킨다. 그러고 남는 폭이 여섯 글자쯤(6rem)도 안 되면(글자를 크게 쓸 때) 첫 줄을 통째로 비우고 이름은 그 아래부터 */
+.rm-info:has(> .rm-mv) .rm-what::before { content: ""; float: right; width: clamp(4.25rem, (10.25rem - 100%) * 999, 100%); height: 1.5rem; }
 .rm-info .m { margin: 2px 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; overflow-wrap: anywhere; }
+.rm-info .m.is-warn { color: var(--warning); font-weight: 500; } /* 197판 까닭: 한 줄에 하나 */
+.rm-info .m:not(.is-warn) + .m.is-warn { margin-top: var(--space-1); }
 .rm-more > .btn-secondary { width: 100%; margin-top: var(--space-3); }
 .rm-rel { display: flex; align-items: center; margin: var(--space-1) calc(var(--space-4) * -1) 0 0; }
 .rm-rel + .rm-rel { margin-top: 0; }
@@ -2535,7 +2572,22 @@ dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space)
 .rm-rel .rm-tag { position: static; transform: none; padding: 1px 6px; }
 .rm-rel .is-must .rm-tag { background: var(--heading); box-shadow: none; color: var(--card); }
 .rm-sem-body { padding: 0 var(--space-5) var(--space-4); }
-.rm-sem-body .empty { margin: var(--space-2) 0 0; }
+.rm-sem-body .empty { margin: var(--space-2) 0 0; padding-inline: 0; }
+/* 195판 학기 옮기기 시트: 학기마다 한 줄. 누르면 바로 옮긴다. 지금 학기는 체크. 197판: 까닭이 있는 학기는 아래 줄이 경고 색의 까닭이다(여럿이면 한 줄에 하나) */
+.rm-tip { margin: 0 0 var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; }
+.rm-tos { list-style: none; margin: 0 calc(var(--space-3) * -1); padding: 0; }
+.rm-tos li + li { border-top: 1px solid var(--line); margin: 0 var(--space-3); }
+.rm-tos li:first-child { margin: 0 var(--space-3); }
+.rm-to { display: flex; align-items: center; gap: var(--space-3); width: calc(100% + var(--space-3) * 2); min-height: 56px; box-sizing: border-box; margin: 0 calc(var(--space-3) * -1); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); text-align: left; }
+.rm-to .rm-b { flex: 1; min-width: 0; }
+.rm-to .rm-m { color: var(--text2); }
+.rm-to svg { flex: none; color: var(--accent-text); }
+.rm-to[aria-current] .rm-n { font-weight: 700; }
+button.rm-to:active { background: var(--surface-hover); }
+.rm-to .rm-m.is-warn { color: var(--warning); }
+.gpa li.rm-moved { align-items: center; padding-top: 2px; padding-bottom: 2px; }
+.gpa .rm-warn { color: var(--warning); white-space: nowrap; } /* 197판 `확인할 과목 1개`(라이팅 12/15) */
+.gpa .rm-moved .btn-text { margin-right: calc(var(--space-3) * -1); }
 html[data-theme] .rm-key { width: fit-content; margin-left: 0; margin-right: 0; border-radius: var(--radius-sm); background: var(--bg); } /* 이벤트 테마: 무늬 위 바탕색 판 */
 html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
 @media (min-width: 68.75em) { .rm-heads { top: var(--safe-top); } } /* 상단 바가 없다 */
@@ -2545,16 +2597,23 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   dialog.rm-info[open] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; column-gap: var(--space-4); }
   .rm-what { padding-right: 0; }
   .rm-more { min-width: 0; padding-right: var(--space-8); }
+  .rm-info:has(> .rm-mv) .rm-what::before { display: none; }
+  .rm-info:has(> .rm-mv) .rm-more { padding-right: calc(var(--space-8) + 4.5rem); }
   .rm-more > .rm-rel { margin: 0; }
   .rm-more > .btn-secondary { margin: var(--space-2) 0; }
 }
-@media (prefers-reduced-motion: reduce) { .rm-veil { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rm-veil { transition: none; } .rm-off { animation: none; } }
 @media (forced-colors: active) {
   .rm-box { border-color: CanvasText; }
   .rm-box.is-taken::before { forced-color-adjust: none; } /* 교과구분 점은 그대로 */
   .rm-box.is-me { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+  .rm-box.is-me .rm-tag { forced-color-adjust: auto; } /* 물려받으면 바탕이 다시 그려지지 않아 흰 바탕에 흰 글이 된다 */
   .rm-map.is-on .rm-box:not(.is-keep) { opacity: 0.5; } /* 덮개 대신 흐리게: 둘을 겹치면 이름이 안 보인다 */
   .rm-veil { display: none; }
+  .rm-off { background: none; border: 1px solid GrayText; } /* 덮개 대신 테. 까닭은 글로 있다 */
+  .rm-over, .rm-over.is-warn { border-color: Highlight; }
+  .rm-box.is-warn:not(.is-must, .is-rec, .is-from, :focus-visible) { outline: 2px dashed CanvasText; }
+  .rm-info:has(> .rm-mv) .rm-what::before { height: 2.375rem; margin-left: 0.5rem; } /* 글 버튼에 테가 생겨 둘째 줄에도 닿는다 */
   .rm-box.is-must:not(:focus-visible) { outline: 3px solid CanvasText; }
   .rm-ln .must:not(.tip), .rm-ln .rec:not(.tip) { stroke: CanvasText; }
   .rm-ln .under { stroke: Canvas; }

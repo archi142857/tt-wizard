@@ -668,8 +668,8 @@
 </dialog>
 <!-- 출처 알려 주기 팝업(디자인 192판, 사용자 12/14 '앱 안에서'): 앱 안에서 보내기가 켜진 날부터 확인 필요 시트의 출처 알려 주기가 그 시트 위에 연다(app.js openSrc, 새 시간표 팝업과 같은 짜임).
      메타는 같이 보내는 과정 이름과 요건 줄 이름, 칸은 문서 주소(꼭)와 문서 내용(300자), 그 아래 고지(법무 12/14, 12/15. 처리방침 링크는 app.js), [닫기] [보내기]. 보내면 이 팝업만 닫힌다 -->
-<dialog class="sheet ask tt-new src-add" id="src-add" aria-labelledby="sa-title">
-  <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="sa-title" tabindex="-1" autofocus>출처 알려 주기</h2><p class="sheet-meta" id="sa-meta"></p></div></div>
+<dialog class="sheet ask tt-new src-add" id="src-add" aria-labelledby="src-title">
+  <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="src-title" tabindex="-1" autofocus>출처 알려 주기</h2><p class="sheet-meta" id="sa-meta"></p></div></div>
   <div class="tn-body">
     <div class="tn-field">
       <label class="field-label" for="sa-url">학교나 학과 홈페이지의 문서 주소</label>
@@ -801,6 +801,18 @@
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="rm-sem-body" id="rms-body"></div>
+</dialog>
+
+<!-- 학기 옮기기(195판, 사용자 12/15 '로드맵에서 과목 꾹 눌러서 옮길 수 있도록'): 끌지 않고 옮기는 길. 로드맵에서 누른 과목의 아래 판 '옮기기'가 연다 -->
+<dialog class="sheet" id="rm-move" aria-labelledby="rmv-title" aria-describedby="rmv-meta">
+  <div class="sheet-head">
+    <div class="h"><h2 class="sheet-title" id="rmv-title">학기 옮기기</h2><p class="sheet-meta" id="rmv-meta"></p></div>
+    <button type="button" class="btn-text" data-close>닫기</button>
+  </div>
+  <div class="rm-sem-body">
+    <p class="rm-tip">로드맵에서 과목을 꾹 눌러 끌어도 옮길 수 있어요</p>
+    <ul class="rm-tos" id="rmv-list"></ul>
+  </div>
 </dialog>
 
 <!-- 공유받은 시간표(웹·앱에서 연 시간표 링크): 그 시간표를 보여 주고 '내 시간표에 넣기'(10/23 사용자: "보여 주고 넣기 버튼"). 앱도 같다(11/4 사용자. 그 전에는 앱은 보여 주지 않고 바로 넣었다).
