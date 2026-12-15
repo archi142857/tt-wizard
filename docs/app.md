@@ -193,6 +193,7 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 | 글꼴 Pretendard 내장(웹은 CDN) | `build_app.py` 가 `node_modules/pretendard` 의 가변 동적 서브셋(CSS + woff2 92개, 3 MB)과 OFL 라이선스를 넣고 `<link>` 를 바꾼다 |
 | 시작 화면: bg 단색(라이트 `#EEF0FF`, 다크 `#16171B`), 로고 없음 | 안드로이드 `values(-night)/colors.xml` `launch_background`·`styles.xml`(12 이상은 시스템 스플래시 = 아이콘 + 바탕색), iOS `LaunchScreen.storyboard` + 색 에셋 `LaunchBackground` |
 | 첫 화면 전 흰 화면 번쩍임 막기 | 웹뷰 바탕을 같은 색으로: `AppActivity.java`, iOS `MainViewController`(`SceneDelegate.swift`) |
+| 기기 글자 크기(안드로이드, update194) | 웹뷰의 글자 확대는 100% 로 묶고(`ShellPlugin.load` 의 `setTextZoom(100)`: 확대가 시간표 이미지와 로드맵 이미지의 글자까지 키워 글이 칸을 넘었다), 배율은 `window.TTWDevice.fontScale()` 로 넘겨 `native.js` 가 첫 화면 전에 `html` 글자 크기를 `px` 로 넣는다(화면 글자는 모두 `rem`). 둘은 늘 같이 있어야 한다: 묶기만 하면 글자를 키운 사람의 화면 글자가 작아진다. 글자 크기를 바꾸면 액티비티가 새로 만들어져 다시 읽는다(`configChanges` 에 `fontScale` 을 넣지 않는다) |
 | 시스템 바·안전 영역 | Capacitor 8 SystemBars(`insetsHandling: css`): 안드로이드 15 의 edge-to-edge 에서 `env(safe-area-inset-*)` 가 맞게 나온다. 옛 웹뷰(140 미만)는 `--safe-area-inset-*` 변수로 준다 |
 | 예측 뒤로 가기(안드로이드 13+) | `AndroidManifest.xml` `enableOnBackInvokedCallback` |
 | 지도 바탕 | 타일을 쓰지 않고 우리 자료(`data/basemap.json`)로 그린다(10/1, `docs/basemap.md`). 앱은 앱에 넣은 것만 쓴다(`native.js` `BUNDLED_ONLY`). OSM 타일용 User-Agent 꼬리표(`appendUserAgent`)는 뗐다 |
@@ -202,7 +203,8 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 
 ## 권한·기기 백업·오픈소스 고지 (10/22, 법무 검토의 질문)
 
-- **권한**: 앱 매니페스트는 `INTERNET` 과 `WRITE_EXTERNAL_STORAGE`(`maxSdkVersion="28"`: 안드로이드 9 이하에서 시간표 이미지를 사진에 저장할 때만 묻는다, 10/30.
+- **권한**: 앱 매니페스트는 `INTERNET`, `ACCESS_NETWORK_STATE`(update194: 인터넷이 연결됐는지 보는 것. 없으면 웹뷰의 `navigator.onLine` 이 늘 참이라 `오프라인` 표시가 안 뜬다.
+  설치할 때 주는 일반 권한이라 묻지 않고, 연결 상태를 밖으로 보내지 않는다. 법무 12/15), `WRITE_EXTERNAL_STORAGE`(`maxSdkVersion="28"`: 안드로이드 9 이하에서 시간표 이미지를 사진에 저장할 때만 묻는다, 10/30.
   10 이상 기기에는 이 권한이 아예 없다)다. iOS 는 사진 추가 권한(`NSPhotoLibraryAddUsageDescription`, 저장할 때만 묻는다). 둘 다 거절해도 공유 시트로는 내보낼 수 있다.
   홈 화면 위젯(10/30)은 권한을 더하지 않는다(부정확 알람이라 정확한 알람·부팅 권한 없음. 아래 '홈 화면 위젯').
   병합 매니페스트에는 플러그인과 라이브러리가 더한 것이 들어간다. 소스로 보면
@@ -485,8 +487,10 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
   화면이 팝업을 띄우면 `shown()`(그 판의 askedCode·askedAt), [닫기]·뒤로 가기면 `later()`(declinedAt)를 부르고, 그러면 `ask` 가 꺼진다.
 - **깔기**: 다 받으면 화면에 알리고(`ttw:app-update`, status `downloaded`), 화면이 '다시 시작'을 부르면(`complete`) Play 가 화면을 덮고 깐 뒤 앱을 다시 연다.
   화면이 묻지 않아도 사용자가 앱을 내리면(홈·다른 앱·뒤로 가기로 닫기) Play 가 조용히 깐다(Play 문서: 앱이 뒤에 있을 때 부르면 화면을 가리지 않고 깐다). 다음에 켜면 새 판이다.
-  이 앱이 연 창(사진 고르기·공유 시트·로그인·링크·설정)에 3초 안에 가려진 것과 화면이 꺼진 것은 내린 것으로 보지 않는다: 돌아왔을 때 앱이 처음부터 다시 뜨면
-  고르던 사진·로그인이 끊긴다. 앱이 창을 여는 길(`AppActivity` 의 `startActivityForResult`·`startIntentSenderForResult`, `startActivity` 도 여기로 온다)에서 때를 적는다.
+  이 앱이 연 창(사진 고르기·공유 시트·로그인·링크·설정)에 간 것과 화면이 꺼진 것은 내린 것으로 보지 않는다: 돌아왔을 때 앱이 처음부터 다시 뜨면
+  고르던 사진·로그인이 끊긴다. 앱이 창을 여는 길(`AppActivity` 의 `startActivityForResult`·`startIntentSenderForResult`, `startActivity` 도 여기로 온다)에서 적고
+  앱이 앞에 돌아오면(`onResume`) 푼다. 안 돌아오면 30분까지만 그렇게 본다(`AppActivity.leftForOwnWindow`, update194. 전에는 연 지 3초 안에 가려진 것만이라
+  공유 시트에서 보낼 앱을 오래 고르면 놓쳤다).
 - **화면 연결**(`native.js` 머리 주석): `state()` → `{status, versionCode, staleDays, progress, ask}`(status: none·available·pending·downloading·downloaded·installing·failed),
   `last`, `shown()`·`later()`(→ 상태), `openStore()`(→ `store`·`web`, 못 열면 null), `start()`(물음 규칙을 타지 않고 Play 의 창 → `result`: accepted·declined·failed·none),
   `complete()`, `window` 의 `ttw:app-update`(detail = 상태, 바뀔 때마다. `ask` 가 바뀔 때도). 받은 뒤의 '다시 시작' 알림은 프론트엔드(공유 폴더 `요청_프론트엔드.md` 11/15).
@@ -570,7 +574,9 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
   - 바꾸는 때: 앱 화면이 안 보이게 됐을 때(`AppActivity.onStop`)와 `WidgetUpdater` 가 받을 때(위젯 0시 알람, 기기 시각·시간대 바뀜, 앱 업데이트).
   - 별칭을 끄면 그 별칭으로 연 작업이 최근 앱 목록에서 지워진다(다음에 누르면 새로 켜진다). 바꾸는 날(12월 1일 뒤 처음, 1월 1일 뒤 처음) 한 번이다.
     그래서 사용자가 곧 돌아올 수 있을 때는 바꾸지 않고 다음 때를 기다린다: 앱이 보일 때, 화면이 꺼졌거나 잠겼을 때, 우리 작업 맨 위에
-    다른 앱 화면(앱 안 브라우저·사진 고르기·공유 창)이 있을 때.
+    다른 앱 화면(앱 안 브라우저·사진 고르기·공유 창)이 있을 때, 이 앱이 연 창에서 아직 안 돌아왔을 때(위 '앱 안 업데이트'의 '깔기'와 같은 잣대).
+    마지막 것은 update194 에서 넣었다: 문자처럼 제 작업으로 따로 열리는 앱에 공유하면 우리 작업 맨 위가 우리 화면이라 바꿔 버렸고,
+    돌아오려고 뒤로 누르면 앱이 없어 홈 화면이 나왔다(QA 12/15).
   - 12월에 앱을 한 번도 안 열고 위젯도 없으면 아이콘은 그대로다. 크리스마스 아이콘인 채 1월에 앱을 안 열면 다음에 앱을 열었다 내릴 때(위젯이 있으면 0시 알람 때) 돌아온다.
 - 위젯과 시간표 링크(App Links)는 `AppActivity` 로 바로 와서 별칭을 켜고 끄는 것과 상관없다. 시작 화면(안드로이드 12 이상) 아이콘은 연 별칭의 아이콘으로
   보일 것이다(폰에서 본다. 위젯·링크로 열면 기본 아이콘).
@@ -738,6 +744,10 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
 12. 앱 안 구글 로그인(update111, 데모 빌드를 내부 테스트로 깐 폰, 화면이 붙은 뒤): `구글로 계속하기` → 폰의 'Google 계정으로 로그인' 시트에 폰의 계정이 나오는지,
    고르면 로그인되고(학교 계정이면 '서울대 계정'), 시트를 닫으면 아무 일 없는지. 다른 기기(웹)에서 같은 계정으로 들어가 시간표가 맞춰지는지, 로그아웃 뒤 다시 로그인하면
    계정을 다시 묻는지. 시트 대신 오류가 나면(`NO_ACCOUNT`) Firebase 안드로이드 앱의 SHA-1 이 그 빌드 서명과 맞는지 본다.
+13. 공유하고 돌아오기(update194): 12월이나 1월에 새로 깐 앱에서 시간표 링크를 문자로 공유하고(공유 시트에서 5초 넘게 머문 뒤 고르는 것도) 뒤로 누르면 앱이 그대로 있는지,
+   그 뒤 홈으로 나가면 아이콘이 이달 것으로 바뀌는지. 다음 달에도 한 번(아이콘이 바뀌는 때는 사람마다 달마다 한 번이다).
+14. 기기 글자 크기(update194): 설정에서 글자를 가장 크게 하고 앱을 열면 화면 글자가 처음부터 커져 있는지(한 번 튀지 않는지), 시간표 이미지와 로드맵 이미지는
+   글자 크기와 상관없이 같은지, 앱을 켜 둔 채 글자 크기를 바꾸고 돌아와도 맞는지.
 
 ## 확인한 것 (10/1)
 

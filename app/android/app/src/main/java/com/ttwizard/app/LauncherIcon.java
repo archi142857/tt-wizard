@@ -21,6 +21,7 @@ import java.util.List;
  *   바꾸는 때는 앱이 안 보일 때만: AppActivity.onStop, WidgetUpdater(위젯 0시 알람, 기기 시각·시간대 바뀜, 앱 업데이트).
  *   별칭을 끄면 그 별칭으로 연 작업이 최근 앱에서 지워진다(다음에 누르면 새로 켜진다). 그래서 사용자가 곧 이 작업으로 돌아올 수 있을 때는
  *   바꾸지 않고 다음 때를 기다린다: 앱이 보일 때, 우리 작업 맨 위에 다른 앱 화면(앱 안 브라우저·사진 고르기·공유 창)이 있을 때,
+ *   이 앱이 연 창에서 아직 안 돌아왔을 때(문자처럼 제 작업으로 따로 열리는 앱에 공유한 때. 바꾸면 돌아올 앱이 없어진다, update194),
  *   화면이 꺼졌거나 잠겼을 때(켜고 풀면 앱이 그대로 있어야 한다).
  * 이 별칭을 빼는 판을 내더라도 DEFAULT 를 매니페스트 값으로 되돌리는 이 코드는 남긴다. 12월에 DEFAULT 가 꺼진 채 업데이트하면 런처 아이콘이 없어진다.
  */
@@ -78,9 +79,10 @@ final class LauncherIcon {
         }
     }
 
-    /** 화면이 꺼졌거나 잠겼으면, 또는 우리 작업 맨 위가 다른 앱 화면이면(앱 안 브라우저·사진 고르기·공유 창) 사용자가 곧 이 작업으로 돌아올 수 있다.
-     *  받은 앱 업데이트를 조용히 깔 때도 이것으로 본다(UpdatePlugin, update118) */
+    /** 이 앱이 연 창에서 아직 안 돌아왔거나, 화면이 꺼졌거나 잠겼거나, 우리 작업 맨 위가 다른 앱 화면이면(앱 안 브라우저·사진 고르기·공유 창)
+     *  사용자가 곧 이 작업으로 돌아올 수 있다. 받은 앱 업데이트를 조용히 깔 때도 이것으로 본다(UpdatePlugin, update118) */
     static boolean mayComeBack(Context c) {
+        if (AppActivity.leftForOwnWindow()) return true; // 따로 열리는 앱으로 갔으면 우리 작업 맨 위는 우리 화면이라 아래로는 알 수 없다
         PowerManager power = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
         KeyguardManager keyguard = (KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE);
         if (power != null && !power.isInteractive()) return true;

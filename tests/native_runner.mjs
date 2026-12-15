@@ -2,7 +2,7 @@
 // 자료 받기(네트워크 → 받아 둔 것 → 앱에 넣은 것, 늦은 응답 저장), 바탕 지도(앱에 넣은 것만), 자료가 아닌 요청, 안드로이드 뒤로 가기,
 // 안드로이드 상태 바 글자색(기기 테마가 바뀔 때), 기기 브라우저로 여는 링크(에브리타임), 시간표 이미지(공유·저장·거절 code),
 // 앱으로 연 주소(launchUrl·'ttw:open-url'), 링크 공유·앱 설정(TTWShell), 공유 카드의 바로 보내기(TTWShare), 홈 화면 위젯 자료(TTWWidget, 기기에 둔 값으로),
-// 앱 안 업데이트(TTWUpdate·'ttw:app-update', update118), 웹에서는 아무것도 안 함.
+// 앱 안 업데이트(TTWUpdate·'ttw:app-update', update118), 기기 글자 크기(TTWDevice, update194), 웹에서는 아무것도 안 함.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -42,7 +42,7 @@ function fakeIndexedDB() {
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
-  store = {}, campus = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null } = {}) {
+  store = {}, campus = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null } = {}) {
   const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], share: [], opened: [], widget: [], update: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
@@ -107,14 +107,16 @@ function setup({ native = true, http = null, online = true, platform = "android"
       },
     } : undefined,
     matchMedia: (query) => ({ matches: false, addEventListener: (ev, fn) => { if (ev === "change" && /prefers-color-scheme/.test(query)) scheme.push(fn); } }),
+    ...(device ? { TTWDevice: device } : {}),
   });
   win.addEventListener("ttw:open-url", (e) => calls.opened.push(e.detail && e.detail.url));
   const attrs = {};
+  const rootStyle = {}; // html 에 직접 넣은 스타일
   const context = {
     window: win,
     document: {
       baseURI: "https://localhost/",
-      documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, hasAttribute: (k) => k in attrs },
+      documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, hasAttribute: (k) => k in attrs, style: rootStyle },
       visibilityState: "visible",
       addEventListener: (ev, fn, opts) => {
         if (ev === "visibilitychange") visible.push(fn);
@@ -131,7 +133,7 @@ function setup({ native = true, http = null, online = true, platform = "android"
   };
   vm.createContext(context);
   SCRIPT.runInContext(context);
-  return { win, calls, listeners, dialogs, idb, attrs, scheme, visible, clicks, context, localStorage };
+  return { win, calls, listeners, dialogs, idb, attrs, rootStyle, scheme, visible, clicks, context, localStorage };
 }
 
 const read = async (res) => ({ source: res.headers.get("X-TTW-Source"), body: await res.json() });
@@ -490,6 +492,18 @@ const out = {};
     st, events, last, started, done, notReady, calls: s.calls.update,
     ask: { asked, shownSt, laterSt, store, web, odd, noStore, events: askEvents, calls: a.calls.update },
     ios: setup({ platform: "ios" }).win.TTW_APP.appUpdate === undefined, old: setup({ update: null }).win.TTW_APP.appUpdate === undefined,
+  };
+}
+
+// 기기 글자 크기(TTWDevice.fontScale, update194): 스크립트가 도는 그 자리에서(기다리지 않고) html 글자 크기를 px 로 넣는다.
+// 기본 크기, 못 읽음, 0 이나 숫자가 아닌 답, 값이 없는 앱(iOS), 웹에서는 건드리지 않는다
+{
+  const size = (opts) => setup(opts).rootStyle.fontSize ?? null;
+  const scaled = (v) => size({ device: { fontScale: () => v } });
+  out.fontScale = {
+    big: [scaled(Math.fround(1.15)), scaled(Math.fround(1.3)), scaled(2), scaled(Math.fround(0.85))], // 자바의 float 는 1.149999976… 으로 온다
+    asIs: [scaled(1), scaled(0), scaled(undefined), size({ device: { fontScale: () => { throw new Error("gone"); } } }), size({ platform: "ios" }),
+      size({ native: false, device: { fontScale: () => 1.3 } })],
   };
 }
 

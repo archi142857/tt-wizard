@@ -24,6 +24,7 @@
 // 11) 앱 안 구글 로그인(안드로이드): TTW_APP.googleSignIn·googleSignOut(앱 안 플러그인 TTWAuth. 아래 '구글 로그인', update111). web/js/account.js 가 부른다.
 // 12) 앱 안 업데이트(안드로이드): TTW_APP.appUpdate·'ttw:app-update' 이벤트(앱 안 플러그인 TTWUpdate. 아래 '앱 안 업데이트', update118).
 //     새 판을 묻는 것은 화면의 우리 팝업이다(상태의 ask, shown·later·openStore. update154). 앱이 스스로 Play 의 창을 띄우지 않는다.
+// 13) 기기 글자 크기(안드로이드): 첫 화면을 그리기 전에 html 글자 크기로 넣는다(아래 '기기 글자 크기', update194).
 (function () {
   "use strict";
   var cap = window.Capacitor;
@@ -38,6 +39,15 @@
   var platform = typeof cap.getPlatform === "function" ? cap.getPlatform() : "";
   var plugins = cap.Plugins || {};
   document.documentElement.setAttribute("data-platform", platform);
+
+  // ------------------------------------------------------------ 기기 글자 크기 (안드로이드, update194)
+  // 앱이 웹뷰의 글자 확대를 100% 로 묶고 배율만 준다(ShellPlugin.load: 확대가 시간표 이미지와 로드맵 이미지의 글자까지 키워 깨졌다).
+  // 화면 글자는 모두 rem 이라 html 글자 크기만 넣으면 전처럼 커진다. 꼭 px 로 넣는다: %로 넣으면 웹뷰가 index.html 의
+  // <meta name="text-scale"> 를 따르기 시작할 때 두 번 커진다. 기본 크기(1)이거나 못 읽으면 건드리지 않는다
+  try {
+    var scale = window.TTWDevice ? Number(window.TTWDevice.fontScale()) : 1;
+    if (scale > 0 && scale !== 1) document.documentElement.style.fontSize = Math.round(1600 * scale) / 100 + "px";
+  } catch (e) { /* 기본 크기로 */ }
 
   var nativeFetch = window.fetch.bind(window);
 

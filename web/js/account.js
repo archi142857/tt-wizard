@@ -969,7 +969,7 @@ export const feedbackOn = () => Boolean(feedbackFrom()) && today() >= feedbackFr
 
 /**
  * 의견 하나 보내기. { kind: 'bug' | 'idea' | 'source', title(머리말을 붙인 제목, 비워도 됨), what(내용, 꼭), app(앱 정보 '0.10.0 · Android 14 · 앱 · 2026년 2학기') }
- * source 는 title '[출처] 과정 이름 · 줄 이름', what 첫 줄에 공개 문서 주소(꼭), 한 줄 비우고 문서 내용(없어도 됨). 학번, 성적, 수강한 과목은 넣지 않는다(법무 12/14)
+ * source 는 title '[출처] 과정 이름 · 줄 이름'(의견 보내기 화면에서 보낸 것은 '[출처] 학과 이름'이나 '[출처]'), what 첫 줄에 공개 문서 주소(꼭), 한 줄 비우고 문서 내용(없어도 됨). 학번, 성적, 수강한 과목은 넣지 않는다(법무 12/14)
  * → { id }. 실패하면 err.code: OFF(켜는 날 전), BAD_KIND, EMPTY, NO_URL(source 의 첫 줄이 http 주소가 아님), OFFLINE, LIMIT(이번 한 시간 칸이 다 참), FAILED
  */
 export async function sendFeedback({ kind, title = "", what = "", app = "" } = {}) {
