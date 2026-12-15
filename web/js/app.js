@@ -11673,17 +11673,18 @@ const POLICY_SEEN = "policySeen";
 // 웹 자료 data/policy.json { next 시행일, posted 사이트에 올린 날, markTo 정보 줄 값을 둘 끝 날(한국 시각 날짜), docs 바뀌는 문서 ["privacy", "terms"](없으면 둘 다) }
 // 를 다른 자료처럼 받는다(스토어 앱은 앱 연결이 웹에서 새로 받고, 못 받으면 받아 둔 것이나 앱에 넣은 것). 못 받거나 꼴이 틀리면 앱에 적힌 11/30 판 그대로.
 // 이 값은 바뀜 알림과 정보 두 줄 값에만 쓴다. 닉네임 신고(reportOn)와 학교 계정 표시 알림의 날짜는 11/30 판의 기능이라 늘 앱에 적힌 POLICY_NEXT 다
-// (심사 뒤 원격 값으로 기능을 켜지 않는다). 11/30 판과 시행일이 같은 판이 오면 그것으로 갈음하고, 다른 판이면 둘 다 두어 날짜로 고른다
+// (심사 뒤 원격 값으로 기능을 켜지 않는다). past(백엔드 update182, 없어도 된다)는 앞서 시행된 판들로 꼴이 같다: 정보 두 줄은 지금 시행 중인 판의 시행일이라,
+// 새 판이 시행되기 전이거나 새 판에서 바뀌지 않은 문서의 날짜가 거기 있다. 앱에 적힌 판, past, 새 판을 다 두고 날짜로 고른다(시행일이 같으면 자료에서 온 것)
 const POLICY_DOCS = ["privacy", "terms"];
 const POLICY_BUILTIN = Object.freeze({ next: POLICY_NEXT, posted: POLICY_POSTED, markTo: POLICY_MARK_TO, docs: POLICY_DOCS });
 let policyNotes = [POLICY_BUILTIN]; // 시행일 차례
 const isoDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`))
   && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
-/** data/policy.json 한 판(틀리면 null): 날짜 셋이 올린 날 < 시행일 <= 값 끝 날, docs 는 아는 문서만 */
+/** data/policy.json 한 판(틀리면 null): 날짜 셋이 올린 날 <= 시행일 <= 값 끝 날(올린 날 바로 시행하면 둘이 같고, 그 판은 바뀜 알림이 뜨지 않는다), docs 는 아는 문서만 */
 function policyNote(j) {
   if (!j || typeof j !== "object" || Array.isArray(j)) return null;
   const { next, posted, markTo } = j;
-  if (![next, posted, markTo].every(isoDay) || !(posted < next && next <= markTo)) return null;
+  if (![next, posted, markTo].every(isoDay) || !(posted <= next && next <= markTo)) return null;
   if (j.docs !== undefined && !Array.isArray(j.docs)) return null;
   const docs = j.docs === undefined ? POLICY_DOCS : POLICY_DOCS.filter((d) => j.docs.includes(d));
   return docs.length ? Object.freeze({ next, posted, markTo, docs }) : null;
@@ -11694,8 +11695,9 @@ function loadPolicy() {
   return (policyP ||= getJson("data/policy.json").then((j) => {
     const n = policyNote(j);
     if (!n) return;
-    const was = JSON.stringify(policyNotes);
-    policyNotes = n.next === POLICY_BUILTIN.next ? [n] : [POLICY_BUILTIN, n].sort((a, b) => (a.next < b.next ? -1 : 1));
+    const was = JSON.stringify(policyNotes), days = new Map();
+    for (const p of [POLICY_BUILTIN, ...(Array.isArray(j.past) ? j.past.map(policyNote) : []), n]) if (p) days.set(p.next, p); // past 의 틀린 판은 그것만 뺀다
+    policyNotes = [...days.values()].sort((a, b) => (a.next < b.next ? -1 : 1));
     if (JSON.stringify(policyNotes) === was) return;
     if (screen === "info") renderInfo();
     launchNotices();

@@ -3,7 +3,9 @@
 앱에 들어가기 전의 기능 줄(의견 보내기, Tachyon으로 보내기)이 빠지는지, 처리방침을 바꾼 판의 시행일·바뀐 기록·이전 판
 (web/privacy/2026-11-01/ update81, 2026-11-11/ update99. 11/20 판은 시행하지 않고 11/15 판으로 갈음, update116.
 11/30 판은 update145: 11/23 에 올려 7일 알림, 11/15 판은 privacy/2026-11-15/·terms/2026-11-15/ 이전 판.
-12/10 판은 update173: 12/3 에 올려 7일 알림, 11/30 판은 privacy/2026-11-30/, terms/2026-11-30/ 이전 판)."""
+12/10 판은 update173: 12/3 에 올려 7일 알림, 11/30 판은 privacy/2026-11-30/, terms/2026-11-30/ 이전 판.
+12/15 판은 update182: 의견 보내기 내용만이라 제17조① 단서로 올린 날 시행, 12/10 판은 privacy/2026-12-10/ 이전 판. 이용약관은 12/10 판 그대로.
+12/24 판은 update191: 12/15 에 올려 7일 알림, 12/15 판은 privacy/2026-12-15/ 이전 판)."""
 import re
 import sys
 from pathlib import Path
@@ -23,7 +25,7 @@ def test_pages_are_built_from_sources():
 
 
 @pytest.mark.parametrize("name", ["privacy", "support", "terms", "delete-account", "privacy-2026-11-01", "privacy-2026-11-11",
-                                  "privacy-2026-11-15", "privacy-2026-11-30", "terms-2026-11-15", "terms-2026-11-30"])
+                                  "privacy-2026-11-15", "privacy-2026-11-30", "privacy-2026-12-10", "privacy-2026-12-15", "terms-2026-11-15", "terms-2026-11-30"])
 def test_page_shape(name):
     folder, title, *_ = lp.PAGES[name]
     text = (ROOT / "web" / folder / "index.html").read_text(encoding="utf-8")
@@ -60,9 +62,20 @@ def test_privacy_sections_and_dates():
     assert "<li>2026년 11월 30일 계정 번호, 앱 내 닉네임 신고, 친구에게 공개되는 시간표 테마에 관한 사항을 명시하고, 학교 계정 표시가 항상 표시되도록 변경하였습니다." in text
     old = "https://archi142857.github.io/tt-wizard/privacy/2026-11-30/"
     assert f'아울러 방침 전체의 조문 체계와 표현을 정비하였습니다(내용은 같습니다). 이전 방침: <a href="{old}">{old}</a>' in text
-    # 12/10 판(update173, 사용자 12/3 '오늘', 법무 12/3, 공유 폴더 2-4절): 이 판의 줄
-    assert (f"<li>{lp.REVISED} 로그인한 이용자의 졸업 요건 정보를 서버에도 저장하여 기기 간에 동기화할 수 있도록 변경하고, 친구에게 붙인 이름, 가입 확인 절차 및 기록, "
+    # 12/10 판(update173, 사용자 12/3 '오늘', 법무 12/3): 그 판의 줄과 이전 방침
+    assert ("<li>2026년 12월 10일 로그인한 이용자의 졸업 요건 정보를 서버에도 저장하여 기기 간에 동기화할 수 있도록 변경하고, 친구에게 붙인 이름, 가입 확인 절차 및 기록, "
             "가입을 마치지 않은 계정의 삭제에 관한 사항을 추가하였습니다") in text
+    old = "https://archi142857.github.io/tt-wizard/privacy/2026-12-10/"
+    assert f'안드로이드 앱의 업데이트 안내 방식 및 자료 수신에 관한 사항을 변경하였습니다(제12조). 이전 방침: <a href="{old}">{old}</a>' in text
+    # 12/15 판(update182, 문서와 라이팅과 법무 12/15, 공유 폴더 2-4절): 그 판의 줄과 이전 방침
+    old = "https://archi142857.github.io/tt-wizard/privacy/2026-12-15/"
+    assert (f"<li>2026년 12월 15일 정보 화면의 ‘의견 보내기’와 졸업 요건의 ‘출처 알려 주기’에서 GitHub 계정 없이 글을 보낼 수 있도록 변경하고, "
+            "보낸 글의 보유, 위탁 및 국외 이전에 관한 사항을 추가하였습니다(제1조~제5조, 제7조~제9조, 제11조, 제12조, 제14조, 제15조). "
+            f'이전 방침: <a href="{old}">{old}</a>') in text
+    # 12/24 판(update191): 이 판의 줄
+    assert f"<li>{lp.REVISED} 로드맵 이미지에 관한 사항을 추가하고(제1조, 제13조), " in text
+    # 시행일까지는 앞 판이 적용된다(문서 12/15): 그동안 이 주소로 오는 이용자가 지금 적용되는 판을 찾을 수 있게
+    assert f'<p>2026년 12월 23일까지는 2026년 12월 15일에 시행한 방침(<a href="{old}">{old}</a>)이 적용됩니다. ' in text
     assert "다만, 새로운 기능을 켜는 이용자에게만 적용되는 내용은 해당 기능을 켜는 화면에 이 방침의 링크를 두어 알리고 즉시 시행합니다." in text
     assert "2026년 11월 20일" not in text
     # 공유 카드가 앱에 들어가서(프론트엔드 ui100a, update83) 제1조④ 줄이 이 판에 있다
@@ -87,18 +100,82 @@ def test_next_version_lines():
     assert "동의한 이용약관의 시행일을 확인하는" not in text and "비밀 키 없이" not in text
 
 
+def test_direct_feedback_version_lines():
+    """12/15 판(update182, 공유 폴더 2-4절, 라이팅과 법무 12/15): 앱에서 바로 의견 보내기와 출처 알려 주기(로그인 없이 Firestore 로, 한 시간마다 비공개 저장소로
+    옮기고 바로 삭제, 늦어도 7일, 저장소에서는 1년). 의견 보내기는 이 판 시행일에 켠다(법무 12/14). 문의 페이지와 계정 삭제 안내도 같은 날 사실대로(법무 12/3)"""
+    text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
+    for words in ("‘의견 보내기’로 보낸 글: 종류(버그 제보, 기능 제안, 출처 알려 주기), 제목, 내용, 앱 정보(앱 버전, 운영체제, 앱과 웹의 구분, 보고 있던 학기) 및 받은 시각.",
+                  "‘의견 보내기’로 보낸 글: 개발자의 비공개 GitHub 저장소로 옮기는 즉시 서버(Cloud Firestore)에서 삭제하며, 옮기지 못한 글도 받은 날부터 7일 이내에 삭제합니다. "
+                  "비공개 저장소로 옮긴 글은 처리 완료 후 1년간 보유합니다.",
+                  "다만, ‘의견 보내기’로 보낸 글은 개발자가 보유하므로 제2항에 따라 열람 또는 삭제를 요청하시기 바랍니다.",
+                  "로그인하지 않은 경우에는 ‘의견 보내기’ 또는 ‘출처 알려 주기’로 글을 보낼 때에만 Firebase의 프로그램을 내려받아 접속합니다.",
+                  "<li>의견 보내기: 정보 화면의 ‘의견 보내기’에서 ‘보내기’를 누르면", "<li>출처 알려 주기: 졸업 요건의 ‘출처 알려 주기’로 작성한 글(공개 문서의 주소와 내용)은",
+                  "<li>GitHub 화면으로 여는 경우: 바로 보내는 기능이 없는 버전의 앱과 웹에서는",
+                  "‘의견 보내기’로 보낸 글은 앱에서 누구도 열람할 수 없도록 하며, 전송 시 암호화합니다."):
+        assert text.count(words) == 1, words
+    assert "로그인을 선택한 경우에만 Google" not in text  # 12/10 판까지의 글
+    acc = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    assert 'export const FEEDBACK_FROM = "2026-12-15";' in acc and "시행일: 2026년 12월 15일</p>" in (ROOT / "web" / "privacy" / "2026-12-15" / "index.html").read_text(encoding="utf-8")
+    support = (ROOT / "web" / "support" / "index.html").read_text(encoding="utf-8")
+    assert "<p>앱 또는 웹의 정보 화면에서 ‘의견 보내기’를 이용해 주시기 바랍니다. GitHub 계정 없이 보낼 수 있으며, 보낸 글은 개발자만 확인합니다." in support
+    assert ("보낸 글은 개발자만 확인합니다. 다만, 0.12.5 이하 버전의 앱에서는 ‘의견 보내기’를 누르면 GitHub 새 이슈 화면이 열리며, 이 화면에서 게시한 글은 "
+            "누구나 열람할 수 있습니다. 보낸 글에는 답변할 수 없으므로,") in support  # 깔린 앱이 다 0.12.6 이상이 되면 '다만' 문장을 뺀다(문서)
+    assert "양식을 선택하여 작성할 수도 있습니다." in support and "같은 양식이 열립니다" not in support and "답변이 필요한 문의와 개인정보에 관한 요청" in support
+    page = (ROOT / "web" / "delete-account" / "index.html").read_text(encoding="utf-8")
+    assert "로그인하지 않고 이용한 경우 ‘의견 보내기’와 ‘출처 알려 주기’로 보낸 글 외에는 서버에 저장된 자료가 없습니다." in page
+    assert "<li>‘의견 보내기’와 ‘출처 알려 주기’로 보낸 글은 계정과 연결되지 않으므로 계정을 삭제하더라도 함께 삭제되지 않습니다. 처리 완료 후 1년간 보관합니다." in page
+
+
+def test_roadmap_image_and_friend_copy_version_lines():
+    """12/24 판(update191, 공유 폴더 2-5절, 라이팅과 법무 12/15): 로드맵 이미지, PC 에 둔 편람 원본, 친구에게 보이기에 남는 값. 제17조① 단서에 들지 않아 7일 전에 올린다"""
+    text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
+    for words in ("공개 저장소, 앱 자료 및 개발자의 PC에 보관하는 수강편람 원본에서 삭제하며",
+                  "해당 시간표의 고유 번호, 학기, 삭제한 시각, ‘친구에게 보이기’ 설정 및 그 변경 시각은 계정 삭제 시까지 보유합니다.",
+                  "학기별 대표 시간표의 과목명, 과목 번호, 분반, 시간, 강의실, 색상과 이용자가 직접 추가한 일정의 이름 및 시간이 공개됩니다.",
+                  "<li>로드맵 이미지: 로드맵을 이미지로 공유하거나 저장한 파일(PNG)에는"):
+        assert text.count(words) == 1, words
+    support = (ROOT / "web" / "support" / "index.html").read_text(encoding="utf-8")
+    assert "수집하며, 1일 1~4회 다시 수집합니다." in text and "자료를 갱신할 때마다(1일 1~4회)" in text and "1일 1~4회 수집하므로" in support
+    assert "1일 2~4회" not in text + support  # GitHub 예약이 늦거나 빠져 하루 한 번인 날이 있다(법무 12/15)
+    assert "친구에게 숨기기" not in text  # 화면에 없는 이름(12/15 판까지)
+
+
+def test_admin_list_version_lines():
+    """12/24 판의 관리자 글(update191, 공유 폴더 2-5절 열네 곳, 라이팅과 법무 12/15): 개발자가 관리자 화면에서 이용자 목록을 보는 일과 관리자 권한의 사용 기록(1년).
+    목록과 기록은 이 판이 시행되는 날부터 켠다(그 전에는 12/15 판이 적용된다). 지난 학기 자료의 범위도 사실대로 고쳤다"""
+    text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
+    for words in ("로그인 계정을 만든 시각 및 마지막 로그인 시각, 학교 계정(snu.ac.kr) 여부,",
+                  "다만, 닉네임, 계정 번호 및 학교 계정 표시는 개발자가 이용자 목록을 확인하여 계정을 관리하고, 이용자의 요청을 처리하고, 이용약관 위반에 대하여 조치하는 데에도 이용합니다.",
+                  "<li>관리자 권한의 사용 기록: 「개인정보 보호법」 제29조에 따른 접속기록 보관 의무를 준수하기 위하여 처리합니다(제2호).",
+                  "<li>관리자 권한의 사용 기록(제14조): 「개인정보 보호법」 제29조에 따라 보관하는 접속기록으로서, 기록한 날부터 1년간 보유합니다.",
+                  "(계정 번호, 닉네임 신고 및 관리자 권한의 사용 기록은 제4조에 따라 보관합니다)",
+                  "<li>이용자 목록(닉네임, 계정 번호, 학교 계정 표시)을 확인하고, 계정 번호를 변경하고, 신고를 처리하고,",
+                  "관리자 권한의 사용 기록(사용한 계정, 일시, 기기, 대상 이용자의 계정 번호, 처리한 내용)은 1년간 보관하며, 앱과 웹에서 수정하거나 삭제할 수 없도록 합니다.",
+                  "개발자가 관리자 권한으로 이용자 목록을 확인할 수 있도록 변경하고, 관리자 권한의 사용 기록에 관한 사항을 추가하였습니다(제2조, 제4조, 제5조, 제7조, 제8조, 제14조).",
+                  "지난 학기 자료(2013년 1학기부터)도 함께 보유합니다."):
+        assert text.count(words) == 1, words
+    assert "지난 학기 자료(2021년 1학기부터)" not in text
+    before = (ROOT / "web" / "privacy" / "2026-12-15" / "index.html").read_text(encoding="utf-8")
+    assert "이용자 목록" not in before and "관리자 권한의 사용 기록" not in before
+    page = (ROOT / "web" / "delete-account" / "index.html").read_text(encoding="utf-8")  # 시행일이 없는 페이지라 같이 올린다
+    assert page.count("<li>개발자가 관리자 권한을 사용한 기록(대상 이용자의 계정 번호, 일시, 처리한 내용)은 기록한 날부터 1년간 보관합니다(개인정보 처리방침 제4조).") == 1
+
+
 def test_feedback_lines_wait_for_app(monkeypatch):
     """【앱에 들어간 뒤에 넣음】: 그 기능이 앱에 없으면 줄·문장을 빼고, 들어간 판에서는 표시 없이 넣는다. 기능은 글에 든 낱말로 찾는다
-    (의견 보내기: 처리방침 제12조 줄(졸업 요건 '출처 알려 주기' 문장 포함)과 문의 페이지 문장).
+    (의견 보내기 줄과 문장은 12/15 판부터 표시 없이 늘 있다, update182. 그래서 여기서는 글을 넣어 본다).
     【Tachyon 처리방침이 올라간 뒤에 넣음】: 'Tachyon으로 보내기'를 켠 판(TACHYON_IN_APP)에서만 제1조④ 줄을 넣는다(update116, 지금은 꺼짐)"""
-    cases = (("FEEDBACK_IN_APP", "privacy", "정보 화면의 ‘의견 보내기’는"), ("FEEDBACK_IN_APP", "privacy", "졸업 요건의 ‘출처 알려 주기’도 같은 방식이며"),
-             ("FEEDBACK_IN_APP", "support", "‘의견 보내기’를 누르면 같은 양식이 열립니다"), ("TACHYON_IN_APP", "privacy", "<li>Tachyon으로 보내기: 공유 화면에서"))
-    for flag, name, words in cases:
-        monkeypatch.setattr(lp, flag, False)
-        assert words not in lp.page(name)
-        monkeypatch.setattr(lp, flag, True)
-        later = lp.page(name)
-        assert words in later and "【" not in later
+    words = "<li>Tachyon으로 보내기: 공유 화면에서"
+    monkeypatch.setattr(lp, "TACHYON_IN_APP", False)
+    assert words not in lp.page("privacy")
+    monkeypatch.setattr(lp, "TACHYON_IN_APP", True)
+    later = lp.page("privacy")
+    assert words in later and "【" not in later
+    src = "앞 문장. 【앱에 들어간 뒤에 넣음: ‘의견 보내기’ 문장.】\n- ‘의견 보내기’ 줄 【앱에 들어간 뒤에 넣음】\n- 다른 줄"
+    monkeypatch.setattr(lp, "FEEDBACK_IN_APP", False)
+    assert lp.resolve(src) == "앞 문장.\n- 다른 줄"
+    monkeypatch.setattr(lp, "FEEDBACK_IN_APP", True)
+    assert lp.resolve(src) == "앞 문장. ‘의견 보내기’ 문장.\n- ‘의견 보내기’ 줄\n- 다른 줄"
     monkeypatch.undo()
     assert not lp.TACHYON_IN_APP and "Tachyon으로 보내기:" not in (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
     with pytest.raises(SystemExit):
@@ -111,12 +188,21 @@ def test_old_version_stays_as_published():
     for name, effective, until, ending in (("2026-11-01", "2026년 11월 1일", "2026년 11월 11일", "이전 판이에요"),
                                            ("2026-11-11", "2026년 11월 11일", "2026년 11월 15일", "이전 판입니다"),
                                            ("2026-11-15", "2026년 11월 15일", "2026년 11월 30일", "이전 판입니다"),
-                                           ("2026-11-30", "2026년 11월 30일", lp.REVISED, "이전 판입니다")):
+                                           ("2026-11-30", "2026년 11월 30일", "2026년 12월 10일", "이전 판입니다"),
+                                           ("2026-12-10", "2026년 12월 10일", "2026년 12월 15일", "이전 판입니다"),
+                                           ("2026-12-15", "2026년 12월 15일", lp.REVISED, "이전 판입니다")):
         src = re.sub(r"<!--.*?-->", "", (ROOT / "docs" / "legal" / f"privacy-{name}.md").read_text(encoding="utf-8"), flags=re.S)
-        assert re.findall(r"【[^】]*】", src) == (["【이 판 시행일】"] if name == "2026-11-30" else []), name
+        assert re.findall(r"【[^】]*】", src) == (["【이 판 시행일】"] if name == "2026-12-15" else []), name
         text = (ROOT / "web" / "privacy" / name / "index.html").read_text(encoding="utf-8")
         assert f'<p class="date">시행일: {effective}</p>' in text and f"{effective}부터 {until} 전날까지의 {ending}" in text
         assert '<a href="../../privacy/">지금 판 개인정보 처리방침</a>' in text
+        if name == "2026-12-15":  # 의견 보내기 판(update182): 올린 날 시행, 의견 보내기 내용만
+            assert "비공개 GitHub 저장소" in text and "로드맵 이미지" not in text and "수강편람 원본" not in text and "친구에게 숨기기" in text
+            continue
+        if name == "2026-12-10":  # 12/10 판(update173): 졸업 요건 정보 동기화, 친구에게 붙인 이름. 의견 보내기는 GitHub 화면으로
+            assert "졸업 요건 정보: 학과 및 학번" in text and "친구에게 붙인 이름: 이용자가 친구에게 따로 붙인 이름(12자 이내)" in text
+            assert "입력된 GitHub 새 이슈 화면을 브라우저로 엽니다" in text and "비공개 GitHub 저장소" not in text and "로드맵 이미지" not in text
+            continue
         if name == "2026-11-30":  # 11/30 판(update145, 문체 update149): 조 체계, 닉네임 신고, 의견 보내기는 정보 화면
             assert "<h2>제17조(개인정보 처리방침의 변경)</h2>" in text and "닉네임 신고: 처리 완료 후 1년간 보유합니다." in text
             assert "정보 화면의 ‘의견 보내기’는" in text and "교수 성명, 출발 및 도착 지점, 학과, 학번, 성적은 전송하지 않습니다." in text
@@ -148,12 +234,12 @@ def test_login_version_lines():
     text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
     for words in ("로그인은 선택 사항입니다. 로그인하지 않은 경우 이용자가 서비스에 입력한 과목, 시간표, 메모는 이용자의 기기에만 저장되고 개발자에게 전송되지 않습니다.",
                   "② 로그인한 이용자에 대하여 서버에 저장하는 정보(계정 및 친구 기능)는 다음과 같습니다. 로그인은 선택 사항입니다.",
-                  "로그인 서비스가 함께 보관하는 Google 계정 이름 및 프로필 사진 주소(앱 화면에는 사용하지 않습니다), 학교 계정(snu.ac.kr) 여부",
-                  "교수 성명과 출발 및 도착 지점은 전송하지 않습니다.\n</li>",  # 12/10 판: 학과, 학번, 성적은 졸업 요건 정보 줄로
-                  "‘친구에게 숨기기’를 선택한 과목과 일정은 이름과 강의실 없이 시간만 회색 칸으로 표시됩니다",
+                  "로그인 서비스가 함께 보관하는 Google 계정 이름 및 프로필 사진 주소(앱 화면에는 사용하지 않습니다), 로그인 계정을 만든 시각 및 마지막 로그인 시각, 학교 계정(snu.ac.kr) 여부",
+                  "교수 성명과 출발 및 도착 지점은 전송하지 않습니다. 시간표를 삭제하면 서버의 사본도 삭제합니다.",  # 12/10 판: 학과, 학번, 성적은 졸업 요건 정보 줄로. 12/24 판: 지운 시간표
+                  "‘친구에게 보이는 내 시간표’에서 숨긴 과목과 일정은 이름과 강의실 없이 시간만 회색 칸으로 표시됩니다",
                   "(「개인정보 보호법」 제15조 제1항 제4호)", "Google LLC의 Firebase Authentication(미국.",
-                  "계정 이름 및 프로필 사진 주소, 계정 번호 및 닉네임#번호(자료의 식별명), 접속 기록(IP 주소, 기기 및 브라우저 정보)",
-                  "(Google Cloud Firestore)는 서울(asia-northeast3)에 저장합니다. 다만, 자료의 식별명으로 사용하는 고유 번호(uid), 계정 번호 및 닉네임#번호와 서비스 운영 기록은 Google이 국외에서",
+                  "계정 이름 및 프로필 사진 주소, 로그인 계정을 만든 시각 및 마지막 로그인 시각, 계정 번호 및 닉네임#번호(자료의 식별명), 접속 기록(IP 주소, 기기 및 브라우저 정보)",
+                  "(Google Cloud Firestore)은 서울(asia-northeast3)에 저장합니다. 다만, 자료의 식별명으로 사용하는 고유 번호(uid), 계정 번호 및 닉네임#번호와 서비스 운영 기록은 Google이 국외에서",
                   "해당 닉네임#번호로 이용자를 검색하는 로그인 이용자에게도 공개됩니다", "삭제된 계정과 서버 자료가 Google(Firebase)의 운영 및 백업 시스템에서",
                   "로그인 화면과 로그인 중계 페이지(tt-wizard.firebaseapp.com)는 Google(Firebase)이 제공하며",
                   "정보 화면 상단에서 ‘계정 삭제’(또는 ‘계정’ → ‘계정 삭제’)를 누르고 확인 창에서 ‘삭제’를 누르면",
@@ -187,14 +273,14 @@ def test_lawful_basis_and_bold_terms():
     text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
     basis = text[text.index("<p>② 개인정보 처리의 법적 근거(「개인정보 보호법」 제15조 제1항)는 다음과 같습니다.</p>"):text.index("<h2>제3조(")]
     assert "<li>정보주체의 동의를 받아 처리하는 개인정보(제1호): 비공개 테스트 참가 신청(구글 설문지), 베타 테스터 닉네임(닉네임 설문)" in basis
-    assert basis.count("(제4호)") == 3 and basis.count("(제6호)") == 2  # 로그인·문의·테스트 운영은 제4호, 편람에 공개된 정보·건네받은 측정 기록은 제6호
+    assert basis.count("(제4호)") == 4 and basis.count("(제6호)") == 2  # 로그인·문의·의견 보내기·테스트 운영은 제4호, 편람에 공개된 정보·건네받은 측정 기록은 제6호
     for words in ("이는 이용자가 로그인하여 요청한 서비스를 제공하고 이용약관에 따라 서비스를 운영하기 위한 처리입니다(「개인정보 보호법」 제15조 제1항 제4호).",
                   "가입 확인 기록, 시간표 사본, 졸업 요건 정보, 닉네임, 친구 목록, 친구에게 붙인 이름은 이용자가 앱에서 전송한 것이고, 닉네임 신고는 신고인이 앱에서 전송한 것입니다.",
                   "⑥ 만 14세 미만 아동의 개인정보는 수집하지 않으므로(제15조) 법정대리인이 따로 권리를 행사할 일은 없습니다.",
                   "⑦ 이용자는 다른 사람의 개인정보를 닉네임이나 일정 제목에 넣어서는 안 됩니다(이용약관 제6조).",
                   "안드로이드 앱의 업데이트 확인, 관리자 권한 및 처리의 법적 근거에 관한 사항을 명시하였습니다"):
         assert text.count(words) == 1, words
-    assert f'<p class="date">시행일: {lp.REVISED}</p>' in text and lp.REVISED == "2026년 12월 10일"  # update173 에 12/3 에 올림
+    assert f'<p class="date">시행일: {lp.REVISED}</p>' in text and lp.REVISED == "2026년 12월 24일"  # update191 에 12/15 에 올림
     assert "<strong>" not in text  # 굵게는 이용약관만
     terms = (ROOT / "web" / "terms" / "index.html").read_text(encoding="utf-8")
     strong = re.findall(r"<p><strong>(.*?)</strong></p>", terms, flags=re.S)
@@ -275,6 +361,9 @@ sys.path.insert(0, str(ROOT))
 import export_web as ew  # noqa: E402
 
 GOOD_POLICY = {"next": "2026-12-20", "posted": "2026-12-13", "markTo": "2026-12-27", "docs": ["privacy"]}
+PAST_POLICY = {"next": "2026-12-10", "posted": "2026-12-03", "markTo": "2026-12-17", "docs": ["privacy", "terms"]}  # 앞서 시행된 판(past, update182)
+OLDER_POLICY = {"next": "2026-11-30", "posted": "2026-11-23", "markTo": "2026-12-07"}
+SAME_DAY = {"next": "2026-12-15", "posted": "2026-12-15", "markTo": "2026-12-22", "docs": ["privacy"], "sameDay": True}  # 올린 날 바로 시행(update182)
 
 
 def _iso(korean: str) -> str:
@@ -294,6 +383,10 @@ def test_policy_export(tmp_path):
     both = {k: v for k, v in GOOD_POLICY.items() if k != "docs"}  # docs 를 빼면 둘 다
     assert ew.check_policy(both) is None and ew.check_policy({**GOOD_POLICY, "docs": ["terms", "privacy"]}) is None
     assert ew.check_policy({**GOOD_POLICY, "posted": "2026-12-06", "markTo": "2026-12-20"}) is None  # 7일 꼭 맞게, markTo = 시행일
+    with_past = {**GOOD_POLICY, "past": [OLDER_POLICY, PAST_POLICY]}
+    src.write_text(json.dumps(with_past), encoding="utf-8")
+    assert ew.export_policy(src, out) == with_past and json.loads(out.read_text(encoding="utf-8")) == with_past
+    assert ew.check_policy(SAME_DAY) is None and ew.check_policy({**GOOD_POLICY, "past": [PAST_POLICY, SAME_DAY]}) is None  # 올린 날 시행한 판(제17조① 단서)
 
 
 @pytest.mark.parametrize("bad", [
@@ -304,11 +397,21 @@ def test_policy_export(tmp_path):
     {**GOOD_POLICY, "next": "2026-12-32"},
     {**GOOD_POLICY, "posted": 20261213},
     {**GOOD_POLICY, "posted": "2026-12-14"},  # 7일이 안 된다(처리방침 17절)
+    {**GOOD_POLICY, "posted": "2026-12-20"},  # 올린 날 시행인데 sameDay 가 없다
+    {**GOOD_POLICY, "sameDay": True},  # 7일 전에 올린 판이다
+    {**SAME_DAY, "sameDay": "yes"},
     {**GOOD_POLICY, "markTo": "2026-12-19"},
     {**GOOD_POLICY, "docs": []},
     {**GOOD_POLICY, "docs": ["privacy", "privacy"]},
     {**GOOD_POLICY, "docs": ["support"]},
     {**GOOD_POLICY, "docs": "privacy"},
+    {**GOOD_POLICY, "past": []},
+    {**GOOD_POLICY, "past": PAST_POLICY},  # 목록이 아니다
+    {**GOOD_POLICY, "past": [PAST_POLICY, OLDER_POLICY]},  # 시행일 차례가 아니다
+    {**GOOD_POLICY, "past": [GOOD_POLICY]},  # 이 판과 같은 날
+    {**GOOD_POLICY, "past": [{**PAST_POLICY, "next": "2026-12-25", "markTo": "2026-12-31"}]},  # 이 판보다 뒤
+    {**GOOD_POLICY, "past": [{**PAST_POLICY, "past": [OLDER_POLICY]}]},  # 안에 또 past
+    {**GOOD_POLICY, "past": [{**PAST_POLICY, "docs": ["support"]}]},
 ])
 def test_policy_rejects_wrong_shape(tmp_path, bad):
     import json
@@ -322,7 +425,8 @@ def test_policy_rejects_wrong_shape(tmp_path, bad):
 
 
 def test_policy_matches_pages():
-    """data/policy.json 을 두면 시행일이 그 문서 페이지의 시행일(legal_pages REVISED·TERMS_REVISED)과 같아야 한다"""
+    """data/policy.json 을 두면 시행일이 그 문서 페이지의 시행일(legal_pages REVISED·TERMS_REVISED)과 같아야 한다. 이 판에서 바뀌지 않은 문서는 past 의 마지막 판이
+    그 문서의 시행일이다(past 에 옮기는 것을 빠뜨리면 정보 화면이 앱에 적힌 11/30 으로 돌아간다, update182)"""
     import json
 
     path = ROOT / "data" / "policy.json"
@@ -333,3 +437,6 @@ def test_policy_matches_pages():
     revised = {"privacy": _iso(lp.REVISED), "terms": _iso(lp.TERMS_REVISED)}
     for doc in data.get("docs", ew.POLICY_DOCS):
         assert data["next"] == revised[doc], doc
+    for doc in ew.POLICY_DOCS:
+        dates = [note["next"] for note in (*data.get("past", []), data) if doc in note.get("docs", ew.POLICY_DOCS)]
+        assert dates and dates[-1] == revised[doc], doc

@@ -55,8 +55,8 @@
 //                                  이름이랑 같이 식별하는 걸로 바꿔서', update139)
 //   accept(uid) · decline(uid) · cancel(uid) · unfriend(uid, { store }?) · block(uid, { store }?) · unblock(uid)
 //                                unfriend·block 에 store 를 주면 그 친구에게 붙인 이름도 지운다(안 줘도 다음 friends({ store }) 가 지운다)
-//   friendTimetables(uid)          → [{ sem, items, updated, look? }](새 학기가 앞). items 는 sync.js friendItems 꼴, look 은 친구 기기의 테마.
-//                                    옛 판이 올린 사본에는 시간표 이름(title)이 남아 있을 수 있다(다음에 올릴 때 통째로 바뀐다, update157)
+//   friendTimetables(uid)          → [{ sem, items, look? }](새 학기가 앞). items 는 sync.js friendItems 꼴, look 은 친구 기기의 테마.
+//                                    옛 판이 올린 사본에는 시간표 이름(title, update157 전)이나 고친 때(updated, update181 전)가 남아 있을 수 있다(다음에 올릴 때 통째로 바뀐다)
 //                                  ('light'·'dark'·'xmas', update141. 옛 판 사본에는 없다). 친구가 아니면 NOT_FRIEND
 //   publish(store)                 친구 사본만 다시 올린다(sync 가 같이 한다)
 //   inviteLink({ nick, tag })      → 'https://archi142857.github.io/tt-wizard/f/#friend=닉네임%23482193'(링크 미리보기 페이지 f/, update163.
@@ -590,7 +590,7 @@ async function publishLists(uid, lists) {
   const { db, F } = await load();
   const col = F.collection(db, "shared", uid, "terms");
   const have = (await F.getDocs(col)).docs.map((d) => d.id);
-  const copies = friendCopies(lists, undefined, friendLook());
+  const copies = friendCopies(lists, friendLook());
   const batch = F.writeBatch(db);
   let n = 0;
   for (const [sem, copy] of Object.entries(copies)) {
@@ -948,10 +948,10 @@ export async function report(p, reason, note = "") {
 // ---------------------------------------------------------------- 의견 보내기(update176)
 // 사용자 12/3 '저거 깃허브 페이지로 넘기지 말고 앱 안에서 자동으로 제보, 제안 되도록 바꿔줘', 받는 곳은 '비공개 GitHub 이슈로'(12/3): 쓴 글을 Firestore feedback/{id}
 // 에 두면 비공개 저장소의 Actions 가 한 시간마다 이슈로 옮기고 지운다(scripts/feedback_mover.py, docs/feedback.md 2절). 로그인하지 않아도 되고 계정, uid, 연락처는
-// 붙이지 않는다. 모두 합해 한 시간에 FEEDBACK_HOURLY 개까지(feedbackLimit/all, 규칙 '의견 보내기'). 켜는 날(FEEDBACK_FROM)은 처리방침 다음 판 시행일이고
-// (법무 답 뒤, 규칙의 날도 같이), 그 전에는 null 이라 앱은 지금처럼 GitHub 를 연다. 로그인한 적 없는 기기도 보낼 때만 SDK 를 받는다(처리방침 다음 판에 적을 것)
+// 붙이지 않는다. 모두 합해 한 시간에 FEEDBACK_HOURLY 개까지(feedbackLimit/all, 규칙 '의견 보내기'). 켜는 날(FEEDBACK_FROM)은 처리방침 12/15 판
+// 시행일이고(update182, 규칙의 날도 같이), 그 전에는 앱이 지금처럼 GitHub 를 연다. 로그인한 적 없는 기기도 보낼 때만 SDK 를 받는다(처리방침 제12조)
 
-export const FEEDBACK_FROM = null; // 의견 보내기를 켜는 날('YYYY-MM-DD', 한국 날짜). firestore.rules 의 feedbackOpen 날과 같게
+export const FEEDBACK_FROM = "2026-12-15"; // 의견 보내기를 켜는 날('YYYY-MM-DD', 한국 날짜, 처리방침 12/15 판 시행일). firestore.rules 의 feedbackOpen 날과 같게. null 이면 GitHub 를 연다
 export const FEEDBACK_HOURLY = 30; // 규칙의 한 시간 칸 수와 같게
 export const FEEDBACK_KINDS = ["bug", "idea", "source"]; // source: 졸업 요건 '출처 알려 주기'(사용자 12/14 '앱 안에서', update180). 규칙과 scripts/feedback_mover.py 의 KINDS 와 같게
 export const FEEDBACK_LIMITS = { title: 60, what: 500, app: 160 }; // 규칙과 같은 글자 수(제목은 머리말 '[버그] '까지)

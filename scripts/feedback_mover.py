@@ -1,14 +1,15 @@
 """의견 옮기기(백엔드 update176, 사용자 12/3 '저거 깃허브 페이지로 넘기지 말고 앱 안에서 자동으로 제보, 제안 되도록 바꿔줘', 받는 곳 '비공개 GitHub 이슈로').
 
 앱(web/js/account.js sendFeedback)이 Firestore feedback/{id} 에 둔 의견(종류, 제목, 내용, 앱 정보, 받은 때. 계정과 uid 는 없다)을
-비공개 저장소의 이슈로 옮기고 Firestore 에서 지운다. 그 비공개 저장소의 Actions 가 한 시간마다 돌린다(워크플로는 이 레포 docs/feedback_repo/feedback.yml,
+비공개 저장소의 이슈로 옮기고 Firestore 에서 지운다. 그 비공개 저장소의 Actions 에 한 시간마다 예약해 둔다(워크플로는 이 레포 docs/feedback_repo/feedback.yml,
 이 스크립트는 공개 레포 main 에서 받아 돌린다). 이슈는 그 저장소의 GITHUB_TOKEN(issues: write)으로 만들고, Google Cloud 에는 키 파일 없이
 (Workload Identity Federation) 들어간다. 공개 레포에는 글이 남지 않는다.
 기록에는 수만 남긴다(제목, 내용, 앱 정보는 찍지 않는다). 이슈 본문 끝에 <!-- feedback:<id> --> 를 둬서, 이슈를 만들고 지우기 전에 멈췄어도
 다음에 같은 의견을 다시 올리지 않는다. 도배 막기(법무 12/3 ④): 규칙이 모두 합해 한 시간에 30개까지 받고, 이 작업은 하루(한국 날짜)에 이슈를 DAILY_MAX 개까지만
-만든다(넘은 의견은 Firestore 에 두었다가 다음 날 옮긴다). 못 옮긴 의견도 받은 지 7일이 되기 전에 지운다(법무 12/3: 처리방침 보유를
-'옮기면 바로 삭제, 늦어도 7일'로 적을 수 있게. 한 시간마다 돌아서 EXPIRE(7일에서 2시간 뺌)가 지난 첫 차례에 지운다). 한 번에 받은 때가 이른 MAX_PER_RUN 개만 읽는다(도배로 쌓여도 Firestore 무료 읽기 하루 5만을 이 작업이
-다 쓰지 않게: 한 시간 60개, 하루 1440개). --dry-run 은 옮기지 않고 셈만 한다.
+만든다(넘은 의견은 Firestore 에 두었다가 다음 날 옮긴다). 못 옮긴 의견도 받은 날부터 7일 안에 지운다(법무 12/3, 처리방침 제4조 '옮기는 즉시 삭제, 옮기지 못한 글도 7일 이내').
+GitHub 예약 작업은 늦거나 빠져서(6시간마다 예약한 편람 갱신이 12/8 부터 16~20시간에 한 번 돌았다, 법무 12/15) 이틀을 남기고 EXPIRE(5일)가 지난 첫 차례에 지운다(update192).
+받은 때가 이른 것부터 MAX_PER_RUN 개씩 읽고, 이슈는 한 번에 MAX_PER_RUN 개까지 만든다. 지울 때가 된 것이 남았을 때만 다음 묶음을 더 읽는다(MAX_PAGES 까지: 도배로 쌓여도
+한 번에 다 지우고, Firestore 무료 읽기 하루 5만을 이 작업이 다 쓰지 않는다. 규칙이 하루 720개까지만 받는다). --dry-run 은 옮기지 않고 셈만 한다.
 권한(법무 12/3 ③, 처리방침에 적을 실제 권한): 서비스 계정 ttw-feedback-mover 는 Firestore 문서 목록, 읽기, 지우기(datastore.entities.list, get, delete)뿐이지만
 데이터베이스 전체에 걸린다. 의견만 둔 데이터베이스를 따로 만들면 좁힐 수 있는데 그건 유료 요금제(Blaze)에서만 된다(Firestore '무료 데이터베이스는 프로젝트에 하나',
 추가 데이터베이스는 요금제를 올려야 함). 이 스크립트는 feedback 컬렉션만 읽고 지운다. 가입 정리 계정(ttw-signup-cleanup)과는 따로다.
@@ -42,9 +43,10 @@ DOC_URL = "https://firestore.googleapis.com/v1/{name}"
 ISSUES_URL = "https://api.github.com/repos/{repo}/issues"
 SCOPES = ["https://www.googleapis.com/auth/datastore"]
 KST = dt.timezone(dt.timedelta(hours=9))
-MAX_PER_RUN = 60  # 한 번에 읽고 옮기는 수. 규칙이 한 시간에 30개까지라 두 시간 치(지우기도 이만큼이라 도배가 이어져도 7일 넘은 것이 남지 않는다)
+MAX_PER_RUN = 60  # 한 묶음에 읽는 수이자 한 번 돌 때 만드는 이슈 수(GitHub 가 1분에 80개쯤까지만 받는다)
+MAX_PAGES = 20  # 한 번 돌 때 읽는 묶음 수(1,200개). 다음 묶음은 지울 때가 된 것이 남았거나 이슈를 더 만들 수 있을 때만 읽는다
 DAILY_MAX = 100  # 하루(한국 날짜)에 만드는 이슈 수(법무 12/3 ④ '작업의 하루 상한')
-EXPIRE = dt.timedelta(days=7) - dt.timedelta(hours=2)  # 못 옮긴 의견도 이만큼 지나면 지운다(법무 12/3 '늦어도 7일': 한 시간마다 도는 작업이 조금 늦어도 7일을 넘지 않게)
+EXPIRE = dt.timedelta(days=5)  # 못 옮긴 의견도 이만큼 지나면 지운다(처리방침 제4조 '받은 날부터 7일 이내'. 예약 작업이 하루 이틀 늦거나 빠져도 넘지 않게, 법무 12/15)
 MARK = re.compile(r"<!-- feedback:([A-Za-z0-9]{1,40}) -->")
 KINDS = {"bug": ("[버그]", "제보 내용", "bug"), "idea": ("[제안]", "제안 내용", "enhancement"),  # 머리말, 본문 제목(앱 칸 이름), 라벨(이슈 양식과 같다)
          "source": ("[출처]", "문서 주소와 내용", "documentation")}  # 졸업 요건 출처 알려 주기(update180). 제목에 과정과 요건 줄 이름이 들어 있다
@@ -126,43 +128,54 @@ def _age(stamp: str, now: dt.datetime) -> dt.timedelta:
 
 
 def move(session, gh, repo: str, project: str = PROJECT, dry_run: bool = False, today: str | None = None, now: dt.datetime | None = None) -> dict:
-    """옮기기: 아직 없는 의견은 이슈를 만들고, 이슈가 있는(이번에 만든 것이나 전에 만든 것) 의견은 Firestore 에서 지운다. 하루 DAILY_MAX 개를 넘으면 남기고,
-    못 옮긴 채 EXPIRE 가 지난 의견은 이슈 없이 지운다(expired). → 수만"""
+    """옮기기: 아직 없는 의견은 이슈를 만들고, 이슈가 있는(이번에 만든 것이나 전에 만든 것) 의견은 Firestore 에서 지운다. 한 번에 MAX_PER_RUN 개, 하루 DAILY_MAX 개를
+    넘으면 남기고, 못 옮긴 채 EXPIRE 가 지난 의견은 이슈 없이 지운다(expired). → 수만"""
     now = now or dt.datetime.now(dt.timezone.utc)
-    docs = feedback_docs(session, project)
-    seen, made_today = seen_ids(gh, repo, today=today) if docs else (set(), 0)
-    made = already = removed = failed = held = expired = 0
+    seen: set[str] | None = None
+    made_today = found = made = already = removed = failed = held = expired = 0
 
     def drop(name) -> bool:
         d = session.delete(DOC_URL.format(name=name), timeout=30)
         return d.status_code < 300 or d.status_code == 404
 
-    for name, doc_id, fields, created in docs:
-        if dry_run:
-            continue
-        old = _age(_value(fields.get("at")) or created, now) >= EXPIRE
-        if doc_id in seen:
-            already += 1
-        elif made_today + made >= DAILY_MAX:
-            if old and drop(name):
-                expired += 1  # 오늘 한도를 넘었고 7일이 다 됐다: 이슈 없이 지운다
-            else:
-                held += 1  # 다음 날 옮긴다
-            continue
-        else:
-            r = gh.post(ISSUES_URL.format(repo=repo), json=issue_of(doc_id, fields), timeout=30)
-            if r.status_code >= 300:
+    def room() -> bool:
+        return made < MAX_PER_RUN and made_today + made < DAILY_MAX
+
+    for _ in range(MAX_PAGES):
+        docs = feedback_docs(session, project)
+        found += len(docs)
+        if dry_run or not docs:
+            break
+        if seen is None:
+            seen, made_today = seen_ids(gh, repo, today=today)
+        old = False
+        for name, doc_id, fields, created in docs:
+            old = _age(_value(fields.get("at")) or created, now) >= EXPIRE
+            if doc_id in seen:
+                already += 1
+            elif not room():
                 if old and drop(name):
-                    expired += 1
+                    expired += 1  # 이번이나 오늘 한도를 넘었고 지울 때가 됐다: 이슈 없이 지운다
                 else:
-                    failed += 1
+                    held += 1  # 다음 번이나 다음 날 옮긴다
                 continue
-            made += 1
-        if drop(name):
-            removed += 1
-        else:
-            failed += 1
-    return {"found": len(docs), "made": made, "already": already, "removed": removed, "failed": failed, "held": held, "expired": expired}
+            else:
+                r = gh.post(ISSUES_URL.format(repo=repo), json=issue_of(doc_id, fields), timeout=30)
+                if r.status_code >= 300:
+                    if old and drop(name):
+                        expired += 1
+                    else:
+                        failed += 1
+                    continue
+                made += 1
+            if drop(name):
+                removed += 1
+            else:
+                failed += 1
+        # 오래된 것부터 읽으니 이 묶음의 끝이 아직이면 그 뒤도 아직이다. 남긴 것이나 못 한 것이 있으면 다시 읽어도 같은 것이라 멈춘다
+        if len(docs) < MAX_PER_RUN or held or failed or not (old or room()):
+            break
+    return {"found": found, "made": made, "already": already, "removed": removed, "failed": failed, "held": held, "expired": expired}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -182,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     gh = requests.Session()
     gh.headers.update({"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
     n = move(session, gh, repo, os.environ.get("FIREBASE_PROJECT", PROJECT), a.dry_run)
-    print(f"의견 {n['found']}개: 이슈 만듦 {n['made']}, 이미 있음 {n['already']}, 지움 {n['removed']}, 남김 {n['held']}, 7일 지나 지움 {n['expired']}, 실패 {n['failed']}"
+    print(f"의견 {n['found']}개: 이슈 만듦 {n['made']}, 이미 있음 {n['already']}, 지움 {n['removed']}, 남김 {n['held']}, 못 옮긴 채 오래돼 지움 {n['expired']}, 실패 {n['failed']}"
           + (" (셈만)" if a.dry_run else ""))
     return 1 if n["failed"] else 0
 

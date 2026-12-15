@@ -6,10 +6,13 @@ import { createHash } from "node:crypto";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, writeBatch, Timestamp, serverTimestamp, deleteField } from "firebase/firestore";
 
+// 의견 보내기 켜는 날(feedbackOpen)은 시험이 도는 날보다 뒤일 수 있어 해만 2020 으로 바꿔 넣는다(식은 그대로 돌려 본다. 날이 account.js 와 같은지는 test_account.py 가 글로 본다)
+const rulesFile = readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8");
+const rules = rulesFile.replace(/(function feedbackOpen\(\) \{\s*return request\.time >= timestamp\.date\()\d{4}/, (m, head) => `${head}2020`);
+if (rules === rulesFile) throw new Error("규칙에서 feedbackOpen 의 날을 못 찾았다");
 const env = await initializeTestEnvironment({
   projectId: "demo-ttw",
-  // 의견 보내기 켜는 날(feedbackOpen, update176)은 정하기 전에 먼 날이라 시험에서는 지난날로 바꿔 넣는다(먼 날이면 막히는 것은 test_account.py 가 글로 본다)
-  firestore: { rules: readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8").replace("timestamp.date(2099, 1, 1)", "timestamp.date(2020, 1, 1)"), host: "127.0.0.1", port: 8085 },
+  firestore: { rules, host: "127.0.0.1", port: 8085 },
 });
 await env.clearFirestore();
 const db = (uid, token = {}) => env.authenticatedContext(uid, token).firestore();

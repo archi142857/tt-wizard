@@ -36,7 +36,8 @@ class FakeFirestore:
     def get(self, url, params=None, timeout=None):
         assert url == fm.DOCS_URL.format(project="tt-wizard") and params["orderBy"] == "at" and 0 < params["pageSize"] <= fm.MAX_PER_RUN  # 한 쪽만, 오래된 것부터
         self.reads = getattr(self, "reads", 0) + 1
-        docs = sorted(self.docs, key=lambda d: d["fields"]["at"]["timestampValue"])[: params["pageSize"]]
+        left = [d for d in self.docs if d["name"].rsplit("/", 1)[-1] not in self.deleted]
+        docs = sorted(left, key=lambda d: d["fields"]["at"]["timestampValue"])[: params["pageSize"]]
         return Resp(200, {"documents": docs, "nextPageToken": "more"} if docs else {})
 
     def delete(self, url, timeout=None):
@@ -117,17 +118,17 @@ def test_daily_cap_holds_rest():
     assert n2["made"] == 1 and n2["held"] == 0  # 어제 만든 것은 오늘 수에 안 든다
 
 
-def test_expire_after_seven_days():
-    """못 옮긴 의견도 받은 지 7일이 되기 전에 지운다(법무 12/3 '옮기면 바로 삭제, 늦어도 7일'): 하루 한도에 걸린 것, 이슈를 못 만든 것"""
+def test_expire_before_seven_days():
+    """못 옮긴 의견도 받은 날부터 7일 안에 지운다(처리방침 제4조): 하루 한도에 걸린 것, 이슈를 못 만든 것. 예약 작업이 늦거나 빠져도 넘지 않게 5일부터 지운다(법무 12/15)"""
     marks = [f"<!-- feedback:old{i} -->" for i in range(fm.DAILY_MAX)]
     now = fm.dt.datetime(2026, 12, 25, 3, tzinfo=fm.dt.timezone.utc)
     fs = FakeFirestore([doc("old", at="2026-12-17T06:30:00Z"), doc("new", at="2026-12-24T06:30:00Z")])
     n = fm.move(fs, FakeGitHub(existing=marks, made_at="2026-12-25T01:00:00Z"), "archi142857/tt-wizard-feedback", today="2026-12-25", now=now)
-    assert n["expired"] == 1 and n["held"] == 1 and fs.deleted == ["old"]  # 7일 넘은 것만 이슈 없이 지우고, 하루 된 것은 남긴다
+    assert n["expired"] == 1 and n["held"] == 1 and fs.deleted == ["old"]  # 오래된 것만 이슈 없이 지우고, 하루 된 것은 남긴다
     fs2 = FakeFirestore([doc("bad", at="2026-12-17T06:30:00Z")])
     assert fm.move(fs2, FakeGitHub(fail_post=True), "archi142857/tt-wizard-feedback", now=now)["expired"] == 1 and fs2.deleted == ["bad"]
-    edge = fm.dt.datetime(2026, 12, 17, 6, 30, tzinfo=fm.dt.timezone.utc) + fm.EXPIRE  # 7일 되기 2시간 전: 이때부터 지운다(한 시간마다 돌아도 7일을 넘지 않게)
-    assert fm.EXPIRE < fm.dt.timedelta(days=7) - fm.dt.timedelta(hours=1)
+    edge = fm.dt.datetime(2026, 12, 17, 6, 30, tzinfo=fm.dt.timezone.utc) + fm.EXPIRE  # 이때부터 지운다
+    assert fm.EXPIRE <= fm.dt.timedelta(days=5)  # 이틀 동안 한 번도 안 돌아도 7일을 넘지 않는다
     for when, gone in ((edge - fm.dt.timedelta(minutes=1), []), (edge, ["bad"])):
         fs3 = FakeFirestore([doc("bad", at="2026-12-17T06:30:00Z")])
         fm.move(fs3, FakeGitHub(fail_post=True), "archi142857/tt-wizard-feedback", now=when)
@@ -142,3 +143,29 @@ def test_reads_one_page_oldest_first():
     assert fs.reads == 1 and n["found"] == fm.MAX_PER_RUN and n["made"] == fm.MAX_PER_RUN
     oldest = sorted(many, key=lambda d: d["fields"]["at"]["timestampValue"])[: fm.MAX_PER_RUN]
     assert fs.deleted == [d["name"].rsplit("/", 1)[-1] for d in oldest]
+
+
+def test_clears_all_expired_in_one_run():
+    """도배로 쌓였는데 작업이 며칠에 한 번만 돌아도 지울 때가 된 것은 한 번에 다 지운다(update192). 아직인 것이 나오면 더 읽지 않는다"""
+    marks = [f"<!-- feedback:old{i} -->" for i in range(fm.DAILY_MAX)]
+    now = fm.dt.datetime(2026, 12, 25, 3, tzinfo=fm.dt.timezone.utc)
+    old = [doc(f"o{i:03d}", at=f"2026-12-{17 + i // 60:02d}T{i % 24:02d}:{i % 60:02d}:00Z") for i in range(150)]  # 12/17~12/19
+    new = [doc(f"n{i:03d}", at=f"2026-12-24T{i % 24:02d}:{i % 60:02d}:30Z") for i in range(100)]
+    cap = lambda: FakeGitHub(existing=marks, made_at="2026-12-25T01:00:00Z")
+    fs, gh = FakeFirestore(new + old), cap()
+    n = fm.move(fs, gh, "archi142857/tt-wizard-feedback", today="2026-12-25", now=now)
+    assert n["expired"] == 150 and n["held"] == 30 and n["made"] == 0 and gh.posts == []  # 셋째 묶음에서 새것 30개를 만나 멈춘다
+    assert fs.reads == 3 and sorted(fs.deleted) == [f"o{i:03d}" for i in range(150)]
+    # 지우지 못하면 같은 것을 되풀이해 읽지 않는다
+    fs2 = FakeFirestore(old, fail_delete={f"o{i:03d}" for i in range(150)})
+    n2 = fm.move(fs2, cap(), "archi142857/tt-wizard-feedback", today="2026-12-25", now=now)
+    assert fs2.reads == 1 and n2["expired"] == 0 and n2["held"] == fm.MAX_PER_RUN
+
+
+def test_issue_made_once_and_moved_ones_do_not_use_the_limit():
+    """이미 이슈가 있는 것은 이번에 만드는 수에 들지 않는다: 그만큼 다음 묶음을 더 읽어 옮긴다"""
+    docs = [doc(f"d{i:03d}", at=f"2026-12-17T{i // 60:02d}:{i % 60:02d}:00Z") for i in range(70)]
+    gh = FakeGitHub(existing=[f"<!-- feedback:d{i:03d} -->" for i in range(20)])
+    fs = FakeFirestore(docs)
+    n = fm.move(fs, gh, "archi142857/tt-wizard-feedback", today="2026-12-17", now=fm.dt.datetime(2026, 12, 17, 12, tzinfo=fm.dt.timezone.utc))
+    assert n["already"] == 20 and n["made"] == 50 and n["removed"] == 70 and fs.reads == 2 and len(gh.posts) == 50

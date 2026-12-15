@@ -465,19 +465,43 @@ def export_calendar(src: Path, out: Path) -> int | None:
 
 
 POLICY_DOCS = ("privacy", "terms")  # 바뀜 알림이 다루는 문서(web/privacy/, web/terms/)
-POLICY_KEYS = {"next", "posted", "markTo", "docs"}
+POLICY_KEYS = {"next", "posted", "markTo", "docs", "sameDay"}  # 한 판의 열쇠. 맨 위 판에는 past(앞서 시행된 판들)도 둘 수 있다
 POLICY_NOTICE_DAYS = 7  # 처리방침 17절·이용약관: 바꾸면 시행일 7일 전에 앱 안과 페이지에 알린다
 
 
 def check_policy(data) -> str | None:
     """바뀜 알림 판의 꼴이 틀린 곳(맞으면 None). 프론트엔드 ui163 이 받는 꼴과 같다: 날짜는 한국 시각 'YYYY-MM-DD' 글자,
-    posted(올린 날) + 7일 <= next(시행일) <= markTo(정보 줄 값 끝 날), docs 는 privacy·terms 가운데 바뀌는 것(빼면 둘 다)"""
+    posted(올린 날) + 7일 <= next(시행일) <= markTo(정보 줄 값 끝 날), docs 는 privacy·terms 가운데 바뀌는 것(빼면 둘 다).
+    past(update182, 없어도 된다)는 앞서 시행된 판들로 꼴이 같고 시행일 차례다. 정보 두 줄이 '지금 시행 중인 판의 시행일'을 보이는데, 이 판이 시행되기 전이거나
+    이 판에서 바뀌지 않은 문서의 날짜는 여기에 있다. 옛 앱은 모르는 열쇠라 그냥 지나친다.
+    sameDay(update182)는 올린 날 바로 시행한 판에만 true 로 둔다(posted = next, 7일을 보지 않는다): 처리방침 제17조① 단서의 '새로운 기능을 켜는 이용자에게만 적용되는 내용'을
+    그 기능을 켜는 화면에 방침 링크를 두어 알린 때만이다. 알림 기간이 없어 바뀜 알림은 뜨지 않고 정보 두 줄의 날짜만 바뀐다"""
+    if not isinstance(data, dict):
+        return "객체가 아니다"
+    past = data.get("past", [])
+    if "past" in data and not (isinstance(past, list) and past):
+        return f"past 는 앞서 시행된 판의 목록이어야 한다: {past!r}"
+    for i, note in enumerate(past):
+        problem = _check_policy_note(note)
+        if problem:
+            return f"past 의 {i + 1}번째 판: {problem}"
+    problem = _check_policy_note({k: v for k, v in data.items() if k != "past"})
+    if problem:
+        return problem
+    order = [note["next"] for note in (*past, data)]
+    if order != sorted(set(order)):
+        return f"past 는 시행일 차례이고 모두 이 판보다 앞이어야 한다: {order}"
+    return None
+
+
+def _check_policy_note(data) -> str | None:
+    """판 하나의 꼴이 틀린 곳(맞으면 None)"""
     from datetime import date, timedelta
 
     if not isinstance(data, dict):
         return "객체가 아니다"
     if set(data) - POLICY_KEYS or not {"next", "posted", "markTo"} <= set(data):
-        return f"열쇠는 next·posted·markTo(와 docs)여야 한다: {sorted(data)}"
+        return f"열쇠는 next·posted·markTo(와 docs, sameDay)여야 한다: {sorted(data)}"
     days = {}
     for key in ("posted", "next", "markTo"):
         v = data[key]
@@ -487,7 +511,10 @@ def check_policy(data) -> str | None:
             days[key] = date.fromisoformat(v)
         except ValueError:
             return f"{key} 가 없는 날이다: {v}"
-    if days["next"] - days["posted"] < timedelta(days=POLICY_NOTICE_DAYS):
+    if "sameDay" in data:
+        if data["sameDay"] is not True or days["next"] != days["posted"]:
+            return f"sameDay 는 올린 날 바로 시행한 판에만 true 로 둔다: 올린 날 {data['posted']}, 시행일 {data['next']}"
+    elif days["next"] - days["posted"] < timedelta(days=POLICY_NOTICE_DAYS):
         return f"올린 날({data['posted']})에서 시행일({data['next']})까지 {POLICY_NOTICE_DAYS}일이 안 된다"
     if days["markTo"] < days["next"]:
         return f"markTo({data['markTo']})가 시행일({data['next']})보다 앞이다"

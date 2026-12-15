@@ -1,6 +1,10 @@
 {
-  "next": "2026-12-10",
-  "posted": "2026-12-03",
-  "markTo": "2026-12-17",
-  "docs": ["privacy", "terms"]
+  "next": "2026-12-24",
+  "posted": "2026-12-15",
+  "markTo": "2026-12-31",
+  "docs": ["privacy"],
+  "past": [
+    {"next": "2026-12-10", "posted": "2026-12-03", "markTo": "2026-12-17", "docs": ["privacy", "terms"]},
+    {"next": "2026-12-15", "posted": "2026-12-15", "markTo": "2026-12-22", "docs": ["privacy"], "sameDay": true}
+  ]
 }

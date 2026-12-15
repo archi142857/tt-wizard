@@ -251,15 +251,16 @@ export function semOrder(sem) {
  *  11/20 사용자 '이거 순서 왜 이럼'(글자 차례라 2026-S 가 2026-2 앞에 왔다, 프론트엔드 ui153 이 화면에서 먼저 맞춤) */
 export const newerSemFirst = (a, b) => semOrder(b && b.sem) - semOrder(a && a.sem) || String(b && b.sem).localeCompare(String(a && a.sem));
 
-/** 학기마다 올릴 친구 사본: { sem: { sem, items, updated, look? } 또는 null(지운다) }. lists = { sem: [시간표] }.
- *  시간표 이름(title)은 올리지 않는다(update157. 법무 11/28: 친구 화면이 쓰지 않고 처리방침과 '친구에게 보이는 것'에도 없는 값이라 필요한 것만 보내기).
+/** 학기마다 올릴 친구 사본: { sem: { sem, items, look? } 또는 null(지운다) }. lists = { sem: [시간표] }.
+ *  시간표 이름(title, update157, 법무 11/28)과 고친 때(updated, update181, 법무 12/15)는 올리지 않는다: 친구 화면이 쓰지 않고 처리방침과 '친구에게 보이는 것'에도 없는 값이라
+ *  필요한 것만 보낸다.
  *  look: 올리는 기기에서 보이는 테마('light'·'dark'·이벤트 테마 id 'xmas' 등, update141. 11/20 사용자 '친구 시간표는 친구의 테마로 보여줘야 함. 내 테마로 적용하지 말고').
  *  친구 화면이 이 테마의 칸 색으로 격자를 그린다. 낱말이 아니면 넣지 않는다(옛 판 사본처럼 보는 사람의 테마) */
-export function friendCopies(lists, now = new Date().toISOString(), look = "") {
+export function friendCopies(lists, look = "") {
   const out = {}, lk = typeof look === "string" && /^[a-z]{1,16}$/.test(look) ? { look } : {};
   for (const [sem, list] of Object.entries(lists || {})) {
     const t = keepShare(list || []).find((x) => x.primary && !x._newer);
-    out[sem] = t && !t.shareOff ? { sem, items: friendItems(t), updated: t.updated || now, ...lk } : null;
+    out[sem] = t && !t.shareOff ? { sem, items: friendItems(t), ...lk } : null;
   }
   return out;
 }

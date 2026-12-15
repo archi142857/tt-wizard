@@ -39,7 +39,7 @@ const shown = tt("t5", "2026-2", "대표", "2026-11-10T00:00:00.000Z", { primary
 out.items = friendItems(shown);
 out.copies = friendCopies({ "2026-2": [shown], "2027-1": [tt("t6", "2027-1", "끔", "2026-11-10T00:00:00.000Z", { primary: true, shareOff: true })], "2026-W": [] });
 // 친구 사본의 테마(update141): 낱말이면 학기마다 같은 look, 아니면 넣지 않는다
-out.looks = ["xmas", "dark", "", "Dark!", 3].map((lk) => friendCopies({ "2026-2": [shown] }, "2026-11-20T00:00:00.000Z", lk)["2026-2"].look ?? null);
+out.looks = ["xmas", "dark", "", "Dark!", 3].map((lk) => friendCopies({ "2026-2": [shown] }, lk)["2026-2"].look ?? null);
 // 친구 시간표 학기 차례(update142): 새 학기가 앞, 같은 해는 겨울 > 2학기 > 여름 > 1학기, 모르는 꼴은 뒤
 out.semOrder = ["2026-1", "2026-S", "2026-2", "2026-W", "2025-W", "2026-3", "", null].map((s) => semOrder(s));
 out.friendOrder = ["2026-1", "2026-S", "x", "2025-W", "2026-2", "2026-W", "2027-1"].map((sem) => ({ sem })).sort(newerSemFirst).map((t) => t.sem);

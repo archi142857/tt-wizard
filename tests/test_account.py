@@ -113,8 +113,8 @@ def test_friend_copy(r):
                           {"hidden": True, "meetings": [{"day": 0, "start": 540, "end": 615}]},
                           {"title": "알바", "meetings": [{"day": 4, "start": 1080, "end": 1200, "building": "", "room": ""}]}]
     assert r["copies"]["2027-1"] is None and r["copies"]["2026-W"] is None
-    # 시간표 이름(대표)은 올리지 않는다(update157, 법무 11/28), 메모도
-    assert "title" not in r["copies"]["2026-2"] and "대표" not in json.dumps(r["copies"], ensure_ascii=False)
+    # 친구 화면이 쓰는 것만 올린다: 시간표 이름(대표. update157, 법무 11/28)과 고친 때(updated. update181, 법무 12/15)는 없다, 메모도
+    assert set(r["copies"]["2026-2"]) == {"sem", "items"} and "대표" not in json.dumps(r["copies"], ensure_ascii=False)
     assert "memo" not in json.dumps(r["copies"], ensure_ascii=False)
     assert r["looks"] == ["xmas", "dark", None, None, None] and "look" not in r["copies"]["2026-2"]  # 친구 사본의 테마(update141)
     # 친구 시간표 학기 차례(update142, 사용자 11/20 '이거 순서 왜 이럼'): 새 학기가 앞, 글자 차례가 아니다(2026-S 가 2026-2 앞에 오지 않는다)
@@ -480,6 +480,7 @@ def test_feedback_send_and_rules_match():
     m = re.search(r'export const FEEDBACK_FROM = (null|"(\d{4})-(\d{2})-(\d{2})");', acc)
     assert m, "FEEDBACK_FROM 꼴"
     gate = re.search(r"function feedbackOpen\(\) \{\s*return request\.time >= (.+?);\s*\}", rules).group(1)
+    assert m.group(1) == '"2026-12-15"'  # 처리방침 12/15 판 시행일(update182)
     if m.group(1) == "null":
         assert gate == "timestamp.date(2099, 1, 1)"  # 켜는 날을 정하기 전에는 규칙도 먼 날(아무도 못 둔다)
     else:  # 한국 날짜 0시

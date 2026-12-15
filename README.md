@@ -119,7 +119,7 @@
 - 과목 화면에서 강의평 검색과 수강편람 사이트를 바로 엽니다.
 - 로그인하지 않으면 담은 과목과 시간표는 기기에만 저장됩니다. 한 번 열어 두면 인터넷이 끊겨도 그대로 씁니다.
 - 폰 홈 화면에 추가하면 웹도 앱처럼 씁니다. 컴퓨터에서는 맨 위 그림처럼 왼쪽 메뉴와 넓은 화면으로 보입니다.
-- 정보 화면의 `의견 보내기`로 버그 제보와 기능 제안을 남깁니다(GitHub 이슈).
+- 정보 화면의 `의견 보내기`로 버그 제보와 기능 제안을 보냅니다. GitHub 계정 없이 보낼 수 있고, 보낸 글은 개발자만 확인합니다.
 - 글자 크기를 키워도 화면이 맞춰지고, 스크린리더로도 쓸 수 있게 만들었습니다.
 
 화면 캡처는 2026년 2학기 편람으로 찍었고, 교수 이름은 ○○○로 가렸습니다. 졸업 요건 화면은 생명과학부 26학번으로 넣어 본 예시입니다.
@@ -361,7 +361,7 @@ data/
 web/                         웹 앱 (GitHub Pages)
   js/                        app.js(화면), engine.js(탐색, 동선, 빈 자리 과목), search.js(과목 검색), search-worker.js(탐색 워커),
                              timetables.js(저장한 시간표), requirements.js(졸업 요건, 성적, 학기 학점, 로드맵 계산), limits.js(수강 제한 태그),
-                             ics.js(캘린더 파일), account.js(로그인, 동기화, 친구. Firebase SDK 는 로그인할 때만 불러온다), sync.js(시간표, 졸업 요건 정보, 친구 이름의 동기화와 친구 사본 계산),
+                             ics.js(캘린더 파일), account.js(로그인, 동기화, 친구, 의견 보내기. Firebase SDK 는 로그인하거나 의견을 보낼 때만 불러온다), sync.js(시간표, 졸업 요건 정보, 친구 이름의 동기화와 친구 사본 계산),
                              firebase-config.js(배포 때 채우는 Firebase 웹 설정. 저장소에서는 비어 있다), dev.js(개발자 메뉴)
   licenses/                  고지문 (SNUTT, Pretendard, Fredoka, OpenStreetMap, 공공누리, Leaflet)
   privacy/, support/, terms/, delete-account/   처리방침, 문의, 이용약관, 계정 삭제 안내 페이지 (scripts/legal_pages.py 가 만든다)
@@ -408,7 +408,7 @@ tests/                       pytest, node 시험(*_runner.mjs), Firestore 규칙
 | 수강신청 일정표: `data/registration.json`(웹 `web/data/limits.json` 의 `schedule`) | [서울대학교 수강신청 사이트](https://sugang.snu.ac.kr) 첫 화면의 일정표(모은 날을 같이 적습니다) | 날짜만 옮긴 사실입니다. 일정은 바뀔 수 있습니다. MIT 대상이 아닙니다 |
 | 이름 `TT Wizard`, 로고, 아이콘(`web/icons/`, `app/assets/icons/` 와 거기서 만든 앱 아이콘) | 이 저장소 | 라이선스를 주지 않습니다(MIT 대상이 아닙니다) |
 | 앱 화면 캡처: `docs/screenshots/` | 이 저장소 | 라이선스를 주지 않습니다(MIT 대상이 아닙니다). 화면에 보이는 편람, 지도, 로고는 이 표의 조건을 따릅니다 |
-| 가져다 쓴 코드: Leaflet, three.js(`web/vendor/`), SNUTT 의 값과 규칙, 앱에 넣는 Pretendard, Capacitor, AndroidX, Cordova, Google Play 서비스, Google ID, Play 앱 내 업데이트, 로그인할 때만 불러오는 Firebase JS SDK | 각 프로젝트 | 각자의 라이선스를 따릅니다. 고지문은 `web/vendor/` 는 그 폴더의 `LICENSE`, SNUTT, Pretendard, Fredoka(로고 글꼴), Leaflet 은 `web/licenses/`, 앱에만 들어가는 것은 `licenses/` 에 있습니다. Firebase JS SDK(Apache-2.0)는 저장소와 앱에 넣지 않고 로그인할 때 gstatic 에서 받습니다 |
+| 가져다 쓴 코드: Leaflet, three.js(`web/vendor/`), SNUTT 의 값과 규칙, 앱에 넣는 Pretendard, Capacitor, AndroidX, Cordova, Google Play 서비스, Google ID, Play 앱 내 업데이트, 로그인하거나 의견을 보낼 때만 불러오는 Firebase JS SDK | 각 프로젝트 | 각자의 라이선스를 따릅니다. 고지문은 `web/vendor/` 는 그 폴더의 `LICENSE`, SNUTT, Pretendard, Fredoka(로고 글꼴), Leaflet 은 `web/licenses/`, 앱에만 들어가는 것은 `licenses/` 에 있습니다. Firebase JS SDK(Apache-2.0)는 저장소와 앱에 넣지 않고 로그인하거나 의견을 보낼 때 gstatic 에서 받습니다 |
 
 그 밖의 `data/` 파일은 위 자료로 계산한 것이라 그 자료의 조건을 따릅니다.
 
@@ -422,6 +422,6 @@ tests/                       pytest, node 시험(*_runner.mjs), Firestore 규칙
 
 동물생명공학전공 25학번 이영표 · sanger.lee138@gmail.com
 
-버그 제보와 기능 제안은 [GitHub 이슈](https://github.com/Archi142857/tt-wizard/issues/new/choose)에 남겨 주세요(`버그 제보`, `기능 제안` 양식). 올린 글은 누구나 볼 수 있으니 개인정보는 적지 마세요. 개인정보 정정이나 삭제 요청은 메일로 보내 주세요. 양식과 앱이 여는 주소는 [docs/feedback.md](docs/feedback.md)에 있습니다.
+버그 제보와 기능 제안은 앱의 정보 화면에서 `의견 보내기`로 보내 주세요. GitHub 계정 없이 보낼 수 있고, 보낸 글은 개발자만 확인합니다. 답변이 필요한 문의와 개인정보 정정이나 삭제 요청은 메일로 보내 주세요. [GitHub 이슈](https://github.com/Archi142857/tt-wizard/issues/new/choose)에 직접 남길 수도 있습니다(`버그 제보`, `기능 제안` 양식). 이때 올린 글은 누구나 볼 수 있으니 개인정보는 적지 마세요. 보내는 방법과 양식은 [docs/feedback.md](docs/feedback.md)에 있습니다.
 
 [개인정보 처리방침](https://archi142857.github.io/tt-wizard/privacy/) · [문의](https://archi142857.github.io/tt-wizard/support/) · [이용약관](https://archi142857.github.io/tt-wizard/terms/) · [계정 삭제](https://archi142857.github.io/tt-wizard/delete-account/)(원문 `docs/legal/`, `python scripts/legal_pages.py` 로 `web/privacy/`, `web/support/`, `web/terms/`, `web/delete-account/` 를 다시 만듭니다)
