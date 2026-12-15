@@ -59,7 +59,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 15과목 44학점('2025학번 이후 적용' 표의 *)",
+     "text": "전공필수 15과목 44학점(2025학번부터)",
      "min_count": 15,
      "min_credits": 44,
      "courses": [
@@ -172,7 +172,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공·부전공·전선 인정은 '학부 학사운영 내규에 의함'(공개본 못 찾음)",
+     "text": "복수전공과 부전공 이수규정(전공선택 인정 포함): 학부 학사운영 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -819,7 +819,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 16과목 47학점(2021~2024학번 표의 *)",
+     "text": "전공필수 16과목 47학점(2021~2024학번)",
      "min_count": 16,
      "min_credits": 47,
      "courses": [
@@ -935,7 +935,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공·부전공·전선 인정은 '학부 학사운영 내규에 의함'(공개본 못 찾음)",
+     "text": "복수전공과 부전공 이수규정(전공선택 인정 포함): 학부 학사운영 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1058,7 +1058,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 16과목 47학점(2019·2020학번 표의 *)",
+     "text": "전공필수 16과목 47학점(2019·2020학번)",
      "min_count": 16,
      "min_credits": 47,
      "courses": [
@@ -1174,7 +1174,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공·부전공·전선 인정은 '학부 학사운영 내규에 의함'(공개본 못 찾음)",
+     "text": "복수전공과 부전공 이수규정(전공선택 인정 포함): 학부 학사운영 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],

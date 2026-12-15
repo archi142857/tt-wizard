@@ -64,7 +64,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 10과목 26학점(2024 목록 기준)",
+     "text": "전공필수 10과목 26학점(2024년 전공별 교과목 목록 기준)",
      "min_count": 10,
      "min_credits": 26,
      "courses": [
@@ -175,7 +175,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공·부전공 이수규정은 '전공내규에 의함'",
+     "text": "복수전공과 부전공 이수규정: 전공 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -796,7 +796,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 10과목 26학점(2024 목록 기준)",
+     "text": "전공필수 10과목 26학점(2024년 전공별 교과목 목록 기준)",
      "min_count": 10,
      "min_credits": 26,
      "courses": [
@@ -907,7 +907,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공·부전공 이수규정은 '전공내규에 의함'",
+     "text": "복수전공과 부전공 이수규정: 전공 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],

@@ -101,6 +101,18 @@ out.share.copy = friendCopies({ [SEM]: [tt("x", SEM, "새 대표", "2026-12-02T0
   const go = (items, first) => { const r = mergeTimetables({ [SEM]: phone }, account(items), [], undefined, { first }); return [r.local[SEM].map((t) => [t.id, t.title, !!t.primary]), r.upload.map((d) => [d.id, d.title, d.primary])]; };
   out.share.first = [go([item("881.007", "001")], true), go([], true), go([item("881.007", "001")], false)];
 }
+{ // 대표를 바꿔도 전 대표의 서버 문서에는 primary 가 남는다. 빈 시간표를 대표로 정한 계정도 새 기기에서 같은 대표다(update188, QA 12/15).
+  // 새 기기에 로그인 전에 만든 것이 있으면(own) 빈 대표보다 늦게 고친 쪽
+  const go = (own) => {
+    const server = { docs: new Map(), shown: false }, a = new Device(server), b = new Device(server);
+    a.sync();
+    a.make("A").act([...a.list, { ...T.createTimetable(a.list, SEM, { title: "빈 것", now: tick() }), id: "B" }]).main("B");
+    if (own) b.put([tt("C", SEM, "새 폰", own, { primary: true, items: [item("034.001", "002")] })]);
+    b.sync(); a.sync(); b.sync();
+    return [[...server.docs.values()].filter((d) => d.primary).length, a.show(), b.show()];
+  };
+  out.share.emptyMain = [go(), go("2026-11-01T00:00:00.000Z"), go("2026-12-31T00:00:00.000Z")];
+}
 { // 지우고 맞춘 뒤(스낵바 5초, 맞추기 3초)에 되돌리기: 다음에 맞춰도 남는다. 다른 기기에서 지운 것은 지운다
   const server = { docs: new Map(), shown: false }, a = new Device(server), b = new Device(server);
   a.sync(); b.sync();

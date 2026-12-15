@@ -1096,7 +1096,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(해설 표 2), 세부 학과내규",
+     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
@@ -1112,7 +1112,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(해설 표 2), 세부 학과내규",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -1129,7 +1129,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문·졸업시험 요건: 공개 자료에서 못 찾음",
+     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1919,7 +1919,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(해설 표 2), 세부 학과내규",
+     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
@@ -1935,7 +1935,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(해설 표 2), 세부 학과내규",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -1952,7 +1952,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문·졸업시험 요건: 공개 자료에서 못 찾음",
+     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -3183,7 +3183,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(해설 표 2), 세부 학과내규",
+     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
@@ -3199,7 +3199,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(해설 표 2), 세부 학과내규",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -3216,7 +3216,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문·졸업시험 요건: 공개 자료에서 못 찾음",
+     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -4479,7 +4479,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(해설 표 2), 세부 학과내규",
+     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
@@ -4495,7 +4495,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(해설 표 2), 세부 학과내규",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -4512,7 +4512,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문·졸업시험 요건: 공개 자료에서 못 찾음",
+     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -5747,7 +5747,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(해설 표 2), 세부 학과내규",
+     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
@@ -5763,7 +5763,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(해설 표 2), 세부 학과내규",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -5780,7 +5780,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문·졸업시험 요건: 공개 자료에서 못 찾음",
+     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],

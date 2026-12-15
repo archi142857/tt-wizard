@@ -195,7 +195,7 @@
       "single",
       "parallel"
      ],
-     "text": "디자인사(목록의 디자인전공 공통 칸에 * 표)",
+     "text": "디자인사: 교과목 목록에 디자인전공 공통 과목으로 표시되어 있으나 필수 여부는 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -463,7 +463,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 이수규정: \"학부내규에 의함\"(세부 미공개)",
+     "text": "복수전공 이수규정: 학부 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -479,7 +479,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 이수규정: \"학부내규에 의함\"(세부 미공개)",
+     "text": "부전공 이수규정: 학부 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -935,7 +935,7 @@
       "single",
       "parallel"
      ],
-     "text": "디자인사(목록의 디자인전공 공통 칸에 * 표)",
+     "text": "디자인사: 교과목 목록에 디자인전공 공통 과목으로 표시되어 있으나 필수 여부는 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -1203,7 +1203,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 이수규정: \"학부내규에 의함\"(세부 미공개)",
+     "text": "복수전공 이수규정: 학부 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1219,7 +1219,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 이수규정: \"학부내규에 의함\"(세부 미공개)",
+     "text": "부전공 이수규정: 학부 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1648,7 +1648,7 @@
       "single",
       "parallel"
      ],
-     "text": "디자인사(목록의 디자인전공 공통 칸에 * 표)",
+     "text": "디자인사: 교과목 목록에 디자인전공 공통 과목으로 표시되어 있으나 필수 여부는 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -1671,7 +1671,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 이수규정: \"학부내규에 의함\"(세부 미공개)",
+     "text": "복수전공 이수규정: 학부 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1687,7 +1687,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 이수규정: \"학부내규에 의함\"(세부 미공개)",
+     "text": "부전공 이수규정: 학부 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],

@@ -13,6 +13,8 @@
   2019,
   2026
  ],
+ "years": 2,
+ "max_years": 4,
  "version_key": "entry",
  "predecessor": null,
  "structure": {
@@ -1459,7 +1461,8 @@
      ],
      "extra": {
       "ge_area": "전체 교양"
-     }
+     },
+     "name": "자유 선택 교양"
     },
     {
      "id": "vetpre-ge-total",
@@ -1785,7 +1788,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수(옛 552P 교육과정)로 보임: 2021~2022학번 8과목 18학점과 같은 과목",
+     "text": "전공필수 8과목 18학점으로 보임(2021~2022학번과 같은 과목)",
      "min_count": 8,
      "min_credits": 18,
      "courses": [
@@ -2093,7 +2096,8 @@
      ],
      "extra": {
       "ge_area": "전체 교양"
-     }
+     },
+     "name": "자유 선택 교양"
     },
     {
      "id": "vetpre-ge-total",
@@ -2315,7 +2319,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공선택 5학점 이상(전공 23 − 전필 18). 인정 과목 목록 미확인(수의예과 개설 과목 중 학과장 인정으로 보임)",
+     "text": "전공선택 5학점 이상(전공 23학점에서 전공필수 18학점을 뺀 값). 인정 과목은 확인되지 않음(수의예과 개설 과목 중 학과장이 인정하는 과목으로 보임)",
      "min_count": null,
      "min_credits": 5,
      "courses": [],
@@ -2361,7 +2365,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 — 미확인(2019 학과 규정 없음. 2018 판이면 전공 20, 2020 판에서 생긴 '수의생물학'은 없었을 것)",
+     "text": "전공필수: 2019학번 기준은 공개된 자료에서 확인되지 않음(2018학번은 전공 20학점이며, 2020학번부터 있는 수의생물학은 해당하지 않을 것으로 보임)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2378,7 +2382,7 @@
       "single",
       "parallel"
      ],
-     "text": "기타 선택 — 미확인(전공 20 이면 7)",
+     "text": "기타 선택: 공개된 자료에서 확인되지 않음(전공이 20학점이면 7학점)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2859,7 +2863,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공선택 — 미확인",
+     "text": "전공선택: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],

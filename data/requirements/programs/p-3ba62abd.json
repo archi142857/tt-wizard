@@ -122,7 +122,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공 39·부전공 21(해설 표 2). 세부는 '전공내규에 의함'",
+     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -495,7 +495,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공 39·부전공 21(해설 표 2). 세부는 '전공내규에 의함'",
+     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -651,7 +651,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공 39·부전공 21(해설 표 2). 세부는 '전공내규에 의함'",
+     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
      "min_count": null,
      "min_credits": null,
      "courses": [],

@@ -245,7 +245,8 @@
      ],
      "extra": {
       "area": "수학·과학·컴퓨팅"
-     }
+     },
+     "name": "과학"
     },
     {
      "id": "nur-ge-keys",
@@ -816,7 +817,7 @@
       "single",
       "parallel"
      ],
-     "text": "영어 진행 강좌 의무 — 공개 자료에서 찾지 못함",
+     "text": "영어 진행 강좌 의무: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1554,7 +1555,7 @@
       "single",
       "parallel"
      ],
-     "text": "영어 진행 강좌 의무 — 공개 자료에서 찾지 못함",
+     "text": "영어 진행 강좌 의무: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2003,7 +2004,8 @@
         "source": "본부 2020 교과과정 해설 p.17"
        }
       ]
-     }
+     },
+     "name": "자유 선택 교양"
     },
     {
      "id": "nur-core",
@@ -2422,7 +2424,7 @@
       "single",
       "parallel"
      ],
-     "text": "영어 진행 강좌 의무 — 공개 자료에서 찾지 못함",
+     "text": "영어 진행 강좌 의무: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2848,7 +2850,8 @@
         "source": "본부 2020 교과과정 해설 p.17"
        }
       ]
-     }
+     },
+     "name": "자유 선택 교양"
     },
     {
      "id": "nur-core",
@@ -3297,7 +3300,7 @@
       "single",
       "parallel"
      ],
-     "text": "영어 진행 강좌 의무 — 공개 자료에서 찾지 못함",
+     "text": "영어 진행 강좌 의무: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],

@@ -244,7 +244,7 @@
      ],
      "text": "지성의 열쇠 4개 영역에서 영역마다 3학점씩 12학점",
      "min_count": null,
-     "min_credits": 3,
+     "min_credits": 12,
      "courses": [],
      "status": "확인",
      "src": [
@@ -755,7 +755,7 @@
      ],
      "text": "지성의 열쇠 4개 영역에서 영역마다 3학점씩 12학점",
      "min_count": null,
-     "min_credits": 3,
+     "min_credits": 12,
      "courses": [],
      "status": "확인",
      "src": [
@@ -2236,7 +2236,8 @@
      "note": "외국어 4학점이면 16, 6학점이면 14.",
      "extra": {
       "area": "전체 교양"
-     }
+     },
+     "name": "자유 선택 교양"
     },
     {
      "id": "cf-seminar",

@@ -62,6 +62,14 @@ ROW_NAMES = {
     ("life-sciences", "bio-ge-exempt"): "진단평가 면제",       # '2026학년도 입학생부터: 「…학습역량 진단 평가」에서…'
     ("chem-bio-eng", "cbe-elective-single"): "단일전공 전공 학점",  # '단일전공 전공 62학점 = 전필 46 + 전선 16'
     ("p-fccadae3", "med-main-required"): "본과 전공필수",       # '본과 1~3학년과 4학년 1학기 전공필수'
+    # 여러 과목을 늘어놓은 줄이 첫 과목 이름으로 보여서(로드맵의 교양 자리 '통계학 10학점'): 이미 쓰는 이름으로(update187)
+    **{(pid, rid): "과학 과목" for pid, rid in (("p-3b4ed39d", "astro-ge-science"), ("p-38d77850", "chem-ge-science"), ("p-58922b29", "math-ge-science"),
+                                               ("p-76162784", "phys-ge-science"), ("p-e5fab35c", "sees-ge-science"), ("p-638ed6b5", "stat-ge-science"))},
+    **{(pid, "sti-ge-sci"): "과학" for pid in ("p-1643f5b3", "p-76b45405", "p-7fccc8d9", "p-8a8be90a", "p-c1c26b61")},  # '[과학] 물리학 영역(…), 화학 영역(…)…'
+    ("p-dc24e59c", "biz-ge-msc"): "수학·과학·컴퓨팅",          # '경영학을 위한 수학(3), 통계학(3)·통계학실험…'
+    ("p-3b9c97b2", "edu-bio-ge-phys"): "물리학",               # '물리학+실험, 물리학 1(…)+실험 1… 중 택1'
+    ("p-7e32b985", "edu-chem-ge-phys"): "물리학", ("p-7e32b985", "edu-chem-ge-bio"): "생물학",
+    ("p-f61bbb8f", "edu-earth-ge-phys"): "물리학", ("p-f61bbb8f", "edu-earth-ge-chem"): "화학", ("p-f61bbb8f", "edu-earth-ge-bio"): "생물학",
 }
 
 
@@ -71,6 +79,44 @@ def name_rows(prog: dict) -> int:
     for v in prog.get("versions") or []:
         for r in v.get("requirements") or []:
             name = ROW_NAMES.get((prog.get("id"), r.get("id")))
+            if name:
+                r["name"] = name
+                n += 1
+    return n
+
+
+# 이름이 없는 교양 줄의 글 앞머리 → 이름(update189): 앱이 글에서 이름을 못 뽑아 종류 이름 '교양'으로만 보이거나(경제학부의 대학 글쓰기), 같은 요건이 학과마다 다른 이름이던 줄.
+# 다른 학과의 줄이 이미 쓰는 이름이나 그 줄의 과목 이름으로 맞춘다. 같은 이름이 한 과정에 둘이면 과목 이름으로 가른다(전기·정보공학부의 수학 1, 수학 2).
+# 판마다 글이 달라서 줄 id 가 아니라 글로 정한다. 위에서부터 처음 맞는 것
+GE_HEADS = [(re.compile(head), name) for head, name in (
+    (r"(?:글쓰기와 말하기|학문의 기초 <사고와 표현>): 대학 글쓰기 1\(", "대학 글쓰기 1"),
+    (r"(?:글쓰기와 말하기|학문의 기초 <사고와 표현>): 대학 글쓰기 2", "대학 글쓰기 2"),
+    (r"\[1-1\] 수학 1\+수학연습 1 또는", "수학 1"),
+    (r"\[1-2\] 수학 2\+수학연습 2 또는", "수학 2"),
+    (r"수학·과학·컴퓨팅\(\[1-1\]부터\): 수학 영역", "수학"),
+    (r"과학\(1\): 물리학", "물리학"),
+    (r"학문의 토대 > 글쓰기와 말하기", "글쓰기와 말하기"),
+    (r"학문의 기초 (?:<사고와 표현>|사고와 표현)", "사고와 표현"),
+    (r"학문의 기초 <수량적 분석과 추론>", "수량적 분석과 추론"),
+    (r"학문의 기초 <컴퓨터와 정보 활용>|컴퓨터와 정보활용", "컴퓨터와 정보 활용"),
+    (r"학문의 토대 '수학·과학·컴퓨팅' 영역|(?:6~8|15\(16\))학점: \[1-1\] 통계학|\[1-1, 1-2\] 수학 2\+수학연습 2", "수학·과학·컴퓨팅"),
+    (r"\[1-1, 1-2\] 화학·생물학·지구과학 \+ 해당 실험|화학\(또는 고급화학\)·화학실험, 생물학", "과학"),
+    (r"학문의 세계 '역사와 철학' 영역", "역사와 철학"),
+    (r"'언어와 문학·문화와 예술·역사와 철학' 영역의 권장과목", "학문의 세계 권장과목"),
+    (r"(?:1학년 1학기 )?교양 \d+학점", "교양 학점"),
+    (r"전체 교양(?=.*자유 선택|(?!.*(?:체육|사회봉사)))", "자유 선택 교양"),
+    (r"\(26학번~\) 제2외국어 9학점 안에 초급폴란드어", "초급폴란드어"),
+)]
+
+
+def ge_names(prog: dict) -> int:
+    """GE_HEADS 의 이름을 이름 없는 교양 줄에 넣는다. 화면 글(screen_texts)이 다 정해진 뒤에 부른다. 넣은 줄 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        for r in v.get("requirements") or []:
+            if r.get("type") != "ge" or r.get("name"):
+                continue
+            name = next((name for head, name in GE_HEADS if head.match(r.get("text") or "")), None)
             if name:
                 r["name"] = name
                 n += 1
@@ -106,6 +152,21 @@ def plain_texts(prog: dict) -> int:
                 new = new.replace(a, b)
             if new != (r.get("text") or ""):
                 r["text"] = new
+                n += 1
+    return n
+
+
+# 조사 글 → 앱 화면 글(update184, 글은 라이팅 12/15): [{"old": 조사 글, "new": 화면 글}]. 줄임말, 조사 메모('미확인', '본문 못 엶'), 내규 조문 번호만 있는 글을 다시 썼다
+SCREEN_TEXTS = Path(__file__).with_name("requirement_texts.json")
+
+
+def screen_texts(prog: dict, table: dict[str, str]) -> int:
+    """글이 표에 있으면 화면 글로 바꾼다. 셀 수 있는 꼴을 만드는 규칙(requirements_lists 등)은 조사 글을 읽으니 다 끝난 뒤에 부른다. 바꾼 줄 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        for r in v.get("requirements") or []:
+            if r.get("text") in table:
+                r["text"] = table[r["text"]]
                 n += 1
     return n
 
@@ -608,6 +669,15 @@ def check_cover(versions: list[dict], exists: list[int], label: str, warn: list[
         warn.append(f"{label}: 빈 학번 {gaps} 겹친 학번 {over}")
 
 
+def program_years(name: str | None) -> dict:
+    """4년이 아닌 과정의 학년 수(years. update186, QA 12/15: 로드맵의 처음 졸업 목표는 마지막 학년의 2학기). 과정 이름에 적힌 것만:
+    건축학전공(5년제), 약학과(6년제), 의예과(예과 2년), 치의학과 학사과정(통합과정 3년). 예과는 재학연한도 4년이다(max_years, 학칙 제53조①)"""
+    m = re.search(r"\((예과 |통합과정 )?(\d)년제?\)", name or "")
+    if not m or m.group(2) == "4":
+        return {}
+    return {"years": int(m.group(2)), **({"max_years": 4} if m.group(1) == "예과 " else {})}
+
+
 def build_program(p1: dict, p2: dict, meta: dict, checked: str) -> tuple[dict, list[str]]:
     warn: list[str] = []
     src = Sources()
@@ -626,7 +696,7 @@ def build_program(p1: dict, p2: dict, meta: dict, checked: str) -> tuple[dict, l
         "id": meta["id"], "college": p1.get("college"), "unit": p1.get("unit"), "program": p1.get("program"),
         "kind": "multi" if "다전공" in str(p1.get("unit_kind") or "") or p1.get("unit") in MULTI_UNITS else "major",
         "depts": meta["depts"], "code_prefixes": meta["code_prefixes"], "ge_key": meta.get("ge_key"),
-        "exists_for": ex, "version_key": key, "predecessor": p2.get("predecessor"),
+        "exists_for": ex, **program_years(p1.get("program")), "version_key": key, "predecessor": p2.get("predecessor"),
         "structure": {k: struct.get(k) for k in ("splits_into", "when", "status") if struct.get(k)},
         "versions": versions,
         "change_points": [{k: c.get(k) for k in ("entry_year", "basis", "what", "status") if c.get(k) is not None}
@@ -845,6 +915,7 @@ def main(argv: list[str] | None = None) -> int:
     pairs = json.loads((OUT / "same_courses.json").read_text(encoding="utf-8")).get("pairs") if (OUT / "same_courses.json").exists() else []
     same = snugenie.Same(pairs)
     pilot_ids = {m["id"] for m in PILOTS.values()}
+    own_words = {x["old"]: x["new"] for x in json.loads(SCREEN_TEXTS.read_text(encoding="utf-8"))}
     for i, (ds, pre) in derive_depts(list(built.values()), depts_of).items():
         if i not in pilot_ids:
             built[i]["depts"], built[i]["code_prefixes"] = ds, pre
@@ -866,6 +937,8 @@ def main(argv: list[str] | None = None) -> int:
             counted[f"영어 규정 {k}"] = counted.get(f"영어 규정 {k}", 0) + n
         counted["대체 번호 정리"] = counted.get("대체 번호 정리", 0) + clean_alts(prog, old_codes)  # 11/17: '번호(설명)' → 번호, 조사 자료의 옛 번호
         counted["글 다듬기"] = counted.get("글 다듬기", 0) + plain_texts(prog)  # update178: 화면 글에 남은 줄 id 와 조사 메모
+        counted["화면 글"] = counted.get("화면 글", 0) + screen_texts(prog, own_words)  # update184: 조사 글 → 화면 글
+        counted["교양 줄 이름"] = counted.get("교양 줄 이름", 0) + ge_names(prog)  # update189
         counted["출처 제목"] = counted.get("출처 제목", 0) + clean_sources(prog)  # update150: 누리집 → 홈페이지, 조사 메모는 memo 로. update152: 수강편람·스누지니 제목
         (out / "programs" / f"{prog['id']}.json").write_text(json.dumps(prog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     index = [index_entry(one.get(k), two.get(k), k[0], built) for k in keys]

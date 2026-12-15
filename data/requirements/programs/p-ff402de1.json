@@ -64,7 +64,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 7과목 20학점(학과 교과과정 표의 *, 편람 2025–26 전필과 같음)",
+     "text": "전공필수 7과목 20학점",
      "min_count": 7,
      "min_credits": 20,
      "courses": [
@@ -160,7 +160,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공 41·부전공 21(해설 표 2). 세부는 '전공내규에 의함'",
+     "text": "복수전공 41학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
      "min_count": null,
      "min_credits": null,
      "courses": [],

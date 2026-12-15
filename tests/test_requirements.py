@@ -808,6 +808,21 @@ def test_row_names_in_data():
 
 
 @node
+def test_ge_rows_have_own_names(tmp_path):
+    """교양 줄이 종류 이름 '교양'으로만 보이지 않는다(update189): 앱이 글에서 이름을 줄이지 못하는 줄에는 가져올 때 다른 학과의 줄이 쓰는 이름을 넣는다"""
+    rows = [(p["program"], r) for p in programs().values() for v in p["versions"] for r in v["requirements"] if r["type"] == "ge"]
+    got = _run(tmp_path, [{"kind": "rowname", "texts": [[r["text"], r["type"], r.get("name")] for _, r in rows]}])[0]
+    assert len(got) == len(rows) > 1000 and not [(p, r["id"], r["text"]) for (p, r), name in zip(rows, got) if name == "교양"]
+    names = {(p, r["id"]): name for (p, r), name in zip(rows, got)}
+    free = "자유전공학부(기존 전공을 주전공으로)"  # 대학 글쓰기 줄이 둘이면 과목 이름으로 가른다
+    assert (names[free, "cls-ge-writing1"], names[free, "cls-ge-writing2"]) == ("대학 글쓰기 1", "대학 글쓰기 2")
+    assert names["경제학부", "econ-ge-soc-writing"] == "글쓰기와 말하기" and names["노어노문학과", "rus-polish"] == "초급폴란드어"
+    text = "교양 41학점 이상(옛 체계)"
+    raw = {"versions": [{"requirements": [{"type": "ge", "text": text}, {"type": "ge", "text": text, "name": "교양 합계"}, {"type": "other", "text": text}]}]}
+    assert ri.ge_names(raw) == 1 and [r.get("name") for r in raw["versions"][0]["requirements"]] == ["교양 학점", "교양 합계", None]
+
+
+@node
 def test_short_locator(tmp_path):
     """출처 줄의 짧은 위치(디자인 127판 '출처: 〈문서 이름〉 · 〈locator〉'): 조사 메모에서 쪽과 표만"""
     got = _run(tmp_path, [{"kind": "locator", "texts": [
@@ -973,6 +988,42 @@ def test_world_rows_from_text():
     assert rule("학문의 세계 12학점: 언어와 문학·문화와 예술·정치와 경제 중 2개 분야 이상 6학점 + 역사와 철학 3 + 인간과 사회 3") is None
     assert rule("학문의 세계 12학점: 5개 영역 중 3개 영역 이상", cur="new") is None
     assert rule("학문의 세계 12학점: 8개 영역(언어와 문학, 문화와 예술) 중 3개 영역 이상") is None  # 적힌 수와 영역이 어긋난다
+
+
+def test_key_rows_from_text():
+    """지성의 열쇠 글 꼴(update186, QA 12/15 '세 영역 9학점을 다 들어도 3학점 남음'): '각 N학점' 앞에 적은 영역만 요건이고(괄호의 '과학적 사고와 응용'은 칸이 비어 있다는 풀이),
+    '4개 영역 각 3학점' 줄의 학점은 3이 아니라 12. 자료 모두에서 저마다 채워야 하는 분야의 학점 합이 줄의 학점과 같다(과목 하나가 여러 줄에 걸리는 덧붙은 조건은 빼고)"""
+    rule = lambda text: rl.rule_keys({"id": "x", "type": "ge", "text": text}, {"cur": "new"})
+    shape = lambda row: (row["min_credits"], [(g["name"], g.get("min_credits")) for g in row["extra"]["groups"]], row["extra"].get("min_areas"))
+    three = [(k, 3) for k in rl.KEYS[:3]]
+    [row] = rule("지성의 열쇠 9학점: '문화 해석과 상상'·'역사적 탐구와 철학적 사유'·'인간의 이해와 사회 분석' 각 3학점('과학적 사고와 응용'은 칸 비어 있음)")
+    assert shape(row) == (9, three, None)
+    [row] = rule("지성의 열쇠 4개 영역 각 3학점(문화 해석과 상상, 역사적 탐구와 철학적 사유, 인간의 이해와 사회 분석, 과학적 사고와 응용) = 12")
+    assert shape(row) == (12, [(k, 3) for k in rl.KEYS], None)
+    [row] = rule("지성의 열쇠 4개 영역에서 영역마다 3학점씩 12학점")
+    assert shape(row) == (12, [(k, 3) for k in rl.KEYS], None)
+    [row] = rule("지성의 열쇠 9학점: 문화 해석과 상상 3, 역사적 탐구와 철학적 사유 3, 인간의 이해와 사회 분석 3 (과학적 사고와 응용은 요건 없음)")
+    assert shape(row) == (9, three, None)
+    [row] = rule("지성의 열쇠 9학점: 4개 영역 중 3개 영역 이상")
+    assert shape(row) == (9, [(k, None) for k in rl.KEYS], 3)
+    wrong = []
+    for pid, prog in programs().items():
+        for v in prog["versions"]:
+            for r in v["requirements"]:
+                e = r.get("extra") or {}
+                each = [g.get("min_credits") for g in e.get("groups") or [] if not g.get("cond") and not g.get("also")]
+                if each and all(each) and r.get("min_credits") and "min_groups" not in e and "min_areas" not in e and (sum(each) > r["min_credits"] or r["id"].endswith("ge-keys") and sum(each) != r["min_credits"]):
+                    wrong.append((pid, v["entry_years"], r["id"], each, r["min_credits"]))
+    assert not wrong, wrong
+
+
+def test_program_years():
+    """4년이 아닌 과정의 학년 수(update186): 이름에 적힌 것만, 예과는 재학연한 4년도(학칙 제53조①). 자료에 그대로 들어 있다"""
+    got = {name: ri.program_years(name) for name in ("건축학전공(5년제)", "약학과(6년제)", "의예과(예과 2년)", "치의학과 학사과정(통합과정 3년)", "의학과(본과 4년)", "생명과학부", None)}
+    assert got == {"건축학전공(5년제)": {"years": 5}, "약학과(6년제)": {"years": 6}, "의예과(예과 2년)": {"years": 2, "max_years": 4}, "치의학과 학사과정(통합과정 3년)": {"years": 3},
+                   "의학과(본과 4년)": {}, "생명과학부": {}, None: {}}
+    for prog in programs().values():
+        assert {k: prog[k] for k in ("years", "max_years") if k in prog} == ri.program_years(prog["program"]), prog["program"]
 
 
 def test_area_rows_stand_with_ge():
@@ -1570,6 +1621,24 @@ def test_teps_values_match_progress(tmp_path):
     assert one["value"] == "1과목 남음" and one["progress"] == {"have": 1, "need": 2, "unit": "과목"}
     assert mid["value"] == "1과목 남음" and mid["progress"] == {"have": 0, "need": 1, "unit": "과목"}  # 전에는 '6 / 6학점'에 '1과목 남음'
     assert none["value"] == "2과목 남음" and none["summary"] == "외국어 · 2과목 남음 · 영어 1과목 포함"  # 영어는 외국어 2과목에 같이 센다
+
+
+def test_screen_texts_from_table():
+    """조사 글을 앱 화면 글로(update184, 글은 라이팅 12/15): 표의 옛 글은 자료에 하나도 안 남고 새 글은 모두 자료에 있다. 화면에 나오는 글에 조사하며 적은 말이 없다.
+    가져오기는 셈 규칙을 다 돌린 뒤 이 표로 바꾼다(글이 바뀌어도 셈은 그대로)"""
+    import re
+    table = json.loads(ri.SCREEN_TEXTS.read_text(encoding="utf-8"))
+    old, new = [x["old"] for x in table], {x["new"] for x in table}
+    assert len(set(old)) == len(old) >= 200 and not set(old) & new
+    texts = {r["text"] for prog in programs().values() for v in prog["versions"] for r in v["requirements"]}
+    assert not set(old) & texts and new <= texts
+    memo = re.compile(r"미확인|본문 못|못 엶|접근 실패|조사 ?(?:자료|메모)|WebFetch|robots|누리집|[12]차 (?:조사|열람)|칸이? ?비어|백엔드|스누지니")
+    assert not [x for x in texts if memo.search(x)]
+    # 작은따옴표 안은 학교가 적은 이름 그대로라 빼고 본다('타학과 개설 전선 인정 교과목')
+    assert not [x for x in new if re.search(r"[—–→←*]|전필|전선|타학과", re.sub(r"'[^']*'", "", x))]
+    raw = {"versions": [{"requirements": [{"text": old[0]}, {"text": "그대로 둘 글"}, {"text": None}]}]}
+    assert ri.screen_texts(raw, {x["old"]: x["new"] for x in table}) == 1
+    assert [r["text"] for r in raw["versions"][0]["requirements"]] == [table[0]["new"], "그대로 둘 글", None]
 
 
 @node

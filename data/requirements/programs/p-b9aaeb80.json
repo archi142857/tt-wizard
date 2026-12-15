@@ -87,7 +87,7 @@
       "single",
       "parallel"
      ],
-     "text": "인문대 외국어시험 대체과목(#): 105.228 독문법 및 작문",
+     "text": "외국어시험 대체 과목(인문대학): 독문법 및 작문(105.228)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -106,7 +106,7 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문(학과 누리집에 '졸업논문' 게시판)",
+     "text": "졸업논문(학과 홈페이지에 졸업논문 게시판이 있음)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -137,7 +137,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(2024 목록 '학과내규에 의함')",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -625,7 +625,7 @@
       "single",
       "parallel"
      ],
-     "text": "인문대 외국어시험 대체과목(#): 105.228 독문법 및 작문",
+     "text": "외국어시험 대체 과목(인문대학): 독문법 및 작문(105.228)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -644,7 +644,7 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문(학과 누리집에 '졸업논문' 게시판)",
+     "text": "졸업논문(학과 홈페이지에 졸업논문 게시판이 있음)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -675,7 +675,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(2024 목록 '학과내규에 의함')",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -1202,7 +1202,7 @@
       "single",
       "parallel"
      ],
-     "text": "인문대 외국어시험 대체과목(#): 105.228 독문법 및 작문",
+     "text": "외국어시험 대체 과목(인문대학): 독문법 및 작문(105.228)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1221,7 +1221,7 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문(학과 누리집에 '졸업논문' 게시판)",
+     "text": "졸업논문(학과 홈페이지에 졸업논문 게시판이 있음)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1252,7 +1252,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(2024 목록 '학과내규에 의함')",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -1981,7 +1981,7 @@
       "single",
       "parallel"
      ],
-     "text": "인문대 외국어시험 대체과목(#): 105.228 독문법 및 작문",
+     "text": "외국어시험 대체 과목(인문대학): 독문법 및 작문(105.228)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2000,7 +2000,7 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문(학과 누리집에 '졸업논문' 게시판)",
+     "text": "졸업논문(학과 홈페이지에 졸업논문 게시판이 있음)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2031,7 +2031,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(2024 목록 '학과내규에 의함')",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -2760,7 +2760,7 @@
       "single",
       "parallel"
      ],
-     "text": "인문대 외국어시험 대체과목(#): 105.228 독문법 및 작문",
+     "text": "외국어시험 대체 과목(인문대학): 독문법 및 작문(105.228)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2779,7 +2779,7 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문(학과 누리집에 '졸업논문' 게시판)",
+     "text": "졸업논문(학과 홈페이지에 졸업논문 게시판이 있음)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2810,7 +2810,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(2024 목록 '학과내규에 의함')",
+     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],

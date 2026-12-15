@@ -164,7 +164,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공·부전공은 '전공내규에 의함'",
+     "text": "복수전공과 부전공 이수규정: 전공 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -886,7 +886,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공·부전공은 '전공내규에 의함'",
+     "text": "복수전공과 부전공 이수규정: 전공 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],

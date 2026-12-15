@@ -175,7 +175,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 48(해설 표 2), 세부는 '전공내규에 의함'",
+     "text": "복수전공 48학점(세부 기준은 전공 내규에 따름)",
      "min_count": null,
      "min_credits": 48,
      "courses": [],
@@ -599,7 +599,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 48(해설 표 2), 세부는 '전공내규에 의함'",
+     "text": "복수전공 48학점(세부 기준은 전공 내규에 따름)",
      "min_count": null,
      "min_credits": 48,
      "courses": [],

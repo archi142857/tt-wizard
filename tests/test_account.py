@@ -92,6 +92,11 @@ def test_first_sync_keeps_the_account(r):
     assert later == [[["new", "시간표 1", True], ["acc", "시간표 1 (2)", False]], [["new", "시간표 1", True]]]  # 맞춰 온 기기는 늦게 고친 쪽
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
     assert "mergeTimetables(lists, remote, known || [], undefined, { first: !known, last })" in js
+    # 빈 시간표를 대표로 정한 계정(update188, QA 12/15): 전 대표의 서버 문서에도 primary 가 남아 있지만(둘 다) 새 기기에서도 나중에 정한 쪽이 대표다
+    alone, older, newer = r["share"]["emptyMain"]
+    assert alone == [2, "시간표 1, 빈 것*", "시간표 1, 빈 것*"]
+    assert older == [2, "시간표 1, 빈 것*, 새 폰", "새 폰, 시간표 1, 빈 것*"]
+    assert newer == [3, "시간표 1, 빈 것, 새 폰*", "새 폰*, 시간표 1, 빈 것"]  # 계정의 대표가 비어 있으면 늦게 고친 쪽
 
 
 def test_undo_after_sync(r):

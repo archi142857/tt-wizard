@@ -62,7 +62,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 13과목 39학점(2024 목록 이수표준형태의 *)",
+     "text": "전공필수 13과목 39학점(2024년 이수표준형태 기준)",
      "min_count": 13,
      "min_credits": 39,
      "courses": [
@@ -147,7 +147,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공·부전공은 '전공내규에 의함'",
+     "text": "복수전공과 부전공 이수규정: 전공 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -819,7 +819,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 13과목 39학점(2022 목록·학부 페이지 *): 식품응용수학 포함",
+     "text": "전공필수 13과목 39학점(식품응용수학 포함)",
      "min_count": 13,
      "min_credits": 39,
      "courses": [
@@ -904,7 +904,7 @@
       "double",
       "minor"
      ],
-     "text": "복수전공·부전공은 '전공내규에 의함'",
+     "text": "복수전공과 부전공 이수규정: 전공 내규에 따름",
      "min_count": null,
      "min_credits": null,
      "courses": [],

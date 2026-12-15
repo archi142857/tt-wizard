@@ -90,7 +90,7 @@ def test_tracks_and_numbered_series(out):
     s0, s1, s2 = out["series"]  # 유기화학 1 → 유기화학 2
     assert [x[4] for x in s0["terms"]] == [["S1"], ["S2"]]
     assert s1["terms"][0][4] == ["S2"]  # 1 을 들었으면 바로
-    assert s2["left"] == [["S2", "prereq", "required"]]  # 학기가 하나뿐이면 2 는 못 넣는다
+    assert sorted(s2["terms"][0][4]) == ["S1", "S2"] and s2["left"] == []  # 학기가 하나뿐이면 같은 학기에(update187: 번호 차례는 권장이라 이것 때문에 빼지 않는다)
 
 
 def test_plan_on_repo_data(out):
@@ -177,11 +177,11 @@ def test_grad_view_plan_feeds_roadmap(out):
 
 def test_spread_courses_by_term_target(out):
     """update172(프론트엔드 12/3 ④ '목표를 늦추면 과목은 앞 장에 몰리고 6학년 2학기는 0학점이야. 과목도 학기 목표 학점으로 고르게'):
-    과목도 목표 학점(넣을 것 모두 ÷ 학기 수, 상한 안) 안의 학기부터 넣고, 목표 안에 자리가 없을 때만 상한까지 채운다"""
+    과목도 목표 학점(넣을 것 모두 ÷ 학기 수, 상한 안) 안의 학기부터 넣고, 목표 안에 자리가 없을 때만 상한까지 채운다. 권장 학기에는 2학점까지 더 담는다(update187)"""
     one, two, more = out["spread"]
     assert one == [3, ["P1", "P2", "P3", "P4"], [3, 3, 3, 3]]  # 전에는 넷 다 첫 학기(12학점, 상한 18 안)
     assert two == [6, ["P1+P2", "P3+P4"], [6, 6]]
-    assert more[1] == ["P1+P2+P3", "P4", "", ""] and sum(more[2]) == 40  # 일반선택 자리까지 40학점이면 목표 10: 과목 셋(9학점) 다음은 둘째 학기로
+    assert more[0] == 8 and more[1] == ["P1+P2+P3", "P4", "", ""] and sum(more[2]) == 32  # 일반선택 자리까지 32학점이면 목표 8: 권장 학기에 10학점까지 과목 셋(9학점), 다음은 둘째 학기로
 
 
 def test_design180_tags_actual_and_slots_left(out):
@@ -300,8 +300,27 @@ def test_prereq_order_in_plan(out):
     assert one_term == [[["P2"]], ["P1 prereq"]] and took == [[["P1 <P2"]], []]  # 학기가 하나뿐이면 못 넣고, 앞 과목을 들었으면 바로
     assert u["recommended"] == [[[["P2"], ["P1 <P2"]], []], [[["P1", "P2"]], []]]  # 권장은 되도록 차례로, 자리가 없으면 같은 학기에(화살표는 없다)
     assert u["later"] == [[[["P1", "P2"]], []], [[["P2"]], ["P1 prereq"]]]  # 2028-1 부터 필수: 그 전 학기에는 권장, 그 학기부터는 필수
-    assert u["outside"] == [[["P1"], ["P2"]], []] and u["cycle"] == [[["P1", "P2"]], []]
+    missing, hinted, closed = u["outside"]  # 로드맵에 없는 앞 과목: 필수면 같이 넣고(update187), 권장이거나 안 열리는 과목이면 그대로
+    assert missing == [[["P2", "P4"], ["P1 <P4 선이수 피과목라"]], []] and hinted == closed == [[["P1"], ["P2"]], []]
+    assert u["cycle"] == [[["P1", "P2"]], []]
     assert u["repo"]["arrows"] == [True, True]
+
+
+def test_required_prereqs_apart(out):
+    """update183(사용자 12/15 '필수 선이수랑 권장 선이수는 꼭!!! 구분해야 함. 필수가 훨씬 중요해'): must 는 after 가운데 필수만이고, 태그 '선이수 OO' 도 필수만"""
+    m = out["must"]
+    must, soft, must_took, soft_took = m["links"]
+    assert must == [["P2"], ["P2"], ["선이수 피과목나"]] and soft == [["P2"], [], []]
+    assert must_took == [["P2"], ["P2"], []] and soft_took == [["P2"], [], []]  # 이미 수강한 앞 과목은 태그에 없다
+    before, since = m["later"]
+    assert before == [["P2"], [], []] and since == [["P2"], ["P2"], ["선이수 피과목나"]]  # 시행 전에 놓이면 권장
+    by_number, chart_soft, chart_must = m["numbered"]
+    assert by_number == chart_soft == [["S1"], [], []]  # 유기화학 1 → 유기화학 2: 번호 차례로만 이은 것은 권장
+    assert chart_must == [["S1"], ["S1"], ["선이수 유기화학 1"]]
+    step, took, first = m["english"]
+    assert step == [["F21.100"], ["F21.100"], ["선이수 기초영어"]] and took == [["F21.100"], ["F21.100"], []] and first == [[], [], []]  # 영어 단계는 필수
+    inside, musts, afters, extra = m["repo"]
+    assert inside and 5 < musts < afters and extra == []  # 생명과학부와 화학생물공학부: 안내에 필수로 적힌 것만
 
 
 def test_choose_rows_general_rows_and_renumbered_courses(out):
@@ -322,6 +341,47 @@ def test_slot_credits_are_whole(out):
     assert two == [[[3, 1], [2, 1]], 0, [3, 2, 0, 0]]
     assert last[0] == [[3, 1]]  # 한 과목만 남았으면 평균을 반올림
     assert narrow[0] == [[3, 1]] * 4 and narrow[1] == 8  # 못 넣은 자리도 정수
+
+
+def test_ge_slots_add_up(out):
+    """교양 자리 학점의 합(update186, QA 12/15 '교양 자리를 요건보다 많이 잡아. 주전공 과정 120개 중 38개'). 전에는 목록에서 고르는 줄이 첫 과목의 학점을 모든 자리에 썼고(과학 16학점이
+    24학점), 큰 줄에 든 작은 줄을 또 더했고(첨단융합학부 20학점이 37학점), '자유 선택 N학점' 줄만 있는 과정은 N학점만 교양으로 봤다"""
+    u = out["u186"]
+    science, writing, part = u["listed"]
+    assert science["과학"] == [8, 4] and writing["글쓰기"] == [4, 2] and part["과학"] == [4, 2]
+    first, took, turned = u["nested"]  # 20학점 안의 과학 두 분야(6)와 컴퓨팅 1과목(3)은 11학점만 더. 들은 물리 3학점도 두 줄에 같이
+    assert {k: first[k] for k in ("합", "과학", "컴퓨팅")} == {"합": [11, 4], "과학": [6, 2], "컴퓨팅": [3, 1]} == {k: turned[k] for k in ("합", "과학", "컴퓨팅")}
+    assert took["과학"] == [3, 1] and took["합"] == [11, 4]
+    assert list(turned)[0] == "컴퓨팅"  # 자리 차례는 요건 차례
+    assert u["split"]["학문의 세계"] == [15, 5] and "배분" not in u["split"]
+    free, stated, took, none = u["total"]
+    assert free["열쇠"] == [9, 3] and free["자유 선택"] == [27, 9]  # 33 + 3 = 36학점
+    assert stated["교양"] == [6, 2] and took["열쇠"] == [6, 2] and took["교양"] == [3, 1] and "교양" not in none  # 판의 교양 학점 15 - 얻은 교양 6 - 열쇠 6 = 3
+    assert u["ge"]["n"] > 400 and u["ge"]["off"] == []  # 레포 자료 모두
+
+
+def test_required_courses_not_offered_yet(out):
+    """편람에 한 번도 없는 필수 과목(update186, QA 12/15: 디지털헬스케어전공과 융합데이터과학전공은 '졸업 목표를 늦춰도 졸업 요건을 다 채우지 못해요'가 늘 떴다)"""
+    u = out["u186"]
+    f = u["fresh"]
+    assert f["plain"] == [[["NEW1", "2030-1", ["시간 미정"]]], ["H not_offered"], False]  # 권장 칸을 모르면 4학년부터. 2022 뒤로 안 열린 H 는 그대로
+    assert f["track"][0] == [["NEW1", "2029-2", ["시간 미정"]]] and f["six"][0] == [["NEW1", "2032-1", ["시간 미정"]]]
+    assert f["early"][1] == ["H not_offered", "NEW1 no_term"]  # 목표가 그 앞이면 못 넣고, 목표를 늦추면 된다
+    assert f["old"][1] == ["OLD1 not_offered"] and f["gone"][1] == ["H not_offered", "NEW1 not_offered"]  # 옛 판에만 있는 번호, 없어진 과정
+    assert f["actual"][0] == [["NEW1", "2030-2", ["시간 미정"]]]  # 그 학기 편람이 나왔는데 없으면 다음 학기로
+    health, data, pharm, arch = u["newMajors"]
+    assert health[:2] == [[], ["디지털헬스케어 설계 및 실습 4-2 시간 미정"]] and data[:2] == [[], ["캡스톤 프로젝트 4-1 시간 미정"]]
+    assert pharm[0] == [] and len(pharm[1]) == 4 and all(" 6-" in x for x in pharm[1]) and arch[:2] == [[], []]
+    assert u["opens"] == ["F"]  # 몇 중 몇 줄은 요즘 열리는 과목부터
+
+
+def test_target_is_last_year_of_program(out):
+    """처음 졸업 목표는 과정의 마지막 학년 2학기(update186, QA 12/15: 건축학전공과 약학과도 4학년 2학기라 처음부터 '다 채우지 못해요'가 떴다)"""
+    y = out["u186"]["years"]
+    assert y["target"] == ["2029-2", "2030-2", "2031-2", "2027-2", "2028-2", "2030-2"]  # 4, 5, 6, 2, 3년. 끝은 2026년에 2학년인 6년제
+    assert y["of"] == [{"years": 4, "max": 8}, {"years": 6, "max": 8}, {"years": 2, "max": 4}, {"years": 4, "max": 8}]
+    assert y["data"] == {"건축학전공(5년제)": [5, None], "약학과(6년제)": [6, None], "제약학과(6년제)": [6, None], "의예과(예과 2년)": [2, 4], "수의예과(예과 2년)": [2, 4],
+                         "치의학과 학사과정(통합과정 3년)": [3, None]}
 
 
 def test_read_department_tables(tmp_path):
@@ -367,25 +427,140 @@ def test_tracks_file_links():
     ids = {f.stem for f in (ROOT / "data" / "requirements" / "programs").glob("*.json")}
     assert all(rt.CODE.fullmatch(c) for c in {c for x in [t, *t["more"]] for v in x["programs"].values() for c in v})
     assert "5878.0014" not in t["programs"]["chem-bio-eng"]
+    def no_cycle(links, where):
+        left = {b: {p["code"] for p in ps} for b, ps in links.items()}  # 앞 과목이 다 빠진 것부터 지워 나가서 남는 것이 없으면 도는 곳이 없다
+        while left:
+            free = [b for b, ps in left.items() if not ps & set(left)]
+            assert free, (where, left)
+            for b in free:
+                del left[b]
+
     seen = set()
     for x in t["prereqs"]:
-        assert x["source"].startswith("서울대학교 ") and "누리집" not in x["source"] and x["checked_on"]
-        for pid, links in x["programs"].items():
-            assert pid in ids and pid not in seen  # 한 과정은 한 안내에만
-            seen.add(pid)
-            before = {b: {p["code"] for p in ps} for b, ps in links.items()}
+        rules = x.get("id") == "rules"  # 과목에 걸린 조건(update187): links 는 어느 과정에나, programs 는 그 과정에만. 나머지는 학과의 선이수 그림
+        assert x["source"].startswith("서울대학교 ") and "누리집" not in x["source"] and x["checked_on"] and (rules or "links" not in x)
+        kinds, keys = ({"required", "recommended", "order"}, {"code", "kind", "any", "with", "from", "entry_min", "entry_max"}) if rules else ({"required", "recommended"}, {"code", "kind", "from"})
+        for pid, links in [("links", x.get("links") or {}), *x["programs"].items()]:
+            if pid != "links":
+                assert pid in ids and (rules or pid not in seen)  # 한 과정은 한 그림에만
+            if not rules:
+                seen.add(pid)
             for b, ps in links.items():
                 for p in ps:
-                    assert rt.CODE.fullmatch(b) and rt.CODE.fullmatch(p["code"]) and p["kind"] in ("required", "recommended") and set(p) <= {"code", "kind", "from"}
+                    assert rt.CODE.fullmatch(b) and rt.CODE.fullmatch(p["code"]) and p["kind"] in kinds and set(p) <= keys
                     assert "from" not in p or re.fullmatch(r"20\d\d-[12]", p["from"])
-            left = dict(before)  # 앞 과목이 다 빠진 것부터 지워 나가서 남는 것이 없으면 도는 곳이 없다
-            while left:
-                free = [b for b, ps in left.items() if not ps & set(left)]
-                assert free, (pid, left)
-                for b in free:
-                    del left[b]
+                    assert all(2019 <= p.get(k, 2020) <= 2026 for k in ("entry_min", "entry_max"))
+            no_cycle(links, pid)
     assert {"animal-biotech", "chem-bio-eng", "life-sciences", "p-76b45405"} <= seen
     cells = rt.cells_of(t)["chem-bio-eng"]
     assert cells["458.311A"] == ["3-2"] and cells["458.402"] == ["3-2"] and cells["400.313"] == ["4-2"] and cells["M1587.001400"] == ["4-1"]
-    life = next(x["programs"]["life-sciences"] for x in t["prereqs"] if "life-sciences" in x["programs"])
+    life = next(x["programs"]["life-sciences"] for x in t["prereqs"] if "life-sciences" in x["programs"] and "id" not in x)
     assert {"code": "F35.104L", "kind": "required"} in life["M1410.000100"] and "300.313" not in {p["code"] for p in life.get("300.319", [])}
+
+
+def test_course_rules_in_tracks_file():
+    """과목에 걸린 선이수(자료 조사 12/15, update187): 학부대학 편람의 짝이 모든 과정에 걸리고, 요건 줄 글에 적힌 필수 선이수를 옮긴 것(ROW_LINKS)은 그 줄의 글과 맞는다"""
+    import roadmap_tracks as rt
+
+    t = json.loads((ROOT / "data" / "requirements" / "tracks.json").read_text(encoding="utf-8"))
+    rules = {x["source"]: x for x in t["prereqs"] if x.get("id") == "rules"}
+    book = rules[rt.GE_BOOK]
+    assert {"code": "F11.101", "kind": "required"} in book["links"]["F11.203"]  # 대학 글쓰기 1 → 2
+    assert book["apart"] == rt.APART and any(p["kind"] == "order" for ps in book["links"].values() for p in ps)
+    ece = next(x for s, x in rules.items() if "전기·정보공학부" in s)
+    assert ece["links"] and len(rules) == len([x for x in t["prereqs"] if x.get("id") == "rules"])  # 출처가 같은 것은 하나로
+    for pid, (row, source, links) in rt.ROW_LINKS.items():
+        prog = json.loads((ROOT / "data" / "requirements" / "programs" / f"{pid}.json").read_text(encoding="utf-8"))
+        assert any(r["id"] == row for v in prog["versions"] for r in v["requirements"]), (pid, row)  # 그 줄이 없어지면 이 표도 본다
+        have = rules[source]["programs"][pid]
+        for before, afters, cond in links:
+            for b in afters:
+                assert {p["code"] for p in have[b]} >= set(before) and all(p["kind"] == "required" for p in have[b] if p["code"] in before)
+
+
+def test_read_course_rules(tmp_path):
+    """선이수 표 셋(선이수, 선이수_전공, 역수강_금지) → 안내: 필수, 여럿 중 하나, 학번, 그 학부 강좌에만 걸린 조건, 거꾸로만 안 되는 짝. 번호로만 이은 권장과 정도를 모르는 줄은 뺀다"""
+    import roadmap_tracks as rt
+
+    head = "과정 id,앞 과목 번호,뒤 과목 번호,필수인지 권장인지,적용 학번,앞 과목명,뒤 과목명,연결 유형,문서 제목,비고,적힌 정도\n"
+    book, ece = "학부대학 2026학년도 2학기 기초교양 수강편람", "전기·정보공학부 공지: 2026학년도 1학기 선이수 지정 교과목 수강 신청 안내"
+    (tmp_path / "선이수.csv").write_text(head + f"모든 과정,F11.101,F11.201,필수,모든 학번,대학 글쓰기 1,대학 글쓰기 2,두 과목,{book},,\n"
+                                         f"모든 과정,F31.104,F31.105,권장,모든 학번,수학 1,수학 2,두 과목,{book},,\n"  # 번호로만 이은 권장
+                                         f"모든 과정,F22.101,F22.201,권장,모든 학번,초급중국어 1,중급중국어 1,두 과목,{book},,\n"  # 거꾸로 금지 표에 있는 짝
+                                         f"모든 과정,F31.101,F31.201,권장,모든 학번,수학의 기초,공학수학 1,두 과목,{book},,조건이 안 적힘\n", encoding="utf-8-sig")
+    (tmp_path / "선이수_전공.csv").write_text(head + f"p-121aa7bb,F33.107,430.201A,필수,모든 학번,물리학 2,기초전자기학,여럿 중 하나,{ece},,\n"
+                                          f"p-121aa7bb,F33.109,430.201A,필수,모든 학번,고급물리학 2,기초전자기학,여럿 중 하나,{ece},,\n"
+                                          f"p-121aa7bb,F37.202,430.211,필수,2021학번부터,컴퓨터의 개념 및 실습,프로그래밍방법론,두 과목,{ece},다른 학부 강좌에는 없는 조건,\n"
+                                          f"p-121aa7bb,F31.201,430.202B,권장,모든 학번,공학수학 1,기초회로이론,두 과목,{ece},,\n", encoding="utf-8-sig")
+    (tmp_path / "역수강_금지.csv").write_text("먼저 들을 과목 번호,나중에 들을 과목 번호\nF22.101,F22.201\nF11.101,F11.201\n", encoding="utf-8-sig")
+    got = {x["source"]: x for x in rt.read_rules(tmp_path, "2026-12-15")}
+    ge, dept = got[rt.GE_BOOK], got[rt.RULE_SOURCES[ece]]
+    assert ge["links"] == {"F11.201": [{"code": "F11.101", "kind": "required"}], "F22.201": [{"code": "F22.101", "kind": "order"}]}  # 필수인 짝은 order 로 또 적지 않는다
+    assert dept["links"] == {"430.201A": [{"code": "F33.107", "kind": "required", "any": 1}, {"code": "F33.109", "kind": "required", "any": 1}]}
+    assert dept["programs"] == {"p-121aa7bb": {"430.202B": [{"code": "F31.201", "kind": "recommended"}], "430.211": [{"code": "F37.202", "kind": "required", "entry_min": 2021}]}}
+    assert all(x["id"] == "rules" and x["checked_on"] == "2026-12-15" for x in got.values()) and set(rt.ROW_LINKS) <= {p for x in got.values() for p in x["programs"]}
+    (tmp_path / "선이수_전공.csv").write_text(head + f"p,모름,430.201A,필수,모든 학번,물리학 2,기초전자기학,두 과목,{ece},,\n", encoding="utf-8-sig")
+    with pytest.raises(SystemExit, match="읽지 못한 줄"):
+        rt.read_rules(tmp_path, "2026-12-15")
+
+
+def test_prereq_kinds_in_plan(out):
+    """선이수의 종류(update187): 필수는 앞 학기에(뒤 과목이 제 권장 학기에 들어가게 당겨서), with 는 같은 학기도, order 는 거꾸로만 안 되고 필수라고 하지 않는다. 학번이 안 맞으면 없는 것"""
+    must, along, order, hint, later_entry, old_entry = out["u187"]["kinds"]
+    assert must == old_entry == [{"A": "1-2", "X": "2-1"}, [["A"], ["A"], ["선이수 에이"], "전공필수"]]
+    assert along[0] == {"A": "2-1", "X": "2-1"} and order == [{"A": "1-2", "X": "2-1"}, [[], ["A"], [], "전공필수"]]
+    assert hint == [{"A": "2-1", "X": "2-2"}, [[], ["A"], [], "전공필수"]] and later_entry == [{"A": "2-1", "X": "2-1"}, [[], [], [], "전공필수"]]
+    assert out["u187"]["barred"] == [{"M0": "1-1"}, {"M2": "3-1"}]  # 중급을 들었으면 초급은 고르지 않는다(들으면 F)
+
+
+def test_missing_required_prereqs_are_added(out):
+    """필수 선이수가 로드맵에 없으면 같이 넣는다(update187: 전기·정보공학부 계획에 물리학 2 가 없는데 기초회로이론 및 실험이 들어갔다)"""
+    u = out["u187"]
+    one, either, has, took, loose, hint, chain = u["added"]
+    assert one == either == [{"A": "1-2", "X": "2-1"}, True] and has == [{"B": "1-2", "X": "2-1"}, True]  # 여럿 중 하나면 앞의 것 하나, 로드맵에 있으면 그것
+    assert took == loose == hint == [{"X": "2-1"}, True]  # 들었거나, '이에 준하는 과목'도 되거나, 권장이면 넣지 않는다
+    assert chain == [{"B": "1-1", "A": "1-2", "X": "2-1"}, True]  # 넣은 과목의 선이수도
+    assert u["addedLabel"] == [[], [], [], "필수 선이수로 넣은 과목", None]
+    listed, path, plain = u["inRow"]  # 남은 교양 줄에 드는 과목이면 그 줄을 채우고 자리는 그만큼 준다
+    assert listed == [{"G2": "1-2", "G2L": "1-2", "X": "2-1"}, ["1-1 4x2"], ["과학"]]
+    assert path == [{"G1": "1-1", "G1L": "1-1", "G2": "1-2", "G2L": "1-2", "X": "2-1"}, [], ["과학"]]  # 갈래로 고르는 줄이면 그 갈래를 다
+    assert plain == [{"X": "2-1"}, ["1-1 4x1", "1-2 4x1"], []]  # 갈래의 자리: 이론과 실험은 한 자리, 1 과 2 는 다른 학기
+
+
+def test_ge_slots_keep_course_order(out):
+    """교양 자리도 선이수와 열리는 학기를 지킨다(update187: 대학 글쓰기 1, 2 자리가 거의 모든 계획에서 1학년 1학기에 같이 있었다)"""
+    u = out["u187"]
+    writing, math, later, options = u["slots"]
+    assert writing == ["1-1 2x1", "1-2 2x1"] and math == ["1-2 3x1"] and later == ["2-1 3x1"]  # 2학기에만 열리는 과목, 2학년 과목의 자리
+    assert options == ["W1", "W2", "W3"]  # 고를 목록은 줄의 것 그대로
+    assert u["renumbered"] == [{"NEW": "1-1"}, []]  # 옛 번호와 새 번호를 같이 적은 줄은 과목 하나
+
+
+def test_number_series_is_only_a_hint(out):
+    both, by_grade, apart_term, unordered = out["u187"]["series"]
+    assert both == {"L1": "3-1", "L2": "3-1"} and unordered == both  # 학년도 열리는 학기도 같은 실습 1, 2 와 차례가 없다고 적힌 과목은 한 학기에
+    assert by_grade == {"L1": "3-1", "L2": "4-1"} and apart_term == {"L1": "3-1", "L2": "3-2"}
+
+
+def test_plan_tries_again_for_left_courses(out):
+    """못 넣은 과목 다시(update187): 막은 과목을 다른 학기로 옮기고, 안 되면 고른 과목을 바꾼다. 고를 때는 남은 학기에 열리는 과목부터"""
+    u = out["u187"]
+    assert u["again"] == [[{"N": "2-1", "M": "2-2"}, [], True], [{"R": "2-1", "O": "2-2"}, [], True], [{"Q": "2-1"}, [], True]]
+    easy, full, took, single = u["electives"]
+    assert easy == [["E2"], []] and full == [["E1", "E2", "E3", "Z"], []] and took == [["E1"], []]  # 새로 들을 필수 선이수가 있는 전선은 뒤로, 쓰면 선이수도
+    assert single == [["E2", "Z"], ["E1 prereq"]]  # 2학기에만 열리는 E3 은 남은 학기가 1학기뿐이면 맨 뒤
+    biennial, pair = u["near"]
+    assert biennial == {"J4": "3-1"}  # 격년이라 4학년에 안 열리면 첫 학기가 아니라 가까운 3학년에
+    assert pair == {"T": "3-1", "TL": "3-1", "U": "4-1"}  # 이론과 그 연습은 목표 학점을 넘겨도 한 학기에
+
+
+def test_prereq_sources_only_when_used(out):
+    every, used, unused, own, plain, hinted = out["u187"]["sources"]
+    assert every == ["선이수: 가 편람", "선이수: 나 안내"] == used and unused == ["선이수: 나 안내"] and own == ["선이수: 가 편람"]
+    assert plain[0] == "선이수: 가" and len(hinted) == 1  # 로드맵에 그 앞뒤 과목이 다 있을 때만
+
+
+def test_required_links_hold_for_every_program(out):
+    """레포 자료 모두(주전공 과정마다 2022, 2026학번): 넣은 과목의 필수 선이수가 다 앞에 있고, 글쓰기를 고르는 자리는 한 학기에 하나. 이름이나 학점을 모르는 과목을 넣지 않는다"""
+    r = out["u187"]["repo"]
+    assert r["plans"] > 200 and r["links"] > 100 and r["broken"] == [] and r["writing"] == [] and r["named"] == []

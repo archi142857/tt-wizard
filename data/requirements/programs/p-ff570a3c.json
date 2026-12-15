@@ -206,7 +206,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 주전공 이수규정과 동일(표 2 = 48)",
+     "text": "복수전공 48학점(주전공 이수규정과 동일)",
      "min_count": null,
      "min_credits": 48,
      "courses": [],
@@ -880,7 +880,7 @@
       "double",
       "minor"
      ],
-     "text": "전공필수 17과목 45학점(2022 목록 * — 2020학년도 진입생부터)",
+     "text": "전공필수 17과목 45학점(2020학년도 진입생부터)",
      "min_count": 17,
      "min_credits": 45,
      "courses": [
@@ -983,7 +983,7 @@
       "single",
       "parallel"
      ],
-     "text": "응용생물학 전공 이수표준형태 과목을 전공선택으로 인정(2022 목록, 학점 상한 문구 없음)",
+     "text": "전공선택 인정: 응용생물학전공 이수표준형태 과목(학점 한도는 적혀 있지 않음)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1024,7 +1024,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 주전공 이수규정과 동일(해설 표 2 '아래 이외의 학과(부)' 48)",
+     "text": "복수전공 48학점(주전공 이수규정과 동일)",
      "min_count": null,
      "min_credits": 48,
      "courses": [],
