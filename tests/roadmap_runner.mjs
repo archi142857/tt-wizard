@@ -3,11 +3,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as R from "../web/js/requirements.js";
-import { parseCourses, countFeasible } from "../web/js/engine.js";
+import { parseCourses, feasible } from "../web/js/engine.js";
 
 const [, , root] = process.argv;
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
-const fits = (cs) => countFeasible(cs, { limit: 1 }).count > 0;
+const fits = (cs) => feasible(cs); // 시간 제한이 없는 것으로 본다: countFeasible 은 PC 가 바쁘면 맞는 과목도 안 맞는다고 할 때가 있다(update193)
 const out = {};
 
 // 0. 작은 함수: 열린 해 읽기, 격년, 정규 학기 목록, 처음 목표 학기
@@ -597,6 +597,66 @@ out.u175.foreign = {
     }
     const titled = (c) => (real.basis[1].find((y) => as(y.id) === as(c)) || { name: "" }).name;
     for (const t of got.terms) for (const s of t.slots) if (s.count > 1 && (s.options || []).includes("F11.101") && s.options.every((c) => !titled(c) || titled(c).startsWith("대학 글쓰기"))) u.repo.writing.push(`${x.program} ${year} ${t.term}`);
+  }
+}
+// 14. 과목 옮기기(update193, 사용자 12/15 '로드맵에서 과목 꾹 눌러서 옮길 수 있도록', '나. 놓게 하고 경고만 보이기')
+{
+  const got = (p) => ({ terms: p.terms.map((t) => [t.term, t.courses.map((c) => c.code), t.slots.map((s) => `${s.kind}${s.credits}`), t.credits]), moved: p.moved, left: p.left.map((x) => x.code), ok: p.ok });
+  const mv = (moves, o = {}) => got(plan({ ...o, moves })), small = { cap: 12, earned: 82 };
+  const planK = (o) => R.planRoadmap([{ program, version, role: "single", rows: rowsK }], { from: "2027-1", to: "2028-2", entryYear: 2025, offers, basis, fits, cap: 18, earned: 70, prereqs, ...o });
+  const ways = (p, code) => { const w = p.moveTo(code); return w && w.map((x) => [x.term, x.here, x.home, x.reasons.map((r) => [r.reason, r.with])]); };
+  const v = out.moves = { base: got(p1), empty: mv({}), ghost: mv({ ZZZ: "2027-1", A: "2026-2", B: "2030-1", C: "2027-1" }), // 모르는 과목, 지난 학기, 목표보다 뒤, 원래 학기
+    closed: mv({ A: "2027-2" }), both: [mv({ A: "2028-2", D: "2027-1" }), mv({ D: "2027-1", A: "2028-2" })], small: got(plan(small)), room: mv({ C: "2028-1" }, small), full: mv({ X1: "2027-2" }, small),
+    clash: got(planK({ moves: { K: "2027-1" } })), lost: mv({ H: "2027-2" }), ways: { A: ways(p1, "A"), D: ways(p1, "D"), H: ways(p1, "H"), ZZZ: ways(p1, "ZZZ"), then: ways(plan({ moves: { A: "2027-2" } }), "A") } };
+  // 14-1. 이어진 과목: 까닭은 걸리는 과목마다 하나씩이고, 옮겨서 앞뒤가 뒤집힌 선이수도 after 와 must 에 남는다('선이수 OO' 태그는 앞 학기 것만)
+  const two = new Map([["D", [{ code: "A", kind: "required" }, { code: "C", kind: "required" }]], ["X1", [{ code: "A", kind: "required" }, { code: "B", kind: "recommended" }]]]);
+  v.tied = [{}, { D: "2027-1" }, { A: "2028-2" }, { B: "2028-2" }].map((moves) => {
+    const p = plan({ prereqs: two, moves }), c = Object.fromEntries(p.terms.flatMap((t) => t.courses.map((x) => [x.code, [t.term, x.after, x.must, x.tags]])));
+    return { D: c.D, X1: c.X1, reasons: p.moved.map((x) => [x.code, x.reasons.map((r) => [r.reason, r.with])]) };
+  });
+  // 14-2. 외국어 진행 강좌: 안 열리는 학기로 옮긴 과목도 전처럼 세고(A), 줄을 채우려고 넣은 과목(GB)도 옮길 수 있다. 열리지만 외국어 분반이 없는 학기로 옮기면(C) 그만큼 새로 채우고, 그때 들어온 과목(M9)은 옮길 수 없다
+  const cF = (id, name, cls, day) => [id, name, cls === "교양" ? "교양학과" : "가학과", 3, cls, "학사", [["001", "", "", [[day, 540, 615, "1", ""]]]]], books = (...xs) => parseCourses({ courses: xs });
+  const rowsF = [{ id: "core", type: "major_required", name: "전공필수", state: "remaining", need: { count: 1, credits: 3 }, have: { count: 0, credits: 0 }, missing: [m("C")] },
+    { id: "geopt", type: "ge", name: "고르는 교양", state: "remaining", need: { count: 1, credits: 3 }, have: { count: 0, credits: 0 }, missing: [m("GA"), m("GB")], short: { unit: "과목", left: 1 } }, { ...fl(2, 1), foreignLeft: { ...fl(2, 1).foreignLeft, exclude: [] } }];
+  const versionM = { ...versionF, requirements: [...versionF.requirements, { id: "geopt", type: "ge" }] };
+  const planM = (moves) => R.planRoadmap([{ program, version: versionM, role: "single", rows: rowsF }], { from: "2027-1", to: "2028-2", entryYear: 2025, fits, cap: 18, earned: 115, moves,
+    offers: R.offerTable({ years: [2021, 2026], courses: { C: [3, "111111", "111111", "전필"], GA: [1, "111111", "111111", "교양"], GB: [1, "000000", "111111", "교양"], M9: [3, "000000", "111111", "전선"] } }),
+    basis: { 1: books(cF("C", "다과목", "전필", 0), cF("GA", "교양가", "교양", 1)), 2: books(cF("C", "다과목", "전필", 0), cF("GA", "교양가", "교양", 1), cF("GB", "교양나", "교양", 2), cF("M9", "엠구", "전선", 3)) },
+    lectureLang: { terms: { "2026-1": { C: "001" }, "2026-2": { GB: "001", M9: "001" } } } });
+  const seen = (p) => ({ at: Object.fromEntries(p.terms.flatMap((t) => t.courses.map((c) => [c.code, [t.term, Boolean(c.foreign)]]))), left: p.foreignLeft.length, moved: p.moved.map((x) => [x.code, x.from, x.to, x.reasons.map((r) => r.reason)]),
+    can: ["C", "GB", "M9"].map((c) => { const w = p.moveTo(c); return w && w.map((x) => x.reasons.map((r) => r.reason).join()); }) });
+  v.foreign = { listed: [planF(fl(2, 1), LLF), planF(fl(2, 1), LLF, { moves: { A: "2027-2" } })].map(seen), base: seen(planM({})), open: seen(planM({ GB: "2028-2" })), closed: seen(planM({ GB: "2027-1" })), lost: seen(planM({ C: "2027-2" })) };
+  // 14-3. 레포 자료: 앞 학기를 들은 학생과 신입생의 과목을 여섯 번씩 이어서 옮긴다
+  const common = read(join("data", "requirements", "common.json")), lectureLang = read(join("data", "requirements", "lecture_lang.json")), book = (s) => parseCourses(read(W(`semesters/${s}.json`)));
+  const real = { offers: R.offerTable(read(join("data", "requirements", "offers.json"))), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: read(join("data", "requirements", "tracks.json")), seasonal: true, lectureLang, fits, cap: 18 };
+  const r = v.repo = { moves: 0, reasons: {}, foreign: 0, bad: [] };
+  for (const [id, year, done] of [["p-d65d42a1", 2025, 3], ["p-18cd75ef", 2025, 0], ["life-sciences", 2024, 0], ["chem-bio-eng", 2026, 2]]) {
+    const p = read(W(`requirements/programs/${id}.json`)), ver = R.pickVersionFor(p, { entryYear: year }).version, as = R.buildSameCourse(courseMap, [p]), years = R.roadmapYears(p, common).years;
+    const make = (from, records) => {
+      const view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: year }], records, sameCourse: as, areas: geAreas, common, lectureLang });
+      return (moves) => R.planRoadmap(view.plan, { ...real, from, to: R.defaultRoadmapTarget(year, from, { years }), entryYear: year, earned: view.total, taken: view.taken, sameCourse: as, ...(moves ? { moves } : {}) });
+    };
+    let run = make(`${year}-1`, []), base = run();
+    const reg = base.terms.filter((t) => !t.seasonal);
+    if (done) { run = make(reg[done].term, reg.slice(0, done).flatMap((t) => t.courses.map((c) => ({ code: c.code, name: c.name, credits: c.credits, grade: "A0", term: t.term, cls: c.cls })))); base = run(); }
+    const at = (q) => new Map(q.terms.flatMap((t) => t.courses.map((c) => [as(c.code), t.term]))), sum = (q) => q.terms.reduce((s, t) => s + t.credits, 0) + q.left.reduce((s, c) => s + (c.credits || 0), 0) + Object.values(q.slotsLeft).reduce((s, n) => s + n, 0);
+    const home = at(base), keys = [...home.keys()].filter((k) => base.moveTo(k)), moves = {}, say = (what, more) => r.bad.push([p.program, what, more]);
+    r.foreign += base.terms.flatMap((t) => t.courses).filter((c) => c.foreign).length;
+    let now = base;
+    for (let k = 0; k < 6; k++) {
+      const key = keys[(k * 7 + 3) % keys.length], all = now.moveTo(key).filter((w) => !w.here), to = all[(k * 5 + 1) % all.length];
+      if (to.home) delete moves[key]; else moves[key] = to.term;
+      now = run(moves);
+      r.moves += 1;
+      const here = at(now), m = now.moved.find((x) => as(x.code) === key);
+      for (const [c, t] of home) if (here.get(c) !== (moves[c] || t)) say("자리", [c, moves[c] || t, here.get(c)]); // 옮긴 과목은 그 학기에, 나머지는 원래 학기에
+      for (const t of now.terms) { const s = t.slots.reduce((n, x) => n + x.credits, 0); if (s && t.credits > (t.seasonal ? 9 : 18)) say("최대 학점", [t.term, t.credits, s]); } // 자리 때문에 최대 학점을 넘는 학기는 없다
+      if (sum(now) !== sum(base)) say("학점 합", [sum(base), sum(now)]);
+      if (now.moved.length !== Object.keys(moves).length || (to.home ? m : JSON.stringify(m.reasons) !== JSON.stringify(to.reasons))) say("까닭", [key, to, m]); // 옮기기 전에 알려 준 까닭 그대로
+      if (JSON.stringify(run(Object.fromEntries(Object.entries(moves).reverse()))) !== JSON.stringify(now)) say("차례", moves);
+      for (const x of (m && m.reasons) || []) r.reasons[x.reason] = (r.reasons[x.reason] || 0) + 1;
+    }
+    if (JSON.stringify(run({})) !== JSON.stringify(base)) say("되돌리기");
   }
 }
 console.log(JSON.stringify(out));
