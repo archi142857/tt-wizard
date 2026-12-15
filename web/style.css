@@ -735,6 +735,22 @@ dialog.sheet.is-scrolled .sheet-head { box-shadow: 0 1px 0 var(--line); }
 .sheet-actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-3); }  /* 위 4px: 초점 테두리가 머리 밑에 가리지 않게 */
 dialog.sheet.ask { max-width: min(22.5rem, calc(100% - var(--space-5) * 2)); margin: auto; padding-bottom: 0; border-radius: var(--radius-xl); }
 .sheet.ask .sheet-head::before { display: none; }
+/* 새 버전 묻는 창(#update-ask, 디자인 193판. 사용자 12/15 '훨씬 업데이트가 더 강조되도록'): 묻는 팝업의 자리와 폭에 위에서부터 그림 띠, 가운데 제목, 채운 버튼, 그 아래 닫기.
+   그림의 색은 토큰이라 테마를 따른다. 눕힌 폰(높이 480 이하)에서는 그림을 뺀다. 열 때 한 번 시간표가 올라오고 화살표가 나타난다 */
+.ua-art { overflow: hidden; background: var(--accent); }
+.ua-art svg { display: block; width: 100%; height: auto; }
+.sheet.update-ask .sheet-head { position: static; padding: var(--space-5) var(--space-5) 0; text-align: center; touch-action: auto; }
+.sheet.update-ask .sheet-title { font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; }
+.ua-acts { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-5) var(--space-5) var(--space-2); }
+.ua-acts .btn-primary { max-width: none; }
+.ua-acts .btn-text { justify-content: center; min-width: 6rem; }
+@media (max-height: 30em) { .ua-art { display: none; } }
+@keyframes ua-tt { from { transform: translateY(40px); } }
+@keyframes ua-up { from { transform: scale(0.5); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .update-ask[open] .ua-tt { animation: ua-tt var(--dur-reveal) var(--ease-enter) backwards; }
+  .update-ask[open] .ua-up { transform-box: fill-box; transform-origin: center; animation: ua-up var(--dur-enter) var(--ease-enter) 0.2s backwards; }
+}
 /* 폰의 과목 추가 시트(디자인 규칙 '과목 추가'. 10/23 사용자: "핸드폰에서는 시간표 탭에서 과목 추가할 때 기존 시간표가 안 보이는 문제", 안 나 "시간표 위에 반 시트"):
    처음 화면 높이의 55%(시트 위로 시간표 윗부분이 보인다), 손잡이를 끌어 올리면 90%(.is-full, 다른 시트의 최대). 폭 600~679px 에서도 가운데 대화상자가 아니라 아래 시트다.
    바탕을 어둡게 덮지 않는다(시간표가 보여야 한다). 시트 밖은 스크롤만 된다: 모달이라 누르면 ::backdrop 이 받고(app.js 는 바깥 누르기로 닫지 않는다) 휠·터치 스크롤은
@@ -747,7 +763,7 @@ dialog.sheet.add-sheet.is-kb { top: calc(var(--kb-top, 0px) + var(--safe-top)); 
 #as-body .searchbox { background: var(--raised); }
 #as-body .results { background: transparent; }
 /* 시트가 열려 있는 동안 스낵바(되돌리기)는 시트 안으로 옮긴다(app.js. 모달 밖은 누를 수 없고 시트에 가린다): 시트 아래 끝 위 */
-#add-sheet > .snackbar, #tt-list-sheet > .snackbar { bottom: calc(var(--space-3) + var(--safe-bottom)); } /* 시트 안의 스낵바(되돌리기를 누를 수 있게): 화면 아래 */
+#add-sheet > .snackbar, #tt-list-sheet > .snackbar, #rq-sheet > .snackbar { bottom: calc(var(--space-3) + var(--safe-bottom)); } /* 시트 안의 스낵바(되돌리기를 누를 수 있게): 화면 아래. 요건 시트는 출처를 보낸 뒤(192판) */
 /* 열려 있는 동안 내 시간표 끝에 시트 높이만큼 자리를 둔다: 격자의 늦은 시각도 시트 위로 올려 볼 수 있게(넣은 자리로 스크롤, app.js revealAdded) */
 html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-6)); padding-bottom: calc(55dvh + var(--space-6)); }
 .sheet-meta { margin: 2px 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
@@ -1515,6 +1531,13 @@ html[data-theme] .tt-export .ex-legend { background: var(--bg); box-shadow: 0 0 
 .tn-field .field-label { margin-bottom: var(--space-2); }
 .tn-body .term-select { background-color: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .tn-body .error-line { margin: var(--space-2) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--danger); }
+/* 출처 알려 주기 팝업(.src-add, 192판 bundle.css 그대로. 사용자 12/14 '앱 안에서'): 확인 필요 시트 위, 새 시간표 팝업과 같은 꼴에 칸 둘(문서 주소, 문서 내용)과 고지.
+   문서 내용은 세 줄에서 여섯 줄까지 늘고 그 뒤로는 칸 안에서 스크롤. 고지(.src-note)는 글자 수 아래 space-3, 버튼 바로 위에 한 줄 한 문장, 링크는 제 줄에 */
+.src-add .tn-body { padding-top: var(--space-3); }
+.src-add .text-area { min-height: calc(1.5rem * 3 + var(--space-3) * 2); max-height: calc(1.5rem * 6 + var(--space-3) * 2); background: var(--raised); }
+.tn-body > p.src-note { margin: var(--space-3) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; }
+.src-note .sn { display: block; text-wrap: balance; }
+.src-note a { width: fit-content; color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; white-space: nowrap; }
 /* 시간표 메뉴 팝업(#tt-opts, 묻는 팝업 .sheet.ask 꼴. 10/30 오후 사용자: "시간표 옵션은 그냥 창으로 띄우고"): 머리에 태그·학기·메타(t-label text3)와 그 아래 space-2 에
    이름 입력칸(이름이 곧 입력칸. 이름 글자는 t-body-strong, 입력칸 안 왼쪽 space-4, 오른쪽 끝에 연필 20 text3: 누르는 것이 아니라 고칠 수 있다는 표시라 입력 중에는 숨긴다.
    10/30 사용자: 이름과 입력칸을 "하나로 합치는 게 좋을 것 같고, 이름 수정하는 란이라는 게 좀 더 잘 드러났으면", "대표나 과목 수 같은 건 제목 위로"). 그 아래 메뉴 줄
