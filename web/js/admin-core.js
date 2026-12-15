@@ -31,7 +31,7 @@
 //   resetPassword(uid)             주인만. 그 사람 비밀번호를 처음으로(다음에 들어올 때 새로 정한다)
 // 잠겼거나(시간이 지났거나) 그 일을 할 수 없는 계정이면 LOCKED
 
-import { firestore } from "./account.js";
+import { firestore, readDoc, readDocs } from "./account.js";
 import { parseHandle, handleKey, isNumber } from "./sync.js";
 
 export const SESSION_MINUTES = 30;
@@ -45,7 +45,7 @@ function err(code, extra = {}) {
   e.code = code;
   return Object.assign(e, extra);
 }
-const denied = (e) => err(e && e.code === "permission-denied" ? "LOCKED" : e && e.code === "unavailable" ? "OFFLINE" : "FAILED", { cause: e });
+const denied = (e) => err(e && e.code === "permission-denied" ? "LOCKED" : e && ["OFFLINE", "unavailable"].includes(e.code) ? "OFFLINE" : "FAILED", { cause: e }); // OFFLINE 은 readDoc, readDocs 가 준다
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 function subtle() {
   const c = globalThis.crypto;
@@ -64,7 +64,7 @@ const sha256 = async (text) => hex(await subtle().digest("SHA-256", new TextEnco
 
 async function sessionOf(db, F, uid) {
   try {
-    const s = await F.getDoc(F.doc(db, "adminSessions", uid));
+    const s = await readDoc(F, F.doc(db, "adminSessions", uid));
     return s.exists() ? s.data() : null;
   } catch {
     return null;
@@ -78,14 +78,14 @@ export async function state() {
   const { uid, db, F } = await firestore();
   let a = null;
   try {
-    a = await F.getDoc(F.doc(db, "admins", uid));
+    a = await readDoc(F, F.doc(db, "admins", uid));
   } catch (e) {
-    if (e && e.code === "unavailable") throw err("OFFLINE", { cause: e });
+    if (e && e.code === "OFFLINE") throw e;
   }
   if (!a || !a.exists()) return { role: null, key: "none", until: null };
   let key = "set";
   try {
-    key = (await F.getDoc(F.doc(db, "adminKeys", uid))).exists() ? "set" : "none";
+    key = (await readDoc(F, F.doc(db, "adminKeys", uid))).exists() ? "set" : "none";
   } catch {
     key = "set"; // 정해 둔 비밀번호 문서는 아무도 못 읽는다(없을 때만 '없음'으로 읽힌다)
   }
@@ -97,7 +97,7 @@ export async function setPassword(password) {
   const { uid, db, F } = await firestore();
   let had = true;
   try {
-    had = (await F.getDoc(F.doc(db, "adminKeys", uid))).exists();
+    had = (await readDoc(F, F.doc(db, "adminKeys", uid))).exists();
   } catch {
     had = true; // 정해 둔 비밀번호는 못 읽는다: 이미 있다(바꾸기는 열린 동안 changePassword 로만)
   }
@@ -115,10 +115,10 @@ export async function setPassword(password) {
 async function leaveTry(db, F, uid, h) {
   let t = null;
   try {
-    const s = await F.getDoc(F.doc(db, "adminTries", uid));
+    const s = await readDoc(F, F.doc(db, "adminTries", uid));
     t = s.exists() ? s.data() : null;
   } catch (e) {
-    throw err(e && e.code === "unavailable" ? "OFFLINE" : "FAILED", { cause: e });
+    throw err(e && e.code === "OFFLINE" ? "OFFLINE" : "FAILED", { cause: e });
   }
   const n = ((t && Number.isInteger(t.n) && t.n) || 0) + 1, guess = await sha256(`${h}|${n}`);
   const start = t && t.w && typeof t.w.toMillis === "function" ? t.w.toMillis() : null;
@@ -232,7 +232,7 @@ export async function reports({ all = false } = {}) {
   const { db, F } = await firestore();
   const col = F.collection(db, "reports");
   try {
-    const snap = await F.getDocs(all ? col : F.query(col, F.where("state", "==", "open")));
+    const snap = await readDocs(F, all ? col : F.query(col, F.where("state", "==", "open")));
     return snap.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, created: isoOf(x.created), closed: isoOf(x.closed) }; })
       .sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
   } catch (e) {
@@ -257,14 +257,14 @@ export async function orphans() {
   const { db, F } = await firestore();
   let nums, keys;
   try {
-    [nums, keys] = await Promise.all([F.getDocs(F.collection(db, "numbers")), F.getDocs(F.collection(db, "handles"))]);
+    [nums, keys] = await Promise.all([readDocs(F, F.collection(db, "numbers")), readDocs(F, F.collection(db, "handles"))]);
   } catch (e) {
     throw denied(e);
   }
   const owner = (d) => String((d.data() || {}).uid || "");
   const uids = [...new Set([...nums.docs, ...keys.docs].map(owner).filter(Boolean))];
   const gone = new Set();
-  for (const u of uids) if (!(await F.getDoc(F.doc(db, "profiles", u))).exists()) gone.add(u);
+  for (const u of uids) if (!(await readDoc(F, F.doc(db, "profiles", u))).exists()) gone.add(u);
   return { numbers: nums.docs.filter((d) => gone.has(owner(d))).map((d) => d.id), handles: keys.docs.filter((d) => gone.has(owner(d))).map((d) => d.id) };
 }
 
@@ -290,13 +290,13 @@ export async function admins() {
   const { uid, db, F } = await firestore();
   let snap;
   try {
-    snap = await F.getDocs(F.collection(db, "admins"));
+    snap = await readDocs(F, F.collection(db, "admins"));
   } catch (e) {
     throw denied(e);
   }
   const rows = [];
   for (const d of snap.docs) {
-    const a = d.data(), p = await F.getDoc(F.doc(db, "profiles", d.id)).then((x) => (x.exists() ? x.data() : null), () => null);
+    const a = d.data(), p = await readDoc(F, F.doc(db, "profiles", d.id)).then((x) => (x.exists() ? x.data() : null), () => null);
     rows.push({ uid: d.id, role: a.role === "admin" ? "admin" : "owner", nick: p ? p.nick : "", tag: p ? p.tag : "", added: isoOf(a.added), me: d.id === uid });
   }
   return rows.sort((x, y) => (x.role === y.role ? String(x.added || "").localeCompare(String(y.added || "")) : x.role === "owner" ? -1 : 1));
@@ -308,7 +308,7 @@ export async function addAdmin(text) {
   const { uid, db, F } = await firestore();
   let other = null;
   try {
-    const k = await F.getDoc(F.doc(db, "handles", handleKey(h.nick, h.tag)));
+    const k = await readDoc(F, F.doc(db, "handles", handleKey(h.nick, h.tag)));
     other = k.exists() ? k.data().uid || null : null;
   } catch (e) {
     throw denied(e);
@@ -316,7 +316,7 @@ export async function addAdmin(text) {
   if (!other) throw err("NOT_FOUND");
   if (other === uid) throw err("SELF");
   try {
-    if ((await F.getDoc(F.doc(db, "admins", other))).exists()) throw err("ALREADY");
+    if ((await readDoc(F, F.doc(db, "admins", other))).exists()) throw err("ALREADY");
     await F.setDoc(F.doc(db, "admins", other), { role: "admin", added: F.serverTimestamp(), by: uid });
   } catch (e) {
     if (e && e.code === "ALREADY") throw e;

@@ -125,6 +125,15 @@ async function load() {
   return fb;
 }
 
+// 서버에서 읽기(update194, QA 12/15). SDK 의 getDoc 과 getDocs 는 서버에 안 닿으면 오류 대신 이 기기에 남은 것을 줄 때가 있다(목록은 대개 빈 목록).
+// 그것을 서버의 것으로 믿으면 친구에게 붙인 이름을 지우고, 다른 기기에서 고친 시간표를 이 기기 것으로 덮어쓴다. 그래서 읽는 일은 모두 여기를 거쳐
+// 서버에서만 받고, 서버에 안 닿으면 OFFLINE 이다. navigator.onLine 만으로는 모른다(앱은 늘 참이었고, 와이파이에 붙어 있어도 서버에는 안 닿을 수 있다)
+const unreachable = (e) => { throw e && e.code === "unavailable" ? err("OFFLINE", { cause: e }) : e; };
+export const readDoc = (F, ref) => F.getDocFromServer(ref).catch(unreachable);
+export const readDocs = (F, query) => F.getDocsFromServer(query).catch(unreachable);
+/** 없거나 읽을 수 없는 문서는 null 로 넘어가는 자리의 catch: 서버에 안 닿은 것은 '없음'이 아니라 OFFLINE 그대로 */
+const orNull = (e) => { if (e && e.code === "OFFLINE") throw e; return null; };
+
 const schoolMail = (u) => !!(u && u.emailVerified !== false && /^[^@\s]+@snu\.ac\.kr$/i.test(u.email || ""));
 const userOf = (u) => (u ? { uid: u.uid, email: u.email || "", name: u.displayName || "", school: schoolMail(u) } : null);
 
@@ -266,7 +275,7 @@ export function useSignUp(on = true) {
 /** 이 계정의 서버 자료가 있나: 시간표를 맞춘 적이 있거나(users/{uid}) 친구 기능을 켰다(profiles/{uid}) */
 async function hasServerData(uid) {
   const { db, F } = await load();
-  const [u, p] = await Promise.all([F.getDoc(F.doc(db, "users", uid)), F.getDoc(F.doc(db, "profiles", uid))]);
+  const [u, p] = await Promise.all([readDoc(F, F.doc(db, "users", uid)), readDoc(F, F.doc(db, "profiles", uid))]);
   return u.exists() || p.exists();
 }
 
@@ -332,7 +341,7 @@ export async function signOut() {
 }
 
 async function lockAdmin(uid, db, F) {
-  const s = await F.getDoc(F.doc(db, "adminSessions", uid));
+  const s = await readDoc(F, F.doc(db, "adminSessions", uid));
   const d = s.exists() ? s.data() : null;
   if (!d || !d.until || d.until.toMillis() <= Date.now()) return;
   await F.setDoc(F.doc(db, "adminSessions", uid), { until: F.serverTimestamp(), proof: "", n: (d.n || 0) + 1 });
@@ -389,6 +398,7 @@ export async function sync(store) {
     uid = await writer(); // 가입을 마치기 전이면 JOINING(화면은 가입 단계를 띄운다, update163)
   } catch (e) {
     if (e && e.code === "SIGNED_OUT") setStatus({ state: "signedOut", last: null, uid: null });
+    else if (e && e.code === "OFFLINE") setStatus({ state: "offline" });
     throw e;
   }
   const saved = store.get(LAST_KEY);
@@ -417,7 +427,7 @@ export async function sync(store) {
 async function syncNow(uid, store) {
   const { db, F } = await load();
   const col = F.collection(db, "users", uid, "timetables");
-  const snap = await F.getDocs(col);
+  const snap = await readDocs(F, col);
   const remote = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
   const saved = store.get(SYNC_KEY) || {};
   const known = saved.uid === uid && Array.isArray(saved.ids) ? saved.ids : null; // 이 계정과 맞춘 적이 없으면 null
@@ -457,7 +467,7 @@ async function syncNames(uid, store, db, F) {
   const local = readNames(store, uid);
   const saved = store.get(namesSyncKey(uid));
   const base = saved && typeof saved === "object" && saved.base && typeof saved.base === "object" ? saved.base : null;
-  const ref = F.doc(db, "users", uid), snap = await F.getDoc(ref);
+  const ref = F.doc(db, "users", uid), snap = await readDoc(F, ref);
   const raw = snap.exists() ? snap.data().names : null;
   const next = mergeFriendNames(local, raw, base);
   if (raw == null ? Object.keys(next).length > 0 : stableJson(next) !== stableJson(raw)) {
@@ -498,7 +508,7 @@ async function syncGrad(uid, store, db, F) {
   if (choice === "local") return { changed: false, ask: false, off: false };
   const saved = store.get(GRAD_KEY), own = saved && saved.uid === uid ? saved : null;
   const mine = own && own.base ? own : null;
-  const ref = F.doc(db, "users", uid), snap = await F.getDoc(ref);
+  const ref = F.doc(db, "users", uid), snap = await readDoc(F, ref);
   const g0 = snap.exists() ? snap.data().grad : null, g = g0 && typeof g0 === "object" ? g0 : null;
   const offMark = Boolean(g && g.off === true);
   const epoch = g && typeof g.epoch === "string" ? g.epoch : null, offAt = g && typeof g.offAt === "string" ? g.offAt : "";
@@ -589,7 +599,7 @@ function friendLook() {
 async function publishLists(uid, lists) {
   const { db, F } = await load();
   const col = F.collection(db, "shared", uid, "terms");
-  const have = (await F.getDocs(col)).docs.map((d) => d.id);
+  const have = (await readDocs(F, col)).docs.map((d) => d.id);
   const copies = friendCopies(lists, friendLook());
   const batch = F.writeBatch(db);
   let n = 0;
@@ -612,7 +622,7 @@ export async function publish(store) {
 
 async function readProfile(id) {
   const { db, F } = await load();
-  const s = await F.getDoc(F.doc(db, "profiles", id));
+  const s = await readDoc(F, F.doc(db, "profiles", id));
   return s.exists() ? s.data() : null;
 }
 
@@ -630,8 +640,8 @@ async function claimNumber(uid, fields) {
   for (let i = 0; i < 8; i++) {
     const n = randomNumber(), key = handleKey(fields.nick, n);
     // 남의 번호는 읽을 수 없다(못 읽으면 쓰는 번호). 비었으면 아래 쓰기에서 만든다(그새 누가 가져가면 규칙이 막아 다시 뽑는다)
-    const free = await F.getDoc(F.doc(db, "numbers", n)).then((s) => !s.exists(), () => false);
-    if (!free) continue;
+    const s = await readDoc(F, F.doc(db, "numbers", n)).catch(orNull);
+    if (!s || s.exists()) continue;
     try {
       return await F.runTransaction(db, async (tx) => {
         const ps = await tx.get(F.doc(db, "profiles", uid));
@@ -713,7 +723,7 @@ const reqId = (from, to) => `${from}_${to}`;
 async function people(uids) {
   const out = new Map();
   await Promise.all([...new Set(uids)].map(async (u) => {
-    const p = await readProfile(u).catch(() => null);
+    const p = await readProfile(u).catch(orNull);
     out.set(u, p ? { nick: p.nick, tag: p.tag, school: p.school === true } : null);
   }));
   return out;
@@ -748,9 +758,9 @@ export async function friends({ store = null } = {}) {
   const { db, F } = await load();
   const reqs = F.collection(db, "requests");
   const [sent, got, blocks] = await Promise.all([
-    F.getDocs(F.query(reqs, F.where("from", "==", uid))),
-    F.getDocs(F.query(reqs, F.where("to", "==", uid))),
-    F.getDocs(F.collection(db, "blocks", uid, "list")),
+    readDocs(F, F.query(reqs, F.where("from", "==", uid))),
+    readDocs(F, F.query(reqs, F.where("to", "==", uid))),
+    readDocs(F, F.collection(db, "blocks", uid, "list")),
   ]);
   const rows = [...sent.docs.map((d) => d.data()), ...got.docs.map((d) => d.data())];
   const blocked = blocks.docs.map((d) => d.id);
@@ -781,13 +791,12 @@ export async function setFriendName(store, other, name) {
   const { db, F } = await load();
   let p;
   try {
-    const [a, b, prof] = await Promise.all([reqId(uid, other), reqId(other, uid)].map((id) => F.getDoc(F.doc(db, "requests", id)))
-      .concat(F.getDoc(F.doc(db, "profiles", other))));
+    const [a, b, prof] = await Promise.all([reqId(uid, other), reqId(other, uid)].map((id) => readDoc(F, F.doc(db, "requests", id)))
+      .concat(readDoc(F, F.doc(db, "profiles", other))));
     if (![a, b].some((x) => x.exists() && x.data().state === "accepted")) throw err("NOT_FRIEND");
     p = prof.exists() ? prof.data() : null;
   } catch (e) {
-    if (e && /^[A-Z_]+$/.test(String(e.code || ""))) throw e;
-    if (e && e.code === "unavailable") throw err("OFFLINE");
+    if (e && /^[A-Z_]+$/.test(String(e.code || ""))) throw e; // NOT_FRIEND, OFFLINE
     throw err("FAILED", { cause: e });
   }
   if (!p) throw err("NOT_FOUND");
@@ -804,14 +813,14 @@ async function lookup(text) {
   if (!h) throw err("NOT_FOUND");
   await me();
   const { db, F } = await load();
-  const s = await F.getDoc(F.doc(db, "handles", handleKey(h.nick, h.tag)));
+  const s = await readDoc(F, F.doc(db, "handles", handleKey(h.nick, h.tag)));
   if (!s.exists() || !s.data().uid) throw err("NOT_FOUND"); // 거둔 번호·열쇠({ retired: true })는 없는 사람
   return s.data().uid;
 }
 
 export async function find(text) {
   const other = await lookup(text);
-  const p = await readProfile(other).catch(() => null);
+  const p = await readProfile(other).catch(orNull);
   if (!p) throw err("NOT_FOUND");
   return { uid: other, nick: p.nick, tag: p.tag, school: p.school === true };
 }
@@ -821,13 +830,13 @@ export async function request(text) {
   const uid = await writer();
   const { db, F } = await load();
   if (other === uid) throw err("SELF");
-  const theirs = await F.getDoc(F.doc(db, "requests", reqId(other, uid)));
+  const theirs = await readDoc(F, F.doc(db, "requests", reqId(other, uid)));
   if (theirs.exists()) {
     if (theirs.data().state === "accepted") throw err("ALREADY", { uid: other });
     await accept(other);
     return { uid: other, accepted: true };
   }
-  const mine = await F.getDoc(F.doc(db, "requests", reqId(uid, other))); // 이미 보냈거나 친구다: 다시 쓰면 규칙이 막는다(받은 사람만 고친다)
+  const mine = await readDoc(F, F.doc(db, "requests", reqId(uid, other))); // 이미 보냈거나 친구다: 다시 쓰면 규칙이 막는다(받은 사람만 고친다)
   if (mine.exists()) {
     if (mine.data().state === "accepted") throw err("ALREADY", { uid: other });
     return { uid: other, accepted: false };
@@ -852,7 +861,7 @@ async function dropRequests(other) {
   const { db, F } = await load();
   await Promise.all([reqId(uid, other), reqId(other, uid)].map(async (id) => {
     const ref = F.doc(db, "requests", id);
-    const s = await F.getDoc(ref).catch(() => null);
+    const s = await readDoc(F, ref).catch(orNull);
     if (s && s.exists()) await F.deleteDoc(ref);
   }));
 }
@@ -883,10 +892,10 @@ export async function friendTimetables(other) {
   const { db, F } = await load();
   let snap;
   try {
-    snap = await F.getDocs(F.collection(db, "shared", other, "terms"));
+    snap = await readDocs(F, F.collection(db, "shared", other, "terms"));
   } catch (e) {
     if (e && e.code === "permission-denied") throw err("NOT_FRIEND"); // 친구가 아니다(끊겼거나 막혔다)
-    if (e && e.code === "unavailable") throw err("OFFLINE");
+    if (e && e.code === "OFFLINE") throw e;
     throw err("FAILED", { cause: e });
   }
   return snap.docs.map((d) => d.data()).sort(newerSemFirst); // 새 학기가 앞(겨울 > 2학기 > 여름 > 1학기, update142. 전에는 글자 차례라 2026-S 가 2026-2 앞)
@@ -906,7 +915,7 @@ export async function isAdmin() {
   const uid = await me();
   const { db, F } = await load();
   try {
-    return (await F.getDoc(F.doc(db, "admins", uid))).exists();
+    return (await readDoc(F, F.doc(db, "admins", uid))).exists();
   } catch {
     return false;
   }
@@ -1008,10 +1017,10 @@ export async function deleteAccount({ store = null } = {}) {
   const p = await readProfile(uid);
   const refs = [];
   for (const sub of [["users", uid, "timetables"], ["shared", uid, "terms"], ["blocks", uid, "list"]]) {
-    refs.push(...(await F.getDocs(F.collection(db, ...sub))).docs.map((d) => d.ref));
+    refs.push(...(await readDocs(F, F.collection(db, ...sub))).docs.map((d) => d.ref));
   }
   const reqs = F.collection(db, "requests");
-  for (const field of ["from", "to"]) refs.push(...(await F.getDocs(F.query(reqs, F.where(field, "==", uid)))).docs.map((d) => d.ref));
+  for (const field of ["from", "to"]) refs.push(...(await readDocs(F, F.query(reqs, F.where(field, "==", uid)))).docs.map((d) => d.ref));
   for (let i = 0; i < refs.length; i += 400) {
     const batch = F.writeBatch(db);
     for (const ref of refs.slice(i, i + 400)) batch.delete(ref);
@@ -1020,7 +1029,7 @@ export async function deleteAccount({ store = null } = {}) {
   // 번호·열쇠·프로필(과 update138 때 남은 하루 요청 수)은 마지막에 한 번에. 번호는 누구 것이었는지만 지워 '안 씀'으로 남기고(다시 남에게 주지 않는다),
   // 닉네임이 든 열쇠는 지운다(법무 11/17). 규칙은 프로필을 같이 지울 때만 거두고 지우게 한다
   const last = F.writeBatch(db);
-  const mine = async (ref) => { const s = await F.getDoc(ref).catch(() => null); return !!(s && s.exists() && s.data().uid === uid); };
+  const mine = async (ref) => { const s = await readDoc(F, ref).catch(orNull); return !!(s && s.exists() && s.data().uid === uid); };
   if (p && isNumber(p.tag) && (await mine(F.doc(db, "numbers", p.tag)))) last.set(F.doc(db, "numbers", p.tag), { retired: true });
   const keys = p ? [p.handle, p.oldHandle, p.tag && !isNumber(p.tag) ? handleKey(p.nick, p.tag) : null] : [];
   for (const key of [...new Set(keys.filter(Boolean))]) if (await mine(F.doc(db, "handles", key))) last.delete(F.doc(db, "handles", key));

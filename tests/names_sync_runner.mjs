@@ -1,6 +1,8 @@
 // tests/test_account.py 가 부른다: 친구에게 붙인 이름 맞추기(web/js/account.js sync 의 names, update174)를 가짜 Firebase(메모리 안의 인증, 문서)로 돌려 JSON 으로 찍는다.
 // 기기 셋(A, B, C)은 저장소 셋이고 계정은 하나다. 켜는 날(NAMES_SYNC_FROM)은 시험에서 configure 로 준다. 규칙은 따로 시험한다(rules_test.mjs)
 import * as account from "../web/js/account.js";
+import { serialize } from "../web/js/timetables.js";
+import { toServer } from "../web/js/sync.js";
 
 const docs = new Map();
 const auth = { currentUser: null };
@@ -21,18 +23,22 @@ const authM = {
 const TS = { ts: true };
 const pathOf = (first, rest) => [first && first.path ? first.path : null, ...rest].filter((x) => x !== null).join("/");
 const writes = [];
+let offline = false; // 서버에 안 닿을 때(update194): 진짜 SDK 의 getDocs 는 오류 없이 빈 목록을 준다. account.js 는 …FromServer 만 쓴다
+const online = () => { if (offline) throw Object.assign(new Error("offline"), { code: "unavailable" }); };
 const fsM = {
   getFirestore: () => ({}),
   doc: (first, ...p) => ({ path: pathOf(first, p) }),
   collection: (first, ...p) => ({ path: pathOf(first, p) }),
   where: (field, op, value) => ({ field, op, value }),
   query: (col, ...conds) => ({ path: col.path, conds }),
-  getDoc: async (ref) => { const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => (d === undefined ? undefined : JSON.parse(JSON.stringify(d))), id: ref.path.split("/").pop() }; },
-  getDocs: async (q) => ({
-    docs: [...docs.entries()]
+  getDocFromServer: async (ref) => { online(); const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => (d === undefined ? undefined : JSON.parse(JSON.stringify(d))), id: ref.path.split("/").pop() }; },
+  getDocs: async (q) => (offline ? { docs: [], metadata: { fromCache: true } } : fsM.getDocsFromServer(q)),
+  getDocsFromServer: async (q) => {
+    online();
+    return { docs: [...docs.entries()]
       .filter(([k, v]) => k.startsWith(`${q.path}/`) && !k.slice(q.path.length + 1).includes("/") && (q.conds || []).every((c) => v[c.field] === c.value))
-      .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })),
-  }),
+      .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })) };
+  },
   setDoc: async (ref, data, opts) => {
     writes.push({ path: ref.path, keys: Object.keys(data).sort(), opts: opts ? Object.keys(opts) : [] });
     const cur = docs.get(ref.path) || {};
@@ -137,4 +143,17 @@ const before = Object.keys(E.get(KEY)).sort();
 const fr = await account.friends({ store: E });
 await account.sync(E);
 out.prune = { before, aliases: fr.friends.map((f) => [f.uid, f.alias]), e: Object.keys(E.get(KEY) || {}).sort(), server: Object.keys(serverNames()).sort() };
+
+// 9. 서버에 안 닿을 때(update194, QA 12/15): 빈 목록을 믿고 이 기기 시간표를 모두 다시 올리면, 다시 이어졌을 때 다른 기기에서 고친 것을 덮어쓴다. 아무것도 쓰지 않고 OFFLINE
+const tt = (title, updated) => ({ v: 1, id: "t1", sem: "2026-2", title, created: "2026-12-12T00:00:00.000Z", updated, source: "manual", items: [], primary: true });
+const F9 = memStore({ "timetables@2026-2": serialize([tt("처음 이름", "2026-12-12T00:00:00.000Z")]) });
+await account.sync(F9);
+docs.set("users/me/timetables/t1", toServer(tt("다른 기기에서 고친 이름", "2026-12-13T00:00:00.000Z")));
+offline = true;
+writes.length = 0;
+const off9 = await account.sync(F9).then(() => "ok", (e) => e.code);
+out.offline = { code: off9, state: account.syncStatus().state, writes: writes.length, title: F9.get("timetables@2026-2")[0].title };
+offline = false;
+await account.sync(F9);
+out.backOnline = { title: F9.get("timetables@2026-2")[0].title, server: docs.get("users/me/timetables/t1").title, state: account.syncStatus().state };
 console.log(JSON.stringify(out));

@@ -27,8 +27,8 @@ const fsM = {
   collection: (first, ...p) => ({ path: pathOf(first, p) }),
   where: (field, op, value) => ({ field, op, value }),
   query: (col, ...conds) => ({ path: col.path, conds }),
-  getDoc: async (ref) => { const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => (d === undefined ? undefined : JSON.parse(JSON.stringify(d))), id: ref.path.split("/").pop() }; },
-  getDocs: async (q) => ({
+  getDocFromServer: async (ref) => { const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => (d === undefined ? undefined : JSON.parse(JSON.stringify(d))), id: ref.path.split("/").pop() }; },
+  getDocsFromServer: async (q) => ({
     docs: [...docs.entries()]
       .filter(([k, v]) => k.startsWith(`${q.path}/`) && !k.slice(q.path.length + 1).includes("/") && (q.conds || []).every((c) => v[c.field] === c.value))
       .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })),

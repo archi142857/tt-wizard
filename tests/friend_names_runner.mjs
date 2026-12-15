@@ -20,18 +20,25 @@ const authM = {
   deleteUser: async () => setUser(null),
 };
 const TS = { ts: true };
+// 서버에 안 닿을 때(update194)는 진짜 SDK 와 같게: getDocs 는 오류 없이 빈 목록(fromCache)을 주고, 나머지 읽기는 unavailable. account.js 는 …FromServer 만 쓴다
+let offline = false;
+const online = () => { if (offline) throw Object.assign(new Error("offline"), { code: "unavailable" }); };
+const one = (ref) => { const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => d, id: ref.path.split("/").pop() }; };
+const many = (q) => ({
+  docs: [...docs.entries()]
+    .filter(([k, v]) => k.startsWith(`${q.path}/`) && !k.slice(q.path.length + 1).includes("/") && (q.conds || []).every((c) => v[c.field] === c.value))
+    .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })),
+});
 const fsM = {
   getFirestore: () => ({}),
   doc: (db, ...p) => ({ path: p.join("/") }),
   collection: (db, ...p) => ({ path: p.join("/") }),
   where: (field, op, value) => ({ field, op, value }),
   query: (col, ...conds) => ({ path: col.path, conds }),
-  getDoc: async (ref) => { const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => d, id: ref.path.split("/").pop() }; },
-  getDocs: async (q) => ({
-    docs: [...docs.entries()]
-      .filter(([k, v]) => k.startsWith(`${q.path}/`) && !k.slice(q.path.length + 1).includes("/") && (q.conds || []).every((c) => v[c.field] === c.value))
-      .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })),
-  }),
+  getDoc: async (ref) => { online(); return one(ref); },
+  getDocs: async (q) => (offline ? { docs: [], metadata: { fromCache: true } } : many(q)),
+  getDocFromServer: async (ref) => { online(); return one(ref); },
+  getDocsFromServer: async (q) => { online(); return many(q); },
   setDoc: async (ref, data, opts) => { docs.set(ref.path, opts && opts.merge ? { ...(docs.get(ref.path) || {}), ...data } : data); },
   updateDoc: async (ref, data) => { docs.set(ref.path, { ...(docs.get(ref.path) || {}), ...data }); },
   deleteDoc: async (ref) => { docs.delete(ref.path); },
@@ -110,9 +117,20 @@ docs.delete("requests/me_f1"); // 친구가 끊었다
 await account.friends({ store });
 out.afterTheyLeft = store.get("friendNames@me");
 
-// 7. 계정을 지우면(store 를 주면) 이 기기의 친구 이름도 지운다
+// 6-1. 서버에 안 닿을 때(update194, QA 12/15): 모르는 것을 '없음'으로 믿어 붙인 이름을 지우거나, 끊었다거나 계정을 지웠다고 하지 않는다. 모두 OFFLINE
 docs.set("requests/me_f1", { from: "me", to: "f1", state: "accepted" });
 await account.setFriendName(store, "f1", "철수형");
+offline = true;
+out.offline = {
+  friends: await code(account.friends({ store })), terms: await code(account.friendTimetables("f1")), profile: await code(account.profile()),
+  find: await code(account.find("철수2#111111")), request: await code(account.request("철수2#111111")), name: await code(account.setFriendName(store, "f1", "다른 이름")),
+  unfriend: await code(account.unfriend("f1", { store })), remove: await code(account.deleteAccount({ store })),
+  names: Object.entries(store.get("friendNames@me") || {}).map(([k, v]) => [k, v.name]), kept: docs.has("requests/me_f1") && docs.has("users/me"), user: auth.currentUser && auth.currentUser.uid,
+};
+offline = false;
+out.backOnline = (await account.friends({ store })).friends.map((r) => [r.uid, r.alias]);
+
+// 7. 계정을 지우면(store 를 주면) 이 기기의 친구 이름도 지운다
 out.beforeDelete = Object.keys(store.get("friendNames@me") || {});
 await account.deleteAccount({ store });
 out.afterDelete = store.get("friendNames@me");

@@ -128,7 +128,10 @@ def test_account_module_surface():
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
     # 앱 안 로그인(update111): 앱 플러그인이 없으면 APP_LOGIN, 폰 계정 오류는 NO_ACCOUNT 로. 이미 보낸 요청은 다시 쓰지 않는다(규칙이 막는다)
     assert 'throw err("APP_LOGIN")' in js and '"NO_ACCOUNT"' in js and "NOT_FRIEND" in js
-    assert 'const mine = await F.getDoc(F.doc(db, "requests", reqId(uid, other)));' in js
+    assert 'const mine = await readDoc(F, F.doc(db, "requests", reqId(uid, other)));' in js
+    # 읽는 일은 서버에서만(update194, QA 12/15): SDK 의 getDocs 는 서버에 안 닿으면 오류 없이 빈 목록을 줘서 붙인 이름을 지우고 시간표를 덮어썼다
+    core = (ROOT / "web" / "js" / "admin-core.js").read_text(encoding="utf-8")
+    assert not re.search(r"\bF\.getDocs?\(", js + core) and js.count("F.getDocFromServer(") == js.count("F.getDocsFromServer(") == 1
     assert 'throw err("ALREADY", { uid: other })' in js and "[신고] 닉네임 " in js  # 디자인 130판(update112)
     # 번호 바꾸기 부탁 메일 본문 두 줄(법무 11/17 ③), 옛 번호·지운 계정의 번호는 지우지 않고 '안 씀'으로(법무 11/17 ⓓ)
     assert "바꾸고 싶은 번호(여섯 자리):" in js and "&body=${encodeURIComponent(TAG_MAIL_BODY)}" in js
@@ -366,6 +369,11 @@ def test_friend_names():
     assert r["renamed"][-1] == ["f1", "철수2", None] and r["afterRename"] == ["f3"]  # 친구가 닉네임을 바꾸면 친구가 정한 이름으로
     assert r["afterUnfriend"] == ["f2"] and r["afterBlock"] is None and r["afterTheyLeft"] is None  # 끊기, 막기, 상대가 끊음
     assert r["beforeDelete"] == ["f1"] and r["afterDelete"] is None and r["signedOut"] is None  # 계정을 지우면 같이
+    # 서버에 안 닿으면(update194, QA 12/15) 모두 OFFLINE 이고, 붙인 이름과 서버 자료가 그대로다
+    off = r["offline"]
+    assert {k: off[k] for k in ("friends", "terms", "profile", "find", "request", "name", "unfriend", "remove")} == dict.fromkeys(
+        ("friends", "terms", "profile", "find", "request", "name", "unfriend", "remove"), "OFFLINE")
+    assert off["names"] == [["f1", "철수형"]] and off["kept"] is True and off["user"] == "me" and r["backOnline"] == [["f1", "철수형"]]
 
 
 def test_friend_names_sync():
@@ -390,6 +398,9 @@ def test_friend_names_sync():
     cleaned = {"f1": n("긴" * 12, "철수", "2026-12-11T00:00:00Z")}
     assert r["clean"] == cleaned and r["cleanServer"] == cleaned
     assert r["prune"] == {"before": ["f1", "f3", "f6"], "aliases": [["f6", None], ["f1", "철수형"]], "e": ["f1"], "server": ["f1"]}
+    # 서버에 안 닿으면(update194) 아무것도 쓰지 않고, 이어지면 다른 기기에서 고친 것을 받는다(전에는 이 기기 것을 다시 올려 덮었다)
+    assert r["offline"] == {"code": "OFFLINE", "state": "offline", "writes": 0, "title": "처음 이름"}
+    assert r["backOnline"] == {"title": "다른 기기에서 고친 이름", "server": "다른 기기에서 고친 이름", "state": "idle"}
 
 
 def test_grad_sync():
@@ -451,6 +462,7 @@ def test_sign_up_step():
     assert r["again"]["isNew"] is False and r["cancelExisting"] == {"removed": False} and r["afterCancelExisting"] is None
     assert r["third"]["isNew"] is True and r["cancelNew"] == {"removed": True} and r["deleted"] == ["u3"] and r["afterCancelNew"] is None
     assert r["resume"] is True and r["failDelete"] == {"removed": False} and r["offlineCancel"] == {"removed": False} and r["offlinePending"] is False
+    assert r["offlineSync"] == ["OFFLINE", "offline"]
     assert r["deletedEnd"] == ["u3"]
     assert r["invite"] == "https://archi142857.github.io/tt-wizard/f/#friend=%EC%98%81%ED%91%9C%23482193"  # 링크 미리보기 페이지 f/
     # 그날부터는 동의한 이용약관의 시행일과 서버 시각을 남긴다(update173: 처리방침 그다음 판을 12/3 에 올려 12/10 시행, 날은 한국 날짜)

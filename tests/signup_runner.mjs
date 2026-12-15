@@ -24,8 +24,8 @@ const fsM = {
   getFirestore: () => ({}),
   doc: (db, ...p) => ({ path: p.join("/") }),
   collection: (db, ...p) => ({ path: p.join("/") }),
-  getDoc: async (ref) => { if (globalThis.offline) throw Object.assign(new Error("offline"), { code: "unavailable" }); const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => d }; },
-  getDocs: async (col) => ({ docs: [...docs.entries()].filter(([k]) => k.startsWith(`${col.path}/`) && !k.slice(col.path.length + 1).includes("/"))
+  getDocFromServer: async (ref) => { if (globalThis.offline) throw Object.assign(new Error("offline"), { code: "unavailable" }); const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => d }; },
+  getDocsFromServer: async (col) => ({ docs: [...docs.entries()].filter(([k]) => k.startsWith(`${col.path}/`) && !k.slice(col.path.length + 1).includes("/"))
     .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })) }),
   setDoc: async (ref, data, opts) => { docs.set(ref.path, opts && opts.merge ? { ...(docs.get(ref.path) || {}), ...data } : data); },
   writeBatch: () => { const ops = []; return { set: (r, d, o) => ops.push(() => fsM.setDoc(r, d, o)), delete: (r) => ops.push(() => docs.delete(r.path)), commit: async () => { for (const f of ops) await f(); } }; },
@@ -85,6 +85,7 @@ setUser({ uid: "u6", email: "f@gmail.com" });
 globalThis.offline = true;
 out.offlineCancel = await account.cancelSignUp();
 out.offlinePending = await (async () => { setUser({ uid: "u7", email: "g@gmail.com" }); return account.signUpPending(); })();
+out.offlineSync = [await code(account.sync(store())), account.syncStatus().state]; // 화면은 '오프라인'으로 보인다(update194 전에는 FAILED 처럼 보였다)
 globalThis.offline = false;
 out.deletedEnd = [...deleted];
 out.invite = account.inviteLink({ nick: "영표", tag: "482193" });
