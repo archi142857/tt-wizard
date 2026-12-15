@@ -13519,6 +13519,7 @@ function showView(name, dir, extra = {}) {
     screenTab = tab;
     layoutViews(name);
     document.body.classList.toggle("tabbar-off", name === "map"); // 전체 화면 지도는 탭 막대를 덮는다
+    $("sidebar").inert = name === "map"; // 컴퓨터에서는 사이드바까지 덮으니 Tab 도 그리로 가지 않게(QA 12/15)
     document.body.classList.toggle("no-cta", name !== "input" && name !== "mine" && name !== "dept" && name !== "setup"); // 스낵바는 주요 버튼이 없는 화면에서 탭 막대 바로 위
     document.documentElement.classList.toggle("setup-on", firstScreen(name)); // 처음 화면(처음 안내, 로그인, 학과와 학번): 탭 막대·사이드바 없이 한 칸
     renderTabs();
