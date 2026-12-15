@@ -8357,6 +8357,7 @@ function makeCombo(input, list, { browse, all, current, pick, leave }) {
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
     setActive(q && c.shown.length ? 0 : -1); // 치면 첫 줄이 고르는 줄(Enter 로 바로)
+    if (document.body.classList.contains("is-typing")) seeSoon(); // 키보드가 목록을 가리면 칸을 올린다
     if (q) { clearTimeout(c.timer); c.timer = setTimeout(() => announce(c.shown.length ? `결과 ${c.shown.length}개` : "검색 결과 없음"), 500); }
   };
   const choose = (i) => { const x = c.shown[i]; if (!x) return; c.close(false); c.editing = false; pick(x); input.value = current(); };
@@ -8982,7 +8983,7 @@ function gradReqView() {
     else out.push(card(b.rows));
     if (rulesBtn) out.push(rulesBtn);
   }
-  out.push(h("p", { class: "gr-foot" }, "학교가 공개한 문서를 바탕으로 계산한 추정이에요. 학번과 학과, 개별 인정(동일 과목과 대체 과목, 학점 인정)에 따라 다를 수 있어요. 졸업 사정은 학과와 마이스누에서 최종 확인해 주세요."));
+  out.push(h("p", { class: "gr-foot" }, "학교가 공개한 문서를 바탕으로 추정한 결과예요. 학번과 학과, 개별 인정(동일 과목과 대체 과목, 학점 인정)에 따라 다를 수 있어요. 졸업 사정은 학과와 마이스누에서 최종 확인해 주세요."));
   const basis = R.basisText(base.index);
   out.push(h("p", { class: "gr-foot" }, basis ? `${basis} · ` : "", h("a", { href: "#sources", "data-go": "sources", "data-gk": "sources" }, "자료 출처")));
   return out;
@@ -11561,7 +11562,7 @@ const TOUR = "tour";
 const TOUR_TEXT = {
   mine: "수업과 일정을 넣어 한 주 시간표를 만들\u00a0수\u00a0있어요. 동선\u00a0확인하기로 그날 걷는 길도 볼\u00a0수\u00a0있어요.",
   explore: "들을 과목을 담으면 걷는 시간이 짧은 분반 조합부터 볼\u00a0수\u00a0있어요. 공강 요일과 점심시간도 정할\u00a0수\u00a0있어요.",
-  grad: "학과와 학번에 맞춘 졸업 요건과 남은 학점을 볼\u00a0수\u00a0있어요. 학교가 공개한 문서로 계산한 추정이라 실제와 다를\u00a0수\u00a0있어요.",
+  grad: "학과와 학번에 맞춘 졸업 요건과 남은 학점을 볼\u00a0수\u00a0있어요. 학교가 공개한 문서를 바탕으로 추정해서 실제와 다를\u00a0수\u00a0있어요.",
   friends: "로그인하고 닉네임으로 친구를 맺으면 서로의 시간표를 볼\u00a0수\u00a0있어요. 보이기 싫은 과목과 일정은 숨길\u00a0수\u00a0있어요.",
   theme: "앱 색을 기본, 라이트, 다크 가운데 고를\u00a0수\u00a0있어요. 12월에는 크리스마스 테마도 쓸\u00a0수\u00a0있어요.",
 };
@@ -13481,21 +13482,22 @@ function jumpVeil(on) {
 let snapUntil = 0; // 이때(ms)까지 화면 바꾸기를 움직이지 않는다: 홈 화면 위젯에서 그 요일 지도로 가는 동안(routeDay. 내 시간표 → 탐색 → 결과 → 지도)
 let swipeDir = 0; // 탭 사이 밀어 넘기기로 바꾸는 중: 1 다음 탭, -1 앞 탭(아래 '탭 사이 밀어 넘기기'. 다음 탭 전환이 쓰고 비운다)
 let viewDone = Promise.resolve(); // 마지막 화면 전환의 화면 바꾸기(apply)가 끝나면 풀린다. routeDay 가 기다린다(늦게 도는 apply 가 바로 바꾼 화면을 덮지 않게). switchTab 의 after 도
-// 사파리 엔진(아이폰의 모든 브라우저, 맥의 Safari). 졸업 요건 탭으로 갈 때는 움직이지 않고 바로 바꾼다: 화면이 바뀌는 동안 내용이 들어와 길이가 달라지면 페이지가 죽는다
-// (QA 12/15, 윈도우용 WebKit 27.2 에서 누를 때마다. 움직임을 끄면 죽지 않는다)
+// 사파리 엔진(아이폰의 모든 브라우저, 맥의 Safari)에서는 움직이지 않고 바로 바꾼다: 화면이 바뀌는 동안 내용이 들어와 길이가 달라지면 페이지가 죽는다
+// (QA 12/15, 윈도우용 WebKit 27.2. 졸업 요건 탭은 누를 때마다, 시간표 탭은 돌아올 때 42번에 18번. 움직임을 끄면 죽지 않는다)
 const WEBKIT = /AppleWebKit\//.test(navigator.userAgent) && !/Chrom(?:e|ium)\//.test(navigator.userAgent);
+let navRun = 0; // 화면 전환의 차례(앞 전환이 끝나며 다음 전환의 표시를 지우지 않게)
 function transition(apply, dir, name = "") {
   const swiped = dir === "tab" ? swipeDir : 0; // 탭 사이 밀어 넘기기면 새 화면이 민 쪽에서 들어온다(style.css swipe-next·swipe-prev)
   swipeDir = 0;
-  if (dir === "init" || Date.now() < snapUntil || !document.startViewTransition || reduceMotion.matches || document.visibilityState !== "visible") { apply(); return; }
-  if (WEBKIT && name === "grad") { viewDone = viewDone.then(apply).catch((e) => reportError(e)); return; } // 앞 전환의 apply 가 아직이면 그 뒤에(늦게 돌면 이 화면을 덮는다)
-  const root = document.documentElement;
+  if (dir === "init" || WEBKIT || Date.now() < snapUntil || !document.startViewTransition || reduceMotion.matches || document.visibilityState !== "visible") { apply(); return; }
+  const root = document.documentElement, run = ++navRun;
   if (swiped) dir = swiped > 0 ? "swipe-next" : "swipe-prev";
   root.dataset.nav = dir;
+  root.toggleAttribute("data-nav-full", name === "map" || screen === "map"); // 사이드바까지 덮는 화면으로 가거나 거기서 온다(style.css)
   const t = document.startViewTransition(apply);
   viewDone = t.updateCallbackDone.catch(() => null);
   t.ready.catch(() => null); // 바로 다음 전환이 이 전환을 건너뛰면 ready 가 거부된다('Transition was skipped'). 화면은 같고 콘솔만 조용히(백엔드 update134 참고)
-  const done = () => { if (root.dataset.nav === dir) delete root.dataset.nav; };
+  const done = () => { if (run === navRun) { delete root.dataset.nav; delete root.dataset.navFull; } };
   t.finished.then(done, done);
 }
 
@@ -13876,11 +13878,31 @@ const viewH = () => (vv ? vv.height * vv.scale : window.innerHeight);
 let fullH = 0; // 키보드 없을 때의 높이. 화면을 돌리면 다시 잰다
 let typingGrace = 0; // 초점을 받은 뒤 키보드가 올라오는 동안(버튼이 키보드를 따라 올라왔다 사라지지 않게 먼저 숨긴다)
 const typingField = (el) => !!el && ((el.tagName === "INPUT" && /^(search|text|url)$/.test(el.type)) || el.tagName === "TEXTAREA");
+// 앱은 키보드가 올라오는 사이 보이는 높이가 잠깐 몇 px 로 잡힐 때가 있고, 브라우저가 그 높이에 맞춰 밀면 쓰려던 칸이 화면 위로 사라진다(QA 12/15). 높이가 멈춘 뒤 칸이
+// 가려져 있으면 다시 보이게 한다. 키보드가 막 올라왔을 때와 목록을 열 때만 하고, 그새 화면에 손을 대면 그만둔다(스크롤한 것을 되돌리지 않게)
+let lastH = 0, seeUntil = 0, seeTimers = [];
+const seeStop = () => { for (const t of seeTimers) clearTimeout(t); };
+function seeSoon() { seeStop(); seeTimers = [250, 800].map((ms) => setTimeout(seeTyping, ms)); }
+document.addEventListener("pointerdown", () => { seeUntil = 0; seeStop(); }, { capture: true, passive: true });
+/** 쓰는 칸이 보이게. 고르기·치기 칸이면 그 아래 목록도 두 줄은 보이게 칸을 위로 올린다(눕힌 폰은 키보드 위가 150쯤이다) */
+function seeTyping() {
+  const el = document.activeElement;
+  if (!typingField(el) || !document.body.classList.contains("is-typing")) return;
+  el.scrollIntoView({ block: "nearest" });
+  const list = el.getAttribute("aria-expanded") === "true" && !el.closest("dialog") ? $(el.getAttribute("aria-controls")) : null;
+  if (!list) return;
+  const l = list.getBoundingClientRect(), end = vv ? vv.offsetTop + vv.height : window.innerHeight;
+  const up = el.getBoundingClientRect().top - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0); // 칸이 올라갈 수 있는 만큼
+  if (end - l.top < Math.min(l.height, 116)) window.scrollBy(0, Math.max(0, Math.min(l.bottom - end, up)));
+}
 function updateTyping() {
   const cur = viewH();
   if (cur > fullH) fullH = cur;
+  if (lastH - cur > 120) seeUntil = performance.now() + 1500; // 키보드가 올라온다
+  lastH = cur;
   const typing = typingField(document.activeElement) && coarsePointer.matches && (fullH - cur > 120 || performance.now() < typingGrace);
   document.body.classList.toggle("is-typing", typing);
+  if (typing && performance.now() < seeUntil) seeSoon();
   fitAddSheet(); // 폰의 과목 추가 시트는 키보드 위의 보이는 높이를 다 쓴다
 }
 document.addEventListener("focusin", (e) => { if (typingField(e.target)) { typingGrace = performance.now() + 800; updateTyping(); setTimeout(updateTyping, 850); } });
