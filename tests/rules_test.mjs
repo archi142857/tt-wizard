@@ -4,12 +4,16 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, writeBatch, Timestamp, serverTimestamp, deleteField } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, orderBy, limit, writeBatch, Timestamp, serverTimestamp, deleteField, getCountFromServer } from "firebase/firestore";
 
 // 의견 보내기 켜는 날(feedbackOpen)은 시험이 도는 날보다 뒤일 수 있어 해만 2020 으로 바꿔 넣는다(식은 그대로 돌려 본다. 날이 account.js 와 같은지는 test_account.py 가 글로 본다)
 const rulesFile = readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8");
-const rules = rulesFile.replace(/(function feedbackOpen\(\) \{\s*return request\.time >= timestamp\.date\()\d{4}/, (m, head) => `${head}2020`);
-if (rules === rulesFile) throw new Error("규칙에서 feedbackOpen 의 날을 못 찾았다");
+const openSince2020 = (text, name) => {
+  const out = text.replace(new RegExp(`(function ${name}\\(\\) \\{\\s*return request\\.time >= timestamp\\.date\\()\\d{4}`), (m, head) => `${head}2020`);
+  if (out === text) throw new Error(`규칙에서 ${name} 의 날을 못 찾았다`);
+  return out;
+};
+const rules = openSince2020(openSince2020(rulesFile, "feedbackOpen"), "membersOpen"); // 회원 명단을 여는 날(admin-core.js MEMBERS_FROM)도 같다
 const env = await initializeTestEnvironment({
   projectId: "demo-ttw",
   firestore: { rules, host: "127.0.0.1", port: 8085 },
@@ -212,17 +216,34 @@ await check("끊은 뒤 사본 막음", assertFails(getDocs(collection(db("A"), 
 // 잠금 풀기는 sha256(h|끝나는 때|차례) 증명(admin-core.js unlock 과 같은 셈)
 const sha = (t) => createHash("sha256").update(t, "utf8").digest("hex");
 const H1 = "a".repeat(64), H2 = "b".repeat(64), H3 = "c".repeat(64);
+// 관리자 기록(update195): 관리자의 쓰기는 같은 묶음에 기록(adminLog)과 그 이름표(adminLast: 기록의 이름과 같은 내용)가 있어야 한다(admin-core.js note 와 같은 꼴)
+const logOf = (uid, act, who = "", n = 1, over = {}) => ({ by: uid, at: serverTimestamp(), device: "Chrome · Windows", act, who, n, ...over });
+const logInto = (b, d, uid, act, who, over, last = {}) => {
+  const ref = doc(collection(d, "adminLog"));
+  b.set(ref, logOf(uid, act, who, 1, over));
+  b.set(doc(d, "adminLast", uid), { id: ref.id, at: serverTimestamp(), act, who, ...last });
+  return ref.id;
+};
+/** 기록과 같이 쓴다: put(b, d) 가 그 일의 쓰기를 넣는다 */
+const logged = (uid, act, who, put = () => {}, over = {}, last = {}) => {
+  const d = db(uid), b = writeBatch(d);
+  put(b, d);
+  logInto(b, d, uid, act, who, over, last);
+  return b.commit();
+};
+const setKey = (uid, owner, h) => logged(uid, "password", "", (b, d) => b.set(doc(d, "adminKeys", owner), { h }));
 // 넣어 보기(update143 보안 점검): 잠금 풀기 전에 sha256(h|차례)를 adminTries 에 남긴다(admin-core.js leaveTry 와 같은 셈). 한 시간 칸에 열 번까지
 const tryOf = async (uid) => { let t = null; await owner(async (d) => { const s = await getDoc(doc(d, "adminTries", uid)); t = s.exists() ? s.data() : null; }); return t; };
 const leave = async (uid, h, over = {}) => {
   const t = await tryOf(uid), n = over.n ?? ((t && t.n) || 0) + 1;
   const same = t && t.w && Date.now() < t.w.toMillis() + 3600000;
-  return setDoc(doc(db(uid), "adminTries", uid), { n, at: serverTimestamp(), guess: sha(`${h}|${n}`), w: same ? t.w : serverTimestamp(), k: same ? t.k + 1 : 1, ...over });
+  return logged(uid, "try", "", (b, d) => b.set(doc(d, "adminTries", uid),
+    { n, at: serverTimestamp(), guess: sha(`${h}|${n}`), w: same ? t.w : serverTimestamp(), k: same ? t.k + 1 : 1, ...over }));
 };
 // 잠금 풀기 쓰기만(넣어 보기 없이)
 const open = (uid, h, n, minutes = 30, proof = null) => {
   const until = Timestamp.fromMillis(Date.now() + minutes * 60000);
-  return setDoc(doc(db(uid), "adminSessions", uid), { until, proof: proof ?? sha(`${h}|${until.toMillis()}|${n}`), n });
+  return logged(uid, "open", "", (b, d) => b.set(doc(d, "adminSessions", uid), { until, proof: proof ?? sha(`${h}|${until.toMillis()}|${n}`), n }));
 };
 // 앱이 하는 대로: 넣어 보고 연다(넣어 본 값과 증명은 같은 h)
 const session = async (uid, h, n, minutes = 30, proof = null) => { await leave(uid, h); return open(uid, h, n, minutes, proof); };
@@ -230,14 +251,16 @@ await owner(async (d) => {
   await setDoc(doc(d, "admins", "OWN"), { on: true }); // 콘솔에서 만든 주인(role 칸 없음)
   await setDoc(doc(d, "admins", "AD2"), { role: "admin", added: new Date(), by: "OWN" }); // 주인이 더한 관리자
 });
-await check("관리자 아닌 사람 비밀번호 정하기 막음", assertFails(setDoc(doc(db("B"), "adminKeys", "B"), { h: H1 })));
-await check("남의 비밀번호 정하기 막음", assertFails(setDoc(doc(db("B"), "adminKeys", "OWN"), { h: H1 })));
-await check("비밀번호 꼴 아님 막음", assertFails(setDoc(doc(db("OWN"), "adminKeys", "OWN"), { h: "1234" })));
+await check("관리자 아닌 사람 비밀번호 정하기 막음", assertFails(setKey("B", "B", H1)));
+await check("남의 비밀번호 정하기 막음", assertFails(setKey("AD2", "OWN", H1)));
+await check("비밀번호 꼴 아님 막음", assertFails(setKey("OWN", "OWN", "1234")));
+await check("기록 없이 비밀번호 정하기 막음", assertFails(setDoc(doc(db("OWN"), "adminKeys", "OWN"), { h: H1 })));
+await check("다른 일의 기록으로 비밀번호 정하기 막음", assertFails(logged("OWN", "lock", "", (b, d) => b.set(doc(d, "adminKeys", "OWN"), { h: H1 }))));
 await check("아직 없는 비밀번호는 본인이 '없음'으로 읽음", assertSucceeds(getDoc(doc(db("OWN"), "adminKeys", "OWN"))));
-await check("주인 비밀번호 처음 정하기", assertSucceeds(setDoc(doc(db("OWN"), "adminKeys", "OWN"), { h: H1 })));
-await check("관리자 비밀번호 처음 정하기", assertSucceeds(setDoc(doc(db("AD2"), "adminKeys", "AD2"), { h: H2 })));
+await check("주인 비밀번호 처음 정하기", assertSucceeds(setKey("OWN", "OWN", H1)));
+await check("관리자 비밀번호 처음 정하기", assertSucceeds(setKey("AD2", "AD2", H2)));
 await check("정한 비밀번호 읽기 막음(본인도)", assertFails(getDoc(doc(db("OWN"), "adminKeys", "OWN"))));
-await check("잠긴 동안 비밀번호 바꾸기 막음", assertFails(setDoc(doc(db("OWN"), "adminKeys", "OWN"), { h: H2 })));
+await check("잠긴 동안 비밀번호 바꾸기 막음", assertFails(setKey("OWN", "OWN", H2)));
 await check("잠긴 관리자는 번호 문서 못 읽음", assertFails(getDoc(doc(db("OWN"), "numbers", "123456"))));
 await check("틀린 증명 막음", assertFails(session("OWN", H2, 1)));
 await check("차례 건너뛰기 막음", assertFails(session("OWN", H1, 2)));
@@ -245,36 +268,48 @@ await check("60분 넘게 열기 막음", assertFails(session("OWN", H1, 1, 90))
 await check("지난 때로 열기 막음", assertFails(session("OWN", H1, 1, -1)));
 await check("관리자 아닌 사람 열기 막음", assertFails(session("B", H1, 1)));
 const first = Timestamp.fromMillis(Date.now() + 20 * 60000), firstProof = sha(`${H1}|${first.toMillis()}|1`);
-await check("맞는 비밀번호로 열기", assertSucceeds((async () => { await leave("OWN", H1); await setDoc(doc(db("OWN"), "adminSessions", "OWN"), { until: first, proof: firstProof, n: 1 }); })()));
+const openWith = (uid, data) => logged(uid, "open", "", (b, d) => b.set(doc(d, "adminSessions", uid), data));
+await check("기록 없이 열기 막음(맞는 비밀번호라도)", assertFails((async () => { await leave("OWN", H1); await setDoc(doc(db("OWN"), "adminSessions", "OWN"), { until: first, proof: firstProof, n: 1 }); })()));
+await check("넣어 본 값은 맞고 증명이 틀리면 막음", assertFails((async () => { await leave("OWN", H1); await openWith("OWN", { until: first, proof: sha(`${H2}|${first.toMillis()}|1`), n: 1 }); })()));
+await check("여는 문서에 아는 칸만", assertFails((async () => { await leave("OWN", H1); await openWith("OWN", { until: first, proof: firstProof, n: 1, x: 1 }); })()));
+await check("관리자 아닌 사람의 잠그기 막음", assertFails(setDoc(doc(db("B"), "adminSessions", "B"), { until: serverTimestamp(), proof: "", n: 1 })));
+await check("맞는 비밀번호로 열기", assertSucceeds((async () => { await leave("OWN", H1); await openWith("OWN", { until: first, proof: firstProof, n: 1 }); })()));
 await check("열린 관리자는 번호 문서 읽음", assertSucceeds(getDoc(doc(db("OWN"), "numbers", "123456"))));
-await check("잠그기", assertSucceeds(setDoc(doc(db("OWN"), "adminSessions", "OWN"), { until: serverTimestamp(), proof: "", n: 2 })));
+await check("잠그기", assertSucceeds(logged("OWN", "lock", "", (b, d) => b.set(doc(d, "adminSessions", "OWN"), { until: serverTimestamp(), proof: "", n: 2 }))));
 await check("잠근 뒤 번호 문서 막음", assertFails(getDoc(doc(db("OWN"), "numbers", "123456"))));
-await check("지난 증명 다시 쓰기 막음", assertFails(setDoc(doc(db("OWN"), "adminSessions", "OWN"), { until: first, proof: firstProof, n: 1 })));
+await check("지난 증명 다시 쓰기 막음", assertFails(openWith("OWN", { until: first, proof: firstProof, n: 1 })));
 await check("다시 열기", assertSucceeds(session("OWN", H1, 3)));
-await check("열린 동안 비밀번호 바꾸기", assertSucceeds(setDoc(doc(db("OWN"), "adminKeys", "OWN"), { h: H1 })));
+await check("열린 동안 비밀번호 바꾸기", assertSucceeds(setKey("OWN", "OWN", H1)));
+await check("기록 없이 비밀번호 바꾸기 막음", assertFails(setDoc(doc(db("OWN"), "adminKeys", "OWN"), { h: H1 })));
 await check("남의 열린 시간 읽기 막음", assertFails(getDoc(doc(db("B"), "adminSessions", "OWN"))));
 await check("관리자(주인 아님) 열기", assertSucceeds(session("AD2", H2, 1)));
 await check("주인 아닌 관리자는 관리자 목록 막음", assertFails(getDocs(collection(db("AD2"), "admins"))));
 await check("주인은 관리자 목록", assertSucceeds(getDocs(collection(db("OWN"), "admins"))));
-await check("주인 아닌 관리자는 관리자 더하기 막음", assertFails(setDoc(doc(db("AD2"), "admins", "C"), { role: "admin", added: serverTimestamp(), by: "AD2" })));
-await check("주인으로 더하기 막음", assertFails(setDoc(doc(db("OWN"), "admins", "C"), { role: "owner", added: serverTimestamp(), by: "OWN" })));
-await check("닉네임 없는 계정 더하기 막음", assertFails(setDoc(doc(db("OWN"), "admins", "NOPROFILE"), { role: "admin", added: serverTimestamp(), by: "OWN" })));
-await check("주인이 관리자 더하기", assertSucceeds(setDoc(doc(db("OWN"), "admins", "C"), { role: "admin", added: serverTimestamp(), by: "OWN" })));
-await check("관리자 문서 고치기 막음", assertFails(setDoc(doc(db("OWN"), "admins", "C"), { role: "owner", added: serverTimestamp(), by: "OWN" })));
-await check("주인 아닌 관리자는 남의 비밀번호 처음으로 막음", assertFails(deleteDoc(doc(db("AD2"), "adminKeys", "OWN"))));
-await check("나를 빼기 막음", assertFails(deleteDoc(doc(db("OWN"), "admins", "OWN"))));
-await check("주인이 비밀번호 처음으로 돌리고 잠금", assertSucceeds((async () => {
-  const d = db("OWN"), b = writeBatch(d);
+const addAs = (by, uid, who, role = "admin", over = {}) => logged(by, "add", who, (b, d) => b.set(doc(d, "admins", uid), { role, added: serverTimestamp(), by, ...over }));
+const tagNow = async (uid) => { let v = ""; await owner(async (d) => { v = (await getDoc(doc(d, "profiles", uid))).data().tag; }); return v; };
+const tagC = await tagNow("C");
+await check("주인 아닌 관리자는 관리자 더하기 막음", assertFails(addAs("AD2", "C", tagC)));
+await check("주인으로 더하기 막음", assertFails(addAs("OWN", "C", tagC, "owner")));
+await check("닉네임 없는 계정 더하기 막음", assertFails(addAs("OWN", "NOPROFILE", "")));
+await check("기록 없이 관리자 더하기 막음", assertFails(setDoc(doc(db("OWN"), "admins", "C"), { role: "admin", added: serverTimestamp(), by: "OWN" })));
+await check("다른 번호를 적고 관리자 더하기 막음", assertFails(addAs("OWN", "C", "999999")));
+await check("남의 이름이나 기기 시각으로 관리자 더하기 막음", (async () => {
+  await assertFails(addAs("OWN", "C", tagC, "admin", { by: "AD2" }));
+  await assertFails(addAs("OWN", "C", tagC, "admin", { added: Timestamp.fromMillis(Date.now()) }));
+})());
+await check("관리자 문서에 아는 칸만", assertFails(addAs("OWN", "C", tagC, "admin", { memo: "글" })));
+await check("주인이 관리자 더하기", assertSucceeds(addAs("OWN", "C", tagC)));
+await check("관리자 문서 고치기 막음", assertFails(addAs("OWN", "C", tagC, "owner")));
+await check("주인 아닌 관리자는 남의 비밀번호 처음으로 막음", assertFails(logged("AD2", "reset", "", (b, d) => b.delete(doc(d, "adminKeys", "OWN")))));
+await check("나를 빼기 막음", assertFails(logged("OWN", "remove", "", (b, d) => b.delete(doc(d, "admins", "OWN")))));
+await check("기록 없이 비밀번호 처음으로 막음", (async () => { for (const c of ["adminKeys", "adminTries", "adminSessions"]) await assertFails(deleteDoc(doc(db("OWN"), c, "AD2"))); })());
+await check("주인이 비밀번호 처음으로 돌리고 잠금", assertSucceeds(logged("OWN", "reset", "", (b, d) => {
   b.delete(doc(d, "adminSessions", "AD2"));
   b.delete(doc(d, "adminKeys", "AD2"));
-  await b.commit();
-})()));
+})));
 await check("처음으로 돌린 관리자는 못 읽음", assertFails(getDocs(query(collection(db("AD2"), "reports"), where("state", "==", "open")))));
-await check("주인이 관리자 빼기", assertSucceeds((async () => {
-  const d = db("OWN"), b = writeBatch(d);
-  for (const c of ["adminSessions", "adminKeys", "admins"]) b.delete(doc(d, c, "C"));
-  await b.commit();
-})()));
+await check("기록 없이 관리자 빼기 막음", assertFails(deleteDoc(doc(db("OWN"), "admins", "C"))));
+await check("주인이 관리자 빼기", assertSucceeds(logged("OWN", "remove", tagC, (b, d) => { for (const c of ["adminSessions", "adminKeys", "admins"]) b.delete(doc(d, c, "C")); })));
 
 // 넣어 보기(update143 보안 점검: 무차별 대입 막기): 맞든 틀리든 남고(맞는지 알리지 않는다) 한 시간 칸에 열 번까지, 잠금 풀기는 2분 안에 남긴 맞는 값이 있어야
 await owner(async (d) => {
@@ -283,11 +318,13 @@ await owner(async (d) => {
 });
 const tryDoc = (n, extra = {}) => ({ n, at: serverTimestamp(), guess: H1, w: serverTimestamp(), k: 1, ...extra });
 await check("넣어 보기 없이 맞는 증명으로 열기 막음", assertFails(open("AD3", H3, 1)));
-await check("관리자 아닌 사람 넣어 보기 막음", assertFails(setDoc(doc(db("B"), "adminTries", "B"), tryDoc(1))));
-await check("남의 넣어 보기 쓰기 막음", assertFails(setDoc(doc(db("OWN"), "adminTries", "AD3"), tryDoc(1))));
-await check("넣어 보기 꼴 아님 막음", assertFails(setDoc(doc(db("AD3"), "adminTries", "AD3"), tryDoc(1, { guess: "1234" }))));
-await check("넣어 보기 때가 서버 시각이 아니면 막음", assertFails(setDoc(doc(db("AD3"), "adminTries", "AD3"), tryDoc(1, { at: Timestamp.fromMillis(Date.now()) }))));
-await check("넣어 보기 아는 칸만", assertFails(setDoc(doc(db("AD3"), "adminTries", "AD3"), tryDoc(1, { ok: true }))));
+const putTry = (by, uid, data) => logged(by, "try", "", (b, d) => b.set(doc(d, "adminTries", uid), data));
+await check("관리자 아닌 사람 넣어 보기 막음", assertFails(putTry("B", "B", tryDoc(1))));
+await check("남의 넣어 보기 쓰기 막음", assertFails(putTry("OWN", "AD3", tryDoc(1))));
+await check("넣어 보기 꼴 아님 막음", assertFails(putTry("AD3", "AD3", tryDoc(1, { guess: "1234" }))));
+await check("넣어 보기 때가 서버 시각이 아니면 막음", assertFails(putTry("AD3", "AD3", tryDoc(1, { at: Timestamp.fromMillis(Date.now()) }))));
+await check("넣어 보기 아는 칸만", assertFails(putTry("AD3", "AD3", tryDoc(1, { ok: true }))));
+await check("기록 없이 넣어 보기 막음", assertFails(setDoc(doc(db("AD3"), "adminTries", "AD3"), tryDoc(1))));
 await check("틀린 값도 넣어 보기는 받음(맞는지 알리지 않음)", assertSucceeds(leave("AD3", H1)));
 await check("틀린 값을 넣어 본 뒤 맞는 증명으로 열기 막음", assertFails(open("AD3", H3, 1)));
 await check("넣어 본 값 본인은 읽음", assertSucceeds(getDoc(doc(db("AD3"), "adminTries", "AD3"))));
@@ -310,9 +347,10 @@ await owner(async (d) => { // 넣어 본 지 3분 지난 것처럼
   await setDoc(doc(d, "adminTries", "AD3"), { ...s.data(), at: Timestamp.fromMillis(Date.now() - 3 * 60000) });
 });
 await check("2분 지난 넣어 보기로 열기 막음", assertFails(open("AD3", H3, 3)));
-await check("주인 아닌 관리자는 남의 넣어 보기 지우기 막음", assertFails(deleteDoc(doc(db("AD2"), "adminTries", "AD3"))));
-await check("주인이 관리자의 넣어 보기 지움", assertSucceeds(deleteDoc(doc(db("OWN"), "adminTries", "AD3"))));
-await check("나의 넣어 보기 지우기 막음", assertFails(deleteDoc(doc(db("AD3"), "adminTries", "AD3"))));
+const dropTry = (by, uid) => logged(by, "reset", "", (b, d) => b.delete(doc(d, "adminTries", uid)));
+await check("주인 아닌 관리자는 남의 넣어 보기 지우기 막음", assertFails(dropTry("AD2", "AD3")));
+await check("나의 넣어 보기 지우기 막음", assertFails(dropTry("AD3", "AD3")));
+await check("주인이 관리자의 넣어 보기 지움", assertSucceeds(dropTry("OWN", "AD3")));
 
 // 관리자가 번호 바꿔 주기: 번호와 열쇠만 바꾸고 닉네임은 그대로, 옛 번호는 거두고 옛 열쇠는 지운다(아래 ADM 은 열린 주인)
 await owner(async (d) => {
@@ -320,15 +358,14 @@ await owner(async (d) => {
   await setDoc(doc(d, "adminKeys", "ADM"), { h: H1 });
   await setDoc(doc(d, "adminSessions", "ADM"), { until: Timestamp.fromMillis(Date.now() + 30 * 60000), proof: "x", n: 1 });
 });
-const retag = (by, uid, nick, from, to, extra = {}) => {
-  const d = db(by), b = writeBatch(d);
+const retagPuts = (uid, nick, from, to, extra = {}) => (b, d) => {
   if (from) b.set(doc(d, "numbers", from), { retired: true });
   b.set(doc(d, "numbers", to), { uid });
   b.set(doc(d, "handles", key(nick, to)), { uid });
   if (from) b.delete(doc(d, "handles", key(nick, from)));
   b.update(doc(d, "profiles", uid), { tag: to, handle: key(nick, to), updated: new Date(), ...extra });
-  return b.commit();
 };
+const retag = (by, uid, nick, from, to, extra = {}, who = `${from},${to}`) => logged(by, "retag", who, retagPuts(uid, nick, from, to, extra));
 await check("관리자 문서 스스로 만들기 막음", assertFails(setDoc(doc(db("A"), "admins", "A"), { role: "admin", added: serverTimestamp(), by: "A" })));
 await check("내 관리자 문서 읽기", assertSucceeds(getDoc(doc(db("ADM"), "admins", "ADM"))));
 await check("남의 관리자 문서 읽기 막음", assertFails(getDoc(doc(db("A"), "admins", "ADM"))));
@@ -347,18 +384,33 @@ await check("남은 번호·열쇠 남이 정리 막음", assertFails((async () 
   b.delete(doc(d, "handles", "유령#0777"));
   await b.commit();
 })()));
-await check("관리자도 쓰는 열쇠 지우기 막음", assertFails(deleteDoc(doc(db("ADM"), "handles", "친구#123456"))));
-await check("관리자가 지운 계정의 번호·열쇠 정리", assertSucceeds((async () => {
-  const d = db("ADM"), b = writeBatch(d);
-  b.set(doc(d, "numbers", "777777"), { retired: true });
-  b.delete(doc(d, "handles", "유령#0777"));
-  await b.commit();
-})()));
+await check("관리자도 쓰는 열쇠 지우기 막음", assertFails(logged("ADM", "clean", "123456", (b, d) => b.delete(doc(d, "handles", "친구#123456")))));
+const cleanGone = (b, d) => { b.set(doc(d, "numbers", "777777"), { retired: true }); b.delete(doc(d, "handles", "유령#0777")); };
+await check("기록 없이 정리 막음", assertFails((async () => { const d = db("ADM"), b = writeBatch(d); cleanGone(b, d); await b.commit(); })()));
+await check("정리한 번호를 다 적지 않으면 막음", assertFails(logged("ADM", "clean", "777777", cleanGone)));
+await check("관리자가 지운 계정의 번호·열쇠 정리", assertSucceeds(logged("ADM", "clean", "777777,0777", cleanGone)));
+// 한 묶음에 여섯까지(admin-core.js CLEAN_STEP): 규칙은 묶음 하나에서 다른 문서를 20개까지 볼 수 있고, 하나마다 이름표와 그 계정의 프로필을 본다
+await owner(async (d) => { for (let i = 0; i < 6; i++) await setDoc(doc(d, "numbers", `77770${i}`), { uid: `GONE${i}` }); });
+const six = [...Array(6)].map((_, i) => `77770${i}`);
+await check("한 번에 여섯 정리", assertSucceeds(logged("ADM", "clean", six.join(","), (b, d) => { for (const n of six) b.set(doc(d, "numbers", n), { retired: true }); })));
 await check("관리자 아니면 남의 번호 바꾸기 막음", assertFails(retag("C", "B", "친구", "123456", "100007")));
+await check("프로필과 다른 열쇠 만들기 막음", assertFails(setDoc(doc(db("B"), "handles", "딴이름#123456"), { uid: "B" })));
+await check("관리자가 프로필만 바꾸기 막음(번호와 열쇠 없이)", assertFails(logged("ADM", "retag", "123456,100007", (b, d) => b.update(doc(d, "profiles", "B"), { tag: "100007", handle: "친구#100007", updated: new Date() }))));
+await check("관리자가 딴 닉네임의 열쇠 달기 막음", assertFails(logged("ADM", "retag", "123456,100007", (b, d) => {
+  b.set(doc(d, "numbers", "123456"), { retired: true });
+  b.set(doc(d, "numbers", "100007"), { uid: "B" });
+  b.set(doc(d, "handles", "딴이름#100007"), { uid: "B" });
+  b.delete(doc(d, "handles", "친구#123456"));
+  b.update(doc(d, "profiles", "B"), { tag: "100007", handle: "딴이름#100007", updated: new Date() });
+})));
 await check("관리자도 닉네임은 못 바꿈", assertFails(retag("ADM", "B", "친구", "123456", "100007", { nick: "딴이름" })));
-await check("관리자도 번호 표만 바꾸기 막음", assertFails(setDoc(doc(db("ADM"), "numbers", "100008"), { uid: "B" })));
-await check("관리자도 쓰는 번호 거두기 막음", assertFails(setDoc(doc(db("ADM"), "numbers", "123456"), { retired: true })));
-await check("번호 지우기는 아무도 못 함", assertFails(deleteDoc(doc(db("ADM"), "numbers", "123456"))));
+await check("관리자도 번호 표만 바꾸기 막음", assertFails(logged("ADM", "retag", "100008", (b, d) => b.set(doc(d, "numbers", "100008"), { uid: "B" }))));
+await check("관리자도 쓰는 번호 거두기 막음", assertFails(logged("ADM", "clean", "123456", (b, d) => b.set(doc(d, "numbers", "123456"), { retired: true }))));
+await check("번호 지우기는 아무도 못 함", assertFails(logged("ADM", "clean", "123456", (b, d) => b.delete(doc(d, "numbers", "123456")))));
+await check("기록 없이 번호 바꿔 주기 막음", assertFails((async () => { const d = db("ADM"), b = writeBatch(d); retagPuts("B", "친구", "123456", "100007")(b, d); await b.commit(); })()));
+await check("옛 번호를 안 적고 번호 바꿔 주기 막음", assertFails(retag("ADM", "B", "친구", "123456", "100007", {}, "100007")));
+await check("잠긴 관리자가 번호 바꿔 주기 막음", assertFails(retag("AD2", "B", "친구", "123456", "100007")));
+await check("잠긴 관리자가 잠그기로 적고 번호 바꿔 주기 막음", assertFails(logged("AD2", "lock", "", retagPuts("B", "친구", "123456", "100007"))));
 await check("관리자가 번호 바꿔 주기", assertSucceeds(retag("ADM", "B", "친구", "123456", "100007")));
 await check("바뀐 번호로 찾기", (async () => {
   const s = await getDoc(doc(db("A"), "handles", "친구#100007"));
@@ -373,15 +425,15 @@ await check("관리자도 거둔 번호 다시 주기 막음", assertFails(retag
 await check("바뀐 뒤 본인은 그대로 쓴다", assertSucceeds(setDoc(doc(db("B"), "profiles", "B"), prof("친구", "100007", { showSchool: false, school: false }))));
 await check("관리자가 옛 네 자리 사람에게 번호", assertSucceeds((async () => {
   await legacy("F", "옛친구", "0001");
-  const d = db("ADM"), b = writeBatch(d);
-  b.set(doc(d, "numbers", "100009"), { uid: "F" });
-  b.set(doc(d, "handles", "옛친구#100009"), { uid: "F" });
-  b.delete(doc(d, "handles", "옛친구#0001"));
-  b.update(doc(d, "profiles", "F"), { tag: "100009", handle: "옛친구#100009", updated: new Date() });
-  await b.commit();
+  await logged("ADM", "retag", "0001,100009", (b, d) => {
+    b.set(doc(d, "numbers", "100009"), { uid: "F" });
+    b.set(doc(d, "handles", "옛친구#100009"), { uid: "F" });
+    b.delete(doc(d, "handles", "옛친구#0001"));
+    b.update(doc(d, "profiles", "F"), { tag: "100009", handle: "옛친구#100009", updated: new Date() });
+  });
 })()));
 
-// 닉네임 신고: 본인 이름으로 만들기만, 같은 사람은 하루 한 번. 읽기·처리 표시·지우기는 관리자만
+// 닉네임 신고: 본인 이름으로 만들기만, 같은 사람은 하루 한 번. 읽기와 처리 표시는 관리자만, 지우기는 콘솔에서만(update195)
 const rep = (by, target, extra = {}, day = today) => setDoc(doc(db(by), "reports", `${by}_${target}_${day}`),
   { reporter: by, target, handle: "친구#100007", reason: "nick", note: "", created: serverTimestamp(), state: "open", ...extra });
 await check("기기 시각으로 신고 막음(update143)", assertFails(rep("A", "B", { created: new Date(Date.now() + 86400000 * 365) })));
@@ -400,10 +452,79 @@ await check("신고 고치기·지우기 막음(신고한 사람도)", (async ()
   await assertFails(updateDoc(doc(db("A"), "reports", `A_B_${today}`), { note: "고침" }));
   await assertFails(deleteDoc(doc(db("A"), "reports", `A_B_${today}`)));
 })());
-await check("관리자도 신고 내용 고치기 막음", assertFails(updateDoc(doc(db("ADM"), "reports", `A_B_${today}`), { note: "고침" })));
-await check("관리자도 기기 시각으로 처리 표시 막음", assertFails(updateDoc(doc(db("ADM"), "reports", `A_B_${today}`), { state: "closed", closed: new Date() })));
-await check("관리자 처리 표시", assertSucceeds(updateDoc(doc(db("ADM"), "reports", `A_B_${today}`), { state: "closed", closed: serverTimestamp() })));
-await check("관리자는 지운다(처리하고 1년 뒤)", assertSucceeds(deleteDoc(doc(db("ADM"), "reports", `A_B_${today}`))));
+const closeAs = (data, act = "close") => logged("ADM", act, "100007", (b, d) => b.update(doc(d, "reports", `A_B_${today}`), data));
+await check("관리자도 신고 내용 고치기 막음", assertFails(closeAs({ note: "고침" })));
+await check("관리자도 기기 시각으로 처리 표시 막음", assertFails(closeAs({ state: "closed", closed: new Date() })));
+await check("기록 없이 처리 표시 막음", assertFails(updateDoc(doc(db("ADM"), "reports", `A_B_${today}`), { state: "closed", closed: serverTimestamp() })));
+await check("관리자 처리 표시", assertSucceeds(closeAs({ state: "closed", closed: serverTimestamp() })));
+await check("관리자도 신고 지우기 막음(콘솔에서만)", assertFails(logged("ADM", "clean", "100007", (b, d) => b.delete(doc(d, "reports", `A_B_${today}`)))));
+
+// 회원 명단(update195, 법무 12/15): 닉네임을 정한 계정의 목록은 여는 날부터 잠금을 푼 관리자만. 여기서는 여는 날의 해를 2020 으로 바꿔 넣었다
+const list50 = (uid) => getDocs(query(collection(db(uid), "profiles"), orderBy("nick"), limit(50)));
+await check("회원 명단 막음(관리자 아님)", assertFails(list50("B")));
+await check("회원 수 세기 막음(관리자 아님)", assertFails(getCountFromServer(collection(db("B"), "profiles"))));
+await check("회원 명단 막음(잠긴 관리자)", assertFails(list50("AD2")));
+await check("회원 명단은 연 관리자만", assertSucceeds(list50("ADM")));
+await check("회원 수 세기는 연 관리자만", assertSucceeds(getCountFromServer(collection(db("ADM"), "profiles"))));
+await check("연 관리자도 남의 계정 문서(성적, 학과) 막음", assertFails(getDoc(doc(db("ADM"), "users", "B"))));
+
+// 관리자 기록(update195): 본인 이름과 서버 시각으로 만들기만, 읽기는 주인만, 고치기와 지우기는 아무도 못 함
+await check("기록만 남기기(명단 열람)", assertSucceeds(logged("ADM", "members", "all")));
+await check("관리자 아닌 사람 기록 막음", assertFails(logged("B", "lock", "")));
+await check("남의 이름으로 기록 막음", assertFails(logged("ADM", "members", "all", undefined, { by: "OWN" })));
+await check("기기 시각으로 기록 막음", assertFails(logged("ADM", "members", "all", undefined, { at: Timestamp.fromMillis(Date.now() - 5000) })));
+await check("모르는 일 기록 막음", assertFails(logged("ADM", "peek", "all")));
+await check("기록에 닉네임 막음", assertFails(logged("ADM", "members", "친구#100007")));
+await check("기록에 아는 칸만", assertFails(logged("ADM", "members", "all", undefined, { note: "글" })));
+await check("긴 기기 이름 막음", assertFails(logged("ADM", "members", "all", undefined, { device: "가".repeat(41) })));
+await check("잠긴 관리자는 명단 기록 막음", assertFails(logged("AD2", "members", "all")));
+await check("잠긴 관리자도 넣어 보기 기록은 받음", assertSucceeds(logged("AD2", "try", "")));
+await check("이름표(adminLast) 없이 기록 막음", assertFails(setDoc(doc(collection(db("ADM"), "adminLog")), logOf("ADM", "members", "all"))));
+await check("기록 없이 이름표만 막음", assertFails(setDoc(doc(db("ADM"), "adminLast", "ADM"), { id: "none", at: serverTimestamp(), act: "members", who: "all" })));
+await check("이름표와 기록의 일이 다르면 막음", assertFails(logged("ADM", "members", "all", undefined, {}, { act: "close" })));
+await check("이름표와 기록의 번호가 다르면 막음", assertFails(logged("ADM", "close", "100007", undefined, {}, { who: "100008" })));
+await check("이름표를 기기 시각으로 막음", assertFails(logged("ADM", "members", "all", undefined, {}, { at: Timestamp.fromMillis(Date.now() - 5000) })));
+await check("이름표에 아는 칸만", assertFails(logged("ADM", "members", "all", undefined, {}, { note: "글" })));
+await check("내 기록을 남기면서 남의 이름표까지 바꾸기 막음", assertFails((async () => {
+  const d = db("ADM"), b = writeBatch(d), id = logInto(b, d, "ADM", "members", "all");
+  b.set(doc(d, "adminLast", "OWN"), { id, at: serverTimestamp(), act: "members", who: "all" });
+  await b.commit();
+})()));
+await check("한 묶음에 기록 둘 막음", assertFails((async () => {
+  const d = db("ADM"), b = writeBatch(d);
+  logInto(b, d, "ADM", "members", "all");
+  logInto(b, d, "ADM", "members", "all");
+  await b.commit();
+})()));
+await check("기록의 번호가 너무 많으면 막음", assertFails(logged("ADM", "clean", Array(30).fill("100007").join(","))));
+await check("기록의 수는 0 이상 정수만", (async () => {
+  await assertFails(logged("ADM", "members", "all", undefined, { n: -1 }));
+  await assertFails(logged("ADM", "members", "all", undefined, { n: "3" }));
+})());
+let oldLog = "";
+await owner(async (d) => { oldLog = (await getDoc(doc(d, "adminLast", "ADM"))).data().id; });
+await check("지난 이름표에 기대어 비밀번호 바꾸기 막음", assertFails((async () => {
+  await setKey("ADM", "ADM", H1); // 마지막 이름표가 '비밀번호'가 되게
+  await setDoc(doc(db("ADM"), "adminKeys", "ADM"), { h: H2 });
+})()));
+await owner(async (d) => { oldLog = (await getDoc(doc(d, "adminLast", "ADM"))).data().id; }); // 비밀번호를 바꾼 기록
+await check("지난 기록을 다시 가리키는 이름표 막음", assertFails((async () => {
+  const d = db("ADM"), b = writeBatch(d);
+  b.set(doc(d, "adminKeys", "ADM"), { h: H2 });
+  b.set(doc(d, "adminLast", "ADM"), { id: oldLog, at: serverTimestamp(), act: "password", who: "" });
+  await b.commit();
+})()));
+await check("기록 고치기 막음(주인도)", assertFails(updateDoc(doc(db("ADM"), "adminLog", oldLog), { act: "lock" })));
+await check("기록 지우기 막음(주인도)", assertFails(deleteDoc(doc(db("ADM"), "adminLog", oldLog))));
+await check("기록 읽기는 주인만", assertSucceeds(getDocs(query(collection(db("ADM"), "adminLog"), orderBy("at", "desc"), limit(50)))));
+await owner(async (d) => { // AD2 를 열어 둔 관리자(주인 아님)로
+  await setDoc(doc(d, "adminKeys", "AD2"), { h: H2 });
+  await setDoc(doc(d, "adminSessions", "AD2"), { until: Timestamp.fromMillis(Date.now() + 30 * 60000), proof: "x", n: 1 });
+});
+await check("주인 아닌 관리자는 기록 읽기 막음", assertFails(getDocs(collection(db("AD2"), "adminLog"))));
+await check("관리자 아닌 사람 기록 읽기 막음", assertFails(getDocs(collection(db("B"), "adminLog"))));
+await check("이름표 읽기 막음", assertFails(getDoc(doc(db("ADM"), "adminLast", "ADM"))));
+await check("기록이 없어도 잠그기는 됨", assertSucceeds(setDoc(doc(db("AD2"), "adminSessions", "AD2"), { until: serverTimestamp(), proof: "", n: 2 })));
 
 // 계정 지우기: 번호는 프로필을 같이 지울 때만 거둔다('안 씀'으로 남김). 닉네임이 든 열쇠는 지운다
 await check("프로필 두고 내 번호 거두기 막음", assertFails(setDoc(doc(db("A"), "numbers", "482193"), { retired: true })));

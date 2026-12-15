@@ -12,6 +12,9 @@
 //   4. 넣어 보기(update143 보안 점검: 무차별 대입 막기): 틀린 잠금 풀기는 아무것도 남기지 않아서, 풀기 전에 넣어 본 값 sha256(h|차례)를 adminTries/{uid} 에
 //      먼저 남긴다. 규칙은 맞든 틀리든 받되(맞는지 알려 주지 않는다) 한 시간에 TRIES_PER_HOUR 번까지만 받고, 잠금 풀기는 2분 안에 남긴 값이 맞을 때만 된다.
 //      그래서 관리자 구글 계정을 가진 사람도 한 시간에 열 번 넘게 넣어 보지 못한다. 그래도 비밀번호는 길게 정한다(MIN_PASSWORD 자 이상, 문장처럼).
+//   5. 관리자 기록(update195, 법무 12/15): 한 일을 adminLog 에 남긴다. 누가(uid), 언제(서버 시각), 어느 기기(브라우저와 운영체제 이름), 무엇을, 누구 것(계정 번호), 몇 사람이나 몇 건.
+//      닉네임과 신고 글은 적지 않는다. 바꾸는 일은 같은 쓰기에 기록이 들어 있을 때만 규칙이 받고, 목록을 보는 일은 여기서 기록을 먼저 남긴 뒤에 읽는다(남기지 못하면 읽지 않는다).
+//      아무도 고치거나 지우지 못하고, 1년이 지나면 콘솔에서 지운다(처리방침 제4조).
 //
 //   state()                        → { role: 'owner'|'admin'|null, key: 'set'|'none', until: ISO|null }   관리자인가·비밀번호를 정했나·언제까지 열려 있나
 //   setPassword(pw)                → { until }   처음 한 번(비밀번호가 없을 때). 정하면 바로 연다. 짧으면 SHORT, 관리자가 아니거나 이미 정했으면 NOT_ALLOWED
@@ -23,6 +26,9 @@
 //   retag(text, tag)               → { nick, tag, from }   번호 바꿔 주기(닉네임#번호·번호만·옛 닉네임#네 자리). BAD_HANDLE·BAD_TAG·NOT_FOUND·TAKEN·LOCKED
 //   reports({ all }?)              → [{ id, reporter, target, handle, reason, note, state, created, closed }]   닉네임 신고(새것 먼저, 처음엔 처리 안 한 것만)
 //   closeReport(id)                처리 표시
+//   members({ after }?)            → { rows: [{ uid, nick, tag, school }], total, next }   회원 명단(닉네임을 정한 계정만, 닉네임 차례로 MEMBERS_PAGE 명씩). 더 있으면 next 를
+//                                  다음 after 로 준다. MEMBERS_FROM(처리방침 12/24 판 시행일) 전에는 NOT_YET
+//   logs({ after }?)               → { rows: [{ id, at, act, who, n, device, by, me }], next }   관리자 기록(새것 먼저, LOGS_PAGE 줄씩). 주인만. by 는 '닉네임#번호'(없으면 빈 글)
 //   orphans()                      → { numbers, handles }   지운 계정이 남긴 번호·찾는 열쇠(그 uid 의 프로필이 없는 것)
 //   cleanOrphans(found)            → { numbers, handles }(정리한 수)   번호는 '안 씀', 열쇠는 지운다
 //   admins()                       → [{ uid, role, nick, tag, added, me }]   주인만. 주인 먼저
@@ -30,6 +36,7 @@
 //   removeAdmin(uid)               주인만, 나는 못 뺀다. 그 사람의 비밀번호·열린 시간도 같이 지운다
 //   resetPassword(uid)             주인만. 그 사람 비밀번호를 처음으로(다음에 들어올 때 새로 정한다)
 // 잠겼거나(시간이 지났거나) 그 일을 할 수 없는 계정이면 LOCKED
+// 시험(tests/rules_test.mjs, account_e2e.mjs)은 에뮬레이터의 지어낸 계정으로만 돌린다. 실제 명단은 주인만 연다(법무 12/15: 다른 곳에서 열면 회원 정보가 밖으로 나간다)
 
 import { firestore, readDoc, readDocs } from "./account.js";
 import { parseHandle, handleKey, isNumber } from "./sync.js";
@@ -37,6 +44,10 @@ import { parseHandle, handleKey, isNumber } from "./sync.js";
 export const SESSION_MINUTES = 30;
 export const MIN_PASSWORD = 10;
 export const TRIES_PER_HOUR = 10; // 서버 규칙(adminTries)과 같다
+export const MEMBERS_FROM = "2026-12-24"; // 회원 명단을 여는 날(한국 날짜, 처리방침 12/24 판 시행일). 서버 규칙 membersOpen 과 같은 날
+export const MEMBERS_PAGE = 50;
+export const LOGS_PAGE = 50;
+const CLEAN_STEP = 6; // 한 번에 정리하는 문서 수: 규칙은 쓰기 묶음 하나에서 다른 문서를 20개까지만 볼 수 있고, 하나 정리할 때마다 둘(adminLast, 그 계정의 프로필)을 본다
 const ROUNDS = 210000;
 const HOUR = 3600000;
 
@@ -72,6 +83,36 @@ async function sessionOf(db, F, uid) {
 }
 const untilOf = (s) => (s && s.until && typeof s.until.toMillis === "function" && s.until.toMillis() > Date.now() ? new Date(s.until.toMillis()).toISOString() : null);
 
+// ---------------------------------------------------------------- 관리자 기록(머리말 5)
+
+/** 브라우저와 운영체제 이름만(예: 'Chrome · Windows'). 판 번호나 기기 이름은 적지 않는다. 둘 다 모르면 '기기 모름'(저장한 뒤에는 못 고친다) */
+export function deviceName(ua = (globalThis.navigator && globalThis.navigator.userAgent) || "") {
+  const pick = (list) => (list.find(([re]) => re.test(ua)) || [null, ""])[1];
+  const browser = pick([[/Edg(e|A|iOS)?\//, "Edge"], [/OPR\//, "Opera"], [/Whale\//, "Whale"], [/SamsungBrowser\//, "Samsung Internet"],
+    [/Firefox\/|FxiOS\//, "Firefox"], [/Chrome\/|CriOS\//, "Chrome"], [/Safari\//, "Safari"]]); // Edge 와 Whale 의 글에도 Chrome 이, Chrome 의 글에도 Safari 가 있다
+  const os = pick([[/Windows/, "Windows"], [/Android/, "Android"], [/iPhone|iPad|iPod/, "iOS"], [/Mac OS X|Macintosh/, "macOS"], [/CrOS/, "ChromeOS"], [/Linux/, "Linux"]]);
+  return [browser, os].filter(Boolean).join(" · ") || "기기 모름";
+}
+
+/** '닉네임#번호'의 번호만(없거나 꼴이 다르면 빈 글) */
+const numberIn = (handle) => (/#([0-9]{4}|[0-9]{6})$/.exec(String(handle || "")) || ["", ""])[1];
+
+/** 기록 하나를 쓰기 묶음 b(writeBatch 나 transaction)에 넣는다. who: 계정 번호(여럿이면 배열)나 'all'.
+ *  adminLast 에는 같은 내용을 한 번 더 적는다: 규칙이 이 문서 하나만 보고 기록이 같이 남는지 안다(firestore.rules '관리자 기록') */
+function note(b, { uid, db, F }, act, who = "", n = 0) {
+  const ref = F.doc(F.collection(db, "adminLog")), whose = [...new Set([who].flat().filter(Boolean))].join(",");
+  b.set(ref, { by: uid, at: F.serverTimestamp(), device: deviceName(), act, who: whose, n });
+  b.set(F.doc(db, "adminLast", uid), { id: ref.id, at: F.serverTimestamp(), act, who: whose });
+}
+
+/** 목록을 읽기 전에 남기는 기록. 남기지 못하면 오류가 나서 읽지 않는다 */
+async function noteFirst(ctx, act, who, n) {
+  const b = ctx.F.writeBatch(ctx.db);
+  note(b, ctx, act, who, n);
+  await b.commit();
+}
+const countOf = async (F, q) => (await F.getCountFromServer(q)).data().count;
+
 // ---------------------------------------------------------------- 잠금
 
 export async function state() {
@@ -94,7 +135,7 @@ export async function state() {
 
 export async function setPassword(password) {
   if (String(password ?? "").length < MIN_PASSWORD) throw err("SHORT");
-  const { uid, db, F } = await firestore();
+  const ctx = await firestore(), { uid, db, F } = ctx;
   let had = true;
   try {
     had = (await readDoc(F, F.doc(db, "adminKeys", uid))).exists();
@@ -104,11 +145,18 @@ export async function setPassword(password) {
   if (had) throw err("NOT_ALLOWED");
   const h = await derive(uid, password);
   try {
-    await F.setDoc(F.doc(db, "adminKeys", uid), { h });
+    await setKey(ctx, h);
   } catch (e) {
     throw err(e && e.code === "permission-denied" ? "NOT_ALLOWED" : "FAILED", { cause: e }); // 관리자가 아니거나 이미 정했다
   }
   return unlock(password);
+}
+
+function setKey(ctx, h) {
+  const { uid, db, F } = ctx, b = F.writeBatch(db);
+  b.set(F.doc(db, "adminKeys", uid), { h });
+  note(b, ctx, "password");
+  return b.commit();
 }
 
 /** 넣어 본 값을 먼저 남긴다(규칙 adminTries: 한 시간 칸에 TRIES_PER_HOUR 번까지, 맞는지는 알려 주지 않는다). 넘으면 TOO_MANY */
@@ -126,7 +174,12 @@ async function leaveTry(db, F, uid, h) {
   const same = start !== null ? { w: t.w, k: (Number.isInteger(t.k) ? t.k : 0) + 1 } : null, fresh = { w: F.serverTimestamp(), k: 1 };
   const inWindow = start !== null && Date.now() < start + HOUR;
   if (inWindow && same.k > TRIES_PER_HOUR) throw err("TOO_MANY", { retry });
-  const write = (win) => F.setDoc(F.doc(db, "adminTries", uid), { n, at: F.serverTimestamp(), guess, ...win });
+  const write = (win) => {
+    const b = F.writeBatch(db);
+    b.set(F.doc(db, "adminTries", uid), { n, at: F.serverTimestamp(), guess, ...win });
+    note(b, { uid, db, F }, "try");
+    return b.commit();
+  };
   try {
     await write(inWindow ? same : fresh);
   } catch (e) {
@@ -143,14 +196,17 @@ async function leaveTry(db, F, uid, h) {
 }
 
 export async function unlock(password) {
-  const { uid, db, F } = await firestore();
+  const ctx = await firestore(), { uid, db, F } = ctx;
   const h = await derive(uid, String(password ?? ""));
   await leaveTry(db, F, uid, h); // 넣어 보기를 먼저 남긴다(틀려도 남아서 한 시간에 열 번까지)
   const s = await sessionOf(db, F, uid), n = ((s && s.n) || 0) + 1;
   const until = Date.now() + SESSION_MINUTES * 60000;
   const proof = await sha256(`${h}|${until}|${n}`);
   try {
-    await F.setDoc(F.doc(db, "adminSessions", uid), { until: F.Timestamp.fromMillis(until), proof, n });
+    const b = F.writeBatch(db);
+    b.set(F.doc(db, "adminSessions", uid), { until: F.Timestamp.fromMillis(until), proof, n });
+    note(b, ctx, "open");
+    await b.commit();
   } catch (e) {
     throw err(e && e.code === "permission-denied" ? "WRONG_PASSWORD" : "FAILED", { cause: e });
   }
@@ -158,16 +214,27 @@ export async function unlock(password) {
 }
 
 export async function lock() {
-  const { uid, db, F } = await firestore();
-  const s = await sessionOf(db, F, uid);
-  if (s) {
-    try {
-      await F.setDoc(F.doc(db, "adminSessions", uid), { until: F.serverTimestamp(), proof: "", n: (s.n || 0) + 1 });
-    } catch (e) {
-      throw denied(e);
-    }
+  const ctx = await firestore(), { uid, db, F } = ctx;
+  try {
+    const s = await readDoc(F, F.doc(db, "adminSessions", uid)); // 읽지 못하면 OFFLINE: 잠그지 않은 것을 잠갔다고 하지 않는다
+    if (s.exists()) await endSession(ctx, s.data().n);
+  } catch (e) {
+    throw denied(e);
   }
   await reconnect(db, F);
+}
+
+/** 열린 시간을 지금으로 끝낸다(n: 지금 차례). 기록과 같이 쓰되, 기록이 막히는 때에도 잠그기는 한다(규칙도 잠그기만은 기록 없이 받는다).
+ *  로그아웃할 때 account.js 의 lockAdmin 도 부른다 */
+export async function endSession(ctx, n) {
+  const { uid, db, F } = ctx, ref = F.doc(db, "adminSessions", uid), end = { until: F.serverTimestamp(), proof: "", n: (n || 0) + 1 };
+  const b = F.writeBatch(db);
+  b.set(ref, end);
+  note(b, ctx, "lock");
+  await b.commit().catch((e) => {
+    if (!(e && e.code === "permission-denied")) throw e;
+    return F.setDoc(ref, end);
+  });
 }
 
 /** 연결을 한 번 끊었다 잇는다: 열려 있던 동안 맺은 읽기 연결이 잠근 뒤에도 남아 읽히는 일이 없게(에뮬레이터에서 본 것, 쓰기는 바로 막힌다).
@@ -183,10 +250,9 @@ export async function reconnect(db = null, F = null) {
 
 export async function changePassword(password) {
   if (String(password ?? "").length < MIN_PASSWORD) throw err("SHORT");
-  const { uid, db, F } = await firestore();
-  const h = await derive(uid, password);
+  const ctx = await firestore(), h = await derive(ctx.uid, password);
   try {
-    await F.setDoc(F.doc(db, "adminKeys", uid), { h });
+    await setKey(ctx, h);
   } catch (e) {
     throw denied(e);
   }
@@ -201,7 +267,7 @@ export async function retag(text, tag) {
   const h = only ? null : parseHandle(text), next = String(tag ?? "").trim();
   if (!only && !h) throw err("BAD_HANDLE");
   if (!isNumber(next)) throw err("BAD_TAG");
-  const { db, F } = await firestore();
+  const ctx = await firestore(), { db, F } = ctx;
   const from = only ? F.doc(db, "numbers", only[1]) : F.doc(db, "handles", handleKey(h.nick, h.tag));
   try {
     return await F.runTransaction(db, async (tx) => {
@@ -218,6 +284,7 @@ export async function retag(text, tag) {
       tx.set(F.doc(db, "handles", key), { uid });
       if (p.handle && p.handle !== key && p.handle !== p.oldHandle) tx.delete(F.doc(db, "handles", p.handle)); // 옛 번호의 열쇠는 지운다
       tx.update(F.doc(db, "profiles", uid), { tag: next, handle: key, updated: F.serverTimestamp() });
+      note(tx, ctx, "retag", [p.tag, next], 1); // 옛 번호, 새 번호 차례
       return { nick: p.nick, tag: next, from: p.tag };
     });
   } catch (e) {
@@ -229,10 +296,13 @@ export async function retag(text, tag) {
 // ---------------------------------------------------------------- 닉네임 신고(법무 11/17: 읽기·처리는 관리자만, 신고한 사람은 알리지 않는다)
 
 export async function reports({ all = false } = {}) {
-  const { db, F } = await firestore();
-  const col = F.collection(db, "reports");
+  const ctx = await firestore(), { db, F } = ctx;
+  const col = F.collection(db, "reports"), q = all ? col : F.query(col, F.where("state", "==", "open"));
   try {
-    const snap = await readDocs(F, all ? col : F.query(col, F.where("state", "==", "open")));
+    const n = await countOf(F, q);
+    if (!n) return []; // 볼 것이 없으면 기록도 없다
+    await noteFirst(ctx, "reports", "all", n);
+    const snap = await readDocs(F, q);
     return snap.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, created: isoOf(x.created), closed: isoOf(x.closed) }; })
       .sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
   } catch (e) {
@@ -241,11 +311,37 @@ export async function reports({ all = false } = {}) {
 }
 
 export async function closeReport(id) {
-  const { db, F } = await firestore();
+  const ctx = await firestore(), { db, F } = ctx, ref = F.doc(db, "reports", String(id));
   try {
-    await F.updateDoc(F.doc(db, "reports", String(id)), { state: "closed", closed: F.serverTimestamp() });
+    const s = await readDoc(F, ref);
+    if (!s.exists()) throw err("NOT_FOUND");
+    const b = F.writeBatch(db);
+    b.update(ref, { state: "closed", closed: F.serverTimestamp() });
+    note(b, ctx, "close", numberIn(s.data().handle), 1);
+    await b.commit();
   } catch (e) {
-    throw e && e.code === "not-found" ? err("NOT_FOUND", { cause: e }) : denied(e);
+    throw e && ["NOT_FOUND", "not-found"].includes(e.code) ? err("NOT_FOUND", { cause: e }) : denied(e);
+  }
+}
+
+// ---------------------------------------------------------------- 회원 명단(법무 12/15: 닉네임#번호, 학교 계정 표시, 인원 수까지. 친구 기능을 켜고 닉네임을 정한 계정만 나온다)
+// 가입한 날과 마지막으로 쓴 날은 성적과 학과가 든 문서에 있어 열지 않고, 메일과 이름도 여기 없다. 파일로 받거나 통째로 복사하는 길은 두지 않는다
+
+/** 명단을 열 수 있는 날이 됐나(한국 날짜). 서버도 따로 막는다 */
+export const membersOpen = () => new Date(Date.now() + 9 * HOUR).toISOString().slice(0, 10) >= MEMBERS_FROM;
+
+export async function members({ after = null } = {}) {
+  if (!membersOpen()) throw err("NOT_YET");
+  const ctx = await firestore(), { db, F } = ctx, col = F.collection(db, "profiles");
+  try {
+    const total = await countOf(F, col);
+    if (!total) return { rows: [], total, next: null };
+    await noteFirst(ctx, "members", "all", total);
+    const snap = await readDocs(F, F.query(col, F.orderBy("nick"), ...(after ? [F.startAfter(after)] : []), F.limit(MEMBERS_PAGE)));
+    const rows = snap.docs.map((d) => { const p = d.data(); return { uid: d.id, nick: p.nick, tag: p.tag, school: p.school === true && p.showSchool !== false }; });
+    return { rows, total, next: rows.length === MEMBERS_PAGE ? snap.docs[rows.length - 1] : null };
+  } catch (e) {
+    throw denied(e);
   }
 }
 
@@ -254,10 +350,13 @@ export async function closeReport(id) {
 // (법무 11/17, 개인정보 보호법 제21조). 옛 판이 남아 있는 동안 며칠에 한 번 본다
 
 export async function orphans() {
-  const { db, F } = await firestore();
+  const ctx = await firestore(), { db, F } = ctx, cols = [F.collection(db, "numbers"), F.collection(db, "handles")];
   let nums, keys;
   try {
-    [nums, keys] = await Promise.all([readDocs(F, F.collection(db, "numbers")), readDocs(F, F.collection(db, "handles"))]);
+    const n = await Promise.all(cols.map((c) => countOf(F, c)));
+    if (n[0] + n[1] === 0) return { numbers: [], handles: [] };
+    await noteFirst(ctx, "orphans", "all", n[0] + n[1]); // 열쇠에는 닉네임이 들어 있어 모두 보는 것과 같다
+    [nums, keys] = await Promise.all(cols.map((c) => readDocs(F, c)));
   } catch (e) {
     throw denied(e);
   }
@@ -269,13 +368,15 @@ export async function orphans() {
 }
 
 export async function cleanOrphans(found) {
-  const { db, F } = await firestore();
+  const ctx = await firestore(), { db, F } = ctx;
   const numbers = [...((found && found.numbers) || [])], handles = [...((found && found.handles) || [])];
-  const writes = [...numbers.map((n) => (b) => b.set(F.doc(db, "numbers", n), { retired: true })), ...handles.map((k) => (b) => b.delete(F.doc(db, "handles", k)))];
+  const writes = [...numbers.map((n) => ({ tag: n, put: (b) => b.set(F.doc(db, "numbers", n), { retired: true }) })),
+    ...handles.map((k) => ({ tag: numberIn(k), put: (b) => b.delete(F.doc(db, "handles", k)) }))];
   try {
-    for (let i = 0; i < writes.length; i += 400) {
-      const b = F.writeBatch(db);
-      for (const w of writes.slice(i, i + 400)) w(b);
+    for (let i = 0; i < writes.length; i += CLEAN_STEP) {
+      const b = F.writeBatch(db), part = writes.slice(i, i + CLEAN_STEP);
+      for (const w of part) w.put(b);
+      note(b, ctx, "clean", part.map((w) => w.tag), part.length);
       await b.commit();
     }
   } catch (e) {
@@ -305,36 +406,61 @@ export async function admins() {
 export async function addAdmin(text) {
   const h = parseHandle(text);
   if (!h) throw err("BAD_HANDLE");
-  const { uid, db, F } = await firestore();
-  let other = null;
+  const ctx = await firestore(), { uid, db, F } = ctx;
+  let other = null, p = null;
   try {
     const k = await readDoc(F, F.doc(db, "handles", handleKey(h.nick, h.tag)));
     other = k.exists() ? k.data().uid || null : null;
+    const ps = other ? await readDoc(F, F.doc(db, "profiles", other)) : null;
+    p = ps && ps.exists() ? ps.data() : null;
   } catch (e) {
     throw denied(e);
   }
-  if (!other) throw err("NOT_FOUND");
+  if (!p) throw err("NOT_FOUND");
   if (other === uid) throw err("SELF");
   try {
     if ((await readDoc(F, F.doc(db, "admins", other))).exists()) throw err("ALREADY");
-    await F.setDoc(F.doc(db, "admins", other), { role: "admin", added: F.serverTimestamp(), by: uid });
+    const b = F.writeBatch(db);
+    b.set(F.doc(db, "admins", other), { role: "admin", added: F.serverTimestamp(), by: uid });
+    note(b, ctx, "add", p.tag, 1); // 예전 '닉네임#네 자리'로 찾았어도 지금 번호를 적는다(규칙이 프로필과 맞춰 본다)
+    await b.commit();
   } catch (e) {
     if (e && e.code === "ALREADY") throw e;
     throw denied(e);
   }
-  return { uid: other, nick: h.nick, tag: h.tag };
+  return { uid: other, nick: p.nick, tag: p.tag };
 }
 
-async function dropAdmin(other, collections) {
-  const { uid, db, F } = await firestore();
+async function dropAdmin(other, act, collections) {
+  const ctx = await firestore(), { uid, db, F } = ctx;
   if (!other || other === uid) throw err("SELF");
-  const b = F.writeBatch(db);
-  for (const c of collections) b.delete(F.doc(db, c, other));
   try {
+    const p = await readDoc(F, F.doc(db, "profiles", other)); // 계정을 지운 사람은 프로필이 없다: 번호 없이 남긴다
+    const b = F.writeBatch(db);
+    for (const c of collections) b.delete(F.doc(db, c, other));
+    note(b, ctx, act, p.exists() ? p.data().tag : "", 1);
     await b.commit();
   } catch (e) {
     throw denied(e);
   }
 }
-export const removeAdmin = (other) => dropAdmin(other, ["adminSessions", "adminKeys", "adminTries", "admins"]);
-export const resetPassword = (other) => dropAdmin(other, ["adminSessions", "adminKeys", "adminTries"]);
+export const removeAdmin = (other) => dropAdmin(other, "remove", ["adminSessions", "adminKeys", "adminTries", "admins"]);
+export const resetPassword = (other) => dropAdmin(other, "reset", ["adminSessions", "adminKeys", "adminTries"]);
+
+// ---------------------------------------------------------------- 관리자 기록 보기(주인만. 법무 11/18: 달마다 한 번 본다)
+
+export async function logs({ after = null } = {}) {
+  const { uid, db, F } = await firestore();
+  try {
+    const snap = await readDocs(F, F.query(F.collection(db, "adminLog"), F.orderBy("at", "desc"), ...(after ? [F.startAfter(after)] : []), F.limit(LOGS_PAGE)));
+    const names = new Map();
+    for (const by of new Set(snap.docs.map((d) => d.data().by))) {
+      const p = await readDoc(F, F.doc(db, "profiles", by)).then((x) => (x.exists() ? x.data() : null), () => null);
+      names.set(by, p ? `${p.nick}#${p.tag}` : "");
+    }
+    const rows = snap.docs.map((d) => { const x = d.data(); return { id: d.id, at: isoOf(x.at), act: x.act, who: x.who, n: x.n, device: x.device, by: names.get(x.by), me: x.by === uid }; });
+    return { rows, next: rows.length === LOGS_PAGE ? snap.docs[rows.length - 1] : null };
+  } catch (e) {
+    throw denied(e);
+  }
+}
