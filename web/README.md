@@ -811,16 +811,19 @@ TT Wizard 화면. 정적 사이트라 서버 없이 돈다: `data/*.json` 을 �
   - 자료 출처 `수강신청` 줄(학기 일정 다음): `서울대학교 수강신청 사이트(8월 1일 기준)`(`scheduleSourceText`, 이름은 링크). 학과와 학번을 켰을 때 일정표가 있으면 둔다
     (학과·학번을 넣지 않아도. 이 화면을 열 때 자료를 받는다)
   - 서비스 워커 SHELL 에 `js/limits.js`·`data/limits.json`. 앱 묶음에는 화면이 부르니 들어간다(백엔드 UNTIL_USED)
-- 폰 알림(11/14, 디자인 129판 Notifications, 안드로이드 앱만, 백엔드 update109 `TTW_APP.notify` state·request·settings·set): 학과와 학번과 같이(`deptOn`) 켜지고 앱 연결에
-  `notify` 가 있을 때(`notifyApi`) 정보의 `내 학과와 학번` 아래 `알림` ›(값 `ntValue`: `수업 · 편람`·`수업`·`편람`·`꺼짐`, 권한이 꺼져 있거나 폰 설정에서 그 채널을 껐으면 뺀다.
+- 폰 알림(11/14, 디자인 129판 Notifications, 안드로이드와 아이폰 앱, 백엔드 update109 `TTW_APP.notify` state·request·settings·set): 학과와 학번과 같이(`deptOn`) 켜지고 앱 연결에
+  `notify` 가 있을 때(`notifyApi`) 정보의 `내 학과와 학번` 아래 `알림` ›(값 `ntValue`: `수업 · 편람`·`수업`·`편람`·`꺼짐`, 권한이 없거나 폰 설정에서 그 채널을 껐으면 뺀다.
   정보를 그릴 때 앱 연결에 묻는다). 하위 화면 `#view-notify`(화면 이름 `notify`, 정보 묶음 안): 카드 둘 — `수업 알림` 스위치 줄(켜면 같은 카드 아래 `알림 시각` 줄 `.pick-row`: 값과 꺾쇠는
-  그림이고 투명한 select(16px)가 줄 전체를 덮는다. 출발할 때·5·10·15·30분 전), `편람 알림` 스위치 줄 — 과 `.info-foot` `알림은 몇 분 늦게 올 수 있어요`. 스위치 줄은
+  그림이고 투명한 select(16px)가 줄 전체를 덮는다. 출발할 때·5·10·15·30분 전), `편람 알림` 스위치 줄 — 과 `.info-foot` `알림은 몇 분 일찍 오거나 늦게 올 수 있어요`. 스위치 줄은
   `label.info-row.switch-row`(64, 제목 `aria-labelledby`·메타 `aria-describedby`) 안 `input[type=checkbox][role=switch].switch`(52×32). 바꾸면 바로 `set`(준 값만), 답으로 다시 그린다(`ntSet`).
-  권한(안드로이드 13 이상): 켜는데 `prompt` 면 먼저 `request`(거절해도 고른 값은 넘긴다: 권한을 켜고 돌아오면 전에 켠 대로). `denied` 면 맨 위 카드 `폰 알림 권한` `꺼짐` ↗(`settings`, 이름
+  권한(안드로이드 13 이상, 아이폰): `granted` 가 아니면 알림이 오지 않으니, 켠 값이 남아 있어도 스위치는 꺼진 모양이다(`ntOn`). `prompt`(아직 묻지 않았거나 한 번만 거절해서 폰이 물을 수 있다)면 스위치를 막지 않고,
+  켜면 먼저 `request`(거절하면 꺼진 모양으로 돌아가지만 고른 값은 넘긴다: 나중에 권한을 켜면 고른 대로 켜진다). `denied` 면 맨 위 카드 `폰 알림 권한` `꺼짐` ↗(`settings`, 이름
   `폰 알림 권한 꺼짐, 폰 설정 열기`)과 막힌 스위치 둘, 아래 한 줄 없음. 폰 설정에서 한 채널만 껐으면 그 줄만 꺼진 모양이고 누르면 폰 설정. 화면이 다시 보이면(visibilitychange) 다시 읽는다.
   처음 묻는 때는 과목이 든 내 시간표가 시트·팝업 없이 처음 보일 때 한 번(`maybeAskNotify`: renderMine·과목 추가 시트를 닫을 때, 1.2초 뒤 다시 보고, `ttw.notifyAsked`). 앱을 켤 때 뜨는
   학과와 학번 처음 화면·묻는 팝업이 떠 있으면 그다음에. 폰이 묻기 바로 앞에 묻는 팝업 `#nt-ask` `폰 알림`(글 `새 학기 수강편람이 나오거나 담은 과목의 시간이나 강의실이 바뀌면 알려요.
   알림은 정보 화면에서 끌 수 있어요.`, [계속]만. 134판, 법무 11/15. 146·147판: `드려요`는 서비스형 존대라 `알려요`, 두 문장이라 끝에도 마침표): [계속]이면 닫고 `request`, 뒤로 가기·Esc 로 닫으면 묻지 않고 넘어간다. 알림 화면 스위치로 묻는 때에는 띄우지 않는다
+  아이폰(12/17, 백엔드 update207)도 같은 화면이고 묻는 때와 부르는 법도 같다. 다른 것은 셋이다. ① 카드 아래 한 줄이 `앱을 오래 안 열면 알림이 늦거나 안 올 수 있어요`다(`app.js` 가 바꿔 적는다.
+  앱을 열 때와 아이폰이 앱을 깨워 줄 때만 수업 알림을 몇 주치씩 다시 걸고 편람을 확인해서다) ② 폰이 한 번만 물어서, 거절하면 바로 `denied` 다 ③ 폰 설정에 알림 종류마다 끄는 자리가 없어서 `channels` 는 늘 켜짐이다
 - 계정(로그인·기기 간 동기화, 11/14, 백엔드 update110·111 `account.js`, 레포 `docs/account.md`, 디자인 130판 Account): 처리방침 11/15 판(계정과 친구 절)·이용약관·
   계정 삭제 안내 페이지와 같은 푸시로 모두에게 연다(날짜 막기 `ACCOUNT_FROM` 2026-11-15, 백엔드 update116. 사용자 11/15 '구현한 기능 싹 다 릴리즈'). 그 전 날짜에는 웹 개발자 메뉴
   `로그인`(이 탭만, sessionStorage `ttw.devAccount`)으로만 본다. 웹 주소 끝 `?demo`(update115)와 앱 데모 빌드는 모두에게 열어 쓸 일이 없어 뺐다(백엔드 update117, 사용자 11/15 15:00).
@@ -1256,7 +1259,7 @@ python -m http.server 8000 -d web
 | `js/account.js` | 로그인·기기 간 동기화·친구(Firebase Authentication·Cloud Firestore). SDK 는 로그인할 때만 gstatic 에서 받는다(레포 `docs/account.md`) |
 | `js/sync.js` | 동기화·친구 사본·닉네임의 순수 함수(서버를 부르지 않는다) |
 | `js/firebase-config.js` | Firebase 웹 설정. 레포에는 `null`, 배포 때 `export_web.py` 가 저장소 변수 `FIREBASE_WEB_CONFIG` 로 채운다(비어 있으면 로그인할 수 없다) |
-| `data/` | `scripts/export_web.py` 가 만든다. git 에는 올리지 않고, 배포 때 GitHub Actions 가 다시 만든다. `semesters.json`(학기 목록과 새 학기 둘의 편람 기준 시각)과 `semesters/<학기>.json`(지난 학기), `requirements/`(졸업 요건과 학과 목록), `calendar.json`(학기 기간), `limits.json`(수강 제한), `notify.json`(안드로이드 편람 알림) 포함 |
+| `data/` | `scripts/export_web.py` 가 만든다. git 에는 올리지 않고, 배포 때 GitHub Actions 가 다시 만든다. `semesters.json`(학기 목록과 새 학기 둘의 편람 기준 시각)과 `semesters/<학기>.json`(지난 학기), `requirements/`(졸업 요건과 학과 목록), `calendar.json`(학기 기간), `limits.json`(수강 제한), `notify.json`(앱의 편람 알림) 포함 |
 | `vendor/leaflet/` | Leaflet 1.9.4 (npm 배포본 그대로) |
 | `licenses/` | 오픈소스 라이선스 화면의 고지문 전문(머리 `이름 — 주소`·한글 설명 한 줄, 그 아래 원문 그대로). 백엔드가 넣는다(update60 의 `snutt.txt`·`pretendard.txt`, update61 의 `fredoka.txt`·`odbl.txt`·`kogl-type1.txt`, update92 의 `leaflet.txt`). 넣으면 `sw.js` 의 `SHELL` 에도. 확장자를 붙인다(앱 안 서버는 확장자 없는 주소에 `index.html` 을 준다) |
 | `model/` | 없다. 서울대학교 관악캠퍼스 3D·2D 모형은 높이 정보라 11/3 레포·웹·앱에서 내렸고(백엔드 update82, 법무 '그대로 갈 때' 1) PC 에서만 만든다(`scripts/campus_model.py` → `data/local/model/`) |
