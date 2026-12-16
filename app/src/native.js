@@ -325,7 +325,9 @@
       return r && typeof r.url === "string" && r.url ? r.url : null;
     }, function () { return null; })
     : Promise.resolve(null);
-  if (App && typeof App.addListener === "function") {
+  // 듣기는 화면(모듈 app.js)이 돈 뒤인 DOMContentLoaded 에 시작한다(update208, QA 12/17). 시스템이 뒤에서 정리한 앱을 링크, 위젯, 알림으로 열면 주소가 'appUrlOpen' 으로만
+  // 오는데, 여기(head)서 바로 들으면 'ttw:open-url' 을 듣는 곳이 아직 없어 버려졌다. 그 전에 온 주소는 App 플러그인이 듣는 곳이 생길 때까지 들고 있다가 준다.
+  function listenUrl() {
     try {
       var listening = App.addListener("appUrlOpen", function (ev) {
         var url = ev && typeof ev.url === "string" ? ev.url : "";
@@ -335,6 +337,10 @@
     } catch (e) {
       // 듣지 못해도 켤 때의 주소(launchUrl)는 그대로다
     }
+  }
+  if (App && typeof App.addListener === "function") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", listenUrl);
+    else listenUrl();
   }
 
   // ------------------------------------------------------------ 링크 공유·앱 설정 (TTWShell)
@@ -416,7 +422,8 @@
 
   // 위젯(다음 수업·오늘 수업·주간 시간표)은 앱이 꺼져 있어도 그려서, 대표 시간표를 위젯 자료로 넘겨 기기 안에 둔다(docs/app.md '홈 화면 위젯').
   // 앱 연결이 직접 넘긴다(10/30): 앱을 켜고 조금 뒤와 앱을 내릴 때(visibilitychange 가 hidden, pagehide) 기기에 둔 값(localStorage 'ttw.')으로
-  // web/js/timetables.js 의 widgetDataFromStore 를 돌린다(대표 시간표는 적어 둔 수업, 걷는 분은 engine.js 의 이동 행렬과 앱에 넣은 data/campus.json).
+  // web/js/timetables.js 의 widgetDataFromStore 를 돌린다(대표 시간표는 적어 둔 수업, 걷는 분은 engine.js 의 이동 행렬과 앱에 넣은 data/campus.json,
+  // 개강·종강·수업 없는 날은 data/calendar.json). 수업 알림(아래 '폰 알림')도 이 자료로 셈한다.
   //   TTW_APP.updateWidgets(data)  화면이 직접 넘길 때(widgetData(...) 결과, 편람과 맞춘 값). 한 번이라도 부르면 그 뒤로는 앱 연결이 넘기지 않는다.
   //                                Promise → true(넘겼다)·false(못 넘겼다). 거절하지 않는다. 이번에 켠 뒤 넘긴 것과 같으면 플러그인을 부르지 않는다
   //   TTW_APP.widgetInfo()         Promise → { placed: 홈 화면에 놓인 위젯 수 } 또는 null
@@ -430,7 +437,6 @@
       if (json === sentWidgets) return Promise.resolve(true);
       return pluginCall("TTWWidget", "update", { data: json }).then(function () {
         sentWidgets = json;
-        if (app.notifyPeriods) app.notifyPeriods(data); // 폰 알림: 그 학기들의 학사 일정(update109)
         return true;
       }, function () { return false; });
     };
@@ -460,13 +466,15 @@
         return undefined;
       }
     };
-    // 모듈 둘과 캠퍼스 자료는 한 번만 부른다(앱에 넣은 것. 실패하면 다음에 다시)
+    // 모듈 둘과 자료 둘은 한 번만 부른다(실패하면 다음에 다시). 캠퍼스 자료는 앱에 넣은 것을, 학사 일정은 웹의 새것을 쓴다(못 받으면 받아 둔 것이나
+    // 앱에 넣은 것. 전에는 앱에 넣은 것만 읽어서 새 학기 날짜가 앱을 업데이트해야 들어왔다. update208)
     var loadWidgetTools = function () {
       if (!widgetTools) {
         widgetTools = Promise.all([
           import("./timetables.js"),
           import("./engine.js"),
           nativeFetch("data/campus.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+          window.fetch("data/calendar.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
         ]);
         widgetTools.catch(function () { widgetTools = null; });
       }
@@ -477,7 +485,7 @@
       return loadWidgetTools().then(function (m) {
         if (screenSends) return false;
         var data = m[0].widgetDataFromStore({
-          get: storeGet, keys: storeKeys(), campus: m[2],
+          get: storeGet, keys: storeKeys(), campus: m[2], calendar: m[3],
           travel: function (campus, mode) { return travelCache[mode] || (travelCache[mode] = m[1].TravelMatrix.fromCampus(campus, mode)); },
         });
         return sendWidgets(data);
@@ -497,14 +505,15 @@
   // 수업 알림은 위 '홈 화면 위젯'이 넘기는 위젯 자료(대표 시간표, 걷는 분)로 앱이 셈하고, 편람 알림은 앱이 하루 두 번 data/notify.json 을 받아 본다.
   // 켜고 끈 값은 앱 안(기기)에 있고 화면은 state 로 읽어 그린다(디자인 '폰 알림' 01, docs/app.md '폰 알림'). 처리방침 11/27 판이 시행된 뒤에 보이게 한다.
   //   TTW_APP.notify.state()     Promise → { permission: "granted"|"denied"|"prompt", classOn, lead, bookOn, channels: { class, book } } 또는 null
-  //   TTW_APP.notify.request()   Promise → state. 안드로이드 13 이상에서 아직 묻지 않았으면 폰이 묻는다(스위치를 처음 켤 때만 부른다. 앱을 켤 때 묻지 않는다)
-  //   TTW_APP.notify.settings()  Promise. 폰의 이 앱 알림 설정을 연다('폰 알림 권한 꺼짐 ↗')
+  //   TTW_APP.notify.request()   Promise → state. 안드로이드 13 이상에서 아직 묻지 않았으면 폰이 묻는다(부르는 때는 화면이 정한다: 과목이 든 시간표가 처음 보일 때 한 번,
+  //                              그 뒤에는 권한이 없는 채로 알림 화면의 스위치를 켤 때)
+  //   TTW_APP.notify.settings(kind)  Promise. 폰의 이 앱 알림 설정을 연다('폰 알림 권한 꺼짐 ↗'). kind 는 "class"(수업 알림)나 "book"(편람 알림): 폰에서 그 종류만
+  //                              꺼 뒀으면 그 종류의 화면을 바로 연다(update208, 안드로이드. 안 주거나 앞 판이면 늘 앱 알림 설정)
   //   TTW_APP.notify.set({ classOn, lead, bookOn })  Promise → state. 준 값만 바꾼다. lead 는 0·5·10·15·30(출발할 때·출발 n분 전, 처음 10)
   //   TTW_APP.notify.LEADS       [0, 5, 10, 15, 30]
-  // 앱 연결은 위젯 자료를 넘긴 뒤 그 학기들의 학사 일정(data/calendar.json 의 개강·종강·수업 없는 날)을 앱에 넘긴다(공휴일·종강 뒤에 울리지 않게).
+  // 공휴일과 종강 뒤에 울리지 않게 하는 날짜(개강·종강·수업 없는 날)는 위젯 자료에 들어 있다.
   // 플러그인이 없는 곳(웹·iOS·옛 앱)에는 TTW_APP.notify 가 없다.
   if (plugins.TTWNotify) {
-    var sentPeriods = null, calendarData = null;
     var notifyCall = function (method, args) {
       return pluginCall("TTWNotify", method, args || {}).then(function (r) { return r || null; }, function () { return null; });
     };
@@ -512,7 +521,9 @@
       LEADS: [0, 5, 10, 15, 30],
       state: function () { return notifyCall("state"); },
       request: function () { return notifyCall("request"); },
-      settings: function () { return pluginCall("TTWNotify", "settings", {}).then(function () { return true; }, function () { return false; }); },
+      settings: function (kind) {
+        return pluginCall("TTWNotify", "settings", kind === "class" || kind === "book" ? { kind: kind } : {}).then(function () { return true; }, function () { return false; });
+      },
       set: function (v) {
         var args = {};
         if (v && typeof v.classOn === "boolean") args.classOn = v.classOn;
@@ -520,30 +531,6 @@
         if (v && typeof v.lead === "number") args.lead = v.lead;
         return notifyCall("update", args);
       },
-    };
-    app.notifyPeriods = function (data) {
-      var sems = ((data && data.terms) || []).map(function (t) { return t && t.sem; }).filter(Boolean);
-      if (!sems.length) return Promise.resolve(false);
-      if (!calendarData) {
-        calendarData = Promise.all([
-          import("./ics.js"),
-          nativeFetch("data/calendar.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-        ]);
-        calendarData.catch(function () { calendarData = null; });
-      }
-      return calendarData.then(function (m) {
-        var periods = {};
-        sems.forEach(function (sem) {
-          var info = m[1] ? m[0].termInfo(m[1], sem) : null;
-          if (info) periods[sem] = { start: info.start, end: info.end, skip: Array.from(info.skip) };
-        });
-        var json = JSON.stringify(periods);
-        if (json === sentPeriods) return true;
-        return notifyCall("update", { periods: periods }).then(function (r) {
-          if (r) sentPeriods = json;
-          return !!r;
-        });
-      }).catch(function () { return false; });
     };
   }
 

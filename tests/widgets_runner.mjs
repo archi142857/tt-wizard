@@ -20,6 +20,10 @@ out.terms = {
   pickLastDay: T.widgetSemesters(["2026-2", "2026-W"], noon("2026-12-21")),
 };
 
+// 학사 일정(update208). 2026-2 는 개천절 대신 월요일 하루(10/26)를 쉬고 12/14 종강, 2026-S 는 어림보다 먼저 열고 늦게 닫는 꼴, 2027-1 은 아직 없다
+const calendar = { terms: { "2026-2": { start: "2026-09-01", end: "2026-12-14", makeup: ["2026-12-15", "2026-12-21"], no_class: [{ date: "2026-10-26", name: "쉬는 날" }] },
+  "2026-S": { start: "2026-06-21", end: "2026-09-02" } } };
+
 // 2) 자바 시험에 넘길 자료: 걷는 시간은 가짜 표(집 → A 12분, A → B 20분: 쉬는 15분이라 5분 늦음)
 const fake = { "HOME|A": 12, "A|B": 20, "HOME|B": 15, "B|A": 20 };
 const minutes = (a, b) => (a === b ? 0 : fake[`${a}|${b}`] ?? 30);
@@ -37,6 +41,12 @@ b = { ...b, items: [custom("물리학 1", [[1, 600, 675, "A", ""]], 0)] };
 const entries = (t) => T.reconcile(t, new Map());
 const data = T.widgetData([{ t: a, entries: entries(a) }, { t: b, entries: entries(b) }], { minutes, home: "HOME" });
 writeFileSync(outPath, JSON.stringify(data));
+const dated = T.widgetData([{ t: a, entries: entries(a) }, { t: b, entries: entries(b) }], { minutes, home: "HOME", calendar });
+writeFileSync(outPath.replace(/\.json$/, "-dated.json"), JSON.stringify(dated)); // 학사 일정이 든 자료(자바 시험의 휴일·종강)
+const dates = (t) => [t.sem, t.from, t.to, t.start ?? null, t.end ?? null, t.skip ?? null];
+out.dated = { terms: dated.terms.map(dates), plain: data.terms.map(dates),
+  wide: dates(T.widgetData([{ t: { ...a, sem: "2026-S" }, entries: [] }], { calendar }).terms[0]),
+  rest: JSON.stringify(dated.terms.map(({ start, end, skip, ...t }) => t)) === JSON.stringify(data.terms) }; // 나머지 칸은 그대로
 const mon = data.terms[0].days[0];
 out.data = {
   keys: Object.keys(data), v: data.v, same: JSON.stringify(data) === JSON.stringify(T.widgetData([{ t: a, entries: entries(a) }, { t: b, entries: entries(b) }], { minutes, home: "HOME" })), colors: data.colors, terms: data.terms.map((t) => [t.sem, t.label, t.title, t.from, t.to, t.untimed, t.days.map((d) => d.length)]),
@@ -93,6 +103,8 @@ out.data = {
   const rows = { "timetables@2099-2": [t, other], "timetables@2020-1": [old], home: "없는 동", mode: "flat", timetableColor: "cls", "picks@2099-2": [],
     scheme: "dark", themeOff: "xmas-2099" };
   const got = T.widgetDataFromStore({ get: (k) => rows[k], keys: Object.keys(rows), campus, travel });
+  out.storeDated = dates(T.widgetDataFromStore({ get: (k) => rows[k], keys: Object.keys(rows), campus, travel,
+    calendar: { terms: { "2099-2": { start: "2099-09-02", end: "2099-12-15", no_class: [{ date: "2099-10-09", name: "한글날" }] } } } }).terms[0]);
   const first = (campus.homes && campus.homes[0] && campus.homes[0][0]) || ids[0];
   const want = T.widgetData([{ t, entries: T.reconcile(t, new Map()) }], { minutes: (a, b) => travel(campus, "flat").minutes(a, b), home: first, colors: "cls",
     scheme: "dark", themeOff: "xmas-2099" });

@@ -88,7 +88,7 @@ def test_alerts_and_book_news(tmp_path):
     sources = [JAVA / n for n in ("WidgetData.java", "RouteMap.java", "ClassAlerts.java", "BookNews.java")]
     sources += sorted((ROOT / "tests" / "widget_java").rglob("*.java"))
     subprocess.run(["javac", "-encoding", "UTF-8", "-d", str(out), *map(str, sources)], check=True, capture_output=True)
-    run = subprocess.run(["java", "-cp", str(out), "com.ttwizard.app.NotifyCheck", str(data)], check=True, capture_output=True)
+    run = subprocess.run(["java", "-cp", str(out), "com.ttwizard.app.NotifyCheck", str(data), str(tmp_path / "widgets-dated.json")], check=True, capture_output=True)
     r = json.loads(run.stdout.decode("utf-8"))
     url = build_app.REMOTE + "#tab=mine&sem=2026-2&tt="
     item = lambda u: re.fullmatch(re.escape(url) + r"[A-Za-z0-9._-]+&item=[A-Za-z0-9._-]+", u) is not None  # noqa: E731  id·열쇠는 만들 때마다 다르다
@@ -100,10 +100,24 @@ def test_alerts_and_book_news(tmp_path):
     # 앞 수업에서 걸어서 5분 늦음: 앞 수업이 끝나는 10:45 가 출발
     assert [(a["at"], a["title"], a["text"]) for a in r["afterFirst"]] == [
         ("2026-10-26 10:35", "10:45 출발 · 대학 글쓰기 1", "11:00 B동 303호 · 걷기 20분 · 5분 지각")]
-    assert r["dueLate"] == r["afterFirst"] and r["dueStale"] == []  # 알람이 늦어도 출발 뒤 5분까지만
-    assert r["holiday"][0]["at"] == "2026-10-28 09:08" and r["termOver"] == []  # 수업 없는 날·종강 뒤
+    assert r["dueLate"] == r["dueEarly"] == r["afterFirst"] and r["dueStale"] == r["tooEarly"] == []  # 5분 이른 알람부터 출발 뒤 7분까지 알린다
+    # 수업 없는 날·종강 뒤(위젯 자료의 학사 일정, update208). 학사 일정이 없는 학기는 어림 기간(12/21 까지)
+    assert r["holiday"][0]["at"] == "2026-10-28 09:08" and r["termOver"] == [] and r["rough"][0]["at"] == "2026-12-16 09:08"
     assert r["leadZero"][0]["at"] == "2026-10-26 09:18"
     assert (r["noRoom"][0]["at"], r["noRoom"][0]["text"]) == ("2027-03-02 09:33", "10:00 A동 · 걷기 12분")
+    assert r["vacation"][0]["at"].startswith("2027-03-0")  # 방학 동안 앱을 안 열어도 개강 첫날(update208. 전에는 21일 앞까지만 찾았다)
+    # 알람을 거는 때(update208, QA 12/17 '늦거나 아예 안 올 수 있어'): 창의 끝이 알릴 때가 되게. 멀면 두 시간 남짓 앞에 한 번 깨고, 빠듯하면 앞뒤 5분의 창 하나.
+    # 하루에 한 번뿐이면(제한 버킷. 앱을 8일 넘게 안 연 폰) 앞에서 깨지 않는다(그날 몫을 써 버린다). 일주일 넘게 남은 것도
+    assert r["wake"] == [[-125, -5, 10], [-30, -10, 10], [-3, -3, 3], [-125, -5, 10], [-5, -5, 10], [-5, -5, 10], [-5, -5, 10], [-5, -5, 10], [-125, -5, 10]]
+    for gap, s in r["sim"].items():  # [가장 이른 것, 가장 늦은 것, 가장 많이 깬 수]
+        for kind in ("awake", "old"):  # 깨어 있는 폰: 5분 앞부터 제때까지, 한 시간에 열 번 안
+            assert -5 <= s[kind][0] <= s[kind][1] <= 0 and s[kind][2] <= 8, (gap, kind, s)
+        assert -5 <= s["doze"][0] <= s["doze"][1] <= 9, (gap, s)  # 깊이 잠든 폰(9분에 한 번): 전에는 창 끝(한 시간 뒤까지)에 왔다
+        for kind in ("frequent", "rare", "rareOld"):  # 오래 안 연 앱(한 시간에 두 번이나 한 번): 앞뒤 5분
+            assert -5 <= s[kind][0] <= s[kind][1] <= 5 and s[kind][2] <= 2, (gap, kind, s)
+        assert -5 <= s["restricted"][0] <= s["restricted"][1] <= 5 and s["restricted"][2] == 1, (gap, s)  # 하루에 한 번: 그 한 번에 알린다
+    same = ["23 08:00", "23 06:50", "23 09:10", "23 18:30", "22 18:30", "21 18:30", "20 18:30"]
+    assert r["clear"] == {"30": same, "40": ["23 09:10", *same[1:]], "45": ["23 09:10"] * 3 + ["23 18:30"] + ["23 09:10"] * 2 + ["20 18:30"]}
     # 편람 알림
     assert [(w.split("|")[0], w.split("|")[2]) for w in r["watch"]] == [("2026-2", "생명과학 1"), ("2026-2", "대학 글쓰기 1"), ("2026-2", "통계학"),
                                                                        ("2027-1", "물리학 1")]
@@ -124,11 +138,15 @@ def test_alerts_and_book_news(tmp_path):
 
 
 def test_android_notify_wiring():
-    """권한은 알림 하나(정확한 알람·부팅 없음), 받는 곳은 밖에서 못 부름, 플러그인 등록, 다시 거는 곳, 채널 둘·잠금 화면 공개 판·자원"""
+    """권한은 알림과 부팅(정확한 알람 없음), 받는 곳은 밖에서 못 부름, 플러그인 등록, 다시 거는 곳, 채널 둘·잠금 화면 공개 판·자원"""
     manifest = (ANDROID / "AndroidManifest.xml").read_text(encoding="utf-8")
     assert '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' in manifest
-    for perm in ("SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED"):
-        assert perm not in manifest
+    assert "SCHEDULE_EXACT_ALARM" not in manifest and "USE_EXACT_ALARM" not in manifest
+    # 폰을 켰을 때 다시 걸기(update208): 폰을 끄면 걸린 알람이 지워진다
+    assert '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />' in manifest
+    updater = manifest[manifest.index('android:name=".WidgetUpdater"'):]
+    updater = updater[:updater.index("</receiver>")]
+    assert '<action android:name="android.intent.action.BOOT_COMPLETED" />' in updater and 'android:exported="false"' in updater
     assert '<receiver android:name=".NotifyReceiver" android:exported="false" />' in manifest
     app = (JAVA / "AppActivity.java").read_text(encoding="utf-8")
     assert app.index("registerPlugin(NotifyPlugin.class)") < app.index("super.onCreate(savedInstanceState)")
@@ -137,9 +155,16 @@ def test_android_notify_wiring():
     for m in ("state", "request", "settings", "update"):
         assert f"public void {m}(PluginCall call)" in plugin
     assert "Settings.ACTION_APP_NOTIFICATION_SETTINGS" in plugin and "@PermissionCallback" in plugin
+    # 그 종류만 꺼 둔 폰은 그 종류의 화면으로(update208). 종류의 이름은 채널 이름과 같다
+    assert 'call.getString("kind", "")' in plugin and "putExtra(Settings.EXTRA_CHANNEL_ID, kind)" in plugin and "!Notifier.channelOn(getContext(), kind)" in plugin
+    assert "Notifier.rearm(" in plugin[plugin.index("handleOnResume()"):plugin.index("public void state(")]  # 폰 설정에서 켜고 돌아왔을 때(update208)
     n = (JAVA / "Notifier.java").read_text(encoding="utf-8")
     assert 'CLASS = "class"' in n and 'BOOK = "book"' in n
-    assert "setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP" in n and "setWindow(AlarmManager.RTC" in n and "setExact" not in n
+    assert "setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP" in n and "setWindow(AlarmManager.RTC_WAKEUP" in n and "setWindow(AlarmManager.RTC," in n
+    assert "setExact" not in n and "setAlarmClock" not in n
+    assert "ClassAlerts.wake(now, next.get(0).at, bucket)" in n and "ClassAlerts.clear(check, next.get(0).at, bucket)" in n  # 대기 버킷을 보고 건다
+    codes = re.findall(r"alarm\(c, NotifyReceiver\.ACTION_\w+, (\d)\)", n)
+    assert sorted(codes) == ["1", "2", "3"]  # 알람 셋의 번호가 달라야 서로 지우지 않는다
     assert "setVisibility(NotificationCompat.VISIBILITY_PRIVATE)" in n and ".setPublicVersion(pub)" in n
     assert "R.drawable.ic_stat_tt" in n and "R.color.notify_accent" in n
     assert re.search(r'NOTIFY_URL = "([^"]+)"', n).group(1) == build_app.REMOTE + "data/notify.json"
@@ -163,12 +188,13 @@ def test_android_notify_wiring():
 
 
 def test_native_bridge_notify():
-    """TTW_APP.notify 넷과 고를 수 있는 시각(앱의 ClassAlerts.LEADS 와 같다), 위젯 자료를 넘긴 뒤 학사 일정을 넘김"""
+    """TTW_APP.notify 넷과 고를 수 있는 시각(앱의 ClassAlerts.LEADS 와 같다). 학사 일정은 위젯 자료에 들어가고 웹의 새것을 읽는다(update208)"""
     js = (ROOT / "app" / "src" / "native.js").read_text(encoding="utf-8")
     block = js[js.index("if (plugins.TTWNotify) {"):]
     for name in ("state:", "request:", "settings:", "set:"):
         assert name in block
+    assert 'kind === "class" || kind === "book" ? { kind: kind } : {}' in block  # 다른 값(누름 이벤트 같은 것)은 넘기지 않는다
     leads = re.search(r"LEADS: \[([^\]]+)\]", block).group(1)
     java = re.search(r"LEADS = \{ ([^}]+) \}", (JAVA / "ClassAlerts.java").read_text(encoding="utf-8")).group(1)
     assert [int(x) for x in leads.split(",")] == [int(x) for x in java.split(",")]
-    assert "app.notifyPeriods(data)" in js and 'import("./ics.js")' in block and 'nativeFetch("data/calendar.json")' in block
+    assert 'window.fetch("data/calendar.json")' in js and "calendar: m[3]" in js and 'nativeFetch("data/calendar.json")' not in js

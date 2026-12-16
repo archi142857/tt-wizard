@@ -42,10 +42,11 @@ function fakeIndexedDB() {
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
-  store = {}, campus = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null } = {}) {
+  loading = false, store = {}, campus = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null } = {}) {
   const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], share: [], opened: [], widget: [], update: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
+  const ready = []; // 문서를 다 읽었을 때(DOMContentLoaded) 부를 것들
   const clicks = []; // 문서의 click 을 듣는 것들 [{fn, capture}]
   const listeners = {};
   const dialogs = [];
@@ -118,8 +119,10 @@ function setup({ native = true, http = null, online = true, platform = "android"
       baseURI: "https://localhost/",
       documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, hasAttribute: (k) => k in attrs, style: rootStyle },
       visibilityState: "visible",
+      readyState: loading ? "loading" : "complete",
       addEventListener: (ev, fn, opts) => {
         if (ev === "visibilitychange") visible.push(fn);
+        if (ev === "DOMContentLoaded") ready.push(fn);
         if (ev === "click") clicks.push({ fn, capture: opts === true || Boolean(opts && opts.capture) });
       },
       querySelectorAll: (sel) => (sel === "dialog[open]" ? dialogs.filter((d) => d.open) : []),
@@ -133,7 +136,7 @@ function setup({ native = true, http = null, online = true, platform = "android"
   };
   vm.createContext(context);
   SCRIPT.runInContext(context);
-  return { win, calls, listeners, dialogs, idb, attrs, rootStyle, scheme, visible, clicks, context, localStorage };
+  return { win, calls, listeners, dialogs, idb, attrs, rootStyle, scheme, visible, ready, clicks, context, localStorage };
 }
 
 const read = async (res) => ({ source: res.headers.get("X-TTW-Source"), body: await res.json() });
@@ -333,7 +336,11 @@ const out = {};
   s.listeners.appUrlOpen({ url: "" });
   const ios = setup({ platform: "ios" });
   ios.listeners.appUrlOpen({ url: link });
-  out.launch = { launched, opened: s.calls.opened, ios: ios.calls.opened, web: web.win.TTW_APP === undefined };
+  // head 에서 도는 동안에는 듣지 않는다(화면이 아직 'ttw:open-url' 을 안 듣는다. App 플러그인이 들고 있다가 듣기 시작하면 준다)
+  const head = setup({ loading: true }), early = "appUrlOpen" in head.listeners;
+  for (const fn of head.ready) fn();
+  head.listeners.appUrlOpen({ url: link });
+  out.launch = { launched, opened: s.calls.opened, ios: ios.calls.opened, web: web.win.TTW_APP === undefined, head: [early, head.calls.opened] };
 }
 
 // 링크 공유·앱 설정(TTWShell): 링크를 글 공유로 넘긴다. 링크가 아니면 거절, 플러그인이 없는 옛 앱에는 함수가 없다, 메서드가 없으면 UNSUPPORTED
