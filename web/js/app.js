@@ -4516,7 +4516,8 @@ window.addEventListener("resize", () => {
     if (want || wkFill > 0) renderWeekNow();
   });
 });
-/** opts.box: 그릴 상자(내보내는 그림의 격자 카드. 없으면 내 시간표의 #wk), opts.hourPx: 한 시간 높이를 정해 그린다(미리 보기·화면 채우기 없음) */
+/** opts.box: 그릴 상자(내보내는 그림의 격자 카드. 없으면 내 시간표의 #wk), opts.hourPx: 한 시간 높이를 정해 그린다(미리 보기·화면 채우기 없음),
+ *  opts.blank: 요일과 시각의 줄만 그린다(항목은 그 폭을 정하는 데만 쓴다. 친구 시간표를 받는 동안과 글만 있을 때) */
 function renderWeek(t, entries, clash, opts = {}) {
   const own = !opts.box, box = opts.box || $("wk");
   const blocks = [];
@@ -4547,6 +4548,7 @@ function renderWeek(t, entries, clash, opts = {}) {
     body.append(h("div", { class: "wk-line", "aria-hidden": "true", style: { top: `${i * hourPx}px` } }));
     if (i < hours) body.append(h("span", { class: "wk-hour", "aria-hidden": "true", style: { top: `${i * hourPx}px` } }, String(h0 + i)));
   }
+  if (opts.blank) return;
   if (own) {
     wkWidth = box.clientWidth;
     wkFill = wkFillWide.matches || low ? hourPx : 0;
@@ -11555,7 +11557,7 @@ function acctSet(u, said = "로그인했어요") {
   if (!u) acctJoin = null; // 로그아웃됐다(취소, 떠남)
   const was = acctUser ? acctUser.uid : null;
   acctUser = u;
-  if (!u || u.uid !== frFor) fr = null; // 다른 사람이 됐다: 친구 목록을 비운다
+  if (!u || u.uid !== frFor) { fr = null; frForget(); } // 다른 사람이 됐다: 친구 목록과 들고 있던 친구 시간표를 비운다
   if (!u || u.uid !== gradChoiceFor) { gradChoice = null; gradChoiceFor = ""; }
   frShareCheck();
   paintAccountValue();
@@ -12273,6 +12275,7 @@ async function frLoad() {
   const [profile, list] = await Promise.all([acct.profile(), acct.friends({ store: syncStore })]);
   if (!acctUser || acctUser.uid !== uid) return null;
   fr = { profile, list };
+  for (const id of frKept.keys()) if (!friendPerson(id)) frKept.delete(id); // 상대가 끊었으면 들고 있던 시간표도 버린다
   frFor = uid;
   frShareCheck();
   paintFriendTab();
@@ -12298,6 +12301,7 @@ const frKit = Object.entries({ friend: ["friend-sem", "friend-more", "friend-wk"
 /** 오른쪽 칸에 둘 것: "friend" | "preview" | ""(비운다). 그 밖의 것은 제 화면으로 돌아간다 */
 function frPut(what) {
   if ((frPane.dataset.what || "") === what) return;
+  if (what === "friend") frBare();
   frPane.dataset.what = what;
   for (const [k, parts] of frKit) for (const { el, home, next } of parts) {
     if (k === what) (el.matches("select, button") ? frPaneR : frPane).append(el);
@@ -12599,7 +12603,34 @@ $("frn-save").addEventListener("click", () => {
 
 // 친구 시간표(하위 화면 'friend', 130판 FriendTimetable): 상단 바 '민지#0420'·⋯, 학기(친구가 대표 시간표를 둔 학기만. 처음은 앱의 학기, 없으면 가장 가까운 학기)와 '대표 시간표',
 // 읽기만 하는 격자(친구의 일정은 이름·시간만, 숨긴 것은 회색 칸). 그 학기에 보일 시간표가 없으면 '이 학기 시간표가 없어요'(끈 것을 알리지 않는다)
-let frView = { uid: "", terms: null, sem: "", failed: "" };
+let frView = { uid: "", terms: null, sem: "", failed: "" }; // late: 받기 시작한 지 0.5초가 넘어 '불러오는 중'을 보인다
+// 한 번 본 친구의 시간표는 앱을 켠 동안 들고 있다가 바로 그리고, 받은 지 1분이 넘었으면 뒤에서 다시 받아 바뀌었을 때만 고쳐 그린다(QA 12/17: 넓은 화면에서 친구를 번갈아 누르면
+// 누를 때마다 격자가 비었다가 다시 나왔고, 그때마다 서버를 읽었다). 기기에는 저장하지 않고, 끊거나 차단한 친구의 것은 바로, 로그아웃하면 다 버린다
+const FR_FRESH = 60e3;
+const frKept = new Map(); // uid → { terms, at }
+const frAsked = new Map(); // uid → 받는 중인 약속(같은 친구를 겹쳐 받지 않는다)
+let frSpan = [], frSem = ""; // 앞에 그린 친구 격자의 요일과 시각(renderWeek 의 항목 꼴), 학기 칸에 보이는 학기. 받는 동안과 글만 있을 때도 그대로 둔다(205판)
+/** 들고 있던 친구 시간표를 버린다. uid 가 없으면 다(받는 중이던 것도 다음에 로그인한 사람이 이어받지 않게 잊는다) */
+function frForget(uid = "") {
+  if (uid) frKept.delete(uid); else { frKept.clear(); frAsked.clear(); }
+  if (!uid || frView.uid === uid) frView = { uid: "", terms: null, sem: "", failed: "" };
+}
+/** 친구 격자를 새로 연다: 앞에 본 친구의 테마, 시각, 학기를 남기지 않는다. 넓은 화면에서 줄을 바꿔 누를 때는 받을 때까지 그대로 둔다(내 테마로 돌아갔다가 바뀌면 두 번 번쩍인다, 205판) */
+function frBare() {
+  setFriendLook($("friend-wk"), "");
+  frSpan = [];
+  frSem = "";
+}
+function frAsk(uid) {
+  const who = acctUser && acctUser.uid;
+  if (!frAsked.has(uid)) {
+    frAsked.set(uid, acct.friendTimetables(uid).then((terms) => {
+      if (who && acctUser && acctUser.uid === who && friendPerson(uid)) frKept.set(uid, { terms: terms || [], at: Date.now() });
+      return terms || [];
+    }).finally(() => frAsked.delete(uid)));
+  }
+  return frAsked.get(uid);
+}
 let frCourse = null; // 열린 과목 정보 팝업(#frc-pop): { t, key }. 아래 openFriendCourse
 /** 친구 사본 한 학기 → 격자에 그릴 시간표(T 꼴). 강좌는 친구가 보인 수업 그대로(own: 이 기기의 편람과 견주지 않는다), 숨긴 항목은 시간만(hidden, 회색 칸) */
 function friendTt(copy) {
@@ -12685,54 +12716,90 @@ function renderFriendTt(extra = {}) {
   const sayTerm = () => { if (side) say([frView.sem && semesterLabel(frView.sem), frView.tt ? "" : "이 학기 시간표가 없어요"].filter(Boolean).join(", ")); };
   paintFriendTitle(p);
   $("friend-more").hidden = !p;
-  if (frView.uid !== uid) frView = { uid, terms: null, sem: "", failed: "" };
-  const fetch = !frView.terms && !!p && !!acct;
-  if (fetch) frView.failed = ""; // 다시 받는다(돌아왔을 때 지난 실패를 지운다)
+  const kept = p && frKept.get(uid);
+  if (frView.uid !== uid) {
+    frView = { uid, terms: null, sem: "", failed: "" };
+    if (!side) frBare();
+    if (kept) frTerms(kept.terms);
+  }
+  const view = frView, fetch = !!p && !!acct && (!view.terms || !kept || Date.now() - kept.at > FR_FRESH);
+  if (fetch) view.failed = ""; // 다시 받는다(돌아왔을 때 지난 실패를 지운다)
+  else if (!view.terms) view.late = true; // 받을 수 없다(목록에 없는 친구)
   paintFriendTt();
-  if (!fetch) { sayTerm(); return; }
-  if (!side || extra.say) announce("불러오는 중");
-  acct.friendTimetables(uid).then((terms) => {
-    if (frView.uid !== uid) return;
-    frView.terms = terms || [];
-    frView.sem = nearestSem(frView.terms.map((x) => x.sem), state.semester);
+  if (view.terms || !fetch) sayTerm();
+  if (!fetch) return;
+  let lateAt = 0; // '불러오는 중'이 뜬 때: 0.5초가 넘으면 뜨고 뜨면 0.2초 이상 둔다(졸업 요건과 같다, renderGrad)
+  const timer = view.terms ? 0 : setTimeout(() => {
+    if (frView !== view || view.terms || view.failed || !frShown()) return;
+    lateAt = performance.now();
+    view.late = true;
+    paintFriendTt();
+    if (!side || extra.say) announce("불러오는 중");
+  }, 500);
+  const settle = async () => {
+    clearTimeout(timer);
+    const left = lateAt ? lateAt + 200 - performance.now() : 0;
+    if (left > 0) await new Promise((r) => setTimeout(r, left));
+    return frView === view; // 그새 다른 친구를 골랐으면 그 친구 것이 아니다
+  };
+  frAsk(uid).then(async (terms) => {
+    if (!(await settle())) return;
+    const first = !view.terms;
+    if (!first && JSON.stringify(view.terms) === JSON.stringify(terms)) return; // 바뀐 것이 없다
+    frTerms(terms);
     if (!frShown()) return;
     paintFriendTt();
-    sayTerm();
-  }, (e) => {
-    if (frView.uid !== uid) return;
-    frView.failed = loadErr(e);
+    if (first) sayTerm();
+  }, async (e) => {
+    if (!(await settle())) return;
+    if (e && e.code === "NOT_FRIEND") { frKept.delete(uid); view.terms = null; } // 친구가 끊었다: 들고 있던 것도 보이지 않는다
+    if (view.terms) return; // 다시 받지 못했으면 들고 있던 것 그대로(다음에 열 때 또 받는다)
+    view.failed = loadErr(e);
+    view.late = false; // 다시 받을 때 또 0.5초를 기다린다
     if (!frShown()) return;
     paintFriendTt();
-    say(frView.failed === "OFFLINE" ? "연결되면 불러와요" : "시간표를 불러오지 못했어요", frView.failed === "OFFLINE" ? "status" : "alert");
+    say(view.failed === "OFFLINE" ? "연결되면 불러와요" : "시간표를 불러오지 못했어요", view.failed === "OFFLINE" ? "status" : "alert");
   });
 }
+/** 받은 사본을 보는 친구에 둔다. 보던 학기가 있으면 그 학기, 없으면 앱의 학기에 가까운 학기 */
+function frTerms(terms) {
+  frView.terms = terms;
+  frView.sem = nearestSem(terms.map((x) => x.sem), frView.sem || state.semester);
+}
+/** 친구 시간표의 제목(넓은 화면은 오른쪽 칸의 머리): 초점이 있던 것이 사라졌을 때 갈 곳 */
+const frTitle = () => (frSplit() ? frPaneT : $("friend-title"));
+/** 격자 자리에 오는 글은 모두 격자의 가운데에 얹는다: 요일과 시각의 줄, 학기 칸은 그대로라 친구를 바꿔도 카드 높이가 바뀌지 않는다(205판).
+ *  그 친구의 학기를 아직 모르면 앞에 보이던 학기를 둔다. 보이던 것이 없으면(frBare) 받는 동안은 자리만 두고(앱의 학기를 넣으면 겨울에는 겨울학기였다가 2학기로 바뀐다),
+ *  시간표가 없거나 받지 못했으면 앱의 학기 */
 function paintFriendTt() {
-  const box = $("friend-wk"), terms = frView.terms;
-  $("friend-semrow").hidden = $("friend-sem").hidden = !terms || !terms.length;
-  if (!terms) { // 격자 카드 안 가운데(131·132판): 받는 동안 스피너, 오프라인 한 줄, 못 받으면 danger 한 줄과 다시 시도
-    box.style.removeProperty("--hour-h");
-    setFriendLook(box, ""); // 받는 동안은 보는 사람의 테마(앞서 본 친구의 테마를 남기지 않는다)
-    const focus = box.contains(document.activeElement);
-    box.replaceChildren(frView.failed === "FAILED" ? failLine("시간표를 불러오지 못했어요", { "data-fr-retry": "1" })
-      : loadLine(frView.failed === "OFFLINE" ? "연결되면 불러와요" : "불러오는 중", !frView.failed));
-    if (focus) box.querySelector("[data-fr-retry]")?.focus({ preventScroll: true });
-    return;
-  }
-  frSemSelect($("friend-sem"), terms.map((x) => x.sem), frView.sem);
-  const copy = terms.find((x) => x.sem === frView.sem);
-  setFriendLook(box, copy && copy.items ? copy.look : "");
+  const box = $("friend-wk"), sel = $("friend-sem"), { terms, failed } = frView;
+  frSem = frView.sem || frSem || (terms || failed ? state.semester : "");
+  const copy = terms && terms.find((x) => x.sem === frSem), had = box.contains(document.activeElement) ? document.activeElement : null;
+  const cell = (key) => key && box.querySelector(`button.wk-block[data-key="${CSS.escape(key)}"]`);
+  frSemSelect(sel, terms && terms.length ? terms.map((x) => x.sem) : [frSem || state.semester], frSem || state.semester);
+  sel.style.visibility = $("friend-semrow").style.visibility = frSem ? "" : "hidden"; // 자리만 둘 때도 같은 크기다
   frView.tt = copy && copy.items ? friendTt(copy) : null;
-  frGrid(box, frView.tt, "이 학기 시간표가 없어요", true, true);
-  // 과목 정보 팝업이 열린 채 다시 그렸다(창 크기): 닫으면 다시 그린 같은 칸으로
+  if (terms || failed) setFriendLook(box, frView.tt ? copy.look : ""); // 받는 동안은 앞에 보던 테마 그대로(frBare)
+  if (frView.tt) {
+    frGrid(box, frView.tt, "", true, true);
+    frSpan = [{ meetings: ttEntries(frView.tt).flatMap((e) => e.meetings) }];
+  } else {
+    const line = terms ? h("p", { class: "fr-wk-empty" }, "이 학기 시간표가 없어요") : failed === "FAILED" ? failLine("시간표를 불러오지 못했어요", { "data-fr-retry": "1" })
+      : failed ? loadLine("연결되면 불러와요", false) : frView.late ? loadLine("불러오는 중", true) : "";
+    renderWeek({ items: [] }, frSpan, new Set(), { box, fit: true, blank: true });
+    box.querySelector(".wk-body").append(line);
+  }
+  if (had) (cell(had.dataset.key) || box.querySelector("[data-fr-retry]") || frTitle()).focus({ preventScroll: true }); // 다시 그려도 초점은 그 칸에
+  // 과목 정보 팝업이 열린 채 다시 그렸다(창 크기, 뒤에서 다시 받은 것): 닫으면 다시 그린 같은 칸으로
   const pop = $("frc-pop");
-  if (pop.open && frCourse) pop.returnTo = box.querySelector(`button.wk-block[data-key="${CSS.escape(frCourse.key)}"]`) || pop.returnTo;
+  if (pop.open && frCourse) pop.returnTo = cell(frCourse.key) || frTitle();
 }
 // 창 크기가 바뀌면 친구 시간표를 다시 맞춘다(한 화면). 넓은 화면의 오른쪽 칸은 친구에게 보이는 내 시간표도
 let frFitRaf = 0;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(frFitRaf);
   frFitRaf = requestAnimationFrame(() => {
-    if (frShown()) { if (frView.terms) paintFriendTt(); } else if (frSplit() && frPane.dataset.what === "preview") renderFrPreview();
+    if (frShown()) paintFriendTt(); else if (frSplit() && frPane.dataset.what === "preview") renderFrPreview();
   });
 });
 $("friend-sem").addEventListener("change", (e) => { frView.sem = e.target.value; paintFriendTt(); });
@@ -12742,7 +12809,7 @@ $("friend-wk").addEventListener("click", (e) => {
   if (!e.target.closest("[data-fr-retry]")) return;
   frView = { uid: frView.uid, terms: null, sem: "", failed: "" };
   renderFriendTt({ uid: frView.uid, say: true });
-  (frSplit() ? frPaneT : $("friend-title")).focus({ preventScroll: true }); // 누른 버튼이 사라졌다
+  frTitle().focus({ preventScroll: true }); // 누른 버튼이 사라졌다
 });
 // 친구 시간표 과목 정보(디자인 172판·173판, 사용자 11/28 03:03 '정보는 팝업으로 떴으면 좋겠음'): 과목 칸을 누르면 읽기만 하는 가운데 팝업(#frc-pop).
 // 과목명과 메타(과목번호 · 학과 · 학점)는 친구 시간표 학기의 편람에서(앱의 학기면 지금 편람, 아니면 받아 둔다. 못 받거나 그 과목이 없으면 메타 없이 사본의 과목명),
@@ -12883,7 +12950,7 @@ $("fa-ask-ok").addEventListener("click", () => {
     await (k === "block" ? acct.block(uid, { store: syncStore }) : acct.unfriend(uid, { store: syncStore })); // 붙인 이름도 지운다(update166)
     if (frPick === uid) { frPick = next ? next.uid : ""; moved = true; } // 답을 기다리는 동안 다른 줄을 눌렀으면 그것 그대로
   }, () => {
-    if (frView.uid === uid) frView = { uid: "", terms: null, sem: "", failed: "" };
+    frForget(uid);
     const say = () => showSnackbar(k === "block" ? "차단했어요" : "친구를 끊었어요");
     if (screen === "friend") { backThen(say); return; } // 친구 화면으로, 스낵바는 화면이 다 바뀐 뒤에
     say();
