@@ -67,7 +67,15 @@ const POLICY_NEXT = "2026-11-30", POLICY_POSTED = "2026-11-23", POLICY_MARK_TO =
 const DEV_NAME = "동물생명공학전공 25학번 이영표";
 const DEV_MAIL = "sanger.lee138@gmail.com";
 const DEV_MAIL_HREF = `mailto:${DEV_MAIL}?subject=${encodeURIComponent("TT Wizard 문의")}`;
-const REVIEW_URL = { android: "", ios: "" }; // 스토어 앱 페이지(스토어 앱에서만 '리뷰 남기기')
+// Google Play 앱 페이지: 안드로이드 앱의 '리뷰 남기기'와 안드로이드 웹의 '설치'
+const PLAY_URL = "https://play.google.com/store/apps/details?id=com.ttwizard.app";
+// 그 페이지가 누구에게나 열렸는가(index.html 맨 위 html 의 data-play="open"). 첫 출시는 검토를 통과하는 순간 열려 날짜로 켜지 않고,
+// 열린 것을 확인한 뒤 그 값 하나를 바꿔 올린다(백엔드 12/16). 웹 소개 페이지의 Google Play 배지도 같은 값을 본다
+const PLAY_OPEN = document.documentElement.dataset.play === "open";
+const REVIEW_URL = { android: PLAY_URL, ios: "" }; // 스토어 앱 페이지(스토어 앱에서만 '리뷰 남기기')
+// 바탕 지도의 간행심사 표시(법무 12/16: 심사받은 지도에는 간행연도, 심사기관, 심사한 날짜, 심사번호를 적는다). 통지서에 적힌 값 그대로 넣고, 오기 전에는 null 이다.
+// { year: "2026", by: 심사기관, on: "2026년 0월 0일", no: "2026 심사필(000호)" }. 자료 출처의 '지도' 셋째 줄에 다 적고, 크게 보는 지도의 출처에는 번호만 더한다
+const MAP_REVIEW = null;
 const CATALOG_URL = "https://sugang.snu.ac.kr/"; // 수강편람 누리집(자료 출처, 시트의 '수강편람' 링크)
 const RESULTS_STEP = 8; // 폰 검색 결과: 처음 개수이자 '더 보기' 한 번에 더 보이는 개수
 // 넓은 화면 결과 카드(검색 결과, 과목 둘러보기)는 더 보기 없이 다 보인다(10/2 사용자). 처음엔 FEED_STEP 개를 그리고 끝의 FEED_LEAD 개 행
@@ -3944,7 +3952,11 @@ function revealRoute(mp, drawn) {
 function renderFullMap() {
   if (!state.result) return;
   $("map-title").textContent = `${DAY_KO[state.day]}요일 지도`;
-  if (!maps.full) maps.full = makeMap($("map-full"), true);
+  if (!maps.full) {
+    const attr = $("view-map").querySelector(".map-attr"); // 간행심사 번호(MAP_REVIEW). 핀과 글이 피하는 크기라 그리기 전에
+    if (MAP_REVIEW && !attr.querySelector(".rv")) attr.append(h("span", { class: "sep" }, " · "), h("span", { class: "u rv" }, MAP_REVIEW.no));
+    maps.full = makeMap($("map-full"), true);
+  }
   if (maps.full) renderMap(maps.full, currentEv(), state.day);
   remember($("map-full")); // 번호표가 들어간 뒤의 크기(크기가 같으면 다시 그리지 않는다)
 }
@@ -7970,6 +7982,8 @@ function renderInfo() {
   };
   // 카드 안 줄 사이는 line 1px(.list. 디자인 InfoList '.card.info-list 안 .list'. 10/22 카드를 나누며 빠졌던 것을 11/1 되돌렸다)
   const card = (rows) => (rows.some(Boolean) ? h("ul", { class: "card list info-list" }, rows.filter(Boolean).map((r) => h("li", {}, r))) : null);
+  const review = REVIEW_URL[SHELL] ? out(REVIEW_URL[SHELL], "리뷰 남기기") : null;
+  if (review) review.dataset.browser = "system"; // 앱 안 브라우저가 아니라 기기의 스토어 앱으로
   const dv = deptOn() ? deptSaved() : null; // 내 학과·학번(디자인 121판): 계정 카드 다음 카드. 넣지 않았으면 값이 없다
   const list = $("info-list"), had = list.contains(document.activeElement) ? document.activeElement.dataset.info : null;
   list.replaceChildren(...[
@@ -7982,7 +7996,7 @@ function renderInfo() {
     // 알림(129판, 안드로이드 앱): 값은 켠 것(앱 연결에 물어 채운다)
     notifyOn() ? h("button", { type: "button", class: "info-row", "data-info": "notify" }, h("span", {}, "알림"), h("span", { class: "v" }, ntValue(ntState)), icon(I.right, 20)) : null]),
     card([next("sources", "자료 출처")]),
-    card([next("feedback", "의견 보내기"), next("developer", "개발자 정보"), REVIEW_URL[SHELL] ? out(REVIEW_URL[SHELL], "리뷰 남기기") : null,
+    card([next("feedback", "의견 보내기"), next("developer", "개발자 정보"), review,
       isSafariTab() ? next("a2hs", "홈 화면에 추가") : null]),
     // 법적 고지: 이용 규칙은 로그인을 열 때(로그인 카드의 '보기'와 같은 페이지, 134판)
     card([PRIVACY_URL ? out(PRIVACY_URL, "개인정보 처리방침", null, changed("privacy")) : null, TERMS_URL && accountWanted() ? out(TERMS_URL, "이용약관", null, changed("terms")) : null, next("licenses", "오픈소스 라이선스"),
@@ -9934,11 +9948,18 @@ function rmLift() {
   try { g.b.setPointerCapture(g.id); } catch { /* 이미 놓았다 */ }
   rmDragAt();
   let last = 0;
-  const roll = (now) => { // 양 끝에 가까이 대면 판이 밀린다(든 자리에서 조금 움직인 뒤부터: 끝에 있던 칸을 들자마자 밀리지 않게). 초당 120~840px: 120Hz 화면에서도 같은 빠르기
+  const roll = (now) => { // 양 끝에 가까이 대면 판이 밀린다(든 자리에서 조금 움직인 뒤부터: 끝에 있던 칸을 들자마자 밀리지 않게). 초당 120~840px: 120Hz 화면에서도 같은 빠르기.
+    // 끝에 0.35초 머문 뒤부터 0.6초에 걸쳐 빨라진다: 바로 밀면 끝에 조금만 걸린 옆 학기에 놓으려다 한 학기를 지나친다(QA 12/15, 360×780 에서 6번에 0번)
     if (rmDrag !== g) return;
     const { sc } = rmm, q = sc.getBoundingClientRect(), a = RM_EDGE - (g.cx - q.left), b = RM_EDGE - (q.right - g.cx), v = a > 0 ? -a : b > 0 ? b : 0, ms = Math.min(50, now - (last || now - 16));
     last = now;
-    if (v && Math.hypot(g.cx - g.px, g.cy - g.py) > 12) { const was = sc.scrollLeft; sc.scrollLeft += (Math.sign(v) * Math.min(840, 120 + Math.abs(v) * 15) * ms) / 1000; if (sc.scrollLeft !== was) rmDragAt(); }
+    g.edge = v ? g.edge || now : 0;
+    const on = now - g.edge - 350;
+    if (v && on > 0 && Math.hypot(g.cx - g.px, g.cy - g.py) > 12) {
+      const was = sc.scrollLeft;
+      sc.scrollLeft += (Math.sign(v) * (120 + (Math.min(840, 120 + Math.abs(v) * 15) - 120) * Math.min(1, on / 600)) * ms) / 1000;
+      if (sc.scrollLeft !== was) rmDragAt();
+    }
     g.raf = requestAnimationFrame(roll);
   };
   g.raf = requestAnimationFrame(roll);
@@ -9980,12 +10001,13 @@ function rmDrop(drop) {
   else g.card.animate([{ transform: g.card.style.transform }, { transform: `translate(${to.left}px, ${to.top}px) scale(1)` }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" }).finished.then(end, end);
   if (still) rmPick(g.x.id);
 }
-/** 과목을 그 학기로 옮긴다(원래 학기면 옮긴 것을 지운다). 다시 짠 판에서 칸들이 앞 자리에서 새 자리로 움직이고, 스낵바로 되돌린다. 까닭이 있으면 이어서 읽는다. at: 들고 있던 칸의 자리 */
+/** 과목을 그 학기로 옮긴다(원래 학기면 옮긴 것을 지운다). 다시 짠 판에서 칸들이 앞 자리에서 새 자리로 움직이고, 스낵바로 되돌린다. at: 들고 있던 칸의 자리.
+ *  까닭은 알림에 붙이지 않는다: 초점이 가는 그 과목의 이름이 까닭을 읽고, 붙이면 톡백이 알림을 통째로 지운다(QA 12/15) */
 function rmMoveTo(x, term, at = null) {
   const s = rmStore(), to = (rmWays(x) || []).find((w) => w.term === term), moves = { ...s.moves }, text = `${rmTermName(term)}로 옮겼어요`;
   if (!to) return;
   if (to.home) delete moves[x.key]; else moves[x.key] = term;
-  rmSay([text, ...rmWhy(x, to).map(rmBarText)].join(". "), () => rmMoves(moves, x.key, at));
+  rmSay(text, () => rmMoves(moves, x.key, at));
   showSnackbar(text, "되돌리기", () => rmMoves(s.moves, x.key));
 }
 /** 바꾸고 그 글을 읽어 준다(스낵바는 보이기만 한다). 결과 줄도 바뀌었으면 이어서 한 번에: 따로 알리면 뒤의 것이 앞의 것을 지운다 */
@@ -12833,7 +12855,10 @@ function renderPage() {
       ["길", [link("https://moreadorecampus.com/", "캠퍼스 마법 지도"), " · ", link("https://www.openstreetmap.org/copyright", "OpenStreetMap"), " 바탕, ODbL"]],
       // 공공누리 제1유형: 온라인에서는 가능하면 출처 누리집으로 가는 링크를 준다(국토정보플랫폼. 10/5 디자인)
       ["경사", [link(NGII_URL, "국토지리정보원 수치지형도"), " · 공공누리 제1유형"]],
-      ["지도", [link(NGII_URL, "국토지리정보원 수치지형도"), " · 공공누리 제1유형, ", link("https://www.openstreetmap.org/copyright", "© OpenStreetMap contributors"), " · ODbL"]],
+      // 쓴 측량성과의 종류와 정확도, 간행심사 표시(MAP_REVIEW)를 빠짐없이 적는 곳은 여기 하나다(법무 12/16)
+      ["지도", [h("span", { class: "ln" }, link(NGII_URL, "국토지리정보원 수치지형도"), "(1:5,000, 2025년) · 공공누리 제1유형"),
+        h("span", { class: "ln" }, link("https://www.openstreetmap.org/copyright", "© OpenStreetMap contributors"), " · ODbL"),
+        MAP_REVIEW ? h("span", { class: "ln" }, `${MAP_REVIEW.year}년 간행 · ${MAP_REVIEW.by} ${MAP_REVIEW.on} 심사 · `, h("span", { class: "nb" }, MAP_REVIEW.no)) : null]],
     ]);
     return;
   }
@@ -13724,9 +13749,12 @@ if (IN_APP && window.TTW_APP && window.TTW_APP.appUpdate) {
 
 // 설치 권유(웹 브라우저만): 첫 시간표를 만든 뒤 탭 첫 화면 다섯(시간표, 동선 탐색, 졸업 요건, 친구, 테마)의 상단 바 ⓘ 왼쪽에 작은 '설치'(컴퓨터는 사이드바 맨 아래의 '설치').
 // 디자인 178판(12/2 사용자 '웹으로 열었을 때 설치 버튼은 탭마다 전체에 다 해주고, 누르면 바로 설치가 아니라 플레이스토어나 앱스토어로 연결되도록 해야할 듯?'. 177판까지는 입력 화면만):
-// 정식 출시 전인 지금은 누르면 브라우저의 설치 창(beforeinstallprompt, 크롬과 엣지)이고 창을 닫으면 버튼을 없애고 다시 두지 않는다. 아이폰과 아이패드 웹 Safari 는 설치 창이 없어
-// 누르면 정보의 '홈 화면에 추가' 시트(닫으면 초점은 버튼). Play 앱 페이지로 보내는 것(바깥 링크)은 정식 출시 날에(백엔드가 날을 알려 준다)
-let installPrompt = null;
+// 누르면 브라우저의 설치 창(beforeinstallprompt, 크롬과 엣지)이고 창을 닫으면 버튼을 없애고 다시 두지 않는다. 아이폰과 아이패드 웹 Safari 는 설치 창이 없어
+// 누르면 정보의 '홈 화면에 추가' 시트(닫으면 초점은 버튼).
+// 정식 출시 뒤(PLAY_OPEN) 안드로이드 폰과 태블릿은 브라우저와 상관없이 Play 앱 페이지로 가는 바깥 링크다. 눌러도 남고, 깐 앱이 있다고 크롬이 알려 주면(getInstalledRelatedApps.
+// 매니페스트의 related_applications 와 앱이 서로 적어 두어야 안다) 숨긴다. 물어본 답이 오기 전에는 두지 않는다(보였다 사라지지 않게). 컴퓨터는 그대로 설치 창
+const playInstall = PLAY_OPEN && SHELL === "web" && /Android/.test(navigator.userAgent);
+let installPrompt = null, playHere = playInstall && navigator.getInstalledRelatedApps ? null : false; // playHere: 깐 안드로이드 앱이 있다(null 은 아직 모름)
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   installPrompt = e;
@@ -13734,14 +13762,25 @@ window.addEventListener("beforeinstallprompt", (e) => {
 });
 function updateInstall() {
   const a2hs = !installPrompt && isSafariTab();
-  const show = SHELL === "web" && (!!installPrompt || a2hs) && store.get("made", false) && !store.get("installDismissed", false);
+  const show = SHELL === "web" && store.get("made", false) && (playInstall ? playHere === false : (!!installPrompt || a2hs) && !store.get("installDismissed", false));
+  const had = !show && document.activeElement?.closest("[data-install]");
   for (const b of document.querySelectorAll("[data-install]")) {
     b.hidden = !show;
     if (a2hs) b.setAttribute("aria-haspopup", "dialog"); else b.removeAttribute("aria-haspopup");
   }
+  // 버튼이 없어졌으니 초점은 바로 옆의 정보로(지금 보이는 것: 탭 첫 화면 상단 바의 ⓘ, 컴퓨터는 사이드바의 정보)
+  if (had) [...document.querySelectorAll("[data-open-info]")].find((el) => el.getClientRects().length)?.focus({ preventScroll: true });
   sleighSoon(); // 폰 내 시간표 상단 바의 썰매는 '설치'와 가까우면 빠진다(178판)
 }
-for (const b of document.querySelectorAll("[data-install]")) {
+if (playInstall) {
+  for (const b of document.querySelectorAll("[data-install]")) {
+    b.replaceWith(h("a", { class: b.className, href: PLAY_URL, target: "_blank", rel: "noopener", "data-install": "", "aria-label": "Google Play에서 설치", hidden: true }, ...b.childNodes, icon(I.out, 16)));
+  }
+  const ask = () => navigator.getInstalledRelatedApps?.().then((l) => l.some((a) => a.platform === "play"), () => false).then((on) => { playHere = on; updateInstall(); });
+  ask();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) ask(); }); // Play 에서 깔고 돌아왔을 때
+}
+else for (const b of document.querySelectorAll("[data-install]")) {
   b.addEventListener("click", async () => {
     if (!installPrompt && isSafariTab()) { openSheet($("a2hs-sheet"), b); return; } // 웹 Safari: 홈 화면에 추가 시트
     if (!installPrompt) return;
@@ -13751,8 +13790,6 @@ for (const b of document.querySelectorAll("[data-install]")) {
     const choice = await p.userChoice.catch(() => null);
     if (!choice || choice.outcome !== "accepted") store.set("installDismissed", true);
     updateInstall();
-    // 버튼이 없어졌으니 초점은 바로 옆의 정보로(지금 보이는 것: 입력 화면 상단 바의 ⓘ, 컴퓨터는 사이드바의 정보)
-    [...document.querySelectorAll("[data-open-info]")].find((el) => el.getClientRects().length)?.focus({ preventScroll: true });
   });
 }
 window.addEventListener("appinstalled", () => { installPrompt = null; updateInstall(); });

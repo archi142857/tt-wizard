@@ -1139,6 +1139,7 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 /* 디자인 182판: 이름 하나(로드맵)에 출처가 둘이면 칸 안에서 줄을 바꾼다(둘째 줄 위 4). 줄 이름은 72px 칸에 한 줄로 든다(123판) */
 .src .ln { display: block; }
 .src .ln + .ln { margin-top: var(--space-1); }
+.src .nb { white-space: nowrap; } /* 심사번호 가운데에서 줄이 바뀌지 않게 */
 /* 오픈소스 라이선스(12/2 사용자 '기능은 좋은데 디자인이 별로여 어떻게 수정 좀 해봐'): 목록 카드 하나에서 줄마다 편다. 줄 전체가 버튼(높이 48 이상, 글 위아래 14):
    [쓰는 곳 4.5rem text3][이름 · 라이선스 text][아래 꺾쇠 20 text3, 펴면 뒤집힌다]. 누르거나 올리면 카드 양 끝까지 surface-hover, 줄 사이 line 1px 는 자료 출처 목록 그대로.
    편 전문은 그 줄 아래 칸들(inset, 모서리 12, 안 여백 12, 칸 사이 8, 아래 16): 고지문 그대로이고 줄표만 있던 줄에서 칸을 나눈다(선을 긋지 않는다. 10/22 사용자).
@@ -1266,6 +1267,8 @@ html[data-launch="mine"] #view-input { visibility: hidden; } /* 내 시간표로
 .sidebar .sb-item { --tab-ind: var(--bg); display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--touch); padding: 0 var(--space-4);
   border: 0; border-radius: var(--radius-full); background: transparent; color: var(--on-bg-text2); font-size: 1rem; line-height: 1.5rem; font-weight: 500; text-align: left; }
 .sidebar .sb-item svg { flex: none; }
+a[data-install] { text-decoration: none; }
+.sidebar a.sb-item svg + span + svg { margin-left: calc(var(--space-1) - var(--space-3)); } /* 정식 출시 뒤 '설치'의 바깥 링크 아이콘(상단 바의 글 버튼처럼 4) */
 .sidebar .sb-item[aria-current="page"] { --tab-ind: var(--tab-pill, var(--card)); background: var(--tab-pill, var(--card)); color: var(--on-tab-pill, var(--accent-text)); }
 .sidebar .sb-item:not([aria-current="page"]):active { background: var(--bg-hover); }
 .sidebar .sb-foot { display: flex; flex-direction: column; gap: var(--space-1); margin-top: auto; }
@@ -2616,6 +2619,7 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
 @media (min-width: 68.75em) { .rm-heads { top: var(--safe-top); } } /* 상단 바가 없다 */
 @media (max-height: 30em) { /* 눕힌 폰: 이름 줄은 붙지 않고, 아래 판은 이름 옆에 선이수를 두어 낮게 */
   .rm-heads { position: static; }
+  .rm-map.is-move .rm-heads { position: sticky; } /* 과목을 옮기는 동안은 어느 학기에 놓는지 보이게 붙는다(QA 12/15) */
   dialog.rm-info { max-width: none; max-height: 60vh; padding: var(--space-2) var(--space-4); }
   dialog.rm-info[open] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; column-gap: var(--space-4); }
   .rm-what { padding-right: 0; }
