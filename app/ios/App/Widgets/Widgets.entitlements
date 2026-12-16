@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 앱 그룹: 앱이 넘긴 시간표와 지도 그림을 읽는 폴더(Shared/WidgetStore.swift). App/App.entitlements 와 같은 이름이어야 한다 -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.ttwizard.app</string>
+	</array>
+</dict>
+</plist>

@@ -72,6 +72,14 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.ttwizard.app.refresh</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>시간표와 로드맵 이미지를 사진에 저장할 때 필요해요.</string>
 </dict>

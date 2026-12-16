@@ -1,6 +1,7 @@
 # 스토어 앱(Capacitor, app/) 빌드 확인. 방법은 docs/app.md.
 # - 안드로이드: 디버그 APK 를 만들어 올린다(Actions 실행 화면 아래 Artifacts 에서 받아 안드로이드 폰에 설치해 볼 수 있다)
-# - iOS: 시뮬레이터용으로 서명 없이 빌드해 컴파일이 되는지 보고, TestFlight 에 올릴 때와 같은 방법으로 묶어 본다(scripts/ios_archive.sh. 열쇠 없이 되는 데까지)
+# - iOS: 시뮬레이터용으로 서명 없이 빌드해 컴파일이 되는지 보고, 위젯과 알림의 시험을 돌리며 위젯 그림을 찍고(scripts/ios_test.sh, Artifacts 의 tt-wizard-ios-shots),
+#   TestFlight 에 올릴 때와 같은 방법으로 묶어 본다(scripts/ios_archive.sh. 열쇠 없이 되는 데까지)
 # 출시용은 손으로 돌린다: 안드로이드 AAB 는 release(.github/workflows/release.yml), iOS 는 ios-release(.github/workflows/ios-release.yml, TestFlight 에 올린다).
 # web/ 화면이나 app/ 이 바뀌어 main 이나 아이폰 작업 브랜치(backend-ios…)에 올라갈 때, 그리고 Actions 화면에서 손으로(Run workflow) 돌린다.
 # 이 PC 에는 Swift 컴파일러가 없어서 아이폰 코드는 합치기 전에 브랜치에서 여기로 돌려 본다.
@@ -123,12 +124,28 @@ jobs:
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/simulator.log"
+      - name: Test the widgets and draw them
+        # 앞 단계가 깨져도 돌린다(아래 묶기도): 한 번 돌릴 때 고칠 것을 다 보려고
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          bash scripts/ios_test.sh "$RUNNER_TEMP/shots" 2>&1 | tee "$RUNNER_TEMP/tests.log"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: tt-wizard-ios-shots
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Archive like a release (no Apple account)
-        # 앞 단계가 깨져도 돌린다: 한 번 돌릴 때 고칠 것을 다 보려고
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           bash scripts/ios_archive.sh "$RUNNER_TEMP/App.xcarchive" 1 77K5Y9QD33 2>&1 | tee "$RUNNER_TEMP/archive.log"
+      - name: Lock and open a file like a release
+        # 앱 묶음을 잠가서 넘기는 길이 맥에서도 되는지(한 번 쓰고 버리는 키로). 앱 묶음은 여기서 올리지 않는다
+        if: ${{ !cancelled() }}
+        run: bash scripts/ios_lock.sh try
       - name: Errors
         # 컴파일 오류만 뽑아 실행 화면의 표시와 요약에 적는다(기록을 다 열지 않아도 보이게)
         if: failure()

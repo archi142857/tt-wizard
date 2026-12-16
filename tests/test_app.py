@@ -90,7 +90,7 @@ def test_build_app_bundle(tmp_path, monkeypatch):
     info = build_app.build(web=web, out=out, remote="https://example.org/tt", tag="T1")
 
     files = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
-    assert {"index.html", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js", "js/native.js", "data/courses.json",
+    assert {"index.html", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js", "js/native.js", "js/widget-map.js", "data/courses.json",
             "data/semesters/2025-1.json", "vendor/leaflet/leaflet.js", "vendor/pretendard/LICENSE.txt",
             "vendor/pretendard/woff2-dynamic-subset/PretendardVariable.subset.0.woff2", "app-build.json",
             "licenses/capacitor.txt", "licenses/androidx.txt", "licenses/cordova.txt", "licenses/snutt.txt", "licenses/pretendard.txt",
@@ -330,7 +330,16 @@ def test_native_shim():
     assert ws["theme"] == ["system", "", "dark", "xmas-2099"]
     # 대표 시간표가 없어도 출발·도착 지점은 넘긴다(자료의 첫 출발 후보. 동선 지도 위젯)
     assert ws["empty"] == {"v": 1, "colors": "item", "home": "HOME", "scheme": "system", "themeOff": "", "terms": []} and ws["noCampus"] == [None, None]
-    assert ws["listening"] == [2, 0]  # 안드로이드: 상태 바와 위젯이 visibilitychange 를 듣는다, iOS 는 위젯이 없다
+    assert ws["listening"] == [2, 0]  # 안드로이드: 상태 바와 위젯이 visibilitychange 를 듣는다. 위젯 플러그인이 없으면 듣지 않는다
+    # 아이폰 동선 지도 위젯의 그림(update207): 달라는 차례대로 하나씩 넘기고(못 넣은 것은 세지 않는다) 끝을 알린다. 놓을 자리가 없는 날은 "" 로.
+    # 작업자는 자료를 한 번 받고 끝나면 닫는다. 작업자가 안 되면 화면 쪽에서 그리고(여기서는 그 파일이 없어 못 그린다), 못 그린 것은 넘기지 않는다
+    wm = r["widgetMaps"]
+    assert wm["sent"] == [3, 3] and wm["calls"][:6] == ["maps", ["a", "P:a"], ["none", ""], ["full", "P:full"], ["b", "P:b"], "done"]
+    assert wm["workers"] == [["blob:", 1, "basemap,campus,routes"]]
+    assert wm["files"] == ["js/widget-map.js", "data/basemap.json", "data/campus.json", "data/routes.json"]
+    assert wm["calls"][6:] == ["maps"] and wm["again"] == [0, 0]
+    assert wm["broken"] == [0, ["maps", "done"], [["blob:", 1, "basemap,campus,routes"]]] and wm["old"] == -1 and wm["android"] == "undefined"
+    assert wm["listening"] == 2  # 내릴 때(자료)와 돌아올 때(자료와 그림)
 
 
 def test_android_app_update():
@@ -445,7 +454,7 @@ def test_native_projects_match_config():
         f"웹 APP_VERSION {web_version} 에 맞춰 app/android/app/build.gradle versionName, iOS MARKETING_VERSION, "
         "app/package.json·package-lock.json 의 version 을 올리세요")
     assert int(re.search(r"targetSdkVersion = (\d+)", (APP / "android" / "variables.gradle").read_text(encoding="utf-8")).group(1)) >= 36
-    assert pbx.count("TARGETED_DEVICE_FAMILY = 1;") == 2  # 처음에는 iPhone 만 (디자인 규칙 '스토어 등록 자료')
+    assert pbx.count("TARGETED_DEVICE_FAMILY = 1;") == 6  # 처음에는 iPhone 만 (디자인 규칙 '스토어 등록 자료'). 앱, 위젯, 시험의 두 설정
 
     colors = {d: re.search(r"#[0-9A-Fa-f]{6}", (RES / d / "colors.xml").read_text(encoding="utf-8")).group(0).upper()
               for d in ("values", "values-night")}
@@ -476,16 +485,22 @@ def test_native_projects_match_config():
     assert info["NSPhotoLibraryAddUsageDescription"] == "시간표와 로드맵 이미지를 사진에 저장할 때 필요해요."  # 라이팅 12/17
     # 시간표 링크로 앱 열기(Universal Links): 권한 파일이 앱 타깃 두 설정(Debug·Release)에 걸려 있다
     ent = plistlib.loads((IOS / "App" / "App.entitlements").read_bytes())
-    assert ent == {"com.apple.developer.associated-domains": ["applinks:archi142857.github.io"]}
+    assert ent == {"com.apple.developer.associated-domains": ["applinks:archi142857.github.io"],
+                   "com.apple.security.application-groups": ["group.com.ttwizard.app"]}  # 앱 그룹: 홈 화면 위젯과 나눠 쓰는 폴더(update207)
     assert pbx.count("CODE_SIGN_ENTITLEMENTS = App/App.entitlements;") == 2
     # 앱 안 플러그인(Swift): 컴파일 단계에 들고, 웹 화면이 뜨기 전에 등록하고, 이름이 안드로이드와 같다
-    for name, js in (("ImagePlugin", "TTWImage"), ("ShellPlugin", "TTWShell")):
-        assert pbx.count(f"{name}.swift in Sources") == 2, name  # 빌드 파일 + Sources 단계
+    for name, js in (("ImagePlugin", "TTWImage"), ("ShellPlugin", "TTWShell"), ("WidgetPlugin", "TTWWidget"), ("NotifyPlugin", "TTWNotify")):
+        assert pbx.count(f"{name}.swift in Sources") == 2, name  # 빌드 파일 + Sources 단계(프로젝트 파일 전체는 test_ios.py)
         assert f'public let jsName = "{js}"' in (IOS / "App" / f"{name}.swift").read_text(encoding="utf-8")
     privacy = plistlib.loads((IOS / "App" / "PrivacyInfo.xcprivacy").read_bytes())
-    assert privacy["NSPrivacyTracking"] is False and privacy["NSPrivacyCollectedDataTypes"] == []
+    # 의견 보내기 둘(로그인이 없는 지금). App Store 의 앱 개인정보 답과 같다(법무 12/17). 로그인이 들어가면 일곱
+    head = "NSPrivacyCollectedDataType"
+    kinds = {k[head][len(head):]: [p[len(head + "Purpose"):] for p in k[head + "Purposes"]] for k in privacy["NSPrivacyCollectedDataTypes"]}
+    assert kinds == {"CustomerSupport": ["AppFunctionality"], "OtherDiagnosticData": ["AppFunctionality", "Analytics"]}
+    assert not any(k[head + "Linked"] or k[head + "Tracking"] for k in privacy["NSPrivacyCollectedDataTypes"])
+    assert privacy["NSPrivacyTracking"] is False and "AuthPlugin" not in (IOS / "App" / "SceneDelegate.swift").read_text(encoding="utf-8")
     assert privacy["NSPrivacyAccessedAPITypes"][0]["NSPrivacyAccessedAPITypeReasons"] == ["CA92.1"]
-    assert pbx.count("PrivacyInfo.xcprivacy in Resources") == 2  # 빌드 파일 + Resources 단계
+    assert pbx.count("PrivacyInfo.xcprivacy in Resources") == 4  # 빌드 파일 + Resources 단계. 앱의 것과 위젯의 것
     swift = (IOS / "App" / "SceneDelegate.swift").read_text(encoding="utf-8")
     assert "rootViewController = MainViewController()" in swift and "allowsBackForwardNavigationGestures = true" in swift
     assert "registerPluginInstance(ImagePlugin())" in swift and "registerPluginInstance(ShellPlugin())" in swift

@@ -1,0 +1,141 @@
+import Foundation
+
+/// 위젯의 글 — 백엔드 update207. 안드로이드의 values/strings.xml 과 WidgetViews.java 의 글을 그대로 쓴다(tests/test_ios.py 가 견준다).
+/// 글을 고치면 두 판을 같이 고친다. 화면 코드를 쓰지 않는다.
+enum WidgetText {
+
+    static let days = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
+    static let shortDays = ["월", "화", "수", "목", "금", "토", "일"]
+
+    static let noData = "앱을 열면 대표 시간표가 보여요"
+    static let noTerm = "이번 학기 대표 시간표가 없어요"
+    static let empty = "대표 시간표에 수업이 없어요"
+    static let over = "이번 학기 수업이 끝났어요"
+    static let noRoute = "강의실이 정해진 수업이 없어요"
+    static let noMap = "앱을 열면 지도가 보여요" // 아이폰에만: 그날의 그림을 아직 그리지 않았다
+    static let open = "내 시간표 열기"
+    static let nowTag = "지금"
+    static let mapSource = "© 국토지리정보원 · © OpenStreetMap"
+
+    /// 보일 것이 없을 때의 글(없으면 nil): 자료가 없다, 이번 학기 대표 시간표가 없다, 대표 시간표에 수업이 없다
+    static func problem(_ d: WidgetData?, _ t: WidgetData.Term?) -> String? {
+        if d == nil { return noData }
+        guard let t = t else { return noTerm }
+        return t.timed ? nil : empty
+    }
+
+    // MARK: 날
+
+    /// 10월 30일 (금)
+    static func date(_ day: Moment) -> String {
+        return "\(day.month)월 \(day.day)일 (\(shortDays[day.weekday]))"
+    }
+
+    /// 오늘 · 10월 30일 (금)
+    static func today(_ now: Moment) -> String {
+        return "오늘 · \(date(now))"
+    }
+
+    private static func start(_ day: Moment) -> String {
+        return "개강 · \(date(day))"
+    }
+
+    /// 다음 수업 날: 내일, 월요일(일주일 안), 11월 9일 (월)
+    static func when(_ n: WidgetData.Next) -> String {
+        if n.daysAhead == 1 { return "내일" }
+        return n.daysAhead < 7 ? days[n.day.weekday] : date(n.day)
+    }
+
+    /// 다음 수업 위젯의 머리: 다음 수업, 지금 수업, 내일, 월요일, 11월 9일 (월), 개강 · 9월 1일 (화)
+    static func caption(_ t: WidgetData.Term, _ n: WidgetData.Next, _ now: Moment) -> String {
+        switch n.kind {
+        case .today: return "다음 수업"
+        case .now: return "지금 수업"
+        case .later: return now.ymd < t.start ? start(n.day) : when(n)
+        }
+    }
+
+    /// 동선 지도의 머리. 일주일 안의 요일 이름 뒤에는 (요일)을 붙이지 않는다
+    static func mapTitle(_ t: WidgetData.Term, _ n: WidgetData.Next, _ now: Moment) -> String {
+        if n.kind != .later { return today(now) }
+        if now.ymd < t.start { return start(n.day) }
+        if n.daysAhead == 1 { return "\(when(n)) · \(date(n.day))" }
+        return n.daysAhead < 7 ? "\(when(n)) · \(n.day.month)월 \(n.day.day)일" : date(n.day)
+    }
+
+    // MARK: 수업
+
+    /// 10:30~11:45
+    static func range(_ l: WidgetData.Lesson) -> String {
+        return "\(WidgetData.hm(l.start))~\(WidgetData.hm(l.end))"
+    }
+
+    static func walk(_ minutes: Int) -> String {
+        return "걷기 \(minutes)분"
+    }
+
+    /// 5분 지각(늦지 않으면 "")
+    static func late(_ minutes: Int) -> String {
+        return minutes > 0 ? "\(minutes)분 지각" : ""
+    }
+
+    /// 다음 수업의 블록: 큰 줄(수는 크게, 앞뒤 낱말은 작게)과 그 아래 줄
+    struct Hero: Equatable {
+        var before = ""
+        var number: String
+        var after = ""
+        var small = ""
+        var late = ""
+    }
+
+    static func hero(_ h: WidgetData.Hero) -> Hero {
+        switch h.kind {
+        case .leave: return Hero(number: WidgetData.hm(h.minute), after: " 출발", small: walk(h.walk))
+        case .walk: return Hero(before: "걷기 ", number: "\(h.walk)", after: "분", small: h.from.isEmpty ? "" : "\(h.from)에서", late: late(h.late))
+        case .end: return Hero(number: WidgetData.hm(h.minute), after: " 끝", small: "오늘 마지막 수업")
+        case .start: return Hero(number: WidgetData.hm(h.minute), after: " 시작")
+        }
+    }
+
+    /// 오늘 수업의 행 아래 줄: '강의실 · 10:18 출발 · 걷기 12분'(그날 첫 수업), '강의실 · 걷기 8분'.
+    /// 긴 것부터. 폭이 모자라면 '걷기 n분', '10:18 출발' 차례로 뺀다
+    static func rowSubs(_ l: WidgetData.Lesson) -> [String] {
+        let leave = l.fromHome && l.walk >= 0 ? "\(WidgetData.hm(max(0, l.leave))) 출발" : ""
+        let walking = l.walk >= 0 ? walk(l.walk) : ""
+        return [[l.place, leave, walking], [l.place, leave], [l.place]].map { $0.filter { !$0.isEmpty }.joined(separator: " · ") }
+    }
+
+    /// 오늘 수업이 없을 때의 글과 그 아래 줄. 남은 수업이 없으면(종강 뒤) 다른 위젯과 같은 글
+    static func noClass(_ t: WidgetData.Term, _ now: Moment) -> String {
+        if now.ymd < t.start { return "아직 개강 전이에요" }
+        return WidgetData.next(t, now) == nil ? over : "오늘은 수업이 없어요"
+    }
+
+    static func nextLine(_ n: WidgetData.Next?) -> String {
+        guard let n = n else { return "" }
+        return "다음 · \(when(n)) \(WidgetData.hm(n.lesson.start)) \(n.lesson.name)"
+    }
+
+    static func more(_ count: Int) -> String {
+        return "외 \(count)개"
+    }
+
+    // MARK: 화면 읽기(VoiceOver)
+
+    /// '09:30 생명과학 1 26동 104호'
+    static func said(_ l: WidgetData.Lesson) -> String {
+        return "\(WidgetData.hm(l.start)) \(l.name)" + (l.place.isEmpty ? "" : " \(l.place)")
+    }
+
+    /// '오늘 · 10월 30일 (금) 동선 지도. 1 생명과학 1 26동 104호, 2 …'
+    static func saidMap(_ title: String, _ day: [WidgetData.Lesson]) -> String {
+        let list = day.enumerated().map { i, l in "\(i + 1) \(l.name)" + (l.place.isEmpty ? "" : " \(l.place)") }
+        return "\(title) 동선 지도. \(list.joined(separator: ", "))"
+    }
+
+    // MARK: 누르면 여는 주소
+
+    static func url(_ text: String) -> URL {
+        return URL(string: text) ?? URL(string: "https://archi142857.github.io/tt-wizard/")!
+    }
+}

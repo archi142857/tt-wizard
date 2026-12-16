@@ -2,7 +2,7 @@
 // 자료 받기(네트워크 → 받아 둔 것 → 앱에 넣은 것, 늦은 응답 저장), 바탕 지도(앱에 넣은 것만), 자료가 아닌 요청, 안드로이드 뒤로 가기,
 // 안드로이드 상태 바 글자색(기기 테마가 바뀔 때), 기기 브라우저로 여는 링크(에브리타임), 시간표 이미지(공유·저장·거절 code),
 // 앱으로 연 주소(launchUrl·'ttw:open-url'), 링크 공유·앱 설정(TTWShell), 공유 카드의 바로 보내기(TTWShare), 홈 화면 위젯 자료(TTWWidget, 기기에 둔 값으로),
-// 앱 안 업데이트(TTWUpdate·'ttw:app-update', update118), 기기 글자 크기(TTWDevice, update194), 웹에서는 아무것도 안 함.
+// 아이폰 동선 지도 위젯의 그림 넘기기(update207), 앱 안 업데이트(TTWUpdate·'ttw:app-update', update118), 기기 글자 크기(TTWDevice, update194), 웹에서는 아무것도 안 함.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -42,8 +42,8 @@ function fakeIndexedDB() {
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
-  loading = false, store = {}, campus = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null } = {}) {
-  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], share: [], opened: [], widget: [], update: [] };
+  loading = false, maps = null, worker = "ok", store = {}, campus = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null } = {}) {
+  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], share: [], opened: [], widget: [], maps: [], workers: [], update: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
   const ready = []; // 문서를 다 읽었을 때(DOMContentLoaded) 부를 것들
@@ -82,6 +82,9 @@ function setup({ native = true, http = null, online = true, platform = "android"
         ...(widget ? { TTWWidget: {
           update: (opts) => { calls.widget.push(opts.data); return widgetError ? reject(widgetError) : Promise.resolve({ placed: 2, changed: true }); },
           info: () => (widgetError ? reject(widgetError) : Promise.resolve({ placed: 2 })),
+          ...(maps ? { maps: () => { calls.maps.push("maps"); return Promise.resolve({ need: maps.shift() || [] }); },
+            putMap: (opts) => { calls.maps.push([opts.id, opts.data]); return opts.id === "full" ? reject("FAILED") : Promise.resolve(); },
+            mapsDone: () => { calls.maps.push("done"); return Promise.resolve(); } } : {}),
         } } : {}),
         ...(shell ? { TTWShell: {
           shareText: (opts) => { calls.shell.push(["shareText", opts]); return shellError ? reject(shellError) : Promise.resolve(); },
@@ -132,7 +135,15 @@ function setup({ native = true, http = null, online = true, platform = "android"
     indexedDB: idb,
     localStorage,
     history: { back: () => { calls.back += 1; } },
-    Event, CustomEvent, Response, URL, JSON, Promise, setTimeout, clearTimeout, String, structuredClone, Uint8Array, ArrayBuffer, Blob, btoa,
+    ...(worker ? { Worker: class { // 그림을 그리는 작업자: 자료를 받아 두고, 일마다 'P:<id>'(건물이 없으면 ""). broken 이면 오류만 낸다
+      constructor(url) { calls.workers.push([String(url).slice(0, 5), 0]); this.row = calls.workers.at(-1); }
+      postMessage(m) {
+        if (m.data) { this.row.push(Object.keys(m.data).join()); return; }
+        setTimeout(() => (worker === "broken" ? this.onerror({}) : this.onmessage({ data: { id: m.id, png: m.stops.join("") ? `P:${m.id}` : "" } })), 0);
+      }
+      terminate() { this.row[1] += 1; }
+    } } : {}),
+    Event, CustomEvent, Response, URL, JSON, Promise, setTimeout, clearTimeout, setInterval: () => 0, String, structuredClone, Uint8Array, ArrayBuffer, Blob, btoa,
   };
   vm.createContext(context);
   SCRIPT.runInContext(context);
@@ -464,8 +475,23 @@ const out = {};
     monday: first.terms[0].days[0].map((l) => [l.name, l.place, l.walk, l.from, l.late, l.cls]),
     same, flat, afterScreen: [before + 1, s.calls.widget.length], theme: [first.scheme, first.themeOff, themed.scheme, themed.themeOff],
     empty: JSON.parse(empty.calls.widget[0]), noCampus: JSON.parse(noCampus.calls.widget[0]).terms[0].days[0].map((l) => l.walk),
-    listening: [s.visible.length, setup({ platform: "ios" }).visible.length], // 안드로이드: 상태 바 + 위젯, iOS: 위젯 없음
+    listening: [s.visible.length, setup({ platform: "ios" }).visible.length], // 안드로이드: 상태 바 + 위젯, 위젯 플러그인이 없는 iOS: 없음
   };
+}
+
+// 아이폰 동선 지도 위젯의 그림(update207): 플러그인이 달라는 것을 하나씩 그려 넘기고 끝을 알린다. 안드로이드에는 없다(위젯이 스스로 그린다)
+{
+  const job = (id, ...stops) => ({ id, home: "GATE", stops, w: 338, h: 116, scale: 3, ink: "light" });
+  const s = setup({ platform: "ios", widget: true, maps: [[job("a", "301"), job("none", ""), job("full", "26"), job("b", "26")]] });
+  const both = [s.win.TTW_APP.drawWidgetMaps(), s.win.TTW_APP.drawWidgetMaps()]; // 도는 동안 다시 불러도 한 번만
+  const sent = await Promise.all(both);
+  const files = s.calls.local.slice();
+  const again = await s.win.TTW_APP.drawWidgetMaps(); // 필요한 것이 없으면 아무것도 읽지 않는다
+  const broken = setup({ platform: "ios", widget: true, worker: "broken", maps: [[job("a", "301"), job("b", "26")]] });
+  const old = setup({ platform: "ios", widget: true }); // 그림을 모르는 플러그인
+  out.widgetMaps = { sent, calls: s.calls.maps, workers: s.calls.workers, files, again: [again, s.calls.local.length - files.length],
+    broken: [await broken.win.TTW_APP.drawWidgetMaps(), broken.calls.maps, broken.calls.workers], old: await old.win.TTW_APP.drawWidgetMaps(),
+    android: typeof setup().win.TTW_APP.drawWidgetMaps, listening: s.visible.length };
 }
 
 // 앱 안 업데이트(TTWUpdate, update118): 상태를 고르게 넘기고, 바뀔 때만 'ttw:app-update', start 의 result, complete 는 참·거짓. iOS·웹에는 없다

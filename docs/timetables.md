@@ -167,7 +167,7 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 - 넘기는 곳: 앱 연결(`native.js`)이 앱을 켜고 조금 뒤와 앱을 내릴 때 `widgetDataFromStore` 로 만들어 넘긴다(기기에 둔 `timetables@학기` 의 대표 시간표를 적어 둔 수업으로,
   출발 지점 `home`·이동 기준 `mode`·칸 색 `timetableColor`, 테마 `scheme`·`themeOff`, 걷는 분은 `engine.js` 의 이동 행렬). 화면이 편람과 맞춘 값을 넘기고 싶으면
   `TTW_APP.updateWidgets(widgetData(terms, {name, place, minutes, home, colors, scheme, themeOff}))` 를 부르면 되고(테마 둘을 빼면 위젯이 기기 설정을 따른다),
-  그 뒤로는 앱 연결이 넘기지 않는다. 웹·iOS 에는 위젯이 없다(iOS 는 나중).
+  그 뒤로는 앱 연결이 넘기지 않는다. 웹에는 위젯이 없다. 아이폰(update207)도 같은 자료를 쓴다: 읽는 쪽이 `WidgetData.java` 와 `WidgetData.swift` 둘이라 꼴을 바꾸면 둘 다 고친다.
 
 ## 크리스마스 트리 자리 (update142, 디자인 157판)
 

@@ -18,8 +18,8 @@
 // 7) 시간표 링크로 앱 열기: TTW_APP.launchUrl·'ttw:open-url' 이벤트(아래 '앱으로 연 주소').
 // 8) 링크 공유·앱 설정 열기: TTW_APP.shareLink·openSettings(앱 안 플러그인 TTWShell. 아래 '링크 공유·앱 설정').
 //    설치 뒤 첫 실행: TTW_APP.firstRun(같은 플러그인, update167)
-// 9) 홈 화면 위젯(안드로이드): TTW_APP.updateWidgets(앱 안 플러그인 TTWWidget. 아래 '홈 화면 위젯').
-// 10) 폰 알림(안드로이드): TTW_APP.notify(앱 안 플러그인 TTWNotify. 아래 '폰 알림', update109).
+// 9) 홈 화면 위젯: TTW_APP.updateWidgets(앱 안 플러그인 TTWWidget. 아래 '홈 화면 위젯'). 아이폰의 동선 지도 그림은 여기서 그려 넘긴다(widget-map.js, update207)
+// 10) 폰 알림: TTW_APP.notify(앱 안 플러그인 TTWNotify. 아래 '폰 알림', update109).
 // 10) 공유 카드의 바로 보내기(안드로이드): TTW_APP.shareTargets·shareTo(앱 안 플러그인 TTWShare. 아래 '바로 보내기').
 // 11) 앱 안 구글 로그인(안드로이드): TTW_APP.googleSignIn·googleSignOut(앱 안 플러그인 TTWAuth. 아래 '구글 로그인', update111). web/js/account.js 가 부른다.
 // 12) 앱 안 업데이트(안드로이드): TTW_APP.appUpdate·'ttw:app-update' 이벤트(앱 안 플러그인 TTWUpdate. 아래 '앱 안 업데이트', update118).
@@ -421,7 +421,7 @@
     };
   }
 
-  // ------------------------------------------------------------ 홈 화면 위젯 (안드로이드, TTWWidget)
+  // ------------------------------------------------------------ 홈 화면 위젯 (TTWWidget)
 
   // 위젯(다음 수업·오늘 수업·주간 시간표)은 앱이 꺼져 있어도 그려서, 대표 시간표를 위젯 자료로 넘겨 기기 안에 둔다(docs/app.md '홈 화면 위젯').
   // 앱 연결이 직접 넘긴다(10/30): 앱을 켜고 조금 뒤와 앱을 내릴 때(visibilitychange 가 hidden, pagehide) 기기에 둔 값(localStorage 'ttw.')으로
@@ -430,7 +430,7 @@
   //   TTW_APP.updateWidgets(data)  화면이 직접 넘길 때(widgetData(...) 결과, 편람과 맞춘 값). 한 번이라도 부르면 그 뒤로는 앱 연결이 넘기지 않는다.
   //                                Promise → true(넘겼다)·false(못 넘겼다). 거절하지 않는다. 이번에 켠 뒤 넘긴 것과 같으면 플러그인을 부르지 않는다
   //   TTW_APP.widgetInfo()         Promise → { placed: 홈 화면에 놓인 위젯 수 } 또는 null
-  // 플러그인이 없는 곳(iOS·옛 앱)에는 두 함수가 없고 아무것도 넘기지 않는다.
+  // 플러그인이 없는 곳(옛 앱)에는 두 함수가 없고 아무것도 넘기지 않는다.
   if (plugins.TTWWidget) {
     var sentWidgets = null, screenSends = false, widgetTools = null, travelCache = {};
     var sendWidgets = function (data) {
@@ -500,22 +500,109 @@
     });
     window.addEventListener("pagehide", function () { refreshWidgets(); });
     setTimeout(refreshWidgets, 2500); // 켤 때: 화면이 뜬 뒤(앱을 새로 깔았거나 업데이트한 뒤 첫 자료)
+
+    // 동선 지도 위젯의 그림(아이폰, update207). 아이폰의 위젯은 메모리를 30MB 남짓만 쓸 수 있어 바탕 지도를 스스로 그리지 못한다. 그래서 앱이 켜져 있는 동안
+    // 플러그인에 어떤 그림이 필요한지 묻고(maps: 요일마다 같은 길은 한 번, 놓인 위젯과 오늘 것 먼저) 하나씩 그려 넘긴다(putMap). 다 넘기면 mapsDone.
+    // 앱을 내리면 아이폰이 화면 쪽 코드를 곧 멈추므로, 켜져 있는 동안 20초마다 시간표가 바뀌었는지 보고 바뀐 만큼 그려 둔다. 내릴 때도 한 번 하는데
+    // (플러그인이 8초쯤 앱을 깨워 둔다) 못 마친 그림은 다음에 열 때 그린다.
+    if (platform === "ios") {
+      var MAP_FILES = ["js/widget-map.js", "data/basemap.json", "data/campus.json", "data/routes.json"];
+      var mapWork = null;
+      var textOf = function (url) {
+        return nativeFetch(url).then(function (r) {
+          if (!r.ok) throw new Error(url);
+          return r.text();
+        });
+      };
+      // 그리는 쪽: 화면이 버벅이지 않게 작업자로 돌린다. 앱의 주소(capacitor://)에서 작업자 파일을 바로 열 수 있는지 확실하지 않아 글을 읽어 blob 으로 연다.
+      // 작업자가 안 되면(null) 그때부터 화면 쪽에서 그린다
+      var mapPainter = function (files) {
+        var data = { basemap: files[1], campus: files[2], routes: files[3] }, worker = null, waiting = null, here = null;
+        var answer = function (png) {
+          var f = waiting;
+          waiting = null;
+          if (f) f(png);
+        };
+        try {
+          worker = new Worker(URL.createObjectURL(new Blob([files[0]], { type: "text/javascript" })));
+          worker.onmessage = function (e) { answer(e.data && typeof e.data.png === "string" ? e.data.png : null); };
+          worker.onerror = function () { answer(null); };
+          worker.postMessage({ data: data });
+        } catch (e) {
+          worker = null;
+        }
+        var drawHere = function (job) {
+          if (!here) here = import("./widget-map.js").then(function () { return { kit: window.TTWWidgetMap, map: window.TTWWidgetMap.parse(data) }; });
+          return here.then(function (h) { return h.kit.render(h.map, job); }).catch(function () { return null; });
+        };
+        return {
+          draw: function (job) {
+            if (!worker) return drawHere(job);
+            return new Promise(function (resolve) {
+              waiting = resolve;
+              worker.postMessage(job);
+            }).then(function (png) {
+              if (png !== null) return png;
+              worker.terminate();
+              worker = null;
+              return drawHere(job);
+            });
+          },
+          stop: function () { if (worker) worker.terminate(); },
+        };
+      };
+      var drawMaps = function () {
+        if (mapWork) return mapWork;
+        var painter = null;
+        mapWork = pluginCall("TTWWidget", "maps", {}).then(function (r) {
+          var need = (r && r.need) || [];
+          if (!need.length) return 0;
+          return Promise.all(MAP_FILES.map(textOf)).then(function (files) {
+            painter = mapPainter(files);
+            return need.reduce(function (before, job) { // 한 번에 하나씩
+              return before.then(function (n) {
+                return painter.draw(job).then(function (png) {
+                  if (png === null) return n;
+                  return pluginCall("TTWWidget", "putMap", { id: job.id, data: png }).then(function () { return n + 1; }, function () { return n; });
+                });
+              });
+            }, Promise.resolve(0));
+          }).then(function (n) {
+            return pluginCall("TTWWidget", "mapsDone", {}).then(function () { return n; });
+          });
+        }).catch(function () { return -1; }).then(function (n) {
+          if (painter) painter.stop();
+          mapWork = null;
+          return n;
+        });
+        return mapWork;
+      };
+      app.drawWidgetMaps = drawMaps; // 시험·개발용. Promise → 새로 넘긴 그림 수(못 하면 -1)
+      var refreshAll = function () { return refreshWidgets().then(drawMaps); };
+      setTimeout(refreshAll, 4000); // 처음 자료를 넘긴 뒤(2.5초) 이어서
+      setInterval(function () { if (document.visibilityState !== "hidden") refreshAll(); }, 20000);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") refreshAll();
+        else setTimeout(refreshAll, 1500); // 다음 날 다시 열었을 때
+      });
+    }
   }
 
-  // ------------------------------------------------------------ 폰 알림 (안드로이드, TTWNotify, update109)
+  // ------------------------------------------------------------ 폰 알림 (TTWNotify, update109)
 
   // 수업 알림(대표 시간표 수업의 출발 시각 몇 분 전)·편람 알림(새 학기 수강편람, 담은 과목의 시간·강의실 바뀜). 서버 없이 앱이 기기 안에서 알린다:
   // 수업 알림은 위 '홈 화면 위젯'이 넘기는 위젯 자료(대표 시간표, 걷는 분)로 앱이 셈하고, 편람 알림은 앱이 하루 두 번 data/notify.json 을 받아 본다.
+  // 아이폰은 앞으로의 수업 알림을 미리 예약해 두고, 편람은 시스템이 앱을 깨워 줄 때와 앱을 열 때 본다(docs/app.md '폰 알림 (iOS)', update207).
   // 켜고 끈 값은 앱 안(기기)에 있고 화면은 state 로 읽어 그린다(디자인 '폰 알림' 01, docs/app.md '폰 알림'). 처리방침 11/27 판이 시행된 뒤에 보이게 한다.
   //   TTW_APP.notify.state()     Promise → { permission: "granted"|"denied"|"prompt", classOn, lead, bookOn, channels: { class, book } } 또는 null
-  //   TTW_APP.notify.request()   Promise → state. 안드로이드 13 이상에서 아직 묻지 않았으면 폰이 묻는다(부르는 때는 화면이 정한다: 과목이 든 시간표가 처음 보일 때 한 번,
+  //   TTW_APP.notify.request()   Promise → state. 아직 묻지 않았으면 폰이 묻는다(안드로이드는 13 이상에서만. 부르는 때는 화면이 정한다: 과목이 든 시간표가 처음 보일 때 한 번,
   //                              그 뒤에는 권한이 없는 채로 알림 화면의 스위치를 켤 때)
   //   TTW_APP.notify.settings(kind)  Promise. 폰의 이 앱 알림 설정을 연다('폰 알림 권한 꺼짐 ↗'). kind 는 "class"(수업 알림)나 "book"(편람 알림): 폰에서 그 종류만
   //                              꺼 뒀으면 그 종류의 화면을 바로 연다(update208, 안드로이드. 안 주거나 앞 판이면 늘 앱 알림 설정)
   //   TTW_APP.notify.set({ classOn, lead, bookOn })  Promise → state. 준 값만 바꾼다. lead 는 0·5·10·15·30(출발할 때·출발 n분 전, 처음 10)
   //   TTW_APP.notify.LEADS       [0, 5, 10, 15, 30]
   // 공휴일과 종강 뒤에 울리지 않게 하는 날짜(개강·종강·수업 없는 날)는 위젯 자료에 들어 있다.
-  // 플러그인이 없는 곳(웹·iOS·옛 앱)에는 TTW_APP.notify 가 없다.
+  // 플러그인이 없는 곳(웹·옛 앱)에는 TTW_APP.notify 가 없다.
   if (plugins.TTWNotify) {
     var notifyCall = function (method, args) {
       return pluginCall("TTWNotify", method, args || {}).then(function (r) { return r || null; }, function () { return null; });

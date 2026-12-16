@@ -14,6 +14,7 @@
     앱의 '오픈소스 라이선스' 화면이 연다(MIT·Apache-2.0 은 고지문을 함께 배포하라고 한다).
   - app/src/native.js 를 js/native.js 로 넣고 index.html <head> 에서 app.js 보다 먼저 부른다:
     자료를 웹 서버에서 새로 받기(안 되면 받아 둔 것 → 앱에 넣은 것), 안드로이드 뒤로 가기, <html data-platform>.
+    app/src/widget-map.js(아이폰 동선 지도 위젯의 그림)도 js/ 에 넣는다. native.js 가 아이폰에서만 읽는다.
   표준 라이브러리만 쓴다.
 """
 
@@ -34,6 +35,7 @@ WEB = ROOT / "web"
 APP = ROOT / "app"
 OUT = APP / "www"
 NATIVE = APP / "src" / "native.js"
+WIDGET_MAP = APP / "src" / "widget-map.js"  # 아이폰 동선 지도 위젯의 그림(native.js 가 부른다, update207)
 FONT = APP / "node_modules" / "pretendard"
 LICENSES = ROOT / "licenses"  # 앱에만 들어가는 다른 사람 코드의 고지문 → 앱 묶음의 licenses/(web/licenses/ 와 같은 곳)
 REMOTE = "https://archi142857.github.io/tt-wizard/"  # 앱이 자료를 새로 받는 곳 (GitHub Pages, 끝에 /)
@@ -170,6 +172,7 @@ def build(web: Path = WEB, out: Path = OUT, remote: str = REMOTE, tag: str | Non
             raise SystemExit(f"app/src/native.js: {key} 자리가 하나가 아닙니다")
         native = native.replace(key, value)
     (out / "js" / "native.js").write_text(native, encoding="utf-8")
+    shutil.copyfile(WIDGET_MAP, out / "js" / WIDGET_MAP.name)
     paths = [p for p in out.rglob("*") if p.is_file()]
     info = {"build": bid, "remote": remote, "files": len(paths), "bytes": sum(p.stat().st_size for p in paths),
             "font": "앱에 넣음" if local_font else "CDN"}
