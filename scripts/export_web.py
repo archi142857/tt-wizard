@@ -10,7 +10,7 @@
   web/data/routes.json   지도에 그릴 경로 모양(data/route_paths.json 그대로. 없으면 화면이 직선으로 잇는다)
   web/data/basemap.json  바탕 지도(data/basemap.json 그대로. scripts/basemap.py 가 만든다. 형식은 docs/basemap.md)
   web/data/semesters.json, semesters/<학기>.json
-                         학기 선택: 지난 학기 편람(data/history/<학기>.json, 이미 courses.json 형식)과 목록.
+                         학기 선택: 지난 학기 편람(data/history/<학기>.json, 이미 courses.json 형식)과 목록, 새 학기 둘의 편람을 받은 때(updated, 관리자 화면).
                          지금 학기는 courses.json. data/history/ 는 build_history.py(처음 한 번)와 sync.py(학기가 바뀔 때)가 채운다
   web/data/calendar.json 학기 기간·수업 없는 날(data/calendar/terms.json, 캘린더 파일 내보내기 web/js/ics.js, docs/calendar.md)
   web/data/requirements/ 졸업 요건 미리 보기·성적 계산(data/requirements/ 를 줄 바꿈 없이 그대로. 형식은 docs/requirements.md,
@@ -211,7 +211,8 @@ def current_semester(data: Path) -> str:
 
 
 def export_semesters(data: Path, out: Path, current: str) -> list[list[str]]:
-    """지난 학기(data/history/<학기>.json) → out/semesters/, 목록 → out/semesters.json. 최신 학기가 앞."""
+    """지난 학기(data/history/<학기>.json) → out/semesters/, 목록 → out/semesters.json. 최신 학기가 앞.
+    updated: 새 학기 둘의 편람을 받은 때(지금 학기는 sync_state 의 last_fetch, 지난 학기는 그 파일에 적힌 때. 모르면 뺀다). 관리자 화면의 자료 카드가 쓴다(web/js/admin-status.js)"""
     items = [[current, "courses.json"]]
     history = data / "history"
     for path in sorted(history.glob("*.json")) if history.exists() else []:
@@ -222,7 +223,11 @@ def export_semesters(data: Path, out: Path, current: str) -> list[list[str]]:
         shutil.copyfile(path, out / "semesters" / path.name)
         items.append([label, f"semesters/{path.name}"])
     items.sort(key=lambda it: semester_key(it[0]), reverse=True)
-    (out / "semesters.json").write_text(json.dumps({"current": current, "list": items}, ensure_ascii=False,
+    state = json.loads((data / "sync_state.json").read_text(encoding="utf-8")) if (data / "sync_state.json").exists() else {}
+    updated = {label: state.get("last_fetch") if label == current else json.loads((history / f"{label}.json").read_text(encoding="utf-8")).get("meta", {}).get("updated")
+               for label, _ in items[:2]}
+    updated = {label: at for label, at in updated.items() if at}
+    (out / "semesters.json").write_text(json.dumps({"current": current, "list": items, **({"updated": updated} if updated else {})}, ensure_ascii=False,
                                                    separators=(",", ":")), encoding="utf-8")
     return items
 
