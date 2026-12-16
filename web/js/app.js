@@ -7773,7 +7773,7 @@ let scheme = ((v) => (SCHEMES.some(([id]) => id === v) ? v : "system"))(store.ge
 const darkNow = () => scheme === "dark" || (scheme === "system" && SYSTEM_DARK.matches);
 let themedBars = false; // 스토어 앱의 시스템 바 글자색을 테마·고른 라이트·다크에 맞춰 바꿔 두었는지
 function applyTheme(on) {
-  const t = on ? season : null, root = document.documentElement, dark = darkNow(), forced = scheme !== "system";
+  const t = on && !$("view-intro") ? season : null, root = document.documentElement, dark = darkNow(), forced = scheme !== "system"; // 웹 소개 페이지는 라이트와 다크만(떠날 때 introGone 이 다시 부른다)
   const wasXmas = root.dataset.theme === "xmas";
   if (t) root.dataset.theme = t.id; else delete root.dataset.theme;
   // 크리스마스가 켜지고 꺼지면 칸 색을 정하는 법이 바뀐다(트리 자리, 157판): 내 시간표·친구 시간표를 다시 그린다(켜는 중에는 다음 차례에)
@@ -11481,7 +11481,7 @@ function acctJoinStart(u, where = "") {
   frShareCheck();
   paintAccountValue();
   paintFriendTab();
-  if (where === "launch" && screen !== "login" && screen !== "tour" && !launchLink && !launchNav && !launchInvite && !document.querySelector("dialog[open]")
+  if (where === "launch" && screen !== "login" && screen !== "tour" && screen !== "intro" && !launchLink && !launchNav && !launchInvite && !document.querySelector("dialog[open]")
     && (firstScreen(screen) || screen === ROOT[tab])) { showView("login", "tab"); return; }
   if (screen === "account") renderAccount();
   else if (screen === "friends") paintFriends();
@@ -11589,9 +11589,10 @@ const TOUR_TEXT = {
   friends: "로그인하고 닉네임으로 친구를 맺으면 서로의 시간표를 볼\u00a0수\u00a0있어요. 보이기 싫은 과목과 일정은 숨길\u00a0수\u00a0있어요.",
   theme: "앱 색을 기본, 라이트, 다크 가운데 고를\u00a0수\u00a0있어요. 12월에는 크리스마스 테마도 쓸\u00a0수\u00a0있어요.",
 };
-const tourAtLaunch = () => (FRESH || store.get(TOUR, null) === "open") && !launchLink && !launchNav && !launchInvite;
-/** 처음 화면(처음 안내, 로그인, 학과와 학번): 탭 막대·사이드바 없이 한 칸이고, 링크·바로가기로 켜면 거둔다 */
-const firstScreen = (name) => name === "tour" || name === "login" || name === "setup";
+// 브라우저로 연 웹은 소개 페이지(아래)가 이 다섯 장을 대신한다: 앱과 설치한 웹, 개발자 메뉴의 흉내(SIM)에서만
+const tourAtLaunch = () => (SHELL !== "web" || !!SIM) && (FRESH || store.get(TOUR, null) === "open") && !launchLink && !launchNav && !launchInvite;
+/** 처음 화면(웹 소개, 처음 안내, 로그인, 학과와 학번): 탭 막대·사이드바 없이 한 칸이고, 링크·바로가기로 켜면 거둔다 */
+const firstScreen = (name) => name === "intro" || name === "tour" || name === "login" || name === "setup";
 let tourAt = 0, tourDrag = null;
 function renderTour() {
   const keys = tabList(), n = keys.length;
@@ -11617,7 +11618,7 @@ function tourGo(i, say = true) {
   next.textContent = last ? "시작하기" : "다음";
   if (say) announce(`${TAB_NAME[keys[tourAt]]}, ${n}개 중 ${tourAt + 1}번째. ${TOUR_TEXT[keys[tourAt]]}`);
 }
-/** 처음 안내를 끝낸다(시작하기, 건너뛰기): 다음 처음 화면(로그인 → 학과와 학번), 다 물었으면 켤 때의 탭 */
+/** 처음 안내나 웹 소개를 끝낸다(시작하기, 건너뛰기): 다음 처음 화면(로그인 → 학과와 학번), 다 물었으면 켤 때의 탭 */
 function endTour() {
   store.set(TOUR, "done");
   tourAt = 0;
@@ -11665,6 +11666,25 @@ const tourUp = (e) => {
 };
 tourView.addEventListener("pointerup", tourUp);
 tourView.addEventListener("pointercancel", tourUp);
+
+// ---------------------------------------------------------------- 웹 소개 페이지
+// 12/15 사용자: '윕페이지는 앱과 다르게 처음에 https://everytime.kr/, https://sketchool.kr/ 이런 것처럼 소개?페이지 가 있기는 해야할 것 같고'(디자인 201판 Intro).
+// 브라우저로 처음 온 사람에게만 뜨고 처음 안내의 다섯 장을 대신한다: 시작하기 → 로그인 → 학과와 학번 → 시간표. 글, 그림, 스타일은 index.html 의 template(#intro-page)이고,
+// 보일 사람인지 정하고 꺼내 그리는 것도 index.html 의 스크립트가 한다(이 파일을 받기 전에 보인다). 이 파일은 떠 있으면(#view-intro) 첫 화면으로 치고 시작하기를 잇는다
+window.addEventListener("ttw:intro-start", (e) => { e.preventDefault(); endTour(); });
+/** 소개를 떠났다: 글과 스타일을 통째로 빼고, 떼어 둔 이벤트 테마를 걸고, 주소의 ?intro 를 지운다(새로 고치면 다시 뜨지 않게) */
+function introGone() {
+  if (!$("view-intro")) return;
+  $("view-intro").remove();
+  $("intro-css").remove();
+  VIEW_ELS.splice(VIEW_ELS.indexOf(VIEW_EL.intro), 1);
+  delete VIEW_EL.intro;
+  delete document.documentElement.dataset.intro;
+  history.scrollRestoration = "manual";
+  const q = new URLSearchParams(location.search);
+  if (q.has("intro")) { q.delete("intro"); history.replaceState(history.state, "", `${location.pathname}${String(q) && `?${q}`}${location.hash}`); }
+  applyTheme(themeOn());
+}
 /** 계정 화면: 로그인 전은 로그인 카드, 로그인하면 카드 셋(메일과 학교 계정 태그, 동기화(누르면 지금 맞춤), 로그아웃·계정 삭제) */
 function renderAccount() {
   const box = $("account-list"), u = acctUser, foot = $("account-foot");
@@ -13266,6 +13286,7 @@ const TAB_ICON = {
 // 사이드바 '정보'의 ⓘ [선, 채운 판]: 정보에 있는 동안 탭처럼 고른 모양(채운 원, 안의 i 는 알약 색)
 const INFO_ICON = ['<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/>',
   '<circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M12 11v5" stroke="var(--tab-ind)"/><circle cx="12" cy="7.8" r=".6" fill="var(--tab-ind)" stroke="var(--tab-ind)"/>'];
+if ($("view-intro")) { VIEW_EL.intro = "view-intro"; VIEW_ELS.push("view-intro"); } // 웹 소개 페이지가 떠 있다(떠나면 introGone 이 뺀다)
 let screen = "input", depth = 0, tab = "mine", launchTab = "mine", screenTab = "mine";
 let rebuild = null; // 탭을 바꾸며 기록을 되감는 중: 되감기가 끝나면(popstate) 새 탭의 기록을 쌓는다
 const stacks = { explore: [{ view: "input", extra: {} }], mine: [{ view: "mine", extra: {} }], theme: [{ view: "theme", extra: {} }], info: [{ view: "info", extra: {} }],
@@ -13473,7 +13494,7 @@ document.addEventListener("focusin", (e) => {
 });
 
 function titleOf(name) {
-  const t = name === "input" ? "" : [...$(h1Of(name)).childNodes].filter((n) => !(n.classList && n.classList.contains("tag"))).map((n) => n.textContent).join("").trim(); // 태그('미리 보기')는 창 제목에 넣지 않는다
+  const t = name === "input" || name === "intro" ? "" : [...$(h1Of(name)).childNodes].filter((n) => !(n.classList && n.classList.contains("tag"))).map((n) => n.textContent).join("").trim(); // 태그('미리 보기')는 창 제목에 넣지 않는다
   return t ? `${t} · TT Wizard` : "TT Wizard";
 }
 /** 그 화면을 보이는 요소와 제목. 과목 추가는 내 시간표 화면과 그 오른쪽 칸의 제목(h2), 폰 폭이면 그 위 시트의 제목이다 */
@@ -13544,6 +13565,7 @@ function showView(name, dir, extra = {}) {
   if (name === "add" && dir === "forward" && !keepAddQ) addQ.value = ""; // 검색어는 탐색과 따로 두고 화면에 새로 들어올 때 비운다(폰의 시트에서 옮겨 오면 그대로)
   keepAddQ = false;
   const apply = () => {
+    if (name !== "intro") introGone();
     screen = name;
     screenTab = tab;
     layoutViews(name);
@@ -13577,7 +13599,7 @@ function showView(name, dir, extra = {}) {
     document.title = titleOf(name);
     if (from !== name) hideSnackbar();
     if (name === "result" && afterResult) { const f = afterResult; afterResult = null; f(); }
-    if (!swap) window.scrollTo(0, dir === "back" || dir === "tab" ? scrollOf[`${tab}:${name}`] || 0 : 0);
+    if (!swap && name !== "intro") window.scrollTo(0, dir === "back" || dir === "tab" ? scrollOf[`${tab}:${name}`] || 0 : 0); // 웹 소개는 이 파일을 받기 전부터 읽고 있다
     focusAfter(name, dir, from);
     if (name === "input") showUpdateIfReady();
     sleighSoon(); // 폰 내 시간표 상단 바의 썰매(돌아온 스크롤 자리)
@@ -14062,7 +14084,7 @@ document.addEventListener("visibilitychange", () => {
   if (screen === "input") store.set("scroll", window.scrollY);
 });
 
-history.scrollRestoration = "manual";
+history.scrollRestoration = $("view-intro") ? "auto" : "manual"; // 웹 소개는 보통 웹 페이지처럼: 처리방침을 보고 돌아오면 보던 자리
 // 첫 탭은 늘 내 시간표(11/11 사용자: "시간표 화면이 메인으로 가게 해 둬야 할 듯". 그 전에는 지난번에 연 학기에 저장한 시간표가 있을 때만 내 시간표, 없으면 탐색).
 // 시간표가 없는 학기는 빈 '시간표 1'(디자인 규칙: 처음 항목을 넣을 때 만든다). index.html 머리의 스크립트가 같은 판단으로 탐색 입력 화면을 먼저 가려 둔다
 // (data-launch, 켜자마자 입력 화면이 번쩍 보이지 않게). 바로가기 주소의 탭(#tab=explore 등)이면 그 탭. 학기 목록을 받은 뒤 다른 학기로 열려도 첫 탭은 그대로다
@@ -14073,6 +14095,7 @@ launchTab = tab = screenTab = launchNav?.tab || "mine";
 // 공유받은 시간표 링크(웹 #t=…): 주소를 지우기 전에 읽어 둔다(지우면 새로 고쳐도 다시 열리지 않는다). 학기 목록을 받은 뒤 공유받은 시간표 시트로 연다
 const launchLink = IN_APP ? null : linkCodeOf(location.hash);
 const launchInvite = IN_APP ? null : friendOf(location.hash); // 친구 초대 링크(웹 '#friend=닉네임%231234')
+const introPressed = document.documentElement.dataset.intro === "start" || location.hash === "#start"; // 웹 소개에서 이 파일을 받기 전에 '시작하기'를 눌렀거나 새 탭으로 열었다
 history.replaceState({ tab, view: ROOT[tab], depth: 0 }, "", location.pathname + location.search);
 // 교과구분 색 풀이: 결과 화면 시간표 아래, 입력 화면 담은 과목 아래, 내 시간표 격자 아래(교과구분별 칸 색일 때), 공유받은 시간표 격자 아래
 for (const id of ["cls-legend", "picked-legend", "tt-legend", "sd-legend"]) {
@@ -14082,8 +14105,9 @@ renderInfo();
 renderOnline();
 renderResults(); // 검색창 지우기 단추와 결과 카드(자료를 받기 전에는 두지 않는다)
 // 처음 화면: 이 기기에서 처음 켰으면 처음 안내(11/16 사용자), 로그인(11/15 사용자)을 아직 묻지 않았으면 그다음, 학과와 학번을 아직 묻지 않았으면 그다음(디자인 121판),
-// 그 뒤 시간표
-showView(tourAtLaunch() ? "tour" : loginAtLaunch() ? "login" : setupAtLaunch() ? "setup" : ROOT[tab], "init");
+// 그 뒤 시간표. 브라우저로 처음 왔으면 처음 안내 대신 웹 소개 페이지
+if (introPressed) store.set(TOUR, "done");
+showView($("view-intro") && !introPressed ? "intro" : tourAtLaunch() ? "tour" : loginAtLaunch() ? "login" : setupAtLaunch() ? "setup" : ROOT[tab], "init");
 // 처음 켠 기기: 처음 안내를 끝내기 전에 닫거나 링크로 켜 지나쳐도 다음에 켤 때 보이게 적어 둔다(스토어 앱이 기기 저장소에서 기록을 되살려 새로 여는 중이면 적지 않는다)
 if (FRESH) Promise.resolve(window.TTW_APP?.restored).then((r) => { if (!(r && r.keys && r.keys.length) && store.get(TOUR, null) === null) store.set(TOUR, "open"); }, () => null);
 delete document.documentElement.dataset.launch;
