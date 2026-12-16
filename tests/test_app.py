@@ -466,7 +466,7 @@ def test_native_projects_match_config():
     info = plistlib.loads((IOS / "App" / "Info.plist").read_bytes())
     assert info["ITSAppUsesNonExemptEncryption"] is False and info["CFBundleDevelopmentRegion"] == "ko"
     # 사진에 저장(TTWImage.save, 공유 시트의 '이미지 저장'): 목적 문구가 없으면 그 자리에서 앱이 꺼진다(디자인 79판 문구)
-    assert info["NSPhotoLibraryAddUsageDescription"] == "시간표 이미지를 사진에 저장할 때 필요해요."
+    assert info["NSPhotoLibraryAddUsageDescription"] == "시간표와 로드맵 이미지를 사진에 저장할 때 필요해요."  # 라이팅 12/17
     # 시간표 링크로 앱 열기(Universal Links): 권한 파일이 앱 타깃 두 설정(Debug·Release)에 걸려 있다
     ent = plistlib.loads((IOS / "App" / "App.entitlements").read_bytes())
     assert ent == {"com.apple.developer.associated-domains": ["applinks:archi142857.github.io"]}

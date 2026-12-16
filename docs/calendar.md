@@ -46,7 +46,10 @@
   누르면 `TTW_APP.openCalendar({ target: id, text, name })`: 그 앱으로 파일을 연다(ACTION_VIEW, FileProvider 주소, 읽기만 허락). 못 열면 code `MISSING` → 기기 공유 창.
   안드로이드 11 이상은 매니페스트 `<queries>` 의 VIEW text/calendar 로 그 앱들이 보인다(모든 앱을 보는 권한은 쓰지 않는다).
 - **더 보기**: `TTW_APP.shareFile({ text, name, mime: "text/calendar", title })` → 기기 공유 창(앱 캐시에 쓰고 FileProvider 주소로, 권한 없음, `ImagePlugin.shareFile`).
-  플러그인에 그 함수가 없는 판(옛 앱, iOS)은 `UNSUPPORTED` → 화면은 웹과 같은 길.
+  플러그인에 그 함수가 없는 옛 앱은 `UNSUPPORTED` → 화면은 웹과 같은 길.
+- **아이폰 앱**(update207): `더 보기` 하나다(`ImagePlugin.swift` 의 `shareFile` → `UIActivityViewController`). 앱 안 웹뷰는 내려받기를 하지 않고, 아이폰에는 앱이 물어보지 않고 쓸
+  다운로드 폴더가 없어서 파일로 남기는 것은 공유 시트의 '파일에 저장'이 한다. 애플 캘린더는 공유 시트에 나오지 않는다는 사용자 글이 많아서(메일이나 Safari 로 연 파일은 바로 넣어진다)
+  아이폰에서 캘린더에 넣어지는지 TestFlight 판으로 본다. 안 되면 길을 더한다(캘린더 권한은 쓰지 않는다: 법무 방식은 파일과 공유 창).
 - 구글 캘린더 안드로이드 앱이 .ics 를 직접 못 가져온다는 안내는 두지 않는다(디자인 122판: 구글 캘린더에 넣는 길은 Tachyon 이 맡는다).
 
 ## 4. 시험
