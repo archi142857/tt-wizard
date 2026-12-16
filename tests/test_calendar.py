@@ -23,6 +23,8 @@ def test_calendar_data():
     assert (t["start"], t["end"], t["makeup"]) == ("2026-09-01", "2026-12-14", ["2026-12-15", "2026-12-21"])
     days = {x["date"] for x in t["no_class"]}
     assert {"2026-09-24", "2026-09-25", "2026-10-05", "2026-10-09"} <= days and "2026-09-28" not in days
+    w = d["terms"]["2026-W"]  # 겨울 계절수업(12/17): 5주, 공휴일 둘
+    assert (w["start"], w["end"], [x["date"] for x in w["no_class"]]) == ("2026-12-22", "2027-01-25", ["2026-12-25", "2027-01-01"])
     for term in d["terms"].values():
         assert date.fromisoformat(term["start"]) < date.fromisoformat(term["end"])
         assert all(term["start"] <= x["date"] <= term["end"] for x in term["no_class"])
@@ -31,7 +33,7 @@ def test_calendar_data():
 
 
 def test_export_calendar(tmp_path):
-    assert ew.export_calendar(CAL, tmp_path / "calendar.json") == 1
+    assert ew.export_calendar(CAL, tmp_path / "calendar.json") == 2
     text = (tmp_path / "calendar.json").read_text(encoding="utf-8")
     assert "\n" not in text and json.loads(text)["terms"]["2026-2"]["end"] == "2026-12-14"
     assert ew.export_calendar(tmp_path / "없음.json", tmp_path / "x.json") is None
@@ -130,6 +132,16 @@ def test_build_ics_for_fall_2026(tmp_path):
         return
     cal = icalendar.Calendar.from_ical(r["text"])
     assert len([c for c in cal.walk("VEVENT")]) == 6
+
+
+@node
+def test_build_ics_for_winter_2026(tmp_path):
+    """겨울 계절학기(해를 넘긴다): 월 5번(종강일 1/25 까지), 화 5번(개강일 12/22 부터), 금 3번(12/25·1/1 빠짐)"""
+    courses = [_course("M1294.000100", "경제수학", [("001", [[0, 540, 650, "83", "201"], [1, 540, 650, "83", "201"], [4, 540, 650, "83", "201"]])])]
+    r = _run(tmp_path, [{"kind": "build", "term": "2026-W", "courses": courses}])[0]
+    days = {d for e in _events(_unfold(r["text"])) for d in _occurrences(e)}
+    assert r["events"] == 3 and {d.isoformat() for d in days if d.weekday() == 4} == {"2027-01-08", "2027-01-15", "2027-01-22"}
+    assert min(days) == date(2026, 12, 22) and max(days) == date(2027, 1, 25) and len(days) == 13
 
 
 @node
