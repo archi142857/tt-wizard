@@ -810,7 +810,7 @@ def test_row_names_in_data():
         assert rows and all(r.get("name") == name for r in rows), (pid, rid)
     life = json.loads((REQ / "programs" / "life-sciences.json").read_text(encoding="utf-8"))
     names = {r["id"]: r.get("name") for r in life["versions"][0]["requirements"]}
-    assert names["bio-dist"] == "분야별 전공선택" and names["bio-research"] == "연구실습" and names["bio-labs"] == "전공실험·특수연구"
+    assert names["bio-dist"] == "분야별 전공선택" and names["bio-research"] == "연구실습" and names["bio-labs"] == "전공실험과 특수연구"
 
 
 @node
@@ -980,7 +980,7 @@ def test_world_rows_from_text():
     names = lambda row: [g["name"] for g in row["extra"]["groups"]]
     [row] = rule("학문의 세계 12학점: 언어와 문학 또는 문화와 예술 3 + 역사와 철학 3 + 정치와 경제 3 + 인간과 사회 3, "
                  "'언어와 문학, 문화와 예술, 역사와 철학' 영역 권장과목(*표시) 1과목 필수")
-    assert row["min_credits"] == 12 and names(row) == ["언어와 문학 · 문화와 예술", "역사와 철학", "정치와 경제", "인간과 사회", "권장과목"]
+    assert row["min_credits"] == 12 and names(row) == ["언어와 문학, 문화와 예술", "역사와 철학", "정치와 경제", "인간과 사회", "권장과목"]
     assert [g.get("min_credits") for g in row["extra"]["groups"]] == [3, 3, 3, 3, None] and "min_areas" not in row["extra"]
     assert row["extra"]["groups"][0]["prefixes"] == ["041.", "L0545.", "042.", "L0546."] and row["extra"]["groups"][-1]["codes"] == ["041.035", "042.012", "043.010"]
     [row] = rule("학문의 세계 12학점: 언어와 문학·문화와 예술·역사와 철학·정치와 경제 중 3개 영역 이상에서 12학점, '언어와 문학, 문화와 예술' 영역 권장과목(*표시) 1과목 필수")
@@ -992,7 +992,7 @@ def test_world_rows_from_text():
     assert row["min_credits"] == 12 and names(row) == rl.WORLD
     [row] = rule("학문의 세계 12학점: 7개 영역(" + "·".join(rl.WORLD) + ") 중 3개 영역 이상, 자연과 기술 또는 생명과 환경 영역 3학점 이상 포함")
     extra = row["extra"]["groups"][-1]
-    assert row["extra"]["min_areas"] == 3 and extra == {"name": "자연과 기술 · 생명과 환경", "prefixes": ["046.", "L0550.", "047.", "L0551."], "area": True,
+    assert row["extra"]["min_areas"] == 3 and extra == {"name": "자연과 기술, 생명과 환경", "prefixes": ["046.", "L0550.", "047.", "L0551."], "area": True,
                                                         "min_credits": 3, "also": True}
     assert rule("학문의 세계 12학점: 언어와 문학·문화와 예술·정치와 경제 중 2개 분야 이상 6학점 + 역사와 철학 3 + 인간과 사회 3") is None
     assert rule("학문의 세계 12학점: 5개 영역 중 3개 영역 이상", cur="new") is None
@@ -1670,7 +1670,7 @@ def test_screen_texts_from_table():
     memo = re.compile(r"미확인|본문 못|못 엶|접근 실패|조사 ?(?:자료|메모)|WebFetch|robots|누리집|[12]차 (?:조사|열람)|칸이? ?비어|백엔드|스누지니")
     assert not [x for x in texts if memo.search(x)]
     # 작은따옴표 안은 학교가 적은 이름 그대로라 빼고 본다('타학과 개설 전선 인정 교과목')
-    assert not [x for x in new if re.search(r"[—–→←*]|전필|전선|타학과", re.sub(r"'[^']*'", "", x))]
+    assert not [x for x in texts if re.search(r"[—–→←*;]|전필|전선|타학과", re.sub(r"'[^']*'", "", x))]
     raw = {"versions": [{"requirements": [{"text": old[0]}, {"text": "그대로 둘 글"}, {"text": None}]}]}
     assert ri.screen_texts(raw, {x["old"]: x["new"] for x in table}) == 1
     assert [r["text"] for r in raw["versions"][0]["requirements"]] == [table[0]["new"], "그대로 둘 글", None]

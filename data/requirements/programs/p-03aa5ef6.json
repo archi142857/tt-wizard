@@ -339,7 +339,7 @@
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정과목에 대해 33학점 이상(전필 6과 합쳐 39)",
+     "text": "전공선택 인정과목 33학점 이상(전공필수 6학점과 합해 39학점)",
      "min_count": null,
      "min_credits": 33,
      "courses": [],
@@ -355,7 +355,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 전필 6학점(심리통계학·실험심리입문 및 실험) + 전공선택 인정과목 33학점 이상",
+     "text": "복수전공: 전공필수 6학점(심리통계학, 실험심리입문 및 실험) + 전공선택 인정과목 33학점 이상",
      "min_count": 2,
      "min_credits": 39,
      "courses": [
@@ -381,7 +381,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: <심리학개론> 3학점 이수 + 전공 선택 인정과목에서 전필·전선 구분 없이 21학점 이상",
+     "text": "부전공: <심리학개론> 3학점 이수 + 전공 선택 인정과목에서 전공필수와 전공선택 구분 없이 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [
@@ -405,7 +405,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문·졸업시험 요건",
+     "text": "졸업논문과 졸업시험 요건",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -513,7 +513,7 @@
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정과목에 대해 33학점 이상(전필 6과 합쳐 39)",
+     "text": "전공선택 인정과목 33학점 이상(전공필수 6학점과 합해 39학점)",
      "min_count": null,
      "min_credits": 33,
      "courses": [],
@@ -529,7 +529,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 전필 6학점(심리통계학·실험심리입문 및 실험) + 전공선택 인정과목 33학점 이상",
+     "text": "복수전공: 전공필수 6학점(심리통계학, 실험심리입문 및 실험) + 전공선택 인정과목 33학점 이상",
      "min_count": 2,
      "min_credits": 39,
      "courses": [
@@ -579,7 +579,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: <심리학개론> 3학점 이수 + 전공 선택 인정과목에서 전필·전선 구분 없이 21학점 이상",
+     "text": "부전공: <심리학개론> 3학점 이수 + 전공 선택 인정과목에서 전공필수와 전공선택 구분 없이 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [
@@ -627,7 +627,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문·졸업시험 요건",
+     "text": "졸업논문과 졸업시험 요건",
      "min_count": null,
      "min_credits": null,
      "courses": [],

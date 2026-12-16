@@ -30,7 +30,7 @@ NEW_AREAS = {
     "수학·과학·컴퓨팅": [f"F3{i}." for i in range(1, 8)],
     "수학": ["F31.", "F32."],
     "과학": ["F33.", "F34.", "F35.", "F36."],
-    "과학·컴퓨팅": ["F33.", "F34.", "F35.", "F36.", "F37."],
+    "과학과 컴퓨팅": ["F33.", "F34.", "F35.", "F36.", "F37."],
     "물리": ["F33."], "화학": ["F34."], "생물": ["F35."], "지구과학": ["F36."],
     "컴퓨팅": ["F37."],
     "문화 해석과 상상": ["C10."],
@@ -328,7 +328,7 @@ def rule_msc(r, ctx):
         return None
     if re.match(r"^\[과학\]·\[컴퓨팅\] 영역에서 (\d+)학점", t):
         n = _num(r"(\d+)학점", t)
-        return [{"min_count": None, "min_credits": n, "extra": {"groups": [area_group("과학·컴퓨팅", "new")]}, "name": "과학·컴퓨팅"}]
+        return [{"min_count": None, "min_credits": n, "extra": {"groups": [area_group("과학과 컴퓨팅", "new")]}, "name": "과학과 컴퓨팅"}]
     m = re.match(r"^수학·과학·컴퓨팅 합 (\d+)학점: 세 영역 각 1과목", t)
     if m:
         groups = [area_group(a, "new", min_count=1) for a in ("수학", "과학", "컴퓨팅")]
@@ -347,7 +347,7 @@ def rule_msc(r, ctx):
         n = int(m.group(1))
         groups = [area_group("수학·과학·컴퓨팅", "new")]
         if m.group(2):
-            groups.append({"name": "학과가 요구하는 과목", "area": True, "cond": "전공선택예정 학과(부)·전공이 요구하는 교과목은 학과에 확인해 주세요."})
+            groups.append({"name": "학과가 요구하는 과목", "area": True, "cond": "전공선택예정 학과(부)나 전공이 요구하는 교과목은 학과에 확인해 주세요."})
         return [{"min_count": None, "min_credits": n, "extra": {"groups": groups}, "name": "수학·과학·컴퓨팅"}]
     return None
 
@@ -397,7 +397,7 @@ def rule_world(r, ctx):
         groups = []
         for part in t.split(": ", 1)[1].split(" + "):
             names = part[:-2].split(" 또는 ")
-            groups.append({"name": " · ".join(names), "prefixes": [p for n in names for p in OLD_AREAS[n]], "area": True, "min_credits": 3})
+            groups.append({"name": ", ".join(names), "prefixes": [p for n in names for p in OLD_AREAS[n]], "area": True, "min_credits": 3})
         return [{"min_count": None, "min_credits": _num(r"(\d+)\s*학점:", t), "extra": {"groups": groups + stars}, "name": "학문의 세계"}]
     if "묶음마다" in t:
         bundles = re.findall(r"\[([^\]]+)\]", t)
@@ -407,7 +407,7 @@ def rule_world(r, ctx):
             names = [x.strip() for x in b.split("·")]
             if not all(n in OLD_AREAS for n in names):
                 return None
-            groups.append({"name": " · ".join(names), "prefixes": [p for n in names for p in OLD_AREAS[n]], "area": True, "min_credits": per})
+            groups.append({"name": ", ".join(names), "prefixes": [p for n in names for p in OLD_AREAS[n]], "area": True, "min_credits": per})
         return [{"min_count": None, "min_credits": _num(r"(\d+)\s*학점:", t), "extra": {"groups": groups}, "name": "학문의 세계"}]
     m = re.match(r"^학문의 세계(?: 영역)?:?\s*(정치와 경제|인간과 사회)(?: 영역)?\s*(?:(\d)과목\s*\()?(\d+)학점", t)
     if m:
@@ -418,7 +418,7 @@ def rule_world(r, ctx):
         return [{"min_count": 1, "min_credits": int(m.group(2)), "extra": {"groups": [area_group(m.group(1), "old")]}, "name": m.group(1)}]
     m = re.match(r"^학문의 세계:\s*언어와 문학·문화와 예술·역사와 철학 영역에서 (\d+)학점\(권장과목", t)
     if m:
-        g = {"name": "언어와 문학 · 문화와 예술 · 역사와 철학", "prefixes": [p for n in WORLD[:3] for p in OLD_AREAS[n]], "area": True}
+        g = {"name": "언어와 문학, 문화와 예술, 역사와 철학", "prefixes": [p for n in WORLD[:3] for p in OLD_AREAS[n]], "area": True}
         return [{"min_count": None, "min_credits": int(m.group(1)), "extra": {"groups": [g, star_group(ctx)]}, "name": "학문의 세계"}]
     n = _num(r"학문의 세계\s*(\d+)\s*학점", t) or _num(r"(\d+)\s*학점 이상", t)
     k = _num(r"중\s*(\d)\s*개\s*(?:영역|분야)(?:\s*이상|에서)", t)
@@ -441,7 +441,7 @@ def rule_world(r, ctx):
             groups.append(star_group(ctx))
         m = re.search(rf"({name}) 또는 ({name}) 영역 (\d)학점 이상 포함", t)
         if m:  # 경영대: 그중 자연과 기술 또는 생명과 환경 3학점
-            groups.append({"name": f"{m.group(1)} · {m.group(2)}", "prefixes": OLD_AREAS[m.group(1)] + OLD_AREAS[m.group(2)], "area": True,
+            groups.append({"name": f"{m.group(1)}, {m.group(2)}", "prefixes": OLD_AREAS[m.group(1)] + OLD_AREAS[m.group(2)], "area": True,
                            "min_credits": int(m.group(3)), "also": True})
         out = {"min_count": None, "min_credits": n, "extra": {"groups": groups, "min_areas": k}, "name": "학문의 세계"}
         if "(college_common" in r["text"]:
@@ -461,8 +461,8 @@ def rule_basics(r, ctx):
         return [{"min_count": 6, "min_credits": int(m.group(1)), "extra": {"groups": groups}, "name": "학문의 기초"}]
     m = re.match(r"^학문의 기초 <과학적 사고와 실험>·<컴퓨터와 정보 활용> 영역에서 (\d+)학점", t)
     if m:
-        g = {"name": "과학적 사고와 실험 · 컴퓨터와 정보 활용", "prefixes": OLD_AREAS["과학적 사고와 실험"] + OLD_AREAS["컴퓨터와 정보 활용"], "area": True}
-        return [{"min_count": None, "min_credits": int(m.group(1)), "extra": {"groups": [g]}, "name": "과학·컴퓨터"}]
+        g = {"name": "과학적 사고와 실험, 컴퓨터와 정보 활용", "prefixes": OLD_AREAS["과학적 사고와 실험"] + OLD_AREAS["컴퓨터와 정보 활용"], "area": True}
+        return [{"min_count": None, "min_credits": int(m.group(1)), "extra": {"groups": [g]}, "name": "과학과 컴퓨터"}]
     return None
 
 
@@ -730,7 +730,7 @@ def rule_bio_research(r, prog):
     return [{"min_count": 1, "min_credits": None, "courses": [], "name": "연구실습",
              "extra": {"groups": [{"name": "생명과학연구실습", "courses": cs, "min_count": 1},
                                   {"name": "연구실습 2회째", "courses": cs, "min_count": 2,
-                                   "cond": "연구실습을 1회만 했다면 자연대 인턴십(연구실 인턴) 1회로 채울 수 있어요(같은 학기 둘은 안 됨)."}]}}]
+                                   "cond": "연구실습을 1회만 했다면 자연과학대학 인턴십(연구실 인턴) 1회로 채울 수 있어요. 같은 학기에 둘 다 할 수는 없어요."}]}}]
 
 
 GPA_ONLY = re.compile(r"^(?:전체 평점 2\.0 이상, 전공\(복수·부·연합 등 포함\) 평점 2\.0 이상\(학칙 제83조\)|평점평균 2\.0 이상: 전 교과목, 그리고 전공 교과목\(복수·연합·연계·학생설계·부전공 포함\) 각각)$")
@@ -875,9 +875,9 @@ def humanities_rows(lo: int, hi: int, base: dict, r1_rows: list[dict], tables: T
                         text="학문의 세계 배분: 언어와 문학·문화와 예술·역사와 철학 6 이상, 정치와 경제·인간과 사회 3 이상, 자연과 기술·생명과 환경 3 이상"
                              "(학문의 기초 수량적 분석과 추론·과학적 사고와 실험·컴퓨터와 정보 활용 1과목으로 대체 가능)",
                         name="학문의 세계 배분", auto="humanities",
-                        extra={"groups": [{"name": "언어와 문학 · 문화와 예술 · 역사와 철학", "prefixes": [x for a in WORLD[:3] for x in OLD_AREAS[a]], "area": True, "min_credits": 6},
-                                          {"name": "정치와 경제 · 인간과 사회", "prefixes": [x for a in WORLD[3:5] for x in OLD_AREAS[a]], "area": True, "min_credits": 3},
-                                          {"name": "자연과 기술 · 생명과 환경", "area": True, "min_credits": 3,
+                        extra={"groups": [{"name": "언어와 문학, 문화와 예술, 역사와 철학", "prefixes": [x for a in WORLD[:3] for x in OLD_AREAS[a]], "area": True, "min_credits": 6},
+                                          {"name": "정치와 경제, 인간과 사회", "prefixes": [x for a in WORLD[3:5] for x in OLD_AREAS[a]], "area": True, "min_credits": 3},
+                                          {"name": "자연과 기술, 생명과 환경", "area": True, "min_credits": 3,
                                            "prefixes": [x for a in WORLD[5:] + ["수량적 분석과 추론", "과학적 사고와 실험", "컴퓨터와 정보 활용"] for x in OLD_AREAS[a]]}]}))
     out.append(_hum_row("hum-ge-select", base, text="선택교양 2학점, 그 안에 소그룹 고전원전읽기 1 또는 2 1과목(054.008·054.009)", min_credits=2, name="선택교양",
                         auto="humanities", extra={"groups": [{"name": "선택교양", "prefixes": list(OLD_SELECT), "area": True},
