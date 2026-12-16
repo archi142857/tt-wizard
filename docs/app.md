@@ -24,6 +24,8 @@ app/
   www/                              build_app.py 가 만드는 묶음 (git 에 안 올림)
   node_modules/                     npm ci (git 에 안 올림)
 .github/workflows/app.yml           안드로이드 디버그 APK·iOS 시뮬레이터 빌드
+.github/workflows/release.yml       안드로이드 출시 AAB (손으로)
+.github/workflows/ios-release.yml   iOS 를 TestFlight 에 (손으로)
 ```
 
 - 앱 안 플러그인(이 앱에만 있는 네이티브 코드): `TTWImage`(시간표 이미지 공유·저장, 안드로이드 `ImagePlugin.java`·iOS `ImagePlugin.swift`),
@@ -54,7 +56,9 @@ app/
 
 - 안드로이드: 디버그 APK. 실행 화면 아래 **Artifacts > tt-wizard-android-debug** 를 받아 압축을 풀고 안드로이드 폰에 옮겨 설치한다
   (설치할 때 '출처를 알 수 없는 앱' 허용을 묻는다). 14일 동안 받을 수 있다.
-- iOS: 시뮬레이터용으로 서명 없이 빌드해 컴파일만 확인한다. 아이폰에 설치하거나 TestFlight 에 올리려면 Apple 개발자 계정과 서명이 필요하다.
+- iOS: 시뮬레이터용으로 서명 없이 빌드해 컴파일을 확인하고, TestFlight 에 올릴 때와 같은 방법으로 묶어 본다(`scripts/ios_archive.sh`, 애플 계정 없이 되는 데까지.
+  들어갈 권한과 판도 본다). 이 PC 에는 Swift 컴파일러가 없어서 아이폰 코드는 `backend-ios…` 브랜치를 올려 여기서 먼저 돌려 본 뒤 main 에 합친다.
+  오류가 나면 `scripts/ios_errors.py` 가 파일과 줄을 실행 화면의 표시와 요약(Summary)에 적는다. 아이폰에 까는 것은 아래 'TestFlight 에 올리기'.
 
 ### 출시 빌드 (서명한 AAB, update86)
 
@@ -128,6 +132,30 @@ Play 에 올리는 파일은 업로드 키로 서명한 AAB 다. `release` 워�
   처리방침·데이터 보안은 그대로다. 나중에 스위치가 생기면 그때 끈다.
 - 첫 심사 전에는 Play 스토어에 임시 이름(패키지 이름 + `(unreviewed)`)과 기본 아이콘, `Rated for 17+`(한국의 일반 앱 등급 3+·7+·12+·16+·19+ 에 없는 값)가 보인다.
   깔린 앱은 TT Wizard 이름·아이콘이다. 카테고리는 콘솔에 `생산성`(Productivity).
+
+### TestFlight 에 올리기 (iOS, update207)
+
+Mac 없이 올린다. `ios-release` 워크플로(`.github/workflows/ios-release.yml`, Actions 화면 → ios-release → Run workflow, 브랜치는 main)가 GitHub 의 맥 실행기에서 짓고,
+배포 인증서는 애플 서버에만 있다(클라우드 서명). 처음 한 번만 1~3 을 한다.
+
+**바탕 지도 서류가 먼저다**(법무 12/17). 앱에 바탕 지도(`data/basemap.json`)가 들어 있어서 애플에 올리는 것이 국외반출이고, TestFlight 도 그렇다. 국외반출 허가에 애플이 드는 것을
+법무가 본 다음에만 돌린다. 그 전에는 워크플로의 `MAP_PAPERS` 가 `"no"` 라 첫 단계에서 멈추고, 법무가 된다고 적으면 백엔드가 `"yes"` 로 바꾼다. 아래 1~3 은 그 전에 해 둬도 된다.
+
+1. **App Store Connect API 키**(사용자): App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys 에서 Access `Admin` 으로 만든다.
+   애플 서버의 배포 서명은 다른 권한의 키로는 쓸 수 없다. `.p8` 파일은 한 번만 받을 수 있다. 저장소에 올리지 않고(`.gitignore` 의 `*.p8`), 백엔드는 받지도 넣지도 않는다.
+2. **GitHub 환경 `app-store`**(사용자): 저장소 → Settings → Environments. 배포 브랜치를 `main` 하나로 좁히고, 환경 비밀값 셋을 넣는다: `ASC_KEY_ID`(Key ID),
+   `ASC_ISSUER_ID`(Issuer ID), `ASC_KEY_P8`(키 파일의 글 전부). 저장소 비밀값이 아니라 환경 비밀값이어야 다른 워크플로와 브랜치가 읽지 못한다.
+3. **앱 아이디의 기능**(사용자, 애플 개발자 사이트 → Certificates, Identifiers & Profiles → Identifiers): 앱 `com.ttwizard.app` 에 Associated Domains.
+   위젯을 넣은 판부터는 App Group `group.com.ttwizard.app` 을 만들어 앱과 위젯 `com.ttwizard.app.widgets` 둘에 건다.
+   꺼져 있으면 아래 4 의 'Sign and look inside' 가 어느 권한이 빠졌는지 알리고 멈춘다.
+4. **돌리기**: 작업이 둘이다. `build`(열쇠 없음)가 화면을 묶고 서명 없이 앱 묶음을 만든 뒤 들어갈 권한만 임시 서명으로 적는다(`scripts/ios_archive.sh`. 까닭은 그 파일 머리에).
+   `testflight`(열쇠가 있는 환경)가 그 묶음을 배포 서명으로 한 번 내보내 권한과 판을 확인하고(`scripts/ios_export.sh export`), 맞으면 App Store Connect 에 올린다(`upload`).
+   열쇠가 있는 작업은 npm 꾸러미를 돌리지 않는다.
+5. 몇 분 뒤 App Store Connect 의 TestFlight 에 나온다. 내부 테스트는 App Store Connect 에 등록된 사람만, 심사 없이 바로 깐다. 판마다 90일 동안 쓴다.
+
+- 빌드 번호(`CFBundleVersion`) = ios-release 실행 번호 + 100. 안드로이드 versionCode 와 셈은 같고 번호는 따로 간다. 판은 `MARKETING_VERSION`.
+  같은 번호를 두 번 올릴 수 없으니, 올린 뒤에 깨진 실행은 다시 돌리지(Re-run) 말고 새로 돌린다(Run workflow).
+- 수출 규정 물음은 `Info.plist` 의 `ITSAppUsesNonExemptEncryption = false` 로 건너뛴다.
 
 ### PC (Windows, 안드로이드)
 
@@ -258,7 +286,7 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 앱에서 나누고 저장하는 것은 이 앱 안의 플러그인 `TTWImage`(안드로이드 `app/android/app/src/main/java/com/ttwizard/app/ImagePlugin.java`, iOS `app/ios/App/App/ImagePlugin.swift`).
 화면은 `native.js` 의 `TTW_APP.shareImage({bytes, name, title})`·`TTW_APP.saveImage({bytes, name})` 를 부른다. 그림은 늘 1080×1920 RGB PNG(알파 없음, 100~200 KB 남짓)다.
 메뉴에 줄을 둘지는 `TTW_APP.canSaveImage`(사진에 저장되는 기기)·`TTW_APP.canShareImage`(공유 시트) 로 본다(디자인 10/23).
-캘린더 파일(update102·104, `docs/calendar.md`)은 같은 플러그인의 `TTW_APP.shareFile`(기기 공유 창)·`TTW_APP.saveFile`(기기 다운로드, `canSaveFile`: 안드로이드 10 이상)과
+캘린더 파일(update102·104, `docs/calendar.md`)은 같은 플러그인의 `TTW_APP.shareFile`(기기 공유 창. iOS 는 update207 부터)·`TTW_APP.saveFile`(기기 다운로드, `canSaveFile`: 안드로이드 10 이상)과
 TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까지, 그 앱으로 열기)로 넘긴다. 받는 mime 은 text/calendar 하나다.
 `native.js` 가 켤 때 플러그인의 `info` 에 한 번 묻고 답이 오면 `true` 가 된다(처음엔 `false`, 보통 몇 ms 안). 기다려야 하면 `await TTW_APP.imageInfo`(`{save, share}`).
 10/30 부터 모든 기기가 저장한다(디자인 79판 '모든 기기에 둔다', 사용자 "어느 플랫폼에서나 항상 같은 이미지"). 옛 앱(플러그인이 없는 iOS 판)은 둘 다 `false` 이고, 웹에는 `TTW_APP` 이 없다(웹은 내려받기).
@@ -267,7 +295,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   `${applicationId}.fileprovider`, iOS 는 `UIActivityViewController` 에 파일 주소). 권한이 없다.
 - **저장**(`Pictures/TT Wizard`, iOS 는 사진 앱): 안드로이드 10(API 29) 이상은 `MediaStore` 에 제 파일을 더한다(권한 없음, 이름이 겹치면 MediaStore 가 번호를 붙인다).
   9 이하는 처음 저장할 때 저장소 쓰기 권한(`WRITE_EXTERNAL_STORAGE`, 매니페스트 `maxSdkVersion="28"`)을 묻고 파일로 쓴 뒤 미디어 스캔을 건다(이름이 겹치면 ` (2)`부터).
-  iOS 는 사진 추가 전용 권한(`PHPhotoLibrary` `.addOnly`, 목적 문구 `시간표 이미지를 사진에 저장할 때 필요해요.`)을 묻고 `PHAssetCreationRequest` 에 받은 바이트를 그대로 넣는다.
+  iOS 는 사진 추가 전용 권한(`PHPhotoLibrary` `.addOnly`, 목적 문구 `시간표와 로드맵 이미지를 사진에 저장할 때 필요해요.`)을 묻고 `PHAssetCreationRequest` 에 받은 바이트를 그대로 넣는다.
 - **거절 code**(화면 `saveFailed`, 디자인 79판 '문구'): `DENIED` 는 사진 접근을 허락하지 않은 것(이번에 거절, 전에 거절해 다시 묻지 않음, iOS 제한) → `사진 접근이 꺼져 있어요` [설정]
   (`TTW_APP.openSettings()`), `UNSUPPORTED` 는 이 앱 연결이 못 하는 것(옛 앱) → 공유 시트로, `FAILED`·그 밖은 `사진에 저장하지 못했어요` [다시 시도].
   메서드가 없는 옛 플러그인(Capacitor 의 `UNIMPLEMENTED`)은 `native.js` 가 `UNSUPPORTED` 로 바꾼다.
@@ -328,8 +356,8 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   `ttw:open-url` 을 듣기 시작한 뒤에 `appUrlOpen` 을 듣는다. 그 전에 온 주소는 App 플러그인이 듣는 곳이 생길 때까지 들고 있다. 전에는 새 주소가 버려지고 예전 링크가 또 떴다.
   시험: 앱을 뒤로 보내고 `adb shell am kill com.ttwizard.app` 을 한 뒤 링크, 위젯, 알림, 아이콘으로 연다.
 - **iOS Universal Links**: 권한 파일 `app/ios/App/App/App.entitlements` 의 `applinks:archi142857.github.io`(앱 타깃의 `CODE_SIGN_ENTITLEMENTS`).
-  Apple 쪽 확인 파일에는 경로와 `#` 뒤를 함께 적을 수 있어서 `#t=` 가 있는 주소만 앱으로 보낸다(아래). 무료 개인 팀(Personal Team)은 이 권한을 서명할 수 없어서
-  그때 기기에 깔려면 권한 파일의 줄을 잠시 뺀다.
+  Apple 쪽 확인 파일에는 경로와 `#` 뒤를 함께 적을 수 있어서 `#t=`(시간표)와 `#friend=`(친구 초대)가 있는 주소만 앱으로 보낸다(아래). 무료 개인 팀(Personal Team)은
+  이 권한을 서명할 수 없어서 그때 기기에 깔려면 권한 파일의 줄을 잠시 뺀다.
 - **확인 파일은 도메인 맨 위에 있어야 한다**: `https://archi142857.github.io/.well-known/assetlinks.json`(안드로이드)과
   `https://archi142857.github.io/.well-known/apple-app-site-association`(iOS). 이 레포는 `/tt-wizard/` 아래에 올라가서 거기에 둘 수 없다.
   **사용자 사이트 저장소가 따로 있어야 한다**: GitHub 에 `archi142857.github.io` 라는 이름의 공개 저장소를 만들고 Pages 를 켠다(이 레포의 Pages 는 그대로다).
@@ -352,12 +380,12 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
     }
   }]
   ```
-- `apple-app-site-association`(확장자 없음)은 Apple 개발자 팀 ID 가 생긴 뒤에:
+- `apple-app-site-association`(확장자 없음, update207 에 만들었다)은 그 저장소의 `apps/tt-wizard/apple-app-site-association.json` 조각을 `scripts/build.py` 가 합쳐 만든다:
   ```json
-  {"applinks": {"details": [{"appIDs": ["<팀 ID>.com.ttwizard.app"], "components": [{"/": "/tt-wizard/", "#": "t=*"}, {"/": "/tt-wizard/t/", "#": "t=*"},
-    {"/": "/tt-wizard/f/", "#": "friend=*"}]}]}}
+  {"applinks": {"details": [{"appIDs": ["77K5Y9QD33.com.ttwizard.app"], "components": [{"/": "/tt-wizard/", "#": "t=*"}, {"/": "/tt-wizard/t/", "#": "t=*"},
+    {"/": "/tt-wizard/", "#": "friend=*"}, {"/": "/tt-wizard/f/", "#": "friend=*"}]}]}}
   ```
-  Apple 은 이 파일을 자기 CDN 으로 받아 간다. GitHub Pages 가 확장자 없는 파일을 어떤 형식(Content-Type)으로 내는지와 Apple 이 받아 가는지는 iOS 를 낼 때 기기로 본다.
+  Apple 은 이 파일을 자기 CDN 으로 받아 간다. GitHub Pages 가 확장자 없는 파일을 어떤 형식(Content-Type)으로 내는지와 Apple 이 받아 가는지는 TestFlight 판을 깐 아이폰에서 본다.
 - Actions 의 디버그 APK 는 실행마다 다른 디버그 키로 서명돼 확인 파일과 맞지 않는다. 그 APK 로 보려면 설정 > 앱 > TT Wizard > 기본으로 열기 >
   `지원되는 링크 열기`·링크 추가에서 `archi142857.github.io` 를 손으로 켠다(안드로이드 12 이상. 그 전 판은 링크를 누를 때 앱을 고르는 창이 뜬다).
 - 확인 파일이 없거나 지문이 틀리면 안드로이드 12 이상은 링크를 브라우저로 연다(웹 앱의 '공유받은 시간표' → `내 시간표에 넣기`). 기능이 막히지는 않는다.
@@ -679,7 +707,7 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
   계정을 지우기 전에 다시 로그인 묻기(update202).
   모두에게 처음 열리는 판은 1.0.0 이 아니라 이것이다. 웹 소개 페이지도 이 판 앞에 main 에 들어갔지만 앱 묶음에는 넣지 않는다. release 는 태그 `v1.0.1` 을 골라 돌린다. 판을 올린 커밋에 `v1.0.1`.
 - 태그는 판을 올린 커밋에 붙인다(`v0.7.0-alpha` 부터, `v0.8.0-alpha` 만 이정표. 1.0.0 부터는 `v1.0.0` 꼴). 그 판으로 Play 에 올린 빌드는 그 뒤 커밋에서 만들 수 있고(105~109), 판마다 Play 첫 빌드를 위 '올린 기록'에 적는다.
-- 안드로이드 `versionCode` 는 release 워크플로가 실행 번호 + 100 으로 넣는다(손으로 올리지 않는다, update86). iOS `CURRENT_PROJECT_VERSION` 은 iOS 를 낼 때 올릴 때마다 1씩.
+- 안드로이드 `versionCode` 는 release 워크플로가 실행 번호 + 100 으로 넣는다(손으로 올리지 않는다, update86). iOS 빌드 번호도 ios-release 워크플로가 실행 번호 + 100 으로 넣는다(pbxproj 의 `CURRENT_PROJECT_VERSION = 1` 은 그대로 둔다).
 
 ## 베타 테스터 닉네임 (update198)
 
@@ -697,7 +725,7 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
 1. 서명: 안드로이드는 update86 의 release 워크플로(위 '출시 빌드 (서명한 AAB)'). 업로드 키와 저장소 비밀값 넷은 사용자가 11/3 에 넣었다.
    11/4 내부 테스트에 올렸다(위 '출시 빌드'의 '올린 기록'). 11/11 비공개 테스트 트랙에 104 를 올려 검토 중(배포 국가 대한민국만.
    신용범 님의 스토어 배포 허락은 11/5 받음). 남은 것: 0.10.3 업데이트, 12명 이상 14일 뒤 정식 출시 신청. Play 자동 보호는 켜 둔다(법무 11/4).
-   iOS 는 Apple 개발자 계정의 인증서·프로비저닝(또는 Mac 의 Xcode 자동 서명).
+   iOS 는 update207 의 ios-release 워크플로(위 'TestFlight 에 올리기'). 법무가 바탕 지도 서류를 보고, 사용자가 API 키와 환경 비밀값을 넣으면 첫 판을 올린다.
 2. 앱에서만 되는 쓸모(심사 4.2·Play 최소 기능): 시간표 저장(10/22)과 시간표 이미지 저장·보내기(10/23, 10/30 iOS·모든 안드로이드), 시간표 링크로 앱 열기,
    안드로이드 홈 화면 위젯 셋(10/30)이 들어갔다. iOS 위젯은 iOS 를 낼 때.
    링크로 앱이 바로 열리게 하는 확인 파일은 11/4 사용자 사이트 저장소에 올렸다(위 '시간표 링크로 앱 열기').

@@ -269,7 +269,7 @@
   }
 
   // 캘린더 파일(.ics) 같은 다른 파일(update102): TTW_APP.shareFile({ text | bytes, name, mime, title }) → 공유 시트.
-  //   mime 은 플러그인이 받는 것만("text/calendar"). 플러그인에 shareFile 이 없는 판(옛 앱·iOS)은 UNSUPPORTED → 화면은 웹처럼 내려받기.
+  //   mime 은 플러그인이 받는 것만("text/calendar"). 플러그인에 shareFile 이 없는 옛 앱은 UNSUPPORTED → 화면은 웹처럼 내려받기(iOS 는 update207 부터 있다).
   function utf8(text) { // 글 → UTF-8 바이트(TextEncoder 없이도)
     var s = unescape(encodeURIComponent(text)), b = new Uint8Array(s.length);
     for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);

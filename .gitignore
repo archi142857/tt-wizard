@@ -222,6 +222,7 @@ __marimo__/
 # 서명 키 파일은 어디에 두든 올리지 않는다(업로드 키는 저장소 밖에 두고 비밀값으로만. docs/app.md '출시 빌드 (서명한 AAB)')
 *.jks
 *.keystore
+*.p8
 # 수강편람 엑셀 원본은 올리지 않는다(2026-12-14 사용자 'PC에만 두기'). PC 의 data/raw/(끝난 학기는 data/raw/history/) 한 곳에만 둔다:
 # scripts/sync.py --raw-only, scripts/fetch_history.py. 그 전에 올라간 것은 그대로 둔다. 공개 저장소라 Actions 의 산출물, 캐시, Releases 에도 두지 않는다
 data/raw/*.xls

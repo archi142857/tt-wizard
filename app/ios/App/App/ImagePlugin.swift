@@ -2,12 +2,13 @@ import Capacitor
 import Photos
 import UIKit
 
-/// 시간표 이미지(PNG) 공유·저장 — 백엔드 세션(10/30). 안드로이드 ImagePlugin.java 와 같은 이름(TTWImage)·같은 약속이고,
-/// 화면은 app/src/native.js 의 TTW_APP.shareImage·saveImage 로 부른다. MainViewController(SceneDelegate.swift)가 등록한다.
-///   share  임시 폴더(tmp/share/)에 PNG 를 쓰고 공유 시트(UIActivityViewController). 지난번 것은 지운다
-///   save   사진에 추가(PHPhotoLibrary, 추가 전용 권한. 목적 문구는 Info.plist 의 NSPhotoLibraryAddUsageDescription).
-///          거절·제한(restricted)이면 "DENIED"(화면: '사진 접근이 꺼져 있어요' [설정] → TTWShell.openSettings), 그 밖의 실패는 "FAILED"
-///   info   { save: true, share: true }
+/// 시간표 이미지(PNG) 공유·저장과 캘린더 파일 공유 — 백엔드 세션(10/30, 파일은 update207). 안드로이드 ImagePlugin.java 와 같은 이름(TTWImage)·같은 약속이고,
+/// 화면은 app/src/native.js 의 TTW_APP.shareImage·saveImage·shareFile 로 부른다. MainViewController(SceneDelegate.swift)가 등록한다.
+///   share      임시 폴더(tmp/share/)에 PNG 를 쓰고 공유 시트(UIActivityViewController). 지난번 것은 지운다
+///   shareFile  캘린더 파일(.ics, text/calendar)을 같은 길로. 다른 mime 은 받지 않는다(UNSUPPORTED). 앱 안 웹뷰는 내려받기를 하지 않아서 이 길뿐이다
+///   save       사진에 추가(PHPhotoLibrary, 추가 전용 권한. 목적 문구는 Info.plist 의 NSPhotoLibraryAddUsageDescription).
+///              거절·제한(restricted)이면 "DENIED"(화면: '사진 접근이 꺼져 있어요' [설정] → TTWShell.openSettings), 그 밖의 실패는 "FAILED"
+///   info       { save: true, share: true }. saveFile 은 없다: 아이폰에는 앱이 물어보지 않고 쓸 다운로드 폴더가 없고, 공유 시트의 '파일에 저장'이 그 일을 한다
 /// 받은 바이트 그대로 넘긴다(UIImage 로 다시 그리지 않는다): PNG 안의 시간표 자료(iTXt)가 남는다.
 @objc(ImagePlugin)
 public class ImagePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -15,17 +16,18 @@ public class ImagePlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "TTWImage"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise)
     ]
 
-    private func imageData(_ call: CAPPluginCall) -> Data? {
+    private func bytes(_ call: CAPPluginCall) -> Data? {
         guard let text = call.getString("data"), !text.isEmpty else { return nil }
         return Data(base64Encoded: text, options: .ignoreUnknownCharacters)
     }
 
-    /// 파일 이름: 경로·제어 글자를 빼고 .png 로 끝나게(안드로이드와 같은 규칙)
-    static func fileName(_ raw: String?) -> String {
+    /// 파일 이름: 경로·제어 글자를 빼고 ext(.png, .ics)로 끝나게(안드로이드와 같은 규칙)
+    static func fileName(_ raw: String?, ext: String = ".png") -> String {
         let bad = CharacterSet(charactersIn: "\\/:*?\"<>|").union(.controlCharacters)
         var name = ""
         for scalar in (raw ?? "").unicodeScalars {
@@ -34,16 +36,38 @@ public class ImagePlugin: CAPPlugin, CAPBridgedPlugin {
         name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.isEmpty || name.hasPrefix(".") { name = "timetable" }
         if name.count > 80 { name = String(name.prefix(80)) }
-        return name.lowercased().hasSuffix(".png") ? name : name + ".png"
+        return name.lowercased().hasSuffix(ext) ? name : name + ext
+    }
+
+    /// 받는 파일은 캘린더 하나다(안드로이드 ImagePlugin.extensionFor 와 같다)
+    static func fileExtension(_ mime: String?) -> String? {
+        return mime == "text/calendar" ? ".ics" : nil
     }
 
     @objc func share(_ call: CAPPluginCall) {
-        guard let data = imageData(call) else {
+        guard let data = bytes(call) else {
             call.reject("no image data")
             return
         }
+        present(data, name: ImagePlugin.fileName(call.getString("name")), call)
+    }
+
+    @objc func shareFile(_ call: CAPPluginCall) {
+        guard let ext = ImagePlugin.fileExtension(call.getString("mime")) else {
+            call.reject("unsupported type", "UNSUPPORTED")
+            return
+        }
+        guard let data = bytes(call) else {
+            call.reject("no file data")
+            return
+        }
+        present(data, name: ImagePlugin.fileName(call.getString("name"), ext: ext), call)
+    }
+
+    /// 임시 폴더에 쓰고 공유 시트를 띄운다. 시트가 뜨면 끝난 것으로 답한다(안드로이드와 같다)
+    private func present(_ data: Data, name: String, _ call: CAPPluginCall) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("share", isDirectory: true)
-        let file = dir.appendingPathComponent(ImagePlugin.fileName(call.getString("name")))
+        let file = dir.appendingPathComponent(name)
         do {
             try? FileManager.default.removeItem(at: dir)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -66,7 +90,7 @@ public class ImagePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func save(_ call: CAPPluginCall) {
-        guard let data = imageData(call) else {
+        guard let data = bytes(call) else {
             call.reject("no image data")
             return
         }
