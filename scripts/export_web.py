@@ -20,6 +20,8 @@
   web/data/notify.json   편람 알림(앱의 폰 알림, update109): 편람이 있는 학기 목록과 최근 30일의 분반 바뀜(data/changes/ 의 시간·강의실 바뀜과
                          빠진 분반, 글은 화면 꼴로). 앱이 가끔 받아 대표 시간표의 과목과 견준다(docs/app.md '폰 알림')
   web/data/policy.json   처리방침·이용약관 바뀜 알림 판(data/policy.json 꼴을 보고 그대로. 없으면 만들지 않는다. docs/app.md 3)
+  web/data/credits.json  베타 테스터 닉네임 {"testers": [...]}. 저장소에는 두지 않고 배포 때 GitHub 비밀값에서 온다. 없으면 빈 목록
+                         (docs/app.md '베타 테스터 닉네임')
 
 배포(GitHub Actions)에서는 --stamp 를 더 붙여 web/index.html·js/app.js·js/search-worker.js 가 부르는 스타일·스크립트 주소에
 ?v=<내용 해시> 를 붙인다. GitHub Pages 는 파일을 10분 동안 다시 묻지 않고 쓰게 해서, 주소가 그대로면 배포 직후 새로고침한
@@ -37,6 +39,7 @@ import os
 import re
 import shutil
 import sys
+import unicodedata
 from pathlib import Path
 
 from common import console_safe, read_rows
@@ -539,6 +542,34 @@ def export_policy(src: Path, out: Path) -> dict | None:
     return data
 
 
+CREDIT_MAX = 12  # 베타 테스터 닉네임의 글자 수(닉네임 설문과 같게, 띄어쓰기 포함)
+
+
+def credits_from(raw: str | None) -> tuple[list[str], list[int]]:
+    """베타 테스터 닉네임(한 줄에 하나) → (보일 이름, 넣지 않은 줄 번호). 적힌 차례대로, 같은 이름은 한 번만.
+
+    누구나 받는 파일이 되므로 닉네임으로 보이지 않는 줄은 넣지 않는다: @ 이 든 줄(이메일), 숫자가 여덟 자 이상인 줄(전화번호나 학번),
+    CREDIT_MAX 자를 넘는 줄(메모). 보이지 않는 글자(줄 앞 BOM, 글 방향 바꾸기)는 빼고 본다"""
+    names: list[str] = []
+    skipped: list[int] = []
+    for no, line in enumerate((raw or "").splitlines(), 1):
+        line = unicodedata.normalize("NFC", line)  # 맥에서 복사하면 자모가 풀려 글자 수가 늘어난다
+        name = " ".join("".join(c for c in line if c.isspace() or unicodedata.category(c) not in ("Cc", "Cf", "Cs")).split())
+        if "@" in name or sum(c.isdigit() for c in name) >= 8 or len(name) > CREDIT_MAX:
+            skipped.append(no)
+        elif name and name not in names:
+            names.append(name)
+    return names, skipped
+
+
+def export_credits(raw: str | None, out: Path) -> tuple[list[str], list[int]]:
+    """닉네임 → web/data/credits.json. 비밀값이 없어도(로컬, 아직 넣기 전) 빈 목록을 쓴다: 화면이 없는 파일을 받으러 가지 않게.
+    잘못 적은 줄이 있어도 배포를 멈추지 않는다"""
+    names, skipped = credits_from(raw)
+    out.write_text(json.dumps({"testers": names}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return names, skipped
+
+
 def stamp_assets(web: Path = WEB) -> str:
     """index.html·app.js·search-worker.js 가 부르는 스타일·스크립트 주소에 ?v=<STAMP_FILES 내용 해시 8자리> 를 붙인다.
 
@@ -592,6 +623,7 @@ def main(argv: list[str] | None = None) -> int:
     limits = export_limits(data, out / "limits.json", campus["meta"]["semester"], Path(args.calendar))
     notify = export_notify(data, out / "notify.json", semesters)
     policy = export_policy(data / "policy.json", out / "policy.json")
+    testers, skipped = export_credits(os.environ.get("TESTER_NICKNAMES"), out / "credits.json")
     raw_config = os.environ.get("FIREBASE_WEB_CONFIG") or os.environ.get("FIREBASE_WEB_CONFIG_SECRET")  # 변수(Variables)가 먼저, 비밀값(Secrets)에 넣었어도(update113)
     firebase = write_firebase_config(raw_config, WEB / "js" / "firebase-config.js")
 
@@ -626,6 +658,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  policy.json    시행일 {policy['next']} · 올린 날 {policy['posted']} · 정보 줄 값 {policy['markTo']}까지 · {docs}")
     else:
         print("  policy.json    없음(앱에 적힌 판)")
+    print(f"  credits.json   베타 테스터 닉네임 {len(testers)}개")  # 이름은 찍지 않는다(배포 기록은 누구나 본다)
+    if skipped:
+        print(f"::warning::TESTER_NICKNAMES 의 {', '.join(map(str, skipped))}번째 줄은 넣지 않았다"
+              f"(이메일, 전화번호나 학번, {CREDIT_MAX}자를 넘는 글)")
     if args.stamp:
         print(f"  화면 파일 주소에 판 ?v={stamp_assets()} 를 붙임 (index.html, js/app.js, js/search-worker.js)")
     return 0

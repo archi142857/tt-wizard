@@ -191,6 +191,8 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   그것을 '친구가 없다', '서버에 시간표가 없다'로 믿어서 친구에게 붙인 이름을 지우고, 다른 기기에서 고친 시간표를 이 기기의 옛것으로 덮었다. 그래서 `account.js` 와 `admin-core.js` 의 읽기는
   모두 `readDoc`·`readDocs`(`getDocFromServer`·`getDocsFromServer`)를 지난다. 안 닿으면 `OFFLINE` 이고(`sync` 는 상태 `offline`) 기기 것은 그대로다. `F.getDoc(`·`F.getDocs(` 는 쓰지 않는다
   (`tests/test_account.py` 가 막는다). 가짜 Firebase 를 쓰는 시험에는 `getDocFromServer` 와 `getDocsFromServer` 를 둔다.
+  서버에 닿았는데 받아 주지 않은 것(무료 요금제의 하루 한도를 넘긴 `resource-exhausted` 같은 것)도 '없음'이 아니라 실패다(update198). '없음'으로 넘어가는 것은 규칙이 막은
+  `permission-denied` 뿐이고(`orNull`: 지운 계정, 나를 막은 사람), `deleteAccount` 는 읽을 것을 다 읽은 뒤에 지우기 시작한다. 시험 `tests/friend_names_runner.mjs` 6-2.
 - 웹 데모 주소 `?demo`(update115, 사용자 11/15 '지금 다 열자'): 개발자 메뉴의 '로그인'과 같다(그 탭만, 주소에서는 지운다). 11/15 처리방침 새 판과 함께
   `ACCOUNT_FROM` 을 열어(update116) 이제 쓸 일이 없다. 앱 데모 빌드(release 의 `demo`)는 update117 에서 뺐다.
 - 가입 단계(update163, 사용자 12/1 '동의하는 거 받는 거는 회원가입 할 때만 받으면 되는 거잖아. 로그인 할 때마다 받을 필요는 없는데', 법무 12/1, 디자인 175판):

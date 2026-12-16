@@ -131,8 +131,9 @@ async function load() {
 const unreachable = (e) => { throw e && e.code === "unavailable" ? err("OFFLINE", { cause: e }) : e; };
 export const readDoc = (F, ref) => F.getDocFromServer(ref).catch(unreachable);
 export const readDocs = (F, query) => F.getDocsFromServer(query).catch(unreachable);
-/** 없거나 읽을 수 없는 문서는 null 로 넘어가는 자리의 catch: 서버에 안 닿은 것은 '없음'이 아니라 OFFLINE 그대로 */
-const orNull = (e) => { if (e && e.code === "OFFLINE") throw e; return null; };
+/** 규칙이 막아 읽을 수 없는 문서(지운 계정, 나를 막은 사람)는 null 로 넘어가는 자리의 catch. 서버에 안 닿았거나(OFFLINE) 서버가 받아 주지 않은 것(하루 한도를
+ * 넘긴 resource-exhausted 같은 것, update198)은 '없음'이 아니라 오류 그대로: 끊지 못한 친구를 끊었다고 하거나 계정을 지우며 닉네임 열쇠를 남기지 않게 */
+const orNull = (e) => { if (e && e.code === "permission-denied") return null; throw e; };
 
 const schoolMail = (u) => !!(u && u.emailVerified !== false && /^[^@\s]+@snu\.ac\.kr$/i.test(u.email || ""));
 const userOf = (u) => (u ? { uid: u.uid, email: u.email || "", name: u.displayName || "", school: schoolMail(u) } : null);
@@ -1016,7 +1017,14 @@ export async function sendFeedback({ kind, title = "", what = "", app = "" } = {
 export async function deleteAccount({ store = null } = {}) {
   const uid = await me();
   const { db, F, auth, A } = await load();
+  // 읽을 것을 다 읽은 뒤에 지운다(update198): 읽다가 막히면 아무것도 지우지 않은 채로 실패하고, 다시 누르면 처음부터 한다
   const p = await readProfile(uid);
+  const mine = async (ref) => { const s = await readDoc(F, ref).catch(orNull); return !!(s && s.exists() && s.data().uid === uid); };
+  const number = !!(p && isNumber(p.tag) && (await mine(F.doc(db, "numbers", p.tag))));
+  const handles = [];
+  for (const key of new Set((p ? [p.handle, p.oldHandle, p.tag && !isNumber(p.tag) ? handleKey(p.nick, p.tag) : null] : []).filter(Boolean))) {
+    if (await mine(F.doc(db, "handles", key))) handles.push(key);
+  }
   const refs = [];
   for (const sub of [["users", uid, "timetables"], ["shared", uid, "terms"], ["blocks", uid, "list"]]) {
     refs.push(...(await readDocs(F, F.collection(db, ...sub))).docs.map((d) => d.ref));
@@ -1031,10 +1039,8 @@ export async function deleteAccount({ store = null } = {}) {
   // 번호·열쇠·프로필(과 update138 때 남은 하루 요청 수)은 마지막에 한 번에. 번호는 누구 것이었는지만 지워 '안 씀'으로 남기고(다시 남에게 주지 않는다),
   // 닉네임이 든 열쇠는 지운다(법무 11/17). 규칙은 프로필을 같이 지울 때만 거두고 지우게 한다
   const last = F.writeBatch(db);
-  const mine = async (ref) => { const s = await readDoc(F, ref).catch(orNull); return !!(s && s.exists() && s.data().uid === uid); };
-  if (p && isNumber(p.tag) && (await mine(F.doc(db, "numbers", p.tag)))) last.set(F.doc(db, "numbers", p.tag), { retired: true });
-  const keys = p ? [p.handle, p.oldHandle, p.tag && !isNumber(p.tag) ? handleKey(p.nick, p.tag) : null] : [];
-  for (const key of [...new Set(keys.filter(Boolean))]) if (await mine(F.doc(db, "handles", key))) last.delete(F.doc(db, "handles", key));
+  if (number) last.set(F.doc(db, "numbers", p.tag), { retired: true });
+  for (const key of handles) last.delete(F.doc(db, "handles", key));
   last.delete(F.doc(db, "limits", uid));
   last.delete(F.doc(db, "profiles", uid));
   last.delete(F.doc(db, "users", uid));

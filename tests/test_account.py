@@ -427,6 +427,12 @@ def test_friend_names():
     assert {k: off[k] for k in ("friends", "terms", "profile", "find", "request", "name", "unfriend", "remove")} == dict.fromkeys(
         ("friends", "terms", "profile", "find", "request", "name", "unfriend", "remove"), "OFFLINE")
     assert off["names"] == [["f1", "철수형"]] and off["kept"] is True and off["user"] == "me" and r["backOnline"] == [["f1", "철수형"]]
+    # 서버가 받아 주지 않으면(하루 한도, update198) 오류로 멈추고 아무것도 지우지 않는다. 규칙이 막은 것만 '없는 사람'이다
+    assert r["refused"] == dict.fromkeys(("find", "friends", "unfriend", "number", "handle"), "resource-exhausted")
+    assert r["refusedKept"] == {"docs": True, "names": ["f1"], "user": "me"}
+    assert r["denied"] == "NOT_FOUND" and r["deniedRow"] == [["f1", "", "철수형"]]
+    # 다시 지우면 번호는 '안 씀'으로 남고 닉네임이 든 열쇠와 나머지는 모두 지워진다
+    assert r["left"] == {"number": {"retired": True}, "mine": []}
 
 
 def test_friend_names_sync():

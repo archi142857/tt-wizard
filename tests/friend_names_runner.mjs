@@ -23,6 +23,8 @@ const TS = { ts: true };
 // 서버에 안 닿을 때(update194)는 진짜 SDK 와 같게: getDocs 는 오류 없이 빈 목록(fromCache)을 주고, 나머지 읽기는 unavailable. account.js 는 …FromServer 만 쓴다
 let offline = false;
 const online = () => { if (offline) throw Object.assign(new Error("offline"), { code: "unavailable" }); };
+let refuse = null; // 서버에 닿았는데 받아 주지 않는 문서(주소의 정규식 → 오류 코드, update198)
+const allowed = (ref) => { if (refuse && refuse.re.test(ref.path)) throw Object.assign(new Error(refuse.code), { code: refuse.code }); };
 const one = (ref) => { const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => d, id: ref.path.split("/").pop() }; };
 const many = (q) => ({
   docs: [...docs.entries()]
@@ -37,7 +39,7 @@ const fsM = {
   query: (col, ...conds) => ({ path: col.path, conds }),
   getDoc: async (ref) => { online(); return one(ref); },
   getDocs: async (q) => (offline ? { docs: [], metadata: { fromCache: true } } : many(q)),
-  getDocFromServer: async (ref) => { online(); return one(ref); },
+  getDocFromServer: async (ref) => { online(); allowed(ref); return one(ref); },
   getDocsFromServer: async (q) => { online(); return many(q); },
   setDoc: async (ref, data, opts) => { docs.set(ref.path, opts && opts.merge ? { ...(docs.get(ref.path) || {}), ...data } : data); },
   updateDoc: async (ref, data) => { docs.set(ref.path, { ...(docs.get(ref.path) || {}), ...data }); },
@@ -130,9 +132,29 @@ out.offline = {
 offline = false;
 out.backOnline = (await account.friends({ store })).friends.map((r) => [r.uid, r.alias]);
 
+// 6-2. 서버에 닿았는데 받아 주지 않을 때(하루 한도 resource-exhausted 같은 것, update198): '없음'으로 읽지 않는다. 규칙이 막은 것(permission-denied)만 '없음'이다
+docs.set("profiles/me", { nick: "영표", tag: "000001", handle: "영표#000001" });
+docs.set("numbers/000001", { uid: "me" });
+docs.set("handles/영표#000001", { uid: "me" });
+docs.set("handles/철수2#111111", { uid: "f1" });
+docs.set("users/me/timetables/t1", { id: "t1" });
+const refused = async (re, f, why = "resource-exhausted") => { refuse = { re, code: why }; const r = await code(f()); refuse = null; return r; };
+const before = JSON.stringify([...docs]);
+out.refused = {
+  find: await refused(/^profiles\/f1$/, () => account.find("철수2#111111")), friends: await refused(/^profiles\/f1$/, () => account.friends({ store })),
+  unfriend: await refused(/^requests\//, () => account.unfriend("f1", { store })),
+  number: await refused(/^numbers\//, () => account.deleteAccount({ store })), handle: await refused(/^handles\//, () => account.deleteAccount({ store })),
+};
+out.refusedKept = { docs: JSON.stringify([...docs]) === before, names: Object.keys(store.get("friendNames@me") || {}), user: auth.currentUser && auth.currentUser.uid };
+out.denied = await refused(/^profiles\/f1$/, () => account.find("철수2#111111"), "permission-denied");
+refuse = { re: /^profiles\/f1$/, code: "permission-denied" };
+out.deniedRow = (await account.friends({ store })).friends.map((r) => [r.uid, r.nick, r.alias]);
+refuse = null;
+
 // 7. 계정을 지우면(store 를 주면) 이 기기의 친구 이름도 지운다
 out.beforeDelete = Object.keys(store.get("friendNames@me") || {});
 await account.deleteAccount({ store });
 out.afterDelete = store.get("friendNames@me");
 out.signedOut = auth.currentUser;
+out.left = { number: docs.get("numbers/000001"), mine: [...docs.keys()].filter((k) => /(^|[/_])me($|[/_])|영표/.test(k)) };
 console.log(JSON.stringify(out));

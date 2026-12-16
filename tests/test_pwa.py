@@ -24,6 +24,25 @@ def test_manifest_icons_exist_with_declared_sizes():
     assert any(i["sizes"] == "512x512" for i in m["icons"]) and any(i["sizes"] == "192x192" for i in m["icons"])
 
 
+def test_web_and_app_point_at_each_other():
+    """웹 매니페스트의 related_applications 와 앱의 asset_statements(update198). 둘이 맞아야 안드로이드 크롬의 웹이 앱이 깔렸는지 안다"""
+    m = json.loads((WEB / "manifest.webmanifest").read_text(encoding="utf-8"))
+    app = WEB.parent / "app"
+    app_id = json.loads((app / "capacitor.config.json").read_text(encoding="utf-8"))["appId"]
+    assert m["related_applications"] == [{"platform": "play", "id": app_id, "url": f"https://play.google.com/store/apps/details?id={app_id}"}]
+    assert m["prefer_related_applications"] is False  # 참이면 크롬이 홈 화면에 추가 대신 스토어를 권한다
+    res = (app / "android" / "app" / "src" / "main" / "res" / "values" / "strings.xml").read_text(encoding="utf-8")
+    raw = re.search(r'<string name="asset_statements" translatable="false">(.*?)</string>', res).group(1)
+    assert '"' not in raw.replace('\\"', "")  # 따옴표는 모두 \" 로(아니면 안드로이드가 지운다)
+    links = (WEB.parent / "scripts" / "build_app.py").read_text(encoding="utf-8")
+    site = re.search(r'^REMOTE = "(https://[^/"]+)/', links, re.M).group(1)
+    assert json.loads(raw.replace('\\"', '"')) == [
+        {"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "web", "site": site}}]
+    manifest = (app / "android" / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
+    head = manifest[manifest.index("<application"):manifest.index("<activity")]  # 앱 전체의 값이라 화면 안이 아니라 application 바로 아래
+    assert '<meta-data android:name="asset_statements" android:resource="@string/asset_statements" />' in head
+
+
 def test_index_links_manifest_and_icons():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     for href in re.findall(r'<link rel="(?:manifest|icon|apple-touch-icon)" href="([^"]+)"', html):

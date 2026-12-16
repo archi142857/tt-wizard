@@ -13,6 +13,10 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/AppTheme">
 
+        <!-- 이 앱이 우리 사이트의 짝이라는 것(update198). 웹 매니페스트의 related_applications 와 맞물려, 안드로이드 크롬으로 연 웹이
+             이 앱이 깔려 있는지 물을 수 있다(navigator.getInstalledRelatedApps). docs/app.md '시간표 링크로 앱 열기' -->
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+
         <!-- 앱 화면(웹뷰 하나, AppActivity.java). 런처 아이콘은 아래 별칭 둘이고, 위젯·시간표 링크는 이 화면으로 바로 온다 -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"

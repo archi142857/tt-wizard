@@ -43,7 +43,8 @@ SKIP_DIRS = {"model", "field", "three", "privacy", "support", "terms", "delete-a
 SKIP_TOP = {"t", "f", "intro"}  # web/ 바로 아래의 링크 미리보기 페이지(시간표 t/, 친구 초대 f/, update163): 메신저 카드용이라 앱은 쓰지 않는다(링크는 App Links 로 앱이 연다).
 #                                  웹 소개의 그림(intro/, update196): 브라우저로 처음 온 사람에게만 보인다
 SKIP_FILES = {"sw.js", "README.md", "package.json", "dev.js", "admin.js", "admin-core.js",  # 서비스 워커, 설명, node 테스트용 모듈 표시,
-              "og-default.png", "og-timetable.png", "og-friend.png"}  # (뒤 셋) 링크 미리보기 그림(웹에만, update163)
+              "og-default.png", "og-timetable.png", "og-friend.png",  # 링크 미리보기 그림(웹에만, update163)
+              "credits.json"}  # 베타 테스터 닉네임(update198): 앱은 웹에서 받아 보여 준다. 이름이 앱 파일에 남지 않게
 # 웹에만 둔 개발자 메뉴(js/dev.js: 스토어 앱은 열지 않는다. 숨긴 기능을 앱에 넣지 않는다, 법무 10/24),
 # 웹에만 둔 관리자 화면(js/admin.js·admin-core.js, update140: 사용자 11/18 '앱에까지 넣으면 앱이 나 하나 때문에 무거워질테니 웹에서만')
 UNTIL_USED = {"js/requirements.js": "requirements.js", "data/requirements": "data/requirements",  # 화면이 아직 부르지 않는 모듈·자료:

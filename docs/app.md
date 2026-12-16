@@ -346,6 +346,10 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 - Actions 의 디버그 APK 는 실행마다 다른 디버그 키로 서명돼 확인 파일과 맞지 않는다. 그 APK 로 보려면 설정 > 앱 > TT Wizard > 기본으로 열기 >
   `지원되는 링크 열기`·링크 추가에서 `archi142857.github.io` 를 손으로 켠다(안드로이드 12 이상. 그 전 판은 링크를 누를 때 앱을 고르는 창이 뜬다).
 - 확인 파일이 없거나 지문이 틀리면 안드로이드 12 이상은 링크를 브라우저로 연다(웹 앱의 '공유받은 시간표' → `내 시간표에 넣기`). 기능이 막히지는 않는다.
+- **웹에서 앱이 깔렸는지 알기**(update198): 위 확인 파일은 사이트가 앱을 가리키는 것이고, 앱이 사이트를 가리키는 것은 매니페스트의 `asset_statements`(글은 `strings.xml`),
+  웹 앱이 앱을 가리키는 것은 `web/manifest.webmanifest` 의 `related_applications` 다. 둘이 맞으면 안드로이드 크롬으로 연 웹이 `navigator.getInstalledRelatedApps()` 로
+  이 앱이 깔려 있는지 안다(웹의 `설치` 버튼을 감추는 데 쓴다). `asset_statements` 는 0.12.7 부터 앱에 들어가서, 그 전 판이 깔린 폰에서는 깔리지 않은 것으로 나온다.
+  `prefer_related_applications` 는 false 로 둔다(참이면 크롬이 홈 화면에 추가 대신 스토어를 권한다). 값 셋이 맞는지는 `tests/test_pwa.py` 가 본다.
 - **메신저 인앱 브라우저**(11/4 사용자 폰): 카카오톡처럼 링크를 자기 웹뷰로 여는 앱은 안드로이드에 링크를 넘기지 않아 앱 링크가 걸리지 않는다(카톡 웹뷰에
   웹 시트가 뜨고, 카톡 메뉴 '다른 브라우저로 열기' → 크롬이면 앱이 열린다). 카카오톡은 프론트엔드 ui102a 가 `index.html` 머리 스크립트로 페이지를 다 읽은 뒤 한 번
   `kakaotalk://web/openExternal?url=<그 주소>` 를 연다(카카오 공식 문서에 없는 관례. 카톡의 '다른 브라우저로 열기'와 같은 일): 앱이 있으면 앱이, 없으면 기본 브라우저가
@@ -635,6 +639,17 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
   117 다음에 테스트 트랙에 올린다. release 는 태그 `v0.12.6-alpha` 를 골라 돌린다(그 뒤 main 에 들어간 것이 섞이지 않는다). 판을 올린 커밋에 `v0.12.6-alpha`.
 - 태그는 판을 올린 커밋에 붙인다(`v0.7.0-alpha` 부터, `v0.8.0-alpha` 만 이정표). 그 판으로 Play 에 올린 빌드는 그 뒤 커밋에서 만들 수 있고(105~109), 판마다 Play 첫 빌드를 위 '올린 기록'에 적는다.
 - 안드로이드 `versionCode` 는 release 워크플로가 실행 번호 + 100 으로 넣는다(손으로 올리지 않는다, update86). iOS `CURRENT_PROJECT_VERSION` 은 iOS 를 낼 때 올릴 때마다 1씩.
+
+## 베타 테스터 닉네임 (update198)
+
+앱과 웹의 정보 화면에 함께 만든 테스터로 보일 닉네임이다. 동의를 받은 닉네임만 싣고(처리방침 제1조, 제4조), 이름은 저장소와 앱 파일에 두지 않는다.
+
+- 원본은 사용자가 갖는다. GitHub 저장소 비밀값(Settings → Secrets and variables → Actions → Secrets) `TESTER_NICKNAMES` 에 한 줄에 하나씩 넣는다.
+  넣은 비밀값은 다시 볼 수 없어서 고칠 때마다 전체를 새로 넣는다.
+- `pages` 워크플로가 `scripts/export_web.py` 로 `data/credits.json` 을 만든다: `{"testers": ["닉네임", …]}`, 적힌 차례대로. 비밀값이 없으면 빈 목록이다.
+- 이메일, 전화번호나 학번이 든 줄과 12자(닉네임 설문의 글자 수)를 넘는 줄은 넣지 않고, 워크플로 기록에 줄 번호만 알린다. 이름은 찍지 않는다(기록은 누구나 본다).
+- 앱은 다른 자료처럼 웹에서 받는다(`native.js` 의 `fetchData`). 앱 묶음에는 넣지 않으므로(`build_app.py` 의 `SKIP_FILES`) 한 번도 못 받은 앱에서는 404 다.
+- 빼 달라고 하면 그 줄을 뺀 전체를 새로 넣고 `pages` 를 한 번 돌린다(Actions → pages → Run workflow). 앱은 다음에 받을 때 바뀐다.
 
 ## 아직 안 한 것 (출시 전에)
 

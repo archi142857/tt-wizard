@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -84,6 +85,29 @@ def test_export_web(tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+def test_credits(tmp_path, capsys, monkeypatch):
+    """베타 테스터 닉네임(update198): 배포 때 GitHub 비밀값에서만 온다. 닉네임으로 보이지 않는 줄은 넣지 않고, 누구나 보는 배포 기록에는
+    이름도 넣지 않은 줄의 글도 찍지 않는다(줄 번호만)"""
+    raw = ("\ufeff  가나다 라 \r\n\r\nTTW\t1\n가나다 라\nsomeone@example.com\n01012345678\n2025-12345\n"
+           "열두 자를 훌쩍 넘는 메모\n\u202e거꾸로\n" + unicodedata.normalize("NFD", "열두글자를꽉채운닉네임임"))
+    good = ["가나다 라", "TTW 1", "거꾸로", "열두글자를꽉채운닉네임임"]
+    assert ew.credits_from(raw) == (good, [5, 6, 7, 8]) and len(good[-1]) == ew.CREDIT_MAX
+    assert ew.credits_from(None) == ew.credits_from(" \n") == ([], [])
+
+    monkeypatch.delenv("TESTER_NICKNAMES", raising=False)
+    out = _export(tmp_path)[2] / "credits.json"
+    assert out.read_text(encoding="utf-8") == '{"testers":[]}' and "::warning::" not in capsys.readouterr().out
+    monkeypatch.setenv("TESTER_NICKNAMES", raw)
+    _export(tmp_path)
+    log = capsys.readouterr().out
+    assert json.loads(out.read_text(encoding="utf-8")) == {"testers": good}
+    assert "닉네임 4개" in log and "::warning::TESTER_NICKNAMES 의 5, 6, 7, 8번째 줄" in log
+    assert not [w for w in (*good, "example.com", "0101234", "2025-12345", "훌쩍") if w in log]
+    # 비밀값은 웹 배포에만 준다(앱 빌드에는 주지 않는다)
+    flows = (ROOT / ".github" / "workflows").glob("*.yml")
+    assert [f.name for f in flows if "TESTER_NICKNAMES" in f.read_text(encoding="utf-8")] == ["pages.yml"]
+
+
 def test_web_engine_matches_python(tmp_path):
     courses_json, campus, out = _export(tmp_path)
     courses, travel = _python_side(courses_json, campus)

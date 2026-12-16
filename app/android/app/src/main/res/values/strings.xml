@@ -4,6 +4,8 @@
     <string name="title_activity_main">TT Wizard</string>
     <string name="package_name">com.ttwizard.app</string>
     <string name="custom_url_scheme">com.ttwizard.app</string>
+    <!-- 이 앱과 짝인 사이트(매니페스트의 asset_statements). 주소는 시간표 링크의 호스트와 같다 -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://archi142857.github.io\"}}]</string>
 
     <!-- 홈 화면 위젯(10/30). 위젯 고르는 화면의 이름·설명과 위젯 안의 글. 화면 문구는 디자인 규칙 '문구'를 따른다(디자인 세션이 다시 볼 것) -->
     <string name="widget_next_name">다음 수업</string>
