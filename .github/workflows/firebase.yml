@@ -5,7 +5,7 @@ name: firebase
 on:
   push:
     branches: [main, "backend-*"]
-    paths: ["firebase/**", "web/js/account.js", "web/js/admin-core.js", "web/js/admin-status.js", "web/js/sync.js", "web/js/timetables.js", "tests/rules_test.mjs", "tests/account_e2e.mjs", ".github/workflows/firebase.yml"]
+    paths: ["firebase/**", "web/js/account.js", "web/js/admin-core.js", "web/js/admin-status.js", "web/js/admin-feedback.js", "web/js/sync.js", "web/js/timetables.js", "tests/rules_test.mjs", "tests/account_e2e.mjs", ".github/workflows/firebase.yml"]
   workflow_dispatch:
 
 permissions:

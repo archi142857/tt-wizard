@@ -252,13 +252,13 @@ def test_admin_board():
     for text in ('"지금 볼 것"', '"지금 볼 것이 없어요"', '"확인하는 중"', '`닉네임 신고 ${comma(n)}건`', '`${j.name} 실패`', '"편람 갱신한 지 하루 넘음"', '`남은 번호와 열쇠 ${left}개`',
                  '"남은 번호와 열쇠 찾은 지 5일 넘음"', '`콘솔에서 지울 관리자 기록 ${comma(c.old)}개`', '"자동 작업 결과 모름"', '"닉네임을 정한 회원"', '"닉네임이나 번호로 찾기"',
                  'NOT_YET: "명단은 12월 24일부터 볼 수 있어요"', '"받은 신고가 없어요"', '"끝낸 신고도 보기"', '"남은 신고만 보기"', '"끝내기"', '`끝냈어요 · 남은 신고 ${comma(left)}건`',
-                 '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '개 · 한 시간에 ${r.max}개까지`', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
+                 '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '개 · 한 시간에 ${use.max}개까지`', '"열린 의견이 없어요"', '"열린 의견은 비밀번호를 다시 넣으면 나와요"', '"연결했어요"', '"GitHub 토큰"', 'OFFLINE: "인터넷에 연결되면 다시 해 주세요"', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
                  '`최근 30일에 강의실이 바뀐 분반 ${comma(t.rooms)}개`', '"최근 30일에 바뀐 강의실 없음"', '"개인정보 처리방침"', '"다음 버전 없음"', '"GitHub에서 불러오지 못했어요"', '"다시 시도"',
                  '"이전 버전 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요"', '"테마와 시험 기능, 기기 정보예요. 이 기기에서만 바뀌어요"',
                  '`${r.nick}#${r.tag}${ro(r.tag)} 바꿨어요`', '`관리자로 더했어요 · ${r.nick}#${r.tag}`', '"더한 사람은 처음 들어올 때 자기 비밀번호를 정해요"', "잊으면 주인이 처음으로 돌려야 해요`",
                  '"잠갔어요"', 'LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요"', '`신고 당시 ${r.handle}`', '`결과 ${comma(n)}명`'):
         assert text in ui, text
-    for text in ("자료", "의견 수", "명단", "신고", "기록", "관리자 목록"):  # 못 한 일을 알릴 때는 무엇을 못 했는지 적는다(라이팅 12/17)
+    for text in ("자료", "의견", "명단", "신고", "기록", "관리자 목록"):  # 못 한 일을 알릴 때는 무엇을 못 했는지 적는다(라이팅 12/17)
         assert re.search(rf'text: "{text}[을를] 불러오지 못했어요"', ui), text
     assert '"하지 못했어요"' not in ui and '"불러오지 못했어요"' not in ui
     assert "showSnackbar" not in code  # 스낵바는 시트 뒤에 가린다: 결과는 누른 카드의 맨 아래 한 줄로
@@ -270,9 +270,41 @@ def test_admin_board():
     assert ui.count('owner ? col(" adm-') == 2 and 'mine.owner ? load("admins") : null' in ui and ".then(() => (mine.owner && board === mine ? load(\"logs\") : null))" in ui
     # 다 확인하기 전이나 못 확인한 것이 있으면 '지금 볼 것이 없어요'라고 하지 않는다
     assert '(!done ? [spinner(), "확인하는 중"] : sure ? [svg("ok"), "지금 볼 것이 없어요"] : ["지금 볼 것을 확인하지 못했어요"])' in ui
-    # 의견의 글은 이 화면에 없다: 비공개 저장소로 가는 링크와 이번 한 시간의 수만
+    # 서버의 의견은 관리자도 읽지 않는다: 이번 한 시간의 수만. 공개 저장소의 이슈와 헷갈리지 않게 의견이 앞이고, 다른 칸은 어느 저장소인지 이름에 있다(사용자 12/17)
     core = (ROOT / "web" / "js" / "admin-core.js").read_text(encoding="utf-8")
     assert 'F.doc(db, "feedbackLimit", "all")' in core and '"feedback"' not in core
+    assert ui.index('card("feedback", "의견"') < ui.index('card("issues", "공개 저장소 이슈"') and '"공개 이슈"' not in ui
+
+
+def test_admin_feedback():
+    """관리자 화면의 열린 의견(update206, 사용자 12/17 '비공개 저장소 그 feedback레포의 이슈로 쌓이잖아. 거기랑 연결되어야 하는 거 아님?'). 지어낸 토큰과 답으로만 본다"""
+    js, ui, core = [(ROOT / "web" / "js" / f).read_text(encoding="utf-8") for f in ("admin-feedback.js", "admin.js", "admin-core.js")]
+    code = "\n".join(l for l in js.splitlines() if not l.lstrip().startswith("//"))
+    assert not re.search(r"\.(?:title|body|user)\b", code)  # 제목과 글은 보낸 사람이 적은 것이라 넘기지 않는다
+    assert not re.search(r"github_pat_\w{10}|ghp_\w{10}", js + ui)  # 토큰은 코드에 없다
+    # 옮길 때 붙는 이름표가 화면의 종류와 맞는다
+    mover = (ROOT / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
+    kinds = {label: kind for kind, label in re.findall(r'"(\w+)": \("\[[^"]+\]", "[^"]+", "(\w+)"\)', mover)}
+    assert dict(re.findall(r'(\w+): "(\w+)"', re.search(r"const KIND = \{(.+?)\};", js).group(1))) == kinds and len(kinds) == 3
+    names = dict(re.findall(r'(\w+): "([^"]+)"', re.search(r"const KIND = \{(.+?)\};", ui).group(1)))
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert set(names) == set(kinds.values()) and names == dict(re.findall(r'name="fb-kind" value="(\w+)"[^>]*>([^<]+)</label>', page))  # 의견 보내기의 종류와 같은 이름(라이팅 12/17)
+    # 열쇠는 비밀번호를 넣었을 때 만들고, 잠그거나 열린 시간이 끝나면 버린다
+    assert "  await hold(h);\n  return { until: " in core and "if (!until) drop();" in core and "export async function endSession(ctx, n) {\n  drop();" in core
+    assert core.index("await setKey(ctx, h);\n  } catch (e) {\n    throw denied(e);") < core.index("await rekey(h)")
+    assert "board.owner ? inbox.list() : {}" in ui and "owner ? tokenForm() : null" in ui  # 비공개 저장소는 주인만 볼 수 있다
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    run = subprocess.run(["node", str(ROOT / "tests" / "admin_feedback_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    assert r["before"] == [{"shut": True}, {"why": ""}] and r["shape"] == ["NOT_TOKEN", "NOT_TOKEN", "NOT_TOKEN", 0]
+    assert [r[k] for k in ("bad", "other", "scope", "often", "down", "offline", "kept")] == ["BAD_TOKEN", "NO_ACCESS", "NO_ACCESS", "FAILED", "FAILED", "OFFLINE", 0]
+    assert r["link"] == "됨" and r["call"] is True and r["stored"] == [["ttw.adminGithub"], False]
+    page = "https://github.com/archi142857/tt-wizard-feedback/issues"
+    assert r["list"] == {"rows": [{"number": n, "at": f"2026-12-{n}T03:00:00Z", "url": f"{page}/{n}", "kind": k} for n, k in ((17, "bug"), (15, "idea"), (14, "source"), (13, ""))]}
+    assert r["again"] == [{"shut": True}, {"why": ""}, 4] and r["rekey"] == [True, 4, 4] and r["drop"] == [{"shut": True}, "FAILED", {"why": ""}]
+    assert [r[k] for k in ("ended", "narrowed", "cut", "error", "empty")] == [{"why": "BAD_TOKEN"}, {"why": "NO_ACCESS"}, "OFFLINE", "FAILED", {"rows": []}]
+    assert r["page"][0] == page and re.fullmatch(r"https://github\.com/settings/personal-access-tokens/new\?name=[\w%]+&expires_in=366&issues=read", r["page"][1])  # 권한은 읽기 하나뿐
 
 
 def test_admin_status():
