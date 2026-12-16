@@ -537,6 +537,15 @@
   </main>
 </div>
 
+<!-- 로드맵 크게 보기(1100px 부터). 졸업 요건 탭의 판을 통째로 옮겨 온다(app.js renderRmFull). 풀이는 제목 오른쪽에 -->
+<div id="view-rmap" class="rm-full" hidden>
+  <header class="topbar">
+    <button type="button" class="icon-btn back" aria-label="뒤로" data-back><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+    <h1 class="title" id="rmap-title" tabindex="-1">로드맵</h1>
+  </header>
+  <main id="rmap-body" hidden></main>
+</div>
+
 <!-- 정보 화면 -->
 <div id="view-info" class="view" hidden>
   <header class="topbar">
@@ -596,7 +605,8 @@
       <div class="fb-src" id="fb-src" hidden>
         <div class="fb-field">
           <label class="field-label" for="fb-unit" id="fb-unit-l">학과</label>
-          <div class="combo"><input class="term-select combo-input" id="fb-unit" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fb-unit-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="고르기" disabled><ul class="combo-list" id="fb-unit-list" role="listbox" aria-labelledby="fb-unit-l" hidden></ul></div>
+          <div class="combo"><input class="term-select combo-input" id="fb-unit" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fb-unit-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="고르기" aria-invalid="false" aria-describedby="fb-unit-err" disabled><ul class="combo-list" id="fb-unit-list" role="listbox" aria-labelledby="fb-unit-l" hidden></ul></div>
+          <p class="error-line" id="fb-unit-err" hidden></p>
         </div>
         <div class="fb-field">
           <label class="field-label" for="fb-url">학교나 학과 홈페이지의 문서 주소</label>
@@ -758,7 +768,8 @@
 
 <!-- 친구 탭(백엔드 update110, 디자인 130판 Friends. 11/15 사용자 "친구도 탭으로 빼는 게 낫긴 하겠다": 그 전에는 내 시간표 머리 줄의 친구 버튼이 연 하위 화면).
      상단 바는 다른 탭 첫 화면과 같고(컴퓨터는 사이드바), 보이지 않는 h1. 로그인 전 → 로그인 카드, 처음 → 닉네임·친구에게 보이는 것·학교 계정 보이기·시작하기,
-     그다음 머리(내 닉네임·복사·친구 추가)·친구에게 보이는 내 시간표 ›·받은 요청·친구·보낸 요청·차단한 사람. 내용은 app.js(renderFriends)가 채운다 -->
+     그다음 머리(내 닉네임·복사·친구 추가)·친구에게 보이는 내 시간표 ›·받은 요청·친구·보낸 요청·차단한 사람. 내용은 app.js(renderFriends)가 채운다.
+     넓은 화면(680px 부터, 디자인 199판)은 왼쪽이 이 목록이고 오른쪽이 고른 시간표다: 아래 두 화면의 선택칸과 격자를 app.js(frPut)가 이 화면의 오른쪽 칸으로 옮겨 쓴다 -->
 <div id="view-friends" class="view" hidden>
   <header class="topbar">
     <a class="brand" href="./" data-home tabindex="-1">
@@ -778,7 +789,7 @@
 </div>
 
 <!-- 친구 시간표(디자인 130판 FriendTimetable): 친구 탭의 친구 행이 여는 하위 화면. 상단 바 뒤로·'민지#0420'·⋯(친구 메뉴), 학기(친구가 대표 시간표를 둔 학기만)와 '대표 시간표',
-     읽기만 하는 격자(숨긴 과목·일정은 회색 칸). 그 학기에 보일 시간표가 없으면 격자 자리에 '이 학기 시간표가 없어요' -->
+     읽기만 하는 격자(숨긴 과목·일정은 회색 칸). 그 학기에 보일 시간표가 없으면 격자 자리에 '이 학기 시간표가 없어요'. 넓은 화면에서는 이 화면을 열지 않고 친구 탭의 오른쪽 칸에 보인다 -->
 <div id="view-friend" class="view" hidden>
   <header class="topbar">
     <button type="button" class="icon-btn back" aria-label="뒤로" data-back><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
@@ -793,7 +804,8 @@
 
 <!-- 친구에게 보이는 내 시간표(미리보기, 디자인 130판): 친구 탭의 첫 카드 줄이 여는 하위 화면. 학기(이 기기에 대표 시간표가 있는 학기)와 '영표#4821 · 시간표 1',
      카드 '친구에게 보이기'(그 학기 대표 시간표), 한 줄, 친구 시간표와 같은 격자(꺼져 있으면 격자 자리에 '친구에게 보이지 않는 학기예요'), 묶음 '과목·일정'(항목마다 보이기 스위치)과
-     맨 아래 숨기면 어떻게 보이는지. 11/15 사용자: 보이기·숨기기는 여기서만 한다(시간표 탭의 시트·메뉴에는 두지 않는다). 카드·묶음은 app.js(renderFrPreview)가 채운다 -->
+     맨 아래 숨기면 어떻게 보이는지. 11/15 사용자: 보이기·숨기기는 여기서만 한다(시간표 탭의 시트·메뉴에는 두지 않는다). 카드·묶음은 app.js(renderFrPreview)가 채운다.
+     이 화면도 넓은 화면에서는 친구 탭의 오른쪽 칸에 보인다 -->
 <div id="view-frpv" class="view" hidden>
   <header class="topbar">
     <button type="button" class="icon-btn back" aria-label="뒤로" data-back><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
@@ -802,7 +814,7 @@
   <main hidden>
     <div class="fr-sem"><select class="term-select" id="frpv-sem" aria-label="학기"></select><span class="m" id="frpv-meta"></span></div>
     <div class="pv-share" id="frpv-share"></div>
-    <p class="pv-note" id="frpv-note">친구에게 이렇게 보여요. 회색 칸은 숨긴 과목과 일정이에요</p>
+    <p class="pv-note" id="frpv-note">친구에게 이렇게 보여요. 회색 칸은 숨긴 과목과 일정이에요.</p>
     <div class="card wk" id="frpv-wk"></div>
     <div class="pv-items" id="frpv-items"></div>
   </main>
@@ -1361,7 +1373,7 @@
      끌 때는 [남겨 두기](이 기기만) [삭제](계정 정보를 지우고 다른 기기의 동기화도 꺼진다). 고르지 않고 닫으면 스위치는 켜진 채, 초점은 스위치 -->
 <dialog class="sheet ask" id="grad-ask" aria-labelledby="ga-title" aria-describedby="ga-text">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="ga-title" tabindex="-1" autofocus>졸업 요건 정보도 동기화할까요?</h2></div></div>
-  <div class="sheet-body"><p id="ga-text">성적과 TEPS 점수, 학과와 학번 등을 계정에 두고 다른 기기에서도 이어서 봐요. 계정 화면에서 언제든 바꿀 수 있어요</p></div>
+  <div class="sheet-body"><p id="ga-text">성적과 TEPS 점수, 학과와 학번 등을 계정에 두고 다른 기기에서도 이어서 봐요. 계정 화면에서 언제든 바꿀 수 있어요.</p></div>
   <div class="sheet-actions">
     <button type="button" class="btn-text" id="ga-local">이 기기에만</button>
     <button type="button" class="btn-text" id="ga-sync">동기화</button>
@@ -1369,7 +1381,7 @@
 </dialog>
 <dialog class="sheet ask" id="grad-off" aria-labelledby="go-title" aria-describedby="go-text">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="go-title" tabindex="-1" autofocus>계정에 둔 졸업 요건 정보도 삭제할까요?</h2></div></div>
-  <div class="sheet-body"><p id="go-text">이 기기의 정보는 그대로 남아요. 삭제하면 다른 기기에서도 동기화가 꺼져요</p></div>
+  <div class="sheet-body"><p id="go-text">이 기기의 정보는 그대로 남아요. 삭제하면 다른 기기에서도 동기화가 꺼져요.</p></div>
   <div class="sheet-actions">
     <button type="button" class="btn-text" id="go-keep">남겨 두기</button>
     <button type="button" class="btn-text danger" id="go-del">삭제</button>
