@@ -2984,6 +2984,9 @@ button.fr-row:active { background: var(--surface-hover); }
    0.5초 넘으면 뜨고 뜨면 0.2초 이상(app.js renderGrad). 오프라인(.gr-off)·못 받음(.fr-fail)도 친구 화면 꼴. 바탕 위라 눈 둘레 */
 #friends-body .fr-load, #friends-body .fr-fail .error-line, #grad-body .fr-load { text-shadow: var(--on-bg-halo, none); }
 #friend-wk .fr-load { color: var(--text3); }
+/* 친구 시간표 격자 가운데의 글(205판): 받는 동안과 오프라인(.fr-load), 못 받음(.fr-fail), 시간표 없음(.fr-wk-empty). 격자의 줄과 카드 높이는 그대로다. 뒤의 card 바탕이 글자를 지나는
+   시각 줄을 가린다(시간 수가 짝수면 가운데 줄이 글자 위에 온다) */
+#friend-wk .wk-body > :is(.fr-load, .fr-fail, .fr-wk-empty) { position: absolute; inset: 0 0 0 var(--wk-hours); width: fit-content; height: fit-content; margin: auto; padding: var(--space-1) var(--space-3); background: var(--card); }
 #friend-wk .fr-fail .error-line { color: var(--danger); }
 #friend-wk .fr-fail .btn-text { color: var(--accent-text); text-shadow: none; }
 #friend-wk .fr-fail .btn-text:active { background: var(--surface-hover); }
