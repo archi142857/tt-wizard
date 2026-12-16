@@ -164,7 +164,8 @@ def test_admin_core_surface():
     core = (ROOT / "web" / "js" / "admin-core.js").read_text(encoding="utf-8")
     ui = (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
     for name in ("state", "setPassword", "unlock", "lock", "reconnect", "changePassword", "retag", "reports", "closeReport", "orphans", "cleanOrphans",
-                 "admins", "addAdmin", "removeAdmin", "resetPassword", "membersOpen", "members", "logs", "endSession", "deviceName"):  # 명단과 기록(update195)
+                 "admins", "addAdmin", "removeAdmin", "resetPassword", "membersOpen", "members", "logs", "endSession", "deviceName",  # 명단과 기록(update195)
+                 "reportsOf", "findMembers", "chores", "feedbackUse"):  # 대시보드(update204)
         assert re.search(rf"export (?:async function|function|const) {name}\b", core), name
     assert 'name: "PBKDF2", hash: "SHA-256", salt: enc.encode(`ttw-admin:${uid}`), iterations: ROUNDS' in core and "const ROUNDS = 210000;" in core
     assert "const proof = await sha256(`${h}|${until}|${n}`);" in core
@@ -182,22 +183,7 @@ def test_admin_core_surface():
     # 개발자 메뉴는 열린 관리자 화면에서만 연다. 시간표에 과목 하나 + 동선 확인하기로 열던 옛 길(개발자 루트)은 없앴다(사용자 11/18)
     assert "DEV_KEY" not in app and "devKey" not in app and "806.508A" not in app and 'import("./dev.js")' not in app
     assert '$("route-run").addEventListener("click", () => routeTt(curTt()));' in app
-    assert 'if (k === "dev") return await openDev(b);' in ui and 'try { dev = await import("./dev.js"); }' in ui and "if (!now.until) { await refresh();" in ui
-    # 디자인 154판(update141): 화면 글 규칙('처리' 대신 '남은 신고 보기'·'끝내기', '→' 대신 '…으로 바꿨어요', 도움말 끝 마침표·'님' 빼기),
-    # 칸 오류는 칸 아래 오류 줄, 진행은 버튼 안(aria-busy)
-    code = "\n".join(l for l in ui.splitlines() if not l.lstrip().startswith(("//", "*", "/**")))
-    assert not re.search(r"처리|→|님", code)
-    for text in ('"남은 신고 보기"', '"끝내기"', '`끝냈어요 · 남은 신고 ${n.toLocaleString("ko-KR")}건`', '"남은 신고가 없어요"', '"끝내지 못했어요"',
-                 '`${r.nick}#${r.tag}${ro(r.tag)} 바꿨어요`', '`관리자로 더했어요 · ${r.nick}#${r.tag}`',
-                 '"옛 판 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요"', '"테마·시험·이 기기 정보예요. 이 기기에서만 바뀌어요"',
-                 '"더한 사람은 처음 들어올 때 자기 비밀번호를 정해요"', "잊으면 주인이 처음으로 돌려야 해요`"):
-        assert text in ui, text
-    assert 'h("p", { class: "error-line", id: "adm-gate-err", hidden: true })' in ui and 'b.setAttribute("aria-busy", "true")' in ui
-    assert '.adm-sheet .adm-label { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; font-weight: 700; color: var(--heading); }' in ui
-    # 디자인 156판(update142): 빈 결과 줄은 자리를 차지하지 않고(알림은 시트의 status 영역), 신고·관리자 줄은 칸 폭 안, 텍스트 버튼 글 끝은 칸 끝
-    assert ".adm-sheet .adm-msg:empty { display: none; }" in ui and "min-height: 1.25rem" not in ui and 'if (text) tell("status", text);' in ui
-    assert '.adm-sheet .adm-box .sheet-list { margin: 0; }' in ui and '.adm-sheet .adm-row { padding: var(--space-2) 0; }' in ui
-    assert "margin-left: auto; margin-right: calc(var(--space-3) * -1); }" in ui
+    assert "dev: openDev," in ui and 'try { dev = await import("./dev.js"); }' in ui and "if (!now.until) { await enter(ERR.LOCKED); return; }" in ui
     # 넓은 화면 과목 추가 둘러보기 선택칸: 전체 과목 → 남은 요건 과목 → 교양 전체 → 학과(사용자 11/20)
     assert 'all = sel.querySelector(`option[value="${ALL_COURSES}"]`);' in app and "if (all) all.after(opt); else sel.prepend(opt);" in app
 
@@ -218,6 +204,7 @@ def test_admin_log_and_members():
     assert "if (!membersOpen()) throw err(\"NOT_YET\");" in core
     # 명단에 담는 것은 닉네임, 번호, 학교 계정 표시뿐이고(계정 문서 users 는 관리자도 못 읽는다) 파일로 받거나 복사하는 길이 없다
     assert "return { uid: d.id, nick: p.nick, tag: p.tag, school: p.school === true && p.showSchool !== false };" in core
+    assert core.count("d.data(); return { uid: d.id,") == 1 and "const rows = snap.docs.map(memberOf);" in core  # 찾기(update204)도 같은 셋만 준다
     assert '"users"' not in core and not re.search(r"clipboard|download|Blob\(", core + ui)
     users = rules[rules.index("match /users/{uid}"):rules.index("// ===== 관리자 기록")]
     assert "isAdmin" not in users and "isOwner" not in users
@@ -238,21 +225,80 @@ def test_admin_log_and_members():
     assert core.count("F.writeBatch(") == core.count("note(b, ") - 1  # 묶음마다 기록 하나(하나 빼는 것은 note 함수 머리)
     assert "(locks() || (unlocks() && logged(['open'])))" in rules
     assert "const CLEAN_STEP = 6;" in core  # 묶음 하나에서 규칙이 볼 수 있는 다른 문서는 20개까지: 정리 하나에 둘, 기록에 다섯
-    # 목록을 보는 일은 세고, 남기고, 읽는 차례
-    for fn in ("reports", "members", "orphans"):
-        body = core.split(f"export async function {fn}(")[1].split("\n}")[0]
-        assert 0 < body.index("countOf(F, ") < body.index(f'await noteFirst(ctx, "{fn}", "all"') < body.index("readDocs(F, "), fn
+    # 목록을 보는 일은 세고, 남기고, 읽는 차례. 찾기에서는 무엇을 찾았는지 적지 않고, 한 사람이 받은 신고는 그 사람 번호를 적는다(법무 12/16, update204)
+    for fn, line in (("export async function members(", 'await noteFirst(ctx, "members", "all", total)'), ("export async function findMembers(", 'await noteFirst(ctx, "members", "", sum)'),
+                     ("async function readReports(", 'await noteFirst(ctx, "reports", who, n)'), ("export async function orphans(", 'await noteFirst(ctx, "orphans", "all", ')):
+        body = core.split(fn)[1].split("\n}")[0]
+        assert 0 < body.index("countOf(F, ") < body.index(line) < body.index("readDocs(F, "), fn
+    assert core.count("return readReports(ctx, ") == 2 and 'F.where("target", "==", String(uid))), String(tag));' in core and ' : F.query(col, F.where("state", "==", "open")), "all");' in core
     # 화면: 시트를 닫거나 잠그면 명단이 사라지고, 잠그지 못했으면 잠갔다고 하지 않는다
-    assert 'sheet.addEventListener("close", () => { found = null; next = {}; body.replaceChildren(); });' in ui
-    assert 'try { await core.lock(); } catch (e) { api.showSnackbar(`잠그지 못했어요.' in ui
-    for text in ('"닉네임을 정한 회원"', '"명단 보기"', '"더 보기"', '"관리자 기록"', '"기록 보기"', '"관리자가 한 일을 기록해 1년 동안 보관해요. 1년이 지난 기록은 콘솔에서 지워 주세요"', 'NOT_YET: "12월 24일부터 볼 수 있어요"'):
-        assert text in ui, text
+    assert 'sheet.addEventListener("close", () => { turn += 1; plain(); });' in ui and "if (board) { board.top.remove(); board.main.remove(); board = null; }" in ui
+    lock = ui[ui.index("async function lockNow()"):].split("\n}")[0]
+    assert lock.index("await core.lock();") < lock.index("`잠그지 못했어요. ") < lock.index("return;\n  }\n") < lock.index('await enter("잠갔어요")')
     # 로그아웃하면서 잠그는 것도 기록에 남는다
     acc = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
     assert 'if (core) await core.endSession({ uid, db, F }, d.n);' in acc
     # 규칙 시험은 관리자 코드가 바뀔 때도, main 에 합치기 전 브랜치에서도 돈다
     flow = (ROOT / ".github" / "workflows" / "firebase.yml").read_text(encoding="utf-8")
     assert '"web/js/admin-core.js"' in flow and 'branches: [main, "backend-*"]' in flow
+
+
+def test_admin_board():
+    """관리자 화면의 대시보드(update204, 사용자 12/15 '거의 화면 크기 만큼의 팝업 … 대시보드의 형태로', 12/16 그림을 보고 '이대로'): 꼴과 글은 디자인 202판"""
+    ui = (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
+    code = "\n".join(l for l in ui.splitlines() if not l.lstrip().startswith(("//", "*", "/**")))
+    assert not re.search(r"처리(?!방침)|→|님", code)  # 화면 글 규칙: '처리' 대신 '끝내기', '→' 대신 '…으로 바꿨어요'
+    for text in ('"지금 볼 것"', '"지금 볼 것이 없어요"', '"확인하는 중"', '`닉네임 신고 ${comma(n)}건`', '`${j.name} 실패`', '"편람 갱신한 지 하루 넘음"', '`남은 번호와 열쇠 ${left}개`',
+                 '"남은 번호와 열쇠 찾은 지 5일 넘음"', '`콘솔에서 지울 관리자 기록 ${comma(c.old)}개`', '"자동 작업 결과 모름"', '"닉네임을 정한 회원"', '"닉네임이나 번호로 찾기"',
+                 'NOT_YET: "명단은 12월 24일부터 볼 수 있어요"', '"받은 신고가 없어요"', '"끝낸 신고도 보기"', '"남은 신고만 보기"', '"끝내기"', '`끝냈어요 · 남은 신고 ${comma(left)}건`',
+                 '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '개 · 한 시간에 ${r.max}개까지`', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
+                 '`최근 30일에 강의실이 바뀐 분반 ${comma(t.rooms)}개`', '"최근 30일에 바뀐 강의실 없음"', '"개인정보 처리방침"', '"다음 버전 없음"', '"GitHub에서 불러오지 못했어요"', '"다시 시도"',
+                 '"이전 버전 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요"', '"테마와 시험 기능, 기기 정보예요. 이 기기에서만 바뀌어요"',
+                 '`${r.nick}#${r.tag}${ro(r.tag)} 바꿨어요`', '`관리자로 더했어요 · ${r.nick}#${r.tag}`', '"더한 사람은 처음 들어올 때 자기 비밀번호를 정해요"', "잊으면 주인이 처음으로 돌려야 해요`",
+                 '"잠갔어요"', 'LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요"'):
+        assert text in ui, text
+    assert "showSnackbar" not in code  # 스낵바는 시트 뒤에 가린다: 결과는 누른 카드의 맨 아래 한 줄로
+    assert 'h("p", { class: "error-line", id: "adm-gate-err", hidden: true })' in ui and 'b.setAttribute("aria-busy", "true")' in ui and 'if (text) tell("status", text);' in ui
+    # 열린 판은 같은 시트에 .is-board 를 달고, 작은 시트의 머리는 떼어 내지 않고 숨긴다(app.js 가 끌고 재는 일을 그 머리에 묶어 둔다)
+    assert 'sheet.classList.add("is-board");' in ui and "small.hidden = body.hidden = true;" in ui and "dialog.sheet.adm-sheet.is-board { width: 100%;" in ui
+    assert ".adm-msg:empty { display: none; }" in ui and ".adm-sheet .error-line {" in ui
+    # 주인이 아닌 관리자에게는 기록과 관리자 카드가 없다(서버도 막는다). 기록은 명단과 신고를 본 기록이 남은 다음에 읽는다
+    assert ui.count('owner ? col(" adm-') == 2 and 'mine.owner ? load("admins") : null' in ui and ".then(() => (mine.owner && board === mine ? load(\"logs\") : null))" in ui
+    # 다 확인하기 전이나 못 확인한 것이 있으면 '지금 볼 것이 없어요'라고 하지 않는다
+    assert '(!done ? [spinner(), "확인하는 중"] : sure ? [svg("ok"), "지금 볼 것이 없어요"] : ["확인하지 못했어요"])' in ui
+    # 의견의 글은 이 화면에 없다: 비공개 저장소로 가는 링크와 이번 한 시간의 수만
+    core = (ROOT / "web" / "js" / "admin-core.js").read_text(encoding="utf-8")
+    assert 'F.doc(db, "feedbackLimit", "all")' in core and '"feedback"' not in core
+
+
+def test_admin_status():
+    """관리자 화면이 보이는 공개 정보(update204): GitHub 의 자동 작업과 공개 이슈, 웹이 내보내는 자료. 지어낸 답으로만 본다"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    js = (ROOT / "web" / "js" / "admin-status.js").read_text(encoding="utf-8")
+    flows = {p.name for p in (ROOT / ".github" / "workflows").glob("*.yml")}
+    assert set(re.findall(r'"([\w-]+\.yml)"', js)) == flows  # 자동 작업이 늘거나 이름이 바뀌면 화면도 고친다
+    assert not re.search(r"[Aa]uthorization|token\b", js)
+    run = subprocess.run(["node", str(ROOT / "tests" / "admin_status_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    u = r["usual"]
+    assert [x[:4] for x in u["jobs"]] == [["sync.yml", "편람 갱신", "ok", "20:10"], ["pages.yml", "웹 배포", "run", "20:40"], ["cleanup-signups.yml", "가입 정리", "ok", "04:00"],
+                                          ["firebase.yml", "규칙 시험", "ok", "12월 27일 22:14"], ["app.yml", "앱 빌드 확인", "bad", "12월 27일 22:15"], ["release.yml", "출시용 앱 빌드", "ok", "12월 16일 18:02"]]
+    assert all(re.fullmatch(r"/actions/runs/\d+", x[4]) for x in u["jobs"])
+    assert u["old"] is False and u["web"] == ["로드맵을 넓은 화면에 맞춤", "19:32"] and u["main"] == ["관리자 화면을 대시보드로 바꿈", "20:39"]
+    assert r["usualCalls"] == ["/actions/runs?per_page=100", "/actions/workflows/release.yml/runs?per_page=5"] and r["again"] == 2 and r["headers"] is True
+    assert r["atToday"] == ["20:10", "12월 27일 22:15", "12월 27일", "", ""]
+    m = r["merge"]
+    assert m["old"] is True and m["web"] == ["서버 읽기를 줄임", "19:00"] and m["main"] is None and m["jobs"][5][2:] == ["none", "", "/actions/workflows/release.yml"]
+    assert r["miss"] == [["GitHub 403", "GitHub 403"], "로드맵을 넓은 화면에 맞춤", ["none", "ok", "none", "none", "none", "none"]]
+    assert r["issues"] == [6, 5, {"number": 14, "title": "이슈 <b>14</b>", "at": "12월 26일", "url": "https://github.com/archi142857/tt-wizard/issues/14"}]
+    first, after, bare = r["facts"]
+    assert first == {"terms": [{"id": "2026-2", "name": "2026년 2학기 편람", "rooms": 0, "at": "2026-11-16T23:01+09:00"},
+                               {"id": "2026-W", "name": "2026년 겨울학기 편람", "rooms": 2, "at": "2026-12-28T18:00+09:00"}], "policy": {"on": "2026-12-15", "next": "2026-12-24"}}
+    assert after == {"on": "2026-12-24", "next": ""} and bare["policy"] is None and [t["rooms"] for t in bare["terms"]] == [None, None]
+    assert r["fetched"][0]["policy"] == {"on": "2026-12-24", "next": ""} and r["fetched"][1] == ["data/semesters.json", "data/notify.json", "data/policy.json"]  # 날은 한국 날짜로
+    assert r["noFacts"] == "data/semesters.json"
+    assert r["hits"] == [True, True, True, True, True, False, False, False, True]
 
 
 def test_firestore_rules():

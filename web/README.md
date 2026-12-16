@@ -1183,7 +1183,7 @@ TT Wizard 화면. 정적 사이트라 서버 없이 돈다: `data/*.json` 을 �
   루트는 지워야겠지?': `#route-run` 은 늘 `routeTt`). 지금은 관리자 화면에서만 연다(11/18 사용자 '웹에서 내 구글계정으로 로그인한 상황이면 개발자 화면으로 진입하는
   버튼을 띄우고, 비밀번호를 입력했을 때만'): 웹에서 관리자 계정으로 로그인하면(`acct.isAdmin()` → `acctAdmin`) 계정 화면 맨 아래 카드 `관리자 화면`
   (`data-acct="admin"`)이 생기고, `openAdmin` 이 `js/admin.js` 를 불러 `open(devApi(), opener)`(못 부르면 스낵바 `관리자 화면을 열지 못했어요` [다시 시도]).
-  비밀번호를 넣어 연 관리자 화면의 `개발자 메뉴` → `열기`가 `js/dev.js` 를 부른다(시트·잠금·서버 일은 admin.js·admin-core.js, 지키는 것은 서버 규칙. 레포 `docs/account.md`).
+  비밀번호를 넣어 연 관리자 화면의 `내 설정` 카드에서 `개발자 메뉴` → `열기`가 `js/dev.js` 를 부른다(시트·잠금·서버 일은 admin.js·admin-core.js, 지키는 것은 서버 규칙. 레포 `docs/account.md`).
   메뉴는 따로 된 파일 `js/dev.js`(그리기·스타일 모두 그 안)이고 열 때만 `import()` 로 부른다. `app.js` 에는 여는 고리와 메뉴가 쓰는 것(`devApi`: `h`·시트·스낵바,
   `pickDevTheme`, 묻는 팝업 `showAsk`, 시간표 그림 `timetablePng`, 기기 정보, 기록 지우기)만 있다. 시트 고리는 `wireSheet` 로 붙인다(index.html 의 시트들과 같다).
   - 테마: 기본·라이트·다크·크리스마스를 기간과 상관없이. 크리스마스는 `ttw.devTheme` 에 적어 시험 주소 `?theme=xmas` 와 같게 켠다(`seasonTheme`, 고른 것은 `xmas-test` 로
@@ -1195,7 +1195,7 @@ TT Wizard 화면. 정적 사이트라 서버 없이 돈다: `data/*.json` 을 �
     sessionStorage `ttw.devReport`. 보내면 실제로 신고가 들어간다)
   - 이 기기: 버전, 실행 환경, 화면 크기·배율, 글자 크기, 기기 설정(다크·동작 줄이기·대비·강제 색), 기기 날짜, 편람(학기·과목 수), 서비스 워커, 저장한 기록(`ttw.*` 수·크기),
     `기록 모두 지우기`(누르면 `정말 지우기`로 바뀌고 4초 안에 한 번 더 누르면 `ttw.*` 를 다 지우고 처음 켠 것처럼 다시 연다. 다시 열기 전 저장은 `reopening` 으로 막는다)
-  - 스토어 앱에서는 열지 않는다(`!IN_APP`. 법무: 바이너리에 숨긴 기능은 Apple 2.5.19 의 앱 삭제·계정 해지 사유). `js/dev.js`·`js/admin.js`·`js/admin-core.js` 는
+  - 스토어 앱에서는 열지 않는다(`!IN_APP`. 법무: 바이너리에 숨긴 기능은 Apple 2.5.19 의 앱 삭제·계정 해지 사유). `js/dev.js`·`js/admin.js`·`js/admin-core.js`·`js/admin-status.js` 는
     앱 묶음에 넣지 않는다(`scripts/build_app.py` 의 SKIP_FILES). 서비스 워커 `SHELL` 에는 넣지 않았다(한 번 열면 같은 사이트 파일처럼 저장된다)
 
 ## 로컬에서 보기 (cmd)
@@ -1218,7 +1218,7 @@ python -m http.server 8000 -d web
 | `js/engine.js` | 이동시간 행렬 · 평가 · 탐색(백트래킹 + 분기 한정) · 경로 선 풀기. 파이썬과 같은 답을 내는지 `tests/test_web.py` 가 node 로 확인 |
 | `js/search-worker.js` | 탐색 워커: `engine.search` 를 화면 밖에서 돌리고 진행 정도·결과·겹치는 과목을 보낸다. `app.js` 가 `new Worker(new URL("./search-worker.js", import.meta.url), { type: "module" })` 로 부른다(배포 판이 붙는 모양) |
 | `js/dev.js` | 개발자 메뉴(웹만, 위 '개발자 메뉴'). 관리자 화면(`js/admin.js`)이 열 때만 부르고 스토어 앱 묶음에는 넣지 않는다 |
-| `js/admin.js`, `js/admin-core.js` | 관리자 화면(웹만, 백엔드 update140): 비밀번호 잠금, 계정 번호 바꿔 주기·닉네임 신고 목록·지운 계정이 남긴 번호와 열쇠 정리, 개발자 메뉴 열기. `app.js` 의 `openAdmin` 이 열 때만 부르고 스토어 앱 묶음에는 넣지 않는다(레포 `docs/account.md`) |
+| `js/admin.js`, `js/admin-core.js`, `js/admin-status.js` | 관리자 화면(웹만, 백엔드 update140. 대시보드는 update204, 디자인 202판): 비밀번호 잠금과, 열린 동안 화면을 거의 채우는 카드들(지금 볼 것, 회원, 신고, 공개 이슈, 자동 작업, 관리자 기록, 관리자, 개발자 메뉴 열기 들). 꼴은 모두 `admin.js` 의 `CSS` 에 있다(`style.css` 에 넣지 않는다). `app.js` 의 `openAdmin` 이 열 때만 부르고 스토어 앱 묶음에는 넣지 않는다(레포 `docs/account.md`) |
 | `js/app.js` | 화면 동작(검색, 과목 시트, 추가 설정, 화면 이동과 뒤로 가기, 결과·지도, 내 시간표, 졸업 요건, 친구, 로그인·학과와 학번·처음 안내, 정보 화면). 담은 과목·조건·추가 설정·직접 넣거나 바꾼 강의실과 시간·최근 검색어·끈 이벤트 테마·고른 라이트·다크·학과와 학번·졸업 요건의 성적과 체크는 브라우저(localStorage)에만 저장. 로그인하면 저장한 시간표의 사본(교수 이름·출발 지점 뺌)만 `account.js` 가 서버와 맞춘다 |
 | `js/basemap.js` | 바탕 지도 타일 층(`baseTiles`, 백엔드 update156). 그리기는 `app.js` 의 `drawBasemap` 이 맡고 이 모듈은 언제 어디를 그릴지만 정한다(레포 `docs/basemap.md` '타일로 그리기') |
 | `js/search.js` | 과목 검색(`searchCourses`: 줄임말·초성·한/영 전환·학과 줄임, SNUTT 규칙. 레포 `docs/search.md`) |
@@ -1230,7 +1230,7 @@ python -m http.server 8000 -d web
 | `js/account.js` | 로그인·기기 간 동기화·친구(Firebase Authentication·Cloud Firestore). SDK 는 로그인할 때만 gstatic 에서 받는다(레포 `docs/account.md`) |
 | `js/sync.js` | 동기화·친구 사본·닉네임의 순수 함수(서버를 부르지 않는다) |
 | `js/firebase-config.js` | Firebase 웹 설정. 레포에는 `null`, 배포 때 `export_web.py` 가 저장소 변수 `FIREBASE_WEB_CONFIG` 로 채운다(비어 있으면 로그인할 수 없다) |
-| `data/` | `scripts/export_web.py` 가 만든다. git 에는 올리지 않고, 배포 때 GitHub Actions 가 다시 만든다. `semesters.json`(학기 목록)과 `semesters/<학기>.json`(지난 학기), `requirements/`(졸업 요건과 학과 목록), `calendar.json`(학기 기간), `limits.json`(수강 제한), `notify.json`(안드로이드 편람 알림) 포함 |
+| `data/` | `scripts/export_web.py` 가 만든다. git 에는 올리지 않고, 배포 때 GitHub Actions 가 다시 만든다. `semesters.json`(학기 목록과 새 학기 둘의 편람 기준 시각)과 `semesters/<학기>.json`(지난 학기), `requirements/`(졸업 요건과 학과 목록), `calendar.json`(학기 기간), `limits.json`(수강 제한), `notify.json`(안드로이드 편람 알림) 포함 |
 | `vendor/leaflet/` | Leaflet 1.9.4 (npm 배포본 그대로) |
 | `licenses/` | 오픈소스 라이선스 화면의 고지문 전문(머리 `이름 — 주소`·한글 설명 한 줄, 그 아래 원문 그대로). 백엔드가 넣는다(update60 의 `snutt.txt`·`pretendard.txt`, update61 의 `fredoka.txt`·`odbl.txt`·`kogl-type1.txt`, update92 의 `leaflet.txt`). 넣으면 `sw.js` 의 `SHELL` 에도. 확장자를 붙인다(앱 안 서버는 확장자 없는 주소에 `index.html` 을 준다) |
 | `model/` | 없다. 서울대학교 관악캠퍼스 3D·2D 모형은 높이 정보라 11/3 레포·웹·앱에서 내렸고(백엔드 update82, 법무 '그대로 갈 때' 1) PC 에서만 만든다(`scripts/campus_model.py` → `data/local/model/`) |

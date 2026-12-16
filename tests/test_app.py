@@ -99,7 +99,7 @@ def test_build_app_bundle(tmp_path, monkeypatch):
                 or f.endswith("package.json") or f.startswith("icons/og-")]
     assert "js/t/keep.js" in files  # 링크 미리보기 페이지는 web 바로 아래 t/·f/ 만 뺀다(update163)
     assert (web / "js" / "dev.js").exists() and "js/dev.js" not in files  # 웹에만 둔 개발자 메뉴는 앱 묶음에 넣지 않는다(법무 10/24)
-    for name in ("admin.js", "admin-core.js"):  # 웹에만 둔 관리자 화면도(update140)
+    for name in ("admin.js", "admin-core.js", "admin-status.js"):  # 웹에만 둔 관리자 화면도(update140, 204)
         assert (web / "js" / name).exists() and f"js/{name}" not in files
     assert (web / "data" / "credits.json").exists() and "data/credits.json" not in files  # 베타 테스터 닉네임은 웹에만(update198)
     pending = tuple(build_app.UNTIL_USED)  # 화면이 아직 부르지 않는 모듈·자료는 묶음의 다른 HTML·JS 가 부를 때만 넣는다

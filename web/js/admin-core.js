@@ -25,10 +25,14 @@
 //   changePassword(pw)             열려 있을 때 내 비밀번호를 바꾼다(지금 열린 시간은 그대로). 잠겼으면 LOCKED
 //   retag(text, tag)               → { nick, tag, from }   번호 바꿔 주기(닉네임#번호·번호만·옛 닉네임#네 자리). BAD_HANDLE·BAD_TAG·NOT_FOUND·TAKEN·LOCKED
 //   reports({ all }?)              → [{ id, reporter, target, handle, reason, note, state, created, closed }]   닉네임 신고(새것 먼저, 처음엔 처리 안 한 것만)
+//   reportsOf(uid, tag)            → 같은 꼴   그 사람이 받은 신고(끝낸 것까지). 기록에는 그 사람 번호를 남긴다
 //   closeReport(id)                처리 표시
 //   members({ after }?)            → { rows: [{ uid, nick, tag, school }], total, next }   회원 명단(닉네임을 정한 계정만, 닉네임 차례로 MEMBERS_PAGE 명씩). 더 있으면 next 를
 //                                  다음 after 로 준다. MEMBERS_FROM(처리방침 12/24 판 시행일) 전에는 NOT_YET
+//   findMembers(글)                → { rows, more }   닉네임이나 번호의 앞부분으로 찾기(명단을 덜 불러왔을 때만). more: FIND_MAX 명을 채워 더 있을 수 있다. 찾은 글은 기록에 없다
 //   logs({ after }?)               → { rows: [{ id, at, act, who, n, device, by, me }], next }   관리자 기록(새것 먼저, LOGS_PAGE 줄씩). 주인만. by 는 '닉네임#번호'(없으면 빈 글)
+//   chores(첫 쪽)                  → { old, due }   주인만. 콘솔에서 지울 기록(1년이 지난 것)의 수와, 지운 계정이 남긴 것을 찾은 지 FIND_DAYS 일이 넘었나. 첫 쪽은 logs() 의 답
+//   feedbackUse()                  → { n, max }   의견 보내기가 이번 한 시간에 받은 수와 한도(수만 있고 글은 없다)
 //   orphans()                      → { numbers, handles }   지운 계정이 남긴 번호·찾는 열쇠(그 uid 의 프로필이 없는 것)
 //   cleanOrphans(found)            → { numbers, handles }(정리한 수)   번호는 '안 씀', 열쇠는 지운다
 //   admins()                       → [{ uid, role, nick, tag, added, me }]   주인만. 주인 먼저
@@ -38,7 +42,8 @@
 // 잠겼거나(시간이 지났거나) 그 일을 할 수 없는 계정이면 LOCKED
 // 시험(tests/rules_test.mjs, account_e2e.mjs)은 에뮬레이터의 지어낸 계정으로만 돌린다. 실제 명단은 주인만 연다(법무 12/15: 다른 곳에서 열면 회원 정보가 밖으로 나간다)
 
-import { firestore, readDoc, readDocs } from "./account.js";
+import { firestore, readDoc, readDocs, FEEDBACK_HOURLY } from "./account.js";
+import { memberKey } from "./admin-status.js";
 import { parseHandle, handleKey, isNumber } from "./sync.js";
 
 export const SESSION_MINUTES = 30;
@@ -46,10 +51,12 @@ export const MIN_PASSWORD = 10;
 export const TRIES_PER_HOUR = 10; // 서버 규칙(adminTries)과 같다
 export const MEMBERS_FROM = "2026-12-24"; // 회원 명단을 여는 날(한국 날짜, 처리방침 12/24 판 시행일). 서버 규칙 membersOpen 과 같은 날
 export const MEMBERS_PAGE = 50;
+export const FIND_MAX = 20;
 export const LOGS_PAGE = 50;
+const FIND_DAYS = 5, LOG_DAYS = 365; // 지운 계정이 남긴 것을 찾아 지우는 날 수(법무 11/17), 기록을 두는 날 수(처리방침 제4조)
 const CLEAN_STEP = 6; // 한 번에 정리하는 문서 수: 규칙은 쓰기 묶음 하나에서 다른 문서를 20개까지만 볼 수 있고, 하나 정리할 때마다 둘(adminLast, 그 계정의 프로필)을 본다
 const ROUNDS = 210000;
-const HOUR = 3600000;
+const HOUR = 3600000, DAY = 24 * HOUR;
 
 function err(code, extra = {}) {
   const e = new Error(code);
@@ -296,12 +303,22 @@ export async function retag(text, tag) {
 // ---------------------------------------------------------------- 닉네임 신고(법무 11/17: 읽기·처리는 관리자만, 신고한 사람은 알리지 않는다)
 
 export async function reports({ all = false } = {}) {
+  const ctx = await firestore(), { db, F } = ctx, col = F.collection(db, "reports");
+  return readReports(ctx, all ? col : F.query(col, F.where("state", "==", "open")), "all");
+}
+
+/** 그 사람이 받은 신고(법무 12/16: 새로 읽으면 '신고 보기'로 남기고 그 사람 번호를 적는다) */
+export async function reportsOf(uid, tag) {
   const ctx = await firestore(), { db, F } = ctx;
-  const col = F.collection(db, "reports"), q = all ? col : F.query(col, F.where("state", "==", "open"));
+  return readReports(ctx, F.query(F.collection(db, "reports"), F.where("target", "==", String(uid))), String(tag));
+}
+
+async function readReports(ctx, q, who) {
+  const { F } = ctx;
   try {
     const n = await countOf(F, q);
     if (!n) return []; // 볼 것이 없으면 기록도 없다
-    await noteFirst(ctx, "reports", "all", n);
+    await noteFirst(ctx, "reports", who, n);
     const snap = await readDocs(F, q);
     return snap.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, created: isoOf(x.created), closed: isoOf(x.closed) }; })
       .sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
@@ -338,8 +355,28 @@ export async function members({ after = null } = {}) {
     if (!total) return { rows: [], total, next: null };
     await noteFirst(ctx, "members", "all", total);
     const snap = await readDocs(F, F.query(col, F.orderBy("nick"), ...(after ? [F.startAfter(after)] : []), F.limit(MEMBERS_PAGE)));
-    const rows = snap.docs.map((d) => { const p = d.data(); return { uid: d.id, nick: p.nick, tag: p.tag, school: p.school === true && p.showSchool !== false }; });
+    const rows = snap.docs.map(memberOf);
     return { rows, total, next: rows.length === MEMBERS_PAGE ? snap.docs[rows.length - 1] : null };
+  } catch (e) {
+    throw denied(e);
+  }
+}
+const memberOf = (d) => { const p = d.data(); return { uid: d.id, nick: p.nick, tag: p.tag, school: p.school === true && p.showSchool !== false }; };
+
+/** 찾기: 찾는 열쇠 '닉네임#번호'의 앞부분으로, 숫자만이면 번호의 앞부분으로도. 명단을 본 것이라 기록을 먼저 남기되 무엇을 찾았는지는 적지 않는다(법무 12/16) */
+export async function findMembers(text) {
+  if (!membersOpen()) throw err("NOT_YET");
+  const key = memberKey(text), number = (/^#?([0-9]{1,6})$/.exec(key) || [])[1];
+  const ctx = await firestore(), { db, F } = ctx, col = F.collection(db, "profiles");
+  const from = (field, v) => F.query(col, F.where(field, ">=", v), F.where(field, "<", `${v}\uf8ff`), F.limit(FIND_MAX));
+  const asks = [...(number ? [from("tag", number)] : []), ...(key && !key.startsWith("#") ? [from("handle", key)] : [])];
+  try {
+    const n = await Promise.all(asks.map((q) => countOf(F, q))), sum = n.reduce((a, b) => a + b, 0);
+    if (!sum) return { rows: [], more: false };
+    await noteFirst(ctx, "members", "", sum);
+    const found = new Map();
+    for (const snap of await Promise.all(asks.map((q) => readDocs(F, q)))) for (const d of snap.docs) found.set(d.id, memberOf(d));
+    return { rows: [...found.values()], more: n.includes(FIND_MAX) };
   } catch (e) {
     throw denied(e);
   }
@@ -460,6 +497,37 @@ export async function logs({ after = null } = {}) {
     }
     const rows = snap.docs.map((d) => { const x = d.data(); return { id: d.id, at: isoOf(x.at), act: x.act, who: x.who, n: x.n, device: x.device, by: names.get(x.by), me: x.by === uid }; });
     return { rows, next: rows.length === LOGS_PAGE ? snap.docs[rows.length - 1] : null };
+  } catch (e) {
+    throw denied(e);
+  }
+}
+
+/** 주인이 손댈 때가 됐나(관리자 화면의 '지금 볼 것'). 찾은 때는 기록에서 본다. 한 일과 때를 같이 물으면 서버에 색인을 따로 만들어야 해서, 새것부터 FIND_DAYS 일 앞까지만 이어 읽는다 */
+export async function chores(first) {
+  const { db, F } = await firestore(), since = Date.now() - FIND_DAYS * DAY;
+  let old, page = first;
+  try {
+    old = await countOf(F, F.query(F.collection(db, "adminLog"), F.where("at", "<", F.Timestamp.fromMillis(Date.now() - LOG_DAYS * DAY))));
+  } catch (e) {
+    throw denied(e);
+  }
+  for (;;) {
+    const hit = page.rows.find((r) => r.act === "orphans"), last = page.rows[page.rows.length - 1];
+    if (hit) return { old, due: Date.parse(hit.at) < since };
+    if (!page.next || Date.parse(last.at) < since) return { old, due: true };
+    page = await logs({ after: page.next });
+  }
+}
+
+// ---------------------------------------------------------------- 의견 보내기
+
+/** 한 시간 칸(feedbackLimit/all)의 수. 칸이 시작한 지 한 시간이 지났으면 다음 의견이 새 칸을 여니 0이다 */
+export async function feedbackUse() {
+  const { db, F } = await firestore();
+  try {
+    const s = await readDoc(F, F.doc(db, "feedbackLimit", "all")), d = s.exists() ? s.data() : {};
+    const now = d.w && typeof d.w.toMillis === "function" && Date.now() < d.w.toMillis() + HOUR;
+    return { n: now ? Number(d.k) || 0 : 0, max: FEEDBACK_HOURLY };
   } catch (e) {
     throw denied(e);
   }
