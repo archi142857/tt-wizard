@@ -147,6 +147,19 @@ base.addTo(map);              // makeMap 의 new BaseMap().addTo(map) 자리. tu
 `view` 는 `drawBasemap(ctx, map, b, m)` 이 쓰는 꼴 그대로다(`map.getZoom()` = 타일 배율, `map.getPixelOrigin()` = (0, 0),
 `map.getCenter().lat` = `lat`, `b.min` = 타일 왼쪽 위의 화소 좌표, `b.getSize()` = 257×257).
 
+## 간행심사 표시
+
+간행심사를 받은 지도에는 간행연도, 심사기관, 심사한 날짜, 심사번호를 적는다(법무 2026-12-16). 값은 코드가 아니라 자료 `data/map_review.json` 에 둔다(update199):
+
+```json
+{"year": "2026", "by": "심사기관 이름", "on": "2026년 1월 2일", "no": "2026 심사필(000호)"}
+```
+
+- 넷 다 결과 통지서에 적힌 글자 그대로 적는다. `scripts/export_web.py` 가 `campus.json` 의 `map_review` 로 싣고, 빠지거나 꼴이 다른 값이 있으면 멈춘다. 파일이 없으면 표시도 없다.
+- 화면은 자료 출처의 `지도` 줄에 넷을 다 적고, 크게 보는 지도의 출처에는 번호만 더한다. 작은 지도와 홈 화면 위젯은 그대로다.
+- 앱은 켤 때 `campus.json` 을 웹에서 받으므로 앱을 새로 내지 않아도 값이 보인다. 바탕 지도(`basemap.json`)는 앱에 넣은 것만 쓴다. 그래서 새로 심사받은 지도로 바꿀 때는
+  옛 지도를 쓰는 앱에 새 번호가 보이지 않게, 이 열쇠를 그대로 바꾸지 말고 지도 파일에 같이 싣는 쪽으로 고친다.
+
 ## 앱·웹
 
 - 웹: `export_web.py` 가 `web/data/basemap.json` 으로 복사, 서비스 워커가 처음 설치 때 저장(`SHELL`)

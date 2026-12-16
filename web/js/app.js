@@ -52,7 +52,7 @@ if (SIM) {
 
 // ---------------------------------------------------------------- 설정
 
-const APP_VERSION = "0.12.6";
+const APP_VERSION = "1.0.0";
 // 정보 화면 링크. 주소가 정해지면 넣는다(비어 있으면 그 행을 보이지 않는다)
 // 개인정보 처리방침 공개 페이지(스토어에 적는 주소와 같게). 백엔드 update74 가 docs/legal/privacy.md 로 만든 web/privacy/(GitHub Pages). 앱 묶음에는 넣지 않아 늘 이 주소를 연다
 const PRIVACY_URL = "https://archi142857.github.io/tt-wizard/privacy/";
@@ -73,9 +73,10 @@ const PLAY_URL = "https://play.google.com/store/apps/details?id=com.ttwizard.app
 // 열린 것을 확인한 뒤 그 값 하나를 바꿔 올린다(백엔드 12/16). 웹 소개 페이지의 Google Play 배지도 같은 값을 본다
 const PLAY_OPEN = document.documentElement.dataset.play === "open";
 const REVIEW_URL = { android: PLAY_URL, ios: "" }; // 스토어 앱 페이지(스토어 앱에서만 '리뷰 남기기')
-// 바탕 지도의 간행심사 표시(법무 12/16: 심사받은 지도에는 간행연도, 심사기관, 심사한 날짜, 심사번호를 적는다). 통지서에 적힌 값 그대로 넣고, 오기 전에는 null 이다.
+// 바탕 지도의 간행심사 표시(법무 12/16: 심사받은 지도에는 간행연도, 심사기관, 심사한 날짜, 심사번호를 적는다). 통지서의 값은 자료로 온다(data/campus.json 의 map_review.
+// 저장소의 data/map_review.json, docs/basemap.md): 앱을 새로 내지 않고도 넣을 수 있다. 없으면 null 이고 두 곳 모두 안 보인다.
 // { year: "2026", by: 심사기관, on: "2026년 0월 0일", no: "2026 심사필(000호)" }. 자료 출처의 '지도' 셋째 줄에 다 적고, 크게 보는 지도의 출처에는 번호만 더한다
-const MAP_REVIEW = null;
+const mapReview = () => state.campus?.map_review || null;
 const CATALOG_URL = "https://sugang.snu.ac.kr/"; // 수강편람 누리집(자료 출처, 시트의 '수강편람' 링크)
 const RESULTS_STEP = 8; // 폰 검색 결과: 처음 개수이자 '더 보기' 한 번에 더 보이는 개수
 // 넓은 화면 결과 카드(검색 결과, 과목 둘러보기)는 더 보기 없이 다 보인다(10/2 사용자). 처음엔 FEED_STEP 개를 그리고 끝의 FEED_LEAD 개 행
@@ -3953,8 +3954,8 @@ function renderFullMap() {
   if (!state.result) return;
   $("map-title").textContent = `${DAY_KO[state.day]}요일 지도`;
   if (!maps.full) {
-    const attr = $("view-map").querySelector(".map-attr"); // 간행심사 번호(MAP_REVIEW). 핀과 글이 피하는 크기라 그리기 전에
-    if (MAP_REVIEW && !attr.querySelector(".rv")) attr.append(h("span", { class: "sep" }, " · "), h("span", { class: "u rv" }, MAP_REVIEW.no));
+    const attr = $("view-map").querySelector(".map-attr"), rv = mapReview(); // 간행심사 번호. 핀과 글이 피하는 크기라 그리기 전에
+    if (rv && !attr.querySelector(".rv")) attr.append(h("span", { class: "sep" }, " · "), h("span", { class: "u rv" }, rv.no));
     maps.full = makeMap($("map-full"), true);
   }
   if (maps.full) renderMap(maps.full, currentEv(), state.day);
@@ -12841,6 +12842,7 @@ function renderPage() {
         if (screen === "page" && pageName === "sources") renderPage();
       }, () => { rmSrc = null; });
     }
+    const rv = mapReview();
     list([
       ["과목", [link(CATALOG_URL, "서울대학교 수강편람"), state.semesterMeta.updated ? ` · ${asofLong(state.semesterMeta.updated)}` : ""]],
       ["건물", "서울대학교 캠퍼스맵"],
@@ -12855,10 +12857,10 @@ function renderPage() {
       ["길", [link("https://moreadorecampus.com/", "캠퍼스 마법 지도"), " · ", link("https://www.openstreetmap.org/copyright", "OpenStreetMap"), " 바탕, ODbL"]],
       // 공공누리 제1유형: 온라인에서는 가능하면 출처 누리집으로 가는 링크를 준다(국토정보플랫폼. 10/5 디자인)
       ["경사", [link(NGII_URL, "국토지리정보원 수치지형도"), " · 공공누리 제1유형"]],
-      // 쓴 측량성과의 종류와 정확도, 간행심사 표시(MAP_REVIEW)를 빠짐없이 적는 곳은 여기 하나다(법무 12/16)
+      // 쓴 측량성과의 종류와 정확도, 간행심사 표시를 빠짐없이 적는 곳은 여기 하나다(법무 12/16)
       ["지도", [h("span", { class: "ln" }, link(NGII_URL, "국토지리정보원 수치지형도"), "(1:5,000, 2025년) · 공공누리 제1유형"),
         h("span", { class: "ln" }, link("https://www.openstreetmap.org/copyright", "© OpenStreetMap contributors"), " · ODbL"),
-        MAP_REVIEW ? h("span", { class: "ln" }, `${MAP_REVIEW.year}년 간행 · ${MAP_REVIEW.by} ${MAP_REVIEW.on} 심사 · `, h("span", { class: "nb" }, MAP_REVIEW.no)) : null]],
+        rv ? h("span", { class: "ln" }, `${rv.year}년 간행 · ${rv.by} ${rv.on} 심사 · `, h("span", { class: "nb" }, rv.no)) : null]],
     ]);
     return;
   }

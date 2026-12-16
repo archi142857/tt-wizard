@@ -108,6 +108,24 @@ def test_credits(tmp_path, capsys, monkeypatch):
     assert [f.name for f in flows if "TESTER_NICKNAMES" in f.read_text(encoding="utf-8")] == ["pages.yml"]
 
 
+def test_map_review(tmp_path):
+    """바탕 지도의 간행심사 표시(update199): data/map_review.json 이 있을 때만 campus.json 에 싣고 화면은 그것을 읽는다.
+    빠지거나 꼴이 다른 값이 있으면 내보내지 않고 멈춘다"""
+    data = tmp_path / "data"
+    shutil.copytree(SAMPLE, data)
+    path = data / "map_review.json"
+    assert not path.exists() and "map_review" not in ew.export_campus(data)
+    good = {"year": "2026", "by": "심사기관", "on": "2026년 1월 2일", "no": "2026 심사필(000호)"}
+    path.write_text(json.dumps({**good, "memo": "통지서"}, ensure_ascii=False), encoding="utf-8")
+    assert ew.export_campus(data)["map_review"] == good
+    for bad in ({"by": ""}, {"year": "26"}, {"on": "2026-01-02"}, {"no": "심사필"}, {"no": None}):
+        path.write_text(json.dumps({**good, **bad}, ensure_ascii=False), encoding="utf-8")
+        with pytest.raises(SystemExit):
+            ew.export_campus(data)
+    js = (ROOT / "web" / "js" / "app.js").read_text(encoding="utf-8")
+    assert js.count("state.campus?.map_review") == 1 and js.count("mapReview()") == 2  # 자료 출처, 크게 보는 지도
+
+
 def test_web_engine_matches_python(tmp_path):
     courses_json, campus, out = _export(tmp_path)
     courses, travel = _python_side(courses_json, campus)

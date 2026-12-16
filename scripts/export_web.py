@@ -5,7 +5,8 @@
 
 출력 (화면과 알고리즘을 잇는 유일한 접점이라 형식을 바꾸면 web/js/ 도 같이 바꾼다)
   web/data/courses.json  과목 → 분반 → 수업(요일, 시작·끝 분, 동, 호실). 논문 과목은 뺀다
-  web/data/campus.json   이동시간 행렬(평지 data/travel.csv, 경사 반영 data/travel_slope.csv: 둘 다 우리 경로), 건물 이름·좌표, 출발 후보, 갱신 시각
+  web/data/campus.json   이동시간 행렬(평지 data/travel.csv, 경사 반영 data/travel_slope.csv: 둘 다 우리 경로), 건물 이름·좌표, 출발 후보, 갱신 시각,
+                         바탕 지도의 간행심사 표시(data/map_review.json 이 있을 때만. docs/basemap.md)
   web/data/routes.json   지도에 그릴 경로 모양(data/route_paths.json 그대로. 없으면 화면이 직선으로 잇는다)
   web/data/basemap.json  바탕 지도(data/basemap.json 그대로. scripts/basemap.py 가 만든다. 형식은 docs/basemap.md)
   web/data/semesters.json, semesters/<학기>.json
@@ -161,7 +162,7 @@ def export_campus(data: Path, slope_csv: Path | None = None) -> dict:
         b, label = r["building"].strip(), (r.get("name") or "").strip()
         if (r.get("travel") or "").strip().upper() == "Y" and label and b in ids:
             homes.setdefault(label, b)
-    return {
+    campus = {
         "ids": ids,
         "flat": dense(flat),
         "slope": dense(slope),
@@ -174,6 +175,23 @@ def export_campus(data: Path, slope_csv: Path | None = None) -> dict:
         "estimate": {"walk_kmh": 4.0, "detour": 1.35, "default_minutes": 15.0},  # ttwizard/travel.py 와 같은 값
         "meta": {"semester": state.get("lectures_semester") or state.get("semester", ""), "updated": state.get("last_fetch", "")},
     }
+    review = map_review(data / "map_review.json")
+    if review:
+        campus["map_review"] = review
+    return campus
+
+
+def map_review(path: Path) -> dict[str, str] | None:
+    """바탕 지도의 간행심사 표시(update199): 통지서의 간행연도 year, 심사기관 by, 심사한 날짜 on, 심사번호 no. 화면의 자료 출처와 크게 보는 지도에 나온다.
+    코드가 아니라 자료로 두어 앱을 새로 내지 않고도 값을 넣는다(docs/basemap.md '간행심사 표시'). 파일이 없으면 None.
+    빠지거나 꼴이 다른 값이 있으면 멈춘다(틀린 표시를 내보내지 않게)"""
+    if not path.exists():
+        return None
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    got = {k: str(raw.get(k) or "").strip() for k in ("year", "by", "on", "no")}
+    if not (re.fullmatch(r"\d{4}", got["year"]) and got["by"] and re.fullmatch(r"\d{4}년 \d{1,2}월 \d{1,2}일", got["on"]) and re.search(r"\d", got["no"])):
+        raise SystemExit(f"{path.name}: year(2026), by, on(2026년 1월 2일), no 넷을 통지서대로 적는다")
+    return got
 
 
 TERMS = "1S2W"  # 1학기, 여름, 2학기, 겨울 순
@@ -632,7 +650,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  courses.json  과목 {len(courses['courses']):,}개 · 분반 {n_sec:,}개"
           f" ({(out / 'courses.json').stat().st_size / 1e6:.2f} MB)")
     print(f"  campus.json   지점 {len(campus['ids'])}개 · 평지 {'있음' if campus['flat'] else '없음'}"
-          f" · 경사 반영 {'있음' if campus['slope'] else '없음'} · 건물 {len(campus['buildings'])}개")
+          f" · 경사 반영 {'있음' if campus['slope'] else '없음'} · 건물 {len(campus['buildings'])}개"
+          f" · 지도 심사 표시 {campus['map_review']['no'] if 'map_review' in campus else '없음'}")
     print(f"  routes.json   {'data/route_paths.json 복사' if routes.exists() else '없음 → 직선으로 표시'}")
     print(f"  basemap.json  {f'data/basemap.json 복사 ({basemap.stat().st_size / 1e3:.0f} KB)' if basemap.exists() else '없음'}")
     print(f"  semesters.json 학기 {len(semesters)}개 ({semesters[0][0] or '학기 모름'}"

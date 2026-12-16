@@ -1,5 +1,5 @@
 # 출시용 안드로이드 AAB(업로드 키로 서명) — 백엔드 update86(11/3). 쓰는 법은 docs/app.md '출시 빌드 (서명한 AAB)'.
-# Actions 화면에서 손으로만 돌린다(Run workflow). 만든 AAB 를 Play Console 의 비공개 테스트 트랙에 올린다.
+# Actions 화면에서 손으로만 돌린다(Run workflow). 만든 AAB 를 Play Console 의 비공개 테스트에 올리고, 같은 번들을 프로덕션에 쓴다.
 # 업로드 키는 저장소 비밀값(Settings > Secrets and variables > Actions) 넷으로만 받는다. 키 파일·비밀번호는 git 에 없고, 로그에 찍지 않는다:
 #   TTW_KEYSTORE_BASE64    업로드 키 파일(.jks)을 base64 글로 바꾼 것
 #   TTW_KEYSTORE_PASSWORD  키 파일 비밀번호
