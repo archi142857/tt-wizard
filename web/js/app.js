@@ -9777,12 +9777,12 @@ function rmMapView(plan) {
   };
   root.addEventListener("click", press);
   key.addEventListener("click", (e) => { if (!root.contains(key)) press(e); }); // 크게 보기에서는 풀이가 상단 바에 있다
-  // 마우스로 판 끌기(아래 rmPan)와 과목 옮기기(아래 rmHold). 과목은 꾹 눌러야 들리고, 판이 다 들면 마우스는 바로 끈다. 든 동안에는 화면과 판이 손가락을 따라 밀리지 않고, 놓으면 그 누름은 삼킨다
+  // 과목 옮기기(아래 rmHold)와 마우스로 판 끌기(아래 rmPan). 옮길 수 있는 과목을 마우스로 끌면 과목이 바로 들리고 그 밖의 자리를 끌면 판이 움직인다. 손가락은 꾹 눌러야 들린다.
+  // 든 동안에는 화면과 판이 손가락을 따라 밀리지 않고, 놓으면 그 누름은 삼킨다
   root.addEventListener("pointerdown", (e) => {
     if (!e.isPrimary || e.button !== 0) return;
-    const b = e.target.closest(".rm-box");
-    rmPan = e.pointerType === "mouse" && root.classList.contains("can-pan") && e.target.closest(".rm-heads, .rm-scroll") ? { id: e.pointerId, px: e.clientX, py: e.clientY, x: sc.scrollLeft, y: card.scrollTop, on: false } : null;
-    if (b) rmHold(e, b);
+    const b = e.target.closest(".rm-box"), mine = b && rmHold(e, b);
+    rmPan = !mine && e.pointerType === "mouse" && root.classList.contains("can-pan") && e.target.closest(".rm-heads, .rm-scroll") ? { id: e.pointerId, px: e.clientX, py: e.clientY, x: sc.scrollLeft, y: card.scrollTop, on: false } : null;
   });
   root.addEventListener("touchmove", (e) => { if (rmDrag && rmDrag.on && e.cancelable) e.preventDefault(); }, { passive: false });
   root.addEventListener("contextmenu", (e) => { if ((rmDrag && !rmDrag.mouse) || performance.now() - rmDropAt < 400) e.preventDefault(); }); // 윈도우의 터치 화면은 손가락을 뗀 뒤에 온다
@@ -10051,14 +10051,17 @@ function rmBarText(w) {
   return w.reason === "prereq" ? `${name}보다 나중에 수강해야 해요` : w.reason === "next" ? `${name}보다 먼저 수강해야 해요` : w.reason === "full" ? `학기당 최대 ${rmStore().cap}학점을 넘어요`
     : w.reason === "clash" ? (name ? `${name} 수업과 시간이 겹쳐요` : "다른 과목과 시간이 겹쳐요") : "이 학기에는 열리지 않아요";
 }
-let rmDrag = null, rmDropAt = 0; // 누르고 있는 과목 { x, b: 그 칸, id: 포인터, px·py: 누른 자리, cx·cy: 지금 자리, quick: 꾹 누르지 않아도 끌면 들리나(마우스이고 판이 다 들 때. 다 들지 않으면 끌기는 판의 것이다, 198판),
+let rmDrag = null, rmDropAt = 0; // 누르고 있는 과목 { x, b: 그 칸, id: 포인터, px·py: 누른 자리, cx·cy: 지금 자리, mouse: 마우스인가(꾹 누르지 않아도 끌면 들린다),
 // on: 들었나, far: 움직였나(갔다가 돌아와도), why: 칸마다의 까닭들(놓지 못하는 지난 학기는 null), at: 지금 칸, sea: 계절학기 과목의 제자리, over: 놓을 칸(-1), edge: 판 끝에 댄 때, card: 들린 칸 }
+/** 누른 과목을 들 준비를 한다 → 옮길 수 있는 과목인가. 마우스는 판이 다 들지 않아도 끌면 바로 들린다(사용자 12/17 '마우스로 과목 옮기는 거 잘 안 됨'. 198판은 판이 다 들지 않으면 꾹 눌러야 들려서,
+ *  크게 보기에서 높이만 조금 넘쳐도 끌 때 아무 일도 없었다) */
 function rmHold(e, b) {
   rmDrop(false);
   const x = rmm.d.items[Number(b.dataset.rmid)], ways = rmWays(x), mouse = e.pointerType === "mouse";
-  if (!ways) return;
-  const g = rmDrag = { x, b, ways, id: e.pointerId, px: e.clientX, py: e.clientY, cx: e.clientX, cy: e.clientY, mouse, quick: mouse && !rmm.root.classList.contains("can-pan"), on: false, over: -1 };
-  if (!g.quick) g.timer = setTimeout(() => { if (rmDrag === g) rmLift(); }, RM_HOLD);
+  if (!ways) return false;
+  const g = rmDrag = { x, b, ways, id: e.pointerId, px: e.clientX, py: e.clientY, cx: e.clientX, cy: e.clientY, mouse, on: false, over: -1 };
+  if (!mouse) g.timer = setTimeout(() => { if (rmDrag === g) rmLift(); }, RM_HOLD);
+  return true;
 }
 document.addEventListener("pointermove", (e) => {
   const g = rmDrag;
@@ -10069,14 +10072,14 @@ document.addEventListener("pointermove", (e) => {
   if (gone > RM_SLOP) g.far = true;
   if (!g.on) {
     if (gone <= (g.mouse ? 4 : RM_SLOP)) return;
-    if (!g.quick) { rmDrop(false); return; } // 꾹 누르기 전에 움직였다: 판이나 화면을 미는 것이다
+    if (!g.mouse) { rmDrop(false); return; } // 꾹 누르기 전에 움직였다: 판이나 화면을 미는 것이다
     rmLift();
   }
   rmDragAt();
 });
 document.addEventListener("pointerup", (e) => { if (rmDrag && e.pointerId === rmDrag.id) rmDrop(true); });
 document.addEventListener("pointercancel", (e) => { if (rmDrag && e.pointerId === rmDrag.id) rmDrop(false); });
-// 마우스로 판 끌기(198판, 사용자 12/15 '마우스로 잡고 움직이는 것도 안되고, 휠클릭만 되니까 너무 불편함'): 판이 다 들지 않으면(.can-pan) 과목 위든 빈칸이든 끌면 옆으로 움직인다. 4 넘게 끌면 끄는 것이고
+// 마우스로 판 끌기(198판, 사용자 12/15 '마우스로 잡고 움직이는 것도 안되고, 휠클릭만 되니까 너무 불편함'): 판이 다 들지 않으면(.can-pan) 빈칸, 학기 이름, 옮길 수 없는 과목을 끌 때 옆으로 움직인다. 4 넘게 끌면 끄는 것이고
 // 놓을 때의 누름은 삼킨다. 위아래는 화면 스크롤 그대로이고, 크게 보기에서 판이 넘칠 때만 위아래로도 끈다
 let rmPan = null; // { id: 포인터, px·py: 누른 자리, x·y: 그때 판이 밀려 있던 자리, on: 끄는 중 }
 document.addEventListener("pointermove", (e) => {
@@ -10182,7 +10185,8 @@ function rmLift() {
 function rmDragAt() {
   const g = rmDrag, { grid, heads, o, left, root } = rmm, r = grid.getBoundingClientRect(), card = root.querySelector(".rm-card").getBoundingClientRect();
   g.card.style.transform = `translate(${g.cx - g.dx}px, ${g.cy - g.dy}px) scale(1.04)`; // 조금 커져 떠 보인다. scale 속성으로 따로 주면 옮긴 거리까지 늘어나 손가락에서 벗어난다
-  const i = Math.floor((g.cx - r.left - left + o.gap / 2) / (o.w + o.gap)), on = g.why[i] && g.cy > card.top - 24 && g.cy < card.bottom + 24;
+  const at = Math.floor((g.cx - r.left - left + o.gap / 2) / (o.w + o.gap)), i = g.cx >= card.left && g.cx <= card.right ? Math.min(g.why.length - 1, Math.max(0, at)) : at; // 판 양 끝의 여백은 끝 학기의 것이다: 끝에 대고 판을 끝까지 민 채 그대로 놓는다
+  const on = g.why[i] && g.cy > card.top - 24 && g.cy < card.bottom + 24;
   const over = on && !(g.sea && g.sea.i === i && g.cy - r.top >= g.sea.y) ? i : -1;
   if (over === g.over) return;
   g.over = over;

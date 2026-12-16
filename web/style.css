@@ -2522,12 +2522,13 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rm-heads span { display: block; font-size: 0.75rem; line-height: 1rem; color: var(--text2); }
 .rm-heads button:focus-visible, .rm-sea:focus-visible { outline-offset: -2px; }
 .rm-scroll { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
-/* 198판 마우스(사용자 12/15 '마우스로 잡고 움직이는 것도 안되고, 휠클릭만 되니까 너무 불편함'): 판이 다 들지 않으면(.can-pan) 아무 데나 끌어 옆으로 움직인다. 과목은 꾹 눌러야 들린다(app.js rmHold).
+/* 198판 마우스(사용자 12/15 '마우스로 잡고 움직이는 것도 안되고, 휠클릭만 되니까 너무 불편함'): 판이 다 들지 않으면(.can-pan) 빈 곳을 끌어 옆으로 움직인다. 로드맵이 넣은 과목을 끌면 그 과목이 들리고(app.js rmHold), 올렸을 때 손 모양으로 알린다.
    학기 이름 줄 양 끝의 단추 .rm-steps 는 끌지 않는 길이다(WCAG 2.5.7): 누르는 면 40×48, 보이는 칩 32(지도의 + − 와 같은 꼴). 갈 곳이 없는 쪽은 숨기지 않고 꺼서 흐리게 둔다(학기 넘기기와 같다. 사용자 11/16
    '화살표는 없애진 마. 차라리 색을 옅게 하던지'). 그때 판의 양 끝 안 여백은 12 대신 36 이라 맨 끝에서도 단추가 학기 이름을 가리지 않는다(rmMapPaint) */
 .rm-steps { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .rm-map.can-pan .rm-heads, .rm-map.can-pan .rm-grid { cursor: grab; -webkit-user-select: none; user-select: none; }
+  .rm-box:not(.is-taken, .is-slot) { cursor: grab; }
   .rm-map.is-pan, .rm-map.is-pan * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
   .rm-steps { display: block; position: sticky; top: calc(var(--topbar-h) + var(--safe-top)); z-index: 6; height: 0; }
   .rm-steps button { position: absolute; top: 8px; display: grid; place-items: center; width: 40px; height: calc(2.125rem + 14px); padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
