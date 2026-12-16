@@ -433,6 +433,10 @@ def test_friend_names():
     assert r["denied"] == "NOT_FOUND" and r["deniedRow"] == [["f1", "", "철수형"]]
     # 다시 지우면 번호는 '안 씀'으로 남고 닉네임이 든 열쇠와 나머지는 모두 지워진다
     assert r["left"] == {"number": {"retired": True}, "mine": []}
+    # 로그인한 지 오래됐으면 지우기 전에(서버 자료가 아직 있을 때) 다시 로그인을 묻고, 그 창을 닫으면 아무것도 지우지 않는다(update202, QA 12/16)
+    assert r["askClosed"] == {"code": "CANCELLED", "asked": [True], "kept": True, "user": "me"} and r["askFirst"] == [True]
+    # 방금 로그인했으면 먼저 묻지 않는다. 지우는 사이에 막혀 그때 물은 창을 닫으면 FAILED 로 알리고, 다시 누르면 지운다
+    assert r["late"] == ["FAILED", False, "ok", None, [False, False]]
 
 
 def test_friend_names_sync():
@@ -505,6 +509,27 @@ def test_grad_sync():
     f = r["firstDevice"]
     assert f["grades"]["2024-2|Z"] == "B+" and f["grades"]["2025-1|M1"] == "F" and "2026-1|X" in f["grades"] and f["dept"] == "동물생명공학전공"
     assert r["noop"] == {"grad": False, "wrote": 0} and r["forgot"] is None and r["deleted"] is False
+
+
+def test_edits_during_sync():
+    """맞추는 사이나 끊긴 뒤에 화면에서 고쳐도 시간표가 사라지지 않는다(update201). 전에는 다른 기기에서 받은 시간표를 먼저 기기에 적고 화면에는 맨 끝에 알려서,
+    그사이 화면에서 고치면 받은 것이 빠진 목록이 적히고 다음 맞추기가 그것을 모든 기기에서 지웠다. 서버에 닿는 자리마다 화면의 일, 끊김, 앱 꺼짐, 로그아웃을 끼워 본다"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    run = subprocess.run(["node", str(ROOT / "tests" / "keep_lists_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    for name in ("plain", "edit", "make", "drop", "undo", "unmake", "cut", "cutEdit", "cutMake", "dieUndo", "dieUnmake", "outUndo", "leave"):
+        assert r[name]["places"] >= 5 and r[name]["bad"] == [], (name, r[name]["bad"][:1])
+    # 시간표를 맞춘 뒤 나머지(친구에게 붙인 이름)에서 끊겼으면 받은 시간표는 적고 화면에 알린다(changed). 끊긴 것은 상태로 알리고 다음에 이어 올린다
+    part = r["part"]
+    assert (part["code"], part["state"], part["told"], part["names"]) == ("ok", "offline", True, []) and "x" in part["titles"] and r["partNext"] == ["idle", ["f1"]]
+    # 저장 공간이 차서 안 적혔으면 맞췄다고 하지 않는다(맞췄다고 하면 다음에 '이 기기에서 지웠다'가 된다). 자리가 나면 다시 받는다
+    assert r["full"] == ["FAILED", "error", "ok", True]
+    assert r["grades"] == ["다른 기기,맞추는 사이,처음"] and r["names"] == ["f1,f2"]  # 성적과 친구 이름도 그사이 넣은 것이 덮이지 않는다
+    assert r["keep"] == ["a2 b2 d1 x1", "a9 b2 d1 x1", "a2 b2 c9 d1 x1", "b2 d1 x1", "a2 b2 d1 n1 x1", "x1"]
+    js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    body = js.split("async function syncNow(")[1].split("\n}\n")[0]
+    assert "await" not in body.split("const now = localLists(store)")[1]  # 기기에 적은 뒤로 화면이 다시 읽을 때까지 기다리지 않는다
 
 
 def test_sign_up_step():

@@ -19,10 +19,13 @@
 //   cancelSignUp()                 → { removed }   취소·떠나기: 서버 자료가 없을 때만 방금 생긴 계정을 지우고(removed) 로그아웃한다. 서버 자료가 있으면 로그아웃만.
 //                                  못 지운 계정은 정해진 작업이 지운다(scripts/cleanup_signups.py, 하루 한 번, 만든 지 하루 지난 것)
 //   signOut()                      기기 자료는 그대로
-//   deleteAccount({ store }?)      서버의 시간표·프로필·친구·친구 사본과 계정을 지운다(기기 자료는 그대로). 오래전에 로그인했으면 다시 로그인을 묻는다.
+//   deleteAccount({ store }?)      서버의 시간표·프로필·친구·친구 사본과 계정을 지운다(기기 자료는 그대로). 로그인한 지 3분이 넘었으면 지우기 전에 다시 로그인을 묻고,
+//                                그 창을 닫으면 아무것도 지우지 않는다(CANCELLED, update202).
 //                                store 를 주면 이 기기에 둔 이 계정의 친구 이름도 지운다(update166, 법무 12/2 '계정 삭제 때 같이')
 //   sync(store)                    store = { get(k), set(k, v), keys(), remove?(k) }(화면의 기기 저장소, 'ttw.' 를 뗀 열쇠) → { changed: [학기], uploaded, downloaded, grad }
 //                                  기기 시간표('timetables@<학기>')와 서버를 합쳐 둘 다 맞추고, 친구 기능을 켰으면 친구 사본도 올린다.
+//                                  기기에는 맨 끝에 한 번만 적고, 맞추는 사이에 화면에서 고친 것은 지킨다(update201). 화면은 끝나자마자 changed 의 학기를 기기에서 다시 읽는다.
+//                                  시간표는 맞췄는데 나머지(친구 사본, 졸업 요건 자료, 친구 이름)에서 막히면 실패가 아니다: 결과를 주고, 막힌 것은 syncStatus 의 state(offline, error)로 알린다
 //                                  GRAD_SYNC_FROM(처리방침 그다음 판 시행일 2026-12-10, update173) 부터는 졸업 요건 자료(기기 'grad'·'dept')도 맞춘다(update168).
 //                                  grad: 서버 것을 받아 기기 'grad'·'dept' 를 바꿨다(화면은 졸업 요건과 학과·학번을 다시 그린다).
 //                                  gradAsk: 이 기기에 이미 넣은 졸업 요건 자료가 있어 처음 올리기 전에 물어야 한다(법무 12/2 ②: [맞추기] [이 기기에만] → setGradSync)
@@ -71,7 +74,7 @@
 //                                  신고를 읽고 처리하는 것은 관리자 화면(admin-core.js reports·closeReport). 처리하고 1년 지나면 콘솔에서 지운다
 
 import FIREBASE from "./firebase-config.js";
-import { mergeTimetables, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames, mergeFriendNames,
+import { mergeTimetables, keepEdits, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames, mergeFriendNames,
   gradPart, stableJson, gradHasData, mergeGrad, GRAD_FIELDS, DEPT_FIELDS } from "./sync.js";
 import { parseList, serialize, STORE_KEYS } from "./timetables.js";
 
@@ -331,6 +334,7 @@ export async function cancelSignUp() {
 }
 
 export async function signOut() {
+  leaves += 1;
   setMark(false);
   signUp = null;
   if (!fb) return; // SDK 를 받은 적이 없다: 로그인한 적도 없다
@@ -385,8 +389,12 @@ export function onSyncStatus(cb) {
 }
 
 const offline = () => typeof navigator !== "undefined" && navigator && navigator.onLine === false;
+const unreached = (e) => Boolean(e && (e.code === "OFFLINE" || e.code === "unavailable")) || offline(); // 서버에 닿지 않아서 안 됐나
+
+let leaves = 0; // 로그아웃과 forget 을 한 수: 맞추는 사이에 늘었으면 그 맞추기는 그만둔다(sync 의 left, update201)
 
 export function forget(store) {
+  leaves += 1;
   for (const k of [SYNC_KEY, LAST_KEY, GRAD_KEY]) {
     if (typeof store.remove === "function") store.remove(k);
     else store.set(k, null);
@@ -410,15 +418,21 @@ export async function sync(store) {
     setStatus({ state: "offline" });
     throw err("OFFLINE");
   }
+  const mark = leaves, had = marked(), here = () => Boolean(fb && fb.auth.currentUser && fb.auth.currentUser.uid === uid);
+  const left = () => mark !== leaves || !here() || (had && !marked()); // 그사이 로그아웃했거나(계정 삭제도. 다른 탭에서 했으면 로그인 표시가 먼저 없어진다) 기기 것을 지웠다
   try {
-    const r = await syncNow(uid, store);
+    const { failed, ...r } = await syncNow(uid, store, left);
     const at = new Date().toISOString();
     store.set(LAST_KEY, { uid, at });
-    setStatus({ state: "idle", last: at });
-    return r;
+    setStatus({ state: !failed ? "idle" : unreached(failed) ? "offline" : "error", last: at });
+    return r; // syncNow 가 기기에 적은 뒤로 기다리는 것이 없다: 화면이 고칠 틈 없이 바로 다시 읽는다
   } catch (e) {
     const code = e && e.code;
-    if (code === "OFFLINE" || code === "unavailable" || offline()) {
+    if (left() || code === "SIGNED_OUT") { // 맞추는 사이에 떠났다: 무엇 때문에 멈췄든 로그아웃으로 본다
+      setStatus({ state: here() ? "idle" : "signedOut", last: null, uid: null });
+      throw err("SIGNED_OUT", { cause: e });
+    }
+    if (unreached(e)) {
       setStatus({ state: "offline" });
       throw err("OFFLINE", { cause: e });
     }
@@ -427,7 +441,10 @@ export async function sync(store) {
   }
 }
 
-async function syncNow(uid, store) {
+// 화면(app.js)은 보던 학기의 목록을 들고 있다가 고칠 때마다 그 학기를 통째로 기기에 적고, sync 가 끝나야 기기 것을 다시 읽는다. 그래서 받은 시간표를 먼저 적어 두면 그사이나
+// 나머지를 하다가 끊긴 뒤에 화면에서 고칠 때 받은 것이 빠진 채로 적히고, 다음 맞추기가 그것을 '이 기기에서 지웠다'로 보아 모든 기기에서 지운다(update201, 12/16 에 찾음).
+// 기기에는 서버 일이 다 끝난 맨 끝에 한 번만 적고, 그사이 화면에서 고친 것은 지킨다(sync.js keepEdits)
+async function syncNow(uid, store, left) {
   const { db, F } = await load();
   const col = F.collection(db, "users", uid, "timetables");
   const snap = await readDocs(F, col);
@@ -436,24 +453,45 @@ async function syncNow(uid, store) {
   const known = saved.uid === uid && Array.isArray(saved.ids) ? saved.ids : null; // 이 계정과 맞춘 적이 없으면 null
   const prev = store.get(LAST_KEY), prevAt = prev && prev.uid === uid ? Date.parse(prev.at) : NaN;
   const last = known && Number.isFinite(prevAt) ? new Date(prevAt - 60e3).toISOString() : ""; // 이 때까지 고른 것은 서버에 올라갔다(맞추는 동안 고른 것은 모르니 1분 앞)
+  // 그사이 로그아웃하거나 이 기기 것을 지웠으면(다른 탭에서 했으면 맞추기 기록이 없어졌다) 그만둔다. 이어 가면 지운 기기에 시간표가 다시 적히거나,
+  // 빈 기기가 '다 맞췄다'로 남아 다음에 로그인할 때 서버 것까지 지운다
+  const still = () => {
+    const cur = store.get(SYNC_KEY);
+    if (left() || (known && !(cur && cur.uid === uid))) throw err("SIGNED_OUT");
+  };
+  still();
   const lists = localLists(store);
   const r = mergeTimetables(lists, remote, known || [], undefined, { first: !known, last });
-  for (const [sem, list] of Object.entries(r.local)) {
-    store.set(`${STORE_KEYS.list}@${sem}`, serialize(list));
-    lists[sem] = list;
-  }
   if (r.upload.length) {
     const batch = F.writeBatch(db);
     for (const d of r.upload) batch.set(F.doc(col, d.id), d);
     batch.set(F.doc(db, "users", uid), { updated: F.serverTimestamp() }, { merge: true });
     await batch.commit();
   }
+  // 이제 이 기기에 있던 것은 모두 서버에 간 적이 있다. 끝까지 못 가고 앱이 꺼지거나 로그아웃해도, 그 뒤에 지운 것과 되돌린 것을 다음에 알아보게 먼저 적어 둔다.
+  // 받은 것은 아직 기기에 없어서 넣지 않고, 처음 맞추는 기기는 끝까지 맞춘 뒤에만 적는다(적으면 다음이 '처음'이 아니게 된다)
+  const rec = store.get(SYNC_KEY);
+  if (known && rec && rec.uid === uid) store.set(SYNC_KEY, { uid, ids: Object.values(lists).flat().map((t) => t.id) });
+  // 시간표를 맞췄으면 나머지(친구 사본, 졸업 요건 자료, 친구 이름)가 막혀도 받은 시간표는 적고 화면에 알린다. 막힌 것은 상태(offline, error)로 알리고 다음 맞추기에서 다시 한다
+  let failed = null;
+  const rest = async (run) => {
+    if (failed && unreached(failed)) return null; // 끊겼다: 나머지도 안 된다
+    try { return await run(); } catch (e) { failed = failed || e || err("FAILED"); return null; }
+  };
+  await rest(async () => { if (await profile()) await publishLists(uid, { ...lists, ...r.local }); });
+  const g = (gradSyncOn() && (await rest(() => syncGrad(uid, store, db, F)))) || { changed: false, ask: false, off: false };
+  const n = (namesSyncOn() && (await rest(() => syncNames(uid, store, db, F)))) || { changed: false };
+  // 여기부터 화면이 다시 읽을 때까지 기다리지 않는다
+  still();
+  const now = localLists(store);
+  for (const [sem, list] of Object.entries(r.local)) {
+    const k = `${STORE_KEYS.list}@${sem}`, put = serialize(keepEdits(lists[sem] || [], list, now[sem] || []));
+    store.set(k, put);
+    if (stableJson(store.get(k)) !== stableJson(put)) throw err("FAILED"); // 저장 공간이 차면 조용히 안 적힌다: 맞췄다고 적으면 다음에 '이 기기에서 지웠다'가 된다
+  }
   store.set(SYNC_KEY, { uid, ids: r.known });
-  if (await profile()) await publishLists(uid, lists);
-  const g = gradSyncOn() ? await syncGrad(uid, store, db, F) : { changed: false, ask: false, off: false };
-  const n = namesSyncOn() ? await syncNames(uid, store, db, F) : { changed: false };
   return { changed: Object.keys(r.local), uploaded: r.upload.length, downloaded: Object.keys(r.local).length, grad: g.changed, gradAsk: g.ask, gradOff: g.off,
-    names: n.changed };
+    names: n.changed, failed };
 }
 
 // ---------------------------------------------------------------- 친구에게 붙인 이름 맞추기(update174, 처리방침 그다음 판 제1조②, 제4조)
@@ -477,8 +515,10 @@ async function syncNames(uid, store, db, F) {
     // names 칸은 통째로 바꾼다(지운 이름이 서버에 남지 않게, 꼴이 틀린 값은 다듬은 것으로)
     await F.setDoc(ref, { names: next, updated: F.serverTimestamp() }, { mergeFields: ["names", "updated"] });
   }
-  const changed = stableJson(next) !== stableJson(local);
-  if (changed) writeNames(store, uid, next);
+  // 서버를 다녀오는 사이에 이 기기에서 붙인 이름을 지킨다(update201). 그것은 다음 맞추기에서 올라간다
+  const now = readNames(store, uid), put = stableJson(now) === stableJson(local) ? next : mergeFriendNames(now, next, local);
+  const changed = stableJson(put) !== stableJson(now);
+  if (changed) writeNames(store, uid, put);
   store.set(namesSyncKey(uid), { base: next });
   return { changed };
 }
@@ -548,15 +588,17 @@ async function syncGrad(uid, store, db, F) {
     const g2 = { grad: next.grad, dept: next.dept, updated: new Date().toISOString(), rev, ...(epoch ? { epoch, offAt } : {}) };
     await F.setDoc(ref, { grad: g2, updated: F.serverTimestamp() }, { mergeFields: ["grad", "updated"] });
   }
-  const changed = stableJson(next) !== lh;
+  // 서버를 다녀오는 사이에 이 기기에서 고친 성적을 지킨다(update201). 그것은 다음 맞추기에서 올라간다
+  const now = gradPart(store.get("grad"), store.get("dept")), put = stableJson(now) === lh ? next : mergeGrad(now, next, local);
+  const changed = stableJson(put) !== stableJson(now);
   if (changed) {
     const cur = store.get("grad"), out = cur && typeof cur === "object" && !Array.isArray(cur) ? { ...cur } : {};
     for (const k of GRAD_FIELDS) delete out[k];
-    store.set("grad", { ...out, v: out.v || 1, ...next.grad });
-    if (Object.keys(next.dept).length) {
+    store.set("grad", { ...out, v: out.v || 1, ...put.grad });
+    if (Object.keys(put.dept).length) {
       const d = store.get("dept"), base = d && typeof d === "object" && !Array.isArray(d) ? { ...d } : {};
       for (const k of DEPT_FIELDS) delete base[k];
-      store.set("dept", { ...base, v: base.v || 1, ...next.dept });
+      store.set("dept", { ...base, v: base.v || 1, ...put.dept });
     }
   }
   store.set(GRAD_KEY, { uid, rev, base: next, ...(epoch ? { epoch } : {}) });
@@ -1014,9 +1056,16 @@ export async function sendFeedback({ kind, title = "", what = "", app = "" } = {
 
 // ---------------------------------------------------------------- 계정 지우기
 
+/** 로그인한 지 오래됐나. Firebase 는 5분이 지난 로그인으로는 계정을 지워 주지 않는다(지우는 데 걸리는 시간을 빼고 3분). 모르면 그대로 지워 본다 */
+async function loginIsOld(user) {
+  try { return !(Date.now() - Date.parse((await user.getIdTokenResult()).authTime) < 3 * 60e3); } catch { return false; }
+}
+
 export async function deleteAccount({ store = null } = {}) {
   const uid = await me();
   const { db, F, auth, A } = await load();
+  // 다시 로그인은 지우기 전에 묻는다(update202, QA 12/16): 다 지운 뒤에 물으면 그 창을 닫았을 때 서버 자료만 없어지고 계정은 남는다
+  if ((await loginIsOld(auth.currentUser)) && !(await google(true))) throw err("CANCELLED");
   // 읽을 것을 다 읽은 뒤에 지운다(update198): 읽다가 막히면 아무것도 지우지 않은 채로 실패하고, 다시 누르면 처음부터 한다
   const p = await readProfile(uid);
   const mine = async (ref) => { const s = await readDoc(F, ref).catch(orNull); return !!(s && s.exists() && s.data().uid === uid); };
@@ -1051,7 +1100,7 @@ export async function deleteAccount({ store = null } = {}) {
     await A.deleteUser(auth.currentUser);
   } catch (e) {
     if (!e || e.code !== "auth/requires-recent-login") throw err("FAILED", { cause: e });
-    if (!(await google(true))) throw err("CANCELLED");
+    if (!(await google(true))) throw err("FAILED", { cause: e }); // 서버 자료는 이미 지웠으니 창을 닫았어도 알린다. 다시 누르면 이어서 지운다
     await A.deleteUser(auth.currentUser);
   }
   signUp = null;

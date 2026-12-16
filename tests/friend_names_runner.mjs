@@ -17,8 +17,16 @@ const authM = {
   signInWithCredential: async () => { const u = { ...nextUser }; setUser(u); return { user: u }; },
   onAuthStateChanged: (a, cb) => { listeners.add(cb); cb(auth.currentUser); return () => listeners.delete(cb); },
   signOut: async () => setUser(null),
-  deleteUser: async () => setUser(null),
+  deleteUser: async () => { if (tooOld) throw Object.assign(new Error("old"), { code: "auth/requires-recent-login" }); setUser(null); },
+  reauthenticateWithPopup: async () => {
+    asked.push(docs.has(`users/${auth.currentUser.uid}`)); // 물을 때 서버 자료가 아직 있나
+    if (closes) throw Object.assign(new Error("closed"), { code: "auth/popup-closed-by-user" });
+    tooOld = false;
+    return { user: auth.currentUser };
+  },
 };
+let tooOld = false, closes = false, asked = []; // 다시 로그인(update202): 지우기를 막나, 창을 닫나, 물은 자리
+const loggedIn = (minutes) => { auth.currentUser.getIdTokenResult = async () => ({ authTime: new Date(Date.now() - minutes * 60e3).toUTCString() }); };
 const TS = { ts: true };
 // 서버에 안 닿을 때(update194)는 진짜 SDK 와 같게: getDocs 는 오류 없이 빈 목록(fromCache)을 주고, 나머지 읽기는 unavailable. account.js 는 …FromServer 만 쓴다
 let offline = false;
@@ -151,10 +159,25 @@ refuse = { re: /^profiles\/f1$/, code: "permission-denied" };
 out.deniedRow = (await account.friends({ store })).friends.map((r) => [r.uid, r.nick, r.alias]);
 refuse = null;
 
+// 6-3. 로그인한 지 오래됐으면 지우기 전에 먼저 다시 로그인한다(update202, QA 12/16). 그 창을 닫으면 아무것도 지우지 않는다
+loggedIn(4); closes = true;
+out.askClosed = { code: await code(account.deleteAccount({ store })), asked, kept: JSON.stringify([...docs]) === before && "f1" in store.get("friendNames@me"), user: auth.currentUser && auth.currentUser.uid };
+closes = false; asked = [];
+
 // 7. 계정을 지우면(store 를 주면) 이 기기의 친구 이름도 지운다
 out.beforeDelete = Object.keys(store.get("friendNames@me") || {});
 await account.deleteAccount({ store });
+out.askFirst = asked; asked = [];
 out.afterDelete = store.get("friendNames@me");
 out.signedOut = auth.currentUser;
 out.left = { number: docs.get("numbers/000001"), mine: [...docs.keys()].filter((k) => /(^|[/_])me($|[/_])|영표/.test(k)) };
+
+// 8. 방금 로그인했으면 묻지 않는다. 지우는 사이에 때가 지나 막히면 그때 묻고, 그 창을 닫으면 알린다(서버 자료는 이미 없다). 다시 누르면 이어서 지운다
+nextUser = { uid: "late", email: "late@example.com", displayName: "늦음" };
+await account.signIn();
+docs.set("users/late", { updated: TS });
+loggedIn(2); tooOld = true; closes = true;
+out.late = [await code(account.deleteAccount()), docs.has("users/late")];
+closes = false;
+out.late.push(await code(account.deleteAccount()), auth.currentUser, asked);
 console.log(JSON.stringify(out));
