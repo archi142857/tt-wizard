@@ -602,9 +602,35 @@ const snapshot = (c) => ({ name: c.name, cls: c.cls, credit: c.credit, dept: c.d
 
 function savePicks() {
   store.set(semKey("picks"), state.picks.map((p) => ({ id: p.id, excluded: [...p.excluded], name: p.name, cls: p.cls, credit: p.credit, dept: p.dept })));
+  keptSeen("picks");
 }
 function saveOverrides() {
   store.set(semKey("overrides"), state.overrides);
+  keptSeen("overrides");
+}
+// 담은 과목, 직접 입력, 추가 설정도 시간표 목록처럼 이 화면이 들고 있다가 통째로 적는다. 다른 탭에서 바뀌었으면 다시 읽어야 다음에 적을 때 그것을 지우지 않는다(아래 keptElsewhere)
+const KEPT = ["picks", "overrides", "rules"], keptRaw = {}; // keptRaw: 이 화면이 마지막으로 읽거나 적은 글 그대로
+const keptStored = (k) => { try { return localStorage.getItem(`ttw.${semKey(k)}`); } catch { return keptRaw[k]; } };
+const keptSeen = (k) => { keptRaw[k] = keptStored(k); };
+const keptMoved = () => KEPT.some((k) => keptStored(k) !== keptRaw[k]);
+function readKept() {
+  state.picks = readPicks(state.semester);
+  state.overrides = readOverrides(state.semester);
+  state.rules = readRules(state.semester);
+  KEPT.forEach(keptSeen);
+}
+/** 다른 탭에서 바꾼 담은 과목, 직접 입력, 추가 설정을 다시 읽어 그린다. 보고 있는 결과는 그대로 둔다(만들 때 담겨 있던 과목의 것이다) */
+function keptElsewhere() {
+  if (!state.semester || !keptMoved()) return;
+  readKept();
+  if (tab !== "explore" || screen === "input") { cancelCompute(); dropExplore(); }
+  clearErrors();
+  checkOverlap();
+  syncRules();
+  renderPicked();
+  const cs = $("course-sheet");
+  if (cs.open && sheetPick()) refillCourseSecs(); else if (cs.open) closeSheet(cs); // 다른 탭에서 뺀 과목의 시트는 닫는다
+  if ($("rules-sheet").open) renderRulesSheet();
 }
 
 /** 학기 편람을 불러와 검색·담은 과목을 그 학기로 바꾼다. 그사이 다른 학기를 고르면 늦게 온 쪽은 버린다. */
@@ -621,9 +647,7 @@ async function loadSemester(sem) {
   state.courses = [];
   state.byId = new Map();
   state.semesterMeta = {};
-  state.picks = readPicks(sem);
-  state.overrides = readOverrides(sem);
-  state.rules = readRules(sem);
+  readKept();
   dropExplore();
   clearErrors();
   state.errors.noSections = new Set();
@@ -1956,6 +1980,7 @@ function saveRules() {
   const r = state.rules;
   if (r.freeDays.length || r.lunch || r.win.start !== LUNCH_WIN.start || r.win.end !== LUNCH_WIN.end) store.set(semKey("rules"), r);
   else store.del(semKey("rules")); // 건 것이 없고 시간대도 처음 값이면 남기지 않는다
+  keptSeen("rules");
 }
 
 /** 엔진에 넘기는 조건. 건 것이 없으면 null(결과는 조건이 없을 때와 같다). */
@@ -4235,11 +4260,27 @@ function semesterLabel(sem) {
   return TERMS[k] ? `${y}년 ${TERMS[k]}` : "";
 }
 
+let mineRaw = null; // 이 화면이 마지막으로 읽거나 적은 목록의 글 그대로(아래 mineFresh)
+const mineStored = () => { try { return localStorage.getItem(`ttw.${semKey(T.STORE_KEYS.list, mine.sem)}`); } catch { return mineRaw; } };
 function readMine(sem) {
   mine.sem = sem || "";
   mine.list = sem ? T.parseList(store.get(semKey(T.STORE_KEYS.list, sem), []), sem) : [];
   mine.id = sem ? String(store.get(semKey(T.STORE_KEYS.current, sem), "") || "") : "";
+  mineRaw = mineStored();
   savedIndex = null;
+}
+/** 같은 학기를 다시 읽는다. 보던 시간표가 남아 있으면 그대로 본다(다른 탭에서 고른 것으로 넘어가지 않게) */
+function rereadMine() {
+  const id = mine.id;
+  readMine(mine.sem);
+  if (mine.list.some((t) => t.id === id)) mine.id = id;
+}
+/** 다른 탭이나 맞추기가 그사이 이 학기의 목록을 고쳤으면 다시 읽는다(읽었으면 true). 저장은 들고 있는 목록을 통째로 적어서, 옛 목록에 이어 고치면
+ *  다른 탭에서 만든 시간표가 사라진다(백엔드 12/16). 목록을 고치는 함수는 모두 이것부터 부른다 */
+function mineFresh() {
+  if (!mine.sem || mineStored() === mineRaw) return false;
+  rereadMine();
+  return true;
 }
 /** 저장한다. 실패해도 알리지 않는다(디자인 규칙 '상태와 피드백': 다음에 켤 때 복원되지 않을 뿐) */
 function saveMine() {
@@ -4248,6 +4289,7 @@ function saveMine() {
   const listKey = semKey(T.STORE_KEYS.list, mine.sem), curKey = semKey(T.STORE_KEYS.current, mine.sem);
   if (mine.list.length) store.set(listKey, T.serialize(mine.list)); else store.del(listKey);
   if (mine.id) store.set(curKey, mine.id); else store.del(curKey);
+  mineRaw = mineStored();
   syncSoon(); // 로그인돼 있으면 다른 기기와 맞춘다(조금 모아서)
 }
 /** 이 판이 읽을 수 있는 시간표(새 판이 적은 것은 목록에 남겨 두기만 한다: T.parseList 의 _newer) */
@@ -4259,6 +4301,7 @@ function curTt() {
 }
 /** 시간표를 목록에 넣거나 바꿔 넣고 저장한다. select 면 그 시간표를 보는 시간표로 */
 function putTt(t, { select = true } = {}) {
+  mineFresh();
   const i = mine.list.findIndex((x) => x.id === t.id);
   if (i >= 0) mine.list[i] = t; else mine.list.push(t);
   if (select) mine.id = t.id;
@@ -4266,6 +4309,7 @@ function putTt(t, { select = true } = {}) {
 }
 /** 지금 시간표를 fn(t) → 새 t 로 바꾼다. 아직 없는 빈 시간표 1이면 이때 만든다. 바꾼 시간표(fn 이 null 이면 null) */
 function editTt(fn) {
+  mineFresh();
   let t = curTt();
   if (t.virtual) t = T.createTimetable(mine.list, mine.sem); // 이름을 안 주면 '시간표 n'(백엔드)
   const next = t && fn(t);
@@ -4281,6 +4325,7 @@ function renamed(title, selfId) {
 /** 지금 시간표가 바뀌었다(다른 시간표로 바꿨거나 학기가 바뀌었다). 보이지 않는 내 시간표 탭에 쌓인 과목 추가 화면은 그 시간표의 것이라 거둔다 */
 function selectTt(id) {
   if (id === mine.id) return;
+  mineFresh();
   mine.id = id;
   saveMine();
   if (tab !== "mine") stacks.mine.length = 1;
@@ -4912,6 +4957,7 @@ function ttOptsAct(k) {
     renderTtOpts('[data-tt-act="copy"]');
     announce("복사했어요");
   } else if (k === "primary") { // 학기에 대표는 하나다: 이 시간표가 대표가 되고 전 대표는 대표가 아니다. 그 줄은 사라지므로 초점은 바로 아래 줄로
+    mineFresh();
     mine.list = T.setPrimary(mine.list, t.id);
     saveMine();
     renderMine();
@@ -6434,6 +6480,7 @@ function semAfterEmpty(sem) {
  *  '해당 학기에 하나 남아있던 시간표를 지우면 저렇게 남겨두지 말고 바로 학기까지 다 지워줘'). 옮길 학기가 없으면(지금 학기의 마지막 하나) 빈 시간표 1 그대로.
  *  되돌리면 그 학기로 돌아온다. 후보 카드의 저장됨을 다시 누른 것은 그 학기의 결과 화면이라 옮기지 않는다 */
 function deleteTt(t, { leave = false } = {}) {
+  mineFresh();
   const at = mine.list.findIndex((x) => x.id === t.id), sem = mine.sem, was = mine.id;
   mine.list = T.deleteTimetable(mine.list, t.id);
   if (curTt().id !== mine.id || was === t.id) mine.id = curTt().id;
@@ -6460,6 +6507,7 @@ function deleteTt(t, { leave = false } = {}) {
       tlSems.add(sem);
       switchSemester(sem); // 그 학기의 목록을 읽어 다시 그린다(loadSemester → readMine)
     } else {
+      mineFresh();
       if (mine.sem !== sem || mine.list.some((x) => x.id === t.id)) return;
       const list = mine.list.slice();
       list.splice(Math.min(at, list.length), 0, t);
@@ -11309,7 +11357,7 @@ async function syncNow() {
     acctSync.at = Date.now();
     acctSync.failed = "";
     if (r.changed.includes(mine.sem)) { // 다른 기기에서 고친 것이 왔다
-      readMine(mine.sem);
+      rereadMine();
       if (mineShown()) renderMine();
       if (addActive()) renderAdd();
     }
@@ -11327,6 +11375,14 @@ async function syncNow() {
   if (acctUser) gradChoiceLoad(); // 정보가 없는 기기는 묻지 않고 맞춘다(account.js 가 고른 값을 둔다)
   if (ask) gradAskWant(); else { acctFresh = false; sayHeld(); }
 }
+/** 다른 탭에서 시간표나 담은 과목을 고쳤으면 이 탭도 그것으로 다시 그린다(백엔드 12/16). 멈춰 있던 탭은 storage 를 놓칠 수 있어 다시 보일 때도 본다 */
+function elsewhere() {
+  if (mineFresh()) { mineChanged(); syncSaves(); if (addActive()) renderAdd(); }
+  keptElsewhere();
+}
+window.addEventListener("storage", elsewhere);
+window.addEventListener("pageshow", (e) => { if (e.persisted) elsewhere(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) elsewhere(); });
 window.addEventListener("online", () => {
   if (!acctUser) return;
   syncNow(); // '연결되면 맞춰요'가 풀린다(update112)
@@ -14077,10 +14133,10 @@ const resizeObserver = new ResizeObserver((entries) => {
 resizeObserver.observe($("panes"));
 resizeObserver.observe($("map-full"));
 
-// 화면이 숨겨질 때 한 번 더 저장한다(앱이 꺼졌다 켜져도 그대로)
+// 화면이 숨겨질 때 한 번 더 저장한다(앱이 꺼졌다 켜져도 그대로). 그사이 다른 탭이 고쳤으면 적지 않는다(옛것을 든 탭이 숨는 것만으로 다른 탭에서 담은 과목이 지워진다)
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "hidden") return;
-  if (state.semester) { savePicks(); saveOverrides(); }
+  if (state.semester && !keptMoved()) { savePicks(); saveOverrides(); }
   if (screen === "input") store.set("scroll", window.scrollY);
 });
 
