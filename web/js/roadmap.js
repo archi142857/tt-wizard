@@ -17,98 +17,154 @@ export function rmLay(cols, links) {
   for (const l of L) { next.set(l.s, [...(next.get(l.s) || []), l.z]); pairs[+l.must].add(`${l.s}|${l.z}`); tied.add(l.s).add(l.z); if (l.must) strong.add(l.s).add(l.z); }
   const past = (a, z) => { const seen = new Set(), go = next.get(a).filter((x) => x !== z); while (go.length) { const x = go.pop(); if (x === z) return true; if (!seen.has(x)) { seen.add(x); go.push(...(next.get(x) || [])); } } return false; };
   const W = [...L.filter((l) => l.must), ...L.filter((l) => !l.must && !past(l.s, l.z)).sort((a, b) => N[a.z].c - N[a.s].c - (N[b.z].c - N[b.s].c))];
-  const R = most + (W.length ? 3 : 0), row = new Int16Array(N.length), cell = new Int16Array(C * (R + sea)).fill(-1);
-  const put = () => { cell.fill(-1); N.forEach((n, i) => { if (n.sea) row[i] = R + n.k; cell[n.c * (R + sea) + row[i]] = i; }); };
-  const free = (c, r) => cell[c * (R + sea) + r] < 0;
-  // 길: 한 줄이면 곧게, 아니면 한 번 꺾는다. 앞 과목 줄로 되도록 멀리 가서 뒤 과목 가까이에서 꺾는다. upto: 그보다 앞에서 꺾는 길을 찾을 때
-  const way = (l, upto = C) => {
-    const a = N[l.s], b = N[l.z], ra = row[l.s], rb = row[l.z];
-    if (a.c === b.c) return upto === C ? a.c : null;
-    if (ra === rb) { for (let c = a.c + 1; c < b.c; c++) if (!free(c, ra)) return null; return upto === C ? -1 : null; }
-    let from = b.c, to = a.c;
-    while (from > a.c + 1 && free(from - 1, rb)) from--;
-    while (to < b.c - 1 && free(to + 1, ra)) to++;
-    const g = Math.min(b.c - 1, to, upto - 1);
-    return g >= Math.max(a.c, from - 1) ? g : null;
+  // 아래 셈은 과목 하나를 옮길 때마다 몇만 번 돈다. 배열과 객체를 새로 만들지 않고 낱수 배열에서만 센다(느린 폰에서 놓은 뒤 0.4~0.9초 멈췄다, QA 12/15)
+  const R = most + (W.length ? 3 : 0), S = R + sea, M = W.length, NO = -2; // S: 한 칸의 줄 수, NO: 길이 없다
+  const row = new Int16Array(N.length), cell = new Int16Array(C * S).fill(-1), col = Int16Array.from(N, (n) => n.c), ord = Int16Array.from(N, (n) => n.k), slot = Uint8Array.from(N, (n) => +n.slot);
+  const bound = Uint8Array.from(N, (n, i) => (strong.has(i) ? 2 : tied.has(i) ? 1 : 0)); // 2: 필수로 이어지는 과목, 1: 권장으로만, 0: 이어지지 않은 과목
+  const from = Int16Array.from(W, (l) => l.s), to = Int16Array.from(W, (l) => l.z), must = Uint8Array.from(W, (l) => +l.must), at = new Int16Array(M), show = new Uint8Array(M), aside = new Int8Array(M), round = new Uint8Array(M);
+  const put = () => { cell.fill(-1); N.forEach((n, i) => { if (n.sea) row[i] = R + n.k; cell[n.c * S + row[i]] = i; }); };
+  const kin = new Uint8Array(M * M); // 겹쳐도 되는 짝: 앞이나 뒤가 같거나, 엇갈려 읽어도 맞을 때
+  W.forEach((a, i) => W.forEach((b, j) => { kin[i * M + j] = a.s === b.s || a.z === b.z || (a.must === b.must && pairs[+a.must].has(`${a.s}|${b.z}`) && pairs[+a.must].has(`${b.s}|${a.z}`)) ? 1 : 0; }));
+  // 길: 한 줄이면 곧게(-1), 아니면 한 번 꺾는다(꺾는 칸 사이). 앞 과목 줄로 되도록 멀리 가서 뒤 과목 가까이에서 꺾는다. upto: 그보다 앞에서 꺾는 길을 찾을 때
+  const way = (s, z, upto) => {
+    const a = col[s], b = col[z], ra = row[s], rb = row[z];
+    if (a === b) return upto === C ? a : NO;
+    if (ra === rb) { for (let c = a + 1; c < b; c++) if (cell[c * S + ra] >= 0) return NO; return upto === C ? -1 : NO; }
+    let lo = b, hi = a;
+    while (lo > a + 1 && cell[(lo - 1) * S + rb] < 0) lo--;
+    while (hi < b - 1 && cell[(hi + 1) * S + ra] < 0) hi++;
+    const g = Math.min(b - 1, hi, upto - 1);
+    return g >= Math.max(a, lo - 1) ? g : NO;
   };
-  // 선이 지나는 가로 토막 [줄, 왼쪽, 오른쪽](칸 사이가 홀수 2g + 1, 칸이 짝수)과 세로 토막 [칸 사이, 위 줄, 아래 줄]. 계절학기로 들어가는 끝은 조금 비켜 그려서(rmGeo) 세지 않는다
-  const flat = (l, g) => { const a = 2 * N[l.s].c + 1, b = 2 * N[l.z].c - 1, m = 2 * g + 1; return N[l.s].c === N[l.z].c ? [[row[l.s], a, a]] : g < 0 ? [[row[l.s], a, b]] : [[row[l.s], a, m], [row[l.z], m, b]]; };
-  const kin = (a, b) => a.s === b.s || a.z === b.z || (a.must === b.must && pairs[+a.must].has(`${a.s}|${b.z}`) && pairs[+a.must].has(`${b.s}|${a.z}`)); // 겹쳐도 되는 짝: 앞이나 뒤가 같거나, 엇갈려 읽어도 맞을 때
-  let runs = [], ups = [], left = 4e5; // left: 놓아 볼 선의 수(과목과 선이 아주 많을 때 멈춘다. 시간이 아니라 수로 세어 어느 기기에서나 같은 배치다)
-  const meets = (l, g) => { // 이미 그은 선과 어긋나는가. 필수는 남남인 필수와 겹칠 때만, 권장은 필수와 닿거나 엇갈릴 때와 남남인 권장과 겹칠 때
-    const sp = flat(l, g), lo = Math.min(row[l.s], row[l.z]), hi = Math.max(row[l.s], row[l.z]), m = 2 * g + 1;
-    if (runs.some(([o, r, p, q]) => (l.must || !o.must ? !kin(o, l) : true) && sp.some(([r2, a, b]) => r2 === r && a <= q && p <= b))) return true;
-    if (l.must || g < 0) return !l.must && ups.some(([o, k, a, b]) => o.must && sp.some(([r, p, q]) => r >= a && r <= b && p <= 2 * k + 1 && 2 * k + 1 <= q));
-    return runs.some(([o, r, p, q]) => o.must && r >= lo && r <= hi && p <= m && m <= q) || ups.some(([o, k, a, b]) => (k === g && a <= hi && lo <= b && (o.must || !kin(o, l))) || (o.must && sp.some(([r, p, q]) => r >= a && r <= b && p <= 2 * k + 1 && 2 * k + 1 <= q)));
+  // 선이 지나는 가로 토막 [선, 줄, 왼쪽, 오른쪽](칸 사이가 홀수 2g + 1, 칸이 짝수)과 세로 토막 [선, 칸 사이, 위 줄, 아래 줄]을 넷씩 이어 담는다. 계절학기로 들어가는 끝은 조금 비켜 그려서(rmGeo) 세지 않는다
+  const runs = new Int16Array(M * 8), ups = new Int16Array(M * 4);
+  let nr = 0, nu = 0, r1 = 0, p1 = 0, q1 = 0, r2 = 0, p2 = 0, q2 = 0; // r1·p1·q1, r2·p2·q2: cut 이 나눈 선 하나의 가로 토막 둘(하나뿐이면 r2 가 -1)
+  const cut = (k, g) => {
+    const s = from[k], z = to[k];
+    r1 = row[s]; p1 = 2 * col[s] + 1; r2 = -1;
+    if (col[s] === col[z]) q1 = p1; else if (g < 0) q1 = 2 * col[z] - 1; else { q1 = p2 = 2 * g + 1; r2 = row[z]; q2 = 2 * col[z] - 1; }
   };
-  const MISS = 36; // 그을 수 없는 권장 하나의 값(필수는 5000, 남남인 필수와 겹치면 900)
+  let left = 4e5; // 놓아 볼 선의 수(과목과 선이 아주 많을 때 멈춘다. 시간이 아니라 수로 세어 어느 기기에서나 같은 배치다)
+  const meets = (k, g) => { // 이미 그은 선과 어긋나는가. 필수는 남남인 필수와 겹칠 때만, 권장은 필수와 닿거나 엇갈릴 때와 남남인 권장과 겹칠 때
+    cut(k, g);
+    const mine = must[k];
+    for (let i = 0; i < nr; i += 4) {
+      const o = runs[i], r = runs[i + 1];
+      if ((r !== r1 && r !== r2) || ((mine || !must[o]) && kin[o * M + k])) continue;
+      if ((r === r1 && p1 <= runs[i + 3] && runs[i + 2] <= q1) || (r === r2 && p2 <= runs[i + 3] && runs[i + 2] <= q2)) return true;
+    }
+    if (mine) return false;
+    for (let i = 0; i < nu; i += 4) {
+      const o = ups[i], x = 2 * ups[i + 1] + 1, a = ups[i + 2], b = ups[i + 3];
+      if (must[o] && ((r1 >= a && r1 <= b && p1 <= x && x <= q1) || (r2 >= a && r2 <= b && p2 <= x && x <= q2))) return true;
+    }
+    if (g < 0) return false;
+    const lo = Math.min(row[from[k]], row[to[k]]), hi = Math.max(row[from[k]], row[to[k]]), m = 2 * g + 1;
+    for (let i = 0; i < nr; i += 4) if (must[runs[i]] && runs[i + 1] >= lo && runs[i + 1] <= hi && runs[i + 2] <= m && m <= runs[i + 3]) return true;
+    for (let i = 0; i < nu; i += 4) if (ups[i + 1] === g && ups[i + 2] <= hi && lo <= ups[i + 3] && (must[ups[i]] || !kin[ups[i] * M + k])) return true;
+    return false;
+  };
+  // 모양의 값(칸마다): 필수로 이어지는 과목이 위, 이어지지 않은 과목은 받은 차례로 위부터, 자리는 과목 아래로. 값은 모두 정수다(한 줄 길이 더 긴 선이 10). 더하는 차례가 달라도 같은 배치를 고른다
+  const cost = new Int32Array(C), low = new Int16Array(C), cost0 = new Int32Array(C), low0 = new Int16Array(C); // low: 쓴 줄 가운데 맨 아래
+  const shape = (c) => {
+    let v = 0, deep = 0, gap = 0, slots = 0, last = -1;
+    for (let r = 0; r < R; r++) {
+      const i = cell[c * S + r];
+      if (i < 0) { gap++; continue; }
+      deep = r;
+      if (slot[i]) { slots++; v += gap * 8; continue; }
+      v += slots * 140 + (bound[i] === 2 ? r * 22 : bound[i] ? r * 7 : gap * 18);
+      if (!bound[i]) { if (ord[i] < last) v += 8; last = ord[i]; }
+    }
+    cost[c] = v; low[c] = deep;
+  };
+  const MISS = 720, LOST = 100000, CLASH = 18000; // 그을 수 없는 권장 하나, 빈칸으로 갈 수 없는 필수 하나, 남남인 필수와 겹친 필수 하나의 값
+  const least = new Int32Array(M); // 선마다 적어도 드는 값: 길이와 꺾임. 권장은 긋지 않는 값을 넘지 않는다
   const trace = (limit = Infinity) => { // 줄 배치의 값(작을수록 좋다). limit 를 넘으면 그만 셈한다
     let v = 0, deep = 0;
-    // 모양: 쓴 줄 수, 필수로 이어지는 과목이 위, 이어지지 않은 과목은 받은 차례로 위부터, 자리는 과목 아래로
-    for (let c = 0; c < C; c++) for (let r = 0, gap = 0, slots = 0, last = -1; r < R; r++) {
-      const i = cell[c * (R + sea) + r], n = N[i];
-      if (!n) { gap++; continue; }
-      deep = Math.max(deep, r);
-      if (n.slot) { slots++; v += gap * 0.4; continue; }
-      v += slots * 7 + (strong.has(i) ? r * 1.1 : tied.has(i) ? r * 0.35 : gap * 0.9);
-      if (!tied.has(i)) { if (n.k < last) v += 0.4; last = n.k; }
+    for (let c = 0; c < C; c++) { v += cost[c]; if (low[c] > deep) deep = low[c]; }
+    v += (deep + 1 - most) * 320;
+    for (let k = 0; k < M; k++) { // 이것부터 다 더해 두면 나빠지는 배치는 거의 여기서 끝나고, 아래에서는 더 드는 값만 더한다
+      const s = from[k], z = to[k], far = Math.abs(row[s] - row[z]), n = (col[z] - col[s]) * 10 + (far ? (must[k] ? 520 + far * 100 : 260 + far * 50) : 0);
+      v += least[k] = must[k] || n < MISS ? n : MISS;
     }
-    v += (deep + 1 - most) * 16;
-    runs = []; ups = [];
-    for (const l of W) {
+    nr = nu = 0;
+    for (let k = 0; k < M; k++) {
       if (v >= limit) return v;
       left--;
-      let g = way(l);
-      l.show = false; l.aside = 0; l.round = g == null; l.hook = N[l.s].c === N[l.z].c;
-      if (g == null) { v += l.must ? 5000 : MISS; if (!l.must) continue; l.show = true; continue; }
-      if (meets(l, g)) { let k = way(l, g); while (k != null && meets(l, k)) k = way(l, k); if (k != null) g = k; else { v += l.must ? 900 : MISS; if (!l.must) { l.g = g; continue; } l.aside = flat(l, g).some(([r2, a, b]) => runs.some(([o, r, p, q]) => o.aside === 1 && !kin(o, l) && r2 === r && a <= q && p <= b)) ? -1 : 1; } }
-      l.g = g; l.show = true;
-      const lo = Math.min(row[l.s], row[l.z]), hi = Math.max(row[l.s], row[l.z]);
-      for (const [r, p, q] of flat(l, g)) {
-        for (const [o, k, a, b] of ups) if (r > a && r < b && p <= 2 * k + 1 && 2 * k + 1 <= q && !kin(o, l)) v += l.must ? 24 : 9;
-        runs.push([l, r, p, q]);
+      const s = from[k], z = to[k], mine = must[k];
+      let g = way(s, z, C);
+      show[k] = 0; aside[k] = 0; round[k] = g === NO ? 1 : 0;
+      if (g === NO) { v += (mine ? LOST : MISS) - least[k]; show[k] = mine; continue; }
+      if (meets(k, g)) {
+        let j = way(s, z, g);
+        while (j !== NO && meets(k, j)) j = way(s, z, j);
+        if (j !== NO) g = j;
+        else if (!mine) { v += MISS - least[k]; at[k] = g; continue; }
+        else {
+          v += CLASH; aside[k] = 1; cut(k, g);
+          for (let i = 0; i < nr; i += 4) { const o = runs[i], r = runs[i + 1]; if (aside[o] === 1 && !kin[o * M + k] && ((r === r1 && p1 <= runs[i + 3] && runs[i + 2] <= q1) || (r === r2 && p2 <= runs[i + 3] && runs[i + 2] <= q2))) { aside[k] = -1; break; } }
+        }
+      }
+      at[k] = g; show[k] = 1;
+      const lo = Math.min(row[s], row[z]), hi = Math.max(row[s], row[z]), cross = mine ? 480 : 180;
+      cut(k, g);
+      for (let i = 0; i < nu; i += 4) {
+        const x = 2 * ups[i + 1] + 1, a = ups[i + 2], b = ups[i + 3];
+        if (kin[ups[i] * M + k]) continue;
+        if (r1 > a && r1 < b && p1 <= x && x <= q1) v += cross;
+        if (r2 > a && r2 < b && p2 <= x && x <= q2) v += cross;
       }
       if (g >= 0) {
-        v += (l.must ? 26 : 13) + (hi - lo) * (l.must ? 5 : 2.5);
-        for (const [o, r, p, q] of runs) if (o !== l && r > lo && r < hi && p <= 2 * g + 1 && 2 * g + 1 <= q && !kin(o, l)) v += l.must ? 24 : 9;
-        ups.push([l, g, lo, hi]);
+        const m = 2 * g + 1;
+        for (let i = 0; i < nr; i += 4) if (runs[i + 1] > lo && runs[i + 1] < hi && runs[i + 2] <= m && m <= runs[i + 3] && !kin[runs[i] * M + k]) v += cross;
+        ups[nu] = k; ups[nu + 1] = g; ups[nu + 2] = lo; ups[nu + 3] = hi; nu += 4;
       }
-      v += (N[l.z].c - N[l.s].c) * 0.5;
+      runs[nr] = k; runs[nr + 1] = r1; runs[nr + 2] = p1; runs[nr + 3] = q1; nr += 4;
+      if (r2 >= 0) { runs[nr] = k; runs[nr + 1] = r2; runs[nr + 2] = p2; runs[nr + 3] = q2; nr += 4; }
+      if (!mine) v += (col[z] - col[s]) * 10 + (g < 0 ? 0 : 260 + (hi - lo) * 50) - least[k]; // 긋지 않는 값보다 비싸도 그었다
     }
     return v;
   };
+  const swap = (c, len, p, q) => { // 칸 c 부터 len 칸에서 줄 p 와 q 를 바꾼다. 옮긴 과목이 있는가
+    let any = false;
+    for (let o = c * S; o < (c + len) * S; o += S) { const a = cell[o + p], b = cell[o + q]; cell[o + p] = b; cell[o + q] = a; if (a >= 0) { row[a] = q; any = true; } if (b >= 0) { row[b] = p; any = true; } }
+    return any;
+  };
   const deg = (i) => L.filter((l) => l.must && (l.s === i || l.z === i)).length, idx = N.map((n, i) => i);
   let best = null;
-  for (let t = 0; t < 8 && left > 0 && (t < 2 || best.v >= 900); t++) { // 처음 놓는 차례 둘(이어지는 과목부터, 필수가 많은 과목부터)에서 저마다 좋아지는 데까지. 그래도 필수가 겹치거나 돌아가면 차례를 바꿔 몇 번 더
+  for (let t = 0; t < 8 && left > 0 && (t < 2 || best.v >= CLASH); t++) { // 처음 놓는 차례 둘(이어지는 과목부터, 필수가 많은 과목부터)에서 저마다 좋아지는 데까지. 그래도 필수가 겹치거나 돌아가면 차례를 바꿔 몇 번 더
     const by = t === 0 ? () => 0 : t === 1 ? (a, b) => deg(b) - deg(a) : (a, b) => ((a * 7919 + t * 104729) % 1009) - ((b * 7919 + t * 104729) % 1009);
     for (let c = 0; c < C; c++) idx.filter((i) => N[i].c === c && !N[i].sea).sort((a, b) => N[a].slot - N[b].slot || by(a, b) || tied.has(b) - tied.has(a) || N[a].k - N[b].k).forEach((i, r) => { row[i] = r; });
     put();
+    for (let c = 0; c < C; c++) shape(c);
     let now = trace();
-    for (let go = W.length > 0; go && left > 0;) {
+    for (let go = M > 0; go && left > 0;) {
       go = false;
       for (let len = 1; len <= C; len++) for (let c = 0; c + len <= C; c++) for (let p = 0; p < R; p++) for (let q = p + 1; q < R && left > 0; q++) {
-        let any = false;
-        const swap = () => { for (let k = c; k < c + len; k++) { const o = k * (R + sea), a = cell[o + p], b = cell[o + q]; cell[o + p] = b; cell[o + q] = a; if (a >= 0) { row[a] = q; any = true; } if (b >= 0) { row[b] = p; any = true; } } };
-        swap();
-        if (!any) continue;
+        if (!swap(c, len, p, q)) continue;
+        cost0.set(cost); low0.set(low);
+        for (let k = c; k < c + len; k++) shape(k);
         const v = trace(now);
-        if (v < now - 1e-6) { now = v; go = true; } else swap();
+        if (v < now) { now = v; go = true; } else { swap(c, len, p, q); cost.set(cost0); low.set(low0); }
       }
     }
-    if (!best || now < best.v - 1e-6) best = { v: now, row: row.slice() };
+    if (!best || now < best.v) best = { v: now, row: row.slice() };
   }
   row.set(best.row); put(); trace();
   // 그은 선이 없는 과목과 자리를 위로 모은다(선이 지나는 칸은 비워 둔 채, 과목 다음 자리). 선이 줄거나 나빠지면 그 칸은 그대로
-  const good = () => { trace(); return W.reduce((v, l) => v + (l.show ? 1 : 0) - (l.must && (l.round || l.aside) ? 100 : 0), 0); };
+  const good = () => { trace(); let v = 0; for (let k = 0; k < M; k++) v += show[k] - (must[k] && (round[k] || aside[k]) ? 100 : 0); return v; };
   for (let c = 0; c < C; c++) {
-    const was = row.slice(), v = good(), live = new Set(W.filter((l) => l.show).flatMap((l) => [l.s, l.z])), here = idx.filter((i) => N[i].c === c && !N[i].sea);
-    const full = new Set([...here.filter((i) => live.has(i)).map((i) => row[i]), ...runs.filter(([, , p, q]) => p < 2 * c && 2 * c < q).map(([, r]) => r)]);
+    const was = row.slice(), v = good(), live = new Set(W.flatMap((l, k) => (show[k] ? [l.s, l.z] : []))), here = idx.filter((i) => N[i].c === c && !N[i].sea);
+    const full = new Set(here.filter((i) => live.has(i)).map((i) => row[i]));
+    for (let i = 0; i < nr; i += 4) if (runs[i + 2] < 2 * c && 2 * c < runs[i + 3]) full.add(runs[i + 1]);
     let r = 0;
     for (const i of here.filter((k) => !live.has(k)).sort((a, b) => N[a].slot - N[b].slot || N[a].k - N[b].k)) { while (full.has(r)) r++; row[i] = r++; }
     put();
     if (good() < v) { row.set(was); put(); trace(); }
   }
-  for (const l of L) if (!W.includes(l)) { const g = way(l); l.round = g == null; l.g = g ?? -1; l.hook = N[l.s].c === N[l.z].c; } // 거쳐서 이어지는 권장: 누를 때만 긋는다
+  W.forEach((l, k) => Object.assign(l, { g: at[k], show: !!show[k], aside: aside[k], round: !!round[k], hook: col[l.s] === col[l.z] }));
+  for (const l of L) if (!W.includes(l)) { const g = way(l.s, l.z, C); l.round = g === NO; l.g = g === NO ? -1 : g; l.hook = col[l.s] === col[l.z]; } // 거쳐서 이어지는 권장: 누를 때만 긋는다
   const used = [...new Set(idx.filter((i) => !N[i].sea).map((i) => row[i]))].sort((a, b) => a - b), rows = used.length || 1;
   const spot = N.map((n, i) => ({ c: n.c, r: n.sea ? rows + n.k : used.indexOf(row[i]) }));
   return { rows, sea, at: new Map(N.map((n, i) => [n.id, spot[i]])), links: L.map(({ s, z, ...l }) => ({ ...l, s: N[s].id, z: N[z].id, a: spot[s], b: spot[z] })) };
