@@ -12,8 +12,9 @@
 //   signIn()                       → user | null(취소)   웹: 구글 창, 앱: 폰의 구글 계정 고르기(TTW_APP.googleSignIn, update111).
 //                                  user.isNew: 처음 만드는 계정이다(이 계정의 서버 자료 users·profiles 가 없다. Firebase isNewUser 는 안 쓴다, 법무 12/1)
 //   useSignUp(on = true)           가입 단계를 쓰는 화면이 켠다(update163, 사용자 12/1 '동의하는 거 받는 거는 회원가입 할 때만'). 켜면 서버 자료가 없는 계정은
-//                                  finishSignUp() 전까지 서버에 쓰지 않는다(sync·publish·닉네임·친구·신고가 JOINING). 끄면 지금처럼(앱 옛 판·시험)
-//   signUpPending()                → true | false   로그인돼 있는데 서버 자료가 없다(가입 도중 앱이 꺼졌다): 화면이 가입 단계를 다시 띄운다. 모르면(연결 없음) false
+//                                  finishSignUp() 전까지 서버에 쓰지 않는다(sync·닉네임·친구·신고가 JOINING). 끄면 지금처럼(앱 옛 판·시험)
+//   signUpPending(store?)          → true | false   로그인돼 있는데 서버 자료가 없다(가입 도중 앱이 꺼졌다): 화면이 가입 단계를 다시 띄운다. 모르면(연결 없음) false.
+//                                  store 를 주면 이 기기에서 맞춘 적이 있는 계정은 서버에 묻지 않는다(update200, 켤 때마다 읽기 둘)
 //   finishSignUp({ terms }?)       가입하기: 서버에 계정 자리(users/{uid} 의 updated)를 만들고 쓰기를 연다. 동의 기록(약관 시행일 terms, 서버 시각)은
 //                                  CONSENT_FROM(처리방침 그다음 판 시행일) 부터 남긴다(법무 12/1). 그 전에는 terms 를 받아도 남기지 않는다
 //   cancelSignUp()                 → { removed }   취소·떠나기: 서버 자료가 없을 때만 방금 생긴 계정을 지우고(removed) 로그아웃한다. 서버 자료가 있으면 로그아웃만.
@@ -25,12 +26,14 @@
 //   sync(store)                    store = { get(k), set(k, v), keys(), remove?(k) }(화면의 기기 저장소, 'ttw.' 를 뗀 열쇠) → { changed: [학기], uploaded, downloaded, grad }
 //                                  기기 시간표('timetables@<학기>')와 서버를 합쳐 둘 다 맞추고, 친구 기능을 켰으면 친구 사본도 올린다.
 //                                  기기에는 맨 끝에 한 번만 적고, 맞추는 사이에 화면에서 고친 것은 지킨다(update201). 화면은 끝나자마자 changed 의 학기를 기기에서 다시 읽는다.
-//                                  시간표는 맞췄는데 나머지(친구 사본, 졸업 요건 자료, 친구 이름)에서 막히면 실패가 아니다: 결과를 주고, 막힌 것은 syncStatus 의 state(offline, error)로 알린다
+//                                  시간표는 맞췄는데 나머지(졸업 요건 자료, 친구 이름)에서 막히면 실패가 아니다: 결과를 주고, 막힌 것은 syncStatus 의 state(offline, error)로 알린다
 //                                  GRAD_SYNC_FROM(처리방침 그다음 판 시행일 2026-12-10, update173) 부터는 졸업 요건 자료(기기 'grad'·'dept')도 맞춘다(update168).
 //                                  grad: 서버 것을 받아 기기 'grad'·'dept' 를 바꿨다(화면은 졸업 요건과 학과·학번을 다시 그린다).
 //                                  gradAsk: 이 기기에 이미 넣은 졸업 요건 자료가 있어 처음 올리기 전에 물어야 한다(법무 12/2 ②: [맞추기] [이 기기에만] → setGradSync)
 //                                  gradOff: 다른 기기에서 [지우기]로 계정의 맞추기를 꺼서 이 기기도 껐다(update172. 기기 자료는 그대로, 고른 값은 'local')
 //                                  names: 이 기기의 친구 이름이 서버 것과 맞추며 바뀌었다(update174, NAMES_SYNC_FROM 부터. 친구 목록을 다시 그릴 때)
+//                                  서버 시간표는 하루 한 번과 다른 기기가 올렸을 때만 다 읽고, 그 밖에는 문서 하나만 읽어 그대로인지 본다(update200)
+//                                  겹쳐 부르면 하나씩 차례로 한다(다른 탭과도). 맞추는 사이에 로그아웃하면 기기에 적지 않고 SIGNED_OUT
 //   gradSyncChoice(store)          → 'sync' | 'local' | null   이 기기에서 이 계정의 졸업 요건 자료를 맞출지 고른 것(update169). null 은 아직 안 고름
 //   setGradSync(store, mode, { removeServer }?)  mode 'sync'(맞추기) | 'local'(이 기기에만). 'local' 만이면 [남겨 두기](이 기기만 끔, 디자인 178판),
 //                                  removeServer 를 주면 [지우기]: 계정의 졸업 요건 자료를 지우고 꺼짐 표시를 둬서 다른 기기도 다음 sync 에서 끈다(update172).
@@ -48,6 +51,7 @@
 //                                store(기기 저장소)를 주면 친구 줄마다 alias(내가 붙인 이름 | null, update166)를 달고 보이는 이름(alias 가 있으면 그것) 차례로 둔다.
 //                                nick 은 늘 친구가 정한 닉네임이다: 신고, 링크, 이미지처럼 남에게 가는 곳에는 nick 을 쓴다(법무 12/2).
 //                                친구가 아니게 됐거나(끊음, 막음) 친구가 닉네임을 바꾼 이름은 이때 지운다(사용자 12/2 '친구가 설정한 이름으로')
+//   friendNews()                   → { profile, incoming }   켤 때와 돌아왔을 때: profile() 과 받은 요청 수만(빨간 점). friends() 보다 훨씬 덜 읽는다(update200)
 //   setFriendName(store, uid, name) → { uid, nick, tag, alias }   친구에게 내가 붙일 이름(나만 봄, 12자, 보이지 않는 글자는 뺌). 빈 글이거나 친구 닉네임과
 //                                같으면 지운다(alias null). 친구가 아니면 NOT_FRIEND. 기기에 두고, 처리방침 그다음 판 시행일(NAMES_SYNC_FROM)부터 sync 가
 //                                서버 users/{uid} 의 names 와 맞춘다(법무 12/2, update174. 다른 기기에 바로 보이게 하려면 sync 를 한 번)
@@ -61,7 +65,6 @@
 //   friendTimetables(uid)          → [{ sem, items, look? }](새 학기가 앞). items 는 sync.js friendItems 꼴, look 은 친구 기기의 테마.
 //                                    옛 판이 올린 사본에는 시간표 이름(title, update157 전)이나 고친 때(updated, update181 전)가 남아 있을 수 있다(다음에 올릴 때 통째로 바뀐다)
 //                                  ('light'·'dark'·'xmas', update141. 옛 판 사본에는 없다). 친구가 아니면 NOT_FRIEND
-//   publish(store)                 친구 사본만 다시 올린다(sync 가 같이 한다)
 //   inviteLink({ nick, tag })      → 'https://archi142857.github.io/tt-wizard/f/#friend=닉네임%23482193'(링크 미리보기 페이지 f/, update163.
 //                                  # 뒤는 메신저 서버가 못 봐서 링크 종류마다 주소를 나눈다. 받는 쪽은 경로를 보지 않는다)
 //   reportLink({ nick, tag })      → 닉네임 신고 메일 주소(mailto)
@@ -75,14 +78,16 @@
 
 import FIREBASE from "./firebase-config.js";
 import { mergeTimetables, keepEdits, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames, mergeFriendNames,
+  syncToken, remoteIndex, indexAfter, indexFits, needsRemote, copyMark, copyChanges,
   gradPart, stableJson, gradHasData, mergeGrad, GRAD_FIELDS, DEPT_FIELDS } from "./sync.js";
 import { parseList, serialize, STORE_KEYS } from "./timetables.js";
 
 export const SDK_URL = "https://www.gstatic.com/firebasejs/12.19.0"; // Firebase JS SDK(Apache-2.0). 판을 올리면 docs/account.md 도
 export const APP_URL = "https://archi142857.github.io/tt-wizard/";
 export const REPORT_MAIL = "sanger.lee138@gmail.com"; // 정보 화면의 개발자 메일과 같다
-const SYNC_KEY = "syncKnown"; // 기기 저장소: { uid, ids }(지난번 맞춘 뒤 서버에 있던 시간표 id)
+const SYNC_KEY = "syncKnown"; // 기기 저장소: { uid, ids, sent?, cut? }(지난번 맞춘 뒤 서버에 있던 시간표 id. 쓰다가 끊겼으면 올리려던 것과 지우려던 것도: 서버에 닿았는지 모른다)
 const LAST_KEY = "syncLast"; // 기기 저장소: { uid, at }(마지막으로 맞춘 때, update112)
+const SEEN_KEY = "syncSeen"; // 기기 저장소: { uid, token, day, docs, shared }(지난번 맞춘 뒤 서버에 있던 것, 아래 '시간표 맞추기', update200)
 const GRAD_KEY = "gradSync"; // 기기 저장소: { uid, rev(지난번 맞출 때 서버 grad 의 rev), base(그때 맞춘 졸업 요건 자료) }(update168)
 const gradChoiceKey = (uid) => `gradSyncChoice@${uid}`; // 기기 저장소: 'sync' | 'local'(이 계정의 졸업 요건 자료를 이 기기에서 맞출지, update169)
 
@@ -92,10 +97,11 @@ let apps = 0;
 
 /** 시험(node·에뮬레이터)에서 SDK 와 설정을 넣는다. 켜는 날(gradSyncFrom, consentFrom)을 주지 않으면 꺼진 채다(update173: 날이 들어간 뒤에도
  *  시험이 날짜에 따라 달라지지 않게. 앱은 configure 를 부르지 않아 GRAD_SYNC_FROM, CONSENT_FROM 을 쓴다) */
-export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null, namesSyncFrom = null, feedbackFrom = null } = {}) {
-  injected = { sdk, config, connect, gradSyncFrom, consentFrom, namesSyncFrom, feedbackFrom };
+export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null, namesSyncFrom = null, feedbackFrom = null, locks = null } = {}) {
+  injected = { sdk, config, connect, gradSyncFrom, consentFrom, namesSyncFrom, feedbackFrom, locks };
   fb = null;
   signUp = null; // 가입 단계 기록(update163)은 사람마다
+  cards.clear();
   apps += 1;
 }
 
@@ -290,18 +296,25 @@ async function pendingFor(uid) {
   return pending;
 }
 
+/** 이 기기가 이 계정과 맞추며 서버 자료를 본 적이 있나(syncSeen 의 token 은 users/{uid} 를 읽은 적이 있어야 생긴다): 가입을 마친 계정이다 */
+const joined = (store, uid) => {
+  const s = store && store.get(SEEN_KEY);
+  return !!(s && s.uid === uid && s.token);
+};
+
 /** 서버에 쓰는 일 앞에: 가입 단계를 쓰는 화면에서 가입을 마치지 않은 계정이면 JOINING */
-async function writer() {
+async function writer(store = null) {
   const uid = await me();
-  if (signUpOn && (await pendingFor(uid))) throw err("JOINING");
+  if (signUpOn && !joined(store, uid) && (await pendingFor(uid))) throw err("JOINING");
   return uid;
 }
 
-export async function signUpPending() {
+export async function signUpPending(store = null) {
   if (!(await wanted())) return false;
   const { auth } = await load();
   if (typeof auth.authStateReady === "function") await auth.authStateReady();
   if (!auth.currentUser) return false;
+  if (joined(store, auth.currentUser.uid)) return false;
   return pendingFor(auth.currentUser.uid).catch(() => false); // 연결이 없으면 모른다: 동기화가 다음에 다시 본다(쓰기 전에 writer 가 본다)
 }
 
@@ -337,6 +350,7 @@ export async function signOut() {
   leaves += 1;
   setMark(false);
   signUp = null;
+  cards.clear();
   if (!fb) return; // SDK 를 받은 적이 없다: 로그인한 적도 없다
   const { auth, A, db, F } = await load();
   // 웹 관리자 화면을 열어 둔 채 로그아웃하면 같은 기기의 다음 사람이 쓰지 못하게 관리자 시간을 먼저 닫는다(update140, 규칙의 '잠그기')
@@ -391,11 +405,37 @@ export function onSyncStatus(cb) {
 const offline = () => typeof navigator !== "undefined" && navigator && navigator.onLine === false;
 const unreached = (e) => Boolean(e && (e.code === "OFFLINE" || e.code === "unavailable")) || offline(); // 서버에 닿지 않아서 안 됐나
 
-let leaves = 0; // 로그아웃과 forget 을 한 수: 맞추는 사이에 늘었으면 그 맞추기는 그만둔다(sync 의 left, update201)
+// 맞추기와 계정 지우기는 하나씩 차례로 한다(update200): 이 화면 안에서도, 같은 브라우저의 다른 탭과도(Web Locks. 탭끼리는 기기 시간표와 맞추기 기록을 같이 쓴다).
+// 멈춘 탭이 자물쇠를 쥐고 있을 수 있어 TURN_MS 까지만 기다리고, 자물쇠가 없는 브라우저에서는 그냥 한다
+const TURN_MS = 20e3;
+let turn = Promise.resolve();
+let leaves = 0; // 로그아웃과 forget 을 한 수: 맞추는 사이에 늘었으면 그 맞추기는 그만둔다(sync 의 left)
+/** run 을 자물쇠를 쥔 채 한다. 결과는 놓기 전에 넘긴다: 놓은 뒤에 넘기면 그 틈에 화면이 다시 읽지 않은 옛 목록으로 고친 것을 적을 수 있다 */
+async function locked(run) {
+  const locks = injected ? injected.locks : globalThis.navigator && globalThis.navigator.locks;
+  if (!locks) return run();
+  return new Promise((resolve, reject) => {
+    const wait = new AbortController(), timer = setTimeout(() => wait.abort(), TURN_MS);
+    let began = false;
+    const go = () => {
+      began = true;
+      clearTimeout(timer);
+      const job = run();
+      job.then(resolve, reject);
+      return job.catch(() => {});
+    };
+    Promise.resolve().then(() => locks.request("ttw-sync", { signal: wait.signal }, go)).catch(() => { if (!began) go(); }); // 못 쥐었으면 그냥 한다
+  });
+}
+function inTurn(run) {
+  const job = turn.then(() => locked(run));
+  turn = job.catch(() => {});
+  return job;
+}
 
 export function forget(store) {
   leaves += 1;
-  for (const k of [SYNC_KEY, LAST_KEY, GRAD_KEY]) {
+  for (const k of [SYNC_KEY, SEEN_KEY, LAST_KEY, GRAD_KEY]) {
     if (typeof store.remove === "function") store.remove(k);
     else store.set(k, null);
   }
@@ -406,7 +446,7 @@ export function forget(store) {
 export async function sync(store) {
   let uid;
   try {
-    uid = await writer(); // 가입을 마치기 전이면 JOINING(화면은 가입 단계를 띄운다, update163)
+    uid = await writer(store); // 가입을 마치기 전이면 JOINING(화면은 가입 단계를 띄운다, update163)
   } catch (e) {
     if (e && e.code === "SIGNED_OUT") setStatus({ state: "signedOut", last: null, uid: null });
     else if (e && e.code === "OFFLINE") setStatus({ state: "offline" });
@@ -421,7 +461,7 @@ export async function sync(store) {
   const mark = leaves, had = marked(), here = () => Boolean(fb && fb.auth.currentUser && fb.auth.currentUser.uid === uid);
   const left = () => mark !== leaves || !here() || (had && !marked()); // 그사이 로그아웃했거나(계정 삭제도. 다른 탭에서 했으면 로그인 표시가 먼저 없어진다) 기기 것을 지웠다
   try {
-    const { failed, ...r } = await syncNow(uid, store, left);
+    const { failed, ...r } = await inTurn(() => syncNow(uid, store, left));
     const at = new Date().toISOString();
     store.set(LAST_KEY, { uid, at });
     setStatus({ state: !failed ? "idle" : unreached(failed) ? "offline" : "error", last: at });
@@ -436,62 +476,150 @@ export async function sync(store) {
       setStatus({ state: "offline" });
       throw err("OFFLINE", { cause: e });
     }
-    setStatus({ state: "error" });
+    setStatus({ state: code === "JOINING" ? "idle" : "error" }); // JOINING: 다른 기기에서 지운 계정이다(syncNow). 화면이 가입 단계를 띄운다
     throw code && /^[A-Z_]+$/.test(code) ? e : err("FAILED", { cause: e });
   }
 }
 
+// 서버에서 덜 읽기(update200): 맞춘 뒤 서버에 있던 것을 기기 syncSeen 에 적어 두고, 다음에는 users/{uid} 하나만 읽어 그대로인지 본다.
+//   token   그때 users/{uid} 의 글(sync.js syncToken). 같으면 그사이 시간표를 올린 기기가 없다
+//   docs    서버의 시간표 목록(remoteIndex: id, 학기, 고친 때, 지움, 대표, 친구에게 보이기). 이것과 합치면 되고, 강좌가 있어야 할 때만 다 읽는다
+//   shared  서버에 있는 친구 사본의 지문 { 학기: copyMark }. 친구 기능을 켜지 않은 계정이면 null
+//   day     마지막으로 다 읽은 날(한국 날짜). 어디서 놓친 것이 있어도 남지 않게 하루에 한 번은 다 읽는다
+// 올릴 것이 있으면 시간표, users 문서, 친구 사본을 한 트랜잭션으로 쓴다: users 를 읽고 쓰는 사이에 다른 기기가 올렸으면 아무것도 쓰지 않고, 다 읽어 다시 합친다.
+// 그래야 적어 둔 것이 서버와 어긋나지 않고, 다른 기기에서 '친구에게 보이기'를 끈 것을 모른 채 사본을 다시 올리지도 않는다
+const TRIES = 5; // 올리는 사이에 다른 기기가 올렸을 때 다 읽어 다시 해 보는 수
+const dataOf = (snap) => (snap.exists() ? snap.data() : null);
+
+/** 지난번에 적어 둔 것. 이 계정의 것이고 오늘 다 읽은 적이 있고 syncKnown 과 맞을 때만. 아니면 null(다 읽는다) */
+function readSeen(store, uid, known) {
+  const s = store.get(SEEN_KEY);
+  return s && s.uid === uid && s.token && s.day === kstToday() && Array.isArray(s.docs) && indexFits(s.docs, known) ? s : null;
+}
+
 // 화면(app.js)은 보던 학기의 목록을 들고 있다가 고칠 때마다 그 학기를 통째로 기기에 적고, sync 가 끝나야 기기 것을 다시 읽는다. 그래서 받은 시간표를 먼저 적어 두면 그사이나
 // 나머지를 하다가 끊긴 뒤에 화면에서 고칠 때 받은 것이 빠진 채로 적히고, 다음 맞추기가 그것을 '이 기기에서 지웠다'로 보아 모든 기기에서 지운다(update201, 12/16 에 찾음).
-// 기기에는 서버 일이 다 끝난 맨 끝에 한 번만 적고, 그사이 화면에서 고친 것은 지킨다(sync.js keepEdits)
+// 기기에는 서버 일이 다 끝난 맨 끝에 한 번만 적고, 그사이 화면에서 고친 것은 지킨다(finish, sync.js keepEdits)
 async function syncNow(uid, store, left) {
   const { db, F } = await load();
-  const col = F.collection(db, "users", uid, "timetables");
-  const snap = await readDocs(F, col);
-  const remote = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+  const ref = F.doc(db, "users", uid), col = F.collection(db, "users", uid, "timetables"), terms = F.collection(db, "shared", uid, "terms");
   const saved = store.get(SYNC_KEY) || {};
-  const known = saved.uid === uid && Array.isArray(saved.ids) ? saved.ids : null; // 이 계정과 맞춘 적이 없으면 null
+  let mine = saved.uid === uid; // 이 계정의 맞추기 기록이 기기에 있나
+  let known = mine && Array.isArray(saved.ids) ? saved.ids : null; // 이 계정과 맞춘 적이 없으면 null
+  let sent = mine && Array.isArray(saved.sent) ? saved.sent : [], cut = mine && Array.isArray(saved.cut) ? saved.cut : []; // 지난번에 쓰다가 끊긴 것(note)
   const prev = store.get(LAST_KEY), prevAt = prev && prev.uid === uid ? Date.parse(prev.at) : NaN;
   const last = known && Number.isFinite(prevAt) ? new Date(prevAt - 60e3).toISOString() : ""; // 이 때까지 고른 것은 서버에 올라갔다(맞추는 동안 고른 것은 모르니 1분 앞)
-  // 그사이 로그아웃하거나 이 기기 것을 지웠으면(다른 탭에서 했으면 맞추기 기록이 없어졌다) 그만둔다. 이어 가면 지운 기기에 시간표가 다시 적히거나,
-  // 빈 기기가 '다 맞췄다'로 남아 다음에 로그인할 때 서버 것까지 지운다
+  const seen = known ? readSeen(store, uid, known) : null;
+  let user = null, all = null, done = null; // user: 마지막으로 읽은 users/{uid}, all: 다 읽은 서버 시간표(다 읽었을 때만), done: 맞춘 것
+  // 그사이 로그아웃하거나 이 기기 것을 지웠으면(다른 탭에서 했으면 맞추기 기록이 없어졌다) 그만둔다. 이어 가면 빈 기기를 '이 기기에서 다 지웠다'로 적어, 다음에 로그인할 때 서버 것까지 지운다
   const still = () => {
     const cur = store.get(SYNC_KEY);
-    if (left() || (known && !(cur && cur.uid === uid))) throw err("SIGNED_OUT");
+    if (left() || (mine && !(cur && cur.uid === uid))) throw err("SIGNED_OUT");
   };
   still();
-  const lists = localLists(store);
-  const r = mergeTimetables(lists, remote, known || [], undefined, { first: !known, last });
-  if (r.upload.length) {
-    const batch = F.writeBatch(db);
-    for (const d of r.upload) batch.set(F.doc(col, d.id), d);
-    batch.set(F.doc(db, "users", uid), { updated: F.serverTimestamp() }, { merge: true });
-    await batch.commit();
+
+  /** 서버에 있는 내 친구 사본의 지문. 친구 기능을 켜지 않았으면 null */
+  const copiesNow = async () => ((await profile()) ? Object.fromEntries((await readDocs(F, terms)).docs.map((d) => [d.id, copyMark(d.data())])) : null);
+  /** 기기 시간표를 지금 읽어 서버 목록(remote)과 합치고, 친구 사본에서 바꿀 것을 고른다(have: 서버에 있는 사본의 지문). 기기에는 적지 않는다(맨 끝의 finish) */
+  const merge = (remote, have, lists = localLists(store)) => {
+    still();
+    const there = new Set(remote.filter((d) => !d.deleted).map((d) => d.id)), here = new Set(Object.values(lists).flat().map((t) => t.id));
+    // 올리려던 것이 서버에 있으면 올라간 것이고, 지우려던 것이 기기에 있으면 그 뒤에 되돌린 것이다
+    const base = [...(known || []), ...sent.filter((id) => there.has(id))].filter((id) => !(here.has(id) && cut.includes(id)));
+    const m = mergeTimetables(lists, remote, base, undefined, { first: !known, last });
+    const copies = have ? copyChanges(friendCopies({ ...lists, ...m.local }, friendLook()), have) : { set: [], drop: [], marks: null };
+    const ids = (gone) => m.upload.filter((d) => !!d.deleted === gone).map((d) => d.id);
+    return { ...m, lists, both: [...here].filter((id) => there.has(id)), send: ids(false).filter((id) => here.has(id)), drop: ids(true), copies,
+      write: m.upload.length + copies.set.length + copies.drop.length > 0 };
+  };
+  /** 쓰기 바로 전에 올리려는 것(sent)과 지우려는 것(cut)을 적어 둔다. 답을 못 받으면 서버에 닿았는지 몰라서, 그 뒤에 이 기기에서 지우거나 되돌린 것을 다른 기기가 한 일로 볼 수 있다.
+   *  받은 것을 고쳐 올릴 때(대표나 이름이 겹쳐서)는 적지 않는다: 아직 이 기기에 없어서, 적으면 다음에 '이 기기에서 지웠다'가 된다 */
+  const note = (m) => {
+    const add = (list, more) => [...new Set([...list, ...more])];
+    if (known) known = add(known, m.both); // 양쪽에 다 있는 것은 맞춘 것이다
+    sent = add(sent, [...(known ? [] : m.both), ...m.send]);
+    cut = add(cut, m.drop);
+    store.set(SYNC_KEY, { uid, ...(known ? { ids: known } : {}), sent, cut });
+    mine = true;
+  };
+  /** 서버 시간표가 token 때 그대로면 합쳐서(get) 올린다. 그사이 바뀌었거나 합칠 수 없으면 null */
+  const put = async (token, get) => {
+    const id = newRev();
+    let m = null;
+    try {
+      await F.runTransaction(db, async (tx) => {
+        user = await tx.get(ref);
+        m = syncToken(dataOf(user)) === token ? get() : null;
+        if (!m) throw err("STALE");
+        note(m);
+        for (const d of m.upload) tx.set(F.doc(col, d.id), d);
+        for (const c of m.copies.set) tx.set(F.doc(terms, c.sem), c);
+        for (const sem of m.copies.drop) tx.delete(F.doc(terms, sem));
+        if (m.upload.length) tx.set(ref, { updated: F.serverTimestamp(), rev: { id, at: F.serverTimestamp() } }, { merge: true });
+      }, { maxAttempts: 3 });
+    } catch (e) {
+      if (e && (e.code === "STALE" || e.code === "aborted" || e.code === "failed-precondition")) return null;
+      throw e;
+    }
+    return { ...m, token: m.upload.length ? `r:${id}` : token };
+  };
+
+  if (seen) {
+    let have = seen.shared;
+    const quick = () => { const lists = localLists(store); return needsRemote(lists, seen.docs) ? null : merge(seen.docs, have, lists); };
+    let m = quick();
+    if (m && !m.write) { // 올릴 것이 없다: 하나만 읽어 본다. 읽는 동안 고쳤을 수 있어 다시 합쳐 본다
+      user = await readDoc(F, ref);
+      m = syncToken(dataOf(user)) === seen.token ? quick() : null;
+      if (m && !m.write) done = { ...m, token: seen.token };
+    }
+    if (m && !done) {
+      if (!have) have = await copiesNow(); // 옛 판을 쓰는 기기에서 친구 기능을 켰을 수 있다(이 판은 켤 때 updated 를 바꿔 알린다, claimNumber)
+      done = await put(seen.token, quick);
+    }
   }
-  // 이제 이 기기에 있던 것은 모두 서버에 간 적이 있다. 끝까지 못 가고 앱이 꺼지거나 로그아웃해도, 그 뒤에 지운 것과 되돌린 것을 다음에 알아보게 먼저 적어 둔다.
-  // 받은 것은 아직 기기에 없어서 넣지 않고, 처음 맞추는 기기는 끝까지 맞춘 뒤에만 적는다(적으면 다음이 '처음'이 아니게 된다)
-  const rec = store.get(SYNC_KEY);
-  if (known && rec && rec.uid === uid) store.set(SYNC_KEY, { uid, ids: Object.values(lists).flat().map((t) => t.id) });
-  // 시간표를 맞췄으면 나머지(친구 사본, 졸업 요건 자료, 친구 이름)가 막혀도 받은 시간표는 적고 화면에 알린다. 막힌 것은 상태(offline, error)로 알리고 다음 맞추기에서 다시 한다
+  const fresh = !!done && !done.write; // 방금 읽은 users/{uid} 뒤로 쓴 것이 없다
+  for (let i = 0; !done; i++) {
+    if (i === TRIES) throw err("FAILED"); // 다른 기기와 자꾸 겹친다: 덮어쓰지 않고 다음에 다시
+    user = user || await readDoc(F, ref); // 시간표보다 먼저 읽은 것이어야 한다: 그 사이에 다른 기기가 올린 것은 다음에 글이 달라 다시 읽는다
+    if (!user.exists()) { // 가입하면 생기는 문서가 없다: 다른 기기(나 탭)에서 계정을 지웠을 수 있다. 지운 것을 다시 올리지 않게 가입했는지부터 다시 본다
+      dropKey(store, SEEN_KEY);
+      signUp = null;
+      await writer(store);
+    }
+    const token = syncToken(dataOf(user));
+    const [docs, have] = await Promise.all([readDocs(F, col), copiesNow()]);
+    all = docs.docs.map((d) => ({ ...d.data(), id: d.id }));
+    const m = merge(all, have);
+    done = m.write ? await put(token, () => merge(all, have)) : { ...m, token };
+  }
+  // 시간표를 맞췄으면 나머지(졸업 요건 자료, 친구 이름)가 막혀도 받은 시간표는 적고 화면에 알린다. 막힌 것은 상태(offline, error)로 알리고 다음 맞추기에서 다시 한다
   let failed = null;
   const rest = async (run) => {
     if (failed && unreached(failed)) return null; // 끊겼다: 나머지도 안 된다
     try { return await run(); } catch (e) { failed = failed || e || err("FAILED"); return null; }
   };
-  await rest(async () => { if (await profile()) await publishLists(uid, { ...lists, ...r.local }); });
-  const g = (gradSyncOn() && (await rest(() => syncGrad(uid, store, db, F)))) || { changed: false, ask: false, off: false };
-  const n = (namesSyncOn() && (await rest(() => syncNames(uid, store, db, F)))) || { changed: false };
-  // 여기부터 화면이 다시 읽을 때까지 기다리지 않는다
+  const g = (gradSyncOn() && (await rest(() => syncGrad(uid, store, db, F, user, fresh)))) || { ask: false, off: false };
+  const n = (namesSyncOn() && (await rest(() => syncNames(uid, store, db, F, user, fresh)))) || {};
+  // finish: 여기부터 화면이 다시 읽을 때까지 기다리지 않는다
   still();
-  const now = localLists(store);
-  for (const [sem, list] of Object.entries(r.local)) {
-    const k = `${STORE_KEYS.list}@${sem}`, put = serialize(keepEdits(lists[sem] || [], list, now[sem] || []));
+  const now = localLists(store), changed = Object.keys(done.local);
+  for (const sem of changed) {
+    const k = `${STORE_KEYS.list}@${sem}`, put = serialize(keepEdits(done.lists[sem] || [], done.local[sem], now[sem] || []));
     store.set(k, put);
     if (stableJson(store.get(k)) !== stableJson(put)) throw err("FAILED"); // 저장 공간이 차면 조용히 안 적힌다: 맞췄다고 적으면 다음에 '이 기기에서 지웠다'가 된다
   }
-  store.set(SYNC_KEY, { uid, ids: r.known });
-  return { changed: Object.keys(r.local), uploaded: r.upload.length, downloaded: Object.keys(r.local).length, grad: g.changed, gradAsk: g.ask, gradOff: g.off,
-    names: n.changed, failed };
+  store.set(SYNC_KEY, { uid, ids: done.known });
+  store.set(SEEN_KEY, { uid, token: done.token, day: all ? kstToday() : seen.day, docs: indexAfter(all ? remoteIndex(all, done.known) : seen.docs, done.upload), shared: done.copies.marks });
+  const grad = g.apply ? g.apply() : false, names = n.apply ? n.apply() : false;
+  return { changed, uploaded: done.upload.length, downloaded: changed.length, grad, gradAsk: g.ask, gradOff: g.off, names, failed };
+}
+
+/** users/{uid} 에서 제 칸(grad, names)만 통째로 바꾼다(지운 것이 서버에 남지 않게: mergeFields 는 적은 칸만 쓰고 그 칸은 덮는다).
+ *  updated 는 시간표를 올린 때라(syncToken) 건드리지 않고, 아직 없는 문서일 때만 같이 쓴다(update200. 전에는 늘 같이 써서, 성적만 고쳐도 시간표를 다 다시 읽게 된다) */
+function setPart(F, ref, user, part) {
+  const data = { ...part, ...(user && !syncToken(user) ? { updated: F.serverTimestamp() } : {}) };
+  return F.setDoc(ref, data, { mergeFields: Object.keys(data) });
 }
 
 // ---------------------------------------------------------------- 친구에게 붙인 이름 맞추기(update174, 처리방침 그다음 판 제1조②, 제4조)
@@ -504,23 +632,27 @@ const namesFrom = () => (injected && injected.namesSyncFrom !== undefined ? inje
 const namesSyncOn = () => Boolean(namesFrom()) && kstToday() >= namesFrom();
 const namesSyncKey = (uid) => `friendNamesSync@${uid}`;
 
-async function syncNames(uid, store, db, F) {
+// user: sync 가 읽은 users/{uid}, fresh: 방금 읽은 것인가(아니면 쓰기 바로 전에 다시 읽는다: 그사이 다른 기기가 고친 것을 덮지 않게, update200).
+// 서버 일만 하고, 기기에 적는 것은 돌려주는 apply() 로 sync 맨 끝에 한다(그사이 기기에서 고친 것은 합친다, update201). apply() 는 기기 것이 바뀌었나를 돌려준다
+async function syncNames(uid, store, db, F, user, fresh) {
   const local = readNames(store, uid);
   const saved = store.get(namesSyncKey(uid));
   const base = saved && typeof saved === "object" && saved.base && typeof saved.base === "object" ? saved.base : null;
-  const ref = F.doc(db, "users", uid), snap = await readDoc(F, ref);
-  const raw = snap.exists() ? snap.data().names : null;
+  const ref = F.doc(db, "users", uid), doc = dataOf(user), raw = doc && doc.names !== undefined ? doc.names : null;
   const next = mergeFriendNames(local, raw, base);
   if (raw == null ? Object.keys(next).length > 0 : stableJson(next) !== stableJson(raw)) {
-    // names 칸은 통째로 바꾼다(지운 이름이 서버에 남지 않게, 꼴이 틀린 값은 다듬은 것으로)
-    await F.setDoc(ref, { names: next, updated: F.serverTimestamp() }, { mergeFields: ["names", "updated"] });
+    if (!fresh) return syncNames(uid, store, db, F, await readDoc(F, ref), true);
+    await setPart(F, ref, doc || {}, { names: next }); // 꼴이 틀린 값은 다듬은 것으로
   }
-  // 서버를 다녀오는 사이에 이 기기에서 붙인 이름을 지킨다(update201). 그것은 다음 맞추기에서 올라간다
-  const now = readNames(store, uid), put = stableJson(now) === stableJson(local) ? next : mergeFriendNames(now, next, local);
-  const changed = stableJson(put) !== stableJson(now);
-  if (changed) writeNames(store, uid, put);
-  store.set(namesSyncKey(uid), { base: next });
-  return { changed };
+  return {
+    apply: () => {
+      const now = readNames(store, uid), put = stableJson(now) === stableJson(local) ? next : mergeFriendNames(now, next, local);
+      const changed = stableJson(put) !== stableJson(now);
+      if (changed) writeNames(store, uid, put);
+      store.set(namesSyncKey(uid), { base: next });
+      return changed;
+    },
+  };
 }
 
 // ---------------------------------------------------------------- 졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자')
@@ -545,25 +677,27 @@ const gradSyncOn = () => Boolean(gradFrom()) && kstToday() >= gradFrom();
 const newRev = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const dropKey = (store, k) => { if (typeof store.remove === "function") store.remove(k); else store.set(k, null); };
 
-async function syncGrad(uid, store, db, F) {
+// user, fresh 는 syncNames 와 같다
+async function syncGrad(uid, store, db, F, user, fresh) {
   const local = gradPart(store.get("grad"), store.get("dept"));
   const choice = store.get(gradChoiceKey(uid));
-  if (choice === "local") return { changed: false, ask: false, off: false };
+  if (choice === "local") return { ask: false, off: false };
   const saved = store.get(GRAD_KEY), own = saved && saved.uid === uid ? saved : null;
   const mine = own && own.base ? own : null;
-  const ref = F.doc(db, "users", uid), snap = await readDoc(F, ref);
-  const g0 = snap.exists() ? snap.data().grad : null, g = g0 && typeof g0 === "object" ? g0 : null;
+  const ref = F.doc(db, "users", uid), doc = dataOf(user);
+  const g0 = doc ? doc.grad : null, g = g0 && typeof g0 === "object" ? g0 : null;
   const offMark = Boolean(g && g.off === true);
   const epoch = g && typeof g.epoch === "string" ? g.epoch : null, offAt = g && typeof g.offAt === "string" ? g.offAt : "";
   const resumed = Boolean(own && typeof own.resume === "string" && own.resume >= offAt); // 꺼진 뒤(또는 처음) 이 기기에서 켰다
   const missed = Boolean(mine && epoch && (mine.epoch || null) !== epoch); // 이 기기가 맞춘 뒤 다른 기기에서 [지우기]
   if ((offMark || missed) && !resumed) {
+    if (!fresh) return syncGrad(uid, store, db, F, await readDoc(F, ref), true);
     store.set(gradChoiceKey(uid), "local"); // 이 기기도 끈다. 기기 자료는 그대로
     if (own) dropKey(store, GRAD_KEY);
-    return { changed: false, ask: false, off: true };
+    return { ask: false, off: true };
   }
   if (choice !== "sync") {
-    if (gradHasData(local)) return { changed: false, ask: true, off: false }; // 처음 올리기 전에 묻는다
+    if (gradHasData(local)) return { ask: true, off: false }; // 처음 올리기 전에 묻는다
     store.set(gradChoiceKey(uid), "sync"); // 넣은 것이 없는 기기는 묻지 않고 맞춘다
   }
   const prev = resumed ? null : mine; // 다시 켰으면 지난번 맞춘 값 없이 합친다(지운 것으로 보지 않는다)
@@ -583,26 +717,30 @@ async function syncGrad(uid, store, db, F) {
   }
   let rev = g ? g.rev || null : null;
   if (up) {
+    if (!fresh) return syncGrad(uid, store, db, F, await readDoc(F, ref), true);
     rev = newRev();
-    // grad 칸은 통째로 바꾼다(지운 성적이 서버에 남지 않게): mergeFields 는 적은 칸만 쓰고 그 칸은 덮는다. 꺼진 적이 있으면 epoch, offAt 은 그대로
+    // 꺼진 적이 있으면 epoch, offAt 은 그대로
     const g2 = { grad: next.grad, dept: next.dept, updated: new Date().toISOString(), rev, ...(epoch ? { epoch, offAt } : {}) };
-    await F.setDoc(ref, { grad: g2, updated: F.serverTimestamp() }, { mergeFields: ["grad", "updated"] });
+    await setPart(F, ref, doc || {}, { grad: g2 });
   }
-  // 서버를 다녀오는 사이에 이 기기에서 고친 성적을 지킨다(update201). 그것은 다음 맞추기에서 올라간다
-  const now = gradPart(store.get("grad"), store.get("dept")), put = stableJson(now) === lh ? next : mergeGrad(now, next, local);
-  const changed = stableJson(put) !== stableJson(now);
-  if (changed) {
-    const cur = store.get("grad"), out = cur && typeof cur === "object" && !Array.isArray(cur) ? { ...cur } : {};
-    for (const k of GRAD_FIELDS) delete out[k];
-    store.set("grad", { ...out, v: out.v || 1, ...put.grad });
-    if (Object.keys(put.dept).length) {
-      const d = store.get("dept"), base = d && typeof d === "object" && !Array.isArray(d) ? { ...d } : {};
-      for (const k of DEPT_FIELDS) delete base[k];
-      store.set("dept", { ...base, v: base.v || 1, ...put.dept });
+  const apply = () => {
+    if (store.get(gradChoiceKey(uid)) !== "sync") return false; // 그사이 이 기기의 맞추기를 껐다
+    const now = gradPart(store.get("grad"), store.get("dept")), nh = stableJson(now), put = nh === lh ? next : mergeGrad(now, next, local);
+    const changed = stableJson(put) !== nh;
+    if (changed) {
+      const cur = store.get("grad"), out = cur && typeof cur === "object" && !Array.isArray(cur) ? { ...cur } : {};
+      for (const k of GRAD_FIELDS) delete out[k];
+      store.set("grad", { ...out, v: out.v || 1, ...put.grad });
+      if (Object.keys(put.dept).length) {
+        const d = store.get("dept"), was = d && typeof d === "object" && !Array.isArray(d) ? { ...d } : {};
+        for (const k of DEPT_FIELDS) delete was[k];
+        store.set("dept", { ...was, v: was.v || 1, ...put.dept });
+      }
     }
-  }
-  store.set(GRAD_KEY, { uid, rev, base: next, ...(epoch ? { epoch } : {}) });
-  return { changed, ask: false, off: false };
+    store.set(GRAD_KEY, { uid, rev, base: next, ...(epoch ? { epoch } : {}) });
+    return changed;
+  };
+  return { ask: false, off: false, apply };
 }
 
 export async function gradSyncChoice(store) {
@@ -614,23 +752,26 @@ export async function gradSyncChoice(store) {
 export async function setGradSync(store, mode, { removeServer = false } = {}) {
   if (mode !== "sync" && mode !== "local") throw err("FAILED");
   const uid = mode === "sync" || removeServer ? await writer() : await me();
-  const was = store.get(gradChoiceKey(uid));
-  const saved = store.get(GRAD_KEY), own = saved && saved.uid === uid ? saved : null;
-  if (mode === "local" && removeServer) {
-    // [지우기](update172, 디자인 178판): 계정의 졸업 요건 자료를 지우고 꺼짐 표시를 둔다. 다른 기기는 다음 sync 에서 보고 맞추기를 끈다(기기 자료는 그대로).
-    // 서버에 쓴 뒤에 이 기기를 끈다(못 쓰면 OFFLINE 이나 FAILED, 고른 값은 그대로)
-    const { db, F } = await load();
+  const choose = () => {
+    const was = store.get(gradChoiceKey(uid)), saved = store.get(GRAD_KEY), own = saved && saved.uid === uid ? saved : null;
+    store.set(gradChoiceKey(uid), mode);
+    if (mode === "local") { if (own) dropKey(store, GRAD_KEY); }
+    else if (was !== "sync") store.set(GRAD_KEY, { ...(own || {}), uid, resume: new Date().toISOString() }); // 켠 때: 꺼짐 표시보다 나중이면 다시 맞춘다
+    return mode;
+  };
+  if (mode !== "local" || !removeServer) return choose();
+  // [지우기](update172, 디자인 178판): 계정의 졸업 요건 자료를 지우고 꺼짐 표시를 둔다. 다른 기기는 다음 sync 에서 보고 맞추기를 끈다(기기 자료는 그대로).
+  // 서버에 쓴 뒤에 이 기기를 끈다(못 쓰면 OFFLINE 이나 FAILED, 고른 값은 그대로). 하고 있는 맞추기가 끝난 뒤에 한다: 그 맞추기가 지운 자료를 다시 올리지 않게(update200)
+  const { db, F } = await load();
+  return inTurn(async () => {
     const id = newRev(), at = new Date().toISOString();
     try {
-      await F.setDoc(F.doc(db, "users", uid), { grad: { off: true, epoch: id, offAt: at, rev: id, updated: at }, updated: F.serverTimestamp() }, { mergeFields: ["grad", "updated"] });
+      await setPart(F, F.doc(db, "users", uid), null, { grad: { off: true, epoch: id, offAt: at, rev: id, updated: at } });
     } catch (e) {
       throw err(e && e.code === "unavailable" ? "OFFLINE" : "FAILED", { cause: e });
     }
-  }
-  store.set(gradChoiceKey(uid), mode);
-  if (mode === "local") { if (own) dropKey(store, GRAD_KEY); }
-  else if (was !== "sync") store.set(GRAD_KEY, { ...(own || {}), uid, resume: new Date().toISOString() }); // 켠 때: 꺼짐 표시보다 나중이면 다시 맞춘다
-  return mode;
+    return choose();
+  });
 }
 
 /** 친구 사본에 넣을 이 기기의 테마(update141, 11/20 사용자 '친구 시간표는 친구의 테마로 보여줘야 함'): 화면에 켠 이벤트 테마 id, 아니면 라이트·다크.
@@ -639,28 +780,6 @@ function friendLook() {
   if (typeof document === "undefined") return "";
   const d = document.documentElement.dataset;
   return d.theme || (d.scheme === "dark" ? "dark" : "light");
-}
-
-async function publishLists(uid, lists) {
-  const { db, F } = await load();
-  const col = F.collection(db, "shared", uid, "terms");
-  const have = (await readDocs(F, col)).docs.map((d) => d.id);
-  const copies = friendCopies(lists, friendLook());
-  const batch = F.writeBatch(db);
-  let n = 0;
-  for (const [sem, copy] of Object.entries(copies)) {
-    if (copy) batch.set(F.doc(col, sem), copy);
-    else if (have.includes(sem)) batch.delete(F.doc(col, sem));
-    n++;
-  }
-  for (const sem of have) if (!(sem in copies)) { batch.delete(F.doc(col, sem)); n++; }
-  if (n) await batch.commit();
-}
-
-export async function publish(store) {
-  const uid = await writer();
-  if (!(await profile())) return;
-  await publishLists(uid, localLists(store));
 }
 
 // ---------------------------------------------------------------- 친구
@@ -697,6 +816,7 @@ async function claimNumber(uid, fields) {
         tx.set(F.doc(db, "numbers", n), { uid });
         tx.set(F.doc(db, "handles", key), { uid });
         tx.set(F.doc(db, "profiles", uid), next);
+        tx.set(F.doc(db, "users", uid), { updated: F.serverTimestamp() }, { merge: true }); // 기기들이 다음에 맞출 때 다 읽고 친구 사본을 올리게(update200)
         return next;
       });
     } catch (e) {
@@ -765,11 +885,18 @@ export async function setNick(nick, opts = {}) {
 
 const reqId = (from, to) => `${from}_${to}`;
 
-async function people(uids) {
+// 남의 프로필은 1분 동안 다시 읽지 않는다(update200: 친구 화면은 열 때와 무엇을 할 때마다 목록을 다시 받는데, 닉네임은 거의 안 바뀐다). 이 화면이 켜져 있는 동안만 기억한다.
+// 내가 붙인 이름(names)이 기억한 닉네임과 안 맞으면 다시 읽는다: 친구가 닉네임을 바꿨다고 보고 붙인 이름을 지우는 자리라 지금 것이어야 한다
+const CARD_MS = 60e3;
+const cards = new Map(); // uid → { at, card }
+const cardOf = (p) => (p ? { nick: p.nick, tag: p.tag, school: p.school === true } : null);
+const remember = (u, p) => { const card = cardOf(p); cards.set(u, { at: Date.now(), card }); return card; };
+
+async function people(uids, names = {}) {
   const out = new Map();
   await Promise.all([...new Set(uids)].map(async (u) => {
-    const p = await readProfile(u).catch(orNull);
-    out.set(u, p ? { nick: p.nick, tag: p.tag, school: p.school === true } : null);
+    const c = cards.get(u), good = c && Math.abs(Date.now() - c.at) < CARD_MS && (!names[u] || !c.card || names[u].base === c.card.nick);
+    out.set(u, good ? c.card : remember(u, await readProfile(u).catch(orNull)));
   }));
   return out;
 }
@@ -798,6 +925,14 @@ function dropName(store, uid, other) {
   writeNames(store, uid, names);
 }
 
+/** 켤 때와 돌아왔을 때 보는 것만(update200): 친구 기능을 켰는지(profile)와 받은 요청 수(빨간 점). friends() 는 친구마다 둘씩 읽으니 친구 화면에서만 부른다 */
+export async function friendNews() {
+  const uid = await me();
+  const { db, F } = await load();
+  const [p, got] = await Promise.all([profile(), readDocs(F, F.query(F.collection(db, "requests"), F.where("to", "==", uid), F.where("state", "==", "pending")))]);
+  return { profile: p, incoming: got.docs.length };
+}
+
 export async function friends({ store = null } = {}) {
   const uid = await me();
   const { db, F } = await load();
@@ -809,7 +944,7 @@ export async function friends({ store = null } = {}) {
   ]);
   const rows = [...sent.docs.map((d) => d.data()), ...got.docs.map((d) => d.data())];
   const blocked = blocks.docs.map((d) => d.id);
-  const names = await people([...rows.map((r) => (r.from === uid ? r.to : r.from)), ...blocked]);
+  const names = await people([...rows.map((r) => (r.from === uid ? r.to : r.from)), ...blocked], readNames(store, uid));
   const row = (other) => ({ uid: other, ...(names.get(other) || { nick: "", tag: "", school: false }) });
   const out = { friends: [], incoming: [], outgoing: [], blocked: blocked.map(row) };
   const seen = new Set();
@@ -845,6 +980,7 @@ export async function setFriendName(store, other, name) {
     throw err("FAILED", { cause: e });
   }
   if (!p) throw err("NOT_FOUND");
+  remember(other, p); // 방금 읽은 닉네임으로: 아래 base 와 어긋나면 친구 목록이 붙인 이름을 지운다
   const clean = cleanFriendName(name), names = readNames(store, uid);
   if (!clean || clean === p.nick) delete names[other];
   else names[other] = { name: clean, base: p.nick, at: new Date().toISOString() };
@@ -865,9 +1001,9 @@ async function lookup(text) {
 
 export async function find(text) {
   const other = await lookup(text);
-  const p = await readProfile(other).catch(orNull);
+  const p = remember(other, await readProfile(other).catch(orNull));
   if (!p) throw err("NOT_FOUND");
-  return { uid: other, nick: p.nick, tag: p.tag, school: p.school === true };
+  return { uid: other, ...p };
 }
 
 export async function request(text) {
@@ -1062,10 +1198,17 @@ async function loginIsOld(user) {
 }
 
 export async function deleteAccount({ store = null } = {}) {
+  await me();
+  const { auth } = await load();
+  // 다시 로그인은 지우기 전에 묻는다(update202, QA 12/16): 다 지운 뒤에 물으면 그 창을 닫았을 때 서버 자료만 없어지고 계정은 남는다.
+  // 차례를 기다리기 전이기도 하다: 구글 창은 누른 자리에서 바로 열어야 브라우저가 막지 않는다
+  if ((await loginIsOld(auth.currentUser)) && !(await google(true))) throw err("CANCELLED");
+  return inTurn(() => removeAccount(store)); // 하고 있는 맞추기가 끝난 뒤에: 지우는 사이에 올린 것이 서버에 남지 않게(update200)
+}
+
+async function removeAccount(store) {
   const uid = await me();
   const { db, F, auth, A } = await load();
-  // 다시 로그인은 지우기 전에 묻는다(update202, QA 12/16): 다 지운 뒤에 물으면 그 창을 닫았을 때 서버 자료만 없어지고 계정은 남는다
-  if ((await loginIsOld(auth.currentUser)) && !(await google(true))) throw err("CANCELLED");
   // 읽을 것을 다 읽은 뒤에 지운다(update198): 읽다가 막히면 아무것도 지우지 않은 채로 실패하고, 다시 누르면 처음부터 한다
   const p = await readProfile(uid);
   const mine = async (ref) => { const s = await readDoc(F, ref).catch(orNull); return !!(s && s.exists() && s.data().uid === uid); };
@@ -1095,7 +1238,7 @@ export async function deleteAccount({ store = null } = {}) {
   last.delete(F.doc(db, "users", uid));
   await last.commit();
   writeNames(store, uid, {}); // 이 기기의 친구 이름(update166)
-  if (store) dropKey(store, namesSyncKey(uid)); // 친구 이름 맞추기 기록(update174)
+  if (store) for (const k of [namesSyncKey(uid), SEEN_KEY]) dropKey(store, k); // 친구 이름 맞추기 기록(update174), 서버에 있던 것(update200)
   try {
     await A.deleteUser(auth.currentUser);
   } catch (e) {
