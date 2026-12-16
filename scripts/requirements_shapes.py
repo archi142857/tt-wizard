@@ -456,7 +456,7 @@ def _asia_deep(r, ctx):
     """동양사학전공 심화전공: 아시아사세미나나 아시아사특강 하나와 중국사·일본사 밖의 지역 하나. 전에는 목록에 앞 두 과목만 있어서 둘을 다 들어야 찼다"""
     other = [{"code": c, "name": n, "credits": 3} for c, n in ASIA_ELSEWHERE.items()]
     return [_groups([_group("아시아사세미나 또는 아시아사특강", _pick(r, "아시아사세미나", "아시아사특강"), min_count=1),
-                     _group("중국사·일본사 이외 지역 교과목", other, min_count=1)], count=2, credits=6)]
+                     _group("중국사와 일본사 이외 지역 교과목", other, min_count=1)], count=2, credits=6)]
 
 
 def _math_teaching(r, ctx):
@@ -644,7 +644,7 @@ SHAPES = {
     "edu-his-topical": _must("분류사 및 특수사", ("한국문화사, 한국사회경제사", ["700.322A", "712.316"])),
     "ah-deep": _asia_deep, "bse-track": _bse_track, "ems-intro": _all, "ems-thesis": _all, "forestenv-intro": _all, "vewd-thesis": _all, "ab-thesis": _ab_thesis,
     "edu-pe-theory-a": _plain, "vd-capstone": _pairs, "id-capstone": _pairs, "cse-naegyu": _cse_rules,
-    "ece-sel": _since(2020, _must("선택전선", ("창의공학설계", ["400.018"]))),
+    "ece-sel": _since(2020, _must("지정 전공선택", ("창의공학설계", ["400.018"]))),
     ("p-923b6f9e", "korean-req-elective"): _korean_elective, ("p-13df6045", "korean-req-elective"): _korean_analysis,
     # 전공 학점 합
     "cse-parallel": _since(2020, _partner(45, 48, lambda y: 48)), "ece-parallel": _since(2020, _partner(45, 48, _ece_designed)),

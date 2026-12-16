@@ -72,7 +72,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "러시아학입문 포함 21학점 이상",
+     "text": "전공 학점: 러시아학입문을 포함해 21학점 이상",
      "min_count": 1,
      "min_credits": 21,
      "courses": [
@@ -93,7 +93,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "SNULT 러시아어 50점 이상, 또는 중급·고급 러시아어 강좌 6학점 이상(B- 이상)",
+     "text": "SNULT 러시아어 50점 이상, 또는 중급이나 고급 러시아어 강좌 6학점 이상(B- 이상)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -108,7 +108,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "연계전공 개설 교과목 6학점(2과목) 이상, 인문대학·사회과학대학 개설 교과목 각 6학점(2과목) 이상",
+     "text": "연계전공 개설 교과목 6학점(2과목) 이상, 인문대학과 사회과학대학 개설 교과목 각 6학점(2과목) 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [

@@ -233,7 +233,7 @@ def test_computer_science_rows():
         assert (total["min_credits"], total["name"], total["text"]) == (21, "부전공 전체 학점", minor["text"]) and "minor-total" not in at and "note" not in total["sum"]
         late = v["entry_years"][0] >= 2024
         assert ("부전공(2024~2026학번)" in minor["text"]) == late and ("2024학번 이후 기준을 선택하면" in minor["text"]) == (not late)
-        assert "공과대학 공통 과목 제외" in minor["text"] and ("공대 공통 제외" in at["cse-double"]["text"] or "공대 공통교과목 제외" in at["cse-double"]["text"])
+        assert all("공과대학 공통 과목 제외" in at[x]["text"] for x in ("cse-minor", "cse-double"))
         codes = {c["code"] for c in common["courses"]}
         assert common["status"] == "확인" and "M2177.004300" not in codes
         assert (len(codes) == 50 and six | four <= codes and common["min_credits"] == 3) if new else (codes == six and common["min_count"] == 1)

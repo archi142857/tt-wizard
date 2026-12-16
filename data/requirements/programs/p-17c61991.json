@@ -194,7 +194,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "경제: 경제원론 1·미시경제이론 중 3학점 이상",
+     "text": "경제: 경제원론 1, 미시경제이론 중 3학점 이상",
      "min_count": null,
      "min_credits": 3,
      "courses": [
@@ -220,7 +220,7 @@
      "applies_to": [
       "double"
      ],
-     "text": "경제: 경제원론 2·거시경제이론 중 3학점 이상",
+     "text": "경제: 경제원론 2, 거시경제이론 중 3학점 이상",
      "min_count": null,
      "min_credits": 3,
      "courses": [

@@ -337,7 +337,7 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "전공학점 39학점 중 인류학과 개설과목 30학점 이상",
+     "text": "인류학과 개설 과목: 전공 39학점 중 30학점 이상",
      "min_count": null,
      "min_credits": 30,
      "courses": [],
@@ -434,7 +434,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문·졸업시험 요건",
+     "text": "졸업논문과 졸업시험 요건",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -540,7 +540,7 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "전공학점 39학점 중 인류학과 개설과목 30학점 이상",
+     "text": "인류학과 개설 과목: 전공 39학점 중 30학점 이상",
      "min_count": null,
      "min_credits": 30,
      "courses": [],
@@ -685,7 +685,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문·졸업시험 요건",
+     "text": "졸업논문과 졸업시험 요건",
      "min_count": null,
      "min_credits": null,
      "courses": [],
