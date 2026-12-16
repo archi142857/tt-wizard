@@ -7609,8 +7609,10 @@ function fitAddSheet() {
   const a = document.activeElement;
   const kb = !!vv && coarsePointer.matches && addSheet.contains(a) && typingField(a) && fullH - viewH() > 120;
   if (kb) {
-    addSheet.style.setProperty("--kb-top", `${Math.round(vv.offsetTop)}px`);
-    addSheet.style.setProperty("--kb-h", `${Math.round(vv.height)}px`);
+    // 앱에서는 창이 줄 때 보이는 높이가 키보드만큼 한 번 더 줄었다가 돌아온다(914 → 242 → 578). 그대로 따르면 시트가 잠깐 짧아져 뒤의 시간표가 비친다(QA 12/17): 창이 줄었으면 창에 맞춘다
+    const own = fullH - window.innerHeight > 120;
+    addSheet.style.setProperty("--kb-top", `${own ? 0 : Math.round(vv.offsetTop)}px`);
+    addSheet.style.setProperty("--kb-h", `${own ? window.innerHeight : Math.round(vv.height)}px`);
   }
   addSheet.classList.toggle("is-kb", kb);
   // 키보드가 떠 있는 동안(시간표를 가렸다) 넣은 것은 내려간 뒤 그 자리로(iOS 는 행을 눌러도 검색창에서 초점이 떠나지 않아 키보드가 그대로다)
@@ -7772,6 +7774,16 @@ let scheme = ((v) => (SCHEMES.some(([id]) => id === v) ? v : "system"))(store.ge
 /** 이벤트 테마가 아닐 때 다크로 그리나: 다크를 골랐거나, 기본(기기 설정)이고 기기가 다크 */
 const darkNow = () => scheme === "dark" || (scheme === "system" && SYSTEM_DARK.matches);
 let themedBars = false; // 스토어 앱의 시스템 바 글자색을 테마·고른 라이트·다크에 맞춰 바꿔 두었는지
+let pageColor = BASE_BAR[0]; // 지금 바탕색(#RRGGBB)
+/** 스토어 앱의 키보드 자리 색: 키보드가 올라오는 동안 그 자리에 앱 창의 바탕이 보인다. 시작 화면 색으로 두면 크리스마스에서 그만큼만 밝게 깔린다(사용자 12/16). 내려가는 동안은 style.css 의 is-typing 바탕이 맡는다.
+ *  화면 맨 아래에 닿는 면에 맞춘다: 폰의 바닥 시트가 열려 있으면 시트 색, 아니면 바탕색. setStyle 이 창 바탕을 되돌리니 늘 그 뒤에 부른다. 이 함수가 없는 옛 앱에서는 아무 일도 없다 */
+function paintBackdrop() {
+  const app = IN_APP && window.TTW_APP;
+  if (!app || !app.setBackdrop) return;
+  const low = matchMedia("(max-width: 37.4375em)").matches && document.querySelector("dialog.sheet:not(.ask)[open]");
+  const rgb = low ? (getComputedStyle(low).backgroundColor.match(/^rgb\((\d+), (\d+), (\d+)\)$/) || []).slice(1) : [];
+  app.setBackdrop(rgb.length ? `#${rgb.map((v) => Number(v).toString(16).padStart(2, "0")).join("")}` : pageColor);
+}
 function applyTheme(on) {
   const t = on ? season : null, root = document.documentElement, dark = darkNow(), forced = scheme !== "system";
   const wasXmas = root.dataset.theme === "xmas";
@@ -7791,6 +7803,8 @@ function applyTheme(on) {
     themedBars = !!t || forced;
     try { capacitor.Plugins.SystemBars.setStyle({ style: t ? t.bars : forced ? (dark ? "DARK" : "LIGHT") : "DEFAULT" }).catch(() => null); } catch { /* 없으면 그대로 둔다 */ }
   }
+  pageColor = bar || BASE_BAR[dark ? 1 : 0];
+  paintBackdrop();
   mapColorCache = null; // 테마를 켜고 끄거나 라이트·다크가 바뀌면 지도 색도 바뀐다
   for (const mp of [maps.small, maps.full]) if (mp) mp.base.refresh();
   sleighSoon(); // 크리스마스 썰매 그림
@@ -8811,8 +8825,13 @@ async function renderGrad() {
   const others = anyGrade ? counted.slice(1).map((p) => ({ short: progShort(p.id), gpa: R.gpa(recs, { sameCourse: same, isMajor: majorOf(p), finalTerms: true }).major })) : [];
   // 요건 시트의 체크박스: 시간표·직접 넣은 과목으로 들은 것(끌 수 없음, 그 학기)과 체크로만 들은 것
   const fixed = new Map(R.tidyRecords(recs, same).courses.filter((c) => !c.failed).map((c) => [c.key, c]));
-  gradNow = { v, base, picks: counted, records: recs, all: records, view, taken, grades, others, cur, cal, prim, same, fixed }; // cal: 학기 자료(못 받았으면 null)
-  const g = gradStore();
+  const g = gradStore(), now = { v, base, picks: counted, records: recs, all: records, view, taken, grades, others, cur, cal, prim, same, fixed }; // cal: 학기 자료(못 받았으면 null)
+  // 담은 과목이 바뀌어 로드맵을 새로 짜야 하면 앞서 그린 것을 둔 채 탭부터 바꿔 보이고 짠다(짜는 동안 화면이 멈춰 누른 탭이 늦게 바뀌었다)
+  if (g.view === "next" && gradNow && rmKept && rmKept.inputs !== rmInputs(now)) {
+    await nextPaint();
+    if (seq !== gradSeq) return;
+  }
+  gradNow = now;
   const had = body.contains(document.activeElement) ? document.activeElement.dataset.gk : null;
   body.replaceChildren(
     h("div", { class: "gr-head" }, h("div", { class: "t" }, h("span", { class: "sem" }, deptLabel(v)), h("span", { class: "nm" }, `이수 학점 ${view.total}`))),
@@ -9193,7 +9212,15 @@ function rmDef(pid, rid) {
   const p = gradNow.picks.find((x) => x.program.id === pid);
   return p ? [...(p.version.requirements || []), ...((p.own && p.own.requirements) || [])].find((x) => String(x.id) === String(rid)) || null : null;
 }
-/** 로드맵(받아 둔 자료로 바로 짠다). 자료가 아직 없으면 null. 같은 조건이면 이 그림(gradNow)에서 한 번만.
+// 지난번에 짠 로드맵(gradNow.rm 과 같은 것). 졸업 요건 탭은 들어올 때마다 새로 그리지만(renderGrad) 넣는 값이 그대로면 로드맵은 이것을 그대로 쓴다: 짜는 동안은 화면이 멈추고
+// (빠른 폰 0.4초, 느린 폰 1초 남짓) 띠의 글이 빠졌다 다시 붙어, 탭을 오갈 때마다 깜빡였다(사용자 12/16 '탭이 깜빡이는데', QA 12/17)
+let rmKept = null;
+/** 로드맵에 넣는 졸업 요건 탭의 값(학과와 학번, 수강한 과목, 고른 판, 채웠다고 한 요건, TEPS, 지금 학기). 이것과 조건(rmPlan 의 key)이 같으면 로드맵도 같다 */
+function rmInputs({ v, all, cur, cal }) {
+  const g = gradStore();
+  return JSON.stringify([v, all, g.versions, g.gpaOk, g.rowOk, g.teps, cur, !!cal]);
+}
+/** 로드맵(받아 둔 자료로 바로 짠다). 자료가 아직 없으면 null. 넣는 값과 조건이 그대로면 다시 짜지 않는다(rmKept).
  *  과정 줄은 요건 보기와 같은 셈인 gradView 의 plan, 들은 과목은 그 taken, 얻은 학점은 그 total(백엔드 update172) */
 function rmPlan() {
   const bt = rmBasisTerms(), { from, to } = rmTerms(), real = rmReal(from);
@@ -9201,6 +9228,8 @@ function rmPlan() {
   const { v, base, picks, view, same, cur, cal } = gradNow, { cap, moves } = rmStore(), at = rmGradeAt(), today = kstToday();
   const key = [JSON.stringify(moves), from, to, cap, bt[1], bt[2], bt.S, bt.W, real, at ? `${at.year}:${at.grade}` : "", today].join("|");
   if (gradNow.rm && gradNow.rm.key === key) return gradNow.rm.plan;
+  const inputs = rmInputs(gradNow);
+  if (rmKept && rmKept.key === key && rmKept.inputs === inputs) return (gradNow.rm = rmKept).plan;
   const main = picks[0];
   // 계절학기(백엔드 update175, 사용자 12/3 '계절학기도 넣어줘야 함'): 정규 학기에 못 넣는 것만 학기당 9학점까지, 쓴 계절학기만 장이 된다(목표 학기 바로 뒤 계절학기까지).
   // 첫 학기 바로 앞 계절학기는 지금 학기(now) 뒤이고 그 수강신청이 오늘(today)까지 끝나지 않았으면 첫 장이 될 수 있다(학기 자료 calendar 의 신청 기간, 백엔드 update177 seasonOpen,
@@ -9226,7 +9255,7 @@ function rmPlan() {
       plan = R.planRoadmap(view.plan || [], opts);
     }
   }
-  gradNow.rm = { key, plan, opts, early: undefined }; // early: 가장 이른 목표({ to } | null, 셈하기 전 undefined. rmFindEarly)
+  gradNow.rm = rmKept = { key, inputs, plan, opts, early: undefined }; // early: 가장 이른 목표({ to } | null, 셈하기 전 undefined. rmFindEarly)
   // 졸업 판정 띠는 제목, 글, 버튼을 한 번에 그린다(디자인 184판): 다 넣지 못했으면 그리기 전에 가장 이른 목표를 셈한다. 500ms 를 넘기면 그만두고 제목만 먼저 그린다(rmEarliest)
   if (plan.ok === false) rmFindEarly(gradNow.rm, performance.now() + 500);
   // 시간표 짜기로 연 과목 추가의 남은 요건 과목(기본 순)은 로드맵 첫 정규 학기 장의 과목부터(179·180판. reqRows. 첫 장이 계절학기일 수 있다)
@@ -9338,6 +9367,7 @@ function rmEarliest() {
   if (!r || r.plan.ok !== false || r.early !== undefined || r.later) return;
   r.later = true;
   nextPaint().then(() => {
+    r.later = false; // 여기서 그만둬도 이것을 다시 쓸 때(rmKept) 다시 셈한다
     if (!gradNow || gradNow.rm !== r) return; // 그사이 다시 짰다(그 짠 것이 다시 부른다)
     rmFindEarly(r);
     paintRmShort();
@@ -9540,7 +9570,7 @@ const RM_BOX = { w: 124, gap: 26, h: 52, lane: 10, tier: 12, sub: 22, in: 6, out
 const RM_START = 36; // 처음 보이는 칸의 왼쪽이 창에서 놓이는 자리: 앞 칸 끝이 10 걸친다
 const RM_RING = { ge: "gen", major: "elec", free: "etc" }; // 자리의 점선 색(풀이와 같다)
 const rmIsCls = (x, k) => (x.ring ? x.ring === k && k !== "etc" : clsKey(x.cls) === k); // 그 교과구분인가. 교양 자리는 교양, 전공 자리는 전선(일반선택 자리는 이름이 말해 준다)
-const RM_KEYS = [["must", "필수 선이수"], ["rec", "권장 선이수"], ...CLS_GROUPS.map(([name, k]) => [k, name]), ["slot", "고를 과목"], ["taken", "수강한 과목"]]; // 풀이. 누르면 그것만 남는다
+const RM_KEYS = [[...CLS_GROUPS.map(([name, k]) => [k, name]), ["slot", "고를 과목"], ["taken", "수강한 과목"]], [["must", "필수 선이수"], ["rec", "권장 선이수"]]]; // 풀이. 누르면 그것만 남는다. 과목 묶음과 선이수 묶음(사용자 12/16 '줄로 내용이 분리가 되도록'. 폰은 두 줄, 넓으면 한 줄)
 /** 판에 놓을 것. cols: 정규 학기마다 { term, name, past, gap: 빈 지난 학기면 '지난 학기'나 '이번 학기', credits, items, season: { term, name, when: 학년을 붙인 이름, credits, items } | null }, items: 번호(id) 차례,
  *  ties: 선이수 [앞 s → 뒤 z](must: 필수. 엔진 must, 없으면 권장), links: 그 가운데 선을 긋는 것(옮겨서 앞뒤가 뒤집힌 것은 긋지 않는다, 197판), lay: 줄 배치.
  *  화면과 그림이 같이 쓰고 같은 로드맵이면 한 번만 셈한다 */
@@ -9636,8 +9666,8 @@ function rmMapView(plan) {
   const d = rmMapOf(plan), { cols, items, links, lay } = d;
   const has = (k) => (k === "must" ? links.some((l) => l.must) : k === "rec" ? links.some((l) => !l.must) : k === "slot" ? items.some((x) => x.ring) : k === "taken" ? items.some((x) => x.taken) : items.some((x) => rmIsCls(x, k)));
   const line = (must) => { const [w, long, wide] = must ? RM_MUST : RM_REC, p = [[0, 6], [30, 6]]; return svg(`<svg class="rm-ln" width="30" height="12" viewBox="0 0 30 12" aria-hidden="true"><path class="${must ? "must" : "rec"}" d="${rmPath(p, 0, long - 1)}" stroke-width="${w}"/><path class="tip ${must ? "must" : "rec"}" d="${rmTip(p, long, wide)}"/></svg>`); };
-  const key = h("div", { class: "rm-key", role: "group", "aria-label": "골라 보기" }, RM_KEYS.filter(([k]) => has(k)).map(([k, name]) => h("button", { type: "button", "data-rmk": k, "data-gk": `rmk:${k}`, "aria-pressed": "false" },
-    k === "must" || k === "rec" ? line(k === "must") : h("span", { class: `sw${k === "slot" ? " is-slot" : k === "taken" ? " is-taken" : ""}`, "aria-hidden": "true", style: k === "slot" || k === "taken" ? {} : { background: `var(--cls-${k}-bg)`, "border-color": `var(--cls-${k})` } }), name)));
+  const key = h("div", { class: "rm-key", role: "group", "aria-label": "골라 보기" }, RM_KEYS.map((row) => row.filter(([k]) => has(k))).filter((row) => row.length).map((row) => h("div", {}, row.map(([k, name]) => h("button", { type: "button", "data-rmk": k, "data-gk": `rmk:${k}`, "aria-pressed": "false" },
+    k === "must" || k === "rec" ? line(k === "must") : h("span", { class: `sw${k === "slot" ? " is-slot" : k === "taken" ? " is-taken" : ""}`, "aria-hidden": "true", style: k === "slot" || k === "taken" ? {} : { background: `var(--cls-${k}-bg)`, "border-color": `var(--cls-${k})` } }), name)))));
   const say = (x) => { // 선은 보이기만 하니 읽는 글에 선이수를 넣는다
     const ins = rmIns(d, x.id), part = (must, t) => { const xs = rmNames(d, ins.filter((l) => l.must === must), "s"); return xs.length ? `${t} 선이수 ${xs.join(", ")}` : ""; };
     return [x.ring ? `${x.name} 자리` : x.name, ...(x.warn || []).map(rmBarText), fmtCredit(x.credits), x.taken ? "수강한 과목" : x.label, ...rmTags(x), part(true, "필수"), part(false, "권장")].filter(Boolean).join(", ");
@@ -13154,7 +13184,7 @@ async function fbSendApp() {
     clearFeedback(src);
     const say = () => showSnackbar(src ? "출처를 보냈어요" : "의견을 보냈어요");
     if (!here) { say(); return; } // 이미 떠났으면 화면은 두고 스낵바만
-    // 정보로(뒤로와 같은 교차 페이드), 초점은 '의견 보내기' 행. 스낵바는 화면이 다 바뀐 뒤에
+    // 정보로(뒤로와 같다), 초점은 '의견 보내기' 행. 스낵바는 화면이 다 바뀐 뒤에
     const row = $("view-info").querySelector('[data-info="feedback"]');
     if (row) openers[`${tab}:feedback`] = row;
     backThen(say);
@@ -13220,7 +13250,7 @@ function renderFeedback() {
 // 보낸다(routeTt). 정보(정보 → 자료 출처·의견 보내기·개발자 정보·오픈소스 라이선스)는
 // 탭과 같은 층의 셋째 묶음 'info' 다(10/23 사용자: 시간표 탭에서 정보를 열고 동선 탐색에 다녀오면 시간표 탭에 정보가 다시 떴다. "이걸 다 동일한 층위로 맞춰줘").
 // 탭처럼 제 화면 더미(stacks.info)와 스크롤 자리를 기억하고, 탭을 누르면 그 탭의 화면으로 가며(정보는 어느 탭에도 쌓이지 않는다), 열 때와 나갈 때는 탭을
-// 바꿀 때처럼 교차 페이드다. 막대·사이드바에서는 정보에 있는 동안 세 탭 모두 고르지 않은 모양이고 컴퓨터 사이드바의 '정보'가 고른 모양이다.
+// 바꿀 때처럼 바로 바뀐다. 막대·사이드바에서는 정보에 있는 동안 세 탭 모두 고르지 않은 모양이고 컴퓨터 사이드바의 '정보'가 고른 모양이다.
 // 화면만 기록(pushState)을 남기고 탭 바꾸기, 요일 탭, 순위 선택, 시트는 남기지 않는다. 탭마다 쌓인 화면(stacks)과 스크롤 자리를 기억한다.
 // 기록은 늘 [켤 때 연 탭의 첫 화면, (다른 탭이면 그 탭의 첫 화면), 그 탭에 쌓인 화면 …]이다: 탭을 바꾸면 기록을 첫 화면까지 되감고(history.go) 새 탭의
 // 것을 다시 쌓는다. 그래서 탭의 첫 화면에서 뒤로 가면 켤 때 연 탭의 첫 화면, 거기서 뒤로 가면 앱을 나간다(안드로이드 원칙. 스토어 앱의 뒤로 가기는
@@ -13366,7 +13396,7 @@ for (const nav of document.querySelectorAll(".tabbar, .sidebar nav")) {
 }
 // ---- 탭 사이 밀어 넘기기(11/16 사용자: "탭마다 넘기는 건 스와이프가 가능하게 해줘"). 디자인 규칙은 지도 끌기·iOS 뒤로 가기와 겹친다고 빼 두었던 것이라 겹치는 곳은 넘기지 않는다.
 // 아래 탭 막대가 보일 때(폰·태블릿) 탭의 첫 화면을 손가락으로 옆으로 밀면 옆 탭으로: 왼쪽으로 밀면 막대의 오른쪽 탭, 오른쪽으로 밀면 왼쪽 탭(양 끝에서는 그대로).
-// 화면은 손가락을 따라오지 않고, 다 밀면 새 화면이 민 쪽에서 들어온다(swipeDir). 가로로 56px(폭의 18%가 더 크면 그만큼) 넘게, 세로보다 두 배 가까이 길게 밀어야 한다.
+// 화면은 손가락을 따라오지 않고, 다 밀면 탭을 누른 것처럼 바로 바뀐다(transition). 가로로 56px(폭의 18%가 더 크면 그만큼) 넘게, 세로보다 두 배 가까이 길게 밀어야 한다.
 // 넘기지 않는 것: 화면 양 가장자리 24px 에서 시작한 몸짓(기기의 뒤로 가기), 지도, 옆으로 스크롤되는 것, 입력칸·선택칸, 시트·팝업이 열렸을 때, 처음 화면, 하위 화면,
 // 세로 스크롤로 시작했거나 그새 화면이 스크롤된 몸짓, 손가락 둘, 글자를 고르는 중. 탭 단추로도 다 된다(밀기로만 되는 것은 없다)
 const SWIPE_EDGE = 24;
@@ -13414,8 +13444,6 @@ document.addEventListener("touchend", () => {
   if (!swipeOk()) return; // 그새 시트가 열렸거나 화면이 바뀌었다
   const keys = tabList(), next = keys[keys.indexOf(tab) + (dx < 0 ? 1 : -1)];
   if (!next) return;
-  swipeDir = dx < 0 ? 1 : -1;
-  setTimeout(() => { swipeDir = 0; }, 1000); // 탭을 못 바꿨으면(되감는 중 등) 다음 전환에 남지 않게
   switchTab(next);
 });
 document.addEventListener("touchcancel", () => { tabSwipe = null; });
@@ -13504,27 +13532,29 @@ function jumpVeil(on) {
   if (on) { document.documentElement.dataset.jump = ""; jumpTimer = setTimeout(() => jumpVeil(false), 600); }
   else delete document.documentElement.dataset.jump;
 }
-/** View Transitions 가 되면 결과 화면(지도, 결과 화면에서 연 자료 출처)이 24px 옆에서 밀려 들어오고(300ms), 뒤로 갈 때는 반대로(200ms),
- *  탭을 바꾸면(정보 묶음 안도) 교차 페이드(150ms). 안 되면 바로 바뀐다. */
+/** View Transitions 가 되면 결과 화면(지도, 결과 화면에서 연 자료 출처)이 24px 옆에서 밀려 들어오고(300ms), 뒤로 갈 때는 반대로(200ms). 안 되면 바로 바뀐다.
+ *  탭을 바꾸면(누르기와 밀어 넘기기, 정보 묶음 안, 넓은 화면의 내 시간표 ↔ 과목 추가) 움직이지 않고 바로 바꾼다. 12/16 까지의 교차 페이드와 밀려 들어오기는 온 화면 그림을
+ *  두 장 겹치느라 폰의 그림 자리가 모자라면 한두 장면이 빈 채로 나왔다(사용자 12/16 '탭이 깜빡이는데 … 고질적으로 문제가 있음'. QA 12/17: 바쁜 폰에서 탭 25번에 12번, 고친 뒤 56번에 1번.
+ *  겹치지 않고 내용만 미끄러뜨려도 끝날 때 빈다) */
 let snapUntil = 0; // 이때(ms)까지 화면 바꾸기를 움직이지 않는다: 홈 화면 위젯에서 그 요일 지도로 가는 동안(routeDay. 내 시간표 → 탐색 → 결과 → 지도)
-let swipeDir = 0; // 탭 사이 밀어 넘기기로 바꾸는 중: 1 다음 탭, -1 앞 탭(아래 '탭 사이 밀어 넘기기'. 다음 탭 전환이 쓰고 비운다)
 let viewDone = Promise.resolve(); // 마지막 화면 전환의 화면 바꾸기(apply)가 끝나면 풀린다. routeDay 가 기다린다(늦게 도는 apply 가 바로 바꾼 화면을 덮지 않게). switchTab 의 after 도
 // 사파리 엔진(아이폰의 모든 브라우저, 맥의 Safari)에서는 움직이지 않고 바로 바꾼다: 화면이 바뀌는 동안 내용이 들어와 길이가 달라지면 페이지가 죽는다
 // (QA 12/15, 윈도우용 WebKit 27.2. 졸업 요건 탭은 누를 때마다, 시간표 탭은 돌아올 때 42번에 18번. 움직임을 끄면 죽지 않는다)
 const WEBKIT = /AppleWebKit\//.test(navigator.userAgent) && !/Chrom(?:e|ium)\//.test(navigator.userAgent);
-let navRun = 0; // 화면 전환의 차례(앞 전환이 끝나며 다음 전환의 표시를 지우지 않게)
+let navNow = null; // 도는 중인 화면 전환 { t, wait: 화면 바꾸기(apply)가 아직 안 돌았나 }. 없으면 null
 function transition(apply, dir, name = "") {
-  const swiped = dir === "tab" ? swipeDir : 0; // 탭 사이 밀어 넘기기면 새 화면이 민 쪽에서 들어온다(style.css swipe-next·swipe-prev)
-  swipeDir = 0;
-  if (dir === "init" || WEBKIT || Date.now() < snapUntil || !document.startViewTransition || reduceMotion.matches || document.visibilityState !== "visible") { apply(); return; }
-  const root = document.documentElement, run = ++navRun;
-  if (swiped) dir = swiped > 0 ? "swipe-next" : "swipe-prev";
+  if (dir === "init" || dir === "tab" || WEBKIT || Date.now() < snapUntil || !document.startViewTransition || reduceMotion.matches || document.visibilityState !== "visible") {
+    if (navNow) navNow.t.skipTransition(); // 앞 화면이 들어오는 중이면 그만 움직인다
+    if (navNow && navNow.wait) viewDone = viewDone.then(apply); else apply(); // 그 apply 가 아직이면 그 뒤에(먼저 바꾸면 늦게 도는 그것이 이 화면을 덮는다)
+    return;
+  }
+  const root = document.documentElement;
   root.dataset.nav = dir;
   root.toggleAttribute("data-nav-full", name === "map" || screen === "map"); // 사이드바까지 덮는 화면으로 가거나 거기서 온다(style.css)
-  const t = document.startViewTransition(apply);
-  viewDone = t.updateCallbackDone.catch(() => null);
+  const t = document.startViewTransition(apply), me = navNow = { t, wait: true };
+  viewDone = t.updateCallbackDone.catch(() => null).then(() => { me.wait = false; });
   t.ready.catch(() => null); // 바로 다음 전환이 이 전환을 건너뛰면 ready 가 거부된다('Transition was skipped'). 화면은 같고 콘솔만 조용히(백엔드 update134 참고)
-  const done = () => { if (run === navRun) { delete root.dataset.nav; delete root.dataset.navFull; } };
+  const done = () => { if (navNow === me) { navNow = null; delete root.dataset.nav; delete root.dataset.navFull; } }; // 그새 다음 전환이 시작했으면 그 표시를 두어야 한다
   t.finished.then(done, done);
 }
 
@@ -13536,7 +13566,7 @@ function showView(name, dir, extra = {}) {
   if ((name === "result" || name === "map") && !state.result) name = ROOT[tab]; // 결과가 지워졌다(학기를 바꿨다)
   if (name !== "input" || screen === "result") cancelCompute(); // 결과 화면을 떠나면 이어 찾던 것도 멈춘다
   const from = screen;
-  // 넓은 화면에서 내 시간표 ↔ 과목 추가: 같은 화면의 오른쪽 칸만 바뀐다. 옆으로 밀지 않고 교차 페이드(탭 바꾸기와 같은 dur-fade), 스크롤 자리도 그대로
+  // 넓은 화면에서 내 시간표 ↔ 과목 추가: 같은 화면의 오른쪽 칸만 바뀐다. 탭을 바꿀 때처럼 움직이지 않고 바로, 스크롤 자리도 그대로
   const swap = dir !== "tab" && dir !== "init" && splitAdd() && screenTab === tab && ((from === "mine" && name === "add") || (from === "add" && name === "mine"));
   scrollOf[`${screenTab}:${from}`] = window.scrollY;
   if (from === "input") store.set("scroll", window.scrollY);
@@ -13583,7 +13613,7 @@ function showView(name, dir, extra = {}) {
     sleighSoon(); // 폰 내 시간표 상단 바의 썰매(돌아온 스크롤 자리)
     if (firstScreen(from) && !firstScreen(name)) setTimeout(launchNotices, 400); // 처음 화면들이 끝났다: 켤 때 알림 차례(177판)
   };
-  // 정보 묶음 안(정보 ↔ 자료 출처·의견 보내기·개발자 정보·오픈소스 라이선스)도 옆으로 밀지 않고 교차 페이드(10/23 저녁 사용자: "정보탭 누를 때 화면 살짝 옆으로 흔들리는 것도
+  // 정보 묶음 안(정보 ↔ 자료 출처·의견 보내기·개발자 정보·오픈소스 라이선스)도 옆으로 밀지 않고 바로 바꾼다(10/23 저녁 사용자: "정보탭 누를 때 화면 살짝 옆으로 흔들리는 것도
   // 빼줘". 정보는 탭과 같은 층이라 탭을 바꿀 때와 같다). 결과 화면에서 연 자료 출처(탐색 탭)는 그대로 민다
   const inInfo = tab === "info" && screenTab === "info" && (dir === "forward" || dir === "back");
   transition(apply, swap || inInfo ? "tab" : dir, name);
@@ -13916,6 +13946,7 @@ const vv = window.visualViewport;
 const viewH = () => (vv ? vv.height * vv.scale : window.innerHeight);
 let fullH = 0; // 키보드 없을 때의 높이. 화면을 돌리면 다시 잰다
 let typingGrace = 0; // 초점을 받은 뒤 키보드가 올라오는 동안(버튼이 키보드를 따라 올라왔다 사라지지 않게 먼저 숨긴다)
+let typingLeave = 0; // 초점을 잃은 뒤 키보드가 내려가는 동안(버튼과 탭 막대가 키보드 위에 먼저 나와 화면 가운데에 떠 있지 않게, QA 12/17)
 const typingField = (el) => !!el && ((el.tagName === "INPUT" && /^(search|text|url)$/.test(el.type)) || el.tagName === "TEXTAREA");
 // 앱은 키보드가 올라오는 사이 보이는 높이가 잠깐 몇 px 로 잡힐 때가 있고, 브라우저가 그 높이에 맞춰 밀면 쓰려던 칸이 화면 위로 사라진다(QA 12/15). 높이가 멈춘 뒤 칸이
 // 가려져 있으면 다시 보이게 한다. 키보드가 막 올라왔을 때와 목록을 열 때만 하고, 그새 화면에 손을 대면 그만둔다(스크롤한 것을 되돌리지 않게)
@@ -13939,13 +13970,14 @@ function updateTyping() {
   if (cur > fullH) fullH = cur;
   if (lastH - cur > 120) seeUntil = performance.now() + 1500; // 키보드가 올라온다
   lastH = cur;
-  const typing = typingField(document.activeElement) && coarsePointer.matches && (fullH - cur > 120 || performance.now() < typingGrace);
-  document.body.classList.toggle("is-typing", typing);
+  const up = fullH - cur > 120, body = document.body.classList, now = performance.now(); // up: 키보드가 떠 있다
+  const typing = coarsePointer.matches && (typingField(document.activeElement) ? up || now < typingGrace : up && body.contains("is-typing") && now < typingLeave);
+  body.toggle("is-typing", typing);
   if (typing && performance.now() < seeUntil) seeSoon();
   fitAddSheet(); // 폰의 과목 추가 시트는 키보드 위의 보이는 높이를 다 쓴다
 }
-document.addEventListener("focusin", (e) => { if (typingField(e.target)) { typingGrace = performance.now() + 800; updateTyping(); setTimeout(updateTyping, 850); } });
-document.addEventListener("focusout", (e) => { if (typingField(e.target)) { typingGrace = 0; updateTyping(); } });
+document.addEventListener("focusin", (e) => { if (typingField(e.target)) { paintBackdrop(); typingGrace = performance.now() + 800; updateTyping(); setTimeout(updateTyping, 850); } });
+document.addEventListener("focusout", (e) => { if (typingField(e.target)) { typingGrace = 0; typingLeave = performance.now() + 500; updateTyping(); setTimeout(updateTyping, 550); } });
 (vv || window).addEventListener("resize", updateTyping);
 if (vv) vv.addEventListener("scroll", fitAddSheet); // iOS 는 키보드가 뜨면 보이는 자리를 밀어 올린다(시트를 그 자리에 맞춘다)
 const onRotate = () => { fullH = 0; updateTyping(); };

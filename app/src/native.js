@@ -343,6 +343,8 @@
   //                                      못 하면 code "UNSUPPORTED"(화면은 복사로), 실패는 "FAILED"
   //   TTW_APP.openSettings()             이 앱의 설정 화면(사진 접근을 다시 켤 곳). 거절 스낵바의 [설정]
   // 앱 안 플러그인(ShellPlugin.java·ShellPlugin.swift)이 없는 옛 앱에는 두 함수가 없다(화면은 없으면 웹과 같은 길·버튼 없이).
+  //   TTW_APP.setBackdrop("#RRGGBB")     키보드가 올라오는 동안 그 자리에 보이는 창의 바탕색(안드로이드). 화면이 테마를 걸 때마다 SystemBars.setStyle 뒤에 부른다.
+  //                                      거절하지 않는다(색 꼴이 아니거나 못 바꾸면 null). 이 함수가 없는 옛 앱도 있다
   //   TTW_APP.firstRun                   Promise → true | false. 이 설치로 처음 켰다(update167, 프론트엔드 12/2 ⓐ): 새로 깐 폰과, 지웠다 다시 깔아 안드로이드 백업이
   //                                      예전 기록을 되살린 폰(기록이 있어도 처음 안내부터 보일 수 있게). 앱을 켜 둔 동안(다시 연 화면 포함) 같은 답이고,
   //                                      업데이트한 사람, iOS, 이 메서드가 없는 옛 앱, 못 물으면 false. 웹에는 TTW_APP 이 없다
@@ -354,6 +356,7 @@
       return pluginCall("TTWShell", "shareText", { text: url, title: String(opts.title || "") });
     };
     app.openSettings = function () { return pluginCall("TTWShell", "openSettings", {}); };
+    app.setBackdrop = function (color) { return pluginCall("TTWShell", "setBackdrop", { color: String(color || "") }).catch(function () { return null; }); };
   }
   app.firstRun = plugins.TTWShell
     ? pluginCall("TTWShell", "launch", {}).then(function (r) { return !!(r && r.firstRun === true); }, function () { return false; })

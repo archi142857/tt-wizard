@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -22,6 +24,7 @@ import java.io.File;
  *                 안드로이드 웹뷰에는 navigator.share 가 없어서 앱이 맡는다(프론트엔드 10/23 요청).
  *   openSettings  이 앱의 설정 화면(앱 정보). 사진 저장 권한을 거절한 뒤 다시 켤 곳(화면: '사진 접근이 꺼져 있어요' [설정]).
  *   launch        { firstRun }: 이 설치로 처음 켰다(update167). 화면은 TTW_APP.firstRun 으로 본다(아래 firstRun).
+ *   setBackdrop   { color: "#RRGGBB" }: 창과 웹뷰의 바탕색을 보이는 테마에 맞춘다. 화면은 TTW_APP.setBackdrop 으로 부른다(아래 backdrop).
  * 기기 글자 크기도 여기서 화면에 넘긴다(update194, 아래 load). native.js 가 첫 화면을 그리기 전에 TTWDevice.fontScale() 로 읽는다.
  * 권한을 쓰지 않는다. 실패는 "FAILED" 로 거절한다.
  */
@@ -53,6 +56,41 @@ public class ShellPlugin extends Plugin {
         WebView web = getBridge().getWebView();
         web.getSettings().setTextZoom(100);
         web.addJavascriptInterface(new Device(getContext().getResources().getConfiguration().fontScale), "TTWDevice");
+    }
+
+    // 보이는 테마의 바탕색. 키보드가 뜨면 SystemBars 가 창(DecorView)의 아래를 키보드 높이만큼 비우고 웹뷰를 바로 줄여서, 키보드가 다 올라올 때까지 그 자리에
+    // 창 바탕이 보인다. 시작 화면 색(launch_background, 기기의 라이트·다크)이라 크리스마스 테마와 기기와 다르게 고른 라이트·다크에서는 엉뚱한 색이 깔렸다(사용자 12/16).
+    // 내려갈 때는 웹뷰가 바로 늘어나고 새 자리에 페이지 맨 뒤 바탕이 보인다: 그 색은 web/style.css 가 맞춘다(html:has(> body.is-typing)). 웹뷰 바탕은 페이지를 그리기 전에 보인다
+    private volatile Integer backdrop = null;
+
+    @PluginMethod
+    public void setBackdrop(PluginCall call) {
+        String color = call.getString("color", "");
+        if (color == null || !color.matches("#[0-9A-Fa-f]{6}")) {
+            call.reject("bad color");
+            return;
+        }
+        backdrop = Color.parseColor(color);
+        paintBackdrop();
+        call.resolve();
+    }
+
+    /** SystemBars 는 시스템 바 글자색을 바꿀 때마다 창 바탕을 시작 화면 색으로 되돌린다. executeOnMainThread 는 줄을 서니 그 뒤에 칠한다 */
+    private void paintBackdrop() {
+        Integer color = backdrop;
+        if (color == null) return;
+        getBridge().executeOnMainThread(() -> {
+            if (getActivity() == null || getBridge().getWebView() == null) return;
+            getActivity().getWindow().getDecorView().setBackgroundColor(color);
+            getBridge().getWebView().setBackgroundColor(color);
+        });
+    }
+
+    // 화면을 돌리거나 기기의 라이트·다크가 바뀌면 SystemBars 가 글자색을 다시 맞추며 창 바탕도 되돌린다
+    @Override
+    protected void handleOnConfigurationChanged(Configuration newConfig) {
+        super.handleOnConfigurationChanged(newConfig);
+        paintBackdrop();
     }
 
     @PluginMethod

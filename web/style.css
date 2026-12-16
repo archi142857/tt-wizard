@@ -329,7 +329,7 @@ a { color: var(--accent-text); }
 #view-info, #view-page, #view-feedback, #view-theme, #view-grad, #view-notify, #view-account, #view-friends, #view-friend, #view-frpv, #view-login { padding-bottom: calc(var(--space-8) + var(--tabbar-space)); }
 
 /* 화면 전환(View Transitions): 결과 화면(지도, 결과 화면에서 연 자료 출처)은 24px 옆에서 밀려 들어오고(300ms), 뒤로 갈 때는 반대로(200ms).
-   정보 묶음 안은 10/23 저녁부터 탭처럼 교차 페이드다(app.js showView). 못 쓰는 브라우저와 동작 줄이기에서는 바로 바뀐다(app.js 가 전환을 건너뛴다) */
+   탭을 바꿀 때와 정보 묶음 안, 못 쓰는 브라우저와 동작 줄이기에서는 바로 바뀐다(app.js transition 이 전환을 건너뛴다) */
 html[data-nav="forward"]::view-transition-old(root) { animation: tt-fade-out var(--dur-fade) var(--ease-standard) both; }
 html[data-nav="forward"]::view-transition-new(root) { animation: tt-enter var(--dur-enter) var(--ease-enter) both; }
 html[data-nav="back"]::view-transition-old(root) { z-index: 1; animation: tt-exit var(--dur-exit) var(--ease-exit) both; }
@@ -337,27 +337,6 @@ html[data-nav="back"]::view-transition-new(root) { animation: none; }
 @keyframes tt-enter { from { opacity: 0; transform: translateX(24px); } }
 @keyframes tt-exit { to { opacity: 0; transform: translateX(24px); } }
 @keyframes tt-fade-out { to { opacity: 0; } }
-/* 탭 바꾸기: 화면 교차 페이드(dur-fade). 옆으로 밀지 않는다(디자인 규칙 '모션') */
-html[data-nav="tab"]::view-transition-old(root) { animation: tt-fade-out var(--dur-fade) var(--ease-standard) both; }
-html[data-nav="tab"]::view-transition-new(root) { animation: tt-fade-in var(--dur-fade) var(--ease-standard) both; }
-/* 두 그림은 더해서 겹친다(12/2 사용자 '탭 이동할 때마다 탭 깜빡이는 거 수정 필요'). 브라우저 기본 교차 페이드는 plus-lighter 를 애니메이션(-ua-mix-blend-mode-plus-lighter)으로
-   거는데 위에서 애니메이션을 바꾸면 그것도 빠져, 두 그림이 반쯤 비치는 사이 바탕(::view-transition 의 bg)이 드러났다. 크리스마스의 짙은 바탕 위 흰 카드는
-   75ms 무렵 밝기 220 → 136(끝 161)까지 어두워졌다 돌아와 깜빡였다(라이트, 다크는 바탕과 카드가 비슷해 덜 보인다). 같은 길이, 같은 곡선이라 더하면 늘 1 이고
-   겹치는 곳은 그대로, 다른 곳만 서서히 바뀐다(정보 묶음 안, 넓은 화면의 내 시간표 ↔ 과목 추가도 이 전환이다) */
-html[data-nav="tab"]::view-transition-old(root), html[data-nav="tab"]::view-transition-new(root) { mix-blend-mode: plus-lighter; }
-@keyframes tt-fade-in { from { opacity: 0; } }
-/* 탭 사이 밀어 넘기기(11/16 사용자 "탭마다 넘기는 건 스와이프가 가능하게"): 새 화면이 민 쪽에서 들어온다(app.js swipeDir. 다음 탭은 오른쪽에서, 앞 탭은 왼쪽에서).
-   탭 단추를 누르면 위 교차 페이드 그대로 */
-html[data-nav="swipe-next"]::view-transition-old(root), html[data-nav="swipe-prev"]::view-transition-old(root) { animation: tt-fade-out var(--dur-fade) var(--ease-standard) both; }
-html[data-nav="swipe-next"]::view-transition-new(root) { animation: tt-enter var(--dur-enter) var(--ease-enter) both; }
-html[data-nav="swipe-prev"]::view-transition-new(root) { animation: tt-enter-back var(--dur-enter) var(--ease-enter) both; }
-@keyframes tt-enter-back { from { opacity: 0; transform: translateX(-24px); } }
-/* 탭 사이 밀어 넘기기에서는 탭 첫 화면의 상단 바(워드마크·정보)도 따로 떼어 제자리에 둔다(11/16 사용자 '앱에서 스와이프 할 때 위에 워드마크랑 정보는 안 움직이고 유지되게').
-   탭 막대처럼 옛 바는 감추고 새 바를 바로 보인다. 밀기 때만 이름을 주어(보이는 화면의 바 하나) 다른 전환(새 화면·뒤로)의 상단 바는 화면과 같이 움직인다 */
-html[data-nav^="swipe-"] .view:not([hidden]) > .topbar { view-transition-name: topbar; }
-::view-transition-group(topbar) { animation: none; }
-::view-transition-old(topbar) { display: none; }
-::view-transition-new(topbar) { animation: none; }
 
 /* ---------------------------------------------------------------- 카드와 목록 */
 .card { background: var(--card); border-radius: var(--radius-lg); }
@@ -1241,6 +1220,7 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 @media (max-width: 68.6875em) {
   html { background: var(--card); }
   html:not([data-theme]):has(> body.tabbar-off) { background: var(--bg); }
+  html:has(> body.is-typing) { background: var(--bg); } /* 막대가 없다. 앱에서 키보드가 내려가면 화면을 새로 그릴 때까지 그 자리가 이 색이다: 막대 색이면 크리스마스에서 하얗게 깔린다(사용자 12/16) */
   html:has(#add-sheet[open]) { background: var(--raised); } /* 폰의 과목 추가 시트는 폭 600~679px 에서도 아래 시트다 */
 }
 @media (max-width: 37.4375em) {
@@ -1248,7 +1228,7 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 }
 ::view-transition { background: var(--bg); }
 body.is-typing .tabbar, body.tabbar-off .tabbar { display: none; }
-/* 화면이 바뀌는 동안(옆으로 밀기, 탭의 교차 페이드) 막대는 따로 떼어 제자리에 둔다. 고른 탭의 알약은 바로 옮긴다(미끄러뜨리지 않는다) */
+/* 화면이 옆에서 밀려 들어오는 동안 막대는 따로 떼어 제자리에 둔다. 고른 탭의 알약은 바로 옮긴다(미끄러뜨리지 않는다) */
 .tabbar { view-transition-name: tabbar; }
 ::view-transition-old(tabbar) { display: none; }
 ::view-transition-new(tabbar) { animation: none; }
@@ -1526,7 +1506,6 @@ html[data-theme] .tt-export .ex-legend { background: var(--bg); box-shadow: 0 0 
 .rm-export .rx-key .sw.is-taken { border-color: var(--on-bg-text3); background: var(--card); }
 .rm-export .rx-key .sw.is-slot { border: 2px dashed var(--on-bg-text3); }
 .rm-export .rx-key .ar { width: 62px; height: 22px; } /* 선 견본(app.js 가 그린다) */
-html[data-theme] .rm-export .rx-key { border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 9px var(--bg); } /* 이벤트 테마: 무늬 위 바탕색 판 */
 .rm-export .rx-short { display: flex; gap: 20px; margin-top: 22px; padding: 16px 28px; border-radius: 24px; background: var(--warning-weak); font-size: 25px; line-height: 36px; color: var(--text2); white-space: nowrap; }
 .rm-export .rx-short b { color: var(--warning); }
 .rm-export .rx-card { position: relative; flex: 1; min-height: 0; margin-top: 28px; border-radius: 40px; background: var(--card); }
@@ -1901,7 +1880,10 @@ html[data-theme="xmas"] .xmas-sleigh:not([hidden]) { display: block; }
 
 /* 눈(크리스마스 테마. 10/4 사용자: "크리스마스 배경에서 눈에 안 거슬릴 정도로 눈 내리는 효과", "또렷할 필요는 없고 양은 ㄹ의 2배면 될 듯").
    맨 뒤 바탕 위, 카드·상단 바·하단 띠 아래에서만 내린다. 두 겹(멀리: 작고 덜 밝고 느리다 / 가까이: 조금 크고 밝고 빠르다)을 화면보다 한 장 길게 깔고
-   transform 으로만 내린다: 한 장만큼 내려가면 처음과 같은 그림이라 이음매 없이 되풀이된다. 기울기는 skewX 로 준다(그만큼 좌우로 넉넉히 편다).
+   transform 으로만 내린다: 한 장만큼 내려가면 처음과 같은 그림이라 이음매 없이 되풀이된다. 기울기는 skewX 로 준다.
+   층의 폭은 화면 폭을 넘기지 않는다(QA 12/16). 화면보다 넓으면 브라우저가 그림 조각을 두 줄로 나눠 들어 메모리를 두 배로 쓰고, 앱에서 탭을 바꿀 때 새 화면의
+   상단 바와 하단 버튼을 그릴 자리가 모자라 한두 장면 빠졌다가 나타났다(깜빡임. 20번에 8번 → 0번). 기울기 때문에 왼쪽 위와 오른쪽 아래 모서리에 눈이 없는 세모가
+   생기는데, 화면 가운데를 축으로 기울여 반씩 나눈다(가까운 겹도 화면 위아래 끝에서 폭 7vh 라 눈송이 하나가 덜 보이는 정도이고, 위아래 바가 거의 가린다)
    테마가 켜져 있는 동안 계속 내리고, 동작 줄이기·대비를 높인 기기·강제 색에서는 그리지 않는다.
    초당 30번만 움직인다(steps: 26초에 780번, 18초에 540번). 연속으로 움직이면 화면을 초당 60번(빠른 화면은 120번) 다시 그리는데, 이러면 30번이다(10/4 잼).
    눈이 글자 뒤를 지나가도 읽히게 바탕 위 글자는 둘레 1.75px를 바탕색으로 꽉 채운다(--on-bg-halo. 기본 테마에서는 없다). 흐린 그림자(0 0 2px 네 겹)로는
@@ -1939,7 +1921,7 @@ h2.section-title, .asof, .picked-error, .footnote, .day-summary, .result-head, .
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-theme="xmas"] body::before { z-index: -3; }
-  html[data-theme="xmas"]::before, html[data-theme="xmas"]::after { content: ""; position: fixed; z-index: -2; bottom: 0; left: calc(-8vh - 48px); right: calc(-8vh - 48px);
+  html[data-theme="xmas"]::before, html[data-theme="xmas"]::after { content: ""; position: fixed; z-index: -2; bottom: 0; left: 0; right: 0; transform-origin: 50% calc(100% - 50vh);
     pointer-events: none; will-change: transform; }
   html[data-theme="xmas"]::before { top: -360px; background-size: 280px 360px; animation: tt-snow-far 26s steps(780) infinite, tt-snow-in 1.2s ease-out both;
     background-image: radial-gradient(circle at 107px 83px, var(--snow-far) 0 0.5px, transparent 2.5px), radial-gradient(circle at 46px 329px, var(--snow-far) 0 1px, transparent 3px), radial-gradient(circle at 162px 248px, var(--snow-far) 0 1px, transparent 3px),
@@ -2470,16 +2452,25 @@ fieldset.rm-by { margin: var(--space-5) 0 0; padding: 0; border: 0; min-width: 0
 /* 194판 로드맵 가로 판(컴포넌트 RoadmapMap. 사용자 12/15 '그냥 가로로 길게 모든 학기를 배치하자'): 풀이(.rm-key, 누르면 그것만 남는다), 카드(.rm-card) 안에 위에 붙는 학기 이름 줄(.rm-heads)과
    가로로 미는 칸(.rm-scroll), 누른 과목의 아래 판(.rm-info). 칸의 자리와 크기, 선은 app.js rmMapPaint 가 놓는다. 넓은 화면에서는 다른 카드보다 넓게 편다(--rm-out) */
 .rm-map { margin: var(--space-4) var(--rm-out, 0px) 0; }
-.rm-key { display: flex; flex-wrap: wrap; gap: 0 var(--space-1); margin: 0 calc(var(--space-2) * -1) var(--space-1); }
-.rm-key button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: max(var(--touch), calc(2.125rem + 14px)); padding: 0 var(--space-2); border: 0; background: none; color: var(--on-bg-text2);
+.rm-key { --in: var(--space-2); margin: 0 calc(var(--in) * -1) var(--space-1); }
+.rm-key, .rm-key > div { display: flex; flex-wrap: wrap; gap: 0 var(--space-1); } /* 과목과 선이수 두 묶음. 한 줄에 다 안 들면(폰) 선이수가 묶음째 아랫줄로 간다(사용자 12/16) */
+.rm-key button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: max(var(--touch), calc(2.125rem + 14px)); padding: 0 var(--in); border: 0; background: none; color: var(--on-bg-text2);
   font-size: 0.8125rem; line-height: 1.125rem; }
 .rm-key button::before { content: ""; position: absolute; inset: 7px 0; z-index: -1; border-radius: var(--radius-sm); } /* 보이는 면 34, 누르는 면 48 */
 .rm-key button:active::before { background: var(--bg-hover); }
+.rm-key button:not([aria-pressed="true"]) { text-shadow: var(--on-bg-halo, none); } /* 이벤트 테마의 무늬와 눈 위에 판 없이 놓인다(사용자 12/16) */
+.rm-key button:not([aria-pressed="true"]) .rm-ln { filter: var(--on-bg-halo-icon, none); }
 .rm-key button[aria-pressed="true"] { color: var(--text); font-weight: 600; }
 .rm-key button[aria-pressed="true"]::before { background: var(--card); box-shadow: inset 0 0 0 2px var(--accent); }
 .rm-key { isolation: isolate; }
 .rm-key .sw { flex: none; box-sizing: border-box; width: 20px; height: 14px; border: 1.5px solid; border-radius: 4px; } /* 테두리는 교과구분 색: 옅은 칸 색은 바탕에 묻힌다 */
 .rm-key .sw.is-slot { border: 1.5px dashed var(--on-bg-text3); }
+@media (max-width: 27.4375em) { /* 폰: 폭 360에서 윗줄의 다섯이 한 줄에 들어가게 좁힌다(13px에 견본 20이면 434부터 들어간다) */
+  .rm-key { --in: 6px; }
+  .rm-key > div { gap: 0; }
+  .rm-key button { gap: var(--space-1); font-size: 0.75rem; font-weight: 500; }
+  .rm-key .sw { width: 16px; height: 12px; }
+}
 .rm-key .sw.is-taken { border-color: var(--on-bg-text3); background: var(--card); }
 .rm-key .rm-ln { position: static; flex: none; }
 .rm-card { position: relative; border-radius: var(--radius-xl); background: var(--card); overflow: clip; }
@@ -2495,6 +2486,8 @@ fieldset.rm-by { margin: var(--space-5) 0 0; padding: 0; border: 0; min-width: 0
 .rm-grid { position: relative; }
 .rm-ln { position: absolute; z-index: 0; overflow: visible; pointer-events: none; fill: none; --must: var(--heading); --rec: var(--line-strong); }
 .rm-key .rm-ln { --must: var(--on-bg-heading); --rec: var(--on-bg-text3); } /* 풀이는 바탕 위 */
+.rm-key button[aria-pressed="true"] .rm-ln { --must: var(--heading); --rec: var(--text3); } /* 고른 것은 카드 면 위(크리스마스에서 흰 화살표가 흰 면에 묻혔다) */
+.rm-key button[aria-pressed="true"] .sw:is(.is-slot, .is-taken) { border-color: var(--text3); }
 .rm-ln .must { stroke: var(--must); stroke-width: 2.5; }
 .rm-ln .under { stroke: var(--card); stroke-width: 6.5; }
 .rm-ln .rec { stroke: var(--rec); stroke-width: 1.5; stroke-dasharray: 5 4; }
@@ -2614,7 +2607,6 @@ button.rm-to:active { background: var(--surface-hover); }
 .gpa li.rm-moved { align-items: center; padding-top: 2px; padding-bottom: 2px; }
 .gpa .rm-warn { color: var(--warning); white-space: nowrap; } /* 197판 `확인할 과목 1개`(라이팅 12/15) */
 .gpa .rm-moved .btn-text { margin-right: calc(var(--space-3) * -1); }
-html[data-theme] .rm-key { width: fit-content; margin-left: 0; margin-right: 0; border-radius: var(--radius-sm); background: var(--bg); } /* 이벤트 테마: 무늬 위 바탕색 판 */
 html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
 @media (min-width: 68.75em) { .rm-heads { top: var(--safe-top); } } /* 상단 바가 없다 */
 @media (max-height: 30em) { /* 눕힌 폰: 이름 줄은 붙지 않고, 아래 판은 이름 옆에 선이수를 두어 낮게 */
