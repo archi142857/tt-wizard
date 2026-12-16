@@ -66,9 +66,9 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 | `addTimetableToPng(png, t)` | 시간표 그림(PNG 바이트)에 시간표 자료를 파일 안의 글 조각으로 넣은 새 PNG(아래 '이미지 파일에 담기'). PNG 가 아니면 `null` |
 | `readTimetableImage(bytes)` | 고른 이미지 파일 → `{payload}` 또는 `{problem}`(`not-png`·`jpeg`·`no-data`·`broken`·`newer`) |
 | `timetableFromImage(payload, list)` | 읽은 자료 → 새 시간표(학기는 `payload.sem`, `list` 는 그 학기 목록. 이름이 겹치면 `(2)`, 꽉 찼으면 `null`) |
-| `widgetData(terms, {name, place, minutes, home, colors, scheme, themeOff})` | 홈 화면 위젯 자료(아래 '홈 화면 위젯'). `terms = [{t: 대표 시간표, entries}]`, 결과를 `TTW_APP.updateWidgets` 에 넘긴다 |
+| `widgetData(terms, {name, place, minutes, home, colors, scheme, themeOff, calendar})` | 홈 화면 위젯 자료(아래 '홈 화면 위젯'). `terms = [{t: 대표 시간표, entries}]`, 결과를 `TTW_APP.updateWidgets` 에 넘긴다 |
 | `widgetSemesters(sems, now)`, `termDates(sem)`, `termLabel(sem)` | 위젯에 넘길 학기(끝나지 않은 학기를 시작 차례로 셋까지), 위젯이 학기를 보이는 날들, `2026년 2학기` |
-| `widgetDataFromStore({get, keys, campus, travel})` | 기기에 둔 값(대표 시간표·출발 지점·이동 기준·칸 색)만으로 위젯 자료. 앱 연결(`native.js`)이 앱을 켤 때·내릴 때 부른다 |
+| `widgetDataFromStore({get, keys, campus, travel, calendar})` | 기기에 둔 값(대표 시간표·출발 지점·이동 기준·칸 색)만으로 위젯 자료. 앱 연결(`native.js`)이 앱을 켤 때·내릴 때 부른다 |
 | `treeSlots(entries, {key, meetings})`, `TREE_SLOTS` | 크리스마스 트리 칸 색 자리(디자인 157판, update142): 항목들(`[{key, meetings}]`, 넣은 차례) → `Map(열쇠 → "star" \| "leaf-1"…"leaf-6" \| "trunk")`. 아래 '크리스마스 트리 자리' |
 
 `checkRoute(sections, travel, home, {weights})`(`engine.js`)는 `evaluate` 와 같은 모양(요일별 경로 `legs`, `cost` 등)에
@@ -150,8 +150,9 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 - 자료 `{v: 1, colors: "item" | "cls", home, scheme, themeOff, terms: [학기]}`(`home` 은 걷기를 셀 때 쓴 출발·도착 지점 id, 모르면 `""`.
   `scheme` 은 테마 탭에서 고른 `"light"`·`"dark"`, 그 밖은 `"system"`(기본 = 기기 설정), `themeOff` 는 그 해에 끈 이벤트 테마 `'<테마>-<해>'`(`xmas-2026`, 개발 서버 시험은
   `xmas-test`), 없거나 다른 꼴이면 `""`: 위젯이 앱 테마로 그린다, update78. 이벤트 테마의 기간은 위젯이 그릴 때 날짜로 정한다).
-  학기 `{sem, id, label, title, from, to, days, untimed}`: `id` 는 대표 시간표 id, `days` 는 월~일 일곱 칸의 수업(시작 차례),
-  `from`·`to` 는 위젯이 그 학기를 보이는 날들(`termDates`), `untimed` 는 시간이 정해지지 않은 항목 수.
+  학기 `{sem, id, label, title, from, to, start, end, skip, days, untimed}`: `id` 는 대표 시간표 id, `days` 는 월~일 일곱 칸의 수업(시작 차례),
+  `from`·`to` 는 위젯이 그 학기를 보이는 날들(`termDates`), `start`·`end`·`skip` 은 학사 일정(`data/calendar.json`)의 개강일·종강일·그 사이의 수업 없는 날(update208. 그 학기의
+  학사 일정이 있을 때만 들어가고, 위젯과 수업 알림은 이 날들만 수업이 있는 것으로 센다. 없으면 `from`~`to`), `untimed` 는 시간이 정해지지 않은 항목 수.
   수업 `{name, k, place, b, start, end, color, cls, tree, walk, from, late}`: `k` 는 항목 열쇠(`itemKey`. 위젯에서 수업을 누르면 앱이 `id`·`k` 로 그 항목 시트를 연다, update77),
   `tree` 는 그 학기 대표 시간표에서의 크리스마스 트리 자리(`treeSlots`, update142: 앱 테마가 크리스마스이고 과목별이면 위젯이 이 자리 색으로 칠한다),
   `place` 는 화면의 강의실 표기(미정이면 `""`), `b` 는 건물 id(이동시간 지점, 미정이면 `""`.
@@ -160,9 +161,9 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
   교과구분일 때), `walk` 는 앞 자리에서 걷는 분(반올림, 모르면 `null`), `from` 은 `"home"`(그날 첫 위치 확정 수업: 출발 지점에서 걸어서 나설 시각을 셀 수 있다)
   이나 `"class"`(앞 수업에서), `late` 는 늦는 분. 걷는 셈은 `engine.evaluate` 와 같다(강의실 미정 수업은 자리를 옮기지 않고 쉬는 시간을 보탠다. 시험이 견준다).
 - 메모·만든 때는 넣지 않는다(시간표 id·항목 열쇠는 update77 부터. 바뀌지 않는 값이다). 같은 시간표면 같은 글이라 앱 연결과 앱이 같은 자료를 거른다(자주 넘겨도 된다).
-- 학기 고르기: 학사 일정 자료가 없어 어림으로 정한다. 1학기 3/1~6/21, 여름학기 6/22~8/31, 2학기 9/1~12/21, 겨울학기 12/22~2월 끝날.
-  화면은 `widgetSemesters(학기 목록)` 이 고른 학기(끝나지 않은 것, 셋까지)의 대표 시간표를 넘기고, 위젯은 그날이 든 학기를, 없으면 가장 먼저 시작하는
-  앞으로의 학기(개강 전)를 보인다. 그 학기에 대표 시간표가 없으면 `이번 학기 대표 시간표가 없어요`.
+- 학기 고르기: 학기마다 넘기는 날들은 어림이다. 1학기 3/1~6/21, 여름학기 6/22~8/31, 2학기 9/1~12/21, 겨울학기 12/22~2월 끝날.
+  화면은 `widgetSemesters(학기 목록)` 이 고른 학기(끝나지 않은 것, 셋까지)의 대표 시간표를 넘기고, 위젯은 수업하는 날들(`start`~`end`, 학사 일정이 없으면 어림)에 그날이 든 학기를,
+  없으면 가장 먼저 개강하는 앞으로의 학기(개강 전)를 보인다. 종강한 뒤에도 어림 기간 안이면 다음 학기에 수업이 든 대표 시간표가 있을 때만 그 학기로 넘어간다(update208). 그 학기에 대표 시간표가 없으면 `이번 학기 대표 시간표가 없어요`.
 - 넘기는 곳: 앱 연결(`native.js`)이 앱을 켜고 조금 뒤와 앱을 내릴 때 `widgetDataFromStore` 로 만들어 넘긴다(기기에 둔 `timetables@학기` 의 대표 시간표를 적어 둔 수업으로,
   출발 지점 `home`·이동 기준 `mode`·칸 색 `timetableColor`, 테마 `scheme`·`themeOff`, 걷는 분은 `engine.js` 의 이동 행렬). 화면이 편람과 맞춘 값을 넘기고 싶으면
   `TTW_APP.updateWidgets(widgetData(terms, {name, place, minutes, home, colors, scheme, themeOff}))` 를 부르면 되고(테마 둘을 빼면 위젯이 기기 설정을 따른다),

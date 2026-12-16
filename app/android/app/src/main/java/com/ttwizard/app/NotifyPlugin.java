@@ -13,18 +13,24 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
-import org.json.JSONObject;
 
 /**
  * 폰 알림 설정 — 백엔드 세션(update109). 화면은 app/src/native.js 의 TTW_APP.notify 로 부른다(디자인 '폰 알림' 01).
  *   state    → { permission: "granted"|"denied"|"prompt", classOn, lead, bookOn, channels: { class, book } }
- *   request  안드로이드 13 이상에서 아직 묻지 않았으면 폰이 알림 권한을 묻는다(스위치를 처음 켤 때만 부른다. 앱을 처음 켤 때 묻지 않는다) → state
- *   settings 폰의 이 앱 알림 설정을 연다('폰 알림 권한 꺼짐 ↗')
- *   update   { classOn?, lead?, bookOn?, periods? } 준 값만 바꾸고 알람을 다시 건다 → state. periods 는 앱 연결이 학사 일정에서 넘긴다
+ *   request  안드로이드 13 이상에서 아직 묻지 않았으면 폰이 알림 권한을 묻는다(부르는 때는 화면이 정한다: 과목이 든 시간표가 처음 보일 때 한 번, 그 뒤에는 권한이 없는 채로 스위치를 켤 때) → state
+ *   settings { kind? } 폰의 이 앱 알림 설정을 연다('폰 알림 권한 꺼짐 ↗'). kind 가 "class" 나 "book" 이고 폰에서 그 종류만 꺼 뒀으면 그 종류의 화면을 연다(update208)
+ *   update   { classOn?, lead?, bookOn? } 준 값만 바꾸고 알람을 다시 건다 → state
  * 알림 권한 말고 다른 권한은 없다. 값은 이 기기에만 둔다.
  */
 @CapacitorPlugin(name = "TTWNotify", permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
 public class NotifyPlugin extends Plugin {
+
+    /** 앱이 다시 보일 때: 폰 설정에서 알림을 켜고 돌아왔으면 이때부터 건다(update208. 전에는 앱을 껐다 켜야 걸렸다) */
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        Notifier.rearm(getContext());
+    }
 
     @PluginMethod
     public void state(PluginCall call) {
@@ -48,10 +54,16 @@ public class NotifyPlugin extends Plugin {
 
     @PluginMethod
     public void settings(PluginCall call) {
-        String pkg = getContext().getPackageName();
-        Intent i = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-            ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
-            : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
+        String pkg = getContext().getPackageName(), kind = call.getString("kind", "");
+        Intent i;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
+        } else if ((Notifier.CLASS.equals(kind) || Notifier.BOOK.equals(kind)) && Notifier.allowed(getContext()) && !Notifier.channelOn(getContext(), kind)) {
+            // 앱 알림은 켜져 있고 그 종류만 꺼져 있다: 앱 전체 설정에서는 꺼진 종류가 접혀 있어 무엇을 켤지 안 보인다(QA 12/17)
+            i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg).putExtra(Settings.EXTRA_CHANNEL_ID, kind);
+        } else {
+            i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg);
+        }
         try {
             if (getActivity() != null) getActivity().startActivity(i); // 우리 작업 위에 열어 돌아오면 앱이 그대로
             else getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -63,9 +75,7 @@ public class NotifyPlugin extends Plugin {
 
     @PluginMethod
     public void update(PluginCall call) {
-        JSObject periods = call.getObject("periods");
-        Notifier.set(getContext(), call.getBoolean("classOn"), call.getInt("lead"), call.getBoolean("bookOn"),
-            periods == null ? null : (JSONObject) periods);
+        Notifier.set(getContext(), call.getBoolean("classOn"), call.getInt("lead"), call.getBoolean("bookOn"));
         Notifier.rearm(getContext());
         call.resolve(stateOf());
     }

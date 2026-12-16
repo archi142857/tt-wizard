@@ -289,7 +289,13 @@ def test_native_shim():
     assert r["saveCodes"] == ["DENIED", "FAILED", "UNSUPPORTED", "ok"]
     # 시간표 링크로 앱 열기: 켤 때 연 주소(launchUrl, 없거나 못 물으면 null)와 켜 둔 동안 연 주소('ttw:open-url'). 빈 주소는 보내지 않는다
     link = "https://archi142857.github.io/tt-wizard/#t=jWzEsIjIwMjYtMiJd"
-    assert r["launch"] == {"launched": [link, None, None], "opened": [link + "x"], "ios": [link], "web": True}
+    # 듣기는 문서를 다 읽은 뒤(화면이 'ttw:open-url' 을 듣기 시작한 다음)부터: 시스템이 정리한 앱을 링크로 열면 주소가 그리로만 온다(update208)
+    assert r["launch"] == {"launched": [link, None, None], "opened": [link + "x"], "ios": [link], "web": True, "head": [False, [link]]}
+    # 되살린 화면과 최근 앱에서 다시 연 화면이 들고 있는 예전 주소는 비운다(update208). Bridge 가 만들어질 때 intent 를 읽으므로 super.onCreate 보다 먼저
+    act = (APP / "android" / "app" / "src" / "main" / "java" / "com" / "ttwizard" / "app" / "AppActivity.java").read_text(encoding="utf-8")
+    create = act[act.index("public void onCreate(Bundle savedInstanceState)"):act.index("super.onCreate(savedInstanceState)")]
+    assert "savedInstanceState != null" in create and "Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY" in create
+    assert "setIntent(new Intent(Intent.ACTION_MAIN).setClass(this, AppActivity.class))" in create
     # 링크 공유·앱 설정(TTWShell): 링크만 글 공유로, 플러그인이 없는 옛 앱에는 함수가 없고, 메서드가 없으면 UNSUPPORTED
     sh = r["shell"]
     assert sh["calls"] == [["launch", "", ""], ["shareText", "https://archi142857.github.io/tt-wizard/#t=jAA", "2026년 2학기 시간표 1"], ["openSettings", "", ""]]
@@ -392,7 +398,8 @@ def test_android_plugins_permissions_and_links():
     manifest = (APP / "android" / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
     assert re.findall(r'<uses-permission android:name="([^"]+)"(?! tools:node="remove")', manifest) == [
         "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",  # 연결 상태: update194(법무 12/15). 없으면 navigator.onLine 이 늘 참이다
-        "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.POST_NOTIFICATIONS"]  # 알림: update109(법무 11/13)
+        "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.POST_NOTIFICATIONS",  # 알림: update109(법무 11/13)
+        "android.permission.RECEIVE_BOOT_COMPLETED"]  # 폰을 켰을 때 알람을 다시 건다: update208(QA 12/17)
     # 앱 안 구글 로그인(update111)의 라이브러리가 들여오는 생체 인증 권한은 병합 매니페스트에서 뺀다
     assert re.findall(r'<uses-permission android:name="([^"]+)" tools:node="remove" />', manifest) == [
         "android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"]

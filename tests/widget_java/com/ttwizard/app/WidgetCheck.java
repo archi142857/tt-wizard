@@ -163,6 +163,18 @@ public final class WidgetCheck {
             Calendar now = at(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]), Integer.parseInt(p[4]));
             out.append(i == 0 ? "" : ",").append(q(cases[i][0])).append(":").append(next(d, now));
         }
+        // 학사 일정이 든 자료(update208): 쉬는 월요일, 종강일(월) 저녁, 종강 뒤 보강 기간(다음 학기가 있으면 그 학기, 없으면 이번 학기에 남은 수업 없음), 개강일보다 앞
+        WidgetData dated = WidgetData.parse(new String(Files.readAllBytes(Paths.get(args[4])), StandardCharsets.UTF_8));
+        String day = "[{\"name\":\"x\",\"start\":540,\"end\":600}]", week7 = "[" + day + ",[],[],[],[],[],[]]";
+        WidgetData only = WidgetData.parse("{\"v\":1,\"terms\":[{\"sem\":\"2026-2\",\"from\":\"2026-09-01\",\"to\":\"2026-12-21\",\"start\":\"2026-09-02\",\"end\":\"2026-12-14\","
+            + "\"skip\":[\"2026-10-26\",\"모름\",null],\"days\":" + week7 + "}]}");
+        WidgetData blank = WidgetData.parse("{\"v\":1,\"terms\":[{\"sem\":\"2026-2\",\"from\":\"2026-09-01\",\"to\":\"2026-12-21\",\"start\":\"2026-09-02\",\"end\":\"2026-12-14\",\"days\":" + week7
+            + "},{\"sem\":\"2026-W\",\"from\":\"2026-12-22\",\"to\":\"2027-02-28\",\"start\":\"바름\",\"end\":\"2027-01-25\",\"days\":[[],[],[],[],[],[],[]]}]}");
+        out.append("},\"dated\":{\"holiday\":").append(next(dated, at(2026, 10, 26, 8, 0))).append(",\"lastDay\":").append(next(dated, at(2026, 12, 14, 18, 0)))
+            .append(",\"after\":").append(next(dated, at(2026, 12, 15, 8, 0))).append(",\"makeup\":").append(next(only, at(2026, 12, 15, 8, 0)))
+            .append(",\"gone\":").append(only.termOn(at(2026, 12, 22, 8, 0)) == null).append(",\"blank\":").append(next(blank, at(2026, 12, 15, 8, 0)))
+            .append(",\"before\":").append(next(only, at(2026, 9, 1, 8, 0))).append(",\"off\":[").append(only.terms.get(0).on(at(2026, 10, 26, 0, 0)).size())
+            .append(",").append(only.terms.get(0).on(at(2026, 11, 2, 0, 0)).size()).append(",").append(only.terms.get(0).on(at(2026, 12, 14, 0, 0)).size()).append("]");
         out.append("},\"change\":[").append(change(d, at(2026, 10, 26, 8, 0))).append(",").append(change(d, at(2026, 10, 26, 10, 0)))
             .append(",").append(change(d, at(2026, 10, 26, 12, 30))).append(",").append(change(d, at(2026, 12, 25, 9, 0))).append("]");
         // 오늘 수업 행 고르기: 수업 다섯(9~10, 10~11, ...), 들어가는 행 3

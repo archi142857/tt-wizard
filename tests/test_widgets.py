@@ -76,6 +76,17 @@ def test_widget_data_shape(made):
     assert d["themes"] == [["light", "xmas-2026"], ["dark", "xmas-test"], ["system", ""], ["system", ""], ["system", ""], ["system", ""], ["dark", ""]]
 
 
+def test_widget_data_has_academic_calendar(made):
+    """학사 일정이 있는 학기는 개강·종강·수업 없는 날을 같이 넘긴다(update208, QA 12/17: 12/25 에도 다음 수업이 나왔다). 없는 학기와 나머지 칸은 그대로.
+    어림보다 먼저 열거나 늦게 닫으면 그만큼 보이는 날도 넓힌다"""
+    d = made[0]["dated"]
+    assert d["terms"] == [["2026-2", "2026-09-01", "2026-12-21", "2026-09-01", "2026-12-14", ["2026-10-26"]],
+                          ["2027-1", "2027-03-01", "2027-06-21", None, None, None]]
+    assert d["plain"] == [["2026-2", "2026-09-01", "2026-12-21", None, None, None], ["2027-1", "2027-03-01", "2027-06-21", None, None, None]]
+    assert d["wide"] == ["2026-S", "2026-06-21", "2026-09-02", "2026-06-21", "2026-09-02", []] and d["rest"]
+    assert made[0]["storeDated"] == ["2099-2", "2099-09-01", "2099-12-21", "2099-09-02", "2099-12-15", ["2099-10-09"]]  # 앱 연결이 부르는 길
+
+
 def test_christmas_tree_slots(made):
     """크리스마스 트리 칸 색(디자인 157판, 11/20 사용자 '맨 밑의 강의를 갈색, 맨 위의 강의를 노란색, 나머지를 여러 초록색', '일정도 센다', update142):
     자리는 timetables.js treeSlots 하나(화면과 위젯 자료가 같이 쓴다). 별 = 시작이 가장 이른 칸, 줄기 = 끝이 가장 늦은 칸, 잎 = 나머지를 위에서 아래로"""
@@ -121,7 +132,8 @@ def test_app_reads_widget_data(made, tmp_path):
     real = tmp_path / "web"  # 앱에 넣는 실제 자료(바탕·길·건물): 동선 지도 위젯
     assert ew.main(["--data", str(ROOT / "data"), "-o", str(real)]) == 0
     run = subprocess.run(["java", "-cp", str(out), "com.ttwizard.app.WidgetCheck", str(made[1]),
-                          *(str(real / f) for f in ("basemap.json", "campus.json", "routes.json"))], check=True, capture_output=True)
+                          *(str(real / f) for f in ("basemap.json", "campus.json", "routes.json")), str(made[1].with_name("widgets-dated.json"))],
+                         check=True, capture_output=True)
     r = json.loads(run.stdout.decode("utf-8"))
     assert r["terms"] == 2 and r["colors"] == "item"
     assert r["tree"] == [0, 1, 7] and r["treeNames"] == [0, 6, 7, -1, -1]  # 트리 자리(update142): 별·잎 1·줄기, 모르면 -1
@@ -141,6 +153,13 @@ def test_app_reads_widget_data(made, tmp_path):
     assert (n["winter"]["sem"], n["winter"]["day"], n["winter"]["ahead"], n["winter"]["leave"]) == ("2027-1", 20270302, 67, "09:48")
     assert (n["summer"]["sem"], n["summer"]["day"], n["summer"]["ahead"]) == ("2026-2", 20260902, 13)
     assert n["lastDay"] == {"sem": "2026-2", "next": None}  # 학기 끝날의 수업이 끝나면 보일 수업이 없다
+    # 학사 일정이 있으면(update208): 쉬는 월요일에는 수요일 수업, 종강일 저녁에는 남은 수업이 없고, 종강 뒤에는 어림 기간(12/21)이 남아도 다음 학기의 첫 수업.
+    # 다음 학기 대표 시간표가 없거나 비었으면 12/21 까지 이번 학기(주간 시간표는 보이고 '이번 학기 수업이 끝났어요')
+    e = r["dated"]
+    assert (e["holiday"]["kind"], e["holiday"]["day"], e["holiday"]["ahead"]) == ("later", 20261028, 2)
+    assert e["lastDay"] == e["makeup"] == e["blank"] == {"sem": "2026-2", "next": None} and e["gone"]
+    assert (e["after"]["sem"], e["after"]["day"], e["after"]["ahead"]) == ("2027-1", 20270302, 77)
+    assert (e["before"]["sem"], e["before"]["day"]) == ("2026-2", 20260907) and e["off"] == [0, 1, 1]  # 개강 전, 쉬는 날·보통 월요일·종강일의 수업 수
     # 다시 그릴 때: 오늘 남은 수업의 시작·끝, 없으면 다음 날 0시
     assert r["change"] == ["2026-10-26 09:30", "2026-10-26 10:45", "2026-10-27 00:00", "2026-12-26 00:00"]
     # 오늘 수업 행(수업 다섯, 행 셋): 안 끝난 것부터, 넘치면 '외 n개' 자리를 남기고, 남는 자리는 끝난 수업으로 채운다
@@ -461,6 +480,8 @@ def test_widget_header_band_and_ripples():
                 lecture = [_attrs(t) for t in root.iter() if _attrs(t).get("id") == "@+id/w_lecture"]
                 assert path.name.endswith("_preview.xml") or lecture[0]["background"] == "?android:attr/selectableItemBackground"
     styles = (RES / "values" / "widget_styles.xml").read_text(encoding="utf-8")
+    root_style = re.search(r'<style name="TTWWidget">(.*?)</style>', styles, re.S).group(1)
+    assert ">phrase<" in root_style and '<item name="android:textLocale">ko</item>' in root_style  # 폰 언어가 한국어가 아니어도 낱말 가운데서 끊지 않는다(update208)
     title = re.search(r'<style name="TTWWidget.BandTitle">(.*?)</style>', styles, re.S).group(1)
     text = re.search(r'<style name="TTWWidget.BandText">(.*?)</style>', styles, re.S).group(1)
     assert ">13sp<" in title and ">bold<" in title and "@color/widget_on_band<" in title
@@ -477,7 +498,7 @@ def test_widget_header_band_and_ripples():
 
 
 def test_widget_resources_and_manifest():
-    """매니페스트의 위젯 셋과 다시 그리는 받는 곳, 위젯 정보, 자바가 쓰는 자원(R.*)이 다 있고, 정확한 알람·부팅 권한은 쓰지 않는다"""
+    """매니페스트의 위젯 셋과 다시 그리는 받는 곳, 위젯 정보, 자바가 쓰는 자원(R.*)이 다 있고, 정확한 알람 권한은 쓰지 않는다"""
     manifest = (ANDROID / "AndroidManifest.xml").read_text(encoding="utf-8")
     for cls, info in (("NextClassWidget", "widget_next_info"), ("TodayWidget", "widget_today_info"), ("WeekWidget", "widget_week_info"),
                       ("DayMapWidget", "widget_map_info")):
@@ -491,9 +512,10 @@ def test_widget_resources_and_manifest():
     updater = re.search(r'<receiver\s+android:name="\.WidgetUpdater"(.*?)</receiver>', manifest, re.S).group(1)
     assert 'android:exported="false"' in updater
     assert set(re.findall(r'<action android:name="([^"]+)"', updater)) == {
-        "android.intent.action.TIME_SET", "android.intent.action.TIMEZONE_CHANGED", "android.intent.action.MY_PACKAGE_REPLACED"}
-    # 법무: 수업 시각 맞춤은 부정확 알람으로(정확한 알람·부팅 권한 없음)
-    for perm in ("SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED"):
+        "android.intent.action.TIME_SET", "android.intent.action.TIMEZONE_CHANGED", "android.intent.action.MY_PACKAGE_REPLACED",
+        "android.intent.action.BOOT_COMPLETED"}  # 폰을 켰을 때(update208)
+    # 법무: 수업 시각 맞춤은 부정확 알람으로(정확한 알람 권한 없음)
+    for perm in ("SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM"):
         assert perm not in manifest
     java = "\n".join(p.read_text(encoding="utf-8") for p in JAVA.glob("*.java"))
     assert "setExact" not in java and "setAlarmClock" not in java and "AlarmManager.RTC," in java
@@ -503,6 +525,8 @@ def test_widget_resources_and_manifest():
     main = (JAVA / "AppActivity.java").read_text(encoding="utf-8")
     assert main.index("registerPlugin(WidgetPlugin.class)") < main.index("super.onCreate(savedInstanceState)")
     assert '@CapacitorPlugin(name = "TTWWidget")' in (JAVA / "WidgetPlugin.java").read_text(encoding="utf-8")
+    # 남은 수업이 없으면(종강 뒤) 위젯 넷이 같은 글(update208: 오늘 수업만 '오늘은 수업이 없어요'였다)
+    assert "R.string.w_before_term : n == null ? R.string.w_term_over : R.string.w_no_class_today" in java and java.count("R.string.w_term_over") == 3
     # 위젯을 누르면 여는 주소: 웹 앱 주소 + '#tab=mine'(화면이 내 시간표로 간다)
     url = re.search(r'OPEN_URL = "([^"]+)"', java).group(1)
     assert url == build_app.REMOTE + "#tab=mine"

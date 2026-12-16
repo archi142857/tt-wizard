@@ -3,9 +3,11 @@
      글꼴은 기기 기본(위젯에는 앱 글꼴 Pretendard 를 넣지 않았다). 색은 values(-night)/colors.xml 의 widget_*(앱 테마가 기본일 때).
      고른 라이트·다크·크리스마스 한 벌은 scripts/widget_themes.py 가 이 스타일마다 색만 바꾼 TTWWidget.<이름>.Light·Dark·Xmas 를 values/widget_themes.xml 에 만든다 -->
 <resources>
-    <!-- 한국어 줄바꿈을 낱말(어절) 단위로: '보여 / 요' 처럼 글자 사이에서 끊지 않는다(안드로이드 13 이상, 그 아래는 그대로) -->
+    <!-- 한국어 줄바꿈을 낱말(어절) 단위로: '보여 / 요' 처럼 글자 사이에서 끊지 않는다(안드로이드 13 이상, 그 아래는 그대로).
+         textLocale: 폰 언어가 한국어가 아니어도 그렇게 끊는다(안드로이드 10 이상. update208, QA 12/17: 영어 폰에서 '끝났어 / 요') -->
     <style name="TTWWidget">
         <item name="android:lineBreakWordStyle">phrase</item>
+        <item name="android:textLocale">ko</item>
     </style>
 
     <!-- 주간 시간표 미리 보기의 요일(12 text3). 위젯 머리 줄의 글은 update78 부터 머리 띠(BandTitle·BandText) -->

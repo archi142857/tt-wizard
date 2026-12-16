@@ -609,6 +609,7 @@ export function timetableFromImage(payload, list, { now = new Date() } = {}) {
 //   그릴 때의 기기 날짜로 정한다(WidgetData.theme: 앱을 열지 않아도 12월 1일 0시에 바뀐다)
 //   같은 시간표면 같은 글이 되게 만든 시각은 넣지 않는다(앱 연결·앱이 같은 자료를 거른다)
 //   학기 { sem, id: 대표 시간표 id, label: "2026년 2학기", title: 대표 시간표 이름, from, to: "YYYY-MM-DD"(위젯이 이 학기를 보이는 날들, termDates),
+//          start, end, skip: 개강일·종강일·그 사이의 수업 없는 날 ["YYYY-MM-DD", ...](학사 일정 data/calendar.json 에 있는 학기만. 위젯과 수업 알림이 이 날들만 센다. update208),
 //          days: 월~일 일곱 칸 [[수업, ...], ...](시작 시각 차례), untimed: 시간이 정해지지 않은 항목 수 }
 //   수업 { name, k: 항목 열쇠(itemKey: '교과목번호-강좌번호' 또는 직접 넣은 일정의 id), place: "301동 118호"(강의실 미정이면 "", 직접 넣은 일정은 건물 없이 적은 장소 글도. update148),
 //          b: 건물 id(이동시간 지점 "301", 강의실 미정이면 ""), start, end: 자정부터 분,
@@ -622,7 +623,8 @@ export function timetableFromImage(payload, list, { now = new Date() } = {}) {
 
 export const WIDGET_VERSION = 1;
 const TERM_NAMES = { 1: "1학기", S: "여름학기", 2: "2학기", W: "겨울학기" };
-// 위젯이 학기를 보이는 날들(학사 일정 자료가 없어 어림. 1학기 3월~6월 21일, 여름 6월 22일~8월, 2학기 9월~12월 21일, 겨울 12월 22일~2월)
+// 위젯이 학기를 보이는 날들(1학기 3월~6월 21일, 여름 6월 22일~8월, 2학기 9월~12월 21일, 겨울 12월 22일~2월).
+// 수업하는 날은 학사 일정이 있으면 그것을 쓴다(widgetData 의 calendar). 아직 나오지 않은 학기는 이 날들로 어림한다
 const TERM_DAYS = { 1: ["03-01", "06-21"], S: ["06-22", "08-31"], 2: ["09-01", "12-21"], W: ["12-22", "02-"] };
 const CLS_KEYS = { 전필: "req", 전선: "elec", 교양: "gen" }; // app.js 의 CLS_GROUPS 와 같다(그 밖은 etc)
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -750,10 +752,11 @@ const themeOffOf = (v) => (typeof v === "string" && /^[a-z]{1,16}-(\d{4}|test)$/
 /**
  * 위젯 자료(위 머리의 꼴). terms = [{ t: 대표 시간표, entries }] — entries 는 화면이 그리는 항목(reconcile 이나 ttEntries 결과, 학기마다).
  * opts: name(entry) 화면의 과목명, place(meeting) 강의실 표기, minutes(a, b) 걷는 분(TravelMatrix.minutes, 없으면 걷기를 적지 않는다),
- *       home 출발 지점 id, colors 칸 색 설정("item" | "cls"), scheme 고른 라이트·다크(ttw.scheme), themeOff 그 해에 끈 이벤트 테마(ttw.themeOff)
+ *       home 출발 지점 id, colors 칸 색 설정("item" | "cls"), scheme 고른 라이트·다크(ttw.scheme), themeOff 그 해에 끈 이벤트 테마(ttw.themeOff),
+ *       calendar 학사 일정(data/calendar.json. 없거나 그 학기가 없으면 수업하는 날을 from~to 로 본다)
  */
 export function widgetData(terms, { name = (e) => (e.item.custom ? e.item.title : e.item.name), place = placeOf, minutes = null, home = "",
-  colors = "item", scheme = "system", themeOff = "" } = {}) {
+  colors = "item", scheme = "system", themeOff = "", calendar = null } = {}) {
   const out = [];
   for (const term of terms || []) {
     const { t, entries } = term || {};
@@ -767,7 +770,10 @@ export function widgetData(terms, { name = (e) => (e.item.custom ? e.item.title 
       for (const m of ms) days[m.day].push({ e, m });
     }
     const slots = treeSlots(entries); // 크리스마스 트리 자리(디자인 157판): 앱 테마가 크리스마스이고 과목별이면 위젯이 이 자리 색으로 칠한다
-    out.push({ sem: t.sem, id: String(t.id || ""), label: termLabel(t.sem), title: String(t.title || ""), from: dates.from, to: dates.to,
+    const cal = calendar && calendar.terms && calendar.terms[t.sem];
+    const real = cal && cal.start && cal.end ? { start: cal.start, end: cal.end, skip: (cal.no_class || []).map((d) => d.date) } : null;
+    out.push({ sem: t.sem, id: String(t.id || ""), label: termLabel(t.sem), title: String(t.title || ""),
+      from: real && real.start < dates.from ? real.start : dates.from, to: real && real.end > dates.to ? real.end : dates.to, ...real,
       days: days.map((list) => widgetDay(list, { name, place, minutes, home, slots })), untimed });
   }
   return { v: WIDGET_VERSION, colors: colorMode(colors), home: String(home || ""), scheme: schemeOf(scheme), themeOff: themeOffOf(themeOff), terms: out };
@@ -787,11 +793,12 @@ function homeOf(saved, campus) {
  * 기기에 둔 값만으로 위젯 자료를 만든다: 앱 연결(app/src/native.js)이 화면을 기다리지 않고 앱을 켤 때·내릴 때 부른다(10/30).
  *   get(key)  기기에 둔 값('ttw.' 를 뗀 열쇠, JSON 을 푼 값. 없으면 undefined), keys  둔 열쇠들('ttw.' 를 뗀 것)
  *   campus    data/campus.json(없으면 걷기를 적지 않는다), travel(campus, mode)  이동 행렬(engine.js 의 TravelMatrix.fromCampus)
+ *   calendar  data/calendar.json(학사 일정. 없으면 수업하는 날을 어림한다)
  * 학기마다 'timetables@학기' 의 대표 시간표를 적어 둔 수업(own·base)으로 쓴다(편람과 맞추지 않는다. 화면이 updateWidgets 를 부르면 그쪽이 편람과 맞춘 값).
  * 출발 지점 'home'·이동 기준 'mode'·칸 색 'timetableColor' 는 화면이 둔 값, 없으면 화면의 처음 값(자료의 첫 출발 후보, 경사 반영, 항목 색).
  * 테마 'scheme'·'themeOff' 도 화면이 둔 값 그대로다(update78. 앱을 내릴 때 넘기므로 테마 탭에서 바꾼 것이 그때 위젯에 간다).
  */
-export function widgetDataFromStore({ get, keys = [], campus = null, travel = null, now = new Date() }) {
+export function widgetDataFromStore({ get, keys = [], campus = null, travel = null, calendar = null, now = new Date() }) {
   const sems = keys.map((k) => /^timetables@(\d{4}-[12SW])$/.exec(k)).filter(Boolean).map((m) => m[1]);
   const terms = [];
   for (const sem of widgetSemesters(sems, now)) {
@@ -804,5 +811,5 @@ export function widgetDataFromStore({ get, keys = [], campus = null, travel = nu
     minutes = (a, b) => matrix.minutes(a, b);
     home = homeOf(get("home"), campus);
   }
-  return widgetData(terms, { minutes, home, colors: get(STORE_KEYS.color), scheme: get("scheme"), themeOff: get("themeOff") });
+  return widgetData(terms, { minutes, home, colors: get(STORE_KEYS.color), scheme: get("scheme"), themeOff: get("themeOff"), calendar });
 }

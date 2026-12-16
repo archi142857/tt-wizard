@@ -3,7 +3,9 @@ package com.ttwizard.app;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -21,6 +23,7 @@ import org.json.JSONObject;
  *  back = 그날 마지막 위치 확정 수업에만, 출발·도착 지점으로 돌아가는 분: 동선 지도 위젯의 걷기 합. update71.
  *  id = 대표 시간표 id, k = 항목 열쇠: 수업을 누르면 앱이 그 항목 시트를 연다(itemUrl). update77, 옛 자료면 "".
  *  scheme = 테마 탭에서 고른 "light"|"dark"(그 밖은 기본 = 기기 설정), themeOff = 그 해에 끈 이벤트 테마 "xmas-2026": 위젯이 앱 테마로 그린다(theme). update78.
+ *  학기의 start·end·skip = 개강일·종강일·수업 없는 날(학사 일정이 있는 학기만). 없으면 from~to 를 다 수업하는 날로 본다. update208.
  *  tree = 크리스마스 트리 자리 "star"|"leaf-1"…"leaf-6"|"trunk"(timetables.js treeSlots): 크리스마스이고 과목별이면 칸·점을 이 자리 색으로. update142, 옛 자료면 없음)
  * 위젯은 앱이 꺼져 있어도 이 자료와 기기 시각만으로 그린다. 이 클래스는 안드로이드 화면 코드를 쓰지 않는다(org.json 과 Calendar 만).
  */
@@ -97,6 +100,9 @@ final class WidgetData {
         final String title; // 대표 시간표 이름
         final int from;
         final int to; // 위젯이 이 학기를 보이는 날들(yyyymmdd)
+        final int start;
+        final int end; // 수업하는 날들: 학사 일정의 개강일~종강일, 그 자료가 없는 학기는 from~to
+        final Set<Integer> skip; // 그 사이의 수업 없는 날(공휴일)
         final List<List<Lesson>> days; // 월(0)~일(6)
         final int untimed;
 
@@ -105,6 +111,14 @@ final class WidgetData {
         }
 
         Term(String sem, String id, String label, String title, int from, int to, List<List<Lesson>> days, int untimed) {
+            this(sem, id, label, title, from, to, from, to, Collections.emptySet(), days, untimed);
+        }
+
+        Term(String sem, String id, String label, String title, int from, int to, int start, int end, Set<Integer> skip, List<List<Lesson>> days,
+             int untimed) {
+            this.start = start;
+            this.end = end;
+            this.skip = skip;
             this.sem = sem;
             this.id = id == null ? "" : id;
             this.label = label;
@@ -120,10 +134,10 @@ final class WidgetData {
             return false;
         }
 
-        /** 그날(달력)의 수업. 학기 기간 밖이면 빈 목록 */
+        /** 그날(달력)의 수업. 개강 전, 종강 뒤, 수업 없는 날이면 빈 목록 */
         List<Lesson> on(Calendar date) {
             int day = ymd(date);
-            if (day < from || day > to) return Collections.emptyList();
+            if (day < start || day > end || skip.contains(day)) return Collections.emptyList();
             return days.get(weekday(date));
         }
     }
@@ -166,6 +180,15 @@ final class WidgetData {
         int from = parseDay(o.optString("from")), to = parseDay(o.optString("to"));
         JSONArray rawDays = o.optJSONArray("days");
         if (from < 0 || to < from || rawDays == null) return null;
+        int first = parseDay(o.optString("start")), last = parseDay(o.optString("end")); // 개강일, 종강일
+        Set<Integer> skip = new HashSet<>();
+        if (first < 0 || last < first) { // 학사 일정이 없는 학기
+            first = from;
+            last = to;
+        } else {
+            JSONArray off = o.optJSONArray("skip");
+            for (int i = 0; off != null && i < off.length(); i++) skip.add(parseDay(off.optString(i, "")));
+        }
         List<List<Lesson>> days = new ArrayList<>();
         for (int d = 0; d < 7; d++) {
             List<Lesson> list = new ArrayList<>();
@@ -183,7 +206,7 @@ final class WidgetData {
             Collections.sort(list, (a, b) -> a.start != b.start ? Integer.compare(a.start, b.start) : Integer.compare(a.end, b.end));
             days.add(list);
         }
-        return new Term(o.optString("sem", ""), o.optString("id", ""), o.optString("label", ""), o.optString("title", ""), from, to, days,
+        return new Term(o.optString("sem", ""), o.optString("id", ""), o.optString("label", ""), o.optString("title", ""), from, to, first, last, skip, days,
             Math.max(0, o.optInt("untimed", 0)));
     }
 
@@ -216,15 +239,22 @@ final class WidgetData {
         return d;
     }
 
-    /** 오늘 보일 학기: 오늘이 든 학기, 없으면 가장 먼저 시작하는 앞으로의 학기(개강 전). 없으면 null */
+    /**
+     * 오늘 보일 학기: 수업하는 날들에 오늘이 든 학기, 없으면 가장 먼저 개강하는 앞으로의 학기. 없으면 null.
+     * 종강 뒤에도 from~to 안이면(보강 기간) 다음 학기에 수업이 든 대표 시간표가 있을 때만 그 학기로 넘어간다(없으면 주간 시간표에서 이번 학기를 계속 본다)
+     */
     Term termOn(Calendar now) {
         int day = ymd(now);
-        Term next = null;
+        Term shown = null, next = null;
         for (Term t : terms) {
-            if (t.from <= day && day <= t.to) return t;
-            if (t.from > day && (next == null || t.from < next.from)) next = t;
+            if (t.start <= day && day <= t.end) return t;
+            if (t.start > day) {
+                if (next == null || t.start < next.start) next = t;
+            } else if (shown == null && day <= t.to) {
+                shown = t;
+            }
         }
-        return next;
+        return shown == null || (next != null && next.timed()) ? next : shown;
     }
 
     // ------------------------------------------------------------ 위젯 테마(update78, 11/2 사용자: 위젯도 "색깔이 테마에 맞춰서 바뀌게". 디자인 106판 '테마')
@@ -289,7 +319,7 @@ final class WidgetData {
         Calendar d = (Calendar) today.clone();
         for (int ahead = 1; ahead <= 400; ahead++) {
             d.add(Calendar.DAY_OF_MONTH, 1);
-            if (ymd(d) > t.to) return null;
+            if (ymd(d) > t.end) return null;
             List<Lesson> list = t.on(d);
             if (!list.isEmpty()) return new Next(Next.LATER, list.get(0), null, (Calendar) d.clone(), ahead);
         }

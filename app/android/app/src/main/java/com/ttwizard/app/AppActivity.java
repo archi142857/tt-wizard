@@ -46,6 +46,11 @@ public class AppActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // 시스템이 뒤에서 정리했다가 되살린 화면과 최근 앱에서 다시 연 화면은 전에 연 주소(위젯의 과목, 시간표 링크)를 그대로 들고 있다. 이미 연 것이라 비운다
+        // (update208, QA 12/17: 아이콘으로 열어도 예전 링크가 또 떴다). 이번에 누른 주소는 onNewIntent 로 따로 온다(native.js 의 'ttw:open-url')
+        if (savedInstanceState != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            setIntent(new Intent(Intent.ACTION_MAIN).setClass(this, AppActivity.class));
+        }
         // 이 앱 안의 플러그인(super.onCreate 보다 먼저 등록한다)
         registerPlugin(ImagePlugin.class); // 시간표 이미지 공유·저장(TTWImage)
         registerPlugin(ShellPlugin.class); // 링크 공유·앱 설정 열기(TTWShell)

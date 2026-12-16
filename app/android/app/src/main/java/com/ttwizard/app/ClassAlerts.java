@@ -4,15 +4,13 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 수업 알림 — 백엔드 세션(update109, 디자인 '폰 알림' 02 ①②, 법무 11/13). 대표 시간표(위젯 자료 WidgetData)의 수업마다 출발 시각 lead 분 전에 알린다.
  *   출발 시각은 다음 수업 위젯과 같은 셈이다: 그날 첫 위치 확정 수업은 출발·도착 지점에서 걷는 분만큼 앞(시작 − 걷기),
  *   앞 수업에서 오면 시작 − 걷기 + 지각(쉬는 시간보다 오래 걸으면 앞 수업이 끝날 때가 출발), 걷는 시간을 모르면(강의실 미정·자료 없음) 시작 시각.
  *   같은 건물이라 걷지 않는 수업(걷기 0분)은 알리지 않는다.
- *   날: 학기 기간(앱 연결이 학사 일정 data/calendar.json 에서 넘긴 개강·종강, 없으면 위젯 자료의 어림 기간) 안이고 수업 없는 날(공휴일 등)이 아닌 날.
+ *   날: 위젯과 같다(WidgetData.Term.on): 개강일~종강일이고 수업 없는 날(공휴일 등)이 아닌 날. 학사 일정이 아직 없는 학기는 어림 기간.
  *   글(정보만): 제목 '10:18 출발 · 유전학', 글 '10:30 83동 201호 · 25동에서 걷기 12분', 지각이면 '10:30 301동 105호 · 걷기 18분 · 3분 지각',
  *   걷는 시간을 모르면 제목 '10:30 시작 · 유전학'과 글 강의실(없으면 '강의실 미정', 디자인 129판 ④). 누르면 위젯처럼 그 시간표의 그 항목 시트(WidgetData.itemUrl).
  * 안드로이드 코드 없이 돈다(tests/widget_java 의 NotifyCheck). 알람·알림은 Notifier.
@@ -22,27 +20,16 @@ final class ClassAlerts {
     /** 알림 시각(디자인 '폰 알림' 01 ③): 출발할 때 · 출발 5분 · 10분(처음) · 15분 · 30분 전 */
     static final int[] LEADS = { 0, 5, 10, 15, 30 };
     static final int DEFAULT_LEAD = 10;
-    /** 알람이 늦게 와도 출발 시각 뒤 이만큼(분)까지는 알린다(부정확 알람이라 몇 분 늦을 수 있다) */
-    static final int GRACE_MIN = 5;
-    /** 다음 알림을 찾는 날 수(방학이면 없다) */
-    static final int HORIZON_DAYS = 21;
+    /** 알람이 늦게 와도 출발 시각 뒤 이만큼(분)까지는 알린다. 빠듯할 때의 창 끝(알릴 때 뒤 5분, wake)에 온 것까지 들게 조금 길다 */
+    static final int GRACE_MIN = 7;
+    /** 알릴 때보다 이만큼(분)까지 일찍 온 알람은 그 자리에서 알린다(제목이 '10:18 출발'이라 조금 일러도 맞는 글이다) */
+    static final int EARLY_MIN = 5;
+    /** 다음 알림을 찾는 날 수. 다음 학기 시간표를 미리 짜 두고 방학 동안 앱을 안 열어도 개강 첫날에 알린다(update208. 전에는 21일이라 편람 알림을 끈 폰은 안 왔다) */
+    static final int HORIZON_DAYS = 60;
     /** 알림을 누르면 여는 주소의 앞(WidgetViews.OPEN_URL 과 같다) */
     static final String OPEN_URL = "https://archi142857.github.io/tt-wizard/#tab=mine";
 
     private ClassAlerts() {}
-
-    /** 학사 일정의 학기 기간과 수업 없는 날. 날은 20261003 꼴 */
-    static final class Period {
-        final int start;
-        final int end;
-        final Set<Integer> skip;
-
-        Period(int start, int end, Set<Integer> skip) {
-            this.start = start;
-            this.end = end;
-            this.skip = skip == null ? Collections.emptySet() : skip;
-        }
-    }
 
     static final class Alert {
         final long at; // 알릴 때(ms)
@@ -90,18 +77,14 @@ final class ClassAlerts {
         return head + " · " + (from.isEmpty() ? "" : from + "에서 ") + "걷기 " + l.walk + "분";
     }
 
-    /** 그날(달력 날) 알릴 것들. periods = 학기(sem)마다 학사 일정(없는 학기는 위젯 자료의 기간) */
-    static List<Alert> onDay(WidgetData d, Map<String, Period> periods, int lead, Calendar date) {
+    /** 그날(달력 날) 알릴 것들 */
+    static List<Alert> onDay(WidgetData d, int lead, Calendar date) {
         List<Alert> out = new ArrayList<>();
         if (d == null) return out;
         int ymd = WidgetData.ymd(date);
         long midnight = WidgetData.startOfDay(date).getTimeInMillis();
         for (WidgetData.Term t : d.terms) {
-            Period p = periods == null ? null : periods.get(t.sem);
-            int from = p != null ? p.start : t.from;
-            int to = p != null ? p.end : t.to;
-            if (ymd < from || ymd > to || (p != null && p.skip.contains(ymd))) continue;
-            List<WidgetData.Lesson> day = t.days.get(WidgetData.weekday(date));
+            List<WidgetData.Lesson> day = t.on(date);
             for (WidgetData.Lesson l : day) {
                 if (l.walk == 0) continue; // 같은 건물: 나설 일이 없다
                 int depart = departOf(l);
@@ -120,12 +103,12 @@ final class ClassAlerts {
      * after(ms) 뒤의 첫 알림(같은 때면 여럿). 출발 + GRACE_MIN 이 now 보다 앞인 것은 뺀다. HORIZON_DAYS 안에 없으면 빈 목록.
      * Notifier 가 이 때(at)에 알람을 건다
      */
-    static List<Alert> next(WidgetData d, Map<String, Period> periods, int lead, Calendar now, long after) {
+    static List<Alert> next(WidgetData d, int lead, Calendar now, long after) {
         long nowMs = now.getTimeInMillis();
         Calendar date = WidgetData.startOfDay(now);
         for (int i = 0; i <= HORIZON_DAYS; i++) {
             List<Alert> best = new ArrayList<>();
-            for (Alert a : onDay(d, periods, lead, date)) {
+            for (Alert a : onDay(d, lead, date)) {
                 if (a.at <= after || a.depart + GRACE_MIN * 60_000L < nowMs) continue;
                 if (best.isEmpty() || a.at < best.get(0).at) {
                     best.clear();
@@ -140,18 +123,58 @@ final class ClassAlerts {
         return Collections.emptyList();
     }
 
-    /** 알람이 왔을 때 알릴 것: after 뒤 ~ now + 1분 사이의 알림 가운데 출발 + GRACE_MIN 이 지나지 않은 것(어제 밤 늦게 온 알람도 본다) */
-    static List<Alert> due(WidgetData d, Map<String, Period> periods, int lead, Calendar now, long after) {
+    /** 알람이 왔을 때 알릴 것: after 뒤 ~ now + EARLY_MIN 사이의 알림 가운데 출발 + GRACE_MIN 이 지나지 않은 것(어제 밤 늦게 온 알람도 본다) */
+    static List<Alert> due(WidgetData d, int lead, Calendar now, long after) {
         long nowMs = now.getTimeInMillis();
         List<Alert> out = new ArrayList<>();
         Calendar date = WidgetData.startOfDay(now);
         date.add(Calendar.DAY_OF_MONTH, -1);
         for (int i = 0; i < 2; i++) {
-            for (Alert a : onDay(d, periods, lead, date)) {
-                if (a.at > after && a.at <= nowMs + 60_000L && a.depart + GRACE_MIN * 60_000L >= nowMs) out.add(a);
+            for (Alert a : onDay(d, lead, date)) {
+                if (a.at > after && a.at <= nowMs + EARLY_MIN * MINUTE && a.depart + GRACE_MIN * 60_000L >= nowMs) out.add(a);
             }
             date.add(Calendar.DAY_OF_MONTH, 1);
         }
         return out;
+    }
+
+    // ------------------------------------------------------------ 알람을 언제 거나(update208)
+
+    static final long MINUTE = 60_000L;
+    private static final long DAY = 24 * 60 * MINUTE;
+    /** 이보다 먼 알림은 먼저 한 번 깨어 그때의 사정(앱 대기 버킷)으로 다시 건다 */
+    private static final long FAR = 125 * MINUTE;
+
+    /**
+     * at 에 알리려면 알람 둘을 언제 걸지: { 깊이 잠든 폰에서도 울리는 알람(setAndAllowWhileIdle)의 시작, 창 알람(setWindow)의 시작, 창 길이 }(ms).
+     *
+     * 정확한 알람 권한이 없어서 시스템은 알람을 창(늦춰도 되는 시간) 안에서 다른 앱의 알람에 얹어 울리고, 얹을 것이 없으면 창 끝에 울린다
+     * (안드로이드 12 부터. 그 앞은 창이 시작할 때). 전에는 창의 시작을 at 에 둬서 늘 그 뒤에 왔고, 창이 한 시간까지 길어져 아예 못 알리기도 했다(QA 12/17).
+     *   넉넉할 때(대기 버킷 '활성'과 '작업 중'. Notifier.bucket): 창의 '끝'이 at 이 되게 건다. 창은 건 때부터 시작까지의 75%까지 길어지므로
+     *     (setAndAllowWhileIdle 은 한 시간, setWindow 는 10분까지) 남은 시간의 4/7 뒤에 시작하면 그 75%인 3/7 이 창이다. 일찍 울리면 알릴 것이 없어(due)
+     *     남은 시간으로 다시 건다: 남은 시간이 번번이 절반 아래로 준다.
+     *   빠듯할 때: 앱을 하루 넘게 안 열었으면 시스템이 이 앱의 알람을 한 시간에 두 번이나 한 번만 울려 준다(대기 버킷 '자주'와 '드물게').
+     *     일찍 울리는 데 그 몫을 쓰면 정작 알릴 때 못 오니, at 앞뒤 5분의 창 하나로 한 번에 알린다.
+     *   멀 때(두 시간 남짓 넘게): 한 시간 넘게 앞에서 한 번 깨어(그 몫이 알릴 때까지 되돌아온다) 위 둘 가운데 하나로 다시 건다.
+     *   하루에 한 번뿐일 때(대기 버킷 '제한': 앱을 8일 넘게 안 열었다. 방학 뒤 개강 첫날이 그렇다): 앞에서 깨면 그날 몫을 써 버려 알릴 때 못 온다
+     *     (QA 12/17). 앞에서 깨지 않고 at 앞뒤 5분의 창 하나만 건다. 일주일 넘게 남았으면 그때는 '제한'일 수 있어 지금 버킷과 상관없이 그렇게 건다
+     *     (그 사이 앱을 열면 다시 건다).
+     */
+    static long[] wake(long now, long at, int bucket) {
+        long left = Math.max(0, at - now);
+        boolean once = bucket > 40 || left > 7 * DAY;
+        if (left > FAR && !once) return new long[] { at - FAR, at - 5 * MINUTE, 10 * MINUTE };
+        if (once || bucket > 20) return new long[] { at - 5 * MINUTE, at - 5 * MINUTE, 10 * MINUTE };
+        long idle = Math.min(60 * MINUTE, left * 3 / 7), window = Math.min(10 * MINUTE, left * 3 / 7);
+        return new long[] { at - idle, at - window, window };
+    }
+
+    /**
+     * 편람을 받아 볼 때(check 부터 한 시간 창)가 수업 알림 at 의 몫을 먼저 쓰겠으면 at 뒤로 미룬다(Notifier.rearm). 한 시간에 알람 하나만 울려 주는 때
+     * (대기 버킷 '드물게')는 앞 한 시간에 걸릴 때, 하루에 하나뿐인 때('제한')는 앞 이틀에 걸릴 때다(시스템이 편람 알람도 하루까지 미뤄서 이틀을 본다)
+     */
+    static long clear(long check, long at, int bucket) {
+        long before = bucket > 40 ? 2 * DAY : bucket > 30 ? 125 * MINUTE : 0;
+        return before > 0 && check <= at + 5 * MINUTE && check + before >= at ? at + 10 * MINUTE : check;
     }
 }

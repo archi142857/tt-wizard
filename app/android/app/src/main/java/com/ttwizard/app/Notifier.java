@@ -7,6 +7,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -26,14 +27,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import org.json.JSONArray;
-import org.json.JSONObject;
 
 /**
  * 폰 알림 — 백엔드 세션(update109, 법무 11/13, 디자인 '폰 알림' 01·02). 서버 없이 기기 안에서만 알린다(알림 서버·토큰 없음).
@@ -41,13 +36,14 @@ import org.json.JSONObject;
  *   잠금 화면은 VISIBILITY_PRIVATE + 공개 판('수업 알림 · 곧 출발 시각', '편람 알림 · 수강편람 소식')이라 기기의 '민감한 내용 숨기기'가 먹는다.
  *   작은 아이콘은 디자인 ic_stat_tt(흰 단색), 색은 테마와 상관없이 #415FEC(notify_accent).
  *   알람은 부정확한 것만(정확한 알람 권한 SCHEDULE_EXACT_ALARM·USE_EXACT_ALARM 없음):
- *     수업 알림 setAndAllowWhileIdle(RTC_WAKEUP) — 몇 분 늦게 올 수 있다('알림은 몇 분 늦게 올 수 있어요').
+ *     수업 알림은 알람 둘을 같이 건다(update208): setAndAllowWhileIdle(RTC_WAKEUP, 깊이 잠든 폰에서도 온다)과 setWindow(RTC_WAKEUP, 창을 10분까지로 줄인다).
+ *     먼저 온 것이 알리고 둘 다 다시 건다. 언제 거는지는 ClassAlerts.wake: 알릴 때보다 5분쯤 이르거나 늦을 수 있다(화면의 글 '알림은 몇 분 일찍 오거나 늦게 올 수 있어요').
  *     편람 알림 하루 두 번(아침 8시·18시 반 무렵) setWindow(RTC, 한 시간 창, 기기를 깨우지 않는다)에 웹 자료 data/notify.json 을 받아 본다.
  *     밤 10시~아침 8시에는 알리지 않는다(디자인 129판 ⑤: 알람이 밤에 늦게 오면 받지 않고 아침 8시 무렵에 다시 본다).
  *     편람 알림은 처음부터 켜짐, 수업 알림은 꺼짐(디자인 129판 ①). 편람 알림을 저절로 켜는 것은 처리방침 11/15 판 시행일부터다(BookNews.DEFAULT_ON_FROM,
  *     update119). 처리방침 '편람 알림이 켜져 있으면(처음 값) 앱을 열지 않은 때에도 가끔 공개 자료를 받음'.
- *   다시 거는 때: 앱이 위젯 자료를 넘길 때(앱을 켜고·내릴 때, WidgetPlugin), 설정을 바꿀 때(NotifyPlugin), WidgetUpdater 가 받을 때(위젯 알람·기기 시각 바뀜·앱 업데이트).
- *   부팅 권한은 쓰지 않는다: 폰을 다시 켜면 앱을 열거나 위젯이 다시 그려질 때까지 알람이 없다.
+ *   다시 거는 때: 앱이 위젯 자료를 넘길 때(앱을 켜고·내릴 때, WidgetPlugin), 설정을 바꿀 때와 앱으로 돌아올 때(NotifyPlugin. 폰 설정에서 알림을 켜고 온 때),
+ *   WidgetUpdater 가 받을 때(위젯 알람·기기 시각 바뀜·앱 업데이트·폰을 켰을 때. 폰을 끄면 걸린 알람이 지워진다, update208).
  *   켜고 끈 값·고른 시각은 이 기기(SharedPreferences ttw_notify)에만 둔다.
  */
 final class Notifier {
@@ -61,7 +57,6 @@ final class Notifier {
     private static final String KEY_CLASS_ON = "class_on";
     private static final String KEY_LEAD = "lead";
     private static final String KEY_BOOK_ON = "book_on";
-    private static final String KEY_PERIODS = "periods"; // {sem: {start, end, skip: ["YYYY-MM-DD"]}} 앱 연결이 학사 일정에서
     private static final String KEY_CLASS_LAST = "class_last"; // 이때까지의 수업 알림은 알렸다(ms)
     private static final String KEY_BOOK_SEEN = "book_seen"; // 마지막으로 본 바뀜 id
     private static final String KEY_BOOK_TERMS = "book_terms"; // 본 학기들(JSON 배열). 없으면 아직 처음
@@ -88,7 +83,7 @@ final class Notifier {
     }
 
     /** 화면이 바꾼 값(null 은 그대로). 켜거나 시각을 바꾸면 그 앞 알림은 알리지 않는다 */
-    static void set(Context c, Boolean classOn, Integer lead, Boolean bookOn, JSONObject periods) {
+    static void set(Context c, Boolean classOn, Integer lead, Boolean bookOn) {
         SharedPreferences p = prefs(c);
         SharedPreferences.Editor e = p.edit();
         long now = System.currentTimeMillis();
@@ -105,34 +100,8 @@ final class Notifier {
             if (!bookOn) e.remove(KEY_BOOK_SEEN).remove(KEY_BOOK_TERMS).remove(KEY_BOOK_LAST); // 다시 켜면 그때부터 본다
             e.putBoolean(KEY_BOOK_ON, bookOn);
         }
-        if (periods != null) e.putString(KEY_PERIODS, periods.toString());
         e.apply();
         if (Boolean.TRUE.equals(classOn) || Boolean.TRUE.equals(bookOn)) channels(c);
-    }
-
-    /** 학기마다 학사 일정(개강·종강, 수업 없는 날) */
-    static Map<String, ClassAlerts.Period> periods(Context c) {
-        Map<String, ClassAlerts.Period> out = new HashMap<>();
-        try {
-            JSONObject root = new JSONObject(prefs(c).getString(KEY_PERIODS, "{}"));
-            for (Iterator<String> it = root.keys(); it.hasNext();) {
-                String sem = it.next();
-                JSONObject t = root.optJSONObject(sem);
-                if (t == null) continue;
-                int start = WidgetData.parseDay(t.optString("start")), end = WidgetData.parseDay(t.optString("end"));
-                if (start < 0 || end < start) continue;
-                Set<Integer> skip = new HashSet<>();
-                JSONArray days = t.optJSONArray("skip");
-                for (int i = 0; days != null && i < days.length(); i++) {
-                    int d = WidgetData.parseDay(days.optString(i));
-                    if (d > 0) skip.add(d);
-                }
-                out.put(sem, new ClassAlerts.Period(start, end, skip));
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "bad periods", e);
-        }
-        return out;
     }
 
     /** "granted" | "denied"(물었는데 거절했거나 폰 설정에서 이 앱 알림을 껐음) | "prompt"(아직 묻지 않음, 안드로이드 13 이상) */
@@ -201,6 +170,17 @@ final class Notifier {
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    /**
+     * 이 앱의 대기 버킷(안드로이드 9 부터, 권한 없이 제 것만 볼 수 있다). 앱을 오래 안 열수록 값이 크고 시스템이 알람을 적게 울려 준다:
+     * 활성 10, 작업 중 20(하루 안에 열었거나 위젯을 놓음. 한 시간에 열 번), 자주 30(두 번), 드물게 40(한 번),
+     * 제한 45(8일 넘게 안 열음. 하루에 한 번)
+     */
+    private static int bucket(Context c) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return 10;
+        UsageStatsManager m = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+        return m == null ? UsageStatsManager.STANDBY_BUCKET_ACTIVE : m.getAppStandbyBucket();
+    }
+
     /** 수업 알람과 편람 알람을 다시 건다(끄거나 알림이 막혔으면 거둔다) */
     static void rearm(Context c) {
         try {
@@ -209,37 +189,49 @@ final class Notifier {
             SharedPreferences p = prefs(c);
             long now = System.currentTimeMillis();
             boolean ok = allowed(c);
-            PendingIntent classPi = alarm(c, NotifyReceiver.ACTION_CLASS, 1);
+            PendingIntent idlePi = alarm(c, NotifyReceiver.ACTION_CLASS, 1), windowPi = alarm(c, NotifyReceiver.ACTION_CLASS, 3);
             List<ClassAlerts.Alert> next = Collections.emptyList();
             if (ok && classOn(c)) {
                 long last = p.getLong(KEY_CLASS_LAST, 0);
-                if (last == 0 || last > now + 120_000L) { // 처음이거나 기기 시각이 뒤로 갔다
+                if (last == 0 || last > now + (ClassAlerts.EARLY_MIN + 1) * ClassAlerts.MINUTE) { // 처음이거나 기기 시각이 뒤로 갔다
                     last = now;
                     p.edit().putLong(KEY_CLASS_LAST, last).apply();
                 }
-                next = ClassAlerts.next(WidgetUpdater.load(c), periods(c), lead(c), Calendar.getInstance(), last);
+                next = ClassAlerts.next(WidgetUpdater.load(c), lead(c), Calendar.getInstance(), last);
             }
-            if (next.isEmpty()) alarms.cancel(classPi);
-            else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.get(0).at, classPi);
+            int bucket = bucket(c);
+            if (next.isEmpty()) {
+                alarms.cancel(idlePi);
+                alarms.cancel(windowPi);
+            } else {
+                long[] w = ClassAlerts.wake(now, next.get(0).at, bucket);
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, w[0], idlePi);
+                alarms.setWindow(AlarmManager.RTC_WAKEUP, w[1], w[2], windowPi);
+            }
             PendingIntent bookPi = alarm(c, NotifyReceiver.ACTION_BOOK, 2);
-            if (ok && bookOn(c)) alarms.setWindow(AlarmManager.RTC, BookNews.nextCheck(now, p.getLong(KEY_BOOK_LAST, 0), p.contains(KEY_BOOK_TERMS)), BOOK_WINDOW_MS, bookPi);
-            else alarms.cancel(bookPi);
+            if (ok && bookOn(c)) {
+                long check = BookNews.nextCheck(now, p.getLong(KEY_BOOK_LAST, 0), p.contains(KEY_BOOK_TERMS));
+                if (!next.isEmpty()) check = ClassAlerts.clear(check, next.get(0).at, bucket);
+                alarms.setWindow(AlarmManager.RTC, check, BOOK_WINDOW_MS, bookPi);
+            } else {
+                alarms.cancel(bookPi);
+            }
         } catch (RuntimeException e) {
             Log.w(TAG, "alarms not set", e);
         }
     }
 
-    /** 수업 알람이 왔다: 지금까지 알릴 것을 알리고 다음 알람을 건다 */
+    /** 수업 알람이 왔다: 알릴 것이 있으면 알리고(일찍 왔으면 없다) 다음 알람을 건다 */
     static void fireClass(Context c) {
         SharedPreferences p = prefs(c);
         long now = System.currentTimeMillis();
         long last = p.getLong(KEY_CLASS_LAST, now);
         if (classOn(c) && allowed(c)) {
-            for (ClassAlerts.Alert a : ClassAlerts.due(WidgetUpdater.load(c), periods(c), lead(c), Calendar.getInstance(), last)) {
+            for (ClassAlerts.Alert a : ClassAlerts.due(WidgetUpdater.load(c), lead(c), Calendar.getInstance(), last)) {
                 post(c, CLASS, a.id, a.title, a.text, a.url);
             }
         }
-        p.edit().putLong(KEY_CLASS_LAST, Math.max(last, now + 60_000L)).apply();
+        p.edit().putLong(KEY_CLASS_LAST, Math.max(last, now + ClassAlerts.EARLY_MIN * ClassAlerts.MINUTE)).apply();
         rearm(c);
     }
 

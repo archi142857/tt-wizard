@@ -303,7 +303,7 @@ final class WidgetViews {
     private static String caption(Context c, WidgetData.Term t, WidgetData.Next n, Calendar now) {
         if (n.kind == WidgetData.Next.TODAY) return c.getString(R.string.w_next);
         if (n.kind == WidgetData.Next.NOW) return c.getString(R.string.w_now);
-        if (WidgetData.ymd(now) < t.from) return c.getString(R.string.w_term_start, date(c, n.day));
+        if (WidgetData.ymd(now) < t.start) return c.getString(R.string.w_term_start, date(c, n.day));
         return when(c, n);
     }
 
@@ -345,8 +345,9 @@ final class WidgetViews {
             }
             WidgetData.Next n = WidgetData.next(t, now);
             v.setOnClickPendingIntent(android.R.id.background, open(c, t, n == null ? -1 : WidgetData.weekday(n.day)));
-            empty(v, c.getString(WidgetData.ymd(now) < t.from ? R.string.w_before_term : R.string.w_no_class_today),
-                n == null ? "" : c.getString(R.string.w_next_line, when(c, n), WidgetData.hm(n.lesson.start), n.lesson.name), false);
+            // 남은 수업이 없으면 다른 위젯 셋과 같은 글(update208, QA 12/17: 종강 뒤에도 '오늘은 수업이 없어요'였다)
+            int say = WidgetData.ymd(now) < t.start ? R.string.w_before_term : n == null ? R.string.w_term_over : R.string.w_no_class_today;
+            empty(v, c.getString(say), n == null ? "" : c.getString(R.string.w_next_line, when(c, n), WidgetData.hm(n.lesson.start), n.lesson.name), false);
             return v;
         }
         v.setOnClickPendingIntent(android.R.id.background, open(c, t, WidgetData.weekday(now)));
@@ -532,7 +533,7 @@ final class WidgetViews {
      */
     private static String mapTitle(Context c, WidgetData.Term t, WidgetData.Next n, Calendar now) {
         if (n.kind != WidgetData.Next.LATER) return c.getString(R.string.w_today, date(c, now));
-        if (WidgetData.ymd(now) < t.from) return c.getString(R.string.w_term_start, date(c, n.day));
+        if (WidgetData.ymd(now) < t.start) return c.getString(R.string.w_term_start, date(c, n.day));
         if (n.daysAhead == 1) return c.getString(R.string.w_on, when(c, n), date(c, n.day));
         if (n.daysAhead < 7) return c.getString(R.string.w_on, when(c, n), c.getString(R.string.w_month_day, n.day.get(Calendar.MONTH) + 1, n.day.get(Calendar.DAY_OF_MONTH)));
         return date(c, n.day);
