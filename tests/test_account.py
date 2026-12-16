@@ -64,6 +64,7 @@ def test_merge(r):
     assert [u["id"] for u in r["revived"]["upload"]] == ["t4"] and r["revived"]["local"] == {}
     t = r["newer"]["local"]["2026-2"][0]
     assert t["title"] == "고친 이름" and t["from"]["home"] == "919" and t["items"][0]["instructor"] == "김교수" and r["newer"]["upload"] == []
+    assert r["named"] == [["시간표 1 (2)", "물리 (1)", "시간표 1"], ["시간표 1", "시간표 1 (2)", "물리 (1)", "시간표 1 (3)"]]  # 다른 기기의 이름은 그대로, 겹칠 때만 번호
 
 
 def test_share_is_a_term_setting(r):
@@ -255,8 +256,11 @@ def test_admin_board():
                  '`최근 30일에 강의실이 바뀐 분반 ${comma(t.rooms)}개`', '"최근 30일에 바뀐 강의실 없음"', '"개인정보 처리방침"', '"다음 버전 없음"', '"GitHub에서 불러오지 못했어요"', '"다시 시도"',
                  '"이전 버전 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요"', '"테마와 시험 기능, 기기 정보예요. 이 기기에서만 바뀌어요"',
                  '`${r.nick}#${r.tag}${ro(r.tag)} 바꿨어요`', '`관리자로 더했어요 · ${r.nick}#${r.tag}`', '"더한 사람은 처음 들어올 때 자기 비밀번호를 정해요"', "잊으면 주인이 처음으로 돌려야 해요`",
-                 '"잠갔어요"', 'LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요"'):
+                 '"잠갔어요"', 'LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요"', '`신고 당시 ${r.handle}`', '`결과 ${comma(n)}명`'):
         assert text in ui, text
+    for text in ("자료", "의견 수", "명단", "신고", "기록", "관리자 목록"):  # 못 한 일을 알릴 때는 무엇을 못 했는지 적는다(라이팅 12/17)
+        assert re.search(rf'text: "{text}[을를] 불러오지 못했어요"', ui), text
+    assert '"하지 못했어요"' not in ui and '"불러오지 못했어요"' not in ui
     assert "showSnackbar" not in code  # 스낵바는 시트 뒤에 가린다: 결과는 누른 카드의 맨 아래 한 줄로
     assert 'h("p", { class: "error-line", id: "adm-gate-err", hidden: true })' in ui and 'b.setAttribute("aria-busy", "true")' in ui and 'if (text) tell("status", text);' in ui
     # 열린 판은 같은 시트에 .is-board 를 달고, 작은 시트의 머리는 떼어 내지 않고 숨긴다(app.js 가 끌고 재는 일을 그 머리에 묶어 둔다)
@@ -265,7 +269,7 @@ def test_admin_board():
     # 주인이 아닌 관리자에게는 기록과 관리자 카드가 없다(서버도 막는다). 기록은 명단과 신고를 본 기록이 남은 다음에 읽는다
     assert ui.count('owner ? col(" adm-') == 2 and 'mine.owner ? load("admins") : null' in ui and ".then(() => (mine.owner && board === mine ? load(\"logs\") : null))" in ui
     # 다 확인하기 전이나 못 확인한 것이 있으면 '지금 볼 것이 없어요'라고 하지 않는다
-    assert '(!done ? [spinner(), "확인하는 중"] : sure ? [svg("ok"), "지금 볼 것이 없어요"] : ["확인하지 못했어요"])' in ui
+    assert '(!done ? [spinner(), "확인하는 중"] : sure ? [svg("ok"), "지금 볼 것이 없어요"] : ["지금 볼 것을 확인하지 못했어요"])' in ui
     # 의견의 글은 이 화면에 없다: 비공개 저장소로 가는 링크와 이번 한 시간의 수만
     core = (ROOT / "web" / "js" / "admin-core.js").read_text(encoding="utf-8")
     assert 'F.doc(db, "feedbackLimit", "all")' in core and '"feedback"' not in core

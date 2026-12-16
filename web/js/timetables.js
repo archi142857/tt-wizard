@@ -73,17 +73,17 @@ export function cleanTitle(title) {
 }
 
 /**
- * 같은 학기 안에서 겹치지 않는 이름. base 가 비어 있으면 base, 아니면 'base (n)'(n = 2 부터 비는 번호. 디자인 규칙의 복사본 '시간표 1 (2)'.
- * SNUTT 는 (1) 부터). copy 면 base 가 비어 있어도 번호를 붙인다. base 끝의 ' (n)' 은 떼고 붙인다. 번호를 붙여도 TITLE_MAX 자를 넘지 않게 base 를 줄인다.
+ * 같은 학기 안에서 겹치지 않는 이름. 겹치지 않으면 적은 그대로(끝에 ' (n)' 이 있어도 떼지 않는다: 사본만 남은 기기에서 다른 이름이 됐다, QA 12/17),
+ * 겹치면 '이름 (n)'(n = 2 부터 비는 번호. 디자인 규칙의 복사본 '시간표 1 (2)'. SNUTT 는 (1) 부터). 번호는 끝의 ' (n)' 을 떼고 붙이고, 붙여도 TITLE_MAX 자를
+ * 넘지 않게 이름을 줄인다. copy 면 겹치지 않아도 번호를 붙인다.
  */
 export function uniqueTitle(base, titles, { copy = false } = {}) {
-  const root = cleanTitle(base).replace(/\s\(\d+\)$/, "") || "시간표";
+  const name = cleanTitle(base) || "시간표", root = name.replace(/\s\(\d+\)$/, "") || "시간표";
   const taken = new Set(titles);
-  if (!copy && !taken.has(root)) return root;
+  if (!copy && !taken.has(name)) return name;
   for (let n = 2; ; n++) {
-    const suffix = ` (${n})`;
-    const name = root.slice(0, TITLE_MAX - suffix.length).trimEnd() + suffix;
-    if (!taken.has(name)) return name;
+    const suffix = ` (${n})`, next = root.slice(0, TITLE_MAX - suffix.length).trimEnd() + suffix;
+    if (!taken.has(next)) return next;
   }
 }
 

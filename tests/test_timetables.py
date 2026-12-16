@@ -36,6 +36,7 @@ def test_titles_and_primary(out):
     assert t["problems"] == ["empty", "duplicate", None, None]  # '내 시간표 (2)' 는 있고, 그 시간표 자신의 이름은 겹침이 아니다
     assert t["rename"] == "duplicate" and t["renamed"] == "가을 계획"
     assert t["long"] == [30, True]  # 번호를 붙여도 30자 안
+    assert t["numbered"] == ["시간표 1 (2)", "시간표 1 (2)", "시간표 1 (3)", "시간표 1 (3)"]  # 끝에 번호가 있는 이름도 겹치지 않으면 그대로(QA 12/17)
     assert t["full"] and t["primaryAfterDelete"] == 1 and t["setPrimary"] == [False, False, False, True]
     assert t["plain"] == ["시간표 1", "시간표 3"]  # 이름을 안 주면(빈칸뿐이어도) '시간표 n'
     assert t["nextTitle"] == ["시간표 1", "시간표 2", "시간표 1", "시간표 2"]  # 비는 가장 작은 번호

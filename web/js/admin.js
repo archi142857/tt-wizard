@@ -198,6 +198,7 @@ const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 �
 const ACT = { try: "비밀번호 넣기", open: "관리자 화면 열기", lock: "관리자 화면 잠그기", password: "새 비밀번호 정하기", members: "회원 명단 보기", reports: "신고 보기", close: "신고 끝내기",
   retag: "번호 바꾸기", orphans: "남은 번호와 열쇠 찾기", clean: "남은 번호와 열쇠 정리", add: "관리자 더하기", reset: "비밀번호 처음으로", remove: "관리자 빼기" };
 const REASON = { nick: "부적절한 닉네임", impersonation: "다른 사람 사칭", stranger: "모르는 사람의 친구 요청", other: "기타" }; // 신고 시트와 같은 이름(라이팅 11/23 B14)
+const CANT = { set: "비밀번호를 정하지 못했어요", unlock: "관리자 화면을 열지 못했어요", retag: "번호를 바꾸지 못했어요", add: "관리자를 더하지 못했어요", change: "비밀번호를 바꾸지 못했어요" };
 const JOB = { ok: "성공", bad: "실패", run: "실행 중" };
 const CONSOLE = "https://console.firebase.google.com/", FEEDBACK = "https://github.com/archi142857/tt-wizard-feedback/issues"; // 의견이 가는 비공개 저장소(docs/feedback.md)
 const GITHUB = "GitHub에서 불러오지 못했어요", ORPHANS = "이전 버전 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요";
@@ -440,8 +441,8 @@ function paintTop(error = "") {
 const LOAD = {
   jobs: { get: () => pub.runs(), put: putRuns, text: GITHUB, wait: () => noRuns(WAITING, WAITING), miss: (line) => noRuns("결과 모름", "배포 시각 모름", line) },
   issues: { get: () => pub.issues(), put: putIssues, text: GITHUB },
-  data: { get: () => pub.facts(), put: putFacts, text: "불러오지 못했어요" },
-  feedback: { get: () => core.feedbackUse(), put: (r) => fill("feedback", h("p", { class: "adm-note" }, `이번 한 시간에 ${comma(r.n)}개 · 한 시간에 ${r.max}개까지`)), text: "불러오지 못했어요" },
+  data: { get: () => pub.facts(), put: putFacts, text: "자료를 불러오지 못했어요" },
+  feedback: { get: () => core.feedbackUse(), put: (r) => fill("feedback", h("p", { class: "adm-note" }, `이번 한 시간에 ${comma(r.n)}개 · 한 시간에 ${r.max}개까지`)), text: "의견 수를 불러오지 못했어요" },
   members: { get: () => core.members(), put: putMembers, text: "명단을 불러오지 못했어요", wait: () => noMembers(waiting), miss: (line) => noMembers(() => line) },
   reports: { get: () => core.reports({ all: board.reports.shown }), put: putReports, text: "신고를 불러오지 못했어요" },
   logs: { get: () => core.logs(), put: putLogs, text: "기록을 불러오지 못했어요" },
@@ -495,7 +496,7 @@ function paintNow() {
   box.replaceChildren(...(items.length ? [h("h3", {}, "지금 볼 것"), h("ul", {}, items.map((t) => h("li", {}, t.href
     ? h("a", { class: `adm-todo${t.bad ? " is-bad" : ""}`, href: t.href, ...away, "data-key": t.text }, svg(t.icon), t.text, svg("ext", 16))
     : h("button", { class: `adm-todo${t.bad ? " is-bad" : ""}`, type: "button", "data-go": t.go, "data-key": t.text }, svg(t.icon), t.text, svg("next", 16)))))]
-    : [h("p", { class: "adm-clear" }, ...(!done ? [spinner(), "확인하는 중"] : sure ? [svg("ok"), "지금 볼 것이 없어요"] : ["확인하지 못했어요"]))]));
+    : [h("p", { class: "adm-clear" }, ...(!done ? [spinner(), "확인하는 중"] : sure ? [svg("ok"), "지금 볼 것이 없어요"] : ["지금 볼 것을 확인하지 못했어요"]))]));
   if (on) [...box.querySelectorAll("[data-key]")].find((x) => x.dataset.key === on)?.focus(); // 다시 그려도 초점은 그 칸에
   if (done && !board.told) { // 처음 다 확인했을 때 한 번 읽힌다
     board.told = true;
@@ -570,7 +571,7 @@ function search() {
       if (askedKey() !== key) return; // 그사이 더 적었다: 그 글로 다시 묻는 중이다
       m.tail = null;
       const n = paintMembers();
-      tell("status", n ? `${comma(n)}명` : "검색 결과가 없어요");
+      tell("status", n ? `결과 ${comma(n)}명` : "검색 결과가 없어요");
     } catch (e) {
       if (board !== mine || await gone(e) || askedKey() !== key) return;
       m.tail = () => failed(LOAD.members.text, "find");
@@ -609,6 +610,9 @@ function memberRow(r) {
   return el.get(r);
 }
 
+/** 편 줄의 신고 하나. 누구 것인지는 줄에 있으니 까닭이 먼저다. 이름을 첫머리에 두면 신고한 사람으로 읽혀서, 무엇인지 밝혀 아래에 둔다(라이팅 12/17) */
+const gotRow = (r) => h("li", { class: "adm-row" }, h("span", { class: "w" }, REASON[r.reason] || r.reason, h("small", {}, [pub.when(r.created), `신고 당시 ${r.handle}`].filter(Boolean).join(" · ")),
+  r.note ? h("span", { class: "m" }, r.note) : null), r.state === "closed" ? h("small", {}, "끝냄") : null);
 /** 편 줄: 그 사람이 받은 신고(끝낸 것까지). 처음 펼 때 한 번 읽고, 있으면 서버에 '신고 보기' 기록이 남는다 */
 async function unfold(d) {
   if (d.dataset.asked) return;
@@ -620,7 +624,7 @@ async function unfold(d) {
     const got = await core.reportsOf(d.member.uid, d.member.tag);
     if (board !== mine) return;
     p.textContent = got.length ? `받은 신고 ${comma(got.length)}건` : "받은 신고가 없어요";
-    if (got.length) p.after(h("ul", { class: "adm-list" }, got.map((x) => reportRow(x, false))));
+    if (got.length) p.after(h("ul", { class: "adm-list" }, got.map(gotRow)));
   } catch (e) {
     delete d.dataset.asked; // 접었다 펴면 다시 묻는다
     p.hidden = true;
@@ -653,9 +657,9 @@ async function orphanStep(b, clean) {
 // ---------------------------------------------------------------- 신고
 
 /** 신고 한 줄: 그때 닉네임#번호, 까닭과 보낸 때, 덧붙인 말. 신고한 사람은 보이지 않는다(법무 11/17) */
-const reportRow = (r, canClose = true) => h("li", { class: "adm-row" }, h("span", { class: "w" }, person(r.handle), h("small", {}, [REASON[r.reason] || r.reason, pub.when(r.created)].filter(Boolean).join(" · ")),
+const reportRow = (r) => h("li", { class: "adm-row" }, h("span", { class: "w" }, person(r.handle), h("small", {}, [REASON[r.reason] || r.reason, pub.when(r.created)].filter(Boolean).join(" · ")),
   r.note ? h("span", { class: "m" }, r.note) : null),
-r.state === "closed" ? h("small", {}, "끝냄") : canClose ? h("button", { type: "button", class: "btn-add", "data-adm": "close", "data-id": r.id }, "끝내기") : null);
+r.state === "closed" ? h("small", {}, "끝냄") : h("button", { type: "button", class: "btn-add", "data-adm": "close", "data-id": r.id }, "끝내기"));
 
 function putReports(list) {
   const r = board.reports;
@@ -666,8 +670,8 @@ function putReports(list) {
 function paintReports() {
   const r = board.reports, n = r.open.length;
   countIn("reports", n);
-  fill("reports", n ? h("ul", { class: "adm-list" }, r.open.map((x) => reportRow(x))) : none("남은 신고가 없어요"),
-    r.shown && r.done.length ? h("ul", { class: "adm-list adm-done" }, r.done.map((x) => reportRow(x))) : null);
+  fill("reports", n ? h("ul", { class: "adm-list" }, r.open.map(reportRow)) : none("남은 신고가 없어요"),
+    r.shown && r.done.length ? h("ul", { class: "adm-list adm-done" }, r.done.map(reportRow)) : null);
   board.todo.set("reports", n ? [{ order: 1, icon: "flag", bad: true, text: `닉네임 신고 ${comma(n)}건`, go: "reports" }] : []);
 }
 
@@ -783,7 +787,7 @@ async function changeAdmin(b, remove) {
     if (board !== mine) return;
     note(box, remove ? "관리자에서 뺐어요" : "비밀번호를 처음으로 돌렸어요. 다음에 들어올 때 새로 정해요");
     (box.querySelector(`[data-adm="reset"][data-uid="${uid}"]`) || box.querySelector("ul [data-adm]") || box.querySelector("h3")).focus(); // 다시 그려서 누른 버튼이 사라졌다
-  } catch (e) { await oops(e, box, "하지 못했어요"); }
+  } catch (e) { await oops(e, box, remove ? "관리자에서 빼지 못했어요" : "비밀번호를 처음으로 돌리지 못했어요"); }
 }
 
 /** 접어 둔 폼을 펴고 접는다(더하기, 내 비밀번호). 편 동안 버튼은 '닫기' */
@@ -855,7 +859,7 @@ async function submit(form) {
   } catch (e) {
     missed = true;
     const name = FIELD[kind][e && e.code];
-    if (!gated) await oops(e, scope, "하지 못했어요", name); else if (form.isConnected) fail(form, say(e, "하지 못했어요"), name);
+    if (!gated) await oops(e, scope, CANT[kind], name); else if (form.isConnected) fail(form, say(e, CANT[kind]), name);
   } finally {
     await stop();
     if (gated) {

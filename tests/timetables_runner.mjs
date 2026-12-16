@@ -38,6 +38,7 @@ const later = (c, mins) => ({ ...c, sections: c.sections.map((x) => ({ ...x, mee
     rename: T.renameTimetable(b, "내 시간표", list).problem || null,
     renamed: T.renameTimetable(b, "  가을  계획 ", list, NOW).t.title,
     long: [long.length, long.endsWith(" (2)")],
+    numbered: [[], ["시간표 1"], ["시간표 1 (2)"], ["시간표 1", "시간표 1 (2)"]].map((used) => T.uniqueTitle("시간표 1 (2)", used)),
     full: T.createTimetable(Array.from({ length: T.PER_SEMESTER_MAX }, (_, k) => ({ id: "x" + k, title: "t" + k })), "2026-2") === null,
   };
   const afterDelete = T.deleteTimetable(list, a.id);

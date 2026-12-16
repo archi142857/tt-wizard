@@ -23,6 +23,9 @@ out.back = fromServer({ ...out.server, items: out.server.items }, mine);
 // 처음 로그인: 다른 기기에서 만든 같은 이름 시간표(대표, 더 늦게 고침)가 온다
 const other = toServer(tt("t2", "2026-2", "시간표 1", "2026-11-12T00:00:00.000Z", { primary: true, items: [item("034.001", "002")] }));
 out.first = mergeTimetables({ "2026-2": [mine] }, [other], []);
+// 다른 기기의 시간표는 그 이름 그대로 온다(끝에 ' (n)' 이 있어도, QA 12/17). 겹칠 때만 번호가 붙는다
+const named = ["시간표 1 (2)", "물리 (1)", "시간표 1"].map((t, i) => toServer(tt("k" + i, "2026-2", t, "2026-11-12T00:00:00.000Z")));
+out.named = [[], [mine]].map((list) => mergeTimetables({ "2026-2": list }, named, []).local["2026-2"].map((t) => t.title));
 // 이 기기에서 t3 을 지웠다(지난번 서버에 있었음) → 지움 표시를 올린다
 out.deleted = mergeTimetables({ "2026-2": [mine] }, [toServer(mine), toServer(tt("t3", "2026-2", "옛 것", "2026-11-01T00:00:00.000Z"))], ["t1", "t3"],
   "2026-11-14T03:00:00.000Z");
