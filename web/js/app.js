@@ -1777,10 +1777,15 @@ function topSheet() {
 /** 시트·팝업을 연다. 다른 시트는 닫는다(시트 위에 시트를 띄우지 않는다). over 면 연 시트를 그대로 두고 그 위에 띄운다: 시간표 목록 위의 시간표 메뉴·새 시간표 팝업
  *  (10/30 오후 사용자: "첫번째 창이 두번째 창 위로 올라오게 만들어줘. … 두번째 창 없애고 첫번째 창만 남기지 말고") */
 function openSheet(d, opener, { over = false } = {}) {
+  const byKey = !!document.activeElement?.matches(":focus-visible"); // 글쇠로 열었다(누른 단추에 초점 테두리가 있다)
   if (!over) for (const x of document.querySelectorAll("dialog[open]")) x.close();
   d.returnTo = opener || document.activeElement;
   d.style.transform = d.style.margin = "";
   d.showModal();
+  // 글쇠로 열지 않았으면 처음 초점에 테두리를 그리지 않는다. 그대로 두면 사파리는 손가락으로 연 시트마다, 크롬은 아직 누른 적이 없는 화면(위젯, 알림, 주소로 열었다)에서
+  // [완료]나 [닫기]에 그린다. 이미 초점이 있으면 다시 줘도 그대로라 뗐다가 준다
+  const at = document.activeElement;
+  if (!byKey && at !== d && d.contains(at) && at.matches(":focus-visible") && !typingField(at)) { at.blur(); at.focus({ preventScroll: true, focusVisible: false }); }
   d.scrollTop = 0;
   d.classList.remove("is-scrolled");
   // 추가 설정 시트는 조합이 없어지면 머리에 오류 줄이 생긴다. 가운데 대화상자(폭 600px부터)는 높이가 달라지면 위아래로 반씩 움직이므로,
@@ -1846,7 +1851,7 @@ const sheetHeads = new ResizeObserver((entries) => {
 function wireSheet(d) {
   d.addEventListener("click", (e) => {
     if (e.target.closest("[data-close]")) { closeSheet(d); return; }
-    if (e.target === d && d !== addSheet) { // 바깥(::backdrop) 누르기. 폰의 과목 추가 시트는 바깥이 시간표를 보는 자리라 닫지 않는다
+    if (e.target === d && d !== addSheet && d.getAttribute("closedby") !== "none") { // 바깥(::backdrop) 누르기. 폰의 과목 추가 시트는 바깥이 시간표를 보는 자리라 닫지 않는다
       const r = d.getBoundingClientRect();
       if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) closeSheet(d);
     }
@@ -8086,7 +8091,7 @@ function renderInfo() {
     accountOn() && acctUser ? h("button", { type: "button", class: "info-row danger", "data-info": "acct-delete", "aria-haspopup": "dialog" }, h("span", {}, "계정 삭제")) : null]),
     card([deptOn() ? h("button", { type: "button", class: "info-row", "data-info": "dept" }, h("span", {}, "내 학과와 학번"),
       dv ? h("span", { class: "v v-dept" }, deptLabel(dv)) : null, icon(I.right, 20)) : null,
-    // 알림(129판, 안드로이드 앱): 값은 켠 것(앱 연결에 물어 채운다)
+    // 알림(129판, 스토어 앱): 값은 켠 것(앱 연결에 물어 채운다)
     notifyOn() ? h("button", { type: "button", class: "info-row", "data-info": "notify" }, h("span", {}, "알림"), h("span", { class: "v" }, ntValue(ntState)), icon(I.right, 20)) : null]),
     card([next("sources", "자료 출처")]),
     card([next("feedback", "의견 보내기"), next("developer", "개발자 정보"), review,
@@ -11328,15 +11333,17 @@ $("grad-body").addEventListener("change", (e) => {
   renderGrad();
 });
 
-// ---------------------------------------------------------------- 폰 알림(안드로이드 앱)
-// 디자인 129판(Notifications, 11/14 사용자 "편람은 켜두고, 나머지는 그대로"). 앱 연결 update109 TTW_APP.notify(state·request·settings·set, LEADS): 켜고 끈 값은 앱 안
-// (기기 SharedPreferences)에 있고 화면은 state 로 읽어 그린다. 학과·학번과 같이(deptOn) 정보 첫 카드 '내 학과·학번' 아래 '알림' › 과 하위 화면 '알림'.
-// 처음은 수업 꺼짐·편람 켜짐·출발 10분 전(앱 연결이 정한다). 권한(안드로이드 13 이상)은 앱을 켤 때·학과와 학번 화면에서 묻지 않고, 과목이 든 내 시간표가 시트·팝업 없이
-// 처음 보일 때 한 번(notifyAsked), 그전에 스위치를 켜면 그때. 웹·iOS 앱에는 없다
-const notifyApi = () => (IN_APP && SHELL === "android" && window.TTW_APP && window.TTW_APP.notify) || null;
+// ---------------------------------------------------------------- 폰 알림(스토어 앱)
+// 디자인 129판(Notifications, 11/14 사용자 "편람은 켜두고, 나머지는 그대로"). 앱 연결 update109(아이폰은 update207) TTW_APP.notify(state·request·settings·set, LEADS): 켜고 끈 값은
+// 앱 안(기기)에 있고 화면은 state 로 읽어 그린다. 학과·학번과 같이(deptOn) 정보 첫 카드 '내 학과·학번' 아래 '알림' › 과 하위 화면 '알림'.
+// 처음은 수업 꺼짐·편람 켜짐·출발 10분 전(앱 연결이 정한다). 권한(안드로이드 13 이상, 아이폰)은 앱을 켤 때·학과와 학번 화면에서 묻지 않고, 과목이 든 내 시간표가 시트·팝업 없이
+// 처음 보일 때 한 번(notifyAsked), 그전에 스위치를 켜면 그때. 웹에는 없고, 앱 연결에 notify 가 없는 앱(알림이 들어가기 전의 판)에서도 줄과 화면을 숨긴다
+const notifyApi = () => (IN_APP && window.TTW_APP && window.TTW_APP.notify) || null;
 const notifyOn = () => deptOn() && !!notifyApi();
 const NT_LEADS = [[0, "출발할 때"], [5, "출발 5분 전"], [10, "출발 10분 전"], [15, "출발 15분 전"], [30, "출발 30분 전"]];
 let ntState = null; // 앱 연결이 준 마지막 state
+// 알림 화면의 아래 한 줄: index.html 에는 안드로이드의 글이 있다(알람이 몇 분 어긋난다). 아이폰은 앱을 열 때와 시스템이 앱을 깨울 때만 수업 알림을 몇 주치씩 다시 걸고 편람을 본다
+if (SHELL === "ios") $("notify-foot").textContent = "앱을 오래 안 열면 알림이 늦거나 안 올 수 있어요";
 /** 앱 연결에게 지금 값을 묻는다(못 받으면 마지막 값) */
 async function ntRefresh() {
   const api = notifyApi();
@@ -11345,11 +11352,12 @@ async function ntRefresh() {
   return ntState;
 }
 const ntChannelOff = (st, k) => !!(st.channels && st.channels[k] === false); // 폰 설정에서 그 채널만 껐다
-/** 정보의 '알림' 값: 수업 · 편람, 수업, 편람, 꺼짐(권한이 꺼져 있어도 꺼짐) */
+/** 그 알림이 지금 오는가. 권한이 없으면(꺼졌거나, 아직 묻지 않았거나, 한 번 거절해 폰이 다시 물을 수 있거나) 켠 값이 남아 있어도 꺼진 모양이다 */
+const ntOn = (st, k) => st.permission === "granted" && !!st[`${k}On`] && !ntChannelOff(st, k);
+/** 정보의 '알림' 값: 수업 · 편람, 수업, 편람, 꺼짐(권한이 없어도 꺼짐) */
 function ntValue(st) {
   if (!st) return "";
-  if (st.permission === "denied") return "꺼짐";
-  const c = st.classOn && !ntChannelOff(st, "class"), b = st.bookOn && !ntChannelOff(st, "book");
+  const c = ntOn(st, "class"), b = ntOn(st, "book");
   return c && b ? "수업 · 편람" : c ? "수업" : b ? "편람" : "꺼짐";
 }
 function paintNotifyValue() {
@@ -11367,11 +11375,11 @@ function paintNotify() {
   if (!st) { box.replaceChildren(); return; }
   const denied = st.permission === "denied";
   const had = box.contains(document.activeElement) ? document.activeElement.dataset.nt : null;
-  const card = (...rows) => h("div", { class: "card info-list" }, h("ul", { class: "list" }, rows.map((r) => h("li", {}, r))));
+  const card = (...rows) => h("div", { class: "card info-list" }, h("ul", { class: "list" }, rows.filter(Boolean).map((r) => h("li", {}, r)))); // 없는 줄(알림 시각)은 구분선도 남기지 않는다
   const sw = (k, title, meta, on) => h("label", { class: "info-row switch-row" },
     h("span", { class: "sw-body" }, h("span", { class: "sw-t", id: `nt-t-${k}` }, title), h("span", { class: "sw-m", id: `nt-m-${k}` }, meta)),
     h("input", { type: "checkbox", role: "switch", class: "switch", "aria-labelledby": `nt-t-${k}`, "aria-describedby": `nt-m-${k}`, checked: on, disabled: denied, "data-nt": k }));
-  const classOn = !denied && !!st.classOn && !ntChannelOff(st, "class"), bookOn = !denied && !!st.bookOn && !ntChannelOff(st, "book");
+  const classOn = ntOn(st, "class"), bookOn = ntOn(st, "book");
   const lead = NT_LEADS.find(([m]) => m === st.lead) || NT_LEADS[2];
   const cards = [];
   if (denied) {
@@ -11383,9 +11391,9 @@ function paintNotify() {
       h("select", { "aria-label": "알림 시각", "data-nt": "lead" }, NT_LEADS.map(([m, t]) => h("option", { value: String(m), selected: m === lead[0] }, t))))) : null));
   cards.push(card(sw("book", "편람 알림", "새 학기 수강편람 · 담은 과목 바뀜", bookOn)));
   box.replaceChildren(...cards);
-  if (had) box.querySelector(`[data-nt="${had}"]`)?.focus({ preventScroll: true });
+  if (had) (box.querySelector(`[data-nt="${had}"]:not(:disabled)`) || box.querySelector('[data-nt="settings"]'))?.focus({ preventScroll: true }); // 켜다가 두 번째로 거절하면 스위치가 막힌다: 맨 위 줄로
 }
-/** 바꾼 값을 앱 연결에 넘기고 그 답으로 다시 그린다. 켜는데 아직 묻지 않았으면(prompt) 먼저 폰이 묻는다(거절해도 고른 값은 둔다: 권한을 켜고 돌아오면 전에 켠 대로) */
+/** 바꾼 값을 앱 연결에 넘기고 그 답으로 다시 그린다. 켜는데 폰이 물을 수 있으면(prompt) 먼저 폰이 묻는다(거절하면 꺼진 모양으로 돌아가고 고른 값은 둔다: 권한을 켜면 전에 켠 대로) */
 async function ntSet(patch, asking) {
   const api = notifyApi();
   if (!api) return;
@@ -11404,7 +11412,7 @@ $("notify-list").addEventListener("change", (e) => {
   if (!api || !ntState) return;
   if (k === "lead") { ntSet({ lead: Number(el.value) }); return; }
   if (k !== "class" && k !== "book") return;
-  if (ntChannelOff(ntState, k)) { el.checked = false; api.settings(); return; } // 폰 설정에서 그 채널만 껐다: 줄은 꺼진 모양, 누르면 폰 설정
+  if (ntChannelOff(ntState, k)) { el.checked = false; api.settings(k); return; } // 폰 설정에서 그 채널만 껐다: 줄은 꺼진 모양, 누르면 그 채널의 폰 설정(옛 앱은 앱 전체의 알림 설정)
   ntSet(k === "class" ? { classOn: el.checked } : { bookOn: el.checked }, el.checked);
 });
 $("notify-list").addEventListener("click", (e) => {
@@ -11445,6 +11453,11 @@ $("nt-ask-ok").addEventListener("click", async () => {
   const after = await api.request().catch(() => null);
   if (after) ntState = after;
 });
+// 아이폰에서는 [계속]으로만 닫힌다(디자인 206판): 폰이 묻는 창 앞에 두는 화면에 취소하거나 닫는 길을 두지 말라는 애플 지침(Human Interface Guidelines 'Privacy')
+if (SHELL === "ios") {
+  $("nt-ask").setAttribute("closedby", "none"); // 바깥 누르기(wireSheet)
+  $("nt-ask").addEventListener("cancel", (e) => e.preventDefault()); // Esc
+}
 
 // ---------------------------------------------------------------- 로그인·기기 간 동기화(백엔드 update110·111 account.js, 레포 docs/account.md, 디자인 130판 Account)
 // 사용자 11/14 "로그인이랑 친구 시간표도 지금 작업 시작하라고"(16일 데모데이), 130판 시안 02 "그대로". 정보 첫 카드 맨 위 '계정'(값 로그인한 메일) › 계정 하위 화면.
