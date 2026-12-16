@@ -139,11 +139,13 @@ def test_required_and_total_rows():
     assert (need["name"], need["min_count"], need["min_credits"], len(need["courses"])) == ("복수전공 필수", 7, None, 7)
     assert (total["name"], total["min_count"], total["min_credits"], total["courses"], total["sum"]["of"]) == ("복수전공 전체 학점", None, 39, [], "major")
 
-    # 글에 '공대 공통 제외'라고 적힌 세 판은 공대 공통 과목을 합에서 뺀다(update196). 그 말이 없는 옛 판과 다른 과정에는 없다
+    # 컴퓨터공학부의 복수전공과 부전공은 모든 판에서 공대 공통 과목을 합에서 뺀다(update196, update197). 다른 과정에는 그런 줄이 없다.
+    # 공대 공통은 번호가 400 이나 M2177 로 시작하는 과목이라, 줄의 목록에 없어도 컴퓨터공학부가 연 세 과목을 더 뺀다
     off = {(pid, r["id"], tuple(v["entry_years"])): r["sum"]["not"] for pid, prog, v, r in every_row() if (r.get("sum") or {}).get("not")}
-    common = {c["code"] for c in at["cse-eng-common"]["courses"]}
-    assert sorted(off) == [(NAMES["컴퓨터공학부"], "cse-double-total", y) for y in ((2021, 2023), (2024, 2024), (2025, 2026))]
-    assert all(set(codes) == common and len(common) == 47 for codes in off.values())
+    years = [tuple(v["entry_years"]) for v in PROGS[NAMES["컴퓨터공학부"]]["versions"]]
+    common = {c["code"] for y, _ in years for c in row_of(NAMES["컴퓨터공학부"], "cse-eng-common", y)["courses"]}
+    assert sorted(off) == sorted((NAMES["컴퓨터공학부"], rid, y) for rid in ("cse-double-total", "cse-minor-total") for y in years)
+    assert all(set(codes) == common | {"400.021", "M2177.003000", "M2177.004300"} and len(codes) == 53 for codes in off.values())
     assert [r["id"] for r in cse].index("cse-double-total") == [r["id"] for r in cse].index("cse-double") + 1 and need["text"] == total["text"]
     left = set()
     for pid, prog, v, r in every_row():  # 목록을 다 들어도 전체 학점에 안 닿는 줄이 남아 있지 않다
@@ -216,6 +218,32 @@ def test_partner_rows():
         seen.setdefault(prog["program"], []).append((v["entry_years"][0], by.get("designed")))
     assert set(seen) == set(want)
     assert sorted(seen["전기·정보공학부"]) == [(2020, 48), (2021, None), (2024, 45), (2025, 45)]  # 2021~2023학번은 자료끼리 다르다
+
+
+def test_computer_science_rows():
+    """컴퓨터공학부(update197, 자료 조사 12/15 가 학부 문서를 다시 읽음). 부전공 필수는 2024학번부터 네 과목 중 셋, 2023학번까지 알고리즘을 뺀 세 과목이다.
+    뒤 학번의 기준을 골라도 되니 셈은 모두 네 과목 중 셋이고 글에 두 기준을 적는다. 공대 공통 필수는 2019학번 여섯 과목 중 하나, 2020학번부터 딥러닝의 기초를 뺀 50과목에서 3학점"""
+    pid = NAMES["컴퓨터공학부"]
+    six, four = {"400.013", "400.015", "400.020", "400.022", "400.023", "400.024"}, {"M2177.006300", "M2177.002400", "M2177.000100", "M2177.005700"}
+    for v in PROGS[pid]["versions"]:
+        at, new = {r["id"]: r for r in v["requirements"]}, v["entry_years"][0] >= 2020
+        minor, total, common = at["cse-minor"], at["cse-minor-total"], at["cse-eng-common"]
+        assert (minor["status"], minor["min_count"], minor["min_credits"], minor["name"]) == ("확인", 3, None, "부전공 필수")
+        assert [c["name"] for c in minor["courses"]] == ["자료구조", "컴퓨터구조", "시스템프로그래밍", "알고리즘"]
+        assert (total["min_credits"], total["name"], total["text"]) == (21, "부전공 전체 학점", minor["text"]) and "minor-total" not in at and "note" not in total["sum"]
+        late = v["entry_years"][0] >= 2024
+        assert ("부전공(2024~2026학번)" in minor["text"]) == late and ("2024학번 이후 기준을 선택하면" in minor["text"]) == (not late)
+        assert "공과대학 공통 과목 제외" in minor["text"] and ("공대 공통 제외" in at["cse-double"]["text"] or "공대 공통교과목 제외" in at["cse-double"]["text"])
+        codes = {c["code"] for c in common["courses"]}
+        assert common["status"] == "확인" and "M2177.004300" not in codes
+        assert (len(codes) == 50 and six | four <= codes and common["min_credits"] == 3) if new else (codes == six and common["min_count"] == 1)
+        scope = {r["id"]: r for r in v["requirements"] if r["id"].startswith("cse-elective-scope")}
+        assert set(scope) == ({"cse-elective-scope", "cse-elective-scope-2"} if new else {"cse-elective-scope-2"})
+        assert all(r["type"] == "rule" and r["status"] == "확인" and r["src"] for r in scope.values()) and scope["cse-elective-scope-2"]["applies_to"] == ["double", "minor"]
+        assert not new or {c["code"] for c in scope["cse-elective-scope"]["courses"]} == {"M2177.004300", "400.021"}  # 전공 학점이 되는 과목이라 규칙 줄에 적어 둔다
+    # 같은 공대 공통 목록을 쓰는 다른 학과는 그대로다
+    others = {pid: {c["code"] for c in r["courses"]} for pid, _, v, r in every_row() if r.get("auto") == "rule_eng_common" and pid != NAMES["컴퓨터공학부"] and v["entry_years"][1] >= 2025}
+    assert others and all("M2177.004300" in codes and not codes & four and len(codes) <= 47 for codes in others.values())
 
 
 def test_shares_name_rows_that_overlap():
@@ -431,6 +459,29 @@ def test_double_major_can_be_finished(tmp_path):
     assert half["cse-double"]["value"] == "충족" and half["cse-double-total"]["value"] == "18학점 남음"
     assert done["cse-double"]["value"] == done["cse-double-total"]["value"] == "충족"
     assert eng["cse-double-total"]["value"] == "18학점 남음"  # 공대 공통 과목은 39학점에 안 든다(QA 12/15)
+
+
+@node
+def test_computer_science_engineering_common(tmp_path):
+    """컴퓨터공학부와 공대 공통 과목(update197): 부전공 21학점에는 안 든다. 주전공에서 딥러닝의 기초는 전공 학점이지만 공대 공통 필수 3학점은 아니다(가을에는 전기·정보공학부가 연다)"""
+    cse, host = NAMES["컴퓨터공학부"], "animal-biotech"
+    view = lambda role, year, *records: {"kind": "view", "records": [x for part in records for x in part], "picks": [{"program": cse, "role": "single", "entryYear": year}] if role == "single" else [
+        {"program": host, "role": "parallel", "entryYear": year}, {"program": cse, "role": role, "entryYear": year, "selectionTerm": f"{year + 1}-2"}]}
+    common = took(("400.013", 3), ("400.015", 3), ("M2177.004300", 3), cls="전선", dept="공과대학")
+    more = took(*[(f"4190.9{i:02d}", 3) for i in range(4)], cls="전선", dept="컴퓨터공학부")
+    for year in (2019, 2020, 2022, 2024, 2025):
+        ds, ca, sp, al = (took(c, dept="컴퓨터공학부") for c in row_of(cse, "cse-minor", year)["courses"])
+        left = 21 - sum(x[0]["credits"] for x in (ds, ca, sp))
+        two, three, with_al, eng, done = [made_rows(x, cse) for x in _run(tmp_path, [view("minor", year, *r) for r in (
+            (ds, ca), (ds, ca, sp), (ds, ca, al), (ds, ca, sp, common), (ds, ca, sp, more))])]
+        assert two["cse-minor"]["value"] == "1과목 남음" and three["cse-minor"]["value"] == with_al["cse-minor"]["value"] == "충족", year
+        assert three["cse-minor-total"]["value"] == eng["cse-minor-total"]["value"] == f"{left}학점 남음" and done["cse-minor-total"]["value"] == "충족", year
+    deep = took(("M2177.004300", 3), cls="전선", dept="전기·정보공학부", term="2024-2")
+    old = took(("M2177.006300", 3), cls="전선", dept="공과대학", term="2021-2")
+    for year in (2020, 2022, 2024, 2025):
+        a, b = [made_rows(x, cse) for x in _run(tmp_path, [view("single", year, deep), view("single", year, old)])]
+        assert (a["cse-eng-common"]["value"], b["cse-eng-common"]["value"]) == ("3학점 남음", "충족"), year
+        assert a["cse-major-total"]["value"] == b["cse-major-total"]["value"] == "60학점 남음", year
 
 
 @node

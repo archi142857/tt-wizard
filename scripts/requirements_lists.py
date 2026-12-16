@@ -687,6 +687,13 @@ def rule_teaching(r, prog):
 ENG_COMMON: dict[str, list[dict]] = {}  # 공과대학 공통과목(조사 1차 eng1 college_common.eng_common_2026_1, 2026학년도 1학기 시행 47과목) 영역 → 과목
 
 
+# 학부가 따로 정한 것: 과정 id → (목록에서 뺄 번호, 더할 과목). 컴퓨터공학부의 '공과대학 공통 교과목 인정 리스트'(2022-09-07)와 졸업 규정 쪽(update197):
+# 딥러닝의 기초는 전공선택으로만 인정하고, 47과목은 2026학년도 목록이라 그 전에 열린 네 과목이 없다(리스트의 다른 여섯 과목은 2019년 뒤로 열린 적이 없어 넣지 않는다)
+ENG_COMMON_EDIT = {"p-18cd75ef": (("M2177.004300",), [
+    {"code": "M2177.006300", "name": "사이버 보안과 블록체인 개론 및 실습", "credits": 3}, {"code": "M2177.002400", "name": "글로벌 창의적 제품개발", "credits": 3},
+    {"code": "M2177.000100", "name": "공학인을 위한 경영", "credits": 3}, {"code": "M2177.005700", "name": "현대 미국의 지속가능한 환경 사례의 이해", "credits": 3}])}
+
+
 def eng_common_from(round1: dict) -> dict:
     for c in round1.get("colleges") or []:
         ec = (c.get("college_common") or {}).get("eng_common_2026_1")
@@ -696,9 +703,9 @@ def eng_common_from(round1: dict) -> dict:
 
 
 def rule_eng_common(r, prog):
-    """'공과대학 공통과목 3학점(건설환경공학개론 제외, 공학기타 영역 제외)'·'… 전 영역에서 3학점' → 공대 공통과목 목록(학점 합)"""
+    """'공과대학 공통과목 3학점(건설환경공학개론 제외, 공학기타 영역 제외)'·'… 3학점 이상(전 영역에서 선택)' → 공대 공통과목 목록(학점 합)"""
     t = r["text"]
-    if not ENG_COMMON or r.get("courses") or not re.match(r"^공과대학 공통(?:과목|교과목)", t):
+    if not ENG_COMMON or r.get("courses") or not re.match(r"^공과대학 공통 ?(?:과목|교과목)", t):
         return None
     n = _num(r"(\d+)\s*학점", t)
     if not n:
@@ -707,9 +714,12 @@ def rule_eng_common(r, prog):
     if not ("전 영역" in t or "공학기타" in t):
         return None
     skip = set(re.findall(r"([가-힣A-Za-z]+개론) 제외", t))
-    cs = [c for a in areas for c in ENG_COMMON[a] if c.get("name") not in skip]
-    return [{"courses": cs, "min_credits": n, "min_count": None, "extra": None,
-             "note": ((r.get("note") or "") + " 공과대학 공통과목 목록은 2026학년도 1학기 시행 47과목(조사 1차 공과대학 공통)으로 넣었다(update127).").strip()}]
+    out, more = ENG_COMMON_EDIT.get(prog["id"], ((), []))
+    cs = [c for a in areas for c in ENG_COMMON[a] if c.get("name") not in skip and c["code"] not in out] + copy.deepcopy(more)
+    note = " 공과대학 공통과목 목록은 2026학년도 1학기 시행 47과목(조사 1차 공과대학 공통)으로 넣었다(update127)."
+    if out or more:
+        note += f" 학부가 정한 대로 {len(out)}과목을 빼고 {len(more)}과목을 더했다(update197)."
+    return [{"courses": cs, "min_credits": n, "min_count": None, "extra": None, "note": ((r.get("note") or "") + note).strip()}]
 
 
 def rule_bio_research(r, prog):

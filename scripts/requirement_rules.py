@@ -5,13 +5,14 @@
    RULE_ROWS 는 2026-11-16 '졸업_요건_확인_필요_목록.csv'(공유 폴더)에서 '규칙 설명(요건 아님)'으로 가른 99줄, 그 밖은 글로 가른다(is_rule).
 2. 외국어진행강좌(영어 진행 강좌) 줄 → r['foreign'] = {min_count|min_credits, major_count|major_credits, lang, exclude}:
    학기마다 외국어로 진행된 강좌(lecture_lang.json)와 들은 분반으로 센다(requirements.js evaluateForeign). '권장(필수 아님)'은 규칙 설명.
-3. FACTS: 공개 자료로 백엔드가 확인한 것(출처는 과정의 sources 에 더한다).
+3. FACTS, NEW_ROWS: 공개 자료로 백엔드와 자료 조사가 확인한 것(출처는 과정의 sources 에 더한다). 조사 자료를 다시 가져와도 남는다.
 4. 복수전공 줄에 묶인 졸업논문(update137): 그 역할(double)에 졸업논문 줄이 따로 없으면 따로 줄로 뺀다(DOUBLE_THESIS).
 표준 라이브러리만.
 """
 
 from __future__ import annotations
 
+import copy
 import re
 
 import requirements_lists
@@ -190,12 +191,62 @@ def _thesis(course: str, extra_src: tuple = ()) -> dict:
             "status": "확인", "min_count": 1, "sources": (BSE_RULES, *extra_src), "note": "과목 없이 논문만 내는 길이 있는지는 학과 확인"}
 
 
-# (과정 id, 줄 id) → 바꿀 값. sources 는 과정 sources 에 더하고 src 로 가리킨다
+# 컴퓨터공학부(update197, 자료 조사 12/15 가 학부 문서를 다시 읽은 것: 공유 폴더 졸업_요건/조사_컴퓨터공학부_부전공_20261215).
+# 11월 조사는 부전공 PDF 를 요약으로만 읽어서 2023학번까지의 필수 과목에 알고리즘을 잘못 넣었다
+_CSE, _CSE_READ = "https://cse.snu.ac.kr/", "2026-12-15"
+CSE_MINOR = {"title": "컴퓨터공학부, 졸업 규정 - 부전공(PDF)", "url": _CSE + "api/v1/file/1767846103577_%EB%B6%80%EC%A0%84%EA%B3%B5.pdf",
+             "locator": "1쪽 표와 표 아래 글(2026-01-08)", "accessed": _CSE_READ}
+CSE_DEGREE = {"title": "컴퓨터공학부, 학부 졸업 규정", "url": _CSE + "ko/academics/undergraduate/degree-requirements",
+              "locator": "'공과대학 공통 교과목'과 '전공선택 인정과목(2026년 기준)'", "accessed": _CSE_READ}
+CSE_COMMON = {"title": "컴퓨터공학부, 공과대학 공통 교과목 인정 리스트(PDF)",
+              "url": _CSE + "api/v1/file/1714283869814_%5B%EB%B6%99%EC%9E%84%5D%20%EA%B3%B5%EA%B3%BC%EB%8C%80%ED%95%99%20%EA%B3%B5%ED%86%B5%20%EA%B5%90%EA%B3%BC%EB%AA%A9%20"
+                     "%EC%9D%B8%EC%A0%95%20%EB%A6%AC%EC%8A%A4%ED%8A%B8.pdf", "locator": "1쪽(2022-09-07)", "accessed": _CSE_READ}
+CSE_MINOR_NOTICE = {"title": "컴퓨터공학부, 공지('복수/부전공 2024년(졸업기준년도) 전필 과목 변경 사항 안내')", "url": _CSE + "ko/community/notice/22544",
+                    "locator": "둘째 그림(2024-01-05)", "accessed": _CSE_READ}
+CSE_COMMON_NOTICE = {"title": "컴퓨터공학부, 공지('(20학번 이후~) 공대 공통교과목 필수 요건 이수 안내')", "url": _CSE + "ko/community/notice/20680",
+                     "locator": "본문 끝 괄호(2022-09-07)", "accessed": _CSE_READ}
+
+# (과정 id, 줄 id) → 바꿀 값. 학번마다 다르면 값의 목록(years: 첫 학번과 끝 학번. 그 안에 다 드는 판에만).
+#   sources: 과정 sources 에 더하고 src 에 잇는다, src: src 를 이 출처들로 바꾼다, without: 목록에서 뺄 과목 번호. 값이 None 인 note 는 지운다
 FACTS = {
     ("animal-biotech", "animal-thesis"): _thesis("4학년 동물생명공학논문연구(M1702.000400, 3학점)", (ANIBIO_BOARD,)),
     ("p-1b7f1668", "crop-thesis"): _thesis("작물생명과학 학사논문연구(M1672.000100, 3학점)"),
     ("p-d2e2af8f", "rse-thesis"): _thesis("지역시스템공학전공 학사논문연구(M1708.000200, 3학점)"),
+    # 부전공: 2024학번부터 네 과목 중 셋, 2023학번까지는 알고리즘을 뺀 세 과목. 뒤 학번의 기준을 골라도 되고 전체 학점은 같아서 셈은 모두 네 과목 중 셋이다
+    ("p-18cd75ef", "cse-minor"): [
+        {"years": (2024, 2026), "status": "확인", "note": None, "src": (CSE_MINOR, CSE_DEGREE),
+         "text": "부전공(2024~2026학번): 21학점 이상(공과대학 공통 과목 제외). 자료구조, 컴퓨터구조, 시스템프로그래밍, 알고리즘 중 3과목 이상 포함"},
+        {"years": (2008, 2023), "status": "확인", "note": None, "src": (CSE_MINOR, CSE_MINOR_NOTICE, CSE_DEGREE),
+         "text": "부전공(2008~2023학번): 21학점 이상(공과대학 공통 과목 제외). 자료구조, 컴퓨터구조, 시스템프로그래밍 모두 포함. 2024학번 이후 기준을 선택하면 이 3과목과 알고리즘 중 3과목 이상 포함"}],
+    # 복수전공 39학점에서 공대 공통을 빼는 것은 2008학번부터 모든 학번에 적혀 있다(조사 글에는 2019, 2020학번만 빠져 있었다)
+    ("p-18cd75ef", "cse-double"): [
+        {"years": (2019, 2019), "text": "복수전공(2019학번): 전필 9과목 32(소프트웨어 개발의 원리와 실습 포함) + 전선 7 이상 = 39(공대 공통 제외)"},
+        {"years": (2020, 2020), "text": "복수전공(2020학번): 전필 8과목 28(자료구조 4·시스템프로그래밍 4) + 전선 11 이상 = 39(공대 공통 제외)"}],
+    # 공대 공통: 2019학번까지 여섯 과목 중 하나, 2020학번부터 모든 영역에서 3학점(과목 목록은 requirements_lists.ENG_COMMON_EDIT)
+    ("p-18cd75ef", "cse-eng-common"): [
+        {"years": (2011, 2019), "status": "확인", "note": None, "src": (CSE_DEGREE,), "without": ("400.019A",),
+         "text": "공과대학 공통 개론 6과목 중 1과목 필수(3학점, 전공필수로 인정)"},
+        {"years": (2020, 2026), "src": (CSE_DEGREE, CSE_COMMON, CSE_COMMON_NOTICE),
+         "text": "공과대학 공통 과목 3학점 이상(전 영역에서 선택, 전공필수로 인정). 딥러닝의 기초와 정보통신융합은 전공선택으로만 인정"}],
 }
+# 조사 자료에 없던 줄: 과정 id → [{after: 이 줄 뒤에, years: 그 안에 다 드는 판에만, row: 줄, sources: 출처}]
+NEW_ROWS = {
+    "p-18cd75ef": [
+        # 앱은 9학점 제한을 세지 않고 다른 학과의 인정 과목도 세지 않는다. 학생이 알 수 있게 규칙 글로. 두 과목은 전공 학점이 되므로 목록에 적는다(개설 학과가 다른 학기가 있다)
+        {"after": "cse-parallel-courses", "years": (2020, 2026), "sources": (CSE_DEGREE, CSE_COMMON_NOTICE), "row": {
+            "id": "cse-elective-scope", "type": "rule", "applies_to": ["single", "parallel"], "status": "확인", "min_count": None, "min_credits": None,
+            "text": "전공선택 인정 범위: 공과대학 공통 과목은 9학점까지 전공 학점으로 인정하고, 딥러닝의 기초와 정보통신융합은 이 제한 없이 전공선택으로 인정. "
+                    "전기·정보공학부, 수리과학부, 통계학과, 연합전공 인공지능, 연합전공 인공지능반도체공학 과목은 학부장이 인정한 과목만 12학점까지 인정(2026년 기준). 앱은 9학점 제한을 적용하지 않고, 이 다른 학과 과목은 세지 않음",
+            "courses": [{"code": "M2177.004300", "name": "딥러닝의 기초", "credits": 3}, {"code": "400.021", "name": "정보통신융합", "credits": 3}]}},
+        {"after": "cse-parallel-courses", "years": (2008, 2026), "sources": (CSE_DEGREE,), "row": {
+            "id": "cse-elective-scope-2", "type": "rule", "applies_to": ["double", "minor"], "status": "확인", "min_count": None, "min_credits": None,
+            "text": "복수전공, 부전공 인정 범위: 공과대학 공통 과목은 인정되지 않음. 딥러닝의 기초와 정보통신융합은 인정 여부가 공개된 자료에서 확인되지 않아 학부에 확인 필요. "
+                    "전기·정보공학부, 수리과학부, 통계학과, 연합전공 인공지능, 연합전공 인공지능반도체공학 과목은 부전공에서는 인정되지 않고, 복수전공에서는 학부장이 인정한 과목만 6학점까지 인정(2026년 기준). 앱은 이 과목들을 모두 세지 않음",
+            "courses": []}},
+    ],
+}
+# 그래서 풀린 물음(과정의 ask_department 에서 뺀다): 과정 id → 물음에 든 말
+ANSWERED = {"p-18cd75ef": ("부전공 PDF의 학번 열", "부전공 2025~2026학번 열", "공대 공통 개론 6개")}
 COLLEGE_FACTS = {  # 단과대 공통 줄: (대학, 줄 id) → 바꿀 값
     ("농업생명과학대학", "cals-foreign-lang-lectures"): {"status": "확인", "sources": (CALS_FOREIGN,)},
 }
@@ -270,6 +321,45 @@ def add_source(prog: dict, s: dict) -> str:
     return f"s{n}"
 
 
+def _covers(years: tuple[int, int], v: dict) -> bool:
+    lo, hi = v["entry_years"]
+    return years[0] <= lo and hi <= years[1]
+
+
+def _fact(prog: dict, v: dict, r: dict) -> dict | None:
+    """이 판의 이 줄에 걸린 사실(FACTS, COLLEGE_FACTS). 학번마다 다르면 그 학번들이 이 판을 다 덮는 것"""
+    fact = FACTS.get((prog["id"], r["id"])) or COLLEGE_FACTS.get((prog.get("college"), r["id"]))
+    return next((f for f in fact if _covers(f["years"], v)), None) if isinstance(fact, list) else fact
+
+
+def _set_fact(prog: dict, r: dict, fact: dict) -> None:
+    for k, val in fact.items():
+        if k == "sources":
+            r["src"] = list(dict.fromkeys(list(r.get("src") or []) + [add_source(prog, s) for s in val]))
+        elif k == "src":
+            r["src"] = [add_source(prog, s) for s in val]
+        elif k == "without":
+            r["courses"] = [c for c in r.get("courses") or [] if c["code"] not in val]
+        elif k == "note" and val is None:
+            r.pop("note", None)
+        elif k != "years":
+            r[k] = val
+
+
+def add_rows(prog: dict) -> int:
+    """NEW_ROWS 의 줄을 그 판에 넣는다(이미 있으면 그대로). 같은 줄 뒤에 여럿이면 적은 차례대로. 넣은 줄 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        for new in reversed(NEW_ROWS.get(prog["id"]) or []):
+            rows = v.get("requirements") or []
+            at = next((i for i, r in enumerate(rows) if r["id"] == new["after"]), None)
+            if at is None or not _covers(new["years"], v) or any(r["id"] == new["row"]["id"] for r in rows):
+                continue
+            rows.insert(at + 1, {**copy.deepcopy(new["row"]), "src": [add_source(prog, s) for s in new["sources"]]})
+            n += 1
+    return n
+
+
 def refine(prog: dict) -> dict[str, int]:
     """과정 하나: 사실 → 외국어진행강좌 셈 꼴('권장'은 규칙 설명). 셀 수 있는 꼴로 바꾸기(requirements_lists.apply) 앞에. 바꾼 줄 수(종류별)"""
     pid, done = prog["id"], {}
@@ -280,16 +370,14 @@ def refine(prog: dict) -> dict[str, int]:
     split = split_double_thesis(prog)
     if split:
         done["복수전공 졸업논문 줄"] = split
+    if pid in ANSWERED:
+        prog["ask_department"] = [q for q in prog.get("ask_department") or [] if not any(w in q for w in ANSWERED[pid])]
 
     for v in prog.get("versions") or []:
         for r in v.get("requirements") or []:
-            fact = FACTS.get((pid, r["id"])) or COLLEGE_FACTS.get((prog.get("college"), r["id"]))
+            fact = _fact(prog, v, r)
             if fact:
-                for k, val in fact.items():
-                    if k == "sources":
-                        r["src"] = list(dict.fromkeys(list(r.get("src") or []) + [add_source(prog, s) for s in val]))
-                    else:
-                        r[k] = val
+                _set_fact(prog, r, fact)
                 hit("사실")
             if r.get("type") != "ge":
                 spec = foreign_spec(r.get("text"))
@@ -299,6 +387,9 @@ def refine(prog: dict) -> dict[str, int]:
                 elif spec and not r.get("courses"):
                     r["foreign"] = spec
                     hit("외국어진행강좌")
+    new = add_rows(prog)
+    if new:
+        done["새 줄"] = new
     return done
 
 

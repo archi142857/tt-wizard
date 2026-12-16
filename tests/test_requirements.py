@@ -1265,6 +1265,32 @@ def test_rule_rows_and_foreign_specs():
     assert rr.mark_rules(prog) == 1 and rename["type"] == "rule" and thesis["type"] == "thesis"
 
 
+def test_facts_by_entry_year_and_new_rows(monkeypatch):
+    """학번마다 다른 사실은 그 학번들이 판을 다 덮을 때만 쓴다. 출처를 바꾸거나 목록에서 과목을 뺄 수 있고, 조사 자료에 없던 줄과 풀린 물음도 적어 둔다(update197)"""
+    import requirement_rules as rr
+    doc = lambda name: {"title": name, "url": "https://example.org/", "locator": "1쪽", "accessed": "2026-12-15"}
+    monkeypatch.setattr(rr, "FACTS", {("p", "a"): [
+        {"years": (2008, 2022), "status": "확인", "text": "옛 기준", "note": None, "src": (doc("새 문서"),), "without": ("2",)},
+        {"years": (2023, 2026), "text": "새 기준", "sources": (doc("새 문서"),)}]})
+    extra = {"id": "b", "type": "rule", "applies_to": ["minor"], "text": "설명", "courses": []}
+    monkeypatch.setattr(rr, "NEW_ROWS", {"p": [{"after": "a", "years": (2023, 2026), "sources": (doc("새 문서"),), "row": extra},
+                                               {"after": "a", "years": (2008, 2026), "sources": (doc("다른 문서"),), "row": {**extra, "id": "c"}}]})
+    monkeypatch.setattr(rr, "ANSWERED", {"p": ("개론 6개",)})
+    row = lambda: {"id": "a", "type": "minor", "text": "조사 글", "status": "부분", "note": "요약으로만 읽음", "min_count": 1, "min_credits": None, "src": ["s1"],
+                   "courses": [{"code": c, "name": c, "credits": 3} for c in "123"]}
+    prog = {"id": "p", "college": "가", "sources": {"s1": {"title": "옛 문서", "locator": "x"}}, "ask_department": ["공대 공통 개론 6개 목록", "남은 물음"], "versions": [
+        {"entry_years": y, "requirements": [row(), {"id": "z", "type": "other", "text": "끝", "courses": []}]} for y in ([2025, 2026], [2021, 2023], [2019, 2020])]}
+    assert rr.refine(prog) == {"사실": 2, "새 줄": 4}
+    new, between, old = (v["requirements"] for v in prog["versions"])
+    assert [[r["id"] for r in rows] for rows in (new, between, old)] == [["a", "b", "c", "z"], ["a", "c", "z"], ["a", "c", "z"]]
+    assert (new[0]["text"], new[0]["status"], new[0]["src"], new[0]["note"], len(new[0]["courses"])) == ("새 기준", "부분", ["s1", "s2"], "요약으로만 읽음", 3)
+    assert between[0] == row()  # 2021~2023학번 판은 두 기준에 걸쳐 있어 손대지 않는다
+    assert (old[0]["text"], old[0]["status"], old[0]["src"], [c["code"] for c in old[0]["courses"]]) == ("옛 기준", "확인", ["s2"], ["1", "3"]) and "note" not in old[0]
+    assert new[1]["src"] == ["s2"] and old[1]["src"] == ["s3"] and extra == {"id": "b", "type": "rule", "applies_to": ["minor"], "text": "설명", "courses": []}
+    assert prog["ask_department"] == ["남은 물음"] and [s["title"] for s in prog["sources"].values()] == ["옛 문서", "새 문서", "다른 문서"]
+    assert rr.refine(prog) == {"사실": 2}  # 다시 돌려도 줄이 늘지 않는다
+
+
 def test_snugenie_confirms_and_splits():
     """스누지니 전필 목록과 같으면 '확인'(다른 학과 내규 전필은 견주지 않음), 목록이 빈 끝 학년도는 판을 나눠 '부분' 그대로, 다르면 보고서로"""
     c = lambda code, cr=3: {"code": code, "name": code, "credits": cr}

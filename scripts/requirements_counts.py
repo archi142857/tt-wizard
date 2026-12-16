@@ -316,8 +316,11 @@ WHOLE_NOTE = "다른 학과 인정 과목·대학원 과목은 학과 승인이 
 WHOLE = {"double": "복수전공", "minor": "부전공"}
 # 같은 실기를 학기마다 다시 듣는 줄은 목록을 한 번씩 세서는 맞지 않아 그대로 둔다(나중 할 일)
 SKIP_WHOLE = {("p-085d9249", "piano-double"), ("p-085d9249", "piano-minor")}
-# 전체 학점에 안 세는 과목: (과정, 줄) → (글에 있는 말, 그 과목이 적힌 줄). 컴퓨터공학부 복수전공 39학점은 '공대 공통 제외'
-NOT_IN_WHOLE = {("p-18cd75ef", "cse-double"): ("공대 공통", "cse-eng-common")}
+# 전체 학점에 안 세는 과목: (과정, 줄) → (글에 있는 말, 그 과목이 적힌 줄, 더 뺄 번호). 컴퓨터공학부의 복수전공과 부전공은 공대 공통(번호가 400 이나 M2177 로 시작하는 과목)을 세지 않는다.
+# 학번마다 목록이 달라서(2019학번까지 여섯 과목) 모든 판의 목록을 모은다. 더 뺄 번호는 컴퓨터공학부가 연 같은 번호 꼴의 과목이다: 정보통신융합, 고급 데이터마이닝, 딥러닝의 기초.
+# 정보통신융합과 딥러닝의 기초를 세는지는 학부 문서에 없다(자료 조사 12/15). 모자란 학점이 다 찼다고 보이는 쪽이 더 나빠서 뺀다
+NOT_IN_WHOLE = {("p-18cd75ef", rid): (word, "cse-eng-common", ("400.021", "M2177.003000", "M2177.004300"))
+                for rid, word in (("cse-double", "공대 공통"), ("cse-minor", "공과대학 공통"))}
 
 
 def split_whole(prog: dict) -> int:
@@ -339,9 +342,9 @@ def split_whole(prog: dict) -> int:
             total.update({"courses": [], "min_count": None, "name": f"{whole} 전체 학점", "auto": "whole"})
             if prog.get("depts"):
                 total["sum"] = {"of": "major"}
-                word, where = NOT_IN_WHOLE.get((prog["id"], r["id"]), (None, None))
+                word, where, more = NOT_IN_WHOLE.get((prog["id"], r["id"]), (None, None, ()))
                 if word and word in r["text"] and "제외" in r["text"]:
-                    total["sum"]["not"] = sorted({c["code"] for x in v["requirements"] if x["id"] == where for c in x["courses"]})
+                    total["sum"]["not"] = sorted({c["code"] for w in prog["versions"] for x in w["requirements"] if x["id"] == where for c in x["courses"]} | set(more))
                 if re.search(r"인정|타 ?학과|대학원|까지", r["text"]):
                     total["sum"]["note"] = WHOLE_NOTE
             n += 1
