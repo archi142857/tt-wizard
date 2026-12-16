@@ -1221,7 +1221,7 @@ TT Wizard 화면. 정적 사이트라 서버 없이 돈다: `data/*.json` 을 �
     sessionStorage `ttw.devReport`. 보내면 실제로 신고가 들어간다)
   - 이 기기: 버전, 실행 환경, 화면 크기·배율, 글자 크기, 기기 설정(다크·동작 줄이기·대비·강제 색), 기기 날짜, 편람(학기·과목 수), 서비스 워커, 저장한 기록(`ttw.*` 수·크기),
     `기록 모두 지우기`(누르면 `정말 지우기`로 바뀌고 4초 안에 한 번 더 누르면 `ttw.*` 를 다 지우고 처음 켠 것처럼 다시 연다. 다시 열기 전 저장은 `reopening` 으로 막는다)
-  - 스토어 앱에서는 열지 않는다(`!IN_APP`. 법무: 바이너리에 숨긴 기능은 Apple 2.5.19 의 앱 삭제·계정 해지 사유). `js/dev.js`·`js/admin.js`·`js/admin-core.js`·`js/admin-status.js` 는
+  - 스토어 앱에서는 열지 않는다(`!IN_APP`. 법무: 바이너리에 숨긴 기능은 Apple 2.5.19 의 앱 삭제·계정 해지 사유). `js/dev.js`·`js/admin.js`·`js/admin-core.js`·`js/admin-status.js`·`js/admin-feedback.js` 는
     앱 묶음에 넣지 않는다(`scripts/build_app.py` 의 SKIP_FILES). 서비스 워커 `SHELL` 에는 넣지 않았다(한 번 열면 같은 사이트 파일처럼 저장된다)
 
 ## 로컬에서 보기 (cmd)
@@ -1244,7 +1244,7 @@ python -m http.server 8000 -d web
 | `js/engine.js` | 이동시간 행렬 · 평가 · 탐색(백트래킹 + 분기 한정) · 경로 선 풀기. 파이썬과 같은 답을 내는지 `tests/test_web.py` 가 node 로 확인 |
 | `js/search-worker.js` | 탐색 워커: `engine.search` 를 화면 밖에서 돌리고 진행 정도·결과·겹치는 과목을 보낸다. `app.js` 가 `new Worker(new URL("./search-worker.js", import.meta.url), { type: "module" })` 로 부른다(배포 판이 붙는 모양) |
 | `js/dev.js` | 개발자 메뉴(웹만, 위 '개발자 메뉴'). 관리자 화면(`js/admin.js`)이 열 때만 부르고 스토어 앱 묶음에는 넣지 않는다 |
-| `js/admin.js`, `js/admin-core.js`, `js/admin-status.js` | 관리자 화면(웹만, 백엔드 update140. 대시보드는 update204, 디자인 202판): 비밀번호 잠금과, 열린 동안 화면을 거의 채우는 카드들(지금 볼 것, 회원, 신고, 공개 이슈, 자동 작업, 관리자 기록, 관리자, 개발자 메뉴 열기 들). 꼴은 모두 `admin.js` 의 `CSS` 에 있다(`style.css` 에 넣지 않는다). `app.js` 의 `openAdmin` 이 열 때만 부르고 스토어 앱 묶음에는 넣지 않는다(레포 `docs/account.md`) |
+| `js/admin.js`, `js/admin-core.js`, `js/admin-status.js`, `js/admin-feedback.js` | 관리자 화면(웹만, 백엔드 update140. 대시보드는 update204, 디자인 202판): 비밀번호 잠금과, 열린 동안 화면을 거의 채우는 카드들(지금 볼 것, 회원, 신고, 의견, 공개 저장소 이슈, 자동 작업, 관리자 기록, 관리자, 개발자 메뉴 열기 들). 꼴은 모두 `admin.js` 의 `CSS` 에 있다(`style.css` 에 넣지 않는다). `app.js` 의 `openAdmin` 이 열 때만 부르고 스토어 앱 묶음에는 넣지 않는다(레포 `docs/account.md`) |
 | `js/app.js` | 화면 동작(검색, 과목 시트, 추가 설정, 화면 이동과 뒤로 가기, 결과·지도, 내 시간표, 졸업 요건, 친구, 로그인·학과와 학번·처음 안내, 정보 화면). 담은 과목·조건·추가 설정·직접 넣거나 바꾼 강의실과 시간·최근 검색어·끈 이벤트 테마·고른 라이트·다크·학과와 학번·졸업 요건의 성적과 체크는 브라우저(localStorage)에만 저장. 로그인하면 저장한 시간표의 사본(교수 이름·출발 지점 뺌)만 `account.js` 가 서버와 맞춘다 |
 | `js/basemap.js` | 바탕 지도 타일 층(`baseTiles`, 백엔드 update156). 그리기는 `app.js` 의 `drawBasemap` 이 맡고 이 모듈은 언제 어디를 그릴지만 정한다(레포 `docs/basemap.md` '타일로 그리기') |
 | `js/search.js` | 과목 검색(`searchCourses`: 줄임말·초성·한/영 전환·학과 줄임, SNUTT 규칙. 레포 `docs/search.md`) |

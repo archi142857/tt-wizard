@@ -1,16 +1,16 @@
 // TT Wizard 관리자 화면(웹만, update140. 대시보드는 update204). 사용자 11/18 '웹에서 내 구글계정으로 로그인한 상황이면 개발자 화면으로 진입하는 버튼을 띄우고,
 // 비밀번호를 입력했을 때만 … 나중에 관리자를 추가할 수 있도록 인원추가가 쉽게', 12/15 '거의 화면 크기 만큼의 팝업을 띄우는 걸로 하자. 대시보드의 형태로 하고,
 // 거의 관리할 수 있는 모든 항목을 다 관리자 화면에서 볼 수 있도록'. 계정 화면의 '관리자 화면' 줄(관리자 문서가 있는 계정, 웹만)을 누르면 app.js 가 이 파일을 불러
-// open(api, opener) 를 부른다. 서버 일은 admin-core.js, GitHub 와 웹 자료는 admin-status.js, 지키는 것은 서버 규칙(firebase/firestore.rules '관리자')이 한다.
+// open(api, opener) 를 부른다. 서버 일은 admin-core.js, GitHub 와 웹 자료는 admin-status.js, 비공개 저장소의 열린 의견은 admin-feedback.js, 지키는 것은 서버 규칙(firebase/firestore.rules '관리자')이 한다.
 // 스토어 앱 묶음에는 넣지 않는다(scripts/build_app.py).
 //   잠금: 작은 시트. 처음이면 비밀번호 정하기(두 번), 그다음부터 비밀번호 넣기 → 30분 열림(잠그기·로그아웃하면 바로 잠김). 잠근 까닭은 비밀번호 칸 위 한 줄
 //   열린 판(.is-board, 글과 꼴은 디자인 202판. 사용자 12/16 '이대로'): 맨 위 띠 '지금 볼 것'과 카드들. 틀을 먼저 그리고 카드마다 따로 채워서 하나가 늦거나 못 불러와도 나머지는 뜬다
-//     회원과 지운 계정이 남긴 것 | 신고, 공개 이슈, 의견, 바로 가기 | 자동 작업, 버전, 자료 | 관리자 기록(주인만) | 관리자(주인만), 내 설정(개발자 메뉴, 비밀번호)
+//     회원과 지운 계정이 남긴 것 | 신고, 의견, 공개 저장소 이슈, 바로 가기 | 자동 작업, 버전, 자료 | 관리자 기록(주인만) | 관리자(주인만), 내 설정(개발자 메뉴, 비밀번호)
 //   스낵바는 쓰지 않는다(시트 뒤에 가린다): 결과와 오류는 누른 카드의 맨 아래 한 줄로 낸다
 //   회원 명단과 관리자 기록(update195, 법무 12/15): 명단은 닉네임#번호와 학교 계정 표시, 인원 수까지만. 파일로 받거나 통째로 복사하는 버튼은 두지 않고, 잠그거나 닫으면 화면에서 지운다
 //   개발자 메뉴(js/dev.js)는 update140 부터 여기로만 연다(11/18 사용자 '원래 있던 개발자 루트는 지워야겠지?')
 
-let api = null, core = null, pub = null; // app.js 의 devApi(), admin-core.js, admin-status.js
+let api = null, core = null, pub = null, inbox = null; // app.js 의 devApi(), admin-core.js, admin-status.js, admin-feedback.js(받은 의견)
 let sheet = null, small = null, title = null, body = null; // 시트, 작은 시트의 머리와 제목과 안
 let st = null, timer = 0, turn = 0; // 잠금 상태, 저절로 잠글 때, 물은 차례(늦게 온 답은 버린다)
 let board = null; // 열린 판(paint). 잠그거나 닫으면 버린다
@@ -111,6 +111,8 @@ dialog.sheet.adm-sheet.is-board[open] { display: flex; flex-direction: column; }
 .adm-note + :is(.error-line, .adm-msg) { margin-top: calc(var(--space-3) * -1); border-top: 0; }
 .adm-fail { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: calc(var(--space-2) * -1) 0 0; padding: 0 var(--space-2) var(--space-2) var(--space-4); }
 .adm-fail > .error-line { margin: 0; }
+.adm-fail > span { font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); }
+.adm-note b { font-weight: 500; white-space: nowrap; }   /* 저장소 이름: 붙임표에서 줄이 갈리지 않게 */
 /* 이용약관의 조치(처리방침을 고친 다음): 신고 줄과 펴진 회원 줄의 아래 */
 .adm-later { display: flex; flex-wrap: wrap; margin: var(--space-1) 0 0 calc(var(--space-2) * -1); }
 /* 자동 작업: 이름 아래에 결과와 때. 칸마다 그 실행을 새 탭으로 연다 */
@@ -185,22 +187,25 @@ const ICON = {
   flag: '<path d="M5.5 21V4.5"/><path d="M5.5 5c4-2.2 7 1.8 12.5 0v9c-5.5 1.8-8.5-2.2-12.5 0"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2.5 2.5"/>',
 };
 const ERR = { BAD_HANDLE: "닉네임#번호로 넣어 주세요", BAD_TAG: "새 번호는 숫자 여섯 자리예요", NOT_FOUND: "그 닉네임#번호를 쓰는 계정이 없어요",
-  TAKEN: "다른 사람이 쓰거나 거둔 번호예요", LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요", SIGNED_OUT: "로그인해 주세요", OFFLINE: "연결되면 다시 해 주세요",
+  TAKEN: "다른 사람이 쓰거나 거둔 번호예요", LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요", SIGNED_OUT: "로그인해 주세요", OFFLINE: "인터넷에 연결되면 다시 해 주세요",
   SHORT: "", WRONG_PASSWORD: "비밀번호가 맞지 않아요(기기 시계가 많이 틀려도 그래요)", NOT_ALLOWED: "비밀번호를 정할 수 없어요. 계정 화면을 새로 열어 주세요",
-  NOT_YET: "명단은 12월 24일부터 볼 수 있어요", SELF: "나는 여기서 바꿀 수 없어요", ALREADY: "이미 관리자예요", NO_CRYPTO: "이 브라우저에서는 열 수 없어요(https 주소로 열어 주세요)" };
+  NOT_YET: "명단은 12월 24일부터 볼 수 있어요", SELF: "나는 여기서 바꿀 수 없어요", ALREADY: "이미 관리자예요", NOT_TOKEN: "github_pat_으로 시작하는 토큰을 넣어 주세요",
+  BAD_TOKEN: "토큰이 맞지 않거나 기간이 끝났어요. 새로 만들어 넣어 주세요", NO_ACCESS: "이 토큰으로는 의견을 볼 수 없어요. 고른 저장소와 Issues 권한을 확인해 주세요", NO_CRYPTO: "이 브라우저에서는 열 수 없어요(https 주소로 열어 주세요)" };
 // 오류 code 가 어느 칸(name) 탓인지: 그 칸에 aria-invalid
 const FIELD = { set: { SHORT: "pw", WRONG_PASSWORD: "pw" }, unlock: { SHORT: "pw", WRONG_PASSWORD: "pw", TOO_MANY: "pw" },
-  retag: { BAD_HANDLE: "from", NOT_FOUND: "from", BAD_TAG: "to", TAKEN: "to" }, add: { BAD_HANDLE: "who", NOT_FOUND: "who", SELF: "who", ALREADY: "who" }, change: { SHORT: "new" } };
+  retag: { BAD_HANDLE: "from", NOT_FOUND: "from", BAD_TAG: "to", TAKEN: "to" }, add: { BAD_HANDLE: "who", NOT_FOUND: "who", SELF: "who", ALREADY: "who" }, change: { SHORT: "new" },
+  link: { NOT_TOKEN: "token", BAD_TOKEN: "token", NO_ACCESS: "token" } };
 // 버튼 안 진행 글(디자인 154판). 줄 안 버튼(끝내기, 비밀번호 처음으로, 빼기)은 글을 바꾸지 않는다
-const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 중", add: "더하는 중", change: "바꾸는 중", dev: "여는 중", refresh: "새로고침", lock: "잠그는 중",
+const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 중", add: "더하는 중", change: "바꾸는 중", link: "연결하는 중", dev: "여는 중", refresh: "새로고침", lock: "잠그는 중",
   members: "불러오는 중", logs: "불러오는 중", closed: "불러오는 중", orphans: "찾는 중", clean: "정리하는 중" };
 // 관리자 기록의 일 이름(admin-core note 의 act). 버튼에 쓴 말에 맞추되 기록만 봐도 무엇을 했는지 알게(라이팅 12/15)
 const ACT = { try: "비밀번호 넣기", open: "관리자 화면 열기", lock: "관리자 화면 잠그기", password: "새 비밀번호 정하기", members: "회원 명단 보기", reports: "신고 보기", close: "신고 끝내기",
   retag: "번호 바꾸기", orphans: "남은 번호와 열쇠 찾기", clean: "남은 번호와 열쇠 정리", add: "관리자 더하기", reset: "비밀번호 처음으로", remove: "관리자 빼기" };
 const REASON = { nick: "부적절한 닉네임", impersonation: "다른 사람 사칭", stranger: "모르는 사람의 친구 요청", other: "기타" }; // 신고 시트와 같은 이름(라이팅 11/23 B14)
-const CANT = { set: "비밀번호를 정하지 못했어요", unlock: "관리자 화면을 열지 못했어요", retag: "번호를 바꾸지 못했어요", add: "관리자를 더하지 못했어요", change: "비밀번호를 바꾸지 못했어요" };
+const CANT = { set: "비밀번호를 정하지 못했어요", unlock: "관리자 화면을 열지 못했어요", retag: "번호를 바꾸지 못했어요", add: "관리자를 더하지 못했어요", change: "비밀번호를 바꾸지 못했어요", link: "연결하지 못했어요" };
 const JOB = { ok: "성공", bad: "실패", run: "실행 중" };
-const CONSOLE = "https://console.firebase.google.com/", FEEDBACK = "https://github.com/archi142857/tt-wizard-feedback/issues"; // 의견이 가는 비공개 저장소(docs/feedback.md)
+const KIND = { bug: "버그 제보", idea: "기능 제안", source: "요건 출처" }; // 의견 보내기의 종류와 같은 이름
+const CONSOLE = "https://console.firebase.google.com/";
 const GITHUB = "GitHub에서 불러오지 못했어요", ORPHANS = "이전 버전 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요";
 const UNKNOWN = { order: 7, icon: "bad", text: "자동 작업 결과 모름", go: "jobs" };
 
@@ -272,6 +277,7 @@ export async function open(a, opener) {
   api = a;
   core = core || await import("./admin-core.js");
   pub = pub || await import("./admin-status.js");
+  inbox = inbox || await import("./admin-feedback.js");
   if (!sheet) build();
   plain(h("p", { class: "adm-msg", role: "status" }, "확인하는 중"));
   api.openSheet(sheet, opener);
@@ -409,10 +415,10 @@ function paint() {
     main: h("div", { class: "adm-main" }, h("section", { class: "adm-now", "aria-label": "지금 볼 것" }), h("div", { class: "adm-grid" },
       col("", membersCard(list), card("orphans", "지운 계정이 남긴 번호와 열쇠", { side: btn("orphans", "찾기") }, h("p", { class: "adm-note" }, ORPHANS), ...lines()), owner ? null : mine),
       col("", card("reports", "닉네임 신고", { cls: " adm-fill", count: true, side: btn("closed", "끝낸 신고도 보기") }, waiting(), ...lines()),
-        card("issues", "공개 이슈", { count: true, side: link(`${pub.PAGE}/issues`, "모두 보기") }, waiting()),
-        card("feedback", "의견", { side: link(FEEDBACK, "의견 보기") }, waiting()),
+        card("feedback", "의견", { count: true, side: link(inbox.PAGE, "모두 보기") }, owner ? tokenForm() : null, waiting(), ...lines()),
+        card("issues", "공개 저장소 이슈", { count: true, side: link(`${pub.PAGE}/issues`, "모두 보기") }, waiting()),
         card("links", "바로 가기", {}, h("ul", { class: "adm-links" }, [["Firebase 콘솔", CONSOLE], ["Google Cloud", "https://console.cloud.google.com/"],
-          ["Play Console", "https://play.google.com/console/"], ["GitHub Actions", `${pub.PAGE}/actions`], ["비공개 저장소", FEEDBACK]].map(([label, href]) => h("li", {}, link(href, label)))))),
+          ["Play Console", "https://play.google.com/console/"], ["GitHub Actions", `${pub.PAGE}/actions`], ["비공개 저장소", inbox.PAGE]].map(([label, href]) => h("li", {}, link(href, label)))))),
       col(" adm-run", card("jobs", "자동 작업", {}, jobList(pub.blank(), WAITING)), card("live", "버전", {}, liveList(null, WAITING)), card("data", "자료", { cls: " adm-fill" }, waiting())),
       owner ? col(" adm-wide", card("logs", "관리자 기록", { cls: " adm-grow", side: h("small", {}, "1년 동안 보관해요") }, waiting(), ...lines())) : null,
       owner ? col(" adm-me", card("admins", "관리자", { cls: " adm-fill", count: true, side: btn("add-open", "더하기", { "aria-expanded": "false" }) },
@@ -442,7 +448,7 @@ const LOAD = {
   jobs: { get: () => pub.runs(), put: putRuns, text: GITHUB, wait: () => noRuns(WAITING, WAITING), miss: (line) => noRuns("결과 모름", "배포 시각 모름", line) },
   issues: { get: () => pub.issues(), put: putIssues, text: GITHUB },
   data: { get: () => pub.facts(), put: putFacts, text: "자료를 불러오지 못했어요" },
-  feedback: { get: () => core.feedbackUse(), put: (r) => fill("feedback", h("p", { class: "adm-note" }, `이번 한 시간에 ${comma(r.n)}개 · 한 시간에 ${r.max}개까지`)), text: "의견 수를 불러오지 못했어요" },
+  feedback: { get: () => Promise.all([core.feedbackUse(), board.owner ? inbox.list() : {}]), put: putFeedback, text: "의견을 불러오지 못했어요" },
   members: { get: () => core.members(), put: putMembers, text: "명단을 불러오지 못했어요", wait: () => noMembers(waiting), miss: (line) => noMembers(() => line) },
   reports: { get: () => core.reports({ all: board.reports.shown }), put: putReports, text: "신고를 불러오지 못했어요" },
   logs: { get: () => core.logs(), put: putLogs, text: "기록을 불러오지 못했어요" },
@@ -708,7 +714,26 @@ async function toggleClosed(b) {
   }
 }
 
-// ---------------------------------------------------------------- 자동 작업, 버전, 자료, 공개 이슈
+// ---------------------------------------------------------------- 의견(비공개 저장소의 열린 이슈)
+
+/** 토큰을 넣는 칸(주인만, 아직 안 넣었거나 못 쓸 때만 보인다). 비밀번호 칸으로 만들지 않는다: 브라우저가 저장해 둔 다른 비밀번호를 채우거나 토큰을 저장하겠다고 묻는다 */
+const tokenForm = () => h("form", { class: "adm-form", "data-form": "link", novalidate: true, hidden: true },
+  h("div", { class: "adm-inline" }, field("adm-token", "token", "GitHub 토큰", { placeholder: "github_pat_", enterkeyhint: "done" }), submitBtn("연결")), ...lines(),
+  h("p", { class: "adm-note" }, "토큰을 넣으면 열린 의견이 여기에 나와요. 만들 때 저장소는 ", h("b", {}, "tt-wizard-feedback"), " 하나만 골라 주세요. 토큰은 관리자 비밀번호로 잠가 이 브라우저에만 저장해요"),
+  h("p", { class: "adm-later" }, link(inbox.NEW_TOKEN, "토큰 만들기")));
+
+/** 이번 한 시간에 받은 수와 열린 의견(번호, 종류, 옮긴 날). 글은 여기 없고 줄을 누르면 GitHub 에서 열린다 */
+function putFeedback([use, got]) {
+  const form = boxOf("feedback").querySelector("form"), rows = got.rows || [];
+  if (form) form.hidden = got.why === undefined;
+  if (got.why) Object.assign(form.querySelector(".error-line"), { textContent: ERR[got.why], hidden: false });
+  countIn("feedback", rows.length);
+  fill("feedback", h("p", { class: "adm-note" }, `이번 한 시간에 받은 의견 ${comma(use.n)}개 · 한 시간에 ${use.max}개까지`),
+    got.shut ? h("p", { class: "adm-fail" }, h("span", {}, "열린 의견은 비밀번호를 다시 넣으면 나와요"), btn("again", "비밀번호 넣기")) : null,
+    !got.rows ? null : rows.length ? h("ul", { class: "adm-list" }, rows.slice(0, 5).map((x) => rowLink(x.url, KIND[x.kind] || "의견", `#${x.number} · ${pub.day(x.at)}`, null))) : none("열린 의견이 없어요"));
+}
+
+// ---------------------------------------------------------------- 자동 작업, 버전, 자료, 공개 저장소 이슈
 
 /** 작업 여섯 줄. 모르는 것(none)은 점선 아이콘과 unknown */
 const jobList = (jobs, unknown) => h("ul", { class: "adm-jobs" }, jobs.map((j) => h("li", {}, h("a", { class: `adm-job is-${j.state}`, href: j.url, ...away }, svg(j.state),
@@ -855,6 +880,15 @@ async function submit(form) {
       await core.changePassword(val("new"));
       form.reset();
       note(form, "비밀번호를 바꿨어요");
+    } else if (kind === "link") {
+      const mine = board;
+      await inbox.link(val("token"));
+      form.reset();
+      await load("feedback");
+      if (board === mine) { // 넣는 칸이 사라진다
+        note(boxOf("feedback"), "연결했어요");
+        boxOf("feedback").querySelector("h3").focus();
+      }
     }
   } catch (e) {
     missed = true;
@@ -883,7 +917,7 @@ const DO = {
     await load(only);
   },
   lock: lockNow, dev: openDev, members: moreMembers, logs: moreLogs, close: closeReport, closed: toggleClosed,
-  orphans: (b) => orphanStep(b, false), clean: (b) => orphanStep(b, true), reset: (b) => changeAdmin(b, false), remove: (b) => changeAdmin(b, true),
+  again: () => gate(false, "비밀번호를 다시 넣으면 열린 의견이 나와요"), orphans: (b) => orphanStep(b, false), clean: (b) => orphanStep(b, true), reset: (b) => changeAdmin(b, false), remove: (b) => changeAdmin(b, true),
 };
 async function act(k, b) {
   if (k === "add-open") { wipe(); fold(b, "add", "더하기"); return; }

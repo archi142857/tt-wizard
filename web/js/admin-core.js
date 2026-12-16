@@ -44,6 +44,7 @@
 
 import { firestore, readDoc, readDocs, FEEDBACK_HOURLY } from "./account.js";
 import { memberKey } from "./admin-status.js";
+import { hold, rekey, drop } from "./admin-feedback.js"; // 비밀번호를 섞은 값으로 이 브라우저에 둔 GitHub 토큰도 잠근다(update206)
 import { parseHandle, handleKey, isNumber } from "./sync.js";
 
 export const SESSION_MINUTES = 30;
@@ -137,7 +138,9 @@ export async function state() {
   } catch {
     key = "set"; // 정해 둔 비밀번호 문서는 아무도 못 읽는다(없을 때만 '없음'으로 읽힌다)
   }
-  return { role: a.data().role === "admin" ? "admin" : "owner", key, until: untilOf(await sessionOf(db, F, uid)) };
+  const until = untilOf(await sessionOf(db, F, uid));
+  if (!until) drop();
+  return { role: a.data().role === "admin" ? "admin" : "owner", key, until };
 }
 
 export async function setPassword(password) {
@@ -217,6 +220,7 @@ export async function unlock(password) {
   } catch (e) {
     throw err(e && e.code === "permission-denied" ? "WRONG_PASSWORD" : "FAILED", { cause: e });
   }
+  await hold(h);
   return { until: new Date(until).toISOString() };
 }
 
@@ -234,6 +238,7 @@ export async function lock() {
 /** 열린 시간을 지금으로 끝낸다(n: 지금 차례). 기록과 같이 쓰되, 기록이 막히는 때에도 잠그기는 한다(규칙도 잠그기만은 기록 없이 받는다).
  *  로그아웃할 때 account.js 의 lockAdmin 도 부른다 */
 export async function endSession(ctx, n) {
+  drop();
   const { uid, db, F } = ctx, ref = F.doc(db, "adminSessions", uid), end = { until: F.serverTimestamp(), proof: "", n: (n || 0) + 1 };
   const b = F.writeBatch(db);
   b.set(ref, end);
@@ -263,6 +268,7 @@ export async function changePassword(password) {
   } catch (e) {
     throw denied(e);
   }
+  await rekey(h).catch(() => {}); // 비밀번호는 바뀌었다: 토큰을 다시 잠그지 못했으면 의견 칸이 다시 묻는다
 }
 
 // ---------------------------------------------------------------- 번호 바꿔 주기
