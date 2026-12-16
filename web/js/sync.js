@@ -217,6 +217,17 @@ export function mergeTimetables(local, remote, known = [], now = new Date().toIS
   return { local: result, upload, known: [...nowKnown] };
 }
 
+/**
+ * 맞추는 사이에 화면에서 고친 것을 지킨다(백엔드 update201). 한 학기의 목록 셋: before(합치기 전에 읽은 기기 것), merged(합친 것), now(지금 기기 것) → 기기에 적을 목록.
+ * 그사이 고치거나 만들거나 되돌린 것은 지금 것 그대로, 그사이 지운 것은 지운 채로 두고(다음 맞추기에서 올라간다) 나머지는 합친 것대로 한다
+ */
+export function keepEdits(before, merged, now) {
+  const byId = (list) => new Map(list.map((t) => [t.id, t]));
+  const was = byId(before), next = byId(merged), cur = byId(now);
+  const touched = (t) => !was.has(t.id) || stableJson(was.get(t.id)) !== stableJson(t);
+  return [...now.map((t) => (touched(t) ? t : next.get(t.id))).filter(Boolean), ...merged.filter((t) => !was.has(t.id) && !cur.has(t.id))];
+}
+
 // ---------------------------------------------------------------- 친구에게 보이는 사본
 
 const plain = (ms) => (ms || []).map((m) => ({ day: m[0], start: m[1], end: m[2], building: String(m[3] || ""), room: String(m[4] || "") }));
