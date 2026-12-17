@@ -1,0 +1,803 @@
+"""시뮬레이터에서 아이폰 앱을 통째로 열어 눌러 보고, 그림과 기록을 남긴다 — 백엔드 update215. 맥에서만 돈다(GitHub Actions 의 ios-tour).
+
+    python scripts/ios_tour.py put                        시험 조각(tests/ios_tour.js)을 지을 화면 묶음에 넣는다(npx cap sync ios 다음, 짓기 전)
+    python scripts/ios_tour.py build <짓는 폴더>            앱과 손(app/ios/Hand)을 시뮬레이터용으로 짓는다
+    python scripts/ios_tour.py run <짓는 폴더> <그림 폴더>    시뮬레이터를 켜고 앱을 깔아 장면을 차례로 돈다
+
+맥이 없어서 실제 앱을 여기서 처음 열어 본다. 무엇을 어떻게 누르나:
+  화면 안   앱에 넣은 조각이 일감 파일을 읽어 앱 화면 안에서 누르고 읽는다(답은 앱의 표준 출력)
+  화면 밖   홈 화면, 위젯, 알림, 권한 창, 공유 창, 키보드는 UI 시험 하나(Hand)가 손가락처럼 누른다
+장면 하나가 안 되면 까닭을 적고 다음 장면으로 간다. 앱이 아예 안 열릴 때만 실패로 끝난다: 무엇이 맞고 틀린지는 사람이 그림과 기록(tour.txt)을 보고 정한다.
+로그인은 하지 않는다. 서버에 쓰는 것도 없다. 표준 라이브러리만 쓴다.
+"""
+from __future__ import annotations
+
+import json
+import os
+import queue
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+IOS = ROOT / "app" / "ios"
+PUBLIC = IOS / "App" / "App" / "public"  # npx cap sync ios 가 앱에 넣는 화면 묶음
+SERVANT = ROOT / "tests" / "ios_tour.js"
+ROOM = Path(os.environ.get("TOUR_ROOM") or "/tmp/ttw-tour")  # 일감을 주고받는 폴더
+APP = "com.ttwizard.app"
+GROUP = "group.com.ttwizard.app"
+SITE = "archi142857.github.io"
+NATIVE_TAG = '<script src="js/native.js"></script>'
+SIGNING = (  # 위젯이 앱의 자료를 읽으려면 앱 그룹이 서명에 들어 있어야 한다. 앞에서부터 되는 것으로 짓는다
+    ("임시 서명", ["CODE_SIGN_IDENTITY=-", "AD_HOC_CODE_SIGNING_ALLOWED=YES"]),
+    ("기본 서명", []),
+    ("서명 없음(위젯이 앱의 자료를 못 읽는다)", ["CODE_SIGNING_ALLOWED=NO"]),
+)
+LINE = re.compile(r"TOUR (hello|got|done|fail|error) (\S+) (\d+)/(\d+) (.*)$")
+CALM = "const s = document.createElement('style'); s.textContent = 'html::before, html::after { animation: none !important; }'; document.head.append(s); return true;"
+TROUBLE = ("❌", "[error]", "JS Eval error", "STARTUP JS ERROR", "Error loading", "Error calling", "Error: ", "Fatal error")
+
+
+class Failed(Exception):
+    """장면 하나가 안 됐다"""
+
+
+# ---------------------------------------------------------------- 넣기와 짓기
+def put(public: Path = PUBLIC, job: Path | None = None) -> None:
+    index = public / "index.html"
+    page = index.read_text(encoding="utf-8")
+    if page.count(NATIVE_TAG) != 1 or "js/tour.js" in page:
+        raise SystemExit(f"{index}: 앱 연결 줄이 하나가 아니거나 시험 조각이 이미 있다")
+    text = SERVANT.read_text(encoding="utf-8")
+    if text.count("__JOB__") != 1:
+        raise SystemExit("tests/ios_tour.js: __JOB__ 자리가 하나가 아니다")
+    (public / "js" / "tour.js").write_text(text.replace("__JOB__", (job or ROOM / "page" / "job.js").as_posix()), encoding="utf-8")
+    index.write_text(page.replace(NATIVE_TAG, NATIVE_TAG + '<script src="js/tour.js"></script>'), encoding="utf-8")
+    print(f"시험 조각을 넣음: {index}")
+
+
+def build(out: Path) -> None:
+    common = ["-sdk", "iphonesimulator", "-destination", "generic/platform=iOS Simulator", "-derivedDataPath", str(out), "ARCHS=arm64", "ONLY_ACTIVE_ARCH=YES"]
+    for name, flags in SIGNING:
+        print(f"앱 짓기: {name}", flush=True)
+        done = subprocess.run(["xcodebuild", "-project", str(IOS / "App" / "App.xcodeproj"), "-scheme", "App", "-configuration", "Debug", *common, *flags, "build"])
+        if done.returncode == 0:
+            (out / "signing.txt").write_text(name, encoding="utf-8")
+            break
+    else:
+        raise SystemExit("앱을 짓지 못했다")
+    print("손 짓기", flush=True)
+    hand = subprocess.run(["xcodebuild", "-project", str(IOS / "Hand" / "Hand.xcodeproj"), "-scheme", "Hand", *common, "build-for-testing"])
+    if hand.returncode:
+        print("::warning::손(app/ios/Hand)을 짓지 못했다. 화면 안의 장면만 돈다")
+
+
+# ---------------------------------------------------------------- 시뮬레이터
+def simctl(*args: str, wait: float = 120, check: bool = True) -> str:
+    done = subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, timeout=wait)
+    if check and done.returncode:
+        raise Failed(f"simctl {args[0]}: {(done.stderr or done.stdout).strip()[:300]}")
+    return done.stdout
+
+
+def pick_phones(found: dict) -> tuple[str, list[tuple[str, str, str]]]:
+    """(iOS 이름, [(짧은 이름, 기기 이름, 기기 종류)]). 큰 노치 폰, 홈 단추가 있는 작은 폰, 가장 큰 폰"""
+    runtimes = [r for r in found["runtimes"] if r.get("isAvailable") and r.get("platform", "iOS") == "iOS" and "iOS" in r["name"]]
+    if not runtimes:
+        raise SystemExit("iOS 시뮬레이터가 없다")
+    best = max(runtimes, key=lambda r: [int(x) for x in re.findall(r"\d+", r["version"])])
+    can = {t["identifier"] for t in best.get("supportedDeviceTypes") or []}
+    kinds = [(t["name"], t["identifier"]) for t in found["devicetypes"] if not can or t["identifier"] in can]
+
+    def newest(rule: str) -> tuple[str, str] | None:
+        hits = [(int((re.match(rule, n).group(1) if re.match(rule, n).groups() else 0) or 0), n, i) for n, i in kinds if re.match(rule, n)]
+        return max(hits)[1:] if hits else None
+
+    out = []
+    for short, rules in (("pro", (r"iPhone (\d+) Pro$", r"iPhone (\d+)$")), ("se", (r"iPhone SE \((\d).. generation\)$", r"iPhone (\d+)e$")), ("max", (r"iPhone (\d+) Pro Max$", r"iPhone (\d+) Plus$"))):
+        hit = next((h for h in map(newest, rules) if h), None)
+        if hit:
+            out.append((short, *hit))
+    return best["identifier"], out
+
+
+class Phone:
+    """시뮬레이터 한 대"""
+
+    def __init__(self, short: str, name: str, kind: str, runtime: str):
+        self.short, self.name = short, name
+        self.udid = simctl("create", f"TTW {short}", kind, runtime).strip()
+        self.running: subprocess.Popen | None = None
+
+    def boot(self) -> None:
+        simctl("boot", self.udid, check=False)
+        simctl("bootstatus", self.udid, "-b", wait=420)
+        # 새 시뮬레이터의 키보드가 처음에 띄우는 '밀어서 입력' 안내를 본 것으로 둔다
+        self.tool("spawn", "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true")
+
+    def install(self, app: Path) -> None:
+        simctl("install", self.udid, str(app), wait=180)
+
+    def launch(self, sink, log: Path) -> None:
+        """앱을 (다시) 열고, 앱이 내보내는 줄마다 sink 를 부른다"""
+        self.leave()
+        self.running = subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", self.udid, APP],
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+
+        def read(stream) -> None:
+            with log.open("a", encoding="utf-8") as f:
+                for raw in stream:
+                    line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                    f.write(line + "\n")
+                    f.flush()
+                    sink(line)
+
+        threading.Thread(target=read, args=(self.running.stdout,), daemon=True).start()
+
+    def leave(self) -> None:
+        if self.running and self.running.poll() is None:
+            self.running.kill()
+        self.running = None
+
+    def shot(self, path: Path) -> None:
+        simctl("io", self.udid, "screenshot", "--type=png", str(path), wait=60)
+
+    def tool(self, *args: str, wait: float = 60, check: bool = False) -> str:
+        """simctl <일> <이 폰> …"""
+        return simctl(args[0], self.udid, *args[1:], wait=wait, check=check)
+
+    def groups(self) -> str:
+        return self.tool("get_app_container", APP, "groups").strip()
+
+    def close(self) -> None:
+        self.leave()
+        simctl("shutdown", self.udid, check=False)
+
+
+class Page:
+    """앱 화면에 일감을 주고 답을 받는다(tests/ios_tour.js 와 한 짝)"""
+
+    def __init__(self, job: Path):
+        self.job = job
+        job.parent.mkdir(parents=True, exist_ok=True)
+        job.unlink(missing_ok=True)
+        self.number = 0
+        self.parts: dict[tuple[str, str], dict[int, str]] = {}
+        self.inbox: queue.Queue = queue.Queue()
+        self.errors: list[str] = []
+
+    def feed(self, line: str) -> None:
+        m = LINE.search(line)
+        if not m:
+            if any(mark in line for mark in TROUBLE):
+                self.errors.append(line.strip()[:400])
+            return
+        kind, name, part, of, text = m.groups()
+        parts = self.parts.setdefault((kind, name), {})
+        parts[int(part)] = text
+        if len(parts) < int(of):
+            return
+        del self.parts[(kind, name)]
+        try:
+            value = json.loads("".join(parts[i] for i in sorted(parts)))
+        except ValueError:
+            value = None
+        if kind == "error":
+            self.errors.append(f"{name}: {value}")
+        else:
+            self.inbox.put((kind, name, value))
+
+    def hear(self, kinds: tuple[str, ...], name: str, wait: float):
+        end = time.monotonic() + wait
+        while (left := end - time.monotonic()) > 0:
+            try:
+                kind, who, value = self.inbox.get(timeout=min(left, 1))
+            except queue.Empty:
+                continue
+            if who == name and kind in kinds:
+                return kind, value
+        raise Failed(f"앱이 {wait:g}초 안에 답하지 않음({name})")
+
+    def ask(self, code: str, wait: float = 20):
+        self.number += 1
+        name = f"j{self.number}-{int(time.time())}"
+        fresh = self.job.with_suffix(".new")
+        fresh.write_text(f"// {name}\n{code}\n", encoding="utf-8", newline="\n")
+        fresh.replace(self.job)
+        try:
+            self.hear(("got",), name, min(wait, 10))
+            self.job.unlink(missing_ok=True)
+            kind, value = self.hear(("done", "fail"), name, wait)
+        finally:
+            self.job.unlink(missing_ok=True)
+        if kind == "fail":
+            raise Failed(str(value))
+        return value
+
+
+class Hand:
+    """화면 밖을 누르는 손(app/ios/Hand 의 UI 시험 하나)"""
+
+    def __init__(self, room: Path, built: Path, log: Path):
+        self.room, self.built, self.log = room, built, log
+        self.number, self.process = 0, None
+
+    def start(self, phone: Phone, wait: float = 240) -> bool:
+        shutil.rmtree(self.room, ignore_errors=True)
+        self.room.mkdir(parents=True)
+        self.number = 0
+        out = self.log.open("ab")
+        self.process = subprocess.Popen(["xcodebuild", "-project", str(IOS / "Hand" / "Hand.xcodeproj"), "-scheme", "Hand", "-destination", f"platform=iOS Simulator,id={phone.udid}",
+                                         "-derivedDataPath", str(self.built), "-parallel-testing-enabled", "NO", "test-without-building"],
+                                        stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env={**os.environ, "TEST_RUNNER_HAND": str(self.room)})
+        end = time.monotonic() + wait
+        while time.monotonic() < end and self.process.poll() is None:
+            if (self.room / "ready.json").exists():
+                return True
+            time.sleep(0.5)
+        self.process = None
+        return False
+
+    def do(self, what: str, names: list[str] | None = None, *, patience: float = 60, **more) -> dict:
+        if not self.process:
+            return {"ok": False, "why": "손이 없다"}
+        self.number += 1
+        fresh = self.room / f"{self.number}.new"
+        fresh.write_text(json.dumps({"do": what, "names": names or [], **more}, ensure_ascii=False), encoding="utf-8")
+        fresh.replace(self.room / f"{self.number}.json")
+        answer = self.room / f"{self.number}.out.json"
+        end = time.monotonic() + patience + float(more.get("wait", 5))
+        while time.monotonic() < end:
+            if answer.exists():
+                return json.loads(answer.read_text(encoding="utf-8"))
+            if self.process.poll() is not None:
+                self.process = None
+                return {"ok": False, "why": "손이 멈췄다"}
+            time.sleep(0.1)
+        return {"ok": False, "why": "손이 답하지 않는다"}
+
+    def stop(self) -> None:
+        if not self.process:
+            return
+        (self.room / f"{self.number + 1}.json").write_text('{"do": "stop"}', encoding="utf-8")
+        try:
+            self.process.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            self.process.terminate()
+        self.process = None
+
+
+# ---------------------------------------------------------------- 장면을 도는 사람
+class Tour:
+    def __init__(self, phone, page: Page, hand, out: Path, minutes: float = 60):
+        self.phone, self.page, self.hand, self.out = phone, page, hand, out
+        self.count, self.lines, self.results = 0, [], []
+        self.calm = False  # 손이 누르는 동안 눈 내리는 것을 멈춘다: 끝나지 않는 애니메이션이 있으면 UI 시험이 누를 때마다 멎기를 한참 기다린다
+        self.end = time.monotonic() + minutes * 60
+        out.mkdir(parents=True, exist_ok=True)
+
+    def say(self, text: str) -> None:
+        self.lines.append(text)
+        print(text, flush=True)
+        with (self.out / "tour.txt").open("a", encoding="utf-8") as f:
+            f.write(text + "\n")
+
+    def open(self, wait: float = 60) -> dict:
+        """앱을 (다시) 연다"""
+        while not self.page.inbox.empty():
+            self.page.inbox.get_nowait()
+        self.phone.launch(self.page.feed, self.out / f"{self.phone.short}-console.txt")
+        hello = self.page.hear(("hello",), "page", wait)[1]
+        if self.calm:
+            self.js(CALM)
+        return hello
+
+    def js(self, code: str, wait: float = 20):
+        return self.page.ask(code, wait)
+
+    def name(self) -> str:
+        return self.js("return T.name();")
+
+    def until(self, test: str, wait: float = 10, what: str = ""):
+        return self.js(f"return await T.until(() => ({test}), {int(wait * 1000)}, {json.dumps(what or test[:80], ensure_ascii=False)});", wait + 6)
+
+    def click(self, sel: str, text: str = "", pause: float = 0.45, must: bool = True) -> bool:
+        done = self.js(f"return await T.click({json.dumps(sel)}, {json.dumps(text, ensure_ascii=False)}, {int(pause * 1000)});", pause + 15)
+        if must and not done:
+            raise Failed(f"누를 것이 없다: {sel} {text}")
+        return done
+
+    def tab(self, name: str) -> None:
+        self.js(f"return await T.tab({json.dumps(name)});", 20)
+
+    def shot(self, slug: str, title: str, look: bool = True) -> Path:
+        self.count += 1
+        path = self.out / f"{self.phone.short}-{self.count:02d}-{slug}.png"
+        self.phone.shot(path)
+        self.say(f"   {path.name}  {title}")
+        if look:
+            seen = self.js("return T.look();")
+            self.say(f"      {seen['name']} 화면 {seen['size']} 보이는 곳 {seen['view']} 여백 {seen['inset']}" + (f" 테마 {seen['theme']}" if seen["theme"] else ""))
+            for flaw in seen["flaws"]:
+                self.say(f"      흠? {flaw}")
+        return path
+
+    def scene(self, title: str, run) -> bool:
+        if time.monotonic() > self.end:
+            self.say(f"■ {title}: 시간이 다 돼서 건너뜀")
+            self.results.append((title, None))
+            return False
+        self.say(f"■ {title}")
+        before, start, why = len(self.page.errors), time.monotonic(), ""
+        try:
+            run(self)
+        except (Failed, subprocess.SubprocessError, OSError, KeyError, TypeError, ValueError) as e:
+            why = str(e) or type(e).__name__
+            self.say(f"   안 됨: {why}")
+            try:
+                self.shot("stuck", "멈춘 자리", look=False)
+            except Failed:
+                pass
+        for line in self.page.errors[before:][:12]:
+            self.say(f"   오류 {line}")
+        self.say(f"   {time.monotonic() - start:.0f}초")
+        self.results.append((title, not why))
+        return not why
+
+    def tree(self, slug: str, place: str = "home") -> None:
+        """화면 밖의 것이 어떤 이름으로 있는지 적어 둔다(다음에 무엇을 누를지 정하려고)"""
+        answer = self.hand.do("tree", **{"in": place})
+        if answer.get("tree"):
+            (self.out / f"{self.phone.short}-{self.count:02d}-{slug}.tree.txt").write_text(answer["tree"], encoding="utf-8")
+
+    def tap(self, names: list[str], place: str = "home", kind: str = "button", wait: float = 6, do: str = "tap", **more) -> dict:
+        answer = self.hand.do(do, names, **{"in": place, "kind": kind, "wait": wait, **more})
+        self.say(f"      손 {do} {names[0] if names else kind}: " + (f"{answer.get('label', '')!r} {answer.get('frame')}" if answer.get("ok") else f"못 함({answer.get('why')})"))
+        return answer
+
+
+# ---------------------------------------------------------------- 장면: 화면 안
+def first_run(t: Tour) -> None:
+    t.until("T.name() === 'view-tour'", 40, "처음 안내")
+    time.sleep(0.6)
+    t.shot("tour", "처음 안내")
+    for _ in range(9):
+        t.click("#tour-next", pause=0.7)
+        if t.name() != "view-tour":
+            break
+    t.shot("login", "로그인")
+    t.say("      로그인 버튼 " + json.dumps(t.js("return [...document.querySelectorAll('#login-body button, #login-body a')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [T.label(e), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; });"), ensure_ascii=False))
+    t.click("button", "건너뛰기")
+    if t.name() == "login-skip":
+        t.shot("login-skip", "로그인 건너뛰기를 묻는 창")
+        t.js("return (await T.click('#login-skip button', '건너뛰기')) || (await T.click('#login-skip button', '넘어'));")
+    t.until("T.name() === 'view-dept'", 8, "학과와 학번")
+    t.shot("dept", "학과와 학번")
+    t.js("await T.pick('#dp-college', '자연과학'); await T.fill('#dp-unit', '생명', 600); return await T.click('#dp-unit-list li, #dp-unit-list [role=option]', '생명과학부');")
+    t.js("return await T.pick('#dp-year', '25');")
+    t.shot("dept-done", "학과와 학번을 고른 뒤")
+    t.click("#dept-done", pause=2.5)
+    if t.name() != "view-mine":
+        t.shot("notice", "켤 때 뜨는 알림")
+        t.js("return await T.close();")
+    t.until("T.name() === 'view-mine'", 10, "내 시간표")
+    t.shot("mine-empty", "처음 본 내 시간표")
+
+
+def add_courses(t: Tour) -> None:
+    t.tab("mine")
+    if not t.click("[data-tt-new]", must=False):
+        t.click("#tt-switch")
+        t.click("[data-tt-new]")
+    t.until("T.name() === 'tt-new'", 6, "새 시간표 시트")
+    t.js("await T.pick('#tn-year', '2026'); return await T.pick('#tn-term', '2학기');")
+    t.shot("new", "새 시간표 시트")
+    t.click("#tn-make", pause=1.2)
+    t.js("await T.close(); return T.name();")
+    t.click("[data-add=course]", pause=1.0)
+    for word in ("대학 글쓰기 1", "생명과학", "통계학", "경제원론", "물리학"):
+        t.js(f"await T.fill('#add-q', {json.dumps(word, ensure_ascii=False)}, 300); return await T.until(() => T.find('#add-list button.btn-add'), 12000, '검색 결과');", 20)
+        if word == "통계학":
+            t.shot("add", "과목 추가 검색")
+        t.js("const b = [...document.querySelectorAll('#add-list button.btn-add')].find((e) => !e.classList.contains('is-on') && e.getClientRects().length); if (!b) return false; b.click(); await T.sleep(500); return true;")
+    t.say("      작업자 " + json.dumps(t.js("return T.workers;"), ensure_ascii=False))
+    t.js("await T.close(); return T.name();")
+    time.sleep(0.8)
+    t.shot("mine", "과목을 넣은 내 시간표")
+    if t.name() == "nt-ask":
+        t.say("      알림을 묻는 창이 떴다")
+
+
+def timetable(t: Tour) -> None:
+    t.tab("mine")
+    if t.click("#view-mine [data-item]", pause=0.8, must=False):
+        t.shot("item", "과목 시트")
+    t.js("return await T.close();")
+    t.click("#tt-share", pause=1.6)
+    for kind, title in (("image", "공유: 이미지"), ("link", "공유: 링크"), ("cal", "공유: 캘린더")):
+        t.click(f"#share-sheet input[value={kind}], #share-sheet [data-kind={kind}]", pause=1.2, must=False)
+        t.shot(f"share-{kind}", title)
+    t.js("return await T.close();")
+
+
+def explore(t: Tour) -> None:
+    t.tab("explore")
+    t.shot("explore", "동선 탐색")
+    for word in ("경제원론", "대학 글쓰기", "통계학"):
+        t.js(f"await T.fill('#q', {json.dumps(word, ensure_ascii=False)}, 300); return await T.until(() => T.find('#results-list li button.btn-add'), 15000, '검색 결과');", 22)
+        t.js("const b = [...document.querySelectorAll('#results-list li button.btn-add')].find((e) => !e.classList.contains('is-on') && e.getClientRects().length); if (b) b.click(); await T.sleep(400); return !!b;")
+    t.js("const q = document.querySelector('#q-clear'); if (q) q.click(); document.activeElement && document.activeElement.blur(); await T.sleep(400); return true;")
+    t.shot("explore-picked", "과목을 담은 동선 탐색")
+    t.click("#run", pause=1.0)
+    t.until("T.name() === 'view-result'", 30, "추천 결과")
+    time.sleep(1.5)
+    t.shot("result", "추천 결과")
+    frames = t.js("const b = T.find('#map-expand'); return b && await T.frames(3000, () => b.click());")
+    if frames:
+        tiles = t.js("return T.tiles('#view-map');")
+        t.say(f"      큰 지도를 열고 3초: [프레임, 가장 길게 멈춘 ms] {frames}, 바탕 타일 [모두, 그려진 것] {tiles}")
+        t.shot("map", "큰 지도")
+    t.say("      작업자 " + json.dumps(t.js("return T.workers;"), ensure_ascii=False))
+    t.say("      지도 자료 " + json.dumps(t.js(
+        "const out = {}; for (const n of ['basemap', 'routes']) { const a = performance.now(); const r = await Promise.race([fetch('data/' + n + '.json').then((r) => r.text()).then((x) => x.length), T.sleep(15000).then(() => 'no')]); out[n] = [r, Math.round(performance.now() - a)]; } return out;", 40), ensure_ascii=False))
+
+
+def graduation(t: Tour) -> None:
+    t.tab("grad")
+    t.until("document.querySelector('#grad-body .rm-map, #grad-body .card, #grad-body .gr-empty')", 30, "졸업 요건")
+    for seg, title in (("req", "졸업 요건"), ("taken", "수강한 과목"), ("next", "로드맵")):
+        t.click(f"#view-grad input[data-gk='seg:{seg}']", pause=1.4, must=False)
+        t.shot(f"grad-{seg}", title)
+
+
+def others(t: Tour) -> None:
+    t.tab("friends")
+    t.shot("friends", "친구(로그인 전)")
+    t.tab("theme")
+    t.shot("theme", "테마")
+    t.click("[data-open-info], [data-tab=info], [data-go=info]", pause=0.9)
+    t.shot("info", "정보")
+    if t.click("#view-info [data-info=notify]", pause=0.9, must=False):
+        t.shot("notify", "알림")
+        t.click("[data-back]", pause=0.6, must=False)
+
+
+def dark(t: Tour) -> None:
+    t.phone.tool("ui", "appearance", "dark")
+    time.sleep(1.5)
+    for tab, title in (("mine", "다크: 내 시간표"), ("explore", "다크: 동선 탐색")):
+        t.tab(tab)
+        t.shot(f"dark-{tab}", title)
+    t.phone.tool("ui", "appearance", "light")
+    time.sleep(1.0)
+
+
+# ---------------------------------------------------------------- 장면: 화면 밖
+def keyboard(t: Tour) -> None:
+    t.open()  # 손이 켜지며 앱이 뒤로 갔다
+    for tab, opener, sel in (("explore", "", "#q"), ("mine", "[data-add=course]", "#add-q")):
+        t.tab(tab)
+        if opener:
+            t.click(opener, pause=1.0)
+        box = t.js(f"return T.box({json.dumps(sel)});")
+        t.hand.do("point", at=[box["x"] + box["w"] / 2, box["y"] + box["h"] / 2], seconds=0.1)
+        time.sleep(1.6)
+        t.say("      " + json.dumps(t.js("const a = document.activeElement; return { focus: a && a.id, view: [Math.round(visualViewport.width), Math.round(visualViewport.height), Math.round(visualViewport.offsetTop)], inner: innerHeight, y: Math.round(scrollY) };"), ensure_ascii=False))
+        t.hand.do("type", text="economics")
+        time.sleep(1.2)
+        t.shot(f"keys-{tab}", "키보드가 올라온 화면")
+        t.js("document.activeElement && document.activeElement.blur(); await T.sleep(700); return await T.close();")
+        t.shot(f"keys-{tab}-gone", "키보드가 내려간 뒤")
+
+
+def soon(now: datetime) -> dict:
+    """오늘 곧 시작하는 수업이 든 위젯 자료(지어낸 것). 앱이 넘기는 것과 같은 꼴이다(web/js/timetables.js 의 widgetData)"""
+    minute = now.hour * 60 + now.minute
+
+    def lesson(name: str, place: str, building: str, start: int, long: int, color: int, walk: int, origin: str, tree: str) -> dict:
+        return {"name": name, "place": place, "start": start, "end": start + long, "color": color, "cls": "req", "k": f"tour-{color}", "b": building, "walk": walk, "from": origin, "tree": tree}
+
+    first = minute + 11
+    today = [lesson("생명과학 1", "26동 104호", "26", first, 50, 1, 8, "home", "star")]
+    if first + 160 < 24 * 60:
+        today.append({**lesson("대학 글쓰기 1", "1동 303호", "1", first + 75, 75, 0, 11, "class", "leaf-1"), "back": 11})
+    other = [lesson("통계학", "25동 110호", "25", 630, 75, 3, 12, "home", "trunk"), {**lesson("경제원론 1", "83동 305호", "83", 840, 75, 4, 9, "class", "leaf-6"), "back": 13}]
+    days = [today if i == now.weekday() else other if i in (1, 3) else [lesson("물리학 1", "25-1동 108호", "25-1", 660, 75, 5, 11, "home", "leaf-2")] if i < 5 else [] for i in range(7)]
+    day = lambda n: (now + timedelta(days=n)).strftime("%Y-%m-%d")  # noqa: E731
+    term = {"sem": "2026-2", "id": "tour", "label": "2026년 2학기", "title": "시험 시간표", "from": day(-90), "to": day(30), "start": day(-90), "end": day(25), "skip": [], "untimed": 0, "days": days}
+    return {"v": 1, "colors": "item", "home": "gate", "scheme": "system", "themeOff": "", "terms": [term]}
+
+
+def alerts(t: Tour) -> None:
+    """알림 권한 창 → 허용 → 곧 시작하는 수업의 알림을 건다. 오는 것은 banner 가 본다. 여기서부터 widget_tap 까지는 앱을 새로 열지 않는다(열면 제 자료를 다시 넘긴다)"""
+    t.js("await T.close(); return true;")
+    t.say("      권한 전 " + json.dumps(t.js("return await TTW_APP.notify.state();"), ensure_ascii=False))
+    if t.js("const s = await TTW_APP.notify.state(); return s && s.permission;") == "prompt":
+        t.js("TTW_APP.notify.request().then((s) => { window.tourAsked = s; }); await T.sleep(1500); return true;")
+        t.shot("ask", "알림 권한을 묻는 창", look=False)
+        t.tap(["Allow", "허용"], wait=10)
+        time.sleep(1.0)
+        t.say("      권한 뒤 " + json.dumps(t.js("return await T.until(() => window.tourAsked, 8000, '권한 답');"), ensure_ascii=False))
+    t.due = datetime.now() + timedelta(minutes=3)  # 수업 11분 뒤, 걷기 8분: 출발할 때는 3분 뒤다
+    data = soon(datetime.now())
+    t.say("      건 값 " + json.dumps(t.js(f"const ok = await TTW_APP.updateWidgets({json.dumps(data, ensure_ascii=False)}); const s = await TTW_APP.notify.set({{ classOn: true, lead: 0, bookOn: true }}); return [ok, s];"), ensure_ascii=False))
+    t.say("      앱 그룹 " + (t.phone.groups() or "없음"))
+    began = time.monotonic()
+    t.say(f"      위젯의 지도 그림 {t.js('return await TTW_APP.drawWidgetMaps();', 60)}장, {time.monotonic() - began:.0f}초")
+
+
+def banner(t: Tour) -> None:
+    """홈 화면에서 기다리며 수업 알림이 오는지 본다"""
+    t.hand.do("home")
+    due = getattr(t, "due", datetime.now())
+    t.say(f"      알림이 올 때 {due:%H:%M} 무렵, 지금 {datetime.now():%H:%M:%S}")
+    names = ["출발 · 생명과학 1", "NotificationShortLookView"]
+    end = time.monotonic() + max(20, (due - datetime.now()).total_seconds() + 100)
+    while time.monotonic() < end:
+        seen = t.hand.do("find", names, **{"in": "home", "kind": "", "part": True, "wait": 2})
+        if seen.get("ok"):
+            t.say(f"      알림이 옴 {datetime.now():%H:%M:%S} {seen.get('label')!r} {seen.get('value')!r}")
+            t.shot("banner", "수업 알림", look=False)
+            t.tap(names, kind="", wait=3, part=True)
+            time.sleep(3)
+            t.shot("banner-open", "알림을 눌러 연 앱", look=False)
+            return
+    t.shot("no-banner", "기다린 뒤의 홈 화면", look=False)
+    raise Failed("수업 알림이 보이지 않았다")
+
+
+GALLERY = ("next", "today", "today-large", "week", "map", "map-large")  # 위젯 고르는 화면의 차례(Widgets.swift 의 묶음과 크기)
+PLACED = (("next", 0), ("today", 1), ("map", 4), ("week", 3))  # 홈 화면에 놓아 볼 것
+
+
+def gallery(t: Tour, spot: list[float], first: bool) -> None:
+    """위젯 고르는 화면을 열고 우리 앱을 찾는다. 이미 편집하는 중이면 길게 누르지 않는다"""
+    if first:
+        t.hand.do("point", **{"in": "home", "at": spot, "seconds": 2.5})
+        time.sleep(1.5)
+        t.shot("home-edit", "홈 화면 편집", look=False)
+        t.tree("home-edit")
+        t.tap(["Edit Home Screen", "홈 화면 편집"], wait=1)  # 아이콘을 눌렀으면 메뉴에 이 줄이 있다
+    if not t.tap(["Edit", "편집"], wait=4).get("ok"):
+        raise Failed("홈 화면 편집이 열리지 않았다")
+    time.sleep(0.8)
+    if not t.tap(["Add Widget", "위젯 추가"], wait=5).get("ok"):
+        t.tree("edit-menu")
+        raise Failed("위젯 추가 줄이 없다")
+    time.sleep(2.0)
+    if first:
+        t.shot("gallery", "위젯 고르는 화면", look=False)
+    t.tap(["Search Widgets", "위젯 검색"], kind="search", wait=6)
+    t.hand.do("type", text="TT Wizard", **{"in": "home"})
+    time.sleep(2.0)
+    if first:
+        t.shot("gallery-search", "위젯 찾기", look=False)
+        t.tree("gallery-search")
+    if not t.tap(["TT Wizard"], kind="cell", wait=5, part=True).get("ok") and not t.tap(["TT Wizard"], kind="text", wait=3, part=True).get("ok"):
+        raise Failed("위젯 목록에 우리 앱이 없다")
+    time.sleep(2.0)
+
+
+def widgets(t: Tour) -> None:
+    """홈 화면에 위젯을 놓아 본다: 위젯 고르는 화면의 여섯 장을 보고, 넷을 하나씩 놓는다"""
+    t.hand.do("front")
+    size = t.js("return [innerWidth, innerHeight];")
+    for _ in range(2):
+        t.hand.do("home")
+        time.sleep(1.5)
+    t.shot("home", "홈 화면", look=False)
+    spot = [size[0] / 2, size[1] * 0.72]
+    for n, (slug, page) in enumerate(PLACED):
+        gallery(t, spot, n == 0)
+        if n == 0:
+            for k, name in enumerate(GALLERY):
+                t.shot(f"pick-{name}", f"위젯 고르기 {k + 1}/{len(GALLERY)}", look=False)
+                if k == 0:
+                    t.tree("widget-pick")
+                if k + 1 < len(GALLERY):
+                    t.hand.do("swipe", text="left", **{"in": "home"})
+                    time.sleep(1.2)
+            for _ in GALLERY:
+                t.hand.do("swipe", text="right", **{"in": "home"})
+            time.sleep(1.0)
+        for _ in range(page):
+            t.hand.do("swipe", text="left", **{"in": "home"})
+            time.sleep(0.8)
+        if not t.tap([" Add Widget", "Add Widget", "위젯 추가", " 위젯 추가"], wait=5).get("ok"):
+            raise Failed(f"위젯을 놓는 단추가 없다({slug})")
+        time.sleep(2.5)
+        t.shot(f"placed-{slug}", f"놓은 직후: {slug}", look=False)
+    t.tap(["Done", "완료"], wait=4)
+    time.sleep(2.5)
+    t.shot("widget-home", "홈 화면에 놓은 위젯", look=False)
+    t.tree("widget-home")
+    t.hand.do("swipe", text="left", **{"in": "home"})
+    time.sleep(1.5)
+    t.shot("widget-home-2", "홈 화면 다음 쪽", look=False)
+    t.phone.tool("ui", "appearance", "dark")
+    time.sleep(2.5)
+    t.shot("widget-home-2-dark", "홈 화면 다음 쪽(다크)", look=False)
+    t.hand.do("home")
+    time.sleep(2.0)
+    t.shot("widget-home-dark", "홈 화면에 놓은 위젯(다크)", look=False)
+    t.phone.tool("ui", "appearance", "light")
+    time.sleep(1.0)
+
+
+def widget_tap(t: Tour) -> None:
+    """놓은 위젯을 눌러 앱이 그 과목으로 열리나"""
+    t.hand.do("home")
+    time.sleep(1.5)
+    if not t.tap(["TT Wizard"], kind="icon", wait=5, part=True).get("ok"):
+        raise Failed("놓은 위젯을 찾지 못했다")
+    time.sleep(3.5)
+    t.shot("widget-open", "위젯을 눌러 연 앱", look=False)
+
+
+def share_out(t: Tour) -> None:
+    """공유 창: 캘린더 파일을 받는 앱에 캘린더가 나오나, 이미지와 링크의 공유 창, 사진에 저장"""
+    t.open()
+    t.tab("mine")
+    for kind, title in (("cal", "캘린더 파일의 공유 창"), ("image", "이미지의 공유 창"), ("link", "링크의 공유 창")):
+        t.click("#tt-share", pause=1.4)
+        t.click(f"#share-sheet input[value={kind}], #share-sheet [data-kind={kind}]", pause=1.4, must=False)
+        t.click("#sh-apps [data-share=more]", pause=3.0)
+        t.shot(f"out-{kind}", title, look=False)
+        t.tree(f"out-{kind}", "app")
+        if not t.tap(["Close", "닫기", "header.closeButton"], place="app", wait=4).get("ok"):
+            t.hand.do("swipe", text="down", **{"in": "app"})
+        time.sleep(1.2)
+        t.js("await T.close(); return T.name();")
+    t.phone.tool("privacy", "grant", "photos-add", APP)
+    time.sleep(0.5)
+    t.click("#tt-share", pause=1.4)
+    t.click("#share-sheet input[value=image], #share-sheet [data-kind=image]", pause=1.4, must=False)
+    if t.click("#sh-image-field [data-share=save]", pause=2.5, must=False):
+        t.shot("saved", "사진에 저장한 뒤", look=False)
+        t.say("      스낵바 " + json.dumps(t.js("const s = document.querySelector('#snackbar'); return s && !s.hidden ? s.innerText : '';"), ensure_ascii=False))
+    t.js("return await T.close();")
+
+
+def turned(t: Tour) -> None:
+    """눕히기와, 왼쪽 끝에서 밀어 뒤로 가기"""
+    t.tab("mine")
+    t.hand.do("turn", text="left")
+    time.sleep(2.0)
+    t.shot("land-mine", "눕힌 내 시간표")
+    t.tab("explore")
+    t.shot("land-explore", "눕힌 동선 탐색")
+    t.hand.do("turn", text="up")
+    time.sleep(2.0)
+    t.tab("theme")
+    t.click("[data-open-info], [data-tab=info], [data-go=info]", pause=0.9)
+    was = t.name()
+    t.hand.do("point", at=[2, 420], to=[320, 420], seconds=0.05)
+    time.sleep(1.2)
+    t.say(f"      왼쪽 끝에서 밀기: {was} → {t.name()}")
+
+
+def offline(t: Tour) -> None:
+    """우리 사이트에 닿지 않을 때 켜기: 받아 둔 지도와 편람으로 되나"""
+    hosts(True)
+    try:
+        t.open()
+        t.until("T.name() === 'view-mine'", 30, "내 시간표")
+        time.sleep(2)
+        t.shot("off-mine", "끊긴 채 켠 내 시간표")
+        t.tab("explore")
+        t.js("await T.fill('#q', '경제', 300); return await T.until(() => T.find('#results-list li button.btn-add'), 20000, '검색 결과');", 26)
+        t.shot("off-search", "끊긴 채 찾기")
+        t.say("      지도 자료 " + json.dumps(t.js("const r = await Promise.race([fetch('data/basemap.json').then((r) => [r.status, r.headers.get('x-ttw-source')]), T.sleep(9000).then(() => 'no')]); return r;", 20), ensure_ascii=False))
+    finally:
+        hosts(False)
+
+
+def fresh_offline(t: Tour, app: Path) -> None:
+    """새로 깔고 처음 켤 때 인터넷이 없으면: 앱은 열리고 지도 바탕만 나중에 온다"""
+    t.phone.leave()
+    t.phone.tool("uninstall", APP)
+    hosts(True)
+    try:
+        t.phone.install(app)
+        t.open()
+        t.until("T.name() === 'view-tour'", 30, "처음 안내")
+        t.shot("off-first", "인터넷 없이 처음 켠 앱")
+        t.js("window.tourMap = null; fetch('data/basemap.json').then((r) => r.text()).then((x) => { window.tourMap = x.length; }); return true;")
+        time.sleep(5)
+        t.say("      끊긴 동안 지도 " + json.dumps(t.js("return window.tourMap;")))
+    finally:
+        hosts(False)
+    t.say("      다시 이은 뒤 지도 " + json.dumps(t.until("window.tourMap", 40, "지도가 오기")))
+
+
+def hosts(block: bool) -> None:
+    """맥에서 우리 사이트의 주소를 막았다 연다(시뮬레이터는 맥의 연결을 쓴다). 실행기에서만 한다"""
+    if not os.environ.get("GITHUB_ACTIONS"):
+        raise Failed("실행기에서만 막는다")
+    rule = f"127.0.0.1 {SITE} # ttw-tour"
+    edit = f"echo '{rule}' >> /etc/hosts" if block else "sed -i '' '/# ttw-tour/d' /etc/hosts"
+    subprocess.run(["sudo", "sh", "-c", f"{edit}; dscacheutil -flushcache; killall -HUP mDNSResponder"], check=False, timeout=30)
+    time.sleep(1.5)
+
+
+INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark))
+OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("눕히기와 뒤로 밀기", turned))
+
+
+def visit(t: Tour, app: Path, outside: tuple, cut: bool) -> bool:
+    """폰 하나: 켜고, 앱을 깔고, 장면을 돈다. 앱이 열렸으면 참. cut 이면 사이트를 막고도 켜 본다"""
+    opened = False
+    try:
+        t.phone.boot()
+        t.phone.install(app)
+        t.say(f"앱이 열림: {t.open(120)}")
+        opened = True
+        for title, scene in INSIDE:
+            t.scene(title, scene)
+        if outside:
+            ready = t.hand.start(t.phone)
+            t.say("손: " + ("준비됨" if ready else "안 켜짐(까닭은 hand.txt)"))
+            t.calm = True
+            for title, scene in outside if ready else ():
+                t.scene(title, scene)
+            t.calm = False
+            t.hand.stop()
+        if cut:
+            t.scene("끊긴 채 켜기", offline)
+            t.scene("인터넷 없이 처음 켜기", lambda x: fresh_offline(x, app))
+    except (Failed, subprocess.SubprocessError, OSError) as e:
+        t.say(f"이 폰을 더 보지 못함: {e}")
+    finally:
+        t.hand.stop()
+        t.phone.close()
+    return opened
+
+
+def run(built: Path, out: Path) -> int:
+    app = built / "Build" / "Products" / "Debug-iphonesimulator" / "App.app"
+    if not (app / "public" / "js" / "tour.js").exists():
+        raise SystemExit(f"시험 조각이 든 앱이 없다: {app}")
+    out.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["defaults", "write", "com.apple.iphonesimulator", "ConnectHardwareKeyboard", "-bool", "false"], check=False)  # 화면의 키보드가 올라오게
+    runtime, phones = pick_phones(json.loads(simctl("list", "-j")))
+    sign = built / "signing.txt"
+    summary, opened = [f"iOS {runtime.rsplit('.', 1)[-1]}, {sign.read_text(encoding='utf-8') if sign.exists() else ''}"], 0
+    for i, (short, name, kind) in enumerate(phones):
+        page = Page(ROOM / "page" / "job.js")
+        hand = Hand(ROOM / "hand", built, out / f"{short}-hand.txt")
+        t = Tour(Phone(short, name, kind, runtime), page, hand, out, minutes=30 if i == 0 else 8)
+        t.say(f"==== {name} ({short})")
+        opened += visit(t, app, (OUTSIDE, OUTSIDE[:1], ())[i], cut=i == 0)  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만
+        good = sum(1 for _, ok in t.results if ok)
+        summary.append(f"{name}: 장면 {good}/{len(t.results)}, 오류 {len(page.errors)}개")
+        summary += [f"  - {title}: {'안 됨' if ok is False else '건너뜀'}" for title, ok in t.results if not ok]
+    text = "\n".join(summary)
+    print(text)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write("### 아이폰 앱 둘러보기\n" + text + "\n")
+    if not opened:
+        print("::error::앱이 열리지 않았다(기록은 console.txt)")
+    return 0 if opened else 1
+
+
+def main(argv: list[str]) -> int:
+    if argv[:1] == ["put"] and len(argv) == 1:
+        put()
+        return 0
+    if argv[:1] == ["build"] and len(argv) == 2:
+        build(Path(argv[1]).resolve())
+        return 0
+    if argv[:1] == ["run"] and len(argv) == 3:
+        return run(Path(argv[1]).resolve(), Path(argv[2]).resolve())
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

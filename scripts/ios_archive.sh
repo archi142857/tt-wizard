@@ -30,6 +30,7 @@ app="$archive/Products/Applications/App.app"
 info="$archive/Info.plist"
 [ -d "$app" ] || fail "앱이 묶이지 않았다: $app"
 [ -f "$app/public/icons/apple-logo.svg" ] || fail "로그인 버튼의 Apple 로고가 없다(scripts/ios_logo.py 를 먼저 돌린다)"
+[ ! -e "$app/public/js/tour.js" ] || fail "시뮬레이터 시험 조각(scripts/ios_tour.py put)이 든 앱은 올리지 않는다"
 /usr/libexec/PlistBuddy -c "Print :ApplicationProperties" "$info" \
   || fail "앱 묶음이 아니다(ApplicationProperties 없음): 묶음에 앱 말고 다른 것이 들어갔는지 본다"
 

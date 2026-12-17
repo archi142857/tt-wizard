@@ -21,11 +21,12 @@ app/
   src/widget-map.js                 아이폰 동선 지도 위젯의 그림 (native.js 가 부른다)
   assets/icons/                     디자인 세션 아이콘 원본(디자인·홍보\브랜드\v3\app-icons, 10/5 판, 12월 계절 아이콘 125판)
   android/                          네이티브 안드로이드 프로젝트 (커밋한다. 빌드 결과·복사본은 .gitignore)
-  ios/                              네이티브 iOS 프로젝트 (커밋한다. 위젯은 ios/App/Widgets·Shared, 시험은 ios/App/Tests)
+  ios/                              네이티브 iOS 프로젝트 (커밋한다. 위젯은 ios/App/Widgets·Shared, 시험은 ios/App/Tests, 시뮬레이터에서 화면 밖을 누르는 손은 ios/Hand)
   www/                              build_app.py 가 만드는 묶음 (git 에 안 올림)
   node_modules/                     npm ci (git 에 안 올림)
 .github/workflows/app.yml           안드로이드 디버그 APK·iOS 시뮬레이터 빌드
 .github/workflows/release.yml       안드로이드 출시 AAB (손으로)
+.github/workflows/ios-tour.yml      iOS 앱을 시뮬레이터에서 둘러보기 (backend-ios… 브랜치에서 저절로, 손으로도)
 .github/workflows/ios-release.yml   iOS 를 TestFlight 에 (손으로)
 ```
 
@@ -63,6 +64,21 @@ app/
   들어갈 권한과 판도 본다). 이 PC 에는 Swift 컴파일러가 없어서 아이폰 코드는 `backend-ios…` 브랜치를 올려 여기서 먼저 돌려 본 뒤 main 에 합친다.
   위젯과 폰 알림의 시험도 시뮬레이터에서 돌리고 위젯 그림을 찍는다(`scripts/ios_test.sh`, **Artifacts > tt-wizard-ios-shots**. 아래 '홈 화면 위젯 (iOS)').
   오류가 나면 `scripts/ios_errors.py` 가 파일과 줄을 실행 화면의 표시와 요약(Summary)에 적는다. 아이폰에 까는 것은 아래 'TestFlight 에 올리기'.
+
+### 시뮬레이터에서 둘러보기 (iOS, update215)
+
+Mac 과 아이폰이 없어서 앱을 통째로 열어 보는 것도 GitHub 의 맥에서 한다. `ios-tour` 워크플로(`.github/workflows/ios-tour.yml`)가 앱을 시뮬레이터 셋(큰 노치 폰, 홈 단추가 있는 작은 폰, 가장 큰 폰)에 깔아
+장면을 차례로 돌며 그림과 기록을 남긴다(**Artifacts > tt-wizard-ios-tour**, 14일). `backend-ios…` 브랜치에 아이폰 앱이나 화면의 변경이 올라가면 저절로 돌고, main 에 들어간 뒤에는 Actions 화면에서 손으로도 돌린다.
+
+- **화면 안**은 `tests/ios_tour.js` 가 누른다. 지은 묶음에만 넣는 조각으로, 맥의 스크립트(`scripts/ios_tour.py`)가 일감 파일을 두면 앱 화면 안에서 누르고 읽어 앱의 표준 출력으로 답한다.
+  이 조각이 든 앱은 `scripts/ios_archive.sh` 가 묶지 않아서 애플에 올라가지 않는다.
+- **화면 밖**(권한 창, 홈 화면의 위젯, 알림, 공유 창, 키보드)은 UI 시험 하나(`app/ios/Hand`)가 손가락처럼 누른다.
+- 보는 것: 처음 켜기부터 졸업 요건까지의 화면, 다크, 키보드가 오르내릴 때, 3분 뒤에 오는 수업 알림, 홈 화면에 놓은 위젯 넷, 알림과 위젯을 눌러 열기, 캘린더 파일의 공유 창, 눕히기와 왼쪽 끝에서 밀기,
+  우리 사이트에 닿지 않을 때 켜기(실행기의 `/etc/hosts` 로 막는다).
+- 앱이 아예 안 열릴 때만 빨간색이다. 장면이 안 되면 `tour.txt` 에 까닭을 적고 다음으로 간다. 무엇이 맞는지는 그림과 기록을 보고 정한다.
+  `흠?` 은 넘치거나 잘리거나 홈 막대에 걸린 것을 스크립트가 짐작해 적은 것이라 틀릴 수 있다. 그림의 초록 테두리는 스크립트가 눌러서 보이는 초점 표시고, 손가락으로 누르면 나오지 않는다.
+- 로그인과 서버에 쓰는 일은 하지 않는다. 지은 앱은 산출물로 올리지 않는다(아래 'TestFlight 에 올리기'의 약관 7.6).
+  진짜 로그인, 폰이 쉬는 동안의 알림, 빠르기처럼 실제 폰에서만 보이는 것은 '폰에서 볼 것'의 '아이폰 (TestFlight 판)'에 있다.
 
 ### 출시 빌드 (서명한 AAB, update86)
 
@@ -924,7 +940,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 
 ### 아이폰 (TestFlight 판)
 
-시뮬레이터의 시험과 그림 말고는 아무것도 못 봤다. 위의 1~7 도 아이폰에서 같이 본다(뒤로 가기는 왼쪽 가장자리에서 밀기).
+시뮬레이터에서 본 것(위 '시뮬레이터에서 둘러보기') 말고는 아무것도 못 봤다. 위의 1~7 도 아이폰에서 같이 본다(뒤로 가기는 왼쪽 가장자리에서 밀기).
 
 1. 찾는 동안 화면이 멈추지 않는지. 추천 시간표를 찾는 일은 작업자(`js/search-worker.js`)가 하는데, 앱의 주소(`capacitor://`)에서 작업자가 안 열리면 화면 쪽에서 돌아 버벅인다.
 2. 위젯 넷: 홈 화면을 길게 눌러 위젯 > TT Wizard 에서 고를 때 제 시간표가 보이는지(앱을 안 열었으면 지어낸 보기), 놓으면 바로 보이는지, 수업이 시작하고 끝날 때 바뀌는지.

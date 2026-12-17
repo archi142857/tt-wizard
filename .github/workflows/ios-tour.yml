@@ -1,0 +1,74 @@
+# 아이폰 앱을 시뮬레이터에서 통째로 열어 눌러 보고, 그림과 기록을 남긴다 — 백엔드 update215(scripts/ios_tour.py, docs/app.md '시뮬레이터에서 둘러보기').
+# 맥과 아이폰이 없어서, 앱이 정말 열리고 위젯과 알림이 되는지를 TestFlight 에 올리기 전에 여기서 본다.
+# 애플에 보내는 것도 열쇠도 없다. 지은 앱은 산출물로 올리지 않는다(그림과 기록만, Artifacts 의 tt-wizard-ios-tour).
+# 앱이 아예 안 열릴 때만 빨간색이다. 무엇이 맞고 틀린지는 그림과 tour.txt 를 보고 정한다.
+
+name: ios-tour
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ["backend-ios*"]
+    paths:
+      - "app/ios/**"
+      - "app/src/**"
+      - "app/package-lock.json"
+      - "web/**"
+      - "scripts/build_app.py"
+      - "scripts/ios_logo.py"
+      - "scripts/ios_tour.py"
+      - "tests/ios_tour.js"
+      - ".github/workflows/ios-tour.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  tour:
+    runs-on: macos-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Newest Xcode
+        run: bash scripts/ios_xcode.sh
+      - name: Seoul time
+        # 시뮬레이터는 맥의 시간대를 쓴다. 위젯과 알림을 서울 시각으로 본다
+        run: |
+          sudo ln -sf /usr/share/zoneinfo/Asia/Seoul /etc/localtime || true
+          date
+      - name: Web data
+        run: python scripts/export_web.py
+        env:
+          FIREBASE_WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}  # 로그인 화면이 나온다. 로그인은 하지 않는다
+          FIREBASE_WEB_CONFIG_SECRET: ${{ secrets.FIREBASE_WEB_CONFIG }}
+      - name: Install Capacitor
+        working-directory: app
+        run: npm ci
+      - name: Bundle web screens into the app
+        run: python scripts/build_app.py --no-map
+      - name: Sync iOS project
+        working-directory: app
+        run: npx cap sync ios
+      - name: Apple logo for the sign-in button
+        run: python scripts/ios_logo.py
+      - name: Put the tour in
+        run: python scripts/ios_tour.py put
+      - name: Build the app and the hand for the simulator
+        run: python scripts/ios_tour.py build "$RUNNER_TEMP/tour"
+      - name: Tour
+        run: python scripts/ios_tour.py run "$RUNNER_TEMP/tour" "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: tt-wizard-ios-tour
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: ignore

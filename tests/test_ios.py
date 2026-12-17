@@ -134,10 +134,11 @@ def test_apple_logo_is_fetched_only_for_the_iphone_app():
         assert not [p for p in (ROOT / folder).rglob("*") if "apple-logo" in p.name], folder
     _, jobs = release_jobs()
     app = (FLOWS / "app.yml").read_text(encoding="utf-8")
-    for job, build in ((jobs["build"], "ios_archive.sh"), (app.split("\n  ios:\n")[1], "xcodebuild -project")):
+    tour = (FLOWS / "ios-tour.yml").read_text(encoding="utf-8")
+    for job, build in ((jobs["build"], "ios_archive.sh"), (app.split("\n  ios:\n")[1], "xcodebuild -project"), (tour, "ios_tour.py build")):
         assert job.index("npx cap sync ios") < job.index("run: python scripts/ios_logo.py\n") < job.index(build)
     users = {p.name for p in FLOWS.glob("*.yml") if "ios_logo" in p.read_text(encoding="utf-8")}
-    assert users == {"app.yml", "ios-release.yml"} and "ios_logo" not in app.split("\n  ios:\n")[0]
+    assert users == {"app.yml", "ios-release.yml", "ios-tour.yml"} and "ios_logo" not in app.split("\n  ios:\n")[0]
     assert ios_logo.PUBLIC == IOS / "App" / "public"  # 넣는 자리는 아이폰 묶음 하나. 저장소에는 안 들어간다
     assert "App/App/public" in (ROOT / "app" / "ios" / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "public/icons/apple-logo.svg" in (SCRIPTS / "ios_archive.sh").read_text(encoding="utf-8")
