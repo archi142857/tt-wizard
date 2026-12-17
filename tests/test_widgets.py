@@ -502,7 +502,7 @@ def test_widget_header_band_and_ripples():
 
 
 def test_widget_resources_and_manifest():
-    """매니페스트의 위젯 셋과 다시 그리는 받는 곳, 위젯 정보, 자바가 쓰는 자원(R.*)이 다 있고, 정확한 알람 권한은 쓰지 않는다"""
+    """매니페스트의 위젯 셋과 다시 그리는 받는 곳, 위젯 정보, 자바가 쓰는 자원(R.*)이 다 있고, 위젯은 부정확 알람만 쓴다"""
     manifest = (ANDROID / "AndroidManifest.xml").read_text(encoding="utf-8")
     for cls, info in (("NextClassWidget", "widget_next_info"), ("TodayWidget", "widget_today_info"), ("WeekWidget", "widget_week_info"),
                       ("DayMapWidget", "widget_map_info")):
@@ -517,12 +517,12 @@ def test_widget_resources_and_manifest():
     assert 'android:exported="false"' in updater
     assert set(re.findall(r'<action android:name="([^"]+)"', updater)) == {
         "android.intent.action.TIME_SET", "android.intent.action.TIMEZONE_CHANGED", "android.intent.action.MY_PACKAGE_REPLACED",
-        "android.intent.action.BOOT_COMPLETED"}  # 폰을 켰을 때(update208)
-    # 법무: 수업 시각 맞춤은 부정확 알람으로(정확한 알람 권한 없음)
-    for perm in ("SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM"):
-        assert perm not in manifest
+        "android.intent.action.BOOT_COMPLETED",  # 폰을 켰을 때(update208)
+        "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"}  # 수업 알림이 정확한 알람을 걸 수 있게 됐을 때(update212, test_notify)
+    # 법무: 수업 시각 맞춤은 부정확 알람으로(정확한 알람은 수업 알림만, test_notify)
     java = "\n".join(p.read_text(encoding="utf-8") for p in JAVA.glob("*.java"))
-    assert "setExact" not in java and "setAlarmClock" not in java and "AlarmManager.RTC," in java
+    tick = (JAVA / "WidgetUpdater.java").read_text(encoding="utf-8")
+    assert "setExact" not in tick and "setAlarmClock" not in java and "AlarmManager.RTC," in tick
     # 자바가 쓰는 자원이 다 있다(빌드 전에 이름 틀림을 잡는다)
     for kind, name in set(re.findall(r"(?<!android\.)\bR\.(layout|id|string|array|drawable|color)\.(\w+)", java)):  # android.R 은 기기 것
         assert name in _res_names(kind), (kind, name)

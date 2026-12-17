@@ -258,12 +258,12 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 - **권한**: 앱 매니페스트는 `INTERNET`, `ACCESS_NETWORK_STATE`(update194: 인터넷이 연결됐는지 보는 것. 없으면 웹뷰의 `navigator.onLine` 이 늘 참이라 `오프라인` 표시가 안 뜬다.
   설치할 때 주는 일반 권한이라 묻지 않고, 연결 상태를 밖으로 보내지 않는다. 법무 12/15), `WRITE_EXTERNAL_STORAGE`(`maxSdkVersion="28"`: 안드로이드 9 이하에서 시간표 이미지를 사진에 저장할 때만 묻는다, 10/30.
   10 이상 기기에는 이 권한이 아예 없다)다. iOS 는 사진 추가 권한(`NSPhotoLibraryAddUsageDescription`, 저장할 때만 묻는다)과 알림(update207, 아래 '폰 알림 (iOS)')이다. 사진은 거절해도 공유 시트로는 내보낼 수 있다.
-  홈 화면 위젯(10/30)은 권한을 더하지 않는다(부정확 알람이라 정확한 알람 권한이 없다. 아래 '홈 화면 위젯').
+  홈 화면 위젯(10/30)은 권한을 더하지 않는다(부정확 알람만 쓴다. 아래 '홈 화면 위젯').
   병합 매니페스트에는 플러그인과 라이브러리가 더한 것이 들어간다. 소스로 보면
   `VIBRATE`(@capacitor/haptics, 설치할 때 주는 보통 권한)와 AndroidX core 가 앱 안에서만 쓰려고 만드는 서명 권한
   `com.ttwizard.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 이고, 위치·카메라처럼 묻는 권한은 없다(묻는 것은 위의 9 이하 저장소 하나).
   폰 알림이 `POST_NOTIFICATIONS`(update109, 안드로이드 13 이상, 묻는 때는 아래 '폰 알림')와 `RECEIVE_BOOT_COMPLETED`(update208: 폰을 켰을 때 알람을 다시 거는 것.
-  설치할 때 주는 일반 권한이라 묻지 않는다)를 더했다. 앱 안 구글 로그인(update111, `AuthPlugin`)은 권한을 더하지 않는다:
+  설치할 때 주는 일반 권한이라 묻지 않는다), `SCHEDULE_EXACT_ALARM`(update212: 수업 알림을 제때 울리는 것. 묻는 창이 없고 쓰는 사람이 폰 설정의 '알람 및 리마인더'에서 켜고 끈다)을 더했다. 앱 안 구글 로그인(update111, `AuthPlugin`)은 권한을 더하지 않는다:
   Credential Manager 가 들여오는 지문 라이브러리의 `USE_BIOMETRIC`·`USE_FINGERPRINT` 는 매니페스트에서 `tools:node="remove"` 로 뺐다(11/14 로컬 빌드의 aapt2 로 확인).
   앱 안 업데이트(update118, `UpdatePlugin`)도 권한을 더하지 않는다: Play 라이브러리가 Play 창을 띄우는 투명 화면(`PlayCoreDialogWrapperActivity`, 밖에서 못 연다) 하나를 더한다(11/15 aapt2).
   팝업의 [업데이트](update154 `openStore`)는 Play 스토어 앱을 패키지로 바로 열고 없으면 웹 주소로 연다(찾아보지 않으니 `<queries>` 도 필요 없다).
@@ -442,8 +442,8 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   공휴일과 종강 뒤에는 수업이 없는 것으로 본다(update208. 전에는 어림 기간만 봐서 12월 25일과 종강 뒤에도 다음 수업이 나왔다). 종강 뒤 보강 기간에는 다음 학기 대표 시간표에
   수업이 들었을 때만 그 학기로 넘어가고, 아니면 이번 학기를 계속 보인다(`termOn`). 학사 일정이 아직 없는 학기는 어림 기간(`docs/timetables.md`). 다음 수업·다시 그릴 때·오늘 행 고르기·
   주간 격자의 요일·시간·겹친 칸 줄. `tests/test_widgets.py` 가 화면이 만든 자료를 이 클래스로 읽혀 본다(JDK 가 있을 때).
-- **다시 그리는 때**(`WidgetUpdater.java`): 오늘 남은 수업의 시작·끝과 다음 날 0시. 부정확 알람(`AlarmManager.setWindow`, `RTC`: 기기를 깨우지 않고 화면이 켜질 때 온다)이라
-  정확한 알람 권한이 없다(법무: `USE_EXACT_ALARM` 은 쓰지 않는다). 창은 5분(11/17. 안드로이드 12 이상은 10분보다 짧은 창을 곧 울릴 알람이면 되도록 지키고 못 지키면 10분까지 늘린다)이라
+- **다시 그리는 때**(`WidgetUpdater.java`): 오늘 남은 수업의 시작·끝과 다음 날 0시. 부정확 알람(`AlarmManager.setWindow`, `RTC`: 기기를 깨우지 않고 화면이 켜질 때 온다)이다.
+  위젯은 제때가 아니어도 돼서 정확한 알람(아래 '폰 알림')을 쓰지 않는다. 창은 5분(11/17. 안드로이드 12 이상은 10분보다 짧은 창을 곧 울릴 알람이면 되도록 지키고 못 지키면 10분까지 늘린다)이라
   수업이 시작해도 5~10분쯤 늦게 바뀔 수 있다.
   그래서 '몇 분 남음' 대신 시각(`10:18 출발`)을 보인다. 받침: 위젯 정보의 `updatePeriodMillis` 3시간, 기기 시각·시간대가 바뀔 때, 앱을 업데이트했을 때
   (`WidgetUpdater` 의 intent-filter). 폰을 켰을 때도 받는다(update208): 폰을 끄면 걸린 알람이 지워지는데,
@@ -623,7 +623,8 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 
 - GitHub Pages 에서 받는 JSON 으로 기능을 켜고 끄거나(원격 플래그) 웹 묶음을 바꾸는 구조는 만들지 않는다. 자료로 쓰는 JSON(편람 등)은 괜찮다
   (Apple 2.5.19 는 숨긴 기능을 앱 삭제 사유로 넣었고, Play 도 스토어 업데이트가 아닌 방법으로 앱을 바꾸는 것을 막는다).
-- 강의 변경 알림·수업 알림: FCM 대신 기기가 JSON 을 보고 로컬로 알린다(WorkManager). 수업 알림은 부정확 알람으로(`USE_EXACT_ALARM` 은 정확한 알람이 핵심인 앱만).
+- 강의 변경 알림·수업 알림: FCM 대신 기기가 JSON 을 보고 로컬로 알린다(WorkManager). 정확한 알람은 쓰는 사람이 폰 설정에서 켜는
+  `SCHEDULE_EXACT_ALARM` 까지만 쓴다(update212, 법무 12/17: 된다. 꺼 둔 사람에게도 전처럼 알리고, 켜 달라고 되풀이해 묻지 않는다. 정책에 따로 적힌 신고는 없다. `USE_EXACT_ALARM` 은 정확한 알람이 핵심인 앱만).
 - 스크린샷 가져오기: 사진 선택 도구(Android Photo Picker, iOS 시스템 피커)로 고른 그림만 받아 기기 안에서 읽는다. 캘린더 내보내기: `.ics`·공유 시트.
   그러면 사진·캘린더 권한과 Play 신고가 필요 없고 '수집 없음'이 그대로다. FCM·클라우드 OCR 을 쓰면 처리방침(국외 처리위탁)과 iOS 개인정보 라벨이 바뀐다.
 - ML Kit 처럼 `.so` 가 든 라이브러리를 넣으면 16 KB 페이지 크기와 데이터 보안(진단 전송)을 같이 본다.
@@ -646,7 +647,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 
 ### 폰 알림 (안드로이드, update109)
 
-법무 11/13(정보만, 학교 공지처럼 보이지 않게, 바뀜 알림엔 '수강편람 … 기준'과 '수업 공지도 확인해 주세요', 잠금 화면 공개 판, 채널 둘, 정확한 알람 권한 없음),
+법무 11/13(정보만, 학교 공지처럼 보이지 않게, 바뀜 알림엔 '수강편람 … 기준'과 '수업 공지도 확인해 주세요', 잠금 화면 공개 판, 채널 둘),
 디자인 '폰 알림' 01(설정)·02(알림 모양, 작은 아이콘 `ic_stat_tt`, 색 #415FEC). 서버 없이 기기 안에서만 알린다(알림 서버·토큰 없음). 처리방침 11/27 판 뒤에 화면이 켠다.
 
 - **수업 알림**(채널 `class`): 대표 시간표 수업마다 출발 시각 lead 분 전(출발할 때·5·10(처음)·15·30분 전). 출발 시각은 다음 수업 위젯과 같은 셈이다
@@ -654,7 +655,13 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   제목 `10:18 출발 · 유전학`, 글 `10:30 83동 201호 · 25동에서 걷기 12분`(지각이면 `걷기 18분 · 3분 지각`). 누르면 위젯처럼 그 항목 시트.
   셈은 `ClassAlerts.java`(위젯 자료 WidgetData 로, 안드로이드 코드 없이 시험한다). 날은 위젯과 같다: 위젯 자료의 개강일~종강일에서
   수업 없는 날을 뺀 날(학사 일정이 아직 없는 학기는 어림 기간).
-- **수업 알람을 거는 때**(update208, `ClassAlerts.wake`, QA 12/17): 정확한 알람 권한이 없어서 시스템은 알람을 창(늦춰도 되는 시간) 안에서 다른 앱의 알람에 얹어 울리고,
+- **수업 알람을 거는 때**(`ClassAlerts.wake`, QA 12/17): 폰 설정의 '알람 및 리마인더'가 켜져 있으면(update212, `Notifier.exact`) 정확한 알람 하나를 딱 알릴 때에 건다
+  (`setExactAndAllowWhileIdle`). 앱을 며칠 안 열어도 시스템이 미루지 않고 아래의 몫으로 세지도 않는다([알람 서비스 소스](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/apex/jobscheduler/service/java/com/android/server/alarm/AlarmManagerService.java)의
+  `isExemptFromAppStandby`. QA 가 안드로이드 17에서 8일 넘게 안 연 앱으로 봤을 때 08:39 알림이 08:39:02 에 왔다). 1분 뒤에는 창 알람을 받침으로 둔다: 제때 울리면 다시 걸면서 치워지고,
+  그 설정을 끄면 안드로이드가 정확한 알람만 지우고 앱을 끄므로 받침이 남아 다시 걸어 준다.
+  - 그 설정(`SCHEDULE_EXACT_ALARM`)은 안드로이드 12와 13에서는 켜진 채로 깔리고, 14부터는 꺼진 채로 깔려서 쓰는 사람이 켠다(묻는 창은 없다). 11 이하에는 없어서 아래처럼 건다.
+    켜면 시스템이 앱에 알려 주고(`WidgetUpdater` 가 받아 다시 건다) 앱으로 돌아올 때도 다시 건다.
+- **그 설정이 꺼진 폰**(update208): 시스템은 알람을 창(늦춰도 되는 시간) 안에서 다른 앱의 알람에 얹어 울리고,
   얹을 것이 없으면 창 끝에 울린다(안드로이드 12 부터. 그 앞은 창이 시작할 때). 전에는 창의 시작을 알릴 때에 둬서 켜 둔 폰에서도 늦었고, 깊이 잠든 폰에서는 출발한 뒤에 왔다.
   이제 창의 끝이 알릴 때가 되게 알람 둘을 건다: `setAndAllowWhileIdle`(깊이 잠든 폰에서도 온다. 창은 시작까지 남은 시간의 75%, 한 시간까지)과 `setWindow`(창 10분까지), 둘 다 `RTC_WAKEUP`.
   먼저 온 것이 5분(`EARLY_MIN`) 안으로 이르면 그 자리에서 알리고, 더 이르면 남은 시간으로 둘 다 다시 건다(남은 시간이 번번이 절반 아래로 줄어 알림 하나에 다섯 번까지 깬다).
@@ -678,11 +685,12 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
     sync 는 지금 편람 한 학기만 받아서, 새 학기 편람이 나오면 그전 학기의 바뀜은 더 오지 않는다.
 - 잠금 화면: `VISIBILITY_PRIVATE` + 공개 판(`수업 알림 · 곧 출발 시각`, `편람 알림 · 수강편람 소식`). 폰 설정의 '민감한 내용 숨기기'가 먹는다.
 - 권한: `POST_NOTIFICATIONS`(안드로이드 13 이상, 과목이 든 시간표가 처음 보일 때 한 번, 그 뒤에는 권한이 없는 채로 알림 화면의 스위치를 켤 때 `TTW_APP.notify.request()` 로 묻는다)와
-  `RECEIVE_BOOT_COMPLETED`(update208, 묻지 않는 일반 권한). 정확한 알람 권한은 없다.
+  `RECEIVE_BOOT_COMPLETED`(update208, 묻지 않는 일반 권한), `SCHEDULE_EXACT_ALARM`(update212, 쓰는 사람이 폰 설정의 '알람 및 리마인더'에서 켜고 끈다. 꺼져 있어도 알림은 온다).
 - 다시 거는 때: 앱이 위젯 자료를 넘길 때(`WidgetPlugin`, 앱을 켜고 내릴 때), 설정을 바꿀 때(`NotifyPlugin.update`), 앱으로 돌아올 때(`NotifyPlugin.handleOnResume`: 폰 설정에서
-  알림을 켜고 온 때. update208), `WidgetUpdater` 가 받을 때(위젯 알람, 기기 시각 바뀜, 앱 업데이트, 폰을 켰을 때. 폰을 끄면 걸린 알람이 지워진다. update208).
+  알림을 켜고 온 때. update208), `WidgetUpdater` 가 받을 때(위젯 알람, 기기 시각 바뀜, 앱 업데이트, 폰을 켰을 때. 폰을 끄면 걸린 알람이 지워진다. update208. '알람 및 리마인더'를 켰을 때, update212).
 - 화면 연결: `TTW_APP.notify`(state·request·settings·set, `LEADS`) — `app/src/native.js` 머리 주석. `settings("class" | "book")` 은 폰에서 그 종류만 꺼 뒀으면 그 종류의 화면을
-  바로 연다(`ACTION_CHANNEL_NOTIFICATION_SETTINGS`, update208. 앱 알림이 다 꺼져 있거나 종류를 안 주면 앱 알림 설정). 값(켜짐·시각·본 바뀜)은 이 기기 SharedPreferences `ttw_notify` 에만.
+  바로 연다(`ACTION_CHANNEL_NOTIFICATION_SETTINGS`, update208. 앱 알림이 다 꺼져 있거나 종류를 안 주면 앱 알림 설정).
+  `state` 의 `exact` 는 '알람 및 리마인더'가 켜졌나이고(그런 설정이 없는 폰과 앞 판에는 없다), `settings("exact")` 가 그 설정을 연다(update212). 값(켜짐·시각·본 바뀜)은 이 기기 SharedPreferences `ttw_notify` 에만.
 - 폰에서 볼 것: 아래 '폰에서 볼 것' 11.
 
 ### 폰 알림 (iOS, update207)
@@ -919,6 +927,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
    수업 시작 전 고른 시각(출발 n분 전)에 `10:18 출발 · 과목` 알림이 오는지(5분쯤 이르거나 늦을 수 있음), 폰을 책상에 한 시간 넘게 둔 뒤에도 오는지, 폰을 껐다 켜고 앱을 안 연 채로도 오는지,
    앱을 이틀 안 연 뒤에도 오는지, 8일 넘게 안 연 뒤(방학 뒤 개강 첫날)에도 오는지, 공휴일과 종강 뒤에는 안 오는지(update208). 누르면 그 항목 시트가 열리는지, 잠금 화면에서 '민감한 내용 숨기기'를
    켜면 `수업 알림 · 곧 출발 시각`만 보이는지, 폰 설정에 채널 '수업 알림'·'편람 알림'이 따로 있는지. 편람 알림은 켜고 1분쯤 뒤 한 번 받아 보고(알리지 않음) 그 뒤 하루 두 번.
+    '알람 및 리마인더'(update212, 안드로이드 14 이상은 처음에 꺼져 있다): 켜고 돌아오면 그다음 수업 알림부터 정한 분에 오는지, 며칠 안 연 뒤에도 그런지, 끈 다음에도 알림이 오는지(앞뒤 몇 분).
 12. 앱 안 구글 로그인(update111, 데모 빌드를 내부 테스트로 깐 폰, 화면이 붙은 뒤): `구글로 계속하기` → 폰의 'Google 계정으로 로그인' 시트에 폰의 계정이 나오는지,
    고르면 로그인되고(학교 계정이면 '서울대 계정'), 시트를 닫으면 아무 일 없는지. 다른 기기(웹)에서 같은 계정으로 들어가 시간표가 맞춰지는지, 로그아웃 뒤 다시 로그인하면
    계정을 다시 묻는지. 시트 대신 오류가 나면(`NO_ACCOUNT`) Firebase 안드로이드 앱의 SHA-1 이 그 빌드 서명과 맞는지 본다.

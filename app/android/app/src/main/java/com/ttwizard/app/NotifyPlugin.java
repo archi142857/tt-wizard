@@ -16,11 +16,13 @@ import com.getcapacitor.annotation.PermissionCallback;
 
 /**
  * 폰 알림 설정 — 백엔드 세션(update109). 화면은 app/src/native.js 의 TTW_APP.notify 로 부른다(디자인 '폰 알림' 01).
- *   state    → { permission: "granted"|"denied"|"prompt", classOn, lead, bookOn, channels: { class, book } }
+ *   state    → { permission: "granted"|"denied"|"prompt", classOn, lead, bookOn, channels: { class, book }, exact? }. exact 는 폰 설정의 '알람 및 리마인더'가 켜졌나
+ *              (켜져 있으면 수업 알림이 제때 온다, update212). 그런 설정이 없는 폰(안드로이드 11 이하)에는 없다
  *   request  안드로이드 13 이상에서 아직 묻지 않았으면 폰이 알림 권한을 묻는다(부르는 때는 화면이 정한다: 과목이 든 시간표가 처음 보일 때 한 번, 그 뒤에는 권한이 없는 채로 스위치를 켤 때) → state
- *   settings { kind? } 폰의 이 앱 알림 설정을 연다('폰 알림 권한 꺼짐 ↗'). kind 가 "class" 나 "book" 이고 폰에서 그 종류만 꺼 뒀으면 그 종류의 화면을 연다(update208)
+ *   settings { kind? } 폰의 이 앱 알림 설정을 연다('폰 알림 권한 꺼짐 ↗'). kind 가 "class" 나 "book" 이고 폰에서 그 종류만 꺼 뒀으면 그 종류의 화면을 연다(update208).
+ *            "exact" 면 이 앱의 '알람 및 리마인더'를 연다(update212)
  *   update   { classOn?, lead?, bookOn? } 준 값만 바꾸고 알람을 다시 건다 → state
- * 알림 권한 말고 다른 권한은 없다. 값은 이 기기에만 둔다.
+ * 묻는 권한은 알림 하나다('알람 및 리마인더'는 묻는 창이 없고 쓰는 사람이 폰 설정에서 켠다). 값은 이 기기에만 둔다.
  */
 @CapacitorPlugin(name = "TTWNotify", permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
 public class NotifyPlugin extends Plugin {
@@ -58,6 +60,8 @@ public class NotifyPlugin extends Plugin {
         Intent i;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
+        } else if ("exact".equals(kind) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + pkg));
         } else if ((Notifier.CLASS.equals(kind) || Notifier.BOOK.equals(kind)) && Notifier.allowed(getContext()) && !Notifier.channelOn(getContext(), kind)) {
             // 앱 알림은 켜져 있고 그 종류만 꺼져 있다: 앱 전체 설정에서는 꺼진 종류가 접혀 있어 무엇을 켤지 안 보인다(QA 12/17)
             i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg).putExtra(Settings.EXTRA_CHANNEL_ID, kind);
@@ -98,6 +102,8 @@ public class NotifyPlugin extends Plugin {
         ret.put("lead", Notifier.lead(getContext()));
         ret.put("bookOn", Notifier.bookOn(getContext()));
         ret.put("channels", channels);
+        Boolean exact = Notifier.exact(getContext());
+        if (exact != null) ret.put("exact", exact.booleanValue());
         return ret;
     }
 }

@@ -35,15 +35,17 @@ import org.json.JSONArray;
  *   채널 둘(사용자가 따로 끈다): class '수업 알림'(대표 시간표 수업의 출발 시각, ClassAlerts), book '편람 알림'(새 학기 수강편람·담은 과목의 시간·강의실 바뀜, BookNews).
  *   잠금 화면은 VISIBILITY_PRIVATE + 공개 판('수업 알림 · 곧 출발 시각', '편람 알림 · 수강편람 소식')이라 기기의 '민감한 내용 숨기기'가 먹는다.
  *   작은 아이콘은 디자인 ic_stat_tt(흰 단색), 색은 테마와 상관없이 #415FEC(notify_accent).
- *   알람은 부정확한 것만(정확한 알람 권한 SCHEDULE_EXACT_ALARM·USE_EXACT_ALARM 없음):
- *     수업 알림은 알람 둘을 같이 건다(update208): setAndAllowWhileIdle(RTC_WAKEUP, 깊이 잠든 폰에서도 온다)과 setWindow(RTC_WAKEUP, 창을 10분까지로 줄인다).
+ *   알람:
+ *     수업 알림은 폰 설정의 '알람 및 리마인더'가 켜져 있으면 정확한 알람 하나로 제때 알린다(SCHEDULE_EXACT_ALARM, 안드로이드 12 부터, update212. QA 12/17: 앱을 며칠 안 연
+ *     사람에게는 아래의 알람을 시스템이 하루에 한 번만 울려 줘서 알림이 빠진다). 알람이 핵심인 앱만 쓰는 USE_EXACT_ALARM 은 쓰지 않는다(법무).
+ *     꺼져 있으면 알람 둘을 같이 건다(update208): setAndAllowWhileIdle(RTC_WAKEUP, 깊이 잠든 폰에서도 온다)과 setWindow(RTC_WAKEUP, 창을 10분까지로 줄인다).
  *     먼저 온 것이 알리고 둘 다 다시 건다. 언제 거는지는 ClassAlerts.wake: 알릴 때보다 5분쯤 이르거나 늦을 수 있다(화면의 글 '알림은 몇 분 일찍 오거나 늦게 올 수 있어요').
  *     편람 알림 하루 두 번(아침 8시·18시 반 무렵) setWindow(RTC, 한 시간 창, 기기를 깨우지 않는다)에 웹 자료 data/notify.json 을 받아 본다.
  *     밤 10시~아침 8시에는 알리지 않는다(디자인 129판 ⑤: 알람이 밤에 늦게 오면 받지 않고 아침 8시 무렵에 다시 본다).
  *     편람 알림은 처음부터 켜짐, 수업 알림은 꺼짐(디자인 129판 ①). 편람 알림을 저절로 켜는 것은 처리방침 11/15 판 시행일부터다(BookNews.DEFAULT_ON_FROM,
  *     update119). 처리방침 '편람 알림이 켜져 있으면(처음 값) 앱을 열지 않은 때에도 가끔 공개 자료를 받음'.
  *   다시 거는 때: 앱이 위젯 자료를 넘길 때(앱을 켜고·내릴 때, WidgetPlugin), 설정을 바꿀 때와 앱으로 돌아올 때(NotifyPlugin. 폰 설정에서 알림을 켜고 온 때),
- *   WidgetUpdater 가 받을 때(위젯 알람·기기 시각 바뀜·앱 업데이트·폰을 켰을 때. 폰을 끄면 걸린 알람이 지워진다, update208).
+ *   WidgetUpdater 가 받을 때(위젯 알람·기기 시각 바뀜·앱 업데이트·폰을 켰을 때. 폰을 끄면 걸린 알람이 지워진다, update208. '알람 및 리마인더'를 켰을 때, update212).
  *   켜고 끈 값·고른 시각은 이 기기(SharedPreferences ttw_notify)에만 둔다.
  */
 final class Notifier {
@@ -181,6 +183,16 @@ final class Notifier {
         return m == null ? UsageStatsManager.STANDBY_BUCKET_ACTIVE : m.getAppStandbyBucket();
     }
 
+    /**
+     * 정확한 알람을 걸 수 있나(폰 설정의 '알람 및 리마인더', update212). 안드로이드 12 와 13 은 켜진 채로 깔리고, 14 부터는 꺼진 채로 깔려 쓰는 사람이 켠다
+     * (NotifyPlugin.settings 의 "exact"). null 은 그런 설정이 없는 폰(11 이하)이고 전처럼 창으로 건다
+     */
+    static Boolean exact(Context c) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null;
+        AlarmManager m = c.getSystemService(AlarmManager.class);
+        return m != null && m.canScheduleExactAlarms();
+    }
+
     /** 수업 알람과 편람 알람을 다시 건다(끄거나 알림이 막혔으면 거둔다) */
     static void rearm(Context c) {
         try {
@@ -200,18 +212,20 @@ final class Notifier {
                 next = ClassAlerts.next(WidgetUpdater.load(c), lead(c), Calendar.getInstance(), last);
             }
             int bucket = bucket(c);
+            boolean exact = Boolean.TRUE.equals(exact(c));
             if (next.isEmpty()) {
                 alarms.cancel(idlePi);
                 alarms.cancel(windowPi);
             } else {
-                long[] w = ClassAlerts.wake(now, next.get(0).at, bucket);
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, w[0], idlePi);
+                long[] w = ClassAlerts.wake(now, next.get(0).at, bucket, exact);
                 alarms.setWindow(AlarmManager.RTC_WAKEUP, w[1], w[2], windowPi);
+                if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, w[0], idlePi);
+                else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, w[0], idlePi);
             }
             PendingIntent bookPi = alarm(c, NotifyReceiver.ACTION_BOOK, 2);
             if (ok && bookOn(c)) {
                 long check = BookNews.nextCheck(now, p.getLong(KEY_BOOK_LAST, 0), p.contains(KEY_BOOK_TERMS));
-                if (!next.isEmpty()) check = ClassAlerts.clear(check, next.get(0).at, bucket);
+                if (!next.isEmpty() && !exact) check = ClassAlerts.clear(check, next.get(0).at, bucket);
                 alarms.setWindow(AlarmManager.RTC, check, BOOK_WINDOW_MS, bookPi);
             } else {
                 alarms.cancel(bookPi);
