@@ -257,7 +257,7 @@ const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 �
 // 관리자 기록의 일 이름(admin-core note 의 act). 버튼에 쓴 말에 맞추되 기록만 봐도 무엇을 했는지 알게(라이팅 12/15)
 const ACT = { try: "비밀번호 넣기", open: "관리자 화면 열기", lock: "관리자 화면 잠그기", password: "새 비밀번호 정하기", members: "회원 명단 보기", reports: "신고 보기", close: "신고 끝내기",
   retag: "번호 바꾸기", orphans: "남은 번호와 열쇠 찾기", clean: "남은 번호와 열쇠 정리", add: "관리자 더하기", reset: "비밀번호 처음으로", remove: "관리자 빼기",
-  rename: "임시 닉네임으로 변경", hold: "이용 정지", both: "임시 닉네임과 이용 정지", free: "이용 제한 풀기" }; // 이용 제한(update216)
+  rename: "임시 닉네임으로 바꾸기", hold: "이용 정지", both: "임시 닉네임과 이용 정지", free: "이용 제한 풀기" }; // 이용 제한(update216)
 const REASON = { nick: "부적절한 닉네임", impersonation: "다른 사람 사칭", stranger: "모르는 사람의 친구 요청", other: "기타" }; // 신고 시트와 같은 이름(라이팅 11/23 B14)
 const CANT = { set: "비밀번호를 정하지 못했어요", unlock: "관리자 화면을 열지 못했어요", retag: "번호를 바꾸지 못했어요", add: "관리자를 더하지 못했어요", change: "비밀번호를 바꾸지 못했어요", link: "연결하지 못했어요" };
 const JOB = { ok: "성공", bad: "실패", run: "실행 중" };
@@ -961,7 +961,7 @@ async function orphanStep(b, clean) {
     else text(left ? count((x) => x.length) : "남은 것이 없어요");
     mine.found = left ? got : null;
     mine.todo.set("due", []);
-    mine.todo.set("orphans", left ? [{ order: 4, icon: "key", text: `남은 번호와 열쇠 ${left}개`, go: "orphans" }] : []);
+    mine.todo.set("orphans", left ? [{ order: 4, icon: "key", text: `지운 계정이 남긴 것 ${left}개`, go: "orphans" }] : []);
     paintNow();
     return () => { b.textContent = left ? "정리" : "찾기"; b.dataset.adm = left ? "clean" : "orphans"; };
   } catch (e) {

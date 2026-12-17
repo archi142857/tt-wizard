@@ -1116,8 +1116,8 @@ export async function report(p, reason, note = "") {
 
 export const RESTRICT_FROM = "2026-12-31"; // 켜는 날('YYYY-MM-DD', 한국 날짜, 처리방침과 이용약관 12/31 판 시행일). firestore.rules 의 restrictOpen 날과 같게
 export const TEMP_NICK = "임시 닉네임"; // 관리자가 붙이는 닉네임. 규칙의 tempNick 과 같게
-/** 사유를 알리는 짧은 글: 이용약관 제6조 1~6호 차례(restriction().why - 1). 본인에게 알리는 화면과 관리자 화면이 같이 쓴다 */
-export const RESTRICT_WHY = ["다른 사람이나 학교, 기관 사칭", "욕설, 비방, 성적이거나 혐오를 드러내는 표현", "다른 사람의 개인정보", "다른 사람의 계정 이용", "친구 요청 대량 보내기나 허위 신고", "자동화 프로그램이나 서비스 방해"];
+/** 사유를 알리는 짧은 글: 이용약관 제6조 1~6호 차례(restriction().why - 1). 본인에게 알리는 화면과 관리자 화면이 같이 쓴다(라이팅 12/17. 둘째는 '성적'만 쓰면 학점으로 읽혀서 '성적인 표현') */
+export const RESTRICT_WHY = ["다른 사람, 학교, 기관 사칭", "욕설, 비방, 혐오, 성적인 표현", "다른 사람의 개인정보 노출", "다른 사람의 계정 이용", "대량의 친구 요청이나 허위 신고", "과도한 자동 요청이나 서비스 방해"];
 const limitsFrom = () => (injected && injected.restrictFrom !== undefined ? injected.restrictFrom : RESTRICT_FROM);
 export const limitsOn = () => Boolean(limitsFrom()) && today() >= limitsFrom();
 const CHECK_MS = 24 * 3600e3; // 제한이 없는 계정을 다시 보는 사이

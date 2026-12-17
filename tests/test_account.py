@@ -256,7 +256,7 @@ def test_admin_board():
     ui = (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
     code = "\n".join(l for l in ui.splitlines() if not l.lstrip().startswith(("//", "*", "/**")))
     assert not re.search(r"처리(?!방침)|→|님", code)  # 화면 글 규칙: '처리' 대신 '끝내기', '→' 대신 '…으로 바꿨어요'
-    for text in ('"지금 볼 것"', '"지금 볼 것이 없어요"', '"확인하는 중"', '`닉네임 신고 ${comma(n)}건`', '`${j.name} 실패`', '"편람 갱신한 지 하루 넘음"', '`남은 번호와 열쇠 ${left}개`',
+    for text in ('"지금 볼 것"', '"지금 볼 것이 없어요"', '"확인하는 중"', '`닉네임 신고 ${comma(n)}건`', '`${j.name} 실패`', '"편람 갱신한 지 하루 넘음"', '`지운 계정이 남긴 것 ${left}개`',
                  '"남은 번호와 열쇠 찾은 지 5일 넘음"', '`콘솔에서 지울 관리자 기록 ${comma(c.old)}개`', '"자동 작업 결과 모름"', '"닉네임을 정한 회원"', '"닉네임이나 번호로 찾기"',
                  'NOT_YET: "명단은 12월 24일부터 볼 수 있어요"', '"받은 신고가 없어요"', '"끝낸 신고도 보기"', '"남은 신고만 보기"', '"끝내기"', '`끝냈어요 · 남은 신고 ${comma(left)}건`',
                  '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '`이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`', '"열린 의견이 없어요"', '"열린 의견은 주인 계정에만 나와요"', '"열린 의견은 비밀번호를 다시 넣으면 나와요"', '"연결했어요"', '"GitHub 토큰"', 'OFFLINE: "인터넷에 연결되면 다시 해 주세요"', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
@@ -773,7 +773,10 @@ def test_restrictions_match():
     terms = (ROOT / "docs" / "legal" / "terms.md").read_text(encoding="utf-8")
     six = re.split(r"\n#+ ", terms.split("제6조", 1)[1])[0]
     assert "6. " in six and "7. " not in six
-    assert len(json.loads(re.search(r"export const RESTRICT_WHY = (\[.+?\]);", acc).group(1))) == 6  # 본인에게 보이는 짧은 글도 여섯
+    # 본인에게 보이는 짧은 글도 여섯(라이팅 12/17). 관리자 화면의 기록 이름과 같은 표의 '번호 바꾸기'에 맞춘다
+    assert json.loads(re.search(r"export const RESTRICT_WHY = (\[.+?\]);", acc).group(1)) == ["다른 사람, 학교, 기관 사칭", "욕설, 비방, 혐오, 성적인 표현", "다른 사람의 개인정보 노출",
+                                                                                              "다른 사람의 계정 이용", "대량의 친구 요청이나 허위 신고", "과도한 자동 요청이나 서비스 방해"]
+    assert 'rename: "임시 닉네임으로 바꾸기", hold: "이용 정지", both: "임시 닉네임과 이용 정지", free: "이용 제한 풀기"' in (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
     # 정지된 동안 막는 것은 넷: 닉네임 정하기와 바꾸기(두 길), 친구 요청 보내기, 수락하기, 신고하기. 까닭은 본인이 늘 읽고, 남에게 보이는 프로필에는 적지 않는다
     assert rules.count("!held(request.auth.uid)") == 3 and rules.count("&& nickOpen(uid)") == 2 and rules.count("!held(uid)") == 1
     block = rules[rules.index("match /restrictions/{uid}"):rules.index("// ===== 찾는 열쇠")]
