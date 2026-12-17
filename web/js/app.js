@@ -12069,10 +12069,11 @@ function onAcctClick(e) {
   openSheet($("acct-out"), b);
 }
 const DEL_TEXT = $("ad-text").textContent;
-/** 계정을 삭제할지 묻는다(정보와 계정 화면의 '계정 삭제'가 같은 팝업, 134판). Apple 계정은 늘 한 번 더 로그인해야 지워져서 글 끝에 그것을 더한다(206판): 애플과의 연결을 끊는 데
- *  방금 로그인한 코드가 든다(백엔드 update209) */
+/** 계정을 삭제할지 묻는다(정보와 계정 화면의 '계정 삭제'가 같은 팝업, 134판). 한 번 더 로그인해야 지워지는 때가 있어서 글 끝에 그것을 더한다. Apple 계정은 늘이다(206판): 애플과의 연결을
+ *  끊는 데 방금 로그인한 코드가 든다(백엔드 update209). Google 계정은 로그인한 지 3분이 넘었을 때다(207판): 삭제가 끝나서 뜬 로그인 창으로 읽고 닫으면 아무것도 지워지지 않는다 */
 function askDelete(opener) {
-  $("ad-text").textContent = isApple(acctUser) ? `${DEL_TEXT}. 삭제를 누른 뒤 Apple로 한 번 더 로그인해야 계정이 삭제돼요.` : DEL_TEXT;
+  $("ad-text").textContent = `${DEL_TEXT}. ${isApple(acctUser) ? "삭제를 누른 뒤 Apple로 한 번 더 로그인해야 계정이 삭제돼요."
+    : "로그인 창이 뜨면 같은 Google 계정으로 한 번 더 로그인해야 삭제돼요."}`;
   $("ad-wipe").checked = false; // 처음 꺼짐
   openSheet($("acct-del"), opener);
 }
@@ -12109,10 +12110,10 @@ async function acctLeave(kind) {
     if (screen === "account") { renderAccount(); $("account-title").focus({ preventScroll: true }); }
     else if (screen === "info") { renderInfo(); $("info-list").querySelector('[data-info="account"]')?.focus({ preventScroll: true }); } // 정보의 계정 삭제(134판)
   } catch (err) {
-    const closed = !!err && err.code === "CANCELLED"; // 로그인 창을 닫았다: 아무것도 지우지 않았고 알리지 않는다
-    if (closed && isApple(acctUser)) { ok.disabled = false; ok.focus({ preventScroll: true }); return; } // Apple 계정은 늘 그 창을 거쳐서, 닫으면 팝업으로 돌아온다(206판)
+    // 로그인 창을 닫았다: 아무것도 지우지 않았고, 알리지 않고 뒤에 있던 팝업으로 돌아온다(206판 Apple, 207판 Google. 그 전에는 Google 이면 팝업이 말없이 닫혔다)
+    if (err && err.code === "CANCELLED") { ok.disabled = false; ok.focus({ preventScroll: true }); return; }
     closeSheet(d);
-    if (!closed) showSnackbar(acctError(err, kind === "delete" ? "계정을 삭제하지 못했어요" : "로그아웃하지 못했어요"));
+    showSnackbar(acctError(err, kind === "delete" ? "계정을 삭제하지 못했어요" : "로그아웃하지 못했어요"));
   }
   ok.disabled = false;
 }
