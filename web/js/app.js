@@ -8116,7 +8116,7 @@ $("info-list").addEventListener("click", (e) => {
   else if (k === "dept") go("dept");
   else if (k === "notify") go("notify");
   else if (k === "account") go("account");
-  else if (k === "acct-delete") { if (!acct) return; $("ad-wipe").checked = false; openSheet($("acct-del"), b); } // 계정 화면의 계정 삭제와 같은 팝업(134판)
+  else if (k === "acct-delete") { if (acct) askDelete(b); }
   else go("page", { page: k });
 });
 
@@ -11469,7 +11469,7 @@ if (SHELL === "ios") {
 // Firebase SDK 는 account.js 가 로그인을 켤 때만 받는다. 기기 자료가 먼저다: 로그인돼 있으면 로그인할 때·켤 때·시간표를 고친 뒤(3초 모아)·앱으로 돌아올 때(1분 넘게 지났으면)
 // 맞추고(account.sync), 보는 학기의 목록이 바뀌었으면 다시 그린다. 처음 켤 때 로그인을 묻지 않는다(로그인은 정보의 계정과 친구 화면에서만)
 let acct = null, acctP = null, acctOff = null;
-let acctUser; // undefined: 아직 모름, null: 로그인 안 함, { uid, email, name, school }
+let acctUser; // undefined: 아직 모름, null: 로그인 안 함, { uid, email, name, school, way('google' | 'apple') }
 // 관리자 화면(백엔드 update140, 사용자 11/18 '웹에서 내 구글계정으로 로그인한 상황이면 개발자 화면으로 진입하는 버튼을 띄우고, 비밀번호를 입력했을 때만'):
 // 웹에서 관리자 문서가 있는 계정이면 계정 화면에 '관리자 화면' 줄. 화면·잠금·서버 일은 js/admin.js·admin-core.js(앱 묶음에 없다), 지키는 것은 서버 규칙
 let acctAdmin = false;
@@ -11507,6 +11507,7 @@ const TERMS_AT = "2026-12-10"; // 가입할 때 동의하는 이용약관의 판
 let acctJoin = null; // 가입 단계: { user, screen(카드를 보인 화면, 아직이면 null) }. 가입하기 전에는 acctUser 가 null 이라 맞추기와 친구는 쉰다
 let acctSeen = null; // Google 창이 끝나기 전에 온 로그인 사용자(새 계정인지 안 뒤에 붙인다)
 let joinBusy = false, joinCancelP = null;
+let joinWay = "google"; // 가입 단계로 온 로그인: 취소하면 초점은 그 버튼으로(아이폰 앱은 버튼이 둘이다)
 // 졸업 요건 정보 동기화(디자인 178·181판, 사용자 12/2 '성적도 동기화해야지 고치자', 법무 12/2·12/3, 백엔드 update168·169·172·173): 켜는 날은 account.js 의
 // GRAD_SYNC_FROM(처리방침 그다음 판 시행일, 한국 날짜). 그 전에는 묻기, 스위치, 끔 표시가 모두 없고 이 기기에만 고지도 그대로다
 const gradSyncOn = () => !!acct && typeof acct.setGradSync === "function" && typeof acct.GRAD_SYNC_FROM === "string" && kstToday() >= acct.GRAD_SYNC_FROM;
@@ -11519,6 +11520,22 @@ const acctError = (e, what = "로그인하지 못했어요") => ACCT_ERR[e && e.
 const SCHOOL_TAG = "학교 계정(snu.ac.kr)"; // 법무 11/11 ①: '재학생'·'인증'·학교 로고 없이 사실대로(졸업생·교직원 계정도 snu.ac.kr)
 // Google 로그인 브랜드 지침의 G 로고(Google 이 주는 파일: developers.google.com 의 signin-assets.zip 버튼 그림에서 배경만 걷었다. 색·모양은 그대로)
 const GOOGLE_G = "icons/google-g.svg";
+// 아이폰 앱의 로그인(디자인 206판, 글은 라이팅과 법무 12/17, 백엔드 update209): Google 로그인을 두는 아이폰 앱은 메일 주소를 숨길 수 있는 로그인도 함께 두어야 해서
+// (App Store 심사 지침 4.8) Apple 로그인을 더했다. account.loginWays() 에 apple 이 있을 때만이고 웹과 안드로이드는 Google 하나다. 둘은 서로 다른 계정이고 합칠 수 없어서,
+// 쓸 수 있는 곳을 버튼마다 바로 아래에 적는다. Apple 로고는 아이폰 앱을 지을 때만 받아 넣는다: 로그인 버튼 안에만 쓰고 파일을 따로 나눠 주지 않는 것이 허락의 조건이라
+// 레포에는 파일도, 그 모양을 옮긴 코드도 두지 않는다(법무 12/17)
+const LOGIN_BTN = {
+  google: { cls: "g-btn", logo: { src: GOOGLE_G, alt: "", width: "20", height: "20" }, text: "Google 계정으로 계속", where: "다른 기기와 웹에서도 쓸 수 있어요" },
+  apple: { cls: "a-btn", logo: { src: "icons/apple-logo.svg", alt: "" }, text: "Apple로 계속하기", where: "아이폰 앱에서만 쓸 수 있어요" },
+};
+/** 이 기기에서 쓸 수 있는 로그인을 버튼을 두는 차례로. 아이폰 앱은 Apple 이 위고 그 밖에는 Google 이 위다(디자인 207판, 사용자 12/17 '안드에서는 구글이 위로, IOS계열에서는 애플이 위로') */
+const loginWays = () => {
+  const can = acct && typeof acct.loginWays === "function" ? acct.loginWays() : ["google"];
+  return (SHELL === "ios" ? ["apple", "google"] : ["google", "apple"]).filter((way) => can.includes(way));
+};
+const isApple = (u) => !!u && u.way === "apple";
+/** 계정을 가리키는 글: 로그인한 메일. Apple 계정은 이메일을 받지 않아서 'Apple 계정' */
+const acctName = (u) => (isApple(u) ? "Apple 계정" : (u && u.email) || "");
 // account.sync 가 쓰는 기기 저장소('ttw.' 를 뗀 열쇠)
 const syncStore = {
   get: (k) => store.get(k, null), set: (k, v) => store.set(k, v), remove: (k) => store.del(k),
@@ -11550,11 +11567,13 @@ async function startAccount() {
     acctSet(u);
   });
   if (screen === "info") renderInfo();
+  cutCheck();
 }
 /** 로그인 사용자가 바뀌었다(onUser, 가입을 마쳤을 때). said: 로그인 처음 화면에서 다음으로 갈 때의 스낵바 */
 function acctSet(u, said = "로그인했어요") {
   if (u && acctJoin && acctJoin.user.uid === u.uid) return; // 가입 단계의 계정: 가입하기 전에는 로그인 뒤로 가지 않는다
   if (!u) acctJoin = null; // 로그아웃됐다(취소, 떠남)
+  else store.del(APPLE_CUT); // 다시 로그인했다: 못 본 연결 해제 알림은 지운다
   const was = acctUser ? acctUser.uid : null;
   acctUser = u;
   if (!u || u.uid !== frFor) { fr = null; frForget(); } // 다른 사람이 됐다: 친구 목록과 들고 있던 친구 시간표를 비운다
@@ -11663,7 +11682,7 @@ function acctSyncText() {
 }
 setInterval(() => { if (screen === "account" && acctUser) paintAccountSync(); }, 30e3); // '3분 전'이 늘어나게
 /** 정보의 '계정' 값: 로그인한 메일(130판. 하지 않았으면 없다) */
-const acctValue = () => (acctUser ? acctUser.email : "");
+const acctValue = () => acctName(acctUser);
 function paintAccountValue() {
   const v = document.querySelector('[data-info="account"] .v');
   if (v) v.textContent = acctValue();
@@ -11682,15 +11701,22 @@ function paintAccountSync() {
  *  로그인 버튼만큼 잘 보이게). 처리방침 링크는 카드 바로 아래 .info-foot(법무 11/15 오후: 로그인 버튼 가까이 잘 보이게, loginFoot). lead 는 친구 탭만(왜 로그인하는지) */
 function loginCard(lead, skip = false) {
   if (acctJoin) return joinCard();
-  const checks = !signUpOn(); // 시행일 전: 로그인할 때마다 확인 둘(134~174판). 시행일부터는 Google 버튼만(175판)
-  return h("div", { class: "card acct", "data-mode": checks ? "checks" : "g" },
+  const ways = loginWays(), two = ways.includes("apple"); // 아이폰 앱(206판)
+  return h("div", { class: two ? "card acct is-two" : "card acct", "data-mode": loginMode() },
     lead ? h("p", { class: "acct-lead" }, lead) : null,
-    ...(checks ? acctChecks() : []),
-    h("button", { type: "button", class: "g-btn", "data-signin": "1" }, h("img", { src: GOOGLE_G, alt: "", width: "20", height: "20" }), "Google 계정으로 계속"),
+    ...(signUpOn() ? [] : acctChecks()), // 시행일 전: 로그인할 때마다 확인 둘(134~174판). 시행일부터는 로그인 버튼만(175판)
+    ...ways.flatMap((way) => loginBtn(way, two)),
     skip ? h("button", { type: "button", class: "btn-secondary acct-skip", "data-login-skip": "1", "aria-haspopup": "dialog" }, "건너뛰기") : null);
 }
-/** 지금 그릴 로그인 카드: 가입 단계(join), Google 버튼만(g), 확인 둘과 Google 버튼(checks) */
-const loginMode = () => (acctJoin ? "join" : signUpOn() ? "g" : "checks");
+let wayNo = 0; // 한 줄의 id(로그인 카드는 세 화면에 하나씩 남아 있을 수 있다)
+/** 로그인 버튼 하나. where 면 바로 아래에 그 계정을 쓸 수 있는 곳 한 줄 */
+function loginBtn(way, where) {
+  const b = LOGIN_BTN[way], id = where ? `acct-way-${++wayNo}` : null;
+  return [h("button", { type: "button", class: b.cls, "data-signin": way, "aria-describedby": id }, h("img", b.logo), b.text),
+    ...(where ? [h("p", { class: "acct-way", id }, b.where)] : [])];
+}
+/** 지금 그릴 로그인 카드: 가입 단계(join), 로그인 버튼만(g), 확인 둘과 로그인 버튼(checks). 아이폰 앱은 버튼이 둘이라 뒤에 +a */
+const loginMode = () => (acctJoin ? "join" : (signUpOn() ? "g" : "checks") + (loginWays().includes("apple") ? "+a" : ""));
 /** 필수 확인 둘(법무 11/11 ③, 11/15 ③: 둘 다 처음 꺼짐)과 확인 없이 누를 때의 오류 줄 */
 const acctChecks = () => [
   h("div", { class: "check-row" }, h("label", { class: "check" }, h("input", { type: "checkbox", "data-age": "1" }), "만 14세 이상이에요")),
@@ -11702,7 +11728,8 @@ const acctChecks = () => [
 function joinCard() {
   return h("div", { class: "card acct acct-join", "data-mode": "join" },
     h("h2", { class: "acct-head", tabindex: "-1" }, "가입이 필요한 계정이에요"),
-    h("p", { class: "acct-mail" }, acctJoin.user.email || ""),
+    h("p", { class: "acct-mail" }, acctName(acctJoin.user)),
+    isApple(acctJoin.user) ? h("p", { class: "acct-note" }, "Google 계정으로 쓰던 시간표와 친구는 나오지 않아요") : null, // 아직 취소로 돌아갈 수 있는 자리다(206판)
     ...acctChecks(),
     h("button", { type: "button", class: "btn-primary acct-join-btn", "data-join": "1" }, "가입하기"),
     h("button", { type: "button", class: "btn-text acct-cancel", "data-join-cancel": "1" }, "취소"));
@@ -11717,7 +11744,7 @@ function paintLoginCard(box, make) {
     acctJoin.screen = screen;
     const head = box.querySelector(".acct-head");
     if (head && (was || screen === "login")) head.focus({ preventScroll: true });
-  } else if (focusG) box.querySelector("[data-signin]")?.focus({ preventScroll: true });
+  } else if (focusG) (box.querySelector(`[data-signin="${joinWay}"]`) || box.querySelector("[data-signin]"))?.focus({ preventScroll: true });
   return true;
 }
 // 확인 없이 누를 때의 오류 글(134판): 빈 것에 따라
@@ -11742,7 +11769,7 @@ document.addEventListener("click", async (e) => {
   if (!b || signingIn) return;
   if (!acct) { try { await accountMod(); } catch { showSnackbar(ACCT_ERR.OFFLINE); return; } } // 로그인 처음 화면: 모듈을 받기 전에 눌렀다
   const card = b.closest(".acct");
-  if (card && card.dataset.mode === "checks" && acctCheckFail(card)) return; // 시행일 전: 로그인할 때마다 확인 둘(134판)
+  if (card && card.querySelector("[data-age]") && acctCheckFail(card)) return; // 시행일 전: 로그인할 때마다 확인 둘(134판)
   signingIn = true;
   if (joinCancelP) await joinCancelP; // 방금 취소한 가입의 계정을 지우는 중
   acctSeen = null;
@@ -11750,7 +11777,7 @@ document.addEventListener("click", async (e) => {
   if (join) acct.useSignUp(true);
   let u = null;
   try {
-    u = await acct.signIn();
+    u = await acct.signIn(b.dataset.signin);
   } catch (err) {
     if (!err || err.code !== "CANCELLED") showSnackbar(acctError(err));
   }
@@ -11776,6 +11803,7 @@ function acctCheckFail(card) {
  *  where 'launch': 켤 때라 처음 화면 자리(로그인 처음 화면 꼴)에 먼저 띄운다(177판. 링크로 켰거나 다른 화면에 들어가 있으면 그 화면에서 계정·친구를 열 때) */
 function acctJoinStart(u, where = "") {
   acctJoin = { user: u, screen: null };
+  joinWay = u.way || "google";
   acctUser = null;
   fr = null;
   frShareCheck();
@@ -11824,11 +11852,15 @@ function acctJoinCancel() {
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-join-cancel]");
   if (!b || !acctJoin) return;
+  const byKey = b.matches(":focus-visible");
   acctJoinCancel();
-  // 그 자리의 카드가 로그인 카드로 돌아오고 초점은 Google 버튼(177판). onUser(null) 이 오기 전에 먼저 그린다
+  // 그 자리의 카드가 로그인 카드로 돌아오고 초점은 누른 로그인 버튼(177판, 206판). onUser(null) 이 오기 전에 먼저 그린다
   if (screen === "account") renderAccount();
   else if (screen === "friends") paintFriends();
   else if (screen === "login") renderLogin();
+  // 사파리는 손가락으로 누른 버튼에 초점을 두지 않아서 카드를 바꾸며 잃는다(paintLoginCard)
+  const to = $(VIEW_EL[screen]).querySelector(`.acct [data-signin="${joinWay}"]`);
+  if (to && document.activeElement !== to) to.focus({ preventScroll: true, focusVisible: byKey });
 });
 // 로그인하지 않으면 못 쓰는 것(11/15 사용자 "로그인 하지 않으면 기기간 동기화, 친구 탭을 이용할 수 없어요"): 계정 화면 아래 줄과 건너뛰기 묻는 팝업(index.html #ls-text)
 const NO_LOGIN = "로그인하지 않으면 기기 간 동기화와 친구 탭을 이용할 수 없어요";
@@ -11999,12 +12031,14 @@ function renderAccount() {
     const gradRow = gradSyncOn() ? [frSwitch("acct-grad", "졸업 요건 정보도 동기화", "이 기기의 성적과 TEPS 점수, 학과와 학번 등",
       gradChoiceFor === u.uid && gradChoice === "sync", { "data-acct": "grad" })] : [];
     box.replaceChildren(
-      h("div", { class: "card info-list" }, h("div", { class: "acct-me" }, h("span", { class: "mail" }, u.email), u.school ? h("span", { class: "tag" }, SCHOOL_TAG) : null)),
+      h("div", { class: "card info-list" }, h("div", { class: "acct-me" }, h("span", { class: "mail" }, acctName(u)),
+        isApple(u) ? h("span", { class: "acct-only" }, LOGIN_BTN.apple.where) : null, u.school ? h("span", { class: "tag" }, SCHOOL_TAG) : null)),
       card(h("button", { type: "button", class: "info-row", "data-acct": "sync" }, h("span", {}, "동기화"),
         h("span", { class: syncView().state === "error" ? "v is-error" : "v" }, acctSyncText())), ...gradRow),
       card(h("button", { type: "button", class: "info-row", "data-acct": "signout", "aria-haspopup": "dialog" }, h("span", {}, "로그아웃")),
         h("button", { type: "button", class: "info-row danger", "data-acct": "delete", "aria-haspopup": "dialog" }, h("span", {}, "계정 삭제"))));
-    foot.textContent = "로그아웃해도 이 기기의 시간표는 남아요";
+    foot.textContent = isApple(u) ? "웹에서도 쓰려면 로그아웃한 뒤 Google 계정으로 로그인해 주세요. 이 기기의 시간표는 그대로 이어지고, 친구는 다시 추가해야 해요."
+      : "로그아웃해도 이 기기의 시간표는 남아요";
   }
   foot.hidden = false;
   // 관리자 화면 카드(웹만, 백엔드 update140)는 로그아웃 글 아래(디자인 156판 ㉢, 백엔드 update142: 카드 넷째에 두면 그 글이 관리자 카드 글처럼 보였다)
@@ -12029,9 +12063,18 @@ function onAcctClick(e) {
   const k = b.dataset.acct;
   if (k === "sync") { syncNow().then(() => announce(acctSyncText())); return; } // 누른 뒤 바뀐 값(방금·맞추지 못했어요)을 읽는다(131판)
   if (k === "admin") { openAdmin(b); return; } // 관리자 화면(웹만, 백엔드 update140)
-  if (k !== "delete" && k !== "signout") return;
-  $(k === "delete" ? "ad-wipe" : "ao-wipe").checked = false; // 처음 꺼짐
-  openSheet($(k === "delete" ? "acct-del" : "acct-out"), b);
+  if (k === "delete") { askDelete(b); return; }
+  if (k !== "signout") return;
+  $("ao-wipe").checked = false; // 처음 꺼짐
+  openSheet($("acct-out"), b);
+}
+const DEL_TEXT = $("ad-text").textContent;
+/** 계정을 삭제할지 묻는다(정보와 계정 화면의 '계정 삭제'가 같은 팝업, 134판). Apple 계정은 늘 한 번 더 로그인해야 지워져서 글 끝에 그것을 더한다(206판): 애플과의 연결을 끊는 데
+ *  방금 로그인한 코드가 든다(백엔드 update209) */
+function askDelete(opener) {
+  $("ad-text").textContent = isApple(acctUser) ? `${DEL_TEXT}. 삭제를 누른 뒤 Apple로 한 번 더 로그인해야 계정이 삭제돼요.` : DEL_TEXT;
+  $("ad-wipe").checked = false; // 처음 꺼짐
+  openSheet($("acct-del"), opener);
 }
 $("account-list").addEventListener("click", onAcctClick); // 관리자 화면 카드(로그아웃 글 아래)는 acctAdminSlot 이 같은 것을 단다
 /** 이 기기의 시간표도 지우기(로그아웃·계정 삭제 팝업의 체크). 로그아웃한 뒤에 지운다(로그인돼 있으면 지운 것이 서버에도 간다). 학기마다 시간표 목록·보던 시간표 */
@@ -12066,13 +12109,63 @@ async function acctLeave(kind) {
     if (screen === "account") { renderAccount(); $("account-title").focus({ preventScroll: true }); }
     else if (screen === "info") { renderInfo(); $("info-list").querySelector('[data-info="account"]')?.focus({ preventScroll: true }); } // 정보의 계정 삭제(134판)
   } catch (err) {
+    const closed = !!err && err.code === "CANCELLED"; // 로그인 창을 닫았다: 아무것도 지우지 않았고 알리지 않는다
+    if (closed && isApple(acctUser)) { ok.disabled = false; ok.focus({ preventScroll: true }); return; } // Apple 계정은 늘 그 창을 거쳐서, 닫으면 팝업으로 돌아온다(206판)
     closeSheet(d);
-    if (!err || err.code !== "CANCELLED") showSnackbar(acctError(err, kind === "delete" ? "계정을 삭제하지 못했어요" : "로그아웃하지 못했어요"));
+    if (!closed) showSnackbar(acctError(err, kind === "delete" ? "계정을 삭제하지 못했어요" : "로그아웃하지 못했어요"));
   }
   ok.disabled = false;
 }
 $("acct-out-ok").addEventListener("click", () => acctLeave("signout"));
 $("acct-del-ok").addEventListener("click", () => acctLeave("delete"));
+
+// Apple 로그인 연결 해제 알림(아이폰 앱, 디자인 206판, 글은 라이팅과 법무 12/17, 백엔드 update209): 아이폰 설정에서 이 앱과의 연결을 해제한 사람은 앱을 열 때와 앱으로 돌아올 때 로그아웃된다.
+// 로그아웃은 account.appleCut 이 하고, 화면은 까닭을 한 번 알린다(스낵바 '로그아웃했어요'는 없다). appleCut 은 true 를 한 번만 주므로 닫을 때까지 이 기기에 적어 둔다(ttw.appleCut):
+// 못 본 채 앱이 꺼지면 다음에 켤 때 보이고, 그사이 로그인했으면 지운다(acctSet). 앱을 열 때는 켤 때 알림의 맨 앞이고(launchNotices), 돌아왔을 때는 보던 화면에서 바로다
+const APPLE_CUT = "appleCut";
+const cutDue = () => !!store.get(APPLE_CUT, false);
+let cutAsking = false, cutTimer = 0, cutLogin = false;
+// 묻는 동안은 다른 켤 때 알림이 기다린다. 4초가 넘으면(연결이 느리다) 기다리지 않는다. 로그인돼 있는 아이폰 앱은 로그인 모듈을 받기 전부터 기다려야 이것이 맨 앞이 된다
+let cutTill = SHELL === "ios" && store.get("signedIn", null) ? Date.now() + 4000 : 0;
+const cutWait = () => Date.now() < cutTill;
+// 로그인해야 쓰는 것의 시트와 팝업: 로그아웃되면 닫는다. 친구 시간표와 친구에게 보이는 내 시간표는 친구 탭의 첫 화면(로그인 카드)으로
+const ACCT_SHEETS = ["fr-menu", "frc-pop", "fr-ask", "rp-sheet", "fr-add", "fr-nick-pop", "fr-invite-ask", "qr-pop", "acct-out", "acct-del", "grad-ask", "grad-off", "school-ask"]
+  .map((id) => `#${id}[open]`).join(", ");
+async function cutCheck() {
+  if (cutAsking || !acct) return;
+  if (typeof acct.appleCut !== "function") { cutTill = 0; return; } // 이것을 모르는 로그인 모듈
+  const joining = !!acctJoin; // 가입을 마치지 않은 계정은 서버에 남은 것이 없어서 알리지 않는다
+  cutAsking = true;
+  cutTill = Date.now() + 4000;
+  const cut = await acct.appleCut().catch(() => false);
+  cutAsking = false;
+  cutTill = 0;
+  if (!cut) return;
+  if (!joining) store.set(APPLE_CUT, true);
+  if (acctUser) acctSet(null); // onUser 가 늦게 오면 먼저
+  for (const d of document.querySelectorAll(ACCT_SHEETS)) d.close();
+  if (screen === "friend" || screen === "frpv") toFirst();
+  cutShow();
+}
+/** 알림을 띄운다. 다른 시트나 팝업, 받은 링크, 처음 화면들이 있으면 끝난 뒤에(기록을 되감으면 열린 팝업이 닫혀서 친구 화면을 떠날 때까지도 기다린다). 로그인했는지 아직 모르면
+ *  알 때까지 기다린다: [로그인]이 여는 계정 화면이 그때까지 비어 있다 */
+function cutShow() {
+  clearTimeout(cutTimer);
+  if ($("cut-ask").open) return;
+  if (!cutDue()) { if (launchBegun) launchNotices(); return; } // 기다리는 사이에 로그인했다: 다음 켤 때 알림으로
+  const busy = linkBusy || firstScreen(screen) || screen === "friend" || screen === "frpv" || document.querySelector("dialog[open]");
+  if (!launchBegun || busy || (acctUser === undefined && !acctModFailed)) { cutTimer = setTimeout(cutShow, 400); return; }
+  openSheet($("cut-ask"));
+}
+$("cut-login").addEventListener("click", () => { cutLogin = true; closeSheet($("cut-ask")); });
+$("cut-ask").addEventListener("close", () => {
+  store.del(APPLE_CUT);
+  // [로그인]은 계정 화면까지만 연다. Apple 창을 여는 버튼의 꼴은 애플이 정해 두어서 여기서 바로 띄우지 않는다
+  if (cutLogin) { if (screen === "account") $("account-title").focus({ preventScroll: true }); else go("account"); }
+  cutLogin = false;
+  setTimeout(launchNotices, 400);
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) cutCheck(); });
 
 // ---------------------------------------------------------------- 졸업 요건 정보 동기화(디자인 178·181판, 법무 12/2·12/3, 백엔드 update168·169·172)
 // 시행일(GRAD_SYNC_FROM)부터 성적, 드랍, 다른 곳에서 수강한 과목, 체크, 고른 판, 목표 평점, TEPS, 학과와 학번을 계정에 맞춘다(account.sync 가 한다).
@@ -13058,7 +13151,7 @@ function loadPolicy() {
   }).catch(() => { /* 없거나 못 받았으면 앱에 적힌 판 */ }));
 }
 let launchTimer = 0, launchBegun = false, schoolShown = false, appAskWaiting = false, appAskGo = false;
-const LAUNCH_ASKS = ["update-ask", "policy-ask", "grad-ask", "school-ask", "theme-ask", "nt-ask"].map((id) => `#${id}[open]`).join(", "); // 떠 있는 켤 때 알림(launchNotices 의 차례)
+const LAUNCH_ASKS = ["cut-ask", "update-ask", "policy-ask", "grad-ask", "school-ask", "theme-ask", "nt-ask"].map((id) => `#${id}[open]`).join(", "); // 떠 있는 켤 때 알림(launchNotices 의 차례)
 const launchFree = () => tabList().includes(tab) && screen === ROOT[tab] && !firstScreen(screen) && !linkBusy && !document.querySelector("dialog[open]");
 /** 지금 알릴 판: 새 판을 사이트에 올린 날부터 시행일 전날까지인 판 가운데 시행일이 가장 늦은 것, 이 기기에서 아직 안 본 것 */
 function policyDue() {
@@ -13068,19 +13161,20 @@ function policyDue() {
 const schoolDue = () => !schoolShown && !!acct && !!acctUser && acctUser.school === true && !!fr && frFor === acctUser.uid && !!fr.profile && fr.profile.showSchool === false;
 const updateDue = () => appAskWaiting && !!appAskApi();
 /** 폰 알림 권한보다 먼저 띄울 켤 때 알림이 남았다(maybeAskNotify 가 그 뒤로 미룬다) */
-const launchAhead = () => updateDue() || !!policyDue() || gradAskDue() || schoolDue() || themeDue();
+const launchAhead = () => cutDue() || cutWait() || updateDue() || !!policyDue() || gradAskDue() || schoolDue() || themeDue();
 /** 켤 때 알림(디자인 177판 켤 때 차례, 사용자 12/2 '앱 처음 깔고 맨 처음에 들어오면 제일 먼저 뜨는게 기본 테마로 돌아갈까요 인 것 같은데, 이것도 맨 처음에 튜토리얼이라던가
  *  그런 게 먼저 있고 나서'): 처음 화면들(처음 안내 → 로그인 → 학과와 학번)이 끝나 탭 첫 화면이 시트·팝업 없이 보일 때, 앞의 것을 닫은 뒤 하나씩
- *  새 버전(앱 업데이트 묻는 팝업) → 처리방침 바뀜 알림 → 졸업 요건 정보 동기화 묻기(178판) → 학교 계정 표시 알림 → 이벤트 테마 → 폰 알림 권한.
+ *  Apple 로그인 연결 해제(아이폰 앱, 206판) → 새 버전(앱 업데이트 묻는 팝업) → 처리방침 바뀜 알림 → 졸업 요건 정보 동기화 묻기(178판) → 학교 계정 표시 알림 → 이벤트 테마 → 폰 알림 권한.
  *  링크로 켰으면 그 시트를 닫은 뒤. 켜고 0.9초 뒤, 처음 화면을 떠날 때(showView), 하나를 닫을 때마다 다시 부른다 */
 function launchNotices() {
   clearTimeout(launchTimer);
   launchTimer = 0;
   launchBegun = true;
-  const update = updateDue(), policy = policyDue(), gradAsk = gradAskDue(), school = schoolDue();
-  if (!update && !policy && !gradAsk && !school && !themeDue() && !notifyDue()) return;
-  if (!launchFree()) { launchTimer = setTimeout(launchNotices, 1500); return; }
-  if (update) showAppUpdateAsk();
+  const cut = cutDue(), update = updateDue(), policy = policyDue(), gradAsk = gradAskDue(), school = schoolDue();
+  if (!cut && !update && !policy && !gradAsk && !school && !themeDue() && !notifyDue()) return;
+  if (cutWait() || !launchFree()) { launchTimer = setTimeout(launchNotices, cutWait() ? 300 : 1500); return; }
+  if (cut) cutShow();
+  else if (update) showAppUpdateAsk();
   else if (policy) showPolicyNotice(null, policy);
   else if (gradAsk) showGradAsk();
   else if (school) showSchoolNotice();
@@ -14024,6 +14118,7 @@ function showView(name, dir, extra = {}) {
   if (acctJoin && acctJoin.screen && acctJoin.screen === screen && name !== screen) acctJoinCancel();
   if ((name === "result" || name === "map") && !state.result) name = ROOT[tab]; // 결과가 지워졌다(학기를 바꿨다)
   if (name === "rmap" && !rmapCan()) name = ROOT[tab]; // 남은 기록으로 왔는데 창이 좁거나 판이 없다
+  if ((name === "friend" || name === "frpv") && acctUser === null) name = ROOT[tab]; // 남은 기록으로 왔는데 그사이 로그아웃했다: 친구 탭의 첫 화면(로그인 카드)
   if ((name === "friend" || name === "frpv") && twoPane.matches) { // 폰 폭에서 연 기록을 넓은 화면에서 보인다: 하위 화면 대신 그것을 고른 두 칸(199판)
     frPick = name === "friend" ? extra.uid || frView.uid : "preview";
     frAuto = false;

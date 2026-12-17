@@ -2871,7 +2871,7 @@ html[data-theme] .rm-full { background: var(--bg-pattern), var(--bg); }
 /* 가입 때만 동의(디자인 175판, bundle.css 그대로. 처리방침 그다음 판 시행일부터): 로그인 카드는 Google 버튼만이라 카드 맨 위 버튼은 위 여백 없음.
    가입 단계 .acct-join: 머리 .acct-head(처음 초점, 초점 테두리 없음), 고른 계정의 메일 .acct-mail, 필수 확인 둘(.check-row 그대로), 오류 줄 .acct-err,
    주요 버튼 .acct-join-btn(카드 폭, cta. 크리스마스는 빨강), 가운데 텍스트 버튼 .acct-cancel */
-.acct > .g-btn:first-child { margin-top: 0; }
+.acct > :is(.g-btn, .a-btn):first-child { margin-top: 0; }
 .acct-head { margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--heading); word-break: keep-all; }
 .acct-head:focus { outline: none; }
 .acct-mail { margin: var(--space-1) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); overflow-wrap: anywhere; }
@@ -2885,6 +2885,27 @@ html[data-scheme="dark"]:not([data-theme]) .g-btn { border-color: #8E918F; backg
 .g-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .acct-me { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-4); }
 .acct-me .mail { font-size: 1rem; line-height: 1.5rem; color: var(--text); overflow-wrap: anywhere; }
+/* 아이폰 앱의 로그인(디자인 206판과 207판 Account, bundle.css 그대로): 로그인하는 길이 둘이면 카드에 .is-two. 두 버튼은 DS 의 버튼이 아니라 Google 과 Apple 의 지침이다.
+   Google 은 지침의 비율대로 1.2배(17/24, G 24)로 키우고, Apple(.a-btn)은 글자가 높이의 43%, 로고 파일이 버튼 높이 그대로다(여백이 파일에 들어 있어 자르거나 더하지 않는다).
+   로고 칸 34와 사이 5로 로고 둘과 글의 시작을 한 줄에 맞춘다. 버튼 아래 한 줄(.acct-way)은 8 아래, 다음 버튼은 16 아래.
+   Apple 이 위, Google 이 아래다(207판, 사용자 12/17) */
+.acct.is-two > :is(.g-btn, .a-btn) { gap: 5px; min-height: 3rem; padding: 0.25rem 8%; }
+.acct.is-two > .g-btn { font-size: 1.0625rem; line-height: 1.5rem; }
+.acct.is-two > .g-btn img { width: 1.5rem; height: 1.5rem; margin: 0 5px; }
+.a-btn { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; margin: var(--space-2) 0 0; border: 0; border-radius: 1.5rem;
+  background: #FFFFFF; color: #000000; font-family: inherit; font-size: 1.29rem; line-height: 1.75rem; font-weight: 500; cursor: pointer; }
+.a-btn img { flex: none; width: auto; height: 3rem; margin: -0.25rem 0; }
+.a-btn::after { content: ""; position: absolute; inset: 0; border: 1px solid #747775; border-radius: inherit; pointer-events: none; } /* 로고 그림 위에 긋는다 */
+.a-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.acct-way { margin: var(--space-2) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); text-align: center; word-break: keep-all; }
+.acct .acct-way + :is(.g-btn, .a-btn, .acct-skip) { margin-top: var(--space-4); }
+.acct.is-two > .acct-skip { font-size: 1.0625rem; line-height: 1.5rem; }
+/* 다크: 애플은 어두운 바탕에 흰 버튼만 둔다. Google 도 지침의 라이트 버튼으로 맞춘다 */
+html[data-scheme="dark"]:not([data-theme]) .acct.is-two > .g-btn { border-color: #747775; background: #FFFFFF; color: #1F1F1F; }
+html[data-scheme="dark"]:not([data-theme]) .a-btn::after { border: 0; }
+/* 이메일이 없는 Apple 계정: 가입 단계의 한 줄(.acct-note), 계정 화면의 아랫줄(.acct-only) */
+.acct-note { margin: var(--space-2) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; }
+.acct-me .acct-only { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 .info-row.danger, .btn-text.danger { color: var(--danger); }
 .info-foot a, .fb-note a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; white-space: nowrap; }
 /* 묻는 팝업 본문(로그아웃·계정 삭제·차단): 글 한 줄과 체크 */
