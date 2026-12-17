@@ -1778,15 +1778,14 @@ function topSheet() {
 /** 시트·팝업을 연다. 다른 시트는 닫는다(시트 위에 시트를 띄우지 않는다). over 면 연 시트를 그대로 두고 그 위에 띄운다: 시간표 목록 위의 시간표 메뉴·새 시간표 팝업
  *  (10/30 오후 사용자: "첫번째 창이 두번째 창 위로 올라오게 만들어줘. … 두번째 창 없애고 첫번째 창만 남기지 말고") */
 function openSheet(d, opener, { over = false } = {}) {
-  const byKey = !!document.activeElement?.matches(":focus-visible"); // 글쇠로 열었다(누른 단추에 초점 테두리가 있다)
   if (!over) for (const x of document.querySelectorAll("dialog[open]")) x.close();
   d.returnTo = opener || document.activeElement;
   d.style.transform = d.style.margin = "";
   d.showModal();
   // 글쇠로 열지 않았으면 처음 초점에 테두리를 그리지 않는다. 그대로 두면 사파리는 손가락으로 연 시트마다, 크롬은 아직 누른 적이 없는 화면(위젯, 알림, 주소로 열었다)에서
-  // [완료]나 [닫기]에 그린다. 이미 초점이 있으면 다시 줘도 그대로라 뗐다가 준다
+  // [완료]나 [닫기]에 그린다
   const at = document.activeElement;
-  if (!byKey && at !== d && d.contains(at) && at.matches(":focus-visible") && !typingField(at)) { at.blur(); at.focus({ preventScroll: true, focusVisible: false }); }
+  if (!byKeys && at !== d && d.contains(at) && at.matches(":focus-visible") && !typingField(at)) focusTo(at);
   d.scrollTop = 0;
   d.classList.remove("is-scrolled");
   // 추가 설정 시트는 조합이 없어지면 머리에 오류 줄이 생긴다. 가운데 대화상자(폭 600px부터)는 높이가 달라지면 위아래로 반씩 움직이므로,
@@ -1794,6 +1793,22 @@ function openSheet(d, opener, { over = false } = {}) {
   if (d.id === "rules-sheet" && matchMedia("(min-width: 37.5em)").matches) {
     d.style.margin = `auto auto max(5dvh, calc(50dvh - ${d.getBoundingClientRect().height / 2}px))`;
   }
+}
+
+/** 마지막에 쓴 것이 글쇠인가(손가락이나 마우스로 누르면 아니다). 글자 칸에서는 Tab 과 Esc 만 센다: 폰의 화면 키보드로 글자를 치거나 완료를 눌러도 글쇠로 온다. Alt+Tab 같은 것은 세지 않는다 */
+let byKeys = false;
+document.addEventListener("pointerdown", () => { byKeys = false; }, true);
+document.addEventListener("keydown", (e) => {
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && (!typingField(e.target) || e.key === "Tab" || e.key === "Escape")) byKeys = true;
+}, true);
+/** 초점을 준다. 글쇠로 쓰는 중이 아니면 테두리 없이(글자 칸에 줄 때는 그대로): 글자 칸은 늘 :focus-visible 이라, 화면 키보드의 완료로 창을 닫거나 글자를 치다가 뒤로 가면
+ *  돌려주는 초점에도 테두리가 따라온다(QA 12/18). 브라우저가 먼저 테두리와 함께 준 것은 다시 줘도 그대로라 뗐다가 준다 */
+function focusTo(el) {
+  if (!el) return false;
+  const ring = byKeys || typingField(el);
+  if (!ring && el.matches(":focus-visible")) el.blur();
+  el.focus(ring ? { preventScroll: true } : { preventScroll: true, focusVisible: false });
+  return true;
 }
 
 /** 완료·닫기, 바깥 누르기, 아래로 끌기: 200ms 에 내려가며 닫힌다. Esc·Android 뒤로 가기(cancel)는 브라우저가 바로 닫는다. */
@@ -1871,10 +1886,10 @@ function wireSheet(d) {
     const key = d.id === "item-sheet" ? itemSheet.key : d.id === "custom-sheet" ? custom.key : "";
     // 내 시간표의 항목 시트는 연 행(또는 격자의 칸)을 다시 그렸으면 같은 항목의 것으로, 항목을 뺐으면 '과목 추가'로
     const sel = !key ? "" : opener && opener.dataset.key ? `#wk [data-key="${CSS.escape(key)}"]` : `#items [data-item="${CSS.escape(key)}"]`;
-    const again = (...sels) => sels.some((x) => { const el = x && document.querySelector(x); if (el) el.focus({ preventScroll: true }); return !!el; });
-    if (opener && opener.isConnected && !opener.closest("[hidden]")) opener.focus({ preventScroll: true });
-    else if (d.id === "course-sheet") focusRow(id, ".course-hit");
-    else if (d.id === "rules-sheet") $("open-rules").focus({ preventScroll: true });
+    const again = (...sels) => sels.some((x) => x && focusTo(document.querySelector(x)));
+    if (opener && opener.isConnected && !opener.closest("[hidden]")) focusTo(opener);
+    else if (d.id === "course-sheet") { if (focusRow(id, ".course-hit")) focusTo(document.activeElement); }
+    else if (d.id === "rules-sheet") focusTo($("open-rules"));
     else if (d.id === "item-sheet" || d.id === "custom-sheet") again(sel, '#items [data-add="course"]');
     else if (d === addSheet) again('#items [data-add="course"]'); // 넣고 빼는 동안 항목 목록을 다시 그렸다
     // 보는 동안 졸업 요건 탭을 다시 그렸다(gradRefresh, 요건 시트의 체크): 로드맵의 공유, 학기 이름, 자리 칸(체크해서 그 자리가 없어졌으면 그 학기 이름으로). 로드맵을 크게 보는 중이면 판은 #view-rmap 에 있다
@@ -4818,7 +4833,7 @@ function refillTtList(focusSel) {
   const a = document.activeElement, keep = !focusSel && a && $("tl-rows").contains(a) ? ttListSel(a) : null;
   renderTtList();
   const sel = focusSel || keep;
-  if (sel) $("tl-rows").querySelector(sel)?.focus({ preventScroll: true });
+  if (sel) focusTo($("tl-rows").querySelector(sel));
 }
 const ttListSel = (el) => (["ttMore", "tt", "ttNew", "semToggle"].map((k) => [k, el.dataset[k]]).filter(([, v]) => v !== undefined)
   .map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${CSS.escape(v)}"]`)[0] || null);
@@ -11251,7 +11266,7 @@ $("gm-ok").addEventListener("click", () => {
   setGrad({ manual: [...g.manual, { id, name, credits: Number($("gm-credit").value) || 3, cls: $("gm-cls").value, term: $("gm-term").value }] });
   gmSheet.returnTo = null;
   closeSheet(gmSheet);
-  renderGrad().then(() => { $("grad-body").querySelector('[data-gk="gm"]')?.focus({ preventScroll: true }); announce(`${name} 넣었어요`); });
+  renderGrad().then(() => { focusTo($("grad-body").querySelector('[data-gk="gm"]')); announce(`${name} 넣었어요`); });
 });
 
 // 탭 안의 누름과 바꿈(다시 그려도 그대로인 바깥 요소에 한 번)
@@ -12563,7 +12578,7 @@ function paintFriends(fresh = false) {
     L.blocked.length ? section("차단한 사람", 0, card(L.blocked.map((p) => h("div", { class: "fr-row" }, who(p), h("span", { class: "acts" }, act("unblock", p, "풀기")))))) : null,
   ].filter(Boolean));
   if (two) paintFrPane({ fresh });
-  if (had) box.querySelector(`[data-frk="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
+  if (had) focusTo(box.querySelector(`[data-frk="${CSS.escape(had)}"]`)); // 돌아와서 다시 받을 때도 없던 테두리가 생기지 않게
   if (frPending && !frStarting && !document.querySelector("dialog[open]")) { // 초대 링크로 열었다: 로그인·닉네임 뒤 묻는다
     const handle = frPending;
     frPending = "";
@@ -12638,7 +12653,7 @@ $("friends-body").addEventListener("click", (e) => {
       frStarting = false;
       announce(`닉네임 ${handleText(p)}`);
       if (screen !== "friends") return;
-      $("friends-body").querySelector('[data-frk="add"]')?.focus({ preventScroll: true });
+      focusTo($("friends-body").querySelector('[data-frk="add"]'));
       if (frPending) paintFriends();
     }).finally(() => { frStarting = false; });
     return;
@@ -12697,7 +12712,11 @@ $("fra-send").addEventListener("click", () => {
   const text = $("fra-handle").value.trim();
   if (!text || $("fra-send").disabled) { $("fra-handle").focus(); return; }
   frRequest(text, (code) => { frAddError(FR_ADD_ERR[code] || "요청을 보낼 수 없어요"); $("fra-handle").focus(); announce(FR_ADD_ERR[code] || "요청을 보낼 수 없어요", "alert"); },
-    (r) => { closeSheet($("fr-add")); showSnackbar(r && r.accepted ? "친구가 됐어요" : "요청을 보냈어요"); });
+    (r) => {
+      $("fr-add").returnTo = $("friends-body").querySelector('[data-frk="add"]'); // 목록을 다시 그려서 연 단추가 사라졌다
+      closeSheet($("fr-add"));
+      showSnackbar(r && r.accepted ? "친구가 됐어요" : "요청을 보냈어요");
+    });
 });
 // 초대 링크 보내기(11/15 사용자: 시간표 공유처럼 아래에서 올라오는 공유 시트로): 친구 추가 팝업을 닫고 공유 시트를 친구 초대 꼴로 연다. 닫으면 초점은 친구 탭의 '친구 추가'
 $("fra-invite").addEventListener("click", () => {
@@ -14423,14 +14442,14 @@ function focusAfter(name, dir, from) {
     if (!splitAdd()) return;
   }
   const ok = (el) => !!el && el.isConnected && el.getClientRects().length > 0 && $(viewOf(name)).contains(el); // 안 보이는 것은 뺀다(창을 좁혀 사라진 '크게 보기'도)
-  const h1 = () => $(h1Of(name)).focus({ preventScroll: true });
+  const h1 = () => focusTo($(h1Of(name)));
   const opener = relive(openers[`${tab}:${from}`], name), last = relive(lastFocus[tab], name);
   if (dir === "forward" && name === "add" && splitAdd() && finePointer.matches && !addQ.disabled) addQ.focus({ preventScroll: true });
-  else if (dir === "forward" && name === "rmap") $("view-rmap").querySelector(".back").focus({ preventScroll: true });
+  else if (dir === "forward" && name === "rmap") focusTo($("view-rmap").querySelector(".back"));
   else if (dir === "forward") h1();
-  else if (dir === "tab") { if (ok(last) && !(coarsePointer.matches && typingField(last))) last.focus({ preventScroll: true }); else h1(); }
-  else if (ok(opener)) opener.focus({ preventScroll: true });
-  else if (name === "input") $("run").focus({ preventScroll: true });
+  else if (dir === "tab") { if (ok(last) && !(coarsePointer.matches && typingField(last))) focusTo(last); else h1(); }
+  else if (ok(opener)) focusTo(opener);
+  else if (name === "input") focusTo($("run"));
   else h1();
 }
 /** 그 요소가 있던 목록을 다시 그렸으면(내 시간표의 항목 목록은 돌아올 때마다 새로 만든다) 같은 일을 하는 새 요소: id, 없으면 첫 data-* 값이 같은 것 */
