@@ -375,7 +375,8 @@ def test_admin_status():
         pytest.skip("node 없음")
     js = (ROOT / "web" / "js" / "admin-status.js").read_text(encoding="utf-8")
     flows = {p.name for p in (ROOT / ".github" / "workflows").glob("*.yml")}
-    later = {"ios-release.yml"}  # 아이폰 앱 올리기: 아직 돌린 적이 없어 '결과 모름'만 보인다. 처음 돌린 뒤 화면에 넣고 여기서 뺀다
+    later = {"ios-release.yml",  # 아이폰 앱 올리기: 아직 돌린 적이 없어 '결과 모름'만 보인다. 처음 돌린 뒤 화면에 넣고 여기서 뺀다
+             "sync-due.yml"}  # 편람을 받을 때인지만 본다. 이것이 멈추면 화면에는 '편람 갱신한 지 하루 넘음'이 뜬다
     assert set(re.findall(r'"([\w-]+\.yml)"', js)) == flows - later  # 자동 작업이 늘거나 이름이 바뀌면 화면도 고친다
     assert not re.search(r"[Aa]uthorization|token\b", js)
     run = subprocess.run(["node", str(ROOT / "tests" / "admin_status_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
