@@ -11581,13 +11581,14 @@ function acctSet(u, said = "로그인했어요") {
   const was = acctUser ? acctUser.uid : null;
   acctUser = u;
   if (!u || u.uid !== frFor) { fr = null; frForget(); } // 다른 사람이 됐다: 친구 목록과 들고 있던 친구 시간표를 비운다
+  if (!u || u.uid !== rsFor) rsPut(null); // 이용 제한도
   if (!u || u.uid !== gradChoiceFor) { gradChoice = null; gradChoiceFor = ""; }
   frShareCheck();
   paintAccountValue();
   paintFriendTab();
-  if (screen === "account") renderAccount();
+  if (screen === "account") { renderAccount(); rsCheck(); }
   if (screen === "friends") renderFriends();
-  if (screen === "info") renderInfo(); // 계정 카드의 계정 삭제 줄(134판)
+  if (screen === "info") { renderInfo(); rsLoad(); } // 계정 카드의 계정 삭제 줄(134판), 이용 제한(210판)
   if (u && screen === "login") { store.set(LOGIN_ASKED, true); afterLogin(); acctSaid(said); } // 로그인 처음 화면에서 로그인했다: 다음으로
   else if (screen === "login") renderLogin(); // 로그인 모듈이 왔다(구글 단추가 바로 일한다)
   if (u && u.uid !== was) {
@@ -12050,7 +12051,8 @@ function renderAccount() {
     // 졸업 요건 정보 동기화(178·181판): 시행일부터 동기화 줄 아래 같은 카드에 스위치 줄. 이 기기에서 고른 값(묻기에서 고른 것)이 그대로 보인다
     const gradRow = gradSyncOn() ? [frSwitch("acct-grad", "졸업 요건 정보도 동기화", "이 기기의 성적과 TEPS 점수, 학과와 학번 등",
       gradChoiceFor === u.uid && gradChoice === "sync", { "data-acct": "grad" })] : [];
-    box.replaceChildren(
+    const limited = rsCard("rs-t-account", { "data-acct": "rename" }); // 이용 제한 알림(210판)은 첫 카드
+    box.replaceChildren(...(limited ? [limited] : []),
       h("div", { class: "card info-list" }, h("div", { class: "acct-me" }, h("span", { class: "mail" }, acctName(u)),
         isApple(u) ? h("span", { class: "acct-only" }, LOGIN_BTN.apple.where) : null, u.school ? h("span", { class: "tag" }, SCHOOL_TAG) : null)),
       card(h("button", { type: "button", class: "info-row", "data-acct": "sync" }, h("span", {}, "동기화"),
@@ -12083,6 +12085,7 @@ function onAcctClick(e) {
   const k = b.dataset.acct;
   if (k === "sync") { syncNow().then(() => announce(acctSyncText())); return; } // 누른 뒤 바뀐 값(방금·맞추지 못했어요)을 읽는다(131판)
   if (k === "admin") { openAdmin(b); return; } // 관리자 화면(웹만, 백엔드 update140)
+  if (k === "rename") { openNickPop(b); return; } // 이용 제한 알림의 새 닉네임 정하기(210판)
   if (k === "delete") { askDelete(b); return; }
   if (k !== "signout") return;
   $("ao-wipe").checked = false; // 처음 꺼짐
@@ -12150,7 +12153,7 @@ let cutAsking = false, cutTimer = 0, cutLogin = false;
 let cutTill = SHELL === "ios" && store.get("signedIn", null) ? Date.now() + 4000 : 0;
 const cutWait = () => Date.now() < cutTill;
 // 로그인해야 쓰는 것의 시트와 팝업: 로그아웃되면 닫는다. 친구 시간표와 친구에게 보이는 내 시간표는 친구 탭의 첫 화면(로그인 카드)으로
-const ACCT_SHEETS = ["fr-menu", "frc-pop", "fr-ask", "rp-sheet", "fr-add", "fr-nick-pop", "fr-invite-ask", "qr-pop", "acct-out", "acct-del", "grad-ask", "grad-off", "school-ask"]
+const ACCT_SHEETS = ["fr-menu", "frc-pop", "fr-ask", "rp-sheet", "fr-add", "fr-nick-pop", "fr-invite-ask", "rs-pop", "qr-pop", "acct-out", "acct-del", "grad-ask", "grad-off", "school-ask"]
   .map((id) => `#${id}[open]`).join(", ");
 async function cutCheck() {
   if (cutAsking || !acct) return;
@@ -12386,7 +12389,9 @@ async function frLoad() {
   if (!syncLib) syncLib = await import("./sync.js").catch(() => null);
   const uid = acctUser.uid;
   // 받지 못한 목록을 빈 목록으로 보이지 않는다(132판). 기기 저장소를 주면 친구 줄마다 내가 붙인 이름 alias(update166, 친구가 닉네임을 바꿨으면 지운다)
-  const [profile, list] = await Promise.all([acct.profile(), acct.friends({ store: syncStore })]);
+  // 이용 제한도 같이 받는다: 알림 카드가 나중에 끼어들면 줄이 밀려 잘못 누른다(210판)
+  const [me, list] = await Promise.all([acct.profile(), acct.friends({ store: syncStore }), rsLoad()]);
+  const profile = await rsMatch(me);
   if (!acctUser || acctUser.uid !== uid) return null;
   fr = { profile, list };
   for (const id of frKept.keys()) if (!friendPerson(id)) frKept.delete(id); // 상대가 끊었으면 들고 있던 시간표도 버린다
@@ -12535,6 +12540,7 @@ function paintFriends(fresh = false) {
           h("span", { class: "k" }, "내 닉네임"), h("span", { class: "n" }, ...handleNodes(fr.profile))),
         h("button", { type: "button", class: "icon-btn fr-copy", "data-fr": "copy", "data-frk": "copy", "aria-label": "닉네임 복사" }, icon(COPY_ICON, 20))),
       h("button", { type: "button", class: "btn-text with-ic fr-add-btn", "data-fr": "add", "data-frk": "add", "aria-haspopup": "dialog" }, icon(I.plus, 20), "친구 추가")),
+    rsCard("rs-t-friends", { "data-fr": "nick", "data-frk": "rename" }),
     card([h("button", { type: "button", class: "info-row", "data-fr": "preview", "data-frk": "preview" }, h("span", {}, "친구에게 보이는 내 시간표"),
       hid ? h("span", { class: "v" }, `숨긴 항목 ${hid}`) : null, icon(I.right, 20))]),
     L.incoming.length ? section("받은 요청", L.incoming.length, card(L.incoming.map((p) => h("div", { class: "fr-row" }, who(p),
@@ -12550,9 +12556,12 @@ function paintFriends(fresh = false) {
   if (frPending && !frStarting && !document.querySelector("dialog[open]")) { // 초대 링크로 열었다: 로그인·닉네임 뒤 묻는다
     const handle = frPending;
     frPending = "";
-    $("fri-title").textContent = `${handle}에게 친구 요청을 보낼까요?`;
-    $("fr-invite-ask").dataset.handle = handle;
-    openSheet($("fr-invite-ask"), $("friends-title"));
+    const ask = () => {
+      $("fri-title").textContent = `${handle}에게 친구 요청을 보낼까요?`;
+      $("fr-invite-ask").dataset.handle = handle;
+      openSheet($("fr-invite-ask"), $("friends-title"));
+    };
+    if (!rsGate($("friends-title"), ask)) ask();
   }
 }
 const COPY_ICON = '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>';
@@ -12574,19 +12583,20 @@ $("friends-body").addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
   if (e.target.id === "fr-nick" && !$("fr-start").disabled) { e.preventDefault(); $("fr-start").click(); }
 });
-/** 친구 일 하나: 부르고 다시 받아 그린다. fail: 까닭을 모르는 실패의 스낵바 글(함수면 스낵바 대신 그것을 부른다) */
-async function frDo(fn, done, fail) {
+/** 친구 일 하나: 부르고 다시 받아 그린다. fail: 까닭을 모르는 실패의 스낵바 글(함수면 스낵바 대신 그것을 부른다). from: 누른 단추(이용 제한 팝업을 닫으면 돌아갈 곳) */
+async function frDo(fn, done, fail, from = null) {
   if (frBusy) return false;
   frBusy = true;
   let ok = true;
   try {
     const r = await fn();
     await frLoad().catch(() => null);
-    if (screen === "friends") paintFriends();
+    rsPaint();
     if (done) done(r);
   } catch (e) {
     ok = false;
-    if (typeof fail === "function") fail(e); else showSnackbar(FR_ERR[e && e.code] || fail);
+    if (e && e.code === "HELD") rsCaught(e, from);
+    else if (typeof fail === "function") fail(e); else showSnackbar(FR_ERR[e && e.code] || fail);
   }
   frBusy = false;
   return ok;
@@ -12595,7 +12605,7 @@ async function frDo(fn, done, fail) {
  *  153판), 전에 끈 값은 그대로 둔다(화면에서 고르는 칸을 뺐다) */
 function saveNick(input, err, done) {
   const nick = input.value.trim();
-  if (syncLib && syncLib.nickProblem(nick)) { nickError(input, err); return Promise.resolve(false); }
+  if (nick === acct.TEMP_NICK || (syncLib && syncLib.nickProblem(nick))) { nickError(input, err); return Promise.resolve(false); }
   return frDo(async () => { const p = await acct.setNick(nick, {}); syncNow(); return p; }, done,
     (e) => { if (e && e.code === "BAD_NICK") nickError(input, err); else showSnackbar(FR_ERR[e && e.code] || "닉네임을 정하지 못했어요"); });
 }
@@ -12606,6 +12616,7 @@ $("friends-body").addEventListener("click", (e) => {
   const k = b.dataset.fr, uid = b.dataset.uid;
   const person = () => (fr ? Object.values(fr.list).flat() : []).find((p) => p.uid === uid);
   if (k === "retry") { renderFriends(); return; }
+  if ((k === "add" || k === "accept" || k === "nick") && rsGate(b, () => rsLive(b)?.click())) return; // 정지된 동안 안 되는 것(210판)
   if (k === "start") {
     // 처음 한 번: 닉네임을 정하면 그대로 친구 화면(11/17 사용자 '닉네임 입력하고 나서 바로 친구에게 보일 시간표 띄우지 말고 그냥 친구 탭이 기본으로 나오게'.
     // 134판은 미리보기를 한 번 열었다. 친구에게 보이는 것은 이 처음 화면의 '친구에게 보이는 것' 카드가 알리고, 미리보기는 '친구에게 보이는 내 시간표' ›).
@@ -12631,7 +12642,7 @@ $("friends-body").addEventListener("click", (e) => {
   if (k === "nick") { openNickPop(b); return; }
   if (k === "copy") { copyText(handleText(fr.profile)).then((ok) => showSnackbar(ok ? "닉네임을 복사했어요" : "복사하지 못했어요")); return; }
   const p = person();
-  if (k === "accept") frDo(() => acct.accept(uid), () => showSnackbar("친구가 됐어요"), "요청을 수락하지 못했어요");
+  if (k === "accept") frDo(() => acct.accept(uid), () => showSnackbar("친구가 됐어요"), "요청을 수락하지 못했어요", b);
   else if (k === "decline") frDo(() => acct.decline(uid), null, "요청을 거절하지 못했어요"); // 거절한 것은 알리지 않는다(상대에게도)
   else if (k === "cancel") frDo(() => acct.cancel(uid), () => announce(`${handleText(p)} 요청을 취소했어요`), "요청을 취소하지 못했어요");
   else if (k === "unblock") frDo(() => acct.unblock(uid), () => announce(`${handleText(p)} 차단을 풀었어요`), "차단을 풀지 못했어요");
@@ -12689,17 +12700,18 @@ $("fri-send").addEventListener("click", () => {
   frRequest(text, (code) => showSnackbar(FR_ADD_ERR[code] || "요청을 보낼 수 없어요"), (r) => showSnackbar(r && r.accepted ? "친구가 됐어요" : "요청을 보냈어요"));
 });
 // 내 닉네임 팝업(153판, 11/17 사용자 '닉네임을 바꿔도 번호는 그대로 문구 삭제', '번호바꾸기 부탁 삭제 -> 개인적으로 아는 사람만 바꿔줄 거임', '학교계정보이기 삭제'):
-// 닉네임 칸과 오른쪽 글자 수 '2/12'만, [닫기] [저장]. 바꾸는 횟수는 백엔드가 막는다
+// 닉네임 칸과 오른쪽 글자 수 '2/12'만, [닫기] [저장]. 바꾸는 횟수는 백엔드가 막는다. 관리자가 붙인 임시 닉네임이면 칸을 비워 둔다(210판)
 function openNickPop(opener) {
-  const p = fr && fr.profile;
-  if (!p) return;
+  const p = rsMine();
+  if (!p && !rsNow()) return;
+  const nick = p && p.nick !== acct.TEMP_NICK ? p.nick : "";
   $("frn-body").replaceChildren(
     h("div", { class: "tn-field" }, h("label", { class: "field-label", for: "frn-nick" }, "닉네임"),
-      h("input", { class: "text-input", id: "frn-nick", type: "text", maxlength: String(NICK_MAX), autocomplete: "off", enterkeyhint: "done", value: p.nick,
+      h("input", { class: "text-input", id: "frn-nick", type: "text", maxlength: String(NICK_MAX), autocomplete: "off", enterkeyhint: "done", value: nick,
         "aria-describedby": "frn-help frn-err" }),
-      h("p", { class: "nick-help", id: "frn-help" }, h("span", { id: "frn-count" }, `${p.nick.length}/${NICK_MAX}`)),
+      h("p", { class: "nick-help", id: "frn-help" }, h("span", { id: "frn-count" }, `${nick.length}/${NICK_MAX}`)),
       h("p", { class: "error-line", id: "frn-err", hidden: true }, "사용할 수 없는 닉네임이에요")));
-  $("frn-save").disabled = false;
+  $("frn-save").disabled = !nick;
   openSheet($("fr-nick-pop"), opener);
 }
 $("frn-body").addEventListener("input", (e) => { if (e.target.id === "frn-nick") nickInput(e.target, $("frn-count"), $("frn-err"), $("frn-save")); });
@@ -12709,11 +12721,136 @@ $("frn-body").addEventListener("keydown", (e) => {
   if (!$("frn-save").disabled) $("frn-save").click();
 });
 $("frn-save").addEventListener("click", () => {
-  const input = $("frn-nick"), p = fr && fr.profile;
-  if (!input || !p) return;
-  if (input.value.trim() === p.nick) { closeSheet($("fr-nick-pop")); return; } // 바꾼 것이 없다
-  saveNick(input, $("frn-err"), (q) => { closeSheet($("fr-nick-pop")); announce(`닉네임 ${handleText(q)}`); });
+  const input = $("frn-nick"), p = rsMine(), d = $("fr-nick-pop");
+  if (!input) return;
+  if (p && input.value.trim() === p.nick && p.nick !== acct.TEMP_NICK) { closeSheet(d); return; } // 바꾼 것이 없다
+  saveNick(input, $("frn-err"), (q) => {
+    const say = () => announce(`닉네임 ${handleText(q)}`);
+    if (!d.open) { say(); return; }
+    // 목록을 다시 그려서 연 단추가 사라졌다: 초점은 새로 그린 내 닉네임, 계정 화면이면 제목(210판). 읽기는 팝업이 닫힌 뒤에(열린 팝업 밖은 읽히지 않는다)
+    d.returnTo = screen === "account" ? $("account-title") : $("friends-body").querySelector('[data-frk="nick"]');
+    d.addEventListener("close", say, { once: true });
+    closeSheet(d);
+  });
 });
+
+// 이용 제한 알림(디자인 210판, 글은 라이팅 12/17, 법무와 백엔드 12/17 account.restriction): 관리자가 닉네임을 임시 닉네임으로 바꿨거나 이용을 정지한 본인에게만 친구 화면의 내 닉네임 아래와
+// 계정 화면의 첫 카드로 무엇이 언제까지 안 되는지, 사유, 이의를 보낼 주소를 보인다. 메일은 따로 보내지 않아서(이 알림이 없는 옛 판만 예외, docs/account.md) 본인이 알 길은 이것뿐이다. 정지된 동안 안 되는 것(친구 추가, 요청 수락, 닉네임
+// 바꾸기, 닉네임 신고)은 흐리게 하지 않고, 누르면 하던 일 대신 같은 글이 팝업으로 뜬다. 임시 닉네임만이면 카드의 새 닉네임 정하기로 바로 바꾼다. 켜는 날(12/31)은 account.js 에 있다
+let rs = null; // { rename(임시 닉네임이고 새로 정하지 않았다), hold(정지된 동안), why(이용약관 제6조의 몇 호), until } | null
+let rsFor = "", rsMe = null; // 그것을 받은 계정(uid)과 그 닉네임(친구 목록을 아직 안 받았을 때 쓴다)
+let rsTimer = 0, rsBusy = false, rsAsk = null, rsDrawn = ""; // rsAsk: 묻는 중인 것 { uid, p }, rsDrawn: 마지막으로 그린 카드의 내용(rsKey)
+/** 내 닉네임 { nick, tag }. 아직 모르면 null */
+const rsMine = () => (fr && acctUser && frFor === acctUser.uid ? fr.profile : rsMe);
+/** 지금 알릴 것. 정지가 끝났으면 다시 묻기 전이라도 뺀다 */
+function rsNow() {
+  if (!rs) return null;
+  const hold = rs.hold && Date.parse(rs.until) > Date.now();
+  return hold || rs.rename ? { ...rs, hold } : null;
+}
+const rsHeld = () => !!rsNow()?.hold;
+const rsKey = () => JSON.stringify([rsNow(), rs && rsMine()]);
+function rsPut(r) {
+  clearTimeout(rsTimer);
+  rs = r;
+  rsFor = acctUser ? acctUser.uid : "";
+  if (!r) rsMe = null;
+  else if (r.hold) rsTimer = setTimeout(rsCheck, Math.min(Math.max(0, Date.parse(r.until) - Date.now()) + 500, 864e5)); // 정지가 끝나면 카드를 지운다. 하루가 넘게 남았으면 하루 뒤에 다시
+}
+/** 묻는다(제한이 없는 계정은 account 가 하루에 한 번만 서버에 묻는다). 못 받으면 알던 것 그대로. 묻는 중이면 그 답을 같이 쓴다(앱으로 돌아오면 친구 목록도 같은 때에 묻는다) */
+function rsLoad() {
+  const u = acctUser;
+  if (!u || !acct || typeof acct.restriction !== "function") return Promise.resolve();
+  if (rsAsk && rsAsk.uid === u.uid) return rsAsk.p;
+  const ask = { uid: u.uid, p: acct.restriction({ store: syncStore }).catch(() => undefined).then((r) => {
+    if (rsAsk === ask) rsAsk = null;
+    if (r !== undefined && acctUser && acctUser.uid === u.uid) rsPut(r);
+  }) };
+  rsAsk = ask;
+  return ask.p;
+}
+/** 앱을 켜 둔 사이에 바뀐 닉네임과 제한을 맞춘다. p: 지금 아는 내 닉네임. 맞는 닉네임을 준다 */
+async function rsMatch(p) {
+  const temp = !!p && p.nick === acct.TEMP_NICK;
+  if (temp && !(rs && rs.rename)) await rsLoad(); // 닉네임이 먼저 바뀌어 왔다
+  else if (rs && (!p || (rs.rename && !temp))) return (await acct.profile().catch(() => null)) || p; // 화면은 옛 닉네임을 보이고 있다
+  return p;
+}
+/** 다시 묻고 달라졌으면 그린다: 계정 화면을 열 때, 두 화면으로 돌아왔을 때, 막힌 것을 눌렀을 때, 정지가 끝날 때 */
+async function rsCheck() {
+  if (!acctUser || !acct) return;
+  const uid = acctUser.uid;
+  await rsLoad();
+  const list = fr, p = await rsMatch(rsMine());
+  if (!acctUser || acctUser.uid !== uid) return;
+  if (list && list === fr) fr.profile = p; else if (rs) rsMe = p;
+  if (rsKey() !== rsDrawn) rsPaint();
+}
+function rsPaint() {
+  if (screen === "friends") paintFriends();
+  else if (screen === "account") renderAccount();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && (screen === "account" || screen === "friends")) rsCheck(); });
+/** 알림의 글: 제목 두 덩이(좁으면 둘 사이에서 줄을 바꾼다)와 본문 */
+function rsWords(r) {
+  const two = (a, b) => [h("span", {}, a), " ", h("span", {}, b)];
+  if (!r.hold) return [two("닉네임이", "임시 닉네임으로 바뀌었어요"), ""];
+  const d = new Date(r.until), cant = "친구 추가, 요청 수락, 닉네임 변경과 신고를 할 수 없어요";
+  return [two(`${d.getMonth() + 1}월 ${d.getDate()}일 ${hm(d.getHours() * 60 + d.getMinutes())}까지`, "친구 기능 일부가 정지됐어요"),
+    r.rename ? `${cant}. 닉네임도 임시 닉네임으로 바뀌었고, 정지가 끝나면 새로 정할 수 있어요.` : cant];
+}
+/** 사유와 이의 제기. 메일 제목에 닉네임#번호를 넣는다: Apple 계정은 메일이 없어서 누가 보냈는지 알 길이 없다 */
+function rsList(r) {
+  const mail = `mailto:${DEV_MAIL}?subject=${encodeURIComponent(["[이용 제한]", rsMine() && `닉네임 ${handleText(rsMine())}`].filter(Boolean).join(" "))}`;
+  return h("dl", { class: "rs-list" },
+    h("dt", {}, "사유"), h("dd", {}, acct.RESTRICT_WHY[r.why - 1], h("a", { class: "rs-rule", href: `${TERMS_URL}#a6`, target: "_blank", rel: "noopener" }, `이용약관 제6조 ${r.why}호`)),
+    h("dt", {}, "이의 제기"), h("dd", {}, h("a", { href: mail }, DEV_MAIL)));
+}
+/** 첫 카드. 알릴 것이 없으면 null. attrs: 새 닉네임 정하기 단추에 붙일 것(화면마다 누른 것을 듣는 이름이 다르다) */
+function rsCard(id, attrs) {
+  const r = rsNow();
+  rsDrawn = rsKey();
+  if (!r) return null;
+  const [title, body] = rsWords(r);
+  return h("section", { class: "card rs-card", "aria-labelledby": id }, h("h2", { class: "rs-title", id }, title), body ? h("p", { class: "rs-body" }, body) : null, rsList(r),
+    r.hold ? null : h("button", { type: "button", class: "btn-secondary", "aria-haspopup": "dialog", ...attrs }, "새 닉네임 정하기"));
+}
+/** 정지된 동안 안 되는 것을 눌렀을 때의 팝업. 열린 시트와 메뉴는 닫는다. 닫으면 초점은 opener, 없으면 화면 제목 */
+function rsShow(opener) {
+  const r = rsNow(), below = topSheet();
+  if (!r || !r.hold) return;
+  const [title, body] = rsWords(r);
+  $("rs-title").replaceChildren(...title);
+  $("rs-text").textContent = body;
+  $("rs-body").replaceChildren($("rs-text"), rsList(r));
+  if (below) below.returnTo = null;
+  openSheet($("rs-pop"), opener || $(screen === "account" ? "account-title" : "friends-title"));
+}
+/** 목록을 다시 그렸으면 새로 그린 그 단추 */
+const rsLive = (el) => (!el || el.isConnected ? el : el.dataset.frk ? $("friends-body").querySelector(`[data-frk="${CSS.escape(el.dataset.frk)}"]`) : null);
+/** 정지된 동안 안 되는 것을 눌렀다: 다시 물어 그대로면 팝업을 띄우고, 그사이 풀렸으면 누른 일(run)을 한다. 답이 1.5초 안에 안 오면 알던 대로. 정지되지 않았으면 false: 부른 쪽이 그대로 한다 */
+function rsGate(opener, run) {
+  if (!rsHeld()) return false;
+  if (rsBusy) return true;
+  rsBusy = true;
+  const at = screen;
+  Promise.race([rsCheck(), sleep(1500)]).catch(() => null).then(() => {
+    rsBusy = false;
+    if (screen !== at) return; // 기다리는 사이에 떠났다
+    if (rsHeld()) rsShow(rsLive(opener)); else run();
+  });
+  return true;
+}
+/** 켜 둔 사이에 정지되어 서버가 막았다(HELD): 못 했다는 글 대신 그 팝업을 띄우고 카드를 더한다. from: 누른 단추(사파리는 누른 단추에 초점을 주지 않는다). 팝업에서 눌렀으면 그 팝업을 연 단추 */
+async function rsCaught(e, from = null) {
+  const d = topSheet(), opener = d ? d.returnTo : from;
+  const put = () => rsPut({ rename: !!rs && rs.rename, hold: true, why: e.why, until: e.until });
+  put();
+  await Promise.race([rsCheck(), sleep(1500)]).catch(() => null); // 닉네임도 바뀌었는지
+  if (!rsHeld()) put(); // 막히기 전에 묻던 답이 이제 왔다
+  if (rsKey() !== rsDrawn) rsPaint(); // 1.5초 안에 답이 안 왔다
+  rsShow(rsLive(opener));
+}
 
 // 친구 시간표(하위 화면 'friend', 130판 FriendTimetable): 상단 바 '민지#0420'·⋯, 학기(친구가 대표 시간표를 둔 학기만. 처음은 앱의 학기, 없으면 가장 가까운 학기)와 '대표 시간표',
 // 읽기만 하는 격자(친구의 일정은 이름·시간만, 숨긴 것은 회색 칸). 그 학기에 보일 시간표가 없으면 '이 학기 시간표가 없어요'(끈 것을 알리지 않는다)
@@ -13040,6 +13177,7 @@ $("fr-menu").addEventListener("click", (e) => {
   const k = b.dataset.fm, p = friendPerson(frView.uid);
   if (!p) return;
   if (k === "report") { // 시행일 전에는 메일 앱(mailto)
+    if (rsGate($("friend-more"), () => { if ($("fr-menu").open) openReport(p); })) return; // 정지된 동안 안 된다(210판)
     if (reportOn()) openReport(p); else location.href = acct.reportLink(p);
     return;
   }
@@ -13115,7 +13253,8 @@ $("rp-send").addEventListener("click", async () => {
     if (!e || e.code !== "ALREADY") {
       b.removeAttribute("aria-busy");
       rpSync();
-      if (d.open && rpFor === who) { $("rp-err").hidden = false; announce("신고하지 못했어요", "alert"); }
+      if (e && e.code === "HELD") rsCaught(e); // 켜 둔 사이에 정지됐다(210판)
+      else if (d.open && rpFor === who) { $("rp-err").hidden = false; announce("신고하지 못했어요", "alert"); }
       return;
     }
     said = "이미 신고했어요";
@@ -14171,7 +14310,7 @@ function showView(name, dir, extra = {}) {
     }
     if (name === "add") renderAdd();
     if (mineShown()) renderMine();
-    if (name === "info") { renderInfo(); loadTesters(); }
+    if (name === "info") { renderInfo(); loadTesters(); rsLoad(); } // 이용 제한을 미리 물어 둔다: 계정 화면을 열면 알림 카드가 처음부터 있다(210판)
     if (name === "map") renderFullMap();
     if (name === "page") renderPage();
     if ((from === "grad" || from === "rmap") && name !== "grad" && name !== "rmap" && rmm) { rmDrop(false); rmPick(null); } // 들고 있던 과목은 내려놓는다. 로드맵의 아래 판은 모달이 아니라 열린 채 떠날 수 있다: 남으면 다른 화면의 밀어 넘기기와 뒤로 가기, 켤 때 알림이 막힌다
@@ -14182,7 +14321,7 @@ function showView(name, dir, extra = {}) {
     if (name === "grad" && from !== "rmap") renderGrad(); // 크게 보기에서 돌아오면 판만 제자리로: 보는 동안 바뀐 것은 이미 그려 두었다
     if (name === "rmap") { renderRmFull(); if (from !== "grad") renderGrad(); }
     if (name === "notify") renderNotify();
-    if (name === "account") renderAccount();
+    if (name === "account") { renderAccount(); rsCheck(); }
     if (name === "friends") renderFriends();
     if (name === "friend" || name === "frpv") frPut(""); // 넓은 화면의 오른쪽 칸에 가 있던 격자와 선택칸을 제 화면으로(다른 탭에 있는 동안 창이 좁아졌다)
     if (name === "friend") renderFriendTt(extra);
