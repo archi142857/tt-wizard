@@ -46,7 +46,7 @@ public final class NotifyCheck {
     private static String alerts(List<ClassAlerts.Alert> list) {
         List<String> out = new ArrayList<>();
         for (ClassAlerts.Alert a : list) {
-            out.add("{\"at\":" + q(when(a.at)) + ",\"depart\":" + q(when(a.depart)) + ",\"title\":" + q(a.title) + ",\"line\":" + q(a.line) + ",\"text\":" + q(a.text)
+            out.add("{\"at\":" + q(when(a.at)) + ",\"depart\":" + q(when(a.depart)) + ",\"head\":" + q(a.head) + ",\"title\":" + q(a.title) + ",\"line\":" + q(a.line) + ",\"text\":" + q(a.text)
                 + ",\"url\":" + q(a.url) + "}");
         }
         return "[" + String.join(",", out) + "]";
@@ -201,16 +201,17 @@ public final class NotifyCheck {
         List<WidgetData.Lesson> none0 = new ArrayList<>();
         o.append(",\"unknownWalk\":[").append(q(ClassAlerts.textOf(none0, new WidgetData.Lesson("유전학", "83동 201호", "req", 630, 705, 0, -1, true, 0))))
             .append(",").append(q(ClassAlerts.textOf(none0, new WidgetData.Lesson("유전학", "", "req", 630, 705, 0, -1, true, 0)))).append("]");
-        // 수업 알림의 제목|접힌 글|펼친 글(update220): 그날 첫 수업, 앞 수업에서, 지각, 강의실 글이 없음
+        // 수업 알림의 접힌 제목|펼친 제목|접힌 글|펼친 글(update220, update223): 그날 첫 수업, 앞 수업에서, 지각, 강의실 글이 없음, 걷는 시간을 모름
         List<WidgetData.Lesson> day0 = new ArrayList<>();
         day0.add(new WidgetData.Lesson("통계학", "25동 102호", "req", 540, 615, 0, 9, true, 0));
         day0.add(new WidgetData.Lesson("유전학", "83동 201호", "req", 630, 705, 0, 12, false, 0));
         day0.add(new WidgetData.Lesson("생화학 1", "301동 105호", "req", 720, 795, 0, 18, false, 3));
         day0.add(new WidgetData.Lesson("모임", "", "req", 900, 975, 0, 12, false, 0));
+        day0.add(new WidgetData.Lesson("물리학 1", "", "req", 1020, 1095, 0, -1, false, 0));
         o.append(",\"lines\":[");
         for (int i = 0; i < day0.size(); i++) {
             WidgetData.Lesson l = day0.get(i);
-            o.append(i == 0 ? "" : ",").append(q(ClassAlerts.titleOf(l) + "|" + ClassAlerts.lineOf(l) + "|" + ClassAlerts.textOf(day0, l)));
+            o.append(i == 0 ? "" : ",").append(q(ClassAlerts.headOf(l) + "|" + ClassAlerts.titleOf(l) + "|" + ClassAlerts.lineOf(l) + "|" + ClassAlerts.textOf(day0, l)));
         }
         o.append("]");
         // 편람 알림의 바뀐 것(update220): 제목|줄들. 그리고 조사
