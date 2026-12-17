@@ -167,7 +167,7 @@ def test_admin_core_surface():
     for name in ("state", "setPassword", "unlock", "lock", "reconnect", "changePassword", "retag", "reports", "closeReport", "orphans", "cleanOrphans",
                  "admins", "addAdmin", "removeAdmin", "resetPassword", "membersOpen", "members", "logs", "endSession", "deviceName",  # 명단과 기록(update195)
                  "reportsOf", "findMembers", "chores", "feedbackUse",  # 대시보드(update204)
-                 "restrict", "free"):  # 이용 제한(update216)
+                 "restrict", "free", "member"):  # 이용 제한(update216), 신고 줄에서 회원 고르기(update218)
         assert re.search(rf"export (?:async function|function|const) {name}\b", core), name
     assert 'name: "PBKDF2", hash: "SHA-256", salt: enc.encode(`ttw-admin:${uid}`), iterations: ROUNDS' in core and "const ROUNDS = 210000;" in core
     assert "const proof = await sha256(`${h}|${until}|${n}`);" in core
@@ -235,6 +235,8 @@ def test_admin_log_and_members():
                      ("async function readReports(", 'await noteFirst(ctx, "reports", who, n)'), ("export async function orphans(", 'await noteFirst(ctx, "orphans", "all", ')):
         body = core.split(fn)[1].split("\n}")[0]
         assert 0 < body.index("countOf(F, ") < body.index(line) < body.index("readDocs(F, "), fn
+    one = core.split("export async function member(")[1].split("\n}")[0]  # 회원 하나(update218): 셀 것이 없으니 남기고 읽는다
+    assert 'if (!membersOpen()) throw err("NOT_YET");' in one and 0 < one.index('await noteFirst(ctx, "members", "", 1)') < one.index("readDoc(F, ")
     assert core.count("return readReports(ctx, ") == 2 and 'F.where("target", "==", String(uid))), String(tag));' in core and ' : F.query(col, F.where("state", "==", "open")), "all");' in core
     # 화면: 시트를 닫거나 잠그면 명단이 사라지고, 잠그지 못했으면 잠갔다고 하지 않는다
     shut = ui[ui.index('sheet.addEventListener("close", () => {'):].split("\n  });")[0]
@@ -765,7 +767,7 @@ def test_restrictions_match():
     assert (y, m, d) == (2026, 12, 31)  # 처리방침과 이용약관 12/31 판 시행일. 시행일이 밀리면 같이 민다(법무 12/17)
     nick = re.search(r'export const TEMP_NICK = "(.+?)";', acc).group(1)
     assert re.search(r"function tempNick\(\) \{\s*return '(.+?)';\s*\}", rules).group(1) == nick == "임시 닉네임"
-    assert 'import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, FEEDBACK_HOURLY } from "./account.js";' in core and nick not in core.split("\nimport ")[1]
+    assert 'import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, RESTRICT_WHY, FEEDBACK_HOURLY } from "./account.js";' in core and "export { limitsOn, TEMP_NICK, RESTRICT_WHY };" in core and nick not in core.split("\nimport ")[1]
     days = json.loads(re.search(r"export const HOLD_DAYS = (\[.+?\]);", core).group(1))
     assert days == [7, 30] and f"d.days in {days}" in rules
     assert "return n is int && n >= 1 && n <= 6;" in rules and "why < 1 || why > 6" in core  # 이용약관 제6조의 호
@@ -783,6 +785,34 @@ def test_restrictions_match():
     assert "(isMe(uid) && !existsAfter(profilePath(uid)))" in block  # 본인은 계정을 지울 때만 지운다
     assert acc.count("await heldBy(") == 3 and acc.count("throw held(now)") == 1 and 'err("HELD", { until: now.until, why: now.why, cause })' in acc
     assert 'last.delete(F.doc(db, "restrictions", uid));' in acc and "restrictSeen" in acc
+
+
+def test_admin_limit_card():
+    """관리자 화면의 이용 제한 카드(update218, 디자인 211판, 사용자 12/17 '이대로'). 눌러 보는 것은 공유 폴더의 대역으로 한다(docs/account.md '대시보드')"""
+    ui = (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
+
+    def fn(head):
+        assert ui.count(head) == 1, head
+        return ui[ui.index(head):].split("\n}")[0]
+    # 회원 탭의 새 자리는 명단이 열린 뒤에만. 그전에는 누구인지 적는 칸이 있어야 번호를 바꿔 준다
+    people = fn("function paint() {").split('pane("people", ...(list')[1].split('pane("admin"')[0]
+    after, before = people.split("\n        : [")
+    assert [x in after for x in ("retagCard(true)", 'card("got"', 'card("limit", "이용 제한"', "reportsCard()", "orphansCard()")] == [True] * 5
+    assert "retagCard(false)" in before and "card(" not in before.replace("membersCard(", "") and 'list ? null : field("adm-retag-from"' in ui
+    assert "ROWS = 10, LEAST = 5, REPORTS = 5, GOT = 3;" in ui
+    for text in ("이용 제한은 12월 31일부터 쓸 수 있어요", "명단에서 회원을 고르면 쓸 수 있어요", "명단에서 회원을 골라 주세요", "임시 닉네임으로 바꾸기", "이미 임시 닉네임이에요", "정지는 위반이 반복되거나 심할 때만 써 주세요",
+                 "처음이면 임시 닉네임부터예요", "사유 고르기", "사유를 골라 주세요", "임시 닉네임이나 이용 정지를 골라 주세요", "이용 정지 기간을 골라 주세요", "네 자리 번호를 쓰는 회원이에요. 번호부터 바꿔 주세요",
+                 "이용을 제한하지 못했어요", "이용 제한을 풀지 못했어요", "임시 닉네임으로 바꿨어요", "이용 제한을 풀었어요", "지난 제한을 지웠어요", "정지 중", "제한하는 중", "푸는 중", "정말 제한하기", "정말 풀기"):
+        assert f'"{text}"' in ui, text
+    # 본인에게 보인다고 한 자리에서, 아직 안 보이는 판이 무엇인지도 같이 말한다(법무 12/17)
+    assert 'const TOLD = "본인에게 사유와 문의 주소가 보여요. 앱 1.0.2 이하에는 안 보여요";' in ui
+    # 두 번 눌러야 하고, 다른 것을 누르거나 고른 것이 바뀌면 처음으로. 서버에 부르는 곳은 하나다
+    body = fn("async function restrict(form) {")
+    assert body.index("if (!b.dataset.armed) {") < body.index("arm = setTimeout(disarm, 8000);") < body.index("    return;\n  }\n  clearTimeout(arm);") < body.index("core.restrict(p.uid, want)")
+    assert ui.count("core.restrict(") == ui.count("core.free(") == 1 and "\n  disarm();\n" in fn("function wipe() {") and fn("async function act(k, b) {").count("disarm();") == 1
+    assert 'else if (e.target.closest(\'[data-form="limit"]\')) wipe();' in ui
+    # 켜는 날은 account.js 한 곳(limitsOn)에서 온다. 제한하거나 푸는 동안에는 다른 사람을 고르지 못한다(답이 남의 카드에 적히지 않게)
+    assert "on = core.limitsOn()" in fn("function paintLimit() {") and "if (working()) return;" in fn("function pick(r) {") and "if (working()) return;" in fn("async function findReported(b) {")
 
 
 def test_feedback_send_and_rules_match():
