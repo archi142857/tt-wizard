@@ -85,7 +85,7 @@ def test_alerts_and_book_news(tmp_path):
     subprocess.run(["node", str(ROOT / "tests" / "widgets_runner.mjs"), str(web / "campus.json"), str(data)],
                    capture_output=True, text=True, encoding="utf-8", check=True)
     out = tmp_path / "classes"
-    sources = [JAVA / n for n in ("WidgetData.java", "RouteMap.java", "ClassAlerts.java", "BookNews.java")]
+    sources = [JAVA / n for n in ("WidgetData.java", "RouteMap.java", "ClassAlerts.java", "BookNews.java", "LimitNews.java")]
     sources += sorted((ROOT / "tests" / "widget_java").rglob("*.java"))
     subprocess.run(["javac", "-encoding", "UTF-8", "-d", str(out), *map(str, sources)], check=True, capture_output=True)
     run = subprocess.run(["java", "-cp", str(out), "com.ttwizard.app.NotifyCheck", str(data), str(tmp_path / "widgets-dated.json")], check=True, capture_output=True)
@@ -139,7 +139,7 @@ def test_alerts_and_book_news(tmp_path):
 
 
 def test_android_notify_wiring():
-    """권한은 알림, 부팅, '알람 및 리마인더', 받는 곳은 밖에서 못 부름, 플러그인 등록, 다시 거는 곳, 채널 둘·잠금 화면 공개 판·자원"""
+    """권한은 알림, 부팅, '알람 및 리마인더', 받는 곳은 밖에서 못 부름, 플러그인 등록, 다시 거는 곳, 채널·잠금 화면 공개 판·자원"""
     manifest = (ANDROID / "AndroidManifest.xml").read_text(encoding="utf-8")
     assert '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' in manifest
     # 수업 알림을 제때(update212): 쓰는 사람이 폰 설정에서 켜는 권한만. 깔면 저절로 켜지는 USE_EXACT_ALARM 은 알람이 핵심인 앱만 쓸 수 있다(Play 정책)
@@ -156,7 +156,7 @@ def test_android_notify_wiring():
     assert app.index("registerPlugin(NotifyPlugin.class)") < app.index("super.onCreate(savedInstanceState)")
     plugin = (JAVA / "NotifyPlugin.java").read_text(encoding="utf-8")
     assert '@CapacitorPlugin(name = "TTWNotify"' in plugin and "Manifest.permission.POST_NOTIFICATIONS" in plugin
-    for m in ("state", "request", "settings", "update"):
+    for m in ("state", "request", "settings", "update", "limitWatch", "limitSeen", "limitTold"):
         assert f"public void {m}(PluginCall call)" in plugin
     assert "Settings.ACTION_APP_NOTIFICATION_SETTINGS" in plugin and "@PermissionCallback" in plugin
     # 그 종류만 꺼 둔 폰은 그 종류의 화면으로(update208). 종류의 이름은 채널 이름과 같다
@@ -182,7 +182,8 @@ def test_android_notify_wiring():
     receiver = (JAVA / "NotifyReceiver.java").read_text(encoding="utf-8")
     assert "goAsync()" in receiver and "pending.finish()" in receiver
     strings = (RES / "values" / "strings.xml").read_text(encoding="utf-8")
-    want = {"notify_class": "수업 알림", "notify_class_public": "곧 출발 시각", "notify_book": "편람 알림", "notify_book_public": "수강편람 소식"}
+    want = {"notify_class": "수업 알림", "notify_class_public": "곧 출발 시각", "notify_book": "편람 알림", "notify_book_public": "수강편람 소식",
+            "notify_account": "계정 알림", "notify_account_desc": "이용 제한 안내", "notify_account_public": "계정 소식"}
     for k, v in want.items():
         assert f'<string name="{k}">{v}</string>' in strings
     assert '<color name="notify_accent">#415FEC</color>' in (RES / "values" / "colors.xml").read_text(encoding="utf-8")
@@ -192,6 +193,34 @@ def test_android_notify_wiring():
         im = Image.open(RES / f"drawable-{d}" / "ic_stat_tt.png").convert("RGBA")
         assert im.size == (px, px)
         assert {p[:3] for p in im.getdata() if p[3]} == {(255, 255, 255)}  # 흰 단색(안드로이드가 모양만 쓴다)
+
+
+def test_account_notice_wiring():
+    """이용 제한의 폰 알림(update219, 디자인 '폰 알림', 법무 12/17). 무엇을 묻고 언제 알리는지는 widget_golden.py 의 물음(limit)이 본다. 여기서는 안드로이드와 아이폰에서
+    편람 알림을 받는 사람의 것만 편람을 볼 때 같이 묻는지, 로그인 토큰이 백업에 들어가지 않고 다른 자료와 섞이지 않는지, 채널이 처음 보낼 때 생기는지"""
+    n = (JAVA / "Notifier.java").read_text(encoding="utf-8")
+    # 채널은 보낼 때만 만든다(제한된 적이 없으면 폰 설정에 안 보인다). 처음에 만드는 것은 둘이다
+    both = n[n.index("static void channels(Context c) {"):].split("\n    }\n")[0]
+    assert "ACCOUNT" not in both and both.count("channel(c, ") == 2 and n.count("channel(c, ACCOUNT, ") == 1
+    assert "if (account) channel(c, ACCOUNT," in n[n.index("static void post("):].split("\n    }\n")[0]
+    # 편람을 받은 뒤에(꺼 뒀거나 알림이 막혔으면 거기까지 안 간다), 다음 알람을 건 다음에 묻는다
+    book = n[n.index("static void checkBook(Context c) {"):].split("\n    }\n")[0]
+    assert "if (!bookOn(c) || !allowed(c)) return;" in book and book.rstrip().split("\n")[-1].strip().startswith("if (json != null) checkLimit(c);")
+    assert n.count("checkLimit(") == 2 and book.rindex("rearm(c);") < book.index("checkLimit(c)")
+    ask = n[n.index("private static void checkLimit(Context c) {"):].split("\n    }\n")[0]
+    assert "if (!LimitNews.due(w, now) || BookNews.quiet(now)) return;" in ask and ask.index("LimitNews.due(") < ask.index("LimitNews.look(")
+    assert "if (!before.equals(watched(c))) return;" in ask  # 묻는 사이에 로그아웃했으면 알리지도 다시 적지도 않는다
+    assert "new File(c.getNoBackupFilesDir(), WATCH_FILE)" in n and "token" not in re.sub(r"//[^\n]*|/\*.*?\*/", "", n[:n.index("private static AtomicFile watchFile")], flags=re.S).lower()
+    swift = (ROOT / "app" / "ios" / "App" / "App" / "Notifier.swift").read_text(encoding="utf-8")
+    assert "rearm { self.checkBook { self.checkLimit { finish(true) } } }" in swift and swift.count("checkLimit") == 2  # 앱을 연 사람에게는 앱이 알린다
+    guard = swift[swift.index("private func checkLimit("):].split("else {", 1)[0]
+    assert 'self.bookOn, permission == "granted", !BookNews.quiet(now), let w = self.watched(), LimitNews.due(w, now)' in guard
+    assert "self.watched() == w" in swift and "isExcludedFromBackup = true" in swift and ".completeFileProtectionUntilFirstUserAuthentication" in swift
+    assert "applicationSupportDirectory" in swift and "forSecurityApplicationGroupIdentifier" not in swift  # 위젯과 나눠 쓰는 폴더가 아니다
+    # 사유는 서버에 달라고 하지도 않는다. 누르면 친구 탭(이용 제한 카드)
+    java, ios = (JAVA / "LimitNews.java").read_text(encoding="utf-8"), (ROOT / "app" / "ios" / "App" / "App" / "LimitNews.swift").read_text(encoding="utf-8")
+    for text in (java, ios):
+        assert '"rename", "from", "days"' in text and '"why"' not in text and f'"{build_app.REMOTE}#tab=friends"' in text
 
 
 def test_native_bridge_notify():

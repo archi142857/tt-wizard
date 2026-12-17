@@ -88,4 +88,7 @@
     <string name="notify_book">편람 알림</string>
     <string name="notify_book_desc">새 학기 수강편람 · 담은 과목 바뀜</string>
     <string name="notify_book_public">수강편람 소식</string>
+    <string name="notify_account">계정 알림</string>
+    <string name="notify_account_desc">이용 제한 안내</string>
+    <string name="notify_account_public">계정 소식</string>
 </resources>

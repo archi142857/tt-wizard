@@ -362,6 +362,10 @@ def test_native_shim():
     assert wm["calls"][6:] == ["maps"] and wm["again"] == [0, 0]
     assert wm["broken"] == [0, ["maps", "done"], [["blob:", 1, "basemap,campus,routes"]]] and wm["old"] == -1 and wm["android"] == "undefined"
     assert wm["listening"] == 2  # 내릴 때(자료)와 돌아올 때(자료와 그림)
+    # 이용 제한의 폰 알림(TTWNotify, update219): 네 값만 넘기고 빈 것은 지우기다. 못 넘겨도 화면에는 오류가 없다
+    li = r["limit"]
+    assert li["calls"] == [["limitWatch", {"uid": "u", "token": "t", "key": "k", "project": "p"}], ["limitWatch", {}], ["limitSeen", {"at": 5}], ["limitTold", {}]]
+    assert li["told"] == 7 and li["failed"] == li["old"] == [None, None, 0] and li["none"] == "undefined"
 
 
 def test_android_app_update():

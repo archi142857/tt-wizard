@@ -5,19 +5,19 @@ import XCTest
 /// Fixtures/golden.json 은 tests/ios_golden.py 가 안드로이드 코드를 돌려 만든다. 셈을 고치면 그 파일부터 다시 만든다.
 final class GoldenTests: XCTestCase {
 
-    func testSameAnswersAsAndroid() throws {
+    func testSameAnswersAsAndroid() async throws {
         let cases = Golden.cases
         XCTAssertGreaterThan(cases.count, 60)
         for c in cases {
             let ask = c["ask"] as? [String] ?? []
-            let got = try answer(ask)
+            let got = try await answer(ask)
             if let found = difference(c["want"] ?? NSNull(), got, "답") { XCTFail("\(ask.joined(separator: " | ")): \(found)") }
         }
     }
 
     // MARK: 답
 
-    private func answer(_ ask: [String]) throws -> Any {
+    private func answer(_ ask: [String]) async throws -> Any {
         switch ask.first ?? "" {
         case "at":
             return at(try data(ask[1]), Golden.moment(ask[2]))
@@ -43,6 +43,10 @@ final class GoldenTests: XCTestCase {
         case "glue":
             let limit = Int(try number(ask[2]))
             return WidgetData.glueTail(ask[1]) { $0.utf16.count <= limit }
+        case "limit":
+            return try await limited(ask[1], Golden.moment(ask[2]))
+        case "login":
+            return kept(LimitNews.watch(uid: ask[2], token: ask[3], key: ask[4], project: ask[5], old: try watch(ask[1])))
         default:
             XCTFail("모르는 물음 \(ask)")
             return NSNull()
@@ -136,6 +140,54 @@ final class GoldenTests: XCTestCase {
         }
         out["open"] = WidgetData.openUrl(t.sem, k)
         return out
+    }
+
+    /// 지어 둔 답을 차례대로 주는 서버. 답이 모자라면 네트워크가 끊긴 것으로 본다
+    private final class Server {
+        var asked: [[String]] = []
+        private let replies: [[String: Any]]
+
+        init(_ replies: [[String: Any]]) {
+            self.replies = replies
+        }
+
+        func ask(_ url: String, _ bearer: String?, _ form: String?) async throws -> LimitNews.Reply {
+            let turn = asked.count
+            asked.append([url, bearer ?? "", form ?? ""])
+            guard turn < replies.count, let status = replies[turn]["status"] as? Int, let body = replies[turn]["body"] as? String else { throw URLError(.notConnectedToInternet) }
+            return LimitNews.Reply(status: status, body: body)
+        }
+    }
+
+    /// 맡은 계정으로 본인의 제한을 묻는 일: 물은 것, 적어 둘 것, 알릴 것
+    private func limited(_ name: String, _ now: Moment) async throws -> Any {
+        let w = try watch(name)
+        let server = Server(try limits(name)["replies"] as? [[String: Any]] ?? [])
+        let result = await LimitNews.look(w, now, server.ask)
+        var out: [String: Any] = [:]
+        out["due"] = LimitNews.due(w, now)
+        out["asked"] = server.asked
+        out["known"] = result != nil
+        out["keep"] = kept(result?.keep)
+        out["note"] = NSNull()
+        if let n = result?.note { out["note"] = [n.title, n.text] }
+        return out
+    }
+
+    private func limits(_ name: String) throws -> [String: Any] {
+        let all = try JSONSerialization.jsonObject(with: Data(Golden.json("limits").utf8)) as? [String: Any]
+        return try XCTUnwrap(all?[name] as? [String: Any], name)
+    }
+
+    private func watch(_ name: String) throws -> LimitNews.Watch {
+        let one = try XCTUnwrap(try limits(name)["watch"], name)
+        return try JSONDecoder().decode(LimitNews.Watch.self, from: JSONSerialization.data(withJSONObject: one))
+    }
+
+    private func kept(_ w: LimitNews.Watch?) -> Any {
+        guard let w = w else { return NSNull() }
+        let row: [Any] = [w.uid, w.token, w.seen, w.last, w.told]
+        return row
     }
 
     // MARK: 견주기

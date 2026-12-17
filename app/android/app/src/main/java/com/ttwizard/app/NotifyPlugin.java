@@ -22,6 +22,8 @@ import com.getcapacitor.annotation.PermissionCallback;
  *   settings { kind? } 폰의 이 앱 알림 설정을 연다('폰 알림 권한 꺼짐 ↗'). kind 가 "class" 나 "book" 이고 폰에서 그 종류만 꺼 뒀으면 그 종류의 화면을 연다(update208).
  *            "exact" 면 이 앱의 '알람 및 리마인더'를 연다(update212)
  *   update   { classOn?, lead?, bookOn? } 준 값만 바꾸고 알람을 다시 건다 → state
+ *   limitWatch { uid, token, key, project } 로그인한 계정을 맡는다. 이용 제한을 앱이 꺼져 있을 때도 알리려고(LimitNews, update219). 빈 값이면 맡은 것을 지운다
+ *   limitSeen  { at } 앱에서 본 제한(걸린 때, ms) · limitTold → { at } 폰 알림으로 마지막에 알린 때
  * 묻는 권한은 알림 하나다('알람 및 리마인더'는 묻는 창이 없고 쓰는 사람이 폰 설정에서 켠다). 값은 이 기기에만 둔다.
  */
 @CapacitorPlugin(name = "TTWNotify", permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
@@ -82,6 +84,25 @@ public class NotifyPlugin extends Plugin {
         Notifier.set(getContext(), call.getBoolean("classOn"), call.getInt("lead"), call.getBoolean("bookOn"));
         Notifier.rearm(getContext());
         call.resolve(stateOf());
+    }
+
+    @PluginMethod
+    public void limitWatch(PluginCall call) {
+        Notifier.limitWatch(getContext(), call.getString("uid"), call.getString("token"), call.getString("key"), call.getString("project"));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void limitSeen(PluginCall call) {
+        Notifier.limitSeen(getContext(), call.getData().optLong("at", 0));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void limitTold(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("at", Notifier.limitTold(getContext()));
+        call.resolve(ret);
     }
 
     private JSObject stateOf() {

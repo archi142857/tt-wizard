@@ -7,6 +7,13 @@ import java.util.List;
 public class JSONArray {
     final List<Object> values = new ArrayList<>();
 
+    @Override
+    public String toString() {
+        List<String> out = new ArrayList<>();
+        for (Object v : values) out.add(JSONObject.text(v));
+        return "[" + String.join(",", out) + "]";
+    }
+
     public int length() {
         return values.size();
     }

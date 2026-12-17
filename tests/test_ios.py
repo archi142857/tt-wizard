@@ -444,7 +444,7 @@ def test_project_file():
     phase = "PBXSourcesBuildPhase"
     assert files(targets["App"], phase) == disk("App") | disk("Shared") - {"Shared/WidgetTimeline.swift"}
     assert files(targets["Widgets"], phase) == disk("Shared") | disk("Widgets")
-    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/CalendarPage.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift"}
+    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/CalendarPage.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift", "App/LimitNews.swift"}
     phase = "PBXResourcesBuildPhase"
     assert {"App/PrivacyInfo.xcprivacy", "App/public"} <= files(targets["App"], phase)
     assert files(targets["Widgets"], phase) == {"Widgets/Assets.xcassets", "Widgets/PrivacyInfo.xcprivacy"}
@@ -562,6 +562,7 @@ def test_widget_words_match_android():
     # 잠금 화면에서 내용을 숨겼을 때의 글
     note = source("App/Notifier.swift")
     assert f'hiddenPreviewsBodyPlaceholder: "{s["notify_class_public"]}"' in note and f'hiddenPreviewsBodyPlaceholder: "{s["notify_book_public"]}"' in note
+    assert f'hiddenPreviewsBodyPlaceholder: "{s["notify_account_public"]}"' in note
 
 
 def test_widget_colors_match_android():

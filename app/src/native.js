@@ -671,7 +671,11 @@
   //   TTW_APP.notify.set({ classOn, lead, bookOn })  Promise → state. 준 값만 바꾼다. lead 는 0·5·10·15·30(출발할 때·출발 n분 전, 처음 10)
   //   TTW_APP.notify.LEADS       [0, 5, 10, 15, 30]
   // 공휴일과 종강 뒤에 울리지 않게 하는 날짜(개강·종강·수업 없는 날)는 위젯 자료에 들어 있다.
-  // 플러그인이 없는 곳(웹·옛 앱)에는 TTW_APP.notify 가 없다.
+  // 이용 제한을 앱이 꺼져 있을 때도 알리는 것(update219)은 web/js/account.js 가 부른다(화면은 직접 부르지 않는다):
+  //   TTW_APP.limit.watch(login)  로그인한 계정 { uid, token, key, project } 을 맡긴다. 앱이 하루에 한 번 본인의 제한 문서를 읽는다. null 이면 맡긴 것을 지운다
+  //   TTW_APP.limit.seen(at)      앱에서 본 제한(걸린 때, ms). 그 제한은 폰 알림으로 알리지 않는다
+  //   TTW_APP.limit.told()        Promise → 폰 알림으로 마지막에 알린 때(ms). 없으면 0
+  // 플러그인이 없는 곳(웹·옛 앱)에는 TTW_APP.notify 와 TTW_APP.limit 이 없다.
   if (plugins.TTWNotify) {
     var notifyCall = function (method, args) {
       return pluginCall("TTWNotify", method, args || {}).then(function (r) { return r || null; }, function () { return null; });
@@ -690,6 +694,11 @@
         if (v && typeof v.lead === "number") args.lead = v.lead;
         return notifyCall("update", args);
       },
+    };
+    app.limit = {
+      watch: function (v) { return notifyCall("limitWatch", v ? { uid: v.uid, token: v.token, key: v.key, project: v.project } : {}); },
+      seen: function (at) { return notifyCall("limitSeen", { at: at }); },
+      told: function () { return notifyCall("limitTold").then(function (r) { return (r && r.at) || 0; }); },
     };
   }
 

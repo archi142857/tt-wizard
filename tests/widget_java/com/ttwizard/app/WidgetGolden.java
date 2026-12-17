@@ -1,5 +1,6 @@
 package com.ttwizard.app;
 
+import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
 import java.util.TreeSet;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * 안드로이드의 답을 JSON 으로 찍는다(update207). 아이폰 위젯과 알림은 같은 셈을 Swift 로 옮긴 것이라 이 답과 견준다:
@@ -158,6 +161,33 @@ public final class WidgetGolden {
         return list(out);
     }
 
+    private static JSONObject limits(String folder, String name) throws Exception {
+        return new JSONObject(read(Paths.get(folder, "limits.json"))).optJSONObject(name);
+    }
+
+    private static LimitNews.Watch watch(JSONObject one) {
+        return LimitNews.Watch.parse(String.valueOf(one.optJSONObject("watch")));
+    }
+
+    private static String kept(LimitNews.Watch w) {
+        return w == null ? "null" : "[" + q(w.uid) + "," + q(w.token) + "," + w.seen + "," + w.last + "," + w.told + "]";
+    }
+
+    /** 맡은 계정으로 본인의 제한을 묻는 일(LimitNews): 물은 것, 적어 둘 것, 알릴 것. 서버의 답은 자료에 차례대로 지어 두었고, 모자라면 네트워크가 끊긴 것으로 본다 */
+    private static String limit(JSONObject one, long now) {
+        LimitNews.Watch w = watch(one);
+        JSONArray replies = one.optJSONArray("replies");
+        List<String> asked = new ArrayList<>();
+        LimitNews.Result r = LimitNews.look(w, (url, bearer, form) -> {
+            JSONObject reply = replies.optJSONObject(asked.size());
+            asked.add("[" + q(url) + "," + q(bearer == null ? "" : bearer) + "," + q(form == null ? "" : form) + "]");
+            if (reply == null) throw new IOException("offline");
+            return new LimitNews.Reply(reply.optInt("status", 0), reply.optString("body"));
+        }, now);
+        return "{\"due\":" + LimitNews.due(w, now) + ",\"asked\":" + list(asked) + ",\"known\":" + (r != null) + ",\"keep\":" + kept(r == null ? null : r.keep)
+            + ",\"note\":" + (r == null || r.note == null ? "null" : "[" + q(r.note.title) + "," + q(r.note.text) + "]") + "}";
+    }
+
     /** 그날 지도의 짜임(RouteMap.plan) */
     private static String map(RouteMap m, String home, String[] stops, int w, int h, float dp) {
         List<WidgetData.Lesson> day = new ArrayList<>();
@@ -191,6 +221,8 @@ public final class WidgetGolden {
                 case "check": out.add(String.valueOf(BookNews.nextCheck(when(c[1]).getTimeInMillis(), c[2].isEmpty() ? 0 : when(c[2]).getTimeInMillis(), c[3].equals("1")) / 1000)); break;
                 case "quiet": out.add(String.valueOf(BookNews.quiet(when(c[1]).getTimeInMillis()))); break;
                 case "glue": out.add(q(WidgetData.glueTail(c[1], s -> s.length() <= Integer.parseInt(c[2])))); break;
+                case "limit": out.add(limit(limits(args[1], c[1]), when(c[2]).getTimeInMillis())); break;
+                case "login": out.add(kept(LimitNews.Watch.of(c[2], c[3], c[4], c[5], watch(limits(args[1], c[1]))))); break;
                 case "map": out.add(map(m, c[1], c[2].split(",", -1), Integer.parseInt(c[3]), Integer.parseInt(c[4]), Float.parseFloat(c[5]))); break;
                 default: throw new IllegalArgumentException(line);
             }
