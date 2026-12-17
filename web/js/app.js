@@ -11470,7 +11470,7 @@ if (SHELL === "ios") {
 // 처리방침 11/15 판(계정과 친구 절)·이용 규칙·계정 삭제 안내 페이지와 같은 푸시로 모두에게 연다(날짜 막기 ACCOUNT_FROM, 백엔드 update116. 사용자 11/15 '구현한 기능 싹 다
 // 릴리즈', 법무 11/15).
 // 설정 값(firebase-config.js)이 없는 배포는 언제나 숨는다.
-// Firebase SDK 는 account.js 가 로그인을 켤 때만 받는다. 기기 자료가 먼저다: 로그인돼 있으면 로그인할 때·켤 때·시간표를 고친 뒤(3초 모아)·앱으로 돌아올 때(1분 넘게 지났으면)
+// Firebase SDK 는 account.js 가 로그인을 켤 때만 받는다. 기기 자료가 먼저다: 로그인돼 있으면 로그인할 때·켤 때·시간표를 고친 뒤(10초쯤 모아)·앱으로 돌아올 때(맞춘 지 1분이 넘었으면)
 // 맞추고(account.sync), 보는 학기의 목록이 바뀌었으면 다시 그린다. 처음 켤 때 로그인을 묻지 않는다(로그인은 정보의 계정과 친구 화면에서만)
 let acct = null, acctP = null, acctOff = null;
 let acctUser; // undefined: 아직 모름, null: 로그인 안 함, { uid, email, name, school, way('google' | 'apple') }
@@ -11593,7 +11593,7 @@ function acctSet(u, said = "로그인했어요") {
   else if (screen === "login") renderLogin(); // 로그인 모듈이 왔다(구글 단추가 바로 일한다)
   if (u && u.uid !== was) {
     gradChoiceLoad();
-    syncNow();
+    syncTwice();
     if (screen !== "friends") frNews(); // 친구 기능을 켰는지(숨기기 줄)·받은 요청(빨간 점)도 받아 둔다(친구 화면은 renderFriends 가 받는다)
   }
   if (was && !u) gradNotesPaint(); // 로그아웃: 이 기기에만 고지가 다시 보인다
@@ -11604,6 +11604,19 @@ function syncSoon(ms = 10e3) {
   if (!acctUser) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, ms);
+  paintAccountSync();
+}
+let syncMore = 0, syncOwed = false; // 한 번 더 맞추기를 기다리는 중 / 12초가 됐을 때 화면이 숨어 있어서 돌아오면 한다
+/** 로그인할 때와 켤 때, 맞춘 지 1분이 넘어 돌아왔을 때: 지금 맞추고 12초 뒤에 한 번 더 맞춘다. 다른 기기에서 방금 고친 것은 그 기기가 10초쯤 모았다 올려서(syncSoon) 처음에는 아직
+ *  서버에 없을 수 있다(QA 12/17: 컴퓨터에서 고치고 4~7초 뒤에 폰을 열면 옛 시간표가 그대로 있었다). 바뀐 것이 없으면 읽기 하나다. 이 기기에서 고친 것을 모으는 중이면 올릴 때 맞추므로 하지 않는다 */
+function syncTwice() {
+  syncNow();
+  clearTimeout(syncMore);
+  syncOwed = false;
+  syncMore = setTimeout(() => {
+    syncOwed = document.hidden;
+    if (!syncOwed && !syncTimer) syncNow();
+  }, 12e3);
 }
 /** 졸업 요건 정보(성적, TEPS, 학과와 학번 등)를 고쳤다: 이 기기가 맞추는 중이면 조금 모아 맞춘다(백엔드 update168 ①) */
 function gradSyncSoon() {
@@ -11667,17 +11680,22 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && syncTimer) syncNow(); // 떠난다: 모으던 것을 바로 맞춘다
   if (document.hidden || !acctUser) return;
   const late = Date.now() - acctSync.at > 60e3;
-  if (late || acctSync.busy || acctSync.failed) syncNow(); // 떠나며 맞추던 것은 끊겼을 수 있다(멈춘 앱): 1분이 안 됐어도 한 번 더
+  if (late) syncTwice();
+  else if (acctSync.busy || acctSync.failed || syncOwed) syncNow(); // 떠나며 맞추던 것은 끊겼을 수 있다(멈춘 앱): 1분이 안 됐어도 한 번 더
+  syncOwed = false;
   if (!late) return;
   if (screen === "friends") frLoad().then(() => { if (screen === "friends") paintFriends(); }, () => null); else frNews(); // 받은 요청(빨간 점)
 });
-/** 동기화 상태: account.syncStatus(update112: idle·syncing·offline·error·signedOut 와 마지막으로 맞춘 때, 기기 syncLast 에도 있다). 옛 account.js 면 이 화면이 센 것 */
+// 마우스가 페이지 밖으로 나간다(탭을 닫으러 갈 때가 많다): 모으던 것을 바로 맞춘다. 탭을 닫을 때 시작하면 끝나기 전에 끊긴다(QA 12/17: 고친 지 5~8초 뒤에 닫으면 안 올라갔다)
+document.documentElement.addEventListener("mouseleave", () => { if (syncTimer) syncNow(); });
+/** 동기화 상태: account.syncStatus(update112: idle·syncing·offline·error·signedOut 와 마지막으로 맞춘 때, 기기 syncLast 에도 있다). 옛 account.js 면 이 화면이 센 것.
+ *  고친 것을 모으는 동안(syncSoon)도 맞추는 중이다: 아직 올라가지 않았는데 '방금'이면 올라간 줄 안다(QA 12/17). 연결이 없을 때는 그대로 둔다 */
 function syncView() {
-  if (acct && acct.syncStatus) {
-    const st = acct.syncStatus(syncStore);
-    return { state: st.state, at: st.last ? Date.parse(st.last) || 0 : 0 };
-  }
-  return { state: acctSync.busy ? "syncing" : acctSync.failed === "OFFLINE" ? "offline" : acctSync.failed ? "error" : "idle", at: acctSync.at };
+  const st = acct && acct.syncStatus ? acct.syncStatus(syncStore) : null;
+  const view = st ? { state: st.state, at: st.last ? Date.parse(st.last) || 0 : 0 }
+    : { state: acctSync.busy ? "syncing" : acctSync.failed === "OFFLINE" ? "offline" : acctSync.failed ? "error" : "idle", at: acctSync.at };
+  if (syncTimer && view.state !== "offline") view.state = "syncing";
+  return view;
 }
 /** 동기화 줄 값(130·131판): 1분 안 방금 · 한 시간 안 3분 전 · 오늘 14:05 · 어제나 그 전 11월 13일 · 맞추는 중 · 오프라인 연결되면 맞춰요(연결되면 저절로) ·
  *  그 밖에 못 맞추면 맞추지 못했어요(danger. 저절로 다시 맞추지 않으므로) */
@@ -12115,6 +12133,7 @@ $("account-list").addEventListener("click", onAcctClick); // 관리자 화면 �
 /** 이 기기의 시간표도 지우기(로그아웃·계정 삭제 팝업의 체크). 로그아웃한 뒤에 지운다(로그인돼 있으면 지운 것이 서버에도 간다). 학기마다 시간표 목록·보던 시간표 */
 function wipeDeviceTimetables() {
   clearTimeout(syncTimer);
+  syncTimer = 0;
   let keys = [];
   try { keys = Object.keys(localStorage).filter((k) => /^ttw\.timetables?@/.test(k)); } catch { keys = []; }
   for (const k of keys) store.del(k.slice(4));
@@ -12243,6 +12262,7 @@ function gradChoicePut(v) {
   const was = gradSyncing();
   gradChoice = v === "sync" || v === "local" ? v : null;
   gradChoiceFor = acctUser.uid;
+  if (gradChoice) gradAskPending = false; // 골랐다: 고르기 전에 시작한 맞추기가 또 묻자고 했어도 묻지 않는다
   const sw = $("account-list").querySelector('[data-acct="grad"]');
   if (sw) sw.checked = gradChoice === "sync";
   if (was !== gradSyncing()) gradNotesPaint();
@@ -12276,7 +12296,7 @@ const gradAskDue = () => gradAskPending && !gradAskSkip && !!acctUser && gradSyn
 function gradAskWant() {
   const fresh = acctFresh;
   acctFresh = false;
-  if (gradAskSkip) { sayHeld(); return; }
+  if (gradAskSkip || gradChoice || $("grad-ask").open) { sayHeld(); return; } // 켠 뒤 한 번 더 맞출 때(syncTwice)는 이미 묻고 있을 수 있다
   gradAskPending = true;
   if (fresh && !firstScreen(screen) && !document.querySelector("dialog[open]") && !updateDue() && !policyDue()) { showGradAsk(); return; }
   sayHeld();
