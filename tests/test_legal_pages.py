@@ -24,7 +24,7 @@ def test_pages_are_built_from_sources():
     assert lp.PAGES["privacy"][2] == "TT Wizard가 처리하는 개인정보와 열람, 삭제를 요청하는 방법"
 
 
-@pytest.mark.parametrize("name", ["privacy", "support", "terms", "delete-account", "privacy-2026-11-01", "privacy-2026-11-11",
+@pytest.mark.parametrize("name", ["privacy", "privacy-easy", "support", "terms", "delete-account", "privacy-2026-11-01", "privacy-2026-11-11",
                                   "privacy-2026-11-15", "privacy-2026-11-30", "privacy-2026-12-10", "privacy-2026-12-15", "terms-2026-11-15", "terms-2026-11-30"])
 def test_page_shape(name):
     folder, title, *_ = lp.PAGES[name]
@@ -38,7 +38,7 @@ def test_page_shape(name):
     mail = 'href="mailto:sanger.lee138@gmail.com?subject=TT%20Wizard%20%EB%AC%B8%EC%9D%98"'  # 앱 개발자 정보의 메일 링크와 같은 제목
     assert mail in text and "mailto:sanger.lee138@gmail.com\"" not in text
     hrefs = re.findall(r'href="([^"]+)"', text)
-    assert all(h.startswith(("https://", "mailto:", "../")) for h in hrefs), hrefs
+    assert all(h.startswith(("https://", "mailto:", "../", "#")) for h in hrefs), hrefs  # "#": 목차와 이전 방침 보기
     assert not re.search(r'href="[^"]*[가-힣]', text)  # 주소 뒤의 한글 조사를 링크에 넣지 않는다
 
 
@@ -48,7 +48,7 @@ def test_privacy_sections_and_dates():
     assert re.findall(r"<h2>제(\d+)조\(", text) == [str(i) for i in range(1, 18)]
     assert "<h2>제9조(정보주체와 법정대리인의 권리·의무 및 행사방법)</h2>" in text and "<h2>제17조(개인정보 처리방침의 변경)</h2>" in text
     # 바꾼 판(update81·99·116·145): 맨 위 시행일은 이 판의 것, 제17조에 판마다 시행일과 바뀐 것, 지난 판은 이전 방침 링크
-    assert f'<p class="date">시행일: {lp.REVISED}</p>' in text and text.count(lp.REVISED) == 2 and text.count(lp.EFFECTIVE) == 1
+    assert f'<p class="date">시행일: {lp.REVISED}</p>' in text and text.count(lp.REVISED) == 2 and text.count(lp.EFFECTIVE) == 2
     old = "https://archi142857.github.io/tt-wizard/privacy/2026-11-01/"
     assert f'<li>{lp.EFFECTIVE} 최초 시행(이전 방침: <a href="{old}">{old}</a>)' in text
     old = "https://archi142857.github.io/tt-wizard/privacy/2026-11-11/"
@@ -187,18 +187,18 @@ def test_feedback_lines_wait_for_app(monkeypatch):
 
 def test_old_version_stays_as_published():
     """이전 판(17절 '이전 판도 볼 수 있게 둡니다'): 올렸던 글을 풀어 둔 채로 둔다. 【】 는 마지막 이전 판의 '…전날까지' 하나(지금 판 시행일)뿐이고
-    그 앞 이전 판은 다음 판 시행일로 굳혔다(update99). 판마다 그때 들어 있던 줄이 있고, 지금 판으로 가는 링크가 있다"""
-    for name, effective, until, ending in (("2026-11-01", "2026년 11월 1일", "2026년 11월 11일", "이전 판이에요"),
-                                           ("2026-11-11", "2026년 11월 11일", "2026년 11월 15일", "이전 판입니다"),
-                                           ("2026-11-15", "2026년 11월 15일", "2026년 11월 30일", "이전 판입니다"),
-                                           ("2026-11-30", "2026년 11월 30일", "2026년 12월 10일", "이전 판입니다"),
-                                           ("2026-12-10", "2026년 12월 10일", "2026년 12월 15일", "이전 판입니다"),
-                                           ("2026-12-15", "2026년 12월 15일", lp.REVISED, "이전 판입니다")):
+    그 앞 이전 판은 다음 판 시행일로 굳혔다(update99). 판마다 그때 들어 있던 줄이 있고, 최신 방침으로 가는 링크가 있다"""
+    for name, effective, until, ending in (("2026-11-01", "2026년 11월 1일", "2026년 11월 11일", "전날까지예요"),
+                                           ("2026-11-11", "2026년 11월 11일", "2026년 11월 15일", "전날까지입니다"),
+                                           ("2026-11-15", "2026년 11월 15일", "2026년 11월 30일", "전날까지입니다"),
+                                           ("2026-11-30", "2026년 11월 30일", "2026년 12월 10일", "전날까지입니다"),
+                                           ("2026-12-10", "2026년 12월 10일", "2026년 12월 15일", "전날까지입니다"),
+                                           ("2026-12-15", "2026년 12월 15일", lp.REVISED, "전날까지입니다")):
         src = re.sub(r"<!--.*?-->", "", (ROOT / "docs" / "legal" / f"privacy-{name}.md").read_text(encoding="utf-8"), flags=re.S)
         assert re.findall(r"【[^】]*】", src) == (["【이 판 시행일】"] if name == "2026-12-15" else []), name
         text = (ROOT / "web" / "privacy" / name / "index.html").read_text(encoding="utf-8")
-        assert f'<p class="date">시행일: {effective}</p>' in text and f"{effective}부터 {until} 전날까지의 {ending}" in text
-        assert '<a href="../../privacy/">지금 판 개인정보 처리방침</a>' in text
+        assert f'<p class="date">시행일: {effective}</p>' in text and f"이 방침의 적용 기간은 {effective}부터 {until} {ending}." in text
+        assert '<a href="../../privacy/">최신 개인정보 처리방침</a>' in text
         if name == "2026-12-15":  # 의견 보내기 판(update182): 올린 날 시행, 의견 보내기 내용만
             assert "비공개 GitHub 저장소" in text and "로드맵 이미지" not in text and "수강편람 원본" not in text and "친구에게 숨기기" in text
             continue
@@ -218,16 +218,16 @@ def test_old_version_stays_as_published():
     src = re.sub(r"<!--.*?-->", "", (ROOT / "docs" / "legal" / "terms-2026-11-15.md").read_text(encoding="utf-8"), flags=re.S)
     assert re.findall(r"【[^】]*】", src) == []  # '…전날까지'는 11/30 판 시행일로 굳혔다(update173)
     text = (ROOT / "web" / "terms" / "2026-11-15" / "index.html").read_text(encoding="utf-8")
-    assert '<p class="date">시행일: 2026년 11월 15일</p>' in text and "2026년 11월 15일부터 2026년 11월 30일 전날까지의 이전 판입니다" in text
-    assert "규칙에 어긋나는 닉네임은 메일로 신고할 수 있습니다(5절)" in text and '<a href="../../terms/">지금 판 이용약관</a>' in text
+    assert '<p class="date">시행일: 2026년 11월 15일</p>' in text and "이 규칙의 적용 기간은 2026년 11월 15일부터 2026년 11월 30일 전날까지입니다." in text
+    assert "규칙에 어긋나는 닉네임은 메일로 신고할 수 있습니다(5절)" in text and '<a href="../../terms/">최신 이용약관</a>' in text
     assert "<h1>TT Wizard 이용 규칙</h1>" in text  # 이전 판은 그때 이름 그대로(update149)
     # 이용약관 11/30 판(update173 에 이전 판으로): 그때 글 그대로, '…전날까지'는 지금 판 시행일
     src = re.sub(r"<!--.*?-->", "", (ROOT / "docs" / "legal" / "terms-2026-11-30.md").read_text(encoding="utf-8"), flags=re.S)
     assert re.findall(r"【[^】]*】", src) == ["【이 판 시행일】"]
     text = (ROOT / "web" / "terms" / "2026-11-30" / "index.html").read_text(encoding="utf-8")
-    assert '<p class="date">시행일: 2026년 11월 30일</p>' in text and f"2026년 11월 30일부터 {lp.TERMS_REVISED} 전날까지의 이전 판입니다" in text
+    assert '<p class="date">시행일: 2026년 11월 30일</p>' in text and f"이 약관의 적용 기간은 2026년 11월 30일부터 {lp.TERMS_REVISED} 전날까지입니다." in text
     assert "<h1>TT Wizard 이용약관</h1>" in text and "① 이 약관은 서비스에 적용되며, 로그인 시 이용자의 동의를 받습니다." in text
-    assert "① 이 약관은 2026년 11월 30일부터 시행합니다." in text and '<a href="../../terms/">지금 판 이용약관</a>' in text and text.count("<strong>") == 3
+    assert "① 이 약관은 2026년 11월 30일부터 시행합니다." in text and '<a href="../../terms/">최신 이용약관</a>' in text and text.count("<strong>") == 3
 
 
 def test_login_version_lines():
@@ -337,6 +337,44 @@ def test_terms_and_delete_account_pages():
     for path in ("delete-account", "terms"):
         url = f"https://archi142857.github.io/tt-wizard/{path}/"
         assert f'<a href="{url}">{url}</a>' in support
+
+
+@pytest.mark.parametrize("name", [n for n in lp.PAGES if n.split("-")[0] in lp.OLDER and n != "privacy-easy"])
+def test_toc_and_older_versions(name):
+    """디자인 203판(사용자 12/15): 처리방침과 이용약관(이전 판도)의 목차와 이전 방침 고르기. 목차의 줄은 원문의 조만큼이고, 고르는 칸에는 이전 판이 새것부터 다 있다.
+    이전 판에는 적용 기간이 맨 위 상자에 있고, 고르는 칸에서는 보고 있는 판에만 체크. 스크립트는 쓰지 않는다"""
+    text = (ROOT / "web" / lp.PAGES[name][0] / "index.html").read_text(encoding="utf-8")
+    src = re.sub(r"<!--.*?-->", "", (ROOT / "docs" / "legal" / f"{name}.md").read_text(encoding="utf-8"), flags=re.S)
+    rows = [f"a{i}" for i in range(1, len(re.findall(r"^#### ", src, flags=re.M)) + 1)]
+    assert re.findall(r'<section id="(a\d+)">', text) == rows
+    assert re.findall(r'<li><a href="#(a\d+)">', text) == rows * 2  # 폰의 접은 목차와 넓은 화면의 두 단 목차
+    assert all(f'id="{i}"' in text for i in re.findall(r'href="#([^"]+)"', text))
+    kind = name.split("-")[0]
+    olds = sorted((n for n in lp.PAGES if re.match(rf"{kind}-\d{{4}}-", n)), reverse=True)
+    picker = text[text.index('<section class="old" id="old"'):]
+    assert [f"{kind}-{y}-{int(m):02d}-{int(d):02d}" for y, m, d in re.findall(r"(\d{4})년 (\d+)월 (\d+)일 시행<", picker)] == olds
+    assert picker.count('aria-current="page"') == (name in olds) and "<script" not in text
+    if name in olds:  # 아직 시행 중인 것도 있어서 '이전 판입니다'라고 하지 않는다(라이팅 12/16)
+        assert re.search(r'<div class="now"><p>이 (?:방침|약관|규칙)의 적용 기간은 [^<]* 전날까지(?:입니다|예요)\. 최신 (?:방침|약관)은 <a ', text)
+        assert "지금 판" not in text
+
+
+def test_easy_page_points_to_articles(monkeypatch):
+    """쉽게 보는 개인정보 처리방침(문서, 라이팅, 법무 12/15. 꼴은 디자인 203판): 기준 시행일이 지금 판과 같고, 카드의 '제N조 …' 줄이 전문의 그 조로 가며
+    조 이름도 전문과 같다. 처리방침을 바꾸고 이 글을 안 맞추면 만들 때 멈춘다(법무 12/15 '같은 커밋에서')"""
+    easy = (ROOT / "web" / "privacy" / "easy" / "index.html").read_text(encoding="utf-8")
+    full = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
+    assert f'<p class="date">{lp.REVISED} 시행 처리방침 기준</p>' in easy and easy.count('<section class="card"') == len(lp.TOPICS)
+    assert f'<a class="btn" href="../privacy/easy/">{lp.EASY_BTN}' in full and '<a class="btn line" href="../../privacy/">전체 개인정보 처리방침' in easy
+    refs = re.findall(r'href="\.\./\.\./privacy/#([\w-]+)"><i>(제\d+조)[^<]*</i><span>(.*?)</span>', easy)
+    assert len(refs) == easy.count("/privacy/#") > 0
+    for at, jo, title in refs:
+        assert f'id="{at}"' in full, at
+        assert "-" in at or f"<h2>{jo}({title})</h2>" in full, (jo, title)
+    assert "버튼:" not in easy and "<script" not in easy
+    monkeypatch.setattr(lp, "REVISED", "2027년 1월 1일")
+    with pytest.raises(SystemExit):
+        lp.page("privacy-easy")
 
 
 def test_page_style_follows_design():

@@ -6,6 +6,8 @@ web/terms/index.html(…/terms/, 로그인할 때 동의받는 이용약관), we
 처리방침의 이전 판 web/privacy/2026-11-01/, 2026-11-11/, 2026-11-15/, 2026-11-30/, 2026-12-10/, 2026-12-15/index.html(원문 docs/legal/privacy-<시행일>.md. 17절 '이전 판도 볼 수 있게 둡니다',
 update81, 99, 145, 173, 182, 191),
 이용약관(11/15 판은 이용 규칙)의 이전 판 web/terms/2026-11-15/, 2026-11-30/index.html(원문 docs/legal/terms-<시행일>.md, update145, 173).
+쉽게 보는 개인정보 처리방침 web/privacy/easy/index.html(원문 docs/legal/privacy-easy.md. 문서가 공유 폴더 2-6절에 씀).
+처리방침과 이용약관(이전 판도)에는 목차와 이전 방침 고르기가 붙고, 지금 처리방침에는 쉽게 보는 페이지로 가는 버튼이 붙는다(사용자 12/15, 디자인 203판). 글은 원문 그대로다.
 스토어(Play 처리방침·계정 삭제 칸, App Store 처리방침·지원 주소)와 앱 정보 탭·로그인 카드가 이 주소를 쓴다. 앱 묶음에는 넣지 않는다(scripts/build_app.py).
 
 원문에 쓰는 것은 문안에 나오는 만큼만 읽는다: ### 제목(h1), #### 제목(h2), 문단, 글머리표 목록(두 칸 들여 쓰면 안쪽 목록),
@@ -80,21 +82,42 @@ PAGES = {  # 원문 → (나오는 폴더, 문서 제목(원문의 ### 제목은
     "terms": ("terms", "이용약관", "TT Wizard 서비스 이용약관", ("privacy", "개인정보 처리방침")),
     "delete-account": ("delete-account", "계정 삭제", "TT Wizard 계정과 서버 자료를 삭제하는 방법", ("privacy", "개인정보 처리방침")),
     # 이전 판(17절 '이전 판도 볼 수 있게 둬요'): 올렸던 글을 풀어 둔 채로 두고 고치지 않는다. 맞은편은 지금 판
-    "privacy-2026-11-01": ("privacy/2026-11-01", "개인정보 처리방침", "TT Wizard 개인정보 처리방침의 이전 판(2026년 11월 1일 시행)",
-                           ("privacy", "지금 판 개인정보 처리방침")),
-    "privacy-2026-11-11": ("privacy/2026-11-11", "개인정보 처리방침", "TT Wizard 개인정보 처리방침의 이전 판(2026년 11월 11일 시행)",
-                           ("privacy", "지금 판 개인정보 처리방침")),
-    "privacy-2026-11-15": ("privacy/2026-11-15", "개인정보 처리방침", "TT Wizard 개인정보 처리방침의 이전 판(2026년 11월 15일 시행)",
-                           ("privacy", "지금 판 개인정보 처리방침")),
-    "privacy-2026-11-30": ("privacy/2026-11-30", "개인정보 처리방침", "TT Wizard 개인정보 처리방침의 이전 판(2026년 11월 30일 시행)",
-                           ("privacy", "지금 판 개인정보 처리방침")),
-    "privacy-2026-12-10": ("privacy/2026-12-10", "개인정보 처리방침", "TT Wizard 개인정보 처리방침의 이전 판(2026년 12월 10일 시행)",
-                           ("privacy", "지금 판 개인정보 처리방침")),
-    "privacy-2026-12-15": ("privacy/2026-12-15", "개인정보 처리방침", "TT Wizard 개인정보 처리방침의 이전 판(2026년 12월 15일 시행)",
-                           ("privacy", "지금 판 개인정보 처리방침")),
-    "terms-2026-11-15": ("terms/2026-11-15", "이용 규칙", "TT Wizard 이용 규칙의 이전 판(2026년 11월 15일 시행)", ("terms", "지금 판 이용약관")),
-    "terms-2026-11-30": ("terms/2026-11-30", "이용약관", "TT Wizard 이용약관의 이전 판(2026년 11월 30일 시행)", ("terms", "지금 판 이용약관")),
+    "privacy-2026-11-01": ("privacy/2026-11-01", "개인정보 처리방침", "TT Wizard 이전 개인정보 처리방침(2026년 11월 1일 시행)",
+                           ("privacy", "최신 개인정보 처리방침")),
+    "privacy-2026-11-11": ("privacy/2026-11-11", "개인정보 처리방침", "TT Wizard 이전 개인정보 처리방침(2026년 11월 11일 시행)",
+                           ("privacy", "최신 개인정보 처리방침")),
+    "privacy-2026-11-15": ("privacy/2026-11-15", "개인정보 처리방침", "TT Wizard 이전 개인정보 처리방침(2026년 11월 15일 시행)",
+                           ("privacy", "최신 개인정보 처리방침")),
+    "privacy-2026-11-30": ("privacy/2026-11-30", "개인정보 처리방침", "TT Wizard 이전 개인정보 처리방침(2026년 11월 30일 시행)",
+                           ("privacy", "최신 개인정보 처리방침")),
+    "privacy-2026-12-10": ("privacy/2026-12-10", "개인정보 처리방침", "TT Wizard 이전 개인정보 처리방침(2026년 12월 10일 시행)",
+                           ("privacy", "최신 개인정보 처리방침")),
+    "privacy-2026-12-15": ("privacy/2026-12-15", "개인정보 처리방침", "TT Wizard 이전 개인정보 처리방침(2026년 12월 15일 시행)",
+                           ("privacy", "최신 개인정보 처리방침")),
+    # 쉽게 보는 글(사용자 12/15 '이런 것도', 문서 12/15). 기준 시행일이 REVISED 와 다르면 멈춘다: 처리방침을 바꿀 때 같은 커밋에서 같이 맞춘다
+    "privacy-easy": ("privacy/easy", "쉽게 보는 개인정보 처리방침", "TT Wizard 개인정보 처리방침의 주요 내용을 쉽게 정리한 안내", ("privacy", "개인정보 처리방침")),
+    "terms-2026-11-15": ("terms/2026-11-15", "이용 규칙", "TT Wizard 이전 이용 규칙(2026년 11월 15일 시행)", ("terms", "최신 이용약관")),
+    "terms-2026-11-30": ("terms/2026-11-30", "이용약관", "TT Wizard 이전 이용약관(2026년 11월 30일 시행)", ("terms", "최신 이용약관")),
 }
+
+# 203판: 목차와 이전 방침 고르기를 붙이는 문서(이전 판도) → 이전 것을 부르는 이름(고르는 칸의 제목, 위의 링크)
+OLDER = {"privacy": ("이전 개인정보 처리방침", "이전 방침 보기"), "terms": ("이전 이용약관", "이전 약관 보기")}
+EASY_NOTE = "이 방침의 주요 내용을 쉽게 정리한 안내를 함께 제공합니다."  # 문서 12/15(2-6절 '전문 페이지에 더할 글')
+EASY_BTN = "쉽게 보는 개인정보 처리방침"
+
+
+def icon(path: str, size: int = 20) -> str:
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+            f'stroke-linejoin="round" aria-hidden="true">{path}</svg>')
+
+
+NEXT, DOWN, CHECK = icon('<path d="M9 6l6 6-6 6"/>'), icon('<path d="M6 9l6 6 6-6"/>'), icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>')  # 앱의 I.right, I.down, I.check
+# 쉽게 보는 페이지의 카드 다섯(원문 차례대로): 신분증, 사람 둘(앱의 친구 탭), 서버, 자물쇠, 사람과 체크
+TOPICS = ['<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10.5" r="1.8"/><path d="M5.8 15.6c.3-1.5 1.4-2.3 2.7-2.3s2.4.8 2.7 2.3M14.5 10h3.5M14.5 14h3.5"/>',
+          '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.4-3.6 3.1-6 6.5-6s6.1 2.4 6.5 6"/><path d="M15.3 5.2a3.5 3.5 0 0 1 0 6.6"/><path d="M17.7 14.5c2.2.7 3.5 2.7 3.8 5.5"/>',
+          '<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.3 7.5h.01M7.3 16.5h.01" stroke-width="2.6"/><path d="M11 7.5h6M11 16.5h6"/>',
+          '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.3a4 4 0 0 1 8 0v3.2M12 14.5v2"/>',
+          '<circle cx="9.5" cy="8" r="3.5"/><path d="M3 20c.4-3.6 3.1-6 6.5-6 1.3 0 2.5.3 3.5 1"/><path d="M14.8 17.8l2.2 2.2 4.3-4.6"/>']
 
 LATER = "【앱에 들어간 뒤에 넣음】"
 LATER_INLINE = re.compile(r"\s*【앱에 들어간 뒤에 넣음:\s*(.*?)】")
@@ -106,10 +129,10 @@ LINK = re.compile(r"https?://[!-'*-~]*[!-'*+\-/-~]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-
 # 다크는 기기 설정(prefers-color-scheme)이고 크리스마스는 없다(페이지는 앱 테마를 모른다)
 STYLE = """
 :root { color-scheme: light dark; --bg: #eef0ff; --card: #ffffff; --heading: #1d2a78; --text: #182033; --text2: #51596a; --text3: #646c7e; --line: #dee1f7;
-  --line-strong: #7d8599; --focus: #4f70ff; }
+  --line-strong: #7d8599; --focus: #4f70ff; --muted: #8a92a6; --accent: #415fec; --accent-text: #415fec; --accent-weak: #eef0ff; --warning-weak: #fff1e5; --surface-hover: #f7f8fe; }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #16171b; --card: #1e2026; --heading: #e5e8f0; --text: #e4e6eb; --text2: #c8cad2; --text3: #afb2bb; --line: #2f3138; --line-strong: #71747d;
-    --focus: #a2b5fa; }
+    --focus: #a2b5fa; --muted: #898c96; --accent: #4d6ce0; --accent-text: #a2b5fa; --accent-weak: #282f47; --warning-weak: #382c19; --surface-hover: #25272e; }
 }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text2); font: 400 1rem/1.5rem Pretendard, "Pretendard Variable", "Noto Sans KR", -apple-system,
@@ -119,6 +142,7 @@ body { margin: 0; background: var(--bg); color: var(--text2); font: 400 1rem/1.5
 .top a { display: inline-flex; align-items: center; min-height: 48px; }
 .top img { display: block; height: 29px; width: auto; }
 main { padding: 24px 20px 32px; border-radius: 20px; background: var(--card); }
+main.plain { padding: 0; border-radius: 0; background: none; }
 h1 { margin: 0 0 4px; color: var(--heading); font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; font-weight: 700; }
 h2 { margin: 32px 0 8px; color: var(--heading); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; }
 p { margin: 0 0 12px; }
@@ -130,7 +154,71 @@ a { color: var(--text); text-decoration: underline; text-decoration-color: var(-
 a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 .bottom { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; padding: 0 4px; color: var(--text3); font-size: .875rem; line-height: 1.25rem; }
 .bottom a { display: inline-flex; align-items: center; min-height: 48px; color: var(--text3); }
-@media (min-width: 37.5em) { .page { padding-top: 24px; } main { padding: 32px 32px 40px; } }
+@media (min-width: 37.5em) { .page { padding-top: 24px; } main:not(.plain) { padding: 32px 32px 40px; } }
+/* 203판: 쉽게 보기, 목차, 이전 방침 고르기(사용자 12/15, 당근 처리방침 그림 둘). 원문의 글이 아닌 것은 면이나 선으로 나눠 둔다. 스크립트는 없다 */
+svg { flex: none; }
+.meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin: -10px 0 4px; }
+.meta .date { margin: 0; padding-top: 14px; } /* 링크(높이 48)가 아랫줄로 내려가도 제목과 사이가 같다 */
+.meta a { display: inline-flex; align-items: center; min-height: 48px; color: var(--accent-text); font-size: .875rem; line-height: 1.25rem; text-decoration: none; }
+.now, .easy { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; }
+.now { background: var(--warning-weak); }
+.now p { margin: 0; color: var(--text); font-size: .875rem; line-height: 1.25rem; }
+.easy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; background: var(--accent-weak); }
+.easy p { flex: 1 1 15rem; margin: 0; font-size: .875rem; line-height: 1.25rem; text-wrap: balance; }
+.btn { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-height: 48px; padding: 12px 12px 12px 20px; border-radius: 16px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+.btn.line { border: 1px solid var(--line-strong); background: transparent; color: var(--text); font-weight: 500; }
+.toc { margin-bottom: 24px; border: solid var(--line); border-width: 1px 0; }
+.toc h2, .old h2 { margin: 0; }
+.toc ul, .old ul, .refs { margin: 0; padding: 0; list-style: none; }
+.toc li, .old li, .refs li { margin: 0; break-inside: avoid; }
+:is(.toc, .refs) a { display: flex; align-items: baseline; gap: 8px; box-sizing: border-box; min-height: 48px; padding: 12px 0; color: var(--text); text-decoration: none; }
+:is(.toc, .refs) a > i { flex: none; min-width: 3rem; color: var(--text3); font-style: normal; }
+.toc a > i.n { min-width: 1.5rem; }
+summary { display: flex; align-items: center; gap: 8px; min-height: 56px; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary > svg { margin-left: auto; color: var(--muted); transition: transform 200ms cubic-bezier(0.2, 0, 0, 1); }
+details[open] > summary > svg { transform: rotate(180deg); }
+summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
+.toc.wide { display: none; }
+section[id], p[id] { scroll-margin-top: 16px; }
+section:target > h2, p:target { border-radius: 4px; animation: here 1.6s cubic-bezier(0.2, 0, 0, 1); }
+@keyframes here { 0%, 60% { background: var(--accent-weak); box-shadow: 0 0 0 8px var(--accent-weak); } }
+.old { margin-top: 16px; padding: 16px 20px 20px; border-radius: 20px; background: var(--card); }
+.old details { margin-top: 12px; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; }
+.old summary { min-height: 48px; padding: 0 12px 0 16px; }
+.old li { border-top: 1px solid var(--line); }
+.old li a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 12px 0 16px; color: var(--text); text-decoration: none; }
+.old li svg { color: var(--accent-text); }
+@media (hover: hover) { :is(.toc, .refs, .meta) a:hover { text-decoration: underline; } .old :is(summary, li a[href]):hover, .btn.line:hover { background: var(--surface-hover); } }
+/* 쉽게 보는 페이지: 머리 글은 바탕 위에, 내용은 카드 다섯에. 카드마다 이름(작게), 요약(크게), 목록, 전문의 그 조로 가는 줄 */
+.lead { padding: 8px 4px 4px; }
+.lead .date { margin-bottom: 12px; }
+.card { margin-top: 16px; padding: 20px 20px 8px; border-radius: 20px; background: var(--card); }
+.card .ic { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border-radius: 50%; background: var(--accent-weak); color: var(--accent-text); }
+.card h2 { margin: 0 0 4px; color: var(--accent-text); font-size: .875rem; line-height: 1.25rem; }
+.card .sum { margin-bottom: 12px; color: var(--heading); font-size: 1.0625rem; font-weight: 700; text-wrap: pretty; }
+.card li::marker { color: var(--muted); }
+.card li > b { color: var(--text); font-weight: 500; }
+.refs { border-top: 1px solid var(--line); }
+.refs li + li { border-top: 1px solid var(--line); }
+.refs a { padding: 14px 0; font-size: .875rem; line-height: 1.25rem; }
+.refs a > svg { align-self: center; margin-left: auto; color: var(--muted); }
+@media (min-width: 37.5em) {
+  .toc.small { display: none; }
+  .toc.wide { display: block; padding: 20px 0 12px; }
+  .toc.wide ul { columns: 2; column-gap: 32px; margin-top: 8px; }
+  .toc.wide a { min-height: 40px; padding: 8px 0; font-size: .875rem; line-height: 1.5rem; }
+  .old { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 32px; }
+  .old h2 { line-height: 3rem; }
+  .old details { width: 18rem; margin: 0; }
+  .lead { padding: 16px 32px 8px; }
+  .card { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 20px; padding: 28px 32px 12px; }
+  .card > * { grid-column: 2; }
+  .card .ic { grid-area: 1 / 1 / span 2; width: 56px; height: 56px; margin: 0; }
+  .card .sum { font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; }
+}
+@media (prefers-reduced-motion: reduce) { section:target > h2, p:target { animation: none; } summary > svg { transition: none; } }
+@media (forced-colors: active) { main:not(.plain), .now, .easy, .old, .card, .btn { border: 1px solid CanvasText; } }
 """
 
 
@@ -199,6 +287,7 @@ def body(md: str, revised: str = "") -> tuple[str, str]:
     """원문 → (h1 글, 본문 HTML). h1 바로 아래 '시행일: …' 문단은 날짜 줄로. 줄 머리의 '1. ' 꼴은 번호 목록(ol)"""
     md = re.sub(r"<!--.*?-->", "", md, flags=re.S).strip("\n")
     title, parts, para, stack = "", [], [], []  # stack: 열린 목록의 들여쓰기 깊이
+    jo = 0  # 지금 조(절)의 차례: <section id="a1">. 목차와 쉽게 보는 페이지가 이 자리로 온다
     numbered = []  # 열린 번호 목록(하나, 줄 머리에서만)
 
     def close_para():
@@ -250,7 +339,10 @@ def body(md: str, revised: str = "") -> tuple[str, str]:
         close_lists()
         if line.startswith("#### "):
             close_para()
-            parts.append(f"<h2>{inline(line[5:].strip())}</h2>")
+            if jo:
+                parts.append("</section>")
+            jo += 1
+            parts.append(f'<section id="a{jo}">\n<h2>{inline(line[5:].strip())}</h2>')
         elif line.startswith("### "):
             close_para()
             title = line[4:].strip()
@@ -259,7 +351,85 @@ def body(md: str, revised: str = "") -> tuple[str, str]:
     close_para()
     close_lists()
     close_numbered()
+    if jo:
+        parts.append("</section>")
     return title, "\n".join(parts)
+
+
+def toc(content: str) -> str:
+    """목차: 폰은 접은 줄 하나, 넓은 화면은 두 단으로 펴 둔다(같은 목록을 둘 두고 폭에 따라 하나만 보인다). 이름은 '제1조(…)'의 괄호를 뺀 것"""
+    rows = ""
+    for i, name in re.findall(r'<section id="(a\d+)">\n<h2>(.*?)</h2>', content):
+        m = re.match(r"^(제\d+조)\((.*)\)$|^(\d+\.) (.*)$", name)
+        no, name = (m[1] or m[3], m[2] or m[4]) if m else ("", name)
+        no = f'<i class="n">{no}</i>' if no[:1].isdigit() else f"<i>{no}</i>" if no else ""
+        rows += f'<li><a href="#{i}">{no}<span>{name}</span></a></li>'
+    return (f'<details class="toc small"><summary><h2>목차</h2>{DOWN}</summary><ul role="list">{rows}</ul></details>\n'
+            f'<nav class="toc wide" aria-labelledby="toc"><h2 id="toc">목차</h2><ul role="list">{rows}</ul></nav>')
+
+
+def older(name: str, up: str) -> str:
+    """이전 방침 고르기: 시행일을 누르면 그 판이 열린다(새것부터). 보고 있는 이전 판에는 체크"""
+    kind = name.split("-")[0]
+    rows = ""
+    for n in sorted((n for n in PAGES if re.match(rf"{kind}-\d{{4}}-", n)), reverse=True):
+        y, m, d = n.split("-")[1:]
+        text = f"{y}년 {int(m)}월 {int(d)}일 시행"
+        rows += f'<li><a aria-current="page">{text}{CHECK}</a></li>' if n == name else f'<li><a href="{up}{PAGES[n][0]}/">{text}</a></li>'
+    return (f'<section class="old" id="old" aria-labelledby="old-h"><h2 id="old-h">{OLDER[kind][0]}</h2>'
+            f'<details><summary>시행일 고르기{DOWN}</summary><ul role="list">{rows}</ul></details></section>\n')
+
+
+def linked(content: str) -> str:
+    """쉽게 보는 페이지가 바로 가리키는 항('제1조 제3항 …')의 문단에 자리를 단다"""
+    for jo, hang in set(re.findall(r"제(\d+)조 제(\d+)항", "\n".join(x for x in (SRC / "privacy-easy.md").read_text(encoding="utf-8").split("\n") if x.startswith("버튼:")))):
+        at = content.index(f'<section id="a{jo}">')
+        content = content[:at] + content[at:].replace(f"<p>{'①②③④⑤⑥⑦⑧⑨⑩'[int(hang) - 1]} ", f'<p id="a{jo}-{hang}">{"①②③④⑤⑥⑦⑧⑨⑩"[int(hang) - 1]} ', 1)
+    return content
+
+
+def policy(name: str, up: str, h1: str, content: str) -> str:
+    """처리방침과 이용약관의 본문: 제목, 시행일과 이전 방침으로 가는 링크, 어느 방침이 적용되는지, (처리방침) 쉽게 보기, 목차, 원문, 이전 방침 고르기"""
+    kind = name.split("-")[0]
+    date, rest = re.match(r'(<p class="date">.*?</p>)\n(.*)$', content, flags=re.S).groups()
+    top = f'<div class="meta">{date}<a href="#old">{OLDER[kind][1]}</a></div>\n'
+    m = re.match(r"(<p>[^\n]*(?:까지는 [^\n]*적용됩니다|적용 기간은 [^\n]*전날까지)[^\n]*</p>)\n(.*)$", rest, flags=re.S)  # 어느 방침이 적용되는지 알리는 첫 문단
+    if m:
+        top, rest = f'{top}<div class="now">{m[1]}</div>\n', m[2]
+    elif name != kind:
+        raise SystemExit(f"{name}.md: 시행일 아래에 '이 방침의 적용 기간은 … 전날까지입니다' 문단이 없다")
+    if name == "privacy":
+        top += f'<div class="easy"><p>{EASY_NOTE}</p><a class="btn" href="{up}{PAGES["privacy-easy"][0]}/">{EASY_BTN}{NEXT}</a></div>\n'
+        rest = linked(rest)
+    return f"<main>\n<h1>{html.escape(h1)}</h1>\n{top}{toc(content)}\n{rest}\n</main>\n{older(name, up)}"
+
+
+def easy(up: str, h1: str, content: str) -> str:
+    """쉽게 보는 페이지의 본문. 원문의 '버튼: 제1조 … / 제2조 …' 줄은 전문의 그 조로 가는 줄이 된다"""
+    full = f"{up}privacy/"
+
+    def refs(m):
+        rows = ""
+        for name in m[1].split(" / "):
+            j = re.match(r"제(\d+)조(?: 제(\d+)항)? (.*)$", name)
+            at = f"a{j[1]}" + (f"-{j[2]}" if j[2] else "")
+            rows += f'<li><a href="{full}#{at}"><i>{name[:-len(j[3]) - 1]}</i><span>{j[3]}</span>{NEXT}</a></li>'
+        return f'<ul class="refs" role="list">{rows}</ul>'
+
+    lead, *cards = re.split(r'(?=<section id="a\d+">)', content)
+    if f"<p>{REVISED} 시행 처리방침 기준</p>" not in lead:
+        raise SystemExit(f"privacy-easy.md: 기준 시행일이 {REVISED} 이 아니다. 처리방침과 같이 맞춘다")
+    if len(cards) != len(TOPICS):
+        raise SystemExit("privacy-easy.md: 카드와 아이콘(TOPICS)의 수가 다르다")
+    lead = lead.replace("<p>", '<p class="date">', 1)
+    lead = re.sub(r"<p>버튼: (.*?)</p>", rf'<a class="btn line" href="{full}">\1{NEXT}</a>', lead)
+    out = f'<main class="plain">\n<div class="lead">\n<h1>{html.escape(h1)}</h1>\n{lead.strip()}\n</div>\n'
+    for pic, card in zip(TOPICS, cards):
+        card = re.sub(r'<section id="(a\d+)">\n<h2>(.*?)</h2>', rf'<section class="card" id="\1" aria-labelledby="\1-h">\n<span class="ic">{icon(pic, 28)}</span>\n<h2 id="\1-h">\2</h2>', card)
+        card = re.sub(r"<p><strong>(.*?)</strong></p>", r'<p class="sum">\1</p>', card)
+        card = re.sub(r"<li>([^<:]{1,18}): ", r"<li><b>\1</b>: ", card)  # '로그인할 때: …' 의 앞을 조금 진하게
+        out += re.sub(r"<p>버튼: (.*?)</p>", refs, card)
+    return f"{out.strip()}\n</main>\n"
 
 
 def page(name: str) -> str:
@@ -271,6 +441,12 @@ def page(name: str) -> str:
         raise SystemExit(f"{name}.md: 맨 위 제목이 '{title}' 이 아니다: {h1!r}")
     if "【" in content or "】" in content:
         raise SystemExit(f"{name}.md: 풀지 않은 【】 가 있다")
+    if name == "privacy-easy":
+        main_ = easy(up, h1, content)
+    elif name.split("-")[0] in OLDER:
+        main_ = policy(name, up, h1, content)
+    else:
+        main_ = f"<main>\n<h1>{html.escape(h1)}</h1>\n{content}\n</main>\n"
     return f"""<!doctype html>
 <!-- scripts/legal_pages.py 가 docs/legal/{name}.md 로 만든 파일이다. 여기를 고치지 말고 원문을 고친 뒤 다시 만든다 -->
 <html lang="ko">
@@ -288,11 +464,7 @@ def page(name: str) -> str:
 <body>
 <div class="page">
 <header class="top"><a href="{up}"><picture><source srcset="{up}icons/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="{up}icons/wordmark.svg" alt="TT Wizard" width="124" height="29"></picture></a></header>
-<main>
-<h1>{html.escape(h1)}</h1>
-{content}
-</main>
-<nav class="bottom" aria-label="다른 페이지"><a href="{up}{other}/">{html.escape(other_title)}</a><a href="{up}">TT Wizard 열기</a></nav>
+{main_}<nav class="bottom" aria-label="다른 페이지"><a href="{up}{other}/">{html.escape(other_title)}</a><a href="{up}">TT Wizard 열기</a></nav>
 </div>
 </body>
 </html>

@@ -1305,7 +1305,7 @@ python -m http.server 8000 -d web
 | `model/` | 없다. 서울대학교 관악캠퍼스 3D·2D 모형은 높이 정보라 11/3 레포·웹·앱에서 내렸고(백엔드 update82, 법무 '그대로 갈 때' 1) PC 에서만 만든다(`scripts/campus_model.py` → `data/local/model/`) |
 | `vendor/three/` | three.js r128 과 OrbitControls (npm 배포본 그대로. PC 에서 만드는 3D 모형이 파일 안에 담아 쓴다, 웹 화면은 쓰지 않는다) |
 | `field/` | 오르막 실측 페이지: 폰 GPS 기록(백엔드 몫, 앱에서 링크하지 않음). `../js/engine.js`·`../data/`·`../vendor/leaflet/`·`../icons/favicon.svg` 를 함께 쓴다 |
-| `privacy/`, `support/`, `terms/`, `delete-account/` | 처리방침(이전 판 `privacy/2026-11-01/`·`2026-11-11/` 포함)·문의·이용약관·계정 삭제 안내 페이지. `scripts/legal_pages.py` 가 레포 `docs/legal/` 원문으로 만든다. 앱 묶음에는 넣지 않고 앱은 웹 주소로 연다 |
+| `privacy/`, `support/`, `terms/`, `delete-account/` | 처리방침(이전 판 `privacy/2026-11-01/` 등과 쉽게 보는 글 `privacy/easy/` 포함), 문의, 이용약관, 계정 삭제 안내 페이지. `scripts/legal_pages.py` 가 레포 `docs/legal/` 원문으로 만든다. 앱 묶음에는 넣지 않고 앱은 웹 주소로 연다 |
 
 ## 배포
 

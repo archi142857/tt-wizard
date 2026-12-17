@@ -6,16 +6,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>개인정보 처리방침 · TT Wizard</title>
-<meta name="description" content="TT Wizard 개인정보 처리방침의 이전 판(2026년 12월 10일 시행)">
+<meta name="description" content="TT Wizard 이전 개인정보 처리방침(2026년 12월 10일 시행)">
 <link rel="icon" href="../../icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../../icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
 <style>
 :root { color-scheme: light dark; --bg: #eef0ff; --card: #ffffff; --heading: #1d2a78; --text: #182033; --text2: #51596a; --text3: #646c7e; --line: #dee1f7;
-  --line-strong: #7d8599; --focus: #4f70ff; }
+  --line-strong: #7d8599; --focus: #4f70ff; --muted: #8a92a6; --accent: #415fec; --accent-text: #415fec; --accent-weak: #eef0ff; --warning-weak: #fff1e5; --surface-hover: #f7f8fe; }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #16171b; --card: #1e2026; --heading: #e5e8f0; --text: #e4e6eb; --text2: #c8cad2; --text3: #afb2bb; --line: #2f3138; --line-strong: #71747d;
-    --focus: #a2b5fa; }
+    --focus: #a2b5fa; --muted: #898c96; --accent: #4d6ce0; --accent-text: #a2b5fa; --accent-weak: #282f47; --warning-weak: #382c19; --surface-hover: #25272e; }
 }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text2); font: 400 1rem/1.5rem Pretendard, "Pretendard Variable", "Noto Sans KR", -apple-system,
@@ -25,6 +25,7 @@ body { margin: 0; background: var(--bg); color: var(--text2); font: 400 1rem/1.5
 .top a { display: inline-flex; align-items: center; min-height: 48px; }
 .top img { display: block; height: 29px; width: auto; }
 main { padding: 24px 20px 32px; border-radius: 20px; background: var(--card); }
+main.plain { padding: 0; border-radius: 0; background: none; }
 h1 { margin: 0 0 4px; color: var(--heading); font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; font-weight: 700; }
 h2 { margin: 32px 0 8px; color: var(--heading); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; }
 p { margin: 0 0 12px; }
@@ -36,7 +37,71 @@ a { color: var(--text); text-decoration: underline; text-decoration-color: var(-
 a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 .bottom { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; padding: 0 4px; color: var(--text3); font-size: .875rem; line-height: 1.25rem; }
 .bottom a { display: inline-flex; align-items: center; min-height: 48px; color: var(--text3); }
-@media (min-width: 37.5em) { .page { padding-top: 24px; } main { padding: 32px 32px 40px; } }
+@media (min-width: 37.5em) { .page { padding-top: 24px; } main:not(.plain) { padding: 32px 32px 40px; } }
+/* 203판: 쉽게 보기, 목차, 이전 방침 고르기(사용자 12/15, 당근 처리방침 그림 둘). 원문의 글이 아닌 것은 면이나 선으로 나눠 둔다. 스크립트는 없다 */
+svg { flex: none; }
+.meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin: -10px 0 4px; }
+.meta .date { margin: 0; padding-top: 14px; } /* 링크(높이 48)가 아랫줄로 내려가도 제목과 사이가 같다 */
+.meta a { display: inline-flex; align-items: center; min-height: 48px; color: var(--accent-text); font-size: .875rem; line-height: 1.25rem; text-decoration: none; }
+.now, .easy { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; }
+.now { background: var(--warning-weak); }
+.now p { margin: 0; color: var(--text); font-size: .875rem; line-height: 1.25rem; }
+.easy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; background: var(--accent-weak); }
+.easy p { flex: 1 1 15rem; margin: 0; font-size: .875rem; line-height: 1.25rem; text-wrap: balance; }
+.btn { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-height: 48px; padding: 12px 12px 12px 20px; border-radius: 16px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+.btn.line { border: 1px solid var(--line-strong); background: transparent; color: var(--text); font-weight: 500; }
+.toc { margin-bottom: 24px; border: solid var(--line); border-width: 1px 0; }
+.toc h2, .old h2 { margin: 0; }
+.toc ul, .old ul, .refs { margin: 0; padding: 0; list-style: none; }
+.toc li, .old li, .refs li { margin: 0; break-inside: avoid; }
+:is(.toc, .refs) a { display: flex; align-items: baseline; gap: 8px; box-sizing: border-box; min-height: 48px; padding: 12px 0; color: var(--text); text-decoration: none; }
+:is(.toc, .refs) a > i { flex: none; min-width: 3rem; color: var(--text3); font-style: normal; }
+.toc a > i.n { min-width: 1.5rem; }
+summary { display: flex; align-items: center; gap: 8px; min-height: 56px; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary > svg { margin-left: auto; color: var(--muted); transition: transform 200ms cubic-bezier(0.2, 0, 0, 1); }
+details[open] > summary > svg { transform: rotate(180deg); }
+summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
+.toc.wide { display: none; }
+section[id], p[id] { scroll-margin-top: 16px; }
+section:target > h2, p:target { border-radius: 4px; animation: here 1.6s cubic-bezier(0.2, 0, 0, 1); }
+@keyframes here { 0%, 60% { background: var(--accent-weak); box-shadow: 0 0 0 8px var(--accent-weak); } }
+.old { margin-top: 16px; padding: 16px 20px 20px; border-radius: 20px; background: var(--card); }
+.old details { margin-top: 12px; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; }
+.old summary { min-height: 48px; padding: 0 12px 0 16px; }
+.old li { border-top: 1px solid var(--line); }
+.old li a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 12px 0 16px; color: var(--text); text-decoration: none; }
+.old li svg { color: var(--accent-text); }
+@media (hover: hover) { :is(.toc, .refs, .meta) a:hover { text-decoration: underline; } .old :is(summary, li a[href]):hover, .btn.line:hover { background: var(--surface-hover); } }
+/* 쉽게 보는 페이지: 머리 글은 바탕 위에, 내용은 카드 다섯에. 카드마다 이름(작게), 요약(크게), 목록, 전문의 그 조로 가는 줄 */
+.lead { padding: 8px 4px 4px; }
+.lead .date { margin-bottom: 12px; }
+.card { margin-top: 16px; padding: 20px 20px 8px; border-radius: 20px; background: var(--card); }
+.card .ic { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border-radius: 50%; background: var(--accent-weak); color: var(--accent-text); }
+.card h2 { margin: 0 0 4px; color: var(--accent-text); font-size: .875rem; line-height: 1.25rem; }
+.card .sum { margin-bottom: 12px; color: var(--heading); font-size: 1.0625rem; font-weight: 700; text-wrap: pretty; }
+.card li::marker { color: var(--muted); }
+.card li > b { color: var(--text); font-weight: 500; }
+.refs { border-top: 1px solid var(--line); }
+.refs li + li { border-top: 1px solid var(--line); }
+.refs a { padding: 14px 0; font-size: .875rem; line-height: 1.25rem; }
+.refs a > svg { align-self: center; margin-left: auto; color: var(--muted); }
+@media (min-width: 37.5em) {
+  .toc.small { display: none; }
+  .toc.wide { display: block; padding: 20px 0 12px; }
+  .toc.wide ul { columns: 2; column-gap: 32px; margin-top: 8px; }
+  .toc.wide a { min-height: 40px; padding: 8px 0; font-size: .875rem; line-height: 1.5rem; }
+  .old { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 32px; }
+  .old h2 { line-height: 3rem; }
+  .old details { width: 18rem; margin: 0; }
+  .lead { padding: 16px 32px 8px; }
+  .card { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 20px; padding: 28px 32px 12px; }
+  .card > * { grid-column: 2; }
+  .card .ic { grid-area: 1 / 1 / span 2; width: 56px; height: 56px; margin: 0; }
+  .card .sum { font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; }
+}
+@media (prefers-reduced-motion: reduce) { section:target > h2, p:target { animation: none; } summary > svg { transition: none; } }
+@media (forced-colors: active) { main:not(.plain), .now, .easy, .old, .card, .btn { border: 1px solid CanvasText; } }
 </style>
 </head>
 <body>
@@ -44,11 +109,14 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 <header class="top"><a href="../../"><picture><source srcset="../../icons/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../../icons/wordmark.svg" alt="TT Wizard" width="124" height="29"></picture></a></header>
 <main>
 <h1>개인정보 처리방침</h1>
-<p class="date">시행일: 2026년 12월 10일</p>
-<p>2026년 12월 10일부터 2026년 12월 15일 전날까지의 이전 판입니다. 지금 판은 <a href="https://archi142857.github.io/tt-wizard/privacy/">https://archi142857.github.io/tt-wizard/privacy/</a> 에 있습니다.</p>
+<div class="meta"><p class="date">시행일: 2026년 12월 10일</p><a href="#old">이전 방침 보기</a></div>
+<div class="now"><p>이 방침의 적용 기간은 2026년 12월 10일부터 2026년 12월 15일 전날까지입니다. 최신 방침은 <a href="https://archi142857.github.io/tt-wizard/privacy/">https://archi142857.github.io/tt-wizard/privacy/</a>에 있습니다.</p></div>
+<details class="toc small"><summary><h2>목차</h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul role="list"><li><a href="#a1"><i>제1조</i><span>처리하는 개인정보의 항목</span></a></li><li><a href="#a2"><i>제2조</i><span>개인정보의 처리 목적</span></a></li><li><a href="#a3"><i>제3조</i><span>개인정보의 수집 출처 및 방법</span></a></li><li><a href="#a4"><i>제4조</i><span>개인정보의 처리 및 보유 기간</span></a></li><li><a href="#a5"><i>제5조</i><span>개인정보의 파기 절차 및 방법</span></a></li><li><a href="#a6"><i>제6조</i><span>개인정보의 제3자 제공</span></a></li><li><a href="#a7"><i>제7조</i><span>개인정보 처리업무의 위탁</span></a></li><li><a href="#a8"><i>제8조</i><span>개인정보의 국외 이전</span></a></li><li><a href="#a9"><i>제9조</i><span>정보주체와 법정대리인의 권리·의무 및 행사방법</span></a></li><li><a href="#a10"><i>제10조</i><span>개인정보 보호책임자</span></a></li><li><a href="#a11"><i>제11조</i><span>개인정보 자동 수집 장치의 설치·운영 및 거부</span></a></li><li><a href="#a12"><i>제12조</i><span>외부 서버 접속 및 외부 링크</span></a></li><li><a href="#a13"><i>제13조</i><span>접근 권한</span></a></li><li><a href="#a14"><i>제14조</i><span>개인정보의 안전성 확보조치</span></a></li><li><a href="#a15"><i>제15조</i><span>그 밖의 사항</span></a></li><li><a href="#a16"><i>제16조</i><span>정보주체의 권익침해에 대한 구제방법</span></a></li><li><a href="#a17"><i>제17조</i><span>개인정보 처리방침의 변경</span></a></li></ul></details>
+<nav class="toc wide" aria-labelledby="toc"><h2 id="toc">목차</h2><ul role="list"><li><a href="#a1"><i>제1조</i><span>처리하는 개인정보의 항목</span></a></li><li><a href="#a2"><i>제2조</i><span>개인정보의 처리 목적</span></a></li><li><a href="#a3"><i>제3조</i><span>개인정보의 수집 출처 및 방법</span></a></li><li><a href="#a4"><i>제4조</i><span>개인정보의 처리 및 보유 기간</span></a></li><li><a href="#a5"><i>제5조</i><span>개인정보의 파기 절차 및 방법</span></a></li><li><a href="#a6"><i>제6조</i><span>개인정보의 제3자 제공</span></a></li><li><a href="#a7"><i>제7조</i><span>개인정보 처리업무의 위탁</span></a></li><li><a href="#a8"><i>제8조</i><span>개인정보의 국외 이전</span></a></li><li><a href="#a9"><i>제9조</i><span>정보주체와 법정대리인의 권리·의무 및 행사방법</span></a></li><li><a href="#a10"><i>제10조</i><span>개인정보 보호책임자</span></a></li><li><a href="#a11"><i>제11조</i><span>개인정보 자동 수집 장치의 설치·운영 및 거부</span></a></li><li><a href="#a12"><i>제12조</i><span>외부 서버 접속 및 외부 링크</span></a></li><li><a href="#a13"><i>제13조</i><span>접근 권한</span></a></li><li><a href="#a14"><i>제14조</i><span>개인정보의 안전성 확보조치</span></a></li><li><a href="#a15"><i>제15조</i><span>그 밖의 사항</span></a></li><li><a href="#a16"><i>제16조</i><span>정보주체의 권익침해에 대한 구제방법</span></a></li><li><a href="#a17"><i>제17조</i><span>개인정보 처리방침의 변경</span></a></li></ul></nav>
 <p>TT Wizard(이하 “서비스”)를 개발하고 운영하는 이영표(이하 “개발자”)는 「개인정보 보호법」 제30조에 따라 정보주체의 개인정보를 보호하고 관련 문의와 요청을 신속하게 처리하기 위하여 다음과 같이 개인정보 처리방침을 수립하여 공개합니다.</p>
 <p>서비스는 회원가입 없이 이용할 수 있으며, 로그인은 선택 사항입니다. 로그인하지 않은 경우 이용자가 서비스에 입력한 과목, 시간표, 메모는 이용자의 기기에만 저장되고 개발자에게 전송되지 않습니다. 로그인한 경우에는 여러 기기에서 시간표와 졸업 요건 정보를 동기화하고 친구와 시간표를 볼 수 있도록 계정 정보, 시간표 사본 및 졸업 요건 정보를 서버에 저장합니다(제1조 제2항). 그 밖에 개발자가 처리하는 개인정보는 서울대학교 수강편람에 공개된 교수 성명 및 비고란 담당자 정보와 이용자가 개발자에게 직접 보낸 문의 메일 등에 한정됩니다.</p>
 <p>이 방침은 TT Wizard 웹(<a href="https://archi142857.github.io/tt-wizard/">https://archi142857.github.io/tt-wizard/</a>)과 안드로이드 및 iOS 앱에 적용됩니다. 서비스는 서울대학교의 공식 서비스가 아니며, 학생 개인이 만든 앱입니다.</p>
+<section id="a1">
 <h2>제1조(처리하는 개인정보의 항목)</h2>
 <p>① 개발자가 처리하는 개인정보의 항목은 다음과 같습니다.</p>
 <ul>
@@ -127,6 +195,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>수업 알림: 정보 화면의 ‘알림’에서 켜면 출발 시각 몇 분 전에 알리도록 기기 내에서 예약합니다. 편람 알림은 기본값으로 켜져 있으며, 새 학기 수강편람이 공개되었는지와 담은 과목의 시간이나 강의실이 변경되었는지를 확인하기 위하여 앱을 실행하지 않은 때에도 간헐적으로 공개 자료를 내려받아 기기 내에서 비교합니다(정보 화면에서 끌 수 있습니다). 알림은 기기에서 생성하며, 알림 발송 서버나 알림 토큰을 사용하지 않으므로 개발자에게 전송되는 정보는 없습니다. 알림 내용(과목명, 강의실 및 일정 장소, 시각, 걷는 시간)은 잠금 화면에 표시될 수 있으며, 기기의 알림 설정에서 숨길 수 있습니다.
 </li></ul>
+</section>
+<section id="a2">
 <h2>제2조(개인정보의 처리 목적)</h2>
 <p>① 개발자는 개인정보를 다음의 목적으로 처리합니다.</p>
 <ul>
@@ -164,6 +234,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 <li>제공받은 오르막 측정 기록: 제공자가 걷는 시간 검증을 돕기 위하여 제공한 것을 그 목적의 범위에서 처리합니다(제6호).
 </li></ul>
 </li></ul>
+</section>
+<section id="a3">
 <h2>제3조(개인정보의 수집 출처 및 방법)</h2>
 <ul>
 <li>교수 및 담당자 정보: 서울대학교 수강신청 시스템의 공개 강좌검색(로그인 없이 누구나 열람할 수 있는 화면)에서 수집하며, 1일 2~4회 다시 수집합니다.
@@ -172,6 +244,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>로그인한 이용자의 계정 정보는 Google 로그인을 통하여 수집합니다. 가입 확인 기록, 시간표 사본, 졸업 요건 정보, 닉네임, 친구 목록, 친구에게 붙인 이름은 이용자가 앱에서 전송한 것이고, 닉네임 신고는 신고인이 앱에서 전송한 것입니다.
 </li></ul>
+</section>
+<section id="a4">
 <h2>제4조(개인정보의 처리 및 보유 기간)</h2>
 <ul>
 <li>교수 및 담당자 정보: 서비스를 운영하는 동안 보유합니다. 지난 학기 자료(2021년 1학기부터)도 함께 보유합니다.
@@ -194,6 +268,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>닉네임 신고: 처리 완료 후 1년간 보유합니다. 신고인 또는 피신고인이 계정을 삭제하더라도 해당 기간 동안 보유합니다.
 </li></ul>
+</section>
+<section id="a5">
 <h2>제5조(개인정보의 파기 절차 및 방법)</h2>
 <ul>
 <li>교수 및 담당자 정보: 보유 기간이 경과하거나 정정 또는 삭제 요청을 받은 경우 공개 저장소와 앱 자료에서 삭제하며, 다음 자료 갱신 시 반영됩니다. 다만, 코드 저장소의 변경 이력에서는 삭제하지 않으므로 해당 이력에는 남습니다.
@@ -215,8 +291,12 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 <li>이미 전송한 이미지, 링크, 캘린더 파일은 받은 사람과 메신저, 캘린더 앱에 남으며 앱에서 삭제할 수 없습니다.
 </li></ul>
 </li></ul>
+</section>
+<section id="a6">
 <h2>제6조(개인정보의 제3자 제공)</h2>
 <p>개발자는 개인정보를 제3자에게 제공하지 않습니다. 교수 및 담당자 정보는 제2조에 따라 앱과 웹 화면에 표시할 뿐 별도로 제공하는 곳이 없습니다. 동의를 받은 베타 테스터 닉네임은 앱과 웹의 정보 화면에 누구나 볼 수 있도록 공개합니다. 로그인한 이용자의 시간표는 이용자 본인이 친구를 맺고 보이기를 켠 범위에서만 해당 친구에게 표시됩니다(제1조 제3항).</p>
+</section>
+<section id="a7">
 <h2>제7조(개인정보 처리업무의 위탁)</h2>
 <p>개발자는 다음과 같이 개인정보 처리업무를 위탁하고 있습니다.</p>
 <ul>
@@ -224,6 +304,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>Google LLC: 이메일(Gmail), 설문(구글 설문지), 앱 배포(Google Play), 로그인 및 시간표와 졸업 요건 정보의 동기화(Firebase Authentication, Cloud Firestore). 문의 메일과 비공개 테스트 신청을 접수하고, 테스트 참가자를 관리하고, 앱을 배포하며, 로그인한 이용자의 계정 정보, 시간표 사본, 졸업 요건 정보, 닉네임, 친구 목록, 친구에게 붙인 이름, 닉네임 신고를 저장합니다.
 </li></ul>
+</section>
+<section id="a8">
 <h2>제8조(개인정보의 국외 이전)</h2>
 <p>다음의 개인정보는 국외에 있는 서버에 보관됩니다.</p>
 <ul>
@@ -260,6 +342,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>교수 및 담당자 정보는 공개된 강좌 정보를 누구나 열람할 수 있도록 하기 위하여 국외 호스팅 서비스(GitHub Pages, Google Play)에 공개 자료로 보관합니다. 교수 또는 담당자 본인이 이를 원하지 않는 경우 이메일로 알려 주시기 바랍니다. 확인 후 자료에서 삭제합니다(제9조).
 </li></ul>
+</section>
+<section id="a9">
 <h2>제9조(정보주체와 법정대리인의 권리·의무 및 행사방법)</h2>
 <p>① 교수 또는 비고란 담당자 본인은 이메일로 수집 출처와 처리 목적을 문의하거나 개인정보의 열람, 정정, 삭제, 처리정지를 요청할 수 있습니다. 성명을 표시하지 않도록 요청하는 경우 확인 후 다음 자료 갱신 시부터 해당 성명을 가리며, 요청을 받은 날부터 10일 이내에 그 결과를 알려 드립니다.</p>
 <p>② 이메일, 테스트 신청, 베타 테스터 닉네임, 측정 기록, 테스트 채팅방 글을 제공한 정보주체도 해당 정보의 열람 또는 삭제를 요청할 수 있습니다. 테스트 채팅방의 글은 게시 후 2일 이내인 경우 방장이 가릴 수 있으며, 그 이후의 글은 채팅방을 닫을 때 함께 삭제됩니다. 베타 테스터 닉네임은 동의를 철회하면 제5조에 따라 삭제합니다.</p>
@@ -268,6 +352,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 <p>⑤ 요청은 <a href="mailto:sanger.lee138@gmail.com?subject=TT%20Wizard%20%EB%AC%B8%EC%9D%98">sanger.lee138@gmail.com</a>으로 보내 주시기 바랍니다. 요청을 받은 날부터 10일 이내에 답변합니다. 이 경우 개발자는 요청인에게 본인 또는 정당한 대리인임을 확인해 줄 것을 요청할 수 있습니다.</p>
 <p>⑥ 만 14세 미만 아동의 개인정보는 수집하지 않으므로(제15조) 법정대리인이 따로 권리를 행사할 일은 없습니다.</p>
 <p>⑦ 이용자는 다른 사람의 개인정보를 닉네임이나 일정 제목에 넣어서는 안 됩니다(이용약관 제6조).</p>
+</section>
+<section id="a10">
 <h2>제10조(개인정보 보호책임자)</h2>
 <ul>
 <li>성명: 이영표(개발자, 동물생명공학전공 25학번)
@@ -276,8 +362,12 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>개발자 1인이 운영하는 서비스로서 별도의 담당 부서는 없습니다.
 </li></ul>
+</section>
+<section id="a11">
 <h2>제11조(개인정보 자동 수집 장치의 설치·운영 및 거부)</h2>
 <p>서비스는 개인정보 자동 수집 장치를 설치하거나 운영하지 않습니다. 앱과 웹은 쿠키를 사용하지 않으며 분석 도구도 사용하지 않습니다. 기기 저장공간(웹의 localStorage, 앱 저장공간)에 저장된 정보는 로그인하지 않은 경우 기기 외부로 전송되지 않습니다. 로그인한 경우 로그인 상태를 기기 저장공간에 저장합니다. 로그인 화면과 로그인 중계 페이지(tt-wizard.firebaseapp.com)는 Google(Firebase)이 제공하며, 해당 화면의 쿠키에는 Google의 개인정보 처리방침이 적용됩니다.</p>
+</section>
+<section id="a12">
 <h2>제12조(외부 서버 접속 및 외부 링크)</h2>
 <ul>
 <li>자료 수신: 앱과 웹은 GitHub Pages(GitHub, Inc., 미국)에서 과목 및 지도 자료, 베타 테스터 닉네임 목록 및 약관 변경 일정을 내려받으며, 웹은 글꼴을 jsDelivr에서 내려받습니다. 편람 알림이 켜져 있는 경우(기본값) 앱을 실행하지 않은 때에도 간헐적으로 내려받습니다. 이때 해당 서버에 접속 기록(IP 주소 등)이 남을 수 있으나 개발자는 그 기록을 제공받지 않습니다. 앱이 전송하는 이용자 정보는 없습니다.
@@ -294,6 +384,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>비공개 테스트 채팅방: 테스트 안내와 의견 수렴은 카카오톡 팀채팅방에서 진행합니다. 초대 링크는 구글 설문지를 제출한 이용자에게만 제공합니다. 채팅방에서는 카카오톡 프로필(이름, 사진)과 게시한 글, 사진을 채팅방에 있는 사람 모두가 볼 수 있으며, 다른 참가자가 해당 프로필로 친구 추가를 할 수 있습니다. 채팅방 이용에는 카카오의 약관과 개인정보 처리방침이 적용됩니다. 이를 원하지 않는 경우 입장 전에 프로필을 확인하시기 바랍니다. 화면 캡처를 게시할 때에는 시간표나 출발 지점과 같이 공개를 원하지 않는 정보를 가려 주시기 바랍니다.
 </li></ul>
+</section>
+<section id="a13">
 <h2>제13조(접근 권한)</h2>
 <ul>
 <li>서비스 이용에 필수적인 접근 권한은 없습니다. 안드로이드의 인터넷 및 진동 권한은 설치 시 부여되는 일반 권한으로서 별도로 요청하지 않습니다.
@@ -307,6 +399,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 <li>iOS: 사진 추가(시간표 이미지 저장. 추가만 하며 사진을 읽지 않습니다)
 </li></ul>
 </li></ul>
+</section>
+<section id="a14">
 <h2>제14조(개인정보의 안전성 확보조치)</h2>
 <ul>
 <li>서버에는 로그인한 이용자의 계정 정보, 시간표 사본, 졸업 요건 정보, 닉네임, 친구 목록, 친구에게 붙인 이름 및 닉네임 신고만 저장합니다. 접근 규칙을 통하여 이용자 본인의 자료는 본인만, 친구에게 공개되는 사본은 해당 친구만 열람할 수 있도록 하며, 전송 시 암호화합니다.
@@ -319,6 +413,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>공개 자료를 변경하는 권한은 개발자에게만 있습니다.
 </li></ul>
+</section>
+<section id="a15">
 <h2>제15조(그 밖의 사항)</h2>
 <ul>
 <li>국외에서 직접 수집하는 개인정보: 없습니다.
@@ -327,6 +423,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>만 14세 미만 아동의 개인정보: 수집하지 않습니다. 비공개 테스트 참가와 로그인은 만 14세 이상만 할 수 있으며(처음 로그인하여 가입할 때 확인합니다), 만 14세 미만임을 알게 된 경우 해당 계정과 자료를 삭제합니다.
 </li></ul>
+</section>
+<section id="a16">
 <h2>제16조(정보주체의 권익침해에 대한 구제방법)</h2>
 <p>개인정보 침해에 관한 상담이나 신고가 필요한 경우 아래 기관에 문의할 수 있습니다.</p>
 <ul>
@@ -338,6 +436,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>경찰청: <a href="https://ecrm.police.go.kr">ecrm.police.go.kr</a>, 국번 없이 182
 </li></ul>
+</section>
+<section id="a17">
 <h2>제17조(개인정보 처리방침의 변경)</h2>
 <p>① 이 방침을 변경하는 경우 시행일 7일 전에 이 페이지를 통하여 공지합니다. 다만, 새로운 기능을 켜는 이용자에게만 적용되는 내용은 해당 기능을 켜는 화면에 이 방침의 링크를 두어 알리고 즉시 시행합니다.</p>
 <p>② 변경 일자와 변경 내용은 아래에 기록하며, 이전 방침도 열람할 수 있도록 공개합니다.</p>
@@ -352,8 +452,10 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>2026년 12월 10일 로그인한 이용자의 졸업 요건 정보를 서버에도 저장하여 기기 간에 동기화할 수 있도록 변경하고, 친구에게 붙인 이름, 가입 확인 절차 및 기록, 가입을 마치지 않은 계정의 삭제에 관한 사항을 추가하였습니다(제1조~제5조, 제7조~제9조, 제12조, 제14조, 제15조). 아울러 TEPS 점수, 일정 장소, 수업 알림 내용, 친구에게 공개되는 분반 및 로드맵 설정에 관한 사항을 명시하고(제1조), 비공개 테스트 참가 신청의 이용 목적을 명확히 하였으며(제2조), 안드로이드 앱의 업데이트 안내 방식 및 자료 수신에 관한 사항을 변경하였습니다(제12조).
 </li></ul>
+</section>
 </main>
-<nav class="bottom" aria-label="다른 페이지"><a href="../../privacy/">지금 판 개인정보 처리방침</a><a href="../../">TT Wizard 열기</a></nav>
+<section class="old" id="old" aria-labelledby="old-h"><h2 id="old-h">이전 개인정보 처리방침</h2><details><summary>시행일 고르기<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul role="list"><li><a href="../../privacy/2026-12-15/">2026년 12월 15일 시행</a></li><li><a aria-current="page">2026년 12월 10일 시행<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></a></li><li><a href="../../privacy/2026-11-30/">2026년 11월 30일 시행</a></li><li><a href="../../privacy/2026-11-15/">2026년 11월 15일 시행</a></li><li><a href="../../privacy/2026-11-11/">2026년 11월 11일 시행</a></li><li><a href="../../privacy/2026-11-01/">2026년 11월 1일 시행</a></li></ul></details></section>
+<nav class="bottom" aria-label="다른 페이지"><a href="../../privacy/">최신 개인정보 처리방침</a><a href="../../">TT Wizard 열기</a></nav>
 </div>
 </body>
 </html>

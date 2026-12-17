@@ -1,0 +1,223 @@
+<!doctype html>
+<!-- scripts/legal_pages.py 가 docs/legal/privacy-easy.md 로 만든 파일이다. 여기를 고치지 말고 원문을 고친 뒤 다시 만든다 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>쉽게 보는 개인정보 처리방침 · TT Wizard</title>
+<meta name="description" content="TT Wizard 개인정보 처리방침의 주요 내용을 쉽게 정리한 안내">
+<link rel="icon" href="../../icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
+<style>
+:root { color-scheme: light dark; --bg: #eef0ff; --card: #ffffff; --heading: #1d2a78; --text: #182033; --text2: #51596a; --text3: #646c7e; --line: #dee1f7;
+  --line-strong: #7d8599; --focus: #4f70ff; --muted: #8a92a6; --accent: #415fec; --accent-text: #415fec; --accent-weak: #eef0ff; --warning-weak: #fff1e5; --surface-hover: #f7f8fe; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #16171b; --card: #1e2026; --heading: #e5e8f0; --text: #e4e6eb; --text2: #c8cad2; --text3: #afb2bb; --line: #2f3138; --line-strong: #71747d;
+    --focus: #a2b5fa; --muted: #898c96; --accent: #4d6ce0; --accent-text: #a2b5fa; --accent-weak: #282f47; --warning-weak: #382c19; --surface-hover: #25272e; }
+}
+html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text2); font: 400 1rem/1.5rem Pretendard, "Pretendard Variable", "Noto Sans KR", -apple-system,
+  BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: break-word; }
+.page { box-sizing: border-box; max-width: 44rem; margin: 0 auto; padding: 16px 20px 48px; }
+.top { display: flex; align-items: center; min-height: 56px; margin-bottom: 4px; }
+.top a { display: inline-flex; align-items: center; min-height: 48px; }
+.top img { display: block; height: 29px; width: auto; }
+main { padding: 24px 20px 32px; border-radius: 20px; background: var(--card); }
+main.plain { padding: 0; border-radius: 0; background: none; }
+h1 { margin: 0 0 4px; color: var(--heading); font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; font-weight: 700; }
+h2 { margin: 32px 0 8px; color: var(--heading); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; }
+p { margin: 0 0 12px; }
+.date { margin-bottom: 24px; color: var(--text3); font-size: .875rem; line-height: 1.25rem; }
+ul, ol { margin: 0 0 12px; padding-left: 1.25rem; }
+ul ul { margin: 4px 0 0; }
+li { margin: 0 0 6px; }
+a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; overflow-wrap: anywhere; }
+a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.bottom { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; padding: 0 4px; color: var(--text3); font-size: .875rem; line-height: 1.25rem; }
+.bottom a { display: inline-flex; align-items: center; min-height: 48px; color: var(--text3); }
+@media (min-width: 37.5em) { .page { padding-top: 24px; } main:not(.plain) { padding: 32px 32px 40px; } }
+/* 203판: 쉽게 보기, 목차, 이전 방침 고르기(사용자 12/15, 당근 처리방침 그림 둘). 원문의 글이 아닌 것은 면이나 선으로 나눠 둔다. 스크립트는 없다 */
+svg { flex: none; }
+.meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin: -10px 0 4px; }
+.meta .date { margin: 0; padding-top: 14px; } /* 링크(높이 48)가 아랫줄로 내려가도 제목과 사이가 같다 */
+.meta a { display: inline-flex; align-items: center; min-height: 48px; color: var(--accent-text); font-size: .875rem; line-height: 1.25rem; text-decoration: none; }
+.now, .easy { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; }
+.now { background: var(--warning-weak); }
+.now p { margin: 0; color: var(--text); font-size: .875rem; line-height: 1.25rem; }
+.easy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; background: var(--accent-weak); }
+.easy p { flex: 1 1 15rem; margin: 0; font-size: .875rem; line-height: 1.25rem; text-wrap: balance; }
+.btn { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-height: 48px; padding: 12px 12px 12px 20px; border-radius: 16px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+.btn.line { border: 1px solid var(--line-strong); background: transparent; color: var(--text); font-weight: 500; }
+.toc { margin-bottom: 24px; border: solid var(--line); border-width: 1px 0; }
+.toc h2, .old h2 { margin: 0; }
+.toc ul, .old ul, .refs { margin: 0; padding: 0; list-style: none; }
+.toc li, .old li, .refs li { margin: 0; break-inside: avoid; }
+:is(.toc, .refs) a { display: flex; align-items: baseline; gap: 8px; box-sizing: border-box; min-height: 48px; padding: 12px 0; color: var(--text); text-decoration: none; }
+:is(.toc, .refs) a > i { flex: none; min-width: 3rem; color: var(--text3); font-style: normal; }
+.toc a > i.n { min-width: 1.5rem; }
+summary { display: flex; align-items: center; gap: 8px; min-height: 56px; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary > svg { margin-left: auto; color: var(--muted); transition: transform 200ms cubic-bezier(0.2, 0, 0, 1); }
+details[open] > summary > svg { transform: rotate(180deg); }
+summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
+.toc.wide { display: none; }
+section[id], p[id] { scroll-margin-top: 16px; }
+section:target > h2, p:target { border-radius: 4px; animation: here 1.6s cubic-bezier(0.2, 0, 0, 1); }
+@keyframes here { 0%, 60% { background: var(--accent-weak); box-shadow: 0 0 0 8px var(--accent-weak); } }
+.old { margin-top: 16px; padding: 16px 20px 20px; border-radius: 20px; background: var(--card); }
+.old details { margin-top: 12px; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; }
+.old summary { min-height: 48px; padding: 0 12px 0 16px; }
+.old li { border-top: 1px solid var(--line); }
+.old li a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 12px 0 16px; color: var(--text); text-decoration: none; }
+.old li svg { color: var(--accent-text); }
+@media (hover: hover) { :is(.toc, .refs, .meta) a:hover { text-decoration: underline; } .old :is(summary, li a[href]):hover, .btn.line:hover { background: var(--surface-hover); } }
+/* 쉽게 보는 페이지: 머리 글은 바탕 위에, 내용은 카드 다섯에. 카드마다 이름(작게), 요약(크게), 목록, 전문의 그 조로 가는 줄 */
+.lead { padding: 8px 4px 4px; }
+.lead .date { margin-bottom: 12px; }
+.card { margin-top: 16px; padding: 20px 20px 8px; border-radius: 20px; background: var(--card); }
+.card .ic { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border-radius: 50%; background: var(--accent-weak); color: var(--accent-text); }
+.card h2 { margin: 0 0 4px; color: var(--accent-text); font-size: .875rem; line-height: 1.25rem; }
+.card .sum { margin-bottom: 12px; color: var(--heading); font-size: 1.0625rem; font-weight: 700; text-wrap: pretty; }
+.card li::marker { color: var(--muted); }
+.card li > b { color: var(--text); font-weight: 500; }
+.refs { border-top: 1px solid var(--line); }
+.refs li + li { border-top: 1px solid var(--line); }
+.refs a { padding: 14px 0; font-size: .875rem; line-height: 1.25rem; }
+.refs a > svg { align-self: center; margin-left: auto; color: var(--muted); }
+@media (min-width: 37.5em) {
+  .toc.small { display: none; }
+  .toc.wide { display: block; padding: 20px 0 12px; }
+  .toc.wide ul { columns: 2; column-gap: 32px; margin-top: 8px; }
+  .toc.wide a { min-height: 40px; padding: 8px 0; font-size: .875rem; line-height: 1.5rem; }
+  .old { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 32px; }
+  .old h2 { line-height: 3rem; }
+  .old details { width: 18rem; margin: 0; }
+  .lead { padding: 16px 32px 8px; }
+  .card { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 20px; padding: 28px 32px 12px; }
+  .card > * { grid-column: 2; }
+  .card .ic { grid-area: 1 / 1 / span 2; width: 56px; height: 56px; margin: 0; }
+  .card .sum { font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; }
+}
+@media (prefers-reduced-motion: reduce) { section:target > h2, p:target { animation: none; } summary > svg { transition: none; } }
+@media (forced-colors: active) { main:not(.plain), .now, .easy, .old, .card, .btn { border: 1px solid CanvasText; } }
+</style>
+</head>
+<body>
+<div class="page">
+<header class="top"><a href="../../"><picture><source srcset="../../icons/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../../icons/wordmark.svg" alt="TT Wizard" width="124" height="29"></picture></a></header>
+<main class="plain">
+<div class="lead">
+<h1>쉽게 보는 개인정보 처리방침</h1>
+<p class="date">2026년 12월 24일 시행 처리방침 기준</p>
+<p>개인정보 처리방침에서 중요한 내용을 골라 쉽게 정리했어요. 모든 내용은 전체 처리방침에서 확인할 수 있어요.</p>
+<a class="btn line" href="../../privacy/">전체 개인정보 처리방침<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+</div>
+<section class="card" id="a1" aria-labelledby="a1-h">
+<span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10.5" r="1.8"/><path d="M5.8 15.6c.3-1.5 1.4-2.3 2.7-2.3s2.4.8 2.7 2.3M14.5 10h3.5M14.5 14h3.5"/></svg></span>
+<h2 id="a1-h">수집과 이용</h2>
+<p class="sum">로그인하지 않으면 시간표와 성적은 내 기기에만 저장돼요</p>
+<ul>
+<li><b>로그인할 때</b>: 접속 기록(IP 주소 등), Google 계정의 이메일 주소, 이름, 프로필 사진 주소
+</li>
+<li><b>로그인한 뒤</b>: 시간표(직접 추가한 일정과 메모 포함), 졸업 요건 정보(학과, 학번, 수강한 과목, 성적 등)
+</li>
+<li><b>친구 기능을 사용할 때</b>: 닉네임, 계정 번호, 친구 목록, 차단 목록, 닉네임 신고 내용
+</li>
+<li><b>의견을 보낼 때</b>: 작성한 글, 앱 정보(앱 버전, 운영체제 등)
+</li>
+<li><b>이메일로 문의할 때</b>: 이메일 주소, 작성한 내용, 첨부 파일
+</li>
+<li><b>비공개 테스트를 신청할 때</b>: Google 계정의 이메일 주소
+</li>
+<li><b>수강편람에서</b>: 공개된 교수 이름, 비고란에 적힌 담당자(조교 등)의 이름과 이메일 주소
+</li></ul>
+<p>수집한 정보는 기기 간 동기화, 친구 시간표 표시, 문의 답변 등 서비스 운영에만 사용해요. 쿠키와 분석 도구는 사용하지 않아요.</p>
+<ul class="refs" role="list"><li><a href="../../privacy/#a1"><i>제1조</i><span>처리하는 개인정보의 항목</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a href="../../privacy/#a2"><i>제2조</i><span>개인정보의 처리 목적</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li></ul>
+</section>
+<section class="card" id="a2" aria-labelledby="a2-h">
+<span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.4-3.6 3.1-6 6.5-6s6.1 2.4 6.5 6"/><path d="M15.3 5.2a3.5 3.5 0 0 1 0 6.6"/><path d="M17.7 14.5c2.2.7 3.5 2.7 3.8 5.5"/></svg></span>
+<h2 id="a2-h">친구에게 보이는 정보</h2>
+<p class="sum">서로 수락한 친구에게만 대표 시간표가 보여요</p>
+<ul>
+<li><b>보이는 것</b>: 과목과 분반, 시간, 강의실, 시간표 색상과 테마, 직접 추가한 일정의 이름과 시간
+</li>
+<li><b>보이지 않는 것</b>: 성적, 학과, 학번, 메모, 일정 장소, 이메일 주소
+</li>
+<li>숨긴 과목과 일정은 이름 없이 시간만 보여요
+</li>
+<li>‘친구에게 보이기’를 끈 학기의 시간표는 보이지 않아요
+</li>
+<li>닉네임, 계정 번호, 학교 계정 표시는 친구 요청을 주고받는 사람과 나를 검색한 사람에게도 보여요
+</li></ul>
+<ul class="refs" role="list"><li><a href="../../privacy/#a1-3"><i>제1조 제3항</i><span>친구에게 공개되는 정보의 범위</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li></ul>
+</section>
+<section class="card" id="a3" aria-labelledby="a3-h">
+<span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.3 7.5h.01M7.3 16.5h.01" stroke-width="2.6"/><path d="M11 7.5h6M11 16.5h6"/></svg></span>
+<h2 id="a3-h">제공과 위탁</h2>
+<p class="sum">개인정보를 제3자에게 제공하지 않고, 운영에 필요한 일만 Google과 GitHub에 맡겨요</p>
+<ul>
+<li><b>Google</b>: 로그인, 정보 저장, 이메일, 설문, 앱 배포
+</li>
+<li><b>GitHub</b>: 웹 페이지와 과목 정보 게시, 보낸 의견 보관, 가입을 마치지 않은 계정 삭제
+</li>
+<li>시간표와 졸업 요건 정보는 서울에 있는 Google 서버에 저장해요
+</li>
+<li>로그인 정보, 문의 메일, 보낸 의견, 비공개 테스트 신청 내용, 수강편람에 나오는 교수와 담당자 정보는 미국 등 해외 서버에 보관해요
+</li></ul>
+<ul class="refs" role="list"><li><a href="../../privacy/#a6"><i>제6조</i><span>개인정보의 제3자 제공</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a href="../../privacy/#a7"><i>제7조</i><span>개인정보 처리업무의 위탁</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a href="../../privacy/#a8"><i>제8조</i><span>개인정보의 국외 이전</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li></ul>
+</section>
+<section class="card" id="a4" aria-labelledby="a4-h">
+<span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.3a4 4 0 0 1 8 0v3.2M12 14.5v2"/></svg></span>
+<h2 id="a4-h">보호와 삭제</h2>
+<p class="sum">서버와 주고받는 정보는 암호화하고, 계정을 삭제하면 서버에 저장한 정보도 삭제해요</p>
+<ul>
+<li>친구에게 보이는 정보 말고는 다른 이용자가 내 시간표와 졸업 요건 정보를 볼 수 없어요
+</li>
+<li>로그아웃만 하면 서버의 정보는 남아요
+</li>
+<li>계정을 삭제한 뒤 Google의 백업에서도 삭제되기까지 최대 180일이 걸릴 수 있어요
+</li>
+<li>문의 메일, 보낸 의견, 닉네임 신고는 계정을 삭제해도 남고, 처리를 마친 뒤 1년이 지나면 삭제해요
+</li>
+<li>삭제한 계정의 번호는 다른 이용자에게 다시 주지 않도록 누구의 것이었는지 알 수 없는 상태로 남겨요
+</li>
+<li>기기에 저장한 정보는 앱을 삭제하거나 브라우저에서 사이트 데이터를 삭제하면 함께 삭제돼요
+</li>
+<li>기기 백업을 켜 두었다면 기기에 저장한 정보가 백업에 남을 수 있어요
+</li></ul>
+<ul class="refs" role="list"><li><a href="../../privacy/#a4"><i>제4조</i><span>개인정보의 처리 및 보유 기간</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a href="../../privacy/#a5"><i>제5조</i><span>개인정보의 파기 절차 및 방법</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a href="../../privacy/#a14"><i>제14조</i><span>개인정보의 안전성 확보조치</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li></ul>
+</section>
+<section class="card" id="a5" aria-labelledby="a5-h">
+<span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20c.4-3.6 3.1-6 6.5-6 1.3 0 2.5.3 3.5 1"/><path d="M14.8 17.8l2.2 2.2 4.3-4.6"/></svg></span>
+<h2 id="a5-h">이용자 권리</h2>
+<p class="sum">내 정보는 앱에서 직접 수정하거나 삭제할 수 있고, 이메일로도 요청할 수 있어요</p>
+<ul>
+<li>앱과 웹에서
+<ul>
+<li><b>계정 삭제</b>: 정보 &gt; 계정 삭제
+</li>
+<li><b>졸업 요건 정보 동기화 끄기</b>: 정보 &gt; 계정 &gt; 졸업 요건 정보도 동기화
+</li>
+<li><b>친구에게 보이는 과목 바꾸기</b>: 친구 &gt; 친구에게 보이는 내 시간표
+</li></ul>
+</li>
+<li>이메일로
+<ul>
+<li><a href="mailto:sanger.lee138@gmail.com?subject=TT%20Wizard%20%EB%AC%B8%EC%9D%98">sanger.lee138@gmail.com</a>으로 요청하면 10일 이내에 답변해요
+</li>
+<li>보낸 의견을 확인하거나 삭제하려면 보낸 일시와 내용을 함께 적어 주세요
+</li>
+<li>수강편람에 이름이 나오는 교수와 담당자 본인은 이름을 가려 달라고 요청할 수 있어요
+</li></ul>
+</li>
+<li><b>상담과 신고</b>: 개인정보 침해신고센터(국번 없이 118)
+</li></ul>
+<ul class="refs" role="list"><li><a href="../../privacy/#a9"><i>제9조</i><span>정보주체와 법정대리인의 권리·의무 및 행사방법</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a href="../../privacy/#a16"><i>제16조</i><span>정보주체의 권익침해에 대한 구제방법</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li></ul>
+</section>
+</main>
+<nav class="bottom" aria-label="다른 페이지"><a href="../../privacy/">개인정보 처리방침</a><a href="../../">TT Wizard 열기</a></nav>
+</div>
+</body>
+</html>

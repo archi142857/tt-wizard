@@ -12,10 +12,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
 <style>
 :root { color-scheme: light dark; --bg: #eef0ff; --card: #ffffff; --heading: #1d2a78; --text: #182033; --text2: #51596a; --text3: #646c7e; --line: #dee1f7;
-  --line-strong: #7d8599; --focus: #4f70ff; }
+  --line-strong: #7d8599; --focus: #4f70ff; --muted: #8a92a6; --accent: #415fec; --accent-text: #415fec; --accent-weak: #eef0ff; --warning-weak: #fff1e5; --surface-hover: #f7f8fe; }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #16171b; --card: #1e2026; --heading: #e5e8f0; --text: #e4e6eb; --text2: #c8cad2; --text3: #afb2bb; --line: #2f3138; --line-strong: #71747d;
-    --focus: #a2b5fa; }
+    --focus: #a2b5fa; --muted: #898c96; --accent: #4d6ce0; --accent-text: #a2b5fa; --accent-weak: #282f47; --warning-weak: #382c19; --surface-hover: #25272e; }
 }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text2); font: 400 1rem/1.5rem Pretendard, "Pretendard Variable", "Noto Sans KR", -apple-system,
@@ -25,6 +25,7 @@ body { margin: 0; background: var(--bg); color: var(--text2); font: 400 1rem/1.5
 .top a { display: inline-flex; align-items: center; min-height: 48px; }
 .top img { display: block; height: 29px; width: auto; }
 main { padding: 24px 20px 32px; border-radius: 20px; background: var(--card); }
+main.plain { padding: 0; border-radius: 0; background: none; }
 h1 { margin: 0 0 4px; color: var(--heading); font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; font-weight: 700; }
 h2 { margin: 32px 0 8px; color: var(--heading); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; }
 p { margin: 0 0 12px; }
@@ -36,7 +37,71 @@ a { color: var(--text); text-decoration: underline; text-decoration-color: var(-
 a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 .bottom { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; padding: 0 4px; color: var(--text3); font-size: .875rem; line-height: 1.25rem; }
 .bottom a { display: inline-flex; align-items: center; min-height: 48px; color: var(--text3); }
-@media (min-width: 37.5em) { .page { padding-top: 24px; } main { padding: 32px 32px 40px; } }
+@media (min-width: 37.5em) { .page { padding-top: 24px; } main:not(.plain) { padding: 32px 32px 40px; } }
+/* 203판: 쉽게 보기, 목차, 이전 방침 고르기(사용자 12/15, 당근 처리방침 그림 둘). 원문의 글이 아닌 것은 면이나 선으로 나눠 둔다. 스크립트는 없다 */
+svg { flex: none; }
+.meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin: -10px 0 4px; }
+.meta .date { margin: 0; padding-top: 14px; } /* 링크(높이 48)가 아랫줄로 내려가도 제목과 사이가 같다 */
+.meta a { display: inline-flex; align-items: center; min-height: 48px; color: var(--accent-text); font-size: .875rem; line-height: 1.25rem; text-decoration: none; }
+.now, .easy { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; }
+.now { background: var(--warning-weak); }
+.now p { margin: 0; color: var(--text); font-size: .875rem; line-height: 1.25rem; }
+.easy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; background: var(--accent-weak); }
+.easy p { flex: 1 1 15rem; margin: 0; font-size: .875rem; line-height: 1.25rem; text-wrap: balance; }
+.btn { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-height: 48px; padding: 12px 12px 12px 20px; border-radius: 16px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+.btn.line { border: 1px solid var(--line-strong); background: transparent; color: var(--text); font-weight: 500; }
+.toc { margin-bottom: 24px; border: solid var(--line); border-width: 1px 0; }
+.toc h2, .old h2 { margin: 0; }
+.toc ul, .old ul, .refs { margin: 0; padding: 0; list-style: none; }
+.toc li, .old li, .refs li { margin: 0; break-inside: avoid; }
+:is(.toc, .refs) a { display: flex; align-items: baseline; gap: 8px; box-sizing: border-box; min-height: 48px; padding: 12px 0; color: var(--text); text-decoration: none; }
+:is(.toc, .refs) a > i { flex: none; min-width: 3rem; color: var(--text3); font-style: normal; }
+.toc a > i.n { min-width: 1.5rem; }
+summary { display: flex; align-items: center; gap: 8px; min-height: 56px; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary > svg { margin-left: auto; color: var(--muted); transition: transform 200ms cubic-bezier(0.2, 0, 0, 1); }
+details[open] > summary > svg { transform: rotate(180deg); }
+summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
+.toc.wide { display: none; }
+section[id], p[id] { scroll-margin-top: 16px; }
+section:target > h2, p:target { border-radius: 4px; animation: here 1.6s cubic-bezier(0.2, 0, 0, 1); }
+@keyframes here { 0%, 60% { background: var(--accent-weak); box-shadow: 0 0 0 8px var(--accent-weak); } }
+.old { margin-top: 16px; padding: 16px 20px 20px; border-radius: 20px; background: var(--card); }
+.old details { margin-top: 12px; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; }
+.old summary { min-height: 48px; padding: 0 12px 0 16px; }
+.old li { border-top: 1px solid var(--line); }
+.old li a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 12px 0 16px; color: var(--text); text-decoration: none; }
+.old li svg { color: var(--accent-text); }
+@media (hover: hover) { :is(.toc, .refs, .meta) a:hover { text-decoration: underline; } .old :is(summary, li a[href]):hover, .btn.line:hover { background: var(--surface-hover); } }
+/* 쉽게 보는 페이지: 머리 글은 바탕 위에, 내용은 카드 다섯에. 카드마다 이름(작게), 요약(크게), 목록, 전문의 그 조로 가는 줄 */
+.lead { padding: 8px 4px 4px; }
+.lead .date { margin-bottom: 12px; }
+.card { margin-top: 16px; padding: 20px 20px 8px; border-radius: 20px; background: var(--card); }
+.card .ic { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border-radius: 50%; background: var(--accent-weak); color: var(--accent-text); }
+.card h2 { margin: 0 0 4px; color: var(--accent-text); font-size: .875rem; line-height: 1.25rem; }
+.card .sum { margin-bottom: 12px; color: var(--heading); font-size: 1.0625rem; font-weight: 700; text-wrap: pretty; }
+.card li::marker { color: var(--muted); }
+.card li > b { color: var(--text); font-weight: 500; }
+.refs { border-top: 1px solid var(--line); }
+.refs li + li { border-top: 1px solid var(--line); }
+.refs a { padding: 14px 0; font-size: .875rem; line-height: 1.25rem; }
+.refs a > svg { align-self: center; margin-left: auto; color: var(--muted); }
+@media (min-width: 37.5em) {
+  .toc.small { display: none; }
+  .toc.wide { display: block; padding: 20px 0 12px; }
+  .toc.wide ul { columns: 2; column-gap: 32px; margin-top: 8px; }
+  .toc.wide a { min-height: 40px; padding: 8px 0; font-size: .875rem; line-height: 1.5rem; }
+  .old { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 32px; }
+  .old h2 { line-height: 3rem; }
+  .old details { width: 18rem; margin: 0; }
+  .lead { padding: 16px 32px 8px; }
+  .card { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 20px; padding: 28px 32px 12px; }
+  .card > * { grid-column: 2; }
+  .card .ic { grid-area: 1 / 1 / span 2; width: 56px; height: 56px; margin: 0; }
+  .card .sum { font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; }
+}
+@media (prefers-reduced-motion: reduce) { section:target > h2, p:target { animation: none; } summary > svg { transition: none; } }
+@media (forced-colors: active) { main:not(.plain), .now, .easy, .old, .card, .btn { border: 1px solid CanvasText; } }
 </style>
 </head>
 <body>
@@ -45,6 +110,7 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 <main>
 <h1>TT Wizard 계정 삭제</h1>
 <p>TT Wizard(개발자 이영표)에 로그인한 계정과 서버에 저장된 자료를 삭제하는 방법을 안내합니다. 로그인하지 않고 이용한 경우 ‘의견 보내기’와 ‘출처 알려 주기’로 보낸 글 외에는 서버에 저장된 자료가 없습니다.</p>
+<section id="a1">
 <h2>앱 또는 웹에서 삭제</h2>
 <ol>
 <li>TT Wizard의 정보 화면 상단에서 ‘계정 삭제’(또는 ‘계정’ → ‘계정 삭제’)를 누릅니다.
@@ -54,8 +120,12 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 <li>본인 확인을 위한 로그인 창이 열리면 삭제할 계정으로 다시 로그인합니다. 로그인하지 않고 창을 닫으면 계정이 삭제되지 않습니다.
 </li></ol>
 <p>웹(<a href="https://archi142857.github.io/tt-wizard/">https://archi142857.github.io/tt-wizard/</a>)에서 로그인한 경우에도 같은 방법으로 삭제할 수 있습니다. 로그아웃만으로는 서버의 자료가 삭제되지 않습니다.</p>
+</section>
+<section id="a2">
 <h2>앱 없이 삭제 요청</h2>
 <p>로그인한 Google 계정의 이메일 주소로 <a href="mailto:sanger.lee138@gmail.com?subject=TT%20Wizard%20%EA%B3%84%EC%A0%95%20%EC%82%AD%EC%A0%9C%20%EC%9A%94%EC%B2%AD">sanger.lee138@gmail.com</a>에 ‘TT Wizard 계정 삭제 요청’이라고 적어 보내 주시기 바랍니다. 본인 확인 후 요청을 받은 날부터 10일 이내에 삭제하고 그 결과를 알려 드립니다.</p>
+</section>
+<section id="a3">
 <h2>삭제되는 정보</h2>
 <ul>
 <li>로그인 계정: 이메일 주소, 고유 번호(uid), 계정 이름 및 프로필 사진 주소, 학교 계정 표시, 가입 확인 기록
@@ -66,6 +136,8 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li>
 <li>닉네임 및 검색용 키(닉네임#번호), 친구 요청 목록, 친구 목록, 친구에게 붙인 이름, 차단 목록, 친구에게 공개되던 사본
 </li></ul>
+</section>
+<section id="a4">
 <h2>삭제 후에도 남는 정보와 기간</h2>
 <ul>
 <li>삭제된 계정과 서버 자료가 Google(Firebase)의 운영 및 백업 시스템에서 삭제되기까지 최대 180일이 걸릴 수 있습니다. 접속 기록(IP 주소)은 Google(Firebase)이 수 주간 보관합니다.
@@ -86,6 +158,7 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 </li></ul>
 <p>개인정보 처리방침: <a href="https://archi142857.github.io/tt-wizard/privacy/">https://archi142857.github.io/tt-wizard/privacy/</a></p>
 <p>문의: <a href="mailto:sanger.lee138@gmail.com?subject=TT%20Wizard%20%EB%AC%B8%EC%9D%98">sanger.lee138@gmail.com</a></p>
+</section>
 </main>
 <nav class="bottom" aria-label="다른 페이지"><a href="../privacy/">개인정보 처리방침</a><a href="../">TT Wizard 열기</a></nav>
 </div>
