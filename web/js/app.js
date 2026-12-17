@@ -1860,6 +1860,7 @@ function wireSheet(d) {
     if (d.open || (d === addSheet && addConverting)) return; // 닫힌 뒤 바로 다시 열었다, 과목 추가 시트가 넓은 화면의 칸으로 옮겨 갔다(초점은 그 칸에)
     const opener = d.returnTo;
     d.returnTo = null;
+    if (opener) opener.getClientRects(); // 배치를 새로 잰다: 사파리 엔진은 방금 새로 그린 단추면 닫힌 시트가 아직 뒤를 막고 있다고 보고 초점을 주지 않는다(아무것도 초점이 없을 때 뜬 켤 때 알림에서 온 길)
     const live = d.querySelector("[data-live]");
     if (live) live.textContent = ""; // 다음에 열 때 지난 알림이 다시 읽히지 않게
     const id = sheetId;
@@ -6336,7 +6337,7 @@ let shared = null; // 공유받은 시간표 시트에 보이는 것 { payload, 
  *  카톡 링크가 앱으로 바로 열리게 되자 구경만 하려고 눌러도 시간표가 쌓였다). 시트가 떠 있을 때 다른 링크가 오면 그 시간표로 바꾼다(openShared) */
 let lastLink = null; // 앱: 시트를 띄운 링크와 그때(같은 주소가 켤 때 주소와 이벤트로 두 번 와도 한 번만 띄운다)
 let linkSeen = false; // 시간표 링크를 받는 중이다(앱: 켤 때 연 주소. 이벤트 테마 묻는 팝업을 띄우지 않는다)
-let linkBusy = 0; // 받은 링크를 시트로 띄우기까지 세는 수. 그동안 켤 때 알림은 기다렸다가 그 시트를 닫은 뒤에 뜬다(launchFree)
+let linkBusy = 0; // 받은 링크를 시트로 띄우거나 위젯이 여는 화면으로 가기까지 세는 수. 그동안 켤 때 알림은 기다렸다가 그 시트를 닫은 뒤에 뜬다(noticeFree)
 const LAUNCH_DONE = "ttw.launchLink"; // 앱: 켤 때 연 주소를 받았다(sessionStorage. 웹뷰를 새로 열어도 launchUrl 이 같으면 시트를 다시 띄우지 않는다)
 function receiveLink(code) {
   linkSeen = true;
@@ -6374,7 +6375,12 @@ function navOf(url) {
 /** 바로가기를 연다: 학기 목록을 받은 뒤 그 학기(편람이 있는 학기면. 앱 전체의 학기)로 바꾸고, 요일(route)이 있으면 그 요일 동선 지도(아래 routeDay),
  *  못 열면 그 탭으로(이미 그 탭이면 그 탭의 첫 화면) */
 let lastNav = null; // 앱: 켤 때 같은 위젯 주소가 launchUrl 과 'ttw:open-url' 로 거의 같이 두 번 온다. 동선 지도는 한 번만 연다
-async function goNav(nav) {
+/** 가는 동안 켤 때 알림은 기다린다: 지도와 항목 시트를 열면서 열린 팝업을 닫아서, 먼저 뜬 알림이 읽기 전에 닫히고 본 것이 된다 */
+function goNav(nav) {
+  linkBusy += 1;
+  return openNav(nav).finally(() => { linkBusy -= 1; });
+}
+async function openNav(nav) {
   await semReady;
   if (firstScreen(screen)) showView(ROOT[tab], "init"); // 위젯·바로가기로 켰다: 그 화면이 먼저(처음 화면은 다음에 켤 때)
   if (nav.sem && nav.sem !== state.semester && state.semesters.some(([x]) => x === nav.sem)) switchSemester(nav.sem);
@@ -11440,7 +11446,7 @@ let ntAskTimer = 0;
 const notifyDue = () => notifyOn() && !store.get("notifyAsked", false) && screen === "mine" && curTt().items.some((it) => !it.custom);
 function maybeAskNotify() {
   if (ntAskTimer || !notifyOn() || store.get("notifyAsked", false)) return;
-  // 켤 때 알림의 차례(177판): 처음 화면이 끝나고 앞의 알림(새 버전, 처리방침, 학교 계정, 이벤트 테마)을 다 닫은 뒤. 그 전이면 마지막 것을 닫을 때 launchNotices 가 다시 부른다
+  // 켤 때 알림의 차례(177판): 처음 화면이 끝나고 앞의 알림(launchAhead)을 다 닫은 뒤. 그 전이면 마지막 것을 닫을 때 launchNotices 가 다시 부른다
   const ready = () => screen === "mine" && !linkBusy && !document.querySelector("dialog[open]") && curTt().items.some((it) => !it.custom) && !launchAhead();
   if (!ready()) return;
   ntAskTimer = setTimeout(async () => {
@@ -11586,9 +11592,9 @@ function acctSet(u, said = "로그인했어요") {
   frShareCheck();
   paintAccountValue();
   paintFriendTab();
-  if (screen === "account") { renderAccount(); rsCheck(); }
+  if (screen === "account") renderAccount();
   if (screen === "friends") renderFriends();
-  if (screen === "info") { renderInfo(); rsLoad(); } // 계정 카드의 계정 삭제 줄(134판), 이용 제한(210판)
+  if (screen === "info") renderInfo(); // 계정 카드의 계정 삭제 줄(134판)
   if (u && screen === "login") { store.set(LOGIN_ASKED, true); afterLogin(); acctSaid(said); } // 로그인 처음 화면에서 로그인했다: 다음으로
   else if (screen === "login") renderLogin(); // 로그인 모듈이 왔다(구글 단추가 바로 일한다)
   if (u && u.uid !== was) {
@@ -11599,6 +11605,7 @@ function acctSet(u, said = "로그인했어요") {
     if (screen !== "friends") frLoad().catch(() => null); // 친구 기능을 켰는지(숨기기 줄)·받은 요청(빨간 점)도 받아 둔다(친구 화면은 renderFriends 가 받는다)
   }
   if (was && !u) gradNotesPaint(); // 로그아웃: 이 기기에만 고지가 다시 보인다
+  rsCheck(); // 이용 제한: 카드는 친구 화면과 계정 화면에, 켤 때 팝업은 어느 탭에서나(210·212판)
 }
 let syncTimer = 0;
 /** 시간표를 고쳤다: 로그인돼 있으면 조금 모아 맞춘다 */
@@ -12126,6 +12133,7 @@ async function acctLeave(kind) {
   try {
     if (kind === "delete") await acct.deleteAccount({ store: syncStore }); else await acct.signOut(); // 계정 삭제는 친구에게 붙인 이름도 지운다(update166)
     acctUser = null; // onUser 보다 먼저: 지우는 동안 맞추지 않게
+    if (kind === "delete") store.del(RS_TOLD); // 이 계정에 알린 이용 제한
     if (wipe) wipeDeviceTimetables();
     d.returnTo = null;
     closeSheet(d);
@@ -12266,7 +12274,7 @@ function gradAskWant() {
   acctFresh = false;
   if (gradAskSkip) { sayHeld(); return; }
   gradAskPending = true;
-  if (fresh && !firstScreen(screen) && !document.querySelector("dialog[open]") && !updateDue() && !policyDue()) { showGradAsk(); return; }
+  if (fresh && !firstScreen(screen) && !document.querySelector("dialog[open]") && !updateDue() && !rsDue() && !policyDue()) { showGradAsk(); return; }
   sayHeld();
   launchNotices();
 }
@@ -12393,6 +12401,7 @@ async function frLoad() {
   const [me, list] = await Promise.all([acct.profile(), acct.friends({ store: syncStore }), rsLoad()]);
   const profile = await rsMatch(me);
   if (!acctUser || acctUser.uid !== uid) return null;
+  if (!rsNow() && store.get(RS_TOLD, null)?.uid === uid) store.del(RS_TOLD); // 제한이 풀렸다(목록까지 받았으니 연결이 없어 모르는 것이 아니다)
   fr = { profile, list };
   for (const id of frKept.keys()) if (!friendPerson(id)) frKept.delete(id); // 상대가 끊었으면 들고 있던 시간표도 버린다
   frFor = uid;
@@ -12740,6 +12749,10 @@ $("frn-save").addEventListener("click", () => {
 let rs = null; // { rename(임시 닉네임이고 새로 정하지 않았다), hold(정지된 동안), why(이용약관 제6조의 몇 호), until } | null
 let rsFor = "", rsMe = null; // 그것을 받은 계정(uid)과 그 닉네임(친구 목록을 아직 안 받았을 때 쓴다)
 let rsTimer = 0, rsBusy = false, rsAsk = null, rsDrawn = ""; // rsAsk: 묻는 중인 것 { uid, p }, rsDrawn: 마지막으로 그린 카드의 내용(rsKey)
+// 켤 때 팝업(디자인 212판, 사용자 12/17 '알림까지도'): 카드는 그 화면에 가야 보여서, 앱을 켰을 때와 돌아왔을 때 같은 글을 #rs-pop 으로 한 번 더 알린다(차례는 launchNotices). 제한마다 한 번이다:
+// 본 것을 계정과 함께 이 기기에 적어 두고 그대로면 다시 띄우지 않는다. 두 화면에서 카드를 봤거나 막힌 것을 눌러 팝업을 봤어도 본 것이다. 둘 다였다가 정지가 끝나면 새 닉네임을 정할 수 있게 된 것을 한 번 더 알린다
+const RS_TOLD = "restrictTold"; // account.restriction 의 답에 uid 를 더한 것(rsNote). 폰 알림을 보내는 쪽도 이것을 본다
+let rsRun = 0, rsTill = 0, rsShown = null; // 도는 중인 rsCheck 의 수, 다른 켤 때 알림이 답을 기다려 주는 끝 때, 떠 있는 팝업이 알리는 것(rsNote)
 /** 내 닉네임 { nick, tag }. 아직 모르면 null */
 const rsMine = () => (fr && acctUser && frFor === acctUser.uid ? fr.profile : rsMe);
 /** 지금 알릴 것. 정지가 끝났으면 다시 묻기 전이라도 뺀다 */
@@ -12750,6 +12763,15 @@ function rsNow() {
 }
 const rsHeld = () => !!rsNow()?.hold;
 const rsKey = () => JSON.stringify([rsNow(), rs && rsMine()]);
+const rsNote = (r) => ({ uid: rsFor, rename: !!r.rename, hold: !!r.hold, why: r.why, until: r.hold ? r.until : null });
+const rsTold = (r) => JSON.stringify(store.get(RS_TOLD, null)) === JSON.stringify(rsNote(r));
+/** 팝업으로 알릴 것. 이미 봤거나, 카드가 있는 두 화면이거나, 아직 묻는 중이면(이의 제기 메일의 제목에 넣을 닉네임까지 받는다) null */
+function rsDue() {
+  const r = rsRun || !acctUser || screen === "friends" || screen === "account" ? null : rsNow();
+  return r && !rsTold(r) ? r : null;
+}
+/** 로그인돼 있던 기기를 켰고 아직 답을 모른다: 다른 켤 때 알림이 1.5초까지 기다려 준다. 넘으면 그것부터 뜨고 이 팝업은 그다음이다 */
+const rsWait = () => Date.now() < rsTill && !acctModFailed && (acctUser === undefined || rsRun > 0);
 function rsPut(r) {
   clearTimeout(rsTimer);
   rs = r;
@@ -12776,21 +12798,24 @@ async function rsMatch(p) {
   else if (rs && (!p || (rs.rename && !temp))) return (await acct.profile().catch(() => null)) || p; // 화면은 옛 닉네임을 보이고 있다
   return p;
 }
-/** 다시 묻고 달라졌으면 그린다: 계정 화면을 열 때, 두 화면으로 돌아왔을 때, 막힌 것을 눌렀을 때, 정지가 끝날 때 */
+/** 다시 묻고 달라졌으면 그린다: 로그인됐을 때(켤 때), 앱으로 돌아왔을 때, 계정 화면을 열 때, 막힌 것을 눌렀을 때, 정지가 끝날 때. 다른 화면에서 새로 알게 됐으면 팝업으로 알린다 */
 async function rsCheck() {
   if (!acctUser || !acct) return;
   const uid = acctUser.uid;
+  rsRun += 1;
   await rsLoad();
   const list = fr, p = await rsMatch(rsMine());
+  rsRun -= 1;
   if (!acctUser || acctUser.uid !== uid) return;
   if (list && list === fr) fr.profile = p; else if (rs) rsMe = p;
   if (rsKey() !== rsDrawn) rsPaint();
+  if (launchBegun && !rsBusy && rsDue()) launchNotices(); // rsBusy: 막힌 것을 눌러서 그 팝업이 곧 뜬다
 }
 function rsPaint() {
   if (screen === "friends") paintFriends();
   else if (screen === "account") renderAccount();
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && (screen === "account" || screen === "friends")) rsCheck(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) rsCheck(); });
 /** 알림의 글: 제목 두 덩이(좁으면 둘 사이에서 줄을 바꾼다)와 본문 */
 function rsWords(r) {
   const two = (a, b) => [h("span", {}, a), " ", h("span", {}, b)];
@@ -12811,20 +12836,49 @@ function rsCard(id, attrs) {
   const r = rsNow();
   rsDrawn = rsKey();
   if (!r) return null;
+  if (!rsTold(r)) store.set(RS_TOLD, rsNote(r)); // 카드를 봤다
   const [title, body] = rsWords(r);
   return h("section", { class: "card rs-card", "aria-labelledby": id }, h("h2", { class: "rs-title", id }, title), body ? h("p", { class: "rs-body" }, body) : null, rsList(r),
     r.hold ? null : h("button", { type: "button", class: "btn-secondary", "aria-haspopup": "dialog", ...attrs }, "새 닉네임 정하기"));
 }
-/** 정지된 동안 안 되는 것을 눌렀을 때의 팝업. 열린 시트와 메뉴는 닫는다. 닫으면 초점은 opener, 없으면 화면 제목 */
+/** 알림의 팝업: 정지된 동안 안 되는 것을 눌렀을 때, 켤 때와 앱으로 돌아왔을 때. 열린 시트와 메뉴는 닫는다. 닫으면 초점은 opener, 없으면 화면 제목.
+ *  정지됐으면 [확인] 하나, 임시 닉네임만이면(켤 때만 뜬다) [닫기] [새 닉네임 정하기] */
 function rsShow(opener) {
   const r = rsNow(), below = topSheet();
-  if (!r || !r.hold) return;
+  if (!r) return;
   const [title, body] = rsWords(r);
   $("rs-title").replaceChildren(...title);
   $("rs-text").textContent = body;
+  $("rs-text").hidden = !body;
   $("rs-body").replaceChildren($("rs-text"), rsList(r));
+  $("rs-close").textContent = r.hold ? "확인" : "닫기";
+  $("rs-rename").hidden = !!r.hold;
+  rsShown = rsNote(r);
   if (below) below.returnTo = null;
   openSheet($("rs-pop"), opener || $(screen === "account" ? "account-title" : "friends-title"));
+}
+$("rs-pop").addEventListener("close", () => {
+  if (rsShown) store.set(RS_TOLD, rsShown);
+  rsShown = null;
+  setTimeout(launchNotices, 400); // 다음 켤 때 알림
+});
+// 새 닉네임 정하기: 친구 탭의 첫 화면에서 내 닉네임 팝업을 연다. 저장하면 바뀐 닉네임이 그 화면 맨 위에 보인다
+$("rs-rename").addEventListener("click", () => {
+  const d = $("rs-pop");
+  d.returnTo = null; // 초점은 내 닉네임 팝업으로
+  closeSheet(d);
+  goFriends(() => openNickPop($("friends-title")));
+});
+/** 친구 탭의 첫 화면으로 가서 then 을 부른다. 친구 시간표나 친구 탭에서 연 정보를 보던 중이면 그 첫 화면까지 기록을 되돌린다 */
+function goFriends(then) {
+  if (screen === "friends") { then(); return; }
+  if (tab === "friends" || (tab === "info" && infoFrom === "friends")) {
+    window.addEventListener("popstate", () => viewDone.then(then), { once: true });
+    history.go(baseDepth("friends") - depth);
+    return;
+  }
+  stacks.friends.length = 1;
+  switchTab("friends", then);
 }
 /** 목록을 다시 그렸으면 새로 그린 그 단추 */
 const rsLive = (el) => (!el || el.isConnected ? el : el.dataset.frk ? $("friends-body").querySelector(`[data-frk="${CSS.escape(el.dataset.frk)}"]`) : null);
@@ -12846,10 +12900,12 @@ async function rsCaught(e, from = null) {
   const d = topSheet(), opener = d ? d.returnTo : from;
   const put = () => rsPut({ rename: !!rs && rs.rename, hold: true, why: e.why, until: e.until });
   put();
+  rsBusy = true;
   await Promise.race([rsCheck(), sleep(1500)]).catch(() => null); // 닉네임도 바뀌었는지
+  rsBusy = false;
   if (!rsHeld()) put(); // 막히기 전에 묻던 답이 이제 왔다
   if (rsKey() !== rsDrawn) rsPaint(); // 1.5초 안에 답이 안 왔다
-  rsShow(rsLive(opener));
+  if (rsHeld()) rsShow(rsLive(opener));
 }
 
 // 친구 시간표(하위 화면 'friend', 130판 FriendTimetable): 상단 바 '민지#0420'·⋯, 학기(친구가 대표 시간표를 둔 학기만. 처음은 앱의 학기, 없으면 가장 가까운 학기)와 '대표 시간표',
@@ -13312,8 +13368,10 @@ function loadPolicy() {
   }).catch(() => { /* 없거나 못 받았으면 앱에 적힌 판 */ }).finally(() => { policyP = null; }));
 }
 let launchTimer = 0, launchBegun = false, schoolShown = false, appAskWaiting = false, appAskGo = false;
-const LAUNCH_ASKS = ["cut-ask", "update-ask", "policy-ask", "grad-ask", "school-ask", "theme-ask", "nt-ask"].map((id) => `#${id}[open]`).join(", "); // 떠 있는 켤 때 알림(launchNotices 의 차례)
-const launchFree = () => tabList().includes(tab) && screen === ROOT[tab] && !firstScreen(screen) && !linkBusy && !document.querySelector("dialog[open]");
+const LAUNCH_ASKS = ["cut-ask", "update-ask", "rs-pop", "policy-ask", "grad-ask", "school-ask", "theme-ask", "nt-ask"].map((id) => `#${id}[open]`).join(", "); // 떠 있는 켤 때 알림(launchNotices 의 차례)
+/** 알림을 가리거나 알림이 가릴 것이 없다: 처음 화면들, 받은 링크, 위젯이 여는 화면(동선 지도는 snapUntil 까지), 창 전체를 덮는 화면(지도), 열린 시트와 팝업 */
+const noticeFree = () => !firstScreen(screen) && !linkBusy && Date.now() >= snapUntil && !coversAll(screen) && !document.querySelector("dialog[open]");
+const launchFree = () => tabList().includes(tab) && screen === ROOT[tab] && noticeFree();
 /** 지금 알릴 판: 새 판을 사이트에 올린 날부터 시행일 전날까지인 판 가운데 시행일이 가장 늦은 것, 이 기기에서 아직 안 본 것 */
 function policyDue() {
   const d = kstToday(), n = policyNotes.filter((p) => d >= p.posted && d < p.next).pop();
@@ -13322,20 +13380,24 @@ function policyDue() {
 const schoolDue = () => !schoolShown && !!acct && !!acctUser && acctUser.school === true && !!fr && frFor === acctUser.uid && !!fr.profile && fr.profile.showSchool === false;
 const updateDue = () => appAskWaiting && !!appAskApi();
 /** 폰 알림 권한보다 먼저 띄울 켤 때 알림이 남았다(maybeAskNotify 가 그 뒤로 미룬다) */
-const launchAhead = () => cutDue() || cutWait() || updateDue() || !!policyDue() || gradAskDue() || schoolDue() || themeDue();
+const launchAhead = () => cutDue() || cutWait() || updateDue() || rsWait() || !!rsDue() || !!policyDue() || gradAskDue() || schoolDue() || themeDue();
 /** 켤 때 알림(디자인 177판 켤 때 차례, 사용자 12/2 '앱 처음 깔고 맨 처음에 들어오면 제일 먼저 뜨는게 기본 테마로 돌아갈까요 인 것 같은데, 이것도 맨 처음에 튜토리얼이라던가
  *  그런 게 먼저 있고 나서'): 처음 화면들(처음 안내 → 로그인 → 학과와 학번)이 끝나 탭 첫 화면이 시트·팝업 없이 보일 때, 앞의 것을 닫은 뒤 하나씩
- *  Apple 로그인 연결 해제(아이폰 앱, 206판) → 새 버전(앱 업데이트 묻는 팝업) → 처리방침 바뀜 알림 → 졸업 요건 정보 동기화 묻기(178판) → 학교 계정 표시 알림 → 이벤트 테마 → 폰 알림 권한.
- *  링크로 켰으면 그 시트를 닫은 뒤. 켜고 0.9초 뒤, 처음 화면을 떠날 때(showView), 하나를 닫을 때마다 다시 부른다 */
+ *  Apple 로그인 연결 해제(아이폰 앱, 206판) → 새 버전(앱 업데이트 묻는 팝업) → 이용 제한(212판) → 처리방침 바뀜 알림 → 졸업 요건 정보 동기화 묻기(178판) → 학교 계정 표시 알림 → 이벤트 테마 → 폰 알림 권한.
+ *  링크로 켰으면 그 시트를 닫은 뒤. 켜고 0.9초 뒤, 처음 화면을 떠날 때(showView), 하나를 닫을 때마다 다시 부른다.
+ *  이용 제한은 앱을 켜 둔 사이에도 생기고, 앱으로 돌아왔을 때 알게 되면(rsCheck) 탭의 첫 화면이 아니어도 바로 띄운다 */
 function launchNotices() {
   clearTimeout(launchTimer);
   launchTimer = 0;
+  if (!launchBegun && store.get("signedIn", null)) rsTill = Date.now() + 1500;
   launchBegun = true;
-  const cut = cutDue(), update = updateDue(), policy = policyDue(), gradAsk = gradAskDue(), school = schoolDue();
-  if (!cut && !update && !policy && !gradAsk && !school && !themeDue() && !notifyDue()) return;
-  if (cutWait() || !launchFree()) { launchTimer = setTimeout(launchNotices, cutWait() ? 300 : 1500); return; }
-  if (cut) cutShow();
-  else if (update) showAppUpdateAsk();
+  const cut = cutDue(), update = updateDue(), limited = rsDue(), policy = policyDue(), gradAsk = gradAskDue(), school = schoolDue();
+  if (!cut && !update && !limited && !policy && !gradAsk && !school && !themeDue() && !notifyDue()) return;
+  const wait = cutWait() || (!update && rsWait()), free = launchFree();
+  if (wait || !(free || (limited && noticeFree()))) { launchTimer = setTimeout(launchNotices, wait ? 300 : 1500); return; }
+  if (cut && free) cutShow();
+  else if (update && free) showAppUpdateAsk();
+  else if (limited) rsShow(document.activeElement);
   else if (policy) showPolicyNotice(null, policy);
   else if (gradAsk) showGradAsk();
   else if (school) showSchoolNotice();
@@ -14310,7 +14372,7 @@ function showView(name, dir, extra = {}) {
     }
     if (name === "add") renderAdd();
     if (mineShown()) renderMine();
-    if (name === "info") { renderInfo(); loadTesters(); rsLoad(); } // 이용 제한을 미리 물어 둔다: 계정 화면을 열면 알림 카드가 처음부터 있다(210판)
+    if (name === "info") { renderInfo(); loadTesters(); rsCheck(); } // 이용 제한을 미리 물어 둔다: 계정 화면을 열면 알림 카드가 처음부터 있다(210판)
     if (name === "map") renderFullMap();
     if (name === "page") renderPage();
     if ((from === "grad" || from === "rmap") && name !== "grad" && name !== "rmap" && rmm) { rmDrop(false); rmPick(null); } // 들고 있던 과목은 내려놓는다. 로드맵의 아래 판은 모달이 아니라 열린 채 떠날 수 있다: 남으면 다른 화면의 밀어 넘기기와 뒤로 가기, 켤 때 알림이 막힌다
@@ -14340,7 +14402,7 @@ function showView(name, dir, extra = {}) {
       const { done } = devTry;
       devTry = null;
       if (done) viewDone.then(() => done());
-    } else if (firstScreen(from) && !firstScreen(name)) setTimeout(launchNotices, 400); // 처음 화면들이 끝났다: 켤 때 알림 차례(177판)
+    } else if ((firstScreen(from) && !firstScreen(name)) || (launchBegun && rsDue())) setTimeout(launchNotices, 400); // 처음 화면들이 끝났다: 켤 때 알림 차례(177판). 이용 제한 카드가 그려지기 전에 친구 화면을 떠났다
   };
   // 정보 묶음 안(정보 ↔ 자료 출처·의견 보내기·개발자 정보·오픈소스 라이선스)도 옆으로 밀지 않고 바로 바꾼다(10/23 저녁 사용자: "정보탭 누를 때 화면 살짝 옆으로 흔들리는 것도
   // 빼줘". 정보는 탭과 같은 층이라 탭을 바꿀 때와 같다). 결과 화면에서 연 자료 출처(탐색 탭)는 그대로 민다
@@ -14868,7 +14930,7 @@ if (launchLink) receiveLink(launchLink);
 if (launchInvite) openFriendInvite(launchInvite);
 if (launchNav && (launchNav.sem || launchNav.route !== null || launchNav.item)) goNav({ ...launchNav, tab: null });
 loadPolicy(); // 알릴 판(data/policy.json, 오면 다시 본다)
-setTimeout(launchNotices, 900); // 켤 때 알림(177판 차례: 새 버전 → 처리방침 → 학교 계정 → 이벤트 테마 → 폰 알림 권한). 첫 화면이 그 테마로 보인 뒤에
+setTimeout(launchNotices, 900); // 켤 때 알림(차례는 launchNotices). 첫 화면이 그 테마로 보인 뒤에
 // 이미 열어 둔 웹 앱의 주소 칸에 시간표 링크를 붙여 넣었다(주소의 # 만 바뀌면 새로 열리지 않는다)
 window.addEventListener("hashchange", () => {
   if (IN_APP) return;
