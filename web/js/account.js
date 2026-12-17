@@ -830,7 +830,8 @@ export async function setNick(nick, opts = {}) {
   const cur = await readProfile(uid), temp = !!cur && cur.nick === TEMP_NICK;
   // 화면을 켜 둔 사이에 관리자가 임시 닉네임으로 바꿨으면 화면은 옛 닉네임을 안다. 그대로 넘긴 것(학교 계정 표시만 바꿀 때)은 새로 정한 것이 아니라 되돌리지 않는다(update216)
   if (temp && shown.uid === uid && name === shown.nick) name = TEMP_NICK;
-  if (name === TEMP_NICK && !temp) throw err("BAD_NICK", { problem: "banned" });
+  // 임시 닉네임은 관리자만 붙인다. 띄어쓰기만 다른 것도 같은 열쇠로 찾는 이름이라 고르지 못한다(QA 12/18)
+  if (handleKey(name, "") === handleKey(TEMP_NICK, "") && !(temp && name === TEMP_NICK)) throw err("BAD_NICK", { problem: "banned" });
   if (limitsOn() && name !== (cur && cur.nick)) {
     await readLimit(uid);
     const now = limitNow(uid);

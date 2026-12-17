@@ -808,9 +808,14 @@ def test_admin_limit_card():
     assert 'const TOLD = "본인에게 사유와 문의 주소가 보여요. 앱 1.0.2 이하에는 안 보여요";' in ui
     # 두 번 눌러야 하고, 다른 것을 누르거나 고른 것이 바뀌면 처음으로. 서버에 부르는 곳은 하나다
     body = fn("async function restrict(form) {")
-    assert body.index("if (!b.dataset.armed) {") < body.index("arm = setTimeout(disarm, 8000);") < body.index("    return;\n  }\n  clearTimeout(arm);") < body.index("core.restrict(p.uid, want)")
+    assert body.index("if (!b.dataset.armed) {") < body.index("arm = setTimeout(disarm, 8000);") < body.index("    return;\n  }\n  if (hasty(b)) return;\n  clearTimeout(arm);") < body.index("core.restrict(p.uid, want)")
     assert ui.count("core.restrict(") == ui.count("core.free(") == 1 and "\n  disarm();\n" in fn("function wipe() {") and fn("async function act(k, b) {").count("disarm();") == 1
     assert 'else if (e.target.closest(\'[data-form="limit"]\')) wipe();' in ui
+    # 첫 누름 뒤 0.7초 안의 누름은 세지 않는다: 더블클릭이나 누르고 있는 Enter 가 확인 글을 지나치지 않게(QA 12/18). 신고가 빠지고 다음 줄이 올라온 때도 같다
+    press = fn("async function act(k, b) {")
+    assert "const QUICK = 700;" in ui and body.count("b.drawn = Date.now();") == press.count("b.drawn = Date.now();") == 1 and press.index("if (hasty(b)) return;") < press.index("b.back(); //")
+    assert 'if (k === "close" && hasty(board.reports)) return;' in press and fn("async function closeReport(b) {").index("paintReports();") < fn("async function closeReport(b) {").index("r.drawn = Date.now();")
+    assert "(${want.why}호). 한 번 더 눌러 주세요" in body
     # 켜는 날은 account.js 한 곳(limitsOn)에서 온다. 제한하거나 푸는 동안에는 다른 사람을 고르지 못한다(답이 남의 카드에 적히지 않게)
     assert "on = core.limitsOn()" in fn("function paintLimit() {") and "if (working()) return;" in fn("function pick(r) {") and "if (working()) return;" in fn("async function findReported(b) {")
 

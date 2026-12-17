@@ -335,7 +335,7 @@ out.renameSeen = [await account.restriction({ store: phoneC, fresh: true }), pho
 out.tempKept = await account.setNick("임시 닉네임", { showSchool: false }); // 닉네임을 그대로 두고 다른 것만
 out.tempStill = (await account.restriction()).rename;
 out.tempChosen = (await account.setNick("새이름")).nick;
-out.tempOver = [await account.restriction(), await no(account.setNick("임시 닉네임"))]; // 새로 정하면 알림이 없어지고, 임시 닉네임을 스스로 고를 수는 없다
+out.tempOver = [await account.restriction(), await no(account.setNick("임시 닉네임")), await no(account.setNick("임시닉네임"))]; // 새로 정하면 알림이 없어지고, 임시 닉네임을 스스로 고를 수는 없다(띄어쓰기만 다른 것도)
 asB();
 out.hold = await core.restrict(C, { days: 7, why: 5 });
 asC();
@@ -357,6 +357,10 @@ out.staleNick = [(await account.setNick("새판", { showSchool: false })).nick, 
 asC();
 out.freed = [await account.restriction({ fresh: true }), await no(account.accept(B)), (await account.setNick("다른이름")).nick];
 asB();
+// 옛 판 앱에서 '임시닉네임'을 고른 사람은 이미 임시 닉네임인 것으로 본다
+await owner(`handles/임시닉네임#${tagS}`, { uid: str(S) });
+await owner(`profiles/${S}`, { nick: str("임시닉네임"), tag: str(tagS), handle: str(`임시닉네임#${tagS}`), showSchool: { booleanValue: true }, school: { booleanValue: false } });
+out.sameKey = await no(core.restrict(S, { rename: true, why: 1 }));
 out.both = await core.restrict(C, { rename: true, days: 30, why: 1 });
 asC();
 out.bothSeen = await account.restriction({ fresh: true });
@@ -554,7 +558,8 @@ assert.equal(out.renameTwice, "ALREADY");
 assert.deepEqual([out.renameServer[0].nick, out.renameServer[0].handle, out.renameServer[1], out.renameServer[2], out.renameServer[3]],
   [T, `임시닉네임#${newTagC}`, null, { uid: C }, { rename: true, why: 2, from: "time", days: 0 }]); // 옛 닉네임이 든 열쇠는 없다
 assert.deepEqual(out.renameSeen, [{ rename: true, hold: false, why: 2, until: null }, [], { nick: T, tag: newTagC, showSchool: true }]);
-assert.deepEqual([out.tempKept.nick, out.tempStill, out.tempChosen, out.tempOver], [T, true, "새이름", [null, "BAD_NICK"]]);
+assert.deepEqual([out.tempKept.nick, out.tempStill, out.tempChosen, out.tempOver], [T, true, "새이름", [null, "BAD_NICK", "BAD_NICK"]]);
+assert.equal(out.sameKey, "ALREADY");
 assert.deepEqual([out.hold.nick, limitOf(out.hold.limit)], ["새이름", [false, true, 5, 7, 7]]);
 assert.deepEqual(out.heldStops, Array(4).fill("HELD"));
 assert.deepEqual(out.heldWhy, ["HELD", 5, out.heldSeen.until]);

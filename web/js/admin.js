@@ -298,6 +298,9 @@ const UNKNOWN = { order: 7, icon: "bad", text: "자동 작업 결과 모름", go
 // 탭의 이름과, '지금 볼 것'의 칸(go)이 찾아가는 카드가 있는 탭
 const TABS = [["now", "현황"], ["people", "회원"], ["admin", "관리자"], ["dev", "개발자 메뉴"]], TAB_OF = { jobs: "now", reports: "people", orphans: "people" };
 const SURE = { reset: "정말 처음으로", remove: "정말 빼기", wipe: "정말 지우기", free: "정말 풀기", forget: "정말 지우기" }; // 두 번 눌러야 하는 것
+// 버튼의 글이나 줄이 바뀐 지 0.7초 안에 또 누른 것은 세지 않고 그때부터 다시 잰다: 더블클릭하거나 Enter 를 누르고 있으면 읽기도 전에 다음 것이 눌린다(QA 12/18). x.drawn: 바뀐 때
+const QUICK = 700;
+const hasty = (x) => { const now = Date.now(), soon = now - (x.drawn || 0) < QUICK; if (soon) x.drawn = now; return soon; };
 // 세 단이 되는 폭과 두 단이 되는 폭(CSS 와 같게), 재지 않을 때의 줄 수와 가장 적은 줄 수, 한 쪽의 신고와 받은 신고
 const WIDE = matchMedia("(min-width: 68.75em)"), TWO = matchMedia("(min-width: 42.5em)"), ROWS = 10, LEAST = 5, REPORTS = 5, GOT = 3;
 
@@ -1076,12 +1079,14 @@ async function restrict(form) {
       why.focus();
     } else {
       b.dataset.armed = "1";
+      b.drawn = Date.now();
       b.textContent = "정말 제한하기";
-      note(form, `${handleOf(p)}의 ${!want.rename ? `이용을 ${want.days}일 동안 정지해요` : `닉네임을 임시 닉네임으로 ${want.days ? `바꾸고 ${want.days}일 동안 이용을 정지해요` : "바꿔요"}`}. 한 번 더 눌러 주세요`);
+      note(form, `${handleOf(p)}의 ${!want.rename ? `이용을 ${want.days}일 동안 정지해요` : `닉네임을 임시 닉네임으로 ${want.days ? `바꾸고 ${want.days}일 동안 이용을 정지해요` : "바꿔요"}`}(${want.why}호). 한 번 더 눌러 주세요`);
       arm = setTimeout(disarm, 8000);
     }
     return;
   }
+  if (hasty(b)) return;
   clearTimeout(arm);
   const stop = busyOn(b, PROGRESS.limit), box = boxOf("limit");
   let r = null, bad = null;
@@ -1168,6 +1173,7 @@ async function closeReport(b) {
     if (x && r.done) r.done.unshift({ ...x, state: "closed" });
     for (const rows of mine.members.got.values()) if (Array.isArray(rows)) for (const y of rows) if (y.id === id) y.state = "closed"; // 고른 회원의 '받은 신고'에서도 끝냄
     paintReports();
+    r.drawn = Date.now(); // 다음 신고의 '끝내기'가 같은 자리로 올라왔다
     paintGot();
     paintNow();
     const left = r.open.length, rest = buttons();
@@ -1465,15 +1471,18 @@ const DO = { refresh, lock: lockNow, close: closeReport, closed: toggleClosed, a
   find: findReported, free: () => freeOne(false), forget: () => freeOne(true),
   reset: (b) => changeAdmin(b, false), remove: (b) => changeAdmin(b, true), image: (b) => board.dev.image(b), wipe: () => api.wipe() };
 async function act(k, b) {
+  if (k === "close" && hasty(board.reports)) return;
   if (SURE[k]) { // 두 번 눌러야 한다(4초 안에)
     if (!b.dataset.armed) {
       disarm();
       const text = b.textContent, t = setTimeout(() => b.back(), 4000);
       b.back = () => { clearTimeout(t); delete b.dataset.armed; b.textContent = text; };
       b.dataset.armed = "1";
+      b.drawn = Date.now();
       b.textContent = SURE[k];
       return;
     }
+    if (hasty(b)) return;
     b.back(); // 하는 동안에는 제 글로(길어지면 진행 글이 된다)
   }
   const stop = busyOn(b, b.dataset.only ? WAITING : PROGRESS[k]);

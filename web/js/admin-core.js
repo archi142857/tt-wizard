@@ -431,7 +431,7 @@ export async function restrict(uid, { rename = false, days = 0, why = 0 } = {}) 
       const ps = await tx.get(who), old = await tx.get(at);
       if (!ps.exists()) throw err("NOT_FOUND");
       const p = ps.data(), before = old.exists() ? old.data() : null, going = !!before && endOf(before) > Date.now();
-      if (rename && p.nick === TEMP_NICK) throw err("ALREADY");
+      if (rename && handleKey(p.nick, "") === handleKey(TEMP_NICK, "")) throw err("ALREADY"); // 1.0.2 까지는 '임시닉네임'을 고를 수 있었다. 찾는 열쇠가 같아서 규칙이 받지 않는다
       if (rename && !isNumber(p.tag)) throw err("NEED_NUMBER");
       const next = days ? { rename: rename || !!(before && before.rename), why, from: F.serverTimestamp(), days }
         : { rename: true, why, from: going ? before.from : F.serverTimestamp(), days: going ? before.days : 0 };
