@@ -6,8 +6,9 @@ const H1 = "a1".repeat(32), H2 = "b2".repeat(32); // 비밀번호를 섞은 값 
 const box = new Map();
 globalThis.localStorage = { getItem: (k) => (box.has(k) ? box.get(k) : null), setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
 
-const issue = (number, label, extra = {}) => ({ number, title: `제목 ${number}`, body: `글 ${number}`, created_at: `2026-12-${number}T03:00:00Z`, labels: label ? [{ name: label }] : [], ...extra });
-const GOOD = { status: 200, body: [issue(17, "bug"), issue(16, "", { pull_request: {} }), issue(15, "enhancement"), issue(14, "documentation"), issue(13, "")] };
+const issue = (number, label, title, extra = {}) => ({ number, title, body: `글 ${number}`, created_at: `2026-12-${number}T03:00:00Z`, labels: label ? [{ name: label }] : [], ...extra });
+const GOOD = { status: 200, body: [issue(17, "bug", "[버그] <img src=x onerror=alert(1)> 검색이 안 돼요"), issue(16, "", "합치기 요청", { pull_request: {} }), issue(15, "enhancement", "[제안]  [제안] 두 번 적음"),
+  issue(14, "documentation", "[출처] "), issue(13, "", "[의견] 이름표 없음"), issue(12, "", null)] };
 let answer = GOOD, calls = [];
 globalThis.fetch = async (url, o = {}) => {
   calls.push([String(url), (o.headers || {}).Authorization, o.cache, o.credentials, o.referrerPolicy]);
@@ -32,13 +33,14 @@ for (const [name, a] of [["bad", { status: 401 }], ["other", { status: 404 }], [
 }
 out.kept = box.size;
 
-// 넣으면 잠가서 두고, 번호와 종류와 날만 넘긴다(제목과 글은 넘기지 않는다)
+// 넣으면 잠가서 두고, 제목(머리말은 떼고)과 번호와 종류와 날을 넘긴다(글은 넘기지 않는다)
 answer = GOOD;
 calls = [];
 out.link = await code(m.link(`  ${token("k")}\n`));
 out.call = calls[0][1] === `Bearer ${token("k")}` && calls[0][0] === ISSUES && calls[0].slice(2).join() === "no-store,omit,no-referrer";
 out.stored = [[...box.keys()], [...box.values()].some((v) => v.includes(token("k")) || v.includes("k".repeat(8)) || v.includes(H1))];
 out.list = await m.list();
+out.left = /onerror|두 번 적음|이름표 없음|글 1/.test([...box.entries()].flat().join(" "));
 
 // 화면을 새로 불러오면 닫혀 있다가 같은 비밀번호로 열린다. 다른 비밀번호로는 안 열린다
 m = await fresh();

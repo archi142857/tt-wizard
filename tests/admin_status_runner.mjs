@@ -62,7 +62,7 @@ const out = {};
   out.miss = [miss, later.web.title, later.jobs.map((j) => j.state)];
 }
 
-// 공개 이슈: 합치기 요청은 빼고 모두의 수와 새것 다섯. 주소는 번호로 만든다(받은 주소를 그대로 쓰지 않는다)
+// 공개 이슈: 합치기 요청은 빼고 모두의 수와 새것 셋. 주소는 번호로 만든다(받은 주소를 그대로 쓰지 않는다)
 {
   const s = await fresh({ "/issues?state=open&per_page=100": [{ number: 15, title: "합치기 요청", pull_request: {}, created_at: local(2026, 11, 27) },
     ...[14, 12, 11, 9, 8, 3].map((number) => ({ number, title: `이슈 <b>${number}</b>`, html_url: "javascript:alert(1)", created_at: local(2026, 11, 26) }))] });

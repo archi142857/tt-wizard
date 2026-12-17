@@ -16,7 +16,7 @@ import { handleKey } from "./sync.js";
 export const REPO = "archi142857/tt-wizard";
 export const PAGE = `https://github.com/${REPO}`;
 const API = `https://api.github.com/repos/${REPO}`;
-const KEEP = 120000, WAIT = 15000, DAY = 86400000, ROWS = 5;
+const KEEP = 120000, WAIT = 15000, DAY = 86400000, ROWS = 3;
 const SYNC = "sync.yml", WEB = "pages.yml", RELEASE = "release.yml";
 const JOBS = [[SYNC, "편람 갱신"], [WEB, "웹 배포"], ["cleanup-signups.yml", "가입 정리"], ["firebase.yml", "규칙 시험"], ["app.yml", "앱 빌드 확인"], [RELEASE, "출시용 앱 빌드"]];
 const TERM = { 1: "1학기", S: "여름학기", 2: "2학기", W: "겨울학기" };

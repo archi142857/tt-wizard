@@ -184,7 +184,8 @@ def test_admin_core_surface():
     # 개발자 메뉴는 열린 관리자 화면에서만 연다. 시간표에 과목 하나 + 동선 확인하기로 열던 옛 길(개발자 루트)은 없앴다(사용자 11/18)
     assert "DEV_KEY" not in app and "devKey" not in app and "806.508A" not in app and 'import("./dev.js")' not in app
     assert '$("route-run").addEventListener("click", () => routeTt(curTt()));' in app
-    assert "dev: openDev," in ui and 'try { dev = await import("./dev.js"); }' in ui and "if (!now.until) { await enter(ERR.LOCKED); return; }" in ui
+    # 지금은 열린 판의 네 번째 탭이고, 그 탭을 처음 열 때 받는다(update214)
+    assert ui.count('import("./dev.js")') == 1 and ui.index('pane("dev")') > ui.index("function paint() {") and 'if (k === "dev") { if (mine.dev) mine.dev.measure(); else loadDev(); }' in ui
     # 넓은 화면 과목 추가 둘러보기 선택칸: 전체 과목 → 남은 요건 과목 → 교양 전체 → 학과(사용자 11/20)
     assert 'all = sel.querySelector(`option[value="${ALL_COURSES}"]`);' in app and "if (all) all.after(opt); else sel.prepend(opt);" in app
 
@@ -233,7 +234,10 @@ def test_admin_log_and_members():
         assert 0 < body.index("countOf(F, ") < body.index(line) < body.index("readDocs(F, "), fn
     assert core.count("return readReports(ctx, ") == 2 and 'F.where("target", "==", String(uid))), String(tag));' in core and ' : F.query(col, F.where("state", "==", "open")), "all");' in core
     # 화면: 시트를 닫거나 잠그면 명단이 사라지고, 잠그지 못했으면 잠갔다고 하지 않는다
-    assert 'sheet.addEventListener("close", () => { turn += 1; plain(); });' in ui and "if (board) { board.top.remove(); board.main.remove(); board = null; }" in ui
+    shut = ui[ui.index('sheet.addEventListener("close", () => {'):].split("\n  });")[0]
+    assert [l.split(";")[0].strip() for l in shut.splitlines()[1:]] == ["if (trip || sheet.open) return", "turn += 1", "plain()"]  # trip: 시험을 보러 닫은 것(update214)
+    plain = ui[ui.index("function plain(...kids) {"):].split("\n}")[0]
+    assert all(x in plain for x in ("board.top.remove();", "board.main.remove();", "board = null;", "if (board.dev) board.dev.drop();"))
     lock = ui[ui.index("async function lockNow()"):].split("\n}")[0]
     assert lock.index("await core.lock();") < lock.index("`잠그지 못했어요. ") < lock.index("return;\n  }\n") < lock.index('await enter("잠갔어요")')
     # 로그아웃하면서 잠그는 것도 기록에 남는다
@@ -245,18 +249,18 @@ def test_admin_log_and_members():
 
 
 def test_admin_board():
-    """관리자 화면의 대시보드(update204, 사용자 12/15 '거의 화면 크기 만큼의 팝업 … 대시보드의 형태로', 12/16 그림을 보고 '이대로'): 꼴과 글은 디자인 202판"""
+    """관리자 화면의 대시보드(update204, 사용자 12/15 '거의 화면 크기 만큼의 팝업 … 대시보드의 형태로', 12/16 그림을 보고 '이대로'): 꼴과 글은 디자인 202판과 207~209판"""
     ui = (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
     code = "\n".join(l for l in ui.splitlines() if not l.lstrip().startswith(("//", "*", "/**")))
     assert not re.search(r"처리(?!방침)|→|님", code)  # 화면 글 규칙: '처리' 대신 '끝내기', '→' 대신 '…으로 바꿨어요'
     for text in ('"지금 볼 것"', '"지금 볼 것이 없어요"', '"확인하는 중"', '`닉네임 신고 ${comma(n)}건`', '`${j.name} 실패`', '"편람 갱신한 지 하루 넘음"', '`남은 번호와 열쇠 ${left}개`',
                  '"남은 번호와 열쇠 찾은 지 5일 넘음"', '`콘솔에서 지울 관리자 기록 ${comma(c.old)}개`', '"자동 작업 결과 모름"', '"닉네임을 정한 회원"', '"닉네임이나 번호로 찾기"',
                  'NOT_YET: "명단은 12월 24일부터 볼 수 있어요"', '"받은 신고가 없어요"', '"끝낸 신고도 보기"', '"남은 신고만 보기"', '"끝내기"', '`끝냈어요 · 남은 신고 ${comma(left)}건`',
-                 '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '개 · 한 시간에 ${use.max}개까지`', '"열린 의견이 없어요"', '"열린 의견은 비밀번호를 다시 넣으면 나와요"', '"연결했어요"', '"GitHub 토큰"', 'OFFLINE: "인터넷에 연결되면 다시 해 주세요"', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
+                 '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '`이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`', '"열린 의견이 없어요"', '"열린 의견은 주인 계정에만 나와요"', '"열린 의견은 비밀번호를 다시 넣으면 나와요"', '"연결했어요"', '"GitHub 토큰"', 'OFFLINE: "인터넷에 연결되면 다시 해 주세요"', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
                  '`최근 30일에 강의실이 바뀐 분반 ${comma(t.rooms)}개`', '"최근 30일에 바뀐 강의실 없음"', '"개인정보 처리방침"', '"다음 버전 없음"', '"GitHub에서 불러오지 못했어요"', '"다시 시도"',
-                 '"이전 버전 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요"', '"테마와 시험 기능, 기기 정보예요. 이 기기에서만 바뀌어요"',
-                 '`${r.nick}#${r.tag}${ro(r.tag)} 바꿨어요`', '`관리자로 더했어요 · ${r.nick}#${r.tag}`', '"더한 사람은 처음 들어올 때 자기 비밀번호를 정해요"', "잊으면 주인이 처음으로 돌려야 해요`",
-                 '"잠갔어요"', 'LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요"', '`신고 당시 ${r.handle}`', '`결과 ${comma(n)}명`'):
+                 '"이전 버전 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요"', '"명단에서 회원을 고르면 나와요"', '"검색 결과가 없어요"', '"닉네임을 정한 회원이 없어요"', '"개발자 메뉴를 불러오지 못했어요"',
+                 '`${handleOf(r)}${ro(r.tag)} 바꿨어요`', '`관리자로 더했어요 · ${handleOf(r)}`', '"더한 사람은 처음 들어올 때 자기 비밀번호를 정해요"', "잊으면 주인이 처음으로 돌려야 해요`",
+                 '"잠갔어요"', 'LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요"', '`신고 당시 ${r.handle}`', '`결과 ${comma(n)}명`', '"연결되면 다시 해 주세요"', '"이미 그 번호예요"'):
         assert text in ui, text
     for text in ("자료", "의견", "명단", "신고", "기록", "관리자 목록"):  # 못 한 일을 알릴 때는 무엇을 못 했는지 적는다(라이팅 12/17)
         assert re.search(rf'text: "{text}[을를] 불러오지 못했어요"', ui), text
@@ -267,7 +271,7 @@ def test_admin_board():
     assert 'sheet.classList.add("is-board");' in ui and "small.hidden = body.hidden = true;" in ui and "dialog.sheet.adm-sheet.is-board { width: 100%;" in ui
     assert ".adm-msg:empty { display: none; }" in ui and ".adm-sheet .error-line {" in ui
     # 주인이 아닌 관리자에게는 기록과 관리자 카드가 없다(서버도 막는다). 기록은 명단과 신고를 본 기록이 남은 다음에 읽는다
-    assert ui.count('owner ? col(" adm-') == 2 and 'mine.owner ? load("admins") : null' in ui and ".then(() => (mine.owner && board === mine ? load(\"logs\") : null))" in ui
+    assert 'pane("admin", owner ? col(" is-2 adm-wide", card("logs",' in ui and 'col("", owner ? card("admins",' in ui and 'if (k === "admin" && mine.owner) {' in ui and 'admin: mine.owner ? ["admins"] : []' in ui and ".then(() => (mine.owner && board === mine ? load(\"logs\") : null))" in ui
     # 다 확인하기 전이나 못 확인한 것이 있으면 '지금 볼 것이 없어요'라고 하지 않는다
     assert '(!done ? [spinner(), "확인하는 중"] : sure ? [svg("ok"), "지금 볼 것이 없어요"] : ["지금 볼 것을 확인하지 못했어요"])' in ui
     # 서버의 의견은 관리자도 읽지 않는다: 이번 한 시간의 수만. 공개 저장소의 이슈와 헷갈리지 않게 의견이 앞이고, 다른 칸은 어느 저장소인지 이름에 있다(사용자 12/17)
@@ -276,16 +280,57 @@ def test_admin_board():
     assert ui.index('card("feedback", "의견"') < ui.index('card("issues", "공개 저장소 이슈"') and '"공개 이슈"' not in ui
 
 
+def test_admin_tabs():
+    """관리자 화면의 탭 넷(update214, 사용자 12/17 '대시보드는 기본적으로 위아래 스크롤을 자제하고, 필요한 경우에는 탭을 나누는 방식으로, 그니까 한 화면에 다 보이도록', 그림을 보고 '이대로'): 꼴과 글은 디자인 207판"""
+    ui, dev, app = [(ROOT / "web" / "js" / f).read_text(encoding="utf-8") for f in ("admin.js", "dev.js", "app.js")]
+
+    def fn(head):
+        assert ui.count(head) == 1, head
+        return ui[ui.index(head):].split("\n}")[0]
+    assert 'const TABS = [["now", "현황"], ["people", "회원"], ["admin", "관리자"], ["dev", "개발자 메뉴"]]' in ui
+    paint, tab, keys = fn("function paint() {"), fn("function openTab(k) {"), fn("function tabKeys(e) {")
+    assert re.findall(r'pane\("(\w+)"', paint) == ["now", "people", "admin", "dev"]  # 넷을 한 번에 그려 두고 hidden 으로만 바꾼다(고른 회원, 찾는 글, 보던 쪽이 남게)
+    assert "p.hidden = p.id !== `adm-p-${k}`" in tab and "replaceChildren" not in tab
+    assert not re.search(r"adm-(?:grid|run|grow|scroll|more|mem|jobs|links|two|nums)(?![\w-])|is-scrolled", ui + dev)  # 세로로 이어지던 판의 클래스
+    # 여는 것만으로는 명단을 본 기록이 남지 않는다: 명단과 관리자 목록은 그 탭을 처음 열 때 읽고, 화살표로 지나가는 것은 여는 것이 아니다(법무 12/15, 12/16)
+    assert 'loadSet(["jobs", "issues", "data", "feedback", "reports"]);' in paint and paint.count("load(") == 0
+    assert 'if (k === "people" && mine.list && !mine.asks.members) { LOAD.members.wait(); load("members"); }' in tab and 'if (!mine.asks.admins) load("admins");' in tab
+    assert "all[to].focus();" in keys and "openTab" not in keys
+    # 한 번 읽은 사람의 신고는 다시 골라도 다시 읽지 않는다(읽을 때마다 기록이 남는다). 새로고침만 다시 읽는다
+    assert "if (!m.got.has(r.uid)) m.got.set(r.uid, leaves(mine, core.reportsOf(r.uid, r.tag))" in ui and ui.count("core.reportsOf(") == 1
+    assert ui.count("got.clear()") == 1 and "got.clear()" in fn("async function refresh(b) {")
+    # 긴 목록은 카드 안에서 스크롤하지 않고 쪽으로 넘긴다(위아래로 스크롤하는 곳은 탭의 안 하나). 서버에는 다음 쪽이 모자랄 때만 더 묻는다
+    assert re.findall(r"^  (\w+): \{ rows:", ui[ui.index("const PAGED = {"):].split("\n};")[0], re.M) == ["members", "logs", "reports", "got"]
+    assert "while (board === mine && p.next() && p.rows().length < until) await p.more();" in ui
+    css = re.sub(r"/\*.*?\*/", "", ui.split("const CSS = `")[1].split("`;")[0], flags=re.S)
+    assert [s.strip() for s in re.findall(r"([^{}]+)\{[^{}]*overflow(?:-y)?: (?:auto|scroll)", css)] == [".adm-main"]
+    # 개발자 메뉴: 시트와 스타일 없이 탭의 안만 그린다. 시험은 대시보드를 떼어 두고 앱 화면에 띄우고, 앱이 끝났다고 알려 주면 되붙인다
+    code = "\n".join(l for l in dev.splitlines() if not l.lstrip().startswith("//"))
+    assert re.findall(r"^export \w+ (\w+)", dev, re.M) == ["draw"] and not re.search(r"showSnackbar|openSheet|wireSheet|const CSS", code)
+    tests = re.findall(r'\["(\w+)", "[^"]+", "(\w*)"\]', dev.split("const TESTS = [")[1].split("];")[0])
+    popups = dict(re.findall(r'(\w+): "(\w+)"', re.search(r"const POPUP = \{(.+?)\};", dev).group(1)))
+    menu = app[app.index("const devApi = () => ({"):].split("\n});")[0]
+    told = re.findall(r"^  (\w+)\(done\) \{", menu, re.M)
+    assert len(tests) == 12 and sorted([k for k, icon in tests if icon == "next"]) == sorted([*popups, *told]) and len(told) == 5  # 끝난 때를 아는 길이 시험마다 하나
+    assert all(re.search(rf"^  {name}\(opener\) \{{", menu, re.M) for name in popups.values())
+    trial, back = fn("function trial("), fn("function back(run) {")
+    assert trial.index("main.remove();") < trial.index("sheet.close();") < trial.index("start(opener")  # 떼어 두고 나서 닫는다
+    assert "load" not in back and back.index("new Date(st.until).getTime() <= Date.now()") < back.index("sheet.prepend(board.top, board.main);") and "enter(ERR.LOCKED);" in back
+
+
 def test_admin_feedback():
     """관리자 화면의 열린 의견(update206, 사용자 12/17 '비공개 저장소 그 feedback레포의 이슈로 쌓이잖아. 거기랑 연결되어야 하는 거 아님?'). 지어낸 토큰과 답으로만 본다"""
     js, ui, core = [(ROOT / "web" / "js" / f).read_text(encoding="utf-8") for f in ("admin-feedback.js", "admin.js", "admin-core.js")]
     code = "\n".join(l for l in js.splitlines() if not l.lstrip().startswith("//"))
-    assert not re.search(r"\.(?:title|body|user)\b", code)  # 제목과 글은 보낸 사람이 적은 것이라 넘기지 않는다
+    assert not re.search(r"\.(?:body|user)\b", code) and code.count(".title") == 1  # 글(body)은 GitHub 의 답에 같이 오지만 쓰지 않고 버린다
+    assert re.findall(r"localStorage\.setItem\((\w+)", js) == ["STORE"] and not re.search(r"sessionStorage|indexedDB|caches\b", js) and 'cache: "no-store"' in js  # 제목은 어디에도 저장하지 않는다(법무 12/17)
     assert not re.search(r"github_pat_\w{10}|ghp_\w{10}", js + ui)  # 토큰은 코드에 없다
     # 옮길 때 붙는 이름표가 화면의 종류와 맞는다
     mover = (ROOT / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
     kinds = {label: kind for kind, label in re.findall(r'"(\w+)": \("\[[^"]+\]", "[^"]+", "(\w+)"\)', mover)}
     assert dict(re.findall(r'(\w+): "(\w+)"', re.search(r"const KIND = \{(.+?)\};", js).group(1))) == kinds and len(kinds) == 3
+    heads = re.findall(r'"\w+": \("\[([^"]+)\]", ', mover)  # 제목에서 떼는 머리말도
+    assert re.search(r"const HEAD = /\^\\\[\(\?:(.+?)\)\\\]\\s\*/;", js).group(1).split("|") == heads and len(heads) == 3
     names = dict(re.findall(r'(\w+): "([^"]+)"', re.search(r"const KIND = \{(.+?)\};", ui).group(1)))
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     assert set(names) == set(kinds.values()) and names == dict(re.findall(r'name="fb-kind" value="(\w+)"[^>]*>([^<]+)</label>', page))  # 의견 보내기의 종류와 같은 이름(라이팅 12/17)
@@ -293,6 +338,10 @@ def test_admin_feedback():
     assert "  await hold(h);\n  return { until: " in core and "if (!until) drop();" in core and "export async function endSession(ctx, n) {\n  drop();" in core
     assert core.index("await setKey(ctx, h);\n  } catch (e) {\n    throw denied(e);") < core.index("await rekey(h)")
     assert "board.owner ? inbox.list() : {}" in ui and "owner ? tokenForm() : null" in ui  # 비공개 저장소는 주인만 볼 수 있다
+    # 줄: 첫 줄은 보낸 사람이 적은 제목, 둘째 줄은 종류(모르면 빼고), 번호, 날(디자인 209판). 남이 적은 글이 HTML 로 들어가는 길은 관리자 화면 어디에도 없다
+    assert 'rows.slice(0, 3).map((x) => rowLink(x.url, x.title, [KIND[x.kind], `#${x.number}`, pub.day(x.at)].filter(Boolean).join(" · "), null))' in ui
+    for name in ("admin.js", "admin-core.js", "admin-status.js", "admin-feedback.js", "dev.js"):
+        assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|DOMParser|document\.write|setHTML|srcdoc", (ROOT / "web" / "js" / name).read_text(encoding="utf-8")), name
     if shutil.which("node") is None:
         pytest.skip("node 없음")
     run = subprocess.run(["node", str(ROOT / "tests" / "admin_feedback_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
@@ -301,10 +350,18 @@ def test_admin_feedback():
     assert [r[k] for k in ("bad", "other", "scope", "often", "down", "offline", "kept")] == ["BAD_TOKEN", "NO_ACCESS", "NO_ACCESS", "FAILED", "FAILED", "OFFLINE", 0]
     assert r["link"] == "됨" and r["call"] is True and r["stored"] == [["ttw.adminGithub"], False]
     page = "https://github.com/archi142857/tt-wizard-feedback/issues"
-    assert r["list"] == {"rows": [{"number": n, "at": f"2026-12-{n}T03:00:00Z", "url": f"{page}/{n}", "kind": k} for n, k in ((17, "bug"), (15, "idea"), (14, "source"), (13, ""))]}
-    assert r["again"] == [{"shut": True}, {"why": ""}, 4] and r["rekey"] == [True, 4, 4] and r["drop"] == [{"shut": True}, "FAILED", {"why": ""}]
+    html = '<img src=x onerror=alert(1)> 검색이 안 돼요'
+    assert r["list"] == {"rows": [{"number": n, "title": t, "at": f"2026-12-{n}T03:00:00Z", "url": f"{page}/{n}", "kind": k} for n, k, t in (
+        (17, "bug", html), (15, "idea", "[제안] 두 번 적음"), (14, "source", "[출처]"), (13, "", "[의견] 이름표 없음"), (12, "", ""))]}  # 머리말은 한 번만 떼고, 떼면 빈 글이 되는 것은 그대로
+    assert r["left"] is False  # 제목과 글은 브라우저에 남지 않는다
+    assert r["again"] == [{"shut": True}, {"why": ""}, 5] and r["rekey"] == [True, 5, 5] and r["drop"] == [{"shut": True}, "FAILED", {"why": ""}]
     assert [r[k] for k in ("ended", "narrowed", "cut", "error", "empty")] == [{"why": "BAD_TOKEN"}, {"why": "NO_ACCESS"}, "OFFLINE", "FAILED", {"rows": []}]
     assert r["page"][0] == page and re.fullmatch(r"https://github\.com/settings/personal-access-tokens/new\?name=[\w%]+&expires_in=366&issues=read", r["page"][1])  # 권한은 읽기 하나뿐
+    # 꺾쇠가 든 제목도, 주소뿐인 제목도 줄의 글자 하나가 된다(태그나 링크가 생기지 않는다)
+    titles = [html, "https://example.com/?a=1&b=<b>", "</span><script>alert(1)</script>"]
+    rows = json.loads(subprocess.run(["node", str(ROOT / "tests" / "admin_rows_runner.mjs"), json.dumps({"titles": titles})], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    link = {"class": "adm-row", "href": "https://github.com/x/y/issues/1", "target": "_blank", "rel": "noopener"}
+    assert rows == [["li", {}, ["a", link, ["span", {"class": "w"}, ["span", {}, t], ["small", {}, "버그 제보 · #1 · 12월 28일"]], "(ext)"]] for t in titles]
 
 
 def test_admin_status():
@@ -328,7 +385,7 @@ def test_admin_status():
     m = r["merge"]
     assert m["old"] is True and m["web"] == ["서버 읽기를 줄임", "19:00"] and m["main"] is None and m["jobs"][5][2:] == ["none", "", "/actions/workflows/release.yml"]
     assert r["miss"] == [["GitHub 403", "GitHub 403"], "로드맵을 넓은 화면에 맞춤", ["none", "ok", "none", "none", "none", "none"]]
-    assert r["issues"] == [6, 5, {"number": 14, "title": "이슈 <b>14</b>", "at": "12월 26일", "url": "https://github.com/archi142857/tt-wizard/issues/14"}]
+    assert r["issues"] == [6, 3, {"number": 14, "title": "이슈 <b>14</b>", "at": "12월 26일", "url": "https://github.com/archi142857/tt-wizard/issues/14"}]
     first, after, bare = r["facts"]
     assert first == {"terms": [{"id": "2026-2", "name": "2026년 2학기 편람", "rooms": 0, "at": "2026-11-16T23:01+09:00"},
                                {"id": "2026-W", "name": "2026년 겨울학기 편람", "rooms": 2, "at": "2026-12-28T18:00+09:00"}], "policy": {"on": "2026-12-15", "next": "2026-12-24"}}
