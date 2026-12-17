@@ -27,14 +27,19 @@
 //   reports({ all }?)              → [{ id, reporter, target, handle, reason, note, state, created, closed }]   닉네임 신고(새것 먼저, 처음엔 처리 안 한 것만)
 //   reportsOf(uid, tag)            → 같은 꼴   그 사람이 받은 신고(끝낸 것까지). 기록에는 그 사람 번호를 남긴다
 //   closeReport(id)                처리 표시
-//   members({ after }?)            → { rows: [{ uid, nick, tag, school }], total, next }   회원 명단(닉네임을 정한 계정만, 닉네임 차례로 MEMBERS_PAGE 명씩). 더 있으면 next 를
-//                                  다음 after 로 준다. MEMBERS_FROM(처리방침 12/24 판 시행일) 전에는 NOT_YET
+//   members({ after }?)            → { rows: [{ uid, nick, tag, school, limit }], total, next }   회원 명단(닉네임을 정한 계정만, 닉네임 차례로 MEMBERS_PAGE 명씩). 더 있으면 next 를
+//                                  다음 after 로 준다. MEMBERS_FROM(처리방침 12/24 판 시행일) 전에는 NOT_YET. limit 은 그 사람의 이용 제한(아래), 없으면 null
 //   findMembers(글)                → { rows, more }   닉네임이나 번호의 앞부분으로 찾기(명단을 덜 불러왔을 때만). more: FIND_MAX 명을 채워 더 있을 수 있다. 찾은 글은 기록에 없다
-//   logs({ after }?)               → { rows: [{ id, at, act, who, n, device, by, me }], next }   관리자 기록(새것 먼저, LOGS_PAGE 줄씩). 주인만. by 는 '닉네임#번호'(없으면 빈 글)
+//   restrict(uid, { rename, days, why })  → { nick, tag, limit }   이용 제한(update216, RESTRICT_FROM 부터. 그 전에는 NOT_YET). rename: 닉네임을 임시 닉네임으로 바꾼다, days: 이용 정지 7일이나 30일(0이면 안 함).
+//                                  둘 가운데 하나는 있어야 하고 같이 할 수도 있다. why: 이용약관 제6조의 호 1~6(BAD_REASON). 정지된 사람을 임시 닉네임으로만 바꾸면 정지는 그대로 간다.
+//                                  limit: { rename, hold, why, from, until, days }. rename 은 지금 임시 닉네임인가, hold 는 지금 정지된 동안인가. 둘 다 아니면 끝난 제한이다
+//                                  NOT_FOUND(닉네임이 없는 계정)·ALREADY(이미 임시 닉네임)·NEED_NUMBER(옛 네 자리 번호. 번호부터 바꿔 준다)
+//   free(uid)                      제한을 풀고 그 사람의 제한 문서를 지운다(끝난 제한도. 법무 12/17). 바뀐 닉네임은 본인이 다시 정한다. 제한이 없으면 NOT_FOUND
+//   logs({ after }?)               → { rows: [{ id, at, act, who, n, why, device, by, me }], next }   관리자 기록(새것 먼저, LOGS_PAGE 줄씩). 주인만. by 는 '닉네임#번호'(없으면 빈 글)
 //   chores(첫 쪽)                  → { old, due }   주인만. 콘솔에서 지울 기록(1년이 지난 것)의 수와, 지운 계정이 남긴 것을 찾은 지 FIND_DAYS 일이 넘었나. 첫 쪽은 logs() 의 답
 //   feedbackUse()                  → { n, max }   의견 보내기가 이번 한 시간에 받은 수와 한도(수만 있고 글은 없다)
-//   orphans()                      → { numbers, handles }   지운 계정이 남긴 번호·찾는 열쇠(그 uid 의 프로필이 없는 것)
-//   cleanOrphans(found)            → { numbers, handles }(정리한 수)   번호는 '안 씀', 열쇠는 지운다
+//   orphans()                      → { numbers, handles, limits }   지운 계정이 남긴 번호·찾는 열쇠·이용 제한(그 uid 의 프로필이 없는 것)
+//   cleanOrphans(found)            → { numbers, handles, limits }(정리한 수)   번호는 '안 씀', 열쇠와 이용 제한은 지운다
 //   admins()                       → [{ uid, role, nick, tag, added, me }]   주인만. 주인 먼저
 //   addAdmin('닉네임#번호')         → { uid, nick, tag }   주인만. 그 사람은 처음 들어올 때 자기 비밀번호를 정한다. BAD_HANDLE·NOT_FOUND·SELF·ALREADY
 //   removeAdmin(uid)               주인만, 나는 못 뺀다. 그 사람의 비밀번호·열린 시간도 같이 지운다
@@ -42,7 +47,7 @@
 // 잠겼거나(시간이 지났거나) 그 일을 할 수 없는 계정이면 LOCKED
 // 시험(tests/rules_test.mjs, account_e2e.mjs)은 에뮬레이터의 지어낸 계정으로만 돌린다. 실제 명단은 주인만 연다(법무 12/15: 다른 곳에서 열면 회원 정보가 밖으로 나간다)
 
-import { firestore, readDoc, readDocs, FEEDBACK_HOURLY } from "./account.js";
+import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, FEEDBACK_HOURLY } from "./account.js";
 import { memberKey } from "./admin-status.js";
 import { hold, rekey, drop } from "./admin-feedback.js"; // 비밀번호를 섞은 값으로 이 브라우저에 둔 GitHub 토큰도 잠근다(update206)
 import { parseHandle, handleKey, isNumber } from "./sync.js";
@@ -54,6 +59,7 @@ export const MEMBERS_FROM = "2026-12-24"; // 회원 명단을 여는 날(한국 
 export const MEMBERS_PAGE = 50;
 export const FIND_MAX = 20;
 export const LOGS_PAGE = 50;
+export const HOLD_DAYS = [7, 30]; // 이용 정지의 날수. 서버 규칙과 같다
 const FIND_DAYS = 5, LOG_DAYS = 365; // 지운 계정이 남긴 것을 찾아 지우는 날 수(법무 11/17), 기록을 두는 날 수(처리방침 제4조)
 const CLEAN_STEP = 6; // 한 번에 정리하는 문서 수: 규칙은 쓰기 묶음 하나에서 다른 문서를 20개까지만 볼 수 있고, 하나 정리할 때마다 둘(adminLast, 그 계정의 프로필)을 본다
 const ROUNDS = 210000;
@@ -105,11 +111,11 @@ export function deviceName(ua = (globalThis.navigator && globalThis.navigator.us
 /** '닉네임#번호'의 번호만(없거나 꼴이 다르면 빈 글) */
 const numberIn = (handle) => (/#([0-9]{4}|[0-9]{6})$/.exec(String(handle || "")) || ["", ""])[1];
 
-/** 기록 하나를 쓰기 묶음 b(writeBatch 나 transaction)에 넣는다. who: 계정 번호(여럿이면 배열)나 'all'.
+/** 기록 하나를 쓰기 묶음 b(writeBatch 나 transaction)에 넣는다. who: 계정 번호(여럿이면 배열)나 'all'. why: 이용 제한의 사유(제한할 때만).
  *  adminLast 에는 같은 내용을 한 번 더 적는다: 규칙이 이 문서 하나만 보고 기록이 같이 남는지 안다(firestore.rules '관리자 기록') */
-function note(b, { uid, db, F }, act, who = "", n = 0) {
+function note(b, { uid, db, F }, act, who = "", n = 0, why = 0) {
   const ref = F.doc(F.collection(db, "adminLog")), whose = [...new Set([who].flat().filter(Boolean))].join(",");
-  b.set(ref, { by: uid, at: F.serverTimestamp(), device: deviceName(), act, who: whose, n });
+  b.set(ref, { by: uid, at: F.serverTimestamp(), device: deviceName(), act, who: whose, n, ...(why ? { why } : {}) });
   b.set(F.doc(db, "adminLast", uid), { id: ref.id, at: F.serverTimestamp(), act, who: whose });
 }
 
@@ -360,14 +366,14 @@ export async function members({ after = null } = {}) {
     const total = await countOf(F, col);
     if (!total) return { rows: [], total, next: null };
     await noteFirst(ctx, "members", "all", total);
-    const snap = await readDocs(F, F.query(col, F.orderBy("nick"), ...(after ? [F.startAfter(after)] : []), F.limit(MEMBERS_PAGE)));
-    const rows = snap.docs.map(memberOf);
+    const [snap, limits] = await Promise.all([readDocs(F, F.query(col, F.orderBy("nick"), ...(after ? [F.startAfter(after)] : []), F.limit(MEMBERS_PAGE))), readLimits(ctx)]);
+    const rows = snap.docs.map((d) => memberOf(d, limits));
     return { rows, total, next: rows.length === MEMBERS_PAGE ? snap.docs[rows.length - 1] : null };
   } catch (e) {
     throw denied(e);
   }
 }
-const memberOf = (d) => { const p = d.data(); return { uid: d.id, nick: p.nick, tag: p.tag, school: p.school === true && p.showSchool !== false }; };
+const memberOf = (d, limits) => { const p = d.data(); return { uid: d.id, nick: p.nick, tag: p.tag, school: p.school === true && p.showSchool !== false, limit: limitOf(limits.get(d.id), p.nick) }; };
 
 /** 찾기: 찾는 열쇠 '닉네임#번호'의 앞부분으로, 숫자만이면 번호의 앞부분으로도. 명단을 본 것이라 기록을 먼저 남기되 무엇을 찾았는지는 적지 않는다(법무 12/16) */
 export async function findMembers(text) {
@@ -380,10 +386,68 @@ export async function findMembers(text) {
     const n = await Promise.all(asks.map((q) => countOf(F, q))), sum = n.reduce((a, b) => a + b, 0);
     if (!sum) return { rows: [], more: false };
     await noteFirst(ctx, "members", "", sum);
-    const found = new Map();
-    for (const snap of await Promise.all(asks.map((q) => readDocs(F, q)))) for (const d of snap.docs) found.set(d.id, memberOf(d));
+    const found = new Map(), limits = await readLimits(ctx);
+    for (const snap of await Promise.all(asks.map((q) => readDocs(F, q)))) for (const d of snap.docs) found.set(d.id, memberOf(d, limits));
     return { rows: [...found.values()], more: n.includes(FIND_MAX) };
   } catch (e) {
+    throw denied(e);
+  }
+}
+
+// ---------------------------------------------------------------- 이용 제한(update216. 뜻과 글은 docs/account.md '이용 제한', 날은 account.js RESTRICT_FROM)
+
+/** 모든 사람의 이용 제한(uid → 문서). 몇 안 돼서 통째로 읽고, 명단을 본 기록을 남긴 뒤에만 부른다. 규칙이 아직 게시되지 않아 못 읽으면 없는 것으로 본다 */
+async function readLimits({ db, F }) {
+  const snap = await readDocs(F, F.collection(db, "restrictions")).catch((e) => { if (e && e.code === "permission-denied") return { docs: [] }; throw e; });
+  return new Map(snap.docs.map((d) => [d.id, d.data()]));
+}
+const endOf = (d) => (d.from && typeof d.from.toMillis === "function" ? d.from.toMillis() : Date.now()) + d.days * DAY; // 방금 쓴 서버 시각은 아직 값이 없다
+const limitOf = (d, nick) => (d ? { rename: d.rename === true && nick === TEMP_NICK, hold: endOf(d) > Date.now(), why: d.why, days: d.days,
+  from: new Date(endOf(d) - d.days * DAY).toISOString(), until: new Date(endOf(d)).toISOString() } : null);
+
+export async function restrict(uid, { rename = false, days = 0, why = 0 } = {}) {
+  if (!limitsOn()) throw err("NOT_YET");
+  if (!Number.isInteger(why) || why < 1 || why > 6) throw err("BAD_REASON");
+  if ((!rename && !days) || (days && !HOLD_DAYS.includes(days))) throw err("FAILED");
+  const ctx = await firestore(), { db, F } = ctx, at = F.doc(db, "restrictions", String(uid)), who = F.doc(db, "profiles", String(uid));
+  try {
+    return await F.runTransaction(db, async (tx) => {
+      const ps = await tx.get(who), old = await tx.get(at);
+      if (!ps.exists()) throw err("NOT_FOUND");
+      const p = ps.data(), before = old.exists() ? old.data() : null, going = !!before && endOf(before) > Date.now();
+      if (rename && p.nick === TEMP_NICK) throw err("ALREADY");
+      if (rename && !isNumber(p.tag)) throw err("NEED_NUMBER");
+      const next = days ? { rename: rename || !!(before && before.rename), why, from: F.serverTimestamp(), days }
+        : { rename: true, why, from: going ? before.from : F.serverTimestamp(), days: going ? before.days : 0 };
+      const keys = rename ? [...new Set([p.handle, p.oldHandle].filter(Boolean))] : []; // 옛 닉네임이 든 찾는 열쇠
+      if (rename) {
+        const key = handleKey(TEMP_NICK, p.tag);
+        tx.set(F.doc(db, "handles", key), { uid: String(uid) });
+        for (const k of keys) tx.delete(F.doc(db, "handles", k));
+        tx.update(who, { nick: TEMP_NICK, handle: key, oldHandle: F.deleteField() });
+      }
+      tx.set(at, next);
+      note(tx, ctx, rename && days ? "both" : rename ? "rename" : "hold", [p.tag, ...keys.map(numberIn)], days, why);
+      const nick = rename ? TEMP_NICK : p.nick;
+      return { nick, tag: p.tag, limit: limitOf(next, nick) };
+    });
+  } catch (e) {
+    if (e && ["NOT_FOUND", "ALREADY", "NEED_NUMBER"].includes(e.code)) throw e;
+    throw denied(e);
+  }
+}
+
+export async function free(uid) {
+  const ctx = await firestore(), { db, F } = ctx, at = F.doc(db, "restrictions", String(uid));
+  try {
+    const p = await readDoc(F, F.doc(db, "profiles", String(uid)));
+    if (!p.exists() || !(await readDoc(F, at)).exists()) throw err("NOT_FOUND");
+    const b = F.writeBatch(db);
+    b.delete(at);
+    note(b, ctx, "free", p.data().tag, 1);
+    await b.commit();
+  } catch (e) {
+    if (e && e.code === "NOT_FOUND") throw e;
     throw denied(e);
   }
 }
@@ -394,27 +458,28 @@ export async function findMembers(text) {
 
 export async function orphans() {
   const ctx = await firestore(), { db, F } = ctx, cols = [F.collection(db, "numbers"), F.collection(db, "handles")];
-  let nums, keys;
+  let nums, keys, limits;
   try {
     const n = await Promise.all(cols.map((c) => countOf(F, c)));
-    if (n[0] + n[1] === 0) return { numbers: [], handles: [] };
+    if (n[0] + n[1] === 0) return { numbers: [], handles: [], limits: [] };
     await noteFirst(ctx, "orphans", "all", n[0] + n[1]); // 열쇠에는 닉네임이 들어 있어 모두 보는 것과 같다
-    [nums, keys] = await Promise.all(cols.map((c) => readDocs(F, c)));
+    [nums, keys, limits] = await Promise.all([...cols.map((c) => readDocs(F, c)), readLimits(ctx)]);
   } catch (e) {
     throw denied(e);
   }
   const owner = (d) => String((d.data() || {}).uid || "");
-  const uids = [...new Set([...nums.docs, ...keys.docs].map(owner).filter(Boolean))];
+  const uids = [...new Set([...[...nums.docs, ...keys.docs].map(owner).filter(Boolean), ...limits.keys()])];
   const gone = new Set();
   for (const u of uids) if (!(await readDoc(F, F.doc(db, "profiles", u))).exists()) gone.add(u);
-  return { numbers: nums.docs.filter((d) => gone.has(owner(d))).map((d) => d.id), handles: keys.docs.filter((d) => gone.has(owner(d))).map((d) => d.id) };
+  return { numbers: nums.docs.filter((d) => gone.has(owner(d))).map((d) => d.id), handles: keys.docs.filter((d) => gone.has(owner(d))).map((d) => d.id), limits: [...limits.keys()].filter((u) => gone.has(u)) };
 }
 
 export async function cleanOrphans(found) {
   const ctx = await firestore(), { db, F } = ctx;
-  const numbers = [...((found && found.numbers) || [])], handles = [...((found && found.handles) || [])];
+  const numbers = [...((found && found.numbers) || [])], handles = [...((found && found.handles) || [])], limits = [...((found && found.limits) || [])];
   const writes = [...numbers.map((n) => ({ tag: n, put: (b) => b.set(F.doc(db, "numbers", n), { retired: true }) })),
-    ...handles.map((k) => ({ tag: numberIn(k), put: (b) => b.delete(F.doc(db, "handles", k)) }))];
+    ...handles.map((k) => ({ tag: numberIn(k), put: (b) => b.delete(F.doc(db, "handles", k)) })),
+    ...limits.map((u) => ({ tag: "", put: (b) => b.delete(F.doc(db, "restrictions", u)) }))];
   try {
     for (let i = 0; i < writes.length; i += CLEAN_STEP) {
       const b = F.writeBatch(db), part = writes.slice(i, i + CLEAN_STEP);
@@ -425,7 +490,7 @@ export async function cleanOrphans(found) {
   } catch (e) {
     throw denied(e);
   }
-  return { numbers: numbers.length, handles: handles.length };
+  return { numbers: numbers.length, handles: handles.length, limits: limits.length };
 }
 
 // ---------------------------------------------------------------- 관리자 더하기·빼기(주인만)
@@ -501,7 +566,7 @@ export async function logs({ after = null } = {}) {
       const p = await readDoc(F, F.doc(db, "profiles", by)).then((x) => (x.exists() ? x.data() : null), () => null);
       names.set(by, p ? `${p.nick}#${p.tag}` : "");
     }
-    const rows = snap.docs.map((d) => { const x = d.data(); return { id: d.id, at: isoOf(x.at), act: x.act, who: x.who, n: x.n, device: x.device, by: names.get(x.by), me: x.by === uid }; });
+    const rows = snap.docs.map((d) => { const x = d.data(); return { id: d.id, at: isoOf(x.at), act: x.act, who: x.who, n: x.n, why: x.why || 0, device: x.device, by: names.get(x.by), me: x.by === uid }; });
     return { rows, next: rows.length === LOGS_PAGE ? snap.docs[rows.length - 1] : null };
   } catch (e) {
     throw denied(e);

@@ -427,7 +427,8 @@ def test_android_plugins_permissions_and_links():
     assert re.findall(r'<uses-permission android:name="([^"]+)"(?! tools:node="remove")', manifest) == [
         "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",  # 연결 상태: update194(법무 12/15). 없으면 navigator.onLine 이 늘 참이다
         "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.POST_NOTIFICATIONS",  # 알림: update109(법무 11/13)
-        "android.permission.RECEIVE_BOOT_COMPLETED"]  # 폰을 켰을 때 알람을 다시 건다: update208(QA 12/17)
+        "android.permission.RECEIVE_BOOT_COMPLETED",  # 폰을 켰을 때 알람을 다시 건다: update208(QA 12/17)
+        "android.permission.SCHEDULE_EXACT_ALARM"]  # 수업 알림을 제때: 쓰는 사람이 폰 설정에서 켠다, update212(QA, 법무 12/17)
     # 앱 안 구글 로그인(update111)의 라이브러리가 들여오는 생체 인증 권한은 병합 매니페스트에서 뺀다
     assert re.findall(r'<uses-permission android:name="([^"]+)" tools:node="remove" />', manifest) == [
         "android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"]

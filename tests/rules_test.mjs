@@ -13,7 +13,7 @@ const openSince2020 = (text, name) => {
   if (out === text) throw new Error(`규칙에서 ${name} 의 날을 못 찾았다`);
   return out;
 };
-const rules = openSince2020(openSince2020(rulesFile, "feedbackOpen"), "membersOpen"); // 회원 명단을 여는 날(admin-core.js MEMBERS_FROM)도 같다
+const rules = ["feedbackOpen", "membersOpen", "restrictOpen"].reduce(openSince2020, rulesFile); // 회원 명단을 여는 날(admin-core.js MEMBERS_FROM)과 이용 제한을 켜는 날(account.js RESTRICT_FROM)도 같다
 const env = await initializeTestEnvironment({
   projectId: "demo-ttw",
   firestore: { rules, host: "127.0.0.1", port: 8085 },
@@ -525,6 +525,142 @@ await check("주인 아닌 관리자는 기록 읽기 막음", assertFails(getDo
 await check("관리자 아닌 사람 기록 읽기 막음", assertFails(getDocs(collection(db("B"), "adminLog"))));
 await check("이름표 읽기 막음", assertFails(getDoc(doc(db("ADM"), "adminLast", "ADM"))));
 await check("기록이 없어도 잠그기는 됨", assertSucceeds(setDoc(doc(db("AD2"), "adminSessions", "AD2"), { until: serverTimestamp(), proof: "", n: 2 })));
+
+// ---------- 이용 제한(update216, 이용약관 제8조②): 임시 닉네임과 이용 정지(7일, 30일). 관리자만 남기고 풀며, 정지된 동안 넷만 막는다. 켜는 날의 해는 2020 으로 바꿔 넣었다
+const TEMP = "임시 닉네임"; // 규칙 tempNick, account.js TEMP_NICK
+await check("제한 시험의 세 사람", assertSucceeds((async () => { await claim("P1", "못된이름", "700001"); await claim("P2", "이웃집", "700002"); await legacy("P3", "옛이름", "0703"); })()));
+await owner(async (d) => { // P3: 네 자리에서 넘어와 예전 열쇠가 하나 더 있는 사람
+  await setDoc(doc(d, "numbers", "700003"), { uid: "P3" });
+  await setDoc(doc(d, "handles", "옛이름#700003"), { uid: "P3" });
+  await setDoc(doc(d, "profiles", "P3"), { nick: "옛이름", tag: "700003", handle: "옛이름#700003", oldHandle: "옛이름#0703" });
+});
+const limitAt = (d, uid) => doc(d, "restrictions", uid);
+const holdPut = (uid, over = {}) => (b, d) => b.set(limitAt(d, uid), { rename: false, why: 2, from: serverTimestamp(), days: 7, ...over });
+const renamePut = (uid, nick, tag, { old = null, to = TEMP, over = {}, keep = false } = {}) => (b, d) => {
+  b.set(doc(d, "handles", key(to, tag)), { uid });
+  if (!keep) b.delete(doc(d, "handles", key(nick, tag)));
+  if (old) b.delete(doc(d, "handles", old));
+  b.update(doc(d, "profiles", uid), { nick: to, handle: key(to, tag), oldHandle: deleteField(), ...over });
+};
+const limitBy = (act, who, puts, over = { why: 2 }, by = "ADM") => logged(by, act, who, (b, d) => { for (const p of puts) p(b, d); }, over);
+const limitNow = async (uid) => { let v = null; await owner(async (d) => { const s = await getDoc(limitAt(d, uid)); v = s.exists() ? s.data() : null; }); return v; };
+const renick = (uid, from, to, tag, extra = {}) => { // 본인이 닉네임 바꾸기(account.js setNick)
+  const d = db(uid), b = writeBatch(d);
+  b.set(doc(d, "handles", key(to, tag)), { uid });
+  b.delete(doc(d, "handles", key(from, tag)));
+  b.set(doc(d, "profiles", uid), { nick: to, tag, handle: key(to, tag), showSchool: true, school: false, ...extra });
+  return b.commit();
+};
+await check("본인 제한은 없어도 읽음", assertSucceeds(getDoc(limitAt(db("P1"), "P1"))));
+await check("남의 제한 읽기 막음", assertFails(getDoc(limitAt(db("P2"), "P1"))));
+await check("제한 목록은 관리자만", (async () => { await assertFails(getDocs(collection(db("P1"), "restrictions"))); await assertFails(getDocs(collection(db("AD2"), "restrictions"))); await assertSucceeds(getDocs(collection(db("ADM"), "restrictions"))); })());
+await check("본인이나 남이 제한 만들기 막음", (async () => { for (const who of ["P1", "P2"]) await assertFails(setDoc(limitAt(db(who), "P1"), { rename: false, why: 2, from: serverTimestamp(), days: 7 })); })());
+await check("기록 없이 정지 막음", assertFails(setDoc(limitAt(db("ADM"), "P1"), { rename: false, why: 2, from: serverTimestamp(), days: 7 })));
+await check("잠긴 관리자의 정지 막음", assertFails(limitBy("hold", "700001", [holdPut("P1")], { why: 2 }, "AD2")));
+await check("기록에 사유가 없는 정지 막음", (async () => { await assertFails(limitBy("hold", "700001", [holdPut("P1")], {})); await assertFails(limitBy("hold", "700001", [holdPut("P1")], { why: 7 })); })());
+await check("다른 일의 기록에 사유 적기 막음", assertFails(logged("ADM", "orphans", "all", () => {}, { why: 2 })));
+await check("다른 번호나 다른 일로 적은 정지 막음", (async () => { await assertFails(limitBy("hold", "700002", [holdPut("P1")])); await assertFails(limitBy("rename", "700001", [holdPut("P1")])); await assertFails(limitBy("both", "700001", [holdPut("P1")])); })());
+await check("사유는 여섯 호 가운데 하나", (async () => { for (const why of [0, 7, "2", 1.5]) await assertFails(limitBy("hold", "700001", [holdPut("P1", { why })])); })());
+await check("정지는 7일이나 30일", (async () => { for (const days of [0, 8, 365, "7"]) await assertFails(limitBy("hold", "700001", [holdPut("P1", { days })])); })());
+await check("기기 시각으로 정지 막음", assertFails(limitBy("hold", "700001", [holdPut("P1", { from: Timestamp.fromMillis(Date.now() + 86400e3) })])));
+await check("제한 문서에 아는 칸만(글은 적지 않는다)", assertFails(limitBy("hold", "700001", [holdPut("P1", { memo: "글" })])));
+await check("임시 닉네임으로 바꾸지 않고 바꿨다고 적기 막음", assertFails(limitBy("hold", "700001", [holdPut("P1", { rename: true })])));
+await check("닉네임 없는 계정은 제한 못 함", assertFails(limitBy("hold", "", [holdPut("NOPROFILE")])));
+await check("정지(7일)", assertSucceeds(limitBy("hold", "700001", [holdPut("P1")], { why: 2, n: 7 })));
+await check("본인은 사유와 날수를 읽음", (async () => { const s = (await getDoc(limitAt(db("P1"), "P1"))).data(); if (s.why !== 2 || s.days !== 7 || s.rename !== false || !s.from) throw new Error(JSON.stringify(s)); })());
+await check("정지된 동안 친구 요청 막음", assertFails(send("P1", "P2")));
+await check("정지된 사람에게 보내는 요청은 됨", assertSucceeds(send("P2", "P1")));
+const acceptP = () => updateDoc(doc(db("P1"), "requests", "P2_P1"), { state: "accepted", updated: serverTimestamp() });
+await check("정지된 동안 수락 막음", assertFails(acceptP()));
+await check("정지된 동안 닉네임 바꾸기 막음", assertFails(renick("P1", "못된이름", "새이름", "700001")));
+await check("닉네임은 두고 다른 칸을 고치는 것은 됨", assertSucceeds(setDoc(doc(db("P1"), "profiles", "P1"), { nick: "못된이름", tag: "700001", handle: "못된이름#700001", showSchool: false, school: false })));
+await check("프로필을 지웠다 새로 만들어도 막음", (async () => {
+  const was = { nick: "못된이름", tag: "700001", handle: "못된이름#700001", showSchool: false, school: false };
+  await assertSucceeds(deleteDoc(doc(db("P1"), "profiles", "P1")));
+  await assertFails(setDoc(doc(db("P1"), "profiles", "P1"), was));
+  await owner((d) => setDoc(doc(d, "profiles", "P1"), was));
+})());
+await check("정지된 동안 신고 막음", assertFails(rep("P1", "P2", { handle: "이웃집#700002" })));
+await check("정지된 동안에도 시간표, 거절, 차단은 됨", (async () => {
+  await assertSucceeds(setDoc(doc(db("P1"), "users", "P1", "timetables", "t1"), tt));
+  await assertSucceeds(setDoc(doc(db("P1"), "blocks", "P1", "list", "P2"), { at: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(doc(db("P1"), "blocks", "P1", "list", "P2")));
+  await assertSucceeds(deleteDoc(doc(db("P1"), "requests", "P2_P1")));
+  await assertSucceeds(send("P2", "P1"));
+})());
+await check("본인이 제한을 고치거나 지우기 막음", (async () => { await assertFails(updateDoc(limitAt(db("P1"), "P1"), { days: 0 })); await assertFails(deleteDoc(limitAt(db("P1"), "P1"))); })());
+const going = await limitNow("P1");
+await check("정지된 사람을 임시 닉네임으로만 바꾸며 정지를 없애기 막음", assertFails(limitBy("rename", "700001", [renamePut("P1", "못된이름", "700001"), holdPut("P1", { rename: true, days: 0 })])));
+await check("정지된 사람을 임시 닉네임으로만 바꾸며 정지의 시작이나 날수 고치기 막음", (async () => {
+  for (const over of [{ from: going.from, days: 30 }, { days: 7 }]) await assertFails(limitBy("rename", "700001", [renamePut("P1", "못된이름", "700001"), holdPut("P1", { rename: true, ...over })]));
+})());
+await check("제한 문서를 그대로 두고 닉네임만 바꾸기 막음", (async () => { for (const to of [TEMP, "딴이름"]) await assertFails(limitBy("rename", "700001", [renamePut("P1", "못된이름", "700001", { to })])); })());
+await check("옛 열쇠를 남긴 채 임시 닉네임 막음", assertFails(limitBy("rename", "700001", [renamePut("P1", "못된이름", "700001", { keep: true }), holdPut("P1", { rename: true, from: going.from })])));
+await check("임시 닉네임이 아닌 닉네임으로 바꾸기 막음", assertFails(limitBy("rename", "700001", [renamePut("P1", "못된이름", "700001", { to: "관리가정함" }), holdPut("P1", { rename: true, from: going.from })])));
+await check("닉네임을 바꾸며 다른 칸 고치기 막음", (async () => { for (const over of [{ showSchool: true }, { school: true }, { tag: "700009" }]) await assertFails(limitBy("rename", "700001", [renamePut("P1", "못된이름", "700001", { over }), holdPut("P1", { rename: true, from: going.from })])); })());
+await check("정지된 사람을 임시 닉네임으로(정지는 그대로)", assertSucceeds(limitBy("rename", "700001", [renamePut("P1", "못된이름", "700001"), holdPut("P1", { rename: true, from: going.from })])));
+await check("옛 닉네임으로는 못 찾고 번호는 그대로", (async () => {
+  if ((await getDoc(doc(db("P2"), "handles", "못된이름#700001"))).exists()) throw new Error("옛 열쇠 남음");
+  if ((await getDoc(doc(db("P2"), "handles", "임시닉네임#700001"))).data().uid !== "P1") throw new Error("새 열쇠 없음");
+  const p = (await getDoc(doc(db("P2"), "profiles", "P1"))).data();
+  if (p.nick !== TEMP || p.tag !== "700001") throw new Error(JSON.stringify(p));
+})());
+const temp2 = (over = {}, put = {}) => [renamePut("P2", "이웃집", "700002", put), holdPut("P2", { rename: true, days: 0, ...over })];
+await check("닉네임은 두고 임시 닉네임으로 바꿨다고 적기 막음", assertFails(limitBy("rename", "700002", [holdPut("P2", { rename: true, days: 0 })])));
+await check("임시 닉네임으로 바꾸고 안 바꿨다고 적기 막음", assertFails(limitBy("rename", "700002", temp2({ rename: false }))));
+await check("임시 닉네임만이라고 적고 정지하기, 기기 시각으로 바꾸기 막음", (async () => {
+  await assertFails(limitBy("rename", "700002", temp2({ days: 7 })));
+  await assertFails(limitBy("rename", "700002", temp2({ from: Timestamp.fromMillis(Date.now() - 86400e3) })));
+})());
+await check("둘 다라고 적고 임시 닉네임만 하기 막음", assertFails(limitBy("both", "700002", temp2())));
+await check("임시 닉네임의 찾는 열쇠가 없거나 다르면 막음", (async () => {
+  const half = (handle, make) => (b, d) => {
+    if (make) b.set(doc(d, "handles", handle), { uid: "P2" });
+    b.delete(doc(d, "handles", "이웃집#700002"));
+    b.update(doc(d, "profiles", "P2"), { nick: TEMP, handle });
+  };
+  await assertFails(limitBy("rename", "700002", [half("임시닉네임#700002", false), holdPut("P2", { rename: true, days: 0 })]));
+  await assertFails(limitBy("rename", "700002", [half("딴이름#700002", true), holdPut("P2", { rename: true, days: 0 })]));
+})());
+await check("까닭을 남기지 않고 임시 닉네임으로 바꾸기 막음", assertFails(limitBy("rename", "700002", [renamePut("P2", "이웃집", "700002")])));
+await check("정지된 동안에는 임시 닉네임도 못 바꿈", assertFails(renick("P1", TEMP, "새이름", "700001")));
+await owner((d) => setDoc(limitAt(d, "P1"), { ...going, rename: true, from: Timestamp.fromMillis(Date.now() - 7 * 86400e3 - 60e3) })); // 7일이 지났다
+await check("날이 지나면 저절로 풀림", (async () => { await assertSucceeds(acceptP()); await assertSucceeds(rep("P1", "P2", { handle: "이웃집#700002" })); await assertSucceeds(deleteDoc(doc(db("P1"), "requests", "P2_P1"))); await assertSucceeds(send("P1", "P2")); })());
+await check("임시 닉네임인 채 다른 칸 고치기", assertSucceeds(setDoc(doc(db("P1"), "profiles", "P1"), { nick: TEMP, tag: "700001", handle: "임시닉네임#700001", showSchool: true, school: false })));
+await check("앞서 임시 닉네임을 받은 사람의 정지: 그 표시를 지우지 못함", assertFails(limitBy("hold", "700001", [holdPut("P1", { days: 30 })])));
+await check("앞서 임시 닉네임을 받은 사람의 정지(30일)", assertSucceeds(limitBy("hold", "700001", [holdPut("P1", { rename: true, days: 30, why: 5 })], { why: 5, n: 30 })));
+await check("다시 정지되면 막음", assertFails(rep("P1", "B")));
+await check("기록 없이 풀기 막음", assertFails(deleteDoc(limitAt(db("ADM"), "P1"))));
+await check("다른 번호로 적고 풀기 막음", assertFails(logged("ADM", "free", "700002", (b, d) => b.delete(limitAt(d, "P1")))));
+await check("쓰는 사람의 제한을 정리로 지우기 막음", assertFails(logged("ADM", "clean", "700001", (b, d) => b.delete(limitAt(d, "P1")))));
+await check("풀기", assertSucceeds(logged("ADM", "free", "700001", (b, d) => b.delete(limitAt(d, "P1")))));
+await check("풀면 바로 새 닉네임을 정함", assertSucceeds(renick("P1", TEMP, "새이름", "700001")));
+await check("옛 네 자리 번호인 사람도 정지된 동안 닉네임 못 바꿈", (async () => {
+  await assertSucceeds(legacy("P5", "옛사람", "0505"));
+  await assertSucceeds(limitBy("hold", "0505", [holdPut("P5")]));
+  const d = db("P5"), b = writeBatch(d);
+  b.set(doc(d, "handles", "새사람#0505"), { uid: "P5" });
+  b.delete(doc(d, "handles", "옛사람#0505"));
+  b.set(doc(d, "profiles", "P5"), prof("새사람", "0505"));
+  await assertFails(b.commit());
+})());
+await check("임시 닉네임은 스스로 못 고름", (async () => { await assertFails(renick("P2", "이웃집", TEMP, "700002")); await assertFails(claim("P4", TEMP, "700004")); })());
+await check("예전 열쇠를 남긴 채 임시 닉네임 막음", assertFails(limitBy("both", "700003,0703", [renamePut("P3", "옛이름", "700003"), holdPut("P3", { rename: true })])));
+await check("임시 닉네임과 정지를 한 번에(예전 열쇠도 지움)", assertSucceeds(limitBy("both", "700003,0703", [renamePut("P3", "옛이름", "700003", { old: "옛이름#0703" }), holdPut("P3", { rename: true })], { why: 2, n: 7 })));
+await check("예전 초대 링크로도 못 찾음", (async () => { for (const k of ["옛이름#700003", "옛이름#0703"]) if ((await getDoc(doc(db("P2"), "handles", k))).exists()) throw new Error(k); })());
+await check("계정을 두고 제한만 지우기 막음", assertFails(deleteDoc(limitAt(db("P3"), "P3"))));
+await check("계정을 지울 때 제한도 같이 지움", assertSucceeds((async () => {
+  const d = db("P3"), b = writeBatch(d);
+  b.set(doc(d, "numbers", "700003"), { retired: true });
+  b.delete(doc(d, "handles", "임시닉네임#700003"));
+  b.delete(doc(d, "limits", "P3"));
+  b.delete(limitAt(d, "P3"));
+  b.delete(doc(d, "profiles", "P3"));
+  b.delete(doc(d, "users", "P3"));
+  await b.commit();
+})()));
+await owner((d) => setDoc(limitAt(d, "GONE9"), { rename: false, why: 1, from: Timestamp.now(), days: 30 })); // 옛 판 앱으로 계정을 지우면 제한이 남는다
+await check("지운 계정이 남긴 제한 정리", (async () => { await assertFails(deleteDoc(limitAt(db("ADM"), "GONE9"))); await assertSucceeds(logged("ADM", "clean", "", (b, d) => b.delete(limitAt(d, "GONE9")))); })());
 
 // 계정 지우기: 번호는 프로필을 같이 지울 때만 거둔다('안 씀'으로 남김). 닉네임이 든 열쇠는 지운다
 await check("프로필 두고 내 번호 거두기 막음", assertFails(setDoc(doc(db("A"), "numbers", "482193"), { retired: true })));

@@ -84,7 +84,6 @@ def test_export_web(tmp_path):
     assert (out / "routes.json").exists()
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 def test_credits(tmp_path, capsys, monkeypatch):
     """베타 테스터 닉네임(update198): 배포 때 GitHub 비밀값에서만 온다. 닉네임으로 보이지 않는 줄은 넣지 않고, 누구나 보는 배포 기록에는
     이름도 넣지 않은 줄의 글도 찍지 않는다(줄 번호만)"""
@@ -126,6 +125,7 @@ def test_map_review(tmp_path):
     assert js.count("state.campus?.map_review") == 1 and js.count("mapReview()") == 2  # 자료 출처, 크게 보는 지도
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 def test_web_engine_matches_python(tmp_path):
     courses_json, campus, out = _export(tmp_path)
     courses, travel = _python_side(courses_json, campus)

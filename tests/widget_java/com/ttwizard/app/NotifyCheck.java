@@ -89,7 +89,7 @@ public final class NotifyCheck {
                 others.add(t);
             }
             for (int step = 0; step < 60 && posted == 999; step++) {
-                long[] w = ClassAlerts.wake(Math.round(now * 60_000), Math.round(at * 60_000), bucket);
+                long[] w = ClassAlerts.wake(Math.round(now * 60_000), Math.round(at * 60_000), bucket, false);
                 double free = rings.size() < quota ? 0 : rings.get(rings.size() - quota) + span; // 몫이 되돌아오는 때
                 double start = w[0] / 60_000.0, end = start + Math.min(60, 0.75 * Math.max(0, start - now));
                 double t = ring(lazy, others, Math.max(Math.max(now, start), Math.max(free, doze ? lastIdle + 9 : 0)), end);
@@ -140,8 +140,15 @@ public final class NotifyCheck {
         double[][] wakes = { { 600, 10 }, { 70, 10 }, { 7, 10 }, { 600, 30 }, { 70, 30 }, { 600, 45 }, { 70, 45 }, { 8 * 1440, 10 }, { 6 * 1440, 10 } };
         o.append(",\"wake\":[");
         for (int i = 0; i < wakes.length; i++) {
-            long[] w = ClassAlerts.wake(0, Math.round(wakes[i][0] * 60_000), (int) wakes[i][1]);
+            long[] w = ClassAlerts.wake(0, Math.round(wakes[i][0] * 60_000), (int) wakes[i][1], false);
             o.append(i == 0 ? "" : ",").append("[").append(w[0] / 60_000.0 - wakes[i][0]).append(",").append(w[1] / 60_000.0 - wakes[i][0]).append(",").append(w[2] / 60_000.0).append("]");
+        }
+        // 정확한 알람을 걸 수 있는 폰(update212): 남은 시간과 대기 버킷에 상관없이 제때 하나, 1분 뒤에 받침 하나
+        o.append("],\"exact\":[");
+        for (int i = 0; i < wakes.length; i++) {
+            long at = Math.round(wakes[i][0] * 60_000);
+            long[] w = ClassAlerts.wake(0, at, (int) wakes[i][1], true);
+            o.append(i == 0 ? "" : ",").append(Arrays.toString(new long[] { w[0] - at, w[1] - at, w[2] }));
         }
         // 흉내: 깨어 있는 폰(안드로이드 12 부터, 그 앞), 깊이 잠든 폰, 오래 안 연 앱(한 시간에 두 번, 한 번, 하루에 한 번)
         o.append("],\"sim\":{");

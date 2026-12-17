@@ -109,6 +109,7 @@ def test_alerts_and_book_news(tmp_path):
     # 알람을 거는 때(update208, QA 12/17 '늦거나 아예 안 올 수 있어'): 창의 끝이 알릴 때가 되게. 멀면 두 시간 남짓 앞에 한 번 깨고, 빠듯하면 앞뒤 5분의 창 하나.
     # 하루에 한 번뿐이면(제한 버킷. 앱을 8일 넘게 안 연 폰) 앞에서 깨지 않는다(그날 몫을 써 버린다). 일주일 넘게 남은 것도
     assert r["wake"] == [[-125, -5, 10], [-30, -10, 10], [-3, -3, 3], [-125, -5, 10], [-5, -5, 10], [-5, -5, 10], [-5, -5, 10], [-5, -5, 10], [-125, -5, 10]]
+    assert r["exact"] == [[0, 60_000, 600_000]] * len(r["wake"])  # '알람 및 리마인더'를 켠 폰(update212): 늘 제때, 받침은 1분 뒤
     for gap, s in r["sim"].items():  # [가장 이른 것, 가장 늦은 것, 가장 많이 깬 수]
         for kind in ("awake", "old"):  # 깨어 있는 폰: 5분 앞부터 제때까지, 한 시간에 열 번 안
             assert -5 <= s[kind][0] <= s[kind][1] <= 0 and s[kind][2] <= 8, (gap, kind, s)
@@ -138,15 +139,18 @@ def test_alerts_and_book_news(tmp_path):
 
 
 def test_android_notify_wiring():
-    """권한은 알림과 부팅(정확한 알람 없음), 받는 곳은 밖에서 못 부름, 플러그인 등록, 다시 거는 곳, 채널 둘·잠금 화면 공개 판·자원"""
+    """권한은 알림, 부팅, '알람 및 리마인더', 받는 곳은 밖에서 못 부름, 플러그인 등록, 다시 거는 곳, 채널 둘·잠금 화면 공개 판·자원"""
     manifest = (ANDROID / "AndroidManifest.xml").read_text(encoding="utf-8")
     assert '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' in manifest
-    assert "SCHEDULE_EXACT_ALARM" not in manifest and "USE_EXACT_ALARM" not in manifest
+    # 수업 알림을 제때(update212): 쓰는 사람이 폰 설정에서 켜는 권한만. 깔면 저절로 켜지는 USE_EXACT_ALARM 은 알람이 핵심인 앱만 쓸 수 있다(Play 정책)
+    used = re.findall(r'<uses-permission android:name="android\.permission\.(\w+)"', manifest)
+    assert used.count("SCHEDULE_EXACT_ALARM") == 1 and "USE_EXACT_ALARM" not in used
     # 폰을 켰을 때 다시 걸기(update208): 폰을 끄면 걸린 알람이 지워진다
     assert '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />' in manifest
     updater = manifest[manifest.index('android:name=".WidgetUpdater"'):]
     updater = updater[:updater.index("</receiver>")]
     assert '<action android:name="android.intent.action.BOOT_COMPLETED" />' in updater and 'android:exported="false"' in updater
+    assert '<action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />' in updater  # 그 설정을 켰을 때 다시 건다
     assert '<receiver android:name=".NotifyReceiver" android:exported="false" />' in manifest
     app = (JAVA / "AppActivity.java").read_text(encoding="utf-8")
     assert app.index("registerPlugin(NotifyPlugin.class)") < app.index("super.onCreate(savedInstanceState)")
@@ -158,11 +162,14 @@ def test_android_notify_wiring():
     # 그 종류만 꺼 둔 폰은 그 종류의 화면으로(update208). 종류의 이름은 채널 이름과 같다
     assert 'call.getString("kind", "")' in plugin and "putExtra(Settings.EXTRA_CHANNEL_ID, kind)" in plugin and "!Notifier.channelOn(getContext(), kind)" in plugin
     assert "Notifier.rearm(" in plugin[plugin.index("handleOnResume()"):plugin.index("public void state(")]  # 폰 설정에서 켜고 돌아왔을 때(update208)
+    assert 'new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + pkg))' in plugin and 'if (exact != null) ret.put("exact"' in plugin
     n = (JAVA / "Notifier.java").read_text(encoding="utf-8")
     assert 'CLASS = "class"' in n and 'BOOK = "book"' in n
     assert "setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP" in n and "setWindow(AlarmManager.RTC_WAKEUP" in n and "setWindow(AlarmManager.RTC," in n
-    assert "setExact" not in n and "setAlarmClock" not in n
-    assert "ClassAlerts.wake(now, next.get(0).at, bucket)" in n and "ClassAlerts.clear(check, next.get(0).at, bucket)" in n  # 대기 버킷을 보고 건다
+    # 정확한 알람은 걸 수 있을 때만, 깊이 잠든 폰에서도 울리는 것으로. 시계 앱의 알람(setAlarmClock)은 상태 바에 알람 그림이 뜨니 쓰지 않는다
+    assert "if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, w[0], idlePi);" in n and n.count("setExact") == 1 and "setAlarmClock" not in n
+    assert "m.canScheduleExactAlarms()" in n and "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null;" in n
+    assert "ClassAlerts.wake(now, next.get(0).at, bucket, exact)" in n and "!exact) check = ClassAlerts.clear(check, next.get(0).at, bucket)" in n  # 대기 버킷을 보고 건다
     codes = re.findall(r"alarm\(c, NotifyReceiver\.ACTION_\w+, (\d)\)", n)
     assert sorted(codes) == ["1", "2", "3"]  # 알람 셋의 번호가 달라야 서로 지우지 않는다
     assert "setVisibility(NotificationCompat.VISIBILITY_PRIVATE)" in n and ".setPublicVersion(pub)" in n
@@ -193,7 +200,7 @@ def test_native_bridge_notify():
     block = js[js.index("if (plugins.TTWNotify) {"):]
     for name in ("state:", "request:", "settings:", "set:"):
         assert name in block
-    assert 'kind === "class" || kind === "book" ? { kind: kind } : {}' in block  # 다른 값(누름 이벤트 같은 것)은 넘기지 않는다
+    assert 'kind === "class" || kind === "book" || kind === "exact" ? { kind: kind } : {}' in block  # 다른 값(누름 이벤트 같은 것)은 넘기지 않는다
     leads = re.search(r"LEADS: \[([^\]]+)\]", block).group(1)
     java = re.search(r"LEADS = \{ ([^}]+) \}", (JAVA / "ClassAlerts.java").read_text(encoding="utf-8")).group(1)
     assert [int(x) for x in leads.split(",")] == [int(x) for x in java.split(",")]

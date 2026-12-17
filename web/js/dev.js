@@ -1,144 +1,90 @@
 // TT Wizard 개발자 메뉴(웹만). 10/24 사용자: "차라리 개발자 루트 같은 걸 만들어놓자 … 테마라던지 이런 거 제한 없고 기능 같은 거 테스트 해볼 수 있는 메뉴로".
 // 처음에는 시간표에 과목 하나를 넣고 동선 확인하기를 누르는 길로 열었는데, update140 부터 그 길은 없앴다(11/18 사용자 '원래 있던 개발자 루트는 지워야겠지?').
-// 지금은 비밀번호로 연 관리자 화면(admin.js)의 '개발자 메뉴'만 이 파일을 불러 open(api, opener) 를 부른다(api 는 app.js devApi()).
+// 지금은 비밀번호로 연 관리자 화면(admin.js)의 넷째 탭이다(update214. 12/17 사용자 '저거 눌렀을 때는 그대로 그 좁은 이상한 세로로 열림. 그것도 어떻게 잘 대시보드처럼 녹여줬으면 좋겠음').
+// admin.js 가 그 탭을 처음 열 때 이 파일을 불러 draw(탭의 안, api, 조각들) 을 부른다. api 는 app.js devApi(), 조각들(카드, 버튼, 결과 줄)과 스타일은 admin.js 의 것이다.
 // 스토어 앱에서는 열지 않고 앱 묶음에도 넣지 않는다(scripts/build_app.py. 법무: 바이너리에 숨긴 기능은 Apple 2.5.19 의 앱 삭제·계정 해지 사유).
-// 디자인 규칙 밖의 도구라 있는 모양(시트, 세그먼트, 메뉴 행, 정보 행)만 쓴다. 그리기와 스타일은 모두 이 파일 안이다(app.js 에는 여는 고리와 api 만 있다).
 //   테마: 기본 · 라이트 · 다크 · 크리스마스를 기간과 상관없이(크리스마스는 시험으로 켜고 고른 것은 따로 기억한다: app.js pickDevTheme)
 //   이동시간: 경사 반영 · 평지(이 탭만. 11/16 사용자: 동선 탐색 조건에서 빼고 평지는 내부 시험으로만: app.js pickDevMode)
-//   시험: 묻는 팝업, 새 버전 알림, 앱 업데이트 팝업(안드로이드 앱의 것을 모양만), 시간표 이미지(지금 보는 시간표를 그려 시트 안에 보인다), 테마 기억 지우기(묻는 팝업을 처음부터), 처음 안내(처음 장부터),
-//     처음 설치한 사람처럼·다시 설치한 사람처럼(새 탭에서 빈 저장소·기록 사본으로 켠다. 내 기록과 로그인은 그대로)
+//   시간표 이미지: 지금 보는 시간표를 저장할 때와 같은 그림으로 그려 카드에 보인다(1080×1920, 화면 테마·칸 색 그대로). 누르면 새 탭에서 크게
+//   시험 열둘: 누르면 대시보드가 숨고 앱 화면에 진짜로 뜬다. 닫으면 여기로 돌아온다(admin.js trial). 로그인, 신고 보내기, 새로 고침은 하지 않고 모양만 본다(학과와 학번에 넣은 값은 이 기기에 남는다)
+//     처음 설치한 사람처럼·다시 설치한 사람처럼은 새 탭에서 빈 저장소·기록 사본으로 켠다(app.js SIM. 내 기록과 로그인은 그대로). 테마 기억 지우기는 묻는 팝업을 처음부터 다시 보려고 쓴다
 //   이 기기: 버전·실행 환경·화면·글자 크기·기기 설정·기기 날짜·편람·서비스 워커·저장한 기록, 기록 모두 지우기(두 번 눌러야 지운다)
-//   관리자 일(번호 바꿔 주기·닉네임 신고·지운 계정이 남긴 번호·열쇠)은 update140 에서 비밀번호로 여는 관리자 화면(admin.js)으로 옮겼다
-
-let api = null, sheet = null, body = null, opener0 = null, imageUrl = "", wipeTimer = 0;
-
-// 시트 안의 모양. 색·간격은 style.css 의 토큰으로만 칠한다
-const CSS = `
-.dev-sheet .dev-field { min-width: 0; margin: 0; padding: 0; border: 0; }
-.dev-sheet .dev-label { margin: var(--space-6) 0 var(--space-1); }
-.dev-sheet .seg label { padding: 0 var(--space-1); }
-.dev-sheet .menu-row[aria-busy="true"] { color: var(--text3); }
-.dev-sheet .dev-info .info-row { min-height: var(--touch); padding: var(--space-2) var(--space-5); font-size: 0.9375rem; line-height: 1.375rem; }
-.dev-sheet .dev-info .info-row .v { min-width: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.dev-sheet .dev-wipe { margin-top: 0; border-top: 1px solid var(--line); }
-.dev-sheet .dev-image { margin: var(--space-3) 0 0; text-align: center; }
-.dev-sheet .dev-image img { display: block; width: min(100%, 15rem); height: auto; margin: 0 auto; border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--line); }
-.dev-sheet .dev-image p { margin: var(--space-2) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); font-variant-numeric: tabular-nums; }
-`;
 
 const SHELL_NAME = { web: "브라우저", pwa: "설치한 웹 앱", android: "안드로이드 앱", ios: "iOS 앱" };
-// 처음 설치한 사람처럼, 다시 설치한 사람처럼(디자인 177판 ④, 백엔드 12/2 ⓑ. 글은 라이팅 12/3, 181판): 새 탭에서 빈 저장소나 이 기기 기록의 사본으로 켠다(app.js SIM. 로그인과 맞추기는 하지 않는다)
-const ROWS = [["ask", "묻는 팝업"], ["update", "새 버전 알림"], ["appupdate", "앱 업데이트 팝업"], ["image", "시간표 이미지"], ["forget", "테마 기억 지우기"], ["tour", "처음 안내"],
-  ["fresh", "처음 설치한 사람처럼"], ["again", "다시 설치한 사람처럼"], ["dept", "학과와 학번"], ["account", "로그인"],
-  ["policy", "처리방침 바뀜 알림"], ["school", "학교 계정 표시 알림"], ["report", "닉네임 신고 시트"]];
+const MODES = [["slope", "경사 반영"], ["flat", "평지"]];
+// 시험: [이름, 글, 오른쪽 아이콘]. next 는 앱 화면에 뜨는 것, ext 는 새 탭으로 여는 것, 없으면 이 자리에서 끝나는 것
+const TESTS = [["ask", "묻는 팝업", "next"], ["update", "새 버전 알림", "next"], ["appupdate", "앱 업데이트 팝업", "next"], ["policy", "처리방침 바뀜 알림", "next"], ["school", "학교 계정 표시 알림", "next"],
+  ["report", "닉네임 신고 시트", "next"], ["dept", "학과와 학번", "next"], ["account", "로그인", "next"], ["tour", "처음 안내", "next"],
+  ["fresh", "처음 설치한 사람처럼", "ext"], ["again", "다시 설치한 사람처럼", "ext"], ["forget", "테마 기억 지우기", ""]];
+// 묻는 팝업 넷은 이 이름의 api 가 dialog 로 띄운다: 닫힌 것은 그 dialog 로 안다. 나머지 다섯(update, report, dept, account, tour)은 app.js 가 done 으로 알려 준다
+const POPUP = { ask: "ask", appupdate: "appUpdateAsk", policy: "policyNotice", school: "schoolNotice" };
 
-/** 개발자 메뉴를 연다. a: app.js 의 devApi(), opener: 연 버튼(닫으면 초점이 돌아간다) */
-export function open(a, opener) {
-  api = a;
-  opener0 = opener;
-  if (!sheet) build();
-  render();
-  api.openSheet(sheet, opener);
+/** 탭의 안을 그린다. kit: admin.js 의 조각과 움직임(card, btn, lines, svg, note, fail, tell, wipe, trial).
+ *  measure(): 고른 테마와 이동시간, '이 기기'의 값을 다시 잰다(탭을 열 때마다, 시험에서 돌아왔을 때, 창 크기가 바뀔 때). image(버튼): 시간표 이미지를 그린다. drop(): 판을 걷을 때 */
+export function draw(at, api, kit) {
+  const { h } = api, { card, btn, lines, svg, note } = kit;
+  let url = "", gone = false; // 시간표 이미지의 주소(blob:), 판을 걷었다
+  const boxOf = (name) => at.querySelector(`[data-box="${name}"]`);
+  const seg = (name, list) => h("div", { class: "seg", role: "radiogroup", "aria-labelledby": `adm-${name}` }, list.map(([id, label]) => h("label", {}, h("input", { type: "radio", name: `dev-${name}`, value: id }), label)));
+  const device = h("ul", { class: "adm-cells is-3 is-even adm-me" });
+  at.replaceChildren(
+    h("div", { class: "adm-col" },
+      card("theme", "테마", {}, seg("theme", api.themes)),
+      card("mode", "이동시간", {}, seg("mode", MODES), ...lines()),
+      card("shot", "시간표 이미지", { cls: " adm-fill", side: btn("image", "만들기") }, h("div", { class: "adm-shot" }, h("p", {}, "지금 보는 시간표를 저장할 때와 같은 이미지로 만들어요")), ...lines())),
+    h("div", { class: "adm-col is-2" },
+      card("test", "시험", { cls: " adm-fill is-4", small: "누르면 앱 화면에 떠요. 닫으면 여기로 돌아와요" }, h("ul", { class: "adm-cells is-3 is-even", style: { "--k": "4" } },
+        TESTS.map(([k, text, icon]) => h("li", {}, h("button", { type: "button", class: "adm-cell", "data-dev": k }, h("span", { class: "w" }, text), icon ? svg(icon, icon === "ext" ? 16 : 20) : null)))), ...lines()),
+      card("device", "이 기기", { cls: " adm-fill is-3", side: btn("wipe", "기록 모두 지우기", { class: "btn-text small danger" }) }, device)));
+
+  function measure() {
+    for (const [name, value] of [["theme", api.theme()], ["mode", api.mode()]]) for (const i of boxOf(name).querySelectorAll("input")) i.checked = i.value === value;
+    device.replaceChildren(...facts(api.info()).map(([k, v]) => h("li", {}, h("div", { class: "adm-cell" }, h("small", {}, k), h("span", {}, v)))));
+  }
+  /** 다 그리면 누른 버튼의 글을 바꿀 함수를 돌려준다(admin.js act) */
+  async function image(b) {
+    const box = boxOf("shot");
+    let png = null;
+    try { png = await api.image(); } catch { /* 아래에서 못 만들었다고 한다 */ }
+    if (gone) return null;
+    if (!png) { kit.fail(box, "시간표 이미지를 만들지 못했어요"); return null; }
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(new Blob([png], { type: "image/png" }));
+    box.querySelector(".adm-shot").replaceWith(h("figure", { class: "adm-shot" },
+      h("a", { href: url, target: "_blank", rel: "noopener", "aria-label": "시간표 이미지를 새 탭에서 크게 보기" }, h("img", { src: url, alt: "지금 보는 시간표의 이미지", width: "1080", height: "1920" })),
+      h("figcaption", {}, `1080×1920 · ${Math.round(png.byteLength / 1024)}KB · 누르면 크게 보여요`)));
+    kit.tell("status", "시간표 이미지를 만들었어요");
+    return () => { b.textContent = "다시 만들기"; };
+  }
+  function drop() {
+    gone = true;
+    if (url) URL.revokeObjectURL(url);
+  }
+
+  at.addEventListener("change", (e) => {
+    kit.wipe();
+    if (e.target.name === "dev-theme") api.pickTheme(e.target.value); // 바로 바뀐다(대시보드도 새 테마의 색으로)
+    if (e.target.name === "dev-mode") { api.pickMode(e.target.value); note(boxOf("mode"), e.target.value === "flat" ? "이 탭은 평지로 계산해요" : "경사를 반영해 계산해요"); }
+    measure();
+  });
+  at.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-dev]"), k = b && b.dataset.dev;
+    if (!b) return;
+    kit.wipe();
+    if (k === "forget") { api.forgetTheme(); note(boxOf("test"), "테마 기억을 지웠어요"); measure(); } else if (k === "fresh" || k === "again") api.simulate(k); // 새 탭(대시보드는 그대로)
+    else kit.trial(b, (opener, done) => (POPUP[k] ? api[POPUP[k]](opener) : api[k](done)), k in POPUP);
+  });
+  measure();
+  return { measure, image, drop };
 }
 
-function build() {
-  const { h } = api;
-  document.head.append(h("style", {}, CSS));
-  body = h("div", { class: "sheet-body" });
-  sheet = h("dialog", { class: "sheet dev-sheet", id: "dev-sheet", "aria-labelledby": "dev-title" },
-    h("div", { class: "sheet-head" },
-      h("div", { class: "h" }, h("h2", { class: "sheet-title", id: "dev-title" }, "개발자 메뉴")),
-      h("button", { type: "button", class: "btn-text", "data-close": true }, "닫기")),
-    body,
-    h("div", { class: "sr-only", role: "status", "data-live": "status" }));
-  document.body.append(sheet);
-  api.wireSheet(sheet);
-  sheet.addEventListener("change", (e) => {
-    if (e.target.name === "dev-mode") { api.pickMode(e.target.value); api.showSnackbar(e.target.value === "flat" ? "이 탭은 평지로 계산해요" : "경사를 반영해 계산해요"); return; }
-    if (e.target.name !== "dev-theme") return;
-    api.pickTheme(e.target.value); // 바로 바뀐다(시트도 새 테마의 색으로)
-  });
-  sheet.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-dev]");
-    if (b) act(b.dataset.dev, b);
-  });
-  sheet.addEventListener("close", () => {
-    clearTimeout(wipeTimer);
-    if (imageUrl) { URL.revokeObjectURL(imageUrl); imageUrl = ""; }
-  });
-}
-
-function render() {
-  const { h } = api;
-  const cur = api.theme(), info = api.info();
-  const mq = (q) => matchMedia(q).matches;
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+/** '이 기기'의 이름과 값. i: app.js info() */
+function facts(i) {
+  const mq = (q) => matchMedia(q).matches, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const settings = [mq("(prefers-color-scheme: dark)") ? "다크" : "라이트", mq("(prefers-reduced-motion: reduce)") ? "동작 줄이기" : "",
     mq("(prefers-contrast: more)") ? "대비 높임" : "", mq("(forced-colors: active)") ? "강제 색" : ""].filter(Boolean).join(" · ");
   const now = new Date(), two = (n) => String(n).padStart(2, "0");
-  const rows = [
-    ["버전", info.version],
-    ["실행 환경", SHELL_NAME[info.shell] || info.shell],
-    ["화면", `${innerWidth}×${innerHeight} · 배율 ${Math.round(devicePixelRatio * 100) / 100}`],
-    ["글자 크기", `${Math.round(rem * 10) / 10}px`],
-    ["기기 설정", settings],
-    ["기기 날짜", `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${two(now.getHours())}:${two(now.getMinutes())}`],
-    ["편람", info.sem ? `${info.sem} · ${info.courses.toLocaleString("ko-KR")}과목` : "받는 중"],
-    ["서비스 워커", info.sw ? "켜짐" : "꺼짐"],
-    ["저장한 기록", `${info.keys}개 · ${Math.max(1, Math.round(info.bytes / 1024))}KB`],
-  ];
-  if (imageUrl) { URL.revokeObjectURL(imageUrl); imageUrl = ""; }
-  body.replaceChildren(
-    h("fieldset", { class: "dev-field" }, h("legend", { class: "field-label" }, "테마"),
-      h("div", { class: "seg" }, api.themes.map(([id, name]) => h("label", {}, h("input", { type: "radio", name: "dev-theme", value: id, checked: id === cur }), name)))),
-    h("fieldset", { class: "dev-field" }, h("legend", { class: "field-label dev-label" }, "이동시간"),
-      h("div", { class: "seg" }, [["slope", "경사 반영"], ["flat", "평지"]].map(([id, name]) =>
-        h("label", {}, h("input", { type: "radio", name: "dev-mode", value: id, checked: id === api.mode() }), name)))),
-    h("h3", { class: "field-label dev-label" }, "시험"),
-    h("ul", { class: "sheet-list" }, ROWS.map(([k, text]) => h("li", {}, h("button", { type: "button", class: "menu-row", "data-dev": k }, text)))),
-    h("div", { class: "dev-image", id: "dev-image", hidden: true }),
-    h("h3", { class: "field-label dev-label" }, "이 기기"),
-    h("ul", { class: "sheet-list dev-info" }, rows.map(([k, v]) => h("li", { class: "info-row" }, h("span", {}, k), h("span", { class: "v" }, v)))),
-    h("ul", { class: "sheet-list dev-wipe" }, h("li", {}, h("button", { type: "button", class: "menu-row danger", "data-dev": "wipe" }, "기록 모두 지우기"))));
-}
-
-async function act(k, b) {
-  if (k === "ask") { api.ask(opener0); return; } // 시트를 바꿔 연다(시트 위에 시트를 띄우지 않는다). 닫으면 초점은 동선 확인하기로
-  if (k === "update") { api.closeSheet(sheet); api.update(); return; }
-  if (k === "appupdate") { api.appUpdateAsk(opener0); return; } // 안드로이드 앱의 업데이트 묻는 팝업(사용자 11/26). 시트를 바꿔 연다(묻는 팝업과 같다)
-  if (k === "account") { api.closeSheet(sheet); api.account(); return; } // 로그인·동기화(처리방침 전면 개정 전 데모. 이 탭만 정보에 계정 줄)
-  if (k === "tour") { api.closeSheet(sheet); api.tour(); return; } // 처음 안내(11/16 사용자: 처음 켤 때만 보이므로 다시 보기)
-  if (k === "fresh" || k === "again") { api.closeSheet(sheet); api.simulate(k); return; } // 새 탭(이 탭은 그대로)
-  if (k === "dept") { api.closeSheet(sheet); api.dept(); return; } // 학과와 학번 처음 화면(처리방침 11/27 시행 전 미리 보기. 정보 줄도 이 세션만 켠다)
-  // 처리방침·이용 규칙 11/30 판(디자인 160판·153판): 켤 때 알림 둘을 지금 띄워 보고(학교 계정 표시 알림의 [확인]은 닫기만), 신고 시트는 시행일 전에도 이 탭만 켠다
-  if (k === "policy") { api.policyNotice(opener0); return; } // 시트를 바꿔 연다(묻는 팝업과 같다)
-  if (k === "school") { api.schoolNotice(opener0); return; }
-  if (k === "report") { api.closeSheet(sheet); api.report(); return; }
-  if (k === "forget") { api.forgetTheme(); api.closeSheet(sheet); api.showSnackbar("테마 기억을 지웠어요"); return; }
-  if (k === "image") { await showImage(b); return; }
-  if (k === "wipe") {
-    if (b.dataset.armed) { clearTimeout(wipeTimer); api.wipe(); return; }
-    b.dataset.armed = "1";
-    b.textContent = "정말 지우기";
-    wipeTimer = setTimeout(() => { delete b.dataset.armed; b.textContent = "기록 모두 지우기"; }, 4000);
-  }
-}
-
-/** 지금 보는 시간표를 저장할 때와 같은 그림으로 그려 시트 안에 보인다(1080×1920, 화면 테마·칸 색 그대로) */
-async function showImage(b) {
-  if (b.getAttribute("aria-busy") === "true") return;
-  const { h } = api, box = sheet.querySelector("#dev-image");
-  b.setAttribute("aria-busy", "true");
-  let png = null;
-  try { png = await api.image(); } catch { png = null; }
-  b.removeAttribute("aria-busy");
-  if (!sheet.open) return;
-  if (!png) { api.showSnackbar("시간표 이미지를 만들지 못했어요"); return; }
-  if (imageUrl) URL.revokeObjectURL(imageUrl);
-  imageUrl = URL.createObjectURL(new Blob([png], { type: "image/png" }));
-  box.replaceChildren(h("img", { src: imageUrl, alt: "지금 보는 시간표의 이미지", width: "1080", height: "1920" }),
-    h("p", {}, `1080×1920 · ${Math.round(png.byteLength / 1024)}KB`));
-  box.hidden = false;
-  sheet.querySelector('[data-live="status"]').textContent = "시간표 이미지를 만들었어요";
-  box.scrollIntoView({ block: "nearest" });
+  return [["버전", i.version], ["실행 환경", SHELL_NAME[i.shell] || i.shell], ["화면", `${innerWidth}×${innerHeight} · 배율 ${Math.round(devicePixelRatio * 100) / 100}`],
+    ["글자 크기", `${Math.round(rem * 10) / 10}px`], ["기기 설정", settings], ["기기 날짜", `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${two(now.getHours())}:${two(now.getMinutes())}`],
+    ["편람", i.sem ? `${i.sem} · ${i.courses.toLocaleString("ko-KR")}과목` : "받는 중"], ["서비스 워커", i.sw ? "켜짐" : "꺼짐"], ["저장한 기록", `${i.keys}개 · ${Math.max(1, Math.round(i.bytes / 1024))}KB`]];
 }

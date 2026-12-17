@@ -5,7 +5,7 @@
 //
 // 화면이 부르는 것(모두 Promise. 실패는 Error 에 code: NO_CONFIG·OFFLINE·SIGNED_OUT·NOT_FOUND·SELF·BLOCKED·NOT_FRIEND·ALREADY(이미 친구)·BAD_NICK·
 //   APP_LOGIN(앱이 옛 판이라 앱 안 로그인이 없음)·NO_ACCOUNT(폰에 구글 계정이 없거나 이 앱 서명이 Firebase 에 없음)·CANCELLED·FAILED·
-//   JOINING(가입 단계를 쓰는 화면에서 가입을 마치기 전, update163)):
+//   JOINING(가입 단계를 쓰는 화면에서 가입을 마치기 전, update163)·HELD(이용이 정지된 동안, update216. until 과 why 가 붙는다, 아래 restriction)):
 //   available()                    로그인을 쓸 수 있나(설정이 있나). 동기
 //   ready()                        → user | null   지금 로그인 상태(앱을 켤 때 이어진다)
 //   onUser(cb)                     → 끊기 함수. cb(user | null). user = { uid, email(애플 계정은 빈 글), name, school(snu.ac.kr 계정. 화면 글은 '학교 계정(snu.ac.kr)'), way('google' | 'apple') }
@@ -77,6 +77,11 @@
 //   report({ uid, nick, tag }, reason, note?) → { id }   닉네임 신고(앱 안 목록). reason: 'nick'(부적절한 닉네임)·'impersonation'(사칭)·'stranger'(모르는 사람의 친구 요청)·
 //                                  'other'. note 는 200자까지. 같은 사람은 하루 한 번(넘으면 ALREADY). 켜는 날은 처리방침 11/30 판 시행일 2026-11-30(그때까지 메일 신고, update145)
 //                                  신고를 읽고 처리하는 것은 관리자 화면(admin-core.js reports·closeReport). 처리하고 1년 지나면 콘솔에서 지운다
+//   restriction({ store, fresh }?) → null | { rename, hold, why, until }   이용 제한(update216, 이용약관 제8조②. RESTRICT_FROM 부터). 화면은 친구 화면과 계정 화면을 열 때 부르고, null 이 아니면 맨 위에
+//                                  알린다. rename: 지금 닉네임이 관리자가 붙인 임시 닉네임(TEMP_NICK)이다. 새 닉네임을 정하면 없어진다. hold: 이용이 정지됐다(until 까지, ISO. 아니면 null).
+//                                  why: 사유, 이용약관 제6조의 호 1~6(짧은 글은 RESTRICT_WHY[why - 1]). 정지된 동안에는 친구 요청 보내기와 수락, 닉네임 바꾸기, 닉네임 신고가 HELD({ until, why })로 막힌다.
+//                                  제한이 없는 계정은 하루 한 번만 서버에 묻는다(store 를 주면 앱을 껐다 켜도). fresh 를 주면 바로 묻는다. 연결이 없으면 아는 대로(모르면 null).
+//                                  rename 인데 화면이 옛 닉네임을 보이고 있으면 profile() 을 다시 부른다(앱을 켜 둔 사이에 바뀐 것)
 
 import FIREBASE from "./firebase-config.js";
 import { mergeTimetables, keepEdits, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames, mergeFriendNames,
@@ -89,6 +94,7 @@ export const REPORT_MAIL = "sanger.lee138@gmail.com"; // 정보 화면의 개발
 const SYNC_KEY = "syncKnown"; // 기기 저장소: { uid, ids }(지난번 맞춘 뒤 서버에 있던 시간표 id)
 const LAST_KEY = "syncLast"; // 기기 저장소: { uid, at }(마지막으로 맞춘 때, update112)
 const GRAD_KEY = "gradSync"; // 기기 저장소: { uid, rev(지난번 맞출 때 서버 grad 의 rev), base(그때 맞춘 졸업 요건 자료) }(update168)
+const LIMIT_KEY = "restrictSeen"; // 기기 저장소: { uid, at }(이 계정에 이용 제한이 없는 것을 마지막으로 본 때, update216)
 const gradChoiceKey = (uid) => `gradSyncChoice@${uid}`; // 기기 저장소: 'sync' | 'local'(이 계정의 졸업 요건 자료를 이 기기에서 맞출지, update169)
 
 let fb = null;
@@ -97,10 +103,12 @@ let apps = 0;
 
 /** 시험(node·에뮬레이터)에서 SDK 와 설정을 넣는다. 켜는 날(gradSyncFrom, consentFrom)을 주지 않으면 꺼진 채다(update173: 날이 들어간 뒤에도
  *  시험이 날짜에 따라 달라지지 않게. 앱은 configure 를 부르지 않아 GRAD_SYNC_FROM, CONSENT_FROM 을 쓴다) */
-export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null, namesSyncFrom = null, feedbackFrom = null } = {}) {
-  injected = { sdk, config, connect, gradSyncFrom, consentFrom, namesSyncFrom, feedbackFrom };
+export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null, namesSyncFrom = null, feedbackFrom = null, restrictFrom = null } = {}) {
+  injected = { sdk, config, connect, gradSyncFrom, consentFrom, namesSyncFrom, feedbackFrom, restrictFrom };
   fb = null;
   signUp = null; // 가입 단계 기록(update163)은 사람마다
+  limit = { uid: "", at: 0, doc: null, temp: false };
+  shown = { uid: "", nick: "" };
   apps += 1;
 }
 
@@ -809,23 +817,37 @@ export async function profile() {
   // 옛 네 자리 번호는 새 번호로, 열쇠가 맞지 않으면 고친다. 못 하면(연결이 끊김 등) 이번엔 그대로 보이고 다음에 다시
   if (p && !isNumber(p.tag)) p = await claimNumber(uid, { nick: p.nick, showSchool: p.showSchool !== false, school: p.school === true }).catch(() => p);
   else if (p && p.handle !== handleKey(p.nick, p.tag)) p = await fixHandle(uid, p).catch(() => p);
+  shown = { uid, nick: p ? p.nick : "" };
   return p ? { nick: p.nick, tag: p.tag, showSchool: p.showSchool !== false } : null;
 }
 
 export async function setNick(nick, opts = {}) {
-  const name = String(nick ?? "").trim();
-  const problem = nickProblem(name);
+  let name = String(nick ?? "").trim();
+  const problem = name === TEMP_NICK ? null : nickProblem(name);
   if (problem) throw err("BAD_NICK", { problem });
   const uid = await writer();
   const { db, F, auth } = await load();
-  const cur = await readProfile(uid);
+  const cur = await readProfile(uid), temp = !!cur && cur.nick === TEMP_NICK;
+  // 화면을 켜 둔 사이에 관리자가 임시 닉네임으로 바꿨으면 화면은 옛 닉네임을 안다. 그대로 넘긴 것(학교 계정 표시만 바꿀 때)은 새로 정한 것이 아니라 되돌리지 않는다(update216)
+  if (temp && shown.uid === uid && name === shown.nick) name = TEMP_NICK;
+  if (name === TEMP_NICK && !temp) throw err("BAD_NICK", { problem: "banned" });
+  if (limitsOn() && name !== (cur && cur.nick)) {
+    await readLimit(uid);
+    const now = limitNow(uid);
+    if (now && now.hold) throw held(now);
+  }
   const showSchool = typeof opts.showSchool === "boolean" ? opts.showSchool : cur ? cur.showSchool !== false : true;
   // 학교 계정 표시는 본인이 보이게 둔 snu.ac.kr 계정만(규칙이 로그인 토큰의 메일로 다시 본다)
   const school = !!(showSchool && schoolMail(auth.currentUser));
+  const done = (tag) => {
+    shown = { uid, nick: name };
+    if (limit.uid === uid) limit.temp = name === TEMP_NICK;
+    return { nick: name, tag, showSchool };
+  };
   try {
     let p = cur && isNumber(cur.tag) ? cur : await claimNumber(uid, { nick: name, showSchool, school });
     if (p.handle !== handleKey(p.nick, p.tag)) p = await fixHandle(uid, p);
-    if (p.nick === name && (p.showSchool !== false) === showSchool && (p.school === true) === school) return { nick: name, tag: p.tag, showSchool };
+    if (p.nick === name && (p.showSchool !== false) === showSchool && (p.school === true) === school) return done(p.tag);
     // 번호는 그대로. 닉네임이 바뀌면 찾는 열쇠도 바꾸고, 예전 열쇠들은 지운다(지금 닉네임#번호로만 찾는다)
     const key = handleKey(name, p.tag), next = { nick: name, tag: p.tag, handle: key, showSchool, school, updated: F.serverTimestamp() };
     const b = F.writeBatch(db);
@@ -838,7 +860,7 @@ export async function setNick(nick, opts = {}) {
     }
     b.set(F.doc(db, "profiles", uid), next);
     await b.commit();
-    return { nick: name, tag: p.tag, showSchool };
+    return done(p.tag);
   } catch (e) {
     if (e && e.code && /^[A-Z_]+$/.test(e.code)) throw e;
     throw err("FAILED", { cause: e });
@@ -971,7 +993,7 @@ export async function request(text) {
   try {
     await F.setDoc(F.doc(db, "requests", reqId(uid, other)), { from: uid, to: other, state: "pending", created: F.serverTimestamp(), updated: F.serverTimestamp() });
   } catch (e) {
-    if (e && e.code === "permission-denied") throw err("BLOCKED"); // 나를 막아 둔 사람이거나 그 사람 계정이 없다
+    if (e && e.code === "permission-denied") throw (await heldBy(e)) || err("BLOCKED"); // 나를 막아 둔 사람이거나 그 사람 계정이 없다
     throw err("FAILED", { cause: e });
   }
   return { uid: other, accepted: false };
@@ -980,7 +1002,11 @@ export async function request(text) {
 export async function accept(other) {
   const uid = await writer();
   const { db, F } = await load();
-  await F.updateDoc(F.doc(db, "requests", reqId(other, uid)), { state: "accepted", updated: F.serverTimestamp() });
+  try {
+    await F.updateDoc(F.doc(db, "requests", reqId(other, uid)), { state: "accepted", updated: F.serverTimestamp() });
+  } catch (e) {
+    throw (await heldBy(e)) || e;
+  }
 }
 
 async function dropRequests(other) {
@@ -1069,6 +1095,7 @@ export async function report(p, reason, note = "") {
   const { db, F } = await load();
   const text = String(note ?? "").trim().slice(0, 200), handle = `${p.nick || ""}#${p.tag || ""}`.slice(0, 24);
   const today = Math.floor(Date.now() / 86400000);
+  let stopped = null; // 막힌 것
   for (const day of [today, today + 1, today - 1]) { // 날은 서버 시각 기준이라 기기 시계가 날을 넘나들면 앞뒤 날로 한 번씩 더
     const id = `${uid}_${p.uid}_${day}`;
     try {
@@ -1076,9 +1103,67 @@ export async function report(p, reason, note = "") {
       return { id };
     } catch (e) {
       if (!e || e.code !== "permission-denied") throw err("FAILED", { cause: e });
+      stopped = e;
     }
   }
-  throw err("ALREADY"); // 오늘 이미 그 사람을 신고했다
+  throw (await heldBy(stopped)) || err("ALREADY"); // 오늘 이미 그 사람을 신고했다
+}
+
+// ---------------------------------------------------------------- 이용 제한(update216)
+// 이용약관 제8조②: 약관에 어긋나는 닉네임은 임시 닉네임으로 바꾸고, 되풀이되거나 심하면 7일이나 30일 이용을 정지한다. 관리자가 서버 restrictions/{uid} 에
+// { rename, why, from, days } 로 남기고(admin-core.js restrict), 본인은 읽기만 한다. 막는 것은 규칙(firestore.rules '이용 제한')이고 여기서는 까닭을 알린다.
+// 규칙이 아직 게시되지 않았으면 이 문서를 못 읽는다: 제한이 없는 것과 같다
+
+export const RESTRICT_FROM = "2026-12-31"; // 켜는 날('YYYY-MM-DD', 한국 날짜, 처리방침과 이용약관 12/31 판 시행일). firestore.rules 의 restrictOpen 날과 같게
+export const TEMP_NICK = "임시 닉네임"; // 관리자가 붙이는 닉네임. 규칙의 tempNick 과 같게
+/** 사유를 알리는 짧은 글: 이용약관 제6조 1~6호 차례(restriction().why - 1). 본인에게 알리는 화면과 관리자 화면이 같이 쓴다 */
+export const RESTRICT_WHY = ["다른 사람이나 학교, 기관 사칭", "욕설, 비방, 성적이거나 혐오를 드러내는 표현", "다른 사람의 개인정보", "다른 사람의 계정 이용", "친구 요청 대량 보내기나 허위 신고", "자동화 프로그램이나 서비스 방해"];
+const limitsFrom = () => (injected && injected.restrictFrom !== undefined ? injected.restrictFrom : RESTRICT_FROM);
+export const limitsOn = () => Boolean(limitsFrom()) && today() >= limitsFrom();
+const CHECK_MS = 24 * 3600e3; // 제한이 없는 계정을 다시 보는 사이
+let limit = { uid: "", at: 0, doc: null, temp: false }; // 마지막으로 읽은 것. temp: 서버의 내 닉네임이 임시 닉네임인가(임시 닉네임을 받은 적이 있을 때만 본다)
+let shown = { uid: "", nick: "" }; // 화면에 마지막으로 준 내 닉네임(화면은 이것을 보이고 있다)
+
+async function readLimit(uid) {
+  const { db, F } = await load();
+  const s = await readDoc(F, F.doc(db, "restrictions", uid)).catch(orNull), doc = s && s.exists() ? s.data() : null;
+  const p = doc && doc.rename ? await readProfile(uid) : null; // 화면이 아는 닉네임은 바뀌기 전 것일 수 있다
+  limit = { uid, at: Date.now(), doc, temp: !!p && p.nick === TEMP_NICK };
+}
+
+/** 마지막으로 읽은 것으로 지금 알릴 것 */
+function limitNow(uid) {
+  const d = limit.uid === uid ? limit.doc : null;
+  if (!d) return null;
+  const end = d.from.toMillis() + d.days * 86400e3;
+  const rename = d.rename === true && limit.temp, hold = end > Date.now();
+  return rename || hold ? { rename, hold, why: d.why, until: hold ? new Date(end).toISOString() : null } : null;
+}
+const held = (now, cause) => err("HELD", { until: now.until, why: now.why, cause });
+
+/** 규칙이 막은 것이 이용 정지 때문이면 HELD, 아니면 null */
+async function heldBy(e) {
+  if (!e || e.code !== "permission-denied" || !limitsOn()) return null;
+  const uid = await me();
+  await readLimit(uid).catch(() => {});
+  const now = limitNow(uid);
+  return now && now.hold ? held(now, e) : null;
+}
+
+export async function restriction({ store = null, fresh = false } = {}) {
+  if (!limitsOn()) return null;
+  const uid = await me(), seen = store && store.get(LIMIT_KEY), mine = limit.uid === uid;
+  const clear = Math.max(mine && !limit.doc ? limit.at : 0, seen && seen.uid === uid ? Date.parse(seen.at) || 0 : 0); // 제한이 없는 것을 마지막으로 본 때
+  const temp = shown.uid === uid && shown.nick === TEMP_NICK;
+  if (!fresh && !temp && !(mine && limit.doc) && Math.abs(Date.now() - clear) < CHECK_MS) return null;
+  try {
+    await readLimit(uid);
+    if (store && !limit.doc) store.set(LIMIT_KEY, { uid, at: new Date().toISOString() });
+    else if (store) dropKey(store, LIMIT_KEY);
+  } catch (e) {
+    if (!e || e.code !== "OFFLINE") throw err("FAILED", { cause: e });
+  }
+  return limitNow(uid);
 }
 
 // ---------------------------------------------------------------- 의견 보내기(update176)
@@ -1157,6 +1242,7 @@ export async function deleteAccount({ store = null } = {}) {
   for (const key of new Set((p ? [p.handle, p.oldHandle, p.tag && !isNumber(p.tag) ? handleKey(p.nick, p.tag) : null] : []).filter(Boolean))) {
     if (await mine(F.doc(db, "handles", key))) handles.push(key);
   }
+  const limited = await readDoc(F, F.doc(db, "restrictions", uid)).catch(orNull); // 이용 제한(update216)
   const refs = [];
   for (const sub of [["users", uid, "timetables"], ["shared", uid, "terms"], ["blocks", uid, "list"]]) {
     refs.push(...(await readDocs(F, F.collection(db, ...sub))).docs.map((d) => d.ref));
@@ -1174,11 +1260,12 @@ export async function deleteAccount({ store = null } = {}) {
   if (number) last.set(F.doc(db, "numbers", p.tag), { retired: true });
   for (const key of handles) last.delete(F.doc(db, "handles", key));
   last.delete(F.doc(db, "limits", uid));
+  if (limited && limited.exists()) last.delete(F.doc(db, "restrictions", uid));
   last.delete(F.doc(db, "profiles", uid));
   last.delete(F.doc(db, "users", uid));
   await last.commit();
   writeNames(store, uid, {}); // 이 기기의 친구 이름(update166)
-  if (store) dropKey(store, namesSyncKey(uid)); // 친구 이름 맞추기 기록(update174)
+  if (store) for (const k of [namesSyncKey(uid), LIMIT_KEY]) dropKey(store, k); // 친구 이름 맞추기 기록(update174), 이용 제한을 본 때
   await leaveApple(auth.currentUser);
   try {
     await A.deleteUser(auth.currentUser);

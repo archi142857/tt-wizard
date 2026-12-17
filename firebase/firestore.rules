@@ -10,6 +10,7 @@ rules_version = '2';
 //   2. 남에게 보이는 건 친구를 찾을 때 쓰는 닉네임과 번호, 그리고 친구에게만 열어 둔 시간표 사본뿐이다.
 //      친구는 '닉네임#번호'를 정확히 알아야 찾을 수 있다. 번호만으로는 누구인지 알 수 없다.
 //   3. 남의 자료를 고칠 수 있는 사람은 관리자뿐이고, 관리자도 번호를 바꿔 주고 신고를 처리하고 지운 계정이 남긴 번호·열쇠를 정리하는 일만 할 수 있다.
+//      2026년 12월 31일부터는 이용약관을 어긴 사람의 닉네임을 임시 닉네임으로 바꾸고 이용을 정지하는 일이 더해진다(아래 '이용 제한').
 //      회원 명단(닉네임과 번호)과 신고도 관리자만 본다. 관리자가 한 일은 지울 수 없는 기록으로 남는다(아래 '관리자 기록').
 //      관리자는 구글 계정만으로는 안 되고, 비밀번호로 잠금을 푼 동안(30분)만 관리자다. 비밀번호는 이 파일에도 앱에도 없다(아래 '관리자').
 //      비밀번호는 한 시간에 열 번까지만 넣어 볼 수 있다(아래 adminTries, 무차별 대입 막기).
@@ -106,6 +107,21 @@ service cloud.firestore {
       return accepted(a + '_' + b) || accepted(b + '_' + a);
     }
 
+    // 지금 이용이 정지된 사람인가(아래 '이용 제한'). 정지가 없으면 days 가 0이라 from 부터 바로 지난 때가 된다
+    function restrictionPath(uid) {
+      return /databases/$(database)/documents/restrictions/$(uid);
+    }
+
+    function held(uid) {
+      return exists(restrictionPath(uid))
+        && get(restrictionPath(uid)).data.from + duration.value(get(restrictionPath(uid)).data.days, 'd') > request.time;
+    }
+
+    // 관리자가 붙이는 임시 닉네임(admin-core.js 와 account.js 의 TEMP_NICK 과 같다)
+    function tempNick() {
+      return '임시 닉네임';
+    }
+
 
     // ===== 내 시간표 =====
     // 여러 기기의 시간표를 맞추려고 서버에 두는 사본이다. 나만 읽고 쓴다.
@@ -140,9 +156,10 @@ service cloud.firestore {
 
     // ===== 관리자 기록 =====
     // 관리자가 한 일을 남긴다. 바꾸는 일은 같은 쓰기에 그 일의 기록이 들어 있을 때만 받고, 목록을 보는 일은 화면이 기록을 먼저 남긴 뒤에 읽는다.
-    // adminLog/{id} = { by(누가, uid), at(언제, 서버 시각), device(브라우저와 운영체제 이름), act(무엇을), who(누구 것), n(몇 사람 것이나 몇 건) }
+    // adminLog/{id} = { by(누가, uid), at(언제, 서버 시각), device(브라우저와 운영체제 이름), act(무엇을), who(누구 것), n(몇 사람 것이나 몇 건, 이용 정지는 날수), why(이용 제한의 사유) }
     //   act: try 비밀번호 넣어 봄, open 열기, lock 잠그기, password 비밀번호 정하기와 바꾸기, members 회원 명단 열람, reports 신고 열람, close 신고 끝내기,
-    //        retag 번호 변경(옛 번호, 새 번호 차례), orphans 남은 번호와 열쇠 찾기, clean 정리, add 관리자 더하기, reset 비밀번호 처음으로, remove 관리자 빼기
+    //        retag 번호 변경(옛 번호, 새 번호 차례), orphans 남은 번호와 열쇠 찾기, clean 정리, add 관리자 더하기, reset 비밀번호 처음으로, remove 관리자 빼기,
+    //        rename 임시 닉네임으로 변경, hold 이용 정지, both 둘을 한 번에, free 제한 풀기
     //   who: 계정 번호(여럿이면 쉼표로), 모두면 all, 없으면 빈 글. 숫자만 받는다: 닉네임과 신고 글은 적지 않는다.
     // 읽기는 주인만 한다. 고치거나 지우는 것은 아무도 못 한다. 1년이 지난 것은 콘솔에서 지운다.
     //
@@ -176,7 +193,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['id', 'at', 'act', 'who'])
         && request.resource.data.at == request.time
         && (request.resource.data.act in ['try', 'open', 'lock', 'password']
-            || (isAdmin() && request.resource.data.act in ['members', 'reports', 'close', 'retag', 'orphans', 'clean', 'add', 'reset', 'remove']))
+            || (isAdmin() && request.resource.data.act in ['members', 'reports', 'close', 'retag', 'orphans', 'clean', 'add', 'reset', 'remove',
+                                                           'rename', 'hold', 'both', 'free']))
         && !exists(logPath(request.resource.data.id))        // 새 기록이 같은 쓰기에서 만들어진다(내용이 같은지는 기록의 규칙이 본다)
         && existsAfter(logPath(request.resource.data.id));
     }
@@ -187,13 +205,14 @@ service cloud.firestore {
         && getAfter(lastPath()).data.id == id
         && logged([request.resource.data.act])
         && getAfter(lastPath()).data.who == request.resource.data.who
-        && request.resource.data.keys().hasOnly(['by', 'at', 'device', 'act', 'who', 'n'])
+        && request.resource.data.keys().hasOnly(['by', 'at', 'device', 'act', 'who', 'n', 'why'])
         && request.resource.data.by == request.auth.uid
         && request.resource.data.at == request.time
         && request.resource.data.device is string && request.resource.data.device.size() <= 40
         && request.resource.data.who is string && request.resource.data.who.size() <= 200
         && request.resource.data.who.matches('^(all|([0-9]{4}|[0-9]{6})(,([0-9]{4}|[0-9]{6}))*)?$')
-        && request.resource.data.n is int && request.resource.data.n >= 0;
+        && request.resource.data.n is int && request.resource.data.n >= 0
+        && (request.resource.data.act in ['rename', 'hold', 'both'] ? isWhy(request.resource.data.why) : !('why' in request.resource.data));
     }
 
 
@@ -325,6 +344,63 @@ service cloud.firestore {
     }
 
 
+    // ===== 이용 제한 =====
+    // 이용약관 제8조②: 약관에 어긋나는 닉네임을 임시 닉네임으로 바꾸고, 되풀이되거나 심하면 7일이나 30일 동안 이용을 정지한다.
+    // restrictions/{uid} = { rename(임시 닉네임으로 바꿨나), why(사유: 이용약관 제6조의 호 1~6), from(제한한 때, 서버 시각), days(정지한 날수 7이나 30. 정지가 없으면 0) }
+    // 관리자가 만들고 고치고, 풀면 지운다. 읽는 것은 본인과 관리자뿐이다. 본인은 계정을 지울 때만 지운다(프로필이 같이 없어질 때).
+    // 정지된 동안 막는 것은 넷이다: 친구 요청 보내기, 받은 요청 수락하기, 닉네임 바꾸기, 닉네임 신고하기(각 규칙의 held). 날이 지나면 저절로 풀린다.
+    // 끝나고 1년이 지난 것은 지운다(처리방침 제4조).
+
+    // 켜는 때: 처리방침과 이용약관의 2026년 12월 31일 판이 시행되는 날 한국 0시부터(account.js 의 RESTRICT_FROM 과 같은 날로 둔다).
+    function restrictOpen() {
+      return request.time >= timestamp.date(2026, 12, 31) - duration.value(9, 'h');
+    }
+
+    function isWhy(n) {
+      return n is int && n >= 1 && n <= 6;
+    }
+
+    match /restrictions/{uid} {
+      allow get: if isMe(uid) || isAdmin();
+      allow list: if isAdmin();
+
+      // 이 사람 것으로 남긴 기록인가. 닉네임을 정한 사람만 제한할 수 있다(프로필이 없으면 여기서 막힌다)
+      function mineLogged(acts) {
+        return loggedOf(acts, profileAfter(uid).data.tag);
+      }
+
+      // 같은 쓰기에서 닉네임이 정말 임시 닉네임이 되나
+      function renamed() {
+        return request.resource.data.rename == true && profileAfter(uid).data.nick == tempNick();
+      }
+
+      // 임시 닉네임만: 정지된 동안이면 정지는 그대로 둔다
+      function renameOnly() {
+        let d = request.resource.data;
+        return mineLogged(['rename']) && renamed()
+          && (held(uid) ? (d.from == resource.data.from && d.days == resource.data.days) : (d.from == request.time && d.days == 0));
+      }
+
+      // 정지: 지금부터 7일이나 30일. 앞서 임시 닉네임을 받았으면 그 표시는 그대로 둔다
+      function holdNow() {
+        let d = request.resource.data;
+        return d.from == request.time && d.days in [7, 30]
+          && ((mineLogged(['both']) && renamed())
+              || (mineLogged(['hold']) && d.rename == (resource != null && resource.data.rename)));
+      }
+
+      allow create, update: if signedIn() && restrictOpen()
+        && request.resource.data.keys().hasOnly(['rename', 'why', 'from', 'days'])
+        && isWhy(request.resource.data.why)
+        && (renameOnly() || holdNow());
+
+      allow delete: if signedIn()
+        && ((isMe(uid) && !existsAfter(profilePath(uid)))
+            || (!exists(profilePath(uid)) && logged(['clean']))
+            || (exists(profilePath(uid)) && mineLogged(['free'])));
+    }
+
+
     // ===== 찾는 열쇠 =====
     // handles/{닉네임#번호} = { uid }. 친구 추가 칸에 넣은 '닉네임#번호'로 사람을 찾는다.
     // 하나씩 찾는 것만 되고 목록은 못 읽는다. 닉네임이 지금 닉네임과 다르면 열쇠가 없어 찾지 못한다.
@@ -335,11 +411,11 @@ service cloud.firestore {
       // 목록은 관리자만: 옛 판 앱으로 계정을 지우면 남는 열쇠(프로필 없는 uid)를 찾아 지운다.
       allow list: if isAdmin();
 
-      // 같은 쓰기에서 그 사람 프로필이 이 열쇠를 가리켜야 만든다. 관리자는 번호를 바꿔 줄 때 그 사람 몫으로 만든다.
+      // 같은 쓰기에서 그 사람 프로필이 이 열쇠를 가리켜야 만든다. 관리자는 번호를 바꿔 주거나 임시 닉네임으로 바꿀 때 그 사람 몫으로 만든다.
       // 네 자리 열쇠는 아직 번호를 받지 않은 옛 판 앱이 닉네임을 정할 때만 새로 생긴다.
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid'])
-        && (request.resource.data.uid == request.auth.uid || loggedOf(['retag'], key.split('#')[1]))
+        && (request.resource.data.uid == request.auth.uid || loggedOf(['retag', 'rename', 'both'], key.split('#')[1]))
         && profileAfter(request.resource.data.uid).data.get('handle', '') == key
         && (isNumber(profileAfter(request.resource.data.uid).data.tag)
             || (request.resource.data.uid == request.auth.uid
@@ -350,13 +426,13 @@ service cloud.firestore {
       // 열쇠에는 닉네임이 들어 있어서 계정을 지우면 남기지 않고 지운다.
       allow delete: if signedIn()
         && (resource == null
-            || ((resource.data.get('uid', '') == request.auth.uid || loggedOf(['retag', 'clean'], key.split('#')[1]))
+            || ((resource.data.get('uid', '') == request.auth.uid || loggedOf(['retag', 'clean', 'rename', 'both'], key.split('#')[1]))
                 && !stillHolds(resource.data.uid, key)));
     }
 
 
     // ===== 프로필 =====
-    // profiles/{uid} = { nick, tag(번호), handle(지금 열쇠), oldHandle(예전 열쇠, 있는 사람만), updated, showSchool, school }
+    // profiles/{uid} = { nick, tag(번호), handle(지금 열쇠), oldHandle(예전 열쇠, 있는 사람만), updated, showSchool, school }. 이용 제한은 남이 읽는 여기에 적지 않는다
     // 친구 목록과 친구 찾기가 uid 로 하나씩 읽는다. 목록을 통째로 읽거나 닉네임으로 검색할 수는 없다(관리자 화면의 회원 명단만 된다).
 
     // 회원 명단을 여는 때: 처리방침 2026년 12월 24일 판이 시행되는 날 한국 0시부터(admin-core.js 의 MEMBERS_FROM 과 같은 날로 둔다).
@@ -389,6 +465,12 @@ service cloud.firestore {
         && schoolOk(d);
     }
 
+    // 본인이 닉네임을 새로 정하거나 바꾸는 것은 정지된 동안에는 못 한다. 임시 닉네임은 관리자만 붙인다. 닉네임을 그대로 두고 다른 칸을 고치는 것은 늘 된다
+    function nickOpen(uid) {
+      return (resource != null && request.resource.data.nick == resource.data.nick)
+        || (request.resource.data.nick != tempNick() && !held(uid));
+    }
+
     // 예전 열쇠(oldHandle): 그대로 두거나, 네 자리에서 넘어올 때 그때 열쇠(handle)를 옮겨 두기만 한다.
     // 떼어 낼 때는 그 열쇠 문서도 같은 쓰기에서 지워야 한다(닉네임이 든 열쇠가 주인 없이 남지 않게).
     function oldKeyOk(d) {
@@ -416,7 +498,8 @@ service cloud.firestore {
             || isOldTag(resource.data.tag))
         && request.resource.data.get('handle', '') == keyOf(request.resource.data.nick, request.resource.data.tag)
         && handleAfter(request.resource.data.handle).data.uid == uid
-        && oldKeyOk(request.resource.data);
+        && oldKeyOk(request.resource.data)
+        && nickOpen(uid);
 
       // 옛 판 앱이 쓰는 방식(닉네임#네 자리). 아직 번호를 받지 않은 프로필만 예전처럼 고칠 수 있다.
       // 한번 번호를 받은 프로필을 네 자리로 되돌릴 수는 없다.
@@ -425,7 +508,8 @@ service cloud.firestore {
         && isOldTag(request.resource.data.tag)
         && !('oldHandle' in request.resource.data)
         && handleAfter(request.resource.data.handle).data.uid == uid
-        && (resource == null || isOldTag(resource.data.tag));
+        && (resource == null || isOldTag(resource.data.tag))
+        && nickOpen(uid);
 
       // 관리자가 번호를 바꿔 줄 때: 번호(tag)·열쇠(handle)·고친 때(updated)만 바뀐다. 닉네임은 건드리지 못한다.
       // 새 번호와 새 열쇠는 같은 쓰기에서 이 사람 몫으로 만든 것이어야 한다.
@@ -436,6 +520,20 @@ service cloud.firestore {
         && numberAfter(request.resource.data.tag).data.uid == uid
         && request.resource.data.handle == keyOf(resource.data.nick, request.resource.data.tag)
         && handleAfter(request.resource.data.handle).data.uid == uid;
+
+      // 관리자가 임시 닉네임으로 바꿀 때: 닉네임과 찾는 열쇠만 바뀌고 번호는 그대로다. 옛 닉네임이 든 열쇠는 같은 쓰기에서 지워서 옛 초대 링크로 찾지 못한다.
+      // 까닭을 본인이 볼 수 있게 이용 제한 문서가 같이 있어야 한다(이용약관 제8조② '그 사유를 이용자에게 알립니다').
+      allow update: if signedIn() && restrictOpen()
+        && loggedOf(['rename', 'both'], resource.data.tag)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nick', 'handle', 'oldHandle'])
+        && isNumber(resource.data.tag)
+        && request.resource.data.nick == tempNick()
+        && request.resource.data.handle == keyOf(tempNick(), resource.data.tag)
+        && !('oldHandle' in request.resource.data)
+        && handleAfter(request.resource.data.handle).data.uid == uid
+        && !existsAfter(/databases/$(database)/documents/handles/$(resource.data.handle))
+        && (!('oldHandle' in resource.data) || !existsAfter(/databases/$(database)/documents/handles/$(resource.data.oldHandle)))
+        && getAfter(restrictionPath(uid)).data.rename == true;
 
       allow delete: if isMe(uid);
     }
@@ -451,7 +549,7 @@ service cloud.firestore {
       allow get: if signedIn() && (id.split('_')[0] == request.auth.uid || id.split('_')[1] == request.auth.uid);
       allow list: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
 
-      // 나를 막아 둔 사람에게는 보낼 수 없고, 상대가 이미 보낸 요청이 있으면 새로 만들지 않고 그걸 수락한다.
+      // 나를 막아 둔 사람에게는 보낼 수 없고, 상대가 이미 보낸 요청이 있으면 새로 만들지 않고 그걸 수락한다. 이용이 정지된 동안에는 보내지도 수락하지도 못한다.
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['from', 'to', 'state', 'created', 'updated'])
         && request.resource.data.from == request.auth.uid
@@ -463,12 +561,14 @@ service cloud.firestore {
         && request.resource.data.updated == request.time
         && exists(/databases/$(database)/documents/profiles/$(request.resource.data.to))
         && !exists(/databases/$(database)/documents/blocks/$(request.resource.data.to)/list/$(request.auth.uid))
-        && !exists(req(request.resource.data.to + '_' + request.auth.uid));
+        && !exists(req(request.resource.data.to + '_' + request.auth.uid))
+        && !held(request.auth.uid);
 
       allow update: if signedIn() && resource.data.to == request.auth.uid && resource.data.state == 'pending'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'updated'])
         && request.resource.data.state == 'accepted'
-        && request.resource.data.updated == request.time;
+        && request.resource.data.updated == request.time
+        && !held(request.auth.uid);
 
       allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
     }
@@ -502,7 +602,7 @@ service cloud.firestore {
 
     // ===== 닉네임 신고 =====
     // reports/{신고한 사람 uid}_{신고된 사람 uid}_{날} = { reporter, target, handle, reason, note, created, state }
-    // 신고는 본인 이름으로 만들기만 한다. 같은 사람은 하루에 한 번만 신고할 수 있다(문서 이름에 날이 들어 있다).
+    // 신고는 본인 이름으로 만들기만 한다. 같은 사람은 하루에 한 번만 신고할 수 있다(문서 이름에 날이 들어 있다). 이용이 정지된 동안에는 못 한다.
     // 때(created·closed)는 서버 시각만 받는다.
     // 읽고 처리 표시를 하는 건 관리자뿐이다. 신고한 사람이 누구인지는 신고된 사람에게 알리지 않는다.
     // 처리를 마치고 1년이 지난 것은 콘솔에서 지운다.
@@ -518,7 +618,8 @@ service cloud.firestore {
         && request.resource.data.reason in ['nick', 'impersonation', 'stranger', 'other']
         && request.resource.data.note is string && request.resource.data.note.size() <= 200
         && request.resource.data.created == request.time
-        && request.resource.data.state == 'open';
+        && request.resource.data.state == 'open'
+        && !held(request.auth.uid);
 
       allow read: if isAdmin();
 

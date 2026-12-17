@@ -6,13 +6,15 @@ import * as fsM from "firebase/firestore";
 import * as account from "../web/js/account.js";
 import * as core from "../web/js/admin-core.js";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const store = (init = {}) => {
   const m = new Map(Object.entries(init));
   return { get: (k) => (m.has(k) ? JSON.parse(JSON.stringify(m.get(k))) : null), set: (k, v) => m.set(k, JSON.parse(JSON.stringify(v))), keys: () => [...m.keys()],
     remove: (k) => m.delete(k), m };
 };
-const as = (sub, email) => account.configure({
+const as = (sub, email, more = {}) => account.configure({
+  ...more,
   sdk: { app: appM, auth: authM, firestore: fsM },
   config: { apiKey: "demo-key", projectId: "demo-ttw", authDomain: "demo-ttw.firebaseapp.com" },
   connect: async ({ auth, db }) => {
@@ -308,6 +310,63 @@ as("google-a", "yp@snu.ac.kr"); // 지운 계정으로 다시 들어온 사람(�
 await account.ready();
 out.logsNotAdmin = await no(core.logs());
 out.choresNotOwner = await no(core.chores({ rows: [], next: null }));
+
+// 이용 제한(update216): 여기서부터는 켜는 날(2026-12-31)의 해만 2020 으로 바꾼 규칙으로 돈다(위는 모두 원래 규칙). 날이 account.js 와 같은지는 test_account.py 가 글로 본다
+const rulesFile = readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8");
+const early = rulesFile.replace(/(function restrictOpen\(\) \{\s*return request\.time >= timestamp\.date\()\d{4}/, (m, head) => `${head}2020`);
+assert.notEqual(early, rulesFile);
+const loaded = await fetch("http://127.0.0.1:8085/emulator/v1/projects/demo-ttw:securityRules", { method: "PUT", body: JSON.stringify({ rules: { files: [{ content: early }] } }) });
+assert.ok(loaded.ok, `규칙을 바꿔 넣지 못했다(${loaded.status})`);
+const on = { restrictFrom: "2020-01-01" }, asB = () => as("google-b", "friend@gmail.com", on), asC = () => as("google-c", "other@gmail.com", on);
+as("google-b", "friend@gmail.com");
+out.restrictEarly = [await no(core.restrict(C, { rename: true, why: 2 })), await account.restriction()]; // 켜는 날 전의 화면
+asB();
+await account.request(`영표#${newTagC}`); // C 가 받은 요청
+out.restrictBad = [await no(core.restrict(C, { days: 7, why: 7 })), await no(core.restrict(C, { days: 3, why: 2 })), await no(core.restrict(C, { why: 2 })), await no(core.restrict("nobody", { days: 7, why: 2 })), await no(core.free(C))];
+asC();
+const phoneC = store();
+out.restrictNone = [await account.restriction({ store: phoneC }), phoneC.keys()];
+asB();
+out.rename = await core.restrict(C, { rename: true, why: 2 });
+out.renameTwice = await no(core.restrict(C, { rename: true, why: 2 }));
+out.renameServer = [await peek(`profiles/${C}`), await peek(`handles/영표#${newTagC}`), await peek(`handles/임시닉네임#${newTagC}`), await peek(`restrictions/${C}`)];
+asC();
+out.renameSeen = [await account.restriction({ store: phoneC, fresh: true }), phoneC.keys(), await account.profile()]; // 프로필을 읽기 전에도 안다
+out.tempKept = await account.setNick("임시 닉네임", { showSchool: false }); // 닉네임을 그대로 두고 다른 것만
+out.tempStill = (await account.restriction()).rename;
+out.tempChosen = (await account.setNick("새이름")).nick;
+out.tempOver = [await account.restriction(), await no(account.setNick("임시 닉네임"))]; // 새로 정하면 알림이 없어지고, 임시 닉네임을 스스로 고를 수는 없다
+asB();
+out.hold = await core.restrict(C, { days: 7, why: 5 });
+asC();
+out.heldStops = [await no(account.accept(B)), await no(account.request(`새판#${tagS}`)), await no(account.setNick("다른이름")), await no(account.report({ uid: B, nick: "친구", tag: tagB }, "nick"))];
+out.heldWhy = await account.setNick("다른이름").catch((e) => [e.code, e.why, e.until]);
+out.heldSeen = await account.restriction();
+out.heldKeeps = [await no(account.setNick("새이름", { showSchool: true })), await no(account.sync(store({ "timetables@2026-2": [t1] }))), (await account.friends()).incoming.length];
+asB();
+out.holdRename = await core.restrict(C, { rename: true, why: 2 }); // 정지된 사람의 닉네임만 바꾸면 정지는 그대로 간다
+await core.free(C);
+out.freeTwice = await no(core.free(C));
+// 앱을 켜 둔 사이에 바뀐 것: 화면이 옛 닉네임을 든 채 학교 계정 표시만 바꾸면 옛 닉네임이 되살아나지 않는다. 새로 정하는 것은 된다
+as("google-s", "s@gmail.com", on);
+await account.profile();
+await owner(`handles/임시닉네임#${tagS}`, { uid: str(S) });
+await owner(`profiles/${S}`, { nick: str("임시 닉네임"), tag: str(tagS), handle: str(`임시닉네임#${tagS}`), showSchool: { booleanValue: true }, school: { booleanValue: false } });
+await owner(`restrictions/${S}`, { rename: { booleanValue: true }, why: int(2), days: int(0), from: { timestampValue: new Date().toISOString() } });
+out.staleNick = [(await account.setNick("새판", { showSchool: false })).nick, (await account.restriction({ fresh: true })).rename, (await account.setNick("새판 둘")).nick, await account.restriction()];
+asC();
+out.freed = [await account.restriction({ fresh: true }), await no(account.accept(B)), (await account.setNick("다른이름")).nick];
+asB();
+out.both = await core.restrict(C, { rename: true, days: 30, why: 1 });
+asC();
+out.bothSeen = await account.restriction({ fresh: true });
+await account.deleteAccount(); // 정지된 동안에도 계정은 지울 수 있고 제한 문서도 같이 지운다(법무 12/17)
+out.leftC = [await peek(`restrictions/${C}`), await peek(`profiles/${C}`), await peek(`handles/임시닉네임#${newTagC}`), await peek(`numbers/${newTagC}`)];
+await owner("restrictions/ghost-uid", { rename: { booleanValue: false }, why: int(2), days: int(7), from: { timestampValue: "2026-01-01T00:00:00Z" } }); // 옛 판 앱으로 계정을 지우면 남는다
+asB();
+out.limitOrphans = await core.orphans();
+out.limitCleaned = [await core.cleanOrphans(out.limitOrphans), await peek("restrictions/ghost-uid")];
+out.limitLogs = (await core.logs()).rows.slice(0, 7).reverse().map((r) => [r.act, r.who, r.n, r.why]);
 as("google-b", "friend@gmail.com");
 await account.ready();
 // 로그아웃하면 관리자 시간도 닫힌다(같은 기기의 다음 사람이 쓰지 못하게)
@@ -448,15 +507,16 @@ assert.deepEqual(out.oldLinkGone, ["NOT_FOUND", "NOT_FOUND"]);
 assert.deepEqual(out.leftD, [{ retired: true }, null, null, null]);
 assert.deepEqual(out.leftE, [null, null, null]);
 assert.equal(out.orphanNotAdmin, "LOCKED");
-assert.deepEqual(out.orphans, { numbers: [ghostNum], handles: ["유령#0777"] });
-assert.deepEqual(out.cleaned, { numbers: 1, handles: 1 });
+assert.deepEqual(out.orphans, { numbers: [ghostNum], handles: ["유령#0777"], limits: [] });
+assert.deepEqual(out.cleaned, { numbers: 1, handles: 1, limits: 0 });
 assert.deepEqual(out.orphanLeft, [{ retired: true }, null]);
-assert.deepEqual(out.orphansAfter, { numbers: [], handles: [] });
+assert.deepEqual(out.orphansAfter, { numbers: [], handles: [], limits: [] });
 assert.deepEqual(out.afterSignOut, [null, "LOCKED"]);
 if (core.membersOpen()) {
   assert.equal(out.members.total, out.members.rows.length);
   assert.equal(out.members.next, null);
-  assert.deepEqual(Object.keys(out.members.rows[0]).sort(), ["nick", "school", "tag", "uid"]);
+  assert.deepEqual(Object.keys(out.members.rows[0]).sort(), ["limit", "nick", "school", "tag", "uid"]);
+  assert.ok(out.members.rows.every((r) => r.limit === null));
   assert.ok(out.members.rows.some((r) => r.nick === "친구" && r.tag === tagB && r.school === false) && !out.members.rows.some((r) => r.uid === A)); // 지운 계정은 없다
   const [nick, both, number, sharp, none, all] = out.searched.map((r) => [r.rows.map((x) => `${x.nick}#${x.tag}`), r.more]);
   assert.ok(nick[0].includes(`친구#${tagB}`) && nick[0].every((x) => x.startsWith("친")) && nick[1] === false);
@@ -484,5 +544,34 @@ assert.deepEqual(logOf("password").map((r) => [r.by, r.me]), [[`친구#${tagB}`,
 assert.ok(out.logs.every((r) => /^(all|[0-9,]*)$/.test(r.who) && r.at && r.device)); // 닉네임은 적지 않는다
 assert.equal(out.logsNotAdmin, "LOCKED");
 assert.deepEqual([out.lastLog.act, out.lastLog.by], ["lock", B]); // 로그아웃하면서 잠근 것
+// 이용 제한(update216)
+const limitOf = (l) => [l.rename, l.hold, l.why, l.days, Math.round((Date.parse(l.until) - Date.parse(l.from)) / 86400e3)], T = "임시 닉네임";
+assert.deepEqual(out.restrictEarly, ["NOT_YET", null]);
+assert.deepEqual(out.restrictBad, ["BAD_REASON", "FAILED", "FAILED", "NOT_FOUND", "NOT_FOUND"]);
+assert.deepEqual(out.restrictNone, [null, ["restrictSeen"]]); // 제한이 없는 계정은 언제 봤는지만 기기에 남는다
+assert.deepEqual([out.rename.nick, out.rename.tag, limitOf(out.rename.limit)], [T, newTagC, [true, false, 2, 0, 0]]);
+assert.equal(out.renameTwice, "ALREADY");
+assert.deepEqual([out.renameServer[0].nick, out.renameServer[0].handle, out.renameServer[1], out.renameServer[2], out.renameServer[3]],
+  [T, `임시닉네임#${newTagC}`, null, { uid: C }, { rename: true, why: 2, from: "time", days: 0 }]); // 옛 닉네임이 든 열쇠는 없다
+assert.deepEqual(out.renameSeen, [{ rename: true, hold: false, why: 2, until: null }, [], { nick: T, tag: newTagC, showSchool: true }]);
+assert.deepEqual([out.tempKept.nick, out.tempStill, out.tempChosen, out.tempOver], [T, true, "새이름", [null, "BAD_NICK"]]);
+assert.deepEqual([out.hold.nick, limitOf(out.hold.limit)], ["새이름", [false, true, 5, 7, 7]]);
+assert.deepEqual(out.heldStops, Array(4).fill("HELD"));
+assert.deepEqual(out.heldWhy, ["HELD", 5, out.heldSeen.until]);
+assert.deepEqual([out.heldSeen.rename, out.heldSeen.hold, out.heldSeen.why], [false, true, 5]);
+assert.ok(Math.abs(Date.parse(out.heldSeen.until) - Date.now() - 7 * 86400e3) < 600e3);
+assert.deepEqual(out.heldKeeps, ["ok", "ok", 1]); // 시간표, 학교 계정 표시, 친구 목록은 그대로 된다
+assert.deepEqual(limitOf(out.holdRename.limit), [true, true, 2, 7, 7]);
+assert.equal(out.holdRename.limit.until, out.heldSeen.until);
+assert.equal(out.freeTwice, "NOT_FOUND");
+assert.deepEqual(out.freed, [null, "ok", "다른이름"]);
+assert.deepEqual(out.staleNick, [T, true, "새판 둘", null]);
+assert.deepEqual(limitOf(out.both.limit), [true, true, 1, 30, 30]);
+assert.deepEqual([out.bothSeen.rename, out.bothSeen.hold, out.bothSeen.why], [true, true, 1]);
+assert.deepEqual(out.leftC, [null, null, null, { retired: true }]);
+assert.deepEqual(out.limitOrphans, { numbers: [], handles: [], limits: ["ghost-uid"] });
+assert.deepEqual(out.limitCleaned, [{ numbers: 0, handles: 0, limits: 1 }, null]);
+assert.deepEqual(out.limitLogs.slice(0, 5), [["rename", newTagC, 0, 2], ["hold", newTagC, 7, 5], ["rename", newTagC, 0, 2], ["free", newTagC, 1, 0], ["both", newTagC, 30, 1]]);
+assert.deepEqual(out.limitLogs.slice(5).map((r) => [r[0], r[1]]), [["orphans", "all"], ["clean", ""]]);
 process.stdout.write("account e2e ok\n");
 process.exit(0);

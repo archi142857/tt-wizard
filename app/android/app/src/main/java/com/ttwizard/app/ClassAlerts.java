@@ -148,7 +148,11 @@ final class ClassAlerts {
     /**
      * at 에 알리려면 알람 둘을 언제 걸지: { 깊이 잠든 폰에서도 울리는 알람(setAndAllowWhileIdle)의 시작, 창 알람(setWindow)의 시작, 창 길이 }(ms).
      *
-     * 정확한 알람 권한이 없어서 시스템은 알람을 창(늦춰도 되는 시간) 안에서 다른 앱의 알람에 얹어 울리고, 얹을 것이 없으면 창 끝에 울린다
+     *   정확한 알람을 걸 수 있을 때(exact: 폰 설정의 '알람 및 리마인더'가 켜짐, Notifier.exact, update212): 앞의 것을 딱 at 에 건다(setExactAndAllowWhileIdle).
+     *     앱을 며칠 안 열어도 시스템이 미루지 않고 몫으로 세지도 않아서 앞에서 깰 일이 없다. 창 알람은 at 1분 뒤에 받침으로만 둔다: at 에 울리면 다시 걸면서
+     *     치워지고, 그 설정을 끄면 안드로이드가 정확한 알람만 지우고 앱을 끄므로 이것이 남아 다시 걸어 준다.
+     *
+     * 그 설정이 꺼져 있으면 시스템은 알람을 창(늦춰도 되는 시간) 안에서 다른 앱의 알람에 얹어 울리고, 얹을 것이 없으면 창 끝에 울린다
      * (안드로이드 12 부터. 그 앞은 창이 시작할 때). 전에는 창의 시작을 at 에 둬서 늘 그 뒤에 왔고, 창이 한 시간까지 길어져 아예 못 알리기도 했다(QA 12/17).
      *   넉넉할 때(대기 버킷 '활성'과 '작업 중'. Notifier.bucket): 창의 '끝'이 at 이 되게 건다. 창은 건 때부터 시작까지의 75%까지 길어지므로
      *     (setAndAllowWhileIdle 은 한 시간, setWindow 는 10분까지) 남은 시간의 4/7 뒤에 시작하면 그 75%인 3/7 이 창이다. 일찍 울리면 알릴 것이 없어(due)
@@ -160,7 +164,8 @@ final class ClassAlerts {
      *     (QA 12/17). 앞에서 깨지 않고 at 앞뒤 5분의 창 하나만 건다. 일주일 넘게 남았으면 그때는 '제한'일 수 있어 지금 버킷과 상관없이 그렇게 건다
      *     (그 사이 앱을 열면 다시 건다).
      */
-    static long[] wake(long now, long at, int bucket) {
+    static long[] wake(long now, long at, int bucket, boolean exact) {
+        if (exact) return new long[] { at, at + MINUTE, 10 * MINUTE };
         long left = Math.max(0, at - now);
         boolean once = bucket > 40 || left > 7 * DAY;
         if (left > FAR && !once) return new long[] { at - FAR, at - 5 * MINUTE, 10 * MINUTE };
@@ -171,7 +176,8 @@ final class ClassAlerts {
 
     /**
      * 편람을 받아 볼 때(check 부터 한 시간 창)가 수업 알림 at 의 몫을 먼저 쓰겠으면 at 뒤로 미룬다(Notifier.rearm). 한 시간에 알람 하나만 울려 주는 때
-     * (대기 버킷 '드물게')는 앞 한 시간에 걸릴 때, 하루에 하나뿐인 때('제한')는 앞 이틀에 걸릴 때다(시스템이 편람 알람도 하루까지 미뤄서 이틀을 본다)
+     * (대기 버킷 '드물게')는 앞 한 시간에 걸릴 때, 하루에 하나뿐인 때('제한')는 앞 이틀에 걸릴 때다(시스템이 편람 알람도 하루까지 미뤄서 이틀을 본다).
+     * 정확한 알람으로 거는 폰은 수업 알림이 몫을 쓰지 않아 부르지 않는다
      */
     static long clear(long check, long at, int bucket) {
         long before = bucket > 40 ? 2 * DAY : bucket > 30 ? 125 * MINUTE : 0;

@@ -8071,10 +8071,10 @@ function renderInfo() {
     m ? h("span", { class: "b" }, h("span", {}, text), m) : h("span", {}, text), v, icon(I.out, 20)); // m: 이름 아래 날짜 줄(디자인 175판)
   // 처리방침·이용약관 줄: 이름 아래 날짜 줄에 지금 시행 중인 판의 시행일 '2026년 11월 30일 시행'(늘 보인다. 12/1 사용자 '바뀜 보단 2025년 11월 25일 수정 뭐 이런식으로
   // 적어두는 게 좋아보임', 라이팅이 값이 시행일이라 '시행'을 권하고 사용자 20:57 '아 시행으로 하자', 디자인 175판: 오른쪽 값이면 폭 360 이하에서 이름이 두 줄이 되어 이름 아래 .m).
-  // 160판은 오른쪽 값 '11월 30일 바뀜'을 올린 날부터 시행일 뒤 7일까지만 두었다. 그 문서가 바뀐 판(policyNotes 의 docs) 가운데 시행일이 오늘이거나 지난 마지막 판이고,
-  // 새 판을 올리고 시행일 전까지는 지금 판의 날짜 그대로다(바뀜은 켤 때 알림이 알린다). 한 링크라 스크린리더는 이름 다음에 날짜를 읽는다
-  const today = kstToday(), changed = (doc) => {
-    const n = policyNotes.filter((p) => p.docs.includes(doc) && p.next <= today).pop();
+  // 160판은 오른쪽 값 '11월 30일 바뀜'을 올린 날부터 시행일 뒤 7일까지만 두었다. 새 판을 올리고 시행일 전까지는 지금 판(policyNow)의 날짜 그대로다
+  // (바뀜은 켤 때 알림이 알린다). 한 링크라 스크린리더는 이름 다음에 날짜를 읽는다
+  const changed = (doc) => {
+    const n = policyNow(doc);
     return n ? h("span", { class: "m" }, `${fullDay(n.next)} 시행`) : null;
   };
   // 카드 안 줄 사이는 line 1px(.list. 디자인 InfoList '.card.info-list 안 .list'. 10/22 카드를 나누며 빠졌던 것을 11/1 되돌렸다)
@@ -11363,34 +11363,41 @@ function paintNotifyValue() {
   const v = document.querySelector('[data-info="notify"] .v');
   if (v) v.textContent = ntValue(ntState);
 }
-/** 알림 화면: 권한이 꺼졌으면 맨 위 '폰 알림 권한 꺼짐 ↗'(폰 설정)과 막힌 스위치 둘, 아니면 수업 알림(켜면 알림 시각 줄)·편람 알림 카드와 아래 한 줄 */
+/** 알림 화면: 권한이 꺼졌으면 맨 위 '폰 알림 권한 꺼짐 ↗'(폰 설정)과 막힌 스위치 둘, 아니면 수업 알림(켜면 알림 시각 줄)·편람 알림 카드와 아래 한 줄.
+ *  안드로이드 12 이상(백엔드 update212)은 state 의 exact 로 폰 설정의 '알람 및 리마인더'가 켜졌는지도 준다. 꺼져 있으면 앱을 며칠 안 연 폰에서 수업 알림이 빠질 수 있어서, 켜러 가는 줄
+ *  '제때 알리기 꺼짐 ↗'과 그 카드 바로 아래 글을 둔다(디자인 208판). 켜져 있으면 제때 온다. 그래서 exact 가 있으면 맨 아래 한 줄은 없다 */
 function renderNotify() {
   paintNotify();
   ntRefresh().then(() => { if (screen === "notify") paintNotify(); });
 }
 function paintNotify() {
   const st = ntState, box = $("notify-list");
-  $("notify-foot").hidden = !st || st.permission === "denied";
+  $("notify-foot").hidden = !st || st.permission === "denied" || typeof st.exact === "boolean";
   if (!st) { box.replaceChildren(); return; }
   const denied = st.permission === "denied";
-  const had = box.contains(document.activeElement) ? document.activeElement.dataset.nt : null;
+  const had = box.contains(document.activeElement) ? document.activeElement.dataset.nt : null, ring = !!had && document.activeElement.matches(":focus-visible");
   const card = (...rows) => h("div", { class: "card info-list" }, h("ul", { class: "list" }, rows.filter(Boolean).map((r) => h("li", {}, r)))); // 없는 줄(알림 시각)은 구분선도 남기지 않는다
   const sw = (k, title, meta, on) => h("label", { class: "info-row switch-row" },
     h("span", { class: "sw-body" }, h("span", { class: "sw-t", id: `nt-t-${k}` }, title), h("span", { class: "sw-m", id: `nt-m-${k}` }, meta)),
     h("input", { type: "checkbox", role: "switch", class: "switch", "aria-labelledby": `nt-t-${k}`, "aria-describedby": `nt-m-${k}`, checked: on, disabled: denied, "data-nt": k }));
-  const classOn = ntOn(st, "class"), bookOn = ntOn(st, "book");
+  const off = (k, title, more) => h("a", { class: "info-row", href: `#notify-${k}`, "data-nt": k, "aria-label": `${title} 꺼짐, 폰 설정 열기`, ...more }, // 폰 설정에서 켜는 것
+    h("span", {}, title), h("span", { class: "v" }, "꺼짐"), icon(I.out, 20));
+  const classOn = ntOn(st, "class"), bookOn = ntOn(st, "book"), exactOff = classOn && st.exact === false;
   const lead = NT_LEADS.find(([m]) => m === st.lead) || NT_LEADS[2];
   const cards = [];
-  if (denied) {
-    cards.push(card(h("a", { class: "info-row", href: "#notify-settings", "data-nt": "settings", "aria-label": "폰 알림 권한 꺼짐, 폰 설정 열기" },
-      h("span", {}, "폰 알림 권한"), h("span", { class: "v" }, "꺼짐"), icon(I.out, 20))));
-  }
+  if (denied) cards.push(card(off("settings", "폰 알림 권한")));
   cards.push(card(sw("class", "수업 알림", "대표 시간표의 수업", classOn),
     classOn ? h("div", { class: "info-row pick-row" }, h("span", {}, "알림 시각"), h("span", { class: "info-pick" }, lead[1], icon(I.down, 20),
-      h("select", { "aria-label": "알림 시각", "data-nt": "lead" }, NT_LEADS.map(([m, t]) => h("option", { value: String(m), selected: m === lead[0] }, t))))) : null));
+      h("select", { "aria-label": "알림 시각", "data-nt": "lead" }, NT_LEADS.map(([m, t]) => h("option", { value: String(m), selected: m === lead[0] }, t))))) : null,
+    exactOff ? off("exact", "제때 알리기", { "aria-describedby": "nt-exact" }) : null));
+  if (exactOff) cards.push(h("p", { class: "info-foot", id: "nt-exact" }, "제때 알리기를 켜야 앱을 며칠 안 열어도 제때 와요"));
   cards.push(card(sw("book", "편람 알림", "새 학기 수강편람 · 담은 과목 바뀜", bookOn)));
   box.replaceChildren(...cards);
-  if (had) (box.querySelector(`[data-nt="${had}"]:not(:disabled)`) || box.querySelector('[data-nt="settings"]'))?.focus({ preventScroll: true }); // 켜다가 두 번째로 거절하면 스위치가 막힌다: 맨 위 줄로
+  if (!had) return;
+  // 초점은 있던 줄로. 폰 설정에서 켜거나 꺼서 그 줄이 없어졌으면 같은 카드의 윗줄로, 켜다가 두 번째로 거절해서 스위치가 막혔으면 맨 위 줄로.
+  // 테두리는 있었을 때만 그린다: 크롬은 선택칸(알림 시각)이면 손가락으로 왔어도 그린다
+  const rows = ["exact", "lead", "class"], at = rows.indexOf(had);
+  [...(at < 0 ? [had] : rows.slice(at)), "settings"].map((k) => box.querySelector(`[data-nt="${k}"]:not(:disabled)`)).find(Boolean)?.focus({ preventScroll: true, focusVisible: ring });
 }
 /** 바꾼 값을 앱 연결에 넘기고 그 답으로 다시 그린다. 켜는데 폰이 물을 수 있으면(prompt) 먼저 폰이 묻는다(거절하면 꺼진 모양으로 돌아가고 고른 값은 둔다: 권한을 켜면 전에 켠 대로) */
 async function ntSet(patch, asking) {
@@ -11415,11 +11422,11 @@ $("notify-list").addEventListener("change", (e) => {
   ntSet(k === "class" ? { classOn: el.checked } : { bookOn: el.checked }, el.checked);
 });
 $("notify-list").addEventListener("click", (e) => {
-  const a = e.target.closest('[data-nt="settings"]');
+  const a = e.target.closest("a[data-nt]"); // 폰 알림 권한, 제때 알리기
   if (!a) return;
   e.preventDefault();
   const api = notifyApi();
-  if (api) api.settings();
+  if (api) api.settings(a.dataset.nt === "exact" ? "exact" : undefined);
 });
 // 폰 설정에서 돌아오면(권한·채널을 바꿨을 수 있다) 다시 읽는다
 document.addEventListener("visibilitychange", () => {
@@ -11497,7 +11504,10 @@ const accountOn = () => !!acct && acct.available() && accountWanted();
 // 그다음 판 시행일부터 로그인 카드는 Google 버튼만이고, 처음 만드는 계정이면 Google 로그인 뒤 같은 카드가 가입 단계로 바뀐다. 켜는 날은 account.js 의 CONSENT_FROM
 // (한국 날짜. 법무 12/2: 가입 화면은 동의 기록, 가입 정리 작업 SINCE 와 같은 날. 백엔드가 날을 미루면 화면도 같이 미뤄진다). 그 전에는 지금처럼 로그인할 때마다 확인 둘
 const signUpOn = () => !!acct && typeof acct.useSignUp === "function" && typeof acct.CONSENT_FROM === "string" && kstToday() >= acct.CONSENT_FROM;
-const TERMS_AT = "2026-12-10"; // 가입할 때 동의하는 이용약관의 판(시행일). 동의 기록(finishSignUp 의 terms)에 남는다. 이용약관을 바꾸면 그 판의 시행일로
+// 가입할 때 남기는 동의 기록(finishSignUp 의 terms)은 그날 시행 중인 이용약관의 시행일이다. 날짜를 여기 적어 두면 새 판을 올리고 시행일 전에 가입한 사람이나, 시행된 뒤에도 옛 앱을
+// 쓰는 사람의 기록이 틀려서 판 자료에서 고른다(백엔드 12/17). TERMS_AT 은 그 자료를 못 받았을 때의 날이다(앱에 적힌 판 POLICY_BUILTIN 은 더 앞선 11/30 이다). 이미 시행된 판의 날만 적는다
+const TERMS_AT = "2026-12-10";
+const termsNow = () => { const p = policyNow("terms"); return p && p.next > TERMS_AT ? p.next : TERMS_AT; };
 let acctJoin = null; // 가입 단계: { user, screen(카드를 보인 화면, 아직이면 null) }. 가입하기 전에는 acctUser 가 null 이라 맞추기와 친구는 쉰다
 let acctSeen = null; // Google 창이 끝나기 전에 온 로그인 사용자(새 계정인지 안 뒤에 붙인다)
 let joinBusy = false, joinCancelP = null;
@@ -11798,6 +11808,7 @@ function acctCheckFail(card) {
  *  where 'launch': 켤 때라 처음 화면 자리(로그인 처음 화면 꼴)에 먼저 띄운다(177판. 링크로 켰거나 다른 화면에 들어가 있으면 그 화면에서 계정·친구를 열 때) */
 function acctJoinStart(u, where = "") {
   acctJoin = { user: u, screen: null };
+  loadPolicy(); // 동의 기록에 남길 이용약관의 판(termsNow): 켤 때 받은 것은 묵었을 수 있다(끊겨서 받아 둔 것을 썼거나 며칠째 켜 둔 앱)
   joinWay = u.way || "google";
   acctUser = null;
   fr = null;
@@ -11820,8 +11831,10 @@ document.addEventListener("click", async (e) => {
   const j = acctJoin;
   joinBusy = true;
   try {
-    await acct.finishSignUp({ terms: TERMS_AT });
+    if (policyP) await Promise.race([policyP, sleep(3000)]); // 판 자료를 아직 받는 중이면 잠깐 기다린다
     if (acctJoin !== j) return; // 그사이 떠났다(취소)
+    await acct.finishSignUp({ terms: termsNow() });
+    if (acctJoin !== j) return;
     acctHoldNow = await acctHold(); // 첫 맞추기를 시작하기 전에 정한다
     if (acctJoin !== j) return;
     acctFresh = true;
@@ -13126,12 +13139,14 @@ const POLICY_SEEN = "policySeen";
 // 알릴 판(백엔드 11/26: 정식 출시 뒤에는 처리방침이 바뀔 때마다 앱 안 알림 7일이 있어야 한다, 제17조①. 판마다 앱을 새로 내지 않게):
 // 웹 자료 data/policy.json { next 시행일, posted 사이트에 올린 날, markTo 정보 줄 값을 둘 끝 날(한국 시각 날짜), docs 바뀌는 문서 ["privacy", "terms"](없으면 둘 다) }
 // 를 다른 자료처럼 받는다(스토어 앱은 앱 연결이 웹에서 새로 받고, 못 받으면 받아 둔 것이나 앱에 넣은 것). 못 받거나 꼴이 틀리면 앱에 적힌 11/30 판 그대로.
-// 이 값은 바뀜 알림과 정보 두 줄 값에만 쓴다. 닉네임 신고(reportOn)와 학교 계정 표시 알림의 날짜는 11/30 판의 기능이라 늘 앱에 적힌 POLICY_NEXT 다
+// 이 값은 바뀜 알림, 정보 두 줄 값, 가입할 때 남기는 이용약관의 시행일(termsNow)에만 쓴다. 닉네임 신고(reportOn)와 학교 계정 표시 알림의 날짜는 11/30 판의 기능이라 늘 앱에 적힌 POLICY_NEXT 다
 // (심사 뒤 원격 값으로 기능을 켜지 않는다). past(백엔드 update182, 없어도 된다)는 앞서 시행된 판들로 꼴이 같다: 정보 두 줄은 지금 시행 중인 판의 시행일이라,
 // 새 판이 시행되기 전이거나 새 판에서 바뀌지 않은 문서의 날짜가 거기 있다. 앱에 적힌 판, past, 새 판을 다 두고 날짜로 고른다(시행일이 같으면 자료에서 온 것)
 const POLICY_DOCS = ["privacy", "terms"];
 const POLICY_BUILTIN = Object.freeze({ next: POLICY_NEXT, posted: POLICY_POSTED, markTo: POLICY_MARK_TO, docs: POLICY_DOCS });
 let policyNotes = [POLICY_BUILTIN]; // 시행일 차례
+/** 그 문서의 지금 시행 중인 판: 그 문서가 바뀐 판 가운데 시행일이 오늘이거나 지난 마지막 것 */
+const policyNow = (doc) => { const today = kstToday(); return policyNotes.filter((p) => p.docs.includes(doc) && p.next <= today).pop(); };
 const isoDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`))
   && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 /** data/policy.json 한 판(틀리면 null): 날짜 셋이 올린 날 <= 시행일 <= 값 끝 날(올린 날 바로 시행하면 둘이 같고, 그 판은 바뀜 알림이 뜨지 않는다), docs 는 아는 문서만 */
@@ -13143,8 +13158,8 @@ function policyNote(j) {
   const docs = j.docs === undefined ? POLICY_DOCS : POLICY_DOCS.filter((d) => j.docs.includes(d));
   return docs.length ? Object.freeze({ next, posted, markTo, docs }) : null;
 }
-let policyP = null;
-/** 켤 때 한 번 받는다. 판이 달라졌으면 정보 화면을 다시 그리고 알림을 다시 본다 */
+let policyP = null; // 받는 중(다 받으면 null)
+/** 켤 때와 가입 단계를 열 때 받는다. 판이 달라졌으면 정보 화면을 다시 그리고 알림을 다시 본다 */
 function loadPolicy() {
   return (policyP ||= getJson("data/policy.json").then((j) => {
     const n = policyNote(j);
@@ -13155,7 +13170,7 @@ function loadPolicy() {
     if (JSON.stringify(policyNotes) === was) return;
     if (screen === "info") renderInfo();
     launchNotices();
-  }).catch(() => { /* 없거나 못 받았으면 앱에 적힌 판 */ }));
+  }).catch(() => { /* 없거나 못 받았으면 앱에 적힌 판 */ }).finally(() => { policyP = null; }));
 }
 let launchTimer = 0, launchBegun = false, schoolShown = false, appAskWaiting = false, appAskGo = false;
 const LAUNCH_ASKS = ["cut-ask", "update-ask", "policy-ask", "grad-ask", "school-ask", "theme-ask", "nt-ask"].map((id) => `#${id}[open]`).join(", "); // 떠 있는 켤 때 알림(launchNotices 의 차례)
