@@ -5,11 +5,12 @@
 
 ## 쓰는 것
 
-- Firebase 프로젝트 `tt-wizard`(사용자 Google 계정, Spark). Authentication: Google 로그인, 허용 도메인 `archi142857.github.io`.
+- Firebase 프로젝트 `tt-wizard`(사용자 Google 계정, Spark). Authentication: Google 로그인, 허용 도메인 `archi142857.github.io`. 아이폰 앱은 Apple 로그인도 쓴다(update209, 아래 '아이폰 앱의 로그인').
   Cloud Firestore `(default)`. 안드로이드 앱 `com.ttwizard.app`(서명 지문 SHA-1·SHA-256 둘씩 등록됨), 웹 앱 `TT Wizard Web`.
 - Firebase JS SDK 12.19.0 을 로그인을 쓸 때만 gstatic 에서 받는다(`account.js` 의 `SDK_URL`, Apache-2.0). 앱 묶음에 넣지 않는다.
 - 웹 설정 값: GitHub 저장소 변수 `FIREBASE_WEB_CONFIG`(Settings > Secrets and variables > Actions > Variables). 콘솔 > 프로젝트 설정 > 내 앱 > TT Wizard Web 의
   '구성'(`const firebaseConfig = {…}` 를 그대로 붙여도 된다)에 앱 안 로그인용 `googleClientId`(Authentication > Google > 웹 SDK 구성의 웹 클라이언트 ID)를 더한다.
+  아이폰 앱용 `googleIosClientId`(iOS 클라이언트 ID, 아래 '아이폰 앱의 로그인')도 한 줄로. 둘 다 공개되는 값이다.
   배포(pages·app·release)의 `export_web.py` 가 `web/js/firebase-config.js` 를 채운다. 저장소의 그 파일은 `export default null`(값이 없으면 로그인이 숨는다).
   비밀값(Secrets) 탭에 같은 이름으로 넣어도 읽는다(`FIREBASE_WEB_CONFIG_SECRET`, update113). 중괄호 없이 `열쇠: "값"` 줄만 붙여도 된다.
   줄 사이 쉼표가 빠졌거나 따옴표가 둥근 따옴표(“ ”)로 바뀌었어도 아는 열쇠의 값만 하나씩 읽는다(update114).
@@ -310,6 +311,26 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   - 닫으면 `null`(취소), 폰에 구글 계정이 없거나 서명이 없으면 `NO_ACCOUNT`, 앱이 옛 판(플러그인 없음)이면 `APP_LOGIN`.
   - 로그아웃은 Firebase 로그아웃과 `TTW_APP.googleSignOut()`(다음 로그인 때 계정을 다시 고르게).
   - 권한은 더하지 않는다(라이브러리가 들여오는 생체 인증 권한은 매니페스트에서 뺀다). 고지문은 `licenses/google.txt`·`androidx.txt`.
+- 아이폰 앱의 로그인(update209): Google 과 Apple 둘이다. Google 로그인이 있는 앱은 이메일을 가릴 수 있는 로그인을 하나 더 둬야 한다(App Store 심사 지침 4.8). 화면은 `loginWays()` 에 있는 것의
+  버튼을 두고(아이폰 앱은 Apple 이 위, 사용자 12/17 '안드에서는 구글이 위로, IOS계열에서는 애플이 위로') `signIn('google')`·`signIn('apple')` 을 부른다. 웹과 안드로이드는 `loginWays()` 가 `['google']` 뿐이고 지금과 같다.
+  - 버튼의 Apple 로고(`icons/apple-logo.svg`)는 아이폰 앱에만 있다. 저장소에 두지 않고 앱을 지을 때 `scripts/ios_logo.py` 가 애플에서 받아 넣는다. 애플이 준 허락이 로그인 버튼 안에만, 애플 운영체제의 앱에만
+    쓰는 것이고 파일을 따로 나눠 주지 말라고 해서다(법무 12/17, 조건은 그 파일 머리에). 애플이 묶음을 바꾸면 빌드가 멈추니 법무가 새 글을 읽은 다음에 지문을 고친다.
+  - **두 로그인은 늘 서로 다른 계정이다.** Apple 에서는 이름도 이메일도 받지 않는다(`user.email` 이 빈 글). 이메일을 받으면 Firebase 가 이메일이 같은 계정을 합치는데, 믿는 쪽이 덜 믿는 쪽을
+    밀어낸다(Firebase 문서 Users: 구글은 `@gmail.com` 만 믿고, Apple 은 늘 믿는다). 학교 구글 계정(snu.ac.kr)을 쓰던 사람이 같은 이메일의 Apple 계정으로 들어오면 그 구글 로그인이 빠져서
+    웹과 안드로이드에서 못 들어온다. Apple 계정은 아이폰 앱에서만 쓸 수 있으니 로그인 화면이 그것을 먼저 알린다. 학교 계정 표시는 Google 계정에만 있다.
+  - Google: 웹뷰와 같은 까닭으로 시스템의 로그인 창(`ASWebAuthenticationSession`)을 띄운다. 구글 SDK 없이 OAuth 2.0 PKCE 로 id 토큰을 받고(`AuthPlugin.swift`·`GoogleLogin.swift`), 구글에는 이메일만
+    달라고 한다. 창을 열 때마다 iOS 가 `google.com` 으로 로그인해도 되는지 먼저 묻는다(시스템의 창이라 뺄 수 없다). `googleIosClientId` 가 없는 배포에서는 `loginWays()` 가 `['apple']` 만 준다.
+  - Apple: 아이폰의 Apple 로그인 창(`ASAuthorizationController`). id 토큰과 nonce 로 Firebase 에 들어간다. 같이 받은 코드(5분 동안 쓸 수 있다)는 메모리에만 둔다.
+  - 계정을 지우거나 가입을 그만두면 Apple 과의 연결도 끊는다(심사 지침 5.1.1). 코드가 있어야 해서 Apple 계정은 지우기 전에 늘 다시 로그인하고, 그 창을 닫으면 아무것도 지우지 않는다(`CANCELLED`).
+    끊기는 Firebase 의 `accounts:revokeToken` 을 바로 부른다(JS SDK 의 `revokeAccessToken` 은 웹에서 받은 토큰만 받는다. 값은 Firebase iOS SDK 와 같다). 실패해도 계정은 지운다.
+  - 아이폰 설정에서 이 앱과의 연결만 끊은 사람(법무 12/17): 화면이 앱을 열 때와 다시 앞으로 올 때 `appleCut()` 을 부른다. 끊겼으면(`getCredentialState` 가 revoked) 로그아웃하고 true 를 주니 화면이
+    까닭을 알린다. 저절로 지우지 않는다: 서버 자료는 남아 있고, 다시 로그인하면 쓰던 계정으로 들어와 계정 삭제를 누를 수 있다. 연결이 없어 모르면 그대로 둔다.
+  - 사용자가 할 일: ① Firebase 콘솔 > 프로젝트 설정 > 앱 추가 > iOS, 번들 ID `com.ttwizard.app`. 설정 파일(`GoogleService-Info.plist`)은 앱에 넣지 않는다 ② Google Cloud 콘솔 > API 및 서비스 >
+    사용자 인증 정보에 생긴 iOS 클라이언트 ID 를 GitHub 변수에 `googleIosClientId` 로 ③ 애플 개발자 사이트 > Keys 에서 Sign in with Apple 키 하나(앱 `com.ttwizard.app`) ④ Firebase 콘솔 > Authentication >
+    로그인 방법 > Apple 사용 설정: 서비스 ID 칸에 번들 ID, OAuth 코드 흐름에 팀 ID·키 ID·비공개 키(연결 끊기에 쓴다).
+  - 애플의 `Services ID` 는 등록하지 않는다. 웹에서 Apple 로그인을 할 때 드는 것이고, 2026-01-01 부터 한국 개발자는 새로 등록할 때 애플의 알림을 받을 서버 주소를 내야 한다(developer.apple.com/news, 2025-10-09).
+    우리에게는 서버가 없다. 서비스 ID 칸에 번들 ID 를 넣어 연결이 끊기는지는 폰에서 봐야 안다(`docs/app.md` '폰에서 볼 것'). 안 끊겨도 등록하지 않는다: 서버 자료를 지우고, 설정에서 직접 끊는 법
+    (https://support.apple.com/ko-kr/102571)을 알려 준다(애플 기술 문서 TN3194 의 대신하는 길, 법무 12/17). 앱 아이디에서 Sign In with Apple 을 켤 때 나오는 알림 주소 칸도 비워 둔다.
 - 에뮬레이터 시험 `tests/account_e2e.mjs` 는 결과를 `node:assert` 로 확인한다(update111): 같은 요청을 두 번 보내도·이미 친구여도 막히지 않고(`request` 가 먼저 내 요청을 본다),
   친구가 아닌 사람의 사본은 `NOT_FRIEND`, 숨긴 항목·메모·교수 이름·출발 지점·일정 장소는 친구에게 안 보인다.
 - 계정 삭제: 서버의 내 시간표·친구 사본·막은 목록·요청·찾는 열쇠·프로필(update138 때 남은 하루 요청 수도)을 지우고 번호는 '안 씀'으로 남긴 뒤 계정을 지운다.
@@ -317,7 +338,10 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   전에는 다 지운 뒤에 물어서 창을 닫으면 서버 자료만 없어지고 계정은 남았다). 지우는 데 오래 걸려 그래도 막히면 그때 한 번 더 묻고, 닫으면 `FAILED` 로 알린다(다시 누르면 이어서 지운다).
   기기 자료는 그대로. 내가 한 신고와 나를 신고한 것은 관리자가 처리하고 1년 뒤 지울 때까지 남는다(update138).
   남이 나를 막아 둔 기록(`blocks/{그 사람}/list/{내 uid}`, 차단한 때만)은 그 사람 자료라 남는다(계정이 지워져 누구인지 알 수 없는 번호). 지운 시간표의 '지움 표시'는 계정과 함께 지워진다.
-  앱 없이 메일로 청하면 개발자가 콘솔에서 그 메일의 인증 계정(Authentication > Users)과 위 문서를 손으로 지운다(관리용 키·서버는 쓰지 않는다).
+  앱 없이 메일로 청하면 개발자가 콘솔에서 그 메일의 인증 계정(Authentication > Users)과 위 문서를 손으로 지운다(관리용 키·서버는 쓰지 않는다). Apple 계정은 이메일이 없어서 `닉네임#번호` 로 찾는데,
+  그것은 친구도 아는 것이라 본인인지 확인한 다음에만 지운다(시행령 제46조①, 법무 12/17): 친구에게 보이지 않는 것 둘 이상(가입한 때, 시간표의 이름, 일정의 메모)을 적어 달라고 해서 서버 자료와 맞춰 본다.
+  맞으면 지우고 10일 안에 그 메일로 알린다. 안 맞으면 지우지 않고 까닭을 답한다. 그 메일 주소를 계정에 적어 두지 않는다.
+- 사고를 알릴 일이 생기면 Google 계정에는 한 사람씩 메일로, 이메일이 없는 Apple 계정에는 사이트에 30일 이상 올려서 알린다(법 제34조①, 시행령 제39조③). 앱의 공지만으로는 안 된다(법무 12/17).
 - 처리방침·이용 규칙·계정 삭제 안내(update116, 11/15 시행): `docs/legal/privacy.md`·`terms.md`·`delete-account.md` → https://archi142857.github.io/tt-wizard/privacy/ ·…/terms/ ·…/delete-account/
   (`scripts/legal_pages.py`). 로그인 카드의 '이용 규칙에 동의해요'가 …/terms/ 를, Play 데이터 보안의 계정 삭제 칸이 …/delete-account/ 를 쓴다.
   처리방침에 쓴 사실(11/15 백엔드 확인): Firebase 인증 기록에는 Google 메일·메일 확인 여부·uid·Google 계정 번호·이름·프로필 사진 주소·가입·마지막 로그인 때가 남는다

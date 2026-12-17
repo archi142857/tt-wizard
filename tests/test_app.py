@@ -306,6 +306,13 @@ def test_native_shim():
     assert "first = info.firstInstallTime == info.lastUpdateTime;" in shell and "private static Boolean firstRun = null;" in shell  # 업데이트한 사람은 아니다, 프로세스마다 한 답
     assert sh["notLink"] == "no link" and sh["none"] == ["undefined", "undefined"]
     assert (sh["old"], sh["oldSettings"], sh["failed"]) == ("UNSUPPORTED", "UNSUPPORTED", "FAILED")
+    # 로그인(TTWAuth, update111·209): 애플은 아이폰에만. 닫으면 null, 모르는 실패는 FAILED, 플러그인이 없으면 함수가 없다
+    a = r["auth"]
+    assert a["android"] == [{"idToken": "G", "email": "a@b.c", "name": "A"}, "undefined", "undefined", [["signIn", {"clientId": "ID"}], ["signOut", {}]]]
+    assert a["ios"] == [{"idToken": "G", "email": "", "name": ""}, {"idToken": "A", "nonce": "n", "code": "c"}, [["signIn", {"clientId": "ID"}], ["signInApple", {}]]]
+    assert a["closed"] == [None, None] and a["failed"] == [["OFFLINE", "FAILED"], ["NO_CONFIG", "FAILED"], ["FAILED", "FAILED"]]
+    assert a["cut"] == [[cut, [["appleState", {"user": "001.a"}]]] for cut in (True, False, False, False)]
+    assert a["none"] == ["undefined"] * 4
     # 공유 카드의 바로 보내기(TTWShare, update80): 곳 목록(아이콘은 data URL, 받는 것은 true 만), 링크는 글로·이미지는 base64 로 넘긴다.
     # 못 물으면 [](거절하지 않는다), 빈 글은 거절, iOS·옛 앱에는 함수가 없고, 메서드가 없으면 UNSUPPORTED, 그 앱이 없어졌으면 MISSING
     sr = r["share"]
@@ -486,19 +493,22 @@ def test_native_projects_match_config():
     # 시간표 링크로 앱 열기(Universal Links): 권한 파일이 앱 타깃 두 설정(Debug·Release)에 걸려 있다
     ent = plistlib.loads((IOS / "App" / "App.entitlements").read_bytes())
     assert ent == {"com.apple.developer.associated-domains": ["applinks:archi142857.github.io"],
-                   "com.apple.security.application-groups": ["group.com.ttwizard.app"]}  # 앱 그룹: 홈 화면 위젯과 나눠 쓰는 폴더(update207)
+                   "com.apple.security.application-groups": ["group.com.ttwizard.app"],  # 앱 그룹: 홈 화면 위젯과 나눠 쓰는 폴더(update207)
+                   "com.apple.developer.applesignin": ["Default"]}  # Apple 로그인(update209)
     assert pbx.count("CODE_SIGN_ENTITLEMENTS = App/App.entitlements;") == 2
     # 앱 안 플러그인(Swift): 컴파일 단계에 들고, 웹 화면이 뜨기 전에 등록하고, 이름이 안드로이드와 같다
-    for name, js in (("ImagePlugin", "TTWImage"), ("ShellPlugin", "TTWShell"), ("WidgetPlugin", "TTWWidget"), ("NotifyPlugin", "TTWNotify")):
+    for name, js in (("ImagePlugin", "TTWImage"), ("ShellPlugin", "TTWShell"), ("WidgetPlugin", "TTWWidget"), ("NotifyPlugin", "TTWNotify"), ("AuthPlugin", "TTWAuth")):
         assert pbx.count(f"{name}.swift in Sources") == 2, name  # 빌드 파일 + Sources 단계(프로젝트 파일 전체는 test_ios.py)
         assert f'public let jsName = "{js}"' in (IOS / "App" / f"{name}.swift").read_text(encoding="utf-8")
     privacy = plistlib.loads((IOS / "App" / "PrivacyInfo.xcprivacy").read_bytes())
-    # 의견 보내기 둘(로그인이 없는 지금). App Store 의 앱 개인정보 답과 같다(법무 12/17). 로그인이 들어가면 일곱
+    # App Store 의 앱 개인정보 답과 같은 여섯(법무 12/17): 로그인한 사람의 것 넷은 사람과 이어지고, 의견 보내기의 둘은 이어지지 않는다.
+    # 이름은 없다: 아이폰 앱은 애플에도 구글에도 이름을 달라고 하지 않는다
     head = "NSPrivacyCollectedDataType"
     kinds = {k[head][len(head):]: [p[len(head + "Purpose"):] for p in k[head + "Purposes"]] for k in privacy["NSPrivacyCollectedDataTypes"]}
-    assert kinds == {"CustomerSupport": ["AppFunctionality"], "OtherDiagnosticData": ["AppFunctionality", "Analytics"]}
-    assert not any(k[head + "Linked"] or k[head + "Tracking"] for k in privacy["NSPrivacyCollectedDataTypes"])
-    assert privacy["NSPrivacyTracking"] is False and "AuthPlugin" not in (IOS / "App" / "SceneDelegate.swift").read_text(encoding="utf-8")
+    linked = {k[head][len(head):] for k in privacy["NSPrivacyCollectedDataTypes"] if k[head + "Linked"]}
+    assert linked == {"EmailAddress", "UserID", "Contacts", "OtherUserContent"}
+    assert kinds == {**{k: ["AppFunctionality"] for k in (*linked, "CustomerSupport")}, "OtherDiagnosticData": ["AppFunctionality", "Analytics"]}
+    assert privacy["NSPrivacyTracking"] is False and not any(k[head + "Tracking"] for k in privacy["NSPrivacyCollectedDataTypes"])
     assert privacy["NSPrivacyAccessedAPITypes"][0]["NSPrivacyAccessedAPITypeReasons"] == ["CA92.1"]
     assert pbx.count("PrivacyInfo.xcprivacy in Resources") == 4  # 빌드 파일 + Resources 단계. 앱의 것과 위젯의 것
     swift = (IOS / "App" / "SceneDelegate.swift").read_text(encoding="utf-8")

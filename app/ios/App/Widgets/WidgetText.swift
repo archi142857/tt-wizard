@@ -120,6 +120,47 @@ enum WidgetText {
         return "외 \(count)개"
     }
 
+    // MARK: 주간 시간표의 칸
+
+    /// 칸의 글을 줄로 나눈다: 줄에 드는 낱말은 통째로 두고, 줄보다 긴 낱말만 글자 사이에서 나눈다(디자인 규칙 '좁은 격자').
+    /// 다 안 들어가면 마지막 줄 끝에 …. 그러면 두 글자도 안 남는 좁은 칸에는 … 없이 들어가는 데까지만 두고, 낱말은 중간에서 끊지 않는다('학 II' 가 '학 I' 로 읽히지 않게)
+    static func rows(_ text: String, _ count: Int, _ fits: (String) -> Bool) -> [String] {
+        var words = text.split(separator: " ").map { String($0) }
+        var out: [String] = []
+        while !words.isEmpty {
+            let rest = words.joined(separator: " ")
+            if fits(rest) { return out + [rest] }
+            let last = out.count + 1 >= count
+            if last {
+                let short = head(rest, { fits($0 + "…") }).trimmingCharacters(in: .whitespaces)
+                if short.count > 1 { return out + [short + "…"] }
+            }
+            var row = ""
+            while let word = words.first, fits(row.isEmpty ? word : "\(row) \(word)") {
+                row = row.isEmpty ? word : "\(row) \(word)"
+                words.removeFirst()
+            }
+            if row.isEmpty {
+                row = head(words[0], fits)
+                words[0].removeFirst(row.count)
+                if words[0].isEmpty { words.removeFirst() }
+            }
+            out.append(row)
+            if last { return out }
+        }
+        return out
+    }
+
+    /// 한 줄에 드는 앞 글자들(적어도 한 글자)
+    private static func head(_ text: String, _ fits: (String) -> Bool) -> String {
+        var out = ""
+        for letter in text {
+            if !out.isEmpty && !fits(out + String(letter)) { break }
+            out.append(letter)
+        }
+        return out
+    }
+
     // MARK: 화면 읽기(VoiceOver)
 
     /// '09:30 생명과학 1 26동 104호'

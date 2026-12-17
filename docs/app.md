@@ -32,6 +32,7 @@ app/
 - 앱 안 플러그인(이 앱에만 있는 네이티브 코드): `TTWImage`(시간표 이미지 공유·저장, 안드로이드 `ImagePlugin.java`·iOS `ImagePlugin.swift`),
   `TTWShell`(링크 공유·앱 설정 열기, `ShellPlugin.java`·`ShellPlugin.swift`), `TTWWidget`(홈 화면 위젯 자료, `WidgetPlugin.java`·`WidgetPlugin.swift`. 아래 '홈 화면 위젯'),
   `TTWNotify`(폰 알림, `NotifyPlugin.java`·`NotifyPlugin.swift`. 아래 '폰 알림'),
+  `TTWAuth`(로그인, `AuthPlugin.java`·`AuthPlugin.swift`. `docs/account.md` '앱 안 로그인'),
   `TTWShare`(공유 카드의 바로 보내기: 카카오톡·인스타·문자, 안드로이드 `SharePlugin.java`. 아래 '공유 카드의 바로 보내기').
   안드로이드는 앱 화면 `AppActivity`(update108 전 이름 `MainActivity`)가, iOS 는 `MainViewController`(`SceneDelegate.swift`)가 등록한다.
   화면은 이것들을 직접 부르지 않고 `native.js` 의 `TTW_APP` 으로 쓴다.
@@ -151,7 +152,7 @@ Mac 없이 올린다. `ios-release` 워크플로(`.github/workflows/ios-release.
 2. **GitHub 환경 `app-store`**(사용자): 저장소 → Settings → Environments. 배포 브랜치를 `main` 하나로 좁히고, 환경 비밀값 셋을 넣는다: `ASC_KEY_ID`(Key ID),
    `ASC_ISSUER_ID`(Issuer ID), `ASC_KEY_P8`(키 파일의 글 전부). 저장소 비밀값이 아니라 환경 비밀값이어야 다른 워크플로와 브랜치가 읽지 못한다.
    승인할 사람(Required reviewers)은 켜지 않는다: 환경을 쓰는 작업이 둘이라 한 번 돌릴 때 두 번 묻는다.
-3. **앱 아이디의 기능**(사용자, 애플 개발자 사이트 → Certificates, Identifiers & Profiles → Identifiers): 앱 `com.ttwizard.app` 에 Associated Domains.
+3. **앱 아이디의 기능**(사용자, 애플 개발자 사이트 → Certificates, Identifiers & Profiles → Identifiers): 앱 `com.ttwizard.app` 에 Associated Domains 와 Sign In with Apple.
    위젯을 넣은 판부터는 App Group `group.com.ttwizard.app` 을 만들어 앱과 위젯 `com.ttwizard.app.widgets` 둘에 건다.
    꺼져 있으면 아래 4 의 'Sign and look inside' 가 어느 권한이 빠졌는지 알리고 멈춘다.
 4. **돌리기**: 작업이 셋이다. `lock`(열쇠가 있는 환경)이 비밀값이 다 있는지 보고 앱 묶음을 잠글 자물쇠를 만든다.
@@ -243,7 +244,7 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 | 시스템 바·안전 영역 | Capacitor 8 SystemBars(`insetsHandling: css`): 안드로이드 15 의 edge-to-edge 에서 `env(safe-area-inset-*)` 가 맞게 나온다. 옛 웹뷰(140 미만)는 `--safe-area-inset-*` 변수로 준다 |
 | 예측 뒤로 가기(안드로이드 13+) | `AndroidManifest.xml` `enableOnBackInvokedCallback` |
 | 지도 바탕 | 타일을 쓰지 않고 우리 자료(`data/basemap.json`)로 그린다(10/1, `docs/basemap.md`). 앱은 앱에 넣은 것만 쓴다(`native.js` `BUNDLED_ONLY`). OSM 타일용 User-Agent 꼬리표(`appendUserAgent`)는 뗐다 |
-| iOS 개인정보 매니페스트 | 앱과 위젯에 하나씩(`App/PrivacyInfo.xcprivacy`, `Widgets/PrivacyInfo.xcprivacy`). 둘 다 추적 없음. 앱은 UserDefaults `CA92.1`(폰 알림 설정)과 모으는 것 둘: 고객 지원(의견 보내기의 글), 기타 진단 데이터(의견에 붙는 앱 판과 기기 정보). 위젯은 아무것도 모으지 않는다. App Store 의 앱 개인정보 답과 같아야 하고, 로그인이 들어가면 일곱이 된다(이메일, 사용자 ID, 기타 사용자 콘텐츠, 이름, 연락처를 더한다. 법무 12/17) |
+| iOS 개인정보 매니페스트 | 앱과 위젯에 하나씩(`App/PrivacyInfo.xcprivacy`, `Widgets/PrivacyInfo.xcprivacy`). 둘 다 추적 없음. 앱은 UserDefaults `CA92.1`(폰 알림 설정)과 모으는 것 여섯(법무 12/17): 로그인한 사람의 이메일(Google 계정만), 사용자 ID, 연락처(애플의 정의로 친구 목록), 기타 사용자 콘텐츠, 그리고 사람과 이어지지 않는 고객 지원(의견 보내기의 글), 기타 진단 데이터(의견에 붙는 앱 판과 기기 정보). 위젯은 아무것도 모으지 않는다. App Store 의 앱 개인정보 답과 같아야 한다 |
 | iOS 수출 규정 질문 생략 | `Info.plist` `ITSAppUsesNonExemptEncryption = false`(HTTPS 만 쓴다) |
 | 한국어 시스템 문구(인앱 Safari 의 '완료' 등) | `CFBundleDevelopmentRegion = ko` |
 
@@ -563,6 +564,9 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   - 한 장은 40만 화소까지다. 위젯 그림에는 넘으면 통째로 안 나오는 한도가 있고(기기마다 다르고, 알려진 낮은 값이 718,080) 출처 글은 그림에 넣지 않고 위젯이 얹는다.
 - **색조와 스탠바이**: 홈 화면을 색조나 투명으로 꾸미면 시스템이 바탕을 빼고 글을 한 색으로 칠한다(`Ink.plain`). 지도는 제 색 그대로 둔다. 스탠바이는 검은 바탕이라 다크 한 벌을 쓴다.
 - **글자 크기**: 기기 글자 크기를 따르되 0.85~1.3배까지다.
+- **주간 시간표의 칸**(update209): 글의 줄을 `WidgetText.rows` 가 글자 폭을 재어 나눈다. SwiftUI 에 맡긴 첫 그림(12/17)에서는 겹친 수업의 반 칸에 `…` 만 남았고, 칸이 `Link` 안이라 둘째 줄이 가운데로 밀렸다.
+  세 글자가 안 들어가는 칸은 좌우 여백을 1.5 로 줄이고 줄을 모두 과목명에 쓴다. 강의실은 0.85배까지 줄여 보고, 그래도 안 들어가면 건물만 둔다(잘린 호는 다른 호로 읽힌다).
+  시각 선은 칸 뒤에 긋지 않는다(색조로 꾸민 홈 화면에서는 칸이 비쳐서 선이 글을 지나간다).
 - **누르면**: 안드로이드와 같은 주소를 `widgetURL` 과 `Link` 로 앱에 넘기고, 앱 연결의 `launchUrl`·`ttw:open-url` 로 화면에 간다.
 - **고르는 화면**: 보일 수업이 있으면 제 시간표, 없으면 지어낸 보기. 동선 지도의 보기 그림은 안드로이드 미리 보기와 같은 길이고 `python scripts/ios_widget_art.py` 가 `Widgets/Assets.xcassets` 에 만든다(`--check` 를 시험이 돌린다).
 - **같은 셈이 두 벌이다. 고치면 둘 다 고친다.**
@@ -686,7 +690,6 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 - **설정**: `TTW_APP.notify` 의 약속은 안드로이드와 같다(`NotifyPlugin.swift`). 아이폰에는 알림 종류마다 끄는 설정이 없어서 `state()` 의 `channels` 는 늘 켜짐이다. 값은 이 기기의 UserDefaults 에만 둔다(`CA92.1`).
 - **잠금 화면**: 미리 보기를 가린 사람에게는 `곧 출발 시각`, `수강편람 소식`만 보인다(알림 분류의 `hiddenPreviewsBodyPlaceholder`). 앱을 쓰고 있을 때 온 알림도 보인다.
 - **누르면**: 알림에 적은 주소를 위젯과 같은 길로 연다(`Notifier.open`). 앱이 꺼져 있었으면 같은 누름이 두 길로 와서 한 번만 연다.
-- 화면의 알림 설정은 아직 안드로이드에서만 보인다(`web/js/app.js` 의 `notifyApi`). 아이폰에서도 열어 달라고 프론트엔드에 적는다.
 
 ### 계절 아이콘 (안드로이드, update108)
 
@@ -920,6 +923,10 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 7. 캘린더 파일: `더 보기`의 공유 시트에서 캘린더에 넣을 길이 있는지. 캘린더 앱이 공유 시트에 안 나온다는 사용자 글이 있다. 없으면 '파일에 저장'한 뒤 파일 앱에서 눌러 넣는 길을 안내하거나 다른 방법을 찾는다.
 8. 링크: 문자나 카카오톡에서 받은 시간표 링크가 앱으로 열리는지(`apple-app-site-association` 을 올린 뒤).
 9. 의견 보내기가 되는지(앱의 출처 `capacitor://localhost` 를 서버가 받는 것은 12/17 에 확인했다).
+10. 로그인(화면이 붙고 `docs/account.md` '아이폰 앱의 로그인'의 콘솔 일을 마친 뒤): Google 로 들어가면 웹과 같은 시간표가 오는지, 창을 닫으면 아무 일 없는지, 로그아웃 뒤 다른 계정을 고를 수 있는지,
+    앱을 껐다 켜도 로그인이 남는지. Apple 로 들어가면 이름과 이메일을 묻지 않는지, 콘솔의 사용자 목록에 이메일이 비어 있는지, 같은 이메일의 Google 계정이 그대로 남는지.
+    Apple 계정을 지울 때 로그인 창이 한 번 더 뜨는지, 지운 뒤 설정 > Apple 계정 > `Apple로 로그인`에서 TT Wizard 가 없어졌는지(Firebase 의 서비스 ID 칸에 번들 ID 를 넣은 것이 맞는지 여기서 안다).
+    로그인한 채로 그 설정에서 TT Wizard 의 연결을 끊고 앱을 다시 열면 로그아웃되고 까닭이 나오는지, 다시 로그인하면 시간표가 그대로인지.
 
 ## 확인한 것 (10/1)
 

@@ -400,7 +400,7 @@ def export_notify(data: Path, out: Path, semesters: list, today: str | None = No
     return notify
 
 
-FIREBASE_KEYS = ("apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId", "googleClientId")
+FIREBASE_KEYS = ("apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId", "googleClientId", "googleIosClientId")
 
 
 def _config_object(raw: str) -> str | None:
@@ -471,10 +471,14 @@ def write_firebase_config(raw: str | None, path: Path) -> bool:
         cfg = config_by_keys(raw)  # 쉼표가 빠졌거나 둥근 따옴표(“ ”)여도 아는 열쇠의 값만 하나씩(update114)
     if not cfg.get("apiKey") or not cfg.get("projectId"):
         return False
+    named = config_by_keys(raw)  # 중괄호 밖에 둔 것도 열쇠 이름이 있으면 그 값. 클라이언트 ID 가 웹 것과 아이폰 것 둘이라 꼴로만 찾으면 뒤바뀐다(update209)
+    for k in ("googleClientId", "googleIosClientId"):
+        if not cfg.get(k) and named.get(k):
+            cfg[k] = named[k]
     if not cfg.get("googleClientId"):
-        m = re.search(r"\b(\d+-[0-9a-z]+\.apps\.googleusercontent\.com)\b", raw)
-        if m:
-            cfg["googleClientId"] = m.group(1)
+        ids = [i for i in re.findall(r"\b(\d+-[0-9a-z]+\.apps\.googleusercontent\.com)\b", raw) if i != cfg.get("googleIosClientId")]
+        if ids:
+            cfg["googleClientId"] = ids[0]
     keep = {k: str(cfg[k]) for k in FIREBASE_KEYS if cfg.get(k)}
     path.write_text("// 배포 때 export_web.py 가 GitHub 변수 FIREBASE_WEB_CONFIG 로 쓴 파일(저장소에는 null)\n"
                     f"export default {json.dumps(keep, ensure_ascii=False)};\n", encoding="utf-8")

@@ -117,6 +117,9 @@ jobs:
       - name: Sync iOS project
         working-directory: app
         run: npx cap sync ios
+      - name: Apple logo for the sign-in button
+        # 로고는 저장소에 두지 않고 아이폰 앱을 지을 때만 애플에서 받는다(update209. 허락의 조건은 그 파일 머리에)
+        run: python scripts/ios_logo.py
       - name: Build for iOS Simulator (no signing)
         working-directory: app/ios/App
         run: |

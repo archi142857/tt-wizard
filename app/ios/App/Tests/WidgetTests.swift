@@ -326,6 +326,27 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(WidgetData.rowsToShow([], 500, 3, withMore: 2), 0..<0)
     }
 
+    /// 주간 시간표의 칸: 줄에 드는 낱말은 통째로, 긴 낱말만 글자 사이에서. 넘치면 …, 두 글자도 안 남으면 … 없이
+    func testCellRows() {
+        func rows(_ text: String, _ count: Int, _ width: Int) -> [String] {
+            return WidgetText.rows(text, count) { $0.count <= width }
+        }
+        XCTAssertEqual(rows("생명과학 1", 1, 6), ["생명과학 1"])
+        XCTAssertEqual(rows("대학 글쓰기\u{00A0}1", 2, 5), ["대학", "글쓰기\u{00A0}1"])
+        XCTAssertEqual(rows("과학과 기술 글쓰기", 2, 6), ["과학과 기술", "글쓰기"])
+        XCTAssertEqual(rows("대학 글쓰기 1", 1, 5), ["대학 글…"])
+        XCTAssertEqual(rows("인공지능을 위한 선형대수학", 2, 5), ["인공지능을", "위한 선…"])
+        XCTAssertEqual(rows("생물학실험", 3, 2), ["생물", "학실", "험"])
+        XCTAssertEqual(rows("생명과학 1", 2, 2), ["생명", "과학"])
+        XCTAssertEqual(rows("생명과학 1", 4, 2), ["생명", "과학", "1"])
+        XCTAssertEqual(rows("세포생물학 II", 1, 1), ["세"])
+        XCTAssertEqual(rows("세포생물학 II", 3, 2), ["세포", "생물", "학"])
+        XCTAssertEqual(rows("물학 II", 1, 4), ["물학…"])
+        XCTAssertEqual(rows("학 II", 1, 3), ["학"]) // '학 I' 이 아니다
+        XCTAssertEqual(rows("법 과학", 2, 0), ["법", "과"]) // 한 글자도 안 들어가는 칸에서도 끝난다
+        XCTAssertEqual(rows("", 2, 5), [])
+    }
+
     // MARK: 알림
 
     /// 예약할 수 있는 것은 64개까지라 앞에서부터 56개. 이름이 다 다르고 지금 뒤의 것만

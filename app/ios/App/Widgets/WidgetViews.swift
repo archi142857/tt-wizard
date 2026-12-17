@@ -417,6 +417,7 @@ struct TodayRow: View {
             }
             .fixedSize()
         }
+        .multilineTextAlignment(.leading) // Link 안의 글은 그냥 두면 가운데로 맞춘다
         .padding(.leading, 12)
         .overlay(alignment: .leading) {
             RoundedRectangle(cornerRadius: 2)
@@ -492,6 +493,8 @@ struct WeekCells: View {
     let width: CGFloat
     let height: CGFloat
 
+    @Environment(\.displayScale) private var displayScale
+
     private var grid: WidgetData.WeekGrid {
         return WidgetData.WeekGrid(term, width: Double(width), height: Double(height), font: Double(look.f))
     }
@@ -515,8 +518,11 @@ struct WeekCells: View {
             ForEach(0..<g.days, id: \.self) { day in
                 letter(g, day, today)
             }
-            ForEach(g.hours.0...g.hours.1, id: \.self) { hour in
-                hourLine(g, hour)
+            hourLines(g)
+                .fill(look.ink.line)
+                .accessibilityHidden(true)
+            ForEach(g.hours.0..<g.hours.1, id: \.self) { hour in
+                hourLabel(g, hour)
             }
             ForEach(0..<g.days, id: \.self) { day in
                 WeekDay(look: look, byCls: byCls, term: term, day: day, grid: g)
@@ -542,23 +548,36 @@ struct WeekCells: View {
             .accessibilityHidden(true)
     }
 
-    private func hourLine(_ g: WidgetData.WeekGrid, _ hour: Int) -> some View {
-        let y = CGFloat(g.y(hour * 60))
-        return ZStack(alignment: .topLeading) {
-            look.ink.line
-                .frame(width: max(0, width - CGFloat(g.gutter)), height: 0.75)
-                .padding(.leading, CGFloat(g.gutter))
-            if hour < g.hours.1 {
-                Text(String(hour))
-                    .font(look.font(8.5))
-                    .foregroundStyle(look.ink.text3)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .frame(width: CGFloat(g.gutter) - 3, alignment: .trailing)
+    private func hourLabel(_ g: WidgetData.WeekGrid, _ hour: Int) -> some View {
+        Text(String(hour))
+            .font(look.font(8.5))
+            .foregroundStyle(look.ink.text3)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(width: CGFloat(g.gutter) - 3, alignment: .trailing)
+            .padding(.top, CGFloat(g.y(hour * 60)))
+            .accessibilityHidden(true)
+    }
+
+    /// 시각 선(0.75, 화소에 맞춘다). 칸 뒤에는 긋지 않는다: 색조로 꾸민 홈 화면에서는 칸이 비쳐서 선이 글을 지나간다
+    private func hourLines(_ g: WidgetData.WeekGrid) -> Path {
+        let cells = (0..<g.days).flatMap { day -> [CGRect] in
+            let lessons = term.days[day]
+            let lanes = WidgetData.lanes(lessons)
+            return lessons.indices.map { i in g.box(day, lessons[i], lanes[i]) }
+        }.sorted { $0.minX < $1.minX }
+        let thick = max(1, (0.75 * displayScale).rounded()) / displayScale
+        var path = Path()
+        for hour in g.hours.0...g.hours.1 {
+            let y = min((CGFloat(g.y(hour * 60)) * displayScale).rounded() / displayScale, height - thick)
+            var x = CGFloat(g.gutter)
+            for cell in cells where cell.minY + 2 < y && y + 2 < cell.maxY {
+                if x < cell.minX { path.addRect(CGRect(x: x, y: y, width: cell.minX - x, height: thick)) }
+                x = max(x, cell.maxX)
             }
+            if x < width { path.addRect(CGRect(x: x, y: y, width: width - x, height: thick)) }
         }
-        .padding(.top, min(y, height - 0.75))
-        .accessibilityHidden(true)
+        return path
     }
 
     /// 지금 줄: 오늘 열 너비의 붉은 2 굵기, 위아래로 바탕색 1씩
@@ -598,46 +617,75 @@ struct WeekDay: View {
     }
 }
 
-/// 칸 하나: 과목명(들어가는 만큼 줄), 자리가 남으면 강의실
+/// 칸 하나: 과목명(들어가는 만큼 줄), 자리가 남으면 강의실.
+/// 줄은 여기서 재어 나눈다: Text 에 맡기면 겹친 수업의 반 칸에는 … 만 남고, 강의실은 호가 잘려 다른 호로 읽힌다
 struct WeekCell: View {
     let look: Look
     let lesson: WidgetData.Lesson
     let ink: Ink.Cell
     let size: CGSize
 
-    private let pad: CGFloat = 3
+    private struct Page {
+        var side: CGFloat = 3
+        var name: [String] = []
+        var place: String = ""
+        var small: CGFloat = 8.5 // 강의실의 글자 크기
+    }
 
     var body: some View {
-        let points = 9.5 * look.f
-        let inner = size.height - 2 * pad
-        let lines = max(1, Int(inner / (points * 1.2)))
-        let withPlace = !lesson.place.isEmpty && lines >= 2
+        let p = page
         VStack(alignment: .leading, spacing: 1.5) {
-            if inner >= points * 0.9 && size.width > 2 * pad + 4 {
-                Text(glued(points))
+            if !p.name.isEmpty {
+                Text(p.name.joined(separator: "\n"))
                     .font(look.font(9.5, .bold))
                     .foregroundStyle(ink.name)
-                    .lineLimit(withPlace ? lines - 1 : lines)
-                if withPlace {
-                    Text(lesson.place)
-                        .font(look.font(8.5))
-                        .foregroundStyle(ink.place)
-                        .lineLimit(1)
-                }
+                    .lineLimit(p.name.count)
+                    .fixedSize()
+            }
+            if !p.place.isEmpty {
+                Text(p.place)
+                    .font(look.font(p.small))
+                    .foregroundStyle(ink.place)
+                    .lineLimit(1)
+                    .fixedSize()
             }
         }
-        .padding(pad)
+        .multilineTextAlignment(.leading) // Link 안의 글은 그냥 두면 가운데로 맞춘다
+        .padding(.horizontal, p.side)
+        .padding(.vertical, 3)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(ink.fill)
         .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
     }
 
-    private func glued(_ points: CGFloat) -> String {
-        let width = size.width - 2 * pad
-        let font = UIFont.systemFont(ofSize: points, weight: .bold)
-        return WidgetData.glueTail(lesson.name) { text in
-            (text as NSString).size(withAttributes: [.font: font]).width <= width - 1
+    private var page: Page {
+        let points = 9.5 * look.f
+        let narrow = size.width < 3 * points + 6 // 세 글자가 안 들어가는 칸: 여백을 줄이고 줄을 모두 과목명에 쓴다
+        var p = Page()
+        if narrow { p.side = 1.5 }
+        let width = size.width - 2 * p.side
+        let height = size.height - 6
+        guard width > 4, height >= points * 0.9 else { return p }
+        let lines = max(1, Int(height / (points * 1.2)))
+        let hold = !narrow && !lesson.place.isEmpty && lines > 1 ? 1 : 0 // 강의실 몫의 줄
+        let bold = UIFont.systemFont(ofSize: points, weight: .bold)
+        let fits: (String) -> Bool = { measure($0, bold) <= width }
+        p.name = WidgetText.rows(WidgetData.glueTail(lesson.name, fits), lines - hold, fits)
+        guard !lesson.place.isEmpty, p.name.count < lines else { return p }
+        // 강의실은 조금 모자라면 0.85배까지 줄이고, 그래도 안 들어가면 건물만
+        let regular = UIFont.systemFont(ofSize: p.small * look.f)
+        let choices = [lesson.place, WidgetData.buildingPart(lesson.place)]
+        if let text = choices.first(where: { measure($0, regular) * 0.85 <= width }) {
+            p.place = text
+            p.small *= min(1, width / max(1, measure(text, regular)))
+        } else {
+            p.place = WidgetText.rows(lesson.place, 1, { measure($0, regular) <= width }).first ?? ""
         }
+        return p
+    }
+
+    private func measure(_ text: String, _ font: UIFont) -> CGFloat {
+        return (text as NSString).size(withAttributes: [.font: font]).width
     }
 }
 

@@ -42,8 +42,8 @@ function fakeIndexedDB() {
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
-  loading = false, maps = null, worker = "ok", store = {}, campus = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null } = {}) {
-  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], share: [], opened: [], widget: [], maps: [], workers: [], update: [] };
+  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null } = {}) {
+  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], workers: [], update: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
   const ready = []; // 문서를 다 읽었을 때(DOMContentLoaded) 부를 것들
@@ -91,6 +91,11 @@ function setup({ native = true, http = null, online = true, platform = "android"
           openSettings: (opts) => { calls.shell.push(["openSettings", opts]); return shellError ? reject(shellError) : Promise.resolve(); },
           ...(launchMethod ? { launch: (opts) => { calls.shell.push(["launch", opts]); return launchError ? reject(launchError) : Promise.resolve({ firstRun }); } } : {}),
         } } : {}),
+        ...(auth ? { TTWAuth: Object.fromEntries(["signIn", "signInApple", "appleState", "signOut"].map((m) => [m, (opts) => {
+          calls.auth.push([m, opts]);
+          const a = auth[m];
+          return typeof a === "string" ? reject(a) : Promise.resolve(a);
+        }])) } : {}),
         ...(update ? { TTWUpdate: {
           state: () => { calls.update.push("state"); return Promise.resolve({ ...update }); },
           start: () => { calls.update.push("start"); return Promise.resolve({ ...update, status: "pending", result: "accepted" }); },
@@ -371,6 +376,34 @@ const out = {};
     oldSettings: await old.win.TTW_APP.openSettings().then(() => "ok", (e) => e.code),
     failed: await failed.win.TTW_APP.shareLink({ url: "https://a.example/" }).then(() => "ok", (e) => e.code),
   };
+}
+
+// 로그인(TTWAuth, update111·209): 구글은 두 앱, 애플은 아이폰에만. 닫으면 null, 실패는 code 그대로(모르는 것은 FAILED), 플러그인이 없으면 함수가 없다
+{
+  const done = { signIn: { idToken: "G" }, signInApple: { idToken: "A", nonce: "n", code: "c" }, signOut: {} };
+  const fails = (p) => p.then(() => "ok", (e) => e.code);
+  const android = setup({ auth: { ...done, signIn: { idToken: "G", email: "a@b.c", name: "A" } } }), A = android.win.TTW_APP;
+  const ios = setup({ platform: "ios", auth: done }), I = ios.win.TTW_APP;
+  const google = await A.googleSignIn({ clientId: "ID" });
+  await A.googleSignOut();
+  out.auth = {
+    android: [google, typeof A.appleSignIn, typeof A.appleCut, android.calls.auth],
+    ios: [await I.googleSignIn({ clientId: "ID" }), await I.appleSignIn(), ios.calls.auth],
+    failed: [],
+  };
+  const closed = setup({ platform: "ios", auth: { signIn: { cancelled: true }, signInApple: { cancelled: true } } }).win.TTW_APP;
+  out.auth.closed = [await closed.googleSignIn({ clientId: "ID" }), await closed.appleSignIn()];
+  for (const code of ["OFFLINE", "NO_CONFIG", "SOMETHING"]) {
+    const T = setup({ platform: "ios", auth: { signIn: code, signInApple: code } }).win.TTW_APP;
+    out.auth.failed.push([await fails(T.googleSignIn({ clientId: "ID" })), await fails(T.appleSignIn())]);
+  }
+  out.auth.cut = []; // 아이폰 설정에서 연결을 끊었나: 모르면 아니라고 본다
+  for (const appleState of [{ cut: true }, { cut: false }, {}, "FAILED"]) {
+    const T = setup({ platform: "ios", auth: { appleState } });
+    out.auth.cut.push([await T.win.TTW_APP.appleCut("001.a"), T.calls.auth]);
+  }
+  const none = setup({ platform: "ios" }).win.TTW_APP;
+  out.auth.none = [typeof none.googleSignIn, typeof none.appleSignIn, typeof none.appleCut, typeof none.googleSignOut];
 }
 
 // 설치 뒤 첫 실행(TTWShell.launch, update167): 켤 때 한 번 묻고 플러그인 답 그대로. 메서드가 없는 옛 앱, 못 물음, 플러그인 없음(iOS 옛 앱)은 false

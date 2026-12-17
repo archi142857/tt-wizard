@@ -1,0 +1,199 @@
+// tests/test_account.py 가 부른다: 로그인 두 가지(구글, 아이폰 앱의 애플, update209)를 가짜 Firebase 와 가짜 앱(TTW_APP)으로 돌려 JSON 으로 찍는다.
+// 무엇이 어떤 차례로 일어났는지를 log 에 적는다: 로그인 창(apple·google), Firebase 에 들어가기(in)·다시 확인(again), 애플과의 연결 끊기(revoke)와 끊겼는지 묻기(state), 계정 지우기(delete)
+import * as account from "../web/js/account.js";
+
+const CONFIG = { apiKey: "k", projectId: "p", googleClientId: "web-id", googleIosClientId: "ios-id" };
+const docs = new Map(); // 'users/u1' → 자료
+const stored = new Map(); // 기기 저장소(localStorage)
+let log = [];
+let options = null; // Firebase 에 넘긴 설정
+let person = null; // 다음에 로그인하는 사람
+let age = 0; // 로그인한 지(ms)
+let wrong = {}; // 일부러 낼 잘못 { window, firebase, revoke, recent, state }
+let cut = false; // 아이폰 설정에서 애플 연결을 끊었나
+let codes = 0;
+
+const auth = { currentUser: null };
+const listeners = new Set();
+const setUser = (u) => { auth.currentUser = u; for (const cb of listeners) cb(u); };
+const bad = (code) => Object.assign(new Error(code), { code });
+const user = (p) => ({ ...p, getIdToken: async () => `id-${p.uid}`, getIdTokenResult: async () => ({ authTime: new Date(Date.now() - age).toUTCString() }) });
+const authM = {
+  getAuth: () => auth,
+  GoogleAuthProvider: class { static credential(t) { return { "google.com": t }; } },
+  OAuthProvider: class { constructor(id) { this.id = id; } credential(o) { return { [this.id]: o }; } },
+  signInWithCredential: async (a, cred) => { log.push(["in", cred]); if (wrong.firebase) throw bad(wrong.firebase); setUser(user(person)); return { user: auth.currentUser }; },
+  reauthenticateWithCredential: async (u, cred) => { log.push(["again", cred]); return { user: u }; },
+  onAuthStateChanged: (a, cb) => { listeners.add(cb); cb(auth.currentUser); return () => listeners.delete(cb); },
+  signOut: async () => setUser(null),
+  deleteUser: async (u) => {
+    if (wrong.recent) { wrong.recent = false; log.push(["old login"]); throw bad("auth/requires-recent-login"); }
+    log.push(["delete", u.uid]);
+    setUser(null);
+  },
+};
+const rows = (path, test = () => true) => ({ docs: [...docs.entries()].filter(([k, v]) => k.startsWith(`${path}/`) && !k.slice(path.length + 1).includes("/") && test(v))
+  .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })) });
+const fsM = {
+  getFirestore: () => ({}),
+  doc: (db, ...p) => ({ path: p.join("/") }),
+  collection: (db, ...p) => ({ path: p.join("/") }),
+  where: (field, op, value) => (d) => d[field] === value,
+  query: (col, test) => ({ ...col, test }),
+  getDocFromServer: async (ref) => { const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => d }; },
+  getDocsFromServer: async (q) => rows(q.path, q.test),
+  setDoc: async (ref, data, opts) => { docs.set(ref.path, opts && opts.merge ? { ...(docs.get(ref.path) || {}), ...data } : data); },
+  writeBatch: () => { const ops = []; return { set: (r, d, o) => ops.push(() => fsM.setDoc(r, d, o)), delete: (r) => ops.push(() => docs.delete(r.path)), commit: async () => { for (const f of ops) await f(); } }; },
+  serverTimestamp: () => ({ ts: true }),
+};
+
+globalThis.localStorage = { getItem: (k) => (stored.has(k) ? stored.get(k) : null), setItem: (k, v) => stored.set(k, String(v)), removeItem: (k) => stored.delete(k) };
+globalThis.fetch = async (url, o) => {
+  log.push(["revoke", url, JSON.parse(o.body)]);
+  if (wrong.ask) { cut = true; log.push(["cut", await account.appleCut()]); } // 지우는 사이에 화면이 물었다
+  if (wrong.revoke === "offline") throw new TypeError("Failed to fetch");
+  return { ok: wrong.revoke !== "refused" };
+};
+/** 이 기기: 'web' | 'android' | 'ios' */
+function device(platform, config = CONFIG) {
+  delete globalThis.Capacitor;
+  delete globalThis.TTW_APP;
+  if (platform !== "web") {
+    globalThis.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform };
+    globalThis.TTW_APP = { googleSignOut: async () => true,
+      googleSignIn: async ({ clientId }) => { log.push(["google", clientId]); if (wrong.window === "closed") return null; if (wrong.window) throw bad(wrong.window); return { idToken: "G" }; } };
+    if (platform === "ios") {
+      globalThis.TTW_APP.appleSignIn = async () => {
+        log.push(["apple"]);
+        if (wrong.window === "closed") return null;
+        if (wrong.window) throw bad(wrong.window);
+        codes += 1;
+        return { idToken: "A", nonce: "raw", code: `code${codes}` };
+      };
+      globalThis.TTW_APP.appleCut = async (user) => { log.push(["state", user]); if (wrong.state) throw bad("OFFLINE"); return cut; };
+    }
+  }
+  log = [];
+  wrong = {};
+  cut = false;
+  age = 0;
+  setUser(null);
+  account.configure({ config, connect: async () => {}, sdk: { app: { initializeApp: (o) => { options = o; return {}; } }, auth: authM, firestore: fsM } });
+}
+const code = (p) => p.then((v) => (v === null ? null : "ok"), (e) => e.code || String(e));
+const steps = () => { const r = log.map((x) => x[0]); log = []; return r; };
+const ANNA = { uid: "a1", email: "", displayName: null, providerData: [{ providerId: "apple.com", uid: "001.anna" }] };
+const GIL = { uid: "g1", email: "a@snu.ac.kr", displayName: null, providerData: [{ providerId: "google.com" }] };
+/** 서버에 자료가 있는 계정으로 */
+const known = (uid) => { docs.set(`users/${uid}`, { updated: 1 }); docs.set(`users/${uid}/timetables/t1`, { name: "시간표" }); docs.set(`requests/${uid}_x`, { from: uid, to: "x" }); };
+const left = () => [...docs.keys()].sort();
+const out = {};
+
+// 1. 어디서 무엇으로 로그인하나
+out.ways = {};
+for (const p of ["web", "android", "ios"]) { device(p); out.ways[p] = account.loginWays(); }
+device("ios", { ...CONFIG, googleIosClientId: undefined });
+out.ways.iosNoId = account.loginWays();
+out.noId = [await code(account.signIn()), steps()];
+out.appleElsewhere = [];
+for (const p of ["web", "android"]) { device(p); out.appleElsewhere.push(await code(account.signIn("apple"))); }
+
+// 2. 구글: 안드로이드는 웹 클라이언트 ID, 아이폰은 iOS 클라이언트 ID
+out.google = {};
+for (const p of ["android", "ios"]) { device(p); person = GIL; out.google[p] = [await account.signIn("google"), log]; }
+out.options = Object.keys(options).sort(); // 클라이언트 ID 는 Firebase 설정에 넣지 않는다
+
+// 3. 애플: 이메일과 이름이 없는 계정. 이메일이 온다 해도(옛 로그인) 학교 계정으로 보지 않는다
+device("ios");
+person = ANNA;
+out.apple = [await account.signIn("apple"), log];
+out.keptOnDevice = [...stored.entries()];
+device("ios");
+person = { ...ANNA, email: "a@snu.ac.kr", emailVerified: true };
+out.appleSchool = (await account.signIn("apple")).school;
+out.failures = [];
+for (const w of [{ window: "closed" }, { window: "FAILED" }, { firebase: "auth/network-request-failed" }, { firebase: "auth/invalid-credential" }]) {
+  device("ios");
+  wrong = w;
+  out.failures.push(await code(account.signIn("apple")));
+}
+device("ios");
+wrong = { window: "OFFLINE" }; // 구글의 코드를 토큰으로 바꾸다 연결이 끊겼다
+out.googleOffline = await code(account.signIn("google"));
+
+// 4. 가입을 그만두면 방금 생긴 계정을 지우며 애플과의 연결도 끊는다
+device("ios");
+account.useSignUp(true);
+person = { ...ANNA, uid: "a2" };
+await account.signIn("apple");
+out.cancel = [await account.cancelSignUp(), log];
+account.useSignUp(false);
+
+// 5. 애플 계정 지우기: 방금 로그인했어도 다시 묻고, 닫으면 아무것도 지우지 않는다. 연결을 끊지 못해도 계정은 지운다
+device("ios");
+person = ANNA;
+known("a1");
+await account.signIn("apple");
+steps();
+wrong = { window: "closed" };
+out.deleteClosed = [await code(account.deleteAccount()), steps(), left()];
+wrong = {};
+out.deleteApple = [await code(account.deleteAccount()), log, left()];
+out.deleteNoRevoke = [];
+for (const revoke of ["refused", "offline"]) {
+  device("ios");
+  known("a1");
+  await account.signIn("apple");
+  steps();
+  wrong = { revoke };
+  out.deleteNoRevoke.push([await code(account.deleteAccount()), steps(), left()]);
+}
+// 서버 자료를 지우는 데 오래 걸려 Firebase 가 다시 로그인하라고 하면 새 코드로 한 번 더 끊는다
+device("ios");
+known("a1");
+await account.signIn("apple");
+steps();
+wrong = { recent: true };
+out.deleteSlow = [await code(account.deleteAccount()), steps()];
+
+// 6. 구글 계정은 아이폰에서도 지금과 같다: 방금 로그인했으면 묻지 않고, 오래됐으면 구글 창. 앞 사람의 애플 코드는 쓰지 않는다
+device("ios");
+person = ANNA;
+await account.signIn("apple");
+await account.signOut();
+person = GIL;
+known("g1");
+await account.signIn("google");
+steps();
+out.deleteGoogle = [await code(account.deleteAccount()), steps(), left()];
+known("g1");
+await account.signIn("google");
+steps();
+age = 10 * 60e3;
+out.deleteGoogleOld = [await code(account.deleteAccount()), steps()];
+
+// 7. 아이폰 설정에서 애플 연결을 끊은 사람: 로그아웃만 하고 서버 자료는 둔다. 안 끊었거나 모르면(연결 없음) 그대로 두고, 구글 계정과 다른 기기에서는 묻지 않는다.
+//    계정을 지우며 우리가 끊은 것은 설정에서 끊은 것으로 보지 않는다
+out.cut = [];
+for (const [who, state] of [[ANNA, "cut"], [ANNA, "fine"], [ANNA, "unknown"], [GIL, "cut"]]) {
+  device("ios");
+  person = who;
+  known(who.uid);
+  await account.signIn(account.loginWays()[who === GIL ? 0 : 1]);
+  steps();
+  cut = state === "cut";
+  wrong = { state: state === "unknown" };
+  out.cut.push([await account.appleCut(), log, !!auth.currentUser, stored.has("ttw.signedIn"), docs.has(`users/${who.uid}`)]);
+}
+await account.signOut();
+out.cutSignedOut = [await account.appleCut()];
+for (const p of ["web", "android"]) { device(p); setUser(user(ANNA)); out.cutSignedOut.push(await account.appleCut()); }
+docs.clear();
+device("ios");
+person = ANNA;
+known("a1");
+await account.signIn("apple");
+steps();
+wrong = { ask: true };
+out.cutWhileDeleting = [await code(account.deleteAccount()), log.map((x) => (x[0] === "cut" ? x : x[0])), left()];
+console.log(JSON.stringify(out));

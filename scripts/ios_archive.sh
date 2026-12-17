@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # iPhone 앱을 서명 없이 묶고(.xcarchive), 들어갈 권한을 임시 서명으로 적어 둔다 — 백엔드 update207. 맥에서만 돈다(GitHub Actions 의 app·ios-release).
 #   bash scripts/ios_archive.sh <만들 묶음.xcarchive> <빌드 번호> <팀 ID>
-# 앞서 할 것: scripts/export_web.py → app 에서 npm ci → scripts/build_app.py → npx cap sync ios
+# 앞서 할 것: scripts/export_web.py → app 에서 npm ci → scripts/build_app.py → npx cap sync ios → scripts/ios_logo.py
 #
 # 왜 이렇게 하나: 묶을 때의 자동 서명은 개발 인증서와 등록한 기기가 있어야 되는데 이 프로젝트에는 Mac 도 등록한 기기도 없다.
 # 그래서 서명 없이 묶고, 배포 서명은 내보낼 때(ios-release.yml 의 xcodebuild -exportArchive) 애플 서버에서 받는다.
@@ -29,6 +29,7 @@ xcodebuild -project App.xcodeproj -scheme App -configuration Release \
 app="$archive/Products/Applications/App.app"
 info="$archive/Info.plist"
 [ -d "$app" ] || fail "앱이 묶이지 않았다: $app"
+[ -f "$app/public/icons/apple-logo.svg" ] || fail "로그인 버튼의 Apple 로고가 없다(scripts/ios_logo.py 를 먼저 돌린다)"
 /usr/libexec/PlistBuddy -c "Print :ApplicationProperties" "$info" \
   || fail "앱 묶음이 아니다(ApplicationProperties 없음): 묶음에 앱 말고 다른 것이 들어갔는지 본다"
 

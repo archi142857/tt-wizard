@@ -21,7 +21,7 @@
 // 9) 홈 화면 위젯: TTW_APP.updateWidgets(앱 안 플러그인 TTWWidget. 아래 '홈 화면 위젯'). 아이폰의 동선 지도 그림은 여기서 그려 넘긴다(widget-map.js, update207)
 // 10) 폰 알림: TTW_APP.notify(앱 안 플러그인 TTWNotify. 아래 '폰 알림', update109).
 // 10) 공유 카드의 바로 보내기(안드로이드): TTW_APP.shareTargets·shareTo(앱 안 플러그인 TTWShare. 아래 '바로 보내기').
-// 11) 앱 안 구글 로그인(안드로이드): TTW_APP.googleSignIn·googleSignOut(앱 안 플러그인 TTWAuth. 아래 '구글 로그인', update111). web/js/account.js 가 부른다.
+// 11) 앱 안 로그인: TTW_APP.googleSignIn·googleSignOut, 아이폰은 appleSignIn·appleCut 도(앱 안 플러그인 TTWAuth. 아래 '로그인', update111·209). web/js/account.js 가 부른다.
 // 12) 앱 안 업데이트(안드로이드): TTW_APP.appUpdate·'ttw:app-update' 이벤트(앱 안 플러그인 TTWUpdate. 아래 '앱 안 업데이트', update118).
 //     새 판을 묻는 것은 화면의 우리 팝업이다(상태의 ask, shown·later·openStore. update154). 앱이 스스로 Play 의 창을 띄우지 않는다.
 // 13) 기기 글자 크기(안드로이드): 첫 화면을 그리기 전에 html 글자 크기로 넣는다(아래 '기기 글자 크기', update194).
@@ -624,14 +624,16 @@
     };
   }
 
-  // ------------------------------------------------------------ 구글 로그인 (안드로이드, TTWAuth, update111)
+  // ------------------------------------------------------------ 로그인 (TTWAuth, update111·209)
 
-  // 웹뷰는 구글 로그인 창을 띄울 수 없어서(구글이 막는다) 폰의 구글 계정 고르기로 id 토큰을 받는다. web/js/account.js 의 signIn 이 부르고
-  // 그 토큰으로 Firebase 에 들어간다(화면은 직접 부르지 않는다. docs/account.md '앱 안 로그인').
-  //   TTW_APP.googleSignIn({ clientId })  Promise → { idToken, email, name } · 닫으면 null
-  //                                       실패는 Error(code: NO_CONFIG 클라이언트 ID 없음 · NO_ACCOUNT 폰에 구글 계정이 없거나 이 앱 서명이 Firebase 에 없음 · FAILED)
+  // 웹뷰는 구글 로그인 창을 띄울 수 없어서(구글이 막는다) 폰의 구글 계정 고르기(안드로이드)나 시스템의 로그인 창(아이폰)으로 id 토큰을 받는다.
+  // web/js/account.js 의 signIn 이 부르고 그 토큰으로 Firebase 에 들어간다(화면은 직접 부르지 않는다. docs/account.md '앱 안 로그인').
+  //   TTW_APP.googleSignIn({ clientId })  Promise → { idToken, email, name } · 닫으면 null. 아이폰은 email·name 이 빈 글이다
+  //                                       실패는 Error(code: NO_CONFIG 클라이언트 ID 없음 · NO_ACCOUNT 폰에 구글 계정이 없거나 이 앱 서명이 Firebase 에 없음 · OFFLINE · FAILED)
   //   TTW_APP.googleSignOut()             Promise → true. 다음 로그인 때 계정을 다시 고르게
-  // 플러그인이 없는 곳(웹·iOS·옛 앱)에는 둘 다 없다(account.js 는 APP_LOGIN 으로 알린다).
+  //   TTW_APP.appleSignIn()               아이폰만. Promise → { idToken, nonce, code } · 닫으면 null · 실패는 Error(code: FAILED)
+  //   TTW_APP.appleCut(애플의 사용자 번호)  아이폰만. Promise → 아이폰 설정에서 이 앱과의 연결을 끊었나(true). 모르면 false
+  // 플러그인이 없는 곳(웹·옛 앱)에는 다 없다(account.js 는 APP_LOGIN 으로 알린다).
   if (plugins.TTWAuth) {
     app.googleSignIn = function (o) {
       return pluginCall("TTWAuth", "signIn", { clientId: (o && o.clientId) || "" }).then(function (r) {
@@ -639,10 +641,25 @@
         return { idToken: r.idToken, email: r.email || "", name: r.name || "" };
       }, function (e) {
         var err = new Error((e && e.message) || "google sign-in failed");
-        err.code = e && (e.code === "NO_CONFIG" || e.code === "NO_ACCOUNT") ? e.code : "FAILED";
+        err.code = e && ["NO_CONFIG", "NO_ACCOUNT", "OFFLINE"].indexOf(e.code) >= 0 ? e.code : "FAILED";
         throw err;
       });
     };
+    if (platform === "ios") {
+      app.appleSignIn = function () {
+        return pluginCall("TTWAuth", "signInApple", {}).then(function (r) {
+          if (!r || r.cancelled || !r.idToken) return null;
+          return { idToken: r.idToken, nonce: r.nonce || "", code: r.code || "" };
+        }, function (e) {
+          var err = new Error((e && e.message) || "apple sign-in failed");
+          err.code = "FAILED";
+          throw err;
+        });
+      };
+      app.appleCut = function (user) {
+        return pluginCall("TTWAuth", "appleState", { user: String(user || "") }).then(function (r) { return !!(r && r.cut); }, function () { return false; });
+      };
+    }
     app.googleSignOut = function () {
       return pluginCall("TTWAuth", "signOut", {}).then(function () { return true; }, function () { return true; });
     };

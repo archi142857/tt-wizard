@@ -54,6 +54,10 @@
 		7A1D0EA82C3B4A59687788E8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7A1D0E812C3B4A59687788C1 /* Assets.xcassets */; };
 		7A1D0EA92C3B4A59687788E9 /* golden.json in Resources */ = {isa = PBXBuildFile; fileRef = 7A1D0E852C3B4A59687788C5 /* golden.json */; };
 		7A1D0EAA2C3B4A59687788EA /* Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A1D0E862C3B4A59687788C6 /* Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7A1D0EC22C3B4A5968778902 /* AuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EBF2C3B4A59687788FF /* AuthPlugin.swift */; };
+		7A1D0EC32C3B4A5968778903 /* GoogleLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EC02C3B4A5968778900 /* GoogleLogin.swift */; };
+		7A1D0EC42C3B4A5968778904 /* GoogleLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EC02C3B4A5968778900 /* GoogleLogin.swift */; };
+		7A1D0EC52C3B4A5968778905 /* LoginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EC12C3B4A5968778901 /* LoginTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -120,6 +124,9 @@
 		7A1D0E852C3B4A59687788C5 /* golden.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = golden.json; path = Fixtures/golden.json; sourceTree = "<group>"; };
 		7A1D0E862C3B4A59687788C6 /* Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A1D0E872C3B4A59687788C7 /* Tests.xctest */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A1D0EBF2C3B4A59687788FF /* AuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthPlugin.swift; sourceTree = "<group>"; };
+		7A1D0EC02C3B4A5968778900 /* GoogleLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleLogin.swift; sourceTree = "<group>"; };
+		7A1D0EC12C3B4A5968778901 /* LoginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -181,6 +188,8 @@
 				7A1D0E762C3B4A59687788B6 /* Notifier.swift */,
 				7A1D0E772C3B4A59687788B7 /* NotifyPlugin.swift */,
 				7A1D0E782C3B4A59687788B8 /* WidgetPlugin.swift */,
+				7A1D0EBF2C3B4A59687788FF /* AuthPlugin.swift */,
+				7A1D0EC02C3B4A5968778900 /* GoogleLogin.swift */,
 				7A1D0E642C3B4A59687788A4 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -226,6 +235,7 @@
 			isa = PBXGroup;
 			children = (
 				7A1D0E7E2C3B4A59687788BE /* GoldenTests.swift */,
+				7A1D0EC12C3B4A5968778901 /* LoginTests.swift */,
 				7A1D0E7F2C3B4A59687788BF /* ShotTests.swift */,
 				7A1D0E802C3B4A59687788C0 /* WidgetTests.swift */,
 				7A1D0E852C3B4A59687788C5 /* golden.json */,
@@ -391,6 +401,8 @@
 				7A1D0E8D2C3B4A59687788CD /* Notifier.swift in Sources */,
 				7A1D0E8E2C3B4A59687788CE /* NotifyPlugin.swift in Sources */,
 				7A1D0E8F2C3B4A59687788CF /* WidgetPlugin.swift in Sources */,
+				7A1D0EC22C3B4A5968778902 /* AuthPlugin.swift in Sources */,
+				7A1D0EC32C3B4A5968778903 /* GoogleLogin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -420,11 +432,13 @@
 				7A1D0E9C2C3B4A59687788DC /* WidgetTimeline.swift in Sources */,
 				7A1D0E9D2C3B4A59687788DD /* BookNews.swift in Sources */,
 				7A1D0E9E2C3B4A59687788DE /* ClassAlerts.swift in Sources */,
+				7A1D0EC42C3B4A5968778904 /* GoogleLogin.swift in Sources */,
 				7A1D0E9F2C3B4A59687788DF /* Palette.swift in Sources */,
 				7A1D0EA02C3B4A59687788E0 /* WidgetSample.swift in Sources */,
 				7A1D0EA12C3B4A59687788E1 /* WidgetText.swift in Sources */,
 				7A1D0EA22C3B4A59687788E2 /* WidgetViews.swift in Sources */,
 				7A1D0EA32C3B4A59687788E3 /* GoldenTests.swift in Sources */,
+				7A1D0EC52C3B4A5968778905 /* LoginTests.swift in Sources */,
 				7A1D0EA42C3B4A59687788E4 /* ShotTests.swift in Sources */,
 				7A1D0EA52C3B4A59687788E5 /* WidgetTests.swift in Sources */,
 			);

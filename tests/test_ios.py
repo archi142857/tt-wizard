@@ -7,8 +7,10 @@ import base64
 import plistlib
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import pytest
@@ -21,6 +23,7 @@ FLOWS = ROOT / ".github" / "workflows"
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import ios_errors  # noqa: E402
+import ios_logo  # noqa: E402
 
 TEAM = "77K5Y9QD33"
 
@@ -121,6 +124,49 @@ def test_lock_opens_only_with_the_same_key(tmp_path):
     assert text[:64] not in (tmp_path / "locked").read_bytes()
     assert run("open", "key.p8", "locked", "out").returncode == 0 and (tmp_path / "out").read_bytes() == text
     assert run("lock", "", "in", "none").returncode == 1 and not (tmp_path / "none").exists()  # 앞 작업이 자물쇠를 못 넘겼다
+
+
+def test_apple_logo_is_fetched_only_for_the_iphone_app():
+    """로그인 버튼의 Apple 로고는 저장소에 두지 않고 아이폰 앱을 지을 때 애플에서 받아 그 묶음에만 넣는다(법무 12/17)"""
+    for folder in ("web", "app/assets", "app/src", "app/android", "licenses"):
+        assert not [p for p in (ROOT / folder).rglob("*") if "apple-logo" in p.name], folder
+    _, jobs = release_jobs()
+    app = (FLOWS / "app.yml").read_text(encoding="utf-8")
+    for job, build in ((jobs["build"], "ios_archive.sh"), (app.split("\n  ios:\n")[1], "xcodebuild -project")):
+        assert job.index("npx cap sync ios") < job.index("run: python scripts/ios_logo.py\n") < job.index(build)
+    users = {p.name for p in FLOWS.glob("*.yml") if "ios_logo" in p.read_text(encoding="utf-8")}
+    assert users == {"app.yml", "ios-release.yml"} and "ios_logo" not in app.split("\n  ios:\n")[0]
+    assert ios_logo.PUBLIC == IOS / "App" / "public"  # 넣는 자리는 아이폰 묶음 하나. 저장소에는 안 들어간다
+    assert "App/App/public" in (ROOT / "app" / "ios" / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "public/icons/apple-logo.svg" in (SCRIPTS / "ios_archive.sh").read_text(encoding="utf-8")
+
+
+def test_apple_logo_comes_out_of_the_image_as_it_is():
+    """dmg 에서 이름이 맞는 SVG 하나를 바이트 그대로 꺼낸다(지어낸 묶음으로). 묶음의 지문이 다르면 멈춘다"""
+    def svg(title: str) -> bytes:
+        return f'<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg"><title>{title}</title></svg>\n'.encode()
+
+    def dmg(files: list[bytes]) -> bytes:
+        blocks = [b"".join(f.ljust(4096, b"\0") for f in files[:1]), b"".join(f.ljust(4096, b"\0") for f in files[1:])]
+        pressed = zlib.compress(blocks[1])
+        chunks = [(2, 0, 8, 0, 0), (1, 8, len(blocks[0]) // 512, 0, len(blocks[0])),  # 빈 자리, 그대로 둔 덩이, 누른 덩이, 끝
+                  (0x80000005, 8 + len(blocks[0]) // 512, len(blocks[1]) // 512, len(blocks[0]), len(pressed)), (0xFFFFFFFF, 0, 0, 0, 0)]
+        table = b"mish" + struct.pack(">IQQQ", 1, 0, 0, 0) + bytes(168) + struct.pack(">I", len(chunks))
+        table += b"".join(struct.pack(">IIQQQQ", kind, 0, *rest) for kind, *rest in chunks)
+        body = blocks[0] + pressed
+        plist = plistlib.dumps({"resource-fork": {"blkx": [{"Data": table}]}})
+        return body + plist + (b"koly" + bytes(212) + struct.pack(">QQ", len(body), len(plist))).ljust(512, b"\0")
+
+    want = svg(ios_logo.TITLE)
+    made = dmg([svg("Left White Logo Medium"), want, svg("Black Logo Square")])
+    assert ios_logo.pick(ios_logo.unpack(made)) == want
+    for wrong in ([want, want], [svg("x"), svg("y")]):  # 둘이거나 없으면 고르지 않는다
+        with pytest.raises(SystemExit):
+            ios_logo.pick(ios_logo.unpack(dmg(wrong)))
+    with pytest.raises(SystemExit, match="법무"):
+        ios_logo.check(made)
+    with pytest.raises(SystemExit):
+        ios_logo.unpack(b"<html>" * 200)
 
 
 def test_release_waits_for_the_map_papers():
@@ -333,7 +379,7 @@ def test_project_file():
     phase = "PBXSourcesBuildPhase"
     assert files(targets["App"], phase) == disk("App") | disk("Shared") - {"Shared/WidgetTimeline.swift"}
     assert files(targets["Widgets"], phase) == disk("Shared") | disk("Widgets")
-    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/ClassAlerts.swift"}
+    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift"}
     phase = "PBXResourcesBuildPhase"
     assert {"App/PrivacyInfo.xcprivacy", "App/public"} <= files(targets["App"], phase)
     assert files(targets["Widgets"], phase) == {"Widgets/Assets.xcassets", "Widgets/PrivacyInfo.xcprivacy"}
@@ -376,6 +422,22 @@ def test_widget_and_alert_plugins_keep_the_same_promise():
             assert f"@objc func {method}(_ call: CAPPluginCall)" in text, (name, method)
         assert f'public let jsName = "{js}"' in text and f'@CapacitorPlugin(name = "{js}"' in java
         assert f"registerPluginInstance({name}())" in source("App/SceneDelegate.swift")
+
+
+def test_login_asks_for_as_little_as_it_can():
+    """로그인(update209): 안드로이드와 같은 이름에 애플 것이 둘 더 있다. 애플에서는 이름도 이메일도 받지 않고(이메일이 같은 구글 계정과 합쳐지지 않게,
+    web/js/account.js 의 apple), 구글에는 이메일만 달라고 한다. 토큰과 코드는 기기에 두지 않는다. 글과 주소의 셈은 Tests/LoginTests.swift 가 본다"""
+    java = (JAVA / "AuthPlugin.java").read_text(encoding="utf-8")
+    text, login = source("App/AuthPlugin.swift"), source("App/GoogleLogin.swift")
+    declared = re.findall(r'CAPPluginMethod\(name: "(\w+)"', text)
+    assert sorted(declared) == sorted(re.findall(r"@PluginMethod[^\n]*\n\s*public void (\w+)\(PluginCall", java) + ["signInApple", "appleState"])
+    for method in declared:
+        assert f"@objc func {method}(_ call: CAPPluginCall)" in text, method
+    assert "registerPluginInstance(AuthPlugin())" in source("App/SceneDelegate.swift")
+    assert "request.requestedScopes = []" in text and 'URLQueryItem(name: "scope", value: "openid email")' in login
+    assert "error == nil && state == .revoked" in text  # 연결이 없어 못 알아본 때의 state 도 revoked(0)로 올 수 있다: 그때 로그아웃하면 안 된다
+    for word in ("UserDefaults", "FileManager", "Keychain", "SecItem", "print(", "NSLog", "os_log"):
+        assert word not in text + login, word
 
 
 def test_app_and_widgets_share_one_folder():

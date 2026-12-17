@@ -40,6 +40,20 @@ final class ShotTests: XCTestCase {
         return try XCTUnwrap(WidgetData.parse(Golden.json(name)), name)
     }
 
+    /// 이름이 긴 수업들: 같은 자료에서 과목명과 강의실만 바꾼다
+    private func long(_ d: WidgetData) -> WidgetData {
+        var out = d
+        for t in out.terms.indices {
+            for day in out.terms[t].days.indices {
+                for i in out.terms[t].days[day].indices {
+                    out.terms[t].days[day][i].name = "인공지능을 위한 선형대수학 2"
+                    out.terms[t].days[day][i].place = "301동 102-1호"
+                }
+            }
+        }
+        return out
+    }
+
     // MARK: 찍기
 
     private func shoot<Content: View>(_ name: String, _ tone: Tone, _ size: CGSize, font: CGFloat = 1, _ content: (Look) -> Content) throws {
@@ -82,6 +96,7 @@ final class ShotTests: XCTestCase {
             for (name, at) in moments {
                 try shoot("next-\(phone.name)-\(name)", .light, phone.small) { NextView(data: fall, now: Golden.moment(at), look: $0) }
             }
+            try shoot("next-\(phone.name)-long", .light, phone.small) { NextView(data: long(fall), now: Golden.moment("2026-09-07 11:10"), look: $0) }
             try shoot("next-\(phone.name)-none", .light, phone.small) { NextView(data: nil, now: WidgetSample.now, look: $0) }
         }
     }
@@ -101,6 +116,7 @@ final class ShotTests: XCTestCase {
             }
             try shoot("today-\(phone.name)-busy", .light, phone.medium) { TodayView(data: fall, now: busy, look: $0) }
             try shoot("today-\(phone.name)-large", .light, phone.large) { TodayView(data: fall, now: busy, look: $0) }
+            try shoot("today-\(phone.name)-long", .light, phone.medium) { TodayView(data: long(fall), now: busy, look: $0) }
             try shoot("today-\(phone.name)-holiday", .light, phone.medium) { TodayView(data: fall, now: Golden.moment("2026-09-24 10:00"), look: $0) }
             try shoot("today-\(phone.name)-early", .light, phone.medium) { TodayView(data: fall, now: Golden.moment("2026-08-20 09:00"), look: $0) }
             try shoot("today-\(phone.name)-none", .light, phone.medium) { TodayView(data: nil, now: WidgetSample.now, look: $0) }
@@ -122,6 +138,7 @@ final class ShotTests: XCTestCase {
                 try shoot("week-\(phone.name)-font\(Int(font * 100))", .light, phone.large, font: font) { WeekView(data: fall, now: busy, look: $0) }
             }
             try shoot("week-\(phone.name)-overlap", .light, phone.large) { WeekView(data: fall, now: busy, look: $0) }
+            try shoot("week-\(phone.name)-long", .light, phone.large) { WeekView(data: long(fall), now: busy, look: $0) }
             try shoot("week-\(phone.name)-tree", .xmas, phone.large) { WeekView(data: fall, now: Golden.moment("2026-12-07 11:10"), look: $0) }
             try shoot("week-\(phone.name)-cls", .dark, phone.large) { WeekView(data: plain, now: Golden.moment("2026-09-07 10:15"), look: $0) }
             try shoot("week-\(phone.name)-none", .light, phone.large) { WeekView(data: nil, now: WidgetSample.now, look: $0) }
