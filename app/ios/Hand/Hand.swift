@@ -63,6 +63,9 @@ private final class Arm {
             return ["ok": true, "tree": place.debugDescription]
         case "state":
             return ["ok": true, "front": place.state == .runningForeground]
+        case "shot": // 그 자리에서 찍는다. 맥에서 찍는 simctl 은 홈 화면의 아이콘이 흔들리는 동안 한참 걸릴 때가 있다
+            let picture = XCUIScreen.main.screenshot()
+            try? picture.pngRepresentation.write(to: room.appendingPathComponent(job["shot"] as? String ?? "shot.png"), options: .atomic)
         case "type":
             place.typeText(job["text"] as? String ?? "")
         case "swipe":

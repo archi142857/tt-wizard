@@ -47,6 +47,8 @@ SIGNING = (  # 위젯이 앱의 자료를 읽으려면 앱 그룹이 서명에 �
 LINE = re.compile(r"TOUR (hello|got|done|fail|error) (\S+) (\d+)/(\d+) (.*)$")
 CALM = "const s = document.createElement('style'); s.textContent = 'html::before, html::after { animation: none !important; }'; document.head.append(s); return true;"
 TROUBLE = ("❌", "[error]", "JS Eval error", "STARTUP JS ERROR", "Error loading", "Error calling", "Error: ", "Fatal error")
+SILENT = "답하지 않음"  # 앱이 멈췄을 때의 까닭에 든 말
+ONCE = ("처음 켜기", "시간표 만들기", "알림 오기", "위젯 누르기")  # 앞에서 해 둔 것에 이어지는 장면: 앱을 다시 연 다음에는 또 돌지 않는다
 
 
 class Failed(Exception):
@@ -179,7 +181,7 @@ class Phone:
             with log.open("a", encoding="utf-8") as f:
                 for raw in stream:
                     line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
-                    f.write(line + "\n")
+                    f.write(f"{datetime.now():%H:%M:%S} {line}\n")
                     f.flush()
                     sink(line)
 
@@ -203,6 +205,18 @@ class Phone:
                 if not left:
                     raise
                 time.sleep(3)
+
+    def trouble(self, path: Path) -> None:
+        """앱이 답하지 않을 때 무엇이 막고 있는지 적어 둔다: 맥에서 CPU 를 많이 쓰는 것, 앱과 웹 화면이 서 있는 자리(sample). 못 적어도 그냥 간다"""
+        try:
+            rows = subprocess.run(["ps", "-A", "-r", "-o", "pid=", "-o", "%cpu=", "-o", "etime=", "-o", "comm="], capture_output=True, text=True, timeout=60).stdout.splitlines()
+            Path(f"{path}.cpu.txt").write_text("\n".join(rows[:25]) + "\n", encoding="utf-8")
+            for row in [r for r in rows if r.endswith(("/App.app/App", "/com.apple.WebKit.WebContent"))][:4]:
+                pid, _, _, name = row.split(None, 3)
+                where = subprocess.run(["sudo", "-n", "sample", pid, "3", "-mayDie", "-file", "/dev/stdout"], capture_output=True, text=True, errors="replace", timeout=120)
+                Path(f"{path}.{re.split(r'[/.]', name)[-1]}-{pid}.txt").write_text((where.stdout or where.stderr)[:400_000], encoding="utf-8")
+        except (subprocess.SubprocessError, OSError, ValueError) as e:
+            print(f"멈춘 까닭을 적지 못함: {e}", flush=True)
 
     def tool(self, *args: str, wait: float = 60, check: bool = False) -> str:
         """simctl <일> <이 폰> …"""
@@ -259,7 +273,7 @@ class Page:
                 continue
             if who == name and kind in kinds:
                 return kind, value
-        raise Failed(f"앱이 {wait:g}초 안에 답하지 않음({name})")
+        raise Failed(f"앱이 {wait:g}초 안에 {SILENT}({name})")
 
     def ask(self, code: str, wait: float = 20):
         self.number += 1
@@ -365,18 +379,36 @@ class Tour:
             f.write(text + "\n")
 
     def open(self, wait: float = 60) -> dict:
-        """앱을 (다시) 연다"""
-        while not self.page.inbox.empty():
-            self.page.inbox.get_nowait()
-        self.launched = time.time()
-        self.phone.launch(self.page.feed, self.out / f"{self.phone.short}-console.txt")
-        hello = self.page.hear(("hello",), "page", wait)[1]
-        if self.calm:
-            self.js(CALM)
-        return hello
+        """앱을 (다시) 연다. 답이 없으면 까닭을 적어 두고 한 번 더 연다(인텔 맥에서 2분 넘게 빈 화면일 때가 두 번 있었다, 12/18)"""
+        for left in (1, 0):
+            while not self.page.inbox.empty():
+                self.page.inbox.get_nowait()
+            self.launched = time.time()
+            self.phone.launch(self.page.feed, self.out / f"{self.phone.short}-console.txt")
+            try:
+                hello = self.page.hear(("hello",), "page", wait)[1]
+                if self.calm:
+                    self.js(CALM)
+                return hello
+            except Failed as e:
+                if not left:
+                    raise
+                self.say(f"   {e}: 한 번 더 엶")
+                self.trouble()
+
+    def trouble(self) -> None:
+        self.phone.trouble(self.out / f"{self.phone.short}-{self.count + 1:02d}-stuck-{datetime.now():%H%M%S}")
 
     def js(self, code: str, wait: float = 20):
         return self.page.ask(code, wait)
+
+    def touch(self, sel: str, text: str = "", pause: float = 1.2) -> None:
+        """화면 안의 것을 손가락으로 누른다. click 은 스크립트가 누르는 것이라 웹뷰가 사람이 누른 것으로 치지 않는다"""
+        box = self.js(f"return T.box({json.dumps(sel)}, {json.dumps(text, ensure_ascii=False)});")
+        if not box:
+            raise Failed(f"누를 것이 없다: {sel} {text}")
+        self.hand.do("point", at=[box["x"] + box["w"] / 2, box["y"] + box["h"] / 2], seconds=0.1)
+        rest(pause)
 
     def name(self) -> str:
         return self.js("return T.name();")
@@ -405,6 +437,11 @@ class Tour:
                 self.say(f"      흠? {flaw}")
         return path
 
+    def snap(self, slug: str, title: str) -> None:
+        """손이 찍는다. 홈 화면을 편집하는 동안에는 아이콘이 흔들려서 인텔 맥의 simctl 이 한 장에 40초쯤 걸리고, 그사이 편집이 저절로 끝난다(12/18)"""
+        self.hand.do("shot", shot="snap.png")
+        self.keep(self.hand.room / "snap.png", slug, title)
+
     def keep(self, made: Path, slug: str, title: str) -> None:
         """손이 찍은 그림을 차례에 넣는다"""
         self.count += 1
@@ -429,17 +466,11 @@ class Tour:
             self.results.append((title, None))
             return False
         self.say(f"■ {title}")
-        before, start, why = len(self.page.errors), time.monotonic(), ""
-        try:
-            run(self)
-        except (Failed, subprocess.SubprocessError, OSError, KeyError, TypeError, ValueError) as e:
-            why = str(e) or type(e).__name__
-            self.say(f"   안 됨: {why}")
-            try:
-                self.shot("stuck", "멈춘 자리", look=False)
-                self.alive()  # 앱이 꺼졌거나 멈췄으면 다음 장면까지 안 된다
-            except (Failed, subprocess.SubprocessError, OSError):
-                pass
+        before, start = len(self.page.errors), time.monotonic()
+        why = self.play(run)
+        if SILENT in why and title not in ONCE:
+            self.say("   멈춰서 못 본 장면이라 한 번 더")
+            why = self.play(run)
         errors = self.page.errors[before:]
         if cut:
             self.cut += len(errors)
@@ -448,6 +479,23 @@ class Tour:
         self.say(f"   {time.monotonic() - start:.0f}초")
         self.results.append((title, not why))
         return not why
+
+    def play(self, run) -> str:
+        """장면을 한 번 돈다. 안 됐으면 그 까닭"""
+        try:
+            run(self)
+            return ""
+        except (Failed, subprocess.SubprocessError, OSError, KeyError, TypeError, ValueError) as e:
+            why = str(e) or type(e).__name__
+            self.say(f"   안 됨: {why}")
+            try:
+                if SILENT in why:
+                    self.trouble()
+                self.shot("stuck", "멈춘 자리", look=False)
+                self.alive()  # 앱이 꺼졌거나 멈췄으면 다음 장면까지 안 된다
+            except (Failed, subprocess.SubprocessError, OSError):
+                pass
+            return why
 
     def front(self) -> bool:
         """우리 앱이 앞에 있나"""
@@ -610,6 +658,9 @@ def keyboard(t: Tour) -> None:
         t.shot(f"keys-{tab}-gone", "키보드가 내려간 뒤")
 
 
+LESSON = "생명과학 1 26동 104호"  # 곧 시작하는 지어낸 수업. 위젯의 수업 칸은 '금 10:30 생명과학 1 26동 104호'라는 단추로 보인다
+
+
 def soon(now: datetime, key: str = "") -> dict:
     """오늘 곧 시작하는 수업이 든 위젯 자료(지어낸 것). 앱이 넘기는 것과 같은 꼴이다(web/js/timetables.js 의 widgetData). key 는 첫 수업의 열쇠: 시간표에 든 과목의 것이면 알림이나 위젯을 눌렀을 때 그 과목의 시트가 열린다"""
     minute = now.hour * 60 + now.minute
@@ -720,40 +771,34 @@ EDIT = ["Edit", "편집"]  # 홈 화면을 편집하는 중에 왼쪽 위에 보
 
 
 def edit_home(t: Tour, spot: list[float]) -> None:
-    """홈 화면 편집을 연다. 빈 자리를 길게 누르면 되는데, 인텔 맥에서는 2.5초를 눌러도 안 열렸다(12/18). 더 길게 눌러 보고, 그래도 안 되면 아이콘의 메뉴에서 연다"""
-    for seconds in (2.5, 6, 12):
-        t.hand.do("point", **{"in": "home", "at": spot, "seconds": seconds})
-        rest(1.5)
-        if t.hand.do("find", EDIT, **{"in": "home", "kind": "button"}, wait=3).get("ok"):
+    """홈 화면 편집을 열고 바로 편집 단추를 누른다. 편집은 그냥 두면 저절로 끝난다: 2.5초 눌러 열렸는데 그림 한 장 찍는 40초 사이에 끝나 있었다(인텔 맥, 12/18)"""
+    if t.tap(EDIT, wait=1).get("ok"):  # 앞 위젯을 놓은 뒤라 아직 편집하는 중이다
+        return
+    for _ in range(2):
+        t.hand.do("point", **{"in": "home", "at": spot, "seconds": 2.5})
+        if t.tap(EDIT, wait=3).get("ok"):
             return
-        t.say(f"      빈 자리를 {seconds:g}초 눌렀는데 편집이 안 열림")
-    t.tap(["Settings", "설정"], kind="icon", do="press", wait=5, seconds=3)
-    rest(1.0)
-    t.shot("icon-menu", "아이콘을 길게 눌렀을 때의 메뉴", look=False)
-    t.tap(["Edit Home Screen", "홈 화면 편집"], wait=4)
-    rest(1.5)
+        if t.tap(["Edit Home Screen", "홈 화면 편집"], wait=1).get("ok") and t.tap(EDIT, wait=3).get("ok"):  # 위젯이 차서 빈 자리가 없으면 아이콘이나 위젯의 메뉴가 뜬다
+            return
+    t.tree("home-edit")
+    raise Failed("홈 화면 편집이 열리지 않았다")
 
 
 def gallery(t: Tour, spot: list[float], first: bool) -> None:
-    """위젯 고르는 화면을 열고 우리 앱을 찾는다. 이미 편집하는 중이면 길게 누르지 않는다"""
-    if first:
-        edit_home(t, spot)
-        t.shot("home-edit", "홈 화면 편집", look=False)
-        t.tree("home-edit")
-    if not t.tap(EDIT, wait=4).get("ok"):
-        raise Failed("홈 화면 편집이 열리지 않았다")
+    """위젯 고르는 화면을 열고 우리 앱을 찾는다"""
+    edit_home(t, spot)
     rest(0.8)
     if not t.tap(["Add Widget", "위젯 추가"], wait=5).get("ok"):
         t.tree("edit-menu")
         raise Failed("위젯 추가 줄이 없다")
     rest(2.0)
     if first:
-        t.shot("gallery", "위젯 고르는 화면", look=False)
+        t.snap("gallery", "위젯 고르는 화면")
     t.tap(["Search Widgets", "위젯 검색"], kind="search", wait=6)
     t.hand.do("type", text="TT Wizard", **{"in": "home"})
     rest(2.0)
     if first:
-        t.shot("gallery-search", "위젯 찾기", look=False)
+        t.snap("gallery-search", "위젯 찾기")
         t.tree("gallery-search")
     if not t.tap(["TT Wizard"], kind="cell", wait=5, part=True).get("ok") and not t.tap(["TT Wizard"], kind="text", wait=3, part=True).get("ok"):
         raise Failed("위젯 목록에 우리 앱이 없다")
@@ -773,7 +818,7 @@ def widgets(t: Tour) -> None:
         gallery(t, spot, n == 0)
         if n == 0:
             for k, name in enumerate(GALLERY):
-                t.shot(f"pick-{name}", f"위젯 고르기 {k + 1}/{len(GALLERY)}", look=False)
+                t.snap(f"pick-{name}", f"위젯 고르기 {k + 1}/{len(GALLERY)}")
                 if k == 0:
                     t.tree("widget-pick")
                 if k + 1 < len(GALLERY):
@@ -787,8 +832,8 @@ def widgets(t: Tour) -> None:
             rest(0.8)
         if not t.tap([" Add Widget", "Add Widget", "위젯 추가", " 위젯 추가"], wait=5).get("ok"):
             raise Failed(f"위젯을 놓는 단추가 없다({slug})")
-        rest(2.5)
-        t.shot(f"placed-{slug}", f"놓은 직후: {slug}", look=False)
+        rest(2.0)
+        t.snap(f"placed-{slug}", f"놓은 직후: {slug}")
     t.tap(["Done", "완료"], wait=4)
     rest(2.5)
     t.shot("widget-home", "홈 화면에 놓은 위젯", look=False)
@@ -807,13 +852,14 @@ def widgets(t: Tour) -> None:
 
 
 def widget_tap(t: Tour) -> None:
-    """놓은 위젯을 눌러 앱이 그 과목으로 열리나"""
+    """놓은 주간 위젯에서 수업 칸을 누르면 앱이 그 과목의 시트로 열리나"""
     t.hand.do("home")
     rest(1.5)
-    if not t.tap(["TT Wizard"], kind="icon", wait=5, part=True).get("ok"):
-        raise Failed("놓은 위젯을 찾지 못했다")
+    if not t.tap([LESSON], wait=6, part=True).get("ok"):
+        raise Failed("놓은 위젯에서 그 수업을 찾지 못했다")
     rest(3.5)
-    t.shot("widget-open", "위젯을 눌러 연 앱", look=False)
+    t.shot("widget-open", "위젯의 수업을 눌러 연 앱", look=False)
+    landed(t)
 
 
 def cold(t: Tour) -> None:
@@ -857,9 +903,8 @@ def share_out(t: Tour) -> None:
     if t.click("#sh-image-field [data-share=save]", pause=2.5, must=False):
         t.shot("photos-ask", "사진에 추가해도 되는지 묻는 창", look=False)
         t.tap(["Allow", "허용", "Allow Full Access", "OK", "확인"], wait=5)  # simctl 로 미리 허락하면 앱이 꺼진다
-        rest(2.0)
+        t.say("      스낵바 " + json.dumps(t.js("return await T.until(() => { const s = document.querySelector('#snackbar'); return s && !s.hidden && s.innerText.trim(); }, 8000, '스낵바').catch(() => '');", 16), ensure_ascii=False))  # 그림부터 찍으면 사라진다
         t.shot("saved", "사진에 저장한 뒤", look=False)
-        t.say("      스낵바 " + json.dumps(t.js("const s = document.querySelector('#snackbar'); return s && !s.hidden ? s.innerText : '';"), ensure_ascii=False))
     t.js("return await T.close();")
 
 
@@ -899,8 +944,11 @@ def calendar(t: Tour) -> None:
     t.phone.tool("openurl", day)
     if t.tap(["Continue", "계속"], place="com.apple.mobilecal", wait=5).get("ok"):  # 처음 켠 캘린더 앱의 안내
         t.phone.tool("openurl", day)
-    t.tap(["Don’t Allow", "허용 안 함"], wait=4)  # 캘린더 앱이 처음에 묻는 알림. 그대로 두면 그날의 일정을 가린다
-    rest(3.0)
+    for _ in range(3):  # 캘린더 앱이 처음에 차례로 묻는 것(위치, 알림). 남겨 두면 그날의 일정과 뒤 장면의 그림까지 가린다(12/18)
+        if not t.tap(["Don’t Allow", "허용 안 함"], wait=4).get("ok"):
+            break
+        rest(1.0)
+    rest(2.0)
     t.shot("cal-app", "캘린더 앱의 12월 9일", look=False)
     t.open()
     if not back:
@@ -917,12 +965,16 @@ def turned(t: Tour) -> None:
     t.shot("land-explore", "눕힌 동선 탐색")
     t.hand.do("turn", text="up")
     rest(2.0)
-    t.tab("theme")
-    t.click("[data-open-info], [data-tab=info], [data-go=info]", pause=0.9)
+    t.js("return await T.close();")
+    t.touch("[data-tab='theme']")  # 스크립트가 눌러 들어간 화면에서는 세 번 다 밀어도 안 돌아갔다(12/17, 12/18). 웹뷰는 사람이 누르지 않고 생긴 방문 기록을 건너뛴다
+    t.touch("[data-open-info], [data-tab=info], [data-go=info]")
     was = t.name()
     t.hand.do("point", at=[2, 420], to=[320, 420], seconds=0.05)
-    rest(1.2)
-    t.say(f"      왼쪽 끝에서 밀기: {was} → {t.name()}")
+    rest(1.5)
+    now = t.name()
+    t.say(f"      왼쪽 끝에서 밀기: {was} → {now}")
+    if now == was:
+        raise Failed("왼쪽 끝에서 밀어도 앞 화면으로 안 간다")
 
 
 def offline(t: Tour) -> None:

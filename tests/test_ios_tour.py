@@ -186,6 +186,9 @@ class Still:
     def gone(self) -> bool:
         return True
 
+    def trouble(self, path: Path) -> None:
+        Path(f"{path}.cpu.txt").write_text("바쁨", encoding="utf-8")
+
 
 def test_one_bad_scene_does_not_stop_the_tour(tmp_path, monkeypatch):
     """장면 하나가 안 되면 까닭과 멈춘 자리의 그림을 남기고 다음으로 간다"""
@@ -216,9 +219,91 @@ def test_a_closed_app_is_opened_again(tmp_path, monkeypatch):
     monkeypatch.setattr(page, "ask", lambda code, wait: asked.append(code))
     tour.alive()
     assert asked == ["return 1;"] and not opened
-    monkeypatch.setattr(page, "ask", lambda code, wait: (_ for _ in ()).throw(ios_tour.Failed("답하지 않음")))
+    monkeypatch.setattr(page, "ask", lambda code, wait: (_ for _ in ()).throw(ios_tour.Failed("누를 것이 없다")))
     tour.scene("꺼짐", lambda t: page.ask("", 1))
     assert opened == [1] and tour.results == [("꺼짐", False)] and "   앱이 꺼져 있어 다시 엶" in tour.lines
+
+
+def test_a_scene_the_app_froze_in_is_seen_again(tmp_path, monkeypatch):
+    """앱이 답하지 않아 못 본 장면은 까닭을 적어 두고 한 번 더 돈다. 앞에서 해 둔 것에 이어지는 장면과, 다른 까닭으로 안 된 장면은 한 번만"""
+    tour = ios_tour.Tour(Still(), ios_tour.Page(tmp_path / "room" / "job.js"), None, tmp_path / "out")
+    monkeypatch.setattr(tour, "alive", lambda: None)
+    ran = []
+
+    def froze(times: int, why: str = "앱이 40초 안에 답하지 않음(j77)"):
+        def run(t) -> None:
+            ran.append(1)
+            if len(ran) <= times:
+                raise ios_tour.Failed(why)
+        ran.clear()
+        return run
+    for title, run, ok, times in (("동선 탐색", froze(1), True, 2), ("다크", froze(9), False, 2), ("알림 오기", froze(9), False, 1), ("친구", froze(9, "단추가 없다"), False, 1)):
+        ran.clear()
+        assert tour.scene(title, run) is ok and len(ran) == times, title
+    assert tour.results == [("동선 탐색", True), ("다크", False), ("알림 오기", False), ("친구", False)]  # 두 번 돌아도 한 장면이다
+    assert len(list((tmp_path / "out").glob("pro-*-stuck-*.cpu.txt"))) >= 1
+    assert set(ios_tour.ONCE) <= {title for title, _ in (*ios_tour.INSIDE, *ios_tour.OUTSIDE)}
+
+
+def test_an_app_that_did_not_start_is_started_again(tmp_path, monkeypatch):
+    """켜고 한참 빈 화면이면 까닭을 적어 두고 한 번 더 연다. 그래도 안 되면 장면이 안 된 것이다"""
+    starts = []
+
+    class Phone(Still):
+        launch = staticmethod(lambda sink, log: starts.append(log.name))
+    page = ios_tour.Page(tmp_path / "room" / "job.js")
+    tour = ios_tour.Tour(Phone(), page, None, tmp_path / "out")
+
+    def hear(bad: int):
+        def run(kinds, name, wait):
+            if len(starts) <= bad:
+                raise ios_tour.Failed("앱이 120초 안에 답하지 않음(page)")
+            return "hello", {"url": "capacitor://localhost"}
+        return run
+    monkeypatch.setattr(page, "hear", hear(1))
+    assert tour.open() == {"url": "capacitor://localhost"} and starts == ["pro-console.txt"] * 2
+    assert "   앱이 120초 안에 답하지 않음(page): 한 번 더 엶" in tour.lines and len(list((tmp_path / "out").glob("pro-01-stuck-*.cpu.txt"))) == 1
+    starts.clear()
+    monkeypatch.setattr(page, "hear", hear(2))
+    with pytest.raises(ios_tour.Failed, match="답하지 않음"):
+        tour.open()
+    assert len(starts) == 2
+
+
+def test_why_the_app_froze_is_written_down(tmp_path, monkeypatch):
+    """멈췄을 때: 맥에서 바쁜 것과, 시뮬레이터의 앱과 웹 화면이 서 있는 자리를 적는다. 못 적어도 순회는 그대로 간다"""
+    sim = "/Users/runner/Library/Developer/CoreSimulator/Devices/X/data/Containers/Bundle/Application/Y/App.app/App"
+    web = "/Library/Developer/CoreSimulator/Volumes/iOS/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc/com.apple.WebKit.WebContent"
+    rows = [f"  501 180.0 02:11 {web}", "   77  95.2 10:00 /usr/libexec/photoanalysisd", f"  502   0.0 02:12 {sim}", "    1   0.0 1-02:00:00 /sbin/launchd"]
+    ran = []
+
+    def run(args, **more):
+        ran.append(args)
+        return subprocess.CompletedProcess(args, 0, "\n".join(rows) if args[0] == "ps" else f"Call graph {args[3]}", "")
+    monkeypatch.setattr(ios_tour.subprocess, "run", run)
+    phone = object.__new__(ios_tour.Phone)
+    phone.trouble(tmp_path / "pro-16-stuck-042210")
+    assert [a[3] for a in ran[1:]] == ["501", "502"] and all(a[:3] == ["sudo", "-n", "sample"] for a in ran[1:])
+    assert {p.name: p.read_text(encoding="utf-8") for p in tmp_path.glob("*.txt")} == {
+        "pro-16-stuck-042210.cpu.txt": "\n".join(rows) + "\n", "pro-16-stuck-042210.WebContent-501.txt": "Call graph 501", "pro-16-stuck-042210.App-502.txt": "Call graph 502"}
+    monkeypatch.setattr(ios_tour.subprocess, "run", lambda args, **more: (_ for _ in ()).throw(subprocess.TimeoutExpired("ps", 60)))
+    phone.trouble(tmp_path / "x")
+    assert not list(tmp_path.glob("x*"))
+
+
+def test_the_app_log_tells_the_time(tmp_path, monkeypatch):
+    """앱의 기록에는 줄마다 때를 적고, 스크립트가 읽는 줄은 그대로 넘긴다"""
+    real, seen = subprocess.Popen, []
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", lambda args, **more: real([sys.executable, "-c", "print('TOUR hello page 1/1 {}'); print('Loading')"], **more))
+    phone = object.__new__(ios_tour.Phone)
+    phone.udid, phone.running = "X", None
+    phone.launch(seen.append, tmp_path / "console.txt")
+    phone.running.wait(30)
+    end = time.monotonic() + 10
+    while len(seen) < 2 and time.monotonic() < end:
+        time.sleep(0.02)
+    assert seen == ["TOUR hello page 1/1 {}", "Loading"]
+    assert re.fullmatch(r"\d\d:\d\d:\d\d TOUR hello page 1/1 \{\}\n\d\d:\d\d:\d\d Loading\n", (tmp_path / "console.txt").read_text(encoding="utf-8"))
 
 
 def test_a_slow_picture_is_taken_again(tmp_path, monkeypatch):
@@ -507,26 +592,114 @@ def test_tour_workflow():
     assert at == sorted(at)
 
 
-class Fingers:
-    """시킨 일을 적어 두고, answer 가 준 답을 돌려주는 가짜 손"""
+class Home:
+    """아이폰의 홈 화면처럼 굴러가는 가짜 손. 편집은 맥이 그림을 찍으면(오래 걸려) 저절로 끝나고, 위젯이 둘 넘게 차면 빈 자리가 없어 누른 것의 메뉴가 뜬다"""
+    steps = {("edit", "Edit"): "edit menu", ("icon menu", "Edit Home Screen"): "edit", ("edit menu", "Add Widget"): "gallery", ("gallery", "Search Widgets"): "search",
+             ("search", "TT Wizard"): "pick", ("pick", " Add Widget"): "edit", ("edit", "Done"): "home"}
 
-    def __init__(self, answer):
-        self.answer, self.done = answer, []
+    def __init__(self, room: Path, dead: bool = False):
+        self.room, self.dead, self.at, self.placed, self.pressed, self.pages, self.widgets = room, dead, "home", 0, 0, 0, []
 
     def do(self, what: str, names: list | None = None, **more) -> dict:
-        self.done.append((what, (names or [""])[0], more.get("seconds")))
-        return self.answer(what, names or [], self.done)
+        if what == "shot":
+            (self.room / more["shot"]).write_bytes(b"png")
+        elif what == "point" and not self.dead:
+            assert more["seconds"] > 2 and self.at == "home"  # 편집하는 중에 또 누르면 편집이 끝난다
+            self.pressed += 1
+            self.at = "icon menu" if len(self.widgets) > 2 else "edit"
+        elif what == "swipe" and self.at == "pick":
+            self.pages += 1 if more["text"] == "left" else -1 if self.pages else 0
+        elif what == "tap":
+            name = next((n for n in names if (self.at, n) in self.steps), None)
+            if not name:
+                return {"ok": False, "why": "없다"}
+            if self.at == "pick":
+                self.widgets.append(self.pages)
+            self.at = self.steps[self.at, name]
+            self.pages = self.pages if self.at == "edit" else 0
+        return {"ok": True}
 
 
-def test_home_screen_edit_is_tried_longer_then_from_the_icon_menu(tmp_path, monkeypatch):
-    """느린 맥에서는 빈 자리를 2.5초 눌러도 편집이 안 열린다(12/18). 더 길게 눌러 보고, 그래도 안 되면 아이콘의 메뉴에서 연다"""
+def test_widgets_are_placed_while_the_edit_mode_lasts(tmp_path, monkeypatch):
+    """편집은 열자마자 이어 누른다. 편집하는 동안의 그림은 손이 찍는다: 맥이 찍으면 그사이 편집이 끝났다(12/18). 끝났으면 다시 열고, 빈 자리가 없으면 메뉴에서 연다"""
     monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
-    second = Fingers(lambda what, names, done: {"ok": what == "point" or sum(1 for d in done if d[0] == "point") >= 2})
-    ios_tour.edit_home(ios_tour.Tour(Still(), None, second, tmp_path / "a"), [201, 629])
-    assert [d for d in second.done if d[0] != "find"] == [("point", "", 2.5), ("point", "", 6)]
-    never = Fingers(lambda what, names, done: {"ok": False, "why": "없다"})
-    ios_tour.edit_home(ios_tour.Tour(Still(), None, never, tmp_path / "b"), [201, 629])
-    assert [d for d in never.done if d[0] != "find"] == [("point", "", 2.5), ("point", "", 6), ("point", "", 12), ("press", "Settings", 3), ("tap", "Edit Home Screen", None)]
+    home = Home(tmp_path)
+
+    class Phone(Still):
+        tool = staticmethod(lambda *a: "")
+
+        def shot(self, path: Path) -> None:
+            assert home.at == "home", "편집하는 동안 맥이 찍었다"
+            path.write_bytes(b"png")
+    for ends in (False, True):  # 위젯을 놓은 뒤 편집이 이어지는 폰과, 끝나 있는 폰
+        home.__init__(tmp_path)
+        tour = ios_tour.Tour(Phone(), None, home, tmp_path / f"out{ends}")
+        monkeypatch.setattr(tour, "js", lambda code, wait=20: [402, 874])
+        if ends:
+            real = tour.snap
+            monkeypatch.setattr(tour, "snap", lambda slug, title: (real(slug, title), setattr(home, "at", "home") if slug.startswith("placed") else None))
+        ios_tour.widgets(tour)
+        assert home.widgets == [page for _, page in ios_tour.PLACED] and home.at == "home"
+        assert home.pressed == (4 if ends else 1)
+        names = [p.name.split("-", 2)[2][:-4] for p in sorted((tmp_path / f"out{ends}").glob("*.png"))]
+        assert names == ["home", "gallery", "gallery-search", *(f"pick-{n}" for n in ios_tour.GALLERY), *(f"placed-{n}" for n, _ in ios_tour.PLACED), "widget-home", "widget-home-2", "widget-home-2-dark", "widget-home-dark"]
+    home.__init__(tmp_path, dead=True)
+    with pytest.raises(ios_tour.Failed, match="편집이 열리지 않았다"):
+        ios_tour.edit_home(ios_tour.Tour(Phone(), None, home, tmp_path / "never"), [201, 629])
+
+
+def test_tapping_a_class_on_the_widget_opens_it(tmp_path, monkeypatch):
+    """주간 위젯의 수업 칸을 누르면 그 과목의 시트가 떠야 한다. 칸이 없으면 앱 아이콘을 누르지 않고 안 된 것으로 적는다"""
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+    asked = []
+
+    class Hand:
+        ok = True
+
+        def do(self, what, names=None, **more):
+            asked.append((what, names, more.get("kind"), more.get("part")))
+            return {"ok": self.ok, "label": f"금 10:30 {ios_tour.LESSON}", "frame": [0, 0, 1, 1]}
+    tour = ios_tour.Tour(Still(), ios_tour.Page(tmp_path / "room" / "job.js"), Hand(), tmp_path / "out")
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: "생명과학 1")
+    for name, ok in (("item-sheet", True), ("view-mine", False)):
+        monkeypatch.setattr(tour, "name", lambda name=name: name)
+        monkeypatch.setattr(tour, "alive", lambda: None)
+        assert tour.scene("위젯 누르기", ios_tour.widget_tap) is ok
+    assert asked[1] == ("tap", [ios_tour.LESSON], "button", True)
+    monkeypatch.setattr(Hand, "ok", False)
+    with pytest.raises(ios_tour.Failed, match="찾지 못했다"):
+        ios_tour.widget_tap(tour)
+    first = ios_tour.soon(datetime(2026, 12, 18, 10, 0))["terms"][0]["days"][4][0]
+    assert f"{first['name']} {first['place']}" == ios_tour.LESSON  # 위젯이 그 칸을 읽는 글(WidgetText.said)
+    assert "said" in (ROOT / "app" / "ios" / "App" / "Widgets" / "WidgetText.swift").read_text(encoding="utf-8")
+
+
+def test_swiping_back_is_tried_on_a_screen_opened_by_a_finger(tmp_path, monkeypatch):
+    """왼쪽 끝에서 밀기: 손가락으로 들어간 화면에서 본다. 앞 화면으로 안 가면 안 된 것이다"""
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+    pressed = []
+
+    class Hand:
+        def do(self, what, names=None, **more):
+            pressed.append((what, more.get("at"), more.get("to")))
+            return {"ok": True}
+    tour = ios_tour.Tour(Still(), None, Hand(), tmp_path / "out")
+    monkeypatch.setattr(tour, "tab", lambda name: name)
+    monkeypatch.setattr(tour, "shot", lambda *a, **k: None)
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: {"x": 300, "y": 800, "w": 80, "h": 40} if "T.box" in code else True)
+    for after in ("view-theme", "view-info"):
+        names = iter(["view-info", after])
+        monkeypatch.setattr(tour, "name", lambda: next(names))
+        pressed.clear()
+        if after == "view-info":
+            with pytest.raises(ios_tour.Failed, match="앞 화면으로 안 간다"):
+                ios_tour.turned(tour)
+        else:
+            ios_tour.turned(tour)
+        assert pressed[2:] == [("point", [340, 820], None), ("point", [340, 820], None), ("point", [2, 420], [320, 420])]
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: None)
+    with pytest.raises(ios_tour.Failed, match="누를 것이 없다"):
+        tour.touch("#없는것")
 
 
 def test_the_alert_must_open_its_course(tmp_path, monkeypatch):
