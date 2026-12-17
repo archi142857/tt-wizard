@@ -3,7 +3,7 @@ import XCTest
 /// 시뮬레이터 순회(scripts/ios_tour.py)의 손 — 백엔드 update215. 앱 화면 밖의 것(홈 화면, 위젯, 알림, 권한 창, 공유 창)과 키보드는 화면 안의 조각(tests/ios_tour.js)이 만질 수 없어서
 /// UI 시험 하나가 손 노릇을 한다. 맥의 스크립트가 폴더(HAND)에 1.json, 2.json … 을 차례로 두면 하나씩 하고 1.out.json … 에 답을 적는다.
 ///   { do, in, kind, names, part, index, wait, seconds, text, at: [x, y], to: [x, y], shot } → { ok, why?, frame?, label?, value?, tree? }
-///   in 은 app(우리 앱), home(홈 화면과 시스템 창), 그 밖에는 앱의 번들 이름. names 는 글이나 식별자의 후보로, 먼저 찾은 것을 쓴다(시뮬레이터의 말이 영어일 수도 한국어일 수도 있다)
+///   state 의 답에는 front(그 앱이 앞에 있나)가 있다. in 은 app(우리 앱), home(홈 화면과 시스템 창), 그 밖에는 앱의 번들 이름. names 는 글이나 식별자의 후보로, 먼저 찾은 것을 쓴다(시뮬레이터의 말이 영어일 수도 한국어일 수도 있다)
 /// 찾지 못해도 시험을 떨어뜨리지 않고 못 찾았다고 적는다. 무엇이 맞는지는 스크립트가 본다.
 final class HandTests: XCTestCase {
     @MainActor
@@ -61,6 +61,8 @@ private final class Arm {
             XCUIDevice.shared.orientation = (job["text"] as? String) == "left" ? .landscapeLeft : .portrait
         case "tree":
             return ["ok": true, "tree": place.debugDescription]
+        case "state":
+            return ["ok": true, "front": place.state == .runningForeground]
         case "type":
             place.typeText(job["text"] as? String ?? "")
         case "swipe":
@@ -82,18 +84,23 @@ private final class Arm {
         case "find", "tap", "press":
             guard let found = find(job, in: place) else { return ["ok": false, "why": "없다"] }
             var answer = facts(found)
-            if let name = job["shot"] as? String { // 알림처럼 몇 초 만에 사라지는 것은 찾은 그 자리에서 찍는다(맥에서 찍으면 늦다). 다 내려올 때까지만 기다린다
+            var picture: XCUIScreenshot?
+            if job["shot"] != nil { // 알림처럼 몇 초 만에 사라지는 것은 찾은 그 자리에서 찍는다(맥에서 찍으면 늦다). 다 내려올 때까지만 기다리고, 파일로 적는 것은 누른 다음에 한다
                 RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-                try? XCUIScreen.main.screenshot().pngRepresentation.write(to: room.appendingPathComponent(name), options: .atomic)
+                picture = XCUIScreen.main.screenshot()
             }
-            if job["do"] as? String == "find" { return answer }
-            // 가려졌다고 하는 것은 그 자리를 누른다(시스템 창의 단추가 가끔 그렇다)
-            if found.isHittable {
-                if job["do"] as? String == "press" { found.press(forDuration: seconds) } else { found.tap() }
-            } else {
-                let middle = found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                if job["do"] as? String == "press" { middle.press(forDuration: seconds) } else { middle.tap() }
-                answer["hidden"] = true
+            let hold = job["do"] as? String == "press"
+            if job["do"] as? String != "find" {
+                if found.isHittable {
+                    if hold { found.press(forDuration: seconds) } else { found.tap() }
+                } else { // 가려졌다고 하는 것은 그 자리를 누른다(시스템 창의 단추가 가끔 그렇다)
+                    let middle = found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                    if hold { middle.press(forDuration: seconds) } else { middle.tap() }
+                    answer["hidden"] = true
+                }
+            }
+            if let name = job["shot"] as? String, let picture = picture {
+                try? picture.pngRepresentation.write(to: room.appendingPathComponent(name), options: .atomic)
             }
             return answer
         default:

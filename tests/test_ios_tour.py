@@ -3,14 +3,13 @@
 맥이 없어서 시뮬레이터와 손은 Actions 에서만 돈다. 여기서는 일감을 주고받는 방법, 폰 고르기, 지어낸 자료, 워크플로의 모양을 본다.
 """
 import json
+import plistlib
 import re
 import shutil
 import subprocess
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
@@ -141,6 +140,9 @@ class Still:
     def shot(self, path: Path) -> None:
         path.write_bytes(b"png")
 
+    def gone(self) -> bool:
+        return True
+
 
 def test_one_bad_scene_does_not_stop_the_tour(tmp_path, monkeypatch):
     """장면 하나가 안 되면 까닭과 멈춘 자리의 그림을 남기고 다음으로 간다"""
@@ -173,7 +175,7 @@ def test_a_closed_app_is_opened_again(tmp_path, monkeypatch):
     assert asked == ["return 1;"] and not opened
     monkeypatch.setattr(page, "ask", lambda code, wait: (_ for _ in ()).throw(ios_tour.Failed("답하지 않음")))
     tour.scene("꺼짐", lambda t: page.ask("", 1))
-    assert opened == [1] and tour.results == [("꺼짐", False)]
+    assert opened == [1] and tour.results == [("꺼짐", False)] and "   앱이 꺼져 있어 다시 엶" in tour.lines
 
 
 def test_a_slow_picture_is_taken_again(tmp_path, monkeypatch):
@@ -206,21 +208,77 @@ def test_pictures_from_the_hand(tmp_path):
     assert tour.lines == ["   pro-01-banner.png  수업 알림", "   수업 알림: 손이 찍지 못함"]
 
 
-def test_calendar_shelf():
-    """캘린더 파일을 여는 길을 볼 때 맥에서 잠깐 여는 서버: 이 컴퓨터 안에서만, 둔 것만 준다"""
-    server = ios_tour.shelf({"/t.ics": ("text/calendar; charset=utf-8", "BEGIN:VCALENDAR".encode()), "/page": ("text/html; charset=utf-8", ios_tour.CALENDAR_PAGE.encode())})
-    try:
-        assert server.server_address[0] == "127.0.0.1"
-        base = f"http://127.0.0.1:{server.server_port}"
-        with urllib.request.urlopen(f"{base}/t.ics", timeout=5) as r:
-            assert r.headers["Content-Type"].startswith("text/calendar") and r.read() == b"BEGIN:VCALENDAR"
-        with urllib.request.urlopen(f"{base}/page?safari-blob", timeout=5) as r:
-            assert "blob 내려받기" in r.read().decode()
-        with pytest.raises(urllib.error.HTTPError):
-            urllib.request.urlopen(f"{base}/etc", timeout=5)
-    finally:
-        server.shutdown()
-        server.server_close()
+def test_korean_phone(tmp_path, monkeypatch):
+    """폰의 말은 꺼져 있을 때 설정 파일에 적는다(다른 값은 그대로). 처음 켜지면서 되돌렸으면 한 번 더 한다"""
+    monkeypatch.setattr(ios_tour, "DEVICES", tmp_path)
+    phone, calls = object.__new__(ios_tour.Phone), []
+    phone.udid, phone.korean = "X", True
+    path = tmp_path / "X" / "data" / "Library" / "Preferences" / ".GlobalPreferences.plist"
+
+    def simctl(reset):
+        def run(*args, **_):
+            calls.append(args[0])
+            if args[0] == "boot" and calls.count("boot") <= reset:  # 새 폰이 처음 켜지며 맥의 말을 적는다
+                path.write_bytes(plistlib.dumps({"AppleLanguages": ["en-US"], "Other": 1}, fmt=plistlib.FMT_BINARY))
+            if args[0] == "spawn":
+                raise subprocess.TimeoutExpired("simctl", 60)  # 안내를 끄지 못해도 멈추지 않는다
+            return ""
+        return run
+    monkeypatch.setattr(ios_tour, "simctl", simctl(0))
+    phone.boot()
+    assert calls == ["boot", "bootstatus", "spawn"] and phone.language() == "ko-KR"
+    calls.clear()
+    monkeypatch.setattr(ios_tour, "simctl", simctl(1))
+    phone.boot()
+    assert calls == ["boot", "bootstatus", "shutdown", "boot", "bootstatus", "spawn"]
+    assert plistlib.loads(path.read_bytes()) == {"AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR", "Other": 1}
+
+
+class Finger:
+    """시키는 일을 적어 두고 정해 둔 대로 답하는 가짜 손"""
+
+    def __init__(self, room: Path, front: list[bool], banner: bool = True):
+        self.room, self.fronts, self.banner, self.asked = room, front, banner, []
+
+    def do(self, what: str, names=None, **more) -> dict:
+        self.asked.append(what)
+        if what == "state":
+            return {"ok": True, "front": self.fronts.pop(0)}
+        if what in ("tap", "find"):
+            if "shot" in more:
+                (self.room / more["shot"]).write_bytes(b"png")
+            return {"ok": self.banner, "label": "TT WIZARD, 출발 · 생명과학 1", "frame": [8, 60, 386, 66]}
+        return {"ok": True}
+
+
+@pytest.mark.parametrize("front, how", [([True], None), ([False, True, True], "tap"), ([False, False, False, True, True], "point"), ([False] * 5, "")])
+def test_tapped_alert_must_open_the_app(tmp_path, monkeypatch, front, how):
+    """알림을 누른 뒤 앱이 앞에 있는지 본다. 띠에서 안 되면 알림 센터에서 이름으로, 그다음 자리로 누르고, 다 안 되면 장면이 안 된 것이다"""
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+    tour = ios_tour.Tour(Still(), None, Finger(tmp_path, front), tmp_path / "out")
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: {"name": "view-mine", "size": 0, "view": 0, "inset": 0, "theme": "", "flaws": []})
+    if how == "":
+        with pytest.raises(ios_tour.Failed, match="앱이 열리지 않는다.앱이 꺼져 있다"):
+            ios_tour.banner(tour)
+    else:
+        ios_tour.banner(tour)
+    shots = [p.name.split("-", 2)[2] for p in sorted((tmp_path / "out").glob("*.png"))]
+    centre = ["center-tap.png", "center-point.png"]
+    assert shots == {None: ["banner.png", "banner-open.png"], "tap": ["banner.png", "banner-missed.png", centre[0], "center-open.png"],
+                     "point": ["banner.png", "banner-missed.png", *centre, "center-open.png"], "": ["banner.png", "banner-missed.png", *centre]}[how]
+    assert tour.hand.asked[-1] == ("home" if how == "" else "state")
+
+
+def test_crash_records_are_kept(tmp_path, monkeypatch):
+    """도는 동안 앱이나 위젯이 꺼졌으면 맥이 적은 기록을 그림 옆에 둔다"""
+    (tmp_path / "reports").mkdir()
+    monkeypatch.setattr(ios_tour, "REPORTS", tmp_path / "reports")
+    assert ios_tour.crashes(tmp_path, "pro", 0) == []
+    for name in ("App-2026-12-17-212403.ips", "Widgets-2026-12-17-212501.ips", "AppleSpell-2026-12-17-1.ips", "Hand-Runner-2026.ips"):
+        (tmp_path / "reports" / name).write_text("기록", encoding="utf-8")
+    assert ios_tour.crashes(tmp_path, "pro", 0) == ["App-2026-12-17-212403.ips", "Widgets-2026-12-17-212501.ips"]
+    assert (tmp_path / "pro-App-2026-12-17-212403.ips").exists()
+    assert ios_tour.crashes(tmp_path, "se", time.time() + 60) == []  # 앞 폰에서 꺼진 것은 다시 세지 않는다
 
 
 def test_hosts_are_touched_only_on_the_runner(monkeypatch):

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import plistlib
 import queue
 import re
 import shutil
@@ -22,7 +23,6 @@ import sys
 import threading
 import time
 from datetime import datetime, timedelta
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +33,8 @@ ROOM = Path(os.environ.get("TOUR_ROOM") or "/tmp/ttw-tour")  # 일감을 주고�
 APP = "com.ttwizard.app"
 GROUP = "group.com.ttwizard.app"
 SITE = "archi142857.github.io"
+DEVICES = Path.home() / "Library" / "Developer" / "CoreSimulator" / "Devices"  # 시뮬레이터 폰들의 폴더(맥)
+REPORTS = Path.home() / "Library" / "Logs" / "DiagnosticReports"  # 앱이 꺼지면 맥이 까닭을 적어 두는 곳
 NATIVE_TAG = '<script src="js/native.js"></script>'
 SIGNING = (  # 위젯이 앱의 자료를 읽으려면 앱 그룹이 서명에 들어 있어야 한다. 앞에서부터 되는 것으로 짓는다
     ("임시 서명", ["CODE_SIGN_IDENTITY=-", "AD_HOC_CODE_SIGNING_ALLOWED=YES"]),
@@ -116,16 +118,35 @@ class Phone:
         self.running: subprocess.Popen | None = None
 
     def boot(self) -> None:
+        if self.korean:
+            self.speak_korean()
+        self.turn_on()
+        if self.korean and not self.language().startswith("ko"):  # 처음 켜지면서 되돌렸으면 한 번 더
+            simctl("shutdown", self.udid, check=False)
+            self.speak_korean()
+            self.turn_on()
+        try:  # 새 시뮬레이터의 키보드가 처음에 띄우는 '밀어서 입력' 안내를 본 것으로 둔다
+            self.tool("spawn", "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true")
+        except subprocess.TimeoutExpired:
+            pass  # 맥이 바쁘면 1분이 넘도록 답이 없을 때가 있다(12/17). 안내가 떠도 다음 장면은 된다
+
+    def turn_on(self) -> None:
         simctl("boot", self.udid, check=False)
         simctl("bootstatus", self.udid, "-b", wait=420)
-        if self.korean:  # 폰의 말을 바꾸면 다시 켜야 시스템 창까지 바뀐다
-            self.tool("spawn", "defaults", "write", "Apple Global Domain", "AppleLanguages", "-array", "ko-KR")
-            self.tool("spawn", "defaults", "write", "Apple Global Domain", "AppleLocale", "-string", "ko_KR")
-            simctl("shutdown", self.udid, check=False)
-            simctl("boot", self.udid, check=False)
-            simctl("bootstatus", self.udid, "-b", wait=420)
-        # 새 시뮬레이터의 키보드가 처음에 띄우는 '밀어서 입력' 안내를 본 것으로 둔다
-        self.tool("spawn", "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true")
+
+    def words(self) -> Path:
+        return DEVICES / self.udid / "data" / "Library" / "Preferences" / ".GlobalPreferences.plist"
+
+    def language(self) -> str:
+        path = self.words()
+        return str((plistlib.loads(path.read_bytes()).get("AppleLanguages") or [""])[0]) if path.exists() else ""
+
+    def speak_korean(self) -> None:
+        """꺼진 폰의 말을 한국어로(시스템 창까지 바뀐다). 켜진 폰에 defaults 로 적는 길은 1분이 넘도록 끝나지 않을 때가 있다(12/17)"""
+        path = self.words()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        old = plistlib.loads(path.read_bytes()) if path.exists() else {}
+        path.write_bytes(plistlib.dumps({**old, "AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR"}))
 
     def install(self, app: Path) -> None:
         simctl("install", self.udid, str(app), wait=180)
@@ -150,6 +171,10 @@ class Phone:
         if self.running and self.running.poll() is None:
             self.running.kill()
         self.running = None
+
+    def gone(self) -> bool:
+        """앱이 꺼졌나(앱의 출력을 받던 명령이 끝났다)"""
+        return self.running is not None and self.running.poll() is not None
 
     def shot(self, path: Path) -> None:
         for left in (2, 1, 0):  # 맥이 바쁘면 1분이 넘도록 답이 없을 때가 있다(12/17 큰 지도에서 한 번). 다시 하면 된다
@@ -357,7 +382,7 @@ class Tour:
         try:
             self.page.ask("return 1;", 5)
         except Failed:
-            self.say("   앱이 답하지 않아 다시 엶")
+            self.say("   앱이 " + ("꺼져 있어" if self.phone.gone() else "답하지 않아") + " 다시 엶")
             self.open()
 
     def scene(self, title: str, run, cut: bool = False) -> bool:
@@ -385,6 +410,10 @@ class Tour:
         self.say(f"   {time.monotonic() - start:.0f}초")
         self.results.append((title, not why))
         return not why
+
+    def front(self) -> bool:
+        """우리 앱이 앞에 있나"""
+        return bool(self.hand.do("state", **{"in": "app"}).get("front"))
 
     def tree(self, slug: str, place: str = "home") -> None:
         """화면 밖의 것이 어떤 이름으로 있는지 적어 둔다(다음에 무엇을 누를지 정하려고)"""
@@ -569,25 +598,45 @@ def alerts(t: Tour) -> None:
 
 
 def banner(t: Tour) -> None:
-    """홈 화면에서 기다리며 수업 알림이 오는지 본다"""
+    """홈 화면에서 기다리며 수업 알림이 오는지, 누르면 앱이 열리는지 본다. 띠를 놓치면 알림 센터에서 누른다"""
     t.hand.do("home")
     due = getattr(t, "due", datetime.now())
     t.say(f"      알림이 올 때 {due:%H:%M} 무렵, 지금 {datetime.now():%H:%M:%S}")
     names = ["출발 · 생명과학 1", "NotificationShortLookView"]
+    more = {"in": "home", "kind": "", "part": True}
     end = time.monotonic() + max(20, (due - datetime.now()).total_seconds() + 100)
-    while time.monotonic() < end:
-        seen = t.hand.do("tap", names, **{"in": "home", "kind": "", "part": True, "wait": 2, "shot": "banner.png"})  # 몇 초면 사라져서 손이 찾자마자 찍고 누른다
-        if seen.get("ok"):
-            t.say(f"      알림이 옴 {datetime.now():%H:%M:%S} {seen.get('label')!r} {seen.get('value')!r}")
-            t.keep(t.hand.room / "banner.png", "banner", "수업 알림")
-            time.sleep(3)
-            t.shot("banner-open", "알림을 눌러 연 앱", look=False)
-            t.say(f"      연 화면 {t.name()}")
+    seen: dict = {}
+    while time.monotonic() < end and not seen.get("ok"):
+        seen = t.hand.do("tap", names, **more, wait=2, shot="banner.png")  # 몇 초면 사라져서 손이 찾자마자 찍고 누른다
+    if seen.get("ok"):
+        t.say(f"      알림이 옴 {datetime.now():%H:%M:%S} {seen.get('label')!r} {seen.get('frame')}")
+        t.keep(t.hand.room / "banner.png", "banner", "수업 알림")
+        time.sleep(3)
+        if t.front():
+            t.shot("banner-open", "알림을 눌러 연 앱")
             return
-    t.hand.do("point", **{"in": "home", "at": [200, 2], "to": [200, 700], "seconds": 0.05})
-    time.sleep(1.5)
-    t.shot("no-banner", "기다린 뒤의 알림 센터", look=False)
-    raise Failed("수업 알림이 보이지 않았다")
+        t.shot("banner-missed", "띠를 눌렀는데 앱이 안 열림", look=False)
+    for way in ("tap", "point"):  # 손 탓인지 앱 탓인지: 알림 센터에서 이름으로, 그래도 안 되면 그 자리를
+        t.hand.do("point", **{"in": "home", "at": [200, 2], "to": [200, 700], "seconds": 0.05})
+        time.sleep(1.5)
+        t.shot(f"center-{way}", "알림 센터", look=False)
+        t.tree(f"center-{way}")
+        spot = t.hand.do("find", names[:1], **more, wait=4)
+        if not spot.get("ok"):
+            raise Failed("수업 알림이 보이지 않았다")
+        x, y, w, h = spot["frame"]
+        if way == "tap":
+            t.hand.do("tap", names[:1], **more, wait=4)
+        else:
+            t.hand.do("point", **{"in": "home", "at": [x + w / 2, y + h / 2], "seconds": 0})
+        time.sleep(3)
+        t.say(f"      알림 센터에서 누름({way}) {spot.get('label')!r} {spot['frame']}: 앱이 " + ("앞에 옴" if t.front() else "안 열림"))
+        if t.front():
+            t.shot("center-open", "알림 센터에서 눌러 연 앱")
+            return
+        t.hand.do("home")
+        time.sleep(1.5)
+    raise Failed("알림을 눌러도 앱이 열리지 않는다" + ("(앱이 꺼져 있다)" if t.phone.gone() else ""))
 
 
 GALLERY = ("next", "today", "today-large", "week", "map", "map-large")  # 위젯 고르는 화면의 차례(Widgets.swift 의 묶음과 크기)
@@ -703,88 +752,47 @@ def share_out(t: Tour) -> None:
     t.js("return await T.close();")
 
 
-CALENDAR_PAGE = """<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>캘린더 길</title>
-<body style="font: 22px/3.2 -apple-system; padding: 40px 24px"><a id="blob">blob 열기</a><br><a id="down" download="tour.ics">blob 내려받기</a><br><a id="data">data 열기</a>
-<script>fetch("/t.ics").then((r) => r.text()).then((t) => { const u = URL.createObjectURL(new Blob([t], { type: "text/calendar" })); for (const id of ["blob", "down"]) document.getElementById(id).href = u;
-document.getElementById("data").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(t); });</script>"""
-ADD = ["Allow", "허용", "View", "보기", "Add All", "모두 추가", "Add to Calendar", "캘린더에 추가", "Add", "추가"]  # 앞의 넷은 Safari 가 먼저 묻는 창
-
-
-def shelf(files: dict[str, tuple[str, bytes]]) -> ThreadingHTTPServer:
-    """맥에서 잠깐 여는 작은 서버(시뮬레이터는 맥의 연결을 쓴다). 이 컴퓨터 안에서만 보인다"""
-    class Give(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:
-            kind, body = files.get(self.path.split("?")[0], ("text/plain", b""))
-            self.send_response(200 if body else 404)
-            self.send_header("Content-Type", kind)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, *_) -> None:
-            pass
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Give)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    return server
+ADD = ["Add All", "모두 추가"]  # 넣는 창의 단추
 
 
 def calendar(t: Tour) -> None:
-    """캘린더 파일을 여는 길마다 캘린더에 넣는 단추가 나오나: 앱 안 미리보기, 앱 안 Safari, Safari(주소, blob, 내려받기, data)"""
+    """캘린더에 추가를 쓰는 사람처럼 끝까지: 공유 시트의 캘린더 → 앱 안 Safari 의 넣는 창 → 모두 추가 → 앱으로 돌아가기 → 캘린더 앱의 그날"""
     t.open()
     t.tab("mine")
     t.click("#tt-share", pause=1.4)
     t.click("#share-sheet input[value=cal], #share-sheet [data-kind=cal]", pause=1.4, must=False)
-    text = t.js("const real = TTW_APP.shareFile; let got = ''; TTW_APP.shareFile = (o) => { got = o.text; return Promise.resolve(); }; const b = T.find('#sh-apps [data-share=more]'); if (b) b.click(); await T.sleep(1500); TTW_APP.shareFile = real; await T.close(); return got;")
-    if not text:
-        raise Failed("앱이 만든 캘린더 글을 못 받았다")
-    server = shelf({"/t.ics": ("text/calendar; charset=utf-8", text.encode("utf-8")), "/page": ("text/html; charset=utf-8", CALENDAR_PAGE.encode("utf-8"))})
-    base, safari = f"http://127.0.0.1:{server.server_port}", "com.apple.mobilesafari"
+    t.until("T.find('#sh-apps [data-cal]')", 8, "캘린더 버튼")
+    t.shot("cal-share", "캘린더를 고른 공유 시트")
+    t.click("#sh-apps [data-cal]", pause=0.2)
 
-    def look(slug: str, title: str, place: str) -> None:
-        time.sleep(3.0)
+    def look(slug: str, title: str) -> None:
         t.shot(f"cal-{slug}", title, look=False)
-        t.tree(f"cal-{slug}", place)
-        for k in range(1, 4):
-            if not t.tap(ADD, place=place, wait=2).get("ok"):
-                break
-            time.sleep(2.5)
-            t.shot(f"cal-{slug}-{k}", f"{title}: {k}번 누른 뒤", look=False)
-            t.tree(f"cal-{slug}-{k}", place)
+        t.tree(f"cal-{slug}", "app")
 
-    def way(slug: str, title: str, go, place: str) -> None:
-        try:
-            go()
-            look(slug, title, place)
-        except (Failed, subprocess.SubprocessError) as e:
-            t.say(f"      {title}: {str(e)[:160]}")
-
-    def preview() -> None:
-        t.js(f"await Capacitor.Plugins.TTWImage.openFile({{ data: btoa(unescape(encodeURIComponent({json.dumps(text, ensure_ascii=False)}))), name: '2026년 2학기 시간표 1.ics', mime: 'text/calendar' }}); return true;")
-
-    way("preview", "앱 안 미리보기", preview, "app")
-    t.open()
-    way("inapp", "앱 안 Safari 로 연 주소", lambda: t.js(f"await Capacitor.Plugins.Browser.open({{ url: '{base}/t.ics' }}); return true;"), "app")
-    t.open()
-    way("inapp-page", "앱 안 Safari 로 연 쪽", lambda: t.js(f"await Capacitor.Plugins.Browser.open({{ url: '{base}/page' }}); return true;"), "app")
-    for name, slug in (("blob 열기", "inapp-blob"), ("data 열기", "inapp-data")):
-        if t.tap([name], place="app", kind="", wait=4).get("ok"):
-            way(slug, f"앱 안 Safari 의 쪽에서 {name}", lambda: None, "app")
-    t.phone.tool("openurl", f"{base}/t.ics")
-    way("safari", "Safari 로 연 주소", lambda: None, safari)
-    for name, slug in (("blob 열기", "safari-blob"), ("blob 내려받기", "safari-down"), ("data 열기", "safari-data")):
-        t.phone.tool("openurl", f"{base}/page?{slug}")
-        time.sleep(2.5)
-        if t.tap([name], place=safari, kind="", wait=6).get("ok"):
-            way(slug, f"Safari 의 쪽에서 {name}", lambda: None, safari)
+    for n in range(3):  # 저절로 파일로 가서 넣는 창이 떠야 한다. Safari 가 먼저 묻거나 저절로 안 가면 한 번 더 누른다
+        time.sleep(4.0)
+        look(f"sheet-{n + 1}", "캘린더를 누른 뒤" if not n else f"한 번 더 누른 뒤({n})")
+        if t.tap([*ADD, "Allow", "허용", "다시 열기"], place="app", kind="", wait=4).get("label") in ADD:
+            break
+    else:
+        raise Failed("일정을 넣는 창이 뜨지 않는다")
+    time.sleep(1.5)
+    look("added", "모두 추가를 누른 뒤")
+    t.tap(["Done", "완료"], place="app", wait=4)
+    time.sleep(1.5)
+    look("page", "넣는 창을 닫은 뒤의 쪽")
+    back = t.tap(["앱으로 돌아가기"], place="app", kind="", wait=4).get("ok")
+    time.sleep(1.5)
+    t.shot("cal-back", "앱으로 돌아가기를 누른 뒤")
     day = f"calshow:{int((datetime(2026, 12, 9, 12) - datetime(2001, 1, 1, 9)).total_seconds())}"
     t.phone.tool("openurl", day)
     if t.tap(["Continue", "계속"], place="com.apple.mobilecal", wait=5).get("ok"):  # 처음 켠 캘린더 앱의 안내
         t.phone.tool("openurl", day)
     time.sleep(3.0)
     t.shot("cal-app", "캘린더 앱의 12월 9일", look=False)
-    server.shutdown()
     t.open()
+    if not back:
+        raise Failed("앱으로 돌아가기가 없다")
 
 
 def turned(t: Tour) -> None:
@@ -830,6 +838,8 @@ def fresh_offline(t: Tour, app: Path) -> None:
         t.phone.install(app)
         t.open()
         t.until("T.name() === 'view-tour'", 30, "처음 안내")
+        t.until("T.inset()[0] > 0", 10, "첫 화면이 그려지기")  # 그리기 전에는 여백이 0 이고 그림에 시작 색만 있다(12/17)
+        time.sleep(1.0)
         t.shot("off-first", "인터넷 없이 처음 켠 앱")
         t.js("window.tourMap = null; fetch('data/basemap.json').then((r) => r.text()).then((x) => { window.tourMap = x.length; }); return true;")
         time.sleep(5)
@@ -852,14 +862,24 @@ def hosts(block: bool) -> None:
 INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark))
 OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("눕히기와 뒤로 밀기", turned),
            ("캘린더에 넣는 길", calendar))
-KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("공유 창", share_out))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글
+KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", widgets), ("공유 창", share_out), ("캘린더에 넣는 길", calendar))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글
+
+
+def crashes(out: Path, short: str, since: float) -> list[str]:
+    """앱이나 위젯이 꺼졌으면 맥이 적어 둔 기록을 그림 옆에 둔다"""
+    made = [p for p in sorted(REPORTS.glob("*.ips")) if p.stat().st_mtime >= since and re.match(r"(App|Widgets)\b", p.name)]
+    for p in made:
+        shutil.copyfile(p, out / f"{short}-{p.name}")
+    return [p.name for p in made]
 
 
 def visit(t: Tour, app: Path, outside: tuple, cut: bool) -> bool:
     """폰 하나: 켜고, 앱을 깔고, 장면을 돈다. 앱이 열렸으면 참. cut 이면 사이트를 막고도 켜 본다"""
-    opened = False
+    opened, since = False, time.time()
     try:
         t.phone.boot()
+        if t.phone.korean:
+            t.say(f"폰의 말: {t.phone.language()}")
         t.phone.install(app)
         t.say(f"앱이 열림: {t.open(120)}")
         opened = True
@@ -881,6 +901,8 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool) -> bool:
     finally:
         t.hand.stop()
         t.phone.close()
+        for name in crashes(t.out, t.phone.short, since):
+            t.say(f"꺼진 기록: {name}")
     return opened
 
 
@@ -896,7 +918,7 @@ def run(built: Path, out: Path) -> int:
     for i, (short, name, kind) in enumerate(phones):
         page = Page(ROOM / "page" / "job.js")
         hand = Hand(ROOM / "hand", built, out / f"{short}-hand.txt")
-        t = Tour(Phone(short, name, kind, runtime, korean=i == 2), page, hand, out, minutes=(40, 14, 16)[i])
+        t = Tour(Phone(short, name, kind, runtime, korean=i == 2), page, hand, out, minutes=(40, 14, 24)[i])
         t.say(f"==== {name} ({short})" + (" 한국어" if i == 2 else ""))
         opened += visit(t, app, (OUTSIDE, OUTSIDE[:1], KOREAN)[i], cut=i == 0)  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만
         good = sum(1 for _, ok in t.results if ok)

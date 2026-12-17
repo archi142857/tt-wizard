@@ -460,6 +460,15 @@
       return pluginCall("TTWShare", "send", { target: target, text: text });
     };
   }
+  // 아이폰은 앱을 고르지 않는다(update215): 캘린더 하나다. 앱 안 Safari 가 파일을 열고 거기서 뜨는 창의 '모두 추가'로 넣는다(CalendarPage.swift).
+  //   아이콘은 비운다(화면이 그린다). 못 열면 FAILED → 화면은 TTW_APP.shareFile(공유 시트)
+  if (platform === "ios" && plugins.TTWImage && typeof plugins.TTWImage.openCalendar === "function") {
+    app.calendarApps = function () { return Promise.resolve([{ id: "ios", app: "캘린더", icon: "" }]); };
+    app.openCalendar = function (opts) {
+      opts = opts || {};
+      return fileCall({ text: String(opts.text || ""), name: opts.name, mime: "text/calendar" }, "openCalendar");
+    };
+  }
 
   // ------------------------------------------------------------ 홈 화면 위젯 (TTWWidget)
 

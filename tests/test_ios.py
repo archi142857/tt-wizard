@@ -34,11 +34,24 @@ def test_image_plugin_shares_calendar_files():
     """캘린더 파일은 공유 시트로 보낸다(웹뷰가 내려받기를 하지 않아서 이 길뿐이다). 받는 것은 안드로이드처럼 text/calendar 하나, 다른 것은 UNSUPPORTED"""
     swift = (IOS / "App" / "ImagePlugin.swift").read_text(encoding="utf-8")
     declared = re.findall(r'CAPPluginMethod\(name: "(\w+)"', swift)
-    assert declared == ["share", "shareFile", "openFile", "save", "info"]
+    assert declared == ["share", "shareFile", "openCalendar", "save", "info"]
     for name in declared:  # 적어 둔 이름마다 함수가 있다(없으면 부를 때 앱이 꺼진다)
         assert f"@objc func {name}(_ call: CAPPluginCall)" in swift, name
     assert 'mime == "text/calendar" ? ".ics" : nil' in swift and 'call.reject("unsupported type", "UNSUPPORTED")' in swift
     assert '"saveFile"' not in swift  # 다운로드 폴더가 없다: canSaveFile 이 거짓이라 화면은 '파일로 저장'을 두지 않는다
+
+
+def test_calendar_page_stays_on_the_phone():
+    """캘린더에 추가(update215): 앱이 이 폰 안(127.0.0.1)에서만 파일을 건네고 앱 안 Safari 가 그 주소를 연다. 캘린더 권한은 묻지 않는다(법무: 파일과 공유 창만).
+    받고 주는 것은 app/ios/App/Tests/CalendarTests.swift 가, 실제로 들어가는지는 둘러보기(scripts/ios_tour.py)가 본다"""
+    page, plugin = ((IOS / "App" / f).read_text(encoding="utf-8") for f in ("CalendarPage.swift", "ImagePlugin.swift"))
+    assert "rules.requiredInterfaceType = .loopback" in page and 'URL(string: "http://127.0.0.1:\\(self.port.rawValue)/\\(self.key)/")' in page  # 같은 와이파이의 다른 기기에는 안 보인다
+    assert "key: String = UUID().uuidString.lowercased()" in page and "no-store" in page  # 폰의 다른 앱은 주소를 맞히지 못한다
+    html = re.search(r'static let html = """\n(.+?)\n    """', page, flags=re.S).group(1)
+    assert re.findall(r'href="([^"]+)"', html) == ["done", "timetable.ics"] and "http" not in html and "src=" not in html  # 밖에서 받는 것이 없다
+    assert "SFSafariViewController(url: url)" in plugin and 'call.reject("no page", "FAILED")' in plugin
+    everything = "\n".join(p.read_text(encoding="utf-8") for p in (IOS / "App").glob("*.swift"))
+    assert "EventKit" not in everything and "NSCalendars" not in (IOS / "App" / "Info.plist").read_text(encoding="utf-8")
 
 
 def test_shell_scripts_parse():
@@ -273,6 +286,8 @@ def swift(text: str) -> tuple[str, list[str]]:
                 i = text.find("\n", i) if "\n" in text[i:] else len(text)
             elif text.startswith("/*", i):
                 i = text.index("*/", i) + 2
+            elif text.startswith('"""', i):
+                i = block(i + 3)
             elif text[i] == '"':
                 i = quote(i + 1)
             else:
@@ -302,6 +317,19 @@ def swift(text: str) -> tuple[str, list[str]]:
         found[at] = out
         code.append('""')
         return i + 1
+
+    def block(i: int) -> int:
+        """여러 줄 문자열. 여는 줄에는 글이 없고, 닫는 \"\"\" 앞의 빈칸만큼 모든 줄이 들어가 있어야 한다(아니면 컴파일되지 않는다)"""
+        assert text[i] == "\n", "여러 줄 문자열은 다음 줄에서 시작한다"
+        end = text.index('"""', i)
+        lines = text[i + 1:end].split("\n")
+        pad = lines.pop()
+        assert not pad.strip() and all(not l or l.startswith(pad) for l in lines), "여러 줄 문자열의 들여쓰기"
+        out = "\n".join(l[len(pad):] for l in lines)
+        assert "\\" not in out, "여러 줄 문자열에는 \\ 를 쓰지 않는다(이 읽기가 모른다)"
+        found.append(out)
+        code.append('""')
+        return end + 3
 
     read(0, False)
     return "".join(code), found
@@ -414,7 +442,7 @@ def test_project_file():
     phase = "PBXSourcesBuildPhase"
     assert files(targets["App"], phase) == disk("App") | disk("Shared") - {"Shared/WidgetTimeline.swift"}
     assert files(targets["Widgets"], phase) == disk("Shared") | disk("Widgets")
-    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift"}
+    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/CalendarPage.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift"}
     phase = "PBXResourcesBuildPhase"
     assert {"App/PrivacyInfo.xcprivacy", "App/public"} <= files(targets["App"], phase)
     assert files(targets["Widgets"], phase) == {"Widgets/Assets.xcassets", "Widgets/PrivacyInfo.xcprivacy"}
