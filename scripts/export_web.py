@@ -324,15 +324,15 @@ def _hm(minute: int) -> str:
 
 
 def meetings_text(meetings: list, *, time: bool = True, place: bool = True) -> str:
-    """수업들 → '월·수 10:30–11:45 83동 201호'. 같은 시각·같은 곳은 요일을 묶는다. time=False 면 곳만('83동 201호 · 81동 101호').
-    수업이 없으면 '시간 미정', 곳이 없으면 '강의실 미정'"""
+    """편람 알림에 쓰는 글. 수업들 → '월수 10:30~11:45 83동 201호'. 같은 시각·같은 곳은 요일을 묶는다. time=False 면 곳만('83동 201호, 81동 101호').
+    수업이 없으면 '시간 미정', 곳이 없으면 '강의실 미정'(앱이 이 글을 보고 '정해졌어요'라고 쓴다, BookNews). 폰 알림에는 가운뎃점을 쓰지 않는다(update220)"""
     if not time:
         places = []
         for m in meetings:
             p = place_text(m[3], m[4])
             if p and p not in places:
                 places.append(p)
-        return " · ".join(places) or "강의실 미정"
+        return ", ".join(places) or "강의실 미정"
     if not meetings:
         return "시간 미정"
     groups: list[list] = []
@@ -345,7 +345,7 @@ def meetings_text(meetings: list, *, time: bool = True, place: bool = True) -> s
         else:
             groups.append([key, [day]])
     groups.sort(key=lambda g: (min(g[1]), g[0][0]))
-    return ", ".join(f"{'·'.join(DAY_KO[d] for d in sorted(days))} {_hm(s)}–{_hm(e)}{' ' + p if p else ''}" for (s, e, p), days in groups)
+    return ", ".join(f"{''.join(DAY_KO[d] for d in sorted(days))} {_hm(s)}~{_hm(e)}{' ' + p if p else ''}" for (s, e, p), days in groups)
 
 
 def section_change(before: list, after: list) -> dict | None:

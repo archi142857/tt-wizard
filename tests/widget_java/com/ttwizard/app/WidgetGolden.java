@@ -147,6 +147,14 @@ public final class WidgetGolden {
         return list(out.subList(0, Math.min(count, out.size())));
     }
 
+    /** 편람 알림의 제목과 바뀐 것의 줄들(update220) */
+    private static String changed(String now, String was) {
+        List<String> out = new ArrayList<>();
+        out.add(q(BookNews.titleOf("유전학", "강의실", was)));
+        for (String line : BookNews.changed(now, was)) out.add(q(line));
+        return list(out);
+    }
+
     private static String book(BookNews.Result r) {
         if (r == null) return "null";
         List<String> notes = new ArrayList<>(), terms = new ArrayList<>();
@@ -219,6 +227,7 @@ public final class WidgetGolden {
                 case "book": out.add(book(BookNews.check(read(Paths.get(args[1], c[1] + ".json")), BookNews.watches(data(args[1], c[2])),
                     c[3].equals("null") ? null : c[3], c[4].equals("null") ? null : c[4].isEmpty() ? new ArrayList<>() : Arrays.asList(c[4].split(","))))); break;
                 case "check": out.add(String.valueOf(BookNews.nextCheck(when(c[1]).getTimeInMillis(), c[2].isEmpty() ? 0 : when(c[2]).getTimeInMillis(), c[3].equals("1")) / 1000)); break;
+                case "changed": out.add(changed(c[1], c[2])); break;
                 case "quiet": out.add(String.valueOf(BookNews.quiet(when(c[1]).getTimeInMillis()))); break;
                 case "glue": out.add(q(WidgetData.glueTail(c[1], s -> s.length() <= Integer.parseInt(c[2])))); break;
                 case "limit": out.add(limit(limits(args[1], c[1]), when(c[2]).getTimeInMillis())); break;

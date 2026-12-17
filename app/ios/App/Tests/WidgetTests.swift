@@ -261,7 +261,7 @@ final class WidgetTests: XCTestCase {
         }
         let before = try shown("2026-10-30 10:00")
         XCTAssertEqual(before.captions, ["다음 수업"])
-        XCTAssertEqual(before.titles, ["오늘 · 10월 30일 (금)"])
+        XCTAssertEqual(before.titles, ["오늘 10월 30일 (금)"])
         XCTAssertEqual(before.hero, WidgetText.Hero(number: "10:18", after: " 출발", small: "걷기 12분"))
         XCTAssertEqual(try shown("2026-10-30 12:00").hero, WidgetText.Hero(before: "걷기 ", number: "8", after: "분", small: "26동에서"))
         XCTAssertEqual(try shown("2026-09-07 11:10").hero, WidgetText.Hero(before: "걷기 ", number: "16", after: "분", small: "26동에서", late: "11분 지각"))
@@ -270,23 +270,23 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(last.hero, WidgetText.Hero(number: "14:15", after: " 끝", small: "오늘 마지막 수업"))
         let over = try shown("2026-10-30 14:15")
         XCTAssertEqual(over.captions, ["내일"])
-        XCTAssertEqual(over.titles, ["내일 · 10월 31일 (토)"])
-        XCTAssertEqual(try shown("2026-09-24 10:00").titles, ["토요일 · 9월 26일"])
+        XCTAssertEqual(over.titles, ["내일 10월 31일 (토)"])
+        XCTAssertEqual(try shown("2026-09-24 10:00").titles, ["9월 26일 (토)"])
         let early = try shown("2026-08-20 09:00")
-        XCTAssertEqual(early.captions, ["첫 수업 · 9월 1일 (화)", "첫 수업 · 9월 1일", "9월 1일"])
-        XCTAssertEqual(early.titles, ["첫 수업 날 · 9월 1일 (화)", "첫 수업 날 · 9월 1일", "9월 1일"])
+        XCTAssertEqual(early.captions, ["첫 수업 9월 1일 (화)", "첫 수업 9월 1일", "9월 1일"])
+        XCTAssertEqual(early.titles, ["첫 수업 날 9월 1일 (화)", "첫 수업 날 9월 1일", "9월 1일"])
         XCTAssertEqual(early.hero, WidgetText.Hero(number: "09:00", after: " 시작"))
 
         let holiday = Golden.moment("2026-09-24 10:00")
         let t = try XCTUnwrap(d.termOn(holiday))
         XCTAssertEqual(WidgetText.noClass(t, holiday), "오늘은 수업이 없어요")
-        XCTAssertEqual(WidgetText.nextLine(WidgetData.next(t, holiday)), "다음 · 토요일 10:00 현장 조사")
+        XCTAssertEqual(WidgetText.nextLine(WidgetData.next(t, holiday)), "다음 수업 토요일 10:00 현장 조사")
         XCTAssertEqual(WidgetText.noClass(t, Golden.moment("2026-08-31 10:00")), "아직 개강 전이에요")
         XCTAssertEqual(WidgetText.noClass(t, Golden.moment("2026-12-16 10:00")), "이번 학기 수업이 끝났어요")
         let friday = t.days[4]
-        XCTAssertEqual(WidgetText.rowSubs(friday[0]), ["26동 104호 · 10:18 출발 · 걷기 12분", "26동 104호 · 10:18 출발", "26동 104호"])
-        XCTAssertEqual(WidgetText.rowSubs(friday[1]), ["1동 303호 · 걷기 8분", "1동 303호", "1동 303호"])
-        XCTAssertEqual(WidgetText.rowSubs(t.days[1][0]), ["", "", ""]) // 강의실 미정
+        XCTAssertEqual(WidgetText.rowParts(friday[0]), [["26동 104호", "10:18 출발", "걷기 12분"], ["26동 104호", "10:18 출발"], ["26동 104호"]])
+        XCTAssertEqual(WidgetText.rowParts(friday[1]), [["1동 303호", "걷기 8분"], ["1동 303호"], ["1동 303호"]])
+        XCTAssertEqual(WidgetText.rowParts(t.days[1][0]), [[], [], []]) // 강의실 미정
         XCTAssertEqual(WidgetText.said(friday[0]), "10:30 생명과학 1 26동 104호")
         XCTAssertEqual(WidgetText.saidMap("오늘", friday), "오늘 동선 지도. 1 생명과학 1 26동 104호, 2 대학 글쓰기 1 1동 303호")
 

@@ -215,7 +215,7 @@ final class DayMapBitmap {
         for (int g = 0; g < spots.size(); g++) {
             String label = plan.labels.get(g);
             float px = spots.get(g)[0], py = spots.get(g)[1];
-            float half = Math.max(r, num.measureText(label) / 2 + 5 * dp); // 글이 길면('2·3') 알약으로
+            float half = Math.max(r, num.measureText(label) / 2 + 5 * dp); // 글이 길면('2, 3') 알약으로
             fill.setColor(ink[ACCENT]);
             canvas.drawRoundRect(px - half, py - r, px + half, py + r, r, r, fill);
             canvas.drawRoundRect(px - half + dp, py - r + dp, px + half - dp, py + r - dp, r - dp, r - dp, edge);

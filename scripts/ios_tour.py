@@ -626,7 +626,7 @@ def banner(t: Tour) -> None:
     t.hand.do("home")
     due = getattr(t, "due", datetime.now())
     t.say(f"      알림이 올 때 {due:%H:%M} 무렵, 지금 {datetime.now():%H:%M:%S}")
-    names = ["출발 · 생명과학 1", "NotificationShortLookView"]
+    names = [" 출발, ", "NotificationShortLookView"]  # 제목 '10:18 출발, 10:30 생명과학 1'
     more = {"in": "home", "kind": "", "part": True}
     end = time.monotonic() + max(20, (due - datetime.now()).total_seconds() + 100)
     seen: dict = {}
@@ -812,6 +812,7 @@ def calendar(t: Tour) -> None:
     t.phone.tool("openurl", day)
     if t.tap(["Continue", "계속"], place="com.apple.mobilecal", wait=5).get("ok"):  # 처음 켠 캘린더 앱의 안내
         t.phone.tool("openurl", day)
+    t.tap(["Don’t Allow", "허용 안 함"], wait=4)  # 캘린더 앱이 처음에 묻는 알림. 그대로 두면 그날의 일정을 가린다
     time.sleep(3.0)
     t.shot("cal-app", "캘린더 앱의 12월 9일", look=False)
     t.open()
@@ -945,12 +946,18 @@ def run(built: Path, out: Path) -> int:
     runtime, phones = pick_phones(json.loads(simctl("list", "-j")))
     sign = built / "signing.txt"
     summary, opened = [f"iOS {runtime.rsplit('.', 1)[-1]}, {sign.read_text(encoding='utf-8') if sign.exists() else ''}"], 0
-    for i, (short, name, kind) in enumerate(phones):
+    todo = [(i, *phone, True) for i, phone in enumerate(phones)]
+    for i, short, name, kind, again in todo:
         page = Page(ROOM / "page" / "job.js")
         hand = Hand(ROOM / "hand", built, out / f"{short}-hand.txt")
         t = Tour(Phone(short, name, kind, runtime, korean=i == 2), page, hand, out, minutes=(40, 14, 24)[i])
         t.say(f"==== {name} ({short})" + (" 한국어" if i == 2 else ""))
-        opened += visit(t, app, (OUTSIDE, OUTSIDE[:1], KOREAN)[i], cut=i == 0)  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만
+        seen = visit(t, app, (OUTSIDE, OUTSIDE[:1], KOREAN)[i], cut=i == 0)  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만
+        opened += seen
+        if again and not seen:  # 막 켠 맥에서는 첫 폰이 7분이 지나도 안 켜질 때가 있다(12/18 넷째). 다른 폰을 본 뒤 새 폰으로 한 번 더
+            todo.append((i, short, name, kind, False))
+            summary.append(f"{name}: 열리지 않아 맨 뒤에 한 번 더")
+            continue
         good = sum(1 for _, ok in t.results if ok)
         summary.append(f"{name}: 장면 {good}/{len(t.results)}, 오류 {len(page.errors) - t.cut}개" + (f"(인터넷을 끊은 장면의 {t.cut}개는 빼고)" if t.cut else ""))
         summary += [f"  - {title}: {'안 됨' if ok is False else '건너뜀'}" for title, ok in t.results if not ok]

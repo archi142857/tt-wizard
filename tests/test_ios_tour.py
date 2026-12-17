@@ -317,6 +317,40 @@ def test_korean_goes_in_after_the_app(tmp_path, monkeypatch):
     assert calls == ["boot", "install", "speak_korean", "open", "stop", "close"] and "폰의 말: ko-KR" in tour.lines
 
 
+def test_a_phone_that_did_not_wake_is_seen_last(tmp_path, monkeypatch):
+    """열리지 않은 폰은 다른 폰을 본 뒤 새 폰으로 한 번 더 켠다. 그래도 안 되면 거기서 그친다"""
+    screens = tmp_path / "Build" / "Products" / "Debug-iphonesimulator" / "App.app" / "public" / "js"
+    screens.mkdir(parents=True)
+    (screens / "tour.js").write_text("", encoding="utf-8")
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setattr(ios_tour, "ROOM", tmp_path / "room")
+    monkeypatch.setattr(ios_tour.subprocess, "run", lambda *a, **_: None)
+    monkeypatch.setattr(ios_tour, "simctl", lambda *a, **_: "{}")
+    monkeypatch.setattr(ios_tour, "pick_phones", lambda _: ("iOS-26-5", [("pro", "프로", "p"), ("se", "작은 폰", "s"), ("max", "큰 폰", "m")]))
+    monkeypatch.setattr(ios_tour, "Phone", lambda short, *_, korean=False: (short, korean))
+
+    def walk(asleep):
+        seen = []
+
+        def visit(tour, app, outside, cut):
+            seen.append((tour.phone, len(outside), cut))
+            opened = len(seen) not in asleep
+            tour.results += [("장면", True)] * opened
+            return opened
+        monkeypatch.setattr(ios_tour, "visit", visit)
+        summary.unlink(missing_ok=True)
+        code = ios_tour.run(tmp_path, tmp_path / "shots")
+        return code, seen, summary.read_text(encoding="utf-8").splitlines()[2:]
+    pro, se, large = (("pro", False), len(ios_tour.OUTSIDE), True), (("se", False), 1, False), (("max", True), len(ios_tour.KOREAN), False)
+    late = "프로: 열리지 않아 맨 뒤에 한 번 더"
+    fine = ["작은 폰: 장면 1/1, 오류 0개", "큰 폰: 장면 1/1, 오류 0개"]
+    assert walk(()) == (0, [pro, se, large], ["프로: 장면 1/1, 오류 0개", *fine])
+    assert walk((1,)) == (0, [pro, se, large, pro], [late, *fine, "프로: 장면 1/1, 오류 0개"])
+    assert walk((1, 4)) == (0, [pro, se, large, pro], [late, *fine, "프로: 장면 0/0, 오류 0개"])
+    assert walk(range(1, 7))[0] == 1
+
+
 def test_a_hand_without_an_answer_is_put_away(tmp_path, monkeypatch):
     """켜지지 않은 손의 명령을 남겨 두지 않는다(다음에 켜는 손과 겹친다). 켜지면 남겨 둔다"""
     script = tmp_path / "hand.py"
@@ -355,7 +389,7 @@ class Finger:
         if what in ("tap", "find"):
             if "shot" in more:
                 (self.room / more["shot"]).write_bytes(b"png")
-            return {"ok": self.banner, "label": "TT WIZARD, 출발 · 생명과학 1", "frame": [8, 60, 386, 66]}
+            return {"ok": self.banner, "label": "TT WIZARD, 10:18 출발, 10:30 생명과학 1", "frame": [8, 60, 386, 66]}
         return {"ok": True}
 
 

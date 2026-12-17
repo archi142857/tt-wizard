@@ -61,13 +61,36 @@ enum BookNews {
 
     private static let checkNotice = "수업 공지도 확인해 주세요" // 법무 11/13 ③. 글 끝에 줄을 바꿔
 
-    static func titleOf(_ name: String, _ what: String) -> String {
-        return what == "빠짐" ? "\(name) 분반이 수강편람에서 빠졌어요" : "\(name) \(what)이 바뀌었어요" // 시간이·강의실이·시간과 강의실이
+    private static let lineLength = 24 // 바뀐 것을 한 줄에 쓰는 길이
+
+    /// 전에는 안 정해져 있었나(export_web.py meetings_text 의 글)
+    private static func undecided(_ was: String) -> Bool {
+        return was == "강의실 미정" || was == "시간 미정"
     }
 
-    static func textOf(_ what: String, _ now: String, _ was: String, _ basis: String) -> String {
-        if what == "빠짐" || now.isEmpty { return "\(basis)\n\(checkNotice)" }
-        return now + (was.isEmpty ? "" : ", 전에는 \(was)") + " · \(basis)\n\(checkNotice)"
+    /// 바뀐 것 하나의 제목. 안 정해졌던 것이 정해진 것은 바뀐 것이 아니다
+    static func titleOf(_ name: String, _ what: String, _ was: String) -> String {
+        if what == "빠짐" { return "\(name) 분반이 수강편람에서 빠졌어요" }
+        return "\(name) \(what)" + (undecided(was) ? "이 정해졌어요" : "이 바뀌었어요") // 시간이, 강의실이, 시간과 강의실이
+    }
+
+    /// 바뀐 것 하나의 줄들: '81동 101호에서 83동 201호로'(사용자 12/17). 한 줄에 쓰기에 길면 '에서' 뒤에서 나누고, 전 값이 없거나 안 정해져 있었으면 새 값만
+    static func changed(_ now: String, _ was: String) -> [String] {
+        if was.isEmpty || undecided(was) { return [now] }
+        let from = "\(was)에서"
+        let to = now + toward(now)
+        return from.count + 1 + to.count <= lineLength ? ["\(from) \(to)"] : [from, to]
+    }
+
+    /// 조사 '로'와 '으로': 읽는 대로 붙인다. 시각은 '12:00로'(열두 시로), '11:45으로'(사십오 분으로), 그 밖은 끝 글자의 받침(없거나 ㄹ 이면 '로')
+    static func toward(_ text: String) -> String {
+        if text.range(of: ":[0-9]{2}$", options: .regularExpression) != nil { return text.hasSuffix(":00") ? "로" : "으로" }
+        guard let last = text.last(where: { $0.isLetter || $0.isNumber }) else { return "로" } // 끝의 괄호는 읽지 않는다
+        if let code = last.unicodeScalars.first?.value, code >= 0xAC00, code <= 0xD7A3 {
+            let tail = (code - 0xAC00) % 28
+            return tail == 0 || tail == 8 ? "로" : "으로"
+        }
+        return "036MNmn".contains(last) ? "으로" : "로" // 영, 삼, 육, 엠, 엔
     }
 
     private struct Hit {
@@ -116,14 +139,15 @@ enum BookNews {
         }
         if hits.count == 1 {
             let h = hits[0]
-            notes.append(Note(id: "book:\(h.watch.sem):\(h.watch.key):\(h.change)", title: titleOf(h.watch.name, h.what),
-                              text: textOf(h.what, h.now, h.was, h.basis), url: WidgetData.itemUrl(h.watch.sem, h.watch.tt, h.watch.key)))
+            let news = h.what == "빠짐" || h.now.isEmpty ? [] : changed(h.now, h.was)
+            notes.append(Note(id: "book:\(h.watch.sem):\(h.watch.key):\(h.change)", title: titleOf(h.watch.name, h.what, h.was),
+                              text: (news + [h.basis, checkNotice]).joined(separator: "\n"), url: WidgetData.itemUrl(h.watch.sem, h.watch.tt, h.watch.key)))
         } else if hits.count > 1 {
             var names: [String] = []
             for h in hits where !names.contains(h.watch.name) { names.append(h.watch.name) }
             let newest = hits.reduce(hits[0]) { $1.change >= $0.change ? $1 : $0 }
             notes.append(Note(id: "book:many:\(newest.change)", title: "담은 과목 \(hits.count)개가 바뀌었어요",
-                              text: names.joined(separator: " · ") + " · \(newest.basis)\n\(checkNotice)", url: WidgetData.openUrl(newest.watch.sem, -1)))
+                              text: [names.joined(separator: ", "), newest.basis, checkNotice].joined(separator: "\n"), url: WidgetData.openUrl(newest.watch.sem, -1)))
         }
         return Result(notes: notes, seen: last, terms: known)
     }

@@ -36,14 +36,16 @@ final class ClassAlerts {
         final long depart; // 출발 시각(ms). 걷는 시간을 모르면 시작 시각
         final int id; // 알림 번호: 같은 날·같은 수업이면 같다(다시 알려도 하나로)
         final String title;
-        final String text;
+        final String line; // 접힌 알림에 보일 한 줄
+        final String text; // 펼친 글
         final String url;
 
-        Alert(long at, long depart, int id, String title, String text, String url) {
+        Alert(long at, long depart, int id, String title, String line, String text, String url) {
             this.at = at;
             this.depart = depart;
             this.id = id;
             this.title = title;
+            this.line = line;
             this.text = text;
             this.url = url;
         }
@@ -66,15 +68,26 @@ final class ClassAlerts {
         return Math.max(0, l.start - l.walk + (l.fromHome ? 0 : l.late));
     }
 
-    /** 알림 글: 시작 시각과 강의실, 걷기(앞 건물), 지각 */
+    /** 알림 제목: '10:18 출발, 10:30 유전학'. 걷는 시간을 모르면 '10:30 유전학 시작'. 알림에는 가운뎃점을 쓰지 않는다(update220, 사용자 12/17) */
+    static String titleOf(WidgetData.Lesson l) {
+        int depart = departOf(l);
+        return depart < 0 ? hm(l.start) + " " + l.name + " 시작" : hm(depart) + " 출발, " + hm(l.start) + " " + l.name;
+    }
+
+    /** 접힌 글: '83동 201호까지 걷기 12분'. 늦으면 '301동 105호까지 걷기 18분, 3분 지각'(지각은 뒤에, 사용자 12/18). 걷는 시간을 모르면 강의실만(디자인 129판 ④) */
+    static String lineOf(WidgetData.Lesson l) {
+        if (l.walk < 0) return l.place.isEmpty() ? "강의실 미정" : l.place;
+        String walk = "걷기 " + l.walk + "분" + (l.late > 0 && !l.fromHome ? ", " + l.late + "분 지각" : "");
+        return l.place.isEmpty() ? walk : l.place + "까지 " + walk;
+    }
+
+    /** 펼친 글: 앞 수업에서 가면 그 건물을 앞에 붙인다. '25동에서 83동 201호까지 걷기 12분'(접힌 글에 붙이면 좁은 폰에서 끝의 분이 잘린다, 디자인 12/18) */
     static String textOf(List<WidgetData.Lesson> day, WidgetData.Lesson l) {
-        if (l.walk < 0) return l.place.isEmpty() ? "강의실 미정" : l.place; // 디자인 129판 ④: 걷는 시간을 모르면 강의실만(시작 시각에서 셈)
-        String head = hm(l.start) + (l.place.isEmpty() ? "" : " " + l.place);
-        if (l.fromHome) return head + " · 걷기 " + l.walk + "분";
-        if (l.late > 0) return head + " · 걷기 " + l.walk + "분 · " + l.late + "분 지각";
+        String line = lineOf(l);
+        if (l.walk < 0 || l.fromHome || l.late > 0 || l.place.isEmpty()) return line;
         WidgetData.Lesson prev = WidgetData.placedBefore(day, l);
         String from = prev == null ? "" : WidgetData.buildingPart(prev.place);
-        return head + " · " + (from.isEmpty() ? "" : from + "에서 ") + "걷기 " + l.walk + "분";
+        return from.isEmpty() ? line : from + "에서 " + line;
     }
 
     /** 그날(달력 날) 알릴 것들 */
@@ -89,9 +102,8 @@ final class ClassAlerts {
                 if (l.walk == 0) continue; // 같은 건물: 나설 일이 없다
                 int depart = departOf(l);
                 int minute = depart >= 0 ? depart : l.start;
-                String title = hm(minute) + (depart >= 0 ? " 출발 · " : " 시작 · ") + l.name;
                 int id = ("class:" + t.sem + ":" + ymd + ":" + l.start + ":" + l.key + ":" + l.name).hashCode();
-                out.add(new Alert(midnight + (minute - lead) * 60_000L, midnight + minute * 60_000L, id, title, textOf(day, l),
+                out.add(new Alert(midnight + (minute - lead) * 60_000L, midnight + minute * 60_000L, id, titleOf(l), lineOf(l), textOf(day, l),
                     WidgetData.itemUrl(OPEN_URL, t.sem, t.id, l.key)));
             }
         }

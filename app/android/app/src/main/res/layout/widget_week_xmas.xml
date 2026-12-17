@@ -21,9 +21,14 @@
 
         <TextView
             android:id="@+id/w_title"
-            style="@style/TTWWidget.BandTitle.Xmas"
+            style="@style/TTWWidget.BandTitle.Xmas" />
+        <TextView
+            android:id="@+id/w_name"
+            style="@style/TTWWidget.BandText.Xmas"
             android:layout_width="0dp"
-            android:layout_weight="1" />
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:gravity="end" />
     </LinearLayout>
 
     <LinearLayout

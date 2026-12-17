@@ -35,6 +35,8 @@ final class GoldenTests: XCTestCase {
             guard let r = BookNews.check(Golden.json(ask[1]), watches, seen: seen, terms: known) else { return NSNull() }
             let notes = r.notes.map { n -> [Any] in [n.title, n.text, n.url] }
             return ["notes": notes, "seen": r.seen, "terms": r.terms] as [String: Any]
+        case "changed":
+            return [BookNews.titleOf("유전학", "강의실", ask[2])] + BookNews.changed(ask[1], ask[2])
         case "check":
             let last = ask[2].isEmpty ? Date(timeIntervalSince1970: 0) : Golden.moment(ask[2]).date
             return seconds(BookNews.nextCheck(Golden.moment(ask[1]), last: last, seenBefore: ask[3] == "1"))

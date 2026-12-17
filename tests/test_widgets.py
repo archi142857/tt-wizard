@@ -216,10 +216,10 @@ def test_app_reads_widget_data(made, tmp_path):
     assert r["wordScale"] == [0.5, 0.5, 0.75]
     # 블록 아래 줄 {아래 글, 지각}: 둘이 들면 둘 다, 넘치면 '25동에서'를 빼고 '5분 지각'만, 그것도 넘치면 줄째
     assert r["heroLine"] == ["11", "01", "00", "10", "00", "01", "00"]
-    # 오늘 수업 행 아래 줄: 넘치면 '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남기고(넘치면 끝이 줄어든다), 강의실이 없으면 줄이 없다
-    assert r["rowSub"] == ["26동 104호 · 10:18 출발 · 걷기 12분", "26동 104호 · 10:18 출발", "26동 104호", "26동 104호", "10:18 출발", "", "1동 303호", ""]
+    # 오늘 수업 행 아래 줄의 조각들: 넘치면 '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남기고(넘치면 끝이 줄어든다), 강의실이 없으면 줄이 없다
+    assert r["rowParts"] == ["26동 104호|10:18 출발|걷기 12분", "26동 104호|10:18 출발", "26동 104호", "26동 104호", "10:18 출발", "", "1동 303호", ""]
     # 개강 전의 머리(update210, 디자인 207판): 폭이 모자라면 (요일), 앞 낱말 차례로 빼고 … 로 자르지 않는다
-    assert r["firstFit"] == ["첫 수업 · 9월 1일 (화)", "첫 수업 · 9월 1일", "9월 1일", "9월 1일"]
+    assert r["firstFit"] == ["첫 수업 9월 1일 (화)", "첫 수업 9월 1일", "9월 1일", "9월 1일"]
     # 격자 칸의 강의실(update210): 0.85배까지 줄여 통째로, 안 되면 건물만(호가 … 로 잘리면 다른 호로 읽힌다), 건물도 안 들면 그대로
     assert r["cellPlace"] == ["26동 104호@1.0", "26동 104호@0.95", "26동 104호@0.85", "26동@1.0", "301동@1.0", "301동@0.85", "301동 102-1호@1.0", "글로벌공학교육센터 5층@1.0", "중앙도서관@0.9"]
     # 위젯 테마(update78, 0 기본·1 라이트·2 다크·3 크리스마스): 11/30 23:59, 12/1 0:00, 12/31 23:59, 1/1 0:00, 이듬해 12/15.
@@ -235,7 +235,7 @@ def test_app_reads_widget_data(made, tmp_path):
     assert r["legs"] == ["HOME>A:1", "A>B:2", "B>HOME:0"] and r["stops"] == ["A:1", "B:2"] and r["dayWalk"] == 12 + 20 + 30
     # 강의실 미정 수업은 자리를 옮기지 않고 번호만 센다, 같은 건물끼리는 걷지 않는다, 출발 지점을 모르면 그 두 구간이 없다, 출발 지점의 건물은 핀이 없다
     assert r["mixedLegs"] == [["H>X:1", "X>Y:4", "Y>H:0"], ["X>Y:4"], ["X>Y:4", "Y>X:0"]]
-    assert r["mixedStops"] == [["X:1·3", "Y:4"], ["Y:4"]] and r["mixedWalk"] == 5 + 0 + 7 + 9
+    assert r["mixedStops"] == [["X:1, 3", "Y:4"], ["Y:4"]] and r["mixedWalk"] == 5 + 0 + 7 + 9
     t = r["tiny"]
     assert (t["areas"], t["lines"], t["where"], t["ab"]) == (1, 1, 2, 3)  # 자리가 없는 건물은 뺀다
     assert "contours" not in t  # 위젯은 등고선을 읽지도 그리지도 않는다(update88)
@@ -273,7 +273,7 @@ def _check_real_map(m: dict) -> None:
     assert "contour" not in base and "contours" not in m
     assert (m["buildings"], m["roads"]) == (len(base["area"]["building"]), len(base["line"]["road"]))
     assert m["where"] > 100 and m["lines"] == 4 and m["back"] == [False, False, False, True]
-    assert sorted(int(n) for part in m["labels"].split("|") for n in part.split("·")) == [1, 2, 3]
+    assert sorted(int(n) for part in m["labels"].split("|") for n in part.split(", ")) == [1, 2, 3]
     for x, y in m["spots"] + [m["home"]]:  # 핀(반지름 30 화소)이 그림 안: 가장자리 45, 아래는 출처 글 자리 65
         assert 44 <= x <= 756 and 44 <= y <= 266, (x, y)
     assert m["zoom"] <= 17 + 1e-9 and m["mpp"] > 0
@@ -477,6 +477,10 @@ def test_widget_header_band_and_ripples():
             assert (b["paddingStart"], b["paddingEnd"], b.get("paddingTop", "0dp"), b["paddingBottom"]) == (f"{pad}dp", f"{pad}dp", f"{top}dp", f"{pad}dp"), path.name
             styles = [_attrs(t).get("style", "") for t in band.iter() if t.tag == "TextView"]
             assert re.fullmatch(r"@style/TTWWidget\.BandTitle(\.\w+)?", styles[0]) and all(re.fullmatch(r"@style/TTWWidget\.BandText(\.\w+)?", x) for x in styles[1:]), path.name
+            if layout in ("widget_today", "widget_week"):  # 오른쪽 끝에 시간표 이름(update220: 주간 시간표도). 이름이 길면 이름이 줄고 날짜나 학기는 그대로다
+                left, right = [_attrs(t) for t in band.iter() if t.tag == "TextView"]
+                assert path.name.endswith("_preview.xml") or ("layout_width" not in left and (right["layout_width"], right["layout_weight"], right["gravity"]) == ("0dp", "1", "end")), path.name
+                assert right["layout_marginStart"] == "8dp", path.name
             if layout == "widget_next":
                 dot = [_attrs(t) for t in band.iter() if t.tag == "ImageView"][0]
                 assert (dot["layout_width"], dot["padding"], dot["layout_marginStart"]) == ("10dp", "1dp", "-1dp")  # 점 8 + 둘레 1(점 자리는 그대로)
@@ -499,6 +503,21 @@ def test_widget_header_band_and_ripples():
     for name, vid in (("widget_today_row", "r_root"), ("widget_today_row_past", "r_root"), ("widget_week_hit", "w_hit")):
         el = [_attrs(t) for t in ET.parse(RES / "layout" / f"{name}.xml").getroot().iter() if _attrs(t).get("id") == f"@+id/{vid}"][0]
         assert el["background"] == "?android:attr/selectableItemBackground", name
+
+
+def test_no_middle_dots_in_widgets_and_alerts():
+    """홈 화면 위젯과 폰 알림의 글에는 가운뎃점을 쓰지 않는다(update220, 사용자 12/17 '알림이나 위젯 문구들에서도 미들닷은 자제했으면 좋겠음'). 앱 화면 안의 구분점은 그대로다.
+    아이폰 것은 test_ios.py 가 본다"""
+    strings = (RES / "values" / "strings.xml").read_text(encoding="utf-8")
+    words = re.findall(r'<string name="((?:w|widget|notify)_\w+)"[^>]*>([^<]*)</string>', strings)
+    assert len(words) > 50 and not [n for n, t in words if "·" in t]
+    for path in (*(JAVA / f"{n}.java" for n in ("WidgetData", "WidgetViews", "WeekBitmap", "DayMapBitmap", "RouteMap", "ClassAlerts", "BookNews", "LimitNews", "Notifier")),
+                 ROOT / "app" / "src" / "widget-map.js"):
+        code = re.sub(r"(?m)^\s*(//|/?\*).*$", "", path.read_text(encoding="utf-8"))
+        assert not [t for t in re.findall(r'"(?:[^"\\\n]|\\.)*"', code) if "·" in t], path.name
+    # 띄운 자리를 스크린리더에는 쉼표로 읽힌다
+    views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
+    assert "r.setTextViewText(R.id.r_sub, String.join(WidgetData.GAP, sub));" in views and 'r.setContentDescription(R.id.r_sub, String.join(", ", sub));' in views
 
 
 def test_widget_resources_and_manifest():
@@ -552,7 +571,7 @@ def test_week_layouts_pick_light_or_dark_picture():
     day = (RES / "layout" / "widget_map.xml").read_text(encoding="utf-8")
     assert 'android:id="@+id/w_attr"' in day and "@string/w_map_attr" in day and "w_attr" not in re.sub(r"(?s).*static RemoteViews map\(", "", views).split("\n    }\n")[0]
     strings = (RES / "values" / "strings.xml").read_text(encoding="utf-8")
-    assert '<string name="w_map_attr">© 국토지리정보원 · © OpenStreetMap</string>' in strings
+    assert '<string name="w_map_attr">© 국토지리정보원\\u2002\\u0020© OpenStreetMap</string>' in strings
 
 
 def test_week_now_line():

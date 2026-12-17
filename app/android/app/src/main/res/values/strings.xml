@@ -20,8 +20,8 @@
     <string name="w_next">다음 수업</string>
     <string name="w_now">지금 수업</string>
     <string name="w_tomorrow">내일</string>
-    <string name="w_term_start">첫 수업 · %1$s</string>
-    <string name="w_map_start">첫 수업 날 · %1$s</string>
+    <string name="w_term_start">첫 수업 %1$s</string>
+    <string name="w_map_start">첫 수업 날 %1$s</string>
     <string name="w_last">오늘 마지막 수업</string>
     <string name="w_walk">걷기 %1$d분</string>
     <string name="w_hero_leave">%1$s 출발</string>
@@ -29,15 +29,15 @@
     <string name="w_hero_start">%1$s 시작</string>
     <string name="w_from">%1$s에서</string>
     <string name="w_open_mine">내 시간표 열기</string>
-    <string name="w_on">%1$s · %2$s</string>
+    <string name="w_on">%1$s %2$s</string>
     <string name="w_no_route">강의실이 정해진 수업이 없어요</string>
-    <string name="w_map_attr">© 국토지리정보원 · © OpenStreetMap</string>
+    <string name="w_map_attr">© 국토지리정보원\u2002\u0020© OpenStreetMap</string>
     <string name="w_map_said">%1$s 동선 지도. %2$s</string>
     <string name="w_late">%1$d분 지각</string>
-    <string name="w_today">오늘 · %1$s</string>
+    <string name="w_today">오늘 %1$s</string>
     <string name="w_no_class_today">오늘은 수업이 없어요</string>
     <string name="w_before_term">아직 개강 전이에요</string>
-    <string name="w_next_line">다음 · %1$s %2$s %3$s</string>
+    <string name="w_next_line">다음 수업 %1$s %2$s %3$s</string>
     <string name="w_no_term">이번 학기 대표 시간표가 없어요</string>
     <string name="w_term_over">이번 학기 수업이 끝났어요</string>
     <string name="w_empty">대표 시간표에 수업이 없어요</string>
@@ -73,12 +73,12 @@
     <string name="w_preview_hero_time">10:18</string>
     <string name="w_preview_hero_word">출발</string>
     <string name="w_preview_hero_sub">걷기 12분</string>
-    <string name="w_preview_today">오늘 · 10월 30일 (금)</string>
+    <string name="w_preview_today">오늘 10월 30일 (금)</string>
     <string name="w_preview_title">시간표 1</string>
     <string name="w_preview_name2">대학 글쓰기 1</string>
     <string name="w_preview_time2">13:00~14:15</string>
-    <string name="w_preview_sub2">1동 303호 · 걷기 8분</string>
-    <string name="w_preview_week">2026년 2학기 · 시간표 1</string>
+    <string name="w_preview_sub2">1동 303호\u2002\u0020걷기 8분</string>
+    <string name="w_preview_week">2026년 2학기</string>
     <string name="w_preview_walk">걷기 31분</string>
 
     <!-- 폰 알림(update109, 디자인 '폰 알림' 02, 법무 11/13: 정보만, 보내는 이름은 TT Wizard). 채널 이름·설명은 폰 설정에 보인다. 공개 판은 잠금 화면 -->
@@ -86,7 +86,7 @@
     <string name="notify_class_desc">대표 시간표의 수업</string>
     <string name="notify_class_public">곧 출발 시각</string>
     <string name="notify_book">편람 알림</string>
-    <string name="notify_book_desc">새 학기 수강편람 · 담은 과목 바뀜</string>
+    <string name="notify_book_desc">담은 과목 바뀜, 새 학기 수강편람</string>
     <string name="notify_book_public">수강편람 소식</string>
     <string name="notify_account">계정 알림</string>
     <string name="notify_account_desc">이용 제한 안내</string>

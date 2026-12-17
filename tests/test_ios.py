@@ -529,8 +529,9 @@ def test_background_refresh_is_declared():
 
 
 def android_strings() -> dict[str, str]:
-    """strings.xml 의 글. 채우는 자리는 {}"""
+    """strings.xml 의 글. 채우는 자리는 {}, \\u2002 처럼 번호로 적은 글자는 그 글자"""
     text = (ANDROID / "res" / "values" / "strings.xml").read_text(encoding="utf-8")
+    text = re.sub(r"\\u([0-9a-f]{4})", lambda m: chr(int(m[1], 16)), text)
     return {n: re.sub(r"%\d\$[sd]", "{}", t) for n, t in re.findall(r'<string name="(\w+)"[^>]*>([^<]*)</string>', text)}
 
 
@@ -543,7 +544,7 @@ def test_widget_words_match_android():
     walk = s["w_walk"].split("{}")
     pieces = {*walk, *(s[n].replace("{}", "") for n in ("w_hero_leave", "w_hero_end", "w_hero_start"))}  # 큰 줄은 수와 낱말의 크기가 달라 나눠 쓴다
     here = {"앱을 열면 지도가 보여요"}  # 아이폰에만: 그날의 지도를 아직 그려 두지 않았다
-    used = [t for t in swift(source("Widgets/WidgetText.swift"))[1] if re.search("[가-힣©]", t)]
+    used = [re.sub(r"\\u\{(\w+)\}", lambda m: chr(int(m[1], 16)), t) for t in swift(source("Widgets/WidgetText.swift"))[1] if re.search("[가-힣©]", t)]
     assert len(used) > 35
     for t in used:
         assert t in whole | pieces | here, t
@@ -559,6 +560,9 @@ def test_widget_words_match_android():
         assert ".contentMarginsDisabled()" in one, kind
     for t in swift(source("Widgets/WidgetViews.swift"))[1]:
         assert not re.search("[가-힣]", t) or t in whole, t
+    # 위젯과 알림의 글에는 가운뎃점을 쓰지 않는다(update220. 안드로이드 것은 test_widgets.py)
+    for name in ("Widgets/WidgetText.swift", "Widgets/WidgetViews.swift", "Widgets/Widgets.swift", "App/ClassAlerts.swift", "App/BookNews.swift", "App/LimitNews.swift", "App/Notifier.swift"):
+        assert not [t for t in swift(source(name))[1] if "·" in t], name
     # 잠금 화면에서 내용을 숨겼을 때의 글
     note = source("App/Notifier.swift")
     assert f'hiddenPreviewsBodyPlaceholder: "{s["notify_class_public"]}"' in note and f'hiddenPreviewsBodyPlaceholder: "{s["notify_book_public"]}"' in note

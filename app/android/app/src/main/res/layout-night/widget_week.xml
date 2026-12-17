@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 주간 시간표 위젯(4×4, 10/30). 맨 위 머리 띠(update78, 디자인 106판: 앱 테마의 bg 단색에 '2026년 2학기 · 시간표 1' 13 굵게, 좌우 10), 그 아래 몸(card, 띠 아래 6·좌우·아래 10)에
+<!-- 주간 시간표 위젯(4×4, 10/30). 맨 위 머리 띠(update78, 디자인 106판: 앱 테마의 bg 단색에 '2026년 2학기' 13 굵게와 오른쪽 시간표 이름 12, 좌우 10), 그 아래 몸(card, 띠 아래 6·좌우·아래 10)에
      한 주 격자. 격자는 그림(WeekBitmap)이라 앱 테마가 기본(기기 설정)이면 라이트·다크 두 장을 늘 같이 넣고, 어느 쪽을 보일지는 이 파일과
      layout-night 판이 정한다(기기 테마가 바뀌면 런처가 위젯을 다시 펼치며 고른다. 코드는 두 그림의 보이기를 건드리지 않는다).
      다크(밤) 판: 다크 그림을 보인다. 라이트 판은 layout/widget_week.xml.
@@ -25,9 +25,16 @@
 
         <TextView
             android:id="@+id/w_title"
-            style="@style/TTWWidget.BandTitle"
+            style="@style/TTWWidget.BandTitle" />
+
+        <!-- 시간표 이름은 남는 자리에 둔다: 이름이 길면 이름이 줄고 학기는 그대로다 -->
+        <TextView
+            android:id="@+id/w_name"
+            style="@style/TTWWidget.BandText"
             android:layout_width="0dp"
-            android:layout_weight="1" />
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:gravity="end" />
     </LinearLayout>
 
     <LinearLayout

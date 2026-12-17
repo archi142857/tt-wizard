@@ -145,9 +145,9 @@ final class Notifier {
         m.createNotificationChannel(ch);
     }
 
-    /** 알림 하나. 누르면 앱이 url 을 연다(위젯과 같은 길: AppActivity 의 ACTION_VIEW → native.js launchUrl) */
+    /** 알림 하나(line 은 접었을 때, text 는 펼쳤을 때의 글). 누르면 앱이 url 을 연다(위젯과 같은 길: AppActivity 의 ACTION_VIEW → native.js launchUrl) */
     @SuppressLint("MissingPermission") // allowed() 가 권한을 본다
-    static void post(Context c, String channel, int id, String title, String text, String url) {
+    static void post(Context c, String channel, int id, String title, String line, String text, String url) {
         if (!allowed(c)) return;
         channels(c);
         boolean cls = CLASS.equals(channel), account = ACCOUNT.equals(channel);
@@ -171,7 +171,7 @@ final class Notifier {
             .setPublicVersion(pub)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT);
         if (cls) b.setCategory(NotificationCompat.CATEGORY_REMINDER);
-        if (text != null && !text.isEmpty()) b.setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(text));
+        if (!text.isEmpty()) b.setContentText(line).setStyle(new NotificationCompat.BigTextStyle().bigText(text));
         try {
             NotificationManagerCompat.from(c).notify(id, b.build());
         } catch (SecurityException e) {
@@ -254,7 +254,7 @@ final class Notifier {
         long last = p.getLong(KEY_CLASS_LAST, now);
         if (classOn(c) && allowed(c)) {
             for (ClassAlerts.Alert a : ClassAlerts.due(WidgetUpdater.load(c), lead(c), Calendar.getInstance(), last)) {
-                post(c, CLASS, a.id, a.title, a.text, a.url);
+                post(c, CLASS, a.id, a.title, a.line, a.text, a.url);
             }
         }
         p.edit().putLong(KEY_CLASS_LAST, Math.max(last, now + ClassAlerts.EARLY_MIN * ClassAlerts.MINUTE)).apply();
@@ -282,7 +282,7 @@ final class Notifier {
                 }
                 BookNews.Result r = BookNews.check(json, BookNews.watches(WidgetUpdater.load(c)), p.getString(KEY_BOOK_SEEN, null), terms);
                 if (r != null) {
-                    for (BookNews.Note n : r.notes) post(c, BOOK, n.id, n.title, n.text, n.url);
+                    for (BookNews.Note n : r.notes) post(c, BOOK, n.id, n.title, n.line, n.text, n.url);
                     p.edit().putString(KEY_BOOK_SEEN, r.seen).putString(KEY_BOOK_TERMS, new JSONArray(r.terms).toString()).apply();
                 }
             }
@@ -368,7 +368,7 @@ final class Notifier {
             if (!before.equals(watched(c))) return; // 묻는 사이에 로그아웃했거나 앱을 열었다
             keep(c, r.keep);
         }
-        if (r.note != null) post(c, ACCOUNT, r.note.id, r.note.title, r.note.text, LimitNews.OPEN_URL);
+        if (r.note != null) post(c, ACCOUNT, r.note.id, r.note.title, r.note.text, r.note.text, LimitNews.OPEN_URL);
     }
 
     // ------------------------------------------------------------ 받기
