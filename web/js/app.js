@@ -157,6 +157,7 @@ const I = {
   share: '<circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.65 10.73l6.7-3.96M8.65 13.27l6.7 3.96"/>', // 공유(index.html 의 #tt-share 와 같다. 로드맵 머리 줄)
   msg: '<path d="M20.5 11.5c0 4.1-3.8 7.4-8.5 7.4-1.2 0-2.3-.2-3.3-.6L4 19.5l1.2-3.6c-1.1-1.2-1.7-2.8-1.7-4.4 0-4.1 3.8-7.4 8.5-7.4s8.5 3.3 8.5 7.4z"/>', // 말풍선(공유 카드의 메시지: 웹·iOS)
   edit: '<path d="M4.5 19.5l.9-4.1L15.7 5.1a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.6 18.6z"/><path d="M13.6 7.2l3.2 3.2"/>', // 연필(시간표 목록 시트의 이름 입력칸. 누르는 것이 아니라 고칠 수 있다는 표시)
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', // 달력(공유 카드 캘린더에서 아이폰 앱의 캘린더, 디자인 212판)
   calOut: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M10 13.5l3 2.25-3 2.25"/>', // 달력에 오른쪽 화살표(공유 카드 캘린더의 Tachyon, 디자인 122판)
 };
 const icon = (paths, size = 24) => svg(`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`);
@@ -5653,7 +5654,7 @@ async function linkToPayload(link) {
 // 셋째 종류 캘린더(디자인 122판, 11/13 사용자가 자리 그림을 보고 "그림대로"): 공유 시트를 연 그 시간표(대표가 아니어도)의 수업과 시간이 있는 일정을 학기 첫날~끝날 매주
 // 되풀이한 .ics(백엔드 update102 ics.js, 공휴일 뺌). 칸에 학기 기간 '9월 1일~12월 15일 매주'와 파일로 저장(웹은 내려받기. 앱은 다운로드에 넣을 수 있다고 앱 연결이 알릴 때만),
 // 칸 아래 고지 '휴강, 보강, 임시공휴일은 빠질 수 있어요'(법무 11/13. 출처는 자료 출처의 '학기 일정'), 단추 줄은 Tachyon(같은 사용자의 다른 앱. Tachyon 처리방침이 생기기
-// 전에는 없다, 법무 11/13) · 캘린더 앱(안드로이드 앱: 폰에서 .ics 를 여는 앱 셋까지, 백엔드 update104) · 더 보기(기기 공유 창에 파일). 학기 기간 자료가 없으면
+// 전에는 없다, 법무 11/13) · 캘린더 앱(안드로이드 앱: 폰에서 .ics 를 여는 앱 셋까지, 백엔드 update104. 아이폰 앱: 캘린더 하나, update215) · 더 보기(기기 공유 창에 파일). 학기 기간 자료가 없으면
 // '이 학기 기간이 아직 없어요'만
 let shareTt = null, shareUrl = null; // 공유 시트를 연 시간표, 그 링크(Promise. 열 때 만들어 둔다: 웹의 공유는 누른 바로 그때만 된다)
 // 친구 초대(11/15 사용자 "친구 초대 링크 보내기도 시간표 공유랑 마찬가지로 공유 방식 맞춰줘 … 그 앱 밑에 뜨고 그런거", 백엔드 전달): 같은 공유 시트를 링크 꼴로만 연다(openInviteShare).
@@ -5795,12 +5796,13 @@ function moreOk(link) {
 function renderShareApps() {
   const kind = shareInvite ? "link" : shareKind(), app = IN_APP && window.TTW_APP;
   if (kind !== "cal") { fillShareApps($("sh-apps"), shareAppRows(kind === "link")); return; }
-  const rows = []; // Tachyon · 캘린더 앱(안드로이드 앱) · 더 보기. 학기 기간이 없으면 Tachyon 만
+  const rows = []; // Tachyon · 캘린더 앱(스토어 앱) · 더 보기. 학기 기간이 없으면 Tachyon 만
   if (TACHYON_ON) rows.push(shareBtn("tachyon", I.calOut, "Tachyon", "Tachyon으로 보내기"));
   if (shareIcsNow && shareIcsNow.info) {
-    for (const g of app && typeof app.openCalendar === "function" ? (calApps || []).slice(0, 3) : []) { // 아이콘·이름은 기기가 준 그대로(법무 11/3)
-      rows.push(h("button", { type: "button", class: "share-app", "data-cal": g.id },
-        h("span", { class: "ic" }, g.icon ? h("img", { src: g.icon, alt: "", width: "36", height: "36" }) : null), h("span", { class: "nm" }, g.app || "캘린더")));
+    // 안드로이드 앱은 아이콘·이름이 기기가 준 그대로다(법무 11/3. 주지 않으면 빈 동그라미). 아이폰 앱은 앱을 고르지 않고 캘린더 하나를 아이콘 없이 넘긴다(백엔드 update215): 남의 앱 아이콘이 아니라서 우리 달력을 그린다
+    for (const g of app && typeof app.openCalendar === "function" ? (calApps || []).slice(0, 3) : []) {
+      const ic = g.icon ? h("img", { src: g.icon, alt: "", width: "36", height: "36" }) : SHELL === "ios" ? icon(I.cal, 24) : null;
+      rows.push(h("button", { type: "button", class: "share-app", "data-cal": g.id }, h("span", { class: "ic" }, ic), h("span", { class: "nm" }, g.app || "캘린더")));
     }
     if (calMoreOk()) rows.push(shareBtn("more", I.more, "더 보기"));
   }
@@ -6232,7 +6234,7 @@ async function calMore() {
   }
   try { await navigator.share({ files: [new File([f.text], f.name, { type: ICS_MIME })], title }); closeSheet(sheet); } catch { /* 닫았다 */ }
 }
-/** 캘린더 앱 단추(안드로이드 앱): 그 앱으로 캘린더 파일을 열고 시트를 닫는다. 그 앱이 없어졌으면(MISSING) 단추를 빼고, 못 열면 기기 공유 창(더 보기와 같다) */
+/** 캘린더 앱 단추(스토어 앱): 그 앱으로(아이폰은 앱 안 사파리로) 캘린더 파일을 열고 시트를 닫는다. 그 앱이 없어졌으면(MISSING) 단추를 빼고, 못 열면 기기 공유 창(더 보기와 같다) */
 async function calOpen(id) {
   const f = await icsNow(), app = window.TTW_APP;
   if (!f) return;
