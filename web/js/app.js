@@ -6557,7 +6557,9 @@ function pickDevTheme(v) {
   else setScheme(v);
   renderThemes();
 }
-/** 개발자 메뉴가 쓰는 것: 그리기·시트·스낵바와 화면이 가진 값·동작 몇 가지(js/dev.js 는 이것만 본다) */
+/** 개발자 메뉴가 쓰는 것: 그리기·시트·스낵바와 화면이 가진 값·동작 몇 가지(js/dev.js 는 이것만 본다).
+ *  시험 가운데 account, dept, report, update, tour 는 done(없어도 된다)을 받아, 띄운 것이 사라지고 보던 화면으로 돌아온 뒤에 한 번 부른다: 시험하는 동안 숨은 관리자 대시보드가 이때
+ *  돌아온다(디자인 207판). 묻는 팝업을 여는 나머지는 열린 dialog 의 close 로 안다 */
 const devApi = () => ({
   h, icon, I, store, openSheet, closeSheet, wireSheet, showSnackbar,
   themes: [...SCHEMES.map(([id, name]) => [id, name]), ...THEMES.map(([id, name]) => [id, name])],
@@ -6570,28 +6572,23 @@ const devApi = () => ({
     showAsk(opener);
   },
   forgetTheme() { store.del("themeOff"); store.del("themeAsked"); }, // 끈 테마·물어본 테마를 잊는다(묻는 팝업을 처음부터)
-  account() { // 로그인(ACCOUNT_FROM 전 날짜에 미리 보기, 이 탭만): 정보에 계정 줄을 켠다. 설정 값이 없는 배포면 알린다
-    devAccount = true;
-    try { sessionStorage.setItem("ttw.devAccount", "1"); } catch { /* 이 세션만이라도 */ }
-    startAccount().then(() => { renderInfo(); showSnackbar(accountOn() ? "정보에 계정 줄을 켰어요" : "로그인 설정 값이 없는 배포예요"); });
-  },
-  dept() { // 학과와 학번(시행일 전 미리 보기, 이 세션만): 정보 줄을 켜고 처음 화면을 띄운다. 넣은 값은 그대로 이 기기에 남는다
+  account(done) { tryFirst("login", done); }, // 로그인 처음 화면의 모양만: Google 버튼도 건너뛰기도 돌아가기만 하고, 로그인하거나 저장하지 않는다
+  dept(done) { // 학과와 학번(시행일 전 미리 보기, 이 세션만): 정보 줄을 켜고 처음 화면을 띄운다. 넣은 값은 그대로 이 기기에 남는다
     devDept = true;
     try { sessionStorage.setItem("ttw.devDept", "1"); } catch { /* 이 세션만이라도 */ }
     renderInfo();
-    showView("setup", "tab");
+    tryFirst("setup", done);
   },
   // 처리방침·이용 규칙 11/30 판(160판·153판): 켤 때 알림 둘을 지금 띄워 본다(바뀜 알림은 닫으면 본 것으로 둔다. 학교 계정 표시 알림의 [확인]은 닫기만)
   policyNotice(opener) { showPolicyNotice(opener); },
   schoolNotice(opener) { showSchoolNotice(true, opener); },
   appUpdateAsk(opener) { showAppUpdateAsk(opener, true); }, // 앱 업데이트 묻는 팝업(사용자 11/26): 웹에서 모양만 본다([업데이트]도 닫기만)
-  report() { // 닉네임 신고 시트(시행일 전 미리 보기, 이 탭만): 친구 메뉴의 '닉네임 신고'가 메일 앱 대신 시트를 연다(보내면 실제로 들어간다)
-    devReport = true;
-    try { sessionStorage.setItem("ttw.devReport", "1"); } catch { /* 이 세션만이라도 */ }
-    showSnackbar("친구 메뉴의 닉네임 신고가 시트를 열어요");
+  report(done) { // 닉네임 신고 시트의 모양만: 지어낸 사람이고 [신고하기]도 닫기만 한다(아무것도 보내지 않는다)
+    openReport({ nick: "민지", tag: "420017", preview: true });
+    if (done) $("rp-sheet").addEventListener("close", () => done(), { once: true });
   },
-  update() { showSnackbar("새 버전이 있어요", "새로고침", () => location.reload()); announce("새 버전이 있어요"); },
-  tour() { tourAt = 0; showView("tour", "tab"); }, // 처음 안내를 처음 장부터(끝내면 지금 탭으로. 이 기기에 '봤다'를 다시 적는다)
+  update(done) { showSnackbar("새 버전이 있어요", "새로고침", null, done); announce("새 버전이 있어요"); }, // 모양만: [새로고침]도 닫기만 한다
+  tour(done) { tourAt = 0; tryFirst("tour", done); }, // 처음 안내를 처음 장부터(끝내면 보던 화면으로. 이 기기에 '봤다'를 다시 적는다)
   // 처음 설치한 사람처럼(fresh), 다시 설치한 사람처럼(again): 새 탭에 메모리 속 저장소로 켠다(위 SIM. 이 탭과 내 기록은 그대로). 새 탭을 못 열면 이 탭에서
   simulate(kind) {
     const url = `${location.pathname}?sim=${kind === "again" ? "again" : "fresh"}`, w = window.open(url, "_blank");
@@ -8574,7 +8571,7 @@ $("dept-later").addEventListener("click", () => { store.set(DEPT_ASKED, true); l
 /** 처음 화면을 닫고 시간표 탭으로(따로 알리지 않는다) */
 function leaveSetup() {
   if (screen !== "setup") return;
-  showView(ROOT[tab], "tab");
+  leaveFirst(ROOT[tab]);
 }
 /** 켤 때 처음 화면을 띄울지: 시행일 뒤, 아직 시작하기·나중에를 누르지 않았고 넣은 값이 없을 때. 링크로 켜면 공유받은 시간표가 먼저(이 화면은 다음에 켤 때) */
 const setupAtLaunch = () => deptOn() && !store.get(DEPT_ASKED, false) && !deptSaved() && !launchLink && !launchNav;
@@ -11464,7 +11461,7 @@ if (SHELL === "ios") {
 // ---------------------------------------------------------------- 로그인·기기 간 동기화(백엔드 update110·111 account.js, 레포 docs/account.md, 디자인 130판 Account)
 // 사용자 11/14 "로그인이랑 친구 시간표도 지금 작업 시작하라고"(16일 데모데이), 130판 시안 02 "그대로". 정보 첫 카드 맨 위 '계정'(값 로그인한 메일) › 계정 하위 화면.
 // 처리방침 11/15 판(계정과 친구 절)·이용 규칙·계정 삭제 안내 페이지와 같은 푸시로 모두에게 연다(날짜 막기 ACCOUNT_FROM, 백엔드 update116. 사용자 11/15 '구현한 기능 싹 다
-// 릴리즈', 법무 11/15). 그 전 날짜에는 웹 개발자 메뉴 '로그인'(이 탭만, sessionStorage)으로만 본다.
+// 릴리즈', 법무 11/15).
 // 설정 값(firebase-config.js)이 없는 배포는 언제나 숨는다.
 // Firebase SDK 는 account.js 가 로그인을 켤 때만 받는다. 기기 자료가 먼저다: 로그인돼 있으면 로그인할 때·켤 때·시간표를 고친 뒤(3초 모아)·앱으로 돌아올 때(1분 넘게 지났으면)
 // 맞추고(account.sync), 보는 학기의 목록이 바뀌었으면 다시 그린다. 처음 켤 때 로그인을 묻지 않는다(로그인은 정보의 계정과 친구 화면에서만)
@@ -11484,9 +11481,6 @@ async function openAdmin(opener) {
   adminMod.open(devApi(), opener);
 }
 const ACCOUNT_FROM = "2026-11-15"; // 한국 시각 날짜. 처리방침 11/15 판·이용 규칙·계정 삭제 안내가 시행되는 날(백엔드 update116, 프론트엔드 11/15: 페이지와 한 푸시). 날을 넘겨 올리면 그날로
-// 웹 개발자 메뉴 '로그인'(이 탭만): ACCOUNT_FROM 전 날짜에 로그인을 미리 본다. 웹 데모 주소 '?demo'(update115)와 앱 데모 빌드는 11/15 에 모두에게 열어
-// 쓸 일이 없어 뺐다(백엔드 update117: 사용자 11/15 15:00 '데모 빌드 굳이 필요 없지 않냐')
-let devAccount = (() => { try { return sessionStorage.getItem("ttw.devAccount") === "1"; } catch { return false; } })();
 const acctSync = { busy: false, at: 0, failed: "" };
 // 처음 설치한 사람처럼 보기(SIM)의 로그인 모듈: 늘 로그아웃한 꼴. 로그인은 '지금은 로그인을 쓸 수 없어요'(NO_CONFIG), 맞추기는 하지 않는다
 const SIM_ACCOUNT = Object.freeze({
@@ -11497,7 +11491,7 @@ const SIM_ACCOUNT = Object.freeze({
   useSignUp: () => {}, get CONSENT_FROM() { return TERMS_AT; }, // 처음 설치한 사람이 보는 로그인 카드(시행일부터 Google 버튼만, 175판)
 });
 const accountMod = () => (acctP ||= (SIM ? Promise.resolve(SIM_ACCOUNT) : import("./account.js")).then((m) => (acct = m)).catch((e) => { acctP = null; throw e; }));
-const accountWanted = () => devAccount || kstToday() >= ACCOUNT_FROM;
+const accountWanted = () => kstToday() >= ACCOUNT_FROM;
 const accountOn = () => !!acct && acct.available() && accountWanted();
 // 가입 단계(디자인 175·177판, 사용자 12/1 '동의하는 거 받는 거는 회원가입 할 때만 받으면 되는 거잖아', 법무 12/1·12/2, 백엔드 update163·173): 처리방침과 이용약관
 // 그다음 판 시행일부터 로그인 카드는 Google 버튼만이고, 처음 만드는 계정이면 Google 로그인 뒤 같은 카드가 가입 단계로 바뀐다. 켜는 날은 account.js 의 CONSENT_FROM
@@ -11541,7 +11535,7 @@ const syncStore = {
   get: (k) => store.get(k, null), set: (k, v) => store.set(k, v), remove: (k) => store.del(k),
   keys: () => { try { return Object.keys(localStorage).filter((k) => k.startsWith("ttw.")).map((k) => k.slice(4)); } catch { return []; } },
 };
-/** 계정을 켠다(앱: 켤 때, 웹: 개발자 메뉴). 로그인 상태를 지켜보고 로그인되면 맞춘다 */
+/** 계정을 켠다(켤 때). 로그인 상태를 지켜보고 로그인되면 맞춘다 */
 let acctModFailed = false; // 로그인 모듈(account.js)을 받지 못했다: 친구 탭에 다시 시도
 async function startAccount() {
   try { await accountMod(); acctModFailed = false; } catch {
@@ -11767,6 +11761,7 @@ let signingIn = false; // Google 창·기기 계정 고르기가 떠 있는 동�
 document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("[data-signin]");
   if (!b || signingIn) return;
+  if (devTry) { afterLogin(); return; } // 개발자 메뉴의 시험: 로그인하지 않고 돌아간다
   if (!acct) { try { await accountMod(); } catch { showSnackbar(ACCT_ERR.OFFLINE); return; } } // 로그인 처음 화면: 모듈을 받기 전에 눌렀다
   const card = b.closest(".acct");
   if (card && card.querySelector("[data-age]") && acctCheckFail(card)) return; // 시행일 전: 로그인할 때마다 확인 둘(134판)
@@ -11892,7 +11887,7 @@ function renderLogin() {
 /** 로그인 처음 화면을 떠난다: 학과와 학번을 아직 묻지 않았으면 그 처음 화면, 아니면 켤 때의 탭 */
 function afterLogin() {
   if (screen !== "login") return;
-  showView(setupAtLaunch() ? "setup" : ROOT[tab], "tab");
+  leaveFirst(setupAtLaunch() ? "setup" : ROOT[tab]);
 }
 // 건너뛰기(11/15 사용자): 묻는 팝업 '로그인을 건너뛸까요?' · '로그인하지 않으면 기기 간 동기화와 친구 탭을 이용할 수 없어요' [닫기] [건너뛰기]
 $("login-body").addEventListener("click", (e) => { const b = e.target.closest("[data-login-skip]"); if (b) openSheet($("login-skip"), b); });
@@ -11900,7 +11895,7 @@ $("login-skip-ok").addEventListener("click", () => {
   const d = $("login-skip");
   d.returnTo = null; // 다음 화면이 초점을 정한다
   closeSheet(d);
-  store.set(LOGIN_ASKED, true);
+  if (!devTry) store.set(LOGIN_ASKED, true); // 개발자 메뉴의 시험은 적지 않는다
   afterLogin();
 });
 
@@ -11925,6 +11920,18 @@ const TOUR_TEXT = {
 const tourAtLaunch = () => (SHELL !== "web" || !!SIM) && (FRESH || store.get(TOUR, null) === "open") && !launchLink && !launchNav && !launchInvite;
 /** 처음 화면(웹 소개, 처음 안내, 로그인, 학과와 학번): 탭 막대·사이드바 없이 한 칸이고, 링크·바로가기로 켜면 거둔다 */
 const firstScreen = (name) => name === "intro" || name === "tour" || name === "login" || name === "setup";
+// 개발자 메뉴의 시험(devApi 의 account, dept, tour): 처음 화면 하나를 보던 화면 위에 띄운다. 기록은 쌓지 않는다. 끝내면 다음 처음 화면이 아니라 보던 화면으로 돌아가고,
+// 뒤로 가기로 떠나도 끝난 것이다(done 은 showView 가 부른다)
+let devTry = null; // { view, done }
+function tryFirst(view, done) {
+  devTry = { view, done };
+  showView(view, "tab");
+}
+/** 처음 화면을 끝냈다: 다음 화면(다음 처음 화면이나 켤 때의 탭)으로. 개발자 메뉴의 시험이면 보던 화면으로 */
+function leaveFirst(next) {
+  const was = devTry && stacks[tab][stacks[tab].length - 1];
+  if (was) showView(was.view, "tab", was.extra); else showView(next, "tab");
+}
 let tourAt = 0, tourDrag = null;
 function renderTour() {
   const keys = tabList(), n = keys.length;
@@ -11954,7 +11961,7 @@ function tourGo(i, say = true) {
 function endTour() {
   store.set(TOUR, "done");
   tourAt = 0;
-  showView(loginAtLaunch() ? "login" : setupAtLaunch() ? "setup" : ROOT[tab], "tab");
+  leaveFirst(loginAtLaunch() ? "login" : setupAtLaunch() ? "setup" : ROOT[tab]);
 }
 $("tour-next").addEventListener("click", () => { if (tourAt >= $("tour-track").children.length - 1) endTour(); else tourGo(tourAt + 1); });
 $("tour-prev").addEventListener("click", () => tourGo(tourAt - 1));
@@ -13056,10 +13063,8 @@ $("fa-ask-ok").addEventListener("click", () => {
 // 까닭 셋은 처음 고른 것 없이, 고르면 '신고하기'가 켜진다. 덧붙일 말은 비워도 된다(200자). 보내면 시트를 닫고 친구 시간표 위 스낵바 '신고했어요',
 // 같은 사람을 같은 날 또 보내면 서버가 이미 받아 두었으니(ALREADY) 시트를 닫고 '이미 신고했어요'(154판). 그 밖에 못 보내면 시트는 그대로 두고 고지 줄 아래 오류 줄.
 // 신고는 친구를 끊거나 차단하지 않는다. '모르는 사람의 친구 요청'(stranger)은 받은 요청에서 신고하는 길이 정해지면 그때 더한다(153판)
-// 웹 개발자 메뉴 '닉네임 신고'(이 탭만): 시행일 전에 시트를 미리 본다(보내면 실제로 신고가 들어간다)
-let devReport = (() => { try { return sessionStorage.getItem("ttw.devReport") === "1"; } catch { return false; } })();
-const reportOn = () => devReport || kstToday() >= POLICY_NEXT;
-let rpFor = null; // 신고할 사람 { uid, nick, tag }
+const reportOn = () => kstToday() >= POLICY_NEXT;
+let rpFor = null; // 신고할 사람 { uid, nick, tag, preview(개발자 메뉴의 시험: [신고하기]도 닫기만) }
 const rpWhy = () => document.querySelector('input[name="rp-why"]:checked');
 /** 글자 수(maxlength 와 같은 UTF-16 단위, 의견 보내기와 같다)와 '신고하기'(까닭을 골랐고 보내는 중이 아니면 켜짐) */
 function rpSync() {
@@ -13068,7 +13073,7 @@ function rpSync() {
   b.disabled = !rpWhy() || b.getAttribute("aria-busy") === "true";
 }
 function openReport(p) {
-  rpFor = { uid: p.uid, nick: p.nick, tag: p.tag };
+  rpFor = { uid: p.uid, nick: p.nick, tag: p.tag, preview: p.preview };
   $("rp-meta").textContent = `${p.nick}#${p.tag}`;
   for (const r of document.querySelectorAll('input[name="rp-why"]')) r.checked = false;
   $("rp-text").value = "";
@@ -13085,6 +13090,7 @@ $("rp-text").addEventListener("input", rpSync);
 $("rp-send").addEventListener("click", async () => {
   const d = $("rp-sheet"), b = $("rp-send"), why = rpWhy(), who = rpFor;
   if (!why || !who || !acct || b.getAttribute("aria-busy") === "true") return;
+  if (who.preview) { closeSheet(d); return; }
   b.setAttribute("aria-busy", "true");
   rpSync();
   $("rp-err").hidden = true;
@@ -14175,7 +14181,11 @@ function showView(name, dir, extra = {}) {
     focusAfter(name, dir, from);
     if (name === "input") showUpdateIfReady();
     sleighSoon(); // 폰 내 시간표 상단 바의 썰매(돌아온 스크롤 자리)
-    if (firstScreen(from) && !firstScreen(name)) setTimeout(launchNotices, 400); // 처음 화면들이 끝났다: 켤 때 알림 차례(177판)
+    if (devTry && from === devTry.view && name !== from) { // 개발자 메뉴의 시험을 떠났다
+      const { done } = devTry;
+      devTry = null;
+      if (done) viewDone.then(() => done());
+    } else if (firstScreen(from) && !firstScreen(name)) setTimeout(launchNotices, 400); // 처음 화면들이 끝났다: 켤 때 알림 차례(177판)
   };
   // 정보 묶음 안(정보 ↔ 자료 출처·의견 보내기·개발자 정보·오픈소스 라이선스)도 옆으로 밀지 않고 바로 바꾼다(10/23 저녁 사용자: "정보탭 누를 때 화면 살짝 옆으로 흔들리는 것도
   // 빼줘". 정보는 탭과 같은 층이라 탭을 바꿀 때와 같다). 결과 화면에서 연 자료 출처(탐색 탭)는 그대로 민다
@@ -14234,7 +14244,7 @@ window.addEventListener("popstate", (e) => {
 // ---------------------------------------------------------------- 스낵바 (되돌리기, 새 버전)
 // 한 번에 하나, 5초. 초점이 들어가 있거나 누르고 있는 동안에는 사라지지 않는다
 
-let snackTimer = null, snackFn = null;
+let snackTimer = null, snackFn = null, snackEnd = null;
 // 폰의 과목 추가 시트·시간표 목록 시트가 열려 있는 동안 스낵바는 그 시트 안에 둔다(모달 밖은 inert 라 되돌리기를 누를 수 없고, 시트가 위에 덮인다). 닫히면 제자리(뷰들 뒤)로
 const snackSpot = [$("snackbar").parentNode, $("snackbar").nextSibling];
 function snackHome() {
@@ -14246,18 +14256,21 @@ function snackHome() {
   else if (bar.parentNode !== snackSpot[0]) snackSpot[0].insertBefore(bar, snackSpot[1]);
 }
 for (const id of ["tt-list-sheet", "rq-sheet"]) $(id).addEventListener("close", () => snackHome()); // 시트 안에 옮겨 둔 스낵바를 제자리로(보이던 것은 그대로 보인다)
-function showSnackbar(text, action = "", fn = null) {
-  const bar = $("snackbar");
+/** fn: 버튼(action)을 눌렀을 때. end: 사라졌거나 다른 스낵바로 바뀌었을 때 한 번(개발자 메뉴의 시험) */
+function showSnackbar(text, action = "", fn = null, end = null) {
+  const bar = $("snackbar"), was = snackEnd;
   snackHome();
   $("snackbar-text").textContent = text;
   $("snackbar-action").textContent = action;
   $("snackbar-action").hidden = !action; // 동작 없는 알림(사진에 저장했어요, 시간표를 불러왔어요)
   snackFn = fn;
+  snackEnd = end;
   bar.hidden = true;
   void bar.offsetWidth; // 다시 올라오게
   bar.hidden = false;
   placeSnackbar();
   armSnackbar();
+  if (was) was();
 }
 /** 넓은 화면 입력 화면·내 시간표: 주요 버튼(시간표 만들기, 동선 확인하기)이 오른쪽 칸 안(sticky)이라 자리가 그때그때 달라서, 스낵바를 그 버튼 바로 위에 같은 폭으로 띄운다. */
 function placeSnackbar() {
@@ -14279,9 +14292,11 @@ function armSnackbar() {
   snackTimer = setTimeout(hideSnackbar, 5000);
 }
 function hideSnackbar() {
+  const end = snackEnd;
   clearTimeout(snackTimer);
   $("snackbar").hidden = true;
-  snackFn = null;
+  snackFn = snackEnd = null;
+  if (end) end();
 }
 {
   const bar = $("snackbar");
@@ -14693,7 +14708,7 @@ if (FRESH) Promise.resolve(window.TTW_APP?.restored).then((r) => { if (!(r && r.
 delete document.documentElement.dataset.launch;
 startApp();
 loadLimits(); // 학과·학번을 넣었으면 수강 제한 알림(지금 학기 자료와 학과 목록을 받는다)
-if (accountWanted()) startAccount(); // 로그인(ACCOUNT_FROM 뒤, 웹은 개발자 메뉴로 켠 탭): 로그인돼 있으면 맞춘다
+if (accountWanted()) startAccount(); // 로그인(ACCOUNT_FROM 뒤): 로그인돼 있으면 맞춘다
 if (launchLink) receiveLink(launchLink);
 if (launchInvite) openFriendInvite(launchInvite);
 if (launchNav && (launchNav.sem || launchNav.route !== null || launchNav.item)) goNav({ ...launchNav, tab: null });
