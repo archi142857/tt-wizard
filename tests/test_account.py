@@ -166,7 +166,8 @@ def test_admin_core_surface():
     ui = (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
     for name in ("state", "setPassword", "unlock", "lock", "reconnect", "changePassword", "retag", "reports", "closeReport", "orphans", "cleanOrphans",
                  "admins", "addAdmin", "removeAdmin", "resetPassword", "membersOpen", "members", "logs", "endSession", "deviceName",  # 명단과 기록(update195)
-                 "reportsOf", "findMembers", "chores", "feedbackUse"):  # 대시보드(update204)
+                 "reportsOf", "findMembers", "chores", "feedbackUse",  # 대시보드(update204)
+                 "restrict", "free"):  # 이용 제한(update216)
         assert re.search(rf"export (?:async function|function|const) {name}\b", core), name
     assert 'name: "PBKDF2", hash: "SHA-256", salt: enc.encode(`ttw-admin:${uid}`), iterations: ROUNDS' in core and "const ROUNDS = 210000;" in core
     assert "const proof = await sha256(`${h}|${until}|${n}`);" in core
@@ -204,9 +205,9 @@ def test_admin_log_and_members():
     profiles = rules[rules.index("match /profiles/{uid}"):rules.index("// ===== 친구 요청")]
     assert "allow get: if signedIn();\n      allow list: if isAdmin() && membersOpen();" in profiles and "allow read" not in profiles
     assert "if (!membersOpen()) throw err(\"NOT_YET\");" in core
-    # 명단에 담는 것은 닉네임, 번호, 학교 계정 표시뿐이고(계정 문서 users 는 관리자도 못 읽는다) 파일로 받거나 복사하는 길이 없다
-    assert "return { uid: d.id, nick: p.nick, tag: p.tag, school: p.school === true && p.showSchool !== false };" in core
-    assert core.count("d.data(); return { uid: d.id,") == 1 and "const rows = snap.docs.map(memberOf);" in core  # 찾기(update204)도 같은 셋만 준다
+    # 명단에 담는 것은 닉네임, 번호, 학교 계정 표시, 이용 제한(update216)뿐이고(계정 문서 users 는 관리자도 못 읽는다) 파일로 받거나 복사하는 길이 없다
+    assert "return { uid: d.id, nick: p.nick, tag: p.tag, school: p.school === true && p.showSchool !== false, limit: limitOf(limits.get(d.id), p.nick) };" in core
+    assert core.count("d.data(); return { uid: d.id,") == 1 and "const rows = snap.docs.map((d) => memberOf(d, limits));" in core and "found.set(d.id, memberOf(d, limits));" in core  # 찾기(update204)도 같은 것만 준다
     assert '"users"' not in core and not re.search(r"clipboard|download|Blob\(", core + ui)
     users = rules[rules.index("match /users/{uid}"):rules.index("// ===== 관리자 기록")]
     assert "isAdmin" not in users and "isOwner" not in users
@@ -216,11 +217,13 @@ def test_admin_log_and_members():
     last = rules[rules.index("match /adminLast/{uid}"):rules.index("match /adminLog/{id}")]
     assert not re.search(r"allow [^:]*(?:read|get|list|delete|write)", last)
     # 일의 이름이 세 곳에서 같다: 규칙이 받는 것, 화면이 아는 것, 코드가 남기는 것. 잠긴 동안 남길 수 있는 것은 잠금에 딸린 넷뿐
-    locked, opened = [re.findall(r"'(\w+)'", x) for x in re.findall(r"request\.resource\.data\.act in \[(.+?)\]", last)]
+    locked, opened = [re.findall(r"'(\w+)'", x) for x in re.findall(r"request\.resource\.data\.act in \[(.+?)\]", last, re.S)]
     assert sorted(locked) == ["lock", "open", "password", "try"]
     names = re.search(r"const ACT = \{(.+?)\};", ui, re.S).group(1)
     assert sorted(locked + opened) == sorted(re.findall(r"(\w+): \"", names))
     used = set(re.findall(r'note(?:First)?\((?:b, ctx|tx, ctx|b, \{ uid, db, F \}|ctx), "(\w+)"', core)) | {"remove", "reset"}  # 뒤의 둘은 dropAdmin 이 받는다
+    assert 'note(tx, ctx, rename && days ? "both" : rename ? "rename" : "hold", [p.tag, ...keys.map(numberIn)], days, why);' in core  # 이용 제한(update216)
+    used |= {"both", "rename", "hold"}
     assert used == set(locked + opened)
     # 관리자의 쓰기는 모두 기록과 한 묶음이다. 혼자 쓰는 것은 잠그기의 마지막 길 하나뿐(기록이 막혀도 잠글 수는 있어야 한다)
     assert core.count("F.setDoc(") == 1 and "return F.setDoc(ref, end);" in core and "F.updateDoc(" not in core and "F.deleteDoc(" not in core
@@ -414,7 +417,7 @@ def test_firestore_rules():
     assert "resource.data.tag == request.resource.data.tag" in rules and "isOldTag(resource.data.tag))" in rules
     assert not re.search(r"update ?\d", rules) and "법무" not in rules  # 사람이 읽는 설명만(세션·판 번호 없이, 콘솔에 그대로 올라간다)
     # 번호 문서는 남이 못 읽고(번호만으로 누구인지 모르게), 지우지 못한다(거두기만). 찾기는 닉네임#번호 열쇠로만(update138)
-    numbers = rules[rules.index("match /numbers/{n}"):rules.index("// ===== 찾는 열쇠")]
+    numbers = rules[rules.index("match /numbers/{n}"):rules.index("// ===== 이용 제한")]
     assert "allow get: if signedIn() && (resource == null || resource.data.get('uid', '') == request.auth.uid || isAdmin());" in numbers
     assert "allow delete" not in numbers
     assert "return nick.lower().replace(' ', '') + '#' + tag;" in rules
@@ -423,7 +426,7 @@ def test_firestore_rules():
     assert "countsOne" not in rules and "sent <= 20" not in rules
     assert "match /limits/{uid} {\n      allow delete: if isMe(uid);\n    }" in rules
     # 지운 계정이 남긴 번호·열쇠를 찾는 목록은 관리자만(법무 11/17)
-    assert rules.count("allow list: if isAdmin();") == 2
+    assert rules.count("allow list: if isAdmin();") == 3  # 번호, 열쇠, 이용 제한(update216)
     # 관리자 화면(update140): 관리자 문서가 있고 비밀번호로 연 시간 안에만. 비밀번호를 섞은 값은 아무도 못 읽고, 증명은 규칙이 같은 셈으로 본다
     assert "get(/databases/$(database)/documents/adminSessions/$(request.auth.uid)).data.until > request.time;" in rules
     assert "get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('role', 'owner') == 'owner';" in rules
@@ -752,6 +755,31 @@ def test_sdk_only_after_sign_in():
     assert r["signOut"] == "ok" and r["markAfterSignOut"] is None
     assert r["readyEmpty"] is None and r["markEmpty"] is None
     assert r["readyOld"] == "OFFLINE" and r["markOld"] == "1"  # 받으려 했다(시험에는 네트워크가 없다)
+
+
+def test_restrictions_match():
+    """이용 제한(update216, 이용약관 제8조②): 켜는 날, 임시 닉네임, 정지 날수, 사유가 규칙과 account.js, admin-core.js 에서 같다. 돌려 보는 것은 rules_test.mjs, account_e2e.mjs"""
+    acc, core, rules = ((ROOT / p).read_text(encoding="utf-8") for p in ("web/js/account.js", "web/js/admin-core.js", "firebase/firestore.rules"))
+    y, m, d = (int(x) for x in re.search(r'export const RESTRICT_FROM = "(\d{4})-(\d{2})-(\d{2})";', acc).groups())
+    assert re.search(r"function restrictOpen\(\) \{\s*return (.+?);\s*\}", rules).group(1) == f"request.time >= timestamp.date({y}, {m}, {d}) - duration.value(9, 'h')"  # 한국 날짜 0시
+    assert (y, m, d) == (2026, 12, 31)  # 처리방침과 이용약관 12/31 판 시행일. 시행일이 밀리면 같이 민다(법무 12/17)
+    nick = re.search(r'export const TEMP_NICK = "(.+?)";', acc).group(1)
+    assert re.search(r"function tempNick\(\) \{\s*return '(.+?)';\s*\}", rules).group(1) == nick == "임시 닉네임"
+    assert 'import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, FEEDBACK_HOURLY } from "./account.js";' in core and nick not in core.split("\nimport ")[1]
+    days = json.loads(re.search(r"export const HOLD_DAYS = (\[.+?\]);", core).group(1))
+    assert days == [7, 30] and f"d.days in {days}" in rules
+    assert "return n is int && n >= 1 && n <= 6;" in rules and "why < 1 || why > 6" in core  # 이용약관 제6조의 호
+    terms = (ROOT / "docs" / "legal" / "terms.md").read_text(encoding="utf-8")
+    six = re.split(r"\n#+ ", terms.split("제6조", 1)[1])[0]
+    assert "6. " in six and "7. " not in six
+    assert len(json.loads(re.search(r"export const RESTRICT_WHY = (\[.+?\]);", acc).group(1))) == 6  # 본인에게 보이는 짧은 글도 여섯
+    # 정지된 동안 막는 것은 넷: 닉네임 정하기와 바꾸기(두 길), 친구 요청 보내기, 수락하기, 신고하기. 까닭은 본인이 늘 읽고, 남에게 보이는 프로필에는 적지 않는다
+    assert rules.count("!held(request.auth.uid)") == 3 and rules.count("&& nickOpen(uid)") == 2 and rules.count("!held(uid)") == 1
+    block = rules[rules.index("match /restrictions/{uid}"):rules.index("// ===== 찾는 열쇠")]
+    assert "allow get: if isMe(uid) || isAdmin();" in block and "allow list: if isAdmin();" in block and "allow read" not in block and "allow write" not in block
+    assert "(isMe(uid) && !existsAfter(profilePath(uid)))" in block  # 본인은 계정을 지울 때만 지운다
+    assert acc.count("await heldBy(") == 3 and acc.count("throw held(now)") == 1 and 'err("HELD", { until: now.until, why: now.why, cause })' in acc
+    assert 'last.delete(F.doc(db, "restrictions", uid));' in acc and "restrictSeen" in acc
 
 
 def test_feedback_send_and_rules_match():

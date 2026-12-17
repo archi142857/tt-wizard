@@ -256,7 +256,8 @@ const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 �
   closed: "불러오는 중", orphans: "찾는 중", clean: "정리하는 중", image: "만드는 중" };
 // 관리자 기록의 일 이름(admin-core note 의 act). 버튼에 쓴 말에 맞추되 기록만 봐도 무엇을 했는지 알게(라이팅 12/15)
 const ACT = { try: "비밀번호 넣기", open: "관리자 화면 열기", lock: "관리자 화면 잠그기", password: "새 비밀번호 정하기", members: "회원 명단 보기", reports: "신고 보기", close: "신고 끝내기",
-  retag: "번호 바꾸기", orphans: "남은 번호와 열쇠 찾기", clean: "남은 번호와 열쇠 정리", add: "관리자 더하기", reset: "비밀번호 처음으로", remove: "관리자 빼기" };
+  retag: "번호 바꾸기", orphans: "남은 번호와 열쇠 찾기", clean: "남은 번호와 열쇠 정리", add: "관리자 더하기", reset: "비밀번호 처음으로", remove: "관리자 빼기",
+  rename: "임시 닉네임으로 변경", hold: "이용 정지", both: "임시 닉네임과 이용 정지", free: "이용 제한 풀기" }; // 이용 제한(update216)
 const REASON = { nick: "부적절한 닉네임", impersonation: "다른 사람 사칭", stranger: "모르는 사람의 친구 요청", other: "기타" }; // 신고 시트와 같은 이름(라이팅 11/23 B14)
 const CANT = { set: "비밀번호를 정하지 못했어요", unlock: "관리자 화면을 열지 못했어요", retag: "번호를 바꾸지 못했어요", add: "관리자를 더하지 못했어요", change: "비밀번호를 바꾸지 못했어요", link: "연결하지 못했어요" };
 const JOB = { ok: "성공", bad: "실패", run: "실행 중" };
@@ -955,9 +956,9 @@ async function orphanStep(b, clean) {
   try {
     const got = await leaves(mine, clean ? core.cleanOrphans(mine.found) : core.orphans());
     if (board !== mine) return null;
-    const left = clean ? 0 : got.numbers.length + got.handles.length;
-    if (clean) text(`정리했어요 · 번호 ${got.numbers}개 · 열쇠 ${got.handles}개`);
-    else text(left ? `번호 ${got.numbers.length}개 · 열쇠 ${got.handles.length}개` : "남은 것이 없어요");
+    const left = clean ? 0 : got.numbers.length + got.handles.length + got.limits.length, count = (n) => `번호 ${n(got.numbers)}개 · 열쇠 ${n(got.handles)}개${n(got.limits) ? ` · 이용 제한 ${n(got.limits)}개` : ""}`;
+    if (clean) text(`정리했어요 · ${count((x) => x)}`);
+    else text(left ? count((x) => x.length) : "남은 것이 없어요");
     mine.found = left ? got : null;
     mine.todo.set("due", []);
     mine.todo.set("orphans", left ? [{ order: 4, icon: "key", text: `남은 번호와 열쇠 ${left}개`, go: "orphans" }] : []);
@@ -1096,11 +1097,11 @@ function putFacts(r) {
 
 // ---------------------------------------------------------------- 관리자 기록(주인만)
 
-/** 기록 한 줄: 언제, 누가, 한 일, 내용(계정 번호. 명단과 남은 것 찾기는 본 것의 수), 기기 */
+/** 기록 한 줄: 언제, 누가, 한 일, 내용(계정 번호. 명단과 남은 것 찾기는 본 것의 수. 이용 제한은 정지한 날수와 이용약관의 호도), 기기 */
 function logRow(r) {
   const n = comma(r.n), tags = r.who.split(",").filter((x) => x && x !== "all").map((x) => `#${x}`);
   const of = r.act === "members" ? (r.who === "all" ? `전체 ${n}명` : `${n}명`) : r.act === "orphans" ? `${n}개 확인` : r.act === "clean" ? `${n}개` : r.act === "reports" && !tags.length ? `${n}건`
-    : r.act === "retag" && tags.length === 2 ? `${tags[0]}에서 ${tags[1]}${ro(tags[1])}` : tags.join(", ");
+    : r.act === "retag" && tags.length === 2 ? `${tags[0]}에서 ${tags[1]}${ro(tags[1])}` : [...tags, ...(r.why ? [...(r.n ? [`${n}일`] : []), `제6조 ${r.why}호`] : [])].join(", ");
   return h("tr", {}, h("td", {}, pub.when(r.at)), h("td", {}, r.me ? "나" : r.by ? person(r.by) : "지운 계정"), h("td", { class: "act" }, ACT[r.act] || r.act), h("td", { class: "of" }, of), h("td", {}, r.device));
 }
 /** 기록의 첫 쪽(50줄). 새로고침이면 보던 쪽까지 이어서 받는다 */
