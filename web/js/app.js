@@ -11528,8 +11528,11 @@ const LOGIN_BTN = {
   google: { cls: "g-btn", logo: { src: GOOGLE_G, alt: "", width: "20", height: "20" }, text: "Google 계정으로 계속", where: "다른 기기와 웹에서도 쓸 수 있어요" },
   apple: { cls: "a-btn", logo: { src: "icons/apple-logo.svg", alt: "" }, text: "Apple로 계속하기", where: "아이폰 앱에서만 쓸 수 있어요" },
 };
-/** 이 기기에서 쓸 수 있는 로그인. 화면은 이 차례로 버튼을 둔다 */
-const loginWays = () => (acct && typeof acct.loginWays === "function" ? acct.loginWays().filter((w) => LOGIN_BTN[w]) : ["google"]);
+/** 이 기기에서 쓸 수 있는 로그인을 버튼을 두는 차례로. 아이폰 앱은 Apple 이 위고 그 밖에는 Google 이 위다(디자인 207판, 사용자 12/17 '안드에서는 구글이 위로, IOS계열에서는 애플이 위로') */
+const loginWays = () => {
+  const can = acct && typeof acct.loginWays === "function" ? acct.loginWays() : ["google"];
+  return (SHELL === "ios" ? ["apple", "google"] : ["google", "apple"]).filter((way) => can.includes(way));
+};
 const isApple = (u) => !!u && u.way === "apple";
 /** 계정을 가리키는 글: 로그인한 메일. Apple 계정은 이메일을 받지 않아서 'Apple 계정' */
 const acctName = (u) => (isApple(u) ? "Apple 계정" : (u && u.email) || "");
