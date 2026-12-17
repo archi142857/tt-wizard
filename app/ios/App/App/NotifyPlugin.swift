@@ -7,6 +7,8 @@ import UIKit
 ///   request  아직 묻지 않았으면 폰이 알림 권한을 묻는다(부르는 때는 화면이 정한다) → state
 ///   settings 폰의 이 앱 알림 설정을 연다
 ///   update   { classOn?, lead?, bookOn? } 준 값만 바꾸고 알림을 다시 예약한다 → state
+///   limitWatch { uid, token, key, project } 로그인한 계정을 맡는다. 이용 제한을 앱이 꺼져 있을 때도 알리려고(LimitNews, update219). 빈 값이면 맡은 것을 지운다
+///   limitSeen  { at } 앱에서 본 제한(걸린 때, ms) · limitTold → { at } 폰 알림으로 마지막에 알린 때
 /// 알림을 눌렀을 때 여는 일은 Notifier 가 한다.
 @objc(NotifyPlugin)
 public class NotifyPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -16,7 +18,10 @@ public class NotifyPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "settings", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "limitWatch", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "limitSeen", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "limitTold", returnType: CAPPluginReturnPromise)
     ]
 
     override public func load() {
@@ -52,6 +57,20 @@ public class NotifyPlugin: CAPPlugin, CAPBridgedPlugin {
         Notifier.shared.set(classOn: call.getBool("classOn"), lead: call.getInt("lead"), bookOn: call.getBool("bookOn"))
         Notifier.shared.catchUp()
         answer(call)
+    }
+
+    @objc func limitWatch(_ call: CAPPluginCall) {
+        Notifier.shared.limitWatch(uid: call.getString("uid"), token: call.getString("token"), key: call.getString("key"), project: call.getString("project"))
+        call.resolve()
+    }
+
+    @objc func limitSeen(_ call: CAPPluginCall) {
+        Notifier.shared.limitSeen(Int(call.getDouble("at") ?? 0))
+        call.resolve()
+    }
+
+    @objc func limitTold(_ call: CAPPluginCall) {
+        Notifier.shared.limitTold { at in call.resolve(["at": at]) }
     }
 
     private func answer(_ call: CAPPluginCall) {

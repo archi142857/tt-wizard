@@ -4,13 +4,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 시험용 org.json(WidgetData·RouteMap 이 쓰는 것만): 작은 JSON 읽기와 opt*. 안드로이드에서는 기기의 org.json 을 쓴다(뜻은 같게: opt* 는 없거나 꼴이 다르면 기본값).
+ * 시험용 org.json(WidgetData, RouteMap, LimitNews 가 쓰는 것만): 작은 JSON 읽기와 쓰기, opt*. 안드로이드에서는 기기의 org.json 을 쓴다(뜻은 같게: opt* 는 없거나 꼴이 다르면 기본값).
  */
 public class JSONObject {
     public static final Object NULL = new Object();
     final Map<String, Object> map = new LinkedHashMap<>();
 
-    JSONObject() {}
+    public JSONObject() {}
 
     public JSONObject(String json) throws JSONException {
         Reader r = new Reader(json);
@@ -36,6 +36,20 @@ public class JSONObject {
             }
         }
         return fallback;
+    }
+
+    public long optLong(String key, long fallback) {
+        Object v = map.get(key);
+        return v instanceof Double ? (long) (double) (Double) v : fallback;
+    }
+
+    public JSONObject put(String key, Object value) throws JSONException {
+        map.put(key, value instanceof Number ? (Object) ((Number) value).doubleValue() : value);
+        return this;
+    }
+
+    public JSONObject put(String key, long value) throws JSONException {
+        return put(key, (Object) value);
     }
 
     public String optString(String key) {
@@ -72,7 +86,25 @@ public class JSONObject {
 
     @Override
     public String toString() {
-        return map.toString();
+        StringBuilder out = new StringBuilder("{");
+        for (Map.Entry<String, Object> e : map.entrySet()) out.append(out.length() > 1 ? "," : "").append(text(e.getKey())).append(":").append(text(e.getValue()));
+        return out.append("}").toString();
+    }
+
+    static String text(Object v) {
+        if (v == null || v == NULL) return "null";
+        if (v instanceof Double) {
+            double d = (Double) v;
+            return d == Math.rint(d) ? String.valueOf((long) d) : String.valueOf(d);
+        }
+        if (!(v instanceof String)) return v.toString();
+        StringBuilder out = new StringBuilder("\"");
+        for (char ch : ((String) v).toCharArray()) {
+            if (ch == '"' || ch == '\\') out.append('\\').append(ch);
+            else if (ch < 0x20) out.append(String.format("\\u%04x", (int) ch));
+            else out.append(ch);
+        }
+        return out.append('"').toString();
     }
 
     /** 아주 작은 JSON 읽기(문자열 이스케이프·숫자·true/false/null) */

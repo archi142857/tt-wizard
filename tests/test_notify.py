@@ -58,15 +58,16 @@ def test_notify_export(tmp_path):
     assert n["changes"][0]["sections"] == {"Y.200-001": {"what": "빠짐"}}
     assert n["changes"][1]["sections"] == {
         "A.1-001": {"what": "강의실", "now": "83동 201호", "was": "81동 101호"},
-        "B.2-001": {"what": "시간", "now": "목 10:30–11:45", "was": "화 10:00–11:15"},
-        "C.3-001": {"what": "시간과 강의실", "now": "금 13:00–14:15 301동 118호", "was": "화 10:00–11:15 25동 102호"},
-        "F.6-001": {"what": "시간", "now": "월 09:00–10:15", "was": "시간 미정"},
+        "B.2-001": {"what": "시간", "now": "목 10:30~11:45", "was": "화 10:00~11:15"},
+        "C.3-001": {"what": "시간과 강의실", "now": "금 13:00~14:15 301동 118호", "was": "화 10:00~11:15 25동 102호"},
+        "F.6-001": {"what": "시간", "now": "월 09:00~10:15", "was": "시간 미정"},
         "X.100-001": {"what": "빠짐"},
     }
     assert ew.term_name("2027-S") == "2027년 여름학기" and ew.place_text("38", "38-B105(무선랜제공)") == "38동 B105호"
     assert ew.place_text("", "") == "" and ew.place_text("71", "") == "71동" and ew.place_text("71", "71-강당") == "71동 강당"
     assert ew.meetings_text([m(0, 540, 615, "83", "83-201"), m(2, 540, 615, "83", "83-201"), m(4, 600, 650, "83", "83-201")]) == (
-        "월·수 09:00–10:15 83동 201호, 금 10:00–10:50 83동 201호")
+        "월수 09:00~10:15 83동 201호, 금 10:00~10:50 83동 201호")  # 폰 알림에만 쓰는 글이라 가운뎃점이 없다(update220)
+    assert ew.meetings_text([m(0, 540, 615, "83", "83-201"), m(2, 540, 615, "81", "81-101")], time=False) == "83동 201호, 81동 101호"
 
 
 def test_sync_records_term():
@@ -85,7 +86,7 @@ def test_alerts_and_book_news(tmp_path):
     subprocess.run(["node", str(ROOT / "tests" / "widgets_runner.mjs"), str(web / "campus.json"), str(data)],
                    capture_output=True, text=True, encoding="utf-8", check=True)
     out = tmp_path / "classes"
-    sources = [JAVA / n for n in ("WidgetData.java", "RouteMap.java", "ClassAlerts.java", "BookNews.java")]
+    sources = [JAVA / n for n in ("WidgetData.java", "RouteMap.java", "ClassAlerts.java", "BookNews.java", "LimitNews.java")]
     sources += sorted((ROOT / "tests" / "widget_java").rglob("*.java"))
     subprocess.run(["javac", "-encoding", "UTF-8", "-d", str(out), *map(str, sources)], check=True, capture_output=True)
     run = subprocess.run(["java", "-cp", str(out), "com.ttwizard.app.NotifyCheck", str(data), str(tmp_path / "widgets-dated.json")], check=True, capture_output=True)
@@ -95,16 +96,19 @@ def test_alerts_and_book_news(tmp_path):
     assert r["leads"] == [0, 5, 10, 15, 30] and r["lead7"] == 10
     # 월요일 아침: 첫 수업은 출발·도착 지점에서 걷기 12분 → 09:18 출발, 10분 전 알림
     [first] = r["monMorning"]
-    assert (first["at"], first["depart"], first["title"], first["text"]) == ("2026-10-26 09:08", "2026-10-26 09:18", "09:18 출발 · 생명과학 1",
-                                                                          "09:30 A동 104호 · 걷기 12분") and item(first["url"])
+    assert (first["at"], first["depart"], first["title"], first["text"]) == ("2026-10-26 09:08", "2026-10-26 09:18", "09:18 출발, 09:30 생명과학 1",
+                                                                          "A동 104호까지 걷기 12분") and item(first["url"])
     # 앞 수업에서 걸어서 5분 늦음: 앞 수업이 끝나는 10:45 가 출발
-    assert [(a["at"], a["title"], a["text"]) for a in r["afterFirst"]] == [
-        ("2026-10-26 10:35", "10:45 출발 · 대학 글쓰기 1", "11:00 B동 303호 · 걷기 20분 · 5분 지각")]
+    assert [(a["at"], a["title"], a["line"], a["text"]) for a in r["afterFirst"]] == [
+        ("2026-10-26 10:35", "10:45 출발, 11:00 대학 글쓰기 1", *["B동 303호까지 걷기 20분, 5분 지각"] * 2)]  # 지각은 접혀도 그대로(사용자 12/18)
+    # 접힌 글은 '어디에서'를 뺀다(update220, 디자인 12/18: 폭 360인 폰에서 끝의 분이 잘린다)
+    assert r["lines"] == ["08:51 출발, 09:00 통계학|25동 102호까지 걷기 9분|25동 102호까지 걷기 9분", "10:18 출발, 10:30 유전학|83동 201호까지 걷기 12분|25동에서 83동 201호까지 걷기 12분",
+                          "11:45 출발, 12:00 생화학 1|301동 105호까지 걷기 18분, 3분 지각|301동 105호까지 걷기 18분, 3분 지각", "14:48 출발, 15:00 모임|걷기 12분|걷기 12분"]
     assert r["dueLate"] == r["dueEarly"] == r["afterFirst"] and r["dueStale"] == r["tooEarly"] == []  # 5분 이른 알람부터 출발 뒤 7분까지 알린다
     # 수업 없는 날·종강 뒤(위젯 자료의 학사 일정, update208). 학사 일정이 없는 학기는 어림 기간(12/21 까지)
     assert r["holiday"][0]["at"] == "2026-10-28 09:08" and r["termOver"] == [] and r["rough"][0]["at"] == "2026-12-16 09:08"
     assert r["leadZero"][0]["at"] == "2026-10-26 09:18"
-    assert (r["noRoom"][0]["at"], r["noRoom"][0]["text"]) == ("2027-03-02 09:33", "10:00 A동 · 걷기 12분")
+    assert (r["noRoom"][0]["at"], r["noRoom"][0]["text"]) == ("2027-03-02 09:33", "A동까지 걷기 12분")
     assert r["vacation"][0]["at"].startswith("2027-03-0")  # 방학 동안 앱을 안 열어도 개강 첫날(update208. 전에는 21일 앞까지만 찾았다)
     # 알람을 거는 때(update208, QA 12/17 '늦거나 아예 안 올 수 있어'): 창의 끝이 알릴 때가 되게. 멀면 두 시간 남짓 앞에 한 번 깨고, 빠듯하면 앞뒤 5분의 창 하나.
     # 하루에 한 번뿐이면(제한 버킷. 앱을 8일 넘게 안 연 폰) 앞에서 깨지 않는다(그날 몫을 써 버린다). 일주일 넘게 남은 것도
@@ -124,13 +128,23 @@ def test_alerts_and_book_news(tmp_path):
                                                                        ("2027-1", "물리학 1")]
     assert r["first"] == {"notes": [], "seen": "2026-11-13_0008", "terms": ["2027-1", "2026-2"]}
     term_note, change = r["one"]["notes"]
-    assert term_note == {"title": "2027년 여름학기 수강편람이 나왔어요", "text": "", "url": build_app.REMOTE + "#tab=mine&sem=2027-S"}
-    assert (change["title"], change["text"]) == ("대학 글쓰기 1 강의실이 바뀌었어요",
-                                                 "C동 101호, 전에는 B동 303호 · 수강편람 11월 20일 09:00 기준\n수업 공지도 확인해 주세요") and item(change["url"])
+    assert term_note == {"title": "2027년 여름학기 수강편람이 나왔어요", "line": "", "text": "", "url": build_app.REMOTE + "#tab=mine&sem=2027-S"}
+    assert (change["title"], change["line"], change["text"]) == ("대학 글쓰기 1 강의실이 바뀌었어요", "B동 303호에서 C동 101호로",
+                                                                 "B동 303호에서 C동 101호로\n수강편람 11월 20일 09:00 기준\n수업 공지도 확인해 주세요") and item(change["url"])
     assert r["one"]["seen"] == "2026-11-20_0900" and r["one"]["terms"] == ["2027-1", "2026-2", "2027-S"]
-    assert r["many"]["notes"] == [{"title": "담은 과목 2개가 바뀌었어요", "text": "대학 글쓰기 1 · 통계학 · 수강편람 11월 22일 10:00 기준\n수업 공지도 확인해 주세요",
-                                   "url": build_app.REMOTE + "#tab=mine&sem=2026-2"}]
-    assert r["gone"]["notes"][0]["title"] == "통계학 분반이 수강편람에서 빠졌어요" and r["bad"] is None
+    assert r["many"]["notes"] == [{"title": "담은 과목 2개가 바뀌었어요", "line": "대학 글쓰기 1, 통계학",
+                                   "text": "대학 글쓰기 1, 통계학\n수강편람 11월 22일 10:00 기준\n수업 공지도 확인해 주세요", "url": build_app.REMOTE + "#tab=mine&sem=2026-2"}]
+    [gone] = r["gone"]["notes"]
+    assert (gone["title"], gone["line"], gone["text"]) == ("통계학 분반이 수강편람에서 빠졌어요", "수강편람 11월 23일 10:00 기준",
+                                                           "수강편람 11월 23일 10:00 기준\n수업 공지도 확인해 주세요") and r["bad"] is None
+    # 바뀐 것의 글(update220, 사용자 12/17 '81동 101호에서 83동 201호로'): 24자를 넘으면 '에서' 뒤에서 줄을 나누고(접힌 알림에는 새 값이 있는 끝 줄만),
+    # 안 정해졌던 것은 '정해졌어요'와 새 값만, 전 값이 빈 글이면 새 값만
+    assert r["changed"] == ["유전학 강의실이 바뀌었어요|81동 101호에서 83동 201호로", "유전학 강의실이 바뀌었어요|301동 1105호에서 302동 1105호로", "유전학 강의실이 바뀌었어요|301동 1105호에서|302동 B1105호로",
+                            "유전학 강의실이 바뀌었어요|화목 11:00~12:15에서|월수 10:30~11:45으로", "유전학 강의실이 바뀌었어요|화목 11:00~12:15 81동 101호에서|월수 10:30~11:45 83동 201호로",
+                            "유전학 강의실이 바뀌었어요|금 13:00~16:00에서|금 09:00~12:00로", "유전학 강의실이 바뀌었어요|83동 201호에서 강의실 미정으로", "유전학 강의실이 정해졌어요|83동 201호",
+                            "유전학 강의실이 정해졌어요|월수 10:30~11:45", "유전학 강의실이 바뀌었어요|83동 201호"]
+    assert r["toward"] == {"12:00": "로", "11:45": "으로", "83동 201호": "로", "시간 미정": "으로", "71동 강당": "으로", "71동 서울": "로", "71동 대강당(지하)": "로", "71동 LAB": "로", "71동 M": "으로",
+                           "71동 10": "으로", "71동 7": "로"}
     # 디자인 129판(update111): 걷는 시간을 모르면 강의실만(없으면 '강의실 미정'), 편람 알림은 11/15(처리방침 11/15 판 시행, update119)부터 처음 값이 켜짐,
     # 밤 10시~아침 8시엔 받아 보지 않고 아침 8시·저녁 6시 반 무렵에 본다(본 뒤 3시간 넘어)
     assert r["unknownWalk"] == ["83동 201호", "강의실 미정"]
@@ -139,7 +153,7 @@ def test_alerts_and_book_news(tmp_path):
 
 
 def test_android_notify_wiring():
-    """권한은 알림, 부팅, '알람 및 리마인더', 받는 곳은 밖에서 못 부름, 플러그인 등록, 다시 거는 곳, 채널 둘·잠금 화면 공개 판·자원"""
+    """권한은 알림, 부팅, '알람 및 리마인더', 받는 곳은 밖에서 못 부름, 플러그인 등록, 다시 거는 곳, 채널·잠금 화면 공개 판·자원"""
     manifest = (ANDROID / "AndroidManifest.xml").read_text(encoding="utf-8")
     assert '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' in manifest
     # 수업 알림을 제때(update212): 쓰는 사람이 폰 설정에서 켜는 권한만. 깔면 저절로 켜지는 USE_EXACT_ALARM 은 알람이 핵심인 앱만 쓸 수 있다(Play 정책)
@@ -156,7 +170,7 @@ def test_android_notify_wiring():
     assert app.index("registerPlugin(NotifyPlugin.class)") < app.index("super.onCreate(savedInstanceState)")
     plugin = (JAVA / "NotifyPlugin.java").read_text(encoding="utf-8")
     assert '@CapacitorPlugin(name = "TTWNotify"' in plugin and "Manifest.permission.POST_NOTIFICATIONS" in plugin
-    for m in ("state", "request", "settings", "update"):
+    for m in ("state", "request", "settings", "update", "limitWatch", "limitSeen", "limitTold"):
         assert f"public void {m}(PluginCall call)" in plugin
     assert "Settings.ACTION_APP_NOTIFICATION_SETTINGS" in plugin and "@PermissionCallback" in plugin
     # 그 종류만 꺼 둔 폰은 그 종류의 화면으로(update208). 종류의 이름은 채널 이름과 같다
@@ -182,7 +196,8 @@ def test_android_notify_wiring():
     receiver = (JAVA / "NotifyReceiver.java").read_text(encoding="utf-8")
     assert "goAsync()" in receiver and "pending.finish()" in receiver
     strings = (RES / "values" / "strings.xml").read_text(encoding="utf-8")
-    want = {"notify_class": "수업 알림", "notify_class_public": "곧 출발 시각", "notify_book": "편람 알림", "notify_book_public": "수강편람 소식"}
+    want = {"notify_class": "수업 알림", "notify_class_public": "곧 출발 시각", "notify_book": "편람 알림", "notify_book_public": "수강편람 소식",
+            "notify_account": "계정 알림", "notify_account_desc": "이용 제한 안내", "notify_account_public": "계정 소식"}
     for k, v in want.items():
         assert f'<string name="{k}">{v}</string>' in strings
     assert '<color name="notify_accent">#415FEC</color>' in (RES / "values" / "colors.xml").read_text(encoding="utf-8")
@@ -192,6 +207,34 @@ def test_android_notify_wiring():
         im = Image.open(RES / f"drawable-{d}" / "ic_stat_tt.png").convert("RGBA")
         assert im.size == (px, px)
         assert {p[:3] for p in im.getdata() if p[3]} == {(255, 255, 255)}  # 흰 단색(안드로이드가 모양만 쓴다)
+
+
+def test_account_notice_wiring():
+    """이용 제한의 폰 알림(update219, 디자인 '폰 알림', 법무 12/17). 무엇을 묻고 언제 알리는지는 widget_golden.py 의 물음(limit)이 본다. 여기서는 안드로이드와 아이폰에서
+    편람 알림을 받는 사람의 것만 편람을 볼 때 같이 묻는지, 로그인 토큰이 백업에 들어가지 않고 다른 자료와 섞이지 않는지, 채널이 처음 보낼 때 생기는지"""
+    n = (JAVA / "Notifier.java").read_text(encoding="utf-8")
+    # 채널은 보낼 때만 만든다(제한된 적이 없으면 폰 설정에 안 보인다). 처음에 만드는 것은 둘이다
+    both = n[n.index("static void channels(Context c) {"):].split("\n    }\n")[0]
+    assert "ACCOUNT" not in both and both.count("channel(c, ") == 2 and n.count("channel(c, ACCOUNT, ") == 1
+    assert "if (account) channel(c, ACCOUNT," in n[n.index("static void post("):].split("\n    }\n")[0]
+    # 편람을 받은 뒤에(꺼 뒀거나 알림이 막혔으면 거기까지 안 간다), 다음 알람을 건 다음에 묻는다
+    book = n[n.index("static void checkBook(Context c) {"):].split("\n    }\n")[0]
+    assert "if (!bookOn(c) || !allowed(c)) return;" in book and book.rstrip().split("\n")[-1].strip().startswith("if (json != null) checkLimit(c);")
+    assert n.count("checkLimit(") == 2 and book.rindex("rearm(c);") < book.index("checkLimit(c)")
+    ask = n[n.index("private static void checkLimit(Context c) {"):].split("\n    }\n")[0]
+    assert "if (!LimitNews.due(w, now) || BookNews.quiet(now)) return;" in ask and ask.index("LimitNews.due(") < ask.index("LimitNews.look(")
+    assert "if (!before.equals(watched(c))) return;" in ask  # 묻는 사이에 로그아웃했으면 알리지도 다시 적지도 않는다
+    assert "new File(c.getNoBackupFilesDir(), WATCH_FILE)" in n and "token" not in re.sub(r"//[^\n]*|/\*.*?\*/", "", n[:n.index("private static AtomicFile watchFile")], flags=re.S).lower()
+    swift = (ROOT / "app" / "ios" / "App" / "App" / "Notifier.swift").read_text(encoding="utf-8")
+    assert "rearm { self.checkBook { self.checkLimit { finish(true) } } }" in swift and swift.count("checkLimit") == 2  # 앱을 연 사람에게는 앱이 알린다
+    guard = swift[swift.index("private func checkLimit("):].split("else {", 1)[0]
+    assert 'self.bookOn, permission == "granted", !BookNews.quiet(now), let w = self.watched(), LimitNews.due(w, now)' in guard
+    assert "self.watched() == w" in swift and "isExcludedFromBackup = true" in swift and ".completeFileProtectionUntilFirstUserAuthentication" in swift
+    assert "applicationSupportDirectory" in swift and "forSecurityApplicationGroupIdentifier" not in swift  # 위젯과 나눠 쓰는 폴더가 아니다
+    # 사유는 서버에 달라고 하지도 않는다. 누르면 친구 탭(이용 제한 카드)
+    java, ios = (JAVA / "LimitNews.java").read_text(encoding="utf-8"), (ROOT / "app" / "ios" / "App" / "App" / "LimitNews.swift").read_text(encoding="utf-8")
+    for text in (java, ios):
+        assert '"rename", "from", "days"' in text and '"why"' not in text and f'"{build_app.REMOTE}#tab=friends"' in text
 
 
 def test_native_bridge_notify():

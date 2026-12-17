@@ -6,10 +6,11 @@ import UserNotifications
 /// 폰 알림 — 백엔드 update207. 안드로이드 Notifier.java 와 같은 두 가지이고, 서버 없이 기기 안에서만 알린다(알림 서버·토큰 없음).
 ///   수업 알림(처음에는 꺼짐): 대표 시간표 수업의 출발 시각. 무엇을 언제 알릴지는 ClassAlerts
 ///   편람 알림(처음부터 켜짐): 새 학기 수강편람, 담은 과목의 시간·강의실 바뀜. 무엇을 알릴지는 BookNews
+/// 이용이 제한된 본인에게는 시스템이 깨워서 편람을 볼 때 하루 한 번 같이 보고 알린다(계정 알림, LimitNews, update219).
 /// 안드로이드와 다른 것은 거는 방법이다:
 ///   수업 알림은 앞으로의 것을 미리 예약한다(시각에 맞춰 온다). 앱을 켤 때, 앱으로 돌아올 때, 위젯 자료나 설정이 바뀔 때, 날이나 시간대가 바뀔 때, 시스템이 앱을 뒤에서 깨울 때 다시 채운다.
 ///   편람 알림은 앱으로 돌아올 때와 시스템이 깨울 때(아침 8시나 저녁 6시 반 뒤, 때는 시스템이 정한다) 웹 자료 data/notify.json 을 받아 본다. 밤 10시~아침 8시에는 받지 않는다.
-/// 잠금 화면에서 내용을 숨긴 사람에게는 과목 이름 대신 '곧 출발 시각', '수강편람 소식'만 보인다.
+/// 잠금 화면에서 내용을 숨긴 사람에게는 과목 이름 대신 '곧 출발 시각', '수강편람 소식', '계정 소식'만 보인다.
 /// 켜고 끈 값과 고른 시각은 이 기기(UserDefaults)에만 둔다.
 final class Notifier: NSObject, NotificationHandlerProtocol {
 
@@ -20,6 +21,7 @@ final class Notifier: NSObject, NotificationHandlerProtocol {
 
     private static let classGroup = "class"
     private static let bookGroup = "book"
+    private static let accountGroup = "account"
     private static let newsUrl = "https://archi142857.github.io/tt-wizard/data/notify.json"
     private static let maxBytes = 512 * 1024
 
@@ -82,7 +84,8 @@ final class Notifier: NSObject, NotificationHandlerProtocol {
     func start() {
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Notifier.classGroup, actions: [], intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: "곧 출발 시각", options: []),
-            UNNotificationCategory(identifier: Notifier.bookGroup, actions: [], intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: "수강편람 소식", options: [])
+            UNNotificationCategory(identifier: Notifier.bookGroup, actions: [], intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: "수강편람 소식", options: []),
+            UNNotificationCategory(identifier: Notifier.accountGroup, actions: [], intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: "계정 소식", options: [])
         ])
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Notifier.refreshTask, using: nil) { task in
             self.refresh(task)
@@ -209,6 +212,101 @@ final class Notifier: NSObject, NotificationHandlerProtocol {
         session.finishTasksAndInvalidate()
     }
 
+    // MARK: 계정 알림
+
+    /// 맡아 둔 계정(LimitNews.Watch). 로그인 토큰이 들어 있어 앱 그룹이 아니라 이 앱만 읽는 폴더에 두고 백업하지 않는다. 폰을 켜고 한 번 잠금을 푼 다음부터 읽힌다
+    private static let watchFile: URL = {
+        let files = FileManager.default
+        return (files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? files.temporaryDirectory).appendingPathComponent("limit.json")
+    }()
+
+    /// 맡아 둔 것. 없거나 깨졌으면 nil(queue 에서만)
+    private func watched() -> LimitNews.Watch? {
+        guard let data = try? Data(contentsOf: Notifier.watchFile) else { return nil }
+        return try? JSONDecoder().decode(LimitNews.Watch.self, from: data)
+    }
+
+    /// nil 이면 지운다(queue 에서만). 적지 못하면 폰 알림만 안 온다: 앱을 켜면 앱이 알린다
+    private func keep(_ w: LimitNews.Watch?) {
+        let files = FileManager.default
+        var file = Notifier.watchFile
+        guard let w = w, let data = try? JSONEncoder().encode(w) else {
+            try? files.removeItem(at: file)
+            return
+        }
+        try? files.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? file.setResourceValues(values)
+    }
+
+    /// 화면이 로그인한 계정을 맡긴다(NotifyPlugin.limitWatch). 빠진 칸이 있으면(로그아웃) 맡아 둔 것을 지운다
+    func limitWatch(uid: String?, token: String?, key: String?, project: String?) {
+        queue.async {
+            let old = self.watched()
+            let new = LimitNews.watch(uid: uid, token: token, key: key, project: project, old: old)
+            if new == nil || new != old { self.keep(new) }
+        }
+    }
+
+    /// 앱이 at(ms)에 걸린 제한을 보여 줬다: 폰 알림으로는 알리지 않는다
+    func limitSeen(_ at: Int) {
+        queue.async {
+            guard var w = self.watched(), at > w.seen else { return }
+            w.seen = at
+            self.keep(w)
+        }
+    }
+
+    /// 폰 알림으로 마지막에 알린 때(ms). 없으면 0
+    func limitTold(_ done: @escaping (Int) -> Void) {
+        queue.async { done(self.watched()?.told ?? 0) }
+    }
+
+    /// 본인의 이용 제한을 묻고 알린다: 로그인했고, 편람 알림이 켜져 있고, 알림이 되는 사람의 것만. 앱을 연 사람에게는 앱이 알리므로 시스템이 깨웠을 때만 본다
+    private func checkLimit(_ done: @escaping () -> Void) {
+        permission { permission in
+            self.queue.async {
+                let now = Moment(Date())
+                guard self.bookOn, permission == "granted", !BookNews.quiet(now), let w = self.watched(), LimitNews.due(w, now) else {
+                    done()
+                    return
+                }
+                Task {
+                    let result = await LimitNews.look(w, now, self.query)
+                    self.queue.async {
+                        if let r = result, self.watched() == w { // 묻는 사이에 로그아웃했거나 앱을 열었으면 그만둔다
+                            self.keep(r.keep)
+                            if let n = r.note {
+                                self.center.add(UNNotificationRequest(identifier: n.id, content: self.content(Notifier.accountGroup, n.title, n.text, LimitNews.openUrl), trigger: nil))
+                            }
+                        }
+                        done()
+                    }
+                }
+            }
+        }
+    }
+
+    /// 서버에 한 번 묻는다(15초, 512 KB 까지). bearer 는 로그인 증명, form 은 보낼 글
+    private func query(_ address: String, _ bearer: String?, _ form: String?) async throws -> LimitNews.Reply {
+        guard let url = URL(string: address) else { throw URLError(.badURL) }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let bearer = bearer { request.setValue("Bearer " + bearer, forHTTPHeaderField: "Authorization") }
+        if let form = form {
+            request.httpMethod = "POST"
+            request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+            request.httpBody = Data(form.utf8)
+        }
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        let (data, answer) = try await session.data(for: request)
+        guard let status = (answer as? HTTPURLResponse)?.statusCode, data.count <= Notifier.maxBytes else { throw URLError(.badServerResponse) }
+        return LimitNews.Reply(status: status, body: String(decoding: data, as: UTF8.self))
+    }
+
     // MARK: 시스템이 뒤에서 깨울 때
 
     /// 다음에 깨워 달라고 한다. 둘 다 껐으면 거둔다
@@ -236,7 +334,7 @@ final class Notifier: NSObject, NotificationHandlerProtocol {
             if first { task.setTaskCompleted(success: ok) }
         }
         task.expirationHandler = { finish(false) }
-        rearm { self.checkBook { finish(true) } }
+        rearm { self.checkBook { self.checkLimit { finish(true) } } }
     }
 
     // MARK: 알림을 눌렀을 때

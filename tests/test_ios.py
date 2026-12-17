@@ -34,11 +34,26 @@ def test_image_plugin_shares_calendar_files():
     """캘린더 파일은 공유 시트로 보낸다(웹뷰가 내려받기를 하지 않아서 이 길뿐이다). 받는 것은 안드로이드처럼 text/calendar 하나, 다른 것은 UNSUPPORTED"""
     swift = (IOS / "App" / "ImagePlugin.swift").read_text(encoding="utf-8")
     declared = re.findall(r'CAPPluginMethod\(name: "(\w+)"', swift)
-    assert declared == ["share", "shareFile", "save", "info"]
+    assert declared == ["share", "shareFile", "openCalendar", "save", "info"]
     for name in declared:  # 적어 둔 이름마다 함수가 있다(없으면 부를 때 앱이 꺼진다)
         assert f"@objc func {name}(_ call: CAPPluginCall)" in swift, name
     assert 'mime == "text/calendar" ? ".ics" : nil' in swift and 'call.reject("unsupported type", "UNSUPPORTED")' in swift
     assert '"saveFile"' not in swift  # 다운로드 폴더가 없다: canSaveFile 이 거짓이라 화면은 '파일로 저장'을 두지 않는다
+
+
+def test_calendar_page_stays_on_the_phone():
+    """캘린더에 추가(update215): 앱이 이 폰 안(127.0.0.1)에서만 파일을 건네고 앱 안 Safari 가 그 주소를 연다. 캘린더 권한은 묻지 않는다(법무: 파일과 공유 창만).
+    받고 주는 것은 app/ios/App/Tests/CalendarTests.swift 가, 실제로 들어가는지는 둘러보기(scripts/ios_tour.py)가 본다"""
+    page, plugin = ((IOS / "App" / f).read_text(encoding="utf-8") for f in ("CalendarPage.swift", "ImagePlugin.swift"))
+    assert 'name.sin_addr.s_addr = inet_addr("127.0.0.1")' in page and 'URL(string: "http://127.0.0.1:\\(self.port)/\\(self.key)/")' in page and "INADDR_ANY" not in page  # 같은 와이파이의 다른 기기에는 안 보인다
+    assert "key: String = UUID().uuidString.lowercased()" in page and "no-store" in page  # 폰의 다른 앱은 주소를 맞히지 못한다
+    html = re.search(r'static let html = """\n(.+?)\n    """', page, flags=re.S).group(1)
+    assert re.findall(r'href="([^"]+)"', html) == ["done", "timetable.ics"] and "http" not in html and "src=" not in html  # 밖에서 받는 것이 없다
+    assert "animation: show 1ms 1.5s backwards" in html and "@keyframes show { from { visibility: hidden; } }" in html  # 글은 넣는 창으로 넘어간 뒤에(라이팅, 디자인 12/17)
+    assert ">창 다시 열기</a>" in html and '"창 다시 열기"' in (SCRIPTS / "ios_tour.py").read_text(encoding="utf-8")  # 둘러보기가 누르는 글과 같다
+    assert "SFSafariViewController(url: url)" in plugin and 'call.reject("no page", "FAILED")' in plugin
+    everything = "\n".join(p.read_text(encoding="utf-8") for p in (IOS / "App").glob("*.swift"))
+    assert "EventKit" not in everything and "NSCalendars" not in (IOS / "App" / "Info.plist").read_text(encoding="utf-8")
 
 
 def test_shell_scripts_parse():
@@ -66,7 +81,7 @@ def release_jobs() -> tuple[str, dict[str, str]]:
 def test_release_workflow_keeps_the_key_apart():
     """App Store Connect 열쇠는 환경 app-store 의 두 작업에서만, 파일은 임시 폴더에만. 남이 만든 액션과 npm 은 그 작업에서 돌지 않는다"""
     head, jobs = release_jobs()
-    assert re.search(r"^on:\n  workflow_dispatch: \{\}\n\npermissions:\n  contents: read\n", head, re.M)  # 손으로만, 읽기 권한만
+    assert re.search(r"^on:\n  workflow_dispatch:\n    inputs:\n      mac:\n(?:        .+\n)+\npermissions:\n  contents: read\n", head, re.M)  # 손으로만(고르는 것은 맥 하나), 읽기 권한만
     assert f"  TEAM: {TEAM} " in head
     assert list(jobs) == ["lock", "build", "testflight"]
     assert "ASC_" not in jobs["build"] and "environment:" not in jobs["build"]
@@ -134,10 +149,11 @@ def test_apple_logo_is_fetched_only_for_the_iphone_app():
         assert not [p for p in (ROOT / folder).rglob("*") if "apple-logo" in p.name], folder
     _, jobs = release_jobs()
     app = (FLOWS / "app.yml").read_text(encoding="utf-8")
-    for job, build in ((jobs["build"], "ios_archive.sh"), (app.split("\n  ios:\n")[1], "xcodebuild -project")):
+    tour = (FLOWS / "ios-tour.yml").read_text(encoding="utf-8")
+    for job, build in ((jobs["build"], "ios_archive.sh"), (app.split("\n  ios:\n")[1], "xcodebuild -project"), (tour, "ios_tour.py build")):
         assert job.index("npx cap sync ios") < job.index("run: python scripts/ios_logo.py\n") < job.index(build)
     users = {p.name for p in FLOWS.glob("*.yml") if "ios_logo" in p.read_text(encoding="utf-8")}
-    assert users == {"app.yml", "ios-release.yml"} and "ios_logo" not in app.split("\n  ios:\n")[0]
+    assert users == {"app.yml", "ios-release.yml", "ios-tour.yml"} and "ios_logo" not in app.split("\n  ios:\n")[0]
     assert ios_logo.PUBLIC == IOS / "App" / "public"  # 넣는 자리는 아이폰 묶음 하나. 저장소에는 안 들어간다
     assert "App/App/public" in (ROOT / "app" / "ios" / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "public/icons/apple-logo.svg" in (SCRIPTS / "ios_archive.sh").read_text(encoding="utf-8")
@@ -212,6 +228,19 @@ def test_export_stops_when_the_map_is_inside(tmp_path):
         inside.unlink()
 
 
+def test_workflows_use_the_mac_that_is_there():
+    """애플 칩 맥은 2026년 11월부터 GitHub 전체에서 모자라 못 받는 때가 많다. 맥에서 도는 작업은 모두 인텔 맥이 기본이고, 손으로 돌릴 때는 고른다"""
+    macs = {}
+    for path in FLOWS.glob("*.yml"):
+        text = path.read_text(encoding="utf-8")
+        for runner in re.findall(r"^    runs-on: (.+)$", text, re.M):
+            if "ubuntu" not in runner:
+                assert runner == "${{ inputs.mac || 'macos-26-intel' }}", path.name
+                assert "        options: [macos-26-intel, macos-latest]\n        default: macos-26-intel\n" in text, path.name
+                macs[path.name] = macs.get(path.name, 0) + 1
+    assert macs == {"app.yml": 1, "ios-release.yml": 2, "ios-tour.yml": 1}
+
+
 def test_app_workflow_tries_the_same_archive():
     """브랜치와 main 의 app 워크플로가 TestFlight 에 올릴 때와 같은 스크립트로 묶어 본다(애플 계정 없이)"""
     app = (FLOWS / "app.yml").read_text(encoding="utf-8")
@@ -272,6 +301,8 @@ def swift(text: str) -> tuple[str, list[str]]:
                 i = text.find("\n", i) if "\n" in text[i:] else len(text)
             elif text.startswith("/*", i):
                 i = text.index("*/", i) + 2
+            elif text.startswith('"""', i):
+                i = block(i + 3)
             elif text[i] == '"':
                 i = quote(i + 1)
             else:
@@ -301,6 +332,19 @@ def swift(text: str) -> tuple[str, list[str]]:
         found[at] = out
         code.append('""')
         return i + 1
+
+    def block(i: int) -> int:
+        """여러 줄 문자열. 여는 줄에는 글이 없고, 닫는 \"\"\" 앞의 빈칸만큼 모든 줄이 들어가 있어야 한다(아니면 컴파일되지 않는다)"""
+        assert text[i] == "\n", "여러 줄 문자열은 다음 줄에서 시작한다"
+        end = text.index('"""', i)
+        lines = text[i + 1:end].split("\n")
+        pad = lines.pop()
+        assert not pad.strip() and all(not l or l.startswith(pad) for l in lines), "여러 줄 문자열의 들여쓰기"
+        out = "\n".join(l[len(pad):] for l in lines)
+        assert "\\" not in out, "여러 줄 문자열에는 \\ 를 쓰지 않는다(이 읽기가 모른다)"
+        found.append(out)
+        code.append('""')
+        return end + 3
 
     read(0, False)
     return "".join(code), found
@@ -413,7 +457,7 @@ def test_project_file():
     phase = "PBXSourcesBuildPhase"
     assert files(targets["App"], phase) == disk("App") | disk("Shared") - {"Shared/WidgetTimeline.swift"}
     assert files(targets["Widgets"], phase) == disk("Shared") | disk("Widgets")
-    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift"}
+    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/CalendarPage.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift", "App/LimitNews.swift"}
     phase = "PBXResourcesBuildPhase"
     assert {"App/PrivacyInfo.xcprivacy", "App/public"} <= files(targets["App"], phase)
     assert files(targets["Widgets"], phase) == {"Widgets/Assets.xcassets", "Widgets/PrivacyInfo.xcprivacy"}
@@ -498,8 +542,9 @@ def test_background_refresh_is_declared():
 
 
 def android_strings() -> dict[str, str]:
-    """strings.xml 의 글. 채우는 자리는 {}"""
+    """strings.xml 의 글. 채우는 자리는 {}, \\u2002 처럼 번호로 적은 글자는 그 글자"""
     text = (ANDROID / "res" / "values" / "strings.xml").read_text(encoding="utf-8")
+    text = re.sub(r"\\u([0-9a-f]{4})", lambda m: chr(int(m[1], 16)), text)
     return {n: re.sub(r"%\d\$[sd]", "{}", t) for n, t in re.findall(r'<string name="(\w+)"[^>]*>([^<]*)</string>', text)}
 
 
@@ -512,7 +557,7 @@ def test_widget_words_match_android():
     walk = s["w_walk"].split("{}")
     pieces = {*walk, *(s[n].replace("{}", "") for n in ("w_hero_leave", "w_hero_end", "w_hero_start"))}  # 큰 줄은 수와 낱말의 크기가 달라 나눠 쓴다
     here = {"앱을 열면 지도가 보여요"}  # 아이폰에만: 그날의 지도를 아직 그려 두지 않았다
-    used = [t for t in swift(source("Widgets/WidgetText.swift"))[1] if re.search("[가-힣©]", t)]
+    used = [re.sub(r"\\u\{(\w+)\}", lambda m: chr(int(m[1], 16)), t) for t in swift(source("Widgets/WidgetText.swift"))[1] if re.search("[가-힣©]", t)]
     assert len(used) > 35
     for t in used:
         assert t in whole | pieces | here, t
@@ -528,9 +573,13 @@ def test_widget_words_match_android():
         assert ".contentMarginsDisabled()" in one, kind
     for t in swift(source("Widgets/WidgetViews.swift"))[1]:
         assert not re.search("[가-힣]", t) or t in whole, t
+    # 위젯과 알림의 글에는 가운뎃점을 쓰지 않는다(update220. 안드로이드 것은 test_widgets.py)
+    for name in ("Widgets/WidgetText.swift", "Widgets/WidgetViews.swift", "Widgets/Widgets.swift", "App/ClassAlerts.swift", "App/BookNews.swift", "App/LimitNews.swift", "App/Notifier.swift"):
+        assert not [t for t in swift(source(name))[1] if "·" in t], name
     # 잠금 화면에서 내용을 숨겼을 때의 글
     note = source("App/Notifier.swift")
     assert f'hiddenPreviewsBodyPlaceholder: "{s["notify_class_public"]}"' in note and f'hiddenPreviewsBodyPlaceholder: "{s["notify_book_public"]}"' in note
+    assert f'hiddenPreviewsBodyPlaceholder: "{s["notify_account_public"]}"' in note
 
 
 def test_widget_colors_match_android():

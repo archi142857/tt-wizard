@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -591,6 +592,15 @@ def test_login_ways():
     assert r["cutSignedOut"] == [False] * 3
     assert r["cutWhileDeleting"] == ["ok", ["apple", "again", "revoke", "state", ["cut", False], "delete"], []]
     assert "googleIosClientId" in ew.FIREBASE_KEYS  # 배포가 이 값을 firebase-config.js 에 넣는다
+    # 이용 제한을 폰 알림으로도(update219): 켜는 날부터 로그인한 계정을 앱에 맡기고, 로그인이 없으면(로그아웃, 계정 삭제) 지운다(법무 12/17). 켜는 날 전에는 맡기지 않는다
+    p = r["phone"]
+    login = [["watch", {"uid": "g1", "token": "keep-g1", "key": "k", "project": "p"}]]
+    gone = [["watch", None]]
+    assert p["on"] == {"before": gone, "signedIn": login, "again": login, "signedOut": gone * 2, "deleted": gone * 2}
+    assert p["early"] == p["future"] == {"before": gone, "signedIn": gone, "again": gone, "signedOut": gone * 2, "deleted": gone * 2}
+    # 하루에 한 번만 묻지만, 폰 알림이 먼저 알았으면 바로 다시 묻는다(누르면 카드가 있어야 한다). 앱에서 본 제한은 폰 알림으로 알리지 않는다
+    assert p["none"] == p["sameDay"] == [None, []] and p["told"] == [{"hold": True, "rename": False, "why": 2}, [["seen", True]]]
+    assert p["web"] == p["android"] == [True, []]  # 웹과 옛 앱에서는 넘기는 것 없이 그대로다
 
 
 def test_friend_names():
@@ -786,6 +796,12 @@ def test_restrictions_match():
     assert "(isMe(uid) && !existsAfter(profilePath(uid)))" in block  # 본인은 계정을 지울 때만 지운다
     assert acc.count("await heldBy(") == 3 and acc.count("throw held(now)") == 1 and 'err("HELD", { until: now.until, why: now.why, cause })' in acc
     assert 'last.delete(F.doc(db, "restrictions", uid));' in acc and "restrictSeen" in acc
+    # 폰 알림(update219)도 같은 날 같은 시각부터 묻는다: 그 전의 처리방침에는 앱이 꺼져 있을 때의 접속이 없다(법무 12/17)
+    start = int(datetime(y, m, d, tzinfo=timezone(timedelta(hours=9))).timestamp() * 1000)
+    java, swift = (ROOT / "app" / p for p in ("android/app/src/main/java/com/ttwizard/app/LimitNews.java", "ios/App/App/LimitNews.swift"))
+    assert f"static final long FROM = {start:_}L;" in java.read_text(encoding="utf-8") and f"static let from = {start:_}\n" in swift.read_text(encoding="utf-8")
+    for p in (java, swift):
+        assert f'"{nick}"' in p.read_text(encoding="utf-8"), p.name
 
 
 def test_admin_limit_card():

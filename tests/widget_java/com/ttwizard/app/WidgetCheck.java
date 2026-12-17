@@ -286,20 +286,20 @@ public final class WidgetCheck {
         }
         out.append("]");
         // 오늘 수업 행 아래 줄(update78): 글자 수를 폭으로 보고 '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다
-        Object[][] subAt = { { "26동 104호", "10:18 출발", "걷기 12분", 40 }, { "26동 104호", "10:18 출발", "걷기 12분", 19 }, { "26동 104호", "10:18 출발", "걷기 12분", 12 },
+        Object[][] subAt = { { "26동 104호", "10:18 출발", "걷기 12분", 40 }, { "26동 104호", "10:18 출발", "걷기 12분", 18 }, { "26동 104호", "10:18 출발", "걷기 12분", 12 },
             { "26동 104호", "10:18 출발", "걷기 12분", 3 }, { "", "10:18 출발", "걷기 12분", 9 }, { "", "10:18 출발", "걷기 12분", 3 }, { "1동 303호", "", "걷기 8분", 9 },
             { "", "", "", 3 } };
-        out.append(",\"rowSub\":[");
+        out.append(",\"rowParts\":[");
         for (int i = 0; i < subAt.length; i++) {
             int limit = (Integer) subAt[i][3];
-            out.append(i == 0 ? "" : ",").append(q(WidgetData.rowSub((String) subAt[i][0], (String) subAt[i][1], (String) subAt[i][2], x -> x.length() <= limit)));
+            out.append(i == 0 ? "" : ",").append(q(String.join("|", WidgetData.rowParts((String) subAt[i][0], (String) subAt[i][1], (String) subAt[i][2], x -> x.length() <= limit))));
         }
         out.append("]");
         // 개강 전의 머리(update210): 긴 것부터, 폭에 드는 첫째. 다 안 들면 가장 짧은 것
         out.append(",\"firstFit\":[");
         for (int i = 0; i < 4; i++) {
-            int limit = new int[] { 16, 15, 11, 3 }[i];
-            out.append(i == 0 ? "" : ",").append(q(WidgetData.firstFit(x -> x.length() <= limit, "첫 수업 · 9월 1일 (화)", "첫 수업 · 9월 1일", "9월 1일")));
+            int limit = new int[] { 14, 13, 9, 3 }[i];
+            out.append(i == 0 ? "" : ",").append(q(WidgetData.firstFit(x -> x.length() <= limit, "첫 수업 9월 1일 (화)", "첫 수업 9월 1일", "9월 1일")));
         }
         // 격자 칸의 강의실(update210): 글자 하나를 10 으로 보고 폭에 맞춘다. 넘치면 0.85배까지 줄이고, 그래도 넘치면 건물만
         Object[][] cellAt = { { "26동 104호", 80 }, { "26동 104호", 77 }, { "26동 104호", 68 }, { "26동 104호", 67 }, { "301동 102-1호", 40 }, { "301동 102-1호", 34 },

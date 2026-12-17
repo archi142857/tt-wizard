@@ -2,7 +2,7 @@
 // 자료 받기(네트워크 → 받아 둔 것 → 앱에 넣은 것, 늦은 응답 저장), 바탕 지도(앱에 넣은 것만), 자료가 아닌 요청, 안드로이드 뒤로 가기,
 // 안드로이드 상태 바 글자색(기기 테마가 바뀔 때), 기기 브라우저로 여는 링크(에브리타임), 시간표 이미지(공유·저장·거절 code),
 // 앱으로 연 주소(launchUrl·'ttw:open-url'), 링크 공유·앱 설정(TTWShell), 공유 카드의 바로 보내기(TTWShare), 홈 화면 위젯 자료(TTWWidget, 기기에 둔 값으로),
-// 아이폰 동선 지도 위젯의 그림 넘기기(update207), 앱 안 업데이트(TTWUpdate·'ttw:app-update', update118), 기기 글자 크기(TTWDevice, update194), 웹에서는 아무것도 안 함.
+// 아이폰 동선 지도 위젯의 그림 넘기기(update207), 앱 안 업데이트(TTWUpdate·'ttw:app-update', update118), 기기 글자 크기(TTWDevice, update194), 이용 제한의 폰 알림에 로그인 맡기기(TTWNotify, update219), 웹에서는 아무것도 안 함.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -43,8 +43,8 @@ function fakeIndexedDB() {
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
-  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB() } = {}) {
-  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], marks: [], workers: [], update: [] };
+  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB(), calendar = false, notify = null } = {}) {
+  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], marks: [], workers: [], update: [], notify: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
   const ready = []; // 문서를 다 읽었을 때(DOMContentLoaded) 부를 것들
@@ -76,6 +76,7 @@ function setup({ native = true, http = null, online = true, platform = "android"
           share: (opts) => { calls.image.push(["share", opts]); return Promise.resolve(); },
           save: (opts) => { calls.image.push(["save", opts]); return saveError ? reject(saveError) : Promise.resolve({ uri: "content://media/1" }); },
           info: () => Promise.resolve(imageInfo || { save: true, sdk }),
+          ...(calendar ? { openCalendar: (opts) => { calls.image.push(["openCalendar", opts]); return saveError ? reject(saveError) : Promise.resolve(); } } : {}), // 아이폰 판
           ...(oldImage ? {} : { shareFile: (opts) => { calls.image.push(["shareFile", opts]); return Promise.resolve(); },
             saveFile: (opts) => { calls.image.push(["saveFile", opts]); return Promise.resolve({ uri: "content://media/downloads/1" }); } }),
         } } : {}),
@@ -95,6 +96,10 @@ function setup({ native = true, http = null, online = true, platform = "android"
           calls.auth.push([m, opts]);
           const a = auth[m];
           return typeof a === "string" ? reject(a) : Promise.resolve(a);
+        }])) } : {}),
+        ...(notify ? { TTWNotify: Object.fromEntries(Object.keys(notify).map((m) => [m, (opts) => {
+          calls.notify.push([m, opts]);
+          return typeof notify[m] === "string" ? reject(notify[m]) : Promise.resolve(notify[m]);
         }])) } : {}),
         ...(update ? { TTWUpdate: {
           state: () => { calls.update.push("state"); return Promise.resolve({ ...update }); },
@@ -365,6 +370,14 @@ const out = {};
   const failedApps = await setup({ shareError: "boom" }).win.TTW_APP.calendarApps();
   out.calendar = { canSave: g.win.TTW_APP.canSaveFile, canSave9: old9.win.TTW_APP.canSaveFile, save: [sm, Buffer.from(so.data, "base64").toString("utf8"), so.name, so.mime],
     apps, open: [oc.target, Buffer.from(oc.data, "base64").toString("utf8"), oc.name], failedApps };
+  // 아이폰(update215): 캘린더 하나, 앱 안 Safari 로 연다. 안드로이드에는 이 길이 없고, 못 열면 그 code 그대로(화면은 공유 시트로)
+  const phone = setup({ platform: "ios", share: false, calendar: true }), P = phone.win.TTW_APP, named = { target: "ios", text: "BEGIN:VCALENDAR\r\n다", name: "a.ics" };
+  const shown = await P.calendarApps();
+  await P.openCalendar(named);
+  const [pm, po] = phone.calls.image.at(-1);
+  const shut = await setup({ platform: "ios", share: false, calendar: true, saveError: "FAILED" }).win.TTW_APP.openCalendar(named).then(() => "ok", (e) => e.code);
+  out.calendarIos = { shown, open: [pm, Buffer.from(po.data, "base64").toString("utf8"), po.name, po.mime], shut,
+    none: [typeof setup({ platform: "ios", share: false }).win.TTW_APP.calendarApps, typeof setup({ share: false, calendar: true }).win.TTW_APP.calendarApps] };
   // 사진에 저장되는 기기인지: 켤 때 한 번 묻고(처음엔 false) 답이 오면 바뀐다. 플러그인이 없으면(옛 iOS 앱) 둘 다 false.
   // 10/30 부터 모든 기기가 저장한다(안드로이드 9 이하·iOS 는 권한을 물어서). 저장하지 않는다고 답하는 옛 앱 연결(9 이하)은 false 그대로
   const fresh = setup();
@@ -614,6 +627,18 @@ const out = {};
     asIs: [scaled(1), scaled(0), scaled(undefined), size({ device: { fontScale: () => { throw new Error("gone"); } } }), size({ platform: "ios" }),
       size({ native: false, device: { fontScale: () => 1.3 } })],
   };
+}
+
+// 이용 제한의 폰 알림(update219): 로그인한 계정 맡기기와 지우기, 앱에서 본 제한, 마지막에 알린 때. 그 방법이 없는 앱이나 실패에서는 조용히 넘어간다
+{
+  const s = setup({ notify: { limitWatch: undefined, limitSeen: undefined, limitTold: { at: 7 } } });
+  const limit = s.win.TTW_APP.limit;
+  await limit.watch({ uid: "u", token: "t", key: "k", project: "p", email: "a@snu.ac.kr" });
+  await limit.watch(null);
+  await limit.seen(5);
+  const told = await limit.told();
+  const quiet = async (notify) => { const l = setup({ notify }).win.TTW_APP.limit; return [await l.watch(null), await l.seen(1), await l.told()]; };
+  out.limit = { calls: s.calls.notify, told, failed: await quiet({ limitWatch: "FAILED", limitSeen: "FAILED", limitTold: "FAILED" }), old: await quiet({}), none: typeof setup().win.TTW_APP.limit };
 }
 
 console.log(JSON.stringify(out));

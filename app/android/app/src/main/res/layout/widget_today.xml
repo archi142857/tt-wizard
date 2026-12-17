@@ -23,14 +23,16 @@
 
         <TextView
             android:id="@+id/w_date"
-            style="@style/TTWWidget.BandTitle"
-            android:layout_width="0dp"
-            android:layout_weight="1" />
+            style="@style/TTWWidget.BandTitle" />
 
+        <!-- 시간표 이름은 남는 자리에 둔다: 이름이 길면 이름이 줄고 날짜는 그대로다(update220) -->
         <TextView
             android:id="@+id/w_title"
             style="@style/TTWWidget.BandText"
-            android:layout_marginStart="8dp" />
+            android:layout_width="0dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:gravity="end" />
     </LinearLayout>
 
     <LinearLayout

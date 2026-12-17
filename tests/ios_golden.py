@@ -1,6 +1,6 @@
 """아이폰 시험이 읽는 안드로이드의 답(app/ios/App/Tests/Fixtures/golden.json)을 만든다(update207).
 
-아이폰 위젯과 폰 알림의 셈(Shared/WidgetData.swift, App/ClassAlerts.swift, App/BookNews.swift)은 안드로이드 것을 옮긴 것이다.
+아이폰 위젯과 폰 알림의 셈(Shared/WidgetData.swift, App/ClassAlerts.swift, App/BookNews.swift, App/LimitNews.swift)은 안드로이드 것을 옮긴 것이다.
 여기 적은 지어낸 시간표와 물음에 안드로이드 코드가 낸 답(widget_golden.py)을 파일로 두고, Tests/GoldenTests.swift 가 같은 물음에 답해 견준다.
 셈이나 물음을 바꾸면 다시 만든다(tests/test_ios_golden.py 가 낡은 파일을 막는다. JDK 가 있어야 한다):
 
@@ -61,6 +61,46 @@ NEWS = {
     "broken": {"v": 0},
 }
 
+
+def reply(status: int, body: object = "") -> dict:
+    return {"status": status, "body": body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)}
+
+
+def fields(**values) -> dict:
+    """서버(Firestore REST)가 주는 문서의 꼴"""
+    kinds = {bool: lambda v: {"booleanValue": v}, int: lambda v: {"integerValue": str(v)}, str: lambda v: {"timestampValue" if v.endswith("Z") else "stringValue": v}}
+    return reply(200, {"name": "projects/p/databases/(default)/documents/x/u", "fields": {k: kinds[type(v)](v) for k, v in values.items()}})
+
+
+def limit(*replies: dict, **past: int) -> dict:
+    """맡아 둔 계정 하나와 서버가 차례대로 줄 답"""
+    return {"watch": {"uid": "uid1", "token": "AMf-v/B+c=", "key": "key_1", "project": "tt-wizard", "seen": 0, "last": 0, "told": 0, **past}, "replies": list(replies)}
+
+
+PASS = reply(200, {"id_token": "proof", "refresh_token": "fresh", "expires_in": "3600"})
+START = "2026-12-31T05:32:10.987654Z"  # 한국 12월 31일 14:32
+START_MS = 1_798_695_130_987
+# 이용 제한의 폰 알림(LimitNews, update219): 맡아 둔 계정과 지난 일, 서버의 답
+LIMITS = {"limits": {
+    "none": limit(PASS, reply(404)),
+    "closed": limit(reply(200, {"id_token": "proof"}), reply(403)),  # 규칙이 막으면 제한이 없는 것으로 본다. 새 토큰을 안 주면 쓰던 것
+    "hold": limit(PASS, fields(rename=False, **{"from": START}, days=7)),
+    "both": limit(PASS, fields(rename=True, **{"from": START}, days=30), told=5),
+    "nick": limit(PASS, fields(rename=True, **{"from": START}, days=0), fields(nick="임시 닉네임")),
+    "chosen": limit(PASS, fields(rename=True, **{"from": START}, days=0), fields(nick="새싹")),
+    "gone": limit(PASS, fields(rename=True, **{"from": START}, days=0), reply(404)),
+    "seen": limit(PASS, fields(rename=True, **{"from": START}, days=7), seen=START_MS, last=1, told=1),
+    "again": limit(PASS, fields(rename=False, **{"from": "2027-01-03T00:00:00Z"}, days=7), seen=START_MS, last=1, told=1),  # 풀렸다가 다시
+    "cut": limit(reply(400), seen=3),
+    "down": limit(reply(503)),
+    "silent": limit(PASS),
+    "broken": limit(PASS, reply(500)),
+    "strange": limit(reply(200, "<html>")),
+    "odd": limit(PASS, fields(rename=True, **{"from": "어제"}, days=7)),
+    "recent": limit(PASS, reply(404), last=START_MS),
+    "ahead": limit(PASS, reply(404), last=START_MS + 400 * 86_400_000),
+}}
+
 ASKS = [
     *[("at", "fall", t) for t in (
         "2026-08-20 09:00", "2026-08-31 23:59", "2026-09-01 08:00", "2026-09-01 09:30", "2026-09-07 10:29", "2026-09-07 10:30", "2026-09-07 11:10", "2026-09-07 11:50", "2026-09-07 13:15", "2026-09-07 13:20",
@@ -75,18 +115,26 @@ ASKS = [
     ("watches", "fall"), ("watches", "plain"), ("watches", "odd"),
     ("book", "news", "fall", "null", "null"), ("book", "news", "fall", "", "2026-2,2026-W"), ("book", "news", "fall", "20260911-01", "2027-1,2026-2,2026-W"),
     ("book", "news", "fall", "20260913-01", "2027-1,2026-2,2026-W"), ("book", "news", "plain", "", "2026-2"), ("book", "quiet", "fall", "20260901-01", "2026-2"), ("book", "broken", "fall", "", "2026-2"),
+    *[("changed", now, was) for now, was in (
+        ("83동 201호", "81동 101호"), ("302동 1105호", "301동 1105호"), ("302동 B1105호", "301동 1105호"), ("월수 10:30~11:45", "화목 11:00~12:15"), ("금 09:00~12:00 71동 강당", "금 13:00~16:00"),
+        ("강의실 미정", "83동 201호"), ("83동 201호", "강의실 미정"), ("월수 10:30~11:45", "시간 미정"), ("83동 201호", ""), ("71동 서울", "1동"), ("71동 대강당(지하)", "1동"), ("71동 LAB", "1동"), ("71동 M", "1동"), ("71동 10", "1동"), ("71동 7", "1동"))],
     *[("check", now, last, seen) for now, last, seen in (
         ("2026-10-30 07:00", "2026-10-29 18:40", 1), ("2026-10-30 08:00", "2026-10-29 18:40", 1), ("2026-10-30 12:00", "2026-10-30 08:20", 1), ("2026-10-30 18:00", "2026-10-30 17:50", 1),
         ("2026-10-30 23:00", "2026-10-30 18:40", 1), ("2026-10-30 12:00", "", 0), ("2026-10-30 12:00", "2026-10-30 11:50", 0))],
     *[("quiet", f"2026-10-30 {t}") for t in ("07:59", "08:00", "21:59", "22:00", "00:00")],
     *[("glue", name, fit) for name, fit in (
         ("생명과학 1", 20), ("생명과학 1", 5), ("대학 글쓰기 1", 5), ("세포생물학 II", 20), ("미적분학 Ⅱ", 20), ("컴퓨터 개론 A", 20), ("물리학 101", 20), ("물리학1", 20), ("인공지능 AI", 20), ("한국사  1", 20), (" 1", 20), ("1", 20))],
+    *[("limit", name, "2027-01-04 09:10") for name in LIMITS["limits"]],
+    *[("limit", name, t) for name, t in (("none", "2026-12-30 23:59:59"), ("none", "2026-12-31 00:00"), ("hold", "2027-01-07 14:32:10"), ("hold", "2027-01-07 14:32:11"),
+                                         ("both", "2027-01-30 14:33"), ("recent", "2027-01-01 10:32:09"), ("recent", "2027-01-01 10:32:11"))],
+    *[("login", "seen", *row) for row in (("uid1", "new/token", "key_1", "tt-wizard"), ("uid2", "new/token", "key_1", "tt-wizard"), ("", "", "", ""), ("uid1", "", "key_1", "tt-wizard"),
+                                          ("../uid1", "t", "key_1", "tt-wizard"), ("uid1", "t", "key_1", "TT/Wizard"))],
 ]
 
 
 def build(tmp: Path) -> str | None:
     """파일에 둘 글. JDK 가 없으면 None"""
-    wants = widget_golden.answers(tmp, ASKS, {**DATA, **NEWS})
+    wants = widget_golden.answers(tmp, ASKS, {**DATA, **NEWS, **LIMITS})
     if wants is None:
         return None
     for want in wants:
@@ -95,7 +143,7 @@ def build(tmp: Path) -> str | None:
                 day.pop("stops")  # 지도에 찍는 자리는 앱 화면이 정한다(widget-map.js, tests/test_ios_map.py)
     line = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     cases = ",\n".join(line({"ask": [str(x) for x in ask], "want": want}) for ask, want in zip(ASKS, wants, strict=True))
-    data = ",\n".join(f"{line(k)}:{line(v)}" for k, v in {**DATA, **NEWS}.items())
+    data = ",\n".join(f"{line(k)}:{line(v)}" for k, v in {**DATA, **NEWS, **LIMITS}.items())
     return f'{{"data":{{\n{data}\n}},"cases":[\n{cases}\n]}}\n'
 
 

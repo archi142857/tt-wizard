@@ -408,7 +408,10 @@ TT Wizard 화면. 정적 사이트라 서버 없이 돈다: `data/*.json` 을 �
           (디자인 123판, 처음 초점은 제목. 보내기면 열고 두 창을 닫고 `ttw.tachyonAsked`, 닫기면 공유 시트로 돌아가 다음에 다시 묻는다. 두 번째부터는 바로 연다).
           Tachyon 처리방침이 생기기 전까지 `TACHYON_ON = false` 라 단추가 없다. 성적·학과·학번은 넘기지 않는다. 링크 꼴(`LINK_VERSION`)을 바꾸면 Tachyon 세션에 알린다.
           캘린더 앱(안드로이드 앱): `TTW_APP.calendarApps()`(백엔드 update104. 폰에서 .ics 를 여는 앱 셋까지, 아이콘·이름은 기기가 준 그대로, 시트를 열 때마다 다시 묻는다:
-          `refreshCalApps`) → 누르면 `TTW_APP.openCalendar({target, text, name})` 로 그 앱이 열고 시트를 닫는다. `MISSING` 이면 단추를 빼고 기기 공유 창으로(`calOpen`)
+          `refreshCalApps`) → 누르면 `TTW_APP.openCalendar({target, text, name})` 로 그 앱이 열고 시트를 닫는다. `MISSING` 이면 단추를 빼고 기기 공유 창으로(`calOpen`).
+          아이폰 앱에서는 `calendarApps()` 가 늘 `캘린더` 하나를 준다(백엔드 update215, 레포 `docs/calendar.md` 3절). 누르면 앱 안 Safari 가 파일을 열어 수업을 모은 창을 띄우고,
+          거기서 `모두 추가`를 눌러 캘린더에 넣는다. 못 열면 기기 공유 창을 띄운다. 아이콘은 오지 않으니 우리 달력 아이콘을 그린다. 안드로이드에서 아이콘이 오지 않은 앱은
+          남의 앱이라 그리지 않고 빈 동그라미로 둔다(11/3 법무)
       - 링크를 만들지 못하면 주소 자리가 비고 `링크 복사`·앱 단추는 시트 안 알림 `링크를 만들지 못했어요`
     - 링크 꼴: `<웹 앱 주소>#t=<글>`(웹은 지금 연 주소, 앱은 `TTW_APP.remote` 또는 `https://archi142857.github.io/tt-wizard/`). `#` 뒤는 서버로 가지 않는다.
       글은 `z` + base64url(deflate-raw(JSON)), 압축을 못 하는 브라우저는 `j` + base64url(JSON). JSON 은 `[1, 학기, 이름, 항목들]`: 강좌는 `[교과목번호, 강좌번호, 색, 과목명, 바꾼 수업?]`만

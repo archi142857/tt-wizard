@@ -15,7 +15,9 @@ enum WidgetText {
     static let noMap = "앱을 열면 지도가 보여요" // 아이폰에만: 그날의 그림을 아직 그리지 않았다
     static let open = "내 시간표 열기"
     static let nowTag = "지금"
-    static let mapSource = "© 국토지리정보원 · © OpenStreetMap"
+    static let mapSource = "© 국토지리정보원\u{2002} © OpenStreetMap"
+    /// 한 줄에서 조각을 띄우는 자리: 글자 12 에서 8쯤(디자인 214판. 위젯에는 가운뎃점을 쓰지 않는다, update220)
+    static let gap = "\u{2002} "
 
     /// 보일 것이 없을 때의 글(없으면 nil): 자료가 없다, 이번 학기 대표 시간표가 없다, 대표 시간표에 수업이 없다
     static func problem(_ d: WidgetData?, _ t: WidgetData.Term?) -> String? {
@@ -31,9 +33,9 @@ enum WidgetText {
         return "\(day.month)월 \(day.day)일 (\(shortDays[day.weekday]))"
     }
 
-    /// 오늘 · 10월 30일 (금)
+    /// 오늘 10월 30일 (금)
     static func today(_ now: Moment) -> String {
-        return "오늘 · \(date(now))"
+        return "오늘 \(date(now))"
     }
 
     /// 10월 30일
@@ -55,17 +57,16 @@ enum WidgetText {
         case .now: return ["지금 수업"]
         case .later:
             if now.ymd >= t.start { return [when(n)] }
-            return ["첫 수업 · \(date(n.day))", "첫 수업 · \(monthDay(n.day))", monthDay(n.day)]
+            return ["첫 수업 \(date(n.day))", "첫 수업 \(monthDay(n.day))", monthDay(n.day)]
         }
     }
 
-    /// 동선 지도의 머리(captions 와 같이 긴 것부터). 일주일 안의 요일 이름 뒤에는 (요일)을 붙이지 않는다.
+    /// 동선 지도의 머리(captions 와 같이 긴 것부터): 오늘 10월 30일 (금), 내일 10월 31일 (토), 그 뒤면 날짜만.
     /// 개강 전에는 '첫 수업 날'이다: 오른쪽의 걷기는 그날의 합이라 '첫 수업' 옆에 두면 첫 수업까지 걷는 시간으로 읽힌다
     static func mapTitles(_ t: WidgetData.Term, _ n: WidgetData.Next, _ now: Moment) -> [String] {
         if n.kind != .later { return [today(now)] }
-        if now.ymd < t.start { return ["첫 수업 날 · \(date(n.day))", "첫 수업 날 · \(monthDay(n.day))", monthDay(n.day)] }
-        if n.daysAhead == 1 { return ["\(when(n)) · \(date(n.day))"] }
-        return [n.daysAhead < 7 ? "\(when(n)) · \(monthDay(n.day))" : date(n.day)]
+        if now.ymd < t.start { return ["첫 수업 날 \(date(n.day))", "첫 수업 날 \(monthDay(n.day))", monthDay(n.day)] }
+        return [n.daysAhead == 1 ? "\(when(n)) \(date(n.day))" : date(n.day)]
     }
 
     // MARK: 수업
@@ -102,12 +103,12 @@ enum WidgetText {
         }
     }
 
-    /// 오늘 수업의 행 아래 줄: '강의실 · 10:18 출발 · 걷기 12분'(그날 첫 수업), '강의실 · 걷기 8분'.
+    /// 오늘 수업의 행 아래 줄에 쓸 조각들: 강의실, '10:18 출발'(그날 첫 수업), '걷기 12분'. 보이는 글은 gap 으로, VoiceOver 가 읽는 글은 쉼표로 잇는다.
     /// 긴 것부터. 폭이 모자라면 '걷기 n분', '10:18 출발' 차례로 뺀다
-    static func rowSubs(_ l: WidgetData.Lesson) -> [String] {
+    static func rowParts(_ l: WidgetData.Lesson) -> [[String]] {
         let leave = l.fromHome && l.walk >= 0 ? "\(WidgetData.hm(max(0, l.leave))) 출발" : ""
         let walking = l.walk >= 0 ? walk(l.walk) : ""
-        return [[l.place, leave, walking], [l.place, leave], [l.place]].map { $0.filter { !$0.isEmpty }.joined(separator: " · ") }
+        return [[l.place, leave, walking], [l.place, leave], [l.place]].map { $0.filter { !$0.isEmpty } }
     }
 
     /// 오늘 수업이 없을 때의 글과 그 아래 줄. 남은 수업이 없으면(종강 뒤) 다른 위젯과 같은 글
@@ -118,7 +119,7 @@ enum WidgetText {
 
     static func nextLine(_ n: WidgetData.Next?) -> String {
         guard let n = n else { return "" }
-        return "다음 · \(when(n)) \(WidgetData.hm(n.lesson.start)) \(n.lesson.name)"
+        return "다음 수업 \(when(n)) \(WidgetData.hm(n.lesson.start)) \(n.lesson.name)"
     }
 
     static func more(_ count: Int) -> String {
@@ -173,7 +174,7 @@ enum WidgetText {
         return "\(WidgetData.hm(l.start)) \(l.name)" + (l.place.isEmpty ? "" : " \(l.place)")
     }
 
-    /// '오늘 · 10월 30일 (금) 동선 지도. 1 생명과학 1 26동 104호, 2 …'
+    /// '오늘 10월 30일 (금) 동선 지도. 1 생명과학 1 26동 104호, 2 …'
     static func saidMap(_ title: String, _ day: [WidgetData.Lesson]) -> String {
         let list = day.enumerated().map { i, l in "\(i + 1) \(l.name)" + (l.place.isEmpty ? "" : " \(l.place)") }
         return "\(title) 동선 지도. \(list.joined(separator: ", "))"

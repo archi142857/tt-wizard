@@ -1,0 +1,503 @@
+"""시뮬레이터에서 아이폰 앱을 통째로 열어 보는 순회(scripts/ios_tour.py, app/ios/Hand, ios-tour 워크플로. 백엔드 update215).
+
+맥이 없어서 시뮬레이터와 손은 Actions 에서만 돈다. 여기서는 일감을 주고받는 방법, 폰 고르기, 지어낸 자료, 워크플로의 모양을 본다.
+"""
+import json
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+HAND = ROOT / "app" / "ios" / "Hand"
+FLOW = ROOT / ".github" / "workflows" / "ios-tour.yml"
+sys.path.insert(0, str(ROOT / "scripts"))
+import ios_tour  # noqa: E402
+from test_ios import pbx, swift  # noqa: E402
+
+
+def test_page_script():
+    """화면 쪽 조각: 일감 파일을 읽어 한 번씩만 하고, 긴 답은 나눠 보내고, 못 한 일과 화면의 오류를 적는다"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    done = subprocess.run(["node", str(ROOT / "tests" / "ios_tour_runner.mjs")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert done.returncode == 0, done.stderr
+    r = json.loads(done.stdout)
+    assert r["hello"] == ['TOUR hello page 1/1 {"url":"capacitor://localhost/","agent":"시험"}'] and r["empty"]
+    assert r["path"] == "/_capacitor_file_/tmp/job.js"  # Capacitor 가 앱 밖의 파일을 읽어 주는 주소
+    assert r["sum"] == ["TOUR got a1 1/1 null", "TOUR done a1 1/1 3"]
+    assert [line[:17] for line in r["long"]] == ["TOUR got a2 1/1 n", "TOUR done a2 1/3 ", "TOUR done a2 2/3 ", "TOUR done a2 3/3 "]
+    assert max(len(line) for line in r["long"]) < 4000  # Capacitor 는 기록 한 줄을 4068자에서 자른다
+    assert r["nothing"][-1] == "TOUR done a3 1/1 null"
+    assert r["fail"][-1] == 'TOUR fail a4 1/1 "못 했다"' and r["wrong"][-1].startswith("TOUR fail a5 1/1 ")
+    assert r["late"][-1] == 'TOUR fail a6 1/1 "기다려도 안 됨: 오지 않는 것"'
+    assert [line[:15] for line in r["trouble"]] == ["TOUR error erro", "TOUR error reje"]
+    assert all(ios_tour.LINE.search(line) for key in ("sum", "long", "fail") for line in r[key])  # 맥의 스크립트가 읽는 꼴
+    assert r["slow"] is True
+
+
+def test_jobs_go_and_answers_come(tmp_path):
+    """일감은 한 번에 바꿔 넣고, 나뉘어 온 답은 이어 붙인다. 앱이 내보내는 다른 오류 줄도 모은다"""
+    page = ios_tour.Page(tmp_path / "page" / "job.js")
+
+    def app(answers: list[list[tuple[str, str]]]) -> threading.Thread:
+        def run() -> None:
+            for rows in answers:
+                while not page.job.exists():
+                    time.sleep(0.01)
+                name, code = page.job.read_text(encoding="utf-8").split("\n", 1)
+                seen.append(code)
+                page.feed(f"⚡️  [log] - TOUR got {name[3:]} 1/1 null")
+                while page.job.exists():  # 받았다고 하면 맥이 파일을 치운다
+                    time.sleep(0.01)
+                for i, (kind, text) in enumerate(rows):
+                    page.feed(f"⚡️  [log] - TOUR {kind} {name[3:]} {i + 1}/{len(rows)} {text}")
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        return thread
+
+    seen: list[str] = []
+    thread = app([[("done", '{"a": "한'), ("done", '글", "b": [1, 2]}')], [("fail", '"없다"')]])
+    assert page.ask("return 1;", 5) == {"a": "한글", "b": [1, 2]}
+    with pytest.raises(ios_tour.Failed, match="없다"):
+        page.ask("return 2;", 5)
+    thread.join(5)
+    assert seen == ["return 1;\n", "return 2;\n"] and not page.job.exists()
+    page.feed("⚡️  To Native ->  TTWWidget update 81234")  # 늘 나오는 줄은 오류가 아니다
+    page.feed('⚡️  [log] - TOUR error page 1/1 "error: x is not defined app.js:3"')
+    page.feed("⚡️  JS Eval error A JavaScript exception occurred")
+    assert page.errors == ["page: error: x is not defined app.js:3", "⚡️  JS Eval error A JavaScript exception occurred"]
+    with pytest.raises(ios_tour.Failed, match="답하지 않음"):
+        page.ask("return 3;", 0.2)
+    assert not page.job.exists()
+
+
+def test_put_goes_into_the_built_screens_only(tmp_path):
+    """시험 조각은 맥에서 지을 화면 묶음에만 들어가고, 그것이 든 앱은 올릴 수 없다"""
+    (tmp_path / "js").mkdir()
+    index = tmp_path / "index.html"
+    index.write_text(f"<head>{ios_tour.NATIVE_TAG}<script>1</script></head>", encoding="utf-8")
+    ios_tour.put(tmp_path, Path("/tmp/x/job.js"))
+    assert index.read_text(encoding="utf-8") == f'<head>{ios_tour.NATIVE_TAG}<script src="js/tour.js"></script><script>1</script></head>'
+    made = (tmp_path / "js" / "tour.js").read_text(encoding="utf-8")
+    assert 'var JOB = "/tmp/x/job.js";' in made and "__JOB__" not in made
+    with pytest.raises(SystemExit):  # 두 번 넣지 않는다
+        ios_tour.put(tmp_path)
+    assert ios_tour.NATIVE_TAG in (ROOT / "scripts" / "build_app.py").read_text(encoding="utf-8").replace('\\"', '"')
+    assert '[ ! -e "$app/public/js/tour.js" ] || fail' in (ROOT / "scripts" / "ios_archive.sh").read_text(encoding="utf-8")
+    assert "tour.js" not in (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+
+def test_a_slow_mac_gets_twice_the_time(tmp_path, monkeypatch):
+    """인텔 맥(macos-26-intel): 앱을 그 맥의 것으로 짓고, 쉬는 시간과 기다리는 한도를 두 배로 한다. 화면 쪽 조각의 것도"""
+    ran, slept = [], []
+
+    def run(args, **more):
+        ran.append((args, more.get("timeout")))
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(ios_tour.subprocess, "run", run)
+    monkeypatch.setattr(ios_tour.time, "sleep", slept.append)
+    for intel, times, chip in ((False, 1, "arm64"), (True, 2, "x86_64")):
+        monkeypatch.setattr(ios_tour, "INTEL", intel)
+        monkeypatch.setattr(ios_tour, "SLOW", times)
+        ran.clear(), slept.clear()
+        room = tmp_path / chip
+        (room / "js").mkdir(parents=True)
+        ios_tour.build(room)
+        assert [a for args, _ in ran for a in args if a.startswith("ARCHS=")] == [f"ARCHS={chip}"] * 2  # 앱과 손
+        ios_tour.simctl("boot", wait=10)
+        ios_tour.rest(1.5)
+        assert ran[-1][1] == 10 * times and slept == [1.5 * times]
+        assert 58 * times < ios_tour.Tour(Still(), None, None, room / "out", minutes=1).end - time.monotonic() <= 60 * times
+        (room / "index.html").write_text(ios_tour.NATIVE_TAG, encoding="utf-8")
+        ios_tour.put(room)
+        assert (room / "js" / "tour.js").read_text(encoding="utf-8").startswith("window.tourSlow = 2;\n") is intel
+        hand = ios_tour.Hand(room, room, room / "hand.txt")
+        hand.process = Still()
+        for i, (more, wait) in enumerate((({"wait": 2}, 2), ({}, None)), 1):
+            (room / f"{i}.out.json").write_text('{"ok": true}', encoding="utf-8")
+            assert hand.do("tap", ["A"], **more) == {"ok": True}
+            asked = json.loads((room / f"{i}.json").read_text(encoding="utf-8"))
+            assert asked.get("wait") == ((wait or 5) * 2 if intel else wait)  # 손이 찾는 동안(적지 않으면 5초)
+    page = ios_tour.Page(tmp_path / "page" / "job.js")
+    began = time.monotonic()
+    with pytest.raises(ios_tour.Failed, match="앱이 0.4초 안에"):
+        page.hear(("done",), "x", 0.2)
+    assert time.monotonic() - began >= 0.4
+
+
+def test_picks_three_phones():
+    """가장 새 iOS 에서 큰 노치 폰, 홈 단추가 있는 작은 폰, 가장 큰 폰"""
+    kind = lambda n: {"name": n, "identifier": "com.apple.CoreSimulator.SimDeviceType." + re.sub(r"\W+", "-", n)}  # noqa: E731
+    names = ["iPhone 16 Pro", "iPhone 17", "iPhone 17 Pro", "iPhone 17 Pro Max", "iPhone Air", "iPhone 9 Plus", "iPhone SE (2nd generation)", "iPhone SE (3rd generation)", "iPad Pro 11-inch (M5)"]
+    types = [kind(n) for n in names]
+    old = {"name": "iOS 18.6", "identifier": "r.iOS-18-6", "version": "18.6", "platform": "iOS", "isAvailable": True, "supportedDeviceTypes": types}
+    new = {**old, "name": "iOS 26.10", "identifier": "r.iOS-26-10", "version": "26.10"}
+    mid = {**old, "name": "iOS 26.4", "identifier": "r.iOS-26-4", "version": "26.4"}
+    gone = {**old, "name": "iOS 27.0", "identifier": "r.iOS-27-0", "version": "27.0", "isAvailable": False}
+    watch = {"name": "watchOS 30.0", "identifier": "r.watchOS", "version": "30.0", "platform": "watchOS", "isAvailable": True}
+    runtime, phones = ios_tour.pick_phones({"runtimes": [old, new, mid, gone, watch], "devicetypes": types})
+    assert runtime == "r.iOS-26-10"
+    assert [p[:2] for p in phones] == [("pro", "iPhone 17 Pro"), ("se", "iPhone SE (3rd generation)"), ("max", "iPhone 17 Pro Max")]
+    # 그 iOS 가 못 켜는 기기는 빼고 다음 것으로
+    less = {**new, "supportedDeviceTypes": [kind("iPhone 17"), kind("iPhone 17e"), kind("iPhone 17 Pro Max")]}
+    _, phones = ios_tour.pick_phones({"runtimes": [less], "devicetypes": [*types, kind("iPhone 17e")]})
+    assert [p[:2] for p in phones] == [("pro", "iPhone 17"), ("se", "iPhone 17e"), ("max", "iPhone 17 Pro Max")]
+    with pytest.raises(SystemExit):
+        ios_tour.pick_phones({"runtimes": [watch], "devicetypes": types})
+
+
+def test_made_up_widget_data():
+    """순회가 넘기는 위젯 자료는 앱이 넘기는 것과 같은 꼴이다. 첫 수업은 11분 뒤, 걷기 8분이라 출발 알림은 3분 뒤에 온다"""
+    real = json.loads((ROOT / "app" / "ios" / "App" / "Tests" / "Fixtures" / "golden.json").read_text(encoding="utf-8"))["data"]["fall"]
+    lessons = {k for term in real["terms"] for day in term["days"] for lesson in day for k in lesson}
+    for now in (datetime(2026, 12, 17, 12, 40), datetime(2026, 12, 20, 3, 5), datetime(2026, 12, 18, 22, 50)):
+        made = ios_tour.soon(now)
+        term = made["terms"][0]
+        assert set(made) == set(real) and set(term) == set(real["terms"][0]) and len(term["days"]) == 7
+        assert {k for day in term["days"] for lesson in day for k in lesson} <= lessons
+        first = term["days"][now.weekday()][0]
+        assert first["start"] - first["walk"] == now.hour * 60 + now.minute + 3
+        assert term["from"] <= term["start"] < f"{now:%Y-%m-%d}" < term["end"] < term["to"]
+        for day in term["days"]:
+            assert all(0 <= x["start"] < x["end"] < 24 * 60 for x in day) and [x["start"] for x in day] == sorted(x["start"] for x in day)
+    assert len(ios_tour.soon(datetime(2026, 12, 18, 22, 50))["terms"][0]["days"][4]) == 1  # 자정을 넘는 수업은 만들지 않는다
+
+
+class Still:
+    """그림만 찍는 가짜 폰"""
+    short = "pro"
+
+    def shot(self, path: Path) -> None:
+        path.write_bytes(b"png")
+
+    def gone(self) -> bool:
+        return True
+
+
+def test_one_bad_scene_does_not_stop_the_tour(tmp_path, monkeypatch):
+    """장면 하나가 안 되면 까닭과 멈춘 자리의 그림을 남기고 다음으로 간다"""
+    page = ios_tour.Page(tmp_path / "room" / "job.js")
+    tour = ios_tour.Tour(Still(), page, None, tmp_path / "out")
+    monkeypatch.setattr(tour, "alive", lambda: None)
+
+    def bad(t) -> None:
+        page.feed("⚡️  JS Eval error")
+        raise ios_tour.Failed("단추가 없다")
+    assert tour.scene("앞", bad) is False and tour.scene("뒤", lambda t: None) is True
+    assert tour.results == [("앞", False), ("뒤", True)] and tour.cut == 0
+    text = (tmp_path / "out" / "tour.txt").read_text(encoding="utf-8")
+    assert "■ 앞\n   안 됨: 단추가 없다\n   pro-01-stuck.png  멈춘 자리\n   오류 ⚡️  JS Eval error\n" in text and "■ 뒤\n" in text
+    tour.scene("끊고", bad, cut=True)  # 일부러 인터넷을 끊은 장면의 오류는 따로 센다
+    assert tour.cut == 1 and len(page.errors) == 2
+    assert (tmp_path / "out" / "pro-01-stuck.png").exists()
+    late = ios_tour.Tour(Still(), page, None, tmp_path / "late", minutes=-1)  # 시간이 다 됐으면 남은 장면은 건너뛴다
+    assert late.scene("늦음", bad) is False and late.results == [("늦음", None)]
+
+
+def test_a_closed_app_is_opened_again(tmp_path, monkeypatch):
+    """장면이 안 된 까닭이 앱이 꺼진 것이면 다음 장면 전에 다시 연다. 살아 있으면 그대로 둔다(열면 위젯에 제 자료를 다시 넘긴다)"""
+    page = ios_tour.Page(tmp_path / "room" / "job.js")
+    tour = ios_tour.Tour(Still(), page, None, tmp_path / "out")
+    asked, opened = [], []
+    monkeypatch.setattr(tour, "open", lambda: opened.append(1))
+    monkeypatch.setattr(page, "ask", lambda code, wait: asked.append(code))
+    tour.alive()
+    assert asked == ["return 1;"] and not opened
+    monkeypatch.setattr(page, "ask", lambda code, wait: (_ for _ in ()).throw(ios_tour.Failed("답하지 않음")))
+    tour.scene("꺼짐", lambda t: page.ask("", 1))
+    assert opened == [1] and tour.results == [("꺼짐", False)] and "   앱이 꺼져 있어 다시 엶" in tour.lines
+
+
+def test_a_slow_picture_is_taken_again(tmp_path, monkeypatch):
+    """시뮬레이터가 화면 찍기에 답하지 않으면 두 번까지 다시 한다"""
+    phone, tries = object.__new__(ios_tour.Phone), []
+    phone.udid = "X"
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+
+    def slow(*args, wait):
+        tries.append(args[-1])
+        if len(tries) < 3:
+            raise subprocess.TimeoutExpired("simctl", wait)
+        return ""
+    monkeypatch.setattr(ios_tour, "simctl", slow)
+    phone.shot(tmp_path / "a.png")
+    assert tries == [str(tmp_path / "a.png")] * 3
+    monkeypatch.setattr(ios_tour, "simctl", lambda *a, wait: (_ for _ in ()).throw(subprocess.TimeoutExpired("simctl", wait)))
+    with pytest.raises(subprocess.TimeoutExpired):
+        phone.shot(tmp_path / "b.png")
+
+
+def test_pictures_from_the_hand(tmp_path):
+    """손이 찍은 그림은 차례에 들어간다. 못 찍었으면 그렇게 적는다"""
+    tour = ios_tour.Tour(Still(), None, None, tmp_path / "out")
+    made = tmp_path / "banner.png"
+    made.write_bytes(b"png")
+    tour.keep(made, "banner", "수업 알림")
+    tour.keep(made, "banner", "수업 알림")
+    assert (tmp_path / "out" / "pro-01-banner.png").read_bytes() == b"png" and not made.exists()
+    assert tour.lines == ["   pro-01-banner.png  수업 알림", "   수업 알림: 손이 찍지 못함"]
+
+
+def test_korean_phone(tmp_path, monkeypatch):
+    """앱을 깐 다음 폰을 끄고 설정 파일에 말을 적는다(다른 값은 그대로). 켜지면서 되돌렸으면 한 번 더 한다"""
+    monkeypatch.setattr(ios_tour, "DEVICES", tmp_path)
+    phone, calls = object.__new__(ios_tour.Phone), []
+    phone.udid = "X"
+    path = tmp_path / "X" / "data" / "Library" / "Preferences" / ".GlobalPreferences.plist"
+
+    def simctl(reset):
+        def run(*args, **_):
+            calls.append(args[0])
+            if args[0] == "boot" and calls.count("boot") <= reset:  # 켜지며 맥의 말을 적는다
+                path.write_bytes(plistlib.dumps({"AppleLanguages": ["en-US"], "Other": 1}, fmt=plistlib.FMT_BINARY))
+            if args[0] == "spawn":
+                raise subprocess.TimeoutExpired("simctl", 60)
+            return ""
+        return run
+    monkeypatch.setattr(ios_tour, "simctl", simctl(0))
+    phone.boot()  # 안내를 끄지 못해도 멈추지 않는다
+    assert calls == ["boot", "bootstatus", "spawn"] and phone.language() == ""
+    calls.clear()
+    phone.speak_korean()
+    assert calls == ["shutdown", "boot", "bootstatus"] and phone.language() == "ko-KR"
+    calls.clear()
+    monkeypatch.setattr(ios_tour, "simctl", simctl(1))
+    phone.speak_korean()
+    assert calls == ["shutdown", "boot", "bootstatus"] * 2
+    assert plistlib.loads(path.read_bytes()) == {"AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR", "Other": 1}
+
+
+def test_an_app_that_did_not_go_in_is_put_again(tmp_path, monkeypatch):
+    """앱이 깔리지 않으면 조금 뒤에 다시, 그래도 안 되면 폰을 껐다 켜고 다시 깐다"""
+    phone, calls = object.__new__(ios_tour.Phone), []
+    phone.udid, phone.running = "X", None
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: calls.append(s))
+
+    def simctl(bad):
+        def run(*args, **_):
+            calls.append(args[0])
+            if args[0] == "install" and calls.count("install") <= bad:
+                raise ios_tour.Failed("simctl install: Failed to create promise.")
+            return ""
+        return run
+    monkeypatch.setattr(ios_tour, "simctl", simctl(0))
+    phone.install(tmp_path)
+    assert calls == ["install"]
+    calls.clear()
+    monkeypatch.setattr(ios_tour, "simctl", simctl(2))
+    phone.install(tmp_path)
+    assert calls == ["install", 15, "install", 15, "shutdown", "boot", "bootstatus", "install"]
+    calls.clear()
+    monkeypatch.setattr(ios_tour, "simctl", simctl(3))
+    with pytest.raises(ios_tour.Failed, match="promise"):
+        phone.install(tmp_path)
+
+
+class Walker:
+    """한 일을 차례로 적는 가짜 폰"""
+    short = "pro"
+
+    def __init__(self, calls: list, korean: bool = False):
+        self.calls, self.korean = calls, korean
+
+    def language(self) -> str:
+        return "ko-KR"
+
+    def __getattr__(self, name: str):
+        if name not in ("boot", "install", "speak_korean", "again", "close"):
+            raise AttributeError(name)
+        return lambda *a: self.calls.append(name)
+
+
+class Sleepy:
+    """starts 의 차례대로 켜지거나 안 켜지는 가짜 손"""
+
+    def __init__(self, calls: list, starts: list[bool]):
+        self.calls, self.starts = calls, starts
+
+    def start(self, phone) -> bool:
+        self.calls.append("hand")
+        return self.starts.pop(0)
+
+    def stop(self) -> None:
+        self.calls.append("stop")
+
+
+@pytest.mark.parametrize("starts, seen, said", [([True], ["hand", "밖"], "손: 준비됨"), ([False, True], ["hand", "again", "open", "hand", "밖"], "손: 준비됨"),
+                                                ([False, False], ["hand", "again", "open", "hand"], "손: 안 켜짐(까닭은 hand.txt)")])
+def test_a_hand_that_did_not_wake_is_started_again(tmp_path, monkeypatch, starts, seen, said):
+    """손이 켜지지 않으면 폰을 껐다 켜고 앱을 다시 연 다음 한 번 더 켠다"""
+    calls = []
+    tour = ios_tour.Tour(Walker(calls), None, Sleepy(calls, list(starts)), tmp_path / "out")
+    monkeypatch.setattr(ios_tour, "INSIDE", ())
+    monkeypatch.setattr(ios_tour, "REPORTS", tmp_path)
+    monkeypatch.setattr(tour, "open", lambda wait=60: calls.append("open"))
+    monkeypatch.setattr(tour, "scene", lambda title, run, cut=False: calls.append(title))
+    assert ios_tour.visit(tour, tmp_path, (("밖", None),), cut=False) is True
+    assert calls == ["boot", "install", "open", *seen, "stop", "stop", "close"] and said in tour.lines
+
+
+def test_korean_goes_in_after_the_app(tmp_path, monkeypatch):
+    calls = []
+    tour = ios_tour.Tour(Walker(calls, korean=True), None, Sleepy(calls, []), tmp_path / "out")
+    monkeypatch.setattr(ios_tour, "INSIDE", ())
+    monkeypatch.setattr(ios_tour, "REPORTS", tmp_path)
+    monkeypatch.setattr(tour, "open", lambda wait=60: calls.append("open"))
+    assert ios_tour.visit(tour, tmp_path, (), cut=False) is True
+    assert calls == ["boot", "install", "speak_korean", "open", "stop", "close"] and "폰의 말: ko-KR" in tour.lines
+
+
+def test_a_phone_that_did_not_wake_is_seen_last(tmp_path, monkeypatch):
+    """열리지 않은 폰은 다른 폰을 본 뒤 새 폰으로 한 번 더 켠다. 그래도 안 되면 거기서 그친다"""
+    screens = tmp_path / "Build" / "Products" / "Debug-iphonesimulator" / "App.app" / "public" / "js"
+    screens.mkdir(parents=True)
+    (screens / "tour.js").write_text("", encoding="utf-8")
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setattr(ios_tour, "ROOM", tmp_path / "room")
+    monkeypatch.setattr(ios_tour.subprocess, "run", lambda *a, **_: None)
+    monkeypatch.setattr(ios_tour, "simctl", lambda *a, **_: "{}")
+    monkeypatch.setattr(ios_tour, "pick_phones", lambda _: ("iOS-26-5", [("pro", "프로", "p"), ("se", "작은 폰", "s"), ("max", "큰 폰", "m")]))
+    monkeypatch.setattr(ios_tour, "Phone", lambda short, *_, korean=False: (short, korean))
+
+    def walk(asleep):
+        seen = []
+
+        def visit(tour, app, outside, cut):
+            seen.append((tour.phone, len(outside), cut))
+            opened = len(seen) not in asleep
+            tour.results += [("장면", True)] * opened
+            return opened
+        monkeypatch.setattr(ios_tour, "visit", visit)
+        summary.unlink(missing_ok=True)
+        code = ios_tour.run(tmp_path, tmp_path / "shots")
+        return code, seen, summary.read_text(encoding="utf-8").splitlines()[2:]
+    pro, se, large = (("pro", False), len(ios_tour.OUTSIDE), True), (("se", False), 1, False), (("max", True), len(ios_tour.KOREAN), False)
+    late = "프로: 열리지 않아 맨 뒤에 한 번 더"
+    fine = ["작은 폰: 장면 1/1, 오류 0개", "큰 폰: 장면 1/1, 오류 0개"]
+    assert walk(()) == (0, [pro, se, large], ["프로: 장면 1/1, 오류 0개", *fine])
+    assert walk((1,)) == (0, [pro, se, large, pro], [late, *fine, "프로: 장면 1/1, 오류 0개"])
+    assert walk((1, 4)) == (0, [pro, se, large, pro], [late, *fine, "프로: 장면 0/0, 오류 0개"])
+    assert walk(range(1, 7))[0] == 1
+
+
+def test_a_hand_without_an_answer_is_put_away(tmp_path, monkeypatch):
+    """켜지지 않은 손의 명령을 남겨 두지 않는다(다음에 켜는 손과 겹친다). 켜지면 남겨 둔다"""
+    script = tmp_path / "hand.py"
+    script.write_text("import sys, time\nopen(sys.argv[1], 'w').close() if len(sys.argv) > 1 else None\ntime.sleep(60)\n", encoding="utf-8")
+    room, made = tmp_path / "room", []
+    real = subprocess.Popen
+
+    def popen(ready):
+        def run(args, **more):
+            assert args[0] == "xcodebuild" and more["env"]["TEST_RUNNER_HAND"] == str(room)
+            made.append(real([sys.executable, str(script), *([str(room / "ready.json")] if ready else [])], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL))
+            return made[-1]
+        return run
+    hand, phone = ios_tour.Hand(room, tmp_path, tmp_path / "hand.txt"), Still()
+    phone.udid = "X"
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(False))
+    assert hand.start(phone, wait=1) is False and hand.process is None and made[0].poll() is not None
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(True))
+    try:
+        assert hand.start(phone, wait=30) is True and hand.process is made[1] and made[1].poll() is None
+    finally:
+        hand.drop()
+    assert made[1].poll() is not None and hand.process is None
+
+
+class Finger:
+    """시키는 일을 적어 두고 정해 둔 대로 답하는 가짜 손"""
+
+    def __init__(self, room: Path, front: list[bool], banner: bool = True):
+        self.room, self.fronts, self.banner, self.asked = room, front, banner, []
+
+    def do(self, what: str, names=None, **more) -> dict:
+        self.asked.append(what)
+        if what == "state":
+            return {"ok": True, "front": self.fronts.pop(0)}
+        if what in ("tap", "find"):
+            if "shot" in more:
+                (self.room / more["shot"]).write_bytes(b"png")
+            return {"ok": self.banner, "label": "TT WIZARD, 10:18 출발, 10:30 생명과학 1", "frame": [8, 60, 386, 66]}
+        return {"ok": True}
+
+
+@pytest.mark.parametrize("front, how", [([True], None), ([False, True, True], "tap"), ([False, False, False, True, True], "point"), ([False] * 5, "")])
+def test_tapped_alert_must_open_the_app(tmp_path, monkeypatch, front, how):
+    """알림을 누른 뒤 앱이 앞에 있는지 본다. 띠에서 안 되면 알림 센터에서 이름으로, 그다음 자리로 누르고, 다 안 되면 장면이 안 된 것이다"""
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+    tour = ios_tour.Tour(Still(), None, Finger(tmp_path, front), tmp_path / "out")
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: {"name": "view-mine", "size": 0, "view": 0, "inset": 0, "theme": "", "flaws": []})
+    if how == "":
+        with pytest.raises(ios_tour.Failed, match="앱이 열리지 않는다.앱이 꺼져 있다"):
+            ios_tour.banner(tour)
+    else:
+        ios_tour.banner(tour)
+    shots = [p.name.split("-", 2)[2] for p in sorted((tmp_path / "out").glob("*.png"))]
+    centre = ["center-tap.png", "center-point.png"]
+    assert shots == {None: ["banner.png", "banner-open.png"], "tap": ["banner.png", "banner-missed.png", centre[0], "center-open.png"],
+                     "point": ["banner.png", "banner-missed.png", *centre, "center-open.png"], "": ["banner.png", "banner-missed.png", *centre]}[how]
+    assert tour.hand.asked[-1] == ("home" if how == "" else "state")
+
+
+def test_crash_records_are_kept(tmp_path, monkeypatch):
+    """도는 동안 앱이나 위젯이 꺼졌으면 맥이 적은 기록을 그림 옆에 둔다"""
+    (tmp_path / "reports").mkdir()
+    monkeypatch.setattr(ios_tour, "REPORTS", tmp_path / "reports")
+    assert ios_tour.crashes(tmp_path, "pro", 0) == []
+    for name in ("App-2026-12-17-212403.ips", "Widgets-2026-12-17-212501.ips", "AppleSpell-2026-12-17-1.ips", "Hand-Runner-2026.ips"):
+        (tmp_path / "reports" / name).write_text("기록", encoding="utf-8")
+    assert ios_tour.crashes(tmp_path, "pro", 0) == ["App-2026-12-17-212403.ips", "Widgets-2026-12-17-212501.ips"]
+    assert (tmp_path / "pro-App-2026-12-17-212403.ips").exists()
+    assert ios_tour.crashes(tmp_path, "se", time.time() + 60) == []  # 앞 폰에서 꺼진 것은 다시 세지 않는다
+
+
+def test_hosts_are_touched_only_on_the_runner(monkeypatch):
+    """사이트를 막는 것은 Actions 의 실행기에서만(내 PC 의 hosts 를 고치지 않는다)"""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setattr(ios_tour.subprocess, "run", lambda *a, **k: pytest.fail("명령을 돌렸다"))
+    with pytest.raises(ios_tour.Failed):
+        ios_tour.hosts(True)
+
+
+def test_hand_project():
+    """화면 밖을 누르는 손: UI 시험 대상 하나, 파일 하나. 스크립트가 시키는 일과 이름이 같다"""
+    objects = pbx((HAND / "Hand.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8"))["objects"]
+    target = next((i, o) for i, o in objects.items() if o["isa"] == "PBXNativeTarget")
+    assert target[1]["productType"] == "com.apple.product-type.bundle.ui-testing" and sum(o["isa"] == "PBXNativeTarget" for o in objects.values()) == 1
+    sources = next(o for o in objects.values() if o["isa"] == "PBXSourcesBuildPhase")
+    assert [objects[objects[f]["fileRef"]]["path"] for f in sources["files"]] == ["Hand.swift"] == [p.name for p in HAND.glob("*.swift")]
+    scheme = ET.parse(HAND / "Hand.xcodeproj" / "xcshareddata" / "xcschemes" / "Hand.xcscheme")
+    assert {e.get("BlueprintIdentifier") for e in scheme.iter("BuildableReference")} == {target[0]}
+    raw = (HAND / "Hand.swift").read_text(encoding="utf-8")
+    code, texts = swift(raw)
+    assert raw.endswith("}\n") and "\t" not in raw and all(code.count(a) == code.count(b) for a, b in ("()", "[]", "{}"))
+    script = (ROOT / "scripts" / "ios_tour.py").read_text(encoding="utf-8")
+    can = {name for names in re.findall(r"case ((?:\"\w+\"(?:, )?)+):", raw) for name in re.findall(r"\w+", names)}
+    asked = set(re.findall(r'hand\.do\("(\w+)"', script)) | set(re.findall(r'"do": "(\w+)"', script)) | {"tap"}
+    assert asked <= can | {"stop"} and "stop" in texts
+    kinds = set(re.findall(r'"(\w+)": \.\w+', raw))
+    assert set(re.findall(r'kind="(\w+)"', script)) <= kinds and '"HAND"' in raw and "TEST_RUNNER_HAND" in script
+
+
+def test_tour_workflow():
+    """열쇠 없이, 그림과 기록만 올린다. 앱은 올릴 때와 같이 지도를 빼고 짓고, 조각은 동기화한 다음 짓기 전에 넣는다"""
+    flow = FLOW.read_text(encoding="utf-8")
+    assert "permissions:\n  contents: read\n" in flow and 'branches: ["backend-ios*"]' in flow and "\n  workflow_dispatch:\n" in flow
+    assert set(re.findall(r"secrets\.(\w+)", flow)) == {"FIREBASE_WEB_CONFIG"} and "environment:" not in flow
+    assert all(u.startswith("actions/") for u in re.findall(r"uses: (\S+)", flow))
+    assert re.findall(r"          path: (.+)\n", flow) == ["${{ runner.temp }}/shots"]  # 지은 앱은 올리지 않는다(Apple 로고와 약관 7.6)
+    order = ["build_app.py --no-map", "npx cap sync ios", "ios_logo.py\n", "ios_tour.py put", 'ios_tour.py build "$RUNNER_TEMP/tour"', 'ios_tour.py run "$RUNNER_TEMP/tour" "$RUNNER_TEMP/shots"']
+    at = [flow.rindex(step) for step in order]
+    assert at == sorted(at)

@@ -82,6 +82,7 @@
 //                                  why: 사유, 이용약관 제6조의 호 1~6(짧은 글은 RESTRICT_WHY[why - 1]). 정지된 동안에는 친구 요청 보내기와 수락, 닉네임 바꾸기, 닉네임 신고가 HELD({ until, why })로 막힌다.
 //                                  제한이 없는 계정은 하루 한 번만 서버에 묻는다(store 를 주면 앱을 껐다 켜도). fresh 를 주면 바로 묻는다. 연결이 없으면 아는 대로(모르면 null).
 //                                  rename 인데 화면이 옛 닉네임을 보이고 있으면 profile() 을 다시 부른다(앱을 켜 둔 사이에 바뀐 것)
+//                                  앱에서는 꺼져 있어도 폰 알림으로 한 번 알린다(update219, 아래 '폰 알림으로도 알리기'). 그 알림이 먼저 알았으면 하루가 안 지났어도 다시 묻는다
 
 import FIREBASE from "./firebase-config.js";
 import { mergeTimetables, keepEdits, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames, mergeFriendNames,
@@ -170,6 +171,7 @@ function marked() {
 }
 function setMark(on) {
   try { if (on) globalThis.localStorage.setItem(MARK, "1"); else globalThis.localStorage.removeItem(MARK); } catch { /* 저장소가 막혀도 로그인은 된다 */ }
+  if (!on) watch(null);
 }
 /** Firebase 가 기기에 둔 로그인 사용자가 있나(firebaseLocalStorageDb 의 firebaseLocalStorage 에 'firebase:authUser:' 열쇠). 없는 저장소는 만들지 않는다 */
 async function storedUser() {
@@ -209,10 +211,11 @@ async function me() {
 }
 
 export async function ready() {
-  if (!(await wanted())) return null;
+  if (!(await wanted())) { watch(null); return null; }
   const { auth } = await load();
   if (typeof auth.authStateReady === "function") await auth.authStateReady();
-  if (!auth.currentUser) setMark(false); // 표시는 있는데 로그인 사용자가 없다(로그인해 둔 것이 풀렸거나 update115 가 빈 저장소를 보고 둔 표시): 다음부터 받지 않는다
+  if (auth.currentUser) watch(auth.currentUser);
+  else setMark(false); // 표시는 있는데 로그인 사용자가 없다(로그인해 둔 것이 풀렸거나 update115 가 빈 저장소를 보고 둔 표시): 다음부터 받지 않는다
   return userOf(auth.currentUser);
 }
 
@@ -222,13 +225,13 @@ export function onUser(cb) {
     pending.delete(attach);
     load().then(({ auth, A }) => {
       if (closed) return;
-      off = A.onAuthStateChanged(auth, (u) => { if (!u) setMark(false); cb(userOf(u)); }); // 사용자가 없으면 표시를 지운다(ready 와 같다)
+      off = A.onAuthStateChanged(auth, (u) => { if (u) watch(u); else setMark(false); cb(userOf(u)); }); // 사용자가 없으면 표시를 지운다(ready 와 같다)
     }).catch(() => cb(null));
   };
   wanted().then((yes) => {
     if (closed) return;
     if (yes) attach();
-    else { pending.add(attach); cb(null); }
+    else { pending.add(attach); watch(null); cb(null); }
   });
   return () => { closed = true; pending.delete(attach); if (off) off(); };
 }
@@ -1138,7 +1141,9 @@ function limitNow(uid) {
   if (!d) return null;
   const end = d.from.toMillis() + d.days * 86400e3;
   const rename = d.rename === true && limit.temp, hold = end > Date.now();
-  return rename || hold ? { rename, hold, why: d.why, until: hold ? new Date(end).toISOString() : null } : null;
+  if (!rename && !hold) return null;
+  if (phone()) phone().seen(Math.floor(d.from.toMillis())); // 앱에서 봤으니 폰 알림으로는 알리지 않는다
+  return { rename, hold, why: d.why, until: hold ? new Date(end).toISOString() : null };
 }
 const held = (now, cause) => err("HELD", { until: now.until, why: now.why, cause });
 
@@ -1156,7 +1161,7 @@ export async function restriction({ store = null, fresh = false } = {}) {
   const uid = await me(), seen = store && store.get(LIMIT_KEY), mine = limit.uid === uid;
   const clear = Math.max(mine && !limit.doc ? limit.at : 0, seen && seen.uid === uid ? Date.parse(seen.at) || 0 : 0); // 제한이 없는 것을 마지막으로 본 때
   const temp = shown.uid === uid && shown.nick === TEMP_NICK;
-  if (!fresh && !temp && !(mine && limit.doc) && Math.abs(Date.now() - clear) < CHECK_MS) return null;
+  if (!fresh && !temp && !(mine && limit.doc) && Math.abs(Date.now() - clear) < CHECK_MS && (phone() ? await phone().told() : 0) <= clear) return null;
   try {
     await readLimit(uid);
     if (store && !limit.doc) store.set(LIMIT_KEY, { uid, at: new Date().toISOString() });
@@ -1165,6 +1170,16 @@ export async function restriction({ store = null, fresh = false } = {}) {
     if (!e || e.code !== "OFFLINE") throw err("FAILED", { cause: e });
   }
   return limitNow(uid);
+}
+
+// 폰 알림으로도 알리기(update219, 사용자 12/17 '알림까지도', 앱만). 알림을 보내는 서버가 없어서, 앱이 꺼져 있을 때 앱의 네이티브 쪽이 본인의 restrictions/{uid} 를 하루에 한 번 읽는다
+// (안드로이드와 아이폰의 LimitNews). 로그인은 이 SDK 안에만 있으므로, 켜는 날부터 로그인한 계정의 uid 와 refresh token 을 앱에 맡긴다(TTW_APP.limit, app/src/native.js). 로그아웃했거나
+// 계정을 지웠거나 이 기기에 로그인이 없으면 null 을 넘겨 맡긴 것을 지운다(법무 12/17)
+const phone = () => (inApp() && globalThis.TTW_APP && globalThis.TTW_APP.limit) || null;
+function watch(user) {
+  if (!phone()) return;
+  const { apiKey, projectId } = conf() || {};
+  phone().watch(user && limitsOn() ? { uid: user.uid, token: user.refreshToken, key: apiKey, project: projectId } : null);
 }
 
 // ---------------------------------------------------------------- 의견 보내기(update176)

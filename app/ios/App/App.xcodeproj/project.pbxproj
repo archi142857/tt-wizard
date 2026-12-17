@@ -58,6 +58,11 @@
 		7A1D0EC32C3B4A5968778903 /* GoogleLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EC02C3B4A5968778900 /* GoogleLogin.swift */; };
 		7A1D0EC42C3B4A5968778904 /* GoogleLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EC02C3B4A5968778900 /* GoogleLogin.swift */; };
 		7A1D0EC52C3B4A5968778905 /* LoginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EC12C3B4A5968778901 /* LoginTests.swift */; };
+		7A1D0ED22C3B4A5968778912 /* CalendarPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0ED02C3B4A5968778910 /* CalendarPage.swift */; };
+		7A1D0ED32C3B4A5968778913 /* CalendarPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0ED02C3B4A5968778910 /* CalendarPage.swift */; };
+		7A1D0ED62C3B4A5968778916 /* LimitNews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0ED52C3B4A5968778915 /* LimitNews.swift */; };
+		7A1D0ED72C3B4A5968778917 /* LimitNews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0ED52C3B4A5968778915 /* LimitNews.swift */; };
+		7A1D0ED42C3B4A5968778914 /* CalendarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0ED12C3B4A5968778911 /* CalendarTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -127,6 +132,9 @@
 		7A1D0EBF2C3B4A59687788FF /* AuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthPlugin.swift; sourceTree = "<group>"; };
 		7A1D0EC02C3B4A5968778900 /* GoogleLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleLogin.swift; sourceTree = "<group>"; };
 		7A1D0EC12C3B4A5968778901 /* LoginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginTests.swift; sourceTree = "<group>"; };
+		7A1D0ED02C3B4A5968778910 /* CalendarPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarPage.swift; sourceTree = "<group>"; };
+		7A1D0ED52C3B4A5968778915 /* LimitNews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitNews.swift; sourceTree = "<group>"; };
+		7A1D0ED12C3B4A5968778911 /* CalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -182,9 +190,11 @@
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				7A1D0E602C3B4A59687788A0 /* ImagePlugin.swift */,
+				7A1D0ED02C3B4A5968778910 /* CalendarPage.swift */,
 				7A1D0E622C3B4A59687788A2 /* ShellPlugin.swift */,
 				7A1D0E742C3B4A59687788B4 /* BookNews.swift */,
 				7A1D0E752C3B4A59687788B5 /* ClassAlerts.swift */,
+				7A1D0ED52C3B4A5968778915 /* LimitNews.swift */,
 				7A1D0E762C3B4A59687788B6 /* Notifier.swift */,
 				7A1D0E772C3B4A59687788B7 /* NotifyPlugin.swift */,
 				7A1D0E782C3B4A59687788B8 /* WidgetPlugin.swift */,
@@ -234,6 +244,7 @@
 		7A1D0EB82C3B4A59687788F8 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				7A1D0ED12C3B4A5968778911 /* CalendarTests.swift */,
 				7A1D0E7E2C3B4A59687788BE /* GoldenTests.swift */,
 				7A1D0EC12C3B4A5968778901 /* LoginTests.swift */,
 				7A1D0E7F2C3B4A59687788BF /* ShotTests.swift */,
@@ -398,11 +409,13 @@
 				7A1D0E8A2C3B4A59687788CA /* WidgetStore.swift in Sources */,
 				7A1D0E8B2C3B4A59687788CB /* BookNews.swift in Sources */,
 				7A1D0E8C2C3B4A59687788CC /* ClassAlerts.swift in Sources */,
+				7A1D0ED62C3B4A5968778916 /* LimitNews.swift in Sources */,
 				7A1D0E8D2C3B4A59687788CD /* Notifier.swift in Sources */,
 				7A1D0E8E2C3B4A59687788CE /* NotifyPlugin.swift in Sources */,
 				7A1D0E8F2C3B4A59687788CF /* WidgetPlugin.swift in Sources */,
 				7A1D0EC22C3B4A5968778902 /* AuthPlugin.swift in Sources */,
 				7A1D0EC32C3B4A5968778903 /* GoogleLogin.swift in Sources */,
+				7A1D0ED22C3B4A5968778912 /* CalendarPage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -432,11 +445,14 @@
 				7A1D0E9C2C3B4A59687788DC /* WidgetTimeline.swift in Sources */,
 				7A1D0E9D2C3B4A59687788DD /* BookNews.swift in Sources */,
 				7A1D0E9E2C3B4A59687788DE /* ClassAlerts.swift in Sources */,
+				7A1D0ED72C3B4A5968778917 /* LimitNews.swift in Sources */,
+				7A1D0ED32C3B4A5968778913 /* CalendarPage.swift in Sources */,
 				7A1D0EC42C3B4A5968778904 /* GoogleLogin.swift in Sources */,
 				7A1D0E9F2C3B4A59687788DF /* Palette.swift in Sources */,
 				7A1D0EA02C3B4A59687788E0 /* WidgetSample.swift in Sources */,
 				7A1D0EA12C3B4A59687788E1 /* WidgetText.swift in Sources */,
 				7A1D0EA22C3B4A59687788E2 /* WidgetViews.swift in Sources */,
+				7A1D0ED42C3B4A5968778914 /* CalendarTests.swift in Sources */,
 				7A1D0EA32C3B4A59687788E3 /* GoldenTests.swift in Sources */,
 				7A1D0EC52C3B4A5968778905 /* LoginTests.swift in Sources */,
 				7A1D0EA42C3B4A59687788E4 /* ShotTests.swift in Sources */,

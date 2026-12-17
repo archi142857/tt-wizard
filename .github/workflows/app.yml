@@ -5,11 +5,18 @@
 # 출시용은 손으로 돌린다: 안드로이드 AAB 는 release(.github/workflows/release.yml), iOS 는 ios-release(.github/workflows/ios-release.yml, TestFlight 에 올린다).
 # web/ 화면이나 app/ 이 바뀌어 main 이나 아이폰 작업 브랜치(backend-ios…)에 올라갈 때, 그리고 Actions 화면에서 손으로(Run workflow) 돌린다.
 # 이 PC 에는 Swift 컴파일러가 없어서 아이폰 코드는 합치기 전에 브랜치에서 여기로 돌려 본다.
+# 맥은 인텔(macos-26-intel)을 쓴다: 애플 칩 맥(macos-latest)은 2026년 11월부터 GitHub 전체에서 모자라 15분을 기다리다 취소된다. 손으로 돌릴 때는 고를 수 있다.
 
 name: app
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: 아이폰 쪽을 돌릴 맥
+        type: choice
+        options: [macos-26-intel, macos-latest]
+        default: macos-26-intel
   push:
     branches: [main, "backend-ios*"]
     paths:
@@ -90,8 +97,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   ios:
-    runs-on: macos-latest
-    timeout-minutes: 45
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

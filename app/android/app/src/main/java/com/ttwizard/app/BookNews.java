@@ -82,12 +82,14 @@ final class BookNews {
     static final class Note {
         final int id;
         final String title;
-        final String text; // 없으면 ""
+        final String line; // 접힌 알림에 보일 한 줄(안드로이드는 접힌 글의 줄을 한 줄로 붙인다, update220). 없으면 ""
+        final String text; // 펼친 글. 없으면 ""
         final String url;
 
-        Note(int id, String title, String text, String url) {
+        Note(int id, String title, String line, String text, String url) {
             this.id = id;
             this.title = title;
+            this.line = line;
             this.text = text;
             this.url = url;
         }
@@ -122,16 +124,37 @@ final class BookNews {
 
     private static final String CHECK = "수업 공지도 확인해 주세요"; // 법무 11/13 ③. 디자인 129판 ③: 글 끝에 줄을 바꿔
 
-    /** 바뀐 것 하나 → 제목 */
-    static String titleOf(String name, String what) {
-        if ("빠짐".equals(what)) return name + " 분반이 수강편람에서 빠졌어요";
-        return name + " " + what + "이 바뀌었어요"; // 시간이·강의실이·시간과 강의실이
+    private static final int LINE = 24; // 바뀐 것을 한 줄에 쓰는 길이(디자인 215판: 폭 360인 폰의 접힌 알림에 드는 만큼)
+
+    /** 전에는 안 정해져 있었나(export_web.py meetings_text 의 글) */
+    private static boolean undecided(String was) {
+        return was.equals("강의실 미정") || was.equals("시간 미정");
     }
 
-    /** 바뀐 것 하나 → 글 */
-    static String textOf(String what, String now, String was, String basis) {
-        if ("빠짐".equals(what) || now.isEmpty()) return basis + "\n" + CHECK;
-        return now + (was.isEmpty() ? "" : ", 전에는 " + was) + " · " + basis + "\n" + CHECK;
+    /** 바뀐 것 하나 → 제목. 안 정해졌던 것이 정해진 것은 바뀐 것이 아니다 */
+    static String titleOf(String name, String what, String was) {
+        if ("빠짐".equals(what)) return name + " 분반이 수강편람에서 빠졌어요";
+        return name + " " + what + (undecided(was) ? "이 정해졌어요" : "이 바뀌었어요"); // 시간이, 강의실이, 시간과 강의실이
+    }
+
+    /**
+     * 바뀐 것 하나 → 글의 줄들(라이팅 12/17, 사용자 '81동 101호에서 83동 201호로'). 한 줄에 쓰기에 길면(LINE) '에서' 뒤에서 나눈다.
+     * 맨 끝 줄에는 늘 새 값이 있어서 접힌 알림에는 그 줄만 보인다. 전 값이 없거나 안 정해져 있었으면 새 값만
+     */
+    static String[] changed(String now, String was) {
+        if (was.isEmpty() || undecided(was)) return new String[] { now };
+        String from = was + "에서", to = now + toward(now);
+        return from.length() + 1 + to.length() <= LINE ? new String[] { from + " " + to } : new String[] { from, to };
+    }
+
+    /** 조사 '로'와 '으로': 읽는 대로 붙인다. 시각은 '12:00로'(열두 시로), '11:45으로'(사십오 분으로), 그 밖은 끝 글자의 받침(없거나 ㄹ 이면 '로') */
+    static String toward(String text) {
+        if (text.matches(".*:\\d\\d")) return text.endsWith(":00") ? "로" : "으로";
+        int i = text.length() - 1;
+        while (i > 0 && !Character.isLetterOrDigit(text.charAt(i))) i--; // 끝의 괄호는 읽지 않는다
+        char c = i < 0 ? ' ' : text.charAt(i);
+        if (c >= '가' && c <= '힣') return (c - '가') % 28 == 0 || (c - '가') % 28 == 8 ? "로" : "으로";
+        return "036MNmn".indexOf(c) >= 0 ? "으로" : "로"; // 영, 삼, 육, 엠, 엔
     }
 
     /**
@@ -160,7 +183,7 @@ final class BookNews {
             if (!id.matches("\\d{4}-[12SW]")) continue;
             ids.add(id);
             if (!first && !known.contains(id)) {
-                notes.add(new Note(("book:term:" + id).hashCode(), t.optString("name", id) + " 수강편람이 나왔어요", "",
+                notes.add(new Note(("book:term:" + id).hashCode(), t.optString("name", id) + " 수강편람이 나왔어요", "", "",
                     WidgetData.openUrl(ClassAlerts.OPEN_URL, id, -1)));
             }
         }
@@ -187,7 +210,13 @@ final class BookNews {
         }
         if (hits.size() == 1) {
             String[] h = hits.values().iterator().next();
-            notes.add(new Note(("book:" + h[6] + ":" + h[7] + ":" + h[5]).hashCode(), titleOf(h[0], h[1]), textOf(h[1], h[2], h[3], h[4]),
+            String line = h[4], text = h[4] + "\n" + CHECK;
+            if (!"빠짐".equals(h[1]) && !h[2].isEmpty()) {
+                String[] lines = changed(h[2], h[3]);
+                line = lines[lines.length - 1];
+                text = String.join("\n", lines) + "\n" + text;
+            }
+            notes.add(new Note(("book:" + h[6] + ":" + h[7] + ":" + h[5]).hashCode(), titleOf(h[0], h[1], h[3]), line, text,
                 WidgetData.itemUrl(ClassAlerts.OPEN_URL, h[6], h[8], h[7])));
         } else if (hits.size() > 1) {
             List<String> names = new ArrayList<>();
@@ -200,8 +229,9 @@ final class BookNews {
                     sem = h[6];
                 }
             }
-            notes.add(new Note(("book:many:" + newest).hashCode(), "담은 과목 " + hits.size() + "개가 바뀌었어요",
-                String.join(" · ", names) + " · " + basis + "\n" + CHECK, WidgetData.openUrl(ClassAlerts.OPEN_URL, sem, -1)));
+            String line = String.join(", ", names);
+            notes.add(new Note(("book:many:" + newest).hashCode(), "담은 과목 " + hits.size() + "개가 바뀌었어요", line,
+                line + "\n" + basis + "\n" + CHECK, WidgetData.openUrl(ClassAlerts.OPEN_URL, sem, -1)));
         }
         return new Result(notes, last, new ArrayList<>(known));
     }
