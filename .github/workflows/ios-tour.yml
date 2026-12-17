@@ -33,7 +33,7 @@ permissions:
 jobs:
   tour:
     runs-on: ${{ inputs.mac || 'macos-26-intel' }}
-    timeout-minutes: 300
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

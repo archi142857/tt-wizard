@@ -171,6 +171,9 @@ def test_made_up_widget_data():
         for day in term["days"]:
             assert all(0 <= x["start"] < x["end"] < 24 * 60 for x in day) and [x["start"] for x in day] == sorted(x["start"] for x in day)
     assert len(ios_tour.soon(datetime(2026, 12, 18, 22, 50))["terms"][0]["days"][4]) == 1  # 자정을 넘는 수업은 만들지 않는다
+    now = datetime(2026, 12, 18, 10, 0)
+    today, other = (ios_tour.soon(now, key)["terms"][0]["days"][4] for key in ("F11.101-001", ""))
+    assert today[0]["k"] == "F11.101-001" and today[1:] == other[1:]  # 첫 수업만 시간표에 든 과목의 열쇠다: 누르면 그 시트가 열려야 한다
 
 
 class Still:
@@ -373,8 +376,8 @@ def test_a_phone_that_did_not_wake_is_seen_last(tmp_path, monkeypatch):
     def walk(asleep):
         seen = []
 
-        def visit(tour, app, outside, cut):
-            seen.append((tour.phone, len(outside), cut))
+        def visit(tour, app, outside, cut, first):
+            seen.append((tour.phone, len(outside), cut, first))
             opened = len(seen) not in asleep
             tour.results += [("장면", True)] * opened
             return opened
@@ -382,7 +385,8 @@ def test_a_phone_that_did_not_wake_is_seen_last(tmp_path, monkeypatch):
         summary.unlink(missing_ok=True)
         code = ios_tour.run(tmp_path, tmp_path / "shots")
         return code, seen, summary.read_text(encoding="utf-8").splitlines()[2:]
-    pro, se, large = (("pro", False), len(ios_tour.OUTSIDE), True), (("se", False), 1, False), (("max", True), len(ios_tour.KOREAN), False)
+    inside = len(ios_tour.INSIDE)
+    pro, se, large = (("pro", False), len(ios_tour.OUTSIDE), True, inside), (("se", False), 1, False, inside), (("max", True), len(ios_tour.KOREAN), False, 2)
     late = "프로: 열리지 않아 맨 뒤에 한 번 더"
     fine = ["작은 폰: 장면 1/1, 오류 0개", "큰 폰: 장면 1/1, 오류 0개"]
     assert walk(()) == (0, [pro, se, large], ["프로: 장면 1/1, 오류 0개", *fine])
@@ -438,7 +442,7 @@ def test_tapped_alert_must_open_the_app(tmp_path, monkeypatch, front, how):
     """알림을 누른 뒤 앱이 앞에 있는지 본다. 띠에서 안 되면 알림 센터에서 이름으로, 그다음 자리로 누르고, 다 안 되면 장면이 안 된 것이다"""
     monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
     tour = ios_tour.Tour(Still(), None, Finger(tmp_path, front), tmp_path / "out")
-    monkeypatch.setattr(tour, "js", lambda code, wait=20: {"name": "view-mine", "size": 0, "view": 0, "inset": 0, "theme": "", "flaws": []})
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: "item-sheet" if code == "return T.name();" else {"name": "item-sheet", "size": 0, "view": 0, "inset": 0, "theme": "", "flaws": []})
     if how == "":
         with pytest.raises(ios_tour.Failed, match="앱이 열리지 않는다.앱이 꺼져 있다"):
             ios_tour.banner(tour)
@@ -501,3 +505,58 @@ def test_tour_workflow():
     order = ["build_app.py --no-map", "npx cap sync ios", "ios_logo.py\n", "ios_tour.py put", 'ios_tour.py build "$RUNNER_TEMP/tour"', 'ios_tour.py run "$RUNNER_TEMP/tour" "$RUNNER_TEMP/shots"']
     at = [flow.rindex(step) for step in order]
     assert at == sorted(at)
+
+
+class Fingers:
+    """시킨 일을 적어 두고, answer 가 준 답을 돌려주는 가짜 손"""
+
+    def __init__(self, answer):
+        self.answer, self.done = answer, []
+
+    def do(self, what: str, names: list | None = None, **more) -> dict:
+        self.done.append((what, (names or [""])[0], more.get("seconds")))
+        return self.answer(what, names or [], self.done)
+
+
+def test_home_screen_edit_is_tried_longer_then_from_the_icon_menu(tmp_path, monkeypatch):
+    """느린 맥에서는 빈 자리를 2.5초 눌러도 편집이 안 열린다(12/18). 더 길게 눌러 보고, 그래도 안 되면 아이콘의 메뉴에서 연다"""
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+    second = Fingers(lambda what, names, done: {"ok": what == "point" or sum(1 for d in done if d[0] == "point") >= 2})
+    ios_tour.edit_home(ios_tour.Tour(Still(), None, second, tmp_path / "a"), [201, 629])
+    assert [d for d in second.done if d[0] != "find"] == [("point", "", 2.5), ("point", "", 6)]
+    never = Fingers(lambda what, names, done: {"ok": False, "why": "없다"})
+    ios_tour.edit_home(ios_tour.Tour(Still(), None, never, tmp_path / "b"), [201, 629])
+    assert [d for d in never.done if d[0] != "find"] == [("point", "", 2.5), ("point", "", 6), ("point", "", 12), ("press", "Settings", 3), ("tap", "Edit Home Screen", None)]
+
+
+def test_the_alert_must_open_its_course(tmp_path, monkeypatch):
+    """알림을 눌러 앱이 앞에 와도 그 과목의 시트가 아니면 안 된 것으로 적는다"""
+    tour = ios_tour.Tour(Still(), ios_tour.Page(tmp_path / "room" / "job.js"), None, tmp_path / "out")
+    monkeypatch.setattr(tour, "alive", lambda: None)
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: "대학 글쓰기 1")
+    for name in ("item-sheet", "view-mine"):
+        monkeypatch.setattr(tour, "name", lambda name=name: name)
+        tour.scene(name, ios_tour.landed)
+    assert tour.results == [("item-sheet", True), ("view-mine", False)]
+
+
+def test_the_korean_phone_sees_the_system_windows_first(tmp_path, monkeypatch):
+    """시간이 모자라도 시스템 창의 글을 보게, 한국어 폰은 시간표를 만든 다음 화면 밖부터 보고 나머지 화면 안은 그 뒤에 본다"""
+    seen = []
+    scene = lambda name: (name, lambda t: seen.append(name))  # noqa: E731
+    monkeypatch.setattr(ios_tour, "INSIDE", tuple(map(scene, ("켜기", "만들기", "다크"))))
+
+    class Ready:
+        start = staticmethod(lambda phone: True)
+        stop = staticmethod(lambda: None)
+
+    class Phone(Still):
+        korean = False
+        boot = install = close = staticmethod(lambda *a: None)
+    tour = ios_tour.Tour(Phone(), ios_tour.Page(tmp_path / "room" / "job.js"), Ready(), tmp_path / "out")
+    monkeypatch.setattr(tour, "open", lambda wait=60: {})
+    assert ios_tour.visit(tour, tmp_path, (scene("권한 창"), scene("공유 창")), cut=False, first=2)
+    assert seen == ["켜기", "만들기", "권한 창", "공유 창", "다크"]
+    seen.clear()
+    assert ios_tour.visit(tour, tmp_path, (scene("키보드"),), cut=False)
+    assert seen == ["켜기", "만들기", "다크", "키보드"]

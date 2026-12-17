@@ -355,6 +355,7 @@ class Tour:
         self.cut = 0  # 일부러 인터넷을 끊은 장면에서 난 오류의 수
         self.calm = False  # 손이 누르는 동안 눈 내리는 것을 멈춘다: 끝나지 않는 애니메이션이 있으면 UI 시험이 누를 때마다 멎기를 한참 기다린다
         self.end = time.monotonic() + minutes * 60 * SLOW
+        self.launched = self.due = None  # 앱을 연 때, 걸어 둔 알림이 올 때
         out.mkdir(parents=True, exist_ok=True)
 
     def say(self, text: str) -> None:
@@ -367,6 +368,7 @@ class Tour:
         """앱을 (다시) 연다"""
         while not self.page.inbox.empty():
             self.page.inbox.get_nowait()
+        self.launched = time.time()
         self.phone.launch(self.page.feed, self.out / f"{self.phone.short}-console.txt")
         hello = self.page.hear(("hello",), "page", wait)[1]
         if self.calm:
@@ -464,10 +466,21 @@ class Tour:
 
 
 # ---------------------------------------------------------------- 장면: 화면 안
+PAINT = "performance.getEntriesByName('first-contentful-paint')[0]"  # 화면이 처음 글이나 그림을 그린 때
+
+
+def drawn(t: Tour) -> None:
+    """첫 화면이 그려지기를 기다린다. 그전에 찍으면 시작 색만 있다(12/17, 12/18). 기다려도 모르면 그냥 간다"""
+    t.js(f"await T.until(() => {PAINT} && T.inset()[0] > 0, 10000, '그리기').catch(() => 0); return true;", 16)
+
+
 def first_run(t: Tour) -> None:
     t.until("T.name() === 'view-tour'", 40, "처음 안내")
+    drawn(t)
     rest(0.6)
     t.shot("tour", "처음 안내")
+    began, first = t.js(f"const p = {PAINT}; return [performance.timeOrigin / 1000, p ? p.startTime / 1000 : 0];")
+    t.say(f"      앱을 열고 {began - t.launched:.1f}초 뒤에 화면을 읽기 시작, 그 뒤 첫 글과 그림까지 " + (f"{first:.1f}초" if first else "모름"))
     for _ in range(9):
         t.click("#tour-next", pause=0.7)
         if t.name() != "view-tour":
@@ -597,8 +610,8 @@ def keyboard(t: Tour) -> None:
         t.shot(f"keys-{tab}-gone", "키보드가 내려간 뒤")
 
 
-def soon(now: datetime) -> dict:
-    """오늘 곧 시작하는 수업이 든 위젯 자료(지어낸 것). 앱이 넘기는 것과 같은 꼴이다(web/js/timetables.js 의 widgetData)"""
+def soon(now: datetime, key: str = "") -> dict:
+    """오늘 곧 시작하는 수업이 든 위젯 자료(지어낸 것). 앱이 넘기는 것과 같은 꼴이다(web/js/timetables.js 의 widgetData). key 는 첫 수업의 열쇠: 시간표에 든 과목의 것이면 알림이나 위젯을 눌렀을 때 그 과목의 시트가 열린다"""
     minute = now.hour * 60 + now.minute
 
     def lesson(name: str, place: str, building: str, start: int, long: int, color: int, walk: int, origin: str, tree: str) -> dict:
@@ -606,6 +619,8 @@ def soon(now: datetime) -> dict:
 
     first = minute + 11
     today = [lesson("생명과학 1", "26동 104호", "26", first, 50, 1, 8, "home", "star")]
+    if key:
+        today[0]["k"] = key
     if first + 160 < 24 * 60:
         today.append({**lesson("대학 글쓰기 1", "1동 303호", "1", first + 75, 75, 0, 11, "class", "leaf-1"), "back": 11})
     other = [lesson("통계학", "25동 110호", "25", 630, 75, 3, 12, "home", "trunk"), {**lesson("경제원론 1", "83동 305호", "83", 840, 75, 4, 9, "class", "leaf-6"), "back": 13}]
@@ -613,6 +628,24 @@ def soon(now: datetime) -> dict:
     day = lambda n: (now + timedelta(days=n)).strftime("%Y-%m-%d")  # noqa: E731
     term = {"sem": "2026-2", "id": "tour", "label": "2026년 2학기", "title": "시험 시간표", "from": day(-90), "to": day(30), "start": day(-90), "end": day(25), "skip": [], "untimed": 0, "days": days}
     return {"v": 1, "colors": "item", "home": "gate", "scheme": "system", "themeOff": "", "terms": [term]}
+
+
+def arm(t: Tour) -> None:
+    """곧 시작하는 수업의 알림을 건다. 수업은 지어낸 것이지만 열쇠는 시간표에 든 과목의 것이라, 누르면 그 과목의 시트가 열려야 한다"""
+    t.tab("mine")
+    key, title = t.js("const b = T.find('#view-mine [data-item]'); return b ? [b.dataset.item, T.label(b).slice(0, 40)] : ['', ''];")
+    t.due = datetime.now() + timedelta(minutes=3)  # 수업 11분 뒤, 걷기 8분: 출발할 때는 3분 뒤다
+    data = soon(datetime.now(), key)
+    t.say(f"      누르면 열릴 과목: {title or '없음'}({key})")
+    t.say("      건 값 " + json.dumps(t.js(f"const ok = await TTW_APP.updateWidgets({json.dumps(data, ensure_ascii=False)}); const s = await TTW_APP.notify.set({{ classOn: true, lead: 0, bookOn: true }}); return [ok, s];", 40), ensure_ascii=False))
+
+
+def landed(t: Tour) -> None:
+    """알림을 눌러 연 앱이 그 과목의 시트를 띄웠나"""
+    name = t.name()
+    t.say(f"      열린 것: {name} " + json.dumps(t.js("return T.label(T.front() === document ? document.body : T.front()).slice(0, 80);"), ensure_ascii=False))
+    if name != "item-sheet":
+        raise Failed("앱은 열렸는데 그 과목의 시트가 안 떴다")
 
 
 def alerts(t: Tour) -> None:
@@ -625,51 +658,57 @@ def alerts(t: Tour) -> None:
         t.tap(["Allow", "허용"], wait=10)
         rest(1.0)
         t.say("      권한 뒤 " + json.dumps(t.js("return await T.until(() => window.tourAsked, 8000, '권한 답');"), ensure_ascii=False))
-    t.due = datetime.now() + timedelta(minutes=3)  # 수업 11분 뒤, 걷기 8분: 출발할 때는 3분 뒤다
-    data = soon(datetime.now())
-    t.say("      건 값 " + json.dumps(t.js(f"const ok = await TTW_APP.updateWidgets({json.dumps(data, ensure_ascii=False)}); const s = await TTW_APP.notify.set({{ classOn: true, lead: 0, bookOn: true }}); return [ok, s];"), ensure_ascii=False))
+    arm(t)
     t.say("      앱 그룹 " + (t.phone.groups() or "없음"))
     began = time.monotonic()
     t.say(f"      위젯의 지도 그림 {t.js('return await TTW_APP.drawWidgetMaps();', 60)}장, {time.monotonic() - began:.0f}초")
 
 
-def banner(t: Tour) -> None:
-    """홈 화면에서 기다리며 수업 알림이 오는지, 누르면 앱이 열리는지 본다. 띠를 놓치면 알림 센터에서 누른다"""
-    t.hand.do("home")
-    due = getattr(t, "due", datetime.now())
+BANNER = {"in": "home", "kind": "", "part": True}  # 알림 띠를 찾는 법
+TITLES = [" 출발, ", "NotificationShortLookView"]  # 제목 '10:18 출발, 10:30 생명과학 1'
+
+
+def catch(t: Tour) -> bool:
+    """홈 화면에서 기다리다가 알림의 띠가 오면 누른다"""
+    due = t.due or datetime.now()
     t.say(f"      알림이 올 때 {due:%H:%M} 무렵, 지금 {datetime.now():%H:%M:%S}")
-    names = [" 출발, ", "NotificationShortLookView"]  # 제목 '10:18 출발, 10:30 생명과학 1'
-    more = {"in": "home", "kind": "", "part": True}
     end = time.monotonic() + max(20, (due - datetime.now()).total_seconds() + 100)
-    seen: dict = {}
-    while time.monotonic() < end and not seen.get("ok"):
-        seen = t.hand.do("tap", names, **more, wait=2, shot="banner.png")  # 몇 초면 사라져서 손이 찾자마자 찍고 누른다
-    if seen.get("ok"):
-        t.say(f"      알림이 옴 {datetime.now():%H:%M:%S} {seen.get('label')!r} {seen.get('frame')}")
-        t.keep(t.hand.room / "banner.png", "banner", "수업 알림")
+    while time.monotonic() < end:
+        seen = t.hand.do("tap", TITLES, **BANNER, wait=2, shot="banner.png")  # 몇 초면 사라져서 손이 찾자마자 찍고 누른다
+        if seen.get("ok"):
+            t.say(f"      알림이 옴 {datetime.now():%H:%M:%S} {seen.get('label')!r} {seen.get('frame')}")
+            t.keep(t.hand.room / "banner.png", "banner", "수업 알림")
+            return True
+    return False
+
+
+def banner(t: Tour) -> None:
+    """수업 알림이 제때 오는지, 누르면 앱이 그 과목으로 열리는지 본다. 띠를 놓치면 알림 센터에서 누른다"""
+    t.hand.do("home")
+    if catch(t):
         rest(3)
         if t.front():
             t.shot("banner-open", "알림을 눌러 연 앱")
-            return
+            return landed(t)
         t.shot("banner-missed", "띠를 눌렀는데 앱이 안 열림", look=False)
     for way in ("tap", "point"):  # 손 탓인지 앱 탓인지: 알림 센터에서 이름으로, 그래도 안 되면 그 자리를
         t.hand.do("point", **{"in": "home", "at": [200, 2], "to": [200, 700], "seconds": 0.05})
         rest(1.5)
         t.shot(f"center-{way}", "알림 센터", look=False)
         t.tree(f"center-{way}")
-        spot = t.hand.do("find", names[:1], **more, wait=4)
+        spot = t.hand.do("find", TITLES[:1], **BANNER, wait=4)
         if not spot.get("ok"):
             raise Failed("수업 알림이 보이지 않았다")
         x, y, w, h = spot["frame"]
         if way == "tap":
-            t.hand.do("tap", names[:1], **more, wait=4)
+            t.hand.do("tap", TITLES[:1], **BANNER, wait=4)
         else:
             t.hand.do("point", **{"in": "home", "at": [x + w / 2, y + h / 2], "seconds": 0})
         rest(3)
         t.say(f"      알림 센터에서 누름({way}) {spot.get('label')!r} {spot['frame']}: 앱이 " + ("앞에 옴" if t.front() else "안 열림"))
         if t.front():
             t.shot("center-open", "알림 센터에서 눌러 연 앱")
-            return
+            return landed(t)
         t.hand.do("home")
         rest(1.5)
     raise Failed("알림을 눌러도 앱이 열리지 않는다" + ("(앱이 꺼져 있다)" if t.phone.gone() else ""))
@@ -677,17 +716,31 @@ def banner(t: Tour) -> None:
 
 GALLERY = ("next", "today", "today-large", "week", "map", "map-large")  # 위젯 고르는 화면의 차례(Widgets.swift 의 묶음과 크기)
 PLACED = (("next", 0), ("today", 1), ("map", 4), ("week", 3))  # 홈 화면에 놓아 볼 것
+EDIT = ["Edit", "편집"]  # 홈 화면을 편집하는 중에 왼쪽 위에 보이는 단추
+
+
+def edit_home(t: Tour, spot: list[float]) -> None:
+    """홈 화면 편집을 연다. 빈 자리를 길게 누르면 되는데, 인텔 맥에서는 2.5초를 눌러도 안 열렸다(12/18). 더 길게 눌러 보고, 그래도 안 되면 아이콘의 메뉴에서 연다"""
+    for seconds in (2.5, 6, 12):
+        t.hand.do("point", **{"in": "home", "at": spot, "seconds": seconds})
+        rest(1.5)
+        if t.hand.do("find", EDIT, **{"in": "home", "kind": "button"}, wait=3).get("ok"):
+            return
+        t.say(f"      빈 자리를 {seconds:g}초 눌렀는데 편집이 안 열림")
+    t.tap(["Settings", "설정"], kind="icon", do="press", wait=5, seconds=3)
+    rest(1.0)
+    t.shot("icon-menu", "아이콘을 길게 눌렀을 때의 메뉴", look=False)
+    t.tap(["Edit Home Screen", "홈 화면 편집"], wait=4)
+    rest(1.5)
 
 
 def gallery(t: Tour, spot: list[float], first: bool) -> None:
     """위젯 고르는 화면을 열고 우리 앱을 찾는다. 이미 편집하는 중이면 길게 누르지 않는다"""
     if first:
-        t.hand.do("point", **{"in": "home", "at": spot, "seconds": 2.5})
-        rest(1.5)
+        edit_home(t, spot)
         t.shot("home-edit", "홈 화면 편집", look=False)
         t.tree("home-edit")
-        t.tap(["Edit Home Screen", "홈 화면 편집"], wait=1)  # 아이콘을 눌렀으면 메뉴에 이 줄이 있다
-    if not t.tap(["Edit", "편집"], wait=4).get("ok"):
+    if not t.tap(EDIT, wait=4).get("ok"):
         raise Failed("홈 화면 편집이 열리지 않았다")
     rest(0.8)
     if not t.tap(["Add Widget", "위젯 추가"], wait=5).get("ok"):
@@ -761,6 +814,28 @@ def widget_tap(t: Tour) -> None:
         raise Failed("놓은 위젯을 찾지 못했다")
     rest(3.5)
     t.shot("widget-open", "위젯을 눌러 연 앱", look=False)
+
+
+def cold(t: Tour) -> None:
+    """꺼진 앱을 알림으로 연다: 알림을 걸고 앱을 끈 다음 온 알림을 누르면, 앱이 처음부터 켜지면서 그 과목의 시트를 띄워야 한다. 이렇게 켜진 앱의 출력은 받지 못해서 그림과 나무로 본다"""
+    t.open()
+    arm(t)
+    rest(1.0)
+    t.hand.do("quit")
+    t.phone.leave()
+    t.hand.do("home")
+    t.say("      앱이 " + ("아직 앞에 있다" if t.front() else "꺼짐"))
+    if not catch(t):
+        raise Failed("앱이 꺼진 동안 알림이 오지 않았다")
+    sheet = t.hand.do("find", ["수강편람"], **{"in": "app", "kind": "", "part": True}, wait=20)  # 과목 시트에만 있는 글
+    rest(1.0)
+    t.shot("cold-open", "꺼진 앱을 알림으로 연 뒤", look=False)
+    t.tree("cold-open", "app")
+    if not t.front():
+        raise Failed("알림을 눌러도 꺼진 앱이 켜지지 않는다")
+    t.say("      그 과목의 시트: " + ("떴다" if sheet.get("ok") else "안 보임"))
+    if not sheet.get("ok"):
+        raise Failed("꺼진 앱은 켜졌는데 그 과목의 시트가 안 떴다")
 
 
 def share_out(t: Tour) -> None:
@@ -875,7 +950,7 @@ def fresh_offline(t: Tour, app: Path) -> None:
         t.phone.install(app)
         t.open()
         t.until("T.name() === 'view-tour'", 30, "처음 안내")
-        t.until("T.inset()[0] > 0", 10, "첫 화면이 그려지기")  # 그리기 전에는 여백이 0 이고 그림에 시작 색만 있다(12/17)
+        drawn(t)
         rest(1.0)
         t.shot("off-first", "인터넷 없이 처음 켠 앱")
         t.js("window.tourMap = null; fetch('data/basemap.json').then((r) => r.text()).then((x) => { window.tourMap = x.length; }); return true;")
@@ -897,7 +972,7 @@ def hosts(block: bool) -> None:
 
 
 INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark))
-OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("눕히기와 뒤로 밀기", turned),
+OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("꺼진 앱을 알림으로 열기", cold), ("공유 창", share_out), ("눕히기와 뒤로 밀기", turned),
            ("캘린더에 넣는 길", calendar))
 KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", widgets), ("공유 창", share_out), ("캘린더에 넣는 길", calendar))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글
 
@@ -910,8 +985,8 @@ def crashes(out: Path, short: str, since: float) -> list[str]:
     return [p.name for p in made]
 
 
-def visit(t: Tour, app: Path, outside: tuple, cut: bool) -> bool:
-    """폰 하나: 켜고, 앱을 깔고, 장면을 돈다. 앱이 열렸으면 참. cut 이면 사이트를 막고도 켜 본다"""
+def visit(t: Tour, app: Path, outside: tuple, cut: bool, first: int = len(INSIDE)) -> bool:
+    """폰 하나: 켜고, 앱을 깔고, 장면을 돈다. 앱이 열렸으면 참. 화면 안의 장면을 first 개 돈 다음 화면 밖을 보고, 나머지 화면 안은 그 뒤에 본다. cut 이면 사이트를 막고도 켜 본다"""
     opened, since = False, time.time()
     try:
         t.phone.boot()
@@ -921,7 +996,7 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool) -> bool:
             t.say(f"폰의 말: {t.phone.language()}")
         t.say(f"앱이 열림: {t.open(120)}")
         opened = True
-        for title, scene in INSIDE:
+        for title, scene in INSIDE[:first]:
             t.scene(title, scene)
         if outside:
             ready = t.hand.start(t.phone)
@@ -936,6 +1011,8 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool) -> bool:
                 t.scene(title, scene)
             t.calm = False
             t.hand.stop()
+        for title, scene in INSIDE[first:]:
+            t.scene(title, scene)
         if cut:
             t.scene("끊긴 채 켜기", offline, cut=True)
             t.scene("인터넷 없이 처음 켜기", lambda x: fresh_offline(x, app), cut=True)
@@ -962,9 +1039,9 @@ def run(built: Path, out: Path) -> int:
     for i, short, name, kind, again in todo:
         page = Page(ROOM / "page" / "job.js")
         hand = Hand(ROOM / "hand", built, out / f"{short}-hand.txt")
-        t = Tour(Phone(short, name, kind, runtime, korean=i == 2), page, hand, out, minutes=(40, 14, 24)[i])
+        t = Tour(Phone(short, name, kind, runtime, korean=i == 2), page, hand, out, minutes=(60, 16, 45)[i])
         t.say(f"==== {name} ({short})" + (" 한국어" if i == 2 else ""))
-        seen = visit(t, app, (OUTSIDE, OUTSIDE[:1], KOREAN)[i], cut=i == 0)  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만
+        seen = visit(t, app, (OUTSIDE, OUTSIDE[:1], KOREAN)[i], cut=i == 0, first=2 if i == 2 else len(INSIDE))  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만. 한국어 폰은 시간표를 만든 다음 화면 밖부터
         opened += seen
         if again and not seen:  # 막 켠 맥에서는 첫 폰이 7분이 지나도 안 켜질 때가 있다(12/18 넷째). 다른 폰을 본 뒤 새 폰으로 한 번 더
             todo.append((i, short, name, kind, False))
