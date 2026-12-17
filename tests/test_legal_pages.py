@@ -317,8 +317,9 @@ def test_terms_and_delete_account_pages():
     assert terms.count("<ol>") == 2 and '<a href="../privacy/">개인정보 처리방침</a>' in terms  # 제2조 정의·제6조 금지 행위는 번호 목록
     page = (ROOT / "web" / "delete-account" / "index.html").read_text(encoding="utf-8")
     steps = re.search(r"<ol>(.*?)</ol>", page, flags=re.S).group(1)
-    assert steps.count("<li>") == 2 and "‘계정 삭제’(또는 ‘계정’ → ‘계정 삭제’)" in steps and "확인 창에서 ‘삭제’를 누릅니다" in steps  # 앱 안 길은 번호 목록(디자인 134판)
-    assert "‘이 기기의 시간표도 삭제’를 켭니다" in steps and "지우기" not in page  # 버튼 이름 '삭제'(사용자 11/23)
+    assert steps.count("<li>") == 3 and "‘계정 삭제’(또는 ‘계정’ → ‘계정 삭제’)" in steps and "확인 창에서 ‘삭제’를 누릅니다" in steps  # 앱 안 길은 번호 목록(디자인 134판)
+    assert "먼저 ‘이 기기의 시간표도 삭제’를 켭니다" in steps and "지우기" not in page  # 버튼 이름 '삭제'(사용자 11/23)
+    assert "로그인하지 않고 창을 닫으면 계정이 삭제되지 않습니다." in steps.split("<li>")[3]  # 지우기 전에 다시 로그인(update202, 글은 update211)
     ask = "mailto:sanger.lee138@gmail.com?subject=TT%20Wizard%20%EA%B3%84%EC%A0%95%20%EC%82%AD%EC%A0%9C%20%EC%9A%94%EC%B2%AD"  # 'TT Wizard 계정 삭제 요청'
     assert page.count(f'href="{ask}"') == 1 and "요청을 받은 날부터 10일 이내에 삭제하고 그 결과를 알려 드립니다" in page
     assert '<p>문의: <a href="mailto:sanger.lee138@gmail.com?subject=TT%20Wizard%20%EB%AC%B8%EC%9D%98">' in page  # 끝의 문의 줄은 따로 문단, 제목은 문의
