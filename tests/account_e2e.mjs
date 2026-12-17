@@ -56,6 +56,12 @@ const A = out.userA.uid;
 out.statusBefore = account.syncStatus(phoneA);
 out.syncA = await account.sync(phoneA);
 out.statusAfter = account.syncStatus(phoneA);
+// 시간표를 올리면 rev 의 서버 시각이 updated 와 같다(sync.js syncToken, update200): 그래야 올린 기기가 제가 쓴 것인지 다시 읽지 않고 안다
+{
+  const { fields } = await (await fetch(`${base}/users/${A}`, { headers: { Authorization: "Bearer owner" } })).json(), rev = fields.rev.mapValue.fields;
+  assert.equal(rev.at.timestampValue, fields.updated.timestampValue);
+  assert.equal(phoneA.get("syncSeen").token, `r:${rev.id.stringValue}`);
+}
 out.lastSaved = phoneA.get("syncLast");
 out.nickA = await account.setNick("영표");
 const tagA = out.nickA.tag;
@@ -77,8 +83,10 @@ out.missing = [];
 for (const text of [tagA, `#${tagA}`, `딴이름#${tagA}`, `영표#${unused}`, "영표#012345", "없는사람#0000"]) out.missing.push(await no(account.request(text)));
 out.missingFind = [await no(account.find(tagA)), await no(account.find(`딴이름#${tagA}`))];
 as("google-a", "yp@snu.ac.kr");
+out.newsA = [await account.friendNews()]; // 켤 때 보는 것: 친구 기능을 켰는지와 받은 요청 수(update200)
 out.beforeA = await account.friends();
 await account.accept(out.beforeA.incoming[0].uid);
+out.newsA.push(await account.friendNews());
 out.afterA = await account.friends();
 out.publishA = await account.sync(phoneA); // 닉네임이 있어 친구 사본도 올린다
 as("google-b", "friend@gmail.com");
@@ -334,6 +342,7 @@ assert.equal(out.self, "SELF");
 assert.deepEqual(out.missing, Array(6).fill("NOT_FOUND"));
 assert.deepEqual(out.missingFind, ["NOT_FOUND", "NOT_FOUND"]);
 assert.deepEqual(out.beforeA.incoming.map((x) => x.nick), ["친구"]);
+assert.deepEqual(out.newsA.map((x) => [x.profile.nick, x.incoming]), [["영표", 1], ["영표", 0]]);
 assert.deepEqual(out.afterA.friends.map((x) => x.nick), ["친구"]);
 const view = out.friendView.find((t) => t.sem === "2026-2");
 assert.ok(view, "친구 사본");
