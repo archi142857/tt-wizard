@@ -427,6 +427,10 @@ export async function cancelSignUp() {
   return { removed };
 }
 
+const LOCK_MS = 4e3; // 로그아웃이 관리자 시간 닫기를 기다리는 가장 긴 시간
+/** p 가 끝날 때까지, 길어도 ms 까지만 기다린다 */
+const within = (ms, p) => new Promise((done) => { const timer = setTimeout(done, ms), end = () => { clearTimeout(timer); done(); }; p.then(end, end); });
+
 export async function signOut() {
   leaves += 1;
   setMark(false);
@@ -435,8 +439,9 @@ export async function signOut() {
   appleCode = null;
   if (!fb) return; // SDK 를 받은 적이 없다: 로그인한 적도 없다
   const { auth, A, db, F } = await load();
-  // 웹 관리자 화면을 열어 둔 채 로그아웃하면 같은 기기의 다음 사람이 쓰지 못하게 관리자 시간을 먼저 닫는다(update140, 규칙의 '잠그기')
-  if (!inApp() && auth.currentUser) await lockAdmin(auth.currentUser.uid, db, F).catch(() => {});
+  // 웹 관리자 화면을 열어 둔 채 로그아웃하면 같은 기기의 다음 사람이 쓰지 못하게 관리자 시간을 먼저 닫는다(update140, 규칙의 '잠그기').
+  // 서버가 답하지 않으면 더 기다리지 않고 나간다: 로그인이 없으면 그 시간도 쓸 수 없고, 30분이 지나면 저절로 끝난다
+  if (!inApp() && auth.currentUser) await within(LOCK_MS, lockAdmin(auth.currentUser.uid, db, F));
   await A.signOut(auth);
   if (inApp() && globalThis.TTW_APP && typeof globalThis.TTW_APP.googleSignOut === "function") globalThis.TTW_APP.googleSignOut();
 }

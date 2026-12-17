@@ -269,4 +269,13 @@ net.before = async (op) => {
   gone.push(code(account.sync(A)));
 };
 out.goneWhile = [await code(account.sync(A)), ...(await Promise.all(gone)), [...docs.keys()].filter((k) => /(^|\/)me(\/|$)/.test(k)), account.syncStatus().state];
+
+// 17. 로그아웃: 관리자 시간을 닫으려고 읽는 것에 서버가 답하지 않는다. 기다리는 시간은 줄여서 본다
+await start();
+net.before = (op, path) => (path.startsWith("adminSessions/") ? new Promise(() => {}) : null);
+const timeout = globalThis.setTimeout, waits = [];
+globalThis.setTimeout = (f, ms, ...a) => { waits.push(ms); return timeout(f, Math.min(ms, 5), ...a); };
+out.stuckLeave = [await code(account.signOut()), auth.currentUser, waits];
+globalThis.setTimeout = timeout;
+net.before = null;
 console.log(JSON.stringify(out));

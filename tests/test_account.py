@@ -154,7 +154,7 @@ def test_account_module_surface():
     # 관리자 일은 웹에만 있는 admin-core.js 로 옮겼다(앱 묶음에 들어가지 않게, update140). 로그아웃하면 관리자 시간을 먼저 닫는다
     for name in ("adminSetTag", "listReports", "closeReport", "adminOrphans", "adminCleanOrphans"):
         assert f"export async function {name}" not in js, name
-    assert "if (!inApp() && auth.currentUser) await lockAdmin(auth.currentUser.uid, db, F)" in js
+    assert "if (!inApp() && auth.currentUser) await within(LOCK_MS, lockAdmin(auth.currentUser.uid, db, F))" in js
     assert re.search(r'SDK_URL = "https://www\.gstatic\.com/firebasejs/\d+\.\d+\.\d+"', js)  # 판을 고정
     assert 'import FIREBASE from "./firebase-config.js"' in js
     assert (ROOT / "web" / "js" / "firebase-config.js").read_text(encoding="utf-8").rstrip().endswith("export default null;")  # 저장소에는 값이 없다
@@ -693,6 +693,8 @@ def test_reads_sync():
     assert r["bSeen"] is None and r["gonePendingBefore"] is False and r["gone"] == ["JOINING", "idle", []] and r["gonePending"] is True and r["rejoined"] is True
     # 올라갔는데 답을 못 받았어도 올라간 것을 알아보고, 그 시간표를 지우면 지워진 채다
     assert r["lost"] == ["ok", "답을 늦게 받음", "OFFLINE", "답을 못 받음", None, None, []]
+    # 관리자 시간을 닫는 데 서버가 답하지 않아도 로그아웃은 끝난다(4초까지만 기다린다)
+    assert r["stuckLeave"] == ["ok", None, [4000]]
     # 탭 둘이나 한 화면에서 두 번이 겹치면 차례로: 올리는 것은 한 번(읽기 둘에 다음 것의 하나)이다. 자물쇠를 못 얻어도 맞추고, 하다가 난 오류를 자물쇠 탓으로 다시 하지 않는다
     assert r["tabs"] == [[3, 2], "탭에서", [3, 2], "한 화면에서 두 번", "자물쇠 없이", "OFFLINE", 1]
     # 맞추는 사이에 로그아웃하고 이 기기의 시간표를 지웠다: 그 맞추기는 아무것도 적지 않고 멈추고, 다시 로그인하면 서버 것이 다 온다(서버에서 지워진 것이 없다)
