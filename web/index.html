@@ -740,7 +740,8 @@
 </div>
 
 <!-- 알림(디자인 129판 Notifications, 스토어 앱만, 처리방침 11/27 판 뒤): 정보 첫 카드 '알림' › 이 여는 정보 안의 하위 화면(상단 바 뒤로·알림, 탭 막대 있음).
-     카드(권한이 꺼졌으면 맨 위 폰 알림 권한, 수업 알림·알림 시각, 편람 알림)는 app.js(renderNotify)가 채운다. 아래 한 줄은 안드로이드의 글이고 아이폰에서는 app.js 가 바꿔 적는다 -->
+     카드(권한이 꺼졌으면 맨 위 폰 알림 권한, 수업 알림·알림 시각·제때 알리기, 편람 알림)는 app.js(renderNotify)가 채운다. 아래 한 줄은 안드로이드 11 이하의 글이고(12 이상에는 이 줄이 없다)
+     아이폰에서는 app.js 가 바꿔 적는다 -->
 <div id="view-notify" class="view" hidden>
   <header class="topbar">
     <button type="button" class="icon-btn back" aria-label="뒤로" data-back><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
