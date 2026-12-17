@@ -61,9 +61,18 @@ const fsM = {
       commit: async () => { for (const f of ops) await f(); },
     };
   },
+  runTransaction: async (db, run) => { // 여기서는 겹치는 쓰기가 없다: 읽고 나서 모은 것을 한 번에 쓴다(겹치는 것은 reads_sync_runner.mjs)
+    const b = fsM.writeBatch(), r = await run({ get: fsM.getDocFromServer, set: b.set, delete: b.delete });
+    await b.commit();
+    return r;
+  },
   serverTimestamp: () => TS,
 };
 account.configure({ sdk: { app: { initializeApp: () => ({}) }, auth: authM, firestore: fsM }, config: { apiKey: "k", projectId: "p" }, connect: async () => {} });
+const realNow = Date.now;
+let skew = 0;
+Date.now = () => realNow() + skew;
+const minute = () => { skew += 61e3; }; // 남의 프로필은 1분 동안 다시 읽지 않는다(update200): 친구가 바꾼 것을 보려면 1분이 지나야 한다
 const memStore = () => { const m = new Map(); return { get: (k) => (m.has(k) ? m.get(k) : null), set: (k, v) => m.set(k, v), keys: () => [...m.keys()], remove: (k) => m.delete(k), raw: m }; };
 const code = (p) => p.then(() => "ok", (e) => e.code || String(e));
 const out = {};
@@ -111,6 +120,10 @@ out.serverNames = [...docs.values()].some((d) => d && typeof d === "object" && "
 
 // 5. 친구가 닉네임을 바꾸면 붙인 이름을 버리고 친구 닉네임으로(사용자 12/2), 기기에서도 지운다
 docs.set("profiles/f1", { nick: "철수2", tag: "111111" });
+out.remembered = (await account.friends({ store })).friends.find((r) => r.uid === "f1").nick; // 방금 읽은 것은 1분 동안 그대로
+store.set("friendNames@me", { ...store.get("friendNames@me"), f1: { name: "다른 기기에서 붙임", base: "철수2", at: "2026-12-16T00:00:00Z" } });
+out.freshName = (await account.friends({ store })).friends.find((r) => r.uid === "f1"); // 기억한 닉네임과 안 맞는 이름은 다시 읽어 보고 정한다(지우지 않는다)
+store.set("friendNames@me", { ...store.get("friendNames@me"), f1: { name: "김철수 형", base: "철수", at: "2026-12-16T00:00:00Z" } });
 const renamed = await account.friends({ store });
 out.renamed = renamed.friends.map((r) => [r.uid, r.nick, r.alias]);
 out.afterRename = Object.keys(store.get("friendNames@me") || {}).sort();
@@ -146,7 +159,7 @@ docs.set("numbers/000001", { uid: "me" });
 docs.set("handles/영표#000001", { uid: "me" });
 docs.set("handles/철수2#111111", { uid: "f1" });
 docs.set("users/me/timetables/t1", { id: "t1" });
-const refused = async (re, f, why = "resource-exhausted") => { refuse = { re, code: why }; const r = await code(f()); refuse = null; return r; };
+const refused = async (re, f, why = "resource-exhausted") => { minute(); refuse = { re, code: why }; const r = await code(f()); refuse = null; return r; };
 const before = JSON.stringify([...docs]);
 out.refused = {
   find: await refused(/^profiles\/f1$/, () => account.find("철수2#111111")), friends: await refused(/^profiles\/f1$/, () => account.friends({ store })),
@@ -155,6 +168,7 @@ out.refused = {
 };
 out.refusedKept = { docs: JSON.stringify([...docs]) === before, names: Object.keys(store.get("friendNames@me") || {}), user: auth.currentUser && auth.currentUser.uid };
 out.denied = await refused(/^profiles\/f1$/, () => account.find("철수2#111111"), "permission-denied");
+minute();
 refuse = { re: /^profiles\/f1$/, code: "permission-denied" };
 out.deniedRow = (await account.friends({ store })).friends.map((r) => [r.uid, r.nick, r.alias]);
 refuse = null;

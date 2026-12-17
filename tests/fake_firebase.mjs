@@ -7,7 +7,7 @@
 //           lost() 가 참이면 쓴 것은 서버에 남고 답만 못 받는다
 //   user    다음에 로그인할 사람(user.next = { uid, email, displayName })
 
-const NOW = { now: true };
+const NOW = { now: true }, GONE = { gone: true }; // serverTimestamp(), deleteField()
 const isMap = (v) => v && typeof v === "object" && !Array.isArray(v) && !("seconds" in v) && v !== NOW;
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const fill = (v, at) => (v === NOW ? { seconds: at, nanoseconds: 0 } : Array.isArray(v) ? v.map((x) => fill(x, at)) : isMap(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, at)])) : v);
@@ -56,11 +56,17 @@ export function fakeFirebase() {
   const fsM = {
     getFirestore: () => ({}), doc: (first, ...p) => at(first, p), collection: (first, ...p) => at(first, p),
     where: (field, op, value) => ({ field, op, value }), query: (col, ...conds) => ({ path: col.path, conds }),
-    serverTimestamp: () => NOW,
+    serverTimestamp: () => NOW, deleteField: () => GONE,
     getDocFromServer: async (ref) => { await online("get", ref.path); count.reads += 1; return snap(ref.path); },
     getDocsFromServer: async (q) => { await online("list", q.path); const rows = list(q); count.reads += Math.max(1, rows.length); return { docs: rows.map(([k]) => snap(k)) }; },
     getDocs: async (q) => (net.offline ? { docs: [], metadata: { fromCache: true } } : fsM.getDocsFromServer(q)), // 진짜 SDK 는 안 닿으면 오류 없이 빈 목록을 준다(account.js 는 …FromServer 만 쓴다)
     setDoc: async (ref, data, opts) => { await online("commit", ref.path); apply([(t) => put(ref.path, data, opts, t)]); },
+    updateDoc: async (ref, data) => { // 적은 칸만 바꾸고, deleteField() 는 그 칸을 뗀다. 없는 문서는 만들지 않는다
+      await online("commit", ref.path);
+      if (!docs.has(ref.path)) throw fail("not-found");
+      const gone = Object.keys(data).filter((k) => data[k] === GONE), kept = Object.fromEntries(Object.entries(data).filter(([k]) => !gone.includes(k)));
+      apply([(t) => { put(ref.path, { ...docs.get(ref.path), ...fill(kept, t) }, null, t); for (const k of gone) delete docs.get(ref.path)[k]; }]);
+    },
     deleteDoc: async (ref) => { await online("commit", ref.path); apply([() => docs.delete(ref.path)]); },
     writeBatch: () => { const b = bag(); return { ...b, commit: async () => { await online("commit", ""); apply(b.ops); } }; },
     runTransaction: async (db, run, { maxAttempts = 5 } = {}) => {

@@ -20,8 +20,8 @@
 
 | 경로 | 무엇 | 누가 |
 | --- | --- | --- |
-| `users/{uid}`, `users/{uid}/timetables/{id}` | 내 시간표 사본(기기 꼴, 교수 이름·출발 지점 뺌, 수업은 `{day,start,end,building,room}`), 지운 것은 `{id, sem, deleted, updated}`(대표였던 것은 `친구에게 보이기`의 `shareOff`, `shareAt` 도). `users/{uid}` 에는 `updated`, 졸업 요건 정보 `grad`(update168), 친구에게 붙인 이름 `names`(update174), 가입 확인 기록 `terms`(동의한 이용약관 시행일 `YYYY-MM-DD`)와 `agreed`(서버 시각) | 나만. 가입 확인 기록은 둘을 같이 한 번만 쓰고 바꾸거나 떼지 못한다(update174, 법무 12/1. 계정 삭제로 문서째 지우는 것은 된다) |
-| `profiles/{uid}` | 닉네임·계정 번호 `tag`(친구 기능을 켤 때)·찾는 열쇠 `handle`(`닉네임#번호`, 닉네임은 소문자·띄어쓰기 없이, update138)·`oldHandle`(네 자리 때 열쇠, 그때 만든 사람만), `showSchool`(학교 계정 보이기, 처음 true)·`school`(보이게 두었고 확인된 snu.ac.kr 메일일 때만 true, 규칙이 토큰으로 본다, update112) | 로그인한 사람이 uid 로 하나씩 읽음(목록째는 막음, update116. 열린 관리자만 2026-12-24 부터 목록을 읽는다, 아래 '회원 명단'), 나만 씀(관리자는 번호와 열쇠만). 닉네임 글자(한글·영문·숫자·밑줄, 가운데 공백 하나)와 거르는 말은 규칙도 본다(sync.js `NICK_RE`·`BANNED` 와 같게, update143 보안 점검) |
+| `users/{uid}`, `users/{uid}/timetables/{id}` | 내 시간표 사본(기기 꼴, 교수 이름·출발 지점 뺌, 수업은 `{day,start,end,building,room}`), 지운 것은 `{id, sem, deleted, updated}`(대표였던 것은 `친구에게 보이기`의 `shareOff`, `shareAt` 도). `users/{uid}` 에는 마지막으로 시간표를 올린 때 `updated`(서버 시각)와 그 이름표 `rev` `{id(아무 글), at(같은 서버 시각)}`(update200, 아래 '서버에서 덜 읽기'), 졸업 요건 정보 `grad`(update168), 친구에게 붙인 이름 `names`(update174), 가입 확인 기록 `terms`(동의한 이용약관 시행일 `YYYY-MM-DD`)와 `agreed`(서버 시각) | 나만. 가입 확인 기록은 둘을 같이 한 번만 쓰고 바꾸거나 떼지 못한다(update174, 법무 12/1. 계정 삭제로 문서째 지우는 것은 된다) |
+| `profiles/{uid}` | 닉네임·계정 번호 `tag`(친구 기능을 켤 때)·찾는 열쇠 `handle`(`닉네임#번호`, 닉네임은 소문자·띄어쓰기 없이, update138)·`oldHandle`(네 자리 때 열쇠, 그때 만든 사람만), `showSchool`(학교 계정 보이기, 처음 true)·`school`(보이게 두었고 확인된 snu.ac.kr 메일일 때만 true, 규칙이 토큰으로 본다, update112). 1.0.2 까지 적던 고친 때 `updated` 는 이제 적지 않고, 남아 있으면 켤 때 한 번 뗀다(update200, 법무 12/17) | 로그인한 사람이 uid 로 하나씩 읽음(목록째는 막음, update116. 열린 관리자만 2026-12-24 부터 목록을 읽는다, 아래 '회원 명단'), 나만 씀(관리자는 번호와 열쇠만). 닉네임 글자(한글·영문·숫자·밑줄, 가운데 공백 하나)와 거르는 말은 규칙도 본다(sync.js `NICK_RE`·`BANNED` 와 같게, update143 보안 점검) |
 | `numbers/{번호}` | uid. 계정 번호(숫자 여섯 자리, 0으로 시작해도 됨) 하나에 한 사람(update136·139). 거둔 번호는 `{retired: true}`(누구 것이었는지 없이 남아 다시 안 줌) | 본인과 관리자만 읽음(남은 못 읽어 번호만으로 누구인지 모른다. 빈 번호인지는 누구나, update138), 내 프로필이 가리킬 때만 만들고 프로필을 지울 때만 거둠(관리자는 번호 바꿔 주기), 아무도 못 지움(콘솔만) |
 | `handles/{닉네임#번호}` | uid. 친구 찾는 열쇠(update138). 예전 `닉네임#네 자리` 열쇠도 여기(그때 초대 링크가 열리게, 닉네임을 바꾸거나 계정을 지울 때까지) | 로그인한 사람이 열쇠로 하나씩 읽음(목록째는 막음), 내 프로필이 가리킬 때만 만들고 더는 안 가리킬 때 지움(닉네임 바꾸기·번호 바꿔 주기·계정 삭제. 닉네임이 들어 있어 남기지 않는다) |
 | `requests/{보낸_받은}` | 친구 요청 `pending` → 받은 사람이 `accepted`, `created`·`updated` 는 서버 시각만(update143) | 보낸·받은 사람. 받은 사람이 막았으면 못 만든다 |
@@ -231,7 +231,7 @@ GitHub 와 웹 자료 `web/js/admin-status.js`(update204), 열린 의견 `web/js
 ## 화면이 부르는 것
 
 `web/js/account.js` 머리 주석(available·ready·onUser·signIn·signOut·deleteAccount·sync(store)·syncStatus·onSyncStatus·forget·profile·setNick·friends·setFriendName·find·request·accept·
-decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink·reportLink·tagLink·isAdmin·firestore·report·restriction·useSignUp·signUpPending·finishSignUp·cancelSignUp,
+decline·cancel·unfriend·block·unblock·friendTimetables·friendNews·inviteLink·reportLink·tagLink·isAdmin·firestore·report·restriction·useSignUp·signUpPending·finishSignUp·cancelSignUp,
 오류 code 와 `REPORT_REASONS`).
 관리자 일은 `web/js/admin-core.js` 머리 주석(웹만). 순수 셈은 `web/js/sync.js`(node 시험 `tests/sync_runner.mjs`).
 - 디자인 130판(update112): 숨긴 항목은 친구에게 시간만(회색 칸), 학교 계정 표시는 `setNick(nick, { showSchool })`·`profile().showSchool`·`friends()` 사람마다 `school`
@@ -254,9 +254,11 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   Google 로그인을 먼저 하고, 처음 만드는 계정이면 같은 카드에서 `만 14세 이상이에요`·`이용약관에 동의해요`를 받는다.
   - `signIn()` 의 `isNew`: 그 uid 의 서버 자료(`users/{uid}`·`profiles/{uid}`)가 없다. Firebase `isNewUser` 는 쓰지 않는다(지우기가 실패해 남은 인증 계정이 다음
     로그인 때 동의 없이 들어오지 않게). 서버 자료를 못 보면 새 계정으로 본다(가입하기는 merge 로 써서 있는 계정도 그대로, 취소는 아래처럼 지우지 않는다).
-  - `useSignUp()`: 가입 단계를 쓰는 화면이 켠다. 켜면 서버 자료가 없는 계정은 `finishSignUp()` 전까지 서버에 쓰지 않는다(`sync`·`publish`·`setNick`·친구 요청·차단·신고가
+  - `useSignUp()`: 가입 단계를 쓰는 화면이 켠다. 켜면 서버 자료가 없는 계정은 `finishSignUp()` 전까지 서버에 쓰지 않는다(`sync`·`setNick`·친구 요청·차단·신고가
     `JOINING`). 켜지 않으면 지금처럼(앱 옛 판, 묶음을 올리는 차례와 상관없이 깨지지 않게).
-  - `signUpPending()`: 로그인돼 있는데 서버 자료가 없다(가입 도중 앱이 꺼졌다) → 화면이 가입 단계를 다시 띄운다. 연결이 없어 모르면 false(쓰기 전에 다시 본다).
+  - `signUpPending(store)`: 로그인돼 있는데 서버 자료가 없다(가입 도중 앱이 꺼졌다) → 화면이 가입 단계를 다시 띄운다. 연결이 없어 모르면 false(쓰기 전에 다시 본다).
+    `store` 를 주면 이 기기에서 맞춘 적이 있는 계정은 서버에 묻지 않고 false 다(update200, 켤 때마다 읽기 둘). 그사이 다른 기기에서 계정을 지웠으면 `sync` 가 `users/{uid}` 가 없는 것을 보고
+    `JOINING` 을 낸다(기기 것을 다시 올리지 않는다).
   - `finishSignUp({ terms })`: `users/{uid}` 에 `updated`(서버 시각)를 merge 로 써 계정 자리를 만든다. 동의 기록(`terms`: 약관 시행일 글, `agreed`: 서버 시각)은
     `CONSENT_FROM`(처리방침 그다음 판 시행일 `2026-12-10`, update173: 12/3 에 올림. 한국 날짜) 부터만 남기고, 그때 규칙에서 처음 한 번만 쓰고 못 고치게 한다(법무 12/1).
     `terms` 는 동의한 이용약관(가입하는 날 시행 중인 판)의 시행일. 화면이 `data/policy.json` 에서 고른다(`termsNow`). 있는 계정은 기록 없이 그대로. 시험은 `configure({ consentFrom })` 로 날을 준다(안 주면 꺼짐).
@@ -279,7 +281,7 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   - 두는 곳: 기기 저장소 `friendNames@<내 uid>` = `{ [친구 uid]: { name, base, at } }`(계정마다 따로). 처리방침 그다음 판 시행일(`NAMES_SYNC_FROM` = `2026-12-10`,
     한국 날짜, update174)부터 `sync(store)` 가 서버 `users/{uid}` 의 `names` 칸(같은 꼴, 나만 읽고 씀, 규칙 그대로)과 맞춘다(법무 12/2: 친구 기능 제공 목적 안, 처리방침 제1조②, 제4조).
     기기 `friendNamesSync@<uid>` 에 지난번 맞춘 names(`base`)를 두고 친구마다 한쪽만 바뀌었으면 그쪽(지운 것도), 둘 다 바뀌었으면 `at` 이 나중인 것(sync.js `mergeFriendNames`).
-    처음 맞추는 기기는 둘 다 남긴다. 서버 값은 `cleanFriendName` 으로 다듬어 받고, 꼴이 틀리면 다듬은 것으로 다시 쓴다(`names`, `updated` 칸만, 칸째 바꿈).
+    처음 맞추는 기기는 둘 다 남긴다. 서버 값은 `cleanFriendName` 으로 다듬어 받고, 꼴이 틀리면 다듬은 것으로 다시 쓴다(`names` 칸만, 칸째 바꿈. `updated` 는 그대로다, update200).
     친구가 아니게 됐거나(끊음, 막음, 상대가 끊음) 닉네임이 바뀐 이름은 `friends({ store })` 가 기기에서 빼고 다음 `sync` 에서 서버에서도 빠진다(처리방침 제4조 '확인되면 삭제').
     `sync` 결과의 `names` 는 이 기기 이름이 바뀌었는지(친구 목록을 다시 그릴 때). 이름을 바꾼 뒤 다른 기기에 바로 보이게 하려면 `sync` 를 한 번 부른다(아니면 다음 sync 에).
     계정을 지우면 `users` 문서와 같이 지워지고 이 기기의 이름과 맞추기 기록도 지운다. 시험 `tests/friend_names_runner.mjs`, `tests/names_sync_runner.mjs`(시험은
@@ -290,7 +292,7 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
   시간표 다음에 같이 맞추고, 그 전에는 지금처럼 기기에만.
   - 한쪽만 바뀌었으면 그쪽(지운 성적도 옮겨 간다). 둘 다 바뀌었으면 지난번 맞춘 값(기기 `gradSync` 의 `base`)과 견줘 열쇠마다: 한쪽만 고친 것은 그쪽, 둘 다 고친 것은 이 기기 것
     (sync.js `mergeGrad`). 처음 맞추는 기기는 둘 다 남기고 겹치면 이 기기 것. 아무것도 넣지 않은 새 기기는 서버 것을 그대로 받는다.
-  - 서버 `grad` 칸은 통째로 바꾼다(`setDoc` 의 `mergeFields`, 지운 성적이 서버에 남지 않게). `sync()` 가 `grad: true` 를 주면 화면이 졸업 요건과 학과·학번을 다시 그린다.
+  - 서버 `grad` 칸은 통째로 바꾼다(`setDoc` 의 `mergeFields`, 지운 성적이 서버에 남지 않게. `updated` 는 시간표를 올린 때라 같이 바꾸지 않는다, update200). `sync()` 가 `grad: true` 를 주면 화면이 졸업 요건과 학과·학번을 다시 그린다.
   - 처음 올리기 전에 묻기(update169, 법무 12/2 ②: '이 기기에만'이라고 듣고 넣은 값이라): 이 기기에 넣은 자료가 있는데 아직 안 골랐으면 `sync()` 가 `gradAsk: true` 를 주고
     서버에 아무것도 안 보내고 받지도 않는다. 화면이 [맞추기] [이 기기에만]을 물어 `setGradSync(store, 'sync' | 'local')`. 자료가 없는 기기는 묻지 않고 맞춘다. 고른 것은 기기마다,
     계정마다(`gradSyncChoice@uid`) 두고 나중에 바꿀 수 있다. 그날 같이: 처리방침 바뀜 알림에
@@ -304,28 +306,52 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
     합친다(`mergeGrad`, 한쪽에만 있는 것은 남고 겹치면 이 기기 것). 자료가 없어도 올려 꺼짐 표시를 풀고, 올리는 자료에는 `epoch`, `offAt` 을 그대로 둔다(다음 [지우기]는 새 `epoch`).
     이미 켠 기기에서 다시 `'sync'` 를 골라도 `resume` 을 새로 두지 않는다(지운 것이 되살아나지 않게).
     `forget(store)` 는 `gradSync` 도 지운다. 계정을 지우면 `users` 문서와 같이 지워진다. 시험 `tests/grad_sync_runner.mjs`.
-- 로그아웃·계정 삭제 때 `이 기기의 시간표도 지우기`를 고르면 화면이 기기 시간표를 지운 뒤 `forget(store)` 를 부른다: 맞추기 기록(`syncKnown`·`syncLast`)이 남아 있으면
+- 로그아웃·계정 삭제 때 `이 기기의 시간표도 지우기`를 고르면 화면이 기기 시간표를 지운 뒤 `forget(store)` 를 부른다: 맞추기 기록(`syncKnown`·`syncSeen`·`syncLast`)이 남아 있으면
   다시 로그인할 때 서버 시간표를 '이 기기에서 지운 것'으로 보고 지움 표시를 올린다.
 
 - 맞추기: 기기 자료가 먼저. 같은 id 는 `updated` 가 늦은 쪽, 지운 것은 지움 표시로 다른 기기에서도 지운다(지난번 서버에 있던 id 를 기기 `syncKnown` 에 둔다).
   이름이 겹치면 '이름 (2)'. 학기마다 대표는 하나(늦게 고친 쪽, `setPrimary` 는 새 대표의 `updated` 를 지금으로). 받은 시간표는 이 기기의 출발 지점·교수 이름을 이어 쓴다.
-  지우고 맞춘 뒤(맞추기 3초, 스낵바 5초)에 되돌린 것은 `syncKnown` 에 없는데 목록에 있는 것으로 알아보고 되살려 올린다(update179. 그 전에는 다음에 맞출 때 다시 사라졌다).
+  지우고 맞춘 뒤(고친 것은 10초쯤 모았다 맞추지만 화면을 떠나면 바로 맞춘다. 스낵바는 5초)에 되돌린 것은 `syncKnown` 에 없는데 목록에 있는 것으로 알아보고 되살려 올린다(update179. 그 전에는 다음에 맞출 때 다시 사라졌다).
 - 맞추는 사이에 고쳐도 사라지지 않게(update201, 12/16 에 찾음): 화면은 보던 학기의 목록을 들고 있다가 고칠 때마다 그 학기를 통째로 적고, 맞추기가 끝나야 기기 것을 다시 읽는다.
   1.0.0 까지는 받은 시간표를 먼저 적고 화면에는 맨 끝에 알려서, 그사이나 나머지를 하다 끊긴 뒤에 화면에서 고치면 받은 것이 빠진 목록이 적혔고, 다음 맞추기가 그것을 '이 기기에서 지웠다'로 보아
   모든 기기에서 지웠다. 이제 기기에는 서버 일이 다 끝난 맨 끝에 한 번만 적는다. 그때 기기 것을 다시 읽어 그사이 고치거나 만들거나 지우거나 되돌린 것을 지킨다(sync.js `keepEdits`).
   성적과 친구에게 붙인 이름도 적기 전에 다시 읽어 합친다.
-  - `syncKnown` 은 두 번 적는다. 시간표를 올린 바로 뒤에 그때 기기에 있던 id 를(받은 것은 아직 기기에 없어 넣지 않고, 처음 맞추는 기기는 적지 않는다), 맨 끝에 맞춘 id 모두를. 그래서 도중에 앱이
-    꺼지거나 로그아웃해도 지운 것과 되돌린 것을 다음에 알아본다.
+  - 올리기 바로 전에 올리려는 id(`sent`, 그때 이 기기에 있는 것만)와 지우려는 id(`cut`)를 `syncKnown` 에 적어 둔다(update200). 도중에 끊기거나 앱이 꺼지면 서버에 닿았는지 알 수 없어서다: 다음에 `sent` 가 서버에 있으면 올라간
+    것이고(그 뒤 기기에서 지웠으면 지운다), `cut` 이 기기에 있으면 그 뒤에 되돌린 것이다(되살려 올린다). 맨 끝에는 맞춘 id 만 남긴다.
+    다른 기기에서 받아 대표 표시나 이름만 바꿔 올리는 것은 아직 이 기기에 없으니 `sent` 에 넣지 않는다. 넣으면 끊긴 뒤에 '이 기기에서 지웠다'로 보아 모든 기기에서 지운다(12/16 무작위 시험에서 찾음).
   - 기기에 정말 적혔는지 읽어 본다. 저장 공간이 차서 안 적혔으면 `FAILED` 로 끝내고 맞췄다고 적지 않는다(적으면 다음에 '이 기기에서 지웠다'가 된다).
   - 맞추는 사이에 로그아웃하거나(다른 탭에서 해도) 기기 시간표를 지우면 그만두고 `SIGNED_OUT`. 지운 기기에 시간표가 다시 적히지 않는다.
-  - 시간표는 맞췄는데 친구 사본, 졸업 요건 자료, 친구 이름에서 막혔으면 받은 시간표를 적고 결과를 준다. 막힌 것은 상태(`offline`, `error`)로 알리고 다음 맞추기에서 다시 한다.
+  - 시간표는 맞췄는데 졸업 요건 자료나 친구 이름에서 막혔으면 받은 시간표를 적고 결과를 준다. 막힌 것은 상태(`offline`, `error`)로 알리고 다음 맞추기에서 다시 한다.
   - 화면이 할 일: `sync` 가 끝나면 기다리지 않고 `changed` 의 학기를 다시 읽는다. 같은 브라우저의 다른 탭이 적은 것도 고치기 전에 다시 읽는다.
   - 시험 `tests/keep_lists_runner.mjs`: 서버에 닿는 자리마다 화면에서 고치기, 끊김, 앱 꺼짐, 로그아웃을 끼워 본다.
 - 이 계정과 처음 맞추는 기기(`syncKnown` 이 없거나 다른 계정 것, `mergeTimetables` 의 `first`)는 계정 것을 지킨다(디자인 12/14, update179): 이 기기 것은 그대로 남고 계정 것이 더해지며,
   이름이 겹치면 이 기기 것에 '(2)'를 붙여 올리고, 계정의 대표에 든 것이 있으면 그대로 대표다(비어 있으면 늦게 고친 쪽).
   대표를 바꿔도 전 대표의 서버 문서에는 `primary` 가 남으므로, 계정의 대표는 `primary` 인 문서 가운데 가장 늦게 고친 것이다(update188). 학기마다 50개(`PER_SEMESTER_MAX`)는 새로 만들 때만 보는 수라
   합쳐서 넘으면 다 둔다.
-- 친구에게 숨기기: 항목 `hidden: true`. 친구 기능을 켠 뒤(닉네임이 있으면) 맞출 때마다 친구 사본을 올린다.
+- 서버에서 덜 읽기(update200): Firestore 무료 한도는 모두 합해 하루에 읽기 5만, 쓰기 2만이다(한국 시각 17시쯤 새로 센다). 전에는 맞출 때마다 서버 시간표를 지움 표시까지 다 읽고 친구 사본을
+  모두 다시 올렸다. 이제 맞춘 뒤 서버에 있던 것을 기기 `syncSeen` 에 적어 두고, 다음에는 `users/{uid}` 하나만 읽어 그대로면 거기서 끝낸다.
+
+  | 시간표 셋(두 학기), 지운 시간표 둘, 친구 다섯 명 | 전(읽기, 쓰기) | 지금 |
+  | --- | --- | --- |
+  | 앱을 켤 때(가입했는지, 맞추기, 친구 기능을 켰는지와 받은 요청) | 25, 2 | 3, 0 |
+  | 바뀐 것 없이 맞추기 | 10, 2 | 1, 0 |
+  | 대표 시간표를 고친 뒤 맞추기 | 10, 4 | 1, 3 |
+  | 다른 시간표를 고친 뒤 맞추기 | 10, 4 | 1, 2 |
+  | 친구 화면을 1분 안에 다시 열기 | 13, 0 | 8, 0 |
+
+  - `syncSeen` = `{ uid, token, day, docs, shared }`. `token` 은 그때 `users/{uid}` 의 글(sync.js `syncToken`), `docs` 는 서버의 시간표 목록(`remoteIndex`: id, 학기, 고친 때, 지움, 대표,
+    친구에게 보이기. 이름과 강좌는 없다), `shared` 는 서버에 있는 친구 사본의 지문(`copyMark`), `day` 는 마지막으로 다 읽은 날이다.
+  - 다 읽는 때: 하루에 한 번(한국 날짜), 다른 기기가 시간표를 올렸을 때(`token` 이 다르다), 기기 것이 서버 것보다 옛것이 됐을 때, 기록이 없거나 `syncKnown` 과 어긋날 때.
+  - `token`: 시간표를 올리는 쓰기는 늘 `updated` 를 서버 시각으로 바꾼다(update110 부터 모든 판). 이 판은 `rev` 에 아무 글과 같은 서버 시각을 같이 적어, 올린 뒤에 다시 읽지 않고도 제가 쓴 것을
+    알아본다. 옛 앱이 올리면 `updated` 만 바뀌어 `rev.at` 과 어긋나니 그때는 `updated` 로 본다. 그래서 `updated` 는 시간표를 올릴 때와 처음 닉네임을 정할 때만 바꾼다.
+  - 올리기는 트랜잭션 하나다: `users/{uid}` 를 읽어 `token` 이 그대로일 때만 시간표, `updated` 와 `rev`, 친구 사본(달라진 학기만)을 같이 쓴다. 읽고 쓰는 사이에 다른 기기가 올렸으면 아무것도 쓰지
+    않고 다 읽어 다시 합친다. 다섯 번 겹치면 덮어쓰지 않고 `FAILED`(다음에 올라간다). 전에는 그 사이에 다른 기기가 고친 것을 덮거나, 다른 기기에서 끈 친구 사본을 다시 올릴 수 있었다.
+  - 맞추기, 계정 지우기, 졸업 요건 자료 [지우기]는 하나씩 차례로 한다: 한 화면 안에서도, 같은 브라우저의 다른 탭과도(Web Locks `ttw-sync`). 20초를 기다려도 차례가 오지 않으면(멈춘 탭) 그냥 한다.
+    맞춘 결과는 자물쇠를 놓기 전에 화면에 넘긴다: 놓은 뒤에 넘기면 그 틈에 화면이 옛 목록으로 고친 것을 적을 수 있다.
+  - 친구 화면: 남의 프로필은 1분 동안 기억한다(화면이 켜져 있는 동안만, 기기에 두지 않는다). 내가 붙인 이름과 어긋나 보이면 다시 읽는다. 켤 때와 돌아왔을 때는 `friends()` 대신 `friendNews()`.
+  - 테마가 다른 두 기기에서 서로 다른 학기를 올리면 친구 사본마다 `look` 이 다를 수 있다(전에는 마지막에 맞춘 기기의 테마로 모두 바뀌었다).
+  - 시험: `tests/reads_sync_runner.mjs`(가짜 Firebase `tests/fake_firebase.mjs` 로 읽고 쓴 수, 겹침, 끊김, 탭, 로그아웃). 맞추기를 고치면 이 수가 늘지 않았는지 본다.
+- 친구에게 숨기기: 항목 `hidden: true`. 친구 기능을 켠 뒤(닉네임이 있으면) 맞출 때 친구 사본을 올린다(달라진 학기만, update200).
 - '친구에게 보이기'는 **학기의 값**이다(디자인 188판, 처리방침 "'친구에게 보이기'를 켠 학기별 대표 시간표"): 끈 학기는 대표를 바꾸거나 지워도, 하나뿐인 시간표를 지우고 새로 만들어도,
   다른 기기와 합쳐도 다시 켤 때까지 꺼져 있다. 값은 그때의 대표 시간표에 둔다: `shareOff: true`(끔), `shareAt`(마지막으로 고른 때). 고른 적이 없으면 둘 다 없고 보인다.
   대표가 바뀌면 `timetables.keepShare` 가 그 학기에서 가장 나중에 고른 것을 새 대표로 옮기고 다른 시간표에서는 뺀다(`setPrimary`, `deleteTimetable`, `mergeTimetables`, `friendCopies` 가 부른다).
@@ -335,7 +361,7 @@ decline·cancel·unfriend·block·unblock·friendTimetables·publish·inviteLink
     같은 시간표를 늦게 고쳐 올려도, 고친 내용만 남고 꺼진 것은 그대로다.
   - `shareAt` 을 모르는 옛 앱(0.12.5 까지)에서 끈 것은 `updated` 를 고른 때로 본다. 켠 것은 `openedByOldApp` 으로 안다: 꺼 둔 것이 서버에 올라간 뒤(`last`, 지난번 맞춘 때의 1분 앞)
     그 대표가 서버에서 값 없이 새것이 됐고, 그 값이 그 학기의 다른 시간표에도 없을 때다(있으면 켠 것이 아니라 대표를 바꾼 것이다).
-  - 남은 틈 하나: 끄고 나서 맞추기 전에(3초 안이나 오프라인) 그 학기에 하나뿐인 시간표를 지우면 끈 기록이 어디에도 없어 새로 만든 시간표가 보인다.
+  - 남은 틈 하나: 끄고 나서 맞추기 전에(끄면 바로 맞추니 그 잠깐이나 오프라인일 때) 그 학기에 하나뿐인 시간표를 지우면 끈 기록이 어디에도 없어 새로 만든 시간표가 보인다.
   - update178 까지는 새 대표로 옮기지 않아 꺼 둔 학기가 다시 보였다. 그때 전 대표에 남은 값은 처음 맞출 때 새 대표가 이어받아 다시 꺼진다. 앱은 0.12.5 까지 그대로고 다음 판부터 고친 것이 든다.
 - 앱 안 로그인(update111): 웹뷰는 구글 로그인 창을 못 띄운다(구글이 막는다). 그래서 앱 플러그인 `TTWAuth`(`AuthPlugin.java`)가 폰의 구글 계정 고르기
   (AndroidX Credential Manager 의 'Google 계정으로 로그인' 시트, `GetSignInWithGoogleOption`)로 id 토큰을 받고, `native.js` 의 `TTW_APP.googleSignIn({ clientId })` 로

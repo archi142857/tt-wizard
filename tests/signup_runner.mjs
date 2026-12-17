@@ -29,6 +29,11 @@ const fsM = {
     .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })) }),
   setDoc: async (ref, data, opts) => { docs.set(ref.path, opts && opts.merge ? { ...(docs.get(ref.path) || {}), ...data } : data); },
   writeBatch: () => { const ops = []; return { set: (r, d, o) => ops.push(() => fsM.setDoc(r, d, o)), delete: (r) => ops.push(() => docs.delete(r.path)), commit: async () => { for (const f of ops) await f(); } }; },
+  runTransaction: async (db, run) => { // 여기서는 겹치는 쓰기가 없다: 읽고 나서 모은 것을 한 번에 쓴다(겹치는 것은 reads_sync_runner.mjs)
+    const b = fsM.writeBatch(), r = await run({ get: fsM.getDocFromServer, set: b.set, delete: b.delete });
+    await b.commit();
+    return r;
+  },
   serverTimestamp: () => TS,
 };
 // 동의 기록을 남기기 시작하는 날(CONSENT_FROM)은 시험에서 준다: 앞은 그날 전(update173 부터 CONSENT_FROM 에 날이 들어가 날짜에 따라 달라지지 않게)

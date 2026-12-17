@@ -1,5 +1,6 @@
 // tests/test_account.py 가 부른다: web/js/sync.js(로그인·동기화·친구의 순수 함수, update110)를 정한 경우마다 돌려 JSON 으로 찍는다.
-import { nickProblem, parseHandle, handleKey, randomNumber, isNumber, toServer, fromServer, mergeTimetables, friendItems, friendCopies, semOrder, newerSemFirst } from "../web/js/sync.js";
+import { nickProblem, parseHandle, handleKey, randomNumber, isNumber, toServer, fromServer, mergeTimetables, friendItems, friendCopies, semOrder, newerSemFirst,
+  syncToken, remoteIndex, indexAfter, indexFits, needsRemote, copyMark, copyChanges } from "../web/js/sync.js";
 import * as T from "../web/js/timetables.js";
 
 const item = (course, no, extra = {}) => ({ course, no, name: course + " 과목", instructor: "김교수", credit: 3, cls: "전필", base: [[0, 540, 615, "83", "201"]], ...extra });
@@ -126,5 +127,20 @@ out.share.copy = friendCopies({ [SEM]: [tt("x", SEM, "새 대표", "2026-12-02T0
   const back = [a.show(), b.show()];
   a.del("B"); b.sync(); a.sync();
   out.share.undo = [back, [a.show(), b.show()]];
+}
+{ // 서버에서 덜 읽기(update200): 서버가 그대로인지 아는 글, 기기에 적어 둘 목록, 친구 사본에서 바뀐 것
+  const at = (seconds, nanoseconds = 0) => ({ seconds, nanoseconds }), doc = { updated: at(10, 5), rev: { id: "x1", at: at(10, 5) } };
+  const server = [toServer(tt("t1", SEM, "이름", "2026-12-02", { primary: true, shareOff: true, shareAt: "2026-12-01", items: [item("881.007", "001")] })),
+    toServer(tt("t2", SEM, "둘", "2026-12-03")), { id: "t3", sem: SEM, deleted: true, updated: "2026-12-04" }, toServer(tt("t4", SEM, "못 받은 것", "2026-12-05"))];
+  const index = remoteIndex(server, ["t1", "t2"]), one = { sem: "2026-1", items: [{ title: "가" }] }, two = { sem: SEM, items: [] };
+  out.lean = {
+    token: [null, {}, { updated: "글" }, { updated: at(10, 5) }, doc, { ...doc, updated: at(11) }, { ...doc, rev: { id: "", at: at(10, 5) } }].map(syncToken),
+    index, after: indexAfter(index, [{ id: "t2", sem: SEM, deleted: true, updated: "2026-12-06" }, toServer(tt("t5", SEM, "새것", "2026-12-06"))]),
+    fits: [["t1", "t2"], ["t2", "t1"], ["t1"], ["t1", "t3"], ["t1", "t2", "t5"]].map((known) => indexFits(index, known)),
+    needs: ["2026-12-01", "2026-12-02", "2026-12-03"].map((updated) => needsRemote({ [SEM]: [tt("t1", SEM, "이름", updated)] }, index)),
+    mark: [copyMark({ a: 1, b: [1, 2] }) === copyMark({ b: [1, 2], a: 1 }), copyMark({ a: "가" }) === copyMark({ a: "각" }), copyMark(one) === copyMark(two)],
+    changes: [copyChanges({ "2026-1": one, [SEM]: two }, {}), copyChanges({ "2026-1": one, [SEM]: null }, { "2026-1": copyMark(one), [SEM]: "옛것", "2025-2": "남은 것" })]
+      .map((c) => [c.set.map((x) => x.sem), c.drop, Object.keys(c.marks).sort()]),
+  };
 }
 process.stdout.write(JSON.stringify(out));
