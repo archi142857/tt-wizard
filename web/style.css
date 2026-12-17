@@ -309,11 +309,11 @@ button, select { cursor: pointer; }
 button, [role="tab"], .seg label, .days label, .btn-add, .rank-hit, .info-row { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 /* 글자 선택(12/2 사용자 '그리고 글씨가 저런식으로 선택이 되네..?': 공유 시트의 고지 한 줄을 길게 누르니 골라져 복사 메뉴가 떴다): 화면의 글(제목, 설명, 고지, 라벨,
    빈 상태, 스낵바, 링크 칸의 주소)은 고르지 않고 내용만 고른다. 고를 수 있는 것: 입력칸, 과목 시트와 항목 시트와 친구 과목 팝업의 과목 정보(과목명, 번호, 교수, 강의실),
-   자료 출처와 개발자 정보의 글, 라이선스 전문. 그 안의 버튼, 탭, 세그먼트는 위 줄대로 고르지 않는다. 열린 모달 시트는 크로미움이 따로 user-select: text 를 주어(최상위 층)
-   몸의 값을 물려받지 않아 시트에도 적는다 */
+   자료 출처와 개발자 정보의 글, 이용 제한 알림의 사유와 주소, 라이선스 전문. 그 안의 버튼, 탭, 세그먼트는 위 줄대로 고르지 않는다. 열린 모달 시트는 크로미움이 따로
+   user-select: text 를 주어(최상위 층) 몸의 값을 물려받지 않아 시트에도 적는다 */
 body, dialog { -webkit-user-select: none; user-select: none; }
 input, textarea, [contenteditable="true"], #course-sheet .sheet-head .h, #cs-body, #item-sheet .sheet-head .h, #is-body, #frc-pop .sheet-head .h, #frc-body,
-.src:not(.is-lic) .v, .lic-block, #rq-sheet :is(.rq-detail, .rq-parts, .rq-rules, .rq-src) { -webkit-user-select: text; user-select: text; }
+.src:not(.is-lic) .v, .rs-list dd, .lic-block, #rq-sheet :is(.rq-detail, .rq-parts, .rq-rules, .rq-src) { -webkit-user-select: text; user-select: text; }
 /* 요건 시트의 자료 글과 틀, 이수 규칙, 출처 줄(178판: 학과에 물을 때 옮겨 적는 글). 그 안의 링크는 고르지 않는다 */
 #rq-sheet :is(.rq-detail, .rq-parts, .rq-rules, .rq-src) a { -webkit-user-select: none; user-select: none; }
 a, select, input, label { touch-action: manipulation; }
@@ -2953,6 +2953,21 @@ button.fr-row { cursor: pointer; }
 button.fr-row:active { background: var(--surface-hover); }
 @media (hover: hover) { button.fr-row:hover { background: var(--surface-hover); } button.fr-row:hover > svg { color: var(--text2); } }
 .fr-empty { margin: 0; padding: var(--space-4); font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
+/* 이용 제한 알림(디자인 210판, bundle.css 그대로): 닉네임이 임시 닉네임으로 바뀌었거나 이용이 정지된 본인에게만 보인다. 친구 화면과 계정 화면의 첫 카드가 .rs-card 이고, 정지된 동안 안 되는 것을
+   눌렀을 때의 팝업이 .rs-pop 이다. 글은 둘이 같다: 제목, 안 되는 것(.rs-body), 사유와 이의 제기(.rs-list). 제목은 두 덩이(span)라 좁으면 '까지' 뒤에서 줄을 바꾼다 */
+.rs-card { padding: var(--space-4); }
+.fr-head + .rs-card { margin-bottom: var(--space-5); }
+.rs-title { margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--heading); word-break: keep-all; }
+.rs-title > span, .rs-pop .sheet-title > span { display: inline-block; }
+.rs-body { margin: var(--space-1) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; text-wrap: pretty; }
+.rs-pop .sheet-body > p { text-wrap: pretty; }
+.rs-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--line);
+  font-size: 0.875rem; line-height: 1.25rem; }
+.rs-list dt { color: var(--text3); }
+.rs-list dd { margin: 0; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; } /* 글자를 고를 수 있다(위 '글자 선택') */
+.rs-list a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.rs-list .rs-rule { display: block; width: fit-content; margin-top: 2px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); } /* 사유의 호: 이용약관의 그 조를 연다 */
+.rs-card .btn-secondary { margin-top: var(--space-4); } /* 새 닉네임 정하기(임시 닉네임만일 때) */
 .nick-help { display: flex; justify-content: space-between; gap: var(--space-2); margin: var(--space-1) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 .nick-help > span:only-child { margin-left: auto; } /* 내 닉네임 팝업은 글자 수만(153판) */
 /* 친구 이름(177·178판, 사용자 12/2): 친구 메뉴 머리의 원래 닉네임#번호, 행 아래 줄의 번호, 이름 칸 바로 아래 도움말 '나에게만 보여요'(.nick-help 꼴, 위 4. 라이팅 12/2),

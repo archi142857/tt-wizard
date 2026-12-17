@@ -30,6 +30,7 @@
 //   members({ after }?)            → { rows: [{ uid, nick, tag, school, limit }], total, next }   회원 명단(닉네임을 정한 계정만, 닉네임 차례로 MEMBERS_PAGE 명씩). 더 있으면 next 를
 //                                  다음 after 로 준다. MEMBERS_FROM(처리방침 12/24 판 시행일) 전에는 NOT_YET. limit 은 그 사람의 이용 제한(아래), 없으면 null
 //   findMembers(글)                → { rows, more }   닉네임이나 번호의 앞부분으로 찾기(명단을 덜 불러왔을 때만). more: FIND_MAX 명을 채워 더 있을 수 있다. 찾은 글은 기록에 없다
+//   member(uid)                    → 명단의 줄 하나   신고 줄에서 그 회원을 고를 때. 번호가 바뀌었어도 찾는다. 계정을 지웠으면 null
 //   restrict(uid, { rename, days, why })  → { nick, tag, limit }   이용 제한(update216, RESTRICT_FROM 부터. 그 전에는 NOT_YET). rename: 닉네임을 임시 닉네임으로 바꾼다, days: 이용 정지 7일이나 30일(0이면 안 함).
 //                                  둘 가운데 하나는 있어야 하고 같이 할 수도 있다. why: 이용약관 제6조의 호 1~6(BAD_REASON). 정지된 사람을 임시 닉네임으로만 바꾸면 정지는 그대로 간다.
 //                                  limit: { rename, hold, why, from, until, days }. rename 은 지금 임시 닉네임인가, hold 는 지금 정지된 동안인가. 둘 다 아니면 끝난 제한이다
@@ -47,10 +48,11 @@
 // 잠겼거나(시간이 지났거나) 그 일을 할 수 없는 계정이면 LOCKED
 // 시험(tests/rules_test.mjs, account_e2e.mjs)은 에뮬레이터의 지어낸 계정으로만 돌린다. 실제 명단은 주인만 연다(법무 12/15: 다른 곳에서 열면 회원 정보가 밖으로 나간다)
 
-import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, FEEDBACK_HOURLY } from "./account.js";
+import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, RESTRICT_WHY, FEEDBACK_HOURLY } from "./account.js";
 import { memberKey } from "./admin-status.js";
 import { hold, rekey, drop } from "./admin-feedback.js"; // 비밀번호를 섞은 값으로 이 브라우저에 둔 GitHub 토큰도 잠근다(update206)
 import { parseHandle, handleKey, isNumber } from "./sync.js";
+export { limitsOn, TEMP_NICK, RESTRICT_WHY }; // 관리자 화면의 이용 제한 카드가 쓴다
 
 export const SESSION_MINUTES = 30;
 export const MIN_PASSWORD = 10;
@@ -394,12 +396,26 @@ export async function findMembers(text) {
   }
 }
 
+/** 회원 하나(update218): 명단을 다 부르지 않고 신고된 계정으로 찾는다. 이것도 명단을 본 것이라 기록을 먼저 남긴다 */
+export async function member(uid) {
+  if (!membersOpen()) throw err("NOT_YET");
+  const ctx = await firestore(), { db, F } = ctx, at = (c) => F.doc(db, c, String(uid));
+  try {
+    await noteFirst(ctx, "members", "", 1);
+    const [d, l] = await Promise.all([readDoc(F, at("profiles")), readDoc(F, at("restrictions")).catch(unpublished)]);
+    return d.exists() ? memberOf(d, new Map(l && l.exists() ? [[d.id, l.data()]] : [])) : null;
+  } catch (e) {
+    throw denied(e);
+  }
+}
+
 // ---------------------------------------------------------------- 이용 제한(update216. 뜻과 글은 docs/account.md '이용 제한', 날은 account.js RESTRICT_FROM)
 
-/** 모든 사람의 이용 제한(uid → 문서). 몇 안 돼서 통째로 읽고, 명단을 본 기록을 남긴 뒤에만 부른다. 규칙이 아직 게시되지 않아 못 읽으면 없는 것으로 본다 */
+const unpublished = (e) => { if (e && e.code === "permission-denied") return null; throw e; }; // 규칙이 아직 게시되지 않아 못 읽으면 없는 것으로 본다
+/** 모든 사람의 이용 제한(uid → 문서). 몇 안 돼서 통째로 읽고, 명단을 본 기록을 남긴 뒤에만 부른다 */
 async function readLimits({ db, F }) {
-  const snap = await readDocs(F, F.collection(db, "restrictions")).catch((e) => { if (e && e.code === "permission-denied") return { docs: [] }; throw e; });
-  return new Map(snap.docs.map((d) => [d.id, d.data()]));
+  const snap = await readDocs(F, F.collection(db, "restrictions")).catch(unpublished);
+  return new Map(snap ? snap.docs.map((d) => [d.id, d.data()]) : []);
 }
 const endOf = (d) => (d.from && typeof d.from.toMillis === "function" ? d.from.toMillis() : Date.now()) + d.days * DAY; // 방금 쓴 서버 시각은 아직 값이 없다
 const limitOf = (d, nick) => (d ? { rename: d.rename === true && nick === TEMP_NICK, hold: endOf(d) > Date.now(), why: d.why, days: d.days,
