@@ -36,19 +36,30 @@ final class CalendarTests: XCTestCase {
         }
     }
 
-    /// 주소를 열어 파일을 받고, 같은 번호로 다시 열리고, '앱으로 돌아가기'를 알리나
+    /// 주소를 열어 파일을 받고, 앱이 뒤에 갔다 올 때마다 같은 번호로 다시 열리고, '앱으로 돌아가기'를 알리나
     func testServes() throws {
         let pressed = expectation(description: "앱으로 돌아가기")
         let server = CalendarPage(file, key: "k") { pressed.fulfill() }
         let page = try XCTUnwrap(start(server))
         XCTAssertEqual(page.absoluteString, "http://127.0.0.1:\(page.port ?? 0)/k/")
+        let port = try XCTUnwrap(NWEndpoint.Port(rawValue: UInt16(page.port ?? 0)))
+        let silent = NWConnection(host: "127.0.0.1", port: port, using: .tcp) // 말 없이 이어 둔 연결(Safari 도 이렇게 한다)이 다른 것을 막지 않는다
+        silent.start(queue: .main)
         XCTAssertTrue(try get(page, "/k/").contains("앱으로 돌아가기"))
         XCTAssertTrue(try get(page, "/k/timetable.ics").hasSuffix(text(file)))
-        XCTAssertEqual(start(server), page) // 앱이 뒤에 갔다 왔다
-        XCTAssertTrue(try get(page, "/k/timetable.ics").hasSuffix(text(file)))
+        for _ in 0..<3 { // 앱이 뒤에 갔다 왔다
+            XCTAssertEqual(start(server), page)
+            XCTAssertTrue(try get(page, "/k/timetable.ics").hasSuffix(text(file)))
+        }
         XCTAssertTrue(try get(page, "/k/done").hasPrefix("HTTP/1.1 204"))
         wait(for: [pressed], timeout: 5)
+        silent.cancel()
         server.close()
+        let other = CalendarPage(file, key: "k2") {}
+        let second = try XCTUnwrap(start(other))
+        XCTAssertTrue(try get(second, "/k2/timetable.ics").hasSuffix(text(file)))
+        XCTAssertTrue(try get(second, "/k/timetable.ics").hasPrefix("HTTP/1.1 404")) // 열쇠는 열 때마다 다르다
+        other.close()
     }
 
     private func start(_ server: CalendarPage) -> URL? {

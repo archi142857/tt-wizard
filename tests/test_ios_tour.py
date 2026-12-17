@@ -209,29 +209,137 @@ def test_pictures_from_the_hand(tmp_path):
 
 
 def test_korean_phone(tmp_path, monkeypatch):
-    """폰의 말은 꺼져 있을 때 설정 파일에 적는다(다른 값은 그대로). 처음 켜지면서 되돌렸으면 한 번 더 한다"""
+    """앱을 깐 다음 폰을 끄고 설정 파일에 말을 적는다(다른 값은 그대로). 켜지면서 되돌렸으면 한 번 더 한다"""
     monkeypatch.setattr(ios_tour, "DEVICES", tmp_path)
     phone, calls = object.__new__(ios_tour.Phone), []
-    phone.udid, phone.korean = "X", True
+    phone.udid = "X"
     path = tmp_path / "X" / "data" / "Library" / "Preferences" / ".GlobalPreferences.plist"
 
     def simctl(reset):
         def run(*args, **_):
             calls.append(args[0])
-            if args[0] == "boot" and calls.count("boot") <= reset:  # 새 폰이 처음 켜지며 맥의 말을 적는다
+            if args[0] == "boot" and calls.count("boot") <= reset:  # 켜지며 맥의 말을 적는다
                 path.write_bytes(plistlib.dumps({"AppleLanguages": ["en-US"], "Other": 1}, fmt=plistlib.FMT_BINARY))
             if args[0] == "spawn":
-                raise subprocess.TimeoutExpired("simctl", 60)  # 안내를 끄지 못해도 멈추지 않는다
+                raise subprocess.TimeoutExpired("simctl", 60)
             return ""
         return run
     monkeypatch.setattr(ios_tour, "simctl", simctl(0))
-    phone.boot()
-    assert calls == ["boot", "bootstatus", "spawn"] and phone.language() == "ko-KR"
+    phone.boot()  # 안내를 끄지 못해도 멈추지 않는다
+    assert calls == ["boot", "bootstatus", "spawn"] and phone.language() == ""
+    calls.clear()
+    phone.speak_korean()
+    assert calls == ["shutdown", "boot", "bootstatus"] and phone.language() == "ko-KR"
     calls.clear()
     monkeypatch.setattr(ios_tour, "simctl", simctl(1))
-    phone.boot()
-    assert calls == ["boot", "bootstatus", "shutdown", "boot", "bootstatus", "spawn"]
+    phone.speak_korean()
+    assert calls == ["shutdown", "boot", "bootstatus"] * 2
     assert plistlib.loads(path.read_bytes()) == {"AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR", "Other": 1}
+
+
+def test_an_app_that_did_not_go_in_is_put_again(tmp_path, monkeypatch):
+    """앱이 깔리지 않으면 조금 뒤에 다시, 그래도 안 되면 폰을 껐다 켜고 다시 깐다"""
+    phone, calls = object.__new__(ios_tour.Phone), []
+    phone.udid, phone.running = "X", None
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: calls.append(s))
+
+    def simctl(bad):
+        def run(*args, **_):
+            calls.append(args[0])
+            if args[0] == "install" and calls.count("install") <= bad:
+                raise ios_tour.Failed("simctl install: Failed to create promise.")
+            return ""
+        return run
+    monkeypatch.setattr(ios_tour, "simctl", simctl(0))
+    phone.install(tmp_path)
+    assert calls == ["install"]
+    calls.clear()
+    monkeypatch.setattr(ios_tour, "simctl", simctl(2))
+    phone.install(tmp_path)
+    assert calls == ["install", 15, "install", 15, "shutdown", "boot", "bootstatus", "install"]
+    calls.clear()
+    monkeypatch.setattr(ios_tour, "simctl", simctl(3))
+    with pytest.raises(ios_tour.Failed, match="promise"):
+        phone.install(tmp_path)
+
+
+class Walker:
+    """한 일을 차례로 적는 가짜 폰"""
+    short = "pro"
+
+    def __init__(self, calls: list, korean: bool = False):
+        self.calls, self.korean = calls, korean
+
+    def language(self) -> str:
+        return "ko-KR"
+
+    def __getattr__(self, name: str):
+        if name not in ("boot", "install", "speak_korean", "again", "close"):
+            raise AttributeError(name)
+        return lambda *a: self.calls.append(name)
+
+
+class Sleepy:
+    """starts 의 차례대로 켜지거나 안 켜지는 가짜 손"""
+
+    def __init__(self, calls: list, starts: list[bool]):
+        self.calls, self.starts = calls, starts
+
+    def start(self, phone) -> bool:
+        self.calls.append("hand")
+        return self.starts.pop(0)
+
+    def stop(self) -> None:
+        self.calls.append("stop")
+
+
+@pytest.mark.parametrize("starts, seen, said", [([True], ["hand", "밖"], "손: 준비됨"), ([False, True], ["hand", "again", "open", "hand", "밖"], "손: 준비됨"),
+                                                ([False, False], ["hand", "again", "open", "hand"], "손: 안 켜짐(까닭은 hand.txt)")])
+def test_a_hand_that_did_not_wake_is_started_again(tmp_path, monkeypatch, starts, seen, said):
+    """손이 켜지지 않으면 폰을 껐다 켜고 앱을 다시 연 다음 한 번 더 켠다"""
+    calls = []
+    tour = ios_tour.Tour(Walker(calls), None, Sleepy(calls, list(starts)), tmp_path / "out")
+    monkeypatch.setattr(ios_tour, "INSIDE", ())
+    monkeypatch.setattr(ios_tour, "REPORTS", tmp_path)
+    monkeypatch.setattr(tour, "open", lambda wait=60: calls.append("open"))
+    monkeypatch.setattr(tour, "scene", lambda title, run, cut=False: calls.append(title))
+    assert ios_tour.visit(tour, tmp_path, (("밖", None),), cut=False) is True
+    assert calls == ["boot", "install", "open", *seen, "stop", "stop", "close"] and said in tour.lines
+
+
+def test_korean_goes_in_after_the_app(tmp_path, monkeypatch):
+    calls = []
+    tour = ios_tour.Tour(Walker(calls, korean=True), None, Sleepy(calls, []), tmp_path / "out")
+    monkeypatch.setattr(ios_tour, "INSIDE", ())
+    monkeypatch.setattr(ios_tour, "REPORTS", tmp_path)
+    monkeypatch.setattr(tour, "open", lambda wait=60: calls.append("open"))
+    assert ios_tour.visit(tour, tmp_path, (), cut=False) is True
+    assert calls == ["boot", "install", "speak_korean", "open", "stop", "close"] and "폰의 말: ko-KR" in tour.lines
+
+
+def test_a_hand_without_an_answer_is_put_away(tmp_path, monkeypatch):
+    """켜지지 않은 손의 명령을 남겨 두지 않는다(다음에 켜는 손과 겹친다). 켜지면 남겨 둔다"""
+    script = tmp_path / "hand.py"
+    script.write_text("import sys, time\nopen(sys.argv[1], 'w').close() if len(sys.argv) > 1 else None\ntime.sleep(60)\n", encoding="utf-8")
+    room, made = tmp_path / "room", []
+    real = subprocess.Popen
+
+    def popen(ready):
+        def run(args, **more):
+            assert args[0] == "xcodebuild" and more["env"]["TEST_RUNNER_HAND"] == str(room)
+            made.append(real([sys.executable, str(script), *([str(room / "ready.json")] if ready else [])], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL))
+            return made[-1]
+        return run
+    hand, phone = ios_tour.Hand(room, tmp_path, tmp_path / "hand.txt"), Still()
+    phone.udid = "X"
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(False))
+    assert hand.start(phone, wait=1) is False and hand.process is None and made[0].poll() is not None
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(True))
+    try:
+        assert hand.start(phone, wait=30) is True and hand.process is made[1] and made[1].poll() is None
+    finally:
+        hand.drop()
+    assert made[1].poll() is not None and hand.process is None
 
 
 class Finger:

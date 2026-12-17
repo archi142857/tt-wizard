@@ -118,13 +118,7 @@ class Phone:
         self.running: subprocess.Popen | None = None
 
     def boot(self) -> None:
-        if self.korean:
-            self.speak_korean()
         self.turn_on()
-        if self.korean and not self.language().startswith("ko"):  # 처음 켜지면서 되돌렸으면 한 번 더
-            simctl("shutdown", self.udid, check=False)
-            self.speak_korean()
-            self.turn_on()
         try:  # 새 시뮬레이터의 키보드가 처음에 띄우는 '밀어서 입력' 안내를 본 것으로 둔다
             self.tool("spawn", "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true")
         except subprocess.TimeoutExpired:
@@ -134,6 +128,12 @@ class Phone:
         simctl("boot", self.udid, check=False)
         simctl("bootstatus", self.udid, "-b", wait=420)
 
+    def again(self) -> None:
+        """폰을 껐다 켠다"""
+        self.leave()
+        simctl("shutdown", self.udid, check=False)
+        self.turn_on()
+
     def words(self) -> Path:
         return DEVICES / self.udid / "data" / "Library" / "Preferences" / ".GlobalPreferences.plist"
 
@@ -142,14 +142,28 @@ class Phone:
         return str((plistlib.loads(path.read_bytes()).get("AppleLanguages") or [""])[0]) if path.exists() else ""
 
     def speak_korean(self) -> None:
-        """꺼진 폰의 말을 한국어로(시스템 창까지 바뀐다). 켜진 폰에 defaults 로 적는 길은 1분이 넘도록 끝나지 않을 때가 있다(12/17)"""
+        """폰의 말을 한국어로(시스템 창까지 바뀐다). 앱을 깐 다음 폰을 끄고 적는다: 말부터 바꾼 새 폰에는 앱이 깔리지 않았고(12/17 셋째), 켜진 폰에 defaults 로 적는 길은 1분이 넘도록 끝나지 않을 때가 있다(둘째)"""
         path = self.words()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        old = plistlib.loads(path.read_bytes()) if path.exists() else {}
-        path.write_bytes(plistlib.dumps({**old, "AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR"}))
+        for _ in range(2):  # 켜지면서 되돌렸으면 한 번 더
+            simctl("shutdown", self.udid, check=False)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            old = plistlib.loads(path.read_bytes()) if path.exists() else {}
+            path.write_bytes(plistlib.dumps({**old, "AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR"}))
+            self.turn_on()
+            if self.language().startswith("ko"):
+                return
 
     def install(self, app: Path) -> None:
-        simctl("install", self.udid, str(app), wait=180)
+        for left in (2, 1, 0):  # 막 켠 폰이 앱을 받지 못할 때가 있다(12/17 셋째: Failed to create promise). 조금 뒤에, 그래도 안 되면 폰을 껐다 켜고 다시 한다
+            try:
+                simctl("install", self.udid, str(app), wait=180)
+                return
+            except (Failed, subprocess.TimeoutExpired):
+                if not left:
+                    raise
+                time.sleep(15)
+                if left == 1:
+                    self.again()
 
     def launch(self, sink, log: Path) -> None:
         """앱을 (다시) 열고, 앱이 내보내는 줄마다 sink 를 부른다"""
@@ -279,8 +293,18 @@ class Hand:
             if (self.room / "ready.json").exists():
                 return True
             time.sleep(0.5)
-        self.process = None
+        self.drop()
         return False
+
+    def drop(self) -> None:
+        """답이 없는 손을 치운다(그대로 두면 다음에 켜는 손과 겹친다)"""
+        if self.process and self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+        self.process = None
 
     def do(self, what: str, names: list[str] | None = None, *, patience: float = 60, **more) -> dict:
         if not self.process:
@@ -307,8 +331,8 @@ class Hand:
         try:
             self.process.wait(timeout=60)
         except subprocess.TimeoutExpired:
-            self.process.terminate()
-        self.process = None
+            pass
+        self.drop()
 
 
 # ---------------------------------------------------------------- 장면을 도는 사람
@@ -772,7 +796,7 @@ def calendar(t: Tour) -> None:
     for n in range(3):  # 저절로 파일로 가서 넣는 창이 떠야 한다. Safari 가 먼저 묻거나 저절로 안 가면 한 번 더 누른다
         time.sleep(4.0)
         look(f"sheet-{n + 1}", "캘린더를 누른 뒤" if not n else f"한 번 더 누른 뒤({n})")
-        if t.tap([*ADD, "Allow", "허용", "다시 열기"], place="app", kind="", wait=4).get("label") in ADD:
+        if t.tap([*ADD, "Allow", "허용", "창 다시 열기"], place="app", kind="", wait=4).get("label") in ADD:
             break
     else:
         raise Failed("일정을 넣는 창이 뜨지 않는다")
@@ -878,15 +902,21 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool) -> bool:
     opened, since = False, time.time()
     try:
         t.phone.boot()
-        if t.phone.korean:
-            t.say(f"폰의 말: {t.phone.language()}")
         t.phone.install(app)
+        if t.phone.korean:
+            t.phone.speak_korean()
+            t.say(f"폰의 말: {t.phone.language()}")
         t.say(f"앱이 열림: {t.open(120)}")
         opened = True
         for title, scene in INSIDE:
             t.scene(title, scene)
         if outside:
             ready = t.hand.start(t.phone)
+            if not ready:  # 맥이 바쁘면 손이 켜지다 죽는다(12/17 셋째). 폰을 껐다 켜고 한 번 더
+                t.say("손이 켜지지 않아 폰을 껐다 켬")
+                t.phone.again()
+                t.open(120)
+                ready = t.hand.start(t.phone)
             t.say("손: " + ("준비됨" if ready else "안 켜짐(까닭은 hand.txt)"))
             t.calm = True
             for title, scene in outside if ready else ():

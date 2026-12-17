@@ -45,10 +45,12 @@ def test_calendar_page_stays_on_the_phone():
     """캘린더에 추가(update215): 앱이 이 폰 안(127.0.0.1)에서만 파일을 건네고 앱 안 Safari 가 그 주소를 연다. 캘린더 권한은 묻지 않는다(법무: 파일과 공유 창만).
     받고 주는 것은 app/ios/App/Tests/CalendarTests.swift 가, 실제로 들어가는지는 둘러보기(scripts/ios_tour.py)가 본다"""
     page, plugin = ((IOS / "App" / f).read_text(encoding="utf-8") for f in ("CalendarPage.swift", "ImagePlugin.swift"))
-    assert "rules.requiredInterfaceType = .loopback" in page and 'URL(string: "http://127.0.0.1:\\(self.port.rawValue)/\\(self.key)/")' in page  # 같은 와이파이의 다른 기기에는 안 보인다
+    assert 'name.sin_addr.s_addr = inet_addr("127.0.0.1")' in page and 'URL(string: "http://127.0.0.1:\\(self.port)/\\(self.key)/")' in page and "INADDR_ANY" not in page  # 같은 와이파이의 다른 기기에는 안 보인다
     assert "key: String = UUID().uuidString.lowercased()" in page and "no-store" in page  # 폰의 다른 앱은 주소를 맞히지 못한다
     html = re.search(r'static let html = """\n(.+?)\n    """', page, flags=re.S).group(1)
     assert re.findall(r'href="([^"]+)"', html) == ["done", "timetable.ics"] and "http" not in html and "src=" not in html  # 밖에서 받는 것이 없다
+    assert "animation: show 1ms 1.5s backwards" in html and "@keyframes show { from { visibility: hidden; } }" in html  # 글은 넣는 창으로 넘어간 뒤에(라이팅, 디자인 12/17)
+    assert ">창 다시 열기</a>" in html and '"창 다시 열기"' in (SCRIPTS / "ios_tour.py").read_text(encoding="utf-8")  # 둘러보기가 누르는 글과 같다
     assert "SFSafariViewController(url: url)" in plugin and 'call.reject("no page", "FAILED")' in plugin
     everything = "\n".join(p.read_text(encoding="utf-8") for p in (IOS / "App").glob("*.swift"))
     assert "EventKit" not in everything and "NSCalendars" not in (IOS / "App" / "Info.plist").read_text(encoding="utf-8")
