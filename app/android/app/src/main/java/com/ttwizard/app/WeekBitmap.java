@@ -212,13 +212,13 @@ final class WeekBitmap {
         }
     }
 
-    /** 칸 안: 과목명(들어가는 만큼 줄, 넘치면 …), 남는 줄에 강의실 */
+    /** 칸 안: 과목명(들어가는 만큼 줄, 넘치면 …), 남는 줄에 강의실. 세 글자가 안 들어가는 좁은 칸(겹친 수업)은 과목명만(디자인 207판) */
     private static void drawText(Canvas canvas, RectF box, float pad, WidgetData.Lesson l, TextPaint name, TextPaint place) {
         int width = (int) (box.width() - 2 * pad);
         float height = box.height() - 2 * pad;
         if (width <= 4 || height < name.getTextSize() * 0.9f) return;
         int nameLines = Math.max(1, (int) (height / (name.getTextSize() * 1.2f)));
-        boolean withPlace = !l.place.isEmpty() && nameLines >= 2;
+        boolean withPlace = !l.place.isEmpty() && nameLines >= 2 && width >= 3 * name.getTextSize();
         String text = WidgetData.glueTail(l.name, s -> name.measureText(s) <= width - 1);
         StaticLayout title = layout(text, name, width, withPlace ? nameLines - 1 : nameLines);
         canvas.save();
@@ -227,7 +227,14 @@ final class WeekBitmap {
         title.draw(canvas);
         if (withPlace && title.getHeight() + place.getTextSize() * 1.2f <= height) {
             canvas.translate(0, title.getHeight() + pad / 2);
-            layout(l.place, place, width, 1).draw(canvas);
+            float size = place.getTextSize(); // 칸마다 같이 쓰는 붓이라 되돌려 둔다
+            WidgetData.CellPlace p = WidgetData.cellPlace(l.place, (x, scale) -> {
+                place.setTextSize(size * scale);
+                return place.measureText(x) <= width - 1;
+            });
+            place.setTextSize(size * p.scale);
+            layout(p.text, place, width, 1).draw(canvas);
+            place.setTextSize(size);
         }
         canvas.restore();
     }

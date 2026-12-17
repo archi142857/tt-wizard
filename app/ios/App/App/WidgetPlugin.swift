@@ -6,7 +6,8 @@ import WidgetKit
 ///   update    { data: 위젯 자료 JSON } → 앱 그룹 폴더에 두고 놓인 위젯을 다시 그린다. 안드로이드 WidgetPlugin.java 와 같은 약속이다.
 ///             깨진 자료는 "BAD_DATA". → { placed: 놓인 위젯 수, changed }. 폰 알림도 이 자료로 다시 예약한다
 ///   info      → { placed }
-///   maps      → { need: [{ id, home, stops, w, h, scale, ink }] } 동선 지도 위젯에 아직 없는 그림들(WidgetMaps). 아이폰에만 있다
+///   maps      { map: 지도 자료의 표시 } → { need: [{ id, home, stops, w, h, scale, ink }] } 동선 지도 위젯에 아직 없는 그림들(WidgetMaps). 아이폰에만 있다.
+///             앱은 지도를 웹에서 받으므로(update213), 전과 다른 지도를 받았으면 전 그림을 지우고 다시 그리게 한다
 ///   putMap    { id, data: PNG 의 base64. 그릴 것이 없으면 "" }
 ///   mapsDone  다 넘겼다: 이제 안 쓰는 그림을 지우고, 새로 온 것이 있으면 동선 지도 위젯을 다시 그린다
 /// 위젯은 iOS 17 부터 있다(아래 기기에서는 maps 가 늘 비어 있다). 자료는 기기 밖으로 나가지 않는다.
@@ -68,11 +69,12 @@ public class WidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(["need": [[String: Any]]()])
             return
         }
+        let map = call.getString("map") ?? ""
         placed { list in
             let families = list.filter { $0.kind == WidgetKind.map.rawValue }.map { $0.family == .systemLarge ? WidgetMaps.Family.large : WidgetMaps.Family.medium }
             self.wanted(data, Set(families)) { jobs in
                 do {
-                    try self.store.openMaps(build: WidgetPlugin.build)
+                    try self.store.openMaps(build: WidgetPlugin.build + " " + map)
                 } catch {
                     call.reject(error.localizedDescription, "FAILED")
                     return
@@ -126,7 +128,7 @@ public class WidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         if store.takeNewMaps() { WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.map.rawValue) }
     }
 
-    /// 이 앱의 판과 빌드 번호(판이 바뀌면 지도 그림을 다시 그린다)
+    /// 이 앱의 판과 빌드 번호(판이 바뀌면 지도 그림을 다시 그린다. 그리는 법이 다를 수 있다)
     private static var build: String {
         let info = Bundle.main.infoDictionary ?? [:]
         return "\(info["CFBundleShortVersionString"] as? String ?? "") \(info["CFBundleVersion"] as? String ?? "")"

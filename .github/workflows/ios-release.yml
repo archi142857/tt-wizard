@@ -4,8 +4,8 @@
 #   ASC_KEY_ID      App Store Connect API 키의 Key ID
 #   ASC_ISSUER_ID   Issuer ID
 #   ASC_KEY_P8      키 파일(.p8)의 글 전부. 키의 권한은 Admin(다른 권한의 키로는 애플 서버의 배포 서명을 못 쓴다)
-# 바탕 지도 서류가 먼저다(법무 12/17): 앱에 바탕 지도가 들어 있어서 애플에 올리는 것이 국외반출이고 TestFlight 도 그렇다. 허가에 애플이 드는 것을 법무가 본 다음에만 돈다.
-# 그 전에는 아래 MAP_PAPERS 때문에 첫 단계에서 멈춘다. 법무가 된다고 적으면 "yes" 로 바꾼다.
+# 지도 자료(법무 12/17): 바탕 지도와 길은 수치지형도로 만든 것이라 앱에 넣은 채로 애플에 올리면 국외반출이다(TestFlight 도). 그래서 넣지 않고 짓고(build_app.py --no-map) 앱이 웹에서 받는다.
+# 묶음에 들어 있으면 애플에 보내지 않고 멈춘다(scripts/ios_export.sh).
 # 작업을 셋으로 나눈다: 짓는 작업(build, npm 꾸러미를 돌린다)에는 열쇠가 없고, 열쇠를 쓰는 작업(testflight)은 다 지은 묶음을 애플의 xcodebuild 로 내보내기만 한다.
 # 둘 사이에 산출물로 넘기는 앱 묶음은 잠가서 올린다: 공개 저장소의 산출물은 GitHub 에 로그인한 사람이면 누구나 받는데, 애플 약관은 앱을 다른 길로 남이 받게 두지 말라고 한다(법무 12/17).
 # 첫 작업(lock)이 API 키로 자물쇠를 만들고 여는 것은 testflight 만 한다(scripts/ios_lock.sh).
@@ -21,7 +21,6 @@ permissions:
 
 env:
   TEAM: 77K5Y9QD33  # Apple 개발자 팀(공개해도 되는 값. 링크 확인 파일에도 있다)
-  MAP_PAPERS: "no"  # 바탕 지도의 국외반출 허가에 애플이 드는 것을 법무가 봤으면 "yes"
 
 jobs:
   lock:
@@ -31,12 +30,6 @@ jobs:
     outputs:
       cert: ${{ steps.cert.outputs.cert }}
     steps:
-      - name: Map papers first
-        run: |
-          if [ "$MAP_PAPERS" != "yes" ]; then
-            echo "::error::바탕 지도의 국외반출 허가에 애플이 드는지 아직 보지 않아서 올리지 않는다(docs/app.md 'TestFlight 에 올리기')"
-            exit 1
-          fi
       - name: Signing secrets
         env:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -89,7 +82,7 @@ jobs:
         working-directory: app
         run: npm ci
       - name: Bundle web screens into the app
-        run: python scripts/build_app.py
+        run: python scripts/build_app.py --no-map
       - name: Sync iOS project
         working-directory: app
         run: npx cap sync ios

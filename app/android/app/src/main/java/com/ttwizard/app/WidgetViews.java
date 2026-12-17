@@ -28,7 +28,7 @@ import java.util.function.Predicate;
 /**
  * 홈 화면 위젯의 화면(RemoteViews) — 백엔드 세션(10/30). 무엇을 보일지는 WidgetData, 언제 다시 그릴지는 WidgetUpdater.
  *   다음 수업(2×2)   다음 수업(지금 수업 중이면 그다음)의 이름·시각·강의실과, 아래에 크게 나설 시각(그날 첫 수업: 출발 지점에서)이나 앞 수업에서
- *                    걷는 분·지각(WidgetData.hero). 오늘이 끝났으면 다음 수업 날의 첫 수업(내일·요일·날짜), 개강 전이면 '개강 · 9월 1일 (화)'.
+ *                    걷는 분·지각(WidgetData.hero). 오늘이 끝났으면 다음 수업 날의 첫 수업(내일·요일·날짜), 개강 전이면 '첫 수업 · 9월 1일 (화)'.
  *   오늘 수업(4×2~)  오늘 수업 행(높이만큼. 끝난 수업은 흐리게, 지금 수업에 '지금'). 넘치면 '외 n개'. 수업이 없는 날은 다음 수업 한 줄.
  *   주간 시간표(4×4) 대표 시간표 한 주 그림(WeekBitmap, 라이트·다크 두 장).
  *   동선 지도(4×2~)  그날(오늘 수업이 끝났으면 다음 수업 날) 걷는 길과 수업 핀(DayMapBitmap, 라이트·다크 두 장), 머리에 그날 걷기 합(update71).
@@ -216,7 +216,7 @@ final class WidgetViews {
         // 머리 띠(update78)는 그전 위 여백과 머리 줄 자리(16·f + 12)라 기준이 그대로다(update79: 띠를 그 높이로 둔다. 그래도 높아지면 그만큼만 올린다)
         int[] wh = size(c, options, 110, 110);
         float f = font(c);
-        String caption = caption(c, t, n, now);
+        String caption = caption(c, t, n, now, px(c, wh[0] - 24 - 14 - 1)); // 띠 좌우 12, 점과 그 띄움 14, 1: 잰 폭과 그린 폭의 작은 차이
         float bandH = band(c, v, caption, 12);
         boolean[] rows = WidgetData.nextRows(wh[1], f, bandH - (16 * f + 12));
         boolean twoLines = rows[0], place = rows[1], sub = rows[2], time = rows[3], compact = rows[4];
@@ -299,12 +299,22 @@ final class WidgetViews {
         return Math.round(dp * c.getResources().getDisplayMetrics().density);
     }
 
-    /** 다음 수업 위젯의 머리: 다음 수업 · 지금 수업 · 내일 · 월요일 · 11월 9일 (월) · 개강 · 9월 1일 (화) */
-    private static String caption(Context c, WidgetData.Term t, WidgetData.Next n, Calendar now) {
+    /** 다음 수업 위젯의 머리(room 은 그 자리의 폭, 화소): 다음 수업 · 지금 수업 · 내일 · 월요일 · 11월 9일 (월). 개강 전에는 첫 수업 · 9월 1일 (화) */
+    private static String caption(Context c, WidgetData.Term t, WidgetData.Next n, Calendar now, float room) {
         if (n.kind == WidgetData.Next.TODAY) return c.getString(R.string.w_next);
         if (n.kind == WidgetData.Next.NOW) return c.getString(R.string.w_now);
-        if (WidgetData.ymd(now) < t.start) return c.getString(R.string.w_term_start, date(c, n.day));
+        if (WidgetData.ymd(now) < t.start) return firstClass(c, R.string.w_term_start, n.day, room);
         return when(c, n);
+    }
+
+    /**
+     * 개강 전의 머리(update210, 디자인 207판): 그 시간표의 첫 수업 날이다(개강일이 아닐 수 있어 '개강'이라 쓰지 않는다).
+     * 폭이 모자라면 (요일), 앞 낱말 차례로 뺀다. … 로 잘린 날짜는 다른 날로 읽힌다
+     */
+    private static String firstClass(Context c, int text, Calendar day, float room) {
+        Measure me = new Measure(c);
+        String md = monthDay(c, day);
+        return WidgetData.firstFit(s -> me.width(s, 13, true) <= room, c.getString(text, date(c, day)), c.getString(text, md), md);
     }
 
     /** 다음 수업 날: 내일 · 월요일(일주일 안) · 11월 9일 (월) */
@@ -493,12 +503,15 @@ final class WidgetViews {
             return v;
         }
         List<WidgetData.Lesson> day = t.on(n.day);
-        String title = mapTitle(c, t, n, now);
+        int[] wh = size(c, options, 250, 110);
+        int walk = WidgetData.dayWalk(day);
+        String sum = walk >= 0 ? c.getString(R.string.w_walk, walk) : "";
+        if (sum.isEmpty()) v.setViewVisibility(R.id.w_sum, View.GONE);
+        else v.setTextViewText(R.id.w_sum, sum);
+        float sumW = sum.isEmpty() ? 0 : px(c, 8) + new Measure(c).width(sum, 12, false);
+        String title = mapTitle(c, t, n, now, px(c, wh[0] - 20 - 1) - sumW); // 띠 좌우 10
         v.setTextViewText(R.id.w_title, title);
         float bandH = band(c, v, title, 10);
-        int walk = WidgetData.dayWalk(day);
-        if (walk >= 0) v.setTextViewText(R.id.w_sum, c.getString(R.string.w_walk, walk));
-        else v.setViewVisibility(R.id.w_sum, View.GONE);
         RouteMap m = DayMapBitmap.data(c);
         if (!DayMapBitmap.drawable(m, day, d.home)) { // 강의실이 정해진 수업도 출발 자리도 지도에 없다
             v.setViewVisibility(R.id.w_map, View.GONE);
@@ -506,7 +519,6 @@ final class WidgetViews {
             empty(v, c.getString(R.string.w_no_route), "", false);
             return v;
         }
-        int[] wh = size(c, options, 250, 110);
         float mapW = wh[0] - 20, mapH = wh[1] - bandH - 6 - 10; // 몸 좌우 10씩, 머리 띠와 그 아래 6, 아래 10
         if (theme == WidgetData.DEVICE) { // 기기 설정: 두 장(layout(-night) 이 한 장을 보인다)
             v.setImageViewBitmap(R.id.w_map_light, DayMapBitmap.draw(c, m, day, d.home, mapW, mapH, DayMapBitmap.LIGHT));
@@ -528,14 +540,15 @@ final class WidgetViews {
     }
 
     /**
-     * 동선 지도의 머리: 오늘 · 10월 30일 (금) · 내일 · 10월 31일 (토) · 월요일 · 11월 2일 · 11월 9일 (월) · 개강 · 9월 1일 (화).
-     * 일주일 안의 요일 이름 뒤에는 날짜의 (요일)을 붙이지 않는다(요일이 겹친다. 디자인 93판, update73)
+     * 동선 지도의 머리(room 은 그 자리의 폭, 화소): 오늘 · 10월 30일 (금) · 내일 · 10월 31일 (토) · 월요일 · 11월 2일 · 11월 9일 (월).
+     * 일주일 안의 요일 이름 뒤에는 날짜의 (요일)을 붙이지 않는다(요일이 겹친다. 디자인 93판, update73).
+     * 개강 전에는 첫 수업 날 · 9월 1일 (화): 오른쪽 '걷기 31분'이 그날의 합이라 '첫 수업' 옆에 두면 첫 수업까지 31분으로 읽힌다(라이팅 12/17)
      */
-    private static String mapTitle(Context c, WidgetData.Term t, WidgetData.Next n, Calendar now) {
+    private static String mapTitle(Context c, WidgetData.Term t, WidgetData.Next n, Calendar now, float room) {
         if (n.kind != WidgetData.Next.LATER) return c.getString(R.string.w_today, date(c, now));
-        if (WidgetData.ymd(now) < t.start) return c.getString(R.string.w_term_start, date(c, n.day));
+        if (WidgetData.ymd(now) < t.start) return firstClass(c, R.string.w_map_start, n.day, room);
         if (n.daysAhead == 1) return c.getString(R.string.w_on, when(c, n), date(c, n.day));
-        if (n.daysAhead < 7) return c.getString(R.string.w_on, when(c, n), c.getString(R.string.w_month_day, n.day.get(Calendar.MONTH) + 1, n.day.get(Calendar.DAY_OF_MONTH)));
+        if (n.daysAhead < 7) return c.getString(R.string.w_on, when(c, n), monthDay(c, n.day));
         return date(c, n.day);
     }
 
@@ -575,6 +588,11 @@ final class WidgetViews {
     static String date(Context c, Calendar day) {
         String[] short_ = c.getResources().getStringArray(R.array.w_days_short);
         return c.getString(R.string.w_date, day.get(Calendar.MONTH) + 1, day.get(Calendar.DAY_OF_MONTH), short_[WidgetData.weekday(day)]);
+    }
+
+    /** 10월 30일 */
+    private static String monthDay(Context c, Calendar day) {
+        return c.getString(R.string.w_month_day, day.get(Calendar.MONTH) + 1, day.get(Calendar.DAY_OF_MONTH));
     }
 
     /** 누르면 여는 앱 화면: 그 학기(t)와, day(월 0 … 일 6)가 있으면 그 요일의 동선 지도. -1 이면 내 시간표 */

@@ -9,7 +9,7 @@ enum WidgetKind: String {
 /// 앱 그룹 안의 widgets/ 다. 파일로만 나눈다: UserDefaults 를 나눠 쓰면 개인정보 매니페스트에 까닭(1C8F.1)을 더 적어야 한다.
 ///   data.json       위젯 자료(app/src/native.js 의 TTW_APP.updateWidgets). 앱이 쓰고 위젯과 폰 알림이 읽는다
 ///   maps/<이름>.png  동선 지도 그림(WidgetMaps). 앱 화면이 그려서 넘기고 위젯이 보인다. 다시 그릴 수 있어서 백업하지 않는다. 빈 파일은 '그릴 것이 없다'는 뜻이다
-///   maps/build.txt   그 그림들을 그린 앱 판
+///   maps/build.txt   그 그림들을 그린 앱 판과 지도 자료의 표시
 ///   maps/new.txt     새 그림을 받았는데 위젯은 아직 다시 그리지 않았다
 /// 앱 그룹이 없는 앱(서명하지 않고 지은 것)은 제 폴더를 쓴다. 그때 위젯은 자료를 보지 못한다.
 struct WidgetStore {
@@ -61,7 +61,7 @@ struct WidgetStore {
         return names.filter { $0.hasSuffix(".png") }.map { String($0.dropLast(4)) }.sorted()
     }
 
-    /// 그림을 받을 폴더를 마련한다. 앱 판이 바뀌었으면(지도 자료와 그리는 법이 다를 수 있다) 전 그림을 지운다
+    /// 그림을 받을 폴더를 마련한다. 앱 판이나 지도 자료가 바뀌었으면 전 그림을 지운다
     func openMaps(build: String) throws {
         if let old = try? String(contentsOf: buildFile, encoding: .utf8), old == build { return }
         let files = FileManager.default

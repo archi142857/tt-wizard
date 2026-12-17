@@ -15,6 +15,8 @@
   - app/src/native.js 를 js/native.js 로 넣고 index.html <head> 에서 app.js 보다 먼저 부른다:
     자료를 웹 서버에서 새로 받기(안 되면 받아 둔 것 → 앱에 넣은 것), 안드로이드 뒤로 가기, <html data-platform>.
     app/src/widget-map.js(아이폰 동선 지도 위젯의 그림)도 js/ 에 넣는다. native.js 가 아이폰에서만 읽는다.
+  - --no-map 이면 지도 자료(MAP_DATA: 바탕 지도와 길)를 넣지 않는다: 앱이 웹에서 받는다(native.js fetchMap). 수치지형도에서 온 것이라 앱에 든 채로 애플에 올리면
+    국외반출이다(법무 12/17). 아이폰 앱은 늘 이렇게 짓는다(app.yml, ios-release.yml).
   표준 라이브러리만 쓴다.
 """
 
@@ -55,6 +57,7 @@ UNTIL_USED = {"js/requirements.js": "requirements.js", "data/requirements": "dat
 # 묶음의 다른 HTML·JS 가 이름을 부를 때만 넣는다(졸업 요건·성적 계산 docs/requirements.md, 캘린더 파일 docs/calendar.md,
 # 수강 제한 알림 docs/limits.md.
 # 숨긴 기능을 앱에 넣지 않는다, 법무 10/24)
+MAP_DATA = ("data/basemap.json", "data/routes.json")  # 수치지형도로 만든 지도 자료: 바탕 지도, 건물 사이 길(data/graph_patch/README.md)
 INTRO = re.compile(r"[ \t]*<!-- intro -->.*?<!-- /intro -->[ \t]*\n?", re.S)  # index.html 의 웹 소개(update196). 앱 묶음에서는 지운다
 NEEDED = ("index.html", "style.css", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js",
           "data/campus.json", "data/courses.json")
@@ -153,13 +156,16 @@ def copy_licenses(out: Path, src: Path = LICENSES) -> int:
     return len(texts)
 
 
-def build(web: Path = WEB, out: Path = OUT, remote: str = REMOTE, tag: str | None = None) -> dict:
+def build(web: Path = WEB, out: Path = OUT, remote: str = REMOTE, tag: str | None = None, maps: bool = True) -> dict:
     missing = [n for n in NEEDED if not (web / n).exists()]
     if missing:
         raise SystemExit(f"web/ 에 없는 파일: {', '.join(missing)} (자료면 먼저 python scripts/export_web.py)")
     if not remote.endswith("/"):
         remote += "/"
     copy_web(web, out)
+    if not maps:
+        for rel in MAP_DATA:
+            (out / rel).unlink(missing_ok=True)
     left_out = drop_unused(out)
     copy_licenses(out)
     local_font = copy_font(out)
@@ -167,7 +173,7 @@ def build(web: Path = WEB, out: Path = OUT, remote: str = REMOTE, tag: str | Non
     index.write_text(patch_index(index.read_text(encoding="utf-8"), local_font), encoding="utf-8")
     bid = tag or build_id()
     native = NATIVE.read_text(encoding="utf-8")
-    for key, value in (("__BUILD__", bid), ("__REMOTE__", remote)):
+    for key, value in (("__BUILD__", bid), ("__REMOTE__", remote), ("__MAP__", "app" if maps else "web")):
         if native.count(key) != 1:
             raise SystemExit(f"app/src/native.js: {key} 자리가 하나가 아닙니다")
         native = native.replace(key, value)
@@ -175,7 +181,7 @@ def build(web: Path = WEB, out: Path = OUT, remote: str = REMOTE, tag: str | Non
     shutil.copyfile(WIDGET_MAP, out / "js" / WIDGET_MAP.name)
     paths = [p for p in out.rglob("*") if p.is_file()]
     info = {"build": bid, "remote": remote, "files": len(paths), "bytes": sum(p.stat().st_size for p in paths),
-            "font": "앱에 넣음" if local_font else "CDN"}
+            "font": "앱에 넣음" if local_font else "CDN", "map": "앱에 넣음" if maps else "웹에서 받음"}
     (out / "app-build.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
     info["left_out"] = left_out
     return info
@@ -186,9 +192,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--remote", default=REMOTE, help="앱이 자료를 새로 받는 주소")
     ap.add_argument("-o", "--output", default=str(OUT))
+    ap.add_argument("--no-map", action="store_true", help="지도 자료를 넣지 않는다(앱이 웹에서 받는다. 아이폰)")
     args = ap.parse_args(argv)
-    info = build(out=Path(args.output), remote=args.remote)
-    print(f"저장: {args.output} (파일 {info['files']}개, {info['bytes'] / 1e6:.1f} MB, 글꼴 {info['font']}, 빌드 {info['build']})")
+    info = build(out=Path(args.output), remote=args.remote, maps=not args.no_map)
+    print(f"저장: {args.output} (파일 {info['files']}개, {info['bytes'] / 1e6:.1f} MB, 글꼴 {info['font']}, 지도 {info['map']}, 빌드 {info['build']})")
     if info["left_out"]:
         print(f"  화면이 아직 부르지 않아 뺌: {', '.join(info['left_out'])}")
     if info["font"] == "CDN":

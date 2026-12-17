@@ -4,6 +4,7 @@
 여기서는 글로 확인할 수 있는 것만 본다: 프로젝트 파일, 플러그인의 약속, 위젯의 글과 색이 안드로이드와 같은지, 권한, 열쇠를 쓰는 워크플로의 모양, 스크립트의 문법."""
 import ast
 import base64
+import os
 import plistlib
 import re
 import shutil
@@ -22,6 +23,7 @@ JAVA = ANDROID / "java" / "com" / "ttwizard" / "app"
 FLOWS = ROOT / ".github" / "workflows"
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+import build_app  # noqa: E402
 import ios_errors  # noqa: E402
 import ios_logo  # noqa: E402
 
@@ -169,13 +171,45 @@ def test_apple_logo_comes_out_of_the_image_as_it_is():
         ios_logo.unpack(b"<html>" * 200)
 
 
-def test_release_waits_for_the_map_papers():
-    """바탕 지도가 든 앱을 애플에 올리는 것은 국외반출이다(TestFlight 도). 허가에 애플이 드는지 법무가 보기 전에는 첫 단계에서 멈춘다(법무 12/17)"""
-    head, jobs = release_jobs()
-    assert re.search(r'^  MAP_PAPERS: "(no|yes)"  #', head, re.M)
-    assert "needs:" not in jobs["lock"]  # 맨 먼저 도는 작업. 나머지 둘은 이것을 기다린다(위 시험)
-    first = jobs["lock"].split("    steps:\n")[1].split("\n      - ")[0]
-    assert 'if [ "$MAP_PAPERS" != "yes" ]; then' in first and "exit 1" in first
+def test_iphone_app_leaves_the_map_out():
+    """수치지형도로 만든 지도 자료(바탕 지도, 길)가 든 앱을 애플에 올리면 국외반출이다(TestFlight 도, 법무 12/17). 아이폰 앱은 넣지 않고 짓고 웹에서 받는다(update213)"""
+    _, jobs = release_jobs()
+    step = "- name: Bundle web screens into the app\n"
+    assert step + "        run: python scripts/build_app.py --no-map\n" in jobs["build"]
+    tried = (FLOWS / "app.yml").read_text(encoding="utf-8").split("\n  ios:\n")[1]  # 시험도 올릴 때와 같은 묶음으로
+    assert re.search(step + r"(        #.*\n)?        run: python scripts/build_app\.py --no-map\n", tried)
+    assert build_app.MAP_DATA == ("data/basemap.json", "data/routes.json")
+
+
+def test_export_stops_when_the_map_is_inside(tmp_path):
+    """ios_export.sh 를 가짜 xcodebuild 로 돌려 본다: 묶음에 지도 자료가 하나라도 들어 있으면 내보내기도 올리기도 하지 않는다"""
+    bash = shutil.which("bash")
+    if not bash or b"GNU bash" not in subprocess.run([bash, "--version"], capture_output=True).stdout:
+        pytest.skip("bash 가 없다")
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "xcodebuild").write_text('#!/usr/bin/env bash\necho "EXPORT"\nexit 7\n', encoding="utf-8", newline="\n")  # 여기까지 왔으면 애플에 보내려 한 것
+    (tools / "xcodebuild").chmod(0o755)
+    data = tmp_path / "App.xcarchive" / "Products" / "Applications" / "App.app" / "public" / "data"
+    data.mkdir(parents=True)
+    (data.parent / "index.html").write_text("x", encoding="utf-8")
+    (data / "campus.json").write_text("{}", encoding="utf-8")
+
+    def run(mode: str) -> tuple[int, str]:
+        line = f'PATH="$(pwd)/bin:$PATH"; bash "$1" {mode} App.xcarchive key.p8 TEAM'
+        done = subprocess.run([bash, "-c", line, "x", (SCRIPTS / "ios_export.sh").as_posix()], cwd=tmp_path,
+                              env={**os.environ, "KEY_ID": "K", "ISSUER_ID": "I"}, capture_output=True)
+        return done.returncode, done.stdout.decode("utf-8", "replace")
+
+    for mode in ("export", "upload"):
+        assert run(mode) == (7, "EXPORT\n")
+    for rel in build_app.MAP_DATA:
+        inside = data.parent / rel
+        inside.write_text("{}", encoding="utf-8")
+        for mode in ("export", "upload"):
+            code, said = run(mode)
+            assert code == 1 and "EXPORT" not in said and f"보내지 않는다: {inside.name}" in said, (mode, said)
+        inside.unlink()
 
 
 def test_app_workflow_tries_the_same_archive():
@@ -478,13 +512,12 @@ def test_widget_words_match_android():
     walk = s["w_walk"].split("{}")
     pieces = {*walk, *(s[n].replace("{}", "") for n in ("w_hero_leave", "w_hero_end", "w_hero_start"))}  # 큰 줄은 수와 낱말의 크기가 달라 나눠 쓴다
     here = {"앱을 열면 지도가 보여요"}  # 아이폰에만: 그날의 지도를 아직 그려 두지 않았다
-    dated = {s["w_on"].replace("{}", "{}", 1).removesuffix("{}") + s["w_month_day"]}  # 월요일 · 11월 2일
     used = [t for t in swift(source("Widgets/WidgetText.swift"))[1] if re.search("[가-힣©]", t)]
     assert len(used) > 35
     for t in used:
-        assert t in whole | pieces | here | dated, t
+        assert t in whole | pieces | here, t
     assert here <= set(used)
-    for n in ("w_no_data", "w_no_term", "w_empty", "w_term_over", "w_no_route", "w_map_attr", "w_open_mine", "w_now_tag", "w_before_term", "w_no_class_today", "w_next_line", "w_more", "w_map_said", "w_last"):
+    for n in ("w_no_data", "w_no_term", "w_empty", "w_term_over", "w_no_route", "w_map_attr", "w_open_mine", "w_now_tag", "w_before_term", "w_no_class_today", "w_next_line", "w_more", "w_map_said", "w_last", "w_term_start", "w_map_start"):
         assert s[n] in used, n
     assert swift(source("Widgets/WidgetText.swift"))[1][:14] == days  # 월요일 … 일요일, 월 … 일
     # 위젯을 고르는 화면의 이름과 설명

@@ -5,7 +5,8 @@
 // 1) 자료(data/*.json): 웹 서버(GitHub Pages)에서 새로 받는다(네이티브 HTTP, 없으면 fetch). 3초 안에 안 오거나 끊겼으면 지난번에 받아 둔 것,
 //    그것도 없으면 앱에 넣은 것(빌드 때의 스냅샷)을 쓴다. 늦게 온 응답은 다음 실행을 위해 저장한다.
 //    받아 둔 것은 앱 빌드(BUILD)마다 따로 둔다: 앱을 새로 내면 새 스냅샷이 옛 저장본보다 먼저다.
-//    바탕 지도(data/basemap.json)는 크고 거의 안 바뀌어서 앱에 넣은 것만 쓴다(새 판은 앱 업데이트로 온다).
+//    바탕 지도(data/basemap.json)는 거의 안 바뀌어서 앱에 넣은 것만 쓴다(새 판은 앱 업데이트로 온다). 아이폰 앱에는 바탕 지도와 길(data/routes.json)을 넣지 않고
+//    (build_app.py --no-map) 웹에서 받는다(아래 fetchMap, update213).
 //    화면이 부르는 data 폴더의 JSON 은 모두 이 길을 탄다: 학기 기간(캘린더 파일)·학과 목록·수강 제한 알림(학기 일정표가 같이 든다)
 //    자료도 앱을 켜고 화면이 처음 부를 때 웹에서 새로 받는다(update105. 따로 적을 목록은 없다. 파일 이름을 여기 적으면
 //    build_app.py 의 UNTIL_USED 가 '부른다'로 셈해 묶음에 넣으니 적지 않는다).
@@ -34,6 +35,8 @@
   var REMOTE = "__REMOTE__"; // 자료를 새로 받을 곳 (끝에 /)
   var WAIT_MS = 3000;
   var BUNDLED_ONLY = /^data\/basemap\.json$/; // 네트워크로 새로 받지 않는 자료
+  var MAP_DATA = /^data\/(basemap|routes)\.json$/; // 수치지형도에서 온 지도 자료: 앱에 든 채로 애플에 올리면 국외반출이라 아이폰 앱에는 넣지 않는다(법무 12/17)
+  var MAP_INSIDE = "__MAP__" !== "web"; // build_app.py 가 바꾼다: 그 자료가 묶음에 있으면 app, 웹에서 받아야 하면 web
   var DB_NAME = "ttw-app";
   var STORE = "data";
   var platform = typeof cap.getPlatform === "function" ? cap.getPlatform() : "";
@@ -70,7 +73,7 @@
     }
     return dbPromise;
   }
-  function get(path) {
+  function get(path, any) { // any: 다른 빌드가 받아 둔 것도(묶음에 없는 지도 자료는 더 새 것이 앱 안에 없다)
     return db().then(function (d) {
       if (!d) return null;
       return new Promise(function (resolve) {
@@ -78,7 +81,7 @@
           var req = d.transaction(STORE, "readonly").objectStore(STORE).get(path);
           req.onsuccess = function () {
             var v = req.result;
-            resolve(v && v.build === BUILD && typeof v.text === "string" ? v.text : null);
+            resolve(v && (any || v.build === BUILD) && typeof v.text === "string" ? v.text : null);
           };
           req.onerror = function () { resolve(null); };
         } catch (e) {
@@ -134,10 +137,12 @@
       })
       .catch(function () { return null; });
   }
+  function late() {
+    return new Promise(function (resolve) { setTimeout(function () { resolve(undefined); }, WAIT_MS); });
+  }
   function fetchData(d, init) {
     var net = fromNetwork(d);
-    var late = new Promise(function (resolve) { setTimeout(function () { resolve(undefined); }, WAIT_MS); });
-    return Promise.race([net, late]).then(function (text) {
+    return Promise.race([net, late()]).then(function (text) {
       if (typeof text === "string") return respond(text, "network");
       // 늦거나(undefined) 실패(null): 받아 둔 것 → 앱에 넣은 것. 늦은 응답은 fromNetwork 가 저장해 둔다
       return get(d.path).then(function (saved) {
@@ -147,10 +152,45 @@
     });
   }
 
+  /**
+   * 묶음에 없는 지도 자료(바탕 지도, 길): 다른 자료처럼 켤 때마다 웹에서 새로 받고(사이트의 지도가 바뀌면 폰도 바뀐다, 법무 12/17), 3초 안에 안 오면 지난번에 받아 둔 것을 쓴다.
+   * 그것도 없으면 올 때까지 기다린다: 연결이 돌아올 때와 10초마다 다시 받아 본다. 그동안 화면은 바탕 없이 그리고 길은 곧게 잇는다(app.js).
+   * 앱을 켜 둔 동안 한 번만 받아 화면과 위젯 그림이 같이 쓴다
+   */
+  var mapWait = {};
+  function fetchMap(d) {
+    if (!mapWait[d.path]) mapWait[d.path] = mapText(d);
+    return mapWait[d.path].then(function (text) { return respond(text, "web"); });
+  }
+  function mapText(d) {
+    var net = fromNetwork(d);
+    return Promise.race([net, late()]).then(function (text) {
+      if (typeof text === "string") return text;
+      return get(d.path, true).then(function (saved) {
+        if (saved !== null) return saved;
+        return net.then(function (text) { return text !== null ? text : connected().then(function () { return mapText(d); }); });
+      });
+    });
+  }
+  /** 연결이 돌아왔거나 10초가 지났다 */
+  function connected() {
+    return new Promise(function (resolve) {
+      var timer = setTimeout(go, 10000);
+      function go() {
+        clearTimeout(timer);
+        window.removeEventListener("online", go);
+        resolve();
+      }
+      window.addEventListener("online", go);
+    });
+  }
+
   window.fetch = function (input, init) {
     var method = (init && init.method) || (input && typeof input === "object" && input.method) || "GET";
     var d = String(method).toUpperCase() === "GET" ? dataPath(input) : null;
-    return d && !BUNDLED_ONLY.test(d.path) ? fetchData(d, init) : nativeFetch(input, init);
+    if (d && !MAP_INSIDE && MAP_DATA.test(d.path)) return fetchMap(d);
+    if (d && BUNDLED_ONLY.test(d.path)) return nativeFetch(input, init);
+    return d ? fetchData(d, init) : nativeFetch(input, init);
   };
 
   // ------------------------------------------------------------ 안드로이드 뒤로 가기
@@ -508,11 +548,26 @@
     if (platform === "ios") {
       var MAP_FILES = ["js/widget-map.js", "data/basemap.json", "data/campus.json", "data/routes.json"];
       var mapWork = null;
-      var textOf = function (url) {
-        return nativeFetch(url).then(function (r) {
+      var textOf = function (url) { // 앱에 넣은 파일로 그린다. 묶음에 없는 지도 자료는 웹에서 받은 것으로(받을 때까지 기다린다)
+        return (!MAP_INSIDE && MAP_DATA.test(url) ? window.fetch(url) : nativeFetch(url)).then(function (r) {
           if (!r.ok) throw new Error(url);
           return r.text();
         });
+      };
+      // 사이트의 지도가 바뀌면 위젯 그림도 다시 그린다: 받은 지도 자료의 짧은 표시(FNV-1a)를 같이 넘기면 플러그인이 다른 지도로 그린 그림을 지운다.
+      // 지도가 앱에 들어 있으면 빈 글이다(앱 판이 바뀔 때 다시 그린다)
+      var mapMark = null;
+      var markMaps = function () {
+        if (MAP_INSIDE) return Promise.resolve("");
+        if (!mapMark) {
+          mapMark = Promise.all([textOf(MAP_FILES[1]), textOf(MAP_FILES[3])]).then(function (texts) {
+            var all = texts.join(""), h = 0x811c9dc5;
+            for (var i = 0; i < all.length; i++) h = Math.imul(h ^ all.charCodeAt(i), 0x01000193);
+            return (h >>> 0).toString(16);
+          });
+          mapMark.catch(function () { mapMark = null; });
+        }
+        return mapMark;
       };
       // 그리는 쪽: 화면이 버벅이지 않게 작업자로 돌린다. 앱의 주소(capacitor://)에서 작업자 파일을 바로 열 수 있는지 확실하지 않아 글을 읽어 blob 으로 연다.
       // 작업자가 안 되면(null) 그때부터 화면 쪽에서 그린다
@@ -554,7 +609,9 @@
       var drawMaps = function () {
         if (mapWork) return mapWork;
         var painter = null;
-        mapWork = pluginCall("TTWWidget", "maps", {}).then(function (r) {
+        mapWork = markMaps().then(function (mark) {
+          return pluginCall("TTWWidget", "maps", { map: mark });
+        }).then(function (r) {
           var need = (r && r.need) || [];
           if (!need.length) return 0;
           return Promise.all(MAP_FILES.map(textOf)).then(function (files) {

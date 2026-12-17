@@ -10,8 +10,9 @@ import vm from "node:vm";
 const SRC = readFileSync(new URL("../app/src/native.js", import.meta.url), "utf8")
   .replace("__BUILD__", "B1").replace("__REMOTE__", "https://remote.example/tt/");
 // 앱 묶음에서 native.js 는 js/ 에 들어가 './timetables.js'·'./engine.js' 를 부른다: 같은 자리(web/js/)에 있는 것처럼 돌린다
-const SCRIPT = new vm.Script(SRC, { filename: fileURLToPath(new URL("../web/js/native.js", import.meta.url)),
+const script = (map) => new vm.Script(SRC.replace("__MAP__", map), { filename: fileURLToPath(new URL("../web/js/native.js", import.meta.url)),
   importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER });
+const SCRIPT = script("app"), NO_MAP = script("web"); // 지도 자료를 넣은 묶음과 넣지 않은 묶음(아이폰, update213)
 
 /** 아주 작은 localStorage(ttw. 열쇠들) */
 function fakeStorage(init = {}) {
@@ -42,15 +43,14 @@ function fakeIndexedDB() {
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
-  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null } = {}) {
-  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], workers: [], update: [] };
+  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB() } = {}) {
+  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], marks: [], workers: [], update: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
   const ready = []; // 문서를 다 읽었을 때(DOMContentLoaded) 부를 것들
   const clicks = []; // 문서의 click 을 듣는 것들 [{fn, capture}]
   const listeners = {};
   const dialogs = [];
-  const idb = fakeIndexedDB();
   const localFetch = async (input) => {
     const url = typeof input === "string" ? input : input.url;
     calls.local.push(url);
@@ -82,7 +82,7 @@ function setup({ native = true, http = null, online = true, platform = "android"
         ...(widget ? { TTWWidget: {
           update: (opts) => { calls.widget.push(opts.data); return widgetError ? reject(widgetError) : Promise.resolve({ placed: 2, changed: true }); },
           info: () => (widgetError ? reject(widgetError) : Promise.resolve({ placed: 2 })),
-          ...(maps ? { maps: () => { calls.maps.push("maps"); return Promise.resolve({ need: maps.shift() || [] }); },
+          ...(maps ? { maps: (opts) => { calls.maps.push("maps"); calls.marks.push(opts.map); return Promise.resolve({ need: maps.shift() || [] }); },
             putMap: (opts) => { calls.maps.push([opts.id, opts.data]); return opts.id === "full" ? reject("FAILED") : Promise.resolve(); },
             mapsDone: () => { calls.maps.push("done"); return Promise.resolve(); } } : {}),
         } } : {}),
@@ -151,7 +151,7 @@ function setup({ native = true, http = null, online = true, platform = "android"
     Event, CustomEvent, Response, URL, JSON, Promise, setTimeout, clearTimeout, setInterval: () => 0, String, structuredClone, Uint8Array, ArrayBuffer, Blob, btoa,
   };
   vm.createContext(context);
-  SCRIPT.runInContext(context);
+  (mapInside ? SCRIPT : NO_MAP).runInContext(context);
   return { win, calls, listeners, dialogs, idb, attrs, rootStyle, scheme, visible, ready, clicks, context, localStorage };
 }
 
@@ -238,6 +238,49 @@ const out = {};
   const s = setup({ http: async () => ({ status: 200, data: '{"from":"remote"}' }) });
   const r = await read(await s.win.fetch("data/basemap.json"));
   out.basemap = { from: r.body.from, remoteCalls: s.calls.remote.length };
+}
+
+// 7-1) 지도 자료(바탕 지도, 길)를 넣지 않은 묶음(아이폰, update213): 켤 때마다 웹에서 새로 받고, 못 받으면 받아 둔 것을 쓰고, 그것도 없으면 연결될 때까지 기다린다.
+//      위젯 그림도 지도를 받은 다음에 그리고, 어느 지도인지 짧은 표시를 넘긴다(지도가 바뀌면 플러그인이 다시 그리게 한다)
+{
+  const site = { v: 1 };
+  let on = false;
+  const http = async (url) => { if (!on) throw new Error("offline"); return { status: 200, data: JSON.stringify({ from: "remote", v: site.v, url }) }; };
+  const need = [{ id: "a", home: "GATE", stops: ["301"], w: 338, h: 116, scale: 3, ink: "light" }];
+  const phone = (o) => setup({ mapInside: false, platform: "ios", widget: true, maps: [need, need], http, ...o });
+  const files = ["data/basemap.json", "data/routes.json"];
+  const ask = (s) => files.map(async (f) => { const r = await read(await s.win.fetch(f)); return [r.source, r.body.from, r.body.v]; });
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // 처음 켰는데 연결이 없다: 앱에 없는 것을 찾지 않고 기다렸다가, 연결되면 한 번씩만 받는다(화면과 위젯이 같이 불러도)
+  const first = phone();
+  const asked = [...ask(first), ...ask(first), first.win.TTW_APP.drawWidgetMaps()];
+  const early = await Promise.race([Promise.any(asked), pause(60).then(() => "기다림")]);
+  on = true;
+  const before = first.calls.remote.length;
+  first.win.dispatchEvent(new Event("online"));
+  const got = await Promise.all(asked);
+  const fetched = first.calls.remote.slice(before);
+  await pause(10);
+
+  // 다음에 켰을 때 연결이 없으면 받아 둔 것(다른 빌드가 받은 것이라도). 보통 자료는 다른 빌드의 것을 쓰지 않는다(위 3)
+  on = false;
+  for (const row of first.idb.rows.values()) row.build = "OLD";
+  const offline = await Promise.all(ask(phone({ idb: first.idb })));
+  // 늦으면(3초) 받아 둔 것
+  const slow = await Promise.all(ask(phone({ idb: first.idb, http: () => new Promise(() => {}) })));
+  // 사이트의 지도가 바뀌었으면 새것을 쓰고 위젯에 넘기는 표시도 달라진다
+  on = true;
+  site.v = 2;
+  const later = phone({ idb: first.idb });
+  const fresh = await Promise.all(ask(later));
+  const drawn = await later.win.TTW_APP.drawWidgetMaps();
+  await later.win.TTW_APP.drawWidgetMaps();
+  const inside = setup({ platform: "ios", widget: true, maps: [need], http });
+  await inside.win.TTW_APP.drawWidgetMaps();
+  out.mapWeb = { early, got, fetched, offline, slow, fresh, drawn, marks: [first.calls.marks.length, later.calls.marks.length, later.calls.marks[0] === later.calls.marks[1],
+    first.calls.marks[0] !== later.calls.marks[0], /^[0-9a-f]{1,8}$/.test(first.calls.marks[0]), inside.calls.marks[0]],
+    local: [first, later].flatMap((s) => s.calls.local).filter((u) => /basemap|routes/.test(u)), other: (await read(await later.win.fetch("data/campus.json"))).source };
 }
 
 // 8) 안드로이드 상태 바 글자색: 기기 테마가 바뀌거나 앱으로 돌아오면 'DEFAULT' 를 다시 요청한다. 이벤트 테마가 켜져 있으면(<html data-theme>)

@@ -19,7 +19,7 @@ final class WidgetTests: XCTestCase {
         var out = "\(d.theme(now)) \(t.sem) \(WidgetText.today(now)) \(states)"
         if let n = WidgetData.next(t, now) {
             let hero = WidgetText.hero(WidgetData.hero(t, n))
-            out += " \(WidgetText.caption(t, n, now)) \(n.lesson.name) \(hero.before)\(hero.number)\(hero.after) \(hero.small) \(hero.late)"
+            out += " \(WidgetText.captions(t, n, now)[0]) \(n.lesson.name) \(hero.before)\(hero.number)\(hero.after) \(hero.small) \(hero.late)"
         }
         return out
     }
@@ -135,7 +135,7 @@ final class WidgetTests: XCTestCase {
 
     private func mapWords(_ d: WidgetData, _ now: Moment) -> (title: String, picture: String) {
         guard let t = d.termOn(now), let n = WidgetData.next(t, now) else { return ("없음", "없음") }
-        return (WidgetText.mapTitle(t, n, now), "\(d.theme(now)) \(WidgetData.dayKey(t.on(n.day), d.home))")
+        return (WidgetText.mapTitles(t, n, now)[0], "\(d.theme(now)) \(WidgetData.dayKey(t.on(n.day), d.home))")
     }
 
     /// 자료가 없으면 앱이 넘길 때까지 다시 묻지 않는다
@@ -254,26 +254,27 @@ final class WidgetTests: XCTestCase {
 
     func testWords() throws {
         let d = try fall()
-        func shown(_ text: String) throws -> (caption: String, title: String, hero: WidgetText.Hero) {
+        func shown(_ text: String) throws -> (captions: [String], titles: [String], hero: WidgetText.Hero) {
             let now = Golden.moment(text)
             let t = try XCTUnwrap(d.termOn(now)), n = try XCTUnwrap(WidgetData.next(t, now))
-            return (WidgetText.caption(t, n, now), WidgetText.mapTitle(t, n, now), WidgetText.hero(WidgetData.hero(t, n)))
+            return (WidgetText.captions(t, n, now), WidgetText.mapTitles(t, n, now), WidgetText.hero(WidgetData.hero(t, n)))
         }
         let before = try shown("2026-10-30 10:00")
-        XCTAssertEqual(before.caption, "다음 수업")
-        XCTAssertEqual(before.title, "오늘 · 10월 30일 (금)")
+        XCTAssertEqual(before.captions, ["다음 수업"])
+        XCTAssertEqual(before.titles, ["오늘 · 10월 30일 (금)"])
         XCTAssertEqual(before.hero, WidgetText.Hero(number: "10:18", after: " 출발", small: "걷기 12분"))
         XCTAssertEqual(try shown("2026-10-30 12:00").hero, WidgetText.Hero(before: "걷기 ", number: "8", after: "분", small: "26동에서"))
         XCTAssertEqual(try shown("2026-09-07 11:10").hero, WidgetText.Hero(before: "걷기 ", number: "16", after: "분", small: "26동에서", late: "11분 지각"))
         let last = try shown("2026-10-30 13:30")
-        XCTAssertEqual(last.caption, "지금 수업")
+        XCTAssertEqual(last.captions, ["지금 수업"])
         XCTAssertEqual(last.hero, WidgetText.Hero(number: "14:15", after: " 끝", small: "오늘 마지막 수업"))
         let over = try shown("2026-10-30 14:15")
-        XCTAssertEqual(over.caption, "내일")
-        XCTAssertEqual(over.title, "내일 · 10월 31일 (토)")
-        XCTAssertEqual(try shown("2026-09-24 10:00").title, "토요일 · 9월 26일")
+        XCTAssertEqual(over.captions, ["내일"])
+        XCTAssertEqual(over.titles, ["내일 · 10월 31일 (토)"])
+        XCTAssertEqual(try shown("2026-09-24 10:00").titles, ["토요일 · 9월 26일"])
         let early = try shown("2026-08-20 09:00")
-        XCTAssertEqual(early.caption, "개강 · 9월 1일 (화)")
+        XCTAssertEqual(early.captions, ["첫 수업 · 9월 1일 (화)", "첫 수업 · 9월 1일", "9월 1일"])
+        XCTAssertEqual(early.titles, ["첫 수업 날 · 9월 1일 (화)", "첫 수업 날 · 9월 1일", "9월 1일"])
         XCTAssertEqual(early.hero, WidgetText.Hero(number: "09:00", after: " 시작"))
 
         let holiday = Golden.moment("2026-09-24 10:00")

@@ -43,6 +43,7 @@ def fake_web(tmp_path: Path) -> Path:
     (web / "data" / "calendar.json").write_text("{}", encoding="utf-8")
     (web / "data" / "limits.json").write_text("{}", encoding="utf-8")  # 수강 제한 알림(update105)
     (web / "data" / "credits.json").write_text("{}", encoding="utf-8")  # 베타 테스터 닉네임(update198)
+    (web / "data" / "basemap.json").write_text("{}", encoding="utf-8")
     return web
 
 
@@ -116,6 +117,13 @@ def test_build_app_bundle(tmp_path, monkeypatch):
     assert 'var BUILD = "T1"' in native and 'var REMOTE = "https://example.org/tt/"' in native and "__" not in native.split("var BUILD")[1][:40]
     assert info["font"] == "앱에 넣음" and info["files"] == len(files) - 1  # app-build.json 은 센 뒤에 쓴다
     assert json.loads((out / "app-build.json").read_text(encoding="utf-8"))["build"] == "T1"
+    assert {"data/basemap.json", "data/routes.json"} <= files and 'var MAP_INSIDE = "app" !== "web";' in native and info["map"] == "앱에 넣음"
+
+    # 지도 자료를 넣지 않은 묶음(아이폰, update213): 수치지형도로 만든 두 파일만 빠지고 앱이 웹에서 받는다
+    bare = build_app.build(web=web, out=tmp_path / "bare", tag="T1", maps=False)
+    less = {p.relative_to(tmp_path / "bare").as_posix() for p in (tmp_path / "bare").rglob("*") if p.is_file()}
+    assert files - less == {"data/basemap.json", "data/routes.json"} and less <= files and bare["map"] == "웹에서 받음"
+    assert 'var MAP_INSIDE = "web" !== "web";' in (tmp_path / "bare" / "js" / "native.js").read_text(encoding="utf-8")
 
     # npm ci 전(글꼴 없음): CDN 그대로, 나머지는 같다
     monkeypatch.setattr(build_app, "FONT", tmp_path / "none")
@@ -238,6 +246,10 @@ def test_native_shim():
     assert r["slow"]["first"] == "bundle" and 3000 <= r["slow"]["waitedMs"] < 3300 and '"late"' in r["slow"]["savedLate"]  # 3초에 그만 기다린다(PC 가 바쁘면 조금 늦다. 늦은 응답은 3.3초)
     assert r["back"] == {"closed": True, "kept": True, "historyBack": 1, "minimized": 1}
     assert r["basemap"] == {"from": "bundle", "remoteCalls": 0}  # 바탕 지도는 앱에 넣은 것만
+    # 지도 자료를 넣지 않은 묶음(아이폰, update213): 켤 때마다 새로 받고, 못 받으면 받아 둔 것, 처음이면 연결될 때까지 기다린다. 앱 안에서는 찾지 않는다
+    old, new = [["web", "remote", 1]] * 2, [["web", "remote", 2]] * 2
+    assert r["mapWeb"] == {"early": "기다림", "got": [*old, *old, 1], "fetched": [f"https://remote.example/tt/data/{n}.json" for n in ("basemap", "routes")],
+                           "offline": old, "slow": old, "fresh": new, "drawn": 1, "marks": [1, 2, True, True, True, ""], "local": [], "other": "network"}
     # 기기 글자 크기(update194): html 글자 크기를 px 로(%로 넣으면 <meta name="text-scale"> 와 겹쳐 두 번 커질 수 있다). 기본 크기거나 못 읽으면 건드리지 않는다
     assert r["fontScale"] == {"big": ["18.4px", "20.8px", "32px", "13.6px"], "asIs": [None] * 6}
     # 앱 안 업데이트(update118): 상태 다섯 칸만 넘기고(ask 는 update154), 같은 상태는 이벤트 한 번, 모양이 다른 것은 버린다. start 는 result 를 붙이고 complete 는 참·거짓

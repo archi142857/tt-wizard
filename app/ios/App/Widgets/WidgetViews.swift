@@ -40,11 +40,11 @@ struct Back: View {
     }
 }
 
-/// 머리 띠의 글: 과목 점(있으면), 제목, 오른쪽의 흐린 글(있으면)
+/// 머리 띠의 글: 과목 점(있으면), 제목, 오른쪽의 흐린 글(있으면). 제목은 늘어놓은 것 가운데 폭에 드는 첫째다
 struct Band: View {
     let look: Look
     let side: CGFloat
-    let title: String
+    let titles: [String]
     var right: String = ""
     var dot: Color?
 
@@ -60,10 +60,14 @@ struct Band: View {
                         .padding(.leading, -1)
                         .accessibilityHidden(true)
                 }
-                Text(title)
-                    .font(look.font(13, .bold))
-                    .foregroundStyle(look.ink.onBand)
-                    .lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    ForEach(titles, id: \.self) { title in
+                        Text(title)
+                            .font(look.font(13, .bold))
+                            .foregroundStyle(look.ink.onBand)
+                            .lineLimit(1)
+                    }
+                }
             }
             .layoutPriority(1)
             Spacer(minLength: 0)
@@ -72,6 +76,7 @@ struct Band: View {
                     .font(look.font(12))
                     .foregroundStyle(look.ink.onBand3)
                     .lineLimit(1)
+                    .layoutPriority(titles.count > 1 ? 2 : 0) // 줄일 수 있는 제목이면 오른쪽 글부터 자리를 잡는다
             }
         }
         .padding(.horizontal, side)
@@ -171,12 +176,12 @@ struct NextView: View {
         let next = problem == nil ? term.flatMap { WidgetData.next($0, now) } : nil
         VStack(spacing: 0) {
             if let t = term, let n = next {
-                Band(look: look, side: side, title: WidgetText.caption(t, n, now), dot: look.ink.dot(n.lesson, byCls: data?.colors == "cls"))
+                Band(look: look, side: side, titles: WidgetText.captions(t, n, now), dot: look.ink.dot(n.lesson, byCls: data?.colors == "cls"))
                 NextBody(look: look, lesson: n.lesson, hero: WidgetText.hero(WidgetData.hero(t, n)))
                     .padding(.horizontal, side)
                     .padding(.bottom, side)
             } else {
-                Band(look: look, side: side, title: term?.label ?? "다음 수업")
+                Band(look: look, side: side, titles: [term?.label ?? "다음 수업"])
                 Blank(look: look, message: problem ?? WidgetText.over, action: problem != nil && data != nil)
             }
         }
@@ -325,7 +330,7 @@ struct TodayView: View {
         let term = data?.termOn(now)
         let problem = WidgetText.problem(data, term)
         VStack(spacing: 0) {
-            Band(look: look, side: side, title: WidgetText.today(now), right: term?.title ?? "")
+            Band(look: look, side: side, titles: [WidgetText.today(now)], right: term?.title ?? "")
             if let t = term, problem == nil {
                 let lessons = t.on(now.startOfDay)
                 if lessons.isEmpty {
@@ -471,7 +476,7 @@ struct WeekView: View {
         let term = data?.termOn(now)
         let problem = WidgetText.problem(data, term)
         VStack(spacing: 0) {
-            Band(look: look, side: side, title: term.map { "\($0.label) · \($0.title)" } ?? "주간 시간표")
+            Band(look: look, side: side, titles: [term.map { "\($0.label) · \($0.title)" } ?? "주간 시간표"])
             if let t = term, problem == nil {
                 WeekCells(look: look, byCls: data?.colors == "cls", term: t, now: now,
                           width: look.size.width - 2 * side, height: look.size.height - look.band - 6 - side)
@@ -716,12 +721,12 @@ struct MapView: View {
         VStack(spacing: 0) {
             if let t = term, let n = next {
                 let day = t.on(n.day)
-                let title = WidgetText.mapTitle(t, n, now)
+                let titles = WidgetText.mapTitles(t, n, now)
                 let walk = WidgetData.dayWalk(day)
-                Band(look: look, side: WidgetMaps.side, title: title, right: walk >= 0 ? WidgetText.walk(walk) : "")
-                content(WidgetText.saidMap(title, day))
+                Band(look: look, side: WidgetMaps.side, titles: titles, right: walk >= 0 ? WidgetText.walk(walk) : "")
+                content(WidgetText.saidMap(titles[0], day))
             } else {
-                Band(look: look, side: WidgetMaps.side, title: term?.label ?? "동선 지도")
+                Band(look: look, side: WidgetMaps.side, titles: [term?.label ?? "동선 지도"])
                 Blank(look: look, message: problem ?? WidgetText.over, action: problem != nil && data != nil, route: true)
             }
         }
