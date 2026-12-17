@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from ttwizard.parse_sugang import location_stats, parse_sugang_excel, sections_to_json  # noqa: E402
 import build_history  # noqa: E402
 import sync  # noqa: E402
+import sync_due  # noqa: E402
 
 KST = timezone(timedelta(hours=9))
 
@@ -65,21 +66,21 @@ def test_decide_interval():
     now = datetime(2026, 7, 10, 12, 0, tzinfo=KST)
     # 새 학기 감지 후 7일 → 6시간
     st = {"detected_at": (now - timedelta(days=7)).isoformat()}
-    assert sync.decide_interval(now, st, []) == (sync.BOOST_INTERVAL, "새 학기 감지 후 7일째")
+    assert sync_due.decide_interval(now, st, []) == (sync_due.BOOST_INTERVAL, "새 학기 감지 후 7일째")
     # 감지 후 40일, 일정표 없음 → 12시간
     st = {"detected_at": (now - timedelta(days=40)).isoformat()}
-    assert sync.decide_interval(now, st, [])[0] == sync.BASE_INTERVAL
+    assert sync_due.decide_interval(now, st, [])[0] == sync_due.BASE_INTERVAL
     # 감지 후 40일이지만 수강신청 기간 → 6시간 (장바구니 8/10~8/12, 변경 9/1~9/7, 여유 3일)
     windows = [
         {"type": "장바구니 신청", "start": date(2026, 8, 10), "end": date(2026, 8, 12)},
         {"type": "수강신청변경", "start": date(2026, 9, 1), "end": date(2026, 9, 7)},
         {"type": "예비수강신청", "start": date(2026, 7, 20), "end": date(2026, 7, 22)},  # 부스트 대상 아님
     ]
-    assert sync.boost_window(windows) == (date(2026, 8, 7), date(2026, 9, 10))
+    assert sync_due.boost_window(windows) == (date(2026, 8, 7), date(2026, 9, 10))
     t = datetime(2026, 8, 8, 9, 0, tzinfo=KST)
-    assert sync.decide_interval(t, st, windows)[0] == sync.BOOST_INTERVAL
+    assert sync_due.decide_interval(t, st, windows)[0] == sync_due.BOOST_INTERVAL
     t = datetime(2026, 7, 21, 9, 0, tzinfo=KST)  # 예비수강신청만 있는 날 → 기본
-    assert sync.decide_interval(t, st, windows)[0] == sync.BASE_INTERVAL
+    assert sync_due.decide_interval(t, st, windows)[0] == sync_due.BASE_INTERVAL
 
 
 def test_diff_sections(tmp_path):

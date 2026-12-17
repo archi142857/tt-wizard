@@ -218,7 +218,7 @@ SNUTT와 같은 방식입니다. 학기 전체 강좌 엑셀을 주기적으로 
 | 새 학기 편람이 올라온 뒤 30일 | 6시간 |
 | 수강신청 기간(장바구니 시작 3일 전부터 수강신청변경 마감 3일 뒤까지, 첫 화면 일정표로 판단) | 6시간 |
 
-`scripts/sync.py`가 이 규칙대로 받고, `.github/workflows/sync.yml`이 6시간마다 이것을 부릅니다. 한 번 돌 때 요청은 엑셀 한 번과 첫 화면 한 번뿐이고, 강좌별 상세 팝업은 부르지 않습니다. 학기가 바뀌면 끝난 학기의 `lectures.json`을 `data/history/<학기>.json`에 남겨 지난 학기로 고를 수 있게 합니다(지난 학기 엑셀을 새로 받았을 때는 `python scripts/build_history.py`). 돌 때마다 강의실이 정해진 비율을 `data/stats.csv`에 쌓아서, 편람 정보가 얼마나 빨리 채워지는지도 볼 수 있습니다.
+`.github/workflows/sync-due.yml`이 받을 때가 됐는지 한 시간마다 확인하고, 됐으면 `sync.yml`이 `scripts/sync.py`로 받습니다. GitHub가 예약한 작업을 늦게 돌리거나 건너뛸 때가 있어서 받는 주기보다 자주 확인합니다. 때가 아니면 학교 사이트에 접속하지 않습니다. 한 번 받을 때 요청은 네 번이고(첫 화면 두 번, 학기 확인 한 번, 엑셀 한 번), 강좌별 상세 팝업은 부르지 않습니다. 학기가 바뀌면 끝난 학기의 `lectures.json`을 `data/history/<학기>.json`에 남겨 지난 학기로 고를 수 있게 합니다(지난 학기 엑셀을 새로 받았을 때는 `python scripts/build_history.py`). 받을 때마다 강의실이 정해진 비율을 `data/stats.csv`에 쌓아서, 편람 정보가 얼마나 빨리 채워지는지도 볼 수 있습니다.
 
 같은 첫 화면에서 수강신청 일정표도 학기마다 `data/registration.json`에 모읍니다(수강 제한 태그의 날짜, [docs/limits.md](docs/limits.md)). 바뀐 강좌는 `data/changes/`에 남고, 그 가운데 최근 30일 것이 안드로이드 편람 알림이 불러오는 `web/data/notify.json`이 됩니다.
 
@@ -313,7 +313,8 @@ ttwizard/                    탐색 엔진(파이썬)
   cli.py                     demo, parse, find, search
 scripts/
   sugang_client.py           수강신청 시스템 접근 (학기 확인, 엑셀, 일정표)
-  sync.py                    갱신 규칙과 바뀐 강좌 찾기
+  sync_due.py                편람을 받을 때인지 정하는 규칙
+  sync.py                    편람 받기와 바뀐 강좌 찾기
   fetch_history.py           지난 학기 편람에서 강의가 열렸던 건물 목록 → buildings_history.csv
   build_history.py           지난 학기 편람 엑셀 → data/history/<학기>.json (편람에 올라 있는 모든 학기 2013-1~)
   lecture_lang.py            지난 학기 편람 엑셀의 강의언어 → data/requirements/lecture_lang.json (외국어진행강좌)
@@ -378,7 +379,7 @@ docs/                        방법과 결정 (travel_time_method, experiments, 
   screenshots/               이 README의 앱 화면 캡처
 licenses/                    앱에만 들어가는 다른 사람 코드의 고지문 (Capacitor, AndroidX, Cordova, Google)
 tests/                       pytest, node 시험(*_runner.mjs), Firestore 규칙 시험(rules_test.mjs)
-.github/workflows/           sync(편람 갱신), pages(웹 배포), app(앱 빌드), release(서명한 AAB), firebase(규칙 시험), cleanup-signups(가입을 마치지 않은 계정 삭제)
+.github/workflows/           sync(편람 갱신), sync-due(편람을 받을 때인지 확인), pages(웹 배포), app(앱 빌드), release(서명한 AAB), firebase(규칙 시험), cleanup-signups(가입을 마치지 않은 계정 삭제)
 ```
 
 </details>
