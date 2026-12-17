@@ -302,7 +302,7 @@ export async function retag(text, tag) {
       tx.set(F.doc(db, "numbers", next), { uid });
       tx.set(F.doc(db, "handles", key), { uid });
       if (p.handle && p.handle !== key && p.handle !== p.oldHandle) tx.delete(F.doc(db, "handles", p.handle)); // 옛 번호의 열쇠는 지운다
-      tx.update(F.doc(db, "profiles", uid), { tag: next, handle: key, updated: F.serverTimestamp() });
+      tx.update(F.doc(db, "profiles", uid), { tag: next, handle: key });
       note(tx, ctx, "retag", [p.tag, next], 1); // 옛 번호, 새 번호 차례
       return { nick: p.nick, tag: next, from: p.tag };
     });

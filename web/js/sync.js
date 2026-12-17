@@ -228,6 +228,76 @@ export function keepEdits(before, merged, now) {
   return [...now.map((t) => (touched(t) ? t : next.get(t.id))).filter(Boolean), ...merged.filter((t) => !was.has(t.id) && !cur.has(t.id))];
 }
 
+// ---------------------------------------------------------------- 서버에서 덜 읽기(백엔드 update200)
+// 무료 요금제는 하루 읽기 5만이라, 맞출 때마다 시간표와 친구 사본을 다 읽으면 하루 몇백 명이면 찬다. 그래서 users/{uid} 하나만 읽어 지난번 맞춘 뒤 아무도 시간표를
+// 올리지 않았는지 보고(syncToken), 그대로면 그때 기기에 적어 둔 목록(remoteIndex)과 합친다. 적어 두는 것은 합치기가 보는 칸뿐이고 이름과 강좌는 넣지 않는다.
+
+const tsText = (t) => (t && Number.isInteger(t.seconds) ? `${t.seconds}.${t.nanoseconds || 0}` : "");
+
+/**
+ * users/{uid} 문서 → 서버의 시간표가 어느 때 것인지 알려 주는 글. 이 글이 같으면 그사이 올라온 시간표가 없다. 모르면 ""(다 읽어야 한다).
+ * 시간표를 올리는 쓰기는 늘 updated(서버 시각)를 같이 바꾼다(update110 부터 모든 판). 이 판부터는 rev { id, at(같은 서버 시각) } 도 같이 써서, 올린 기기가 제가 쓴 것인지
+ * 다시 읽어 보지 않고 안다. 옛 판이 그 뒤에 올리면 updated 만 바뀌어 rev.at 과 어긋나니 updated 로 본다
+ */
+export function syncToken(doc) {
+  const at = tsText(doc && doc.updated);
+  if (!at) return "";
+  const rev = doc.rev;
+  return rev && typeof rev.id === "string" && rev.id && tsText(rev.at) === at ? `r:${rev.id}` : `t:${at}`;
+}
+
+const INDEX_FIELDS = ["id", "sem", "updated", "deleted", "primary", "shareOff", "shareAt"]; // mergeTimetables 가 서버 문서에서 보는 칸(강좌는 서버 것이 새것일 때만)
+const indexRow = (d) => Object.fromEntries(INDEX_FIELDS.filter((k) => d[k]).map((k) => [k, d[k]]));
+
+/** 서버 문서들 → 기기에 적어 둘 목록: 지움 표시와, 맞춘 뒤 이 기기에도 있는 것(known). 꼴을 몰라 받지 못한 문서는 빼서 다음에도 받지 않은 채로 둔다 */
+export function remoteIndex(remote, known) {
+  const ids = new Set(known);
+  return (remote || []).filter((d) => d && typeof d.id === "string" && (d.deleted || ids.has(d.id))).map(indexRow);
+}
+
+/** 올린 문서들을 적어 둔 목록에 더한 것 */
+export function indexAfter(index, upload) {
+  const out = new Map(index.map((r) => [r.id, r]));
+  for (const d of upload) out.set(d.id, indexRow(d));
+  return [...out.values()];
+}
+
+/** 적어 둔 목록이 known(지난번 서버에 있던 id)과 맞나. 다른 판이나 다른 탭이 known 만 고쳤으면 어긋난다 */
+export function indexFits(index, known) {
+  const ids = new Set(known), alive = index.filter((r) => !r.deleted);
+  return alive.length === ids.size && alive.every((r) => ids.has(r.id));
+}
+
+/** 적어 둔 목록만으로는 못 합치나: 서버 것이 이 기기 것보다 새것이면(기기 시간표가 옛것으로 돌아갔다) 강좌까지 읽어야 한다 */
+export function needsRemote(lists, index) {
+  const local = new Map(Object.values(lists).flat().map((t) => [t.id, t.updated]));
+  return index.some((r) => !r.deleted && local.has(r.id) && newer(r.updated, local.get(r.id)));
+}
+
+/** 친구 사본 하나의 지문. 서버에 있는 것과 같은지 볼 때 사본 대신 이것을 적어 둔다(비밀을 지키는 값이 아니다) */
+export function copyMark(copy) {
+  const s = stableJson(copy);
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul((b << 5) ^ (b >>> 2) ^ c, 0x5bd1e995);
+  }
+  return [s.length, a >>> 0, b >>> 0].map((n) => n.toString(36)).join(".");
+}
+
+/** 친구 사본(friendCopies)에서 서버에 있는 것(have = { 학기: copyMark })과 다른 것 → { set: [올릴 사본], drop: [지울 학기], marks: 올린 뒤 서버에 있을 지문 } */
+export function copyChanges(copies, have) {
+  const set = [], drop = [], marks = {};
+  for (const sem of new Set([...Object.keys(copies), ...Object.keys(have)])) {
+    const copy = copies[sem];
+    if (copy) marks[sem] = copyMark(copy);
+    if (marks[sem] === have[sem]) continue;
+    if (copy) set.push(copy); else drop.push(sem);
+  }
+  return { set, drop, marks };
+}
+
 // ---------------------------------------------------------------- 친구에게 보이는 사본
 
 const plain = (ms) => (ms || []).map((m) => ({ day: m[0], start: m[1], end: m[2], building: String(m[3] || ""), room: String(m[4] || "") }));

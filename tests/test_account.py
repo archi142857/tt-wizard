@@ -92,7 +92,7 @@ def test_first_sync_keeps_the_account(r):
     assert empty[0] == [["new", "시간표 1 (2)", True], ["acc", "시간표 1", False]]  # 계정의 대표에 든 것이 없으면 늦게 고친 쪽
     assert later == [[["new", "시간표 1", True], ["acc", "시간표 1 (2)", False]], [["new", "시간표 1", True]]]  # 맞춰 온 기기는 늦게 고친 쪽
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
-    assert "mergeTimetables(lists, remote, known || [], undefined, { first: !known, last })" in js
+    assert "undefined, { first: !known, last })" in js
     # 빈 시간표를 대표로 정한 계정(update188, QA 12/15): 전 대표의 서버 문서에도 primary 가 남아 있지만(둘 다) 새 기기에서도 나중에 정한 쪽이 대표다
     alone, older, newer = r["share"]["emptyMain"]
     assert alone == [2, "시간표 1, 빈 것*", "시간표 1, 빈 것*"]
@@ -145,7 +145,7 @@ def test_account_module_surface():
     assert "REQUEST_DAY_LIMIT" not in js and '"LIMIT"' not in req_fn and 'F.doc(db, "limits"' not in js.replace('last.delete(F.doc(db, "limits", uid))', "")
     assert 'export const REPORT_REASONS = ["nick", "impersonation", "stranger", "other"];' in js and ".slice(0, 200)" in js
     for name in ("available", "ready", "onUser", "signIn", "signOut", "deleteAccount", "sync", "profile", "setNick", "friends",
-                 "find", "request", "accept", "decline", "cancel", "unfriend", "block", "unblock", "friendTimetables", "publish", "inviteLink", "reportLink",
+                 "find", "request", "accept", "decline", "cancel", "unfriend", "block", "unblock", "friendTimetables", "friendNews", "inviteLink", "reportLink",
                  "tagLink", "isAdmin", "firestore", "report", "syncStatus", "onSyncStatus", "forget",
                  "useSignUp", "signUpPending", "finishSignUp", "cancelSignUp",  # 가입 단계(update163)
                  "setFriendName",  # 친구 이름(update166)
@@ -154,7 +154,7 @@ def test_account_module_surface():
     # 관리자 일은 웹에만 있는 admin-core.js 로 옮겼다(앱 묶음에 들어가지 않게, update140). 로그아웃하면 관리자 시간을 먼저 닫는다
     for name in ("adminSetTag", "listReports", "closeReport", "adminOrphans", "adminCleanOrphans"):
         assert f"export async function {name}" not in js, name
-    assert "if (!inApp() && auth.currentUser) await lockAdmin(auth.currentUser.uid, db, F)" in js
+    assert "if (!inApp() && auth.currentUser) await within(LOCK_MS, lockAdmin(auth.currentUser.uid, db, F))" in js
     assert re.search(r'SDK_URL = "https://www\.gstatic\.com/firebasejs/\d+\.\d+\.\d+"', js)  # 판을 고정
     assert 'import FIREBASE from "./firebase-config.js"' in js
     assert (ROOT / "web" / "js" / "firebase-config.js").read_text(encoding="utf-8").rstrip().endswith("export default null;")  # 저장소에는 값이 없다
@@ -608,6 +608,8 @@ def test_friend_names():
     assert r["named"] == [["f3", "수진", "가" * 12], ["f1", "철수", "김철수 형"], ["f2", "민수", None]]  # 보이는 이름 차례, nick 은 그대로
     assert r["incoming"] == [["x", False]] and r["serverNames"] is False  # 요청 줄에는 없고, 서버에는 아직 두지 않는다
     assert r["renamed"][-1] == ["f1", "철수2", None] and r["afterRename"] == ["f3"]  # 친구가 닉네임을 바꾸면 친구가 정한 이름으로
+    # 남의 프로필은 1분 동안 다시 읽지 않는다(update200). 다만 붙인 이름을 지울 일이면 기억한 닉네임을 믿지 않고 다시 읽는다
+    assert r["remembered"] == "철수" and (r["freshName"]["nick"], r["freshName"]["alias"]) == ("철수2", "다른 기기에서 붙임")
     assert r["afterUnfriend"] == ["f2"] and r["afterBlock"] is None and r["afterTheyLeft"] is None  # 끊기, 막기, 상대가 끊음
     assert r["beforeDelete"] == ["f1"] and r["afterDelete"] is None and r["signedOut"] is None  # 계정을 지우면 같이
     # 서버에 안 닿으면(update194, QA 12/15) 모두 OFFLINE 이고, 붙인 이름과 서버 자료가 그대로다
@@ -628,7 +630,7 @@ def test_friend_names():
 
 
 def test_friend_names_sync():
-    """친구에게 붙인 이름 맞추기(update174, 처리방침 그다음 판 제1조②, 제4조): 기기 friendNames@<uid> 를 users/{uid} 의 names 칸과 맞춘다(그 칸과 updated 만 씀).
+    """친구에게 붙인 이름 맞추기(update174, 처리방침 그다음 판 제1조②, 제4조): 기기 friendNames@<uid> 를 users/{uid} 의 names 칸과 맞춘다(그 칸만 씀).
     켜는 날(NAMES_SYNC_FROM, 2026-12-10) 전에는 기기에만. 친구마다 한쪽만 바뀐 것은 그쪽(지운 것도), 둘 다 바뀌면 at 이 나중인 것, 처음 맞추는 기기는 둘 다 남긴다.
     서버 값은 다듬어 받고(꼴이 틀리면 다듬은 것으로 다시 씀), 친구가 아니게 됐거나 닉네임이 바뀐 이름은 friends 가 빼고 다음 sync 에서 서버에서도 빠진다"""
     if shutil.which("node") is None:
@@ -640,7 +642,7 @@ def test_friend_names_sync():
     n = lambda name, base, at: {"name": name, "base": base, "at": at}
     both = {"f1": n("철수형", "철수", "2026-12-10T01:00:00Z"), "f2": n("민수", "민수2", "2026-12-10T01:00:00Z")}
     assert r["off"] == {"names": False, "server": None, "key": None}
-    assert r["up"] == {"names": False, "server": both, "base": {"base": both}, "writes": [{"path": "users/me", "keys": ["names", "updated"], "opts": ["mergeFields"]}]}
+    assert r["up"] == {"names": False, "server": both, "base": {"base": both}, "writes": [{"path": "users/me", "keys": ["names"], "opts": ["mergeFields"]}]}
     assert r["again"] == {"names": False, "writes": 1} and r["down"] == {"names": True, "b": both}
     renamed = {"f1": n("철수 선배", "철수", "2026-12-10T02:00:00Z")}
     assert r["move"] == {"b": True, "a": True, "aNames": renamed, "server": renamed}  # A 의 새 이름과 B 가 지운 f2 가 서로 옮겨 감
@@ -662,7 +664,6 @@ def test_grad_sync():
         pytest.skip("node 없음")
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
     assert 'export const GRAD_SYNC_FROM = "2026-12-10";' in js  # 법무 답과 처리방침 그다음 판 시행일 전에는 기기에만(날을 넣는 묶음이 이 줄도 고친다)
-    assert '{ mergeFields: ["grad", "updated"] }' in js  # grad 칸은 통째로 바꾼다(지운 성적이 서버에 남지 않게)
     run = subprocess.run(["node", str(ROOT / "tests" / "grad_sync_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
     r = json.loads(run.stdout)
     assert r["off"] == {"grad": False, "server": None, "key": None}
@@ -687,7 +688,9 @@ def test_grad_sync():
     u = r["upload"]
     assert u["keys"] == ["dept", "grad", "rev", "updated"] and u["view"] is False and u["v"] is False and u["dept"] == "동물생명공학전공"
     assert u["gradKeys"] == ["checks", "dropped", "gpaOk", "grades", "manual", "rowOk", "target", "teps", "versions"]
+    # grad 칸은 통째로 바꾼다(지운 성적이 서버에 남지 않게). updated 는 시간표를 올린 때라(update200) 아직 없는 문서일 때만 같이 쓴다
     assert u["write"] == {"path": "users/me", "keys": ["grad", "updated"], "opts": ["mergeFields"]}
+    assert r["bUpload"]["write"] == {"path": "users/me", "keys": ["grad"], "opts": ["mergeFields"]}
     d = r["download"]
     assert d["grad"] is True and d["grades"] == {"2025-1|M1": "A+", "2025-1|M2": "B0"} and d["dept"] == "동물생명공학전공" and d["teps"] == {"scale": "new", "score": "412"}
     assert r["bUpload"]["server"] == ["2025-1|M1", "2025-2|M3"]  # B 에서 지운 성적은 서버에서도 빠진다
@@ -699,6 +702,73 @@ def test_grad_sync():
     assert r["noop"] == {"grad": False, "wrote": 0} and r["forgot"] is None and r["deleted"] is False
 
 
+def test_read_less_helpers(r):
+    """서버에서 덜 읽기의 순수 함수(update200): 서버가 그대로인지 아는 글(올린 판이 남긴 rev, 옛 판이 올렸으면 updated, 모르면 빈 글), 기기에 적어 둘 목록(합치기가 보는 칸만:
+    이름과 강좌는 없다. 받지 못한 문서는 뺀다), 친구 사본에서 바뀐 학기만"""
+    lean = r["lean"]
+    assert lean["token"] == ["", "", "", "t:10.5", "r:x1", "t:11.0", "t:10.5"]
+    sem = lean["index"][0]["sem"]
+    t1 = {"id": "t1", "sem": sem, "updated": "2026-12-02", "primary": True, "shareOff": True, "shareAt": "2026-12-01"}
+    t3 = {"id": "t3", "sem": sem, "updated": "2026-12-04", "deleted": True}
+    assert lean["index"] == [t1, {"id": "t2", "sem": sem, "updated": "2026-12-03"}, t3]
+    assert lean["after"] == [t1, {"id": "t2", "sem": sem, "updated": "2026-12-06", "deleted": True}, t3, {"id": "t5", "sem": sem, "updated": "2026-12-06"}]
+    assert lean["fits"] == [True, True, False, False, False]
+    assert lean["needs"] == [True, False, False]  # 기기 것이 서버 것보다 옛것이면 강좌까지 읽어야 한다
+    assert lean["mark"] == [True, False, False]
+    assert lean["changes"] == [[["2026-1", sem], [], ["2026-1", sem]], [[], [sem, "2025-2"], ["2026-1"]]]
+
+
+def test_reads_sync():
+    """서버에서 덜 읽기(update200, 무료 한도 하루 읽기 5만): 맞춘 뒤 서버에 있던 것을 기기에 적어 두고 다음에는 users/{uid} 하나만 읽는다. 수는 [읽기, 쓰기]. 덜 읽어도 다른 기기,
+    옛 앱이 고친 것을 놓치지 않고, 읽고 쓰는 사이에 다른 기기나 탭, 로그아웃이 끼어들어도 잃거나 되살아나는 것이 없다"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    run = subprocess.run(["node", str(ROOT / "tests" / "reads_sync_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    # 시간표 셋(두 학기): 처음은 다 읽고 올린다. 그대로면 읽기 하나, 고치면 그 시간표와 users 문서만 쓴다(친구 기능이 꺼져 있으면 켰는지 하나 더 본다)
+    assert (r["first"], r["again"], r["edit"], r["afterEdit"]) == ([4, 4], [1, 0], [2, 2], [1, 0])
+    # 친구 기능을 켜면 다 읽고 학기마다 사본. 그 뒤로 대표를 고치면 그 학기 사본까지 셋, 대표가 아닌 것은 둘만 쓴다
+    assert r["friendOn"] == [7, 2] and r["copies"] == ["2026-1", "2026-2"] and (r["friendAgain"], r["friendEdit"], r["otherEdit"]) == ([1, 0], [1, 3], [1, 2])
+    assert r["copyNow"] == ["M.새것"] and r["theme"] == [1, 2] and r["look"] == "dark"
+    assert r["open"] == [3, 0]  # 앱을 켤 때: 맞추기 하나, 친구 기능을 켰는지와 받은 요청(friendNews)
+    # 닉네임을 고친 때는 적지 않고, 1.0.2 까지 적은 것은 한 번 뗀다(쓰는 화면이 없는데 로그인한 남도 읽을 수 있는 자리다, 법무 12/17)
+    assert r["trim"] == [4, 1] and r["profile"] == {"nick": "영표", "tag": r["profile"]["tag"], "handle": f"영표#{r['profile']['tag']}", "showSchool": True, "school": False}
+    assert (r["nextDay"], r["nextDayAgain"]) == ([7, 0], [1, 0])  # 하루에 한 번은 다 읽는다
+    # 다른 기기가 고치고 만들고 지운 것, 옛 앱(updated 만 바꾼다)이 고친 것이 온다
+    assert r["inA"] == {"a1": "B 에서 고침", "b1": "B 에서 만듦", "a3": "지난 학기"} and r["fromB"][0] > 1 and r["fromBAgain"] == [1, 0] and r["oldApp"] == "옛 앱에서 고침"
+    # 읽고 쓰는 사이에 다른 기기가 올렸다: 둘 다 남고, 다른 기기에서 끈 친구 사본이 다시 올라가지 않고, 되돌린 시간표도 남는다
+    both = {"a1": "A 의 고침", "b1": "B 에서 만듦", "a3": "B 의 고침"}
+    assert r["race"] == {"a": both, "server": {**both, "a2": None}} and r["raceB"] == both
+    assert r["shareOff"] == {"copies": ["2026-1"], "a": True, "course": "M.또"}
+    assert r["deleted"] == {"server": None, "b": False}
+    undone = {**both, "a3": "그 사이에"}
+    assert r["undone"] == {"a": undone, "b": undone, "server": {**undone, "a2": None}}
+    assert r["older"][0] > 1 and r["olderTitle"] == "그 사이에"  # 기기 것이 서버 것보다 옛것이 되면 다 읽어 서버 것을 받는다
+    assert r["busy"] == [["ok", "겹쳐도"], ["FAILED", "겹쳐도"], "자꾸 겹침", [1, 0]]  # 잇달아 겹치면 다시 해 보고, 끝내 안 되면 덮어쓰지 않고 다음에
+    assert r["offline"] == ["OFFLINE", "offline", "자꾸 겹침"] and r["backOnline"] == "끊김"
+    assert r["misfit"] is True and r["otherUser"] is True and r["forget"] == []  # 기록이 어긋나거나 다른 계정 것이면 믿지 않는다
+    # 성적과 친구 이름도 같은 한 번 읽기를 쓰고, 그것만 고치면 updated 가 그대로라 다른 기기가 시간표를 다시 읽지 않는다
+    assert (r["gradUp"], r["gradDown"]) == ([1, 2], [1, 0]) and r["grad"] == {"b": "B0", "name": "형", "sameUpdated": True}
+    # 다른 기기에서 계정을 지웠으면 이 기기 것을 다시 올리지 않고 가입 단계로
+    assert r["bSeen"] is None and r["gonePendingBefore"] is False and r["gone"] == ["JOINING", "idle", []] and r["gonePending"] is True and r["rejoined"] is True
+    # 올라갔는데 답을 못 받았어도 올라간 것을 알아보고, 그 시간표를 지우면 지워진 채다
+    assert r["lost"] == ["ok", "답을 늦게 받음", "OFFLINE", "답을 못 받음", None, None, []]
+    # 관리자 시간을 닫는 데 서버가 답하지 않아도 로그아웃은 끝난다(4초까지만 기다린다)
+    assert r["stuckLeave"] == ["ok", None, [4000]]
+    # 탭 둘이나 한 화면에서 두 번이 겹치면 차례로: 올리는 것은 한 번(읽기 둘에 다음 것의 하나)이다. 자물쇠를 못 얻어도 맞추고, 하다가 난 오류를 자물쇠 탓으로 다시 하지 않는다
+    assert r["tabs"] == [[3, 2], "탭에서", [3, 2], "한 화면에서 두 번", "자물쇠 없이", "OFFLINE", 1]
+    # 맞추는 사이에 로그아웃하고 이 기기의 시간표를 지웠다: 그 맞추기는 아무것도 적지 않고 멈추고, 다시 로그인하면 서버 것이 다 온다(서버에서 지워진 것이 없다)
+    leave = r["leave"]
+    for name in ("first", "same", "full", "edit", "keep"):
+        assert leave[name]["said"] == ["SIGNED_OUT signedOut"] and leave[name]["same"] is True, name
+        assert leave[name]["kept"] == ([] if name != "keep" else ["syncKnown", "syncLast", "syncSeen", "timetables@2026-1", "timetables@2026-2"]), name
+    assert (leave["first"]["times"], leave["same"]["times"]) == (4, 1) and min(leave["full"]["times"], leave["edit"]["times"]) >= 5 and leave["title"].startswith("고치고 떠남 6")
+    # 맞추는 사이에 계정을 지우면 맞추기가 끝난 뒤에 지워 서버에 남는 것이 없고, 그 뒤에 온 맞추기는 하지 않는다
+    assert r["goneWhile"] == ["ok", "ok", "SIGNED_OUT", [], "signedOut"]
+    js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    assert "globalThis.navigator && globalThis.navigator.locks" in js and 'locks.request("ttw-sync"' in js
+
+
 def test_edits_during_sync():
     """맞추는 사이나 끊긴 뒤에 화면에서 고쳐도 시간표가 사라지지 않는다(update201). 전에는 다른 기기에서 받은 시간표를 먼저 기기에 적고 화면에는 맨 끝에 알려서,
     그사이 화면에서 고치면 받은 것이 빠진 목록이 적히고 다음 맞추기가 그것을 모든 기기에서 지웠다. 서버에 닿는 자리마다 화면의 일, 끊김, 앱 꺼짐, 로그아웃을 끼워 본다"""
@@ -707,7 +777,7 @@ def test_edits_during_sync():
     run = subprocess.run(["node", str(ROOT / "tests" / "keep_lists_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
     r = json.loads(run.stdout)
     for name in ("plain", "edit", "make", "drop", "undo", "unmake", "cut", "cutEdit", "cutMake", "dieUndo", "dieUnmake", "outUndo", "leave"):
-        assert r[name]["places"] >= 5 and r[name]["bad"] == [], (name, r[name]["bad"][:1])
+        assert r[name]["places"] >= 4 and r[name]["bad"] == [], (name, r[name]["bad"][:1])
     # 시간표를 맞춘 뒤 나머지(친구에게 붙인 이름)에서 끊겼으면 받은 시간표는 적고 화면에 알린다(changed). 끊긴 것은 상태로 알리고 다음에 이어 올린다
     part = r["part"]
     assert (part["code"], part["state"], part["told"], part["names"]) == ("ok", "offline", True, []) and "x" in part["titles"] and r["partNext"] == ["idle", ["f1"]]

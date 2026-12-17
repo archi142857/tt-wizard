@@ -85,6 +85,16 @@ await check("닉네임 글자 아님 막음(보이지 않는 글자)", assertFai
 await check("닉네임 공백 둘 막음", assertFails(claim("D", "가  나", "200007")));
 await check("닉네임 앞 공백 막음", assertFails(claim("D", " 가나", "200008")));
 await check("닉네임 가운데 공백 하나 받음", assertSucceeds(claim("Y", "가 나", "200009")));
+// 고친 때(updated)는 1.0.2 까지 적던 칸이다(claim 은 그대로 적는다): 없이 써도 되고 본인만 뗄 수 있다(account.js trimProfile, 법무 12/17)
+await check("고친 때 없이 닉네임 바꾸기", assertSucceeds((async () => {
+  const d = db("Y"), b = writeBatch(d);
+  b.set(doc(d, "handles", key("나 다", "200009")), { uid: "Y" });
+  b.delete(doc(d, "handles", key("가 나", "200009")));
+  b.set(doc(d, "profiles", "Y"), { nick: "나 다", tag: "200009", handle: key("나 다", "200009"), showSchool: true, school: false });
+  await b.commit();
+})()));
+await check("남의 고친 때 떼기 막음", assertFails(updateDoc(doc(db("A"), "profiles", "C"), { updated: deleteField() })));
+await check("내 고친 때 떼기", assertSucceeds(updateDoc(doc(db("C"), "profiles", "C"), { updated: deleteField() })));
 await check("남의 번호 뺏기 막음", assertFails(claim("D", "도둑", "482193")));
 await check("0으로 시작하는 번호도 받기", assertSucceeds(claim("Z", "영번", "012345")));
 await check("다섯 자리 번호 막음", assertFails(claim("D", "도둑", "12345")));
@@ -363,7 +373,7 @@ const retagPuts = (uid, nick, from, to, extra = {}) => (b, d) => {
   b.set(doc(d, "numbers", to), { uid });
   b.set(doc(d, "handles", key(nick, to)), { uid });
   if (from) b.delete(doc(d, "handles", key(nick, from)));
-  b.update(doc(d, "profiles", uid), { tag: to, handle: key(nick, to), updated: new Date(), ...extra });
+  b.update(doc(d, "profiles", uid), { tag: to, handle: key(nick, to), ...extra });
 };
 const retag = (by, uid, nick, from, to, extra = {}, who = `${from},${to}`) => logged(by, "retag", who, retagPuts(uid, nick, from, to, extra));
 await check("관리자 문서 스스로 만들기 막음", assertFails(setDoc(doc(db("A"), "admins", "A"), { role: "admin", added: serverTimestamp(), by: "A" })));
