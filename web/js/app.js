@@ -11476,7 +11476,7 @@ if (SHELL === "ios") {
 // 처리방침 11/15 판(계정과 친구 절)·이용 규칙·계정 삭제 안내 페이지와 같은 푸시로 모두에게 연다(날짜 막기 ACCOUNT_FROM, 백엔드 update116. 사용자 11/15 '구현한 기능 싹 다
 // 릴리즈', 법무 11/15).
 // 설정 값(firebase-config.js)이 없는 배포는 언제나 숨는다.
-// Firebase SDK 는 account.js 가 로그인을 켤 때만 받는다. 기기 자료가 먼저다: 로그인돼 있으면 로그인할 때·켤 때·시간표를 고친 뒤(10초쯤 모아)·앱으로 돌아올 때(맞춘 지 1분이 넘었으면)
+// Firebase SDK 는 account.js 가 로그인을 켤 때만 받는다. 기기 자료가 먼저다: 로그인돼 있으면 로그인할 때·켤 때·시간표를 고친 뒤(3초쯤 모아)·앱으로 돌아올 때(맞춘 지 15초가 넘었으면)
 // 맞추고(account.sync), 보는 학기의 목록이 바뀌었으면 다시 그린다. 처음 켤 때 로그인을 묻지 않는다(로그인은 정보의 계정과 친구 화면에서만)
 let acct = null, acctP = null, acctOff = null;
 let acctUser; // undefined: 아직 모름, null: 로그인 안 함, { uid, email, name, school, way('google' | 'apple') }
@@ -11607,15 +11607,16 @@ function acctSet(u, said = "로그인했어요") {
   rsCheck(); // 이용 제한: 카드는 친구 화면과 계정 화면에, 켤 때 팝업은 어느 탭에서나(210·212판)
 }
 let syncTimer = 0;
-/** 시간표를 고쳤다: 로그인돼 있으면 10초쯤 모아 맞춘다(서버를 덜 쓰게, 백엔드 update200). 화면을 떠나거나 로그아웃할 때는 모으던 것을 바로 맞춘다 */
-function syncSoon(ms = 10e3) {
+/** 시간표를 고쳤다: 로그인돼 있으면 3초쯤 모아 맞춘다(서버를 덜 쓰게, 백엔드 update200). 화면을 떠나거나 로그아웃할 때는 모으던 것을 바로 맞춘다.
+ *  고칠 때마다 다시 세니 길게 잡지 않는다: 길면 이어서 고치는 동안 하나도 안 올라가고, 그때 다른 기기에서 같은 시간표를 고치면 여기서 고친 것이 모두 사라진다(10초일 때 QA 가 찾음, 12/18) */
+function syncSoon(ms = 3e3) {
   if (!acctUser) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, ms);
   paintAccountSync();
 }
-let syncMore = 0, syncOwed = false; // 한 번 더 맞추기를 기다리는 중 / 12초가 됐을 때 화면이 숨어 있어서 돌아오면 한다
-/** 로그인할 때와 켤 때, 맞춘 지 1분이 넘어 돌아왔을 때: 지금 맞추고 12초 뒤에 한 번 더 맞춘다. 다른 기기에서 방금 고친 것은 그 기기가 10초쯤 모았다 올려서(syncSoon) 처음에는 아직
+let syncMore = 0, syncOwed = false; // 한 번 더 맞추기를 기다리는 중 / 5초가 됐을 때 화면이 숨어 있어서 돌아오면 한다
+/** 로그인할 때와 켤 때, 맞춘 지 1분이 넘어 돌아왔을 때: 지금 맞추고 5초 뒤에 한 번 더 맞춘다. 다른 기기에서 방금 고친 것은 그 기기가 3초쯤 모았다 올려서(syncSoon) 처음에는 아직
  *  서버에 없을 수 있다(QA 12/17: 컴퓨터에서 고치고 4~7초 뒤에 폰을 열면 옛 시간표가 그대로 있었다). 바뀐 것이 없으면 읽기 하나다. 이 기기에서 고친 것을 모으는 중이면 올릴 때 맞추므로 하지 않는다 */
 function syncTwice() {
   syncNow();
@@ -11624,7 +11625,7 @@ function syncTwice() {
   syncMore = setTimeout(() => {
     syncOwed = document.hidden;
     if (!syncOwed && !syncTimer) syncNow();
-  }, 12e3);
+  }, 5e3);
 }
 /** 졸업 요건 정보(성적, TEPS, 학과와 학번 등)를 고쳤다: 이 기기가 맞추는 중이면 조금 모아 맞춘다(백엔드 update168 ①) */
 function gradSyncSoon() {
@@ -11687,9 +11688,10 @@ window.addEventListener("online", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && syncTimer) syncNow(); // 떠난다: 모으던 것을 바로 맞춘다
   if (document.hidden || !acctUser) return;
-  const late = Date.now() - acctSync.at > 60e3;
+  const gone = Date.now() - acctSync.at, late = gone > 60e3;
   if (late) syncTwice();
-  else if (acctSync.busy || acctSync.failed || syncOwed) syncNow(); // 떠나며 맞추던 것은 끊겼을 수 있다(멈춘 앱): 1분이 안 됐어도 한 번 더
+  // 1분이 안 됐어도 한 번: 그사이 다른 기기에서 고쳤으면 옛것 위에서 고치게 된다(QA 12/18). 떠나며 맞추던 것은 끊겼을 수 있다(멈춘 앱)
+  else if (gone > 15e3 || acctSync.busy || acctSync.failed || syncOwed) syncNow();
   syncOwed = false;
   if (!late) return;
   if (screen === "friends") frLoad().then(() => { if (screen === "friends") paintFriends(); }, () => null); else frNews(); // 받은 요청(빨간 점)
