@@ -559,21 +559,20 @@ final class WidgetData {
         return new boolean[] { sub > 0 && sub <= room, false };
     }
 
+    /** 한 줄에서 조각을 띄우는 자리: 글자 12 에서 8쯤(디자인 214판. 위젯에는 가운뎃점을 쓰지 않는다, update220) */
+    static final String GAP = "\u2002 ";
+
     /**
-     * 오늘 수업 행의 아래 줄 '강의실 · 10:18 출발 · 걷기 12분'(update78, 디자인 106판: 수가 든 덩이가 말줄임으로 잘리지 않게).
-     * 한 줄 폭에 안 들면(fits 가 false) '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남기고 그래도 넘치면 끝이 줄어든다(TextView).
-     * 강의실이 없는데 '10:18 출발'도 안 들면 "": 줄이 없다
+     * 오늘 수업 행의 아래 줄에 쓸 조각들: 강의실, '10:18 출발', '걷기 12분'(update78, 디자인 106판: 수가 든 덩이가 말줄임으로 잘리지 않게).
+     * GAP 으로 이은 글이 한 줄 폭에 안 들면(fits 가 false) '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남기고 그래도 넘치면 끝이 줄어든다(TextView).
+     * 강의실이 없는데 '10:18 출발'도 안 들면 빈 목록: 줄이 없다
      */
-    static String rowSub(String place, String leave, String walk, Predicate<String> fits) {
+    static List<String> rowParts(String place, String leave, String walk, Predicate<String> fits) {
         List<String> parts = new ArrayList<>();
         for (String x : new String[] { place, leave, walk }) if (x != null && !x.isEmpty()) parts.add(x);
         boolean hasPlace = place != null && !place.isEmpty();
-        while (true) {
-            String text = String.join(" · ", parts);
-            if (parts.isEmpty() || fits.test(text)) return text;
-            if (parts.size() == 1) return hasPlace ? text : "";
-            parts.remove(parts.size() - 1);
-        }
+        while (!parts.isEmpty() && !(hasPlace && parts.size() == 1) && !fits.test(String.join(GAP, parts))) parts.remove(parts.size() - 1);
+        return parts;
     }
 
     /** 긴 것부터 늘어놓은 글 가운데 폭에 드는(fits) 첫째. 다 안 들면 맨 끝의 가장 짧은 것(update210) */
@@ -683,7 +682,7 @@ final class WidgetData {
         return out;
     }
 
-    /** 핀 하나: 건물과 그 건물의 수업 번호들(같은 건물의 수업은 '2·3' 처럼 한 핀. 앱 동선 지도와 같다). 출발 지점과 같은 건물이면 빼고 집 핀만 */
+    /** 핀 하나: 건물과 그 건물의 수업 번호들(같은 건물의 수업은 '2, 3' 처럼 한 핀. 앱 동선 지도는 '2·3'). 출발 지점과 같은 건물이면 빼고 집 핀만 */
     static final class Stop {
         final String b;
         final List<Integer> nums = new ArrayList<>();
@@ -694,7 +693,7 @@ final class WidgetData {
 
         String label() {
             StringBuilder s = new StringBuilder();
-            for (int n : nums) s.append(s.length() == 0 ? "" : "·").append(n);
+            for (int n : nums) s.append(s.length() == 0 ? "" : ", ").append(n);
             return s.toString();
         }
     }

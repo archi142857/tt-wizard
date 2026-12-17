@@ -16,7 +16,7 @@ def answers(tmp: Path, asks: list[tuple], data: dict[str, object] = {}, maps: li
     if shutil.which("javac") is None or shutil.which("java") is None:
         return None
     out = tmp / "golden-classes"
-    sources = [JAVA / f"{n}.java" for n in ("WidgetData", "RouteMap", "ClassAlerts", "BookNews")]
+    sources = [JAVA / f"{n}.java" for n in ("WidgetData", "RouteMap", "ClassAlerts", "BookNews", "LimitNews")]
     sources += [ROOT / "tests" / "widget_java" / "com" / "ttwizard" / "app" / "WidgetGolden.java", *sorted((ROOT / "tests" / "widget_java" / "org").rglob("*.java"))]
     if not out.exists():
         subprocess.run(["javac", "-encoding", "UTF-8", "-d", str(out), *map(str, sources)], check=True, capture_output=True)

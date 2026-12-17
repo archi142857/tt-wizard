@@ -11,8 +11,8 @@ import java.util.List;
  *   앞 수업에서 오면 시작 − 걷기 + 지각(쉬는 시간보다 오래 걸으면 앞 수업이 끝날 때가 출발), 걷는 시간을 모르면(강의실 미정·자료 없음) 시작 시각.
  *   같은 건물이라 걷지 않는 수업(걷기 0분)은 알리지 않는다.
  *   날: 위젯과 같다(WidgetData.Term.on): 개강일~종강일이고 수업 없는 날(공휴일 등)이 아닌 날. 학사 일정이 아직 없는 학기는 어림 기간.
- *   글(정보만): 제목 '10:18 출발 · 유전학', 글 '10:30 83동 201호 · 25동에서 걷기 12분', 지각이면 '10:30 301동 105호 · 걷기 18분 · 3분 지각',
- *   걷는 시간을 모르면 제목 '10:30 시작 · 유전학'과 글 강의실(없으면 '강의실 미정', 디자인 129판 ④). 누르면 위젯처럼 그 시간표의 그 항목 시트(WidgetData.itemUrl).
+ *   글(정보만): 제목 '10:18 출발, 유전학'(펼치면 '10:18 출발, 10:30 유전학'), 글 '83동 201호까지 걷기 12분'(펼치면 앞에 '25동에서'), 지각이면 '301동 105호까지 걷기 18분, 3분 지각',
+ *   걷는 시간을 모르면 제목 '10:30 유전학 시작'과 글 강의실(없으면 '강의실 미정', 디자인 129판 ④). 누르면 위젯처럼 그 시간표의 그 항목 시트(WidgetData.itemUrl).
  * 안드로이드 코드 없이 돈다(tests/widget_java 의 NotifyCheck). 알람·알림은 Notifier.
  */
 final class ClassAlerts {
@@ -35,15 +35,19 @@ final class ClassAlerts {
         final long at; // 알릴 때(ms)
         final long depart; // 출발 시각(ms). 걷는 시간을 모르면 시작 시각
         final int id; // 알림 번호: 같은 날·같은 수업이면 같다(다시 알려도 하나로)
-        final String title;
-        final String text;
+        final String head; // 접힌 제목
+        final String title; // 펼친 제목
+        final String line; // 접힌 알림에 보일 한 줄
+        final String text; // 펼친 글
         final String url;
 
-        Alert(long at, long depart, int id, String title, String text, String url) {
+        Alert(long at, long depart, int id, String head, String title, String line, String text, String url) {
             this.at = at;
             this.depart = depart;
             this.id = id;
+            this.head = head;
             this.title = title;
+            this.line = line;
             this.text = text;
             this.url = url;
         }
@@ -66,15 +70,35 @@ final class ClassAlerts {
         return Math.max(0, l.start - l.walk + (l.fromHome ? 0 : l.late));
     }
 
-    /** 알림 글: 시작 시각과 강의실, 걷기(앞 건물), 지각 */
+    /**
+     * 접힌 제목: '10:18 출발, 유전학'(update223, 디자인 217판). 시작 시각까지 두면 폭 360 인 폰에서 과목 이름이 다 보이는 것이 37% 뿐이고(2026년 2학기 학사 분반의 이름), 빼면 75% 다.
+     * 시작 시각은 펼치면 보인다. 걷는 시간을 모르면 펼친 제목 그대로
+     */
+    static String headOf(WidgetData.Lesson l) {
+        int depart = departOf(l);
+        return depart < 0 ? titleOf(l) : hm(depart) + " 출발, " + l.name;
+    }
+
+    /** 펼친 제목: '10:18 출발, 10:30 유전학'. 걷는 시간을 모르면 '10:30 유전학 시작'. 알림에는 가운뎃점을 쓰지 않는다(update220, 사용자 12/17) */
+    static String titleOf(WidgetData.Lesson l) {
+        int depart = departOf(l);
+        return depart < 0 ? hm(l.start) + " " + l.name + " 시작" : hm(depart) + " 출발, " + hm(l.start) + " " + l.name;
+    }
+
+    /** 접힌 글: '83동 201호까지 걷기 12분'. 늦으면 '301동 105호까지 걷기 18분, 3분 지각'(지각은 뒤에, 사용자 12/18). 걷는 시간을 모르면 강의실만(디자인 129판 ④) */
+    static String lineOf(WidgetData.Lesson l) {
+        if (l.walk < 0) return l.place.isEmpty() ? "강의실 미정" : l.place;
+        String walk = "걷기 " + l.walk + "분" + (l.late > 0 && !l.fromHome ? ", " + l.late + "분 지각" : "");
+        return l.place.isEmpty() ? walk : l.place + "까지 " + walk;
+    }
+
+    /** 펼친 글: 앞 수업에서 가면 그 건물을 앞에 붙인다. '25동에서 83동 201호까지 걷기 12분'(접힌 글에 붙이면 좁은 폰에서 끝의 분이 잘린다, 디자인 12/18) */
     static String textOf(List<WidgetData.Lesson> day, WidgetData.Lesson l) {
-        if (l.walk < 0) return l.place.isEmpty() ? "강의실 미정" : l.place; // 디자인 129판 ④: 걷는 시간을 모르면 강의실만(시작 시각에서 셈)
-        String head = hm(l.start) + (l.place.isEmpty() ? "" : " " + l.place);
-        if (l.fromHome) return head + " · 걷기 " + l.walk + "분";
-        if (l.late > 0) return head + " · 걷기 " + l.walk + "분 · " + l.late + "분 지각";
+        String line = lineOf(l);
+        if (l.walk < 0 || l.fromHome || l.late > 0 || l.place.isEmpty()) return line;
         WidgetData.Lesson prev = WidgetData.placedBefore(day, l);
         String from = prev == null ? "" : WidgetData.buildingPart(prev.place);
-        return head + " · " + (from.isEmpty() ? "" : from + "에서 ") + "걷기 " + l.walk + "분";
+        return from.isEmpty() ? line : from + "에서 " + line;
     }
 
     /** 그날(달력 날) 알릴 것들 */
@@ -89,9 +113,8 @@ final class ClassAlerts {
                 if (l.walk == 0) continue; // 같은 건물: 나설 일이 없다
                 int depart = departOf(l);
                 int minute = depart >= 0 ? depart : l.start;
-                String title = hm(minute) + (depart >= 0 ? " 출발 · " : " 시작 · ") + l.name;
                 int id = ("class:" + t.sem + ":" + ymd + ":" + l.start + ":" + l.key + ":" + l.name).hashCode();
-                out.add(new Alert(midnight + (minute - lead) * 60_000L, midnight + minute * 60_000L, id, title, textOf(day, l),
+                out.add(new Alert(midnight + (minute - lead) * 60_000L, midnight + minute * 60_000L, id, headOf(l), titleOf(l), lineOf(l), textOf(day, l),
                     WidgetData.itemUrl(OPEN_URL, t.sem, t.id, l.key)));
             }
         }

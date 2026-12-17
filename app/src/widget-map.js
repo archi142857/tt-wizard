@@ -211,7 +211,7 @@
       else spots.push(into = { x, y, nums: s.nums.slice() });
       pinAt[s.b] = into;
     }
-    for (const g of spots) g.label = g.nums.sort((a, b) => a - b).join("·");
+    for (const g of spots) g.label = g.nums.sort((a, b) => a - b).join(", ");
     const homeAt = at ? { x: X(at[0]), y: Y(at[1]) } : null;
     if (homeAt && !has(pinAt, home)) pinAt[home] = homeAt;
     // 그리는 선: 돌아가는 길은 오른쪽으로 비켜서 같은 길을 되짚어도 가려지지 않는다
@@ -378,7 +378,7 @@
     ctx.textBaseline = "alphabetic";
     const digit = ctx.measureText("0"), drop = (digit.actualBoundingBoxAscent - digit.actualBoundingBoxDescent) / 2;
     for (const s of p.spots) {
-      pin(s.x, s.y, Math.max(r, ctx.measureText(s.label).width / 2 + 5 * dp), ink.accent); // 글이 길면('2·3') 알약으로
+      pin(s.x, s.y, Math.max(r, ctx.measureText(s.label).width / 2 + 5 * dp), ink.accent); // 글이 길면('2, 3') 알약으로
       ctx.fillStyle = ink["on-color"];
       ctx.fillText(s.label, s.x, s.y + drop);
     }

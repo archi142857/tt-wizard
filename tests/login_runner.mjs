@@ -17,7 +17,7 @@ const auth = { currentUser: null };
 const listeners = new Set();
 const setUser = (u) => { auth.currentUser = u; for (const cb of listeners) cb(u); };
 const bad = (code) => Object.assign(new Error(code), { code });
-const user = (p) => ({ ...p, getIdToken: async () => `id-${p.uid}`, getIdTokenResult: async () => ({ authTime: new Date(Date.now() - age).toUTCString() }) });
+const user = (p) => ({ ...p, refreshToken: `keep-${p.uid}`, getIdToken: async () => `id-${p.uid}`, getIdTokenResult: async () => ({ authTime: new Date(Date.now() - age).toUTCString() }) });
 const authM = {
   getAuth: () => auth,
   GoogleAuthProvider: class { static credential(t) { return { "google.com": t }; } },
@@ -55,7 +55,7 @@ globalThis.fetch = async (url, o) => {
   return { ok: wrong.revoke !== "refused" };
 };
 /** 이 기기: 'web' | 'android' | 'ios' */
-function device(platform, config = CONFIG) {
+function device(platform, config = CONFIG, more = {}) {
   delete globalThis.Capacitor;
   delete globalThis.TTW_APP;
   if (platform !== "web") {
@@ -78,7 +78,7 @@ function device(platform, config = CONFIG) {
   cut = false;
   age = 0;
   setUser(null);
-  account.configure({ config, connect: async () => {}, sdk: { app: { initializeApp: (o) => { options = o; return {}; } }, auth: authM, firestore: fsM } });
+  account.configure({ config, connect: async () => {}, ...more, sdk: { app: { initializeApp: (o) => { options = o; return {}; } }, auth: authM, firestore: fsM } });
 }
 const code = (p) => p.then((v) => (v === null ? null : "ok"), (e) => e.code || String(e));
 const steps = () => { const r = log.map((x) => x[0]); log = []; return r; };
@@ -196,4 +196,55 @@ await account.signIn("apple");
 steps();
 wrong = { ask: true };
 out.cutWhileDeleting = [await code(account.deleteAccount()), log.map((x) => (x[0] === "cut" ? x : x[0])), left()];
+
+// 8. 이용 제한을 폰 알림으로도 알리기(update219): 로그인한 계정을 앱에 맡기고, 로그아웃과 계정 삭제에서 지운다. 켜는 날 전에는 맡기지 않는다.
+//    앱에서 본 제한은 앱에 알려 주고, 폰 알림이 먼저 알았으면 하루가 안 지났어도 서버에 다시 묻는다
+const ON = { restrictFrom: "2020-01-01" };
+let told = 0; // 폰 알림으로 마지막에 알린 때
+const phone = { watch: async (v) => { log.push(["watch", v]); }, seen: async (at) => { log.push(["seen", at]); }, told: async () => told };
+const watched = () => { const r = log.filter((x) => x[0] === "watch" || x[0] === "seen"); log = []; return r; };
+out.phone = {};
+for (const [name, platform, more] of [["on", "ios", ON], ["early", "android", {}], ["future", "android", { restrictFrom: "2999-01-01" }]]) {
+  device(platform, CONFIG, more);
+  docs.clear();
+  globalThis.TTW_APP.limit = phone;
+  person = GIL;
+  known("g1");
+  const rows = out.phone[name] = {};
+  const off = account.onUser(() => {});
+  await new Promise((r) => setTimeout(r));
+  rows.before = watched();
+  await account.signIn();
+  rows.signedIn = watched();
+  await account.ready(); // 앱을 다시 켰다
+  rows.again = watched();
+  await account.signOut();
+  rows.signedOut = watched();
+  await account.signIn();
+  watched();
+  await account.deleteAccount();
+  rows.deleted = watched();
+  off();
+}
+const shelf = new Map(), store = { get: (k) => shelf.get(k), set: (k, v) => shelf.set(k, v), remove: (k) => shelf.delete(k) };
+device("ios", CONFIG, ON);
+globalThis.TTW_APP.limit = phone;
+known("g1");
+await account.signIn();
+watched();
+const rule = { rename: false, why: 2, from: { toMillis: () => Date.now() - 1000.25 }, days: 7 };
+out.phone.none = [await account.restriction({ store }), watched()];
+docs.set("restrictions/g1", rule);
+out.phone.sameDay = [await account.restriction({ store }), watched()]; // 하루 안에는 다시 묻지 않는다
+told = Date.now() + 1;
+const shownAt = Date.now() - 1000.25;
+rule.from = { toMillis: () => shownAt };
+const found = await account.restriction({ store });
+out.phone.told = [found && { hold: found.hold, rename: found.rename, why: found.why }, watched().map(([k, at]) => [k, at === Math.floor(shownAt)])];
+for (const platform of ["web", "android"]) { // 웹과 옛 앱(limit 이 없다)에서도 지금처럼 된다
+  device(platform, CONFIG, ON);
+  if (platform === "web") setUser(user(GIL)); else await account.signIn();
+  out.phone[platform] = [(await account.restriction()).hold, watched()];
+  await account.signOut();
+}
 console.log(JSON.stringify(out));

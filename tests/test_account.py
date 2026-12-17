@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -375,7 +376,9 @@ def test_admin_status():
         pytest.skip("node 없음")
     js = (ROOT / "web" / "js" / "admin-status.js").read_text(encoding="utf-8")
     flows = {p.name for p in (ROOT / ".github" / "workflows").glob("*.yml")}
-    later = {"ios-release.yml"}  # 아이폰 앱 올리기: 아직 돌린 적이 없어 '결과 모름'만 보인다. 처음 돌린 뒤 화면에 넣고 여기서 뺀다
+    later = {"ios-release.yml",  # 아이폰 앱 올리기: 아직 돌린 적이 없어 '결과 모름'만 보인다. 처음 돌린 뒤 화면에 넣고 여기서 뺀다
+             "sync-due.yml",  # 편람을 받을 때인지만 본다. 이것이 멈추면 화면에는 '편람 갱신한 지 하루 넘음'이 뜬다
+             "ios-tour.yml"}  # 아이폰 앱을 시뮬레이터에서 둘러보기: 작업 브랜치에서만 저절로 돌고, 무엇이 맞는지는 그림을 보고 정해서 화면에 두지 않는다
     assert set(re.findall(r'"([\w-]+\.yml)"', js)) == flows - later  # 자동 작업이 늘거나 이름이 바뀌면 화면도 고친다
     assert not re.search(r"[Aa]uthorization|token\b", js)
     run = subprocess.run(["node", str(ROOT / "tests" / "admin_status_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
@@ -590,6 +593,15 @@ def test_login_ways():
     assert r["cutSignedOut"] == [False] * 3
     assert r["cutWhileDeleting"] == ["ok", ["apple", "again", "revoke", "state", ["cut", False], "delete"], []]
     assert "googleIosClientId" in ew.FIREBASE_KEYS  # 배포가 이 값을 firebase-config.js 에 넣는다
+    # 이용 제한을 폰 알림으로도(update219): 켜는 날부터 로그인한 계정을 앱에 맡기고, 로그인이 없으면(로그아웃, 계정 삭제) 지운다(법무 12/17). 켜는 날 전에는 맡기지 않는다
+    p = r["phone"]
+    login = [["watch", {"uid": "g1", "token": "keep-g1", "key": "k", "project": "p"}]]
+    gone = [["watch", None]]
+    assert p["on"] == {"before": gone, "signedIn": login, "again": login, "signedOut": gone * 2, "deleted": gone * 2}
+    assert p["early"] == p["future"] == {"before": gone, "signedIn": gone, "again": gone, "signedOut": gone * 2, "deleted": gone * 2}
+    # 하루에 한 번만 묻지만, 폰 알림이 먼저 알았으면 바로 다시 묻는다(누르면 카드가 있어야 한다). 앱에서 본 제한은 폰 알림으로 알리지 않는다
+    assert p["none"] == p["sameDay"] == [None, []] and p["told"] == [{"hold": True, "rename": False, "why": 2}, [["seen", True]]]
+    assert p["web"] == p["android"] == [True, []]  # 웹과 옛 앱에서는 넘기는 것 없이 그대로다
 
 
 def test_friend_names():
@@ -855,6 +867,12 @@ def test_restrictions_match():
     assert "(isMe(uid) && !existsAfter(profilePath(uid)))" in block  # 본인은 계정을 지울 때만 지운다
     assert acc.count("await heldBy(") == 3 and acc.count("throw held(now)") == 1 and 'err("HELD", { until: now.until, why: now.why, cause })' in acc
     assert 'last.delete(F.doc(db, "restrictions", uid));' in acc and "restrictSeen" in acc
+    # 폰 알림(update219)도 같은 날 같은 시각부터 묻는다: 그 전의 처리방침에는 앱이 꺼져 있을 때의 접속이 없다(법무 12/17)
+    start = int(datetime(y, m, d, tzinfo=timezone(timedelta(hours=9))).timestamp() * 1000)
+    java, swift = (ROOT / "app" / p for p in ("android/app/src/main/java/com/ttwizard/app/LimitNews.java", "ios/App/App/LimitNews.swift"))
+    assert f"static final long FROM = {start:_}L;" in java.read_text(encoding="utf-8") and f"static let from = {start:_}\n" in swift.read_text(encoding="utf-8")
+    for p in (java, swift):
+        assert f'"{nick}"' in p.read_text(encoding="utf-8"), p.name
 
 
 def test_admin_limit_card():
@@ -878,9 +896,14 @@ def test_admin_limit_card():
     assert 'const TOLD = "본인에게 사유와 문의 주소가 보여요. 앱 1.0.2 이하에는 안 보여요";' in ui
     # 두 번 눌러야 하고, 다른 것을 누르거나 고른 것이 바뀌면 처음으로. 서버에 부르는 곳은 하나다
     body = fn("async function restrict(form) {")
-    assert body.index("if (!b.dataset.armed) {") < body.index("arm = setTimeout(disarm, 8000);") < body.index("    return;\n  }\n  clearTimeout(arm);") < body.index("core.restrict(p.uid, want)")
+    assert body.index("if (!b.dataset.armed) {") < body.index("arm = setTimeout(disarm, 8000);") < body.index("    return;\n  }\n  if (hasty(b)) return;\n  clearTimeout(arm);") < body.index("core.restrict(p.uid, want)")
     assert ui.count("core.restrict(") == ui.count("core.free(") == 1 and "\n  disarm();\n" in fn("function wipe() {") and fn("async function act(k, b) {").count("disarm();") == 1
     assert 'else if (e.target.closest(\'[data-form="limit"]\')) wipe();' in ui
+    # 첫 누름 뒤 0.7초 안의 누름은 세지 않는다: 더블클릭이나 누르고 있는 Enter 가 확인 글을 지나치지 않게(QA 12/18). 신고가 빠지고 다음 줄이 올라온 때도 같다
+    press = fn("async function act(k, b) {")
+    assert "const QUICK = 700;" in ui and body.count("b.drawn = Date.now();") == press.count("b.drawn = Date.now();") == 1 and press.index("if (hasty(b)) return;") < press.index("b.back(); //")
+    assert 'if (k === "close" && hasty(board.reports)) return;' in press and fn("async function closeReport(b) {").index("paintReports();") < fn("async function closeReport(b) {").index("r.drawn = Date.now();")
+    assert "(${want.why}호). 한 번 더 눌러 주세요" in body
     # 켜는 날은 account.js 한 곳(limitsOn)에서 온다. 제한하거나 푸는 동안에는 다른 사람을 고르지 못한다(답이 남의 카드에 적히지 않게)
     assert "on = core.limitsOn()" in fn("function paintLimit() {") and "if (working()) return;" in fn("function pick(r) {") and "if (working()) return;" in fn("async function findReported(b) {")
 

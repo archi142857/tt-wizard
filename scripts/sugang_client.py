@@ -6,7 +6,7 @@
 3. 첫 화면의 수강신청 일정표            (co010.action, 갱신 주기 판단용)
 
 강좌별 상세 팝업(cc101ajax)은 호출하지 않는다 — 강좌 수만큼 요청이 나가서 서버에 부담을 준다.
-SNUTT README의 경고대로 잦은 호출은 IP 차단을 받을 수 있으니 실행당 요청은 2~3회로 유지한다.
+SNUTT README의 경고대로 잦은 호출은 IP 차단을 받을 수 있으니 한 번 받을 때 요청은 네 번(첫 화면 둘, 학기 확인, 엑셀)을 넘기지 않는다.
 
 엑셀 요청 값(EXCEL_PARAMS)·학기 코드(SEMESTER_CODES)·일정표 셀렉터는 SNUTT 에서 가져왔다.
 SNUTT(https://github.com/wafflestudio/snutt): Copyright (c) 2025 Wafflestudio, MIT License. 가져온 부분의 고지 전문은 web/licenses/snutt.txt
