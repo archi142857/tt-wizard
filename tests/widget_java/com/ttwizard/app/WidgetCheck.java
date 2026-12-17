@@ -295,6 +295,22 @@ public final class WidgetCheck {
             out.append(i == 0 ? "" : ",").append(q(WidgetData.rowSub((String) subAt[i][0], (String) subAt[i][1], (String) subAt[i][2], x -> x.length() <= limit)));
         }
         out.append("]");
+        // 개강 전의 머리(update210): 긴 것부터, 폭에 드는 첫째. 다 안 들면 가장 짧은 것
+        out.append(",\"firstFit\":[");
+        for (int i = 0; i < 4; i++) {
+            int limit = new int[] { 16, 15, 11, 3 }[i];
+            out.append(i == 0 ? "" : ",").append(q(WidgetData.firstFit(x -> x.length() <= limit, "첫 수업 · 9월 1일 (화)", "첫 수업 · 9월 1일", "9월 1일")));
+        }
+        // 격자 칸의 강의실(update210): 글자 하나를 10 으로 보고 폭에 맞춘다. 넘치면 0.85배까지 줄이고, 그래도 넘치면 건물만
+        Object[][] cellAt = { { "26동 104호", 80 }, { "26동 104호", 77 }, { "26동 104호", 68 }, { "26동 104호", 67 }, { "301동 102-1호", 40 }, { "301동 102-1호", 34 },
+            { "301동 102-1호", 33 }, { "글로벌공학교육센터 5층", 60 }, { "중앙도서관", 45 } };
+        out.append("],\"cellPlace\":[");
+        for (int i = 0; i < cellAt.length; i++) {
+            int room = (Integer) cellAt[i][1];
+            WidgetData.CellPlace x = WidgetData.cellPlace((String) cellAt[i][0], (s, scale) -> s.length() * 10 * scale <= room + 0.01);
+            out.append(i == 0 ? "" : ",").append(q(x.text + "@" + x.scale));
+        }
+        out.append("]");
         // 위젯 테마(update78): 이벤트 테마 기간(기기 날짜, 그 해에 끄지 않았으면) → 고른 라이트·다크 → 기본(기기 설정). 0 기본, 1 라이트, 2 다크, 3 크리스마스
         String[] themeData = { "", "\"scheme\":\"light\",", "\"scheme\":\"dark\",\"themeOff\":\"xmas-2026\",", "\"scheme\":\"auto\",\"themeOff\":\"xmas-2025\"," };
         Calendar[] themeAt = { at(2026, 11, 30, 23, 59), at(2026, 12, 1, 0, 0), at(2026, 12, 31, 23, 59), at(2027, 1, 1, 0, 0), at(2027, 12, 15, 9, 0) };

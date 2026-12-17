@@ -36,8 +36,9 @@ enum WidgetText {
         return "오늘 · \(date(now))"
     }
 
-    private static func start(_ day: Moment) -> String {
-        return "개강 · \(date(day))"
+    /// 10월 30일
+    private static func monthDay(_ day: Moment) -> String {
+        return "\(day.month)월 \(day.day)일"
     }
 
     /// 다음 수업 날: 내일, 월요일(일주일 안), 11월 9일 (월)
@@ -46,21 +47,25 @@ enum WidgetText {
         return n.daysAhead < 7 ? days[n.day.weekday] : date(n.day)
     }
 
-    /// 다음 수업 위젯의 머리: 다음 수업, 지금 수업, 내일, 월요일, 11월 9일 (월), 개강 · 9월 1일 (화)
-    static func caption(_ t: WidgetData.Term, _ n: WidgetData.Next, _ now: Moment) -> String {
+    /// 다음 수업 위젯의 머리: 다음 수업, 지금 수업, 내일, 월요일, 11월 9일 (월).
+    /// 개강 전에는 그 시간표의 첫 수업 날을 긴 것부터 늘어놓는다. 폭에 드는 첫째를 쓴다: … 로 잘린 날짜는 다른 날로 읽힌다
+    static func captions(_ t: WidgetData.Term, _ n: WidgetData.Next, _ now: Moment) -> [String] {
         switch n.kind {
-        case .today: return "다음 수업"
-        case .now: return "지금 수업"
-        case .later: return now.ymd < t.start ? start(n.day) : when(n)
+        case .today: return ["다음 수업"]
+        case .now: return ["지금 수업"]
+        case .later:
+            if now.ymd >= t.start { return [when(n)] }
+            return ["첫 수업 · \(date(n.day))", "첫 수업 · \(monthDay(n.day))", monthDay(n.day)]
         }
     }
 
-    /// 동선 지도의 머리. 일주일 안의 요일 이름 뒤에는 (요일)을 붙이지 않는다
-    static func mapTitle(_ t: WidgetData.Term, _ n: WidgetData.Next, _ now: Moment) -> String {
-        if n.kind != .later { return today(now) }
-        if now.ymd < t.start { return start(n.day) }
-        if n.daysAhead == 1 { return "\(when(n)) · \(date(n.day))" }
-        return n.daysAhead < 7 ? "\(when(n)) · \(n.day.month)월 \(n.day.day)일" : date(n.day)
+    /// 동선 지도의 머리(captions 와 같이 긴 것부터). 일주일 안의 요일 이름 뒤에는 (요일)을 붙이지 않는다.
+    /// 개강 전에는 '첫 수업 날'이다: 오른쪽의 걷기는 그날의 합이라 '첫 수업' 옆에 두면 첫 수업까지 걷는 시간으로 읽힌다
+    static func mapTitles(_ t: WidgetData.Term, _ n: WidgetData.Next, _ now: Moment) -> [String] {
+        if n.kind != .later { return [today(now)] }
+        if now.ymd < t.start { return ["첫 수업 날 · \(date(n.day))", "첫 수업 날 · \(monthDay(n.day))", monthDay(n.day)] }
+        if n.daysAhead == 1 { return ["\(when(n)) · \(date(n.day))"] }
+        return [n.daysAhead < 7 ? "\(when(n)) · \(monthDay(n.day))" : date(n.day)]
     }
 
     // MARK: 수업

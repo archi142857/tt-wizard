@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -573,6 +574,35 @@ final class WidgetData {
             if (parts.size() == 1) return hasPlace ? text : "";
             parts.remove(parts.size() - 1);
         }
+    }
+
+    /** 긴 것부터 늘어놓은 글 가운데 폭에 드는(fits) 첫째. 다 안 들면 맨 끝의 가장 짧은 것(update210) */
+    static String firstFit(Predicate<String> fits, String... texts) {
+        for (String x : texts) if (fits.test(x)) return x;
+        return texts[texts.length - 1];
+    }
+
+    /** 격자 칸에 쓰는 강의실: 글과 글자 배율 */
+    static final class CellPlace {
+        final String text;
+        final float scale;
+
+        CellPlace(String text, float scale) {
+            this.text = text;
+            this.scale = scale;
+        }
+    }
+
+    /**
+     * 격자 칸의 강의실(update210, 디자인 207판. 아이폰 위젯의 WeekCell 과 같다): 폭에 넘치면 글자를 0.85배까지 줄이고, 그래도 넘치면 '26동' 처럼 건물만 쓴다.
+     * 호가 … 로 잘리면 다른 호로 읽힌다. 건물도 안 들면(띄어쓰기 없이 긴 장소) 그대로 돌려주고 그리는 쪽이 끝을 줄인다.
+     * fits(글, 배율) = 그 배율로 쓴 글이 폭에 드는지(글자 폭은 크기에 꼭 비례하지 않아 배율마다 잰다)
+     */
+    static CellPlace cellPlace(String place, BiPredicate<String, Float> fits) {
+        for (String x : new String[] { place, buildingPart(place) }) {
+            for (float s : new float[] { 1, 0.95f, 0.9f, 0.85f }) if (fits.test(x, s)) return new CellPlace(x, s);
+        }
+        return new CellPlace(place, 1);
     }
 
     /** 큰 줄 글에서 크게 쓸 수(시각 '10:18' 이나 걷는 분 '8')의 [처음, 끝). 없으면 null: 글 전체를 크게 */

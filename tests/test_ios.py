@@ -478,13 +478,12 @@ def test_widget_words_match_android():
     walk = s["w_walk"].split("{}")
     pieces = {*walk, *(s[n].replace("{}", "") for n in ("w_hero_leave", "w_hero_end", "w_hero_start"))}  # 큰 줄은 수와 낱말의 크기가 달라 나눠 쓴다
     here = {"앱을 열면 지도가 보여요"}  # 아이폰에만: 그날의 지도를 아직 그려 두지 않았다
-    dated = {s["w_on"].replace("{}", "{}", 1).removesuffix("{}") + s["w_month_day"]}  # 월요일 · 11월 2일
     used = [t for t in swift(source("Widgets/WidgetText.swift"))[1] if re.search("[가-힣©]", t)]
     assert len(used) > 35
     for t in used:
-        assert t in whole | pieces | here | dated, t
+        assert t in whole | pieces | here, t
     assert here <= set(used)
-    for n in ("w_no_data", "w_no_term", "w_empty", "w_term_over", "w_no_route", "w_map_attr", "w_open_mine", "w_now_tag", "w_before_term", "w_no_class_today", "w_next_line", "w_more", "w_map_said", "w_last"):
+    for n in ("w_no_data", "w_no_term", "w_empty", "w_term_over", "w_no_route", "w_map_attr", "w_open_mine", "w_now_tag", "w_before_term", "w_no_class_today", "w_next_line", "w_more", "w_map_said", "w_last", "w_term_start", "w_map_start"):
         assert s[n] in used, n
     assert swift(source("Widgets/WidgetText.swift"))[1][:14] == days  # 월요일 … 일요일, 월 … 일
     # 위젯을 고르는 화면의 이름과 설명

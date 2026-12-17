@@ -96,6 +96,7 @@ final class ShotTests: XCTestCase {
             for (name, at) in moments {
                 try shoot("next-\(phone.name)-\(name)", .light, phone.small) { NextView(data: fall, now: Golden.moment(at), look: $0) }
             }
+            try shoot("next-\(phone.name)-early-font130", .light, phone.small, font: 1.3) { NextView(data: fall, now: Golden.moment("2026-08-20 09:00"), look: $0) }
             try shoot("next-\(phone.name)-long", .light, phone.small) { NextView(data: long(fall), now: Golden.moment("2026-09-07 11:10"), look: $0) }
             try shoot("next-\(phone.name)-none", .light, phone.small) { NextView(data: nil, now: WidgetSample.now, look: $0) }
         }
@@ -148,6 +149,7 @@ final class ShotTests: XCTestCase {
     // MARK: 동선 지도
 
     func testMap() throws {
+        let fall = try data("fall")
         let sample = try XCTUnwrap(WidgetSample.data)
         let flat = self.flat(CGSize(width: 314, height: 112))
         for phone in phones {
@@ -156,6 +158,7 @@ final class ShotTests: XCTestCase {
                 try shoot("map-\(phone.name)-\(tone.rawValue)-large", tone, phone.large) { MapView(data: sample, now: WidgetSample.now, look: $0, picture: .sample) }
             }
             try shoot("map-\(phone.name)-source", .light, phone.medium) { MapView(data: sample, now: WidgetSample.now, look: $0, picture: .image(flat)) }
+            try shoot("map-\(phone.name)-early", .light, phone.medium) { MapView(data: fall, now: Golden.moment("2026-08-20 09:00"), look: $0, picture: .image(flat)) }
             try shoot("map-\(phone.name)-missing", .light, phone.medium) { MapView(data: sample, now: WidgetSample.now, look: $0, picture: .missing) }
             try shoot("map-\(phone.name)-nothing", .light, phone.large) { MapView(data: sample, now: WidgetSample.now, look: $0, picture: .nothing) }
         }
