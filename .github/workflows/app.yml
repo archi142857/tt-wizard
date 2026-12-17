@@ -113,7 +113,8 @@ jobs:
         working-directory: app
         run: npm ci
       - name: Bundle web screens into the app
-        run: python scripts/build_app.py
+        # 올릴 때와 같은 묶음: 지도 자료는 넣지 않는다(update213)
+        run: python scripts/build_app.py --no-map
       - name: Sync iOS project
         working-directory: app
         run: npx cap sync ios

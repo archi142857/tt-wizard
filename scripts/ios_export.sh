@@ -2,6 +2,7 @@
 # 서명 없이 묶은 앱(scripts/ios_archive.sh)에 배포 서명을 넣어 내보낸다 — 백엔드 update207. ios-release.yml 의 testflight 작업만 부른다.
 #   bash scripts/ios_export.sh export <묶음.xcarchive> <키 파일.p8> <팀 ID>   파일(.ipa)로 내보내 서명에 든 권한과 판을 본다
 #   bash scripts/ios_export.sh upload <묶음.xcarchive> <키 파일.p8> <팀 ID>   App Store Connect 에 올린다(TestFlight 에 나온다)
+# 묶음에 지도 자료(바탕 지도, 길)가 들어 있으면 멈춘다: 수치지형도로 만든 것이라 애플에 보내면 국외반출이다(법무 12/17). 아이폰 앱은 넣지 않고 짓는다(build_app.py --no-map).
 # 환경 변수 KEY_ID·ISSUER_ID 는 App Store Connect API 키의 값. 인증서와 프로필은 xcodebuild 가 애플 서버에서 만들고 받는다(-allowProvisioningUpdates).
 set -euo pipefail
 
@@ -18,6 +19,11 @@ ios="$root/app/ios/App"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fail() { echo "::error::$1"; exit 1; }
+
+web="$archive/Products/Applications/App.app/public"
+[ -f "$web/index.html" ] || fail "묶음에서 화면을 찾지 못했다: $web"
+map="$(find "$archive" \( -name 'basemap.json' -o -name 'routes.json' \) | head -1)"
+[ -z "$map" ] || fail "묶음에 지도 자료가 들어 있어서 애플에 보내지 않는다: ${map##*/} (docs/app.md 'TestFlight 에 올리기')"
 
 # method app-store-connect: 스토어와 TestFlight. 빌드 번호는 우리가 정한 것을 그대로 쓴다(애플이 바꾸지 않게)
 cat > "$work/options.plist" <<PLIST
