@@ -11359,11 +11359,11 @@ async function ntRefresh() {
 const ntChannelOff = (st, k) => !!(st.channels && st.channels[k] === false); // 폰 설정에서 그 채널만 껐다
 /** 그 알림이 지금 오는가. 권한이 없으면(꺼졌거나, 아직 묻지 않았거나, 한 번 거절해 폰이 다시 물을 수 있거나) 켠 값이 남아 있어도 꺼진 모양이다 */
 const ntOn = (st, k) => st.permission === "granted" && !!st[`${k}On`] && !ntChannelOff(st, k);
-/** 정보의 '알림' 값: 수업 · 편람, 수업, 편람, 꺼짐(권한이 없어도 꺼짐) */
+/** 정보의 '알림' 값: '수업, 편람', '수업', '편람', '꺼짐'(권한이 없어도 꺼짐) */
 function ntValue(st) {
   if (!st) return "";
   const c = ntOn(st, "class"), b = ntOn(st, "book");
-  return c && b ? "수업 · 편람" : c ? "수업" : b ? "편람" : "꺼짐";
+  return c && b ? "수업, 편람" : c ? "수업" : b ? "편람" : "꺼짐";
 }
 function paintNotifyValue() {
   const v = document.querySelector('[data-info="notify"] .v');
@@ -11397,7 +11397,7 @@ function paintNotify() {
       h("select", { "aria-label": "알림 시각", "data-nt": "lead" }, NT_LEADS.map(([m, t]) => h("option", { value: String(m), selected: m === lead[0] }, t))))) : null,
     exactOff ? off("exact", "제때 알리기", { "aria-describedby": "nt-exact" }) : null));
   if (exactOff) cards.push(h("p", { class: "info-foot", id: "nt-exact" }, "제때 알리기를 켜야 앱을 며칠 안 열어도 제때 와요"));
-  cards.push(card(sw("book", "편람 알림", "새 학기 수강편람 · 담은 과목 바뀜", bookOn)));
+  cards.push(card(sw("book", "편람 알림", "담은 과목 바뀜, 새 학기 수강편람", bookOn)));
   box.replaceChildren(...cards);
   if (!had) return;
   // 초점은 있던 줄로. 폰 설정에서 켜거나 꺼서 그 줄이 없어졌으면 같은 카드의 윗줄로, 켜다가 두 번째로 거절해서 스위치가 막혔으면 맨 위 줄로.

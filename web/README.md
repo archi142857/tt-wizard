@@ -819,7 +819,7 @@ TT Wizard 화면. 정적 사이트라 서버 없이 돈다: `data/*.json` 을 �
     (학과·학번을 넣지 않아도. 이 화면을 열 때 자료를 받는다)
   - 서비스 워커 SHELL 에 `js/limits.js`·`data/limits.json`. 앱 묶음에는 화면이 부르니 들어간다(백엔드 UNTIL_USED)
 - 폰 알림(11/14, 디자인 129판 Notifications, 안드로이드와 아이폰 앱, 백엔드 update109 `TTW_APP.notify` state·request·settings·set): 학과와 학번과 같이(`deptOn`) 켜지고 앱 연결에
-  `notify` 가 있을 때(`notifyApi`) 정보의 `내 학과와 학번` 아래 `알림` ›(값 `ntValue`: `수업 · 편람`·`수업`·`편람`·`꺼짐`, 권한이 없거나 폰 설정에서 그 채널을 껐으면 뺀다.
+  `notify` 가 있을 때(`notifyApi`) 정보의 `내 학과와 학번` 아래 `알림` ›(값 `ntValue`: `수업, 편람`·`수업`·`편람`·`꺼짐`, 권한이 없거나 폰 설정에서 그 채널을 껐으면 뺀다.
   정보를 그릴 때 앱 연결에 묻는다). 하위 화면 `#view-notify`(화면 이름 `notify`, 정보 묶음 안): 카드 둘 — `수업 알림` 스위치 줄(켜면 같은 카드 아래 `알림 시각` 줄 `.pick-row`: 값과 꺾쇠는
   그림이고 투명한 select(16px)가 줄 전체를 덮는다. 출발할 때·5·10·15·30분 전), `편람 알림` 스위치 줄 — 과 `.info-foot` `알림은 몇 분 일찍 오거나 늦게 올 수 있어요`. 스위치 줄은
   `label.info-row.switch-row`(64, 제목 `aria-labelledby`·메타 `aria-describedby`) 안 `input[type=checkbox][role=switch].switch`(52×32). 바꾸면 바로 `set`(준 값만), 답으로 다시 그린다(`ntSet`).
