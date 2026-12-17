@@ -26,7 +26,7 @@ permissions:
 jobs:
   tour:
     runs-on: macos-latest
-    timeout-minutes: 80
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

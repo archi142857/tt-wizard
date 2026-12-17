@@ -34,7 +34,7 @@ def test_image_plugin_shares_calendar_files():
     """캘린더 파일은 공유 시트로 보낸다(웹뷰가 내려받기를 하지 않아서 이 길뿐이다). 받는 것은 안드로이드처럼 text/calendar 하나, 다른 것은 UNSUPPORTED"""
     swift = (IOS / "App" / "ImagePlugin.swift").read_text(encoding="utf-8")
     declared = re.findall(r'CAPPluginMethod\(name: "(\w+)"', swift)
-    assert declared == ["share", "shareFile", "save", "info"]
+    assert declared == ["share", "shareFile", "openFile", "save", "info"]
     for name in declared:  # 적어 둔 이름마다 함수가 있다(없으면 부를 때 앱이 꺼진다)
         assert f"@objc func {name}(_ call: CAPPluginCall)" in swift, name
     assert 'mime == "text/calendar" ? ".ics" : nil' in swift and 'call.reject("unsupported type", "UNSUPPORTED")' in swift

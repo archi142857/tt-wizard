@@ -9,6 +9,8 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
@@ -140,21 +142,85 @@ class Still:
         path.write_bytes(b"png")
 
 
-def test_one_bad_scene_does_not_stop_the_tour(tmp_path):
+def test_one_bad_scene_does_not_stop_the_tour(tmp_path, monkeypatch):
     """장면 하나가 안 되면 까닭과 멈춘 자리의 그림을 남기고 다음으로 간다"""
     page = ios_tour.Page(tmp_path / "room" / "job.js")
     tour = ios_tour.Tour(Still(), page, None, tmp_path / "out")
+    monkeypatch.setattr(tour, "alive", lambda: None)
 
     def bad(t) -> None:
         page.feed("⚡️  JS Eval error")
         raise ios_tour.Failed("단추가 없다")
     assert tour.scene("앞", bad) is False and tour.scene("뒤", lambda t: None) is True
-    assert tour.results == [("앞", False), ("뒤", True)]
+    assert tour.results == [("앞", False), ("뒤", True)] and tour.cut == 0
     text = (tmp_path / "out" / "tour.txt").read_text(encoding="utf-8")
     assert "■ 앞\n   안 됨: 단추가 없다\n   pro-01-stuck.png  멈춘 자리\n   오류 ⚡️  JS Eval error\n" in text and "■ 뒤\n" in text
+    tour.scene("끊고", bad, cut=True)  # 일부러 인터넷을 끊은 장면의 오류는 따로 센다
+    assert tour.cut == 1 and len(page.errors) == 2
     assert (tmp_path / "out" / "pro-01-stuck.png").exists()
     late = ios_tour.Tour(Still(), page, None, tmp_path / "late", minutes=-1)  # 시간이 다 됐으면 남은 장면은 건너뛴다
     assert late.scene("늦음", bad) is False and late.results == [("늦음", None)]
+
+
+def test_a_closed_app_is_opened_again(tmp_path, monkeypatch):
+    """장면이 안 된 까닭이 앱이 꺼진 것이면 다음 장면 전에 다시 연다. 살아 있으면 그대로 둔다(열면 위젯에 제 자료를 다시 넘긴다)"""
+    page = ios_tour.Page(tmp_path / "room" / "job.js")
+    tour = ios_tour.Tour(Still(), page, None, tmp_path / "out")
+    asked, opened = [], []
+    monkeypatch.setattr(tour, "open", lambda: opened.append(1))
+    monkeypatch.setattr(page, "ask", lambda code, wait: asked.append(code))
+    tour.alive()
+    assert asked == ["return 1;"] and not opened
+    monkeypatch.setattr(page, "ask", lambda code, wait: (_ for _ in ()).throw(ios_tour.Failed("답하지 않음")))
+    tour.scene("꺼짐", lambda t: page.ask("", 1))
+    assert opened == [1] and tour.results == [("꺼짐", False)]
+
+
+def test_a_slow_picture_is_taken_again(tmp_path, monkeypatch):
+    """시뮬레이터가 화면 찍기에 답하지 않으면 두 번까지 다시 한다"""
+    phone, tries = object.__new__(ios_tour.Phone), []
+    phone.udid = "X"
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+
+    def slow(*args, wait):
+        tries.append(args[-1])
+        if len(tries) < 3:
+            raise subprocess.TimeoutExpired("simctl", wait)
+        return ""
+    monkeypatch.setattr(ios_tour, "simctl", slow)
+    phone.shot(tmp_path / "a.png")
+    assert tries == [str(tmp_path / "a.png")] * 3
+    monkeypatch.setattr(ios_tour, "simctl", lambda *a, wait: (_ for _ in ()).throw(subprocess.TimeoutExpired("simctl", wait)))
+    with pytest.raises(subprocess.TimeoutExpired):
+        phone.shot(tmp_path / "b.png")
+
+
+def test_pictures_from_the_hand(tmp_path):
+    """손이 찍은 그림은 차례에 들어간다. 못 찍었으면 그렇게 적는다"""
+    tour = ios_tour.Tour(Still(), None, None, tmp_path / "out")
+    made = tmp_path / "banner.png"
+    made.write_bytes(b"png")
+    tour.keep(made, "banner", "수업 알림")
+    tour.keep(made, "banner", "수업 알림")
+    assert (tmp_path / "out" / "pro-01-banner.png").read_bytes() == b"png" and not made.exists()
+    assert tour.lines == ["   pro-01-banner.png  수업 알림", "   수업 알림: 손이 찍지 못함"]
+
+
+def test_calendar_shelf():
+    """캘린더 파일을 여는 길을 볼 때 맥에서 잠깐 여는 서버: 이 컴퓨터 안에서만, 둔 것만 준다"""
+    server = ios_tour.shelf({"/t.ics": ("text/calendar; charset=utf-8", "BEGIN:VCALENDAR".encode()), "/page": ("text/html; charset=utf-8", ios_tour.CALENDAR_PAGE.encode())})
+    try:
+        assert server.server_address[0] == "127.0.0.1"
+        base = f"http://127.0.0.1:{server.server_port}"
+        with urllib.request.urlopen(f"{base}/t.ics", timeout=5) as r:
+            assert r.headers["Content-Type"].startswith("text/calendar") and r.read() == b"BEGIN:VCALENDAR"
+        with urllib.request.urlopen(f"{base}/page?safari-blob", timeout=5) as r:
+            assert "blob 내려받기" in r.read().decode()
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(f"{base}/etc", timeout=5)
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_hosts_are_touched_only_on_the_runner(monkeypatch):

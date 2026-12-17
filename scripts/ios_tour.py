@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 from datetime import datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -109,14 +110,20 @@ def pick_phones(found: dict) -> tuple[str, list[tuple[str, str, str]]]:
 class Phone:
     """시뮬레이터 한 대"""
 
-    def __init__(self, short: str, name: str, kind: str, runtime: str):
-        self.short, self.name = short, name
+    def __init__(self, short: str, name: str, kind: str, runtime: str, korean: bool = False):
+        self.short, self.name, self.korean = short, name, korean
         self.udid = simctl("create", f"TTW {short}", kind, runtime).strip()
         self.running: subprocess.Popen | None = None
 
     def boot(self) -> None:
         simctl("boot", self.udid, check=False)
         simctl("bootstatus", self.udid, "-b", wait=420)
+        if self.korean:  # 폰의 말을 바꾸면 다시 켜야 시스템 창까지 바뀐다
+            self.tool("spawn", "defaults", "write", "Apple Global Domain", "AppleLanguages", "-array", "ko-KR")
+            self.tool("spawn", "defaults", "write", "Apple Global Domain", "AppleLocale", "-string", "ko_KR")
+            simctl("shutdown", self.udid, check=False)
+            simctl("boot", self.udid, check=False)
+            simctl("bootstatus", self.udid, "-b", wait=420)
         # 새 시뮬레이터의 키보드가 처음에 띄우는 '밀어서 입력' 안내를 본 것으로 둔다
         self.tool("spawn", "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true")
 
@@ -145,7 +152,14 @@ class Phone:
         self.running = None
 
     def shot(self, path: Path) -> None:
-        simctl("io", self.udid, "screenshot", "--type=png", str(path), wait=60)
+        for left in (2, 1, 0):  # 맥이 바쁘면 1분이 넘도록 답이 없을 때가 있다(12/17 큰 지도에서 한 번). 다시 하면 된다
+            try:
+                simctl("io", self.udid, "screenshot", "--type=png", str(path), wait=45)
+                return
+            except subprocess.TimeoutExpired:
+                if not left:
+                    raise
+                time.sleep(3)
 
     def tool(self, *args: str, wait: float = 60, check: bool = False) -> str:
         """simctl <일> <이 폰> …"""
@@ -277,6 +291,7 @@ class Tour:
     def __init__(self, phone, page: Page, hand, out: Path, minutes: float = 60):
         self.phone, self.page, self.hand, self.out = phone, page, hand, out
         self.count, self.lines, self.results = 0, [], []
+        self.cut = 0  # 일부러 인터넷을 끊은 장면에서 난 오류의 수
         self.calm = False  # 손이 누르는 동안 눈 내리는 것을 멈춘다: 끝나지 않는 애니메이션이 있으면 UI 시험이 누를 때마다 멎기를 한참 기다린다
         self.end = time.monotonic() + minutes * 60
         out.mkdir(parents=True, exist_ok=True)
@@ -327,7 +342,25 @@ class Tour:
                 self.say(f"      흠? {flaw}")
         return path
 
-    def scene(self, title: str, run) -> bool:
+    def keep(self, made: Path, slug: str, title: str) -> None:
+        """손이 찍은 그림을 차례에 넣는다"""
+        self.count += 1
+        path = self.out / f"{self.phone.short}-{self.count:02d}-{slug}.png"
+        if made.exists():
+            shutil.move(str(made), str(path))
+            self.say(f"   {path.name}  {title}")
+        else:
+            self.say(f"   {title}: 손이 찍지 못함")
+
+    def alive(self) -> None:
+        """앱이 답하지 않으면 다시 연다"""
+        try:
+            self.page.ask("return 1;", 5)
+        except Failed:
+            self.say("   앱이 답하지 않아 다시 엶")
+            self.open()
+
+    def scene(self, title: str, run, cut: bool = False) -> bool:
         if time.monotonic() > self.end:
             self.say(f"■ {title}: 시간이 다 돼서 건너뜀")
             self.results.append((title, None))
@@ -341,9 +374,13 @@ class Tour:
             self.say(f"   안 됨: {why}")
             try:
                 self.shot("stuck", "멈춘 자리", look=False)
-            except Failed:
+                self.alive()  # 앱이 꺼졌거나 멈췄으면 다음 장면까지 안 된다
+            except (Failed, subprocess.SubprocessError, OSError):
                 pass
-        for line in self.page.errors[before:][:12]:
+        errors = self.page.errors[before:]
+        if cut:
+            self.cut += len(errors)
+        for line in errors[:12]:
             self.say(f"   오류 {line}")
         self.say(f"   {time.monotonic() - start:.0f}초")
         self.results.append((title, not why))
@@ -539,15 +576,17 @@ def banner(t: Tour) -> None:
     names = ["출발 · 생명과학 1", "NotificationShortLookView"]
     end = time.monotonic() + max(20, (due - datetime.now()).total_seconds() + 100)
     while time.monotonic() < end:
-        seen = t.hand.do("find", names, **{"in": "home", "kind": "", "part": True, "wait": 2})
+        seen = t.hand.do("tap", names, **{"in": "home", "kind": "", "part": True, "wait": 2, "shot": "banner.png"})  # 몇 초면 사라져서 손이 찾자마자 찍고 누른다
         if seen.get("ok"):
             t.say(f"      알림이 옴 {datetime.now():%H:%M:%S} {seen.get('label')!r} {seen.get('value')!r}")
-            t.shot("banner", "수업 알림", look=False)
-            t.tap(names, kind="", wait=3, part=True)
+            t.keep(t.hand.room / "banner.png", "banner", "수업 알림")
             time.sleep(3)
             t.shot("banner-open", "알림을 눌러 연 앱", look=False)
+            t.say(f"      연 화면 {t.name()}")
             return
-    t.shot("no-banner", "기다린 뒤의 홈 화면", look=False)
+    t.hand.do("point", **{"in": "home", "at": [200, 2], "to": [200, 700], "seconds": 0.05})
+    time.sleep(1.5)
+    t.shot("no-banner", "기다린 뒤의 알림 센터", look=False)
     raise Failed("수업 알림이 보이지 않았다")
 
 
@@ -640,7 +679,7 @@ def widget_tap(t: Tour) -> None:
 
 
 def share_out(t: Tour) -> None:
-    """공유 창: 캘린더 파일을 받는 앱에 캘린더가 나오나, 이미지와 링크의 공유 창, 사진에 저장"""
+    """공유 창: 캘린더 파일, 이미지, 링크를 받는 앱. 이미지를 사진에 저장할 때의 권한 창"""
     t.open()
     t.tab("mine")
     for kind, title in (("cal", "캘린더 파일의 공유 창"), ("image", "이미지의 공유 창"), ("link", "링크의 공유 창")):
@@ -649,18 +688,103 @@ def share_out(t: Tour) -> None:
         t.click("#sh-apps [data-share=more]", pause=3.0)
         t.shot(f"out-{kind}", title, look=False)
         t.tree(f"out-{kind}", "app")
-        if not t.tap(["Close", "닫기", "header.closeButton"], place="app", wait=4).get("ok"):
+        if not t.tap(["PopoverDismissRegion", "header.closeButton"], place="app", kind="", wait=4).get("ok"):  # iOS 26 의 공유 창에는 닫기 단추가 없다. 바깥을 누른다
             t.hand.do("swipe", text="down", **{"in": "app"})
         time.sleep(1.2)
         t.js("await T.close(); return T.name();")
-    t.phone.tool("privacy", "grant", "photos-add", APP)
-    time.sleep(0.5)
     t.click("#tt-share", pause=1.4)
     t.click("#share-sheet input[value=image], #share-sheet [data-kind=image]", pause=1.4, must=False)
     if t.click("#sh-image-field [data-share=save]", pause=2.5, must=False):
+        t.shot("photos-ask", "사진에 추가해도 되는지 묻는 창", look=False)
+        t.tap(["Allow", "허용", "Allow Full Access", "OK", "확인"], wait=5)  # simctl 로 미리 허락하면 앱이 꺼진다
+        time.sleep(2.0)
         t.shot("saved", "사진에 저장한 뒤", look=False)
         t.say("      스낵바 " + json.dumps(t.js("const s = document.querySelector('#snackbar'); return s && !s.hidden ? s.innerText : '';"), ensure_ascii=False))
     t.js("return await T.close();")
+
+
+CALENDAR_PAGE = """<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>캘린더 길</title>
+<body style="font: 22px/3.2 -apple-system; padding: 40px 24px"><a id="blob">blob 열기</a><br><a id="down" download="tour.ics">blob 내려받기</a><br><a id="data">data 열기</a>
+<script>fetch("/t.ics").then((r) => r.text()).then((t) => { const u = URL.createObjectURL(new Blob([t], { type: "text/calendar" })); for (const id of ["blob", "down"]) document.getElementById(id).href = u;
+document.getElementById("data").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(t); });</script>"""
+ADD = ["Allow", "허용", "View", "보기", "Add All", "모두 추가", "Add to Calendar", "캘린더에 추가", "Add", "추가"]  # 앞의 넷은 Safari 가 먼저 묻는 창
+
+
+def shelf(files: dict[str, tuple[str, bytes]]) -> ThreadingHTTPServer:
+    """맥에서 잠깐 여는 작은 서버(시뮬레이터는 맥의 연결을 쓴다). 이 컴퓨터 안에서만 보인다"""
+    class Give(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            kind, body = files.get(self.path.split("?")[0], ("text/plain", b""))
+            self.send_response(200 if body else 404)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Give)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def calendar(t: Tour) -> None:
+    """캘린더 파일을 여는 길마다 캘린더에 넣는 단추가 나오나: 앱 안 미리보기, 앱 안 Safari, Safari(주소, blob, 내려받기, data)"""
+    t.open()
+    t.tab("mine")
+    t.click("#tt-share", pause=1.4)
+    t.click("#share-sheet input[value=cal], #share-sheet [data-kind=cal]", pause=1.4, must=False)
+    text = t.js("const real = TTW_APP.shareFile; let got = ''; TTW_APP.shareFile = (o) => { got = o.text; return Promise.resolve(); }; const b = T.find('#sh-apps [data-share=more]'); if (b) b.click(); await T.sleep(1500); TTW_APP.shareFile = real; await T.close(); return got;")
+    if not text:
+        raise Failed("앱이 만든 캘린더 글을 못 받았다")
+    server = shelf({"/t.ics": ("text/calendar; charset=utf-8", text.encode("utf-8")), "/page": ("text/html; charset=utf-8", CALENDAR_PAGE.encode("utf-8"))})
+    base, safari = f"http://127.0.0.1:{server.server_port}", "com.apple.mobilesafari"
+
+    def look(slug: str, title: str, place: str) -> None:
+        time.sleep(3.0)
+        t.shot(f"cal-{slug}", title, look=False)
+        t.tree(f"cal-{slug}", place)
+        for k in range(1, 4):
+            if not t.tap(ADD, place=place, wait=2).get("ok"):
+                break
+            time.sleep(2.5)
+            t.shot(f"cal-{slug}-{k}", f"{title}: {k}번 누른 뒤", look=False)
+            t.tree(f"cal-{slug}-{k}", place)
+
+    def way(slug: str, title: str, go, place: str) -> None:
+        try:
+            go()
+            look(slug, title, place)
+        except (Failed, subprocess.SubprocessError) as e:
+            t.say(f"      {title}: {str(e)[:160]}")
+
+    def preview() -> None:
+        t.js(f"await Capacitor.Plugins.TTWImage.openFile({{ data: btoa(unescape(encodeURIComponent({json.dumps(text, ensure_ascii=False)}))), name: '2026년 2학기 시간표 1.ics', mime: 'text/calendar' }}); return true;")
+
+    way("preview", "앱 안 미리보기", preview, "app")
+    t.open()
+    way("inapp", "앱 안 Safari 로 연 주소", lambda: t.js(f"await Capacitor.Plugins.Browser.open({{ url: '{base}/t.ics' }}); return true;"), "app")
+    t.open()
+    way("inapp-page", "앱 안 Safari 로 연 쪽", lambda: t.js(f"await Capacitor.Plugins.Browser.open({{ url: '{base}/page' }}); return true;"), "app")
+    for name, slug in (("blob 열기", "inapp-blob"), ("data 열기", "inapp-data")):
+        if t.tap([name], place="app", kind="", wait=4).get("ok"):
+            way(slug, f"앱 안 Safari 의 쪽에서 {name}", lambda: None, "app")
+    t.phone.tool("openurl", f"{base}/t.ics")
+    way("safari", "Safari 로 연 주소", lambda: None, safari)
+    for name, slug in (("blob 열기", "safari-blob"), ("blob 내려받기", "safari-down"), ("data 열기", "safari-data")):
+        t.phone.tool("openurl", f"{base}/page?{slug}")
+        time.sleep(2.5)
+        if t.tap([name], place=safari, kind="", wait=6).get("ok"):
+            way(slug, f"Safari 의 쪽에서 {name}", lambda: None, safari)
+    day = f"calshow:{int((datetime(2026, 12, 9, 12) - datetime(2001, 1, 1, 9)).total_seconds())}"
+    t.phone.tool("openurl", day)
+    if t.tap(["Continue", "계속"], place="com.apple.mobilecal", wait=5).get("ok"):  # 처음 켠 캘린더 앱의 안내
+        t.phone.tool("openurl", day)
+    time.sleep(3.0)
+    t.shot("cal-app", "캘린더 앱의 12월 9일", look=False)
+    server.shutdown()
+    t.open()
 
 
 def turned(t: Tour) -> None:
@@ -726,7 +850,9 @@ def hosts(block: bool) -> None:
 
 
 INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark))
-OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("눕히기와 뒤로 밀기", turned))
+OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("눕히기와 뒤로 밀기", turned),
+           ("캘린더에 넣는 길", calendar))
+KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("공유 창", share_out))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글
 
 
 def visit(t: Tour, app: Path, outside: tuple, cut: bool) -> bool:
@@ -748,8 +874,8 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool) -> bool:
             t.calm = False
             t.hand.stop()
         if cut:
-            t.scene("끊긴 채 켜기", offline)
-            t.scene("인터넷 없이 처음 켜기", lambda x: fresh_offline(x, app))
+            t.scene("끊긴 채 켜기", offline, cut=True)
+            t.scene("인터넷 없이 처음 켜기", lambda x: fresh_offline(x, app), cut=True)
     except (Failed, subprocess.SubprocessError, OSError) as e:
         t.say(f"이 폰을 더 보지 못함: {e}")
     finally:
@@ -770,11 +896,11 @@ def run(built: Path, out: Path) -> int:
     for i, (short, name, kind) in enumerate(phones):
         page = Page(ROOM / "page" / "job.js")
         hand = Hand(ROOM / "hand", built, out / f"{short}-hand.txt")
-        t = Tour(Phone(short, name, kind, runtime), page, hand, out, minutes=30 if i == 0 else 8)
-        t.say(f"==== {name} ({short})")
-        opened += visit(t, app, (OUTSIDE, OUTSIDE[:1], ())[i], cut=i == 0)  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만
+        t = Tour(Phone(short, name, kind, runtime, korean=i == 2), page, hand, out, minutes=(40, 14, 16)[i])
+        t.say(f"==== {name} ({short})" + (" 한국어" if i == 2 else ""))
+        opened += visit(t, app, (OUTSIDE, OUTSIDE[:1], KOREAN)[i], cut=i == 0)  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만
         good = sum(1 for _, ok in t.results if ok)
-        summary.append(f"{name}: 장면 {good}/{len(t.results)}, 오류 {len(page.errors)}개")
+        summary.append(f"{name}: 장면 {good}/{len(t.results)}, 오류 {len(page.errors) - t.cut}개" + (f"(인터넷을 끊은 장면의 {t.cut}개는 빼고)" if t.cut else ""))
         summary += [f"  - {title}: {'안 됨' if ok is False else '건너뜀'}" for title, ok in t.results if not ok]
     text = "\n".join(summary)
     print(text)
