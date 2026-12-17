@@ -18,16 +18,21 @@ app/
   package.json, package-lock.json   Capacitor 8.5.2 (core·cli·android·ios) + 플러그인 app·browser·haptics, 글꼴 pretendard
   capacitor.config.json             앱 아이디·이름, 시스템 바(SystemBars)
   src/native.js                     앱 연결 스크립트 (웹에서는 아무것도 안 한다)
+  src/widget-map.js                 아이폰 동선 지도 위젯의 그림 (native.js 가 부른다)
   assets/icons/                     디자인 세션 아이콘 원본(디자인·홍보\브랜드\v3\app-icons, 10/5 판, 12월 계절 아이콘 125판)
   android/                          네이티브 안드로이드 프로젝트 (커밋한다. 빌드 결과·복사본은 .gitignore)
-  ios/                              네이티브 iOS 프로젝트 (커밋한다)
+  ios/                              네이티브 iOS 프로젝트 (커밋한다. 위젯은 ios/App/Widgets·Shared, 시험은 ios/App/Tests)
   www/                              build_app.py 가 만드는 묶음 (git 에 안 올림)
   node_modules/                     npm ci (git 에 안 올림)
 .github/workflows/app.yml           안드로이드 디버그 APK·iOS 시뮬레이터 빌드
+.github/workflows/release.yml       안드로이드 출시 AAB (손으로)
+.github/workflows/ios-release.yml   iOS 를 TestFlight 에 (손으로)
 ```
 
 - 앱 안 플러그인(이 앱에만 있는 네이티브 코드): `TTWImage`(시간표 이미지 공유·저장, 안드로이드 `ImagePlugin.java`·iOS `ImagePlugin.swift`),
-  `TTWShell`(링크 공유·앱 설정 열기, `ShellPlugin.java`·`ShellPlugin.swift`), `TTWWidget`(홈 화면 위젯 자료, 안드로이드 `WidgetPlugin.java`. 아래 '홈 화면 위젯'),
+  `TTWShell`(링크 공유·앱 설정 열기, `ShellPlugin.java`·`ShellPlugin.swift`), `TTWWidget`(홈 화면 위젯 자료, `WidgetPlugin.java`·`WidgetPlugin.swift`. 아래 '홈 화면 위젯'),
+  `TTWNotify`(폰 알림, `NotifyPlugin.java`·`NotifyPlugin.swift`. 아래 '폰 알림'),
+  `TTWAuth`(로그인, `AuthPlugin.java`·`AuthPlugin.swift`. `docs/account.md` '앱 안 로그인'),
   `TTWShare`(공유 카드의 바로 보내기: 카카오톡·인스타·문자, 안드로이드 `SharePlugin.java`. 아래 '공유 카드의 바로 보내기').
   안드로이드는 앱 화면 `AppActivity`(update108 전 이름 `MainActivity`)가, iOS 는 `MainViewController`(`SceneDelegate.swift`)가 등록한다.
   화면은 이것들을 직접 부르지 않고 `native.js` 의 `TTW_APP` 으로 쓴다.
@@ -54,7 +59,10 @@ app/
 
 - 안드로이드: 디버그 APK. 실행 화면 아래 **Artifacts > tt-wizard-android-debug** 를 받아 압축을 풀고 안드로이드 폰에 옮겨 설치한다
   (설치할 때 '출처를 알 수 없는 앱' 허용을 묻는다). 14일 동안 받을 수 있다.
-- iOS: 시뮬레이터용으로 서명 없이 빌드해 컴파일만 확인한다. 아이폰에 설치하거나 TestFlight 에 올리려면 Apple 개발자 계정과 서명이 필요하다.
+- iOS: 시뮬레이터용으로 서명 없이 빌드해 컴파일을 확인하고, TestFlight 에 올릴 때와 같은 방법으로 묶어 본다(`scripts/ios_archive.sh`, 애플 계정 없이 되는 데까지.
+  들어갈 권한과 판도 본다). 이 PC 에는 Swift 컴파일러가 없어서 아이폰 코드는 `backend-ios…` 브랜치를 올려 여기서 먼저 돌려 본 뒤 main 에 합친다.
+  위젯과 폰 알림의 시험도 시뮬레이터에서 돌리고 위젯 그림을 찍는다(`scripts/ios_test.sh`, **Artifacts > tt-wizard-ios-shots**. 아래 '홈 화면 위젯 (iOS)').
+  오류가 나면 `scripts/ios_errors.py` 가 파일과 줄을 실행 화면의 표시와 요약(Summary)에 적는다. 아이폰에 까는 것은 아래 'TestFlight 에 올리기'.
 
 ### 출시 빌드 (서명한 AAB, update86)
 
@@ -128,6 +136,36 @@ Play 에 올리는 파일은 업로드 키로 서명한 AAB 다. `release` 워�
   처리방침·데이터 보안은 그대로다. 나중에 스위치가 생기면 그때 끈다.
 - 첫 심사 전에는 Play 스토어에 임시 이름(패키지 이름 + `(unreviewed)`)과 기본 아이콘, `Rated for 17+`(한국의 일반 앱 등급 3+·7+·12+·16+·19+ 에 없는 값)가 보인다.
   깔린 앱은 TT Wizard 이름·아이콘이다. 카테고리는 콘솔에 `생산성`(Productivity).
+
+### TestFlight 에 올리기 (iOS, update207)
+
+Mac 없이 올린다. `ios-release` 워크플로(`.github/workflows/ios-release.yml`, Actions 화면 → ios-release → Run workflow, 브랜치는 main)가 GitHub 의 맥 실행기에서 짓고,
+배포 인증서는 애플 서버에만 있다(클라우드 서명). 처음 한 번만 1~3 을 한다.
+
+**바탕 지도 서류가 먼저다**(법무 12/17). 앱에 바탕 지도(`data/basemap.json`)가 들어 있어서 애플에 올리는 것이 국외반출이고, TestFlight 도 그렇다. 국외반출 허가에 애플이 드는 것을
+법무가 본 다음에만 돌린다. 그 전에는 워크플로의 `MAP_PAPERS` 가 `"no"` 라 첫 단계에서 멈추고, 법무가 된다고 적으면 백엔드가 `"yes"` 로 바꾼다. 아래 1~3 은 그 전에 해 둬도 된다.
+처리방침 제7조와 제8조에 애플이 든 판도 시행되고 있어야 한다(앱에 교수 이름이 들어 있어서 애플이 Google Play 처럼 자료를 맡는 곳이 된다, 법무 12/17). 사용자 혼자 까는 시험판만 앞서 올리는 것은
+위험이 낮다고 봤고, 다른 사람이 받기(외부 테스터, 심사, 출시) 전에는 꼭이다.
+
+1. **App Store Connect API 키**(사용자): App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys 에서 Access `Admin` 으로 만든다.
+   애플 서버의 배포 서명은 다른 권한의 키로는 쓸 수 없다. `.p8` 파일은 한 번만 받을 수 있다. 저장소에 올리지 않고(`.gitignore` 의 `*.p8`), 백엔드는 받지도 넣지도 않는다.
+2. **GitHub 환경 `app-store`**(사용자): 저장소 → Settings → Environments. 배포 브랜치를 `main` 하나로 좁히고, 환경 비밀값 셋을 넣는다: `ASC_KEY_ID`(Key ID),
+   `ASC_ISSUER_ID`(Issuer ID), `ASC_KEY_P8`(키 파일의 글 전부). 저장소 비밀값이 아니라 환경 비밀값이어야 다른 워크플로와 브랜치가 읽지 못한다.
+   승인할 사람(Required reviewers)은 켜지 않는다: 환경을 쓰는 작업이 둘이라 한 번 돌릴 때 두 번 묻는다.
+3. **앱 아이디의 기능**(사용자, 애플 개발자 사이트 → Certificates, Identifiers & Profiles → Identifiers): 앱 `com.ttwizard.app` 에 Associated Domains 와 Sign In with Apple.
+   위젯을 넣은 판부터는 App Group `group.com.ttwizard.app` 을 만들어 앱과 위젯 `com.ttwizard.app.widgets` 둘에 건다.
+   꺼져 있으면 아래 4 의 'Sign and look inside' 가 어느 권한이 빠졌는지 알리고 멈춘다.
+4. **돌리기**: 작업이 셋이다. `lock`(열쇠가 있는 환경)이 비밀값이 다 있는지 보고 앱 묶음을 잠글 자물쇠를 만든다.
+   `build`(열쇠 없음)가 화면을 묶고 서명 없이 앱 묶음을 만든 뒤 들어갈 권한만 임시 서명으로 적고(`scripts/ios_archive.sh`. 까닭은 그 파일 머리에), 잠가서 산출물로 넘긴다.
+   `testflight`(열쇠가 있는 환경)가 그 묶음을 열어 배포 서명으로 한 번 내보내 권한과 판을 확인하고(`scripts/ios_export.sh export`), 맞으면 App Store Connect 에 올린다(`upload`).
+   열쇠가 있는 작업은 npm 꾸러미를 돌리지 않는다.
+   - **묶음을 잠그는 까닭**(`scripts/ios_lock.sh`): 공개 저장소의 산출물은 GitHub 에 로그인한 사람이면 누구나 받는다. 애플 개발자 약관 7.6 은 앱을 스토어와 TestFlight 말고 다른 길로
+     남이 받게 두지 말라고 한다(법무 12/17). 그래서 API 키의 공개키로 잠그고, 그 키가 있는 `testflight` 만 연다. 비밀값은 더 만들지 않는다. 앱 묶음을 잠그지 않고 산출물로 올리지 않는다.
+5. 몇 분 뒤 App Store Connect 의 TestFlight 에 나온다. 내부 테스트는 App Store Connect 에 등록된 사람만, 심사 없이 바로 깐다. 판마다 90일 동안 쓴다.
+
+- 빌드 번호(`CFBundleVersion`) = ios-release 실행 번호 + 100. 안드로이드 versionCode 와 셈은 같고 번호는 따로 간다. 판은 `MARKETING_VERSION`.
+  같은 번호를 두 번 올릴 수 없으니, 올린 뒤에 깨진 실행은 다시 돌리지(Re-run) 말고 새로 돌린다(Run workflow).
+- 수출 규정 물음은 `Info.plist` 의 `ITSAppUsesNonExemptEncryption = false` 로 건너뛴다.
 
 ### PC (Windows, 안드로이드)
 
@@ -206,7 +244,7 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 | 시스템 바·안전 영역 | Capacitor 8 SystemBars(`insetsHandling: css`): 안드로이드 15 의 edge-to-edge 에서 `env(safe-area-inset-*)` 가 맞게 나온다. 옛 웹뷰(140 미만)는 `--safe-area-inset-*` 변수로 준다 |
 | 예측 뒤로 가기(안드로이드 13+) | `AndroidManifest.xml` `enableOnBackInvokedCallback` |
 | 지도 바탕 | 타일을 쓰지 않고 우리 자료(`data/basemap.json`)로 그린다(10/1, `docs/basemap.md`). 앱은 앱에 넣은 것만 쓴다(`native.js` `BUNDLED_ONLY`). OSM 타일용 User-Agent 꼬리표(`appendUserAgent`)는 뗐다 |
-| iOS 개인정보 매니페스트 | `PrivacyInfo.xcprivacy`: 추적·수집 없음, UserDefaults `CA92.1` |
+| iOS 개인정보 매니페스트 | 앱과 위젯에 하나씩(`App/PrivacyInfo.xcprivacy`, `Widgets/PrivacyInfo.xcprivacy`). 둘 다 추적 없음. 앱은 UserDefaults `CA92.1`(폰 알림 설정)과 모으는 것 여섯(법무 12/17): 로그인한 사람의 이메일(Google 계정만), 사용자 ID, 연락처(애플의 정의로 친구 목록), 기타 사용자 콘텐츠, 그리고 사람과 이어지지 않는 고객 지원(의견 보내기의 글), 기타 진단 데이터(의견에 붙는 앱 판과 기기 정보). 위젯은 아무것도 모으지 않는다. App Store 의 앱 개인정보 답과 같아야 한다 |
 | iOS 수출 규정 질문 생략 | `Info.plist` `ITSAppUsesNonExemptEncryption = false`(HTTPS 만 쓴다) |
 | 한국어 시스템 문구(인앱 Safari 의 '완료' 등) | `CFBundleDevelopmentRegion = ko` |
 
@@ -214,7 +252,7 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 
 - **권한**: 앱 매니페스트는 `INTERNET`, `ACCESS_NETWORK_STATE`(update194: 인터넷이 연결됐는지 보는 것. 없으면 웹뷰의 `navigator.onLine` 이 늘 참이라 `오프라인` 표시가 안 뜬다.
   설치할 때 주는 일반 권한이라 묻지 않고, 연결 상태를 밖으로 보내지 않는다. 법무 12/15), `WRITE_EXTERNAL_STORAGE`(`maxSdkVersion="28"`: 안드로이드 9 이하에서 시간표 이미지를 사진에 저장할 때만 묻는다, 10/30.
-  10 이상 기기에는 이 권한이 아예 없다)다. iOS 는 사진 추가 권한(`NSPhotoLibraryAddUsageDescription`, 저장할 때만 묻는다). 둘 다 거절해도 공유 시트로는 내보낼 수 있다.
+  10 이상 기기에는 이 권한이 아예 없다)다. iOS 는 사진 추가 권한(`NSPhotoLibraryAddUsageDescription`, 저장할 때만 묻는다)과 알림(update207, 아래 '폰 알림 (iOS)')이다. 사진은 거절해도 공유 시트로는 내보낼 수 있다.
   홈 화면 위젯(10/30)은 권한을 더하지 않는다(부정확 알람이라 정확한 알람 권한이 없다. 아래 '홈 화면 위젯').
   병합 매니페스트에는 플러그인과 라이브러리가 더한 것이 들어간다. 소스로 보면
   `VIBRATE`(@capacitor/haptics, 설치할 때 주는 보통 권한)와 AndroidX core 가 앱 안에서만 쓰려고 만드는 서명 권한
@@ -258,7 +296,7 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 앱에서 나누고 저장하는 것은 이 앱 안의 플러그인 `TTWImage`(안드로이드 `app/android/app/src/main/java/com/ttwizard/app/ImagePlugin.java`, iOS `app/ios/App/App/ImagePlugin.swift`).
 화면은 `native.js` 의 `TTW_APP.shareImage({bytes, name, title})`·`TTW_APP.saveImage({bytes, name})` 를 부른다. 그림은 늘 1080×1920 RGB PNG(알파 없음, 100~200 KB 남짓)다.
 메뉴에 줄을 둘지는 `TTW_APP.canSaveImage`(사진에 저장되는 기기)·`TTW_APP.canShareImage`(공유 시트) 로 본다(디자인 10/23).
-캘린더 파일(update102·104, `docs/calendar.md`)은 같은 플러그인의 `TTW_APP.shareFile`(기기 공유 창)·`TTW_APP.saveFile`(기기 다운로드, `canSaveFile`: 안드로이드 10 이상)과
+캘린더 파일(update102·104, `docs/calendar.md`)은 같은 플러그인의 `TTW_APP.shareFile`(기기 공유 창. iOS 는 update207 부터)·`TTW_APP.saveFile`(기기 다운로드, `canSaveFile`: 안드로이드 10 이상)과
 TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까지, 그 앱으로 열기)로 넘긴다. 받는 mime 은 text/calendar 하나다.
 `native.js` 가 켤 때 플러그인의 `info` 에 한 번 묻고 답이 오면 `true` 가 된다(처음엔 `false`, 보통 몇 ms 안). 기다려야 하면 `await TTW_APP.imageInfo`(`{save, share}`).
 10/30 부터 모든 기기가 저장한다(디자인 79판 '모든 기기에 둔다', 사용자 "어느 플랫폼에서나 항상 같은 이미지"). 옛 앱(플러그인이 없는 iOS 판)은 둘 다 `false` 이고, 웹에는 `TTW_APP` 이 없다(웹은 내려받기).
@@ -267,7 +305,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   `${applicationId}.fileprovider`, iOS 는 `UIActivityViewController` 에 파일 주소). 권한이 없다.
 - **저장**(`Pictures/TT Wizard`, iOS 는 사진 앱): 안드로이드 10(API 29) 이상은 `MediaStore` 에 제 파일을 더한다(권한 없음, 이름이 겹치면 MediaStore 가 번호를 붙인다).
   9 이하는 처음 저장할 때 저장소 쓰기 권한(`WRITE_EXTERNAL_STORAGE`, 매니페스트 `maxSdkVersion="28"`)을 묻고 파일로 쓴 뒤 미디어 스캔을 건다(이름이 겹치면 ` (2)`부터).
-  iOS 는 사진 추가 전용 권한(`PHPhotoLibrary` `.addOnly`, 목적 문구 `시간표 이미지를 사진에 저장할 때 필요해요.`)을 묻고 `PHAssetCreationRequest` 에 받은 바이트를 그대로 넣는다.
+  iOS 는 사진 추가 전용 권한(`PHPhotoLibrary` `.addOnly`, 목적 문구 `시간표와 로드맵 이미지를 사진에 저장할 때 필요해요.`)을 묻고 `PHAssetCreationRequest` 에 받은 바이트를 그대로 넣는다.
 - **거절 code**(화면 `saveFailed`, 디자인 79판 '문구'): `DENIED` 는 사진 접근을 허락하지 않은 것(이번에 거절, 전에 거절해 다시 묻지 않음, iOS 제한) → `사진 접근이 꺼져 있어요` [설정]
   (`TTW_APP.openSettings()`), `UNSUPPORTED` 는 이 앱 연결이 못 하는 것(옛 앱) → 공유 시트로, `FAILED`·그 밖은 `사진에 저장하지 못했어요` [다시 시도].
   메서드가 없는 옛 플러그인(Capacitor 의 `UNIMPLEMENTED`)은 `native.js` 가 `UNSUPPORTED` 로 바꾼다.
@@ -328,8 +366,8 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   `ttw:open-url` 을 듣기 시작한 뒤에 `appUrlOpen` 을 듣는다. 그 전에 온 주소는 App 플러그인이 듣는 곳이 생길 때까지 들고 있다. 전에는 새 주소가 버려지고 예전 링크가 또 떴다.
   시험: 앱을 뒤로 보내고 `adb shell am kill com.ttwizard.app` 을 한 뒤 링크, 위젯, 알림, 아이콘으로 연다.
 - **iOS Universal Links**: 권한 파일 `app/ios/App/App/App.entitlements` 의 `applinks:archi142857.github.io`(앱 타깃의 `CODE_SIGN_ENTITLEMENTS`).
-  Apple 쪽 확인 파일에는 경로와 `#` 뒤를 함께 적을 수 있어서 `#t=` 가 있는 주소만 앱으로 보낸다(아래). 무료 개인 팀(Personal Team)은 이 권한을 서명할 수 없어서
-  그때 기기에 깔려면 권한 파일의 줄을 잠시 뺀다.
+  Apple 쪽 확인 파일에는 경로와 `#` 뒤를 함께 적을 수 있어서 `#t=`(시간표)와 `#friend=`(친구 초대)가 있는 주소만 앱으로 보낸다(아래). 무료 개인 팀(Personal Team)은
+  이 권한을 서명할 수 없어서 그때 기기에 깔려면 권한 파일의 줄을 잠시 뺀다.
 - **확인 파일은 도메인 맨 위에 있어야 한다**: `https://archi142857.github.io/.well-known/assetlinks.json`(안드로이드)과
   `https://archi142857.github.io/.well-known/apple-app-site-association`(iOS). 이 레포는 `/tt-wizard/` 아래에 올라가서 거기에 둘 수 없다.
   **사용자 사이트 저장소가 따로 있어야 한다**: GitHub 에 `archi142857.github.io` 라는 이름의 공개 저장소를 만들고 Pages 를 켠다(이 레포의 Pages 는 그대로다).
@@ -352,12 +390,12 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
     }
   }]
   ```
-- `apple-app-site-association`(확장자 없음)은 Apple 개발자 팀 ID 가 생긴 뒤에:
+- `apple-app-site-association`(확장자 없음, update207 에 만들었다)은 그 저장소의 `apps/tt-wizard/apple-app-site-association.json` 조각을 `scripts/build.py` 가 합쳐 만든다:
   ```json
-  {"applinks": {"details": [{"appIDs": ["<팀 ID>.com.ttwizard.app"], "components": [{"/": "/tt-wizard/", "#": "t=*"}, {"/": "/tt-wizard/t/", "#": "t=*"},
-    {"/": "/tt-wizard/f/", "#": "friend=*"}]}]}}
+  {"applinks": {"details": [{"appIDs": ["77K5Y9QD33.com.ttwizard.app"], "components": [{"/": "/tt-wizard/", "#": "t=*"}, {"/": "/tt-wizard/t/", "#": "t=*"},
+    {"/": "/tt-wizard/", "#": "friend=*"}, {"/": "/tt-wizard/f/", "#": "friend=*"}]}]}}
   ```
-  Apple 은 이 파일을 자기 CDN 으로 받아 간다. GitHub Pages 가 확장자 없는 파일을 어떤 형식(Content-Type)으로 내는지와 Apple 이 받아 가는지는 iOS 를 낼 때 기기로 본다.
+  Apple 은 이 파일을 자기 CDN 으로 받아 간다. GitHub Pages 가 확장자 없는 파일을 어떤 형식(Content-Type)으로 내는지와 Apple 이 받아 가는지는 TestFlight 판을 깐 아이폰에서 본다.
 - Actions 의 디버그 APK 는 실행마다 다른 디버그 키로 서명돼 확인 파일과 맞지 않는다. 그 APK 로 보려면 설정 > 앱 > TT Wizard > 기본으로 열기 >
   `지원되는 링크 열기`·링크 추가에서 `archi142857.github.io` 를 손으로 켠다(안드로이드 12 이상. 그 전 판은 링크를 누를 때 앱을 고르는 창이 뜬다).
 - 확인 파일이 없거나 지문이 틀리면 안드로이드 12 이상은 링크를 브라우저로 연다(웹 앱의 '공유받은 시간표' → `내 시간표에 넣기`). 기능이 막히지는 않는다.
@@ -376,7 +414,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 
 사용자 10/30 "위젯 설계하자" → 목록(다음 수업·오늘 수업·주간 시간표) → "셋 다 만들고", 오후 "그 날의 동선 지도 위젯도 하나 만들자"(update71).
 위젯은 안드로이드 Java(`RemoteViews`, Glance·Compose 없이)로 짰다.
-iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인정보 매니페스트의 사유 코드를 본다, 법무).
+아이폰의 위젯은 아래 '홈 화면 위젯 (iOS)'. 무엇을 보일지 정하는 셈, 글, 색은 두 판이 같다: 여기를 고치면 거기도 고친다.
 
 위젯 넷 모두 맨 위에 머리 띠(update78, 디자인 106판: 앱 테마의 바탕색 `bg` 단색, 제목 13 굵게 `on-bg-heading`, 오른쪽 흐린 글 12 `on-bg-text3`, 아래 '색과 테마'),
 그 아래 몸(`card`)이다.
@@ -495,6 +533,49 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
   이름으로 부르지 않는다. 광고·유료 테마 전에는 바꾸거나 허락을 받는다(법무 10/22 조건): 그때 쓸 지어낸 길 판(update71 그림)을 `widget_map_preview_art_plain` 으로 남겨 두었다.
 - 클라우드에서는 가짜 android 클래스로 `javac` 만 돌려 봤다. Actions `app` 의 APK 로 폰에서 본다(아래 '폰에서 볼 것' 8).
 
+## 홈 화면 위젯 (iOS, update207)
+
+안드로이드와 같은 넷을 WidgetKit 으로 짰다(사용자 12/17 "플레이 스토어에 올렸던 거랑 최대한 규칙성 있게 … 위젯이나 기능들 잘 되는지도 확인하고").
+글, 색, 셈은 위 '홈 화면 위젯' 그대로이고 여기에는 다른 것만 적는다. iOS 17 부터 있다(앱은 15 부터 되고, 17 아래 기기에서는 위젯 목록에 나오지 않는다).
+
+| 위젯 | 크기 | 안드로이드와 다른 것 |
+| --- | --- | --- |
+| 다음 수업 | 작은 것 | 안드로이드의 2×2 보다 낮아서(폰마다 148~170pt) 시각과 강의실을 한 줄로 합친 모양이 보통이다. 자리가 모자라면 `NextBody` 의 여덟 모양 가운데 들어가는 첫째를 쓴다. 작은 위젯은 누르는 곳이 하나뿐이라 어디를 눌러도 그 수업의 항목 시트다 |
+| 오늘 수업 | 중간, 큰 것 | 행은 그 수업, 나머지는 그날의 동선 지도 |
+| 주간 시간표 | 큰 것 | 칸은 그 수업, 나머지는 내 시간표 |
+| 동선 지도 | 중간, 큰 것 | 그림을 앱이 미리 그려 둔다(아래) |
+
+`app/ios/App/` 의 폴더 셋:
+
+- `Shared/`: 앱과 위젯이 같이 쓰는 셈(화면 코드 없음). `WidgetData.swift`(무엇을 보일지, `WidgetData.java` 와 같은 셈), `WidgetTimeline.swift`(언제 바뀌는지), `WidgetMaps.swift`(어떤 지도 그림이 드는지), `WidgetStore.swift`(같이 쓰는 폴더)
+- `Widgets/`: 위젯(타깃 `Widgets`, 앱 아이디 `com.ttwizard.app.widgets`). `Widgets.swift`(시스템과 잇는 곳), `WidgetViews.swift`(그림), `WidgetText.swift`(글), `Palette.swift`(색), `WidgetSample.swift`(고르는 화면의 보기)
+- `Tests/`: 시험(타깃 `Tests`, 앱에 들어가지 않는다)
+
+- **자료**: `WidgetPlugin.swift` 가 앱 연결이 넘긴 JSON 을 앱 그룹 `group.com.ttwizard.app` 안의 `widgets/data.json` 에 둔다. UserDefaults 로 나누지 않는다(개인정보 매니페스트에 까닭 `1C8F.1` 을 더 적어야 한다).
+  앱 그룹은 권한 파일 둘(`App/App.entitlements`, `Widgets/Widgets.entitlements`)과 애플 개발자 사이트의 앱 아이디 둘에 있어야 한다(위 'TestFlight 에 올리기' 3). 서명하지 않고 지은 앱에는 그룹이 없어서 위젯이 자료를 못 본다.
+- **다시 그리는 때**(`WidgetTimeline.swift`): 알람을 걸지 않는다. 앞으로의 그림을 시각과 함께 미리 넘기면 시스템이 그때 바꿔 보인다. 다음 수업과 오늘 수업은 수업이 시작하고 끝날 때와 0시에(한 번에 30개),
+  주간 시간표는 그에 더해 지금 줄을 옮길 때 5분마다(36개), 동선 지도는 보일 날이나 머리 글이 바뀔 때만(그림 두 가지까지). 다 쓰면 시스템이 다시 묻는다. 그 횟수에는 하루 40~70번쯤의 한도가 있다.
+  앱이 넘긴 자료가 전과 다르면 그때마다 넷을 새로 그린다.
+- **동선 지도 그림**(`WidgetMaps.swift`, `app/src/widget-map.js`): 아이폰의 위젯은 메모리를 30 MB 쯤만 쓸 수 있어서 바탕 지도를 스스로 풀지 못한다. 그래서 앱이 켜져 있는 동안 앱 화면의 작업자가 그려
+  (`RouteMap.java`·`DayMapBitmap.java` 와 같은 셈) `TTWWidget.putMap` 으로 넘기고, 위젯은 파일을 보이기만 한다.
+  - 그려 두는 것: 지금 보이는 날과 앞으로 21일 안의 수업 날. 놓인 크기 먼저이고, 놓지 않은 크기는 가까운 수업 날 둘만. 같은 길, 크기, 색은 한 장이다. 기기 테마를 따르면 라이트와 다크 두 장.
+  - 그리는 때: 앱을 켜고 4초 뒤, 켜 둔 동안 20초마다, 앱으로 돌아올 때와 내릴 때(8초까지 더 깨어 있는다). 바뀐 것이 없으면 아무것도 그리지 않는다.
+  - 그림이 아직 없으면 `앱을 열면 지도가 보여요`. 방금 테마를 바꿔 그 색만 없으면 같은 날의 다른 색을 보인다. 앱 판이 바뀌면 모두 버리고 다시 그린다. 백업하지 않는다.
+  - 한 장은 40만 화소까지다. 위젯 그림에는 넘으면 통째로 안 나오는 한도가 있고(기기마다 다르고, 알려진 낮은 값이 718,080) 출처 글은 그림에 넣지 않고 위젯이 얹는다.
+- **색조와 스탠바이**: 홈 화면을 색조나 투명으로 꾸미면 시스템이 바탕을 빼고 글을 한 색으로 칠한다(`Ink.plain`). 지도는 제 색 그대로 둔다. 스탠바이는 검은 바탕이라 다크 한 벌을 쓴다.
+- **글자 크기**: 기기 글자 크기를 따르되 0.85~1.3배까지다.
+- **주간 시간표의 칸**(update209): 글의 줄을 `WidgetText.rows` 가 글자 폭을 재어 나눈다. SwiftUI 에 맡긴 첫 그림(12/17)에서는 겹친 수업의 반 칸에 `…` 만 남았고, 칸이 `Link` 안이라 둘째 줄이 가운데로 밀렸다.
+  세 글자가 안 들어가는 칸은 좌우 여백을 1.5 로 줄이고 줄을 모두 과목명에 쓴다. 강의실은 0.85배까지 줄여 보고, 그래도 안 들어가면 건물만 둔다(잘린 호는 다른 호로 읽힌다).
+  시각 선은 칸 뒤에 긋지 않는다(색조로 꾸민 홈 화면에서는 칸이 비쳐서 선이 글을 지나간다).
+- **누르면**: 안드로이드와 같은 주소를 `widgetURL` 과 `Link` 로 앱에 넘기고, 앱 연결의 `launchUrl`·`ttw:open-url` 로 화면에 간다.
+- **고르는 화면**: 보일 수업이 있으면 제 시간표, 없으면 지어낸 보기. 동선 지도의 보기 그림은 안드로이드 미리 보기와 같은 길이고 `python scripts/ios_widget_art.py` 가 `Widgets/Assets.xcassets` 에 만든다(`--check` 를 시험이 돌린다).
+- **같은 셈이 두 벌이다. 고치면 둘 다 고친다.**
+  - 안드로이드 자바를 고쳤으면 `python tests/ios_golden.py`(JDK)를 다시 돌린다. 지어낸 자료를 자바로 셈한 답을 `Tests/Fixtures/golden.json` 에 적고, Actions 에서 `GoldenTests.swift` 가 Swift 의 답과 견준다.
+    그 파일이 옛것이면 `tests/test_ios_golden.py` 가 알린다.
+  - 글, 색, 이벤트 테마의 기간은 `tests/test_ios.py` 가, 지도의 짜임과 색은 `tests/test_ios_map.py` 가 자바와 견준다. 아이폰에만 있는 것(언제 바뀌는지, 어떤 그림이 드는지, 폴더)은 `WidgetTests.swift` 가 본다.
+- **그림 보기**: `app` 워크플로가 시뮬레이터에서 시험을 돌리면서(`scripts/ios_test.sh`) 위젯마다 폰 크기, 색, 글자 크기를 바꿔 그림을 찍는다(`ShotTests.swift`).
+  실행 화면 아래 **Artifacts > tt-wizard-ios-shots**. 위젯 프로그램과 홈 화면을 거치지 않고 그림 코드만 찍은 것이라, 놓인 모습은 아이폰에서 본다(아래 '폰에서 볼 것'의 아이폰).
+
 ## 앱 안 업데이트 (안드로이드, update118)
 
 사용자 11/15 16:36 '업데이트가 있다고 알려 주는 창, 지금 만들어'. 웹은 서비스 워커가 바뀌면 '새 버전이 있어요 · 새로고침'(프론트엔드)이고, 앱의 자료는 켤 때 웹에서
@@ -595,6 +676,21 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
   바로 연다(`ACTION_CHANNEL_NOTIFICATION_SETTINGS`, update208. 앱 알림이 다 꺼져 있거나 종류를 안 주면 앱 알림 설정). 값(켜짐·시각·본 바뀜)은 이 기기 SharedPreferences `ttw_notify` 에만.
 - 폰에서 볼 것: 아래 '폰에서 볼 것' 11.
 
+### 폰 알림 (iOS, update207)
+
+알리는 것, 글, 처음 값은 위 '폰 알림'과 같다(`ClassAlerts.swift`·`BookNews.swift`, 같은 답인지는 `GoldenTests.swift`). 서버와 푸시 토큰도 똑같이 없다. 다른 것은 거는 방법이다(`Notifier.swift`).
+
+- **수업 알림**: 앞으로 60일 안의 알림을 이른 것부터 56개까지 시스템에 미리 예약한다(한 앱이 64개까지 예약할 수 있고, 나머지는 편람 알림 몫이다). 예약한 것은 앱이 꺼져 있어도 그 분에 온다.
+  다시 채우는 때: 앱을 켤 때와 돌아올 때, 위젯 자료나 설정이 바뀔 때, 날이나 시간대가 바뀔 때, 시스템이 뒤에서 깨울 때. 하루에 수업이 넷이면 수업하는 날로 14일치(3주 가까이)라, 그보다 오래 앱을 한 번도 안 열고 시스템도 깨우지 않으면 끊긴다.
+- **편람 알림**: 앱으로 돌아올 때와 시스템이 뒤에서 깨울 때 `data/notify.json` 을 받아 본다. 뒤에서 깨우는 것은 `BGAppRefreshTask`(`com.ttwizard.app.refresh`)로 아침 8시나 저녁 6시 반 뒤에 깨워 달라고 부탁하는 것이고,
+  실제로 깨우는 때와 횟수는 시스템이 앱을 쓰는 버릇을 보고 정한다. 앱을 위로 밀어 껐거나 저전력 모드이거나 설정에서 '백그라운드 앱 새로 고침'을 껐으면 깨우지 않는다.
+  마지막으로 본 지 세 시간이 안 됐거나 밤 10시~아침 8시면 받지 않는다(안드로이드와 같다).
+- **권한**: 폰이 묻는 것은 알림 하나다(배너와 소리, 배지는 쓰지 않는다). 아이폰은 한 번만 물을 수 있어서, 거절한 뒤에는 `TTW_APP.notify.settings()` 로 폰 설정의 이 앱 알림을 연다. 뒤에서 깨우는 것은
+  `Info.plist` 에 적기만 하고(`UIBackgroundModes` 의 `fetch`, `BGTaskSchedulerPermittedIdentifiers`) 묻지 않는다.
+- **설정**: `TTW_APP.notify` 의 약속은 안드로이드와 같다(`NotifyPlugin.swift`). 아이폰에는 알림 종류마다 끄는 설정이 없어서 `state()` 의 `channels` 는 늘 켜짐이다. 값은 이 기기의 UserDefaults 에만 둔다(`CA92.1`).
+- **잠금 화면**: 미리 보기를 가린 사람에게는 `곧 출발 시각`, `수강편람 소식`만 보인다(알림 분류의 `hiddenPreviewsBodyPlaceholder`). 앱을 쓰고 있을 때 온 알림도 보인다.
+- **누르면**: 알림에 적은 주소를 위젯과 같은 길로 연다(`Notifier.open`). 앱이 꺼져 있었으면 같은 누름이 두 길로 와서 한 번만 연다.
+
 ### 계절 아이콘 (안드로이드, update108)
 
 디자인 125판(사용자 11/13 밤에 고름): 12월 1일~31일(기기 날짜) 크리스마스 아이콘(솔잎 바탕과 땡땡이, 산타 모자처럼 칠한 모자, 흰 TT, 노란 별).
@@ -626,7 +722,7 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
 
 ## 판(버전)
 
-- 웹 `APP_VERSION`(`web/js/app.js`) = 안드로이드 `versionName`(`app/android/app/build.gradle`) = iOS `MARKETING_VERSION`(pbxproj 두 곳)
+- 웹 `APP_VERSION`(`web/js/app.js`) = 안드로이드 `versionName`(`app/android/app/build.gradle`) = iOS `MARKETING_VERSION`(pbxproj 네 곳: 앱 둘, 위젯 둘)
   = `app/package.json`·`package-lock.json` 의 `version`. `tests/test_app.py` 가 확인한다. 웹 판을 올리면 나머지도 같이 올린다(한 zip 에서).
 - 기능이 크게 바뀌면 판을 올리고, 올라간 커밋에 `v<판>` 태그를 붙인다(GitHub Desktop: History 에서 커밋 오른쪽 클릭 → Create Tag → 푸시). 첫 공개 판 1.0.0 앞의 태그는 `v<판>-alpha` 다.
   태그를 보고 도는 워크플로는 없다. 0.7.0(10/22): 내 시간표·아래 탭·탐색 결과 저장.
@@ -684,7 +780,7 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
   QA 가 12/17 에 이 코드(be29c40)로 지은 앱을 에뮬레이터에서 봤다. 아이폰의 위젯, 알림, 로그인은 들지 않는다(이 태그 다음에 main 에 합친다).
   1.0.1 이 모두에게 열린 뒤의 첫 업데이트다. release 는 태그 `v1.0.2` 를 골라 돌린다. 판을 올린 커밋에 `v1.0.2`.
 - 태그는 판을 올린 커밋에 붙인다(`v0.7.0-alpha` 부터, `v0.8.0-alpha` 만 이정표. 1.0.0 부터는 `v1.0.0` 꼴). 그 판으로 Play 에 올린 빌드는 그 뒤 커밋에서 만들 수 있고(105~109), 판마다 Play 첫 빌드를 위 '올린 기록'에 적는다.
-- 안드로이드 `versionCode` 는 release 워크플로가 실행 번호 + 100 으로 넣는다(손으로 올리지 않는다, update86). iOS `CURRENT_PROJECT_VERSION` 은 iOS 를 낼 때 올릴 때마다 1씩.
+- 안드로이드 `versionCode` 는 release 워크플로가 실행 번호 + 100 으로 넣는다(손으로 올리지 않는다, update86). iOS 빌드 번호도 ios-release 워크플로가 실행 번호 + 100 으로 넣는다(pbxproj 의 `CURRENT_PROJECT_VERSION = 1` 은 그대로 둔다).
 
 ## 베타 테스터 닉네임 (update198)
 
@@ -702,9 +798,9 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
 1. 서명: 안드로이드는 update86 의 release 워크플로(위 '출시 빌드 (서명한 AAB)'). 업로드 키와 저장소 비밀값 넷은 사용자가 11/3 에 넣었다.
    11/4 내부 테스트에 올렸다(위 '출시 빌드'의 '올린 기록'). 11/11 비공개 테스트 트랙에 104 를 올려 검토 중(배포 국가 대한민국만.
    신용범 님의 스토어 배포 허락은 11/5 받음). 남은 것: 0.10.3 업데이트, 12명 이상 14일 뒤 정식 출시 신청. Play 자동 보호는 켜 둔다(법무 11/4).
-   iOS 는 Apple 개발자 계정의 인증서·프로비저닝(또는 Mac 의 Xcode 자동 서명).
+   iOS 는 update207 의 ios-release 워크플로(위 'TestFlight 에 올리기'). 법무가 바탕 지도 서류를 보고, 사용자가 API 키와 환경 비밀값을 넣으면 첫 판을 올린다.
 2. 앱에서만 되는 쓸모(심사 4.2·Play 최소 기능): 시간표 저장(10/22)과 시간표 이미지 저장·보내기(10/23, 10/30 iOS·모든 안드로이드), 시간표 링크로 앱 열기,
-   안드로이드 홈 화면 위젯 셋(10/30)이 들어갔다. iOS 위젯은 iOS 를 낼 때.
+   홈 화면 위젯(안드로이드 10/30, iOS update207), 폰 알림이 들어갔다.
    링크로 앱이 바로 열리게 하는 확인 파일은 11/4 사용자 사이트 저장소에 올렸다(위 '시간표 링크로 앱 열기').
    더 넣는다면 캘린더 내보내기, 위젯, 수강편람 알림(`앱_확장_계획.md`, 위 '앞으로 기능을 만들 때').
 3. 개인정보 처리방침과 문의 페이지(update74, 11/1): 문서·법무가 쓴 문안(공유 폴더 `개인정보_처리방침.md` 2·3절)을 `docs/legal/privacy.md`·`support.md` 로 옮기고
@@ -816,6 +912,26 @@ iOS 위젯(WidgetKit)은 iOS 를 낼 때 붙인다(App Group 을 쓰면 개인�
    그 뒤 홈으로 나가면 아이콘이 이달 것으로 바뀌는지. 다음 달에도 한 번(아이콘이 바뀌는 때는 사람마다 달마다 한 번이다).
 14. 기기 글자 크기(update194): 설정에서 글자를 가장 크게 하고 앱을 열면 화면 글자가 처음부터 커져 있는지(한 번 튀지 않는지), 시간표 이미지와 로드맵 이미지는
    글자 크기와 상관없이 같은지, 앱을 켜 둔 채 글자 크기를 바꾸고 돌아와도 맞는지.
+
+### 아이폰 (TestFlight 판)
+
+시뮬레이터의 시험과 그림 말고는 아무것도 못 봤다. 위의 1~7 도 아이폰에서 같이 본다(뒤로 가기는 왼쪽 가장자리에서 밀기).
+
+1. 찾는 동안 화면이 멈추지 않는지. 추천 시간표를 찾는 일은 작업자(`js/search-worker.js`)가 하는데, 앱의 주소(`capacitor://`)에서 작업자가 안 열리면 화면 쪽에서 돌아 버벅인다.
+2. 위젯 넷: 홈 화면을 길게 눌러 위젯 > TT Wizard 에서 고를 때 제 시간표가 보이는지(앱을 안 열었으면 지어낸 보기), 놓으면 바로 보이는지, 수업이 시작하고 끝날 때 바뀌는지.
+   앱에서 시간표나 테마를 고치고 나가면 몇 초 안에 바뀌는지. 크기마다 글이 잘리지 않는지, 큰 글자 설정에서도 그런지.
+3. 동선 지도 위젯: 처음 놓았을 때 지도가 바로 나오는지, 시간표를 고치고 바로 홈 화면으로 나가도 새 지도로 바뀌는지, 지도를 그리는 동안(앱을 켜고 4초 뒤) 화면이 버벅이지 않는지. 저녁에는 다음 수업 날로 넘어가는지.
+4. 위젯을 누르면: 다음 수업은 그 수업의 항목 시트, 오늘 수업의 행과 주간 시간표의 칸도 그 수업, 나머지는 그날 동선 지도. 앱이 꺼져 있을 때와 켜져 있을 때 둘 다.
+5. 홈 화면 색조(길게 누르기 > 편집 > 사용자화), 투명, 다크, 스탠바이에서 글이 읽히는지, 지도가 제 색으로 나오는지. 기기 날짜를 12월로 옮기면 크리스마스 한 벌이 되는지.
+6. 알림(화면이 붙은 뒤): 묻는 창이 뜨는지, 고른 시각에 `10:18 출발 · 과목`이 오는지, 누르면 그 항목 시트가 뜨는지(앱이 꺼져 있을 때도 한 번만), 앱을 하루 안 열어도 오는지, 공휴일에는 안 오는지,
+   잠금 화면에서 미리 보기를 끄면 `곧 출발 시각`만 보이는지. 편람 알림은 앱을 며칠 안 열었을 때 얼마나 오는지(시스템이 깨워 줘야 한다).
+7. 캘린더 파일: `더 보기`의 공유 시트에서 캘린더에 넣을 길이 있는지. 캘린더 앱이 공유 시트에 안 나온다는 사용자 글이 있다. 없으면 '파일에 저장'한 뒤 파일 앱에서 눌러 넣는 길을 안내하거나 다른 방법을 찾는다.
+8. 링크: 문자나 카카오톡에서 받은 시간표 링크가 앱으로 열리는지(`apple-app-site-association` 을 올린 뒤).
+9. 의견 보내기가 되는지(앱의 출처 `capacitor://localhost` 를 서버가 받는 것은 12/17 에 확인했다).
+10. 로그인(화면이 붙고 `docs/account.md` '아이폰 앱의 로그인'의 콘솔 일을 마친 뒤): Google 로 들어가면 웹과 같은 시간표가 오는지, 창을 닫으면 아무 일 없는지, 로그아웃 뒤 다른 계정을 고를 수 있는지,
+    앱을 껐다 켜도 로그인이 남는지. Apple 로 들어가면 이름과 이메일을 묻지 않는지, 콘솔의 사용자 목록에 이메일이 비어 있는지, 같은 이메일의 Google 계정이 그대로 남는지.
+    Apple 계정을 지울 때 로그인 창이 한 번 더 뜨는지, 지운 뒤 설정 > Apple 계정 > `Apple로 로그인`에서 TT Wizard 가 없어졌는지(Firebase 의 서비스 ID 칸에 번들 ID 를 넣은 것이 맞는지 여기서 안다).
+    로그인한 채로 그 설정에서 TT Wizard 의 연결을 끊고 앱을 다시 열면 로그아웃되고 까닭이 나오는지, 다시 로그인하면 시간표가 그대로인지.
 
 ## 확인한 것 (10/1)
 

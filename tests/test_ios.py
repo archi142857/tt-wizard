@@ -1,0 +1,545 @@
+"""아이폰 앱(app/ios)과 그것을 짓고 올리는 스크립트·워크플로 (백엔드 update207).
+
+이 PC 와 pytest 가 도는 곳에는 Swift 컴파일러가 없다. 컴파일과 시뮬레이터 시험은 Actions 의 app 워크플로가 하고,
+여기서는 글로 확인할 수 있는 것만 본다: 프로젝트 파일, 플러그인의 약속, 위젯의 글과 색이 안드로이드와 같은지, 권한, 열쇠를 쓰는 워크플로의 모양, 스크립트의 문법."""
+import ast
+import base64
+import plistlib
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+IOS = ROOT / "app" / "ios" / "App"
+ANDROID = ROOT / "app" / "android" / "app" / "src" / "main"
+JAVA = ANDROID / "java" / "com" / "ttwizard" / "app"
+FLOWS = ROOT / ".github" / "workflows"
+SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import ios_errors  # noqa: E402
+import ios_logo  # noqa: E402
+
+TEAM = "77K5Y9QD33"
+
+
+def test_image_plugin_shares_calendar_files():
+    """캘린더 파일은 공유 시트로 보낸다(웹뷰가 내려받기를 하지 않아서 이 길뿐이다). 받는 것은 안드로이드처럼 text/calendar 하나, 다른 것은 UNSUPPORTED"""
+    swift = (IOS / "App" / "ImagePlugin.swift").read_text(encoding="utf-8")
+    declared = re.findall(r'CAPPluginMethod\(name: "(\w+)"', swift)
+    assert declared == ["share", "shareFile", "save", "info"]
+    for name in declared:  # 적어 둔 이름마다 함수가 있다(없으면 부를 때 앱이 꺼진다)
+        assert f"@objc func {name}(_ call: CAPPluginCall)" in swift, name
+    assert 'mime == "text/calendar" ? ".ics" : nil' in swift and 'call.reject("unsupported type", "UNSUPPORTED")' in swift
+    assert '"saveFile"' not in swift  # 다운로드 폴더가 없다: canSaveFile 이 거짓이라 화면은 '파일로 저장'을 두지 않는다
+
+
+def test_shell_scripts_parse():
+    """맥 실행기에서만 도는 스크립트라 여기서는 문법만 본다(맥의 bash 는 3.2 라 새 문법을 쓰지 않는다)"""
+    bash = shutil.which("bash")
+    if not bash or b"GNU bash" not in subprocess.run([bash, "--version"], capture_output=True).stdout:
+        pytest.skip("bash 가 없다")
+    names = ("ios_xcode.sh", "ios_archive.sh", "ios_export.sh", "ios_lock.sh", "ios_test.sh")
+    for name in names:
+        text = (SCRIPTS / name).read_bytes()
+        assert text.startswith(b"#!/usr/bin/env bash\n") and b"\r" not in text and b"set -euo pipefail" in text, name
+        assert not re.search(rb"declare -A|mapfile|readarray|\$\{\w+,,\}|\$\{\w+\^\^\}", text), name
+        done = subprocess.run([bash, "-n"], input=text, capture_output=True)
+        assert done.returncode == 0, (name, done.stderr.decode("utf-8", "replace"))
+
+
+def release_jobs() -> tuple[str, dict[str, str]]:
+    """ios-release.yml → (머리, 작업 이름마다의 글)"""
+    head, jobs = (FLOWS / "ios-release.yml").read_text(encoding="utf-8").split("\njobs:\n")
+    parts = re.split(r"^  (\w+):\n", jobs, flags=re.M)
+    assert parts[0] == ""
+    return head, dict(zip(parts[1::2], parts[2::2]))
+
+
+def test_release_workflow_keeps_the_key_apart():
+    """App Store Connect 열쇠는 환경 app-store 의 두 작업에서만, 파일은 임시 폴더에만. 남이 만든 액션과 npm 은 그 작업에서 돌지 않는다"""
+    head, jobs = release_jobs()
+    assert re.search(r"^on:\n  workflow_dispatch: \{\}\n\npermissions:\n  contents: read\n", head, re.M)  # 손으로만, 읽기 권한만
+    assert f"  TEAM: {TEAM} " in head
+    assert list(jobs) == ["lock", "build", "testflight"]
+    assert "ASC_" not in jobs["build"] and "environment:" not in jobs["build"]
+    assert "    needs: lock\n" in jobs["build"] and "    needs: build\n" in jobs["testflight"]
+    for name in ("lock", "testflight"):
+        job = jobs[name]
+        assert "    environment: app-store\n" in job, name
+        assert "npm" not in job and "npx" not in job and "python scripts" not in job, name
+        # 열쇠 글은 단계의 환경 변수로만 받고(스크립트 글에 끼워 넣지 않는다), 파일은 끝나면 지운다
+        for run in re.findall(r"run: (?:\|\n((?:          .*\n|\n)+)|(.+))", job):
+            assert "secrets." not in "".join(run), name
+        assert "$RUNNER_TEMP/asc-key.p8" in job and "umask 077" in job, name
+    uses = re.findall(r"uses: (\S+)", "".join(jobs.values()))
+    assert uses and all(u.startswith("actions/") for u in uses), uses
+    assert """trap 'rm -f "$RUNNER_TEMP/asc-key.p8"' EXIT""" in jobs["lock"]
+    flight = jobs["testflight"]
+    assert flight.rstrip().endswith('if: always()\n        run: rm -f "$RUNNER_TEMP/asc-key.p8"')
+    assert "*.p8" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    # 올리기 전에 배포 서명에 든 권한을 본다
+    assert flight.index("ios_export.sh export") < flight.index("ios_export.sh upload")
+
+
+def test_release_locks_the_archive():
+    """공개 저장소의 산출물은 GitHub 에 로그인한 사람이면 누구나 받는다. 앱 묶음은 잠가서 올리고 testflight 만 연다(애플 개발자 약관 7.6, 법무 12/17)"""
+    _, jobs = release_jobs()
+    build, flight = jobs["build"], jobs["testflight"]
+    files = re.findall(r"uses: actions/upload-artifact\S*\n        with:\n(?:          .*\n)*?          path: (.+)\n", "".join(jobs.values()))
+    assert files == ["${{ runner.temp }}/App.xcarchive.locked"] and "retention-days: 1\n" in build
+    assert 'CERT: ${{ needs.lock.outputs.cert }}' in build and 'ios_lock.sh lock "$CERT"' in build
+    assert build.index("ios_archive.sh") < build.index("ios_lock.sh lock") < build.index("upload-artifact")
+    assert "cert: ${{ steps.cert.outputs.cert }}" in jobs["lock"] and "ios_lock.sh cert" in jobs["lock"]
+    assert flight.index("download-artifact") < flight.index("ios_lock.sh open") < flight.index("ios_export.sh export")
+    # app 워크플로는 앱 묶음을 올리지 않고, 맥에서도 잠기고 열리는지만 본다
+    app = (FLOWS / "app.yml").read_text(encoding="utf-8")
+    assert "run: bash scripts/ios_lock.sh try\n" in app
+    assert re.findall(r"          path: (.+)\n", app.split("\n  ios:\n")[1]) == ["${{ runner.temp }}/shots"]
+
+
+def test_lock_opens_only_with_the_same_key(tmp_path):
+    """잠그고 여는 스크립트를 그대로 돌려 본다: 워크플로처럼 자물쇠 한 줄로 잠그고 그 키로만 열린다"""
+    bash = shutil.which("bash")
+    if not bash or b"GNU bash" not in subprocess.run([bash, "--version"], capture_output=True).stdout:
+        pytest.skip("bash 가 없다")
+    if subprocess.run([bash, "-c", "openssl version"], capture_output=True).returncode:
+        pytest.skip("openssl 이 없다")
+    run = lambda *a: subprocess.run([bash, (SCRIPTS / "ios_lock.sh").as_posix(), *a], capture_output=True, cwd=tmp_path, timeout=120)
+    done = run("try")
+    assert done.returncode == 0 and "통과" in done.stdout.decode("utf-8"), done.stderr.decode("utf-8", "replace")
+    make = "openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out key.p8"
+    assert subprocess.run([bash, "-c", make], capture_output=True, cwd=tmp_path).returncode == 0
+    made = run("cert", "key.p8").stdout.decode("ascii")
+    assert re.fullmatch(r"[A-Za-z0-9+/]{400,}={0,2}\n", made)  # 한 줄: 작업의 출력으로 넘긴다
+    assert b"PRIVATE" not in base64.b64decode(made) and b"BEGIN CERTIFICATE" in base64.b64decode(made)
+    text = bytes(range(256)) * 40 + b"\r\n\n"
+    (tmp_path / "in").write_bytes(text)
+    assert run("lock", made.strip(), "in", "locked").returncode == 0
+    assert text[:64] not in (tmp_path / "locked").read_bytes()
+    assert run("open", "key.p8", "locked", "out").returncode == 0 and (tmp_path / "out").read_bytes() == text
+    assert run("lock", "", "in", "none").returncode == 1 and not (tmp_path / "none").exists()  # 앞 작업이 자물쇠를 못 넘겼다
+
+
+def test_apple_logo_is_fetched_only_for_the_iphone_app():
+    """로그인 버튼의 Apple 로고는 저장소에 두지 않고 아이폰 앱을 지을 때 애플에서 받아 그 묶음에만 넣는다(법무 12/17)"""
+    for folder in ("web", "app/assets", "app/src", "app/android", "licenses"):
+        assert not [p for p in (ROOT / folder).rglob("*") if "apple-logo" in p.name], folder
+    _, jobs = release_jobs()
+    app = (FLOWS / "app.yml").read_text(encoding="utf-8")
+    for job, build in ((jobs["build"], "ios_archive.sh"), (app.split("\n  ios:\n")[1], "xcodebuild -project")):
+        assert job.index("npx cap sync ios") < job.index("run: python scripts/ios_logo.py\n") < job.index(build)
+    users = {p.name for p in FLOWS.glob("*.yml") if "ios_logo" in p.read_text(encoding="utf-8")}
+    assert users == {"app.yml", "ios-release.yml"} and "ios_logo" not in app.split("\n  ios:\n")[0]
+    assert ios_logo.PUBLIC == IOS / "App" / "public"  # 넣는 자리는 아이폰 묶음 하나. 저장소에는 안 들어간다
+    assert "App/App/public" in (ROOT / "app" / "ios" / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "public/icons/apple-logo.svg" in (SCRIPTS / "ios_archive.sh").read_text(encoding="utf-8")
+
+
+def test_apple_logo_comes_out_of_the_image_as_it_is():
+    """dmg 에서 이름이 맞는 SVG 하나를 바이트 그대로 꺼낸다(지어낸 묶음으로). 묶음의 지문이 다르면 멈춘다"""
+    def svg(title: str) -> bytes:
+        return f'<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg"><title>{title}</title></svg>\n'.encode()
+
+    def dmg(files: list[bytes]) -> bytes:
+        blocks = [b"".join(f.ljust(4096, b"\0") for f in files[:1]), b"".join(f.ljust(4096, b"\0") for f in files[1:])]
+        pressed = zlib.compress(blocks[1])
+        chunks = [(2, 0, 8, 0, 0), (1, 8, len(blocks[0]) // 512, 0, len(blocks[0])),  # 빈 자리, 그대로 둔 덩이, 누른 덩이, 끝
+                  (0x80000005, 8 + len(blocks[0]) // 512, len(blocks[1]) // 512, len(blocks[0]), len(pressed)), (0xFFFFFFFF, 0, 0, 0, 0)]
+        table = b"mish" + struct.pack(">IQQQ", 1, 0, 0, 0) + bytes(168) + struct.pack(">I", len(chunks))
+        table += b"".join(struct.pack(">IIQQQQ", kind, 0, *rest) for kind, *rest in chunks)
+        body = blocks[0] + pressed
+        plist = plistlib.dumps({"resource-fork": {"blkx": [{"Data": table}]}})
+        return body + plist + (b"koly" + bytes(212) + struct.pack(">QQ", len(body), len(plist))).ljust(512, b"\0")
+
+    want = svg(ios_logo.TITLE)
+    made = dmg([svg("Left White Logo Medium"), want, svg("Black Logo Square")])
+    assert ios_logo.pick(ios_logo.unpack(made)) == want
+    for wrong in ([want, want], [svg("x"), svg("y")]):  # 둘이거나 없으면 고르지 않는다
+        with pytest.raises(SystemExit):
+            ios_logo.pick(ios_logo.unpack(dmg(wrong)))
+    with pytest.raises(SystemExit, match="법무"):
+        ios_logo.check(made)
+    with pytest.raises(SystemExit):
+        ios_logo.unpack(b"<html>" * 200)
+
+
+def test_release_waits_for_the_map_papers():
+    """바탕 지도가 든 앱을 애플에 올리는 것은 국외반출이다(TestFlight 도). 허가에 애플이 드는지 법무가 보기 전에는 첫 단계에서 멈춘다(법무 12/17)"""
+    head, jobs = release_jobs()
+    assert re.search(r'^  MAP_PAPERS: "(no|yes)"  #', head, re.M)
+    assert "needs:" not in jobs["lock"]  # 맨 먼저 도는 작업. 나머지 둘은 이것을 기다린다(위 시험)
+    first = jobs["lock"].split("    steps:\n")[1].split("\n      - ")[0]
+    assert 'if [ "$MAP_PAPERS" != "yes" ]; then' in first and "exit 1" in first
+
+
+def test_app_workflow_tries_the_same_archive():
+    """브랜치와 main 의 app 워크플로가 TestFlight 에 올릴 때와 같은 스크립트로 묶어 본다(애플 계정 없이)"""
+    app = (FLOWS / "app.yml").read_text(encoding="utf-8")
+    release = (FLOWS / "ios-release.yml").read_text(encoding="utf-8")
+    assert 'branches: [main, "backend-ios*"]' in app and '- "scripts/ios_*"' in app
+    assert f'bash scripts/ios_archive.sh "$RUNNER_TEMP/App.xcarchive" 1 {TEAM}' in app
+    assert 'bash scripts/ios_archive.sh "$RUNNER_TEMP/App.xcarchive" "$((GITHUB_RUN_NUMBER + 100))" "$TEAM"' in release
+    for text in (app, release):
+        assert "run: bash scripts/ios_xcode.sh" in text
+    # 시뮬레이터 시험이 찍은 위젯 그림을 내려받을 수 있게 올린다
+    assert 'bash scripts/ios_test.sh "$RUNNER_TEMP/shots"' in app and "path: ${{ runner.temp }}/shots" in app
+    assert "TEST_RUNNER_SHOTS=" in (SCRIPTS / "ios_test.sh").read_text(encoding="utf-8")
+    assert 'environment["SHOTS"]' in (IOS / "Tests" / "ShotTests.swift").read_text(encoding="utf-8")
+    for flow in (app, release):  # tee 로 기록을 남길 때 앞 명령의 실패를 놓치지 않는다
+        for run in re.findall(r"run: \|\n((?:          .*\n|\n)+)", flow):
+            assert "| tee" not in run or "set -o pipefail" in run
+
+
+def test_errors_are_picked_from_xcodebuild_log():
+    """xcodebuild 기록에서 오류만, 같은 것은 한 번. 저장소 안의 파일은 저장소에서 본 길로"""
+    here = ROOT.as_posix()
+    log = f"""
+CompileSwift normal arm64 {here}/app/ios/App/App/A.swift
+{here}/app/ios/App/App/A.swift:12:9: error: cannot find 'x' in scope
+{here}/app/ios/App/App/A.swift:12:9: error: cannot find 'x' in scope
+{here}/app/ios/App/App/A.swift:14:1: warning: unused variable
+/Applications/Xcode.app/Foo.h:3:1: fatal error: 'Bar.h' file not found
+{here}/app/ios/App/Tests/T.swift:30: error: -[Tests.T testIt] : XCTAssertEqual failed: ("1") is not equal to ("2")
+xcodebuild: error: Unable to find a destination
+ld: error: undefined symbol: _main
+** BUILD FAILED **
+"""
+    if not here.startswith("/"):  # 윈도 길은 / 로 시작하지 않는다: 맥의 길 꼴로 바꿔 본다
+        log = log.replace(here, "/r")
+    got = ios_errors.errors(log)
+    base = "" if here.startswith("/") else "/r/"
+    assert got == [
+        (f"{base}app/ios/App/App/A.swift", 12, "cannot find 'x' in scope"),
+        ("/Applications/Xcode.app/Foo.h", 3, "'Bar.h' file not found"),
+        (f"{base}app/ios/App/Tests/T.swift", 30, '-[Tests.T testIt] : XCTAssertEqual failed: ("1") is not equal to ("2")'),
+        ("", 0, "Unable to find a destination"),
+        ("", 0, "undefined symbol: _main"),
+    ]
+
+
+# ---- Swift 파일과 프로젝트 파일 ----
+
+def swift(text: str) -> tuple[str, list[str]]:
+    """Swift 글 → (주석과 문자열을 뺀 코드, 문자열들). 문자열 안의 \\( … ) 는 {} 로 적고, 그 안의 코드와 문자열도 따로 센다"""
+    code: list[str] = []
+    found: list[str] = []
+
+    def read(i: int, inside: bool) -> int:
+        """코드를 읽는다. inside 면 \\( 안이라 짝이 맞는 ) 에서 끝난다"""
+        depth = 0
+        while i < len(text):
+            if text.startswith("//", i):
+                i = text.find("\n", i) if "\n" in text[i:] else len(text)
+            elif text.startswith("/*", i):
+                i = text.index("*/", i) + 2
+            elif text[i] == '"':
+                i = quote(i + 1)
+            else:
+                if inside and text[i] == ")" and depth == 0:
+                    return i + 1
+                depth += (text[i] == "(") - (text[i] == ")")
+                code.append(text[i])
+                i += 1
+        assert not inside, "\\( 가 닫히지 않았다"
+        return i
+
+    def quote(i: int) -> int:
+        out = ""
+        at = len(found)
+        found.append("")
+        while text[i] != '"':
+            assert text[i] != "\n", f"문자열이 닫히지 않았다: {out}"
+            if text.startswith("\\(", i):
+                code.append("(")
+                i = read(i + 2, True)
+                code.append(")")
+                out += "{}"
+            else:
+                step = 2 if text[i] == "\\" else 1
+                out += text[i:i + step]
+                i += step
+        found[at] = out
+        code.append('""')
+        return i + 1
+
+    read(0, False)
+    return "".join(code), found
+
+
+def source(name: str) -> str:
+    return (IOS / name).read_text(encoding="utf-8")
+
+
+def test_swift_files_are_closed():
+    """괄호의 짝과 문자열의 끝(컴파일은 Actions 에서만 된다. 흔한 실수라도 여기서 잡는다)"""
+    files = [p for d in ("App", "Shared", "Widgets", "Tests") for p in sorted((IOS / d).glob("*.swift"))]
+    assert len(files) >= 18
+    for path in files:
+        raw = path.read_bytes()
+        assert b"\r" not in raw and b"\t" not in raw and raw.endswith(b"}\n"), path.name
+        code, _ = swift(raw.decode("utf-8"))
+        stack = []
+        for n, ch in enumerate(code):
+            if ch in "([{":
+                stack.append((ch, code[:n].count("\n") + 1))
+            elif ch in ")]}":
+                assert stack and "([{".index(stack[-1][0]) == ")]}".index(ch), (path.name, ch, stack[-1:] or "여는 괄호가 없다")
+                stack.pop()
+        assert not stack, (path.name, stack[-1])
+
+
+def pbx(text: str) -> dict:
+    """project.pbxproj(옛 plist 꼴) → 사전"""
+    words = re.findall(r'"(?:\\.|[^"\\])*"|[{}()=;,]|[A-Za-z0-9_$/.:-]+', re.sub(r"/\*.*?\*/|^//[^\n]*", "", text, flags=re.S | re.M))
+    at = 0
+
+    def take(want: str = "") -> str:
+        nonlocal at
+        word = words[at]
+        assert not want or word == want, (want, words[at - 3:at + 3])
+        at += 1
+        return word
+
+    def value():
+        word = take()
+        if word == "{":
+            out = {}
+            while words[at] != "}":
+                key = take().strip('"')
+                take("=")
+                assert key not in out, f"두 번 적혔다: {key}"
+                out[key] = value()
+                take(";")
+            take("}")
+            return out
+        if word == "(":
+            items = []
+            while words[at] != ")":
+                items.append(value())
+                if words[at] != ")":
+                    take(",")
+            take(")")
+            return items
+        assert word not in "{}()=;,", words[at - 3:at + 3]
+        return word.strip('"')
+
+    doc = value()
+    assert at == len(words)
+    return doc
+
+
+def test_project_file():
+    """앱, 위젯, 시험 세 대상에 있는 파일이 맞게 들어간다. 새 Swift 파일을 만들고 프로젝트에 넣지 않으면 여기서 걸린다"""
+    text = source("App.xcodeproj/project.pbxproj")
+    objects = pbx(text)["objects"]
+    project = next(o for o in objects.values() if o["isa"] == "PBXProject")
+
+    def ids(v) -> list[str]:
+        if isinstance(v, dict):
+            return [i for x in v.values() for i in ids(x)]
+        return [i for x in v for i in ids(x)] if isinstance(v, list) else [v] if re.fullmatch(r"[0-9A-F]{24}", v) else []
+    assert set(ids(list(objects.values()))) <= set(objects)
+
+    paths: dict[str, str] = {}
+
+    def walk(gid: str, base: list[str]) -> None:
+        here = base + ([objects[gid]["path"]] if "path" in objects[gid] else [])
+        for child in objects[gid]["children"]:
+            o = objects[child]
+            assert child not in paths, o
+            if o["isa"] in ("PBXGroup", "PBXVariantGroup"):
+                walk(child, here)
+            if o["isa"] == "PBXVariantGroup":
+                paths[child] = "/".join([*here, o["name"]])
+            elif o["isa"] == "PBXFileReference" and o["sourceTree"] == "<group>":
+                paths[child] = "/".join([*here, o["path"]])
+    walk(project["mainGroup"], [])
+    made = {"App/public", "App/capacitor.config.json", "App/config.xml"}  # npx cap sync 가 만든다
+    for path in paths.values():
+        assert path in made or path.endswith(".storyboard") or (IOS / path).exists(), path
+
+    def files(target: dict, isa: str) -> set[str]:
+        found = [objects[objects[b]["fileRef"]] and paths[objects[b]["fileRef"]] for p in target["buildPhases"] if objects[p]["isa"] == isa for b in objects[p]["files"]]
+        assert len(found) == len(set(found)), target["name"]
+        return set(found)
+
+    def disk(folder: str) -> set[str]:
+        return {f"{folder}/{p.name}" for p in (IOS / folder).glob("*.swift")}
+
+    targets = {objects[t]["name"]: objects[t] for t in project["targets"]}
+    assert list(targets) == ["App", "Widgets", "Tests"]
+    kinds = {n: t["productType"].rsplit(".", 1)[1] for n, t in targets.items()}
+    assert kinds == {"App": "application", "Widgets": "app-extension", "Tests": "unit-test"}
+    phase = "PBXSourcesBuildPhase"
+    assert files(targets["App"], phase) == disk("App") | disk("Shared") - {"Shared/WidgetTimeline.swift"}
+    assert files(targets["Widgets"], phase) == disk("Shared") | disk("Widgets")
+    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift"}
+    phase = "PBXResourcesBuildPhase"
+    assert {"App/PrivacyInfo.xcprivacy", "App/public"} <= files(targets["App"], phase)
+    assert files(targets["Widgets"], phase) == {"Widgets/Assets.xcassets", "Widgets/PrivacyInfo.xcprivacy"}
+    assert files(targets["Tests"], phase) == {"Widgets/Assets.xcassets", "Tests/Fixtures/golden.json"}
+
+    # 앱에 위젯이 끼워진다
+    embed = next(objects[p] for p in targets["App"]["buildPhases"] if objects[p]["isa"] == "PBXCopyFilesBuildPhase")
+    assert embed["dstSubfolderSpec"] == "13" and [objects[b]["fileRef"] for b in embed["files"]] == [targets["Widgets"]["productReference"]]
+    assert [objects[objects[d]["target"]]["name"] for d in targets["App"]["dependencies"]] == ["Widgets"]
+
+    def settings(name: str) -> list[dict]:
+        return [objects[c]["buildSettings"] for c in objects[targets[name]["buildConfigurationList"]]["buildConfigurations"]]
+
+    app = settings("App")[0]
+    for s in settings("Widgets"):
+        assert s["PRODUCT_BUNDLE_IDENTIFIER"] == app["PRODUCT_BUNDLE_IDENTIFIER"] + ".widgets"
+        assert (s["MARKETING_VERSION"], s["CURRENT_PROJECT_VERSION"], s["SWIFT_VERSION"]) == (app["MARKETING_VERSION"], app["CURRENT_PROJECT_VERSION"], app["SWIFT_VERSION"])
+        assert s["IPHONEOS_DEPLOYMENT_TARGET"] == "17.0" and s["SKIP_INSTALL"] == "YES" and s["APPLICATION_EXTENSION_API_ONLY"] == "YES"
+        assert s["CODE_SIGN_ENTITLEMENTS"] == "Widgets/Widgets.entitlements" and s["INFOPLIST_FILE"] == "Widgets/Info.plist"
+    # Capacitor 는 이 파일의 첫 값을 앱의 최소 판으로 읽는다(CapApp-SPM/Package.swift 를 만들 때)
+    assert re.search(r"IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);", text).group(1) == app["IPHONEOS_DEPLOYMENT_TARGET"] == "15.0"
+    # 스킴이 제 대상을 가리킨다: App(짓고 묶기), Tests(시험만. 앱을 짓지 않는다)
+    key = {objects[t]["name"]: t for t in project["targets"]}
+    for scheme in ("App", "Tests"):
+        xml = source(f"App.xcodeproj/xcshareddata/xcschemes/{scheme}.xcscheme")
+        assert set(re.findall(r'BlueprintIdentifier = "(\w+)"', xml)) == {key[scheme]}, scheme
+    assert "<TestableReference" in source("App.xcodeproj/xcshareddata/xcschemes/Tests.xcscheme")
+
+
+# ---- 위젯과 알림 ----
+
+def test_widget_and_alert_plugins_keep_the_same_promise():
+    """화면이 부르는 이름이 안드로이드와 같다. 동선 지도 그림을 넘기는 셋은 아이폰에만 있다(안드로이드는 위젯이 직접 그린다)"""
+    for name, js, extra in (("WidgetPlugin", "TTWWidget", ["maps", "putMap", "mapsDone"]), ("NotifyPlugin", "TTWNotify", [])):
+        java = (JAVA / f"{name}.java").read_text(encoding="utf-8")
+        text = source(f"App/{name}.swift")
+        declared = re.findall(r'CAPPluginMethod\(name: "(\w+)"', text)
+        assert sorted(declared) == sorted(re.findall(r"@PluginMethod[^\n]*\n\s*public void (\w+)\(PluginCall", java) + extra), name
+        for method in declared:
+            assert f"@objc func {method}(_ call: CAPPluginCall)" in text, (name, method)
+        assert f'public let jsName = "{js}"' in text and f'@CapacitorPlugin(name = "{js}"' in java
+        assert f"registerPluginInstance({name}())" in source("App/SceneDelegate.swift")
+
+
+def test_login_asks_for_as_little_as_it_can():
+    """로그인(update209): 안드로이드와 같은 이름에 애플 것이 둘 더 있다. 애플에서는 이름도 이메일도 받지 않고(이메일이 같은 구글 계정과 합쳐지지 않게,
+    web/js/account.js 의 apple), 구글에는 이메일만 달라고 한다. 토큰과 코드는 기기에 두지 않는다. 글과 주소의 셈은 Tests/LoginTests.swift 가 본다"""
+    java = (JAVA / "AuthPlugin.java").read_text(encoding="utf-8")
+    text, login = source("App/AuthPlugin.swift"), source("App/GoogleLogin.swift")
+    declared = re.findall(r'CAPPluginMethod\(name: "(\w+)"', text)
+    assert sorted(declared) == sorted(re.findall(r"@PluginMethod[^\n]*\n\s*public void (\w+)\(PluginCall", java) + ["signInApple", "appleState"])
+    for method in declared:
+        assert f"@objc func {method}(_ call: CAPPluginCall)" in text, method
+    assert "registerPluginInstance(AuthPlugin())" in source("App/SceneDelegate.swift")
+    assert "request.requestedScopes = []" in text and 'URLQueryItem(name: "scope", value: "openid email")' in login
+    assert "error == nil && state == .revoked" in text  # 연결이 없어 못 알아본 때의 state 도 revoked(0)로 올 수 있다: 그때 로그아웃하면 안 된다
+    for word in ("UserDefaults", "FileManager", "Keychain", "SecItem", "print(", "NSLog", "os_log"):
+        assert word not in text + login, word
+
+
+def test_app_and_widgets_share_one_folder():
+    """앱 그룹의 이름이 코드와 두 권한 파일에서 같다. 나누는 것은 파일뿐이라 개인정보 매니페스트에 적을 까닭이 앱의 CA92.1 말고 없다"""
+    group = re.search(r'static let group = "([^"]+)"', source("Shared/WidgetStore.swift")).group(1)
+    for path in ("App/App.entitlements", "Widgets/Widgets.entitlements"):
+        assert plistlib.loads((IOS / path).read_bytes())["com.apple.security.application-groups"] == [group], path
+    privacy = plistlib.loads((IOS / "Widgets" / "PrivacyInfo.xcprivacy").read_bytes())
+    assert privacy["NSPrivacyTracking"] is False and not privacy["NSPrivacyCollectedDataTypes"] and not privacy["NSPrivacyAccessedAPITypes"]
+    asks = r"UserDefaults|AppStorage|[cC]reationDate|[mM]odificationDate|\bf?l?stat(?:fs|vfs)?\(|getattrlist|systemUptime|mach_absolute_time|volumeAvailableCapacity|system(?:Free)?Size\b|activeInputModes"
+    for folder in ("App", "Shared", "Widgets"):
+        for path in (IOS / folder).glob("*.swift"):
+            code, _ = swift(path.read_text(encoding="utf-8"))
+            used = set(re.findall(asks, code))
+            assert used <= ({"UserDefaults"} if folder == "App" else set()), (path.name, used)
+
+
+def test_background_refresh_is_declared():
+    """뒤에서 깨워 달라는 일의 이름이 Info.plist 에 없으면 앱이 켜지다 꺼진다"""
+    info = plistlib.loads((IOS / "App" / "Info.plist").read_bytes())
+    task = re.search(r'static let refreshTask = "([^"]+)"', source("App/Notifier.swift")).group(1)
+    assert info["BGTaskSchedulerPermittedIdentifiers"] == [task] and info["UIBackgroundModes"] == ["fetch"]
+    assert "Notifier.shared.start()" in source("App/AppDelegate.swift").split("didFinishLaunchingWithOptions", 1)[1].split("return true", 1)[0]
+
+
+def android_strings() -> dict[str, str]:
+    """strings.xml 의 글. 채우는 자리는 {}"""
+    text = (ANDROID / "res" / "values" / "strings.xml").read_text(encoding="utf-8")
+    return {n: re.sub(r"%\d\$[sd]", "{}", t) for n, t in re.findall(r'<string name="(\w+)"[^>]*>([^<]*)</string>', text)}
+
+
+def test_widget_words_match_android():
+    """위젯의 글은 안드로이드와 같다(한쪽만 고치면 여기서 걸린다)"""
+    s = android_strings()
+    xml = (ANDROID / "res" / "values" / "strings.xml").read_text(encoding="utf-8")
+    days = re.findall(r"<item>([^<]+)</item>", xml)
+    whole = set(s.values()) | set(days)
+    walk = s["w_walk"].split("{}")
+    pieces = {*walk, *(s[n].replace("{}", "") for n in ("w_hero_leave", "w_hero_end", "w_hero_start"))}  # 큰 줄은 수와 낱말의 크기가 달라 나눠 쓴다
+    here = {"앱을 열면 지도가 보여요"}  # 아이폰에만: 그날의 지도를 아직 그려 두지 않았다
+    dated = {s["w_on"].replace("{}", "{}", 1).removesuffix("{}") + s["w_month_day"]}  # 월요일 · 11월 2일
+    used = [t for t in swift(source("Widgets/WidgetText.swift"))[1] if re.search("[가-힣©]", t)]
+    assert len(used) > 35
+    for t in used:
+        assert t in whole | pieces | here | dated, t
+    assert here <= set(used)
+    for n in ("w_no_data", "w_no_term", "w_empty", "w_term_over", "w_no_route", "w_map_attr", "w_open_mine", "w_now_tag", "w_before_term", "w_no_class_today", "w_next_line", "w_more", "w_map_said", "w_last"):
+        assert s[n] in used, n
+    assert swift(source("Widgets/WidgetText.swift"))[1][:14] == days  # 월요일 … 일요일, 월 … 일
+    # 위젯을 고르는 화면의 이름과 설명
+    text = source("Widgets/Widgets.swift")
+    for kind in ("next", "today", "week", "map"):
+        one = text.split(f"StaticConfiguration(kind: WidgetKind.{kind}.rawValue", 1)[1].split("\n    }\n", 1)[0]
+        assert f'.configurationDisplayName("{s[f"widget_{kind}_name"]}")' in one and f'.description("{s[f"widget_{kind}_desc"]}")' in one, kind
+        assert ".contentMarginsDisabled()" in one, kind
+    for t in swift(source("Widgets/WidgetViews.swift"))[1]:
+        assert not re.search("[가-힣]", t) or t in whole, t
+    # 잠금 화면에서 내용을 숨겼을 때의 글
+    note = source("App/Notifier.swift")
+    assert f'hiddenPreviewsBodyPlaceholder: "{s["notify_class_public"]}"' in note and f'hiddenPreviewsBodyPlaceholder: "{s["notify_book_public"]}"' in note
+
+
+def test_widget_colors_match_android():
+    """위젯의 색은 안드로이드와 같다: 글과 바탕과 점은 colors.xml(크리스마스는 widget_themes.xml), 주간 시간표의 칸은 WeekBitmap.java"""
+    def xml(folder: str, name: str) -> dict[str, int]:
+        text = (ANDROID / "res" / folder / name).read_text(encoding="utf-8")
+        return {n: int(v, 16) for n, v in re.findall(r'<color name="(\w+)">#([0-9A-F]{6})</color>', text)}
+
+    java = (JAVA / "WeekBitmap.java").read_text(encoding="utf-8")
+
+    def bitmap(name: str) -> list:
+        body = re.search(rf"static final Ink {name} = new Ink\((.*?)\);\n", java, re.S).group(1)
+        body = re.sub(r"//[^\n]*", "", body)
+        body = re.sub(r"all\((\d), (0x\w+)\)", lambda m: "[" + ", ".join([m[2]] * int(m[1])) + "]", body)
+        values = ast.literal_eval("[" + re.sub(r"new int\[\] \{(.*?)\}", r"[\1]", body, flags=re.S) + "]")
+        return [[x & 0xFFFFFF for x in v] if isinstance(v, list) else v & 0xFFFFFF for v in values]
+
+    palette = source("Widgets/Palette.swift")
+    themes = xml("values", "widget_themes.xml")
+    tree = ["star", "leaf_1", "leaf_2", "leaf_3", "leaf_4", "leaf_5", "leaf_6", "trunk"]
+    for name, colors, end in (("light", xml("values", "colors.xml"), ""), ("dark", xml("values-night", "colors.xml"), ""), ("xmas", themes, "_xmas")):
+        body = re.search(rf"static let {name} = Ink\((.*?)\)\n\n", palette, re.S).group(1)
+        ink = ast.literal_eval("{" + re.sub(r"(\w+): \[", r'"\1": [', body) + "}")
+        text3, line, accent, weak, danger, card, item, cls, item_name, item_place, cls_name, cls_place, *rest = bitmap(name.upper())
+        get = lambda n: colors[f"widget_{n}{end}"]
+        assert ink["words"] == [get("bg"), get("text"), get("text2"), get("text3"), line, get("accent"), get("accent_weak"), get("danger"), get("band"), get("on_band"), get("on_band3")], name
+        assert [card, text3, accent, weak, danger] == [ink["words"][i] for i in (0, 3, 5, 6, 7)], name
+        assert ink["itemDots"] == [get(f"mark_item{i}") for i in range(8)] and ink["clsDots"] == [get(f"mark_{c}") for c in ("req", "elec", "gen", "etc")], name
+        assert ink.get("treeDots", []) == ([get(f"mark_tree_{t}") for t in tree] if rest else []), name
+        want = {"itemCells": (item, item_name, item_place), "clsCells": (cls, cls_name, cls_place), "treeCells": tuple(rest) or ([], [], [])}
+        for key, (fills, names, places) in want.items():
+            cells = [(c + ink["words"][1:3])[:3] if len(c) == 1 else c for c in ink.get(key, [])]
+            assert cells == [list(c) for c in zip(fills, names, places, strict=True)], (name, key)
+
+
+def test_event_theme_days_match_android():
+    java = (JAVA / "WidgetData.java").read_text(encoding="utf-8")
+    rows = re.findall(r'\{ "(\w+)", "(\d\d-\d\d)", "(\d\d-\d\d)" \}', re.search(r"String\[\]\[\] THEMES = (.*?);\n", java, re.S).group(1))
+    assert rows and re.findall(r'\(name: "(\w+)", from: "(\d\d-\d\d)", to: "(\d\d-\d\d)"\)', source("Shared/WidgetData.swift")) == rows
+
+
+def test_gallery_maps_are_current():
+    """위젯을 고르는 화면의 지어낸 지도(scripts/ios_widget_art.py 가 안드로이드의 미리 보기 그림에서 만든다)"""
+    done = subprocess.run([sys.executable, "-X", "utf8", str(SCRIPTS / "ios_widget_art.py"), "--check"], capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stdout + done.stderr

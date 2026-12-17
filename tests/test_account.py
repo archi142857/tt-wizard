@@ -313,7 +313,8 @@ def test_admin_status():
         pytest.skip("node 없음")
     js = (ROOT / "web" / "js" / "admin-status.js").read_text(encoding="utf-8")
     flows = {p.name for p in (ROOT / ".github" / "workflows").glob("*.yml")}
-    assert set(re.findall(r'"([\w-]+\.yml)"', js)) == flows  # 자동 작업이 늘거나 이름이 바뀌면 화면도 고친다
+    later = {"ios-release.yml"}  # 아이폰 앱 올리기: 아직 돌린 적이 없어 '결과 모름'만 보인다. 처음 돌린 뒤 화면에 넣고 여기서 뺀다
+    assert set(re.findall(r'"([\w-]+\.yml)"', js)) == flows - later  # 자동 작업이 늘거나 이름이 바뀌면 화면도 고친다
     assert not re.search(r"[Aa]uthorization|token\b", js)
     run = subprocess.run(["node", str(ROOT / "tests" / "admin_status_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
     r = json.loads(run.stdout)
@@ -456,6 +457,15 @@ def test_firebase_config_from_variable(tmp_path):
         assert got["apiKey"] == "AIzaTEST" and got["projectId"] == "tt-wizard"
     assert got == {"apiKey": "AIzaTEST", "projectId": "tt-wizard"}
     assert ew.write_firebase_config(no_comma, f) and '"googleClientId": "621792010542-abc.apps.googleusercontent.com"' in f.read_text(encoding="utf-8")
+    # 클라이언트 ID 가 둘이면 이름으로 가린다(update209): 아이폰 것을 어디에 두어도 웹 로그인의 값이 바뀌지 않는다
+    web, ios = "621792010542-abc.apps.googleusercontent.com", "621792010542-ios1.apps.googleusercontent.com"
+    for raw in (f'{{\n  apiKey: "AIzaTEST",\n  projectId: "tt-wizard",\n  googleClientId: "{web}",\n  googleIosClientId: "{ios}",\n}}',
+                f'const firebaseConfig = {{\n  apiKey: "AIzaTEST",\n  projectId: "tt-wizard",\n  googleIosClientId: "{ios}"\n}};\ngoogleClientId: "{web}"',
+                f'{{"apiKey": "AIzaTEST", "projectId": "tt-wizard", "googleClientId": "{web}"}}\ngoogleIosClientId: "{ios}"',
+                f'{{"apiKey": "AIzaTEST", "projectId": "tt-wizard", "googleIosClientId": "{ios}"}}\n{web}'):
+        assert ew.write_firebase_config(raw, f), raw
+        got = json.loads(f.read_text(encoding="utf-8").split("export default ", 1)[1].rstrip().rstrip(";"))
+        assert (got["googleClientId"], got["googleIosClientId"]) == (web, ios), raw
     # 못 읽은 까닭은 값 없이(글자 수·찾은 열쇠 이름만)
     assert "비었다" in ew.config_problem("") and "Variables" in ew.config_problem(None)
     why = ew.config_problem('{"apiKey": "AIzaSECRETVALUE"}')
@@ -482,6 +492,42 @@ def test_app_google_sign_in_wiring():
     assert "app.googleSignIn = function" in native and "app.googleSignOut = function" in native and 'pluginCall("TTWAuth", "signIn"' in native
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
     assert "app.googleSignIn({ clientId })" in js and "A.GoogleAuthProvider.credential(r.idToken)" in js
+
+
+def test_login_ways():
+    """로그인 두 가지(update209): 웹과 안드로이드는 구글, 아이폰 앱은 구글과 애플(심사 지침 4.8). 애플에서는 이메일을 받지 않아 구글 계정과 합쳐지지 않는다.
+    애플 계정을 지우거나 가입을 그만두면 애플과의 연결도 끊는다(심사 지침 5.1.1). 그러려면 방금 받은 코드가 있어야 해서 지우기 전에 늘 다시 로그인하고,
+    그 창을 닫으면 아무것도 지우지 않는다. 연결을 끊지 못해도 계정은 지운다. 아이폰 설정에서 연결을 끊은 사람은 로그아웃만 한다(법무 12/17)"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    run = subprocess.run(["node", str(ROOT / "tests" / "login_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    assert r["ways"] == {"web": ["google"], "android": ["google"], "ios": ["google", "apple"], "iosNoId": ["apple"]}
+    assert r["noId"] == ["NO_CONFIG", []] and r["appleElsewhere"] == ["APP_LOGIN"] * 2
+    for platform, client in (("android", "web-id"), ("ios", "ios-id")):
+        user, log = r["google"][platform]
+        assert (user["way"], user["school"], user["isNew"]) == ("google", True, True) and log == [["google", client], ["in", {"google.com": "G"}]]
+    assert r["options"] == ["apiKey", "projectId"]  # 클라이언트 ID 는 Firebase 설정에 넣지 않는다
+    apple = {"apple.com": {"idToken": "A", "rawNonce": "raw"}}
+    user, log = r["apple"]
+    assert user == {"uid": "a1", "email": "", "name": "", "school": False, "way": "apple", "isNew": True} and log == [["apple"], ["in", apple]]
+    assert r["keptOnDevice"] == [["ttw.signedIn", "1"]] and r["appleSchool"] is False  # 애플의 코드와 토큰은 기기에 두지 않는다
+    assert r["failures"] == [None, "FAILED", "OFFLINE", "FAILED"] and r["googleOffline"] == "OFFLINE"
+    revoke = lambda uid, code: ["revoke", "https://identitytoolkit.googleapis.com/v2/accounts:revokeToken?key=k",  # noqa: E731
+                                {"providerId": "apple.com", "tokenType": "CODE", "token": code, "idToken": f"id-{uid}"}]
+    done, log = r["cancel"]
+    assert done == {"removed": True} and log == [["apple"], ["in", apple], revoke("a2", log[2][2]["token"]), ["delete", "a2"]]
+    assert r["deleteClosed"] == ["CANCELLED", ["apple"], ["requests/a1_x", "users/a1", "users/a1/timetables/t1"]]
+    done, log, left = r["deleteApple"]
+    assert done == "ok" and left == [] and log == [["apple"], ["again", apple], revoke("a1", log[2][2]["token"]), ["delete", "a1"]]
+    assert r["deleteNoRevoke"] == [["ok", ["apple", "again", "revoke", "delete"], []]] * 2
+    assert r["deleteSlow"] == ["ok", ["apple", "again", "revoke", "old login", "apple", "again", "revoke", "delete"]]
+    assert r["deleteGoogle"] == ["ok", ["delete"], []] and r["deleteGoogleOld"] == ["ok", ["google", "again", "delete"]]
+    asked = [["state", "001.anna"]]  # 애플이 준 사용자 번호
+    assert r["cut"] == [[True, asked, False, False, True], [False, asked, True, True, True], [False, asked, True, True, True], [False, [], True, True, True]]
+    assert r["cutSignedOut"] == [False] * 3
+    assert r["cutWhileDeleting"] == ["ok", ["apple", "again", "revoke", "state", ["cut", False], "delete"], []]
+    assert "googleIosClientId" in ew.FIREBASE_KEYS  # 배포가 이 값을 firebase-config.js 에 넣는다
 
 
 def test_friend_names():

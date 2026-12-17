@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 위젯의 개인정보 매니페스트(법무 12/17: 위젯 묶음에도 따로 있어야 한다). 앱이 둔 파일만 읽고 모으거나 보내는 것이 없다.
+     까닭을 적어야 하는 API(UserDefaults, 파일 시각, 남은 저장 공간 등)를 쓰지 않는다. 쓰게 되면 여기에 적는다(tests/test_ios.py 가 본다) -->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>

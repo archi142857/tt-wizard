@@ -1,0 +1,153 @@
+# iPhone 앱을 TestFlight 에 올린다(배포 서명) — 백엔드 update207(12/17). 쓰는 법은 docs/app.md 'TestFlight 에 올리기'.
+# Actions 화면에서 손으로만 돌린다(Run workflow, main 에서). Mac 이 없어도 된다: GitHub 의 맥 실행기가 짓고, 배포 인증서는 애플 서버에만 있다(클라우드 서명).
+# 열쇠는 GitHub 환경 app-store 의 비밀값 셋으로만 받는다. 환경은 main 에서 돌린 작업만 쓴다. 파일로는 실행기 임시 폴더에만 두고 로그에 찍지 않는다:
+#   ASC_KEY_ID      App Store Connect API 키의 Key ID
+#   ASC_ISSUER_ID   Issuer ID
+#   ASC_KEY_P8      키 파일(.p8)의 글 전부. 키의 권한은 Admin(다른 권한의 키로는 애플 서버의 배포 서명을 못 쓴다)
+# 바탕 지도 서류가 먼저다(법무 12/17): 앱에 바탕 지도가 들어 있어서 애플에 올리는 것이 국외반출이고 TestFlight 도 그렇다. 허가에 애플이 드는 것을 법무가 본 다음에만 돈다.
+# 그 전에는 아래 MAP_PAPERS 때문에 첫 단계에서 멈춘다. 법무가 된다고 적으면 "yes" 로 바꾼다.
+# 작업을 셋으로 나눈다: 짓는 작업(build, npm 꾸러미를 돌린다)에는 열쇠가 없고, 열쇠를 쓰는 작업(testflight)은 다 지은 묶음을 애플의 xcodebuild 로 내보내기만 한다.
+# 둘 사이에 산출물로 넘기는 앱 묶음은 잠가서 올린다: 공개 저장소의 산출물은 GitHub 에 로그인한 사람이면 누구나 받는데, 애플 약관은 앱을 다른 길로 남이 받게 두지 말라고 한다(법무 12/17).
+# 첫 작업(lock)이 API 키로 자물쇠를 만들고 여는 것은 testflight 만 한다(scripts/ios_lock.sh).
+# 빌드 번호(CFBundleVersion)는 이 워크플로의 실행 번호 + 100 이다(안드로이드 release 와 같은 셈, 번호는 따로 간다). 판은 MARKETING_VERSION 그대로.
+
+name: ios-release
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  TEAM: 77K5Y9QD33  # Apple 개발자 팀(공개해도 되는 값. 링크 확인 파일에도 있다)
+  MAP_PAPERS: "no"  # 바탕 지도의 국외반출 허가에 애플이 드는 것을 법무가 봤으면 "yes"
+
+jobs:
+  lock:
+    runs-on: ubuntu-24.04
+    environment: app-store
+    timeout-minutes: 10
+    outputs:
+      cert: ${{ steps.cert.outputs.cert }}
+    steps:
+      - name: Map papers first
+        run: |
+          if [ "$MAP_PAPERS" != "yes" ]; then
+            echo "::error::바탕 지도의 국외반출 허가에 애플이 드는지 아직 보지 않아서 올리지 않는다(docs/app.md 'TestFlight 에 올리기')"
+            exit 1
+          fi
+      - name: Signing secrets
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=""
+          [ -n "$KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$KEY_P8" ] || missing="$missing ASC_KEY_P8"
+          if [ -n "$missing" ]; then
+            echo "::error::환경 app-store 의 비밀값이 없다:$missing (docs/app.md 'TestFlight 에 올리기')"
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - name: Make the lock
+        # 앱 묶음을 잠글 자물쇠(API 키의 인증서). 여는 열쇠는 들어 있지 않아서 작업의 출력으로 넘긴다. 키 파일은 이 단계가 끝날 때 지운다
+        id: cert
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/asc-key.p8"' EXIT
+          printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/asc-key.p8"
+          cert="$(bash scripts/ios_lock.sh cert "$RUNNER_TEMP/asc-key.p8")"
+          echo "cert=$cert" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: lock
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Newest Xcode
+        run: bash scripts/ios_xcode.sh
+      - name: Web data
+        run: python scripts/export_web.py
+        env:
+          FIREBASE_WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}  # 로그인(update110)
+          FIREBASE_WEB_CONFIG_SECRET: ${{ secrets.FIREBASE_WEB_CONFIG }}
+      - name: Install Capacitor
+        working-directory: app
+        run: npm ci
+      - name: Bundle web screens into the app
+        run: python scripts/build_app.py
+      - name: Sync iOS project
+        working-directory: app
+        run: npx cap sync ios
+      - name: Apple logo for the sign-in button
+        # 로고는 저장소에 두지 않고 아이폰 앱을 지을 때만 애플에서 받는다(update209. 허락의 조건은 그 파일 머리에)
+        run: python scripts/ios_logo.py
+      - name: Archive
+        run: bash scripts/ios_archive.sh "$RUNNER_TEMP/App.xcarchive" "$((GITHUB_RUN_NUMBER + 100))" "$TEAM"
+      - name: Pack and lock
+        # tar 로 묶는다: 그대로 올리면 실행 권한과 심볼릭 링크가 빠져서 서명이 깨진다. 묶은 다음 잠근다
+        env:
+          CERT: ${{ needs.lock.outputs.cert }}
+        run: |
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/App.xcarchive.tar.gz" App.xcarchive
+          bash scripts/ios_lock.sh lock "$CERT" "$RUNNER_TEMP/App.xcarchive.tar.gz" "$RUNNER_TEMP/App.xcarchive.locked"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tt-wizard-ios-archive
+          path: ${{ runner.temp }}/App.xcarchive.locked
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  testflight:
+    needs: build
+    runs-on: macos-latest
+    environment: app-store
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Newest Xcode
+        run: bash scripts/ios_xcode.sh
+      - uses: actions/download-artifact@v7
+        with:
+          name: tt-wizard-ios-archive
+          path: ${{ runner.temp }}
+      - name: Key file
+        # 비밀값의 글을 실행기 임시 폴더의 파일로(저장소 폴더 밖). 마지막 단계가 지운다
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/asc-key.p8"
+      - name: Open and unpack
+        run: |
+          bash scripts/ios_lock.sh open "$RUNNER_TEMP/asc-key.p8" "$RUNNER_TEMP/App.xcarchive.locked" "$RUNNER_TEMP/App.xcarchive.tar.gz"
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/App.xcarchive.tar.gz"
+      - name: Sign and look inside
+        # 한 번은 파일로 내보내 서명에 든 권한과 판을 본다. 권한이 빠진 앱은 올리지 않는다(설치는 되는데 링크와 위젯이 말없이 안 된다)
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash scripts/ios_export.sh export "$RUNNER_TEMP/App.xcarchive" "$RUNNER_TEMP/asc-key.p8" "$TEAM"
+      - name: Upload to TestFlight
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash scripts/ios_export.sh upload "$RUNNER_TEMP/App.xcarchive" "$RUNNER_TEMP/asc-key.p8" "$TEAM"
+      - name: Remove key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc-key.p8"

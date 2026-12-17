@@ -8,8 +8,11 @@
 //   JOINING(가입 단계를 쓰는 화면에서 가입을 마치기 전, update163)):
 //   available()                    로그인을 쓸 수 있나(설정이 있나). 동기
 //   ready()                        → user | null   지금 로그인 상태(앱을 켤 때 이어진다)
-//   onUser(cb)                     → 끊기 함수. cb(user | null). user = { uid, email, name, school(snu.ac.kr 계정. 화면 글은 '학교 계정(snu.ac.kr)') }
-//   signIn()                       → user | null(취소)   웹: 구글 창, 앱: 폰의 구글 계정 고르기(TTW_APP.googleSignIn, update111).
+//   onUser(cb)                     → 끊기 함수. cb(user | null). user = { uid, email(애플 계정은 빈 글), name, school(snu.ac.kr 계정. 화면 글은 '학교 계정(snu.ac.kr)'), way('google' | 'apple') }
+//   loginWays()                    → ['google'] | ['google', 'apple']   이 기기에서 쓸 수 있는 로그인(동기). 버튼의 차례는 화면이 정한다(아이폰 앱은 애플이 위, 사용자 12/17). 아이폰 앱만 둘이다(update209):
+//                                  구글 로그인이 있는 앱은 애플 로그인도 있어야 한다(App Store 심사 지침 4.8). 웹과 안드로이드는 구글뿐이라, 애플로 만든 계정은 거기서 쓸 수 없다
+//   signIn(way = 'google')         → user | null(취소)   웹: 구글 창, 앱: 폰의 구글 계정 고르기(TTW_APP.googleSignIn, update111), 아이폰 앱: 시스템의 로그인 창.
+//                                  way 'apple' 은 아이폰의 Apple 로그인 창이다(TTW_APP.appleSignIn, update209). 구글로 만든 계정과 애플로 만든 계정은 서로 다른 계정이다.
 //                                  user.isNew: 처음 만드는 계정이다(이 계정의 서버 자료 users·profiles 가 없다. Firebase isNewUser 는 안 쓴다, 법무 12/1)
 //   useSignUp(on = true)           가입 단계를 쓰는 화면이 켠다(update163, 사용자 12/1 '동의하는 거 받는 거는 회원가입 할 때만'). 켜면 서버 자료가 없는 계정은
 //                                  finishSignUp() 전까지 서버에 쓰지 않는다(sync·publish·닉네임·친구·신고가 JOINING). 끄면 지금처럼(앱 옛 판·시험)
@@ -19,8 +22,10 @@
 //   cancelSignUp()                 → { removed }   취소·떠나기: 서버 자료가 없을 때만 방금 생긴 계정을 지우고(removed) 로그아웃한다. 서버 자료가 있으면 로그아웃만.
 //                                  못 지운 계정은 정해진 작업이 지운다(scripts/cleanup_signups.py, 하루 한 번, 만든 지 하루 지난 것)
 //   signOut()                      기기 자료는 그대로
+//   appleCut()                     → true | false   아이폰 설정에서 이 앱과 Apple 계정의 연결을 끊었으면 로그아웃하고 true(update209, 법무 12/17). 화면은 앱을 열 때와 다시 앞으로 올 때 부르고,
+//                                  true 면 까닭을 알린다. 서버 자료는 그대로다: 다시 로그인하면 쓰던 계정으로 들어오고, 지우려면 그 뒤에 계정 삭제를 누른다. 모르면(연결 없음) false
 //   deleteAccount({ store }?)      서버의 시간표·프로필·친구·친구 사본과 계정을 지운다(기기 자료는 그대로). 로그인한 지 3분이 넘었으면 지우기 전에 다시 로그인을 묻고,
-//                                그 창을 닫으면 아무것도 지우지 않는다(CANCELLED, update202).
+//                                그 창을 닫으면 아무것도 지우지 않는다(CANCELLED, update202). 애플 계정은 늘 다시 묻는다: 애플과의 연결을 끊으려면 방금 로그인한 코드가 있어야 한다(update209).
 //                                store 를 주면 이 기기에 둔 이 계정의 친구 이름도 지운다(update166, 법무 12/2 '계정 삭제 때 같이')
 //   sync(store)                    store = { get(k), set(k, v), keys(), remove?(k) }(화면의 기기 저장소, 'ttw.' 를 뗀 열쇠) → { changed: [학기], uploaded, downloaded, grad }
 //                                  기기 시간표('timetables@<학기>')와 서버를 합쳐 둘 다 맞추고, 친구 기능을 켰으면 친구 사본도 올린다.
@@ -118,7 +123,7 @@ async function load() {
     ? [injected.sdk.app, injected.sdk.auth, injected.sdk.firestore]
     : await Promise.all([import(`${SDK_URL}/firebase-app.js`), import(`${SDK_URL}/firebase-auth.js`), import(`${SDK_URL}/firebase-firestore.js`)])
       .catch(() => { throw err("OFFLINE"); });
-  const { googleClientId, ...options } = conf();
+  const { googleClientId, googleIosClientId, ...options } = conf();
   const app = appM.initializeApp(options, injected ? `ttw-test-${apps}` : "ttw");
   // 앱(웹뷰)은 구글 창을 못 띄워 폰의 계정 고르기 → id 토큰으로 들어온다: 창·리다이렉트 처리 없이(인증 iframe 을 부르지 않게)
   const auth = inApp() && !injected ? authM.initializeAuth(app, { persistence: authM.indexedDBLocalPersistence }) : authM.getAuth(app);
@@ -138,8 +143,12 @@ export const readDocs = (F, query) => F.getDocsFromServer(query).catch(unreachab
  * 넘긴 resource-exhausted 같은 것, update198)은 '없음'이 아니라 오류 그대로: 끊지 못한 친구를 끊었다고 하거나 계정을 지우며 닉네임 열쇠를 남기지 않게 */
 const orNull = (e) => { if (e && e.code === "permission-denied") return null; throw e; };
 
-const schoolMail = (u) => !!(u && u.emailVerified !== false && /^[^@\s]+@snu\.ac\.kr$/i.test(u.email || ""));
-const userOf = (u) => (u ? { uid: u.uid, email: u.email || "", name: u.displayName || "", school: schoolMail(u) } : null);
+const APPLE = "apple.com";
+/** 무엇으로 로그인하는 계정인가. 애플 계정은 이메일을 받지 않아서 구글 계정과 합쳐지는 일이 없다(아래 apple) */
+const wayOf = (u) => (((u && u.providerData) || []).some((p) => p && p.providerId === APPLE) ? "apple" : "google");
+// 학교 계정 표시는 구글 계정에만(법무 12/17)
+const schoolMail = (u) => !!(u && wayOf(u) === "google" && u.emailVerified !== false && /^[^@\s]+@snu\.ac\.kr$/i.test(u.email || ""));
+const userOf = (u) => (u ? { uid: u.uid, email: u.email || "", name: u.displayName || "", school: schoolMail(u), way: wayOf(u) } : null);
 
 // Firebase SDK 는 이 기기에서 로그인한 적이 있을 때만 받는다(법무 11/15 'SDK 를 로그인 때만 gstatic 에서', update115): 로그인하면 표시(MARK)를 두고
 // 로그아웃·계정 삭제 때 지운다. 표시가 없으면 ready()·onUser 는 SDK 없이 '로그인 안 함'이고, signIn() 이 그때 받는다.
@@ -217,28 +226,97 @@ export function onUser(cb) {
 }
 
 
+const onIphone = () => inApp() && typeof globalThis.Capacitor.getPlatform === "function" && globalThis.Capacitor.getPlatform() === "ios";
+const appleOk = () => inApp() && !!globalThis.TTW_APP && typeof globalThis.TTW_APP.appleSignIn === "function";
+export function loginWays() {
+  if (!appleOk()) return ["google"];
+  return (conf() || {}).googleIosClientId ? ["google", "apple"] : ["apple"]; // iOS 클라이언트 ID 를 아직 안 넣은 배포에서는 구글 버튼이 눌러도 안 되는 버튼이 된다
+}
+let appleCode = null; // { uid, code, at }: 방금 애플로 로그인하며 받은 코드. 계정을 지울 때 애플과의 연결을 끊는 데만 쓰고 저장하지 않는다(5분 뒤에는 못 쓴다)
+let cutByUs = ""; // 계정을 지우며 애플과의 연결을 끊는 중인 uid: 이것은 설정에서 끊은 것이 아니다(appleCut)
+
+/** 앱이 받은 토큰으로 들어가거나(다시) 확인한다 */
+async function enter(auth, A, cred, reauth) {
+  try {
+    return reauth ? await A.reauthenticateWithCredential(auth.currentUser, cred) : await A.signInWithCredential(auth, cred);
+  } catch (e) {
+    if (e && /network/.test(e.code || "")) throw err("OFFLINE");
+    throw err("FAILED", { cause: e });
+  }
+}
+
+/** 애플 자격 얻기(아이폰 앱, update209). 닫으면 null. 애플에서는 이름도 이메일도 받지 않는다(AuthPlugin.swift 가 범위를 비운다).
+ *  이메일을 받으면 Firebase 가 이메일이 같은 구글 계정과 합치는데, 학교 구글 계정(snu.ac.kr)은 애플 쪽에 밀려나 웹과 안드로이드에서 그 구글 계정으로
+ *  못 들어오게 된다(Firebase 문서 Users 의 '믿는 제공자': 구글은 gmail.com 만, 애플은 늘). 그래서 두 로그인은 늘 서로 다른 계정이다 */
+async function apple(reauth = false) {
+  const { auth, A } = await load();
+  if (!appleOk()) throw err("APP_LOGIN");
+  let r;
+  try {
+    r = await globalThis.TTW_APP.appleSignIn();
+  } catch (e) {
+    throw err("FAILED", { cause: e });
+  }
+  if (!r || !r.idToken) return null;
+  const got = await enter(auth, A, new A.OAuthProvider(APPLE).credential({ idToken: r.idToken, rawNonce: r.nonce }), reauth);
+  appleCode = r.code ? { uid: got.user.uid, code: r.code, at: Date.now() } : null;
+  cutByUs = "";
+  return got;
+}
+
+/** 이 앱과 애플 계정의 연결을 끊는다(심사 지침 5.1.1: 계정을 지우면 애플의 토큰도 거둔다). 아직 로그인돼 있을 때 부른다.
+ *  Firebase 의 주소를 바로 부른다: JS SDK 의 revokeAccessToken 은 웹에서 받은 토큰만 받고, 아이폰에서 받는 것은 코드다.
+ *  안 되어도 계정은 지운다(사용자가 설정 > Apple 계정 > 'Apple로 로그인'에서 끊을 수 있다) → 끊었나 */
+async function leaveApple(user) {
+  const c = appleCode;
+  appleCode = null;
+  if (!c || !user || c.uid !== user.uid || Date.now() - c.at > 5 * 60e3) return false;
+  cutByUs = user.uid;
+  try {
+    const idToken = await user.getIdToken();
+    const r = await globalThis.fetch(`https://identitytoolkit.googleapis.com/v2/accounts:revokeToken?key=${encodeURIComponent(conf().apiKey)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ providerId: APPLE, tokenType: "CODE", token: c.code, idToken }),
+    });
+    return !!r.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** 아이폰 설정 > Apple 계정 > 'Apple로 로그인'에서 이 앱과의 연결을 끊었나. 끊었으면 로그아웃한다(애플이 그렇게 안내한다). 저절로 지우지는 않는다: 지우면 되돌릴 수 없고,
+ *  다시 로그인하면 쓰던 계정으로 들어온다(법무 12/17). 애플이 보는 번호는 Firebase 가 로그인 방법(providerData)에 둔 것이라 따로 저장하지 않는다 */
+export async function appleCut() {
+  const app = globalThis.TTW_APP;
+  if (!inApp() || !app || typeof app.appleCut !== "function") return false;
+  const who = () => (fb && fb.auth.currentUser) || null;
+  const user = await ready().then(who, () => null);
+  const p = ((user && user.providerData) || []).find((x) => x && x.providerId === APPLE);
+  if (!p || !p.uid || !(await app.appleCut(p.uid).catch(() => false))) return false;
+  if (!who() || who().uid !== user.uid || cutByUs === user.uid) return false; // 그사이 나갔거나 다른 계정으로 들어왔다. 또는 계정을 지우는 중이다
+  await signOut();
+  return true;
+}
+
+/** 그 계정의 로그인 창을 다시 띄운다 → 닫으면 null */
+const askAgain = (user) => (wayOf(user) === "apple" ? apple(true) : google(true));
+
 /** 구글 자격 얻기: 앱은 폰의 계정 고르기(id 토큰), 웹은 구글 창 */
 async function google(reauth = false) {
   const { auth, A } = await load();
   if (inApp()) {
     const app = globalThis.TTW_APP;
     if (!app || typeof app.googleSignIn !== "function") throw err("APP_LOGIN");
-    const clientId = conf().googleClientId || "";
+    const clientId = (onIphone() ? conf().googleIosClientId : conf().googleClientId) || ""; // 아이폰은 iOS 클라이언트 ID(update209)
     if (!clientId) throw err("NO_CONFIG");
     let r;
     try {
       r = await app.googleSignIn({ clientId });
     } catch (e) {
-      throw err(e && (e.code === "NO_ACCOUNT" || e.code === "NO_CONFIG") ? e.code : "FAILED", { cause: e });
+      throw err(e && ["NO_ACCOUNT", "NO_CONFIG", "OFFLINE"].includes(e.code) ? e.code : "FAILED", { cause: e });
     }
     if (!r || !r.idToken) return null;
-    const cred = A.GoogleAuthProvider.credential(r.idToken);
-    try {
-      return reauth ? await A.reauthenticateWithCredential(auth.currentUser, cred) : await A.signInWithCredential(auth, cred);
-    } catch (e) {
-      if (e && /network/.test(e.code || "")) throw err("OFFLINE");
-      throw err("FAILED", { cause: e });
-    }
+    return enter(auth, A, A.GoogleAuthProvider.credential(r.idToken), reauth);
   }
   const provider = new A.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
@@ -251,8 +329,8 @@ async function google(reauth = false) {
   }
 }
 
-export async function signIn() {
-  const r = await google(false);
+export async function signIn(way = "google") {
+  const r = way === "apple" ? await apple() : await google();
   if (!r) return null;
   setMark(true);
   // 처음 만드는 계정인가: 서버 자료로 가린다(지우기가 실패해 남은 인증 계정도 다음 로그인 때 다시 가입 단계로, 법무 12/1). 못 보면 새 계정으로 본다
@@ -326,7 +404,10 @@ export async function cancelSignUp() {
     const { auth, A } = fb;
     const u = auth.currentUser;
     const empty = await hasServerData(u.uid).then((x) => !x, () => false); // 모르면 지우지 않는다(있는 계정을 잘못 지우면 닉네임·친구가 주인 없이 남는다)
-    if (empty) removed = await A.deleteUser(u).then(() => true, () => false);
+    if (empty) {
+      await leaveApple(u);
+      removed = await A.deleteUser(u).then(() => true, () => false);
+    }
   }
   signUp = null;
   await signOut();
@@ -337,6 +418,7 @@ export async function signOut() {
   leaves += 1;
   setMark(false);
   signUp = null;
+  appleCode = null;
   if (!fb) return; // SDK 를 받은 적이 없다: 로그인한 적도 없다
   const { auth, A, db, F } = await load();
   // 웹 관리자 화면을 열어 둔 채 로그아웃하면 같은 기기의 다음 사람이 쓰지 못하게 관리자 시간을 먼저 닫는다(update140, 규칙의 '잠그기')
@@ -1065,7 +1147,8 @@ export async function deleteAccount({ store = null } = {}) {
   const uid = await me();
   const { db, F, auth, A } = await load();
   // 다시 로그인은 지우기 전에 묻는다(update202, QA 12/16): 다 지운 뒤에 물으면 그 창을 닫았을 때 서버 자료만 없어지고 계정은 남는다
-  if ((await loginIsOld(auth.currentUser)) && !(await google(true))) throw err("CANCELLED");
+  // 애플 계정은 늘 묻는다(update209): 애플과의 연결을 끊는 데 방금 받은 코드가 든다
+  if ((wayOf(auth.currentUser) === "apple" || (await loginIsOld(auth.currentUser))) && !(await askAgain(auth.currentUser))) throw err("CANCELLED");
   // 읽을 것을 다 읽은 뒤에 지운다(update198): 읽다가 막히면 아무것도 지우지 않은 채로 실패하고, 다시 누르면 처음부터 한다
   const p = await readProfile(uid);
   const mine = async (ref) => { const s = await readDoc(F, ref).catch(orNull); return !!(s && s.exists() && s.data().uid === uid); };
@@ -1096,11 +1179,13 @@ export async function deleteAccount({ store = null } = {}) {
   await last.commit();
   writeNames(store, uid, {}); // 이 기기의 친구 이름(update166)
   if (store) dropKey(store, namesSyncKey(uid)); // 친구 이름 맞추기 기록(update174)
+  await leaveApple(auth.currentUser);
   try {
     await A.deleteUser(auth.currentUser);
   } catch (e) {
     if (!e || e.code !== "auth/requires-recent-login") throw err("FAILED", { cause: e });
-    if (!(await google(true))) throw err("FAILED", { cause: e }); // 서버 자료는 이미 지웠으니 창을 닫았어도 알린다. 다시 누르면 이어서 지운다
+    if (!(await askAgain(auth.currentUser))) throw err("FAILED", { cause: e }); // 서버 자료는 이미 지웠으니 창을 닫았어도 알린다. 다시 누르면 이어서 지운다
+    await leaveApple(auth.currentUser);
     await A.deleteUser(auth.currentUser);
   }
   signUp = null;

@@ -7,7 +7,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        Notifier.shared.start() // 폰 알림(Notifier.swift). 시스템이 뒤에서 깨우는 일은 여기서만 등록된다
         return true
     }
 

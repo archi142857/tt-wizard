@@ -1,0 +1,212 @@
+import XCTest
+
+/// 안드로이드의 답과 견주기 — 백엔드 update207.
+/// 위젯과 알림의 셈은 안드로이드 것을 옮긴 것이라 같은 자료와 같은 시각에 같은 답을 내야 한다.
+/// Fixtures/golden.json 은 tests/ios_golden.py 가 안드로이드 코드를 돌려 만든다. 셈을 고치면 그 파일부터 다시 만든다.
+final class GoldenTests: XCTestCase {
+
+    func testSameAnswersAsAndroid() throws {
+        let cases = Golden.cases
+        XCTAssertGreaterThan(cases.count, 60)
+        for c in cases {
+            let ask = c["ask"] as? [String] ?? []
+            let got = try answer(ask)
+            if let found = difference(c["want"] ?? NSNull(), got, "답") { XCTFail("\(ask.joined(separator: " | ")): \(found)") }
+        }
+    }
+
+    // MARK: 답
+
+    private func answer(_ ask: [String]) throws -> Any {
+        switch ask.first ?? "" {
+        case "at":
+            return at(try data(ask[1]), Golden.moment(ask[2]))
+        case "terms":
+            return terms(try data(ask[1]), try number(ask[2]), try number(ask[3]), try number(ask[4]))
+        case "alerts":
+            let list = ClassAlerts.upcoming(try data(ask[1]), Int(try number(ask[2])), Golden.moment(ask[3]), limit: Int(try number(ask[4])))
+            return list.map { a -> [Any] in [seconds(a.at), seconds(a.depart), a.title, a.text, a.url] }
+        case "watches":
+            return BookNews.watches(try data(ask[1])).map { w -> [Any] in [w.sem, w.key, w.name, w.tt] }
+        case "book":
+            let watches = BookNews.watches(try data(ask[2]))
+            let seen: String? = ask[3] == "null" ? nil : ask[3]
+            let known: [String]? = ask[4] == "null" ? nil : ask[4].split(separator: ",").map { String($0) }
+            guard let r = BookNews.check(Golden.json(ask[1]), watches, seen: seen, terms: known) else { return NSNull() }
+            let notes = r.notes.map { n -> [Any] in [n.title, n.text, n.url] }
+            return ["notes": notes, "seen": r.seen, "terms": r.terms] as [String: Any]
+        case "check":
+            let last = ask[2].isEmpty ? Date(timeIntervalSince1970: 0) : Golden.moment(ask[2]).date
+            return seconds(BookNews.nextCheck(Golden.moment(ask[1]), last: last, seenBefore: ask[3] == "1"))
+        case "quiet":
+            return BookNews.quiet(Golden.moment(ask[1]))
+        case "glue":
+            let limit = Int(try number(ask[2]))
+            return WidgetData.glueTail(ask[1]) { $0.utf16.count <= limit }
+        default:
+            XCTFail("모르는 물음 \(ask)")
+            return NSNull()
+        }
+    }
+
+    /// 그 시각에 위젯이 보일 것
+    private func at(_ d: WidgetData, _ now: Moment) -> Any {
+        let change = d.nextChange(now)
+        let line = d.nextNowLine(now) ?? change
+        let term = d.termOn(now)
+        var out: [String: Any] = [:]
+        out["theme"] = d.theme(now).rawValue
+        out["change"] = seconds(change)
+        out["tick"] = seconds(min(change, line))
+        out["line"] = seconds(WidgetData.nowLineTime(now).date)
+        out["now"] = WidgetData.nowLine(term, now)
+        guard let t = term else {
+            out["sem"] = NSNull()
+            return out
+        }
+        let today = t.on(now)
+        out["sem"] = t.sem
+        out["today"] = today.count
+        out["rows"] = (1...5).map { fit -> [Int] in
+            let rows = WidgetData.rowsToShow(today, now.minute, fit)
+            return [rows.lowerBound, rows.upperBound]
+        }
+        guard let n = WidgetData.next(t, now) else {
+            out["next"] = NSNull()
+            return out
+        }
+        var next: [String: Any] = [:]
+        next["kind"] = n.kind.rawValue
+        next["index"] = n.lesson.index
+        next["name"] = n.lesson.name
+        next["current"] = n.current?.index ?? -1
+        next["day"] = n.day.ymd
+        next["ahead"] = n.daysAhead
+        out["next"] = next
+        let h = WidgetData.hero(t, n)
+        let hero: [Any] = [h.kind.rawValue, h.minute, h.walk, h.from, h.late]
+        out["hero"] = hero
+        return out
+    }
+
+    /// 학기마다 읽은 값과 요일마다의 셈
+    private func terms(_ d: WidgetData, _ width: Double, _ height: Double, _ font: Double) -> Any {
+        var out: [String: Any] = [:]
+        out["colors"] = d.colors
+        out["home"] = d.home
+        out["scheme"] = d.scheme
+        out["off"] = d.themeOff
+        out["terms"] = d.terms.map { t -> [String: Any] in
+            let grid = WidgetData.WeekGrid(t, width: width, height: height, font: font)
+            let hours = WidgetData.hours(t, WidgetData.dayCount(t))
+            var one: [String: Any] = [:]
+            one["sem"] = t.sem
+            one["id"] = t.id
+            one["label"] = t.label
+            one["title"] = t.title
+            one["dates"] = [t.from, t.to, t.start, t.end]
+            one["skip"] = t.skip.sorted()
+            one["untimed"] = t.untimed
+            one["timed"] = t.timed
+            one["shown"] = WidgetData.dayCount(t)
+            one["hours"] = [hours.0, hours.1]
+            one["days"] = (0..<7).map { self.day(d, t, $0, grid) }
+            return one
+        }
+        return out
+    }
+
+    private func day(_ d: WidgetData, _ t: WidgetData.Term, _ k: Int, _ grid: WidgetData.WeekGrid) -> [String: Any] {
+        let list = t.days[k]
+        let lanes = WidgetData.lanes(list)
+        var out: [String: Any] = [:]
+        out["lessons"] = list.map { l -> [Any] in
+            [l.name, l.place, l.cls, l.start, l.end, l.color, l.tree, l.walk, l.fromHome, l.late, l.b, l.back, l.key, l.leave]
+        }
+        out["boxes"] = list.indices.map { i -> [Double] in
+            let box = grid.box(k, list[i], lanes[i])
+            return [Double(lanes[i].lane), Double(lanes[i].of), Double(box.minX), Double(box.minY), Double(box.maxX), Double(box.maxY)]
+        }
+        out["legs"] = WidgetData.legs(list, d.home).map { "\($0.from)>\($0.to):\($0.num)" }
+        out["walk"] = WidgetData.dayWalk(list)
+        out["urls"] = list.map { WidgetData.itemUrl(t.sem, t.id, $0.key) }
+        out["before"] = list.map { l -> Any in
+            guard let before = WidgetData.placedBefore(list, l) else { return NSNull() }
+            return WidgetData.buildingPart(before.place)
+        }
+        out["open"] = WidgetData.openUrl(t.sem, k)
+        return out
+    }
+
+    // MARK: 견주기
+
+    private func data(_ name: String) throws -> WidgetData {
+        return try XCTUnwrap(WidgetData.parse(Golden.json(name)), name)
+    }
+
+    private func number(_ text: String) throws -> Double {
+        return try XCTUnwrap(Double(text), text)
+    }
+
+    private func seconds(_ date: Date) -> Int {
+        return Int(date.timeIntervalSince1970)
+    }
+
+    /// 처음 다른 곳(같으면 nil). 수는 0.02 안이면 같다고 본다(안드로이드는 자리를 float 로 센다)
+    private func difference(_ want: Any, _ got: Any, _ place: String) -> String? {
+        if let a = want as? [String: Any] {
+            guard let b = got as? [String: Any] else { return "\(place) \(want) ≠ \(got)" }
+            for key in Set(a.keys).union(b.keys).sorted() {
+                guard let x = a[key], let y = b[key] else { return "\(place).\(key) 가 한쪽에만 있다" }
+                if let found = difference(x, y, "\(place).\(key)") { return found }
+            }
+            return nil
+        }
+        if let a = want as? [Any] {
+            guard let b = got as? [Any], a.count == b.count else { return "\(place) \(want) ≠ \(got)" }
+            for i in a.indices {
+                if let found = difference(a[i], b[i], "\(place)[\(i)]") { return found }
+            }
+            return nil
+        }
+        if want is NSNull && got is NSNull { return nil }
+        if let a = want as? String, let b = got as? String, a == b { return nil }
+        if let a = want as? NSNumber, let b = got as? NSNumber, abs(a.doubleValue - b.doubleValue) <= 0.02 { return nil }
+        return "\(place) \(want) ≠ \(got)"
+    }
+}
+
+/// Fixtures/golden.json: 지어낸 자료(data)와 물음마다의 안드로이드의 답(cases)
+enum Golden {
+
+    private static let doc: [String: Any] = {
+        guard let file = Bundle(for: GoldenTests.self).url(forResource: "golden", withExtension: "json"), let data = try? Data(contentsOf: file) else { return [:] }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }()
+
+    static var cases: [[String: Any]] {
+        return doc["cases"] as? [[String: Any]] ?? []
+    }
+
+    /// 그 이름의 자료를 JSON 글로
+    static func json(_ name: String) -> String {
+        let all = doc["data"] as? [String: Any] ?? [:]
+        guard let one = all[name], let data = try? JSONSerialization.data(withJSONObject: one, options: [.sortedKeys]) else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// 안드로이드의 답은 한국 시간대의 기기로 낸 것이다
+    static let seoul: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Asia/Seoul") ?? TimeZone.current
+        return c
+    }()
+
+    /// '2026-10-30 10:00' 이나 '2026-10-30 10:00:30'
+    static func moment(_ text: String) -> Moment {
+        let n = text.split(whereSeparator: { "- :".contains($0) }).compactMap { Int($0) }
+        guard n.count >= 5 else { return Moment(Date(timeIntervalSince1970: 0), seoul) }
+        let parts = DateComponents(year: n[0], month: n[1], day: n[2], hour: n[3], minute: n[4], second: n.count > 5 ? n[5] : 0)
+        return Moment(seoul.date(from: parts) ?? Date(timeIntervalSince1970: 0), seoul)
+    }
+}
