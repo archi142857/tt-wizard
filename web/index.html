@@ -1362,10 +1362,19 @@
 </dialog>
 <dialog class="sheet ask" id="acct-del" aria-labelledby="ad-title">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="ad-title" tabindex="-1" autofocus>계정을 삭제할까요?</h2></div></div>
-  <div class="sheet-body"><p>서버에 둔 시간표, 졸업 요건 정보, 닉네임과 친구가 모두 삭제되고 되돌릴 수 없어요</p><label class="check"><input type="checkbox" id="ad-wipe">이 기기의 시간표도 삭제</label></div>
+  <div class="sheet-body"><p id="ad-text">서버에 둔 시간표, 졸업 요건 정보, 닉네임과 친구가 모두 삭제되고 되돌릴 수 없어요</p><label class="check"><input type="checkbox" id="ad-wipe">이 기기의 시간표도 삭제</label></div>
   <div class="sheet-actions">
     <button type="button" class="btn-text" data-close>닫기</button>
     <button type="button" class="btn-text danger" id="acct-del-ok">삭제</button>
+  </div>
+</dialog>
+<!-- Apple 로그인 연결 해제 알림(아이폰 앱만, 디자인 206판, 글은 라이팅과 법무 12/17): 아이폰 설정에서 이 앱과의 연결을 해제하면 로그아웃되고, 그 까닭을 한 번 알린다(app.js cutShow) -->
+<dialog class="sheet ask" id="cut-ask" aria-labelledby="ct-title" aria-describedby="ct-text">
+  <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="ct-title" tabindex="-1" autofocus>Apple 로그인 연결이 해제됐어요</h2></div></div>
+  <div class="sheet-body"><p id="ct-text">이 앱에서 로그아웃됐지만 시간표와 친구 등은 서버에 남아 있어요. 모두 삭제하려면 Apple로 다시 로그인한 뒤 계정 삭제를 눌러 주세요.</p></div>
+  <div class="sheet-actions">
+    <button type="button" class="btn-text" data-close>닫기</button>
+    <button type="button" class="btn-text" id="cut-login">로그인</button>
   </div>
 </dialog>
 <!-- 졸업 요건 정보 동기화(디자인 178·181판, 글은 라이팅 12/3·법무 12/3. 처리방침 그다음 판 시행일부터, app.js 졸업 요건 정보 동기화):
