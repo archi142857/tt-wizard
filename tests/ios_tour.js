@@ -57,7 +57,8 @@
   function find(sel, text) {
     return Array.prototype.filter.call(front().querySelectorAll(sel), function (e) { return seen(e) && (!text || label(e).indexOf(text) >= 0); })[0] || null;
   }
-  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  var slow = window.tourSlow || 1; // 인텔 맥이면 2(scripts/ios_tour.py put): 쉬는 시간과 기다리는 한도
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms * slow); }); }
   var T = {
     sleep: sleep, find: find, label: label, front: front, workers: workers,
     /** 지금 보이는 것의 이름: 맨 위 시트의 id, 없으면 화면의 id */
@@ -70,7 +71,7 @@
       return view ? view.id : "";
     },
     until: async function (test, ms, what) {
-      var end = Date.now() + (ms || 8000);
+      var end = Date.now() + (ms || 8000) * slow;
       for (;;) {
         var v = await test();
         if (v) return v;

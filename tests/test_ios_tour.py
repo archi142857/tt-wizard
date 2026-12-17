@@ -41,6 +41,7 @@ def test_page_script():
     assert r["late"][-1] == 'TOUR fail a6 1/1 "기다려도 안 됨: 오지 않는 것"'
     assert [line[:15] for line in r["trouble"]] == ["TOUR error erro", "TOUR error reje"]
     assert all(ios_tour.LINE.search(line) for key in ("sum", "long", "fail") for line in r[key])  # 맥의 스크립트가 읽는 꼴
+    assert r["slow"] is True
 
 
 def test_jobs_go_and_answers_come(tmp_path):
@@ -93,6 +94,45 @@ def test_put_goes_into_the_built_screens_only(tmp_path):
     assert ios_tour.NATIVE_TAG in (ROOT / "scripts" / "build_app.py").read_text(encoding="utf-8").replace('\\"', '"')
     assert '[ ! -e "$app/public/js/tour.js" ] || fail' in (ROOT / "scripts" / "ios_archive.sh").read_text(encoding="utf-8")
     assert "tour.js" not in (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+
+def test_a_slow_mac_gets_twice_the_time(tmp_path, monkeypatch):
+    """인텔 맥(macos-26-intel): 앱을 그 맥의 것으로 짓고, 쉬는 시간과 기다리는 한도를 두 배로 한다. 화면 쪽 조각의 것도"""
+    ran, slept = [], []
+
+    def run(args, **more):
+        ran.append((args, more.get("timeout")))
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(ios_tour.subprocess, "run", run)
+    monkeypatch.setattr(ios_tour.time, "sleep", slept.append)
+    for intel, times, chip in ((False, 1, "arm64"), (True, 2, "x86_64")):
+        monkeypatch.setattr(ios_tour, "INTEL", intel)
+        monkeypatch.setattr(ios_tour, "SLOW", times)
+        ran.clear(), slept.clear()
+        room = tmp_path / chip
+        (room / "js").mkdir(parents=True)
+        ios_tour.build(room)
+        assert [a for args, _ in ran for a in args if a.startswith("ARCHS=")] == [f"ARCHS={chip}"] * 2  # 앱과 손
+        ios_tour.simctl("boot", wait=10)
+        ios_tour.rest(1.5)
+        assert ran[-1][1] == 10 * times and slept == [1.5 * times]
+        assert 58 * times < ios_tour.Tour(Still(), None, None, room / "out", minutes=1).end - time.monotonic() <= 60 * times
+        (room / "index.html").write_text(ios_tour.NATIVE_TAG, encoding="utf-8")
+        ios_tour.put(room)
+        assert (room / "js" / "tour.js").read_text(encoding="utf-8").startswith("window.tourSlow = 2;\n") is intel
+        hand = ios_tour.Hand(room, room, room / "hand.txt")
+        hand.process = Still()
+        for i, (more, wait) in enumerate((({"wait": 2}, 2), ({}, None)), 1):
+            (room / f"{i}.out.json").write_text('{"ok": true}', encoding="utf-8")
+            assert hand.do("tap", ["A"], **more) == {"ok": True}
+            asked = json.loads((room / f"{i}.json").read_text(encoding="utf-8"))
+            assert asked.get("wait") == ((wait or 5) * 2 if intel else wait)  # 손이 찾는 동안(적지 않으면 5초)
+    page = ios_tour.Page(tmp_path / "page" / "job.js")
+    began = time.monotonic()
+    with pytest.raises(ios_tour.Failed, match="앱이 0.4초 안에"):
+        page.hear(("done",), "x", 0.2)
+    assert time.monotonic() - began >= 0.4
 
 
 def test_picks_three_phones():
@@ -454,7 +494,7 @@ def test_hand_project():
 def test_tour_workflow():
     """열쇠 없이, 그림과 기록만 올린다. 앱은 올릴 때와 같이 지도를 빼고 짓고, 조각은 동기화한 다음 짓기 전에 넣는다"""
     flow = FLOW.read_text(encoding="utf-8")
-    assert "permissions:\n  contents: read\n" in flow and 'branches: ["backend-ios*"]' in flow and "workflow_dispatch: {}" in flow
+    assert "permissions:\n  contents: read\n" in flow and 'branches: ["backend-ios*"]' in flow and "\n  workflow_dispatch:\n" in flow
     assert set(re.findall(r"secrets\.(\w+)", flow)) == {"FIREBASE_WEB_CONFIG"} and "environment:" not in flow
     assert all(u.startswith("actions/") for u in re.findall(r"uses: (\S+)", flow))
     assert re.findall(r"          path: (.+)\n", flow) == ["${{ runner.temp }}/shots"]  # 지은 앱은 올리지 않는다(Apple 로고와 약관 7.6)

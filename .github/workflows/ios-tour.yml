@@ -2,11 +2,18 @@
 # 맥과 아이폰이 없어서, 앱이 정말 열리고 위젯과 알림이 되는지를 TestFlight 에 올리기 전에 여기서 본다.
 # 애플에 보내는 것도 열쇠도 없다. 지은 앱은 산출물로 올리지 않는다(그림과 기록만, Artifacts 의 tt-wizard-ios-tour).
 # 앱이 아예 안 열릴 때만 빨간색이다. 무엇이 맞고 틀린지는 그림과 tour.txt 를 보고 정한다.
+# 맥은 app.yml 과 같다. 인텔 맥은 느려서 ios_tour.py 가 두 배로 기다리고, 시간이 다 되면 그림도 안 올라가니 한도를 넉넉히 둔다.
 
 name: ios-tour
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: 시뮬레이터를 돌릴 맥
+        type: choice
+        options: [macos-26-intel, macos-latest]
+        default: macos-26-intel
   push:
     branches: ["backend-ios*"]
     paths:
@@ -25,8 +32,8 @@ permissions:
 
 jobs:
   tour:
-    runs-on: macos-latest
-    timeout-minutes: 110
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

@@ -43,5 +43,13 @@ heard.error({ message: "x is not defined", filename: "app.js", lineno: 3 });
 heard.unhandledrejection({ reason: new Error("거절") });
 out.trouble = lines.slice(from).map((l) => l.split("\n")[0].slice(0, 80));
 out.path = asked[0].split("?")[0];
+// 인텔 맥이면 두 배로 쉰다(window.tourSlow 는 ios_tour.py put 이 조각 앞에 적는다)
+const pauses = [];
+const lazy = { ...screen, tourSlow: 2, setTimeout: (run, ms) => { pauses.push(ms); return setTimeout(run, Math.min(ms, 5)); },
+  fetch: async () => ({ ok: true, text: async () => "// b1\nawait T.sleep(33);\n" }) };
+lazy.window = lazy;
+vm.runInContext(source.replace("__JOB__", "/tmp/job.js"), vm.createContext(lazy));
+await wait(300);
+out.slow = pauses.includes(66) && !pauses.includes(33);
 console.log(JSON.stringify(out));
 process.exit(0);

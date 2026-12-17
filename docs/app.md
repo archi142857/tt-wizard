@@ -64,6 +64,9 @@ app/
   들어갈 권한과 판도 본다). 이 PC 에는 Swift 컴파일러가 없어서 아이폰 코드는 `backend-ios…` 브랜치를 올려 여기서 먼저 돌려 본 뒤 main 에 합친다.
   위젯과 폰 알림의 시험도 시뮬레이터에서 돌리고 위젯 그림을 찍는다(`scripts/ios_test.sh`, **Artifacts > tt-wizard-ios-shots**. 아래 '홈 화면 위젯 (iOS)').
   오류가 나면 `scripts/ios_errors.py` 가 파일과 줄을 실행 화면의 표시와 요약(Summary)에 적는다. 아이폰에 까는 것은 아래 'TestFlight 에 올리기'.
+- 맥에서 도는 작업(`app` 의 ios, `ios-tour`, `ios-release`)은 인텔 맥 `macos-26-intel` 이 기본이다(12/18). 애플 칩 맥 `macos-latest` 는 2026년 11월부터 GitHub 전체에서 모자라서,
+  15분을 기다리다 취소되는 일이 이어졌다(GitHub 의 답은 1월에 늘린다). 깔린 Xcode 와 iOS 시뮬레이터는 같은 판이고 공개 저장소면 둘 다 공짜다.
+  한쪽을 못 받으면 Actions 화면의 Run workflow 에서 `mac` 을 다른 쪽으로 골라 새로 돌린다. 다시 돌리기(Re-run)는 전에 고른 맥을 또 기다린다.
 
 ### 시뮬레이터에서 둘러보기 (iOS, update215)
 
@@ -75,6 +78,7 @@ Mac 과 아이폰이 없어서 앱을 통째로 열어 보는 것도 GitHub 의 
 - **화면 밖**(권한 창, 홈 화면의 위젯, 알림, 공유 창, 키보드)은 UI 시험 하나(`app/ios/Hand`)가 손가락처럼 누른다.
 - 보는 것: 처음 켜기부터 졸업 요건까지의 화면, 다크, 키보드가 오르내릴 때, 3분 뒤에 오는 수업 알림, 홈 화면에 놓은 위젯 넷, 알림과 위젯을 눌러 열기, 공유 창과 사진에 저장할 때의 권한 창, 눕히기와 왼쪽 끝에서 밀기,
   `캘린더`를 눌러 캘린더 앱에 수업이 들어가는 데까지, 우리 사이트에 닿지 않을 때 켜기(실행기의 `/etc/hosts` 로 막는다). 화면 밖의 장면은 첫 폰에서 다 하고, 가장 큰 폰은 폰의 말을 한국어로 두고 권한 창, 위젯, 공유 창, 캘린더를 본다.
+- 인텔 맥에서는 앱과 손을 `x86_64` 로 짓고, 쉬는 시간과 기다리는 한도를 두 배로 한다(`SLOW`).
 - 맥이 바쁘면 앱이 깔리지 않거나 손이 켜지다 죽을 때가 있다(12/17). 폰을 껐다 켜고 다시 한다. 아예 켜지지 않은 폰은 다른 폰을 다 본 뒤 새 폰으로 한 번 더 본다(12/18).
 - 앱이나 위젯이 도는 동안 꺼지면 맥이 적어 둔 기록(`.ips`)도 그림 옆에 둔다.
 - 앱이 아예 안 열릴 때만 빨간색이다. 장면이 안 되면 `tour.txt` 에 까닭을 적고 다음으로 간다. 무엇이 맞는지는 그림과 기록을 보고 정한다.
@@ -159,7 +163,7 @@ Play 에 올리는 파일은 업로드 키로 서명한 AAB 다. `release` 워�
 
 ### TestFlight 에 올리기 (iOS, update207)
 
-Mac 없이 올린다. `ios-release` 워크플로(`.github/workflows/ios-release.yml`, Actions 화면 → ios-release → Run workflow, 브랜치는 main)가 GitHub 의 맥 실행기에서 짓고,
+Mac 없이 올린다. `ios-release` 워크플로(`.github/workflows/ios-release.yml`, Actions 화면 → ios-release → Run workflow, 브랜치는 main, `mac` 은 그대로)가 GitHub 의 맥 실행기에서 짓고,
 배포 인증서는 애플 서버에만 있다(클라우드 서명). 처음 한 번만 1~3 을 한다.
 
 **지도 자료는 앱에 넣지 않는다**(update213, 법무 12/17). 바탕 지도(`data/basemap.json`)와 건물 사이 길(`data/routes.json`)은 수치지형도로 만든 것이라, 앱에 든 채로 애플에 올리면 국외반출이다(TestFlight 도).
@@ -181,7 +185,7 @@ Mac 없이 올린다. `ios-release` 워크플로(`.github/workflows/ios-release.
 4. **돌리기**: 작업이 셋이다. `lock`(열쇠가 있는 환경)이 비밀값이 다 있는지 보고 앱 묶음을 잠글 자물쇠를 만든다.
    `build`(열쇠 없음)가 화면을 묶고 서명 없이 앱 묶음을 만든 뒤 들어갈 권한만 임시 서명으로 적고(`scripts/ios_archive.sh`. 까닭은 그 파일 머리에), 잠가서 산출물로 넘긴다.
    `testflight`(열쇠가 있는 환경)가 그 묶음을 열어 배포 서명으로 한 번 내보내 권한과 판을 확인하고(`scripts/ios_export.sh export`), 맞으면 App Store Connect 에 올린다(`upload`).
-   열쇠가 있는 작업은 npm 꾸러미를 돌리지 않는다.
+   열쇠가 있는 작업은 npm 꾸러미를 돌리지 않는다. 맥에서 도는 일이 둘(`build`, `testflight`) 이어지니, 맥을 못 받아 취소되면 `mac` 을 다른 쪽으로 골라 새로 돌린다.
    - **묶음을 잠그는 까닭**(`scripts/ios_lock.sh`): 공개 저장소의 산출물은 GitHub 에 로그인한 사람이면 누구나 받는다. 애플 개발자 약관 7.6 은 앱을 스토어와 TestFlight 말고 다른 길로
      남이 받게 두지 말라고 한다(법무 12/17). 그래서 API 키의 공개키로 잠그고, 그 키가 있는 `testflight` 만 연다. 비밀값은 더 만들지 않는다. 앱 묶음을 잠그지 않고 산출물로 올리지 않는다.
 5. 몇 분 뒤 App Store Connect 의 TestFlight 에 나온다. 내부 테스트는 App Store Connect 에 등록된 사람만, 심사 없이 바로 깐다. 판마다 90일 동안 쓴다.

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import plistlib
 import queue
 import re
@@ -29,6 +30,8 @@ ROOT = Path(__file__).resolve().parent.parent
 IOS = ROOT / "app" / "ios"
 PUBLIC = IOS / "App" / "App" / "public"  # npx cap sync ios 가 앱에 넣는 화면 묶음
 SERVANT = ROOT / "tests" / "ios_tour.js"
+INTEL = sys.platform == "darwin" and platform.machine() == "x86_64"  # 인텔 맥(macos-26-intel). 시뮬레이터의 앱은 그 맥의 것으로 짓는다
+SLOW = 2 if INTEL else 1  # 인텔 맥은 느리다: 쉬는 시간과 기다리는 한도를 이만큼 늘린다(시험 조각의 것도, put)
 ROOM = Path(os.environ.get("TOUR_ROOM") or "/tmp/ttw-tour")  # 일감을 주고받는 폴더
 APP = "com.ttwizard.app"
 GROUP = "group.com.ttwizard.app"
@@ -59,13 +62,14 @@ def put(public: Path = PUBLIC, job: Path | None = None) -> None:
     text = SERVANT.read_text(encoding="utf-8")
     if text.count("__JOB__") != 1:
         raise SystemExit("tests/ios_tour.js: __JOB__ 자리가 하나가 아니다")
-    (public / "js" / "tour.js").write_text(text.replace("__JOB__", (job or ROOM / "page" / "job.js").as_posix()), encoding="utf-8")
+    slow = f"window.tourSlow = {SLOW};\n" if SLOW > 1 else ""
+    (public / "js" / "tour.js").write_text(slow + text.replace("__JOB__", (job or ROOM / "page" / "job.js").as_posix()), encoding="utf-8")
     index.write_text(page.replace(NATIVE_TAG, NATIVE_TAG + '<script src="js/tour.js"></script>'), encoding="utf-8")
     print(f"시험 조각을 넣음: {index}")
 
 
 def build(out: Path) -> None:
-    common = ["-sdk", "iphonesimulator", "-destination", "generic/platform=iOS Simulator", "-derivedDataPath", str(out), "ARCHS=arm64", "ONLY_ACTIVE_ARCH=YES"]
+    common = ["-sdk", "iphonesimulator", "-destination", "generic/platform=iOS Simulator", "-derivedDataPath", str(out), f"ARCHS={'x86_64' if INTEL else 'arm64'}", "ONLY_ACTIVE_ARCH=YES"]
     for name, flags in SIGNING:
         print(f"앱 짓기: {name}", flush=True)
         done = subprocess.run(["xcodebuild", "-project", str(IOS / "App" / "App.xcodeproj"), "-scheme", "App", "-configuration", "Debug", *common, *flags, "build"])
@@ -82,7 +86,7 @@ def build(out: Path) -> None:
 
 # ---------------------------------------------------------------- 시뮬레이터
 def simctl(*args: str, wait: float = 120, check: bool = True) -> str:
-    done = subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, timeout=wait)
+    done = subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, timeout=wait * SLOW)
     if check and done.returncode:
         raise Failed(f"simctl {args[0]}: {(done.stderr or done.stdout).strip()[:300]}")
     return done.stdout
@@ -246,6 +250,7 @@ class Page:
             self.inbox.put((kind, name, value))
 
     def hear(self, kinds: tuple[str, ...], name: str, wait: float):
+        wait *= SLOW
         end = time.monotonic() + wait
         while (left := end - time.monotonic()) > 0:
             try:
@@ -288,7 +293,7 @@ class Hand:
         self.process = subprocess.Popen(["xcodebuild", "-project", str(IOS / "Hand" / "Hand.xcodeproj"), "-scheme", "Hand", "-destination", f"platform=iOS Simulator,id={phone.udid}",
                                          "-derivedDataPath", str(self.built), "-parallel-testing-enabled", "NO", "test-without-building"],
                                         stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env={**os.environ, "TEST_RUNNER_HAND": str(self.room)})
-        end = time.monotonic() + wait
+        end = time.monotonic() + wait * SLOW
         while time.monotonic() < end and self.process.poll() is None:
             if (self.room / "ready.json").exists():
                 return True
@@ -310,11 +315,13 @@ class Hand:
         if not self.process:
             return {"ok": False, "why": "손이 없다"}
         self.number += 1
+        if SLOW > 1:
+            more["wait"] = float(more.get("wait", 5)) * SLOW
         fresh = self.room / f"{self.number}.new"
         fresh.write_text(json.dumps({"do": what, "names": names or [], **more}, ensure_ascii=False), encoding="utf-8")
         fresh.replace(self.room / f"{self.number}.json")
         answer = self.room / f"{self.number}.out.json"
-        end = time.monotonic() + patience + float(more.get("wait", 5))
+        end = time.monotonic() + patience * SLOW + float(more.get("wait", 5))
         while time.monotonic() < end:
             if answer.exists():
                 return json.loads(answer.read_text(encoding="utf-8"))
@@ -336,13 +343,18 @@ class Hand:
 
 
 # ---------------------------------------------------------------- 장면을 도는 사람
+def rest(seconds: float) -> None:
+    """움직임이 끝나기를 기다린다"""
+    time.sleep(seconds * SLOW)
+
+
 class Tour:
     def __init__(self, phone, page: Page, hand, out: Path, minutes: float = 60):
         self.phone, self.page, self.hand, self.out = phone, page, hand, out
         self.count, self.lines, self.results = 0, [], []
         self.cut = 0  # 일부러 인터넷을 끊은 장면에서 난 오류의 수
         self.calm = False  # 손이 누르는 동안 눈 내리는 것을 멈춘다: 끝나지 않는 애니메이션이 있으면 UI 시험이 누를 때마다 멎기를 한참 기다린다
-        self.end = time.monotonic() + minutes * 60
+        self.end = time.monotonic() + minutes * 60 * SLOW
         out.mkdir(parents=True, exist_ok=True)
 
     def say(self, text: str) -> None:
@@ -454,7 +466,7 @@ class Tour:
 # ---------------------------------------------------------------- 장면: 화면 안
 def first_run(t: Tour) -> None:
     t.until("T.name() === 'view-tour'", 40, "처음 안내")
-    time.sleep(0.6)
+    rest(0.6)
     t.shot("tour", "처음 안내")
     for _ in range(9):
         t.click("#tour-next", pause=0.7)
@@ -497,7 +509,7 @@ def add_courses(t: Tour) -> None:
         t.js("const b = [...document.querySelectorAll('#add-list button.btn-add')].find((e) => !e.classList.contains('is-on') && e.getClientRects().length); if (!b) return false; b.click(); await T.sleep(500); return true;")
     t.say("      작업자 " + json.dumps(t.js("return T.workers;"), ensure_ascii=False))
     t.js("await T.close(); return T.name();")
-    time.sleep(0.8)
+    rest(0.8)
     t.shot("mine", "과목을 넣은 내 시간표")
     if t.name() == "nt-ask":
         t.say("      알림을 묻는 창이 떴다")
@@ -525,7 +537,7 @@ def explore(t: Tour) -> None:
     t.shot("explore-picked", "과목을 담은 동선 탐색")
     t.click("#run", pause=1.0)
     t.until("T.name() === 'view-result'", 30, "추천 결과")
-    time.sleep(1.5)
+    rest(1.5)
     t.shot("result", "추천 결과")
     frames = t.js("const b = T.find('#map-expand'); return b && await T.frames(3000, () => b.click());")
     if frames:
@@ -559,12 +571,12 @@ def others(t: Tour) -> None:
 
 def dark(t: Tour) -> None:
     t.phone.tool("ui", "appearance", "dark")
-    time.sleep(1.5)
+    rest(1.5)
     for tab, title in (("mine", "다크: 내 시간표"), ("explore", "다크: 동선 탐색")):
         t.tab(tab)
         t.shot(f"dark-{tab}", title)
     t.phone.tool("ui", "appearance", "light")
-    time.sleep(1.0)
+    rest(1.0)
 
 
 # ---------------------------------------------------------------- 장면: 화면 밖
@@ -576,10 +588,10 @@ def keyboard(t: Tour) -> None:
             t.click(opener, pause=1.0)
         box = t.js(f"return T.box({json.dumps(sel)});")
         t.hand.do("point", at=[box["x"] + box["w"] / 2, box["y"] + box["h"] / 2], seconds=0.1)
-        time.sleep(1.6)
+        rest(1.6)
         t.say("      " + json.dumps(t.js("const a = document.activeElement; return { focus: a && a.id, view: [Math.round(visualViewport.width), Math.round(visualViewport.height), Math.round(visualViewport.offsetTop)], inner: innerHeight, y: Math.round(scrollY) };"), ensure_ascii=False))
         t.hand.do("type", text="economics")
-        time.sleep(1.2)
+        rest(1.2)
         t.shot(f"keys-{tab}", "키보드가 올라온 화면")
         t.js("document.activeElement && document.activeElement.blur(); await T.sleep(700); return await T.close();")
         t.shot(f"keys-{tab}-gone", "키보드가 내려간 뒤")
@@ -611,7 +623,7 @@ def alerts(t: Tour) -> None:
         t.js("TTW_APP.notify.request().then((s) => { window.tourAsked = s; }); await T.sleep(1500); return true;")
         t.shot("ask", "알림 권한을 묻는 창", look=False)
         t.tap(["Allow", "허용"], wait=10)
-        time.sleep(1.0)
+        rest(1.0)
         t.say("      권한 뒤 " + json.dumps(t.js("return await T.until(() => window.tourAsked, 8000, '권한 답');"), ensure_ascii=False))
     t.due = datetime.now() + timedelta(minutes=3)  # 수업 11분 뒤, 걷기 8분: 출발할 때는 3분 뒤다
     data = soon(datetime.now())
@@ -635,14 +647,14 @@ def banner(t: Tour) -> None:
     if seen.get("ok"):
         t.say(f"      알림이 옴 {datetime.now():%H:%M:%S} {seen.get('label')!r} {seen.get('frame')}")
         t.keep(t.hand.room / "banner.png", "banner", "수업 알림")
-        time.sleep(3)
+        rest(3)
         if t.front():
             t.shot("banner-open", "알림을 눌러 연 앱")
             return
         t.shot("banner-missed", "띠를 눌렀는데 앱이 안 열림", look=False)
     for way in ("tap", "point"):  # 손 탓인지 앱 탓인지: 알림 센터에서 이름으로, 그래도 안 되면 그 자리를
         t.hand.do("point", **{"in": "home", "at": [200, 2], "to": [200, 700], "seconds": 0.05})
-        time.sleep(1.5)
+        rest(1.5)
         t.shot(f"center-{way}", "알림 센터", look=False)
         t.tree(f"center-{way}")
         spot = t.hand.do("find", names[:1], **more, wait=4)
@@ -653,13 +665,13 @@ def banner(t: Tour) -> None:
             t.hand.do("tap", names[:1], **more, wait=4)
         else:
             t.hand.do("point", **{"in": "home", "at": [x + w / 2, y + h / 2], "seconds": 0})
-        time.sleep(3)
+        rest(3)
         t.say(f"      알림 센터에서 누름({way}) {spot.get('label')!r} {spot['frame']}: 앱이 " + ("앞에 옴" if t.front() else "안 열림"))
         if t.front():
             t.shot("center-open", "알림 센터에서 눌러 연 앱")
             return
         t.hand.do("home")
-        time.sleep(1.5)
+        rest(1.5)
     raise Failed("알림을 눌러도 앱이 열리지 않는다" + ("(앱이 꺼져 있다)" if t.phone.gone() else ""))
 
 
@@ -671,28 +683,28 @@ def gallery(t: Tour, spot: list[float], first: bool) -> None:
     """위젯 고르는 화면을 열고 우리 앱을 찾는다. 이미 편집하는 중이면 길게 누르지 않는다"""
     if first:
         t.hand.do("point", **{"in": "home", "at": spot, "seconds": 2.5})
-        time.sleep(1.5)
+        rest(1.5)
         t.shot("home-edit", "홈 화면 편집", look=False)
         t.tree("home-edit")
         t.tap(["Edit Home Screen", "홈 화면 편집"], wait=1)  # 아이콘을 눌렀으면 메뉴에 이 줄이 있다
     if not t.tap(["Edit", "편집"], wait=4).get("ok"):
         raise Failed("홈 화면 편집이 열리지 않았다")
-    time.sleep(0.8)
+    rest(0.8)
     if not t.tap(["Add Widget", "위젯 추가"], wait=5).get("ok"):
         t.tree("edit-menu")
         raise Failed("위젯 추가 줄이 없다")
-    time.sleep(2.0)
+    rest(2.0)
     if first:
         t.shot("gallery", "위젯 고르는 화면", look=False)
     t.tap(["Search Widgets", "위젯 검색"], kind="search", wait=6)
     t.hand.do("type", text="TT Wizard", **{"in": "home"})
-    time.sleep(2.0)
+    rest(2.0)
     if first:
         t.shot("gallery-search", "위젯 찾기", look=False)
         t.tree("gallery-search")
     if not t.tap(["TT Wizard"], kind="cell", wait=5, part=True).get("ok") and not t.tap(["TT Wizard"], kind="text", wait=3, part=True).get("ok"):
         raise Failed("위젯 목록에 우리 앱이 없다")
-    time.sleep(2.0)
+    rest(2.0)
 
 
 def widgets(t: Tour) -> None:
@@ -701,7 +713,7 @@ def widgets(t: Tour) -> None:
     size = t.js("return [innerWidth, innerHeight];")
     for _ in range(2):
         t.hand.do("home")
-        time.sleep(1.5)
+        rest(1.5)
     t.shot("home", "홈 화면", look=False)
     spot = [size[0] / 2, size[1] * 0.72]
     for n, (slug, page) in enumerate(PLACED):
@@ -713,41 +725,41 @@ def widgets(t: Tour) -> None:
                     t.tree("widget-pick")
                 if k + 1 < len(GALLERY):
                     t.hand.do("swipe", text="left", **{"in": "home"})
-                    time.sleep(1.2)
+                    rest(1.2)
             for _ in GALLERY:
                 t.hand.do("swipe", text="right", **{"in": "home"})
-            time.sleep(1.0)
+            rest(1.0)
         for _ in range(page):
             t.hand.do("swipe", text="left", **{"in": "home"})
-            time.sleep(0.8)
+            rest(0.8)
         if not t.tap([" Add Widget", "Add Widget", "위젯 추가", " 위젯 추가"], wait=5).get("ok"):
             raise Failed(f"위젯을 놓는 단추가 없다({slug})")
-        time.sleep(2.5)
+        rest(2.5)
         t.shot(f"placed-{slug}", f"놓은 직후: {slug}", look=False)
     t.tap(["Done", "완료"], wait=4)
-    time.sleep(2.5)
+    rest(2.5)
     t.shot("widget-home", "홈 화면에 놓은 위젯", look=False)
     t.tree("widget-home")
     t.hand.do("swipe", text="left", **{"in": "home"})
-    time.sleep(1.5)
+    rest(1.5)
     t.shot("widget-home-2", "홈 화면 다음 쪽", look=False)
     t.phone.tool("ui", "appearance", "dark")
-    time.sleep(2.5)
+    rest(2.5)
     t.shot("widget-home-2-dark", "홈 화면 다음 쪽(다크)", look=False)
     t.hand.do("home")
-    time.sleep(2.0)
+    rest(2.0)
     t.shot("widget-home-dark", "홈 화면에 놓은 위젯(다크)", look=False)
     t.phone.tool("ui", "appearance", "light")
-    time.sleep(1.0)
+    rest(1.0)
 
 
 def widget_tap(t: Tour) -> None:
     """놓은 위젯을 눌러 앱이 그 과목으로 열리나"""
     t.hand.do("home")
-    time.sleep(1.5)
+    rest(1.5)
     if not t.tap(["TT Wizard"], kind="icon", wait=5, part=True).get("ok"):
         raise Failed("놓은 위젯을 찾지 못했다")
-    time.sleep(3.5)
+    rest(3.5)
     t.shot("widget-open", "위젯을 눌러 연 앱", look=False)
 
 
@@ -763,14 +775,14 @@ def share_out(t: Tour) -> None:
         t.tree(f"out-{kind}", "app")
         if not t.tap(["PopoverDismissRegion", "header.closeButton"], place="app", kind="", wait=4).get("ok"):  # iOS 26 의 공유 창에는 닫기 단추가 없다. 바깥을 누른다
             t.hand.do("swipe", text="down", **{"in": "app"})
-        time.sleep(1.2)
+        rest(1.2)
         t.js("await T.close(); return T.name();")
     t.click("#tt-share", pause=1.4)
     t.click("#share-sheet input[value=image], #share-sheet [data-kind=image]", pause=1.4, must=False)
     if t.click("#sh-image-field [data-share=save]", pause=2.5, must=False):
         t.shot("photos-ask", "사진에 추가해도 되는지 묻는 창", look=False)
         t.tap(["Allow", "허용", "Allow Full Access", "OK", "확인"], wait=5)  # simctl 로 미리 허락하면 앱이 꺼진다
-        time.sleep(2.0)
+        rest(2.0)
         t.shot("saved", "사진에 저장한 뒤", look=False)
         t.say("      스낵바 " + json.dumps(t.js("const s = document.querySelector('#snackbar'); return s && !s.hidden ? s.innerText : '';"), ensure_ascii=False))
     t.js("return await T.close();")
@@ -794,26 +806,26 @@ def calendar(t: Tour) -> None:
         t.tree(f"cal-{slug}", "app")
 
     for n in range(3):  # 저절로 파일로 가서 넣는 창이 떠야 한다. Safari 가 먼저 묻거나 저절로 안 가면 한 번 더 누른다
-        time.sleep(4.0)
+        rest(4.0)
         look(f"sheet-{n + 1}", "캘린더를 누른 뒤" if not n else f"한 번 더 누른 뒤({n})")
         if t.tap([*ADD, "Allow", "허용", "창 다시 열기"], place="app", kind="", wait=4).get("label") in ADD:
             break
     else:
         raise Failed("일정을 넣는 창이 뜨지 않는다")
-    time.sleep(1.5)
+    rest(1.5)
     look("added", "모두 추가를 누른 뒤")
     t.tap(["Done", "완료"], place="app", wait=4)
-    time.sleep(1.5)
+    rest(1.5)
     look("page", "넣는 창을 닫은 뒤의 쪽")
     back = t.tap(["앱으로 돌아가기"], place="app", kind="", wait=4).get("ok")
-    time.sleep(1.5)
+    rest(1.5)
     t.shot("cal-back", "앱으로 돌아가기를 누른 뒤")
     day = f"calshow:{int((datetime(2026, 12, 9, 12) - datetime(2001, 1, 1, 9)).total_seconds())}"
     t.phone.tool("openurl", day)
     if t.tap(["Continue", "계속"], place="com.apple.mobilecal", wait=5).get("ok"):  # 처음 켠 캘린더 앱의 안내
         t.phone.tool("openurl", day)
     t.tap(["Don’t Allow", "허용 안 함"], wait=4)  # 캘린더 앱이 처음에 묻는 알림. 그대로 두면 그날의 일정을 가린다
-    time.sleep(3.0)
+    rest(3.0)
     t.shot("cal-app", "캘린더 앱의 12월 9일", look=False)
     t.open()
     if not back:
@@ -824,17 +836,17 @@ def turned(t: Tour) -> None:
     """눕히기와, 왼쪽 끝에서 밀어 뒤로 가기"""
     t.tab("mine")
     t.hand.do("turn", text="left")
-    time.sleep(2.0)
+    rest(2.0)
     t.shot("land-mine", "눕힌 내 시간표")
     t.tab("explore")
     t.shot("land-explore", "눕힌 동선 탐색")
     t.hand.do("turn", text="up")
-    time.sleep(2.0)
+    rest(2.0)
     t.tab("theme")
     t.click("[data-open-info], [data-tab=info], [data-go=info]", pause=0.9)
     was = t.name()
     t.hand.do("point", at=[2, 420], to=[320, 420], seconds=0.05)
-    time.sleep(1.2)
+    rest(1.2)
     t.say(f"      왼쪽 끝에서 밀기: {was} → {t.name()}")
 
 
@@ -844,7 +856,7 @@ def offline(t: Tour) -> None:
     try:
         t.open()
         t.until("T.name() === 'view-mine'", 30, "내 시간표")
-        time.sleep(2)
+        rest(2)
         t.shot("off-mine", "끊긴 채 켠 내 시간표")
         t.tab("explore")
         t.js("await T.fill('#q', '경제', 300); return await T.until(() => T.find('#results-list li button.btn-add'), 20000, '검색 결과');", 26)
@@ -864,10 +876,10 @@ def fresh_offline(t: Tour, app: Path) -> None:
         t.open()
         t.until("T.name() === 'view-tour'", 30, "처음 안내")
         t.until("T.inset()[0] > 0", 10, "첫 화면이 그려지기")  # 그리기 전에는 여백이 0 이고 그림에 시작 색만 있다(12/17)
-        time.sleep(1.0)
+        rest(1.0)
         t.shot("off-first", "인터넷 없이 처음 켠 앱")
         t.js("window.tourMap = null; fetch('data/basemap.json').then((r) => r.text()).then((x) => { window.tourMap = x.length; }); return true;")
-        time.sleep(5)
+        rest(5)
         t.say("      끊긴 동안 지도 " + json.dumps(t.js("return window.tourMap;")))
     finally:
         hosts(False)
@@ -881,7 +893,7 @@ def hosts(block: bool) -> None:
     rule = f"127.0.0.1 {SITE} # ttw-tour"
     edit = f"echo '{rule}' >> /etc/hosts" if block else "sed -i '' '/# ttw-tour/d' /etc/hosts"
     subprocess.run(["sudo", "sh", "-c", f"{edit}; dscacheutil -flushcache; killall -HUP mDNSResponder"], check=False, timeout=30)
-    time.sleep(1.5)
+    rest(1.5)
 
 
 INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark))

@@ -81,7 +81,7 @@ def release_jobs() -> tuple[str, dict[str, str]]:
 def test_release_workflow_keeps_the_key_apart():
     """App Store Connect 열쇠는 환경 app-store 의 두 작업에서만, 파일은 임시 폴더에만. 남이 만든 액션과 npm 은 그 작업에서 돌지 않는다"""
     head, jobs = release_jobs()
-    assert re.search(r"^on:\n  workflow_dispatch: \{\}\n\npermissions:\n  contents: read\n", head, re.M)  # 손으로만, 읽기 권한만
+    assert re.search(r"^on:\n  workflow_dispatch:\n    inputs:\n      mac:\n(?:        .+\n)+\npermissions:\n  contents: read\n", head, re.M)  # 손으로만(고르는 것은 맥 하나), 읽기 권한만
     assert f"  TEAM: {TEAM} " in head
     assert list(jobs) == ["lock", "build", "testflight"]
     assert "ASC_" not in jobs["build"] and "environment:" not in jobs["build"]
@@ -226,6 +226,19 @@ def test_export_stops_when_the_map_is_inside(tmp_path):
             code, said = run(mode)
             assert code == 1 and "EXPORT" not in said and f"보내지 않는다: {inside.name}" in said, (mode, said)
         inside.unlink()
+
+
+def test_workflows_use_the_mac_that_is_there():
+    """애플 칩 맥은 2026년 11월부터 GitHub 전체에서 모자라 못 받는 때가 많다. 맥에서 도는 작업은 모두 인텔 맥이 기본이고, 손으로 돌릴 때는 고른다"""
+    macs = {}
+    for path in FLOWS.glob("*.yml"):
+        text = path.read_text(encoding="utf-8")
+        for runner in re.findall(r"^    runs-on: (.+)$", text, re.M):
+            if "ubuntu" not in runner:
+                assert runner == "${{ inputs.mac || 'macos-26-intel' }}", path.name
+                assert "        options: [macos-26-intel, macos-latest]\n        default: macos-26-intel\n" in text, path.name
+                macs[path.name] = macs.get(path.name, 0) + 1
+    assert macs == {"app.yml": 1, "ios-release.yml": 2, "ios-tour.yml": 1}
 
 
 def test_app_workflow_tries_the_same_archive():
