@@ -411,11 +411,18 @@ class Sleepy:
     """starts 의 차례대로 켜지거나 안 켜지는 가짜 손"""
 
     def __init__(self, calls: list, starts: list[bool]):
-        self.calls, self.starts = calls, starts
+        self.calls, self.starts, self.dead = calls, starts, False
 
     def start(self, phone) -> bool:
         self.calls.append("hand")
+        self.dead = False
         return self.starts.pop(0)
+
+    def gone(self) -> bool:
+        return self.dead
+
+    def drop(self) -> None:
+        self.calls.append("drop")
 
     def stop(self) -> None:
         self.calls.append("stop")
@@ -433,6 +440,33 @@ def test_a_hand_that_did_not_wake_is_started_again(tmp_path, monkeypatch, starts
     monkeypatch.setattr(tour, "scene", lambda title, run, cut=False: calls.append(title))
     assert ios_tour.visit(tour, tmp_path, (("밖", None),), cut=False) is True
     assert calls == ["boot", "install", "open", *seen, "stop", "stop", "close"] and said in tour.lines
+
+
+def test_a_hand_that_died_is_started_again_before_the_next_scene(tmp_path, monkeypatch):
+    """위젯을 놓다 홈 화면이 꺼지면 손이 죽는다(12/18 셋째). 다음 장면 전에 다시 켜서 남은 장면을 손 없이 돌지 않는다"""
+    calls = []
+    hand = Sleepy(calls, [True, True])
+    tour = ios_tour.Tour(Walker(calls), None, hand, tmp_path / "out")
+    monkeypatch.setattr(ios_tour, "INSIDE", ())
+    monkeypatch.setattr(ios_tour, "REPORTS", tmp_path)
+    monkeypatch.setattr(tour, "open", lambda wait=60: calls.append("open"))
+
+    def scene(title, run, cut=False):
+        calls.append(title)
+        hand.dead = title == "위젯 놓기"
+    monkeypatch.setattr(tour, "scene", scene)
+    assert ios_tour.visit(tour, tmp_path, (("위젯 놓기", None), ("위젯 누르기", None)), cut=False) is True
+    assert calls == ["boot", "install", "open", "hand", "위젯 놓기", "drop", "hand", "위젯 누르기", "stop", "stop", "close"]
+    assert "손이 멈춰서 다시 켬: 준비됨" in tour.lines
+
+
+def test_a_busy_app_is_waited_for(tmp_path, monkeypatch):
+    """앱이 바빠 1~2분 멈춰도(인텔 맥 12/18 셋째: 학번 고르기 93초) 안 된 것으로 치지 않고 기다린다. 일찍 답하면 바로 돌아온다"""
+    tour, asked = ios_tour.Tour(Still(), ios_tour.Page(tmp_path / "room" / "job.js"), None, tmp_path / "out"), []
+    monkeypatch.setattr(tour.page, "ask", lambda code, wait=20: asked.append(wait))
+    tour.js("return T.name();")
+    tour.js("return 1;", 150)
+    assert asked == [ios_tour.BUSY, 150] and ios_tour.BUSY * 2 > 93
 
 
 def test_korean_goes_in_after_the_app(tmp_path, monkeypatch):
@@ -498,11 +532,17 @@ def test_a_hand_without_an_answer_is_put_away(tmp_path, monkeypatch):
     monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(False))
     assert hand.start(phone, wait=1) is False and hand.process is None and made[0].poll() is not None
     monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(True))
+    done = b"Test Case '-[Hand.HandTests testHand]' failed (561.097 seconds).\n"
+    (tmp_path / "hand.txt").write_bytes(done)  # 앞에 죽은 손이 남긴 줄은 새 손과 상관없다
     try:
         assert hand.start(phone, wait=30) is True and hand.process is made[1] and made[1].poll() is None
+        assert not hand.gone()
+        with (tmp_path / "hand.txt").open("ab") as f:  # 홈 화면이 꺼지면 시험이 실패로 끝나고 xcodebuild 만 남는다(12/18 셋째)
+            f.write(b"    t =   512.91s Unable to monitor animations\n" + done)
+        assert hand.gone() and made[1].poll() is None
     finally:
         hand.drop()
-    assert made[1].poll() is not None and hand.process is None
+    assert made[1].poll() is not None and hand.process is None and hand.gone()
 
 
 class Finger:
@@ -541,13 +581,13 @@ def test_tapped_alert_must_open_the_app(tmp_path, monkeypatch, front, how):
 
 
 def test_crash_records_are_kept(tmp_path, monkeypatch):
-    """도는 동안 앱이나 위젯이 꺼졌으면 맥이 적은 기록을 그림 옆에 둔다"""
+    """도는 동안 앱이나 위젯, 홈 화면이 꺼졌으면 맥이 적은 기록을 그림 옆에 둔다"""
     (tmp_path / "reports").mkdir()
     monkeypatch.setattr(ios_tour, "REPORTS", tmp_path / "reports")
     assert ios_tour.crashes(tmp_path, "pro", 0) == []
-    for name in ("App-2026-12-17-212403.ips", "Widgets-2026-12-17-212501.ips", "AppleSpell-2026-12-17-1.ips", "Hand-Runner-2026.ips"):
+    for name in ("App-2026-12-17-212403.ips", "Widgets-2026-12-17-212501.ips", "AppleSpell-2026-12-17-1.ips", "Hand-Runner-2026.ips", "SpringBoard-2026-12-18-072613.ips"):
         (tmp_path / "reports" / name).write_text("기록", encoding="utf-8")
-    assert ios_tour.crashes(tmp_path, "pro", 0) == ["App-2026-12-17-212403.ips", "Widgets-2026-12-17-212501.ips"]
+    assert ios_tour.crashes(tmp_path, "pro", 0) == ["App-2026-12-17-212403.ips", "SpringBoard-2026-12-18-072613.ips", "Widgets-2026-12-17-212501.ips"]
     assert (tmp_path / "pro-App-2026-12-17-212403.ips").exists()
     assert ios_tour.crashes(tmp_path, "se", time.time() + 60) == []  # 앞 폰에서 꺼진 것은 다시 세지 않는다
 
@@ -722,6 +762,7 @@ def test_the_korean_phone_sees_the_system_windows_first(tmp_path, monkeypatch):
     class Ready:
         start = staticmethod(lambda phone: True)
         stop = staticmethod(lambda: None)
+        gone = staticmethod(lambda: False)
 
     class Phone(Still):
         korean = False

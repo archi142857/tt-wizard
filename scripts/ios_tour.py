@@ -32,6 +32,7 @@ PUBLIC = IOS / "App" / "App" / "public"  # npx cap sync ios 가 앱에 넣는 �
 SERVANT = ROOT / "tests" / "ios_tour.js"
 INTEL = sys.platform == "darwin" and platform.machine() == "x86_64"  # 인텔 맥(macos-26-intel). 시뮬레이터의 앱은 그 맥의 것으로 짓는다
 SLOW = 2 if INTEL else 1  # 인텔 맥은 느리다: 쉬는 시간과 기다리는 한도를 이만큼 늘린다(시험 조각의 것도, put)
+BUSY = 60  # 앱이 바쁘면 1~2분 멈췄다가 돌아온다(인텔 맥 12/18 셋째: 학번 고르기 93초). 그 전에 안 된 것으로 치고 앱을 다시 열면 앞 장면에서 해 둔 것까지 잃는다
 ROOM = Path(os.environ.get("TOUR_ROOM") or "/tmp/ttw-tour")  # 일감을 주고받는 폴더
 APP = "com.ttwizard.app"
 GROUP = "group.com.ttwizard.app"
@@ -297,12 +298,13 @@ class Hand:
 
     def __init__(self, room: Path, built: Path, log: Path):
         self.room, self.built, self.log = room, built, log
-        self.number, self.process = 0, None
+        self.number, self.process, self.mark = 0, None, 0  # mark: 이번 손이 기록을 적기 시작한 자리
 
     def start(self, phone: Phone, wait: float = 240) -> bool:
         shutil.rmtree(self.room, ignore_errors=True)
         self.room.mkdir(parents=True)
         self.number = 0
+        self.mark = self.log.stat().st_size if self.log.exists() else 0
         out = self.log.open("ab")
         self.process = subprocess.Popen(["xcodebuild", "-project", str(IOS / "Hand" / "Hand.xcodeproj"), "-scheme", "Hand", "-destination", f"platform=iOS Simulator,id={phone.udid}",
                                          "-derivedDataPath", str(self.built), "-parallel-testing-enabled", "NO", "test-without-building"],
@@ -324,6 +326,14 @@ class Hand:
             except subprocess.TimeoutExpired:
                 self.process.kill()
         self.process = None
+
+    def gone(self) -> bool:
+        """손이 죽었나. 홈 화면(SpringBoard)이 꺼졌다 켜지면 UI 시험이 실패로 끝나는데, xcodebuild 는 그 뒤로도 몇 분 남는다(12/18 셋째, 위젯을 놓을 때)"""
+        if not self.process or self.process.poll() is not None:
+            return True
+        with self.log.open("rb") as f:
+            f.seek(self.mark)
+            return re.search(rb"Test Case '-\[Hand\.HandTests testHand\]' (?:passed|failed)", f.read()) is not None
 
     def do(self, what: str, names: list[str] | None = None, *, patience: float = 60, **more) -> dict:
         if not self.process:
@@ -400,7 +410,7 @@ class Tour:
         self.phone.trouble(self.out / f"{self.phone.short}-{self.count + 1:02d}-stuck-{datetime.now():%H%M%S}")
 
     def js(self, code: str, wait: float = 20):
-        return self.page.ask(code, wait)
+        return self.page.ask(code, max(wait, BUSY))  # 일찍 답하면 바로 돌아온다. 늘린 한도는 앱이 멈췄을 때만 쓴다
 
     def touch(self, sel: str, text: str = "", pause: float = 1.2) -> None:
         """화면 안의 것을 손가락으로 누른다. click 은 스크립트가 누르는 것이라 웹뷰가 사람이 누른 것으로 치지 않는다"""
@@ -1030,8 +1040,8 @@ KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", 
 
 
 def crashes(out: Path, short: str, since: float) -> list[str]:
-    """앱이나 위젯이 꺼졌으면 맥이 적어 둔 기록을 그림 옆에 둔다"""
-    made = [p for p in sorted(REPORTS.glob("*.ips")) if p.stat().st_mtime >= since and re.match(r"(App|Widgets)\b", p.name)]
+    """앱이나 위젯, 홈 화면(SpringBoard)과 위젯을 그리는 시스템(chronod)이 꺼졌으면 맥이 적어 둔 기록을 그림 옆에 둔다(위젯을 놓다 홈 화면이 꺼졌다, 12/18 셋째)"""
+    made = [p for p in sorted(REPORTS.glob("*.ips")) if p.stat().st_mtime >= since and re.match(r"(App|Widgets|SpringBoard|chronod)\b", p.name)]
     for p in made:
         shutil.copyfile(p, out / f"{short}-{p.name}")
     return [p.name for p in made]
@@ -1060,6 +1070,9 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool, first: int = len(INSIDE
             t.say("손: " + ("준비됨" if ready else "안 켜짐(까닭은 hand.txt)"))
             t.calm = True
             for title, scene in outside if ready else ():
+                if t.hand.gone():  # 홈 화면이 꺼졌다 켜지면 손이 죽는다(12/18 셋째). 그대로 두면 남은 장면을 손 없이 돈다
+                    t.hand.drop()
+                    t.say("손이 멈춰서 다시 켬: " + ("준비됨" if t.hand.start(t.phone) else "안 켜짐"))
                 t.scene(title, scene)
             t.calm = False
             t.hand.stop()
@@ -1091,7 +1104,7 @@ def run(built: Path, out: Path) -> int:
     for i, short, name, kind, again in todo:
         page = Page(ROOM / "page" / "job.js")
         hand = Hand(ROOM / "hand", built, out / f"{short}-hand.txt")
-        t = Tour(Phone(short, name, kind, runtime, korean=i == 2), page, hand, out, minutes=(60, 16, 45)[i])
+        t = Tour(Phone(short, name, kind, runtime, korean=i == 2), page, hand, out, minutes=(60, 20, 45)[i])  # 작은 폰은 12/18 셋째에 32분(인텔)으로 키보드를 못 봤다
         t.say(f"==== {name} ({short})" + (" 한국어" if i == 2 else ""))
         seen = visit(t, app, (OUTSIDE, OUTSIDE[:1], KOREAN)[i], cut=i == 0, first=2 if i == 2 else len(INSIDE))  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만. 한국어 폰은 시간표를 만든 다음 화면 밖부터
         opened += seen
