@@ -367,6 +367,8 @@ class Hand:
 
     def said(self) -> bytes:
         """이번 손이 기록에 적은 것"""
+        if not self.log.exists():
+            return b""
         with self.log.open("rb") as f:
             f.seek(self.mark)
             return f.read()
@@ -398,12 +400,18 @@ class Hand:
         fresh.replace(self.room / f"{self.number}.json")
         answer = self.room / f"{self.number}.out.json"
         end = time.monotonic() + patience * SLOW + float(more.get("wait", 5))
+        look = time.monotonic()  # 시험이 끝났나 기록을 볼 때
         while time.monotonic() < end:
             if answer.exists():
                 return json.loads(answer.read_text(encoding="utf-8"))
             if self.process.poll() is not None:
                 self.process = None
                 return {"ok": False, "why": "손이 멈췄다"}
+            if time.monotonic() >= look:  # 시험이 떨어져 끝나도 xcodebuild 는 몇 분 남는다(gone). 그동안 답을 기다리지 않는다(12/19 둘째: 띠를 누르다 손이 죽고, 남은 일마다 2분씩 기다렸다)
+                if self.gone():
+                    self.drop()
+                    return {"ok": False, "why": "손이 멈췄다"}
+                look = time.monotonic() + 2
             time.sleep(0.1)
         return {"ok": False, "why": "손이 답하지 않는다"}
 
@@ -522,6 +530,15 @@ class Tour:
         except Failed:
             self.say("   앱이 " + ("꺼져 있어" if self.phone.gone() else "답하지 않아") + " 다시 엶")
             self.open()
+
+    def mend(self) -> bool:
+        """장면 안에서 손이 죽었으면 다시 켠다(장면 사이에서는 visit 이 켠다). 손이 있으면 참"""
+        if not self.hand.gone():
+            return True
+        self.hand.drop()
+        ready = self.hand.start(self.phone)
+        self.say("      손이 멈춰서 다시 켬: " + ("준비됨" if ready else f"안 켜짐({self.hand.why})"))
+        return ready
 
     def scene(self, title: str, run, cut: bool = False) -> bool:
         if time.monotonic() > self.end:
@@ -804,8 +821,8 @@ BANNER = {"in": "home", "kind": "", "part": True}  # 알림 띠를 찾는 법
 TITLES = [" 출발, ", "NotificationShortLookView"]  # 띠의 이름표는 앱, 때, 제목, 글을 쉼표로 잇는다: 'TT WIZARD, now, 생명과학 1, 10:18 출발, 26동 104호까지 걷기 8분'
 
 
-def catch(t: Tour) -> bool:
-    """홈 화면에서 기다리다가 알림의 띠가 오면 누른다"""
+def catch(t: Tour) -> bool | None:
+    """홈 화면에서 기다리다가 알림의 띠가 오면 누른다. 띠가 왔는데 누르기 전에 올라갔으면 None(알림은 알림 센터에 있다)"""
     due = t.due or datetime.now()
     t.say(f"      알림이 올 때 {due:%H:%M} 무렵, 지금 {datetime.now():%H:%M:%S}")
     end = time.monotonic() + max(20, (due - datetime.now()).total_seconds() + 100)
@@ -815,6 +832,11 @@ def catch(t: Tour) -> bool:
             t.say(f"      알림이 옴 {datetime.now():%H:%M:%S} {seen.get('label')!r} {seen.get('frame')}")
             t.keep(t.hand.room / "banner.png", "banner", "수업 알림")
             return True
+        if seen.get("why") == "사라졌다":
+            t.say(f"      띠가 왔는데 누르기 전에 올라감 {datetime.now():%H:%M:%S}")
+            return None
+        if not t.mend():  # 손이 죽었으면 다시 켜고 마저 기다린다(12/19 둘째에는 띠를 누르다 죽은 손에 남은 시간을 다 썼다)
+            return False
     return False
 
 
@@ -828,6 +850,8 @@ def banner(t: Tour) -> None:
             return landed(t)
         t.shot("banner-missed", "띠를 눌렀는데 앱이 안 열림", look=False)
     for way in ("tap", "point"):  # 손 탓인지 앱 탓인지: 알림 센터에서 이름으로, 그래도 안 되면 그 자리를
+        if not t.mend():
+            raise Failed("손이 멈춰서 알림 센터를 못 봤다")
         t.hand.do("point", **{"in": "home", "at": [200, 2], "to": [200, 700], "seconds": 0.05})
         rest(1.5)
         t.shot(f"center-{way}", "알림 센터", look=False)
@@ -1015,16 +1039,16 @@ def widget_tap(t: Tour) -> None:
     if t.phone.gone():
         press(t)
         cold = bool(t.hand.do("find", ["수강편람"], **{"in": "app", "kind": "", "part": True}, wait=30).get("ok"))  # 과목 시트에만 있는 글
-        rest(1.0)
-        t.shot("widget-cold", "꺼진 앱을 위젯으로 연 뒤", look=False)
-        t.tree("widget-cold", "app")
         t.say("      꺼진 앱에서 그 과목의 시트: " + ("떴다" if cold else "안 보임"))
+        rest(1.0)
+        t.snap("widget-cold", "꺼진 앱을 위젯으로 연 뒤")  # 손이 찍는다. 위젯이 켠 앱이 일어서는 동안 맥의 simctl 은 세 번 다 90초를 넘겼다(12/19 둘째의 두 폰. 손은 그때도 시트를 찾았다)
+        t.tree("widget-cold", "app")
         t.open()
         key, _ = course(t)
         t.js(f"return await TTW_APP.updateWidgets({json.dumps(soon(datetime.now(), key), ensure_ascii=False)});", 40)  # 다시 연 앱은 제 자료를 넘기려 한다. 이것을 넘기면 그 뒤로는 안 넘긴다
     press(t)
     rest(3.5)
-    t.shot("widget-open", "위젯의 수업을 눌러 연 앱", look=False)
+    t.snap("widget-open", "위젯의 수업을 눌러 연 앱")
     landed(t)
     if cold is False:
         raise Failed("켜 둔 앱에서는 되는데, 꺼진 앱을 위젯으로 켜면 그 과목의 시트가 안 뜬다")
@@ -1047,8 +1071,9 @@ def cold(t: Tour) -> None:
     t.phone.leave()
     t.hand.do("home")
     t.say("      앱이 " + ("아직 앞에 있다" if t.front() else "꺼짐"))
-    if not catch(t):
-        raise Failed("앱이 꺼진 동안 알림이 오지 않았다")
+    caught = catch(t)
+    if not caught:
+        raise Failed("앱이 꺼진 동안 " + ("온 알림의 띠가 누르기 전에 올라갔다" if caught is None else "알림이 오지 않았다"))
     sheet = t.hand.do("find", ["수강편람"], **{"in": "app", "kind": "", "part": True}, wait=20)  # 과목 시트에만 있는 글
     rest(1.0)
     t.shot("cold-open", "꺼진 앱을 알림으로 연 뒤", look=False)
