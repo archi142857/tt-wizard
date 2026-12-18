@@ -1,13 +1,18 @@
-# 수강편람을 받을 때인지 한 시간마다 본다 — 백엔드 update222(12/18). 때가 됐으면 sync.yml(sync-coursebook)을 돌린다. 규칙은 scripts/sync_due.py.
-# GitHub 는 예약한 작업을 늦게 돌리거나 빼먹어서 자주 예약하고, 때는 마지막으로 받은 시각(data/sync_state.json)으로 정한다. 때가 아니면 학교 사이트에 가지 않는다.
-# sync.yml 에 예약을 같이 두지 않는 까닭: 때가 아닌 실행이 한 시간마다 '편람 갱신 성공'으로 남아서, 정말 받은 때와 실패를 가린다(관리자 화면의 편람 갱신 줄).
+# 수강편람을 받을 때인지 자주 본다 — 백엔드 update222, update224(12/18). 때가 됐으면 sync.yml(sync-coursebook)을 돌린다. 규칙은 scripts/sync_due.py.
+# GitHub 는 예약한 작업을 늦게 돌리거나 빼먹는다(12/18 아침에는 한 시간마다 둔 예약이 6시 19분에 한 번 돈 뒤로 세 시간 넘게 돌지 않았다).
+# 그래서 15분마다 예약하고, 푸시마다 도는 워크플로가 끝날 때도 본다. 때는 마지막으로 받은 시각(data/sync_state.json)으로 정한다. 때가 아니면 학교 사이트에 가지 않는다.
+# sync.yml 에 예약을 같이 두지 않는 까닭: 때가 아닌 실행이 자꾸 '편람 갱신 성공'으로 남아서, 정말 받은 때와 실패를 가린다(관리자 화면의 편람 갱신 줄).
 # 받지 못하면 여섯 시간 뒤에 다시 하고, 주기의 세 배가 지나도록 못 받으면 하루에 한 번 실패로 끝난다(예약한 작업의 실패는 GitHub 가 메일로 알린다).
 
 name: sync-due
 
 on:
   schedule:
-    - cron: "17 * * * *"   # 분을 0이 아닌 값으로 두면 혼잡 시간대를 피한다
+    - cron: "7,22,37,52 * * * *"   # 15분마다. 분을 0이 아닌 값으로 두면 혼잡 시간대를 피한다
+  # 예약이 빠지는 동안에도 다른 작업이 끝나면 본다. 무엇이 깨웠든 main 의 두 파일만 읽고 실행 목록만 본다
+  workflow_run:
+    workflows: [pages, app, firebase, ios-tour, cleanup-signups]
+    types: [completed]
   workflow_dispatch: {}
 
 permissions:

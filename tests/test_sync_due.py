@@ -1,4 +1,4 @@
-"""편람을 받을 때인지 한 시간마다 보기(scripts/sync_due.py, sync-due·sync·pages 워크플로. 백엔드 update222)"""
+"""편람을 받을 때인지 자주 보기(scripts/sync_due.py, sync-due, sync, pages 워크플로. 백엔드 update222, update224)"""
 import json
 import random
 import re
@@ -133,15 +133,20 @@ def test_sync_looks_once_more(tmp_path, monkeypatch, capsys):
 
 
 def test_workflows():
-    """한 시간마다 도는 것은 때만 보는 작업이고, 편람 갱신은 받을 때만 돈다. 자료가 바뀌었을 때만 웹을 다시 올린다"""
+    """자주 도는 것은 때만 보는 작업이고, 편람 갱신은 받을 때만 돈다. 자료가 바뀌었을 때만 웹을 다시 올린다"""
     due, work, pages = ((FLOWS / f"{n}.yml").read_text(encoding="utf-8") for n in ("sync-due", "sync", "pages"))
-    assert '    - cron: "17 * * * *"' in due and "permissions:\n  contents: read\n  actions: write" in due
+    assert '    - cron: "7,22,37,52 * * * *"' in due and "permissions:\n  contents: read\n  actions: write" in due
     assert "pip install" not in due and "gh workflow run sync.yml --ref main" in due and "if: steps.due.outputs.go == 'true'" in due
     for path in re.findall(r"^            (\S+)$", due.split("sparse-checkout: |\n")[1].split("sparse-checkout-cone-mode")[0], re.M):
         assert (ROOT / path).exists(), path
     heads = {p.name: p.read_text(encoding="utf-8").split("\njobs:\n")[0] for p in FLOWS.glob("*.yml")}
     assert [n for n, head in heads.items() if "schedule:" in head and "sync" in n] == ["sync-due.yml"]
     assert "workflow_run" not in pages and "  workflow_dispatch: {}" in heads["pages.yml"] and "  workflow_dispatch: {}" in heads["sync.yml"]
+    # 예약이 빠질 때 받치는 것: 다른 작업이 끝날 때도 본다. 남의 끌어오기 요청(pull_request)으로 도는 것은 두지 않는다(이 작업은 Actions 를 돌릴 수 있다)
+    named = {re.search(r"^name: (.+)$", p.read_text(encoding="utf-8"), re.M).group(1): p.name for p in FLOWS.glob("*.yml")}
+    after = re.search(r"\n  workflow_run:\n    workflows: \[(.+)\]\n    types: \[completed\]\n", heads["sync-due.yml"]).group(1).split(", ")
+    assert {"pages", "app", "firebase"} <= set(after) and all(n in named and "pull_request" not in heads[named[n]] for n in after), after
+    assert "          ref: main\n" in due  # 무엇이 깨웠든 main 의 것만 읽는다
     assert "concurrency:\n  group: sync-coursebook\n  cancel-in-progress: false\n" in heads["sync.yml"]
     fetch, web = re.split(r"^  (?:sync|web):\n", work.split("\njobs:\n")[1], flags=re.M)[1:]
     # 꾸러미를 깔고 돌리는 작업에는 다른 작업을 돌릴 권한이 없다

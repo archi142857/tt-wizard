@@ -1,6 +1,6 @@
 """수강편람 갱신 스크립트 (SNUTT의 sugangSnuMigrationJob에 해당).
 
-얼마나 자주 받나: 평소 12시간, 새 학기와 수강신청 때 6시간(scripts/sync_due.py). GitHub Actions 는 그 규칙으로 한 시간마다 때만 보고(sync-due), 때가 됐을 때 이 스크립트를 부른다(sync).
+얼마나 자주 받나: 평소 12시간, 새 학기와 수강신청 때 6시간(scripts/sync_due.py). GitHub Actions 는 그 규칙으로 15분마다 때만 보고(sync-due), 때가 됐을 때 이 스크립트를 부른다(sync).
 
 실행할 때마다 하는 일
 1. 현재 학기 확인 → 바뀌었으면 detected_at 갱신

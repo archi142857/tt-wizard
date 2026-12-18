@@ -1,5 +1,5 @@
 # 수강편람 자동 갱신 (SNUTT의 CronJob에 해당).
-# 예약은 없다: sync-due.yml 이 한 시간마다 때를 보고 받을 때가 됐으면 이것을 돌린다(규칙은 scripts/sync_due.py, 평소 12시간, 새 학기와 수강신청 때 6시간).
+# 예약은 없다: sync-due.yml 이 15분마다(다른 작업이 끝날 때도) 때를 보고 받을 때가 됐으면 이것을 돌린다(규칙은 scripts/sync_due.py, 평소 12시간, 새 학기와 수강신청 때 6시간).
 # 손으로 돌려도 된다(Run workflow). 아직 때가 아니면 첫 화면만 보고 받지 않는다.
 # 켜는 법: 레포 Settings → Actions → "Allow all actions", 그리고 Settings → Actions → General →
 #          Workflow permissions 를 "Read and write" 로. 끄려면 sync-due 워크플로를 Disable.
