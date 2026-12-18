@@ -913,7 +913,7 @@ def test_tapping_a_class_on_the_widget_opens_it(tmp_path, monkeypatch):
         monkeypatch.setattr(tour, "name", lambda name=name: name)
         monkeypatch.setattr(tour, "alive", lambda: None)
         assert tour.scene("위젯 누르기", ios_tour.widget_tap) is ok
-    assert asked[1] == ("tap", [ios_tour.LESSON], "button", True)
+    assert [a[0] for a in asked[:2]] == ["home", "home"] and asked[2] == ("tap", [ios_tour.LESSON], "button", True)  # 앱에서 나오면 둘째 쪽이 보여서 홈을 한 번 더 누른다(12/19 셋째)
     monkeypatch.setattr(Hand, "ok", False)
     with pytest.raises(ios_tour.Failed, match="찾지 못했다"):
         ios_tour.widget_tap(tour)
@@ -945,7 +945,7 @@ def test_a_closed_app_opened_by_the_widget_must_show_the_course(tmp_path, monkey
         return ["k-1", "생명과학 1"] if "data-item" in code else "생명과학 1"
     monkeypatch.setattr(tour, "js", js)
     assert tour.scene("위젯 누르기", ios_tour.widget_tap)
-    assert done == ["home", ios_tour.LESSON, "find", "shot", "tree", "home", ios_tour.LESSON, "shot"] and opened == [1]  # 그림은 손이 찍는다(12/19 둘째: 맥의 simctl 이 90초를 넘겼다)
+    assert done == ["home", "home", ios_tour.LESSON, "find", "shot", "tree", "home", "home", ios_tour.LESSON, "shot"] and opened == [1]  # 그림은 손이 찍는다(12/19 둘째: 맥의 simctl 이 90초를 넘겼다)
     assert tour.lines.index("      꺼진 앱에서 그 과목의 시트: 떴다") < next(i for i, line in enumerate(tour.lines) if line.endswith("widget-cold.png  꺼진 앱을 위젯으로 연 뒤"))
     assert '"k": "k-1"' in next(code for code in sent if "updateWidgets" in code)  # 다시 넘긴 지어낸 수업에 그 과목의 열쇠
     assert [p.name.split("-", 2)[2][:-4] for p in sorted((tmp_path / "out").glob("*.png"))] == ["widget-cold", "widget-open"]

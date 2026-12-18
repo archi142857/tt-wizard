@@ -1055,9 +1055,10 @@ def widget_tap(t: Tour) -> None:
 
 
 def press(t: Tour) -> None:
-    """홈 화면 첫 쪽에서 위젯의 그 수업 칸을 누른다"""
-    t.hand.do("home")
-    rest(1.5)
+    """홈 화면 첫 쪽에서 위젯의 그 수업 칸을 누른다. 앱에서 홈으로 나오면 앱 아이콘이 있는 둘째 쪽이 보여서(12/19 셋째의 두 폰) 한 번 더 눌러 첫 쪽으로 간다"""
+    for _ in range(2):
+        t.hand.do("home")
+        rest(1.5)
     if not t.tap([LESSON], wait=10, part=True).get("ok"):
         raise Failed("놓은 위젯에서 그 수업을 찾지 못했다")
 
