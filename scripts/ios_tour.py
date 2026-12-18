@@ -432,6 +432,7 @@ class Tour:
         self.calm = False  # 손이 누르는 동안 눈 내리는 것을 멈춘다: 끝나지 않는 애니메이션이 있으면 UI 시험이 누를 때마다 멎기를 한참 기다린다
         self.end = time.monotonic() + minutes * 60 * SLOW
         self.launched = self.due = None  # 앱을 연 때, 걸어 둔 알림이 올 때
+        self.armed = None  # 지어낸 수업을 넘긴 앱을 연 때(launched). 앱을 다시 열면 앱이 제 자료를 위젯에 넘겨서 달라진다
         out.mkdir(parents=True, exist_ok=True)
 
     def say(self, text: str) -> None:
@@ -729,8 +730,8 @@ def soon(now: datetime, key: str = "") -> dict:
     def lesson(name: str, place: str, building: str, start: int, long: int, color: int, walk: int, origin: str, tree: str) -> dict:
         return {"name": name, "place": place, "start": start, "end": start + long, "color": color, "cls": "req", "k": f"tour-{color}", "b": building, "walk": walk, "from": origin, "tree": tree}
 
-    first = minute + 11
-    today = [lesson("생명과학 1", "26동 104호", "26", first, 50, 1, 8, "home", "star")]
+    first = min(minute + 11, 24 * 60 - 5)  # 앱은 자정을 넘는 수업을 버린다(WidgetData.Lesson 은 24:00 까지). 12/19 첫째는 23시 15분에 걸어서 수업이 위젯과 알림에서 빠졌다
+    today = [lesson("생명과학 1", "26동 104호", "26", first, min(50, 24 * 60 - first), 1, 8, "home", "star")]
     if key:
         today[0]["k"] = key
     if first + 160 < 24 * 60:
@@ -752,10 +753,27 @@ def course(t: Tour) -> tuple[str, str]:
 def arm(t: Tour) -> None:
     """곧 시작하는 수업의 알림을 건다. 수업은 지어낸 것이지만 열쇠는 시간표에 든 과목의 것이라, 누르면 그 과목의 시트가 열려야 한다"""
     key, title = course(t)
+    now = datetime.now()
+    if now.hour * 60 + now.minute + 11 > 24 * 60 - 5:  # 11분 뒤의 수업을 오늘 안에 둘 수 없다(soon). 자정이 지나기를 기다린다
+        left = (24 * 60 - now.hour * 60 - now.minute) * 60 - now.second + 10
+        t.say(f"      자정이 지나기를 {left}초 기다림")
+        time.sleep(left)
     t.due = datetime.now() + timedelta(minutes=3)  # 수업 11분 뒤, 걷기 8분: 출발할 때는 3분 뒤다
     data = soon(datetime.now(), key)
     t.say(f"      누르면 열릴 과목: {title or '없음'}({key})")
     t.say("      건 값 " + json.dumps(t.js(f"const ok = await TTW_APP.updateWidgets({json.dumps(data, ensure_ascii=False)}); const s = await TTW_APP.notify.set({{ classOn: true, lead: 0, bookOn: true }}); return [ok, s];", 40), ensure_ascii=False))
+    t.armed = t.launched
+
+
+def refill(t: Tour) -> None:
+    """알림 걸기 뒤에 앱을 다시 열었으면(앞 장면이 안 돼서) 앱이 제 시간표를 위젯에 넘겼다. 지어낸 수업을 다시 넘겨 위젯 누르기가 그 수업을 찾게 한다(12/19 첫째의 17 Pro 와 큰 폰).
+    수업 알림은 끈다: 위젯을 놓는 사이에 띠가 오면 손이 누를 것을 가린다. 꺼진 앱을 알림으로 열기가 다시 건다"""
+    if t.armed is not None and t.armed == t.launched:
+        return
+    key, _ = course(t)
+    data = json.dumps(soon(datetime.now(), key), ensure_ascii=False)
+    t.say("      다시 연 앱이라 지어낸 수업을 다시 넘김 " + json.dumps(t.js(f"const s = await TTW_APP.notify.set({{ classOn: false }}); const ok = await TTW_APP.updateWidgets({data}); return [ok, s && s.classOn];", 40)))
+    t.armed = t.launched
 
 
 def landed(t: Tour) -> None:
@@ -783,7 +801,7 @@ def alerts(t: Tour) -> None:
 
 
 BANNER = {"in": "home", "kind": "", "part": True}  # 알림 띠를 찾는 법
-TITLES = [" 출발, ", "NotificationShortLookView"]  # 제목 '10:18 출발, 10:30 생명과학 1'
+TITLES = [" 출발, ", "NotificationShortLookView"]  # 띠의 이름표는 앱, 때, 제목, 글을 쉼표로 잇는다: 'TT WIZARD, now, 생명과학 1, 10:18 출발, 26동 104호까지 걷기 8분'
 
 
 def catch(t: Tour) -> bool:
@@ -919,6 +937,7 @@ def gallery(t: Tour, spot: list[float], first: bool) -> None:
 def widgets(t: Tour) -> None:
     """홈 화면에 위젯을 놓아 본다: 위젯 고르는 화면의 여섯 장을 보고, 넷을 하나씩 놓는다. 인텔 맥에서는 손으로 놓으면 홈 화면이 꺼져서 배치 파일에 적는다(lay)"""
     t.hand.do("front")
+    refill(t)
     size = t.js("return [innerWidth, innerHeight];")
     for _ in range(2):
         t.hand.do("home")
@@ -926,7 +945,13 @@ def widgets(t: Tour) -> None:
     t.shot("home", "홈 화면", look=False)
     spot = [size[0] / 2, size[1] * 0.72]
     for n, (slug, page) in enumerate(PLACED):
-        gallery(t, spot, n == 0)
+        try:
+            gallery(t, spot, n == 0)
+        except Failed as e:
+            if not INTEL:
+                raise
+            t.say(f"   위젯 고르는 화면을 못 봄({e}): 배치 파일에는 적는다")  # 인텔 맥의 큰 폰에서 고르는 화면을 찍다가 손이 멎었다(12/19 첫째)
+            break
         if n == 0:
             for k, name in enumerate(GALLERY):
                 t.snap(f"pick-{name}", f"위젯 고르기 {k + 1}/{len(GALLERY)}")
@@ -952,6 +977,8 @@ def widgets(t: Tour) -> None:
     else:
         t.tap(["Done", "완료"], wait=4)
     rest(2.5)
+    t.hand.do("home")  # 다시 켠 폰은 홈 화면의 둘째 쪽에서 열리기도 한다(12/19 첫째의 widget-home 은 둘째 쪽, 다음 쪽은 앱 보관함이었다)
+    rest(1.5)
     t.shot("widget-home", "홈 화면에 놓은 위젯", look=False)
     t.tree("widget-home")
     t.hand.do("swipe", text="left", **{"in": "home"})
@@ -1130,9 +1157,9 @@ def turned(t: Tour) -> None:
 
 
 def offline(t: Tour) -> None:
-    """우리 사이트에 닿지 않을 때 켜기: 받아 둔 지도와 편람으로 되나"""
-    hosts(True)
+    """우리 사이트에 닿지 않을 때 켜기: 받아 둔 지도와 편람으로 되나. 막다가 끊겨도 막은 줄은 지운다"""
     try:
+        hosts(True)
         t.open()
         t.until("T.name() === 'view-mine'", 30, "내 시간표")
         rest(2)
@@ -1149,8 +1176,8 @@ def fresh_offline(t: Tour, app: Path) -> None:
     """새로 깔고 처음 켤 때 인터넷이 없으면: 앱은 열리고 지도 바탕만 나중에 온다"""
     t.phone.leave()
     t.phone.tool("uninstall", APP)
-    hosts(True)
     try:
+        hosts(True)
         t.phone.install(app)
         t.open()
         t.until("T.name() === 'view-tour'", 30, "처음 안내")
@@ -1171,7 +1198,7 @@ def hosts(block: bool) -> None:
         raise Failed("실행기에서만 막는다")
     rule = f"127.0.0.1 {SITE} # ttw-tour"
     edit = f"echo '{rule}' >> /etc/hosts" if block else "sed -i '' '/# ttw-tour/d' /etc/hosts"
-    subprocess.run(["sudo", "sh", "-c", f"{edit}; dscacheutil -flushcache; killall -HUP mDNSResponder"], check=False, timeout=30)
+    subprocess.run(["sudo", "sh", "-c", f"{edit}; dscacheutil -flushcache; killall -HUP mDNSResponder"], check=False, timeout=30 * SLOW)  # 인텔 맥에서 30초를 넘긴 때가 있었다(12/19 첫째)
     rest(1.5)
 
 

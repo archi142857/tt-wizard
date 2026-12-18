@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -171,6 +171,9 @@ def test_made_up_widget_data():
         for day in term["days"]:
             assert all(0 <= x["start"] < x["end"] < 24 * 60 for x in day) and [x["start"] for x in day] == sorted(x["start"] for x in day)
     assert len(ios_tour.soon(datetime(2026, 12, 18, 22, 50))["terms"][0]["days"][4]) == 1  # 자정을 넘는 수업은 만들지 않는다
+    for now in (datetime(2026, 12, 18, 23, 15), datetime(2026, 12, 18, 23, 58)):  # 앱은 24:00 을 넘는 수업을 버린다(WidgetData.Lesson, 12/19 첫째는 23시 15분에 걸었다)
+        [late] = ios_tour.soon(now)["terms"][0]["days"][4]
+        assert 0 <= late["start"] < late["end"] <= 24 * 60
     now = datetime(2026, 12, 18, 10, 0)
     today, other = (ios_tour.soon(now, key)["terms"][0]["days"][4] for key in ("F11.101-001", ""))
     assert today[0]["k"] == "F11.101-001" and today[1:] == other[1:]  # 첫 수업만 시간표에 든 과목의 열쇠다: 누르면 그 시트가 열려야 한다
@@ -617,8 +620,61 @@ class Finger:
         if what in ("tap", "find"):
             if "shot" in more:
                 (self.room / more["shot"]).write_bytes(b"png")
-            return {"ok": self.banner, "label": "TT WIZARD, 10:18 출발, 10:30 생명과학 1", "frame": [8, 60, 386, 66]}
+            return {"ok": self.banner, "label": "TT WIZARD, now, 생명과학 1, 10:18 출발, 26동 104호까지 걷기 8분", "frame": [8, 60, 386, 66]}
         return {"ok": True}
+
+
+class Clock(datetime):
+    """정해 둔 때를 내는 시계. 잠들면 그만큼 간다"""
+    at = datetime(2026, 12, 18, 23, 50, 30)
+    slept: list = []
+
+    @classmethod
+    def now(cls, tz=None):
+        return Clock.at
+
+    @staticmethod
+    def sleep(seconds: float) -> None:
+        Clock.slept.append(seconds)
+        Clock.at += timedelta(seconds=seconds)
+
+
+def test_alerts_wait_for_midnight(tmp_path, monkeypatch):
+    """11분 뒤의 수업이 자정을 넘으면 앱이 버린다(12/19 첫째: 23시 15분에 걸어 알림이 안 왔다). 그때는 자정이 지나기를 기다렸다가 건다"""
+    monkeypatch.setattr(ios_tour, "datetime", Clock)
+    monkeypatch.setattr(ios_tour.time, "sleep", Clock.sleep)
+    tour = ios_tour.Tour(Still(), None, None, tmp_path / "out")
+    sent = []
+    monkeypatch.setattr(tour, "tab", lambda name: None)
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: sent.append(code) or (["k-1", "생명과학 1"] if "data-item" in code else [True, {}]))
+    for at, slept, due in ((datetime(2026, 12, 18, 23, 15, 51), [], datetime(2026, 12, 18, 23, 18, 51)),
+                           (datetime(2026, 12, 18, 23, 50, 30), [580], datetime(2026, 12, 19, 0, 3, 10))):
+        Clock.at, Clock.slept, tour.launched = at, [], at.timestamp()
+        ios_tour.arm(tour)
+        assert Clock.slept == slept and tour.due == due and tour.armed == tour.launched
+        data = json.loads(re.search(r"updateWidgets\((.*?)\); const s", sent[-1]).group(1))
+        first = data["terms"][0]["days"][due.weekday()][0]
+        assert first["start"] - first["walk"] == due.hour * 60 + due.minute and first["end"] <= 24 * 60 and first["k"] == "k-1"
+
+
+def test_widget_data_is_sent_again_after_the_app_reopened(tmp_path, monkeypatch):
+    """알림 걸기 뒤에 앱을 다시 열면 앱이 제 시간표를 위젯에 넘긴다(12/19 첫째). 위젯을 놓기 전에 지어낸 수업을 다시 넘기고, 띠가 손을 가리지 않게 수업 알림은 끈다"""
+    tour = ios_tour.Tour(Still(), None, None, tmp_path / "out")
+    sent = []
+    monkeypatch.setattr(tour, "tab", lambda name: None)
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: sent.append(code) or (["k-1", "생명과학 1"] if "data-item" in code else [True, False]))
+    tour.launched = tour.armed = 5.0
+    ios_tour.refill(tour)
+    assert sent == []  # 건 뒤로 그대로인 앱
+    for launched, armed in ((9.0, 5.0), (3.0, None)):  # 다시 연 앱, 걸지 못한 앱
+        tour.launched, tour.armed = launched, armed
+        sent.clear()
+        ios_tour.refill(tour)
+        code = sent[-1]
+        assert code.index("classOn: false") < code.index("updateWidgets") and '"k": "k-1"' in code and tour.armed == launched
+    sent.clear()
+    ios_tour.refill(tour)
+    assert sent == []
 
 
 @pytest.mark.parametrize("front, how", [([True], None), ([False, True, True], "tap"), ([False, False, False, True, True], "point"), ([False] * 5, "")])
@@ -877,6 +933,8 @@ def test_intel_writes_the_widgets_instead_of_placing_them(tmp_path, monkeypatch)
         def do(self, what, names=None, **more):
             if what == "home":
                 self.at = "home"
+            if "start" in steps:
+                steps.append(what)
             return super().do(what, names, **more)
 
         def stop(self):
@@ -894,10 +952,25 @@ def test_intel_writes_the_widgets_instead_of_placing_them(tmp_path, monkeypatch)
     tour = ios_tour.Tour(Phone(), None, home, tmp_path / "out")
     monkeypatch.setattr(tour, "js", lambda code, wait=20: [402, 874])
     ios_tour.widgets(tour)
-    assert steps == ["stop", "lay", "start"] and home.widgets == []
+    assert steps[:4] == ["stop", "lay", "start", "home"] and home.widgets == []  # 다시 켠 폰이 둘째 쪽에서 열려도 첫 쪽을 찍는다(12/19 첫째)
     names = [p.name.split("-", 2)[2][:-4] for p in sorted((tmp_path / "out").glob("*.png"))]
     assert names == ["home", "gallery", "gallery-search", *(f"pick-{n}" for n in ios_tour.GALLERY), "widget-home", "widget-home-2", "widget-home-2-dark", "widget-home-dark"]
     assert "      적음" in tour.lines and tour.lines[-1] == "      남음"
+
+    def stuck(t, spot, first):  # 큰 폰에서 고르는 화면을 찍다가 손이 멎었다(12/19 첫째)
+        raise ios_tour.Failed("위젯 목록에 우리 앱이 없다")
+    monkeypatch.setattr(ios_tour, "gallery", stuck)
+    steps.clear()
+    tour = ios_tour.Tour(Phone(), None, Hand(tmp_path), tmp_path / "stuck")
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: [402, 874])
+    ios_tour.widgets(tour)
+    assert steps[:3] == ["stop", "lay", "start"] and "   위젯 고르는 화면을 못 봄(위젯 목록에 우리 앱이 없다): 배치 파일에는 적는다" in tour.lines
+    assert [p.name.split("-", 2)[2][:-4] for p in sorted((tmp_path / "stuck").glob("*.png"))] == ["home", "widget-home", "widget-home-2", "widget-home-2-dark", "widget-home-dark"]
+    monkeypatch.setattr(ios_tour, "INTEL", False)  # 손으로 놓는 맥에서는 고르는 화면 없이 놓을 수 없다
+    tour = ios_tour.Tour(Phone(), None, Hand(tmp_path), tmp_path / "apple")
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: [402, 874])
+    with pytest.raises(ios_tour.Failed, match="우리 앱이 없다"):
+        ios_tour.widgets(tour)
 
 
 def test_swiping_back_is_tried_on_a_screen_opened_by_a_finger(tmp_path, monkeypatch):
