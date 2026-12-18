@@ -336,24 +336,40 @@ class Hand:
 
     def __init__(self, room: Path, built: Path, log: Path):
         self.room, self.built, self.log = room, built, log
-        self.number, self.process, self.mark = 0, None, 0  # mark: 이번 손이 기록을 적기 시작한 자리
+        self.number, self.process, self.mark, self.why = 0, None, 0, ""  # mark: 이번 손이 기록을 적기 시작한 자리, why: 안 켜진 까닭
 
-    def start(self, phone: Phone, wait: float = 240) -> bool:
+    def start(self, phone: Phone, wait: float = 240, stall: float = 90) -> bool:
+        """손을 켠다. 안 켜지면 까닭을 why 에 둔다. 손 앱이 'Running tests...' 를 찍고 시험이 시작되기까지는 길어야 74초였는데(12/17~18 둘러보기 열한 번),
+        거기서 멈춘 손은 8분을 기다려도 그대로였다(12/18 일곱째 두 폰). 그래서 stall 초가 지나면 그만두고, 폰을 껐다 켜서 다시 하게 한다(visit)"""
         shutil.rmtree(self.room, ignore_errors=True)
         self.room.mkdir(parents=True)
-        self.number = 0
+        self.number, self.why = 0, ""
         self.mark = self.log.stat().st_size if self.log.exists() else 0
-        out = self.log.open("ab")
-        self.process = subprocess.Popen(["xcodebuild", "-project", str(IOS / "Hand" / "Hand.xcodeproj"), "-scheme", "Hand", "-destination", f"platform=iOS Simulator,id={phone.udid}",
-                                         "-derivedDataPath", str(self.built), "-parallel-testing-enabled", "NO", "test-without-building"],
-                                        stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env={**os.environ, "TEST_RUNNER_HAND": str(self.room)})
-        end = time.monotonic() + wait * SLOW
+        with self.log.open("ab") as out:  # 맥이 바쁘면 xcodebuild 가 시뮬레이터를 30초(기본) 안에 못 찾고 끝난다(다섯째와 일곱째, 목록에 자리표시 기기만 있다)
+            self.process = subprocess.Popen(["xcodebuild", "-project", str(IOS / "Hand" / "Hand.xcodeproj"), "-scheme", "Hand", "-destination", f"platform=iOS Simulator,id={phone.udid}",
+                                             "-destination-timeout", str(60 * SLOW), "-derivedDataPath", str(self.built), "-parallel-testing-enabled", "NO", "test-without-building"],
+                                            stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env={**os.environ, "TEST_RUNNER_HAND": str(self.room)})
+        end, began = time.monotonic() + wait * SLOW, None
         while time.monotonic() < end and self.process.poll() is None:
             if (self.room / "ready.json").exists():
                 return True
+            if began is None and b"Running tests..." in self.said():
+                began = time.monotonic()
+            if began is not None and time.monotonic() > began + stall * SLOW:
+                break
             time.sleep(0.5)
+        if self.process.poll() is not None:
+            self.why = "시뮬레이터를 못 찾음" if b"Unable to find a device" in self.said() else "xcodebuild 가 끝남"
+        else:
+            self.why = "손 앱이 뜬 뒤 멈춤" if began is not None else "손 앱이 뜨지 않음"
         self.drop()
         return False
+
+    def said(self) -> bytes:
+        """이번 손이 기록에 적은 것"""
+        with self.log.open("rb") as f:
+            f.seek(self.mark)
+            return f.read()
 
     def drop(self) -> None:
         """답이 없는 손을 치운다(그대로 두면 다음에 켜는 손과 겹친다)"""
@@ -369,9 +385,7 @@ class Hand:
         """손이 죽었나. 홈 화면(SpringBoard)이 꺼졌다 켜지면 UI 시험이 실패로 끝나는데, xcodebuild 는 그 뒤로도 몇 분 남는다(12/18 셋째, 위젯을 놓을 때)"""
         if not self.process or self.process.poll() is not None:
             return True
-        with self.log.open("rb") as f:
-            f.seek(self.mark)
-            return re.search(rb"Test Case '-\[Hand\.HandTests testHand\]' (?:passed|failed)", f.read()) is not None
+        return re.search(rb"Test Case '-\[Hand\.HandTests testHand\]' (?:passed|failed)", self.said()) is not None
 
     def do(self, what: str, names: list[str] | None = None, *, patience: float = 60, **more) -> dict:
         if not self.process:
@@ -963,7 +977,7 @@ def lay(t: Tour) -> None:
         rest(1.0)
     t.hand.stop()
     t.say("      " + t.phone.lay_widgets(t.out))
-    t.say("      손: " + ("준비됨" if t.hand.start(t.phone) else "안 켜짐"))
+    t.say("      손: " + ("준비됨" if t.hand.start(t.phone) else f"안 켜짐({t.hand.why})"))
     rest(5.0)  # 위젯이 그려지기를
 
 
@@ -1190,17 +1204,19 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool, first: int = len(INSIDE
             t.scene(title, scene)
         if outside:
             ready = t.hand.start(t.phone)
-            if not ready:  # 맥이 바쁘면 손이 켜지다 죽는다(12/17 셋째). 폰을 껐다 켜고 한 번 더
-                t.say("손이 켜지지 않아 폰을 껐다 켬")
+            for _ in range(2):  # 맥이 바쁘면 손이 켜지다 죽는다(12/17 셋째). 폰을 껐다 켜고 다시. 12/18 일곱째에는 두 폰이 두 번째도 안 켜졌다
+                if ready:
+                    break
+                t.say(f"손이 켜지지 않아({t.hand.why}) 폰을 껐다 켬")
                 t.phone.again()
                 t.open(120)
                 ready = t.hand.start(t.phone)
-            t.say("손: " + ("준비됨" if ready else "안 켜짐(까닭은 hand.txt)"))
+            t.say("손: " + ("준비됨" if ready else f"안 켜짐({t.hand.why}. 기록은 hand.txt)"))
             t.calm = True
             for title, scene in outside if ready else ():
                 if t.hand.gone():  # 홈 화면이 꺼졌다 켜지면 손이 죽는다(12/18 셋째). 그대로 두면 남은 장면을 손 없이 돈다
                     t.hand.drop()
-                    t.say("손이 멈춰서 다시 켬: " + ("준비됨" if t.hand.start(t.phone) else "안 켜짐"))
+                    t.say("손이 멈춰서 다시 켬: " + ("준비됨" if t.hand.start(t.phone) else f"안 켜짐({t.hand.why})"))
                 t.scene(title, scene)
             t.calm = False
             t.hand.stop()

@@ -418,7 +418,7 @@ class Sleepy:
     """starts 의 차례대로 켜지거나 안 켜지는 가짜 손"""
 
     def __init__(self, calls: list, starts: list[bool]):
-        self.calls, self.starts, self.dead = calls, starts, False
+        self.calls, self.starts, self.dead, self.why = calls, starts, False, "손 앱이 뜬 뒤 멈춤"
 
     def start(self, phone) -> bool:
         self.calls.append("hand")
@@ -435,10 +435,14 @@ class Sleepy:
         self.calls.append("stop")
 
 
-@pytest.mark.parametrize("starts, seen, said", [([True], ["hand", "밖"], "손: 준비됨"), ([False, True], ["hand", "again", "open", "hand", "밖"], "손: 준비됨"),
-                                                ([False, False], ["hand", "again", "open", "hand"], "손: 안 켜짐(까닭은 hand.txt)")])
+AGAIN = ["again", "open", "hand"]
+
+
+@pytest.mark.parametrize("starts, seen, said", [([True], ["hand", "밖"], "손: 준비됨"), ([False, True], ["hand", *AGAIN, "밖"], "손: 준비됨"),
+                                                ([False, False, True], ["hand", *AGAIN, *AGAIN, "밖"], "손: 준비됨"),
+                                                ([False] * 3, ["hand", *AGAIN, *AGAIN], "손: 안 켜짐(손 앱이 뜬 뒤 멈춤. 기록은 hand.txt)")])
 def test_a_hand_that_did_not_wake_is_started_again(tmp_path, monkeypatch, starts, seen, said):
-    """손이 켜지지 않으면 폰을 껐다 켜고 앱을 다시 연 다음 한 번 더 켠다"""
+    """손이 켜지지 않으면 폰을 껐다 켜고 앱을 다시 연 다음 다시 켠다. 12/18 일곱째에 두 폰이 두 번째도 안 켜져서 두 번까지 한다"""
     calls = []
     tour = ios_tour.Tour(Walker(calls), None, Sleepy(calls, list(starts)), tmp_path / "out")
     monkeypatch.setattr(ios_tour, "INSIDE", ())
@@ -447,6 +451,7 @@ def test_a_hand_that_did_not_wake_is_started_again(tmp_path, monkeypatch, starts
     monkeypatch.setattr(tour, "scene", lambda title, run, cut=False: calls.append(title))
     assert ios_tour.visit(tour, tmp_path, (("밖", None),), cut=False) is True
     assert calls == ["boot", "install", "open", *seen, "stop", "stop", "close"] and said in tour.lines
+    assert tour.lines.count("손이 켜지지 않아(손 앱이 뜬 뒤 멈춤) 폰을 껐다 켬") == starts.count(False) - (not starts[-1])
 
 
 def test_a_hand_that_died_is_started_again_before_the_next_scene(tmp_path, monkeypatch):
@@ -576,6 +581,27 @@ def test_a_hand_without_an_answer_is_put_away(tmp_path, monkeypatch):
     finally:
         hand.drop()
     assert made[1].poll() is not None and hand.process is None and hand.gone()
+
+
+@pytest.mark.parametrize("says, stays, why", [("Hand-Runner[1:2] [Default] Running tests...", True, "손 앱이 뜬 뒤 멈춤"), ("", True, "손 앱이 뜨지 않음"),
+                                              ("xcodebuild: error: Unable to find a device matching the provided destination specifier:", False, "시뮬레이터를 못 찾음"),
+                                              ("** BUILD FAILED **", False, "xcodebuild 가 끝남")])
+def test_a_hand_that_stalls_is_given_up_early(tmp_path, monkeypatch, says, stays, why):
+    """손 앱이 뜬 뒤 시험이 시작되지 않으면 끝까지 기다리지 않는다(12/18 일곱째: 8분 동안 그대로). 안 켜진 까닭을 남기고, 시뮬레이터를 찾는 한도는 30초(기본)보다 늘린다"""
+    script = tmp_path / "hand.py"
+    script.write_text(f"import time\nprint({says!r}, flush=True)\ntime.sleep(60 if {stays} else 0)\n", encoding="utf-8")
+    real, made = subprocess.Popen, []
+
+    def popen(args, **more):
+        assert args[args.index("-destination-timeout") + 1] == str(60 * ios_tour.SLOW)
+        made.append(real([sys.executable, str(script)], stdout=more["stdout"], stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL))
+        return made[-1]
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", popen)
+    hand, phone = ios_tour.Hand(tmp_path / "room", tmp_path, tmp_path / "hand.txt"), Still()
+    phone.udid = "X"
+    began = time.monotonic()
+    assert hand.start(phone, wait=20 if says else 2, stall=1) is False and hand.why == why
+    assert hand.process is None and made[0].poll() is not None and time.monotonic() - began < 15
 
 
 class Finger:
