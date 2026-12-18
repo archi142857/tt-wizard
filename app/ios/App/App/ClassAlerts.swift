@@ -32,11 +32,12 @@ enum ClassAlerts {
         return l.walk < 0 ? -1 : max(0, l.start - l.walk + (l.fromHome ? 0 : l.late))
     }
 
-    /// 알림 제목: '10:18 출발, 10:30 유전학'. 걷는 시간을 모르면 '10:30 유전학 시작'. 알림에는 가운뎃점을 쓰지 않는다(update220, 사용자 12/17)
+    /// 알림 제목: '유전학, 10:18 출발'. 걷는 시간을 모르면 '유전학, 10:30 시작'. 과목명을 먼저 쓰고 시작 시각은 쓰지 않는다(update225, 사용자 12/19, 디자인 218판).
+    /// 알림에는 가운뎃점을 쓰지 않는다(update220, 사용자 12/17)
     static func titleOf(_ l: WidgetData.Lesson) -> String {
         let depart = departOf(l)
-        if depart < 0 { return "\(WidgetData.hm(l.start)) \(l.name) 시작" }
-        return "\(WidgetData.hm(depart)) 출발, \(WidgetData.hm(l.start)) \(l.name)"
+        if depart < 0 { return "\(l.name), \(WidgetData.hm(l.start)) 시작" }
+        return "\(l.name), \(WidgetData.hm(depart)) 출발"
     }
 
     /// 알림 글: '25동에서 83동 201호까지 걷기 12분'. 그날 첫 수업이거나 앞 건물을 모르면 '83동 201호까지 걷기 12분',
