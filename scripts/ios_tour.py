@@ -149,13 +149,16 @@ class Phone:
         return str((plistlib.loads(path.read_bytes()).get("AppleLanguages") or [""])[0]) if path.exists() else ""
 
     def speak_korean(self) -> None:
-        """폰의 말을 한국어로(시스템 창까지 바뀐다). 앱을 깐 다음 폰을 끄고 적는다: 말부터 바꾼 새 폰에는 앱이 깔리지 않았고(12/17 셋째), 켜진 폰에 defaults 로 적는 길은 1분이 넘도록 끝나지 않을 때가 있다(둘째)"""
+        """폰의 말을 한국어로(시스템 창까지 바뀐다). 앱을 깐 다음 폰을 끄고 적는다: 말부터 바꾼 새 폰에는 앱이 깔리지 않았고(12/17 셋째), 켜진 폰에 defaults 로 적는 길은 1분이 넘도록 끝나지 않을 때가 있다(둘째).
+        이 폰은 동작 줄이기도 켠다. 인텔 맥에서 위젯을 놓으면 홈 화면이 꺼지는데(12/18 셋째, 넷째) 이 폰에서는 놓고 눌러 보려고. 다른 폰은 그대로 둬서 둘을 견준다"""
         path = self.words()
         for _ in range(2):  # 켜지면서 되돌렸으면 한 번 더
             simctl("shutdown", self.udid, check=False)
             path.parent.mkdir(parents=True, exist_ok=True)
             old = plistlib.loads(path.read_bytes()) if path.exists() else {}
             path.write_bytes(plistlib.dumps({**old, "AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR"}))
+            calm = path.with_name("com.apple.Accessibility.plist")  # 동작 줄이기: 인텔 맥에서는 위젯을 놓을 때 아이콘이 물결치는 애니메이션에서 홈 화면이 꺼졌다(12/18 넷째, SBHRippleSimulation)
+            calm.write_bytes(plistlib.dumps({**(plistlib.loads(calm.read_bytes()) if calm.exists() else {}), "ReduceMotionEnabled": True}))
             self.turn_on()
             if self.language().startswith("ko"):
                 return
@@ -283,7 +286,7 @@ class Page:
         fresh.write_text(f"// {name}\n{code}\n", encoding="utf-8", newline="\n")
         fresh.replace(self.job)
         try:
-            self.hear(("got",), name, min(wait, 10))
+            self.hear(("got",), name, min(wait, BUSY))  # 바쁜 앱은 일을 받는 것부터 늦다(작은 폰 12/18 넷째: 34초 뒤에 받고 바로 끝냈다)
             self.job.unlink(missing_ok=True)
             kind, value = self.hear(("done", "fail"), name, wait)
         finally:
@@ -463,9 +466,9 @@ class Tour:
             self.say(f"   {title}: 손이 찍지 못함")
 
     def alive(self) -> None:
-        """앱이 답하지 않으면 다시 연다"""
+        """앱이 답하지 않으면 다시 연다. 꺼진 앱은 바로 열고, 켜져 있으면 바쁜 앱처럼 기다린다(다시 열면 앞 장면에서 해 둔 것을 잃는다)"""
         try:
-            self.page.ask("return 1;", 5)
+            self.page.ask("return 1;", 5 if self.phone.gone() else BUSY)
         except Failed:
             self.say("   앱이 " + ("꺼져 있어" if self.phone.gone() else "답하지 않아") + " 다시 엶")
             self.open()
@@ -657,9 +660,7 @@ def keyboard(t: Tour) -> None:
         t.tab(tab)
         if opener:
             t.click(opener, pause=1.0)
-        box = t.js(f"return T.box({json.dumps(sel)});")
-        t.hand.do("point", at=[box["x"] + box["w"] / 2, box["y"] + box["h"] / 2], seconds=0.1)
-        rest(1.6)
+        t.touch(sel, pause=1.6)  # 칸이 없으면 그 까닭으로 멈춘다(처음 안내에 머문 작은 폰, 12/18 넷째)
         t.say("      " + json.dumps(t.js("const a = document.activeElement; return { focus: a && a.id, view: [Math.round(visualViewport.width), Math.round(visualViewport.height), Math.round(visualViewport.offsetTop)], inner: innerHeight, y: Math.round(scrollY) };"), ensure_ascii=False))
         t.hand.do("type", text="economics")
         rest(1.2)
@@ -911,8 +912,10 @@ def share_out(t: Tour) -> None:
     t.click("#tt-share", pause=1.4)
     t.click("#share-sheet input[value=image], #share-sheet [data-kind=image]", pause=1.4, must=False)
     if t.click("#sh-image-field [data-share=save]", pause=2.5, must=False):
+        allow = ["Allow", "허용", "Allow Full Access", "OK", "확인"]
+        t.tap(allow, wait=20, do="find")  # 창이 늦게 뜰 때가 있다(큰 폰 12/18 넷째: 찍고 5초 기다린 뒤에 떠서 못 눌렀고, 남은 창이 뒤 장면을 막았다)
         t.shot("photos-ask", "사진에 추가해도 되는지 묻는 창", look=False)
-        t.tap(["Allow", "허용", "Allow Full Access", "OK", "확인"], wait=5)  # simctl 로 미리 허락하면 앱이 꺼진다
+        t.tap(allow, wait=5)  # simctl 로 미리 허락하면 앱이 꺼진다
         t.say("      스낵바 " + json.dumps(t.js("return await T.until(() => { const s = document.querySelector('#snackbar'); return s && !s.hidden && s.innerText.trim(); }, 8000, '스낵바').catch(() => '');", 16), ensure_ascii=False))  # 그림부터 찍으면 사라진다
         t.shot("saved", "사진에 저장한 뒤", look=False)
     t.js("return await T.close();")
@@ -976,7 +979,8 @@ def turned(t: Tour) -> None:
     t.hand.do("turn", text="up")
     rest(2.0)
     t.js("return await T.close();")
-    t.touch("[data-tab='theme']")  # 스크립트가 눌러 들어간 화면에서는 세 번 다 밀어도 안 돌아갔다(12/17, 12/18). 웹뷰는 사람이 누르지 않고 생긴 방문 기록을 건너뛴다
+    t.touch("[data-tab='mine']")  # 스크립트가 눌러 들어간 화면에서는 세 번 다 밀어도 안 돌아갔다(12/17, 12/18). 웹뷰는 사람이 누르지 않고 생긴 방문 기록을 건너뛴다
+    t.touch("[data-tab='theme']")  # 켤 때 연 탭에서 간다. 다른 탭에서 바로 가면 기록을 되감은 뒤(popstate)에 쌓아서, 손가락으로 눌러도 건너뛸 수 있다(12/18 넷째에 안 돌아감)
     t.touch("[data-open-info], [data-tab=info], [data-go=info]")
     was = t.name()
     t.hand.do("point", at=[2, 420], to=[320, 420], seconds=0.05)
@@ -1036,7 +1040,7 @@ def hosts(block: bool) -> None:
 INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark))
 OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("꺼진 앱을 알림으로 열기", cold), ("공유 창", share_out), ("눕히기와 뒤로 밀기", turned),
            ("캘린더에 넣는 길", calendar))
-KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", widgets), ("공유 창", share_out), ("캘린더에 넣는 길", calendar))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글
+KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("캘린더에 넣는 길", calendar))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글. 이 폰은 동작 줄이기도 켜 둔다(speak_korean)
 
 
 def crashes(out: Path, short: str, since: float) -> list[str]:

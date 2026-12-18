@@ -211,17 +211,21 @@ def test_one_bad_scene_does_not_stop_the_tour(tmp_path, monkeypatch):
 
 
 def test_a_closed_app_is_opened_again(tmp_path, monkeypatch):
-    """장면이 안 된 까닭이 앱이 꺼진 것이면 다음 장면 전에 다시 연다. 살아 있으면 그대로 둔다(열면 위젯에 제 자료를 다시 넘긴다)"""
+    """장면이 안 된 까닭이 앱이 꺼진 것이면 다음 장면 전에 다시 연다. 살아 있으면 그대로 둔다(열면 위젯에 제 자료를 다시 넘긴다). 켜져 있으면 바쁜 앱처럼 기다린다"""
     page = ios_tour.Page(tmp_path / "room" / "job.js")
     tour = ios_tour.Tour(Still(), page, None, tmp_path / "out")
     asked, opened = [], []
     monkeypatch.setattr(tour, "open", lambda: opened.append(1))
-    monkeypatch.setattr(page, "ask", lambda code, wait: asked.append(code))
+    monkeypatch.setattr(page, "ask", lambda code, wait: asked.append((code, wait)))
     tour.alive()
-    assert asked == ["return 1;"] and not opened
+    assert asked == [("return 1;", 5)] and not opened  # 꺼진 앱에는 짧게 묻는다
     monkeypatch.setattr(page, "ask", lambda code, wait: (_ for _ in ()).throw(ios_tour.Failed("누를 것이 없다")))
     tour.scene("꺼짐", lambda t: page.ask("", 1))
     assert opened == [1] and tour.results == [("꺼짐", False)] and "   앱이 꺼져 있어 다시 엶" in tour.lines
+    monkeypatch.setattr(tour.phone, "gone", lambda: False)  # 다시 열면 앞 장면에서 해 둔 것을 잃는다(작은 폰 12/18 넷째)
+    monkeypatch.setattr(page, "ask", lambda code, wait: asked.append((code, wait)))
+    tour.alive()
+    assert asked[-1] == ("return 1;", ios_tour.BUSY) and opened == [1]
 
 
 def test_a_scene_the_app_froze_in_is_seen_again(tmp_path, monkeypatch):
@@ -337,7 +341,7 @@ def test_pictures_from_the_hand(tmp_path):
 
 
 def test_korean_phone(tmp_path, monkeypatch):
-    """앱을 깐 다음 폰을 끄고 설정 파일에 말을 적는다(다른 값은 그대로). 켜지면서 되돌렸으면 한 번 더 한다"""
+    """앱을 깐 다음 폰을 끄고 설정 파일에 말을 적는다(다른 값은 그대로). 켜지면서 되돌렸으면 한 번 더 한다. 동작 줄이기도 같이 켜고, 위젯을 놓은 바로 뒤에 눌러 본다"""
     monkeypatch.setattr(ios_tour, "DEVICES", tmp_path)
     phone, calls = object.__new__(ios_tour.Phone), []
     phone.udid = "X"
@@ -363,6 +367,13 @@ def test_korean_phone(tmp_path, monkeypatch):
     phone.speak_korean()
     assert calls == ["shutdown", "boot", "bootstatus"] * 2
     assert plistlib.loads(path.read_bytes()) == {"AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR", "Other": 1}
+    calm = path.with_name("com.apple.Accessibility.plist")
+    assert plistlib.loads(calm.read_bytes()) == {"ReduceMotionEnabled": True}
+    calm.write_bytes(plistlib.dumps({"ReduceMotionEnabled": False, "Other": 2}, fmt=plistlib.FMT_BINARY))
+    phone.speak_korean()
+    assert plistlib.loads(calm.read_bytes()) == {"ReduceMotionEnabled": True, "Other": 2}
+    titles = [title for title, _ in ios_tour.KOREAN]
+    assert titles.index("위젯 누르기") == titles.index("위젯 놓기") + 1
 
 
 def test_an_app_that_did_not_go_in_is_put_again(tmp_path, monkeypatch):
@@ -467,6 +478,32 @@ def test_a_busy_app_is_waited_for(tmp_path, monkeypatch):
     tour.js("return T.name();")
     tour.js("return 1;", 150)
     assert asked == [ios_tour.BUSY, 150] and ios_tour.BUSY * 2 > 93
+    page, heard = ios_tour.Page(tmp_path / "room2" / "job.js"), []  # 일을 받는 것부터 늦어도 기다린다(작은 폰 12/18 넷째: 34초 뒤에 받았다)
+    monkeypatch.setattr(page, "hear", lambda kinds, name, wait: heard.append((kinds[0], wait)) or (kinds[0], 1))
+    assert page.ask("return 1;", ios_tour.BUSY) == 1 and page.ask("return 1;", 5) == 1
+    assert heard == [("got", ios_tour.BUSY), ("done", ios_tour.BUSY), ("got", 5), ("done", 5)]
+
+
+def test_the_keyboard_scene_stops_where_there_is_no_box(tmp_path, monkeypatch):
+    """누를 칸이 없으면 그 까닭으로 멈춘다(처음 안내에 머문 작은 폰에서 'NoneType' 오류로 끝났다, 12/18 넷째)"""
+    tour = ios_tour.Tour(Still(), None, None, tmp_path / "out")
+    monkeypatch.setattr(tour, "open", lambda wait=60: None)
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: None)
+    with pytest.raises(ios_tour.Failed, match="누를 것이 없다: #q"):
+        ios_tour.keyboard(tour)
+
+
+def test_a_late_photos_question_is_waited_for(tmp_path, monkeypatch):
+    """사진 권한 창은 늦게 뜰 때가 있어서(큰 폰 12/18 넷째) 뜰 때까지 기다린 다음에 찍고 누른다"""
+    monkeypatch.setattr(ios_tour, "rest", lambda s: None)
+    tour, did = ios_tour.Tour(Still(), None, None, tmp_path / "out"), []
+    for name in ("open", "tab", "click", "tree", "js"):
+        monkeypatch.setattr(tour, name, lambda *a, **k: True)
+    monkeypatch.setattr(tour, "shot", lambda slug, *a, **k: did.append(slug))
+    monkeypatch.setattr(tour, "tap", lambda names, **k: did.append((names[0], k.get("do", "tap"), k.get("wait"))) or {"ok": True})
+    ios_tour.share_out(tour)
+    at = did.index("photos-ask")
+    assert did[at - 1:at + 2] == [("Allow", "find", 20), "photos-ask", ("Allow", "tap", 5)]
 
 
 def test_korean_goes_in_after_the_app(tmp_path, monkeypatch):
@@ -715,7 +752,7 @@ def test_tapping_a_class_on_the_widget_opens_it(tmp_path, monkeypatch):
 
 
 def test_swiping_back_is_tried_on_a_screen_opened_by_a_finger(tmp_path, monkeypatch):
-    """왼쪽 끝에서 밀기: 손가락으로 들어간 화면에서 본다. 앞 화면으로 안 가면 안 된 것이다"""
+    """왼쪽 끝에서 밀기: 켤 때 연 탭부터 손가락으로 눌러 들어간 화면에서 본다. 앞 화면으로 안 가면 안 된 것이다"""
     monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
     pressed = []
 
@@ -736,7 +773,7 @@ def test_swiping_back_is_tried_on_a_screen_opened_by_a_finger(tmp_path, monkeypa
                 ios_tour.turned(tour)
         else:
             ios_tour.turned(tour)
-        assert pressed[2:] == [("point", [340, 820], None), ("point", [340, 820], None), ("point", [2, 420], [320, 420])]
+        assert pressed[2:] == [("point", [340, 820], None)] * 3 + [("point", [2, 420], [320, 420])]
     monkeypatch.setattr(tour, "js", lambda code, wait=20: None)
     with pytest.raises(ios_tour.Failed, match="누를 것이 없다"):
         tour.touch("#없는것")
