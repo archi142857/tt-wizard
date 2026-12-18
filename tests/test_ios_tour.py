@@ -341,7 +341,7 @@ def test_pictures_from_the_hand(tmp_path):
 
 
 def test_korean_phone(tmp_path, monkeypatch):
-    """앱을 깐 다음 폰을 끄고 설정 파일에 말을 적는다(다른 값은 그대로). 켜지면서 되돌렸으면 한 번 더 한다. 동작 줄이기도 같이 켜고, 위젯을 놓은 바로 뒤에 눌러 본다"""
+    """앱을 깐 다음 폰을 끄고 설정 파일에 말을 적는다(다른 값은 그대로). 켜지면서 되돌렸으면 한 번 더 한다. 위젯을 놓은 바로 뒤에 눌러 본다"""
     monkeypatch.setattr(ios_tour, "DEVICES", tmp_path)
     phone, calls = object.__new__(ios_tour.Phone), []
     phone.udid = "X"
@@ -367,11 +367,7 @@ def test_korean_phone(tmp_path, monkeypatch):
     phone.speak_korean()
     assert calls == ["shutdown", "boot", "bootstatus"] * 2
     assert plistlib.loads(path.read_bytes()) == {"AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR", "Other": 1}
-    calm = path.with_name("com.apple.Accessibility.plist")
-    assert plistlib.loads(calm.read_bytes()) == {"ReduceMotionEnabled": True}
-    calm.write_bytes(plistlib.dumps({"ReduceMotionEnabled": False, "Other": 2}, fmt=plistlib.FMT_BINARY))
-    phone.speak_korean()
-    assert plistlib.loads(calm.read_bytes()) == {"ReduceMotionEnabled": True, "Other": 2}
+    assert not path.with_name("com.apple.Accessibility.plist").exists()  # 동작 줄이기로는 위젯을 놓을 때 홈 화면이 꺼지는 것을 못 막았다(12/18 다섯째)
     titles = [title for title, _ in ios_tour.KOREAN]
     assert titles.index("위젯 누르기") == titles.index("위젯 놓기") + 1
 
@@ -700,6 +696,7 @@ class Home:
 def test_widgets_are_placed_while_the_edit_mode_lasts(tmp_path, monkeypatch):
     """편집은 열자마자 이어 누른다. 편집하는 동안의 그림은 손이 찍는다: 맥이 찍으면 그사이 편집이 끝났다(12/18). 끝났으면 다시 열고, 빈 자리가 없으면 메뉴에서 연다"""
     monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ios_tour, "INTEL", False)  # 애플 칩 맥: 손으로 놓는다
     home = Home(tmp_path)
 
     class Phone(Still):
@@ -736,7 +733,10 @@ def test_tapping_a_class_on_the_widget_opens_it(tmp_path, monkeypatch):
         def do(self, what, names=None, **more):
             asked.append((what, names, more.get("kind"), more.get("part")))
             return {"ok": self.ok, "label": f"금 10:30 {ios_tour.LESSON}", "frame": [0, 0, 1, 1]}
-    tour = ios_tour.Tour(Still(), ios_tour.Page(tmp_path / "room" / "job.js"), Hand(), tmp_path / "out")
+
+    class Up(Still):
+        gone = staticmethod(lambda: False)  # 앞 장면에서 연 앱이 그대로 있다
+    tour = ios_tour.Tour(Up(), ios_tour.Page(tmp_path / "room" / "job.js"), Hand(), tmp_path / "out")
     monkeypatch.setattr(tour, "js", lambda code, wait=20: "생명과학 1")
     for name, ok in (("item-sheet", True), ("view-mine", False)):
         monkeypatch.setattr(tour, "name", lambda name=name: name)
@@ -749,6 +749,117 @@ def test_tapping_a_class_on_the_widget_opens_it(tmp_path, monkeypatch):
     first = ios_tour.soon(datetime(2026, 12, 18, 10, 0))["terms"][0]["days"][4][0]
     assert f"{first['name']} {first['place']}" == ios_tour.LESSON  # 위젯이 그 칸을 읽는 글(WidgetText.said)
     assert "said" in (ROOT / "app" / "ios" / "App" / "Widgets" / "WidgetText.swift").read_text(encoding="utf-8")
+
+
+def test_a_closed_app_opened_by_the_widget_must_show_the_course(tmp_path, monkeypatch):
+    """인텔 맥은 위젯을 놓느라 폰을 껐다 켜서 앱이 꺼져 있다. 그러면 위젯이 앱을 켜는 길을 먼저 보고(출력을 못 받아 손으로 시트의 글을 찾는다), 다시 연 앱에 위젯 자료를 다시 넘겨 한 번 더 누른다"""
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+    done, opened, sent = [], [], []
+
+    class Hand:
+        sheet = True
+
+        def do(self, what, names=None, **more):
+            done.append(names[0] if what == "tap" else what)
+            return {"ok": self.sheet if what == "find" else True, "label": ios_tour.LESSON, "frame": [0, 0, 1, 1]}
+    tour = ios_tour.Tour(Still(), ios_tour.Page(tmp_path / "room" / "job.js"), Hand(), tmp_path / "out")
+    monkeypatch.setattr(tour, "open", lambda wait=60: opened.append(1))
+    monkeypatch.setattr(tour, "name", lambda: "item-sheet")
+    monkeypatch.setattr(tour, "alive", lambda: None)
+
+    def js(code, wait=20):
+        sent.append(code)
+        return ["k-1", "생명과학 1"] if "data-item" in code else "생명과학 1"
+    monkeypatch.setattr(tour, "js", js)
+    assert tour.scene("위젯 누르기", ios_tour.widget_tap)
+    assert done[:3] == ["home", ios_tour.LESSON, "find"] and done[-2:] == ["home", ios_tour.LESSON] and opened == [1]
+    assert '"k": "k-1"' in next(code for code in sent if "updateWidgets" in code)  # 다시 넘긴 지어낸 수업에 그 과목의 열쇠
+    assert [p.name.split("-", 2)[2][:-4] for p in sorted((tmp_path / "out").glob("*.png"))] == ["widget-cold", "widget-open"]
+    Hand.sheet = False
+    with pytest.raises(ios_tour.Failed, match="꺼진 앱을 위젯으로 켜면"):
+        ios_tour.widget_tap(tour)
+
+
+def stock(app: str, extension: str, name: str) -> dict:
+    """새 폰의 첫 쪽에 놓여 있는 위젯 칸(지어낸 꼴)"""
+    return {"iconType": "custom", "gridSize": "small", "uniqueIdentifier": name, "front": f"{name}-1",
+            "elements": [{"containerBundleIdentifier": app, "extensionBundleIdentifier": extension, "kind": f"{app}.kind", "uniqueIdentifier": f"{name}-1", "intent": b"x"}]}
+
+
+def test_widgets_are_written_into_the_home_layout(tmp_path, monkeypatch):
+    """인텔 맥에서는 손으로 놓으면 홈 화면이 꺼져서 폰을 끈 채 배치 파일에 적는다. 첫 쪽의 기본 위젯을 본떠 이름만 바꾸고 쪽의 수는 그대로 둔다"""
+    icons = ["com.apple.mobilecal", "com.apple.mobileslideshow"]
+    layout = {"buttonBar": ["com.apple.mobilesafari"], "iconLists": [[stock("com.apple.Maps", "com.apple.Maps.GeneralMapsWidget", "A"), stock("com.apple.mobilecal", "com.apple.mobilecal.CalendarWidgetExtension", "B"), *icons], ["com.apple.Fitness", ios_tour.APP]]}
+    assert ios_tour.lay_out(layout) == 3
+    first, second = layout["iconLists"]
+    assert first[1:] == icons and second[2:] == ["com.apple.Fitness", ios_tour.APP]
+    ours = [first[0], *second[:2]]
+    assert [(w["gridSize"], w["elements"][0]["kind"]) for w in ours] == [("large", "week"), ("small", "next"), ("medium", "today")]
+    for w in ours:
+        part = w["elements"][0]
+        assert (part["containerBundleIdentifier"], part["extensionBundleIdentifier"]) == (ios_tour.APP, ios_tour.WIDGETS) and "intent" not in part
+        assert w["front"] == part["uniqueIdentifier"] != "A-1"  # 이름표는 새로 달고, 가리키는 곳도 같이 바꾼다
+    assert len({w["uniqueIdentifier"] for w in ours} | {"A", "B"}) == 5
+    assert len(ios_tour.placed(layout, ios_tour.WIDGETS)) == len(ios_tour.placed(layout)) == 3
+    pile = stock("com.apple.weather", "com.apple.weather.widget", "C")
+    pile["elements"].append({**pile["elements"][0], "uniqueIdentifier": "C-2"})
+    assert len(ios_tour.copy_widget(pile, "next", "small")["elements"]) == 1  # 쌓인 위젯은 하나만
+    assert ios_tour.lay_out({"iconLists": [icons]}) == 0  # 본뜰 위젯이 없으면 그대로
+
+    monkeypatch.setattr(ios_tour, "DEVICES", tmp_path)
+    calls = []
+    monkeypatch.setattr(ios_tour, "simctl", lambda *a, **k: calls.append(a[0]) or "")
+
+    class Running:
+        killed = False
+
+        def kill(self):
+            Running.killed = True
+    phone = object.__new__(ios_tour.Phone)
+    phone.udid, phone.short, phone.running = "X", "pro", None
+    out = tmp_path / "out"
+    out.mkdir()
+    assert phone.lay_widgets(out).startswith("홈 화면 배치가 없다") and calls == ["shutdown", "boot", "bootstatus"]  # 못 적어도 폰은 켠다
+    path = phone.layout()
+    path.parent.mkdir(parents=True)
+    path.write_bytes(plistlib.dumps({"iconLists": [[stock("com.apple.Maps", "m", "A"), "com.apple.mobilecal"], [ios_tour.APP]]}, fmt=plistlib.FMT_BINARY))
+    phone.running = Running()
+    assert phone.lay_widgets(out) == "홈 화면 배치에 위젯 3개를 적고 폰을 켬" and Running.killed
+    assert path.read_bytes().startswith(b"bplist") and (out / "pro-iconstate-0.plist").exists() and (out / "pro-iconstate-1.plist").read_bytes() == path.read_bytes()
+    assert phone.kept(out) == "켠 뒤 홈 화면 배치에 있는 우리 위젯: 3개" and (out / "pro-iconstate-2.plist").exists()
+
+
+def test_intel_writes_the_widgets_instead_of_placing_them(tmp_path, monkeypatch):
+    """인텔 맥: 위젯 고르는 화면의 그림까지는 같고, 손으로 놓지 않고 폰을 끈 채 배치에 적은 다음 손을 다시 켜서 홈 화면을 찍는다"""
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ios_tour, "INTEL", True)
+    steps = []
+
+    class Hand(Home):
+        def do(self, what, names=None, **more):
+            if what == "home":
+                self.at = "home"
+            return super().do(what, names, **more)
+
+        def stop(self):
+            steps.append("stop")
+
+        def start(self, phone):
+            steps.append("start")
+            return True
+    home = Hand(tmp_path)
+
+    class Phone(Still):
+        tool = staticmethod(lambda *a: "")
+        lay_widgets = staticmethod(lambda out: steps.append("lay") or "적음")
+        kept = staticmethod(lambda out: "남음")
+    tour = ios_tour.Tour(Phone(), None, home, tmp_path / "out")
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: [402, 874])
+    ios_tour.widgets(tour)
+    assert steps == ["stop", "lay", "start"] and home.widgets == []
+    names = [p.name.split("-", 2)[2][:-4] for p in sorted((tmp_path / "out").glob("*.png"))]
+    assert names == ["home", "gallery", "gallery-search", *(f"pick-{n}" for n in ios_tour.GALLERY), "widget-home", "widget-home-2", "widget-home-2-dark", "widget-home-dark"]
+    assert "      적음" in tour.lines and tour.lines[-1] == "      남음"
 
 
 def test_swiping_back_is_tried_on_a_screen_opened_by_a_finger(tmp_path, monkeypatch):

@@ -23,6 +23,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -149,16 +150,13 @@ class Phone:
         return str((plistlib.loads(path.read_bytes()).get("AppleLanguages") or [""])[0]) if path.exists() else ""
 
     def speak_korean(self) -> None:
-        """폰의 말을 한국어로(시스템 창까지 바뀐다). 앱을 깐 다음 폰을 끄고 적는다: 말부터 바꾼 새 폰에는 앱이 깔리지 않았고(12/17 셋째), 켜진 폰에 defaults 로 적는 길은 1분이 넘도록 끝나지 않을 때가 있다(둘째).
-        이 폰은 동작 줄이기도 켠다. 인텔 맥에서 위젯을 놓으면 홈 화면이 꺼지는데(12/18 셋째, 넷째) 이 폰에서는 놓고 눌러 보려고. 다른 폰은 그대로 둬서 둘을 견준다"""
+        """폰의 말을 한국어로(시스템 창까지 바뀐다). 앱을 깐 다음 폰을 끄고 적는다: 말부터 바꾼 새 폰에는 앱이 깔리지 않았고(12/17 셋째), 켜진 폰에 defaults 로 적는 길은 1분이 넘도록 끝나지 않을 때가 있다(둘째)"""
         path = self.words()
         for _ in range(2):  # 켜지면서 되돌렸으면 한 번 더
             simctl("shutdown", self.udid, check=False)
             path.parent.mkdir(parents=True, exist_ok=True)
             old = plistlib.loads(path.read_bytes()) if path.exists() else {}
             path.write_bytes(plistlib.dumps({**old, "AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR"}))
-            calm = path.with_name("com.apple.Accessibility.plist")  # 동작 줄이기: 인텔 맥에서는 위젯을 놓을 때 아이콘이 물결치는 애니메이션에서 홈 화면이 꺼졌다(12/18 넷째, SBHRippleSimulation)
-            calm.write_bytes(plistlib.dumps({**(plistlib.loads(calm.read_bytes()) if calm.exists() else {}), "ReduceMotionEnabled": True}))
             self.turn_on()
             if self.language().startswith("ko"):
                 return
@@ -228,6 +226,41 @@ class Phone:
 
     def groups(self) -> str:
         return self.tool("get_app_container", APP, "groups").strip()
+
+    def layout(self) -> Path:
+        """홈 화면 배치(SpringBoard 가 쪽마다 놓인 앱과 위젯을 적어 두는 파일)"""
+        return DEVICES / self.udid / "data" / "Library" / "SpringBoard" / "IconState.plist"
+
+    def lay_widgets(self, out: Path) -> str:
+        """폰을 끄고 홈 화면 배치에 우리 위젯을 적은 다음 켠다(인텔 맥의 위젯 놓기). 처음 배치는 그림 옆에 -iconstate-0, 적은 것은 -1 로 둔다. 한 일을 한 줄로"""
+        if self.running:
+            self.running.kill()  # 앱도 폰과 같이 꺼진다. 위젯 누르기가 gone() 으로 꺼진 앱을 알아본다
+        simctl("shutdown", self.udid, check=False)
+        path = self.layout()
+        try:
+            if not path.exists():
+                return "홈 화면 배치가 없다(SpringBoard 폴더: " + ", ".join(sorted(p.name for p in path.parent.glob("*"))) + ")"
+            raw = path.read_bytes()
+            (out / f"{self.short}-iconstate-0.plist").write_bytes(raw)
+            layout = plistlib.loads(raw)
+            n = lay_out(layout)
+            if not n:
+                return "홈 화면 배치에 본뜰 위젯이 없다"
+            new = plistlib.dumps(layout, fmt=plistlib.FMT_BINARY if raw.startswith(b"bplist") else plistlib.FMT_XML)
+            path.write_bytes(new)
+            (out / f"{self.short}-iconstate-1.plist").write_bytes(new)
+            return f"홈 화면 배치에 위젯 {n}개를 적고 폰을 켬"
+        finally:
+            self.turn_on()
+
+    def kept(self, out: Path) -> str:
+        """켜진 홈 화면이 적어 둔 위젯을 그대로 두었나. 그때의 배치는 그림 옆에 -iconstate-2 로 둔다"""
+        path = self.layout()
+        if not path.exists():
+            return "켠 뒤에 홈 화면 배치가 없다"
+        raw = path.read_bytes()
+        (out / f"{self.short}-iconstate-2.plist").write_bytes(raw)
+        return f"켠 뒤 홈 화면 배치에 있는 우리 위젯: {len(placed(plistlib.loads(raw), WIDGETS))}개"
 
     def close(self) -> None:
         self.leave()
@@ -692,10 +725,16 @@ def soon(now: datetime, key: str = "") -> dict:
     return {"v": 1, "colors": "item", "home": "gate", "scheme": "system", "themeOff": "", "terms": [term]}
 
 
-def arm(t: Tour) -> None:
-    """곧 시작하는 수업의 알림을 건다. 수업은 지어낸 것이지만 열쇠는 시간표에 든 과목의 것이라, 누르면 그 과목의 시트가 열려야 한다"""
+def course(t: Tour) -> tuple[str, str]:
+    """내 시간표에 든 첫 과목의 열쇠와 이름. 지어낸 수업에 이 열쇠를 달면 알림이나 위젯을 눌렀을 때 그 과목의 시트가 열려야 한다"""
     t.tab("mine")
     key, title = t.js("const b = T.find('#view-mine [data-item]'); return b ? [b.dataset.item, T.label(b).slice(0, 40)] : ['', ''];")
+    return key, title
+
+
+def arm(t: Tour) -> None:
+    """곧 시작하는 수업의 알림을 건다. 수업은 지어낸 것이지만 열쇠는 시간표에 든 과목의 것이라, 누르면 그 과목의 시트가 열려야 한다"""
+    key, title = course(t)
     t.due = datetime.now() + timedelta(minutes=3)  # 수업 11분 뒤, 걷기 8분: 출발할 때는 3분 뒤다
     data = soon(datetime.now(), key)
     t.say(f"      누르면 열릴 과목: {title or '없음'}({key})")
@@ -779,6 +818,78 @@ def banner(t: Tour) -> None:
 GALLERY = ("next", "today", "today-large", "week", "map", "map-large")  # 위젯 고르는 화면의 차례(Widgets.swift 의 묶음과 크기)
 PLACED = (("next", 0), ("today", 1), ("map", 4), ("week", 3))  # 홈 화면에 놓아 볼 것
 EDIT = ["Edit", "편집"]  # 홈 화면을 편집하는 중에 왼쪽 위에 보이는 단추
+WIDGETS = f"{APP}.widgets"  # 위젯 묶음의 번들 이름(app/ios/App/Widgets)
+
+
+def has(node, key: str, value=None) -> bool:
+    """node 안 어딘가에 그 열쇠가(value 를 주면 그 값으로) 있나"""
+    if isinstance(node, dict):
+        return any((k == key and (value is None or v == value)) or has(v, key, value) for k, v in node.items())
+    if isinstance(node, list):
+        return any(has(v, key, value) for v in node)
+    return False
+
+
+def placed(layout: dict, bundle: str | None = None) -> list[dict]:
+    """홈 화면 배치의 쪽마다 놓인 위젯 칸(안에 extensionBundleIdentifier 가 있는 것). bundle 을 주면 그 위젯 묶음의 것만"""
+    return [item for page in layout.get("iconLists") or [] if isinstance(page, list) for item in page
+            if isinstance(item, dict) and has(item, "extensionBundleIdentifier", bundle)]
+
+
+def lay_out(layout: dict) -> int:
+    """홈 화면 배치(IconState.plist)에 우리 위젯을 적는다: 첫 쪽의 기본 위젯(지도, 캘린더) 자리에 주간 위젯(네 줄)을, 둘째 쪽 맨 앞에 다음 수업과 오늘 수업을. 쪽의 수는 그대로 둔다.
+    꼴을 몰라도 되게 첫 쪽의 기본 위젯을 본떠 번들, 종류(kind), 크기만 바꾼다. 적은 위젯의 수, 본뜰 것이 없으면 0"""
+    pages = layout.get("iconLists") or []
+    first = pages[0] if pages and isinstance(pages[0], list) else []
+    spots = [i for i, item in enumerate(first) if isinstance(item, dict) and has(item, "extensionBundleIdentifier")]
+    if not spots:
+        return 0
+    model = next((first[i] for i in spots if first[i].get("gridSize") == "small"), first[spots[0]])
+    first[spots[0]] = copy_widget(model, "week", "large")
+    for i in reversed(spots[1:]):
+        del first[i]
+    if len(pages) < 2 or not isinstance(pages[1], list):
+        return 1
+    pages[1][:0] = [copy_widget(model, "next", "small"), copy_widget(model, "today", "medium")]
+    return 3
+
+
+def copy_widget(model: dict, kind: str, size: str) -> dict:
+    """본뜬 위젯 칸을 우리 위젯으로: 번들, 종류(kind), 크기를 바꾸고 이름표(uniqueIdentifier)는 새로 단다(가리키는 곳도 같이). 다른 앱의 설정(intent)은 빼고, 쌓인 위젯이면 하나만 둔다"""
+    names: dict[str, str] = {}
+    fixed = {"extensionBundleIdentifier": WIDGETS, "containerBundleIdentifier": APP, "gridSize": size}
+
+    def collect(x) -> None:
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k == "uniqueIdentifier" and isinstance(v, str):
+                    names.setdefault(v, str(uuid.uuid4()).upper())
+                collect(v)
+        elif isinstance(x, list):
+            for v in x:
+                collect(v)
+
+    def change(x):
+        if isinstance(x, dict):
+            out = {}
+            for k, v in x.items():
+                if "intent" in k.lower():
+                    continue
+                if k in fixed:
+                    out[k] = fixed[k]
+                elif k == "kind" and "extensionBundleIdentifier" in x:
+                    out[k] = kind
+                else:
+                    out[k] = change(v)
+            return out
+        if isinstance(x, list):
+            if len(x) > 1 and all(isinstance(v, dict) and "extensionBundleIdentifier" in v for v in x):
+                x = x[:1]
+            return [change(v) for v in x]
+        return names.get(x, x) if isinstance(x, str) else x
+
+    collect(model)
+    return change(model)
 
 
 def edit_home(t: Tour, spot: list[float]) -> None:
@@ -817,7 +928,7 @@ def gallery(t: Tour, spot: list[float], first: bool) -> None:
 
 
 def widgets(t: Tour) -> None:
-    """홈 화면에 위젯을 놓아 본다: 위젯 고르는 화면의 여섯 장을 보고, 넷을 하나씩 놓는다"""
+    """홈 화면에 위젯을 놓아 본다: 위젯 고르는 화면의 여섯 장을 보고, 넷을 하나씩 놓는다. 인텔 맥에서는 손으로 놓으면 홈 화면이 꺼져서 배치 파일에 적는다(lay)"""
     t.hand.do("front")
     size = t.js("return [innerWidth, innerHeight];")
     for _ in range(2):
@@ -838,6 +949,8 @@ def widgets(t: Tour) -> None:
             for _ in GALLERY:
                 t.hand.do("swipe", text="right", **{"in": "home"})
             rest(1.0)
+        if INTEL:
+            break
         for _ in range(page):
             t.hand.do("swipe", text="left", **{"in": "home"})
             rest(0.8)
@@ -845,7 +958,10 @@ def widgets(t: Tour) -> None:
             raise Failed(f"위젯을 놓는 단추가 없다({slug})")
         rest(2.0)
         t.snap(f"placed-{slug}", f"놓은 직후: {slug}")
-    t.tap(["Done", "완료"], wait=4)
+    if INTEL:
+        lay(t)
+    else:
+        t.tap(["Done", "완료"], wait=4)
     rest(2.5)
     t.shot("widget-home", "홈 화면에 놓은 위젯", look=False)
     t.tree("widget-home")
@@ -860,17 +976,50 @@ def widgets(t: Tour) -> None:
     t.shot("widget-home-dark", "홈 화면에 놓은 위젯(다크)", look=False)
     t.phone.tool("ui", "appearance", "light")
     rest(1.0)
+    if INTEL:
+        t.say("      " + t.phone.kept(t.out))
+
+
+def lay(t: Tour) -> None:
+    """인텔 맥: 위젯 고르는 화면을 닫고, 폰을 끈 채 홈 화면 배치에 위젯을 적는다(Phone.lay_widgets). 손으로 놓으면 놓을 때의 물결 애니메이션(SBHRippleSimulation)에서
+    홈 화면이 꺼졌다(12/18 셋째~다섯째. 동작 줄이기를 켜도 같았고, 애플 개발자 포럼에도 같은 꺼짐이 답 없이 올라와 있다). 폰을 다시 켜면 손도 다시 켠다"""
+    for _ in range(2):
+        t.hand.do("home")
+        rest(1.0)
+    t.hand.stop()
+    t.say("      " + t.phone.lay_widgets(t.out))
+    t.say("      손: " + ("준비됨" if t.hand.start(t.phone) else "안 켜짐"))
+    rest(5.0)  # 위젯이 그려지기를
 
 
 def widget_tap(t: Tour) -> None:
-    """놓은 주간 위젯에서 수업 칸을 누르면 앱이 그 과목의 시트로 열리나"""
-    t.hand.do("home")
-    rest(1.5)
-    if not t.tap([LESSON], wait=6, part=True).get("ok"):
-        raise Failed("놓은 위젯에서 그 수업을 찾지 못했다")
+    """놓은 주간 위젯에서 수업 칸을 누르면 앱이 그 과목의 시트로 열리나. 앱이 꺼져 있으면(인텔 맥은 위젯을 놓느라 폰을 껐다 켰다) 위젯이 앱을 처음부터 켜는 길을 먼저 보고,
+    다시 연 앱에서 한 번 더 본다. 위젯이 켠 앱의 출력은 받지 못해서 그때는 손으로 시트의 글을 찾는다"""
+    cold = None
+    if t.phone.gone():
+        press(t)
+        cold = bool(t.hand.do("find", ["수강편람"], **{"in": "app", "kind": "", "part": True}, wait=30).get("ok"))  # 과목 시트에만 있는 글
+        rest(1.0)
+        t.shot("widget-cold", "꺼진 앱을 위젯으로 연 뒤", look=False)
+        t.tree("widget-cold", "app")
+        t.say("      꺼진 앱에서 그 과목의 시트: " + ("떴다" if cold else "안 보임"))
+        t.open()
+        key, _ = course(t)
+        t.js(f"return await TTW_APP.updateWidgets({json.dumps(soon(datetime.now(), key), ensure_ascii=False)});", 40)  # 다시 연 앱은 제 자료를 넘기려 한다. 이것을 넘기면 그 뒤로는 안 넘긴다
+    press(t)
     rest(3.5)
     t.shot("widget-open", "위젯의 수업을 눌러 연 앱", look=False)
     landed(t)
+    if cold is False:
+        raise Failed("켜 둔 앱에서는 되는데, 꺼진 앱을 위젯으로 켜면 그 과목의 시트가 안 뜬다")
+
+
+def press(t: Tour) -> None:
+    """홈 화면 첫 쪽에서 위젯의 그 수업 칸을 누른다"""
+    t.hand.do("home")
+    rest(1.5)
+    if not t.tap([LESSON], wait=10, part=True).get("ok"):
+        raise Failed("놓은 위젯에서 그 수업을 찾지 못했다")
 
 
 def cold(t: Tour) -> None:
@@ -1040,7 +1189,7 @@ def hosts(block: bool) -> None:
 INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark))
 OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("꺼진 앱을 알림으로 열기", cold), ("공유 창", share_out), ("눕히기와 뒤로 밀기", turned),
            ("캘린더에 넣는 길", calendar))
-KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("캘린더에 넣는 길", calendar))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글. 이 폰은 동작 줄이기도 켜 둔다(speak_korean)
+KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("캘린더에 넣는 길", calendar))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글
 
 
 def crashes(out: Path, short: str, since: float) -> list[str]:
