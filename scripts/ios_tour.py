@@ -245,7 +245,7 @@ class Phone:
             layout = plistlib.loads(raw)
             n = lay_out(layout)
             if not n:
-                return "홈 화면 배치에 본뜰 위젯이 없다"
+                return "홈 화면 배치에 본뜰 위젯이 없다(첫 쪽 칸의 열쇠: " + ", ".join(sorted({k for item in (layout.get("iconLists") or [[]])[0] if isinstance(item, dict) for k in item})) + ")"
             new = plistlib.dumps(layout, fmt=plistlib.FMT_BINARY if raw.startswith(b"bplist") else plistlib.FMT_XML)
             path.write_bytes(new)
             (out / f"{self.short}-iconstate-1.plist").write_bytes(new)
@@ -260,7 +260,9 @@ class Phone:
             return "켠 뒤에 홈 화면 배치가 없다"
         raw = path.read_bytes()
         (out / f"{self.short}-iconstate-2.plist").write_bytes(raw)
-        return f"켠 뒤 홈 화면 배치에 있는 우리 위젯: {len(placed(plistlib.loads(raw), WIDGETS))}개"
+        n = len(placed(plistlib.loads(raw), WIDGETS))
+        folder = "" if n else "(SpringBoard 폴더: " + ", ".join(sorted(p.name for p in path.parent.glob("*"))) + ")"  # 다른 파일로 되돌렸을 수도 있다
+        return f"켠 뒤 홈 화면 배치에 있는 우리 위젯: {n}개{folder}"
 
     def close(self) -> None:
         self.leave()
@@ -609,6 +611,7 @@ def add_courses(t: Tour) -> None:
     t.click("#tn-make", pause=1.2)
     t.js("await T.close(); return T.name();")
     t.click("[data-add=course]", pause=1.0)
+    t.until("T.find('#add-q') && !T.find('#add-q').disabled", 25, "과목 추가 검색창이 열리기")  # 새 학기의 편람을 받는 동안은 막혀 있다. 그때 넣은 글은 24초를 기다려도 결과가 안 떴다(12/18 여섯째 17 Pro)
     for word in ("대학 글쓰기 1", "생명과학", "통계학", "경제원론", "물리학"):
         t.js(f"await T.fill('#add-q', {json.dumps(word, ensure_ascii=False)}, 300); return await T.until(() => T.find('#add-list button.btn-add'), 12000, '검색 결과');", 20)
         if word == "통계학":
@@ -821,30 +824,32 @@ EDIT = ["Edit", "편집"]  # 홈 화면을 편집하는 중에 왼쪽 위에 보
 WIDGETS = f"{APP}.widgets"  # 위젯 묶음의 번들 이름(app/ios/App/Widgets)
 
 
-def has(node, key: str, value=None) -> bool:
-    """node 안 어딘가에 그 열쇠가(value 를 주면 그 값으로) 있나"""
-    if isinstance(node, dict):
-        return any((k == key and (value is None or v == value)) or has(v, key, value) for k, v in node.items())
-    if isinstance(node, list):
-        return any(has(v, key, value) for v in node)
-    return False
+def parts(item) -> list[dict]:
+    """홈 화면 배치의 한 칸에 든 위젯들. 위젯 하나면 그 칸이 위젯이고(elementType: widget), 쌓인 위젯이면 elements 에 든다"""
+    if not isinstance(item, dict):
+        return []
+    if item.get("elementType") == "widget":
+        return [item]
+    return [w for w in item.get("elements") or [] if isinstance(w, dict) and w.get("elementType") == "widget"]
 
 
 def placed(layout: dict, bundle: str | None = None) -> list[dict]:
-    """홈 화면 배치의 쪽마다 놓인 위젯 칸(안에 extensionBundleIdentifier 가 있는 것). bundle 을 주면 그 위젯 묶음의 것만"""
+    """홈 화면 배치의 쪽마다 놓인 위젯 칸. bundle 을 주면 그 위젯 묶음(bundleIdentifier)의 것만"""
     return [item for page in layout.get("iconLists") or [] if isinstance(page, list) for item in page
-            if isinstance(item, dict) and has(item, "extensionBundleIdentifier", bundle)]
+            if any(bundle is None or w.get("bundleIdentifier") == bundle for w in parts(item))]
 
 
 def lay_out(layout: dict) -> int:
     """홈 화면 배치(IconState.plist)에 우리 위젯을 적는다: 첫 쪽의 기본 위젯(지도, 캘린더) 자리에 주간 위젯(네 줄)을, 둘째 쪽 맨 앞에 다음 수업과 오늘 수업을. 쪽의 수는 그대로 둔다.
-    꼴을 몰라도 되게 첫 쪽의 기본 위젯을 본떠 번들, 종류(kind), 크기만 바꾼다. 적은 위젯의 수, 본뜰 것이 없으면 0"""
+    첫 쪽의 기본 위젯을 본떠 종류, 묶음, 앱, 크기만 바꾼다. 적은 위젯의 수, 본뜰 것이 없으면 0.
+    iOS 26 시뮬레이터의 위젯 칸(12/18 여섯째): {elementType: widget, widgetIdentifier: 종류(kind), bundleIdentifier: 위젯 묶음, containerBundleIdentifier: 앱,
+    gridSize: small/medium/large, uniqueIdentifier, displayIdentifier, iconType: custom, allowsSuggestions, allowsExternalSuggestions}. 쌓인 위젯은 elements 에 위젯마다 앞의 다섯 열쇠가 든다"""
     pages = layout.get("iconLists") or []
     first = pages[0] if pages and isinstance(pages[0], list) else []
-    spots = [i for i, item in enumerate(first) if isinstance(item, dict) and has(item, "extensionBundleIdentifier")]
+    spots = [i for i, item in enumerate(first) if parts(item)]
     if not spots:
         return 0
-    model = next((first[i] for i in spots if first[i].get("gridSize") == "small"), first[spots[0]])
+    model = next((first[i] for i in spots if first[i].get("elementType") == "widget"), first[spots[0]])
     first[spots[0]] = copy_widget(model, "week", "large")
     for i in reversed(spots[1:]):
         del first[i]
@@ -855,41 +860,11 @@ def lay_out(layout: dict) -> int:
 
 
 def copy_widget(model: dict, kind: str, size: str) -> dict:
-    """본뜬 위젯 칸을 우리 위젯으로: 번들, 종류(kind), 크기를 바꾸고 이름표(uniqueIdentifier)는 새로 단다(가리키는 곳도 같이). 다른 앱의 설정(intent)은 빼고, 쌓인 위젯이면 하나만 둔다"""
-    names: dict[str, str] = {}
-    fixed = {"extensionBundleIdentifier": WIDGETS, "containerBundleIdentifier": APP, "gridSize": size}
-
-    def collect(x) -> None:
-        if isinstance(x, dict):
-            for k, v in x.items():
-                if k == "uniqueIdentifier" and isinstance(v, str):
-                    names.setdefault(v, str(uuid.uuid4()).upper())
-                collect(v)
-        elif isinstance(x, list):
-            for v in x:
-                collect(v)
-
-    def change(x):
-        if isinstance(x, dict):
-            out = {}
-            for k, v in x.items():
-                if "intent" in k.lower():
-                    continue
-                if k in fixed:
-                    out[k] = fixed[k]
-                elif k == "kind" and "extensionBundleIdentifier" in x:
-                    out[k] = kind
-                else:
-                    out[k] = change(v)
-            return out
-        if isinstance(x, list):
-            if len(x) > 1 and all(isinstance(v, dict) and "extensionBundleIdentifier" in v for v in x):
-                x = x[:1]
-            return [change(v) for v in x]
-        return names.get(x, x) if isinstance(x, str) else x
-
-    collect(model)
-    return change(model)
+    """본뜬 위젯 칸을 우리 위젯 하나로: 쌓인 위젯이면 맨 앞 것을 꺼내 칸의 열쇠와 합친다. 종류(widgetIdentifier), 묶음, 앱, 크기를 바꾸고 이름표는 새로 단다. 다른 앱의 설정(intent)은 뺀다"""
+    widget = {k: v for k, v in {**model, **parts(model)[0]}.items() if k != "elements" and "intent" not in k.lower()}
+    widget.update(elementType="widget", widgetIdentifier=kind, bundleIdentifier=WIDGETS, containerBundleIdentifier=APP, gridSize=size,
+                  uniqueIdentifier=str(uuid.uuid4()).upper(), displayIdentifier=str(uuid.uuid4()).upper())
+    return widget
 
 
 def edit_home(t: Tour, spot: list[float]) -> None:

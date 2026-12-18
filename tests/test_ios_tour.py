@@ -781,29 +781,37 @@ def test_a_closed_app_opened_by_the_widget_must_show_the_course(tmp_path, monkey
 
 
 def stock(app: str, extension: str, name: str) -> dict:
-    """새 폰의 첫 쪽에 놓여 있는 위젯 칸(지어낸 꼴)"""
-    return {"iconType": "custom", "gridSize": "small", "uniqueIdentifier": name, "front": f"{name}-1",
-            "elements": [{"containerBundleIdentifier": app, "extensionBundleIdentifier": extension, "kind": f"{app}.kind", "uniqueIdentifier": f"{name}-1", "intent": b"x"}]}
+    """새 폰의 첫 쪽에 놓여 있는 위젯 칸(iOS 26 시뮬레이터의 꼴, 12/18 여섯째의 -iconstate-0)"""
+    return {"widgetIdentifier": f"{app}.kind", "elementType": "widget", "containerBundleIdentifier": app, "bundleIdentifier": extension,
+            "displayIdentifier": f"{name}-d", "uniqueIdentifier": name, "allowsSuggestions": True, "allowsExternalSuggestions": True,
+            "gridSize": "small", "iconType": "custom", "intentData": b"x"}
+
+
+def pile(name: str) -> dict:
+    """쌓인 위젯 칸: 칸에는 크기와 이름표만, 위젯마다의 것은 elements 에"""
+    return {"displayIdentifier": f"{name}-d", "gridSize": "small", "iconType": "custom", "allowsSuggestions": True, "allowsExternalSuggestions": True,
+            "elements": [{"elementType": "widget", "widgetIdentifier": "c.kind", "containerBundleIdentifier": "com.apple.mobilecal",
+                          "uniqueIdentifier": f"{name}-{n}", "bundleIdentifier": "com.apple.mobilecal.CalendarWidgetExtension"} for n in (1, 2)]}
 
 
 def test_widgets_are_written_into_the_home_layout(tmp_path, monkeypatch):
-    """인텔 맥에서는 손으로 놓으면 홈 화면이 꺼져서 폰을 끈 채 배치 파일에 적는다. 첫 쪽의 기본 위젯을 본떠 이름만 바꾸고 쪽의 수는 그대로 둔다"""
+    """인텔 맥에서는 손으로 놓으면 홈 화면이 꺼져서 폰을 끈 채 배치 파일에 적는다. 첫 쪽의 기본 위젯을 본떠 종류, 묶음, 앱, 크기만 바꾸고 쪽의 수는 그대로 둔다"""
     icons = ["com.apple.mobilecal", "com.apple.mobileslideshow"]
-    layout = {"buttonBar": ["com.apple.mobilesafari"], "iconLists": [[stock("com.apple.Maps", "com.apple.Maps.GeneralMapsWidget", "A"), stock("com.apple.mobilecal", "com.apple.mobilecal.CalendarWidgetExtension", "B"), *icons], ["com.apple.Fitness", ios_tour.APP]]}
+    layout = {"buttonBar": ["com.apple.mobilesafari"], "iconLists": [[stock("com.apple.Maps", "com.apple.Maps.GeneralMapsWidget", "A"), pile("B"), *icons], ["com.apple.Fitness", ios_tour.APP]]}
     assert ios_tour.lay_out(layout) == 3
     first, second = layout["iconLists"]
     assert first[1:] == icons and second[2:] == ["com.apple.Fitness", ios_tour.APP]
     ours = [first[0], *second[:2]]
-    assert [(w["gridSize"], w["elements"][0]["kind"]) for w in ours] == [("large", "week"), ("small", "next"), ("medium", "today")]
+    assert [(w["gridSize"], w["widgetIdentifier"]) for w in ours] == [("large", "week"), ("small", "next"), ("medium", "today")]
     for w in ours:
-        part = w["elements"][0]
-        assert (part["containerBundleIdentifier"], part["extensionBundleIdentifier"]) == (ios_tour.APP, ios_tour.WIDGETS) and "intent" not in part
-        assert w["front"] == part["uniqueIdentifier"] != "A-1"  # 이름표는 새로 달고, 가리키는 곳도 같이 바꾼다
-    assert len({w["uniqueIdentifier"] for w in ours} | {"A", "B"}) == 5
+        assert (w["elementType"], w["containerBundleIdentifier"], w["bundleIdentifier"], w["iconType"]) == ("widget", ios_tour.APP, ios_tour.WIDGETS, "custom")
+        assert "intentData" not in w and "elements" not in w and w["allowsSuggestions"] is True  # 다른 앱의 설정은 빼고 나머지 열쇠는 그대로
+    names = [w[k] for w in ours for k in ("uniqueIdentifier", "displayIdentifier")]
+    assert len(set(names) | {"A", "A-d"}) == 8  # 이름표는 모두 새로
     assert len(ios_tour.placed(layout, ios_tour.WIDGETS)) == len(ios_tour.placed(layout)) == 3
-    pile = stock("com.apple.weather", "com.apple.weather.widget", "C")
-    pile["elements"].append({**pile["elements"][0], "uniqueIdentifier": "C-2"})
-    assert len(ios_tour.copy_widget(pile, "next", "small")["elements"]) == 1  # 쌓인 위젯은 하나만
+    assert len(ios_tour.placed({"iconLists": [[pile("C"), *icons]]})) == 1 and not ios_tour.placed({"iconLists": [[pile("C")]]}, ios_tour.WIDGETS)
+    made = ios_tour.copy_widget(pile("C"), "next", "small")  # 쌓인 위젯만 있으면 맨 앞 것을 본떠 하나로
+    assert "elements" not in made and (made["elementType"], made["widgetIdentifier"], made["bundleIdentifier"], made["gridSize"]) == ("widget", "next", ios_tour.WIDGETS, "small")
     assert ios_tour.lay_out({"iconLists": [icons]}) == 0  # 본뜰 위젯이 없으면 그대로
 
     monkeypatch.setattr(ios_tour, "DEVICES", tmp_path)
@@ -827,6 +835,10 @@ def test_widgets_are_written_into_the_home_layout(tmp_path, monkeypatch):
     assert phone.lay_widgets(out) == "홈 화면 배치에 위젯 3개를 적고 폰을 켬" and Running.killed
     assert path.read_bytes().startswith(b"bplist") and (out / "pro-iconstate-0.plist").exists() and (out / "pro-iconstate-1.plist").read_bytes() == path.read_bytes()
     assert phone.kept(out) == "켠 뒤 홈 화면 배치에 있는 우리 위젯: 3개" and (out / "pro-iconstate-2.plist").exists()
+    path.write_bytes(plistlib.dumps({"iconLists": [["com.apple.mobilecal"]]}))
+    assert phone.kept(out) == "켠 뒤 홈 화면 배치에 있는 우리 위젯: 0개(SpringBoard 폴더: IconState.plist)"  # 지워졌으면 다른 파일에서 되돌렸는지 보게
+    path.write_bytes(plistlib.dumps({"iconLists": [[{"listType": "folder", "iconLists": []}, "com.apple.mobilecal"]]}))
+    assert phone.lay_widgets(out) == "홈 화면 배치에 본뜰 위젯이 없다(첫 쪽 칸의 열쇠: iconLists, listType)"  # 꼴이 또 다르면 무엇이 있었는지
 
 
 def test_intel_writes_the_widgets_instead_of_placing_them(tmp_path, monkeypatch):
