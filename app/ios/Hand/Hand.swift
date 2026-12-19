@@ -86,15 +86,28 @@ private final class Arm {
             }
         case "find", "tap", "press":
             guard let found = find(job, in: place) else { return ["ok": false, "why": "없다"] }
-            var answer = facts(found)
+            let fleeting = job["shot"] != nil // 알림 띠처럼 몇 초 만에 사라지는 것
             var picture: XCUIScreenshot?
-            if job["shot"] != nil { // 알림처럼 몇 초 만에 사라지는 것은 찾은 그 자리에서 찍는다(맥에서 찍으면 늦다). 다 내려올 때까지만 기다리고, 파일로 적는 것은 누른 다음에 한다
+            if fleeting { // 찾은 그 자리에서 찍는다(맥에서 찍으면 늦다). 다 내려올 때까지만 기다리고, 파일로 적는 것은 누른 다음에 한다
                 RunLoop.current.run(until: Date().addingTimeInterval(0.6))
                 picture = XCUIScreen.main.screenshot()
             }
+            // 사라지는 것은 그때의 모습(snapshot)을 한 번 읽고 그 자리를 누른다. 사라진 것을 found 로 읽거나 누르면 시험이 떨어져 손이 죽는다
+            // (continueAfterFailure 와 상관없다. 12/19 둘째의 17 Pro: 올라가던 띠를 found.tap() 으로 누르다가)
+            let seen: any XCUIElementAttributes
+            if fleeting {
+                guard let still = try? found.snapshot(), !still.frame.isEmpty, still.frame.minX.isFinite, still.frame.minY.isFinite else { return ["ok": false, "why": "사라졌다"] }
+                seen = still
+            } else {
+                seen = found
+            }
+            var answer = facts(seen)
             let hold = job["do"] as? String == "press"
             if job["do"] as? String != "find" {
-                if found.isHittable {
+                if fleeting {
+                    let middle = place.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: seen.frame.midX, dy: seen.frame.midY))
+                    if hold { middle.press(forDuration: seconds) } else { middle.tap() }
+                } else if found.isHittable {
                     if hold { found.press(forDuration: seconds) } else { found.tap() }
                 } else { // 가려졌다고 하는 것은 그 자리를 누른다(시스템 창의 단추가 가끔 그렇다)
                     let middle = found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -151,7 +164,7 @@ private final class Arm {
         return nil
     }
 
-    private func facts(_ element: XCUIElement) -> [String: Any] {
+    private func facts(_ element: any XCUIElementAttributes) -> [String: Any] {
         let frame = element.frame
         let sides = [frame.minX, frame.minY, frame.width, frame.height].map { $0.isFinite ? Double($0.rounded()) : -1 }
         return ["ok": true, "label": element.label, "value": element.value as? String ?? "", "frame": sides]

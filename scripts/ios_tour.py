@@ -96,6 +96,13 @@ def simctl(*args: str, wait: float = 120, check: bool = True) -> str:
     return done.stdout
 
 
+def busy(path: Path) -> list[str]:
+    """맥에서 CPU 를 많이 쓰는 것 25개를 path 에 적는다(pid, %cpu, 지난 시간, 이름). ps 의 줄을 다 돌려준다"""
+    rows = subprocess.run(["ps", "-A", "-r", "-o", "pid=", "-o", "%cpu=", "-o", "etime=", "-o", "comm="], capture_output=True, text=True, timeout=60).stdout.splitlines()
+    path.write_text("\n".join(rows[:25]) + "\n", encoding="utf-8")
+    return rows
+
+
 def pick_phones(found: dict) -> tuple[str, list[tuple[str, str, str]]]:
     """(iOS 이름, [(짧은 이름, 기기 이름, 기기 종류)]). 큰 노치 폰, 홈 단추가 있는 작은 폰, 가장 큰 폰"""
     runtimes = [r for r in found["runtimes"] if r.get("isAvailable") and r.get("platform", "iOS") == "iOS" and "iOS" in r["name"]]
@@ -136,11 +143,28 @@ class Phone:
         simctl("boot", self.udid, check=False)
         simctl("bootstatus", self.udid, "-b", wait=420)
 
-    def again(self) -> None:
-        """폰을 껐다 켠다"""
+    def again(self) -> bool:
+        """폰을 껐다 켠다. 꺼지지 않아 시뮬레이터를 끝냈으면 참(off)"""
         self.leave()
-        simctl("shutdown", self.udid, check=False)
+        forced = self.off()
         self.turn_on()
+        return forced
+
+    def off(self) -> bool:
+        """폰을 끈다. 맥의 simctl 이 끄기에 답하지 않으면 이 폰의 프로세스와 시뮬레이터 서비스를 끝내고 참. 서비스는 다음 simctl 이 다시 띄운다.
+        12/19 다섯째의 17 Pro 는 켜지다 만 손을 치운 뒤 4분씩 두 번 꺼지지 않았고, 두 번째에서 둘러보기 전체가 끝나 다른 두 폰을 못 봤다"""
+        try:
+            simctl("shutdown", self.udid, check=False)
+            return False
+        except subprocess.TimeoutExpired:
+            pass
+        for command in (["pkill", "-9", "-f", self.udid], ["killall", "-9", "com.apple.CoreSimulator.CoreSimulatorService"]):
+            try:
+                subprocess.run(command, capture_output=True, timeout=60)
+            except (subprocess.SubprocessError, OSError):
+                pass
+        rest(5)
+        return True
 
     def words(self) -> Path:
         return DEVICES / self.udid / "data" / "Library" / "Preferences" / ".GlobalPreferences.plist"
@@ -153,7 +177,7 @@ class Phone:
         """폰의 말을 한국어로(시스템 창까지 바뀐다). 앱을 깐 다음 폰을 끄고 적는다: 말부터 바꾼 새 폰에는 앱이 깔리지 않았고(12/17 셋째), 켜진 폰에 defaults 로 적는 길은 1분이 넘도록 끝나지 않을 때가 있다(둘째)"""
         path = self.words()
         for _ in range(2):  # 켜지면서 되돌렸으면 한 번 더
-            simctl("shutdown", self.udid, check=False)
+            self.off()
             path.parent.mkdir(parents=True, exist_ok=True)
             old = plistlib.loads(path.read_bytes()) if path.exists() else {}
             path.write_bytes(plistlib.dumps({**old, "AppleLanguages": ["ko-KR", "en-US"], "AppleLocale": "ko_KR"}))
@@ -211,8 +235,7 @@ class Phone:
     def trouble(self, path: Path) -> None:
         """앱이 답하지 않을 때 무엇이 막고 있는지 적어 둔다: 맥에서 CPU 를 많이 쓰는 것, 앱과 웹 화면이 서 있는 자리(sample). 못 적어도 그냥 간다"""
         try:
-            rows = subprocess.run(["ps", "-A", "-r", "-o", "pid=", "-o", "%cpu=", "-o", "etime=", "-o", "comm="], capture_output=True, text=True, timeout=60).stdout.splitlines()
-            Path(f"{path}.cpu.txt").write_text("\n".join(rows[:25]) + "\n", encoding="utf-8")
+            rows = busy(Path(f"{path}.cpu.txt"))
             for row in [r for r in rows if r.endswith(("/App.app/App", "/com.apple.WebKit.WebContent"))][:4]:
                 pid, _, _, name = row.split(None, 3)
                 where = subprocess.run(["sudo", "-n", "sample", pid, "3", "-mayDie", "-file", "/dev/stdout"], capture_output=True, text=True, errors="replace", timeout=120)
@@ -235,7 +258,7 @@ class Phone:
         """폰을 끄고 홈 화면 배치에 우리 위젯을 적은 다음 켠다(인텔 맥의 위젯 놓기). 처음 배치는 그림 옆에 -iconstate-0, 적은 것은 -1 로 둔다. 한 일을 한 줄로"""
         if self.running:
             self.running.kill()  # 앱도 폰과 같이 꺼진다. 위젯 누르기가 gone() 으로 꺼진 앱을 알아본다
-        simctl("shutdown", self.udid, check=False)
+        self.off()
         path = self.layout()
         try:
             if not path.exists():
@@ -264,9 +287,10 @@ class Phone:
         folder = "" if n else "(SpringBoard 폴더: " + ", ".join(sorted(p.name for p in path.parent.glob("*"))) + ")"  # 다른 파일로 되돌렸을 수도 있다
         return f"켠 뒤 홈 화면 배치에 있는 우리 위젯: {n}개{folder}"
 
-    def close(self) -> None:
+    def close(self) -> bool:
+        """앱과 폰을 끈다. 꺼지지 않아 시뮬레이터를 끝냈으면 참(off)"""
         self.leave()
-        simctl("shutdown", self.udid, check=False)
+        return self.off()
 
 
 class Page:
@@ -338,9 +362,10 @@ class Hand:
         self.room, self.built, self.log = room, built, log
         self.number, self.process, self.mark, self.why = 0, None, 0, ""  # mark: 이번 손이 기록을 적기 시작한 자리, why: 안 켜진 까닭
 
-    def start(self, phone: Phone, wait: float = 240, stall: float = 90) -> bool:
+    def start(self, phone: Phone, wait: float = 240, stall: float = 90, late: float = 60) -> bool:
         """손을 켠다. 안 켜지면 까닭을 why 에 둔다. 손 앱이 'Running tests...' 를 찍고 시험이 시작되기까지는 길어야 74초였는데(12/17~18 둘러보기 열한 번),
-        거기서 멈춘 손은 8분을 기다려도 그대로였다(12/18 일곱째 두 폰). 그래서 stall 초가 지나면 그만두고, 폰을 껐다 켜서 다시 하게 한다(visit)"""
+        거기서 멈춘 손은 8분을 기다려도 그대로였다(12/18 일곱째 두 폰). 그래서 stall 초가 지나면 그만두고, 폰을 껐다 켜서 다시 하게 한다(visit).
+        시험이 시작됐으면 ready.json 은 그 앞의 Set Up 만 지나면 생긴다. 12/19 다섯째에는 손을 켜고 4분 만에 시험이 시작됐는데 Set Up 을 기다리다 손을 껐다. 그래서 시험이 시작되면 late 초는 더 기다린다"""
         shutil.rmtree(self.room, ignore_errors=True)
         self.room.mkdir(parents=True)
         self.number, self.why = 0, ""
@@ -349,24 +374,30 @@ class Hand:
             self.process = subprocess.Popen(["xcodebuild", "-project", str(IOS / "Hand" / "Hand.xcodeproj"), "-scheme", "Hand", "-destination", f"platform=iOS Simulator,id={phone.udid}",
                                              "-destination-timeout", str(60 * SLOW), "-derivedDataPath", str(self.built), "-parallel-testing-enabled", "NO", "test-without-building"],
                                             stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env={**os.environ, "TEST_RUNNER_HAND": str(self.room)})
-        end, began = time.monotonic() + wait * SLOW, None
+        end, began, test = time.monotonic() + wait * SLOW, None, False
         while time.monotonic() < end and self.process.poll() is None:
             if (self.room / "ready.json").exists():
                 return True
-            if began is None and b"Running tests..." in self.said():
-                began = time.monotonic()
-            if began is not None and time.monotonic() > began + stall * SLOW:
-                break
+            if not test:
+                said = self.said()
+                if began is None and b"Running tests..." in said:
+                    began = time.monotonic()
+                if b"Test Case '-[Hand.HandTests testHand]' started" in said:
+                    test, end = True, max(end, time.monotonic() + late * SLOW)
+                elif began is not None and time.monotonic() > began + stall * SLOW:
+                    break
             time.sleep(0.5)
         if self.process.poll() is not None:
             self.why = "시뮬레이터를 못 찾음" if b"Unable to find a device" in self.said() else "xcodebuild 가 끝남"
         else:
-            self.why = "손 앱이 뜬 뒤 멈춤" if began is not None else "손 앱이 뜨지 않음"
+            self.why = "시험이 시작된 뒤 멈춤" if test else "손 앱이 뜬 뒤 멈춤" if began is not None else "손 앱이 뜨지 않음"
         self.drop()
         return False
 
     def said(self) -> bytes:
         """이번 손이 기록에 적은 것"""
+        if not self.log.exists():
+            return b""
         with self.log.open("rb") as f:
             f.seek(self.mark)
             return f.read()
@@ -398,12 +429,18 @@ class Hand:
         fresh.replace(self.room / f"{self.number}.json")
         answer = self.room / f"{self.number}.out.json"
         end = time.monotonic() + patience * SLOW + float(more.get("wait", 5))
+        look = time.monotonic()  # 시험이 끝났나 기록을 볼 때
         while time.monotonic() < end:
             if answer.exists():
                 return json.loads(answer.read_text(encoding="utf-8"))
             if self.process.poll() is not None:
                 self.process = None
                 return {"ok": False, "why": "손이 멈췄다"}
+            if time.monotonic() >= look:  # 시험이 떨어져 끝나도 xcodebuild 는 몇 분 남는다(gone). 그동안 답을 기다리지 않는다(12/19 둘째: 띠를 누르다 손이 죽고, 남은 일마다 2분씩 기다렸다)
+                if self.gone():
+                    self.drop()
+                    return {"ok": False, "why": "손이 멈췄다"}
+                look = time.monotonic() + 2
             time.sleep(0.1)
         return {"ok": False, "why": "손이 답하지 않는다"}
 
@@ -491,8 +528,18 @@ class Tour:
     def shot(self, slug: str, title: str, look: bool = True) -> Path:
         self.count += 1
         path = self.out / f"{self.phone.short}-{self.count:02d}-{slug}.png"
-        self.phone.shot(path)
-        self.say(f"   {path.name}  {title}")
+        try:
+            self.phone.shot(path)
+            self.say(f"   {path.name}  {title}")
+        except subprocess.TimeoutExpired:  # 맥의 simctl 이 세 번 다 답하지 않으면 손이 찍는다. 그림 하나로 장면을 버리면 뒤 장면까지 무너진다(12/19 넷째의 17 Pro: 처음 켜기가 학과 화면에서 끊겨 그 뒤가 다 안 됐다)
+            made = self.hand.room / "snap.png"
+            made.unlink(missing_ok=True)
+            self.hand.do("shot", shot="snap.png")
+            if made.exists():
+                shutil.move(str(made), str(path))
+                self.say(f"   {path.name}  {title}(맥이 못 찍어 손이 찍음)")
+            else:
+                self.say(f"   {title}: 맥도 손도 못 찍음")
         if look:
             seen = self.js("return T.look();")
             self.say(f"      {seen['name']} 화면 {seen['size']} 보이는 곳 {seen['view']} 여백 {seen['inset']}" + (f" 테마 {seen['theme']}" if seen["theme"] else ""))
@@ -522,6 +569,15 @@ class Tour:
         except Failed:
             self.say("   앱이 " + ("꺼져 있어" if self.phone.gone() else "답하지 않아") + " 다시 엶")
             self.open()
+
+    def mend(self) -> bool:
+        """장면 안에서 손이 죽었으면 다시 켠다(장면 사이에서는 visit 이 켠다). 손이 있으면 참"""
+        if not self.hand.gone():
+            return True
+        self.hand.drop()
+        ready = self.hand.start(self.phone)
+        self.say("      손이 멈춰서 다시 켬: " + ("준비됨" if ready else f"안 켜짐({self.hand.why})"))
+        return ready
 
     def scene(self, title: str, run, cut: bool = False) -> bool:
         if time.monotonic() > self.end:
@@ -804,8 +860,8 @@ BANNER = {"in": "home", "kind": "", "part": True}  # 알림 띠를 찾는 법
 TITLES = [" 출발, ", "NotificationShortLookView"]  # 띠의 이름표는 앱, 때, 제목, 글을 쉼표로 잇는다: 'TT WIZARD, now, 생명과학 1, 10:18 출발, 26동 104호까지 걷기 8분'
 
 
-def catch(t: Tour) -> bool:
-    """홈 화면에서 기다리다가 알림의 띠가 오면 누른다"""
+def catch(t: Tour) -> bool | None:
+    """홈 화면에서 기다리다가 알림의 띠가 오면 누른다. 띠가 왔는데 누르기 전에 올라갔으면 None(알림은 알림 센터에 있다)"""
     due = t.due or datetime.now()
     t.say(f"      알림이 올 때 {due:%H:%M} 무렵, 지금 {datetime.now():%H:%M:%S}")
     end = time.monotonic() + max(20, (due - datetime.now()).total_seconds() + 100)
@@ -815,6 +871,11 @@ def catch(t: Tour) -> bool:
             t.say(f"      알림이 옴 {datetime.now():%H:%M:%S} {seen.get('label')!r} {seen.get('frame')}")
             t.keep(t.hand.room / "banner.png", "banner", "수업 알림")
             return True
+        if seen.get("why") == "사라졌다":
+            t.say(f"      띠가 왔는데 누르기 전에 올라감 {datetime.now():%H:%M:%S}")
+            return None
+        if not t.mend():  # 손이 죽었으면 다시 켜고 마저 기다린다(12/19 둘째에는 띠를 누르다 죽은 손에 남은 시간을 다 썼다)
+            return False
     return False
 
 
@@ -828,6 +889,8 @@ def banner(t: Tour) -> None:
             return landed(t)
         t.shot("banner-missed", "띠를 눌렀는데 앱이 안 열림", look=False)
     for way in ("tap", "point"):  # 손 탓인지 앱 탓인지: 알림 센터에서 이름으로, 그래도 안 되면 그 자리를
+        if not t.mend():
+            raise Failed("손이 멈춰서 알림 센터를 못 봤다")
         t.hand.do("point", **{"in": "home", "at": [200, 2], "to": [200, 700], "seconds": 0.05})
         rest(1.5)
         t.shot(f"center-{way}", "알림 센터", look=False)
@@ -1015,25 +1078,26 @@ def widget_tap(t: Tour) -> None:
     if t.phone.gone():
         press(t)
         cold = bool(t.hand.do("find", ["수강편람"], **{"in": "app", "kind": "", "part": True}, wait=30).get("ok"))  # 과목 시트에만 있는 글
-        rest(1.0)
-        t.shot("widget-cold", "꺼진 앱을 위젯으로 연 뒤", look=False)
-        t.tree("widget-cold", "app")
         t.say("      꺼진 앱에서 그 과목의 시트: " + ("떴다" if cold else "안 보임"))
-        t.open()
+        rest(1.0)
+        t.snap("widget-cold", "꺼진 앱을 위젯으로 연 뒤")  # 손이 찍는다. 위젯이 켠 앱이 일어서는 동안 맥의 simctl 은 세 번 다 90초를 넘겼다(12/19 둘째의 두 폰. 손은 그때도 시트를 찾았다)
+        t.tree("widget-cold", "app")
+        t.open(150)  # 위젯이 켠 앱을 다시 열 때 맥이 느리다: 12/19 넷째의 큰 폰은 두 번 다 2분 안에 답하지 않았고, 두 번째 것이 그 18초 뒤에 떴다
         key, _ = course(t)
         t.js(f"return await TTW_APP.updateWidgets({json.dumps(soon(datetime.now(), key), ensure_ascii=False)});", 40)  # 다시 연 앱은 제 자료를 넘기려 한다. 이것을 넘기면 그 뒤로는 안 넘긴다
     press(t)
     rest(3.5)
-    t.shot("widget-open", "위젯의 수업을 눌러 연 앱", look=False)
+    t.snap("widget-open", "위젯의 수업을 눌러 연 앱")
     landed(t)
     if cold is False:
         raise Failed("켜 둔 앱에서는 되는데, 꺼진 앱을 위젯으로 켜면 그 과목의 시트가 안 뜬다")
 
 
 def press(t: Tour) -> None:
-    """홈 화면 첫 쪽에서 위젯의 그 수업 칸을 누른다"""
-    t.hand.do("home")
-    rest(1.5)
+    """홈 화면 첫 쪽에서 위젯의 그 수업 칸을 누른다. 앱에서 홈으로 나오면 앱 아이콘이 있는 둘째 쪽이 보여서(12/19 셋째의 두 폰) 한 번 더 눌러 첫 쪽으로 간다"""
+    for _ in range(2):
+        t.hand.do("home")
+        rest(1.5)
     if not t.tap([LESSON], wait=10, part=True).get("ok"):
         raise Failed("놓은 위젯에서 그 수업을 찾지 못했다")
 
@@ -1047,8 +1111,9 @@ def cold(t: Tour) -> None:
     t.phone.leave()
     t.hand.do("home")
     t.say("      앱이 " + ("아직 앞에 있다" if t.front() else "꺼짐"))
-    if not catch(t):
-        raise Failed("앱이 꺼진 동안 알림이 오지 않았다")
+    caught = catch(t)
+    if not caught:
+        raise Failed("앱이 꺼진 동안 " + ("온 알림의 띠가 누르기 전에 올라갔다" if caught is None else "알림이 오지 않았다"))
     sheet = t.hand.do("find", ["수강편람"], **{"in": "app", "kind": "", "part": True}, wait=20)  # 과목 시트에만 있는 글
     rest(1.0)
     t.shot("cold-open", "꺼진 앱을 알림으로 연 뒤", look=False)
@@ -1235,7 +1300,8 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool, first: int = len(INSIDE
                 if ready:
                     break
                 t.say(f"손이 켜지지 않아({t.hand.why}) 폰을 껐다 켬")
-                t.phone.again()
+                if t.phone.again():
+                    t.say("   폰이 꺼지지 않아 시뮬레이터를 끝내고 켬")
                 t.open(120)
                 ready = t.hand.start(t.phone)
             t.say("손: " + ("준비됨" if ready else f"안 켜짐({t.hand.why}. 기록은 hand.txt)"))
@@ -1245,6 +1311,11 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool, first: int = len(INSIDE
                     t.hand.drop()
                     t.say("손이 멈춰서 다시 켬: " + ("준비됨" if t.hand.start(t.phone) else f"안 켜짐({t.hand.why})"))
                 t.scene(title, scene)
+            if ready:  # 손이 도는 동안 맥이 무엇에 바빴나. 12/19 에는 영상을 만드는 VTEncoderXPCService 가 손을 켤 때마다 떠서 CPU 를 150% 썼다
+                try:
+                    busy(t.out / f"{t.phone.short}-cpu-hand.txt")
+                except (subprocess.SubprocessError, OSError):
+                    pass
             t.calm = False
             t.hand.stop()
         for title, scene in INSIDE[first:]:
@@ -1256,7 +1327,11 @@ def visit(t: Tour, app: Path, outside: tuple, cut: bool, first: int = len(INSIDE
         t.say(f"이 폰을 더 보지 못함: {e}")
     finally:
         t.hand.stop()
-        t.phone.close()
+        try:  # 폰 하나를 끄지 못해도 다음 폰은 본다(12/19 다섯째: 여기서 난 시간 초과로 둘러보기 전체가 끝났다)
+            if t.phone.close():
+                t.say("폰이 꺼지지 않아 시뮬레이터를 끝냄")
+        except (Failed, subprocess.SubprocessError, OSError) as e:
+            t.say(f"폰을 끄지 못함: {e}")
         for name in crashes(t.out, t.phone.short, since):
             t.say(f"꺼진 기록: {name}")
     return opened
@@ -1273,9 +1348,14 @@ def run(built: Path, out: Path) -> int:
     summary, opened = [f"iOS {runtime.rsplit('.', 1)[-1]}, {sign.read_text(encoding='utf-8') if sign.exists() else ''}"], 0
     todo = [(i, *phone, True) for i, phone in enumerate(phones)]
     for i, short, name, kind, again in todo:
+        try:
+            phone = Phone(short, name, kind, runtime, korean=i == 2)
+        except (Failed, subprocess.SubprocessError, OSError) as e:  # 앞 폰이 시뮬레이터를 망가뜨렸어도 다음 폰과 요약은 남긴다
+            summary.append(f"{name}: 폰을 만들지 못함({e})")
+            continue
         page = Page(ROOM / "page" / "job.js")
         hand = Hand(ROOM / "hand", built, out / f"{short}-hand.txt")
-        t = Tour(Phone(short, name, kind, runtime, korean=i == 2), page, hand, out, minutes=(60, 20, 45)[i])  # 작은 폰은 12/18 셋째에 32분(인텔)으로 키보드를 못 봤다
+        t = Tour(phone, page, hand, out, minutes=(60, 20, 45)[i])  # 작은 폰은 12/18 셋째에 32분(인텔)으로 키보드를 못 봤다
         t.say(f"==== {name} ({short})" + (" 한국어" if i == 2 else ""))
         seen = visit(t, app, (OUTSIDE, OUTSIDE[:1], KOREAN)[i], cut=i == 0, first=2 if i == 2 else len(INSIDE))  # 화면 밖은 첫 폰에서 다, 작은 폰에서는 키보드만. 한국어 폰은 시간표를 만든 다음 화면 밖부터
         opened += seen

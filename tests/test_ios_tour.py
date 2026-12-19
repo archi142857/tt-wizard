@@ -343,6 +343,30 @@ def test_pictures_from_the_hand(tmp_path):
     assert tour.lines == ["   pro-01-banner.png  수업 알림", "   수업 알림: 손이 찍지 못함"]
 
 
+def test_a_picture_the_mac_cannot_take_is_taken_by_the_hand(tmp_path):
+    """맥의 simctl 이 그림 찍기에 끝내 답하지 않으면 손이 찍고 장면을 이어 간다(12/19 넷째: 처음 켜기가 그림 하나에 끊겨 뒤 장면이 다 안 됐다)"""
+    class Stuck(Still):
+        def shot(self, path: Path) -> None:
+            raise subprocess.TimeoutExpired("simctl", 90)
+
+    class Hand:
+        room, ok = tmp_path / "room", True
+
+        def do(self, what, names=None, **more):
+            if self.ok:
+                (self.room / more["shot"]).write_bytes(b"hand")
+            return {"ok": self.ok}
+    (tmp_path / "room").mkdir()
+    (tmp_path / "room" / "snap.png").write_bytes(b"old")  # 앞에서 남은 그림은 쓰지 않는다
+    hand = Hand()
+    tour = ios_tour.Tour(Stuck(), None, hand, tmp_path / "out")
+    assert tour.shot("dept-done", "학과와 학번을 고른 뒤", look=False).read_bytes() == b"hand"
+    (tmp_path / "room" / "snap.png").write_bytes(b"old")
+    hand.ok = False
+    tour.shot("notice", "켤 때 뜨는 알림", look=False)
+    assert tour.lines == ["   pro-01-dept-done.png  학과와 학번을 고른 뒤(맥이 못 찍어 손이 찍음)", "   켤 때 뜨는 알림: 맥도 손도 못 찍음"]
+
+
 def test_korean_phone(tmp_path, monkeypatch):
     """앱을 깐 다음 폰을 끄고 설정 파일에 말을 적는다(다른 값은 그대로). 켜지면서 되돌렸으면 한 번 더 한다. 위젯을 놓은 바로 뒤에 눌러 본다"""
     monkeypatch.setattr(ios_tour, "DEVICES", tmp_path)
@@ -399,6 +423,27 @@ def test_an_app_that_did_not_go_in_is_put_again(tmp_path, monkeypatch):
     monkeypatch.setattr(ios_tour, "simctl", simctl(3))
     with pytest.raises(ios_tour.Failed, match="promise"):
         phone.install(tmp_path)
+
+
+def test_a_phone_that_does_not_turn_off_is_ended(monkeypatch):
+    """끄기에 맥의 simctl 이 답하지 않으면 그 폰의 프로세스와 시뮬레이터 서비스를 끝내고 다음으로 간다(12/19 다섯째: 4분씩 두 번 안 꺼져서 둘러보기 전체가 끝났다)"""
+    phone, calls, stuck = object.__new__(ios_tour.Phone), [], []
+    phone.udid, phone.running = "X", None
+
+    def simctl(*args, wait=120, check=True):
+        calls.append(args[0])
+        if args[0] == "shutdown" and stuck:
+            raise subprocess.TimeoutExpired("simctl", wait)
+        return ""
+    monkeypatch.setattr(ios_tour, "simctl", simctl)
+    monkeypatch.setattr(ios_tour.subprocess, "run", lambda command, **_: calls.append(" ".join(command)))
+    monkeypatch.setattr(ios_tour, "rest", lambda seconds: calls.append(seconds))
+    assert phone.close() is False and calls == ["shutdown"]
+    calls.clear()
+    stuck.append(True)
+    assert phone.again() is True and phone.close() is True
+    ended = ["shutdown", "pkill -9 -f X", "killall -9 com.apple.CoreSimulator.CoreSimulatorService", 5]
+    assert calls == [*ended, "boot", "bootstatus", *ended]
 
 
 class Walker:
@@ -473,6 +518,33 @@ def test_a_hand_that_died_is_started_again_before_the_next_scene(tmp_path, monke
     assert ios_tour.visit(tour, tmp_path, (("위젯 놓기", None), ("위젯 누르기", None)), cut=False) is True
     assert calls == ["boot", "install", "open", "hand", "위젯 놓기", "drop", "hand", "위젯 누르기", "stop", "stop", "close"]
     assert "손이 멈춰서 다시 켬: 준비됨" in tour.lines
+
+
+@pytest.mark.parametrize("closing, said", [(True, "폰이 꺼지지 않아 시뮬레이터를 끝냄"),
+                                           (subprocess.TimeoutExpired("simctl", 240), "폰을 끄지 못함: Command 'simctl' timed out after 240 seconds")])
+def test_a_phone_that_does_not_turn_off_does_not_end_the_tour(tmp_path, monkeypatch, closing, said):
+    """폰이 꺼지지 않아도 그 폰에서 그치고 까닭을 남긴다(12/19 다섯째: 끄다 난 시간 초과로 둘러보기 전체가 끝나 다른 두 폰을 못 봤다). 손이 도는 동안 맥이 바빴던 것도 적는다"""
+    calls = []
+
+    class Stubborn(Walker):
+        def again(self):
+            calls.append("again")
+            return True
+
+        def close(self):
+            calls.append("close")
+            if isinstance(closing, Exception):
+                raise closing
+            return closing
+    tour = ios_tour.Tour(Stubborn(calls), None, Sleepy(calls, [False, True]), tmp_path / "out")
+    monkeypatch.setattr(ios_tour, "INSIDE", ())
+    monkeypatch.setattr(ios_tour, "REPORTS", tmp_path)
+    monkeypatch.setattr(ios_tour, "busy", lambda path: calls.append(path.name))
+    monkeypatch.setattr(tour, "open", lambda wait=60: calls.append("open"))
+    monkeypatch.setattr(tour, "scene", lambda title, run, cut=False: calls.append(title))
+    assert ios_tour.visit(tour, tmp_path, (("밖", None),), cut=False) is True
+    assert calls == ["boot", "install", "open", "hand", "again", "open", "hand", "밖", "pro-cpu-hand.txt", "stop", "stop", "close"]
+    assert "   폰이 꺼지지 않아 시뮬레이터를 끝내고 켬" in tour.lines and tour.lines[-1] == said
 
 
 def test_a_busy_app_is_waited_for(tmp_path, monkeypatch):
@@ -554,6 +626,13 @@ def test_a_phone_that_did_not_wake_is_seen_last(tmp_path, monkeypatch):
     assert walk((1, 4)) == (0, [pro, se, large, pro], [late, *fine, "프로: 장면 0/0, 오류 0개"])
     assert walk(range(1, 7))[0] == 1
 
+    def made(short, *_, korean=False):  # 앞 폰이 시뮬레이터를 망가뜨려 폰을 만들지 못해도 다음 폰과 요약은 남긴다(12/19 다섯째)
+        if short == "se":
+            raise ios_tour.Failed("simctl create: 답이 없다")
+        return short, korean
+    monkeypatch.setattr(ios_tour, "Phone", made)
+    assert walk(()) == (0, [pro, large], ["프로: 장면 1/1, 오류 0개", "작은 폰: 폰을 만들지 못함(simctl create: 답이 없다)", fine[1]])
+
 
 def test_a_hand_without_an_answer_is_put_away(tmp_path, monkeypatch):
     """켜지지 않은 손의 명령을 남겨 두지 않는다(다음에 켜는 손과 겹친다). 켜지면 남겨 둔다"""
@@ -607,11 +686,39 @@ def test_a_hand_that_stalls_is_given_up_early(tmp_path, monkeypatch, says, stays
     assert hand.process is None and made[0].poll() is not None and time.monotonic() - began < 15
 
 
+def test_a_hand_whose_test_began_is_given_more_time(tmp_path, monkeypatch):
+    """손의 시험이 시작됐으면 한도가 지나도 ready.json 을 late 초 더 기다린다(12/19 다섯째: 시험이 막 시작된 손을 껐다). 그래도 안 되면 그 까닭을 남긴다"""
+    room, script = tmp_path / "room", tmp_path / "hand.py"
+    script.write_text("import sys, time\nprint('Hand-Runner[1:2] [Default] Running tests...', flush=True)\nprint(\"Test Case '-[Hand.HandTests testHand]' started.\", flush=True)\n"
+                      "time.sleep(3)\nopen(sys.argv[1], 'w').close() if len(sys.argv) > 1 else None\ntime.sleep(60)\n", encoding="utf-8")
+    real, made = subprocess.Popen, []
+
+    def popen(ready):
+        def run(args, **more):
+            made.append(real([sys.executable, str(script), *([str(room / "ready.json")] if ready else [])], stdout=more["stdout"], stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL))
+            return made[-1]
+        return run
+    hand, phone = ios_tour.Hand(room, tmp_path, tmp_path / "hand.txt"), Still()
+    phone.udid = "X"
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(True))
+    try:
+        assert hand.start(phone, wait=2, stall=1, late=10) is True
+    finally:
+        hand.drop()
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(False))
+    began = time.monotonic()
+    assert hand.start(phone, wait=2, stall=1, late=3) is False and hand.why == "시험이 시작된 뒤 멈춤"
+    assert 3 <= time.monotonic() - began < 15 and hand.process is None and made[1].poll() is not None
+
+
 class Finger:
     """시키는 일을 적어 두고 정해 둔 대로 답하는 가짜 손"""
 
     def __init__(self, room: Path, front: list[bool], banner: bool = True):
         self.room, self.fronts, self.banner, self.asked = room, front, banner, []
+
+    def gone(self) -> bool:
+        return False
 
     def do(self, what: str, names=None, **more) -> dict:
         self.asked.append(what)
@@ -695,6 +802,91 @@ def test_tapped_alert_must_open_the_app(tmp_path, monkeypatch, front, how):
     assert tour.hand.asked[-1] == ("home" if how == "" else "state")
 
 
+def test_a_banner_gone_before_the_tap_is_looked_for_in_the_center(tmp_path, monkeypatch):
+    """띠가 누르기 전에 올라가면(12/19 둘째의 17 Pro) 손은 죽지 않고 '사라졌다'고 답한다. 그러면 더 기다리지 않고 알림 센터에서 찾는다. 꺼진 앱에서는 그렇게 적고 안 된 것이다"""
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+    finger = Finger(tmp_path, [True, True])
+    real, taps = finger.do, []
+
+    def do(what, names=None, **more):
+        if what == "tap" and "shot" in more:
+            taps.append(more["shot"])
+            return {"ok": False, "why": "사라졌다"}
+        return real(what, names, **more)
+    monkeypatch.setattr(finger, "do", do)
+    tour = ios_tour.Tour(Still(), None, finger, tmp_path / "out")
+    monkeypatch.setattr(tour, "js", lambda code, wait=20: "item-sheet" if code == "return T.name();" else {"name": "item-sheet", "size": 0, "view": 0, "inset": 0, "theme": "", "flaws": []})
+    ios_tour.banner(tour)
+    assert taps == ["banner.png"] and any(line.startswith("      띠가 왔는데 누르기 전에 올라감 ") for line in tour.lines)
+    assert [p.name.split("-", 2)[2] for p in sorted((tmp_path / "out").glob("*.png"))] == ["center-tap.png", "center-open.png"]
+
+    class Gone(Still):
+        leave = staticmethod(lambda: None)
+    late = ios_tour.Tour(Gone(), None, finger, tmp_path / "late")
+    finger.fronts = [False]
+    monkeypatch.setattr(late, "open", lambda wait=60: None)
+    monkeypatch.setattr(ios_tour, "arm", lambda t: None)
+    with pytest.raises(ios_tour.Failed, match="앱이 꺼진 동안 온 알림의 띠가 누르기 전에 올라갔다"):
+        ios_tour.cold(late)
+
+
+def test_a_hand_that_died_waiting_for_the_banner_is_started_again(tmp_path, monkeypatch):
+    """띠를 기다리다 손이 죽으면 그 장면 안에서 다시 켜고 마저 기다린다(12/19 둘째: 죽은 손에 남은 시간을 다 쓰고 알림 센터도 못 열었다). 못 켜면 그만 기다린다"""
+    monkeypatch.setattr(ios_tour.time, "sleep", lambda s: None)
+
+    class Dying:
+        room, why = tmp_path, "손 앱이 뜨지 않음"
+
+        def __init__(self, starts: list[bool]):
+            self.starts, self.calls, self.dead = starts, [], False
+
+        def do(self, what, names=None, **more):
+            self.calls.append(what)
+            if len(self.calls) == 1:
+                self.dead = True
+                return {"ok": False, "why": "손이 멈췄다"}
+            (self.room / more["shot"]).write_bytes(b"png")
+            return {"ok": True, "label": "TT WIZARD, now, 생명과학 1, 10:18 출발, 26동 104호까지 걷기 8분", "frame": [8, 60, 386, 66]}
+
+        def gone(self) -> bool:
+            return self.dead
+
+        def drop(self) -> None:
+            self.calls.append("drop")
+
+        def start(self, phone) -> bool:
+            self.calls.append("start")
+            self.dead = not self.starts[0]
+            return self.starts.pop(0)
+    for starts, caught, calls in (([True], True, ["tap", "drop", "start", "tap"]), ([False], False, ["tap", "drop", "start"])):
+        hand = Dying(starts)
+        tour = ios_tour.Tour(Still(), None, hand, tmp_path / f"out{caught}")
+        tour.due = datetime.now()
+        assert ios_tour.catch(tour) is caught and hand.calls == calls
+        assert "      손이 멈춰서 다시 켬: " + ("준비됨" if caught else "안 켜짐(손 앱이 뜨지 않음)") in tour.lines
+
+
+def test_a_hand_whose_test_ended_is_not_waited_for(tmp_path):
+    """손의 시험이 떨어져 끝나면 xcodebuild 가 몇 분 남아 있어도 답을 기다리지 않고 치운다(12/19 둘째: 남은 일마다 2분씩 기다렸다). 살아 있는 손의 답은 기다린다"""
+    hand = ios_tour.Hand(tmp_path / "room", tmp_path, tmp_path / "hand.txt")
+    hand.room.mkdir()
+    made = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], stdin=subprocess.DEVNULL)
+    hand.process = made
+    try:
+        (tmp_path / "hand.txt").write_bytes(b"Test Case '-[Hand.HandTests testHand]' started.\n")
+        threading.Timer(0.5, lambda: (hand.room / "1.out.json").write_text('{"ok": true}', encoding="utf-8")).start()
+        assert hand.do("find", ["A"]) == {"ok": True}
+        with (tmp_path / "hand.txt").open("ab") as f:
+            f.write(b"Test Case '-[Hand.HandTests testHand]' failed (997.055 seconds).\n")
+        began = time.monotonic()
+        assert hand.do("tap", ["A"]) == {"ok": False, "why": "손이 멈췄다"}
+        assert time.monotonic() - began < 10 and hand.process is None and made.poll() is not None
+        assert hand.do("tap", ["A"]) == {"ok": False, "why": "손이 없다"}
+    finally:
+        made.kill()
+        made.wait(10)
+
+
 def test_crash_records_are_kept(tmp_path, monkeypatch):
     """도는 동안 앱이나 위젯, 홈 화면이 꺼졌으면 맥이 적은 기록을 그림 옆에 둔다"""
     (tmp_path / "reports").mkdir()
@@ -724,7 +916,9 @@ def test_hand_project():
     assert [objects[objects[f]["fileRef"]]["path"] for f in sources["files"]] == ["Hand.swift"] == [p.name for p in HAND.glob("*.swift")]
     scheme = ET.parse(HAND / "Hand.xcodeproj" / "xcshareddata" / "xcschemes" / "Hand.xcscheme")
     assert {e.get("BlueprintIdentifier") for e in scheme.iter("BuildableReference")} == {target[0]}
+    assert scheme.find("TestAction").get("systemAttachmentLifetime") == "keepNever"  # 손이 도는 동안 XCTest 가 화면을 저절로 담지 않게(12/19: 손을 켤 때마다 VTEncoderXPCService 가 CPU 150%)
     raw = (HAND / "Hand.swift").read_text(encoding="utf-8")
+    assert "try? found.snapshot()" in raw and "seen.frame.midX" in raw and '"사라졌다"' in raw  # 사라지는 띠는 그때의 모습으로 읽고 그 자리를 누른다(12/19 둘째)
     code, texts = swift(raw)
     assert raw.endswith("}\n") and "\t" not in raw and all(code.count(a) == code.count(b) for a, b in ("()", "[]", "{}"))
     script = (ROOT / "scripts" / "ios_tour.py").read_text(encoding="utf-8")
@@ -810,7 +1004,7 @@ def test_tapping_a_class_on_the_widget_opens_it(tmp_path, monkeypatch):
     asked = []
 
     class Hand:
-        ok = True
+        ok, room = True, tmp_path
 
         def do(self, what, names=None, **more):
             asked.append((what, names, more.get("kind"), more.get("part")))
@@ -824,7 +1018,7 @@ def test_tapping_a_class_on_the_widget_opens_it(tmp_path, monkeypatch):
         monkeypatch.setattr(tour, "name", lambda name=name: name)
         monkeypatch.setattr(tour, "alive", lambda: None)
         assert tour.scene("위젯 누르기", ios_tour.widget_tap) is ok
-    assert asked[1] == ("tap", [ios_tour.LESSON], "button", True)
+    assert [a[0] for a in asked[:2]] == ["home", "home"] and asked[2] == ("tap", [ios_tour.LESSON], "button", True)  # 앱에서 나오면 둘째 쪽이 보여서 홈을 한 번 더 누른다(12/19 셋째)
     monkeypatch.setattr(Hand, "ok", False)
     with pytest.raises(ios_tour.Failed, match="찾지 못했다"):
         ios_tour.widget_tap(tour)
@@ -839,10 +1033,12 @@ def test_a_closed_app_opened_by_the_widget_must_show_the_course(tmp_path, monkey
     done, opened, sent = [], [], []
 
     class Hand:
-        sheet = True
+        sheet, room = True, tmp_path
 
         def do(self, what, names=None, **more):
             done.append(names[0] if what == "tap" else what)
+            if what == "shot":
+                (self.room / more["shot"]).write_bytes(b"png")
             return {"ok": self.sheet if what == "find" else True, "label": ios_tour.LESSON, "frame": [0, 0, 1, 1]}
     tour = ios_tour.Tour(Still(), ios_tour.Page(tmp_path / "room" / "job.js"), Hand(), tmp_path / "out")
     monkeypatch.setattr(tour, "open", lambda wait=60: opened.append(1))
@@ -854,7 +1050,8 @@ def test_a_closed_app_opened_by_the_widget_must_show_the_course(tmp_path, monkey
         return ["k-1", "생명과학 1"] if "data-item" in code else "생명과학 1"
     monkeypatch.setattr(tour, "js", js)
     assert tour.scene("위젯 누르기", ios_tour.widget_tap)
-    assert done[:3] == ["home", ios_tour.LESSON, "find"] and done[-2:] == ["home", ios_tour.LESSON] and opened == [1]
+    assert done == ["home", "home", ios_tour.LESSON, "find", "shot", "tree", "home", "home", ios_tour.LESSON, "shot"] and opened == [1]  # 그림은 손이 찍는다(12/19 둘째: 맥의 simctl 이 90초를 넘겼다)
+    assert tour.lines.index("      꺼진 앱에서 그 과목의 시트: 떴다") < next(i for i, line in enumerate(tour.lines) if line.endswith("widget-cold.png  꺼진 앱을 위젯으로 연 뒤"))
     assert '"k": "k-1"' in next(code for code in sent if "updateWidgets" in code)  # 다시 넘긴 지어낸 수업에 그 과목의 열쇠
     assert [p.name.split("-", 2)[2][:-4] for p in sorted((tmp_path / "out").glob("*.png"))] == ["widget-cold", "widget-open"]
     Hand.sheet = False
