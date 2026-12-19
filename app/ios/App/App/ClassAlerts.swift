@@ -40,17 +40,18 @@ enum ClassAlerts {
         return "\(l.name), \(WidgetData.hm(depart)) 출발"
     }
 
-    /// 알림 글: '25동에서 83동 201호까지 걷기 12분'. 그날 첫 수업이거나 앞 건물을 모르면 '83동 201호까지 걷기 12분',
-    /// 늦으면 '301동 105호까지 걷기 18분, 3분 지각'(지각은 뒤에, 사용자 12/18). 걷는 시간을 모르면 강의실만
+    /// 알림 글: '12분, 25동에서 83동 201호까지'. 그날 첫 수업이거나 앞 건물을 모르면 '12분, 83동 201호까지',
+    /// 늦으면 '18분, 301동 105호까지, 3분 지각'(지각은 뒤에, 사용자 12/18), 강의실이 없으면 '12분 거리'. 걷는 시간을 모르면 강의실만.
+    /// 걷는 분을 먼저 쓰고 '걷기'는 쓰지 않는다(update226, 사용자 12/19, 디자인 220판)
     static func textOf(_ day: [WidgetData.Lesson], _ l: WidgetData.Lesson) -> String {
         if l.walk < 0 { return l.place.isEmpty ? "강의실 미정" : l.place }
         let late = l.late > 0 && !l.fromHome
-        let walk = "걷기 \(l.walk)분" + (late ? ", \(l.late)분 지각" : "")
-        if l.place.isEmpty { return walk }
-        let line = "\(l.place)까지 \(walk)"
+        let tail = late ? ", \(l.late)분 지각" : ""
+        if l.place.isEmpty { return "\(l.walk)분 거리\(tail)" }
+        let line = "\(l.walk)분, \(l.place)까지\(tail)"
         guard !l.fromHome, !late, let prev = WidgetData.placedBefore(day, l) else { return line }
         let from = WidgetData.buildingPart(prev.place)
-        return from.isEmpty ? line : "\(from)에서 \(line)"
+        return from.isEmpty ? line : "\(l.walk)분, \(from)에서 \(l.place)까지"
     }
 
     /// 그날 알릴 것들. 날은 위젯과 같다(Term.on): 개강일~종강일이고 수업 없는 날이 아닌 날

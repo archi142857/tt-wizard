@@ -727,7 +727,7 @@ class Finger:
         if what in ("tap", "find"):
             if "shot" in more:
                 (self.room / more["shot"]).write_bytes(b"png")
-            return {"ok": self.banner, "label": "TT WIZARD, now, 생명과학 1, 10:18 출발, 26동 104호까지 걷기 8분", "frame": [8, 60, 386, 66]}
+            return {"ok": self.banner, "label": "TT WIZARD, now, 생명과학 1, 10:18 출발, 8분, 26동 104호까지", "frame": [8, 60, 386, 66]}
         return {"ok": True}
 
 
@@ -846,7 +846,7 @@ def test_a_hand_that_died_waiting_for_the_banner_is_started_again(tmp_path, monk
                 self.dead = True
                 return {"ok": False, "why": "손이 멈췄다"}
             (self.room / more["shot"]).write_bytes(b"png")
-            return {"ok": True, "label": "TT WIZARD, now, 생명과학 1, 10:18 출발, 26동 104호까지 걷기 8분", "frame": [8, 60, 386, 66]}
+            return {"ok": True, "label": "TT WIZARD, now, 생명과학 1, 10:18 출발, 8분, 26동 104호까지", "frame": [8, 60, 386, 66]}
 
         def gone(self) -> bool:
             return self.dead

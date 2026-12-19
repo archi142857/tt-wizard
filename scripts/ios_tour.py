@@ -857,7 +857,7 @@ def alerts(t: Tour) -> None:
 
 
 BANNER = {"in": "home", "kind": "", "part": True}  # 알림 띠를 찾는 법
-TITLES = [" 출발, ", "NotificationShortLookView"]  # 띠의 이름표는 앱, 때, 제목, 글을 쉼표로 잇는다: 'TT WIZARD, now, 생명과학 1, 10:18 출발, 26동 104호까지 걷기 8분'
+TITLES = [" 출발, ", "NotificationShortLookView"]  # 띠의 이름표는 앱, 때, 제목, 글을 쉼표로 잇는다: 'TT WIZARD, now, 생명과학 1, 10:18 출발, 8분, 26동 104호까지'
 
 
 def catch(t: Tour) -> bool | None:

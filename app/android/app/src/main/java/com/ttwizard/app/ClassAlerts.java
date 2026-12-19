@@ -11,7 +11,7 @@ import java.util.List;
  *   앞 수업에서 오면 시작 − 걷기 + 지각(쉬는 시간보다 오래 걸으면 앞 수업이 끝날 때가 출발), 걷는 시간을 모르면(강의실 미정·자료 없음) 시작 시각.
  *   같은 건물이라 걷지 않는 수업(걷기 0분)은 알리지 않는다.
  *   날: 위젯과 같다(WidgetData.Term.on): 개강일~종강일이고 수업 없는 날(공휴일 등)이 아닌 날. 학사 일정이 아직 없는 학기는 어림 기간.
- *   글(정보만): 제목 '유전학, 10:18 출발'(펼쳐도 같다), 글 '83동 201호까지 걷기 12분'(펼치면 앞에 '25동에서'), 지각이면 '301동 105호까지 걷기 18분, 3분 지각',
+ *   글(정보만): 제목 '유전학, 10:18 출발'(펼쳐도 같다), 글 '12분, 83동 201호까지'(펼치면 장소 앞에 '25동에서'), 지각이면 '18분, 301동 105호까지, 3분 지각',
  *   걷는 시간을 모르면 제목 '유전학, 10:30 시작'과 글 강의실(없으면 '강의실 미정', 디자인 129판 ④). 누르면 위젯처럼 그 시간표의 그 항목 시트(WidgetData.itemUrl).
  * 안드로이드 코드 없이 돈다(tests/widget_java 의 NotifyCheck). 알람·알림은 Notifier.
  */
@@ -86,20 +86,28 @@ final class ClassAlerts {
         return depart < 0 ? l.name + ", " + hm(l.start) + " 시작" : l.name + ", " + hm(depart) + " 출발";
     }
 
-    /** 접힌 글: '83동 201호까지 걷기 12분'. 늦으면 '301동 105호까지 걷기 18분, 3분 지각'(지각은 뒤에, 사용자 12/18). 걷는 시간을 모르면 강의실만(디자인 129판 ④) */
+    /**
+     * 접힌 글: '12분, 83동 201호까지'. 늦으면 '18분, 301동 105호까지, 3분 지각'(지각은 뒤에, 사용자 12/18), 강의실이 없으면 '12분 거리'.
+     * 걷는 분을 먼저 쓰고 '걷기'는 쓰지 않는다(update226, 사용자 12/19 '밑에 설명에 걷기는 빼고, 시간이 먼저 오는 걸로 바꾸자', 디자인 220판).
+     * 걷는 시간을 모르면 강의실만(디자인 129판 ④)
+     */
     static String lineOf(WidgetData.Lesson l) {
-        if (l.walk < 0) return l.place.isEmpty() ? "강의실 미정" : l.place;
-        String walk = "걷기 " + l.walk + "분" + (l.late > 0 && !l.fromHome ? ", " + l.late + "분 지각" : "");
-        return l.place.isEmpty() ? walk : l.place + "까지 " + walk;
+        return sentence(l, "");
     }
 
-    /** 펼친 글: 앞 수업에서 가면 그 건물을 앞에 붙인다. '25동에서 83동 201호까지 걷기 12분'(접힌 글에 붙이면 좁은 폰에서 끝의 분이 잘린다, 디자인 12/18) */
+    /** 펼친 글: 앞 수업에서 가면 그 건물을 장소 앞에 넣는다. '12분, 25동에서 83동 201호까지'. 접힌 글에는 넣지 않는다(디자인 12/18, 220판) */
     static String textOf(List<WidgetData.Lesson> day, WidgetData.Lesson l) {
-        String line = lineOf(l);
-        if (l.walk < 0 || l.fromHome || l.late > 0 || l.place.isEmpty()) return line;
+        if (l.walk < 0 || l.fromHome || l.late > 0 || l.place.isEmpty()) return lineOf(l);
         WidgetData.Lesson prev = WidgetData.placedBefore(day, l);
         String from = prev == null ? "" : WidgetData.buildingPart(prev.place);
-        return from.isEmpty() ? line : from + "에서 " + line;
+        return sentence(l, from.isEmpty() ? "" : from + "에서 ");
+    }
+
+    /** 걷는 분, 쉼표, (어디에서) 장소까지, 늦으면 쉼표와 지각 */
+    private static String sentence(WidgetData.Lesson l, String from) {
+        if (l.walk < 0) return l.place.isEmpty() ? "강의실 미정" : l.place;
+        String late = l.late > 0 && !l.fromHome ? ", " + l.late + "분 지각" : "";
+        return l.place.isEmpty() ? l.walk + "분 거리" + late : l.walk + "분, " + from + l.place + "까지" + late;
     }
 
     /** 그날(달력 날) 알릴 것들 */
