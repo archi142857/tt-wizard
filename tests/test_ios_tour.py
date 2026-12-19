@@ -425,6 +425,27 @@ def test_an_app_that_did_not_go_in_is_put_again(tmp_path, monkeypatch):
         phone.install(tmp_path)
 
 
+def test_a_phone_that_does_not_turn_off_is_ended(monkeypatch):
+    """끄기에 맥의 simctl 이 답하지 않으면 그 폰의 프로세스와 시뮬레이터 서비스를 끝내고 다음으로 간다(12/19 다섯째: 4분씩 두 번 안 꺼져서 둘러보기 전체가 끝났다)"""
+    phone, calls, stuck = object.__new__(ios_tour.Phone), [], []
+    phone.udid, phone.running = "X", None
+
+    def simctl(*args, wait=120, check=True):
+        calls.append(args[0])
+        if args[0] == "shutdown" and stuck:
+            raise subprocess.TimeoutExpired("simctl", wait)
+        return ""
+    monkeypatch.setattr(ios_tour, "simctl", simctl)
+    monkeypatch.setattr(ios_tour.subprocess, "run", lambda command, **_: calls.append(" ".join(command)))
+    monkeypatch.setattr(ios_tour, "rest", lambda seconds: calls.append(seconds))
+    assert phone.close() is False and calls == ["shutdown"]
+    calls.clear()
+    stuck.append(True)
+    assert phone.again() is True and phone.close() is True
+    ended = ["shutdown", "pkill -9 -f X", "killall -9 com.apple.CoreSimulator.CoreSimulatorService", 5]
+    assert calls == [*ended, "boot", "bootstatus", *ended]
+
+
 class Walker:
     """한 일을 차례로 적는 가짜 폰"""
     short = "pro"
@@ -497,6 +518,33 @@ def test_a_hand_that_died_is_started_again_before_the_next_scene(tmp_path, monke
     assert ios_tour.visit(tour, tmp_path, (("위젯 놓기", None), ("위젯 누르기", None)), cut=False) is True
     assert calls == ["boot", "install", "open", "hand", "위젯 놓기", "drop", "hand", "위젯 누르기", "stop", "stop", "close"]
     assert "손이 멈춰서 다시 켬: 준비됨" in tour.lines
+
+
+@pytest.mark.parametrize("closing, said", [(True, "폰이 꺼지지 않아 시뮬레이터를 끝냄"),
+                                           (subprocess.TimeoutExpired("simctl", 240), "폰을 끄지 못함: Command 'simctl' timed out after 240 seconds")])
+def test_a_phone_that_does_not_turn_off_does_not_end_the_tour(tmp_path, monkeypatch, closing, said):
+    """폰이 꺼지지 않아도 그 폰에서 그치고 까닭을 남긴다(12/19 다섯째: 끄다 난 시간 초과로 둘러보기 전체가 끝나 다른 두 폰을 못 봤다). 손이 도는 동안 맥이 바빴던 것도 적는다"""
+    calls = []
+
+    class Stubborn(Walker):
+        def again(self):
+            calls.append("again")
+            return True
+
+        def close(self):
+            calls.append("close")
+            if isinstance(closing, Exception):
+                raise closing
+            return closing
+    tour = ios_tour.Tour(Stubborn(calls), None, Sleepy(calls, [False, True]), tmp_path / "out")
+    monkeypatch.setattr(ios_tour, "INSIDE", ())
+    monkeypatch.setattr(ios_tour, "REPORTS", tmp_path)
+    monkeypatch.setattr(ios_tour, "busy", lambda path: calls.append(path.name))
+    monkeypatch.setattr(tour, "open", lambda wait=60: calls.append("open"))
+    monkeypatch.setattr(tour, "scene", lambda title, run, cut=False: calls.append(title))
+    assert ios_tour.visit(tour, tmp_path, (("밖", None),), cut=False) is True
+    assert calls == ["boot", "install", "open", "hand", "again", "open", "hand", "밖", "pro-cpu-hand.txt", "stop", "stop", "close"]
+    assert "   폰이 꺼지지 않아 시뮬레이터를 끝내고 켬" in tour.lines and tour.lines[-1] == said
 
 
 def test_a_busy_app_is_waited_for(tmp_path, monkeypatch):
@@ -578,6 +626,13 @@ def test_a_phone_that_did_not_wake_is_seen_last(tmp_path, monkeypatch):
     assert walk((1, 4)) == (0, [pro, se, large, pro], [late, *fine, "프로: 장면 0/0, 오류 0개"])
     assert walk(range(1, 7))[0] == 1
 
+    def made(short, *_, korean=False):  # 앞 폰이 시뮬레이터를 망가뜨려 폰을 만들지 못해도 다음 폰과 요약은 남긴다(12/19 다섯째)
+        if short == "se":
+            raise ios_tour.Failed("simctl create: 답이 없다")
+        return short, korean
+    monkeypatch.setattr(ios_tour, "Phone", made)
+    assert walk(()) == (0, [pro, large], ["프로: 장면 1/1, 오류 0개", "작은 폰: 폰을 만들지 못함(simctl create: 답이 없다)", fine[1]])
+
 
 def test_a_hand_without_an_answer_is_put_away(tmp_path, monkeypatch):
     """켜지지 않은 손의 명령을 남겨 두지 않는다(다음에 켜는 손과 겹친다). 켜지면 남겨 둔다"""
@@ -629,6 +684,31 @@ def test_a_hand_that_stalls_is_given_up_early(tmp_path, monkeypatch, says, stays
     began = time.monotonic()
     assert hand.start(phone, wait=20 if says else 2, stall=1) is False and hand.why == why
     assert hand.process is None and made[0].poll() is not None and time.monotonic() - began < 15
+
+
+def test_a_hand_whose_test_began_is_given_more_time(tmp_path, monkeypatch):
+    """손의 시험이 시작됐으면 한도가 지나도 ready.json 을 late 초 더 기다린다(12/19 다섯째: 시험이 막 시작된 손을 껐다). 그래도 안 되면 그 까닭을 남긴다"""
+    room, script = tmp_path / "room", tmp_path / "hand.py"
+    script.write_text("import sys, time\nprint('Hand-Runner[1:2] [Default] Running tests...', flush=True)\nprint(\"Test Case '-[Hand.HandTests testHand]' started.\", flush=True)\n"
+                      "time.sleep(3)\nopen(sys.argv[1], 'w').close() if len(sys.argv) > 1 else None\ntime.sleep(60)\n", encoding="utf-8")
+    real, made = subprocess.Popen, []
+
+    def popen(ready):
+        def run(args, **more):
+            made.append(real([sys.executable, str(script), *([str(room / "ready.json")] if ready else [])], stdout=more["stdout"], stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL))
+            return made[-1]
+        return run
+    hand, phone = ios_tour.Hand(room, tmp_path, tmp_path / "hand.txt"), Still()
+    phone.udid = "X"
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(True))
+    try:
+        assert hand.start(phone, wait=2, stall=1, late=10) is True
+    finally:
+        hand.drop()
+    monkeypatch.setattr(ios_tour.subprocess, "Popen", popen(False))
+    began = time.monotonic()
+    assert hand.start(phone, wait=2, stall=1, late=3) is False and hand.why == "시험이 시작된 뒤 멈춤"
+    assert 3 <= time.monotonic() - began < 15 and hand.process is None and made[1].poll() is not None
 
 
 class Finger:
@@ -836,6 +916,7 @@ def test_hand_project():
     assert [objects[objects[f]["fileRef"]]["path"] for f in sources["files"]] == ["Hand.swift"] == [p.name for p in HAND.glob("*.swift")]
     scheme = ET.parse(HAND / "Hand.xcodeproj" / "xcshareddata" / "xcschemes" / "Hand.xcscheme")
     assert {e.get("BlueprintIdentifier") for e in scheme.iter("BuildableReference")} == {target[0]}
+    assert scheme.find("TestAction").get("systemAttachmentLifetime") == "keepNever"  # 손이 도는 동안 XCTest 가 화면을 저절로 담지 않게(12/19: 손을 켤 때마다 VTEncoderXPCService 가 CPU 150%)
     raw = (HAND / "Hand.swift").read_text(encoding="utf-8")
     assert "try? found.snapshot()" in raw and "seen.frame.midX" in raw and '"사라졌다"' in raw  # 사라지는 띠는 그때의 모습으로 읽고 그 자리를 누른다(12/19 둘째)
     code, texts = swift(raw)
