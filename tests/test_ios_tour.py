@@ -343,6 +343,30 @@ def test_pictures_from_the_hand(tmp_path):
     assert tour.lines == ["   pro-01-banner.png  수업 알림", "   수업 알림: 손이 찍지 못함"]
 
 
+def test_a_picture_the_mac_cannot_take_is_taken_by_the_hand(tmp_path):
+    """맥의 simctl 이 그림 찍기에 끝내 답하지 않으면 손이 찍고 장면을 이어 간다(12/19 넷째: 처음 켜기가 그림 하나에 끊겨 뒤 장면이 다 안 됐다)"""
+    class Stuck(Still):
+        def shot(self, path: Path) -> None:
+            raise subprocess.TimeoutExpired("simctl", 90)
+
+    class Hand:
+        room, ok = tmp_path / "room", True
+
+        def do(self, what, names=None, **more):
+            if self.ok:
+                (self.room / more["shot"]).write_bytes(b"hand")
+            return {"ok": self.ok}
+    (tmp_path / "room").mkdir()
+    (tmp_path / "room" / "snap.png").write_bytes(b"old")  # 앞에서 남은 그림은 쓰지 않는다
+    hand = Hand()
+    tour = ios_tour.Tour(Stuck(), None, hand, tmp_path / "out")
+    assert tour.shot("dept-done", "학과와 학번을 고른 뒤", look=False).read_bytes() == b"hand"
+    (tmp_path / "room" / "snap.png").write_bytes(b"old")
+    hand.ok = False
+    tour.shot("notice", "켤 때 뜨는 알림", look=False)
+    assert tour.lines == ["   pro-01-dept-done.png  학과와 학번을 고른 뒤(맥이 못 찍어 손이 찍음)", "   켤 때 뜨는 알림: 맥도 손도 못 찍음"]
+
+
 def test_korean_phone(tmp_path, monkeypatch):
     """앱을 깐 다음 폰을 끄고 설정 파일에 말을 적는다(다른 값은 그대로). 켜지면서 되돌렸으면 한 번 더 한다. 위젯을 놓은 바로 뒤에 눌러 본다"""
     monkeypatch.setattr(ios_tour, "DEVICES", tmp_path)

@@ -499,8 +499,18 @@ class Tour:
     def shot(self, slug: str, title: str, look: bool = True) -> Path:
         self.count += 1
         path = self.out / f"{self.phone.short}-{self.count:02d}-{slug}.png"
-        self.phone.shot(path)
-        self.say(f"   {path.name}  {title}")
+        try:
+            self.phone.shot(path)
+            self.say(f"   {path.name}  {title}")
+        except subprocess.TimeoutExpired:  # 맥의 simctl 이 세 번 다 답하지 않으면 손이 찍는다. 그림 하나로 장면을 버리면 뒤 장면까지 무너진다(12/19 넷째의 17 Pro: 처음 켜기가 학과 화면에서 끊겨 그 뒤가 다 안 됐다)
+            made = self.hand.room / "snap.png"
+            made.unlink(missing_ok=True)
+            self.hand.do("shot", shot="snap.png")
+            if made.exists():
+                shutil.move(str(made), str(path))
+                self.say(f"   {path.name}  {title}(맥이 못 찍어 손이 찍음)")
+            else:
+                self.say(f"   {title}: 맥도 손도 못 찍음")
         if look:
             seen = self.js("return T.look();")
             self.say(f"      {seen['name']} 화면 {seen['size']} 보이는 곳 {seen['view']} 여백 {seen['inset']}" + (f" 테마 {seen['theme']}" if seen["theme"] else ""))
@@ -1043,7 +1053,7 @@ def widget_tap(t: Tour) -> None:
         rest(1.0)
         t.snap("widget-cold", "꺼진 앱을 위젯으로 연 뒤")  # 손이 찍는다. 위젯이 켠 앱이 일어서는 동안 맥의 simctl 은 세 번 다 90초를 넘겼다(12/19 둘째의 두 폰. 손은 그때도 시트를 찾았다)
         t.tree("widget-cold", "app")
-        t.open()
+        t.open(150)  # 위젯이 켠 앱을 다시 열 때 맥이 느리다: 12/19 넷째의 큰 폰은 두 번 다 2분 안에 답하지 않았고, 두 번째 것이 그 18초 뒤에 떴다
         key, _ = course(t)
         t.js(f"return await TTW_APP.updateWidgets({json.dumps(soon(datetime.now(), key), ensure_ascii=False)});", 40)  # 다시 연 앱은 제 자료를 넘기려 한다. 이것을 넘기면 그 뒤로는 안 넘긴다
     press(t)
