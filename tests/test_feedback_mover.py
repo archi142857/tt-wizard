@@ -171,3 +171,48 @@ def test_issue_made_once_and_moved_ones_do_not_use_the_limit():
     fs = FakeFirestore(docs)
     n = fm.move(fs, gh, "archi142857/tt-wizard-feedback", today="2026-12-17", now=fm.dt.datetime(2026, 12, 17, 12, tzinfo=fm.dt.timezone.utc))
     assert n["already"] == 20 and n["made"] == 50 and n["removed"] == 70 and fs.reads == 2 and len(gh.posts) == 50
+
+
+class FakeOpen:
+    """열린 이슈(update227): 제목과 글, 끌어오기 요청이 섞여 온다"""
+
+    def get(self, url, params=None, timeout=None):
+        assert url == "https://api.github.com/repos/archi142857/tt-wizard-feedback/issues" and params["state"] == "open" and params["direction"] == "desc"
+
+        def mk(n, labels):
+            return {"number": n, "title": f"비밀 제목 {n}", "body": f"비밀 글 {n}", "created_at": f"2026-12-{n:02d}T03:00:00Z", "labels": [{"name": x} for x in labels]}
+        return Resp(200, [mk(21, ["bug"]), {**mk(20, []), "pull_request": {}}, mk(19, ["question", "enhancement"]), mk(18, []), *[mk(n % 28 + 1, ["documentation"]) for n in range(30)]])
+
+
+class Patch:
+    def __init__(self, status=200):
+        self.sent, self.status = [], status
+
+    def patch(self, url, json=None, timeout=None):
+        self.sent.append((url, json))
+        return Resp(self.status)
+
+
+def test_inbox_has_no_titles_and_writes_one_doc():
+    """관리자 화면의 열린 의견(update227, 사용자 12/21 '둘 다 자동으로 연동 되어있도록 해줘'): 수, 번호, 종류, 연 때만 한 문서에 통째로"""
+    import json
+    box = fm.inbox(FakeOpen(), "archi142857/tt-wizard-feedback")
+    assert box["open"] == 33 and box["more"] is False and len(box["rows"]) == fm.INBOX_ROWS
+    assert box["rows"][:3] == [{"n": 21, "at": "2026-12-21T03:00:00Z", "kind": "bug"}, {"n": 19, "at": "2026-12-19T03:00:00Z", "kind": "idea"},
+                               {"n": 18, "at": "2026-12-18T03:00:00Z", "kind": ""}]  # 끌어오기 요청은 빼고, 모르는 이름표는 건너뛴다
+    s = Patch()
+    assert fm.put_inbox(s, box, now=fm.dt.datetime(2026, 12, 21, 23, 0, tzinfo=fm.KST)) is True and len(s.sent) == 1
+    url, body = s.sent[0]
+    assert url == "https://firestore.googleapis.com/v1/projects/tt-wizard/databases/(default)/documents/feedbackInbox/open"
+    f = body["fields"]
+    assert f["open"] == {"integerValue": "33"} and f["more"] == {"booleanValue": False} and f["at"] == {"timestampValue": "2026-12-21T14:00:00Z"}
+    assert f["rows"]["arrayValue"]["values"][0] == {"mapValue": {"fields": {"n": {"integerValue": "21"}, "kind": {"stringValue": "bug"}, "at": {"timestampValue": "2026-12-21T03:00:00Z"}}}}
+    assert "비밀" not in json.dumps(body, ensure_ascii=False) and "비밀" not in json.dumps(box, ensure_ascii=False)  # 제목과 글은 서버에 가지 않는다(법무 12/17)
+    assert fm.put_inbox(Patch(403), box) is False  # 역할에 만들기와 고치기를 더하기 전
+
+
+def test_main_keeps_moving_when_inbox_fails(monkeypatch, capsys):
+    """목록을 못 적어도 옮기기의 결과는 그대로다. 기록에는 수만"""
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
+    body = src[src.index("    if not a.dry_run:  # 목록은 덤이다"):src.index('    return 1 if n["failed"] else 0')]
+    assert "except Exception:" in body and "print(f\"관리자 화면 목록: 열린 의견 {box['open']}개\"" in body and "title" not in body

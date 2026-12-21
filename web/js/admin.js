@@ -249,10 +249,9 @@ button.adm-cell { cursor: pointer; }
   .adm-shot > a { flex: 1 1 0px; height: auto; min-height: 11rem; }
 }
 @media (min-width: 68.75em) and (min-height: 46.5em) { a.adm-row .w > :is(span, small) { -webkit-line-clamp: 2; } }
-/* 창 높이 711까지(211판): 토큰을 넣기 전에는 이슈를 둘만(셋이면 12~32 넘친다), 이용 제한을 한 번 더 물을 때는 안내의 둘째 문장을 뺀다 */
+/* 창 높이 711까지(211판): 이용 제한을 한 번 더 물을 때는 안내의 둘째 문장을 뺀다(토큰 칸은 update227 에 뺐다) */
 @media (min-width: 68.75em) and (max-height: 44.4375em) {
-  .adm-col:has([data-form="link"]) .is-even { --k: 2; }
-  .adm-col:has([data-form="link"]) .is-even > :nth-child(n + 3), .adm-limit:has([data-armed]) > .adm-note > span + span { display: none; }
+  .adm-limit:has([data-armed]) > .adm-note > span + span { display: none; }
 }
 /* 고대비: 카드와 바탕이 같은 기기 색이라 테두리로 가른다 */
 @media (forced-colors: active) {
@@ -275,12 +274,11 @@ const ICON = {
 const ERR = { BAD_HANDLE: "닉네임#번호로 넣어 주세요", BAD_TAG: "새 번호는 숫자 여섯 자리예요", NOT_FOUND: "그 닉네임#번호를 쓰는 계정이 없어요",
   TAKEN: "다른 사람이 쓰거나 거둔 번호예요", LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요", SIGNED_OUT: "로그인해 주세요", OFFLINE: "인터넷에 연결되면 다시 해 주세요",
   SHORT: "", WRONG_PASSWORD: "비밀번호가 맞지 않아요(기기 시계가 많이 틀려도 그래요)", NOT_ALLOWED: "비밀번호를 정할 수 없어요. 계정 화면을 새로 열어 주세요",
-  NOT_YET: "명단은 12월 24일부터 볼 수 있어요", SELF: "나는 여기서 바꿀 수 없어요", ALREADY: "이미 관리자예요", NOT_TOKEN: "github_pat_으로 시작하는 토큰을 넣어 주세요",
-  BAD_TOKEN: "토큰이 맞지 않거나 기간이 끝났어요. 새로 만들어 넣어 주세요", NO_ACCESS: "이 토큰으로는 의견을 볼 수 없어요. 고른 저장소와 Issues 권한을 확인해 주세요", NO_CRYPTO: "이 브라우저에서는 열 수 없어요(https 주소로 열어 주세요)" };
+  NOT_YET: "명단은 12월 24일부터 볼 수 있어요", SELF: "나는 여기서 바꿀 수 없어요", ALREADY: "이미 관리자예요",
+  NO_CRYPTO: "이 브라우저에서는 열 수 없어요(https 주소로 열어 주세요)" };
 // 오류 code 가 어느 칸(name) 탓인지: 그 칸에 aria-invalid
 const FIELD = { set: { SHORT: "pw", WRONG_PASSWORD: "pw" }, unlock: { SHORT: "pw", WRONG_PASSWORD: "pw", TOO_MANY: "pw" },
-  retag: { BAD_HANDLE: "from", NOT_FOUND: "from", BAD_TAG: "to", TAKEN: "to" }, add: { BAD_HANDLE: "who", NOT_FOUND: "who", SELF: "who", ALREADY: "who" }, change: { SHORT: "new" },
-  link: { NOT_TOKEN: "token", BAD_TOKEN: "token", NO_ACCESS: "token" } };
+  retag: { BAD_HANDLE: "from", NOT_FOUND: "from", BAD_TAG: "to", TAKEN: "to" }, add: { BAD_HANDLE: "who", NOT_FOUND: "who", SELF: "who", ALREADY: "who" }, change: { SHORT: "new" } };
 // 버튼 안 진행 글(디자인 154판). 줄 안 버튼(끝내기, 비밀번호 처음으로, 빼기)은 글을 바꾸지 않는다
 const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 중", add: "더하는 중", change: "바꾸는 중", link: "연결하는 중", limit: "제한하는 중", free: "푸는 중", forget: "지우는 중", refresh: "새로고침", lock: "잠그는 중",
   closed: "불러오는 중", orphans: "찾는 중", clean: "정리하는 중", image: "만드는 중" };
@@ -558,7 +556,7 @@ function paint() {
       h("span", { class: "acts" }, btn("refresh", "새로고침"), btn("lock", "잠그기"), h("button", { type: "button", class: "btn-text small", "data-close": true }, "닫기"))),
     main: h("div", { class: "adm-main" },
       pane("now", h("section", { class: "adm-now", "aria-label": "지금 볼 것" }),
-        col("", card("feedback", "의견", { ...fills, count: true, small: "", side: link(inbox.PAGE, "모두 보기") }, owner ? tokenForm() : null, waiting(), ...lines()),
+        col("", card("feedback", "의견", { ...fills, count: true, small: "", side: link(inbox.PAGE, "모두 보기") }, waiting(), ...lines()),
           card("issues", "공개 저장소 이슈", { ...fills, count: true, side: link(`${pub.PAGE}/issues`, "모두 보기") }, waiting())),
         col("", card("jobs", "자동 작업", fills, jobList(pub.blank(), WAITING)), card("live", "버전", fills, liveList(null, WAITING))),
         col("", card("data", "자료", fills, waiting()), card("links", "바로 가기", fills, h("ul", { class: "adm-cells is-2 is-even" }, [["Firebase 콘솔", CONSOLE], ["Google Cloud", "https://console.cloud.google.com/"],
@@ -647,7 +645,7 @@ const LOAD = {
   jobs: { get: () => pub.runs(), put: putRuns, text: GITHUB, wait: () => noRuns(WAITING, WAITING), miss: (line) => noRuns("결과 모름", "배포 시각 모름", line) },
   issues: { get: () => pub.issues(), put: putIssues, text: GITHUB },
   data: { get: () => pub.facts(), put: putFacts, text: "자료를 불러오지 못했어요" },
-  feedback: { get: () => Promise.all([core.feedbackUse(), board.owner ? inbox.list() : {}]), put: putFeedback, text: "의견을 불러오지 못했어요", miss: noFeedback },
+  feedback: { get: () => Promise.all([core.feedbackUse(), board.owner ? core.feedbackOpen() : {}]), put: putFeedback, text: "의견을 불러오지 못했어요", miss: noFeedback },
   members: { get: (b) => leaves(b, core.members()), put: putMembers, text: "명단을 불러오지 못했어요", wait: () => noMembers("wait", waiting()), miss: (line) => noMembers("fail", line) },
   reports: { get: (b) => readReports(b, b.reports.shown), put: putReports, text: "신고를 불러오지 못했어요" },
   logs: { get: (b) => { b.logs.seen = b.left; return core.logs(); }, put: putLogs, text: "기록을 불러오지 못했어요" },
@@ -1202,28 +1200,20 @@ async function toggleClosed(b) {
 
 // ---------------------------------------------------------------- 의견(비공개 저장소의 열린 이슈)
 
-/** 토큰을 넣는 칸(주인만, 아직 안 넣었거나 못 쓸 때만 보인다). 비밀번호 칸으로 만들지 않는다: 브라우저가 저장해 둔 다른 비밀번호를 채우거나 토큰을 저장하겠다고 묻는다 */
-const tokenForm = () => h("form", { class: "adm-form", "data-form": "link", novalidate: true, hidden: true },
-  h("div", { class: "adm-inline" }, field("adm-token", "token", "GitHub 토큰", { placeholder: "github_pat_", enterkeyhint: "done" }), submitBtn("연결")), ...lines(),
-  h("p", { class: "adm-note" }, "토큰을 넣으면 열린 의견이 여기에 나와요. 만들 때 저장소는 ", h("b", {}, "tt-wizard-feedback"), " 하나만 골라 주세요. 토큰은 관리자 비밀번호로 잠가 이 브라우저에만 저장해요"),
-  h("p", { class: "adm-later" }, link(inbox.NEW_TOKEN, "토큰 만들기")));
-
-/** 이번 한 시간에 받은 수(제목 옆)와 열린 의견의 새것 셋: 보낸 사람이 적은 제목, 종류와 번호와 옮긴 날. 글은 여기 없고 줄을 누르면 GitHub 에서 열린다(법무 12/17: 제목은 주인에게만, 글자로만). 토큰은 주인만 넣는다 */
+/** 이번 한 시간에 받은 수(제목 옆)와 열린 의견의 수, 새것 셋: 종류, 번호와 연 날. 제목과 글은 여기 없고 줄을 누르면 GitHub 에서 열린다
+ *  (update227: 옮기는 작업이 적은 feedbackInbox/open 을 읽는다. 토큰을 넣지 않는다. 법무 12/17 '제목은 어디에도 저장하지 않는다'). 주인만 본다 */
 function putFeedback([use, got]) {
-  const box = boxOf("feedback"), form = box.querySelector("form"), aside = box.querySelector(".adm-h > small"), rows = got.rows || [], ask = got.why !== undefined;
+  const box = boxOf("feedback"), aside = box.querySelector(".adm-h > small"), rows = got.rows || [];
   aside.textContent = `이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`;
   aside.hidden = false;
-  if (form) form.hidden = !ask;
-  box.classList.toggle("adm-fill", !ask); // 넣는 칸이 보이면 그 높이만큼이다
-  if (got.why) Object.assign(form.querySelector(".error-line"), { textContent: ERR[got.why], hidden: false });
-  countIn("feedback", rows.length);
+  box.classList.add("adm-fill");
+  countIn("feedback", got.open ?? rows.length);
   fill("feedback", !board.owner ? none("열린 의견은 주인 계정에만 나와요")
-    : got.shut ? h("p", { class: "adm-fail" }, h("span", {}, "열린 의견은 비밀번호를 다시 넣으면 나와요"), btn("again", "비밀번호 넣기"))
-      : !got.rows ? null : rows.length ? h("ul", { class: "adm-list is-even" }, rows.slice(0, 3).map((x) => rowLink(x.url, x.title, [KIND[x.kind], `#${x.number}`, pub.day(x.at)].filter(Boolean).join(" · "), null))) : none("열린 의견이 없어요"));
+    : !got.rows ? none("열린 의견은 다음 정각의 자동 작업 뒤에 나와요")
+      : rows.length ? h("ul", { class: "adm-list is-even" }, rows.slice(0, 3).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))) : none("열린 의견이 없어요"));
 }
 function noFeedback(line) {
-  const box = boxOf("feedback"), form = box.querySelector("form");
-  if (form) form.hidden = true;
+  const box = boxOf("feedback");
   box.querySelector(".adm-h > small").hidden = true;
   box.classList.add("adm-fill");
   empty("feedback", line);
@@ -1428,14 +1418,6 @@ async function submit(form) {
       form.reset();
       note(form, "비밀번호를 바꿨어요");
       if (mine.owner) newLogs();
-    } else if (kind === "link") {
-      await inbox.link(val("token"));
-      form.reset();
-      await load("feedback");
-      if (board === mine) { // 넣는 칸이 사라진다
-        note(boxOf("feedback"), "연결했어요");
-        boxOf("feedback").querySelector("h3").focus();
-      }
     }
   } catch (e) {
     missed = true;
@@ -1467,7 +1449,7 @@ async function refresh(b) {
   if (board === mine) tell("status", `${clock(mine.at)} 기준`);
 }
 
-const DO = { refresh, lock: lockNow, close: closeReport, closed: toggleClosed, again: () => gate(false, "비밀번호를 다시 넣으면 열린 의견이 나와요"), orphans: (b) => orphanStep(b, false), clean: (b) => orphanStep(b, true),
+const DO = { refresh, lock: lockNow, close: closeReport, closed: toggleClosed, orphans: (b) => orphanStep(b, false), clean: (b) => orphanStep(b, true),
   find: findReported, free: () => freeOne(false), forget: () => freeOne(true),
   reset: (b) => changeAdmin(b, false), remove: (b) => changeAdmin(b, true), image: (b) => board.dev.image(b), wipe: () => api.wipe() };
 async function act(k, b) {

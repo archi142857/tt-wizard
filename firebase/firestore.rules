@@ -667,5 +667,10 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && getAfter(/databases/$(database)/documents/feedbackLimit/all).data.last == id;
     }
+
+    // 관리자 화면의 열린 의견: 의견을 옮기는 작업(서비스 계정, 규칙을 거치지 않는다)이 수, 번호, 종류, 연 때만 적는다. 주인만 읽고 아무도 쓰지 못한다
+    match /feedbackInbox/{id} {
+      allow get: if id == 'open' && isOwner();
+    }
   }
 }

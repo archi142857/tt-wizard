@@ -39,6 +39,7 @@
 //   logs({ after }?)               → { rows: [{ id, at, act, who, n, why, device, by, me }], next }   관리자 기록(새것 먼저, LOGS_PAGE 줄씩). 주인만. by 는 '닉네임#번호'(없으면 빈 글)
 //   chores(첫 쪽)                  → { old, due }   주인만. 콘솔에서 지울 기록(1년이 지난 것)의 수와, 지운 계정이 남긴 것을 찾은 지 FIND_DAYS 일이 넘었나. 첫 쪽은 logs() 의 답
 //   feedbackUse()                  → { n, max }   의견 보내기가 이번 한 시간에 받은 수와 한도(수만 있고 글은 없다)
+//   feedbackOpen()                 → { rows, open, more, at } | { rows: null }   주인만. 열린 의견의 수와 새것의 번호, 종류, 연 때(update227, 아직 안 적혔으면 rows: null)
 //   orphans()                      → { numbers, handles, limits }   지운 계정이 남긴 번호·찾는 열쇠·이용 제한(그 uid 의 프로필이 없는 것)
 //   cleanOrphans(found)            → { numbers, handles, limits }(정리한 수)   번호는 '안 씀', 열쇠와 이용 제한은 지운다
 //   admins()                       → [{ uid, role, nick, tag, added, me }]   주인만. 주인 먼저
@@ -50,7 +51,7 @@
 
 import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, RESTRICT_WHY, FEEDBACK_HOURLY } from "./account.js";
 import { memberKey } from "./admin-status.js";
-import { hold, rekey, drop } from "./admin-feedback.js"; // 비밀번호를 섞은 값으로 이 브라우저에 둔 GitHub 토큰도 잠근다(update206)
+import { rowsOf } from "./admin-feedback.js"; // 열린 의견 목록의 꼴(update227)
 import { parseHandle, handleKey, isNumber } from "./sync.js";
 export { limitsOn, TEMP_NICK, RESTRICT_WHY }; // 관리자 화면의 이용 제한 카드가 쓴다
 
@@ -147,7 +148,6 @@ export async function state() {
     key = "set"; // 정해 둔 비밀번호 문서는 아무도 못 읽는다(없을 때만 '없음'으로 읽힌다)
   }
   const until = untilOf(await sessionOf(db, F, uid));
-  if (!until) drop();
   return { role: a.data().role === "admin" ? "admin" : "owner", key, until };
 }
 
@@ -228,7 +228,6 @@ export async function unlock(password) {
   } catch (e) {
     throw err(e && e.code === "permission-denied" ? "WRONG_PASSWORD" : "FAILED", { cause: e });
   }
-  await hold(h);
   return { until: new Date(until).toISOString() };
 }
 
@@ -246,7 +245,6 @@ export async function lock() {
 /** 열린 시간을 지금으로 끝낸다(n: 지금 차례). 기록과 같이 쓰되, 기록이 막히는 때에도 잠그기는 한다(규칙도 잠그기만은 기록 없이 받는다).
  *  로그아웃할 때 account.js 의 lockAdmin 도 부른다 */
 export async function endSession(ctx, n) {
-  drop();
   const { uid, db, F } = ctx, ref = F.doc(db, "adminSessions", uid), end = { until: F.serverTimestamp(), proof: "", n: (n || 0) + 1 };
   const b = F.writeBatch(db);
   b.set(ref, end);
@@ -276,7 +274,6 @@ export async function changePassword(password) {
   } catch (e) {
     throw denied(e);
   }
-  await rekey(h).catch(() => {}); // 비밀번호는 바뀌었다: 토큰을 다시 잠그지 못했으면 의견 칸이 다시 묻는다
 }
 
 // ---------------------------------------------------------------- 번호 바꿔 주기
@@ -615,6 +612,17 @@ export async function feedbackUse() {
     const s = await readDoc(F, F.doc(db, "feedbackLimit", "all")), d = s.exists() ? s.data() : {};
     const now = d.w && typeof d.w.toMillis === "function" && Date.now() < d.w.toMillis() + HOUR;
     return { n: now ? Number(d.k) || 0 : 0, max: FEEDBACK_HOURLY };
+  } catch (e) {
+    throw denied(e);
+  }
+}
+
+/** 열린 의견(update227): 의견을 옮기는 작업이 한 시간마다 통째로 바꿔 쓰는 feedbackInbox/open. 제목과 글은 없다(admin-feedback.js) */
+export async function feedbackOpen() {
+  const { db, F } = await firestore();
+  try {
+    const s = await readDoc(F, F.doc(db, "feedbackInbox", "open"));
+    return s.exists() ? rowsOf(s.data()) : { rows: null };
   } catch (e) {
     throw denied(e);
   }

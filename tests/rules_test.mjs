@@ -527,6 +527,11 @@ await check("지난 기록을 다시 가리키는 이름표 막음", assertFails
 await check("기록 고치기 막음(주인도)", assertFails(updateDoc(doc(db("ADM"), "adminLog", oldLog), { act: "lock" })));
 await check("기록 지우기 막음(주인도)", assertFails(deleteDoc(doc(db("ADM"), "adminLog", oldLog))));
 await check("기록 읽기는 주인만", assertSucceeds(getDocs(query(collection(db("ADM"), "adminLog"), orderBy("at", "desc"), limit(50)))));
+// 관리자 화면의 열린 의견(update227): 주인만 읽고, 쓰기는 주인도 못 한다(옮기는 작업의 서비스 계정만)
+await check("열린 의견 목록은 주인이 읽음", assertSucceeds(getDoc(doc(db("ADM"), "feedbackInbox", "open"))));
+await check("열린 의견 목록 쓰기 막음(주인도)", assertFails(setDoc(doc(db("ADM"), "feedbackInbox", "open"), { open: 1 })));
+await check("열린 의견 목록 다른 문서 막음(주인도)", assertFails(getDoc(doc(db("ADM"), "feedbackInbox", "x"))));
+await check("열린 의견 목록은 회원이 못 읽음", assertFails(getDoc(doc(db("A"), "feedbackInbox", "open"))));
 await owner(async (d) => { // AD2 를 열어 둔 관리자(주인 아님)로
   await setDoc(doc(d, "adminKeys", "AD2"), { h: H2 });
   await setDoc(doc(d, "adminSessions", "AD2"), { until: Timestamp.fromMillis(Date.now() + 30 * 60000), proof: "x", n: 1 });

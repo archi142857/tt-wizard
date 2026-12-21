@@ -262,7 +262,7 @@ def test_admin_board():
     for text in ('"지금 볼 것"', '"지금 볼 것이 없어요"', '"확인하는 중"', '`닉네임 신고 ${comma(n)}건`', '`${j.name} 실패`', '"편람 갱신한 지 하루 넘음"', '`지운 계정이 남긴 것 ${left}개`',
                  '"남은 번호와 열쇠 찾은 지 5일 넘음"', '`콘솔에서 지울 관리자 기록 ${comma(c.old)}개`', '"자동 작업 결과 모름"', '"닉네임을 정한 회원"', '"닉네임이나 번호로 찾기"',
                  'NOT_YET: "명단은 12월 24일부터 볼 수 있어요"', '"받은 신고가 없어요"', '"끝낸 신고도 보기"', '"남은 신고만 보기"', '"끝내기"', '`끝냈어요 · 남은 신고 ${comma(left)}건`',
-                 '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '`이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`', '"열린 의견이 없어요"', '"열린 의견은 주인 계정에만 나와요"', '"열린 의견은 비밀번호를 다시 넣으면 나와요"', '"연결했어요"', '"GitHub 토큰"', 'OFFLINE: "인터넷에 연결되면 다시 해 주세요"', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
+                 '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '`이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`', '"열린 의견이 없어요"', '"열린 의견은 주인 계정에만 나와요"', '"열린 의견은 다음 정각의 자동 작업 뒤에 나와요"', 'OFFLINE: "인터넷에 연결되면 다시 해 주세요"', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
                  '`최근 30일에 강의실이 바뀐 분반 ${comma(t.rooms)}개`', '"최근 30일에 바뀐 강의실 없음"', '"개인정보 처리방침"', '"다음 버전 없음"', '"GitHub에서 불러오지 못했어요"', '"다시 시도"',
                  '"이전 버전 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요"', '"명단에서 회원을 고르면 나와요"', '"검색 결과가 없어요"', '"닉네임을 정한 회원이 없어요"', '"개발자 메뉴를 불러오지 못했어요"',
                  '`${handleOf(r)}${ro(r.tag)} 바꿨어요`', '`관리자로 더했어요 · ${handleOf(r)}`', '"더한 사람은 처음 들어올 때 자기 비밀번호를 정해요"', "잊으면 주인이 처음으로 돌려야 해요`",
@@ -325,44 +325,41 @@ def test_admin_tabs():
 
 
 def test_admin_feedback():
-    """관리자 화면의 열린 의견(update206, 사용자 12/17 '비공개 저장소 그 feedback레포의 이슈로 쌓이잖아. 거기랑 연결되어야 하는 거 아님?'). 지어낸 토큰과 답으로만 본다"""
+    """관리자 화면의 열린 의견(update206, update227 사용자 12/21 '이건 뭐 어쩌라는 거임? 둘 다 자동으로 연동 되어있도록 해줘').
+    옮기는 작업이 적은 feedbackInbox/open(수, 번호, 종류, 연 때)을 읽고, 토큰은 없다"""
     js, ui, core = [(ROOT / "web" / "js" / f).read_text(encoding="utf-8") for f in ("admin-feedback.js", "admin.js", "admin-core.js")]
     code = "\n".join(l for l in js.splitlines() if not l.lstrip().startswith("//"))
-    assert not re.search(r"\.(?:body|user)\b", code) and code.count(".title") == 1  # 글(body)은 GitHub 의 답에 같이 오지만 쓰지 않고 버린다
-    assert re.findall(r"localStorage\.setItem\((\w+)", js) == ["STORE"] and not re.search(r"sessionStorage|indexedDB|caches\b", js) and 'cache: "no-store"' in js  # 제목은 어디에도 저장하지 않는다(법무 12/17)
-    assert not re.search(r"github_pat_\w{10}|ghp_\w{10}", js + ui)  # 토큰은 코드에 없다
-    # 옮길 때 붙는 이름표가 화면의 종류와 맞는다
+    assert not re.search(r"\.(?:body|user|title)\b|fetch\(|sessionStorage|indexedDB|caches\b", code)  # 제목과 글은 없고 GitHub 에 묻지도 않는다(법무 12/17)
+    assert re.findall(r"localStorage\.(\w+)\(", code) == ["removeItem"]  # 12/17~12/21 에 잠가 둔 토큰은 지우기만
+    assert not re.search(r"github_pat_|ghp_|NEW_TOKEN|tokenForm|inbox\.(?:list|link)|data-form=\"link\"", js + ui + core)  # 토큰 길은 없다
+    # 옮길 때 이름표에서 정한 종류가 화면의 종류와 맞는다
     mover = (ROOT / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
-    kinds = {label: kind for kind, label in re.findall(r'"(\w+)": \("\[[^"]+\]", "[^"]+", "(\w+)"\)', mover)}
-    assert dict(re.findall(r'(\w+): "(\w+)"', re.search(r"const KIND = \{(.+?)\};", js).group(1))) == kinds and len(kinds) == 3
-    heads = re.findall(r'"\w+": \("\[([^"]+)\]", ', mover)  # 제목에서 떼는 머리말도
-    assert re.search(r"const HEAD = /\^\\\[\(\?:(.+?)\)\\\]\\s\*/;", js).group(1).split("|") == heads and len(heads) == 3
+    kinds = set(re.findall(r'"(\w+)": \("\[[^"]+\]", "[^"]+", "\w+"\)', mover))
+    assert set(re.findall(r'"(\w+)"', re.search(r"KINDS = new Set\(\[(.+?)\]\)", js).group(1))) == kinds and len(kinds) == 3
     names = dict(re.findall(r'(\w+): "([^"]+)"', re.search(r"const KIND = \{(.+?)\};", ui).group(1)))
-    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    assert set(names) == set(kinds.values()) and names == dict(re.findall(r'name="fb-kind" value="(\w+)"[^>]*>([^<]+)</label>', page))  # 의견 보내기의 종류와 같은 이름(라이팅 12/17)
-    # 열쇠는 비밀번호를 넣었을 때 만들고, 잠그거나 열린 시간이 끝나면 버린다
-    assert "  await hold(h);\n  return { until: " in core and "if (!until) drop();" in core and "export async function endSession(ctx, n) {\n  drop();" in core
-    assert core.index("await setKey(ctx, h);\n  } catch (e) {\n    throw denied(e);") < core.index("await rekey(h)")
-    assert "board.owner ? inbox.list() : {}" in ui and "owner ? tokenForm() : null" in ui  # 비공개 저장소는 주인만 볼 수 있다
-    # 줄: 첫 줄은 보낸 사람이 적은 제목, 둘째 줄은 종류(모르면 빼고), 번호, 날(디자인 209판). 남이 적은 글이 HTML 로 들어가는 길은 관리자 화면 어디에도 없다
-    assert 'rows.slice(0, 3).map((x) => rowLink(x.url, x.title, [KIND[x.kind], `#${x.number}`, pub.day(x.at)].filter(Boolean).join(" · "), null))' in ui
+    index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert set(names) == kinds and names == dict(re.findall(r'name="fb-kind" value="(\w+)"[^>]*>([^<]+)</label>', index))  # 의견 보내기의 종류와 같은 이름(라이팅 12/17)
+    assert 'import { rowsOf } from "./admin-feedback.js";' in core and 'F.doc(db, "feedbackInbox", "open")' in core and not re.search(r"\b(?:hold|rekey|drop)\(", core)
+    assert "board.owner ? core.feedbackOpen() : {}" in ui  # 주인만(서버 규칙도 주인만 읽게 한다)
+    # 줄: 첫 줄은 종류(모르면 '의견'), 둘째 줄은 번호와 연 날. 남이 적은 글이 HTML 로 들어가는 길은 관리자 화면 어디에도 없다
+    assert 'rows.slice(0, 3).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))' in ui
     for name in ("admin.js", "admin-core.js", "admin-status.js", "admin-feedback.js", "dev.js"):
         assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|DOMParser|document\.write|setHTML|srcdoc", (ROOT / "web" / "js" / name).read_text(encoding="utf-8")), name
     if shutil.which("node") is None:
         pytest.skip("node 없음")
-    run = subprocess.run(["node", str(ROOT / "tests" / "admin_feedback_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    script = """import { rowsOf, PAGE } from "URL";
+const ts = (s) => ({ toDate: () => new Date(s) });
+const full = rowsOf({ open: 5, more: true, at: ts("2026-12-21T14:00:00Z"), rows: [{ n: 17, kind: "bug", at: ts("2026-12-20T03:00:00Z"), title: "x" },
+  { n: 15, kind: "other", at: "2026-12-19T03:00:00Z" }, { n: "3", kind: "bug" }, null, { n: 0 }] });
+console.log(JSON.stringify({ full, odd: rowsOf({ rows: "x", open: -1 }), page: PAGE }));"""
+    run = subprocess.run(["node", "--input-type=module", "-e", script.replace("URL", (ROOT / "web" / "js" / "admin-feedback.js").as_uri())],
+                         capture_output=True, text=True, encoding="utf-8", check=True)
     r = json.loads(run.stdout)
-    assert r["before"] == [{"shut": True}, {"why": ""}] and r["shape"] == ["NOT_TOKEN", "NOT_TOKEN", "NOT_TOKEN", 0]
-    assert [r[k] for k in ("bad", "other", "scope", "often", "down", "offline", "kept")] == ["BAD_TOKEN", "NO_ACCESS", "NO_ACCESS", "FAILED", "FAILED", "OFFLINE", 0]
-    assert r["link"] == "됨" and r["call"] is True and r["stored"] == [["ttw.adminGithub"], False]
     page = "https://github.com/archi142857/tt-wizard-feedback/issues"
+    assert r["full"] == {"rows": [{"number": 17, "kind": "bug", "at": "2026-12-20T03:00:00.000Z", "url": f"{page}/17"},
+                                  {"number": 15, "kind": "", "at": "2026-12-19T03:00:00Z", "url": f"{page}/15"}], "open": 5, "more": True, "at": "2026-12-21T14:00:00.000Z"}
+    assert r["odd"] == {"rows": [], "open": 0, "more": False, "at": ""} and r["page"] == page  # 꼴이 다른 줄은 버리고, 제목이 와도 옮기지 않는다
     html = '<img src=x onerror=alert(1)> 검색이 안 돼요'
-    assert r["list"] == {"rows": [{"number": n, "title": t, "at": f"2026-12-{n}T03:00:00Z", "url": f"{page}/{n}", "kind": k} for n, k, t in (
-        (17, "bug", html), (15, "idea", "[제안] 두 번 적음"), (14, "source", "[출처]"), (13, "", "[의견] 이름표 없음"), (12, "", ""))]}  # 머리말은 한 번만 떼고, 떼면 빈 글이 되는 것은 그대로
-    assert r["left"] is False  # 제목과 글은 브라우저에 남지 않는다
-    assert r["again"] == [{"shut": True}, {"why": ""}, 5] and r["rekey"] == [True, 5, 5] and r["drop"] == [{"shut": True}, "FAILED", {"why": ""}]
-    assert [r[k] for k in ("ended", "narrowed", "cut", "error", "empty")] == [{"why": "BAD_TOKEN"}, {"why": "NO_ACCESS"}, "OFFLINE", "FAILED", {"rows": []}]
-    assert r["page"][0] == page and re.fullmatch(r"https://github\.com/settings/personal-access-tokens/new\?name=[\w%]+&expires_in=366&issues=read", r["page"][1])  # 권한은 읽기 하나뿐
     # 꺾쇠가 든 제목도, 주소뿐인 제목도 줄의 글자 하나가 된다(태그나 링크가 생기지 않는다)
     titles = [html, "https://example.com/?a=1&b=<b>", "</span><script>alert(1)</script>"]
     rows = json.loads(subprocess.run(["node", str(ROOT / "tests" / "admin_rows_runner.mjs"), json.dumps({"titles": titles})], capture_output=True, text=True, encoding="utf-8", check=True).stdout)

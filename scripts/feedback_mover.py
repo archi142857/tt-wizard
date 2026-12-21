@@ -13,6 +13,8 @@ GitHub 예약 작업은 늦거나 빠져서(6시간마다 예약한 편람 갱�
 권한(법무 12/3 ③, 처리방침에 적을 실제 권한): 서비스 계정 ttw-feedback-mover 는 Firestore 문서 목록, 읽기, 지우기(datastore.entities.list, get, delete)뿐이지만
 데이터베이스 전체에 걸린다. 의견만 둔 데이터베이스를 따로 만들면 좁힐 수 있는데 그건 유료 요금제(Blaze)에서만 된다(Firestore '무료 데이터베이스는 프로젝트에 하나',
 추가 데이터베이스는 요금제를 올려야 함). 이 스크립트는 feedback 컬렉션만 읽고 지운다. 가입 정리 계정(ttw-signup-cleanup)과는 따로다.
+update227: 관리자 화면의 열린 의견 목록(feedbackInbox/open 하나. 수, 번호, 종류, 연 때)을 쓰려면 역할에 datastore.entities.create, update 를 더한다.
+처리방침이 이 계정의 권한을 '목록 조회, 읽기, 삭제'로 적고 있어 법무가 본 뒤에 더한다. 더하기 전에는 목록만 못 적고(기록에 한 줄) 옮기기는 그대로 된다.
 
 한 번만 할 설정(사용자, 또는 사용자가 하나씩 허락하면 백엔드가 크롬으로. 가입 정리 scripts/cleanup_signups.py 의 설정과 같이 하면 된다):
   1. GitHub 에 비공개 저장소 하나(이름 tt-wizard-feedback). 라벨 bug, enhancement, documentation 을 둔다(새 저장소에는 기본으로 있다).
@@ -51,6 +53,11 @@ MARK = re.compile(r"<!-- feedback:([A-Za-z0-9]{1,40}) -->")
 KINDS = {"bug": ("[버그]", "제보 내용", "bug"), "idea": ("[제안]", "제안 내용", "enhancement"),  # 머리말, 본문 제목(앱 칸 이름), 라벨(이슈 양식과 같다)
          # 졸업 요건 출처 알려 주기(update180). 제목에 과정과 요건 줄 이름이 들어 있다. 의견 보내기 화면에서 온 것은 학과 이름만 있거나 머리말뿐이다(그때는 첫 줄의 문서 주소를 붙인다)
          "source": ("[출처]", "문서 주소와 내용", "documentation")}
+LABEL_KIND = {label: kind for kind, (_, _, label) in KINDS.items()}  # 이름표에서 종류로(관리자 화면 admin.js KIND 와 같은 종류)
+# 관리자 화면의 열린 의견(update227, 사용자 12/21 '둘 다 자동으로 연동 되어있도록 해줘'): 열린 이슈의 수와 새것의 번호, 종류, 연 때만 적는다.
+# 제목과 글은 적지 않는다(법무 12/17 '제목은 어디에도 저장하지 않는다'). 서버 규칙은 주인만 읽게 한다(firebase/firestore.rules feedbackInbox)
+INBOX_URL = "https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents/feedbackInbox/open"
+INBOX_ROWS = 20  # 넘기는 줄 수(새것부터). 화면은 셋을 보인다
 
 
 def _value(field: dict | None) -> str:
@@ -179,6 +186,27 @@ def move(session, gh, repo: str, project: str = PROJECT, dry_run: bool = False, 
     return {"found": found, "made": made, "already": already, "removed": removed, "failed": failed, "held": held, "expired": expired}
 
 
+def inbox(gh, repo: str) -> dict:
+    """열린 의견의 수와 새것 INBOX_ROWS 개의 번호, 종류, 연 때. 제목과 글은 받아도 쓰지 않는다"""
+    r = gh.get(ISSUES_URL.format(repo=repo), params={"state": "open", "per_page": 100, "page": 1, "sort": "created", "direction": "desc"}, timeout=30)
+    r.raise_for_status()
+    got = r.json()
+    items = [it for it in got if "pull_request" not in it]
+    rows = [{"n": int(it["number"]), "at": str(it.get("created_at") or ""),
+             "kind": next((LABEL_KIND[x.get("name")] for x in it.get("labels") or [] if x.get("name") in LABEL_KIND), "")} for it in items[:INBOX_ROWS]]
+    return {"open": len(items), "more": len(got) >= 100, "rows": rows}
+
+
+def put_inbox(session, box: dict, project: str = PROJECT, now: dt.datetime | None = None) -> bool:
+    """feedbackInbox/open 을 통째로 바꿔 쓴다. 서비스 계정 역할에 만들기와 고치기(datastore.entities.create, update)가 없으면 False"""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    when = lambda s: {"timestampValue": s} if s else {"nullValue": None}  # noqa: E731
+    rows = [{"mapValue": {"fields": {"n": {"integerValue": str(x["n"])}, "kind": {"stringValue": x["kind"]}, "at": when(x["at"])}}} for x in box["rows"]]
+    body = {"fields": {"open": {"integerValue": str(box["open"])}, "more": {"booleanValue": bool(box["more"])},
+                       "rows": {"arrayValue": {"values": rows}}, "at": when(now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))}}
+    return session.patch(INBOX_URL.format(project=project), json=body, timeout=30).status_code == 200
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="옮기지 않고 셈만")
@@ -198,6 +226,13 @@ def main(argv: list[str] | None = None) -> int:
     n = move(session, gh, repo, os.environ.get("FIREBASE_PROJECT", PROJECT), a.dry_run)
     print(f"의견 {n['found']}개: 이슈 만듦 {n['made']}, 이미 있음 {n['already']}, 지움 {n['removed']}, 남김 {n['held']}, 못 옮긴 채 오래돼 지움 {n['expired']}, 실패 {n['failed']}"
           + (" (셈만)" if a.dry_run else ""))
+    if not a.dry_run:  # 목록은 덤이다: 못 적어도 옮기기와 지우기의 결과(초록, 빨강)는 그대로 둔다. 기록에는 수만
+        try:
+            box = inbox(gh, repo)
+            ok = put_inbox(session, box, os.environ.get("FIREBASE_PROJECT", PROJECT))
+        except Exception:  # noqa: BLE001
+            box, ok = None, False
+        print(f"관리자 화면 목록: 열린 의견 {box['open']}개" if ok else "관리자 화면 목록을 못 적음(서비스 계정 역할에 datastore.entities.create, update 가 있는지)")
     return 1 if n["failed"] else 0
 
 
