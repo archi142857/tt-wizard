@@ -216,3 +216,12 @@ def test_main_keeps_moving_when_inbox_fails(monkeypatch, capsys):
     src = (Path(__file__).resolve().parents[1] / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
     body = src[src.index("    if not a.dry_run:  # 목록은 덤이다"):src.index('    return 1 if n["failed"] else 0')]
     assert "except Exception:" in body and "print(f\"관리자 화면 목록: 열린 의견 {box['open']}개\"" in body and "title" not in body
+
+
+def test_writes_only_the_inbox_doc():
+    """법무 12/21 ① '쓰는 문서는 그 하나뿐(다른 곳에 쓰지 않는 것을 시험이 보게)': 역할에 만들기와 고치기를 더해도 Firestore 에 쓰는 문서는 feedbackInbox/open 하나다"""
+    import re
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
+    assert sorted(re.findall(r"\b(\w+)\.(patch|post|put)\((\w+)", src)) == [("gh", "post", "ISSUES_URL"), ("session", "patch", "INBOX_URL")]  # GitHub 이슈 만들기와 그 문서 하나
+    assert not re.search(r":commit|:batchWrite|:beginTransaction|\.request\(", src)
+    assert fm.INBOX_URL.endswith("/documents/feedbackInbox/open") and re.findall(r"\{(\w+)\}", fm.INBOX_URL) == ["project"]
