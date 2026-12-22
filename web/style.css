@@ -2719,14 +2719,17 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .gr-body .gr-cols.is-even { align-items: stretch; }
   .gr-body .is-even > .gr-col { display: flex; flex-direction: column; }
   .gr-body .is-even > .gr-col > .card { flex: 1; }
-  /* 수강한 과목(205판, 사용자 12/17 '일단 이거 위치가 좀 별로임. 좌우 요소도 높이 안 맞는 거 좀 별로야'): 왼쪽 학기별 과목(.gr-sem), 오른쪽 평점(.gr-gpa)과 다른 곳에서 수강한 과목(.gr-more). 제목 둘이 한 줄이고 카드의 위 끝과 아래 끝이 같다.
-     줄: 1~2 학기 창 | 1 평점, 2 다른 곳. 3 점. 4 체크한 과목(.gr-cked, 온 폭). 5 이끄는 글. 창과 점과 글은 묶음(.gr-sem, .gr-pager)을 건너뛰고 바로 이 격자에 놓인다. 문서 차례는 폰 그대로(평점, 학기, 체크한 과목, 다른 곳) */
+  /* 수강한 과목(205판, 사용자 12/17 '일단 이거 위치가 좀 별로임. 좌우 요소도 높이 안 맞는 거 좀 별로야'): 왼쪽 학기별 과목(.gr-sem), 오른쪽 평점(.gr-gpa)과 다른 곳에서 수강한 과목(.gr-more). 제목 둘이 한 줄이고 카드의 위 끝이 같다.
+     학기 카드가 더 길면 오른쪽이 늘어 아래 끝도 같고, 더 짧으면 학기 카드는 제 높이에서 끝난다(12/23 사용자 '?? 이건 여백이 왜저래').
+     줄: 1~2 학기 창과 그 바로 아래 점 | 1 평점, 2 다른 곳. 3 점 높이만큼 빈 줄(점이 있을 때). 4 체크한 과목(.gr-cked, 온 폭). 5 이끄는 글. 창과 점과 글은 묶음(.gr-sem, .gr-pager)을 건너뛰고 바로 이 격자에 놓인다. 문서 차례는 폰 그대로(평점, 학기, 체크한 과목, 다른 곳) */
   .gr-body .gr-cols.is-taken { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr auto; align-items: stretch; reading-flow: grid-rows; } /* Tab 과 읽는 차례도 보이는 차례로(Chromium 137 부터. 그 밖에서는 폰의 차례) */
   .gr-body .is-taken > .gr-sem, .gr-body .is-taken .gr-pager { display: contents; }
   .gr-body .is-taken > .gr-gpa { grid-area: 1 / 2; display: flex; flex-direction: column; }
   .gr-body .is-taken > .gr-more { grid-area: 2 / 2; }
   .gr-body .is-taken > .gr-more > .card { margin-top: var(--space-4); }
-  .gr-body .is-taken .gr-dots { grid-area: 3 / 1; }
+  .gr-body .is-taken:has(.gr-dots:not([hidden])) { grid-template-rows: 1fr auto calc(8px + var(--space-3)); }
+  /* 점은 학기 창 바로 아래(--gr-h 는 창 높이, app.js gradPager). 줄 높이를 셀 때는 창 높이만큼만 들어서, 학기 카드가 더 길면 셋째 줄로 내려온다 */
+  .gr-body .is-taken .gr-dots { grid-area: 1 / 1 / span 2 / 2; align-self: start; margin: calc(var(--gr-h, 0px) + var(--space-3)) 0 calc(-8px - var(--space-3)); transition: margin-top var(--dur-move) var(--ease-standard); }
   .gr-body .is-taken > .gr-cked { grid-area: 4 / 1 / auto / -1; }
   .gr-body .is-taken .gr-lead { grid-area: 5 / 1 / auto / -1; margin-top: var(--space-5); }
   .gr-body .is-taken:not(:has(.gr-port)) > :is(.gr-gpa, .gr-more) { grid-column: 1 / -1; } /* 학기가 하나도 없으면(입학 전 학번) 온 폭에 위아래로 */
@@ -2736,12 +2739,13 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .gr-body .is-taken > .gr-gpa > .gpa { flex: 1; display: flex; margin-top: 0; }
   .gr-body .is-taken .gpa > .list { flex: 1; display: grid; }
   .gr-body .is-taken .gpa li { align-content: center; }
-  /* 학기 창의 높이는 보이는 학기만큼이고(199판, 사용자 12/15 저녁 '수강한 과목 탭은 이제 가장 긴 목록에 세로 폭 안 맞춰도 되겠다 그럼') 오른쪽보다 짧아지지 않는다(min-height). 넘기면 두 쪽이 같은 시간에 같이 늘고 준다.
-     높이는 app.js gradPager 가 잰다(보이는 장과 오른쪽 가운데 긴 쪽). 처음 그릴 때와 창 크기가 바뀔 때는 .is-still. 폰은 가장 긴 학기 그대로 */
-  .gr-body .is-taken .gr-port { grid-area: 1 / 1 / span 2 / 2; display: flex; min-height: 100%; transition: height var(--dur-move) var(--ease-standard); }
-  .gr-body .is-taken.is-still :is(.gr-port, .gr-gpa > h2) { transition: none; }
+  /* 학기 창의 높이는 보이는 학기만큼이다(199판, 사용자 12/15 저녁 '수강한 과목 탭은 이제 가장 긴 목록에 세로 폭 안 맞춰도 되겠다 그럼'). 오른쪽보다 짧아도 늘이지 않는다(12/23 사용자
+     '?? 이건 여백이 왜저래'. 205판은 min-height 로 오른쪽만큼 늘였다). 넘기면 창과 점과 늘어난 평점 카드가 같은 시간에 같이 움직인다.
+     높이는 app.js gradPager 가 잰다. 처음 그릴 때와 창 크기가 바뀔 때는 .is-still. 폰은 가장 긴 학기 그대로 */
+  .gr-body .is-taken .gr-port { grid-area: 1 / 1 / span 2 / 2; align-self: start; display: flex; transition: height var(--dur-move) var(--ease-standard); }
+  .gr-body .is-taken.is-still :is(.gr-port, .gr-dots, .gr-gpa > h2) { transition: none; }
   .gr-body .is-taken .gr-track { flex: 0 0 100%; align-items: stretch; }
-  /* 학기 카드의 흰 면은 창의 아래 끝까지 간다(과목이 적으면 아래가 빈다). 재수강 안내는 제목 아래가 아니라 카드의 맨 아랫줄이다(두 카드의 위 끝이 어긋나지 않게) */
+  /* 학기 카드의 흰 면은 창의 아래 끝까지 간다(끄는 동안 옆의 짧은 학기만 아래가 빈다). 재수강 안내는 제목 아래가 아니라 카드의 맨 아랫줄이다(두 카드의 위 끝이 어긋나지 않게) */
   .gr-body .is-taken .gr-slide { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
   .gr-body .is-taken .gr-slide::before { content: ""; grid-area: 2 / 1 / span 2 / 2; border-radius: var(--radius-lg); background: var(--card); }
   .gr-body .is-taken .gr-slide > .card { grid-area: 2 / 1; background: none; }
@@ -2767,7 +2771,7 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .gr-body .rm-bar > .rm-key { flex: 0 1 auto; margin: 0 auto 0 calc(var(--space-2) * -1); }
   .gr-body .rm-big { margin: 0 calc(var(--space-2) * -1) 0 0; }
 }
-@media (prefers-reduced-motion: reduce) { .gr-body .gr-cols.is-taken :is(.gr-port, .gr-gpa > h2) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gr-body .gr-cols.is-taken :is(.gr-port, .gr-dots, .gr-gpa > h2) { transition: none; } }
 @media (forced-colors: active) and (min-width: 42.5em), (forced-colors: active) and (horizontal-viewport-segments: 2) { /* 강제 색의 카드 테두리도 흰 면(.gr-slide::before)에 */
   .gr-body .is-taken .gr-slide > .card { border: 0; }
   .gr-body .is-taken .gr-slide::before { border: 1px solid CanvasText; }

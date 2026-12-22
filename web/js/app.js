@@ -9017,7 +9017,8 @@ function paintRmShare() {
  *  .gr-port 는 touch-action: pan-y) 학기 제목 줄 양끝의 이전·다음(창에 하나씩 두어 넘겨도 제자리, 12/1 사용자. 첫·끝 장에서는 그쪽을 흐리게, disabled), 아래 점.
  *  보이는 장 밖은 inert(Tab·스크린리더는 보이는 장만).
  *  칸 높이는 폰에서는 가장 긴 학기(flex 칸이라 알아서, 11/16 사용자 '가장 긴 목록 기준으로 칸 크기를 정해줘. 남는 만큼은 여백으로'), 넓은 화면에서는 보이는 학기만큼이다
- *  (199판, 12/15 사용자 '수강한 과목 탭은 이제 가장 긴 목록에 세로 폭 안 맞춰도 되겠다 그럼'). 다만 오른쪽(평점과 다른 곳에서 수강한 과목)보다 짧아지지 않는다(205판).
+ *  (199판, 12/15 사용자 '수강한 과목 탭은 이제 가장 긴 목록에 세로 폭 안 맞춰도 되겠다 그럼'). 오른쪽(평점과 다른 곳에서 수강한 과목)보다 짧아도 늘이지 않는다
+ *  (12/23 사용자 '?? 이건 여백이 왜저래'. 205판은 오른쪽만큼 늘여서 과목이 적은 학기는 카드 아래가 비었다).
  *  탭 사이 밀어 넘기기는 이 안에서 하지 않는다(data-noswipe) */
 function gradPager(pg = $("grad-body").querySelector(".gr-pager")) {
   if (!pg) return;
@@ -9025,18 +9026,18 @@ function gradPager(pg = $("grad-body").querySelector(".gr-pager")) {
   const btns = [...port.querySelectorAll(":scope > [data-pg]")]; // 이전·다음(창에 하나씩, 제자리)
   let at = slides.findIndex((s) => s.dataset.term === gradTermAt), drag = null, dragged = false;
   if (at < 0) at = n - 1;
-  // 넓은 화면의 높이(205판): 창은 보이는 장과 오른쪽(평점과 다른 곳에서 수강한 과목) 가운데 긴 쪽이고, 제목 '평점'은 그 장의 제목만큼(좁거나 글자가 크면 두 줄)이라 두 카드의 위 끝과 아래 끝이
-  // 맞는다. 넘기면 dur-move 로 바뀌고, 끄는 동안은 옆 장까지 본다. 서로의 높이만큼 늘어나 있어서 잴 때만 제 높이로 둔다. 창에 장 높이만 주고 style.css 의 min-height 에 맡기면 짧은 학기로 넘길 때
-  // 목표가 너무 낮아서 0.05초 만에 줄어든다. 폰은 가장 긴 장 그대로(높이를 주지 않는다)
-  const cols = pg.closest(".gr-cols"), [gpa, more] = [".gr-gpa", ".gr-more"].map((s) => cols.querySelector(s)), title = gpa.firstElementChild;
+  // 넓은 화면의 높이: 창은 보이는 장만큼이다(12/23 사용자 '?? 이건 여백이 왜저래'. 205판은 오른쪽만큼 늘였다). 오른쪽이 더 짧으면 평점 카드가 늘어 아래 끝이 맞고(style.css), 제목 '평점'은
+  // 그 장의 제목만큼(좁거나 글자가 크면 두 줄)이라 두 카드의 위 끝이 맞는다. 점은 창 바로 아래(--gr-h, style.css). 넘기면 dur-move 로 바뀌고, 끄는 동안은 옆 장까지 본다.
+  // 장은 창만큼 늘어나 있어서 잴 때만 제 높이로 둔다. 폰은 가장 긴 장 그대로(높이를 주지 않는다)
+  const cols = pg.closest(".gr-cols"), title = cols.querySelector(".gr-gpa").firstElementChild;
   const fit = (...js) => {
-    if (!twoPane.matches) { port.style.height = title.style.minHeight = ""; return; }
+    if (!twoPane.matches) { port.style.height = title.style.minHeight = ""; pg.style.removeProperty("--gr-h"); return; }
     const line = slides[at].firstElementChild.offsetHeight;
-    track.style.alignItems = gpa.style.alignSelf = "flex-start";
-    const right = gpa.offsetHeight - title.offsetHeight + line + more.offsetHeight;
-    const tall = Math.max(right, ...js.filter((j) => slides[j]).map((j) => slides[j].offsetHeight));
-    track.style.alignItems = gpa.style.alignSelf = "";
+    track.style.alignItems = "flex-start";
+    const tall = Math.max(0, ...js.filter((j) => slides[j]).map((j) => slides[j].offsetHeight));
+    track.style.alignItems = "";
     port.style.height = `${tall}px`;
+    pg.style.setProperty("--gr-h", `${tall}px`);
     title.style.minHeight = `${line}px`;
   };
   if (window.ResizeObserver) { // 글자 크기나 폭이 바뀌어 제목이나 목록의 높이가 바뀌면 다시 맞춘다(끄는 동안은 그대로). 이때는 움직이지 않고 바로(199판 .is-still). 장은 넘기는 동안에도 창을 따라 바뀌어서 보지 않는다
