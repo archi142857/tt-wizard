@@ -2718,7 +2718,7 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .gr-body > .gr-seg .seg label:not(:has(input:checked)):active { background: var(--bg-hover); text-shadow: none; }
   .gr-body > .gr-view { margin-top: var(--space-4); }
   .gr-body > .gr-view > :first-child { margin-top: 0; }
-  /* 묶음 둘은 반씩(요건: 공통 | 과정들, 로드맵 아래: 넣지 못한 과목 | 과목이 아닌 요건). 하나뿐이면 다 쓴다. 글자를 키워 한 칸에 이름과 값(`84학점 남음`)이 같이 들지 않으면 위아래로 둔다:
+  /* 묶음 둘은 반씩(요건: 공통 | 과정들, 로드맵 아래: 넣지 못한 과목 | 따로 확인할 요건). 하나뿐이면 다 쓴다. 글자를 키워 한 칸에 이름과 값(`84학점 남음`)이 같이 들지 않으면 위아래로 둔다:
      앱은 기기 글자 크기를 html 에 넣어서(native.js) 미디어 쿼리의 em 이 커지지 않는다 */
   .gr-body .gr-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px + 9.375rem), 1fr)); column-gap: var(--space-6); align-items: start; }
   .gr-body .gr-cols > :only-child { grid-column: 1 / -1; }

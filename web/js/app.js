@@ -9328,7 +9328,7 @@ function gradTakenView(g) {
 // 졸업 목표 시기를 정하면 정해진 조건들을 만족하면서 시간이 겹치지 않도록 로드맵을 짜주는', 답 '전선은 과목으로 채우고, 교양 영역은 지성의 열쇠 3학점 같은 자리로'.
 // 12/3 '다음 학기 짜주는 건 틀이라도 남겨는 놓자'(180판), 12/15 '그냥 가로로 길게 모든 학기를 배치하자'(194판: 180~193판의 한 장씩 넘기기 대신 가로 판).
 // 셋째 보기(136~178판은 다음 학기 카드 하나): 위에서 아래로 다음 학기 카드(그대로, 시간표 짜기), 조건 카드 둘(졸업 목표, 학기당 최대 학점. 199판부터 하나씩이고
-// 넓은 화면에서는 나란히), 있을 때만 못 채울 때의 띠와 옮긴 과목, 가로 판(아래 rmMapView), 넣지 못한 과목, 과목이 아닌 요건, 추정 고지. 열리는 학기와 권장 학년은 offers.json(258KB, 로드맵을 열 때만 받는다),
+// 넓은 화면에서는 나란히), 있을 때만 못 채울 때의 띠와 옮긴 과목, 가로 판(아래 rmMapView), 넣지 못한 과목, 따로 확인할 요건, 추정 고지. 열리는 학기와 권장 학년은 offers.json(258KB, 로드맵을 열 때만 받는다),
 // 시간 겹침은 학기마다 목록에서 가장 늦은 같은 학기 편람(2027-1 이면 2026-1, 여름학기와 겨울학기도)으로 엔진이 본다. 고른 것과 옮기거나 바꾼 과목은 이 기기에만 둔다(ttw.roadmap. 계정의 졸업 요건
 // 자료 맞추기에도 넣지 않는다, 백엔드 12/2). 백엔드 update175(12/3): 졸업 목표는 재학연한까지, 계절학기 장, 외국어 진행 강좌 채우기. 목표까지 졸업 못 할 때 알림은 디자인 판 뒤
 const ROADMAP = "roadmap";
@@ -9425,7 +9425,7 @@ function rmPlan() {
   // 계절학기(백엔드 update175, 사용자 12/3 '계절학기도 넣어줘야 함'): 정규 학기에 못 넣는 것만 학기당 9학점까지, 쓴 계절학기만 장이 된다(목표 학기 바로 뒤 계절학기까지).
   // 첫 학기 바로 앞 계절학기는 지금 학기(now) 뒤이고 그 수강신청이 오늘(today)까지 끝나지 않았으면 첫 장이 될 수 있다(학기 자료 calendar 의 신청 기간, 백엔드 update177 seasonOpen,
   // 디자인 185판): 4월이면 여름학기부터, 12월이면 신청이 끝난 겨울학기는 빼고 다음 1학기부터.
-  // 외국어 진행 강좌(사용자 12/3 '이것도 되게 해줘'): 강의 언어(요건 보기에 넘기는 lecture_lang.json)를 넘기면 넣을 과목의 외국어 분반으로 채운다(다 채우면 과목이 아닌 요건에서 빠진다)
+  // 외국어 진행 강좌(사용자 12/3 '이것도 되게 해줘'): 강의 언어(요건 보기에 넘기는 lecture_lang.json)를 넘기면 넣을 과목의 외국어 분반으로 채운다(다 채우면 따로 확인할 요건에서 빠진다)
   const opts = { from, to, entryYear: v.year, ...(at ? { gradeAt: at } : {}), offers: rmOffers,
     basis: { 1: rmBook.get(bt[1]) || [], 2: rmBook.get(bt[2]) || [], S: rmBook.get(bt.S) || [], W: rmBook.get(bt.W) || [] },
     seasonal: true, now: cur, today, ...(cal ? { calendar: cal } : {}), seasonCap: (base.common.seasonal || {}).summer || 9,
@@ -9438,7 +9438,7 @@ function rmPlan() {
   let plan;
   try { plan = R.planRoadmap(view.plan || [], opts); } catch (e) {
     // 강의 언어로 채우다 엔진이 멈추면(update175: 교양 자리나 새 전공 과목으로 채울 때, 요청_백엔드 12/3) 강의 언어 없이 다시 짠다.
-    // 로드맵은 그대로 보이고 외국어 진행 강좌는 전처럼 과목이 아닌 요건이다. 그래도 멈추면 옮기고 바꾼 과목 없이(기기에 남아 있어, 그러지 않으면 로드맵을 다시는 못 본다)
+    // 로드맵은 그대로 보이고 외국어 진행 강좌는 전처럼 따로 확인할 요건에 남는다. 그래도 멈추면 옮기고 바꾼 과목 없이(기기에 남아 있어, 그러지 않으면 로드맵을 다시는 못 본다)
     const mine = !!(opts.moves || opts.swaps);
     if (!opts.lectureLang && !mine) throw e;
     delete opts.lectureLang;
@@ -9579,7 +9579,7 @@ function rmNeed(plan) {
 const RM_SLOTS = [["ge", "교양 영역에서", "교양 자리"], ["major", "전공에서", "전공 자리"], ["free", "졸업 학점을 채울", "일반선택 자리"]];
 const RM_NUM = ["한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
 const rmCount = (n) => `${RM_NUM[n - 1] || n} 과목`;
-/** 조건 카드 아래: 가로 판, 넣지 못한 과목, 과목이 아닌 요건(넓은 화면에서는 이 둘이 나란히, 198판), 추정 고지와 자료 기준일.
+/** 조건 카드 아래: 가로 판, 넣지 못한 과목, 따로 확인할 요건(넓은 화면에서는 이 둘이 나란히, 198판), 추정 고지와 자료 기준일.
  *  195~198판에는 판 위에 전체 학기와 남은 학기를 고르는 세그먼트가 있었다(12/15 저녁 사용자 '이제 그럼 로드맵에서 남은 학기는 굳이 필요 없을 것 같음 그건 그냥 빼자') */
 function rmBody(plan) {
   const out = [], slots = plan.terms.flatMap((t) => t.slots);
@@ -9589,7 +9589,7 @@ function rmBody(plan) {
   const rest = rmRestRows(plan), notes = rmNotes(plan);
   const left = plan.left.length || rest.length ? [h("h2", { class: "section-title rm-st" }, "넣지 못한 과목", h("span", { class: "count" }, String(plan.left.length + rest.length))), // 과목 없이 못 넣은 자리만 남아도 묶음을 보인다(180판)
     h("div", { class: "card rm-out" }, h("ul", { class: "rm-list" }, plan.left.map(rmOutRow), rest))] : []; // 아래 팁 한 줄은 183판에 없앴다(조건 카드의 띠가 말한다)
-  const other = notes.length ? [h("h2", { class: "section-title rm-st" }, "과목이 아닌 요건", h("span", { class: "count" }, String(notes.length))),
+  const other = notes.length ? [h("h2", { class: "section-title rm-st" }, "따로 확인할 요건", h("span", { class: "count" }, String(notes.length))),
     h("div", { class: "card info-list" }, h("ul", { class: "list" }, notes.map(grRow)))] : [];
   if (left.length || other.length) out.push(grCols([left, other], " is-even")); // 칸마다 카드가 하나라 아래 끝도 맞춘다(205판)
   // 고지 세 문장(181판, 라이팅 12/3: 무엇인지, 바뀔 수 있는 것, 확인할 곳. 법무 12/3), 자료 기준일 줄, 그 아래 출처 두 줄(법무 12/3 문구. 엔진 sources:
@@ -9678,7 +9678,8 @@ function rmRestRows(plan) {
     h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, name), h("span", { class: "rm-m" }, h("span", { class: "rm-why" }, why))),
     h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(n))));
 }
-/** 과목이 아닌 요건: 엔진 notes(확인 필요 줄, 과목 목록이 없는 남은 줄)의 요건 보기 줄과 채우지 않은 졸업 평점. 요건 보기 차례(공통 → 주전공 → 다른 전공) */
+/** 따로 확인할 요건: 엔진 notes(확인 필요 줄, 과목 목록이 없는 남은 줄)의 요건 보기 줄과 채우지 않은 졸업 평점. 요건 보기 차례(공통 → 주전공 → 다른 전공).
+ *  학교 자료가 모자라면 전공선택처럼 과목으로 채우는 요건도 여기 나와서, 12/24 에 제목을 `과목이 아닌 요건`에서 바꿨다(QA) */
 function rmNotes(plan) {
   const { view, picks } = gradNow, main = picks[0].program.id, want = new Set();
   for (const n of plan.notes) {
