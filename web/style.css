@@ -673,7 +673,8 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
   display: flex; align-items: center; gap: var(--space-2); max-width: 560px; min-height: 48px; margin: 0 auto; padding: 0 var(--space-1) 0 var(--space-4);
   border-radius: var(--radius-md); background: var(--inverse); color: var(--on-inverse); box-shadow: var(--shadow-md); font-size: 0.875rem; line-height: 1.25rem;
   animation: tt-rise var(--dur-move) var(--ease-standard); }
-.snackbar p { flex: 1; margin: 0; }
+.snackbar p { flex: 1; margin: 0; padding: var(--space-2) 0; text-wrap: balance; } /* 두 줄이면 위아래 8을 띄우고 줄을 고르게 나눈다. 한 줄은 높이 48 그대로(226판. 전에는 두 줄이면 4, 세 줄이거나 글자를 키우면 글이 띠의 끝에 붙었다) */
+.snackbar p:has(+ [hidden]) { padding-right: var(--space-3); } /* 단추가 없으면 오른쪽도 왼쪽처럼 16 */
 .snackbar button { min-height: 48px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--inverse-accent);
   font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
 @keyframes tt-rise { from { opacity: 0; transform: translateY(8px); } }
@@ -2624,13 +2625,18 @@ dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space)
 .rm-info h3 { margin: 0; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); word-break: keep-all; overflow-wrap: anywhere; }
 .rm-info h3:focus { outline: none; }
 .rm-info > .icon-btn { position: absolute; right: 4px; top: 4px; }
-.rm-info > .rm-mv { position: absolute; right: calc(4px + var(--touch)); top: 4px; font-weight: 700; }
-/* 옮기기 단추 자리: 이름 첫 줄에서만 비킨다. 그러고 남는 폭이 여섯 글자쯤(6rem)도 안 되면(글자를 크게 쓸 때) 첫 줄을 통째로 비우고 이름은 그 아래부터 */
-.rm-info:has(> .rm-mv) .rm-what::before { content: ""; float: right; width: clamp(4.25rem, (10.25rem - 100%) * 999, 100%); height: 1.5rem; }
+.rm-info > .rm-acts { position: absolute; right: calc(4px + var(--touch)); top: 4px; display: flex; } /* 바꾸기 .rm-sw, 옮기기 .rm-mv 차례(221판). 사이는 단추의 안 여백 그대로 */
+.rm-acts > .btn-text { font-weight: 700; }
+.rm-info:has(> .rm-acts) { --rm-aw: calc(2.75rem + 24px); } /* 단추 하나의 폭: 세 글자와 좌우 12 */
+.rm-info:has(> .rm-acts > :nth-child(2)) { --rm-aw: calc(5.5rem + 48px); }
+/* 글 단추 자리: 이름 첫 줄에서만 비킨다. 그러고 남는 폭이 여섯 글자쯤(6rem)도 안 되면(좁거나 글자를 크게 쓸 때) 첫 줄을 통째로 비우고 이름은 그 아래부터 */
+.rm-info:has(> .rm-acts) .rm-what::before { content: ""; float: right; width: clamp(var(--rm-aw), (var(--rm-aw) + 6rem - 100%) * 999, 100%); height: 1.5rem; }
 .rm-info .m { margin: 2px 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; overflow-wrap: anywhere; }
 .rm-info .m.is-warn { color: var(--warning); font-weight: 500; } /* 197판 까닭: 한 줄에 하나 */
 .rm-info .m:not(.is-warn) + .m.is-warn { margin-top: var(--space-1); }
 .rm-more > .btn-secondary { width: 100%; margin-top: var(--space-3); }
+.rm-more > .rm-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); } /* 정해진 목록이 있는 자리(221판): 과목 고르기와 요건 보기를 반씩. 안 들면 위아래로 */
+.rm-btns > .btn-secondary { flex: 1 1 0; min-width: max-content; width: auto; }
 .rm-rel { display: flex; align-items: center; margin: var(--space-1) calc(var(--space-4) * -1) 0 0; }
 .rm-rel + .rm-rel { margin-top: 0; }
 .rm-rel .t { flex: none; width: 4rem; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text2); white-space: nowrap; }
@@ -2649,7 +2655,8 @@ dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space)
 .rm-rel .is-must .rm-tag { background: var(--heading); box-shadow: none; color: var(--card); }
 .rm-sem-body { padding: 0 var(--space-5) var(--space-4); }
 .rm-sem-body .empty { margin: var(--space-2) 0 0; padding-inline: 0; }
-/* 195판 학기 옮기기 시트: 학기마다 한 줄. 누르면 바로 옮긴다. 지금 학기는 체크. 197판: 까닭이 있는 학기는 아래 줄이 경고 색의 까닭이다(여럿이면 한 줄에 하나) */
+/* 195판 학기 옮기기 시트: 학기마다 한 줄. 누르면 바로 옮긴다. 지금 학기는 체크. 197판: 까닭이 있는 학기는 아래 줄이 경고 색의 까닭이다(여럿이면 한 줄에 하나).
+   과목 바꾸기와 고르기 시트(221판)도 같은 줄이다: 지금 과목이 맨 위에 체크 */
 .rm-tip { margin: 0 0 var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; }
 .rm-tos { list-style: none; margin: 0 calc(var(--space-3) * -1); padding: 0; }
 .rm-tos li + li { border-top: 1px solid var(--line); margin: 0 var(--space-3); }
@@ -2671,10 +2678,10 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   dialog.rm-info[open] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; column-gap: var(--space-4); }
   .rm-what { padding-right: 0; }
   .rm-more { min-width: 0; padding-right: var(--space-8); }
-  .rm-info:has(> .rm-mv) .rm-what::before { display: none; }
-  .rm-info:has(> .rm-mv) .rm-more { padding-right: calc(var(--space-8) + 4.5rem); }
+  .rm-info:has(> .rm-acts) .rm-what::before { display: none; }
+  .rm-info:has(> .rm-acts) .rm-more { padding-right: calc(var(--space-8) + var(--rm-aw) + 4px); }
   .rm-more > .rm-rel { margin: 0; }
-  .rm-more > .btn-secondary { margin: var(--space-2) 0; }
+  .rm-more > .btn-secondary, .rm-more > .rm-btns { margin: var(--space-2) 0; }
 }
 @media (prefers-reduced-motion: reduce) { .rm-veil { transition: none; } .rm-off { animation: none; } }
 @media (forced-colors: active) {
@@ -2687,7 +2694,7 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .rm-off { background: none; border: 1px solid GrayText; } /* 덮개 대신 테. 까닭은 글로 있다 */
   .rm-over, .rm-over.is-warn { border-color: Highlight; }
   .rm-box.is-warn:not(.is-must, .is-rec, .is-from, :focus-visible) { outline: 2px dashed CanvasText; }
-  .rm-info:has(> .rm-mv) .rm-what::before { height: 2.375rem; margin-left: 0.5rem; } /* 글 버튼에 테가 생겨 둘째 줄에도 닿는다 */
+  .rm-info:has(> .rm-acts) .rm-what::before { height: 2.375rem; margin-left: 0.5rem; } /* 글 버튼에 테가 생겨 둘째 줄에도 닿고 옆으로도 조금 넓어진다 */
   .rm-box.is-must:not(:focus-visible) { outline: 3px solid CanvasText; }
   .rm-ln .must:not(.tip), .rm-ln .rec:not(.tip) { stroke: CanvasText; }
   .rm-ln .under { stroke: Canvas; }

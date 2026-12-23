@@ -9328,14 +9328,15 @@ function gradTakenView(g) {
 // 12/3 '다음 학기 짜주는 건 틀이라도 남겨는 놓자'(180판), 12/15 '그냥 가로로 길게 모든 학기를 배치하자'(194판: 180~193판의 한 장씩 넘기기 대신 가로 판).
 // 셋째 보기(136~178판은 다음 학기 카드 하나): 위에서 아래로 다음 학기 카드(그대로, 시간표 짜기), 조건 카드 둘(졸업 목표, 학기당 최대 학점. 199판부터 하나씩이고
 // 넓은 화면에서는 나란히), 있을 때만 못 채울 때의 띠와 옮긴 과목, 가로 판(아래 rmMapView), 넣지 못한 과목, 과목이 아닌 요건, 추정 고지. 열리는 학기와 권장 학년은 offers.json(258KB, 로드맵을 열 때만 받는다),
-// 시간 겹침은 학기마다 목록에서 가장 늦은 같은 학기 편람(2027-1 이면 2026-1, 여름학기와 겨울학기도)으로 엔진이 본다. 고른 것과 옮긴 과목은 이 기기에만 둔다(ttw.roadmap. 계정의 졸업 요건
+// 시간 겹침은 학기마다 목록에서 가장 늦은 같은 학기 편람(2027-1 이면 2026-1, 여름학기와 겨울학기도)으로 엔진이 본다. 고른 것과 옮기거나 바꾼 과목은 이 기기에만 둔다(ttw.roadmap. 계정의 졸업 요건
 // 자료 맞추기에도 넣지 않는다, 백엔드 12/2). 백엔드 update175(12/3): 졸업 목표는 재학연한까지, 계절학기 장, 외국어 진행 강좌 채우기. 목표까지 졸업 못 할 때 알림은 디자인 판 뒤
 const ROADMAP = "roadmap", RM_CAPS = range(12, 21);
-/** 고른 졸업 목표(정규 학기 'YYYY-1'·'YYYY-2', 고르기 전에는 null), 학기당 최대 학점(12~21, 처음 18), 옮긴 과목 { 과목 열쇠: 학기 } */
+/** 고른 졸업 목표(정규 학기 'YYYY-1'·'YYYY-2', 고르기 전에는 null), 학기당 최대 학점(12~21, 처음 18), 옮긴 과목 { 과목 열쇠: 학기 },
+ *  바꾼 과목 { 새 과목 열쇠: 그 과목이 대신한 원래 과목 열쇠. 정해진 목록이 있는 자리에서 고른 과목이면 null }(221판) */
 function rmStore() {
-  const v = store.get(ROADMAP, null), ok = gradObj(v);
+  const v = store.get(ROADMAP, null), ok = gradObj(v), some = (x, fine) => (ok && gradObj(x) ? Object.fromEntries(Object.entries(x).filter(([, y]) => fine(y))) : {});
   return { to: ok && typeof v.to === "string" && /^\d{4}-[12]$/.test(v.to) ? v.to : null, cap: ok && RM_CAPS.includes(v.cap) ? v.cap : 18,
-    moves: ok && gradObj(v.moves) ? Object.fromEntries(Object.entries(v.moves).filter(([, t]) => /^\d{4}-[12SW]$/.test(t))) : {} };
+    moves: some(v?.moves, (t) => /^\d{4}-[12SW]$/.test(t)), swaps: some(v?.swaps, (k) => k === null || (typeof k === "string" && k !== "")) };
 }
 /** 학년을 세는 기준(백엔드 update175): 학과와 학번에 넣은 학년(deptGrade)과 그 해(latestYear). 휴학이나 병역으로 쉰 해는 재학연한에 들지 않아 학번으로 세면 목표가 잘린다.
  *  학년을 넣지 않았으면 null(엔진이 학번으로 센다) */
@@ -9407,8 +9408,8 @@ function rmInputs({ v, all, cur, cal }) {
 function rmPlan() {
   const bt = rmBasisTerms(), { from, to } = rmTerms(), real = rmReal(from);
   if (!rmOffers || rmTracks === undefined || [bt[1], bt[2], bt.S, bt.W, real].some((s) => s && !rmBook.has(s))) return null;
-  const { v, base, picks, view, same, cur, cal } = gradNow, { cap, moves } = rmStore(), at = rmGradeAt(), today = kstToday();
-  const key = [JSON.stringify(moves), from, to, cap, bt[1], bt[2], bt.S, bt.W, real, at ? `${at.year}:${at.grade}` : "", today].join("|");
+  const { v, base, picks, view, same, cur, cal } = gradNow, { cap, moves, swaps } = rmStore(), at = rmGradeAt(), today = kstToday();
+  const key = [JSON.stringify([moves, swaps]), from, to, cap, bt[1], bt[2], bt.S, bt.W, real, at ? `${at.year}:${at.grade}` : "", today].join("|");
   if (gradNow.rm && gradNow.rm.key === key) return gradNow.rm.plan;
   const inputs = rmInputs(gradNow);
   if (rmKept && rmKept.key === key && rmKept.inputs === inputs) return (gradNow.rm = rmKept).plan;
@@ -9424,16 +9425,19 @@ function rmPlan() {
     ...(real ? { actual: { [real]: rmBook.get(real) } } : {}), fits: (cs) => feasible(cs), cap, // countFeasible 은 0.3초에 멈춰서 느린 기기에서는 짤 때마다 달라진다(백엔드 12/15). 엔진이 둘째로 주는 학기는 feasible 의 조건 자리라 넘기지 않는다
     exempt: (base.common.term_limit && base.common.term_limit.exempt_codes) || [], earned: view.total,
     total: (main.version.credits && main.version.credits.grad) || (base.common.graduation && base.common.graduation.credits_min) || 130,
-    ...(rmTracks ? { tracks: rmTracks } : {}), taken: view.taken || [], sameCourse: same, ...(Object.keys(moves).length ? { moves } : {}) };
+    ...(rmTracks ? { tracks: rmTracks } : {}), taken: view.taken || [], sameCourse: same,
+    ...(Object.keys(moves).length ? { moves } : {}), ...(Object.keys(swaps).length ? { swaps } : {}) };
   let plan;
   try { plan = R.planRoadmap(view.plan || [], opts); } catch (e) {
     // 강의 언어로 채우다 엔진이 멈추면(update175: 교양 자리나 새 전공 과목으로 채울 때, 요청_백엔드 12/3) 강의 언어 없이 다시 짠다.
-    // 로드맵은 그대로 보이고 외국어 진행 강좌는 전처럼 과목이 아닌 요건이다. 그래도 멈추면 옮긴 과목 없이(옮긴 것은 기기에 남아 있어, 그러지 않으면 로드맵을 다시는 못 본다)
-    if (!opts.lectureLang && !opts.moves) throw e;
+    // 로드맵은 그대로 보이고 외국어 진행 강좌는 전처럼 과목이 아닌 요건이다. 그래도 멈추면 옮기고 바꾼 과목 없이(기기에 남아 있어, 그러지 않으면 로드맵을 다시는 못 본다)
+    const mine = !!(opts.moves || opts.swaps);
+    if (!opts.lectureLang && !mine) throw e;
     delete opts.lectureLang;
     try { plan = R.planRoadmap(view.plan || [], opts); } catch (e2) {
-      if (!opts.moves) throw e2;
+      if (!mine) throw e2;
       delete opts.moves;
+      delete opts.swaps;
       plan = R.planRoadmap(view.plan || [], opts);
     }
   }
@@ -9487,10 +9491,12 @@ function rmConds() {
     one("rm-goal", "졸업 목표", "to", targets.map((t) => h("option", { value: t, selected: t === to }, rmTermName(t)))),
     one("rm-cap", "학기당 최대 학점", "cap", RM_CAPS.map((n) => h("option", { value: String(n), selected: n === cap }, `${n}학점`))));
 }
-/** '옮긴 과목 2개 · 확인할 과목 1개' [원래대로] 카드(195판, 경고가 붙은 과목의 수는 197판과 라이팅 12/15, 따로 된 카드는 199판): 직접 옮긴 과목이 있을 때만. 원래대로는 묻지 않고 바꾸고 스낵바로 되돌린다 */
+/** '옮긴 과목 2개 · 바꾼 과목 1개 · 확인할 과목 1개' [원래대로] 카드(195판, 경고가 붙은 과목의 수는 197판과 라이팅 12/15, 따로 된 카드는 199판, 바꾼 과목은 221판): 직접 옮기거나 바꾼 과목이 있을 때만.
+ *  바꾸고 옮긴 과목은 옮긴 과목으로만 센다(222판). 원래대로는 묻지 않고 바꾸고 스낵바로 되돌린다 */
 function rmMovedCard(plan) {
-  const moved = plan.moved || [], bad = moved.filter((m) => m.reasons.length).length;
-  return moved.length ? h("div", { class: "card rm-moved" }, h("p", {}, `옮긴 과목 ${moved.length}개`, bad ? [" ", h("span", { class: "nw" }, "· ", h("span", { class: "rm-warn" }, `확인할 과목 ${bad}개`))] : null),
+  const { same } = gradNow, moved = plan.moved || [], keys = new Set(moved.map((m) => same(m.code))), swapped = (plan.swapped || []).filter((x) => !keys.has(same(x.code))).length, bad = moved.filter((m) => m.reasons.length).length;
+  const parts = [moved.length ? `옮긴 과목 ${moved.length}개` : null, swapped ? `바꾼 과목 ${swapped}개` : null, bad ? h("span", { class: "rm-warn" }, `확인할 과목 ${bad}개`) : null].filter(Boolean);
+  return parts.length ? h("div", { class: "card rm-moved" }, h("p", {}, parts.map((x, i) => (i ? [" ", h("span", { class: "nw" }, "· ", x)] : x))),
     h("button", { type: "button", class: "btn-text", "data-rmhome": "1", "data-gk": "rmhome" }, "원래대로")) : null;
 }
 /** 졸업 판정 띠(디자인 183판, 사용자 12/3 '목표까지 졸업 못하면 졸업 못한다는 것도 알려줘야 해. 그냥 졸업 목표 시기까지 로드맵 채워버리지 말고', 백엔드 update175
@@ -9588,8 +9594,9 @@ function rmBody(plan) {
 /** 로드맵이 넣은 과목의 줄들: 엔진의 선이수 태그는 필수만이고(update187), 까닭이 있는 학기로 옮긴 과목에는 맨 앞에 경고 태그를 단다(197판) */
 function rmPlanRows(plan, t) {
   const warns = rmWarns(plan);
-  return t.courses.map((c) => rmRow({ ...c, tags: (c.tags || []).map((s) => s.replace(/^선이수 /, "필수 선이수 ")), warn: warns.get(gradNow.same(c.code)) }));
+  return t.courses.map((c) => rmRow({ ...c, tags: rmTagsAll(c), warn: warns.get(gradNow.same(c.code)) }));
 }
+const rmTagsAll = (c) => (c.tags || []).map((s) => s.replace(/^선이수 /, "필수 선이수 "));
 /** 과목 줄: 교과구분 점, 이름, 오른쪽 학점, 아래 줄 채우는 요건과 태그(엔진 tags 그대로). 읽기는 '생화학 1, 3학점, 전공필수, 1학기에만 열려요'(보이는 칸은 aria-hidden).
  *  학기 시트(openRmSem)의 줄이다. 줄은 누르지 않는다(과목은 가로 판에서 옮긴다) */
 function rmRow(c) {
@@ -9599,12 +9606,15 @@ function rmRow(c) {
       c.label || why || tags.length ? h("span", { class: "rm-m" }, c.label ? h("span", {}, c.label) : null, why ? h("span", { class: "tag warning" }, why) : null, tags.map((x) => h("span", { class: "tag" }, x))) : null),
     h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(c.credits)));
 }
-/** 한 장의 자리: 같은 요건(종류, 과정, 요건)의 자리는 하나로 합친다(학점 합, 수는 엔진 count 가 있으면 그것). 차례는 엔진이 준 차례(교양, 전공, 일반선택). keyOf: 무엇이 같으면 합치나 */
+/** 한 장의 자리: 같은 요건(종류, 과정, 요건)의 자리는 하나로 합친다(학점 합, 수는 엔진 count 가 있으면 그것, 고를 과목 alts 도 합친다). 차례는 엔진이 준 차례(교양, 전공, 일반선택). keyOf: 무엇이 같으면 합치나 */
 function rmSlotGroups(slots, keyOf = (s) => [s.kind, s.program, s.row, s.name].join("|")) {
   const groups = new Map();
   for (const s of slots) {
     const k = keyOf(s), g = groups.get(k);
-    if (g) { g.credits += Number(s.credits) || 0; g.count += Number(s.count) || 1; } else groups.set(k, { ...s, credits: Number(s.credits) || 0, count: Number(s.count) || 1 });
+    if (!g) { groups.set(k, { ...s, credits: Number(s.credits) || 0, count: Number(s.count) || 1 }); continue; }
+    g.credits += Number(s.credits) || 0;
+    g.count += Number(s.count) || 1;
+    if (s.alts) g.alts = g.alts ? { ...g.alts, list: [...g.alts.list, ...s.alts.list.filter((c) => !g.alts.list.some((x) => x.code === c.code))] } : s.alts;
   }
   return [...groups.values()];
 }
@@ -9614,9 +9624,12 @@ const rmSlotLang = (s) => !!(s.kind === "free" && s.foreign && s.name); // 외�
  *  일반선택 자리는 '일반선택' */
 function rmSlotName(s) {
   const d = s.kind === "ge" ? rmDef(s.program, s.row) : null, lang = rmSlotLang(s);
-  const main = gradNow.picks[0].program.id, prog = gradNow.picks.find((p) => p.program.id === s.program);
-  return (s.kind === "free" && !lang) || !s.name ? "일반선택" : d && d.sum && d.sum.of === "ge" ? "교양"
-    : (s.kind === "major" || lang) && prog && s.program !== main ? `${prog.program.program || prog.program.name || ""} ${s.name}`.trim() : s.name;
+  return (s.kind === "free" && !lang) || !s.name ? "일반선택" : d && d.sum && d.sum.of === "ge" ? "교양" : s.kind === "major" || lang ? rmOwned(s.program, s.name) : s.name;
+}
+/** 요건 이름에 과정 이름을 붙인다(주전공은 요건 이름만) */
+function rmOwned(pid, name) {
+  const prog = gradNow.picks.find((p) => p.program.id === pid);
+  return prog && prog !== gradNow.picks[0] ? `${prog.program.program || prog.program.name || ""} ${name}`.trim() : name;
 }
 /** 자리의 설명: 무엇을 고르는 칸인가 */
 function rmSlotSub(s) {
@@ -9747,10 +9760,10 @@ function rmMapOf(plan) {
   const warns = rmWarns(plan);
   for (const t of plan.terms) {
     const c = cell(t.term);
-    for (const x of t.courses) c.items.push({ cls: x.cls || "", name: x.name, credits: x.credits, label: x.label || "", tags: x.tags || [], key: same(x.code), warn: warns.get(same(x.code)) || null,
+    for (const x of t.courses) c.items.push({ cls: x.cls || "", name: x.name, credits: x.credits, label: x.label || "", tags: x.tags || [], alts: x.alts, key: same(x.code), warn: warns.get(same(x.code)) || null,
       after: [...new Set((x.after || []).map((a) => same(a)))], must: new Set((x.must || []).map((a) => same(a))) });
     // 요건이 달라도 이름이 같은 자리(교양 둘)는 한 칸으로: 똑같은 칸이 둘로 보인다
-    for (const s of rmSlotGroups(t.slots, (x) => `${x.kind}|${rmSlotName(x)}`)) c.items.push({ ring: RM_RING[s.kind] || "etc", name: rmSlotName(s), credits: s.credits, count: rmCount(s.count), label: rmSlotSub(s), rq: rowOf(s) });
+    for (const s of rmSlotGroups(t.slots, (x) => `${x.kind}|${rmSlotName(x)}`)) c.items.push({ ring: RM_RING[s.kind] || "etc", name: rmSlotName(s), credits: s.credits, count: rmCount(s.count), label: rmSlotSub(s), alts: s.alts, rq: rowOf(s) });
     c.credits += t.credits;
   }
   // 지난 학기(195판, 사용자 12/15 '1, 2, 3, 4(혹은 졸업 예정 학년까지)학년까지 해야하는 거 아니냐', 그림을 보고 '지난 학기는 비워 두기'): 칸의 수는 학과와 학번에 넣은 학년으로 센다(휴학한 해는 칸이 되지 않는다).
@@ -9863,6 +9876,7 @@ function rmMapView(plan) {
     else if (x.rmterm) openRmSem(x.rmterm, b);
     else if (x.rmk) rmPick(rmm.sel === x.rmk ? null : x.rmk);
     else if (x.rmmv) openRmMove(d.items[rmm.sel], rmm.box.get(rmm.sel));
+    else if (x.rmsw) openRmSwap(d.items[rmm.sel], rmm.box.get(rmm.sel));
     else if (x.rmrq) openRq(x.rmrq, rmm.box.get(rmm.sel)); // 시트를 열면 아래 판은 닫힌다(openSheet). 초점은 그 칸으로 돌아온다
     else if (x.rmclose) { const at = rmm.box.get(rmm.sel); rmPick(null); if (byReader(e) && at) at.focus({ preventScroll: true }); }
     else if (x.rmid) rmPick(rmm.sel === Number(x.rmid) ? null : Number(x.rmid), byReader(e)); // 키보드와 스크린리더로 눌렀으면 초점을 아래 판으로
@@ -10108,17 +10122,21 @@ function rmSee(id, behavior = reduceMotion.matches ? "auto" : "smooth") {
   card.scrollBy({ top, behavior });
 }
 /** 아래 판: 이름, 학기와 학점과 채우는 요건, 옮긴 과목이면 까닭(한 줄에 하나), 선이수와 다음 과목(이 과목이 선이수인 과목). 과목 단추를 누르면 그 과목으로 간다. 선이수와 다음 과목은
- *  저마다 한 줄이고 넘치면 옆으로 민다(판을 덜 가리게). 자리는 무엇을 고르는 칸인지와 요건 보기 */
+ *  저마다 한 줄이고 넘치면 옆으로 민다(판을 덜 가리게). 자리는 무엇을 고르는 칸인지와 요건 보기.
+ *  이름 오른쪽에 바꾸기(그 묶음에 다른 과목이 있을 때)와 옮기기, 정해진 목록이 있는 자리는 과목 고르기와 요건 보기를 반씩(221판) */
 function paintRmInfo(x) {
   const { d, info } = rmm, { ties, items } = d, ins = rmIns(d, x.id);
   const go = (i, must) => h("li", {}, h("button", { type: "button", class: must ? "is-must" : "", "data-rmid": String(i) }, must === undefined ? null : h("span", { class: "rm-tag" }, must ? "필수" : "권장"), items[i].short));
-  const ways = rmWays(x), was = (gradNow.rm.plan.moved || []).some((m) => gradNow.same(m.code) === x.key);
+  const ways = rmWays(x), alts = rmAlts(x), was = (gradNow.rm.plan.moved || []).some((m) => gradNow.same(m.code) === x.key);
   const rel = (title, list) => (list.length ? h("div", { class: "rm-rel" }, h("span", { class: "t" }, title), h("ul", {}, list)) : null);
+  const act = (cls, data, name) => h("button", { type: "button", class: `btn-text ${cls}`, [data]: "1", "aria-label": `${x.name} ${name}` }, name);
+  const acts = [alts && !x.ring ? act("rm-sw", "data-rmsw", "바꾸기") : null, ways ? act("rm-mv", "data-rmmv", "옮기기") : null].filter(Boolean);
+  const rq = x.ring && x.rq ? h("button", { type: "button", class: "btn-secondary", "data-rmrq": x.rq }, "요건 보기") : null;
   info.replaceChildren(h("div", { class: "rm-what" }, h("h3", { id: "rm-info-t", tabindex: "-1" }, x.name), h("p", { class: "m" }, [x.when, fmtCredit(x.credits), x.taken ? "수강한 과목" : x.label, ...rmTags(x), was ? "옮긴 과목" : ""].filter(Boolean).join(" · ")),
     (x.warn || []).map((w) => h("p", { class: "m is-warn" }, rmBarText(w)))),
-    ...(ways ? [h("button", { type: "button", class: "btn-text rm-mv", "data-rmmv": "1", "aria-label": `${x.name} 옮기기` }, "옮기기")] : []), // replaceChildren 은 null 을 글자로 적는다
+    ...(acts.length ? [h("div", { class: "rm-acts" }, acts)] : []), // replaceChildren 은 null 을 글자로 적는다
     h("button", { type: "button", class: "icon-btn", "aria-label": "닫기", "data-rmclose": "1" }, icon(I.x, 24)),
-    h("div", { class: "rm-more" }, x.ring ? (x.rq ? h("button", { type: "button", class: "btn-secondary", "data-rmrq": x.rq }, "요건 보기") : null)
+    h("div", { class: "rm-more" }, x.ring ? (alts ? h("div", { class: "rm-btns" }, h("button", { type: "button", class: "btn-secondary", "data-rmsw": "1" }, "과목 고르기"), rq) : rq)
       : [rel("선이수", ins.map((l) => go(l.s, l.must))), ins.length || x.taken ? null : h("p", { class: "m" }, "이어진 선이수 과목이 없어요"), rel("다음 과목", ties.filter((l) => l.s === x.id).map((l) => go(l.z)))]));
 }
 // ---- 과목 옮기기(디자인 195판, 사용자 12/15 '로드맵에서 과목 꾹 눌러서 옮길 수 있도록 하면 좋을 듯'). 로드맵이 넣은 과목만 옮긴다(수강한 과목과 자리는 아니다). 옮긴 과목은 그 학기에 붙고
@@ -10317,8 +10335,13 @@ function rmMoveTo(x, term, at = null) {
   const s = rmStore(), to = (rmWays(x) || []).find((w) => w.term === term), moves = { ...s.moves }, text = `${rmTermName(term)}로 옮겼어요`;
   if (!to) return;
   if (to.home) delete moves[x.key]; else moves[x.key] = term;
-  rmSay(text, () => rmMoves(moves, x.key, at));
-  showSnackbar(text, "되돌리기", () => rmMoves(s.moves, x.key));
+  rmSay(text, () => rmApply({ moves }, x.key, at));
+  showSnackbar(text, "되돌리기", () => rmUndo({ moves: s.moves }, x.key));
+}
+/** 스낵바의 되돌리기: 초점도 되돌린 칸으로. 사파리는 누른 버튼에 초점을 주지 않아서 rmApply 는 초점이 스낵바에 있었는지 모른다 */
+function rmUndo(to, id, at) {
+  rmApply(to, id, at);
+  focusTo(rmBoxOf(id));
 }
 /** 바꾸고 그 글을 읽어 준다(스낵바는 보이기만 한다). 넣은 과목 수가 달라졌으면 이어서 한 번에: 따로 알리면 뒤의 것이 앞의 것을 지운다 */
 function rmSay(text, run) {
@@ -10326,15 +10349,20 @@ function rmSay(text, run) {
   run();
   announce(rmSaid && rmSaid !== was ? `${text}. ${rmSaid}` : text);
 }
-/** 옮긴 과목을 바꿔 다시 짠다. key 가 있으면 그 과목이 보이게 하고, 판이나 스낵바에 있던 초점은 그 과목으로(끌었거나 되돌렸다) */
-function rmMoves(moves, key = null, at = null) {
-  const was = rmm ? new Map(rmm.d.items.map((x) => [x.key || `${x.ring}|${x.name}|${x.term}`, rmm.box.get(x.id).getBoundingClientRect()])) : null;
-  if (was && at) was.set(key, at);
+/** 판의 과목이나 자리를 다시 짠 뒤에도 알아보는 이름(과목은 열쇠, 자리는 꼴과 이름과 학기) */
+const rmIdOf = (x) => x.key || `${x.ring}|${x.name}|${x.term}`;
+/** 그 이름의 칸(같은 과목이 둘이면 뒤 학기) */
+const rmBoxOf = (id) => { const x = id && rmm && rmm.d.items.filter((q) => rmIdOf(q) === id).pop(); return x ? rmm.box.get(x.id) : null; };
+/** 옮긴 과목(moves)과 바꾼 과목(swaps)을 바꿔 다시 짠다. id 가 있으면 그 칸이 보이게 하고, 판이나 스낵바에 있던 초점은 그 칸으로(끌었거나 되돌렸다).
+ *  at: 그 칸이 움직이기 시작할 자리. 끌어 놓은 자리(DOMRect)이거나, 새로 들어오는 칸이면 그것이 대신하는 칸의 이름(221판) */
+function rmApply(to, id = null, at = null) {
+  const was = rmm ? new Map(rmm.d.items.map((x) => [rmIdOf(x), rmm.box.get(x.id).getBoundingClientRect()])) : null;
+  if (was && at) { if (typeof at !== "string") was.set(id, at); else if (!was.has(id) && was.has(at)) was.set(id, was.get(at)); }
   const on = document.activeElement, had = rmm && [rmm.root, $("snackbar")].some((el) => el.contains(on)), ring = had && on.matches(":focus-visible"), top = rmm && rmm.root.getBoundingClientRect().top, down = rmm && rmm.card.scrollTop;
-  store.set(ROADMAP, { ...rmStore(), moves });
+  store.set(ROADMAP, { ...rmStore(), ...to });
   rmRepaint();
   if (!rmm || !rmm.root.isConnected) return; // 자료를 다시 받는 중
-  const me = key && rmm.d.items.filter((x) => x.key === key).pop(), b = me && rmm.box.get(me.id);
+  const b = rmBoxOf(id);
   if (b) {
     if (rmm.spot) rmm.card.scrollTop = down; else window.scrollBy(0, rmm.root.getBoundingClientRect().top - top); // 옮긴 과목 카드가 생기거나 없어져도 보던 판은 그 자리에
     b.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -10344,7 +10372,7 @@ function rmMoves(moves, key = null, at = null) {
   if (!was || reduceMotion.matches || !rmm.root.animate) return;
   const o = { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" }; // dur-move, ease-standard
   for (const x of rmm.d.items) {
-    const el = rmm.box.get(x.id), p = was.get(x.key || `${x.ring}|${x.name}|${x.term}`), q = el.getBoundingClientRect();
+    const el = rmm.box.get(x.id), p = was.get(rmIdOf(x)), q = el.getBoundingClientRect();
     if (!p) el.animate([{ opacity: 0 }, { opacity: 1 }], o);
     else if (Math.abs(p.left - q.left) + Math.abs(p.top - q.top) > 1) el.animate([{ transform: `translate(${p.left - q.left}px, ${p.top - q.top}px)`, zIndex: 3 }, { transform: "none", zIndex: 3 }], o);
   }
@@ -10367,10 +10395,80 @@ $("rm-move").addEventListener("click", (e) => {
   if (!b || d.closing) return; // 닫히는 동안 또 누르면 두 번 옮겨 되돌릴 자리를 잃는다
   if (!b.hasAttribute("aria-current")) { // 시트가 다 닫힌 뒤에 옮긴다: 판이 움직이는 것이 보이고, 초점은 옮긴 과목으로
     d.returnTo = null;
-    d.addEventListener("close", () => { rmMoveTo(x, b.dataset.rmto); const me = rmm && rmm.d.items.filter((q) => q.key === x.key).pop(); if (me) rmm.box.get(me.id).focus({ preventScroll: true }); }, { once: true });
+    d.addEventListener("close", () => { rmMoveTo(x, b.dataset.rmto); rmBoxOf(x.key)?.focus({ preventScroll: true }); }, { once: true });
   }
   closeSheet(d);
 });
+
+// ---- 과목 바꾸기와 고르기(디자인 221~222판, 사용자 12/21 '졸업 요건 중에 과목 묶음 중에 몇 개의 과목을 선택하는 방식의 요건은 로드맵에서 수정이 안되는 것 같더라? 이거도 어떻게 잘 해줘봐').
+// 여럿 가운데 몇을 고르는 요건에서 로드맵이 고른 과목을 그 묶음의 다른 과목으로 바꾸고, 정해진 목록이 있는 교양 자리는 목록의 과목으로 채운다. 바꿀 과목은 엔진이 준다(alts: { program, row, group, list },
+// 엔진이 고르는 차례). 다 들어야 하는 요건의 과목(영어는 같은 단계에 여럿이면 있다), 전공 학점을 채우려고 넣은 과목, 수강한 과목, 교양 영역 자리와 일반선택 자리에는 없다.
+// 새 과목은 엔진이 넣은 학기로 가고 바꾼 뒤에도 옮기거나 다시 바꿀 수 있다.
+// 바꿨다는 표시는 판에 두지 않는다(222판, 사용자 12/22 '바뀐 과목이라는 표시가 굳이 붙어야 할까'). 이 기기에만 둔다
+/** 이 과목이나 자리에 대신 넣을 수 있는 과목들. 없으면 null */
+const rmAlts = (x) => (x.alts && x.alts.list && x.alts.list.length ? x.alts : null);
+/** 과목이 채우는 요건 '전공필수 · 6과목 중 4과목', 분야 줄이면 '전공선택필수 · 선형대수'. 과목 수로 고르지 않으면 요건 보기의 조건 그대로 '9학점 이상' */
+function rmAltsMeta({ program, row, group }) {
+  const d = rmDef(program, row);
+  if (!d) return "";
+  const name = R.rowName(d), gs = (d.extra && d.extra.groups) || [], g = group ? gs.find((q) => (q.name || q.field) === group) || {} : d;
+  const lone = !gs.some((q) => q !== g && !q.also), told = ` ${name}`.endsWith(` ${group}`); // 분야가 하나면(나머지는 그 안에서 꼭 들을 것) 그 분야가 줄 전체다. 줄 이름에 이미 있는 분야 이름은 다시 적지 않는다('⑤ 시대사')
+  const c = g.min_count == null && g.min_credits == null && (lone || told) ? d : g, n = ((c === g || lone) && (g.courses || []).length) || Infinity; // 목록 대신 번호 앞자리로 세는 분야(영어)는 몇 과목 가운데인지 모른다
+  return [rmOwned(program, name), group && !told ? group : "", n < Infinity && c.min_count && c.min_count < n ? `${n}과목 중 ${c.min_count}과목` : rqCond(n, c.min_count, c.min_credits)].filter(Boolean).join(" · ");
+}
+/** 과목 바꾸기 시트(#rm-swap). 지금 과목이 맨 위에 체크이고(누르면 닫기만), 그 아래가 바꿀 과목이다. 바꾼 뒤에 열면 원래 과목에 '원래 과목'. 자리에서 열면 '과목 고르기'이고 체크가 없다 */
+function openRmSwap(x, opener) {
+  const a = rmAlts(x), { same } = gradNow, from = x.ring ? null : rmStore().swaps[x.key] || null; // 이 과목이 대신한 원래 과목
+  if (!a) return;
+  const row = (c, i) => {
+    const m = [fmtCredit(c.credits), ...rmTagsAll(c), from && i >= 0 && same(c.code) === from ? "원래 과목" : ""].filter(Boolean);
+    return h("li", {}, h("button", { type: "button", class: "rm-to", "data-rmc": String(i), "aria-current": i < 0 ? "true" : null, "aria-label": [c.name, ...m].join(", ") },
+      h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, c.name), m.length ? h("span", { class: "rm-m" }, m.join(" · ")) : null), i < 0 ? icon(I.check, 20) : null));
+  };
+  $("rmw-title").textContent = x.ring ? "과목 고르기" : "과목 바꾸기";
+  $("rmw-meta").textContent = x.ring ? `${x.name} · ${x.label}` : rmAltsMeta(a);
+  $("rmw-list").replaceChildren(...(x.ring ? [] : [row(x, -1)]), ...a.list.map(row));
+  $("rm-swap").rmItem = x;
+  openSheet($("rm-swap"), opener);
+}
+$("rm-swap").addEventListener("click", (e) => {
+  const d = $("rm-swap"), b = e.target.closest("[data-rmc]"), x = d.rmItem;
+  if (!b || d.closing) return;
+  if (!b.hasAttribute("aria-current")) { // 옮기기 시트처럼 다 닫힌 뒤에 바꾼다
+    d.returnTo = null;
+    d.addEventListener("close", () => rmSwapTo(x, x.alts.list[Number(b.dataset.rmc)]), { once: true });
+  }
+  closeSheet(d);
+});
+/** 과목 x 를 과목 c 로 바꾸거나 자리 x 를 과목 c 로 채운다. 이어서 바꿔도 원래 과목은 처음 것이고, 원래 과목으로 돌아가면 기록이 없어진다. 엔진이 넣지 못하면 그대로 두고 까닭을 알린다(notSwapped) */
+function rmSwapTo(x, c) {
+  const { same } = gradNow, s = rmStore(), id = rmIdOf(x), to = same(c.code), moves = { ...s.moves }, swaps = { ...s.swaps }, was = x.ring ? null : x.key in swaps ? swaps[x.key] : x.key; // was: 이 칸의 원래 과목
+  if (!rmBoxOf(id)) return; // 시트를 연 사이에 다시 짰다
+  delete moves[x.key];
+  delete swaps[x.key];
+  const other = was && Object.keys(swaps).find((k) => swaps[k] === to); // c 가 다른 과목이 대신한 원래 과목이면, 이제 그 과목이 was 를 대신한 것이다
+  if (was) for (const k of Object.keys(swaps)) if (swaps[k] === was) delete swaps[k]; // 엔진이 넣지 못해 남아 있던 기록
+  if (other) swaps[other] = was; else if (to !== was) swaps[to] = was;
+  const kept = [gradNow.rm, rmFirst];
+  store.set(ROADMAP, { ...s, moves, swaps });
+  let plan = null;
+  try { plan = rmPlan(); } catch { /* 아래에서 그대로 둔다 */ }
+  const fine = plan && plan.terms.some((t) => t.courses.some((q) => same(q.code) === to));
+  store.set(ROADMAP, s);
+  if (!fine) {
+    [gradNow.rm, rmFirst] = kept;
+    rmKept = gradNow.rm;
+    const why = plan && (plan.notSwapped || []).find((q) => same(q.code) === to), no = `${c.name}${josaEul(c.name)} 넣을 수 없어요${why && why.reasonText ? `. ${why.reasonText}` : ""}`;
+    announce(no);
+    showSnackbar(no);
+    focusTo(rmBoxOf(id));
+    return;
+  }
+  const text = x.ring ? `${c.name}${josaEul(c.name)} 골랐어요` : `${c.name}${R.josaRo(c.name)} 바꿨어요`;
+  rmSay(text, () => rmApply({ moves, swaps }, to, id));
+  focusTo(rmBoxOf(to));
+  showSnackbar(text, "되돌리기", () => rmUndo({ moves: s.moves, swaps: s.swaps }, id, to));
+}
 
 const rmTags = (x) => (x.tags || []).filter((t) => !/^(필수 )?선이수 /.test(t)); // 선이수는 따로 적는다
 /** 학기 시트(#rm-sem): 학기 이름이나 계절학기 이름을 누르면 그 학기의 과목 줄(학점, 채우는 요건, 태그. 180판 장의 줄 그대로) */
@@ -10607,6 +10705,11 @@ $("rm-image").addEventListener("close", () => {
 
 /** 숫자 뒤 조사 이/가: 마지막 자리를 읽는 소리로(2·4·5·9 는 받침 없음) */
 const josaGa = (s) => ("2459".includes(String(s).slice(-1)) ? "가" : "이");
+/** 과목 이름 뒤 조사 을/를: 끝 글자의 받침으로, 끝이 숫자(로마 숫자도)나 로마자면 읽는 소리로('생화학 1을', '생화학 2를'). 끝의 괄호와 따옴표는 건너뛴다. 으로/로 는 R.josaRo */
+function josaEul(name) {
+  const s = String(name).replace(/[\s)\]>」』"'’”.]+$/, ""), k = s.charCodeAt(s.length - 1) - 0xac00;
+  return (k >= 0 && k < 11172 ? k % 28 : /[013678ⅠⅢLMNR]$|(^|\s)I(II)?$/.test(s)) ? "을" : "를";
+}
 /** 수강한 과목 맨 위 평점 카드(성적 계산기, 11/15 수강한 과목에 합침): 전체·전공 평점, 직전 두 학기와 다음 학기 학점 상한, 목표 평점과 남은 학점에서 필요한 평균 */
 function gpaCard(g) {
   const { grades, others, picks, base, v, cur } = gradNow;
@@ -11276,11 +11379,11 @@ $("grad-body").addEventListener("click", (e) => {
   if (!el) return;
   const d = el.dataset;
   if (d.rmshare) { openRmImage(el); return; } // 로드맵 이미지(194판)
-  if (d.rmhome) { // 옮긴 과목을 모두 원래 학기로(195판). 그 줄이 없어지니 초점은 최대 학점 선택칸으로
-    const was = rmStore().moves, text = "원래대로 바꿨어요";
-    rmSay(text, () => rmMoves({}));
+  if (d.rmhome) { // 옮긴 과목은 원래 학기로, 바꾼 과목은 원래 과목으로 모두(195판, 221판). 그 줄이 없어지니 초점은 최대 학점 선택칸으로
+    const { moves, swaps } = rmStore(), text = "원래대로 바꿨어요";
+    rmSay(text, () => rmApply({ moves: {}, swaps: {} }));
     $("rm-cap")?.focus({ preventScroll: true });
-    showSnackbar(text, "되돌리기", () => { rmMoves(was); $("grad-body").querySelector('[data-gk="rmhome"]')?.focus({ preventScroll: true }); });
+    showSnackbar(text, "되돌리기", () => { rmApply({ moves, swaps }); $("grad-body").querySelector('[data-gk="rmhome"]')?.focus({ preventScroll: true }); });
     return;
   }
   if (d.rmgo) { // 이 목표로 바꾸기(183판): 목표를 그 학기로 바꿔 다시 짜면 띠가 사라지니 초점은 졸업 목표 선택칸으로
