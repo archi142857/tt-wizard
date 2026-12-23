@@ -1,0 +1,76 @@
+// tests/test_roadmap_swaps.py 가 부른다: 로드맵의 과목 바꾸기(web/js/requirements.js planRoadmap 의 swaps, update228)를 손으로 만든 과정과 레포 자료로 돌려 JSON 으로 낸다.
+// 사용자 12/21 '졸업 요건 중에 과목 묶음 중에 몇 개의 과목을 선택하는 방식의 요건은 로드맵에서 수정이 안되는 것 같더라?'
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import * as R from "../web/js/requirements.js";
+import { parseCourses, feasible } from "../web/js/engine.js";
+
+const [, , root] = process.argv;
+const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
+const fits = (cs) => feasible(cs), out = {}, text = (x) => JSON.stringify(x);
+const flat = (p) => p.terms.flatMap((t) => t.courses.map((c) => ({ ...c, term: t.term })));
+
+// 1. 가짜 과정: 전필 A, C, 선택필수 E, F, G, H, J 가운데 2과목(H 는 이제 안 열리고 F 는 C 가 필수 선이수), 분야마다 1과목(P1, P2 | Q1, Q2), 고르는 교양 GA, GB, GC, GD 가운데 2과목(GD 는 안 열림)
+const COURSES = { A: ["전필", 3, "111111", "000000"], C: ["전필", 2, "111111", "111111"], E: ["전선", 2, "000000", "111111"], F: ["전선", 3, "111111", "111111"], G: ["전선", 2, "000000", "111111"], H: ["전선", 1, "110000", "000000"],
+  J: ["전선", 3, "111111", "000000"], P1: ["전선", 2, "111111", "111111"], P2: ["전선", 3, "111111", "111111"], Q1: ["전선", 2, "111111", "111111"], Q2: ["전선", 3, "111111", "111111"],
+  GA: ["교양", 1, "111111", "111111"], GB: ["교양", 1, "111111", "111111"], GC: ["교양", 1, "111111", "111111"], GD: ["교양", 1, "110000", "000000"] };
+const offers = R.offerTable({ years: [2021, 2026], courses: Object.fromEntries(Object.entries(COURSES).map(([k, [cls, grade, one, two]]) => [k, [grade, one, two, cls]])) });
+const credit = (code) => (code === "GC" ? 2 : 3), name = (code) => `${code} 과목`;
+const book = (half) => parseCourses({ courses: Object.entries(COURSES).map(([k, v], i) => [k, v, i]).filter(([, v]) => v[1 + half].endsWith("1"))
+  .map(([k, [cls], i]) => [k, name(k), cls === "교양" ? "교양학과" : "가학과", credit(k), cls, "학사", [["001", "", "", [[i % 5, 540 + 90 * Math.floor(i / 5), 615 + 90 * Math.floor(i / 5), "1", ""]]]]]) });
+const basis = { 1: book(1), 2: book(2) }, listOf = (...codes) => codes.map((code) => ({ code, name: name(code), credits: credit(code) }));
+const program = { id: "p", program: "가학과", depts: ["가학과"], code_prefixes: [] };
+const major = { id: "major-total", type: "other", text: "전공 학점", min_credits: 24, sum: { of: "major" }, courses: [], status: "확인" };
+const version = (...more) => ({ entry_years: [2021, 2026], credits: { grad: 130 }, requirements: [
+  { id: "core", type: "major_required", text: "전공필수", min_count: 2, courses: listOf("A", "C"), status: "확인" },
+  { id: "pick", type: "major_choose", text: "선택필수", min_count: 2, courses: listOf("E", "F", "G", "H", "J"), status: "확인" },
+  { id: "areas", type: "distribution", text: "분야마다 1과목", min_count: 2, courses: [], status: "확인", extra: { groups: [{ name: "해석", min_count: 1, courses: listOf("P1", "P2") }, { name: "대수", min_count: 1, courses: listOf("Q1", "Q2") }] } },
+  { id: "geopt", type: "ge", text: "고르는 교양", min_count: 2, courses: listOf("GA", "GB", "GC", "GD"), status: "확인" }, ...more] });
+const prereqs = new Map([["F", [{ code: "C", kind: "required" }]]]);
+const plan = (o = {}, had = [], v = version()) => {
+  const rows = R.evaluateProgram(program, v, had.map((code) => ({ code, key: code, name: name(code), credits: credit(code), earned: credit(code), term: "2026-2", cls: COURSES[code][0], grade: "A0" })), { role: "single", entryYear: 2025 });
+  return R.planRoadmap([{ program, version: v, role: "single", rows }], { from: "2027-1", to: "2028-2", entryYear: 2025, offers, basis, fits, cap: 18, earned: 90 + 3 * had.length, taken: had, prereqs, ...o });
+};
+const got = (p) => ({ at: Object.fromEntries(flat(p).map((c) => [c.code, c.term])), swapped: p.swapped, not: p.notSwapped.map((x) => [x.code, x.from, x.reason, x.reasonText]), left: p.left.map((x) => x.code),
+  alts: Object.fromEntries(flat(p).filter((c) => c.alts).map((c) => [c.code, [c.alts.program, c.alts.row, c.alts.group, c.alts.list.map((x) => x.code)]])),
+  ge: p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "ge").map((s) => [t.term, s.row, s.credits, s.count, s.alts ? s.alts.list.map((x) => x.code) : null])),
+  major: p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "major")).reduce((n, s) => n + s.credits, 0), sum: p.terms.reduce((n, t) => n + t.credits, 0) + Object.values(p.slotsLeft).reduce((a, b) => a + b, 0) });
+const base = plan(), sw = (swaps, o = {}, had = [], v = version()) => got(plan({ ...o, swaps }, had, v));
+Object.assign(out, { base: got(base), list: flat(base).find((c) => c.code === "G").alts.list, same: [{}, null, { ZZZ: "YYY" }, { G: "G" }].map((x) => text(plan({ swaps: x }).terms) === text(base.terms)),
+  one: sw({ F: "G" }), required: sw({ J: "A" }), area: sw({ P2: "P1" }), wrong: sw({ Q2: "P1" }), ge: sw({ GC: null }), geTwo: sw({ GC: null, GB: null }), geMore: sw({ GA: null, GB: null, GC: null }), geBack: sw({ GB: "GC", GC: null }),
+  many: sw({ F: "G", P2: "P1", GC: null }), chain: sw({ F: "G", J: "F" }), fail: sw({ H: "G" }), late: sw({ J: "G" }, { from: "2028-2" }),
+  taken: [got(plan({}, ["F"])), sw({ F: "E" }, {}, ["F"])], moved: sw({ F: "G" }, { moves: { F: "2028-1" } }), other: sw({ F: "G" }, { moves: { C: "2027-2" } }), ways: plan({ swaps: { F: "G" } }).moveTo("F").map((x) => [x.term, x.here, x.home]),
+  elective: [got(plan({}, [], version(major))), sw({ F: "G" }, {}, [], version(major))] });
+
+// 2. 레포 자료: 바꿀 수 있는 자리마다 하나씩 바꿔 보고, 바꾼 과목을 다른 학기로 옮겨 본다. 분야가 나뉜 줄(수학교육과), 덧붙은 조건과 계절학기(전기·정보공학부), 전선이 모자란 과정(국사학과),
+// 외국어 진행 강좌로 넣은 과목이 쓴 교양 자리(p-ff402de1), 영어(TEPS 를 넣은 것)
+{
+  const W = (p) => read(join("web", "data", p)), D = (p) => read(join("data", "requirements", p)), b = (x) => parseCourses(W(`semesters/${x}.json`));
+  const courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), common = D("common.json"), lectureLang = D("lecture_lang.json");
+  const real = { offers: R.offerTable(D("offers.json")), basis: { 1: b("2026-1"), 2: b("2026-2"), S: b("2026-S"), W: b("2025-W") }, tracks: D("tracks.json"), fits, cap: 18, lectureLang };
+  const r = out.repo = { courses: 0, slots: 0, english: 0, moves: 0, not: {}, kept: 0, shifted: 0, bad: [] };
+  for (const [id, year, seasonal, teps] of [["animal-biotech", 2025, false, 400], ["p-ddda9e11", 2025, false, null], ["p-121aa7bb", 2024, true, null], ["p-b1cc35e9", 2025, true, 500], ["chem-bio-eng", 2026, false, null], ["p-ff402de1", 2025, false, null], ["p-825e63cf", 2023, true, null]]) {
+    const p = W(`requirements/programs/${id}.json`), ver = R.pickVersionFor(p, { entryYear: year }).version, as = R.buildSameCourse(courseMap, [p]);
+    const view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: year }], records: [], sameCourse: as, areas, common, lectureLang, teps: teps == null ? null : R.tepsBand(teps, "new", year) });
+    const run = (o = {}) => R.planRoadmap(view.plan, { ...real, seasonal, from: "2027-1", to: "2030-2", entryYear: year, earned: view.total, taken: view.taken, sameCourse: as, ...o });
+    const first = run(), was = new Map(flat(first).map((c) => [c.code, c.term])), say = (what, more) => r.bad.push([p.program, what, more]);
+    const spots = [...flat(first).filter((c) => c.alts).map((c) => ({ from: c.code, english: Boolean(c.options), alts: c.alts })), ...first.terms.flatMap((t) => t.slots.filter((x) => x.alts).map((x) => ({ from: null, alts: x.alts })))];
+    if (text(run({ swaps: {} })) !== text(first)) say("빈 짝");
+    spots.slice(0, 14).forEach(({ from, english, alts }, k) => {
+      const { code } = alts.list[(k * 5 + 1) % alts.list.length], swaps = { [code]: from }, q = run({ swaps }), all = flat(q), now = new Map(all.map((c) => [c.code, c.term])), pair = `${from} → ${code}`;
+      if (alts.list.some((x) => was.has(x.code))) say("로드맵에 있는 과목", pair);
+      if (new Set(all.map((c) => as(c.code))).size !== all.length) say("두 번", pair);
+      if (q.notSwapped.length) { r.not[q.notSwapped[0].reason] = (r.not[q.notSwapped[0].reason] || 0) + 1; if (q.swapped.length || text(q.terms) !== text(first.terms)) say("못 넣은 짝", pair); return; }
+      r[from == null ? "slots" : english ? "english" : "courses"] += 1;
+      if (text(q.swapped) !== text([{ code, from }]) || !now.has(code) || (from && now.has(from))) say("바꾸기", pair);
+      const mine = all.find((c) => c.code === code);
+      if (from && !(mine.alts && mine.alts.list.some((x) => x.code === from))) say("되돌리기", pair); // 옛 과목이 목록에 있다
+      for (const [c, t] of was) if (c !== from) { if (now.get(c) === t) r.kept += 1; else { r.shifted += 1; if (!now.has(c)) say("없어진 과목", [pair, c]); } }
+      for (const t of q.terms) if (t.credits > (t.seasonal ? 9 : 18)) say("최대 학점", [pair, t.term, t.credits]);
+      if (first.ok && !q.ok) say("졸업 목표", pair);
+      const to = q.moveTo(code).find((x) => !x.here), z = to && run({ swaps, moves: { [code]: to.term } }); // 바꾼 과목을 옮긴다: 그 과목만 간다
+      if (z) { r.moves += 1; const then = new Map(flat(z).map((c) => [c.code, c.term])); if (then.get(code) !== to.term || z.moved.length !== 1 || z.swapped.length !== 1 || [...now].some(([c, t]) => c !== code && then.get(c) !== t)) say("바꾸고 옮기기", [pair, to.term]); }
+    });
+  }
+}
+console.log(JSON.stringify(out));
