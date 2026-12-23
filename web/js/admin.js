@@ -147,7 +147,7 @@ button.adm-cell { cursor: pointer; }
 .adm-hold { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
 .adm-hold > .seg { flex: 1 1 10rem; min-width: 0; }   /* 글자를 크게 하면 이름 아래 줄로 내려간다 */
 .adm-hold > .seg label { padding: 0 var(--space-1); white-space: nowrap; }
-.adm-form.adm-limit > .adm-note { padding: var(--space-2) 0 var(--space-3); }
+.adm-form.adm-limit > .adm-note { padding: var(--space-1) 0 var(--space-2); }
 .adm-limit > .adm-note > span { display: inline-block; }   /* 문장마다 한 덩이: 좁으면 문장 사이에서 줄을 바꾼다 */
 .adm-limit > .select { box-sizing: border-box; width: 100%; margin: 0; }
 /* 맨 아래 줄: 왼쪽에 글 하나(무엇이 보이는지, 한 번 더 물을 때는 무엇을 하는지, 오류), 오른쪽에 버튼 */
@@ -161,7 +161,6 @@ button.adm-cell { cursor: pointer; }
 .adm-form > .adm-note { padding: var(--space-2) 0 0; }
 .adm-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
 .adm-inline > div { flex: 1 1 6rem; min-width: 0; }
-.adm-inline > .is-wide { flex: 1.6 1 10rem; }
 .adm-form > .adm-inline + .btn-secondary { margin-top: var(--space-3); }
 .adm-card .field-label { margin-bottom: var(--space-1); }
 .adm-card .btn-secondary { flex: none; width: auto; }
@@ -278,7 +277,7 @@ const ERR = { BAD_HANDLE: "닉네임#번호로 넣어 주세요", BAD_TAG: "새 
   NO_CRYPTO: "이 브라우저에서는 열 수 없어요(https 주소로 열어 주세요)" };
 // 오류 code 가 어느 칸(name) 탓인지: 그 칸에 aria-invalid
 const FIELD = { set: { SHORT: "pw", WRONG_PASSWORD: "pw" }, unlock: { SHORT: "pw", WRONG_PASSWORD: "pw", TOO_MANY: "pw" },
-  retag: { BAD_HANDLE: "from", NOT_FOUND: "from", BAD_TAG: "to", TAKEN: "to" }, add: { BAD_HANDLE: "who", NOT_FOUND: "who", SELF: "who", ALREADY: "who" }, change: { SHORT: "new" } };
+  retag: { BAD_TAG: "to", TAKEN: "to" }, add: { BAD_HANDLE: "who", NOT_FOUND: "who", SELF: "who", ALREADY: "who" }, change: { SHORT: "new" } };
 // 버튼 안 진행 글(디자인 154판). 줄 안 버튼(끝내기, 비밀번호 처음으로, 빼기)은 글을 바꾸지 않는다
 const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 중", add: "더하는 중", change: "바꾸는 중", link: "연결하는 중", limit: "제한하는 중", free: "푸는 중", forget: "지우는 중", refresh: "새로고침", lock: "잠그는 중",
   closed: "불러오는 중", orphans: "찾는 중", clean: "정리하는 중", image: "만드는 중" };
@@ -539,16 +538,16 @@ async function shut() {
 }
 
 function paint() {
-  const owner = st.role === "owner", list = core.membersOpen(); // 한 번만 정한다: 열어 둔 채 12월 24일이 되어도 그린 카드와 부르는 것이 어긋나지 않게
+  const owner = st.role === "owner";
   const col = (cls, ...kids) => h("div", { class: `adm-col${cls}` }, ...kids), fills = { cls: " adm-fill" };
   const pane = (k, ...kids) => h("div", { class: `adm-pane is-${k}`, id: `adm-p-${k}`, role: "tabpanel", "aria-labelledby": `adm-t-${k}`, hidden: k !== "now" }, ...kids);
   plain();
   small.hidden = body.hidden = true;
   title.removeAttribute("id"); // 시트의 이름은 판의 제목이 잇는다
-  board = { owner, list, at: new Date(), tab: "now", x: 0, left: 0, asks: {}, // x: 띠를 옆으로 민 자리, left: 서버에 기록이 남는 일을 한 수, asks: 카드마다 부른 차례
+  board = { owner, at: new Date(), tab: "now", x: 0, left: 0, asks: {}, // x: 띠를 옆으로 민 자리, left: 서버에 기록이 남는 일을 한 수, asks: 카드마다 부른 차례
     todo: new Map(), told: false, check: null, found: null, dev: null, // dev: 개발자 메뉴(dev.js draw)
     members: { state: "", rows: [], extra: [], asked: [], next: null, total: 0, find: "", pick: null, got: new Map(), ...page(ROWS) }, // pick: 고른 회원, got: 읽어 둔 받은 신고
-    got: page(GOT), limit: "", reports: { open: [], done: null, shown: false, ...page(list ? REPORTS : 6) }, logs: { rows: [], next: null, seen: -1, ...page(ROWS) }, // limit: '이용 제한'에 그려 둔 것, seen: 읽을 때의 left
+    got: page(GOT), limit: "", reports: { open: [], done: null, shown: false, ...page(REPORTS) }, logs: { rows: [], next: null, seen: -1, ...page(ROWS) }, // limit: '이용 제한'에 그려 둔 것, seen: 읽을 때의 left
     top: h("div", { class: "adm-top" }, h("h2", { id: "admin-title", tabindex: "-1" }, "관리자 화면"),
       h("div", { class: "adm-tabs", role: "tablist", "aria-labelledby": "admin-title" }, TABS.map(([k, label]) => h("button", { type: "button", role: "tab", id: `adm-t-${k}`, "aria-controls": `adm-p-${k}`,
         "aria-selected": String(k === "now"), tabindex: k === "now" ? null : "-1" }, h("span", {}, label)))),
@@ -562,11 +561,9 @@ function paint() {
         col("", card("data", "자료", fills, waiting()), card("links", "바로 가기", fills, h("ul", { class: "adm-cells is-2 is-even" }, [["Firebase 콘솔", CONSOLE], ["Google Cloud", "https://console.cloud.google.com/"],
           ["Play Console", "https://play.google.com/console/"], ["GitHub Actions", `${pub.PAGE}/actions`], ["공개 저장소", pub.PAGE], ["비공개 저장소", inbox.PAGE]]
           .map(([label, href]) => h("li", {}, h("a", { class: "adm-cell", href, ...away }, h("span", { class: "w" }, label), svg("ext", 16)))))))),
-      pane("people", ...(list
-        ? [col("", membersCard(list), retagCard(true)),
-          col("", card("got", "받은 신고", { ...fills, count: true, small: "" }, none(PICK), ...lines()), card("limit", "이용 제한", { small: "" }, ...lines())),
-          col("", reportsCard(), orphansCard())]
-        : [col("", membersCard(list)), col("", retagCard(false), orphansCard()), col("", reportsCard())])),
+      pane("people", col("", membersCard(), retagCard()),
+        col("", card("got", "받은 신고", { ...fills, count: true, small: "" }, none(PICK), ...lines()), card("limit", "이용 제한", { small: "" }, ...lines())),
+        col("", reportsCard(), orphansCard())),
       pane("admin", owner ? col(" is-2 adm-wide", card("logs", "관리자 기록", { ...fills, small: "1년 동안 보관해요", pages: true }, waiting(), ...lines())) : null,
         col("", owner ? card("admins", "관리자", { ...fills, count: true }, waiting(), ...lines(), h("form", { class: "adm-form is-foot", "data-form": "add", novalidate: true },
           inline(field("adm-add", "who", "닉네임#번호", { placeholder: "닉네임#482193", enterkeyhint: "done" }), submitBtn("더하기")), ...lines(),
@@ -578,7 +575,7 @@ function paint() {
   sheet.classList.add("is-board");
   sheet.prepend(board.top, board.main);
   watch.observe(board.main);
-  if (list) paintPicked();
+  paintPicked();
   board.top.querySelector("h2").focus();
   paintNow();
   loadSet(["jobs", "issues", "data", "feedback", "reports"]);
@@ -610,7 +607,7 @@ function openTab(k) {
   mine.main.scrollTop = 0;
   dots();
   if (k === "now") moveStrip();
-  if (k === "people" && mine.list && !mine.asks.members) { LOAD.members.wait(); load("members"); }
+  if (k === "people" && !mine.asks.members) { LOAD.members.wait(); load("members"); }
   if (k === "admin" && mine.owner) {
     if (!mine.asks.admins) load("admins");
     if (mine.logs.seen >= 0 && mine.logs.seen !== mine.left) newLogs();
@@ -815,13 +812,10 @@ async function turnPage(b) {
 // ---------------------------------------------------------------- 회원
 
 const PICK = "명단에서 회원을 고르면 나와요";
-const membersCard = (list) => (list
-  ? card("members", "닉네임을 정한 회원", { cls: " adm-fill", count: true, pages: true }, h("label", { class: "searchbox" }, svg("search"),
-    h("input", { type: "search", placeholder: "닉네임이나 번호로 찾기", "aria-label": "회원 찾기", autocomplete: "off", spellcheck: "false", enterkeyhint: "search" })), h("ul", { class: "adm-pick", hidden: true }), ...lines())
-  : card("members", "닉네임을 정한 회원", { cls: " adm-fill" }, none(ERR.NOT_YET)));
-/** 번호 바꿔 주기. 명단이 열리면 고른 회원의 것이고, 그전에는 닉네임#번호를 적는다(12월 24일이 지나면 이 칸과 paint 의 앞 자리를 지운다) */
-const retagCard = (list) => card("retag", "번호 바꿔 주기", { small: "" }, h("form", { class: "adm-form", "data-form": "retag", novalidate: true }, inline(
-  list ? null : field("adm-retag-from", "from", "닉네임#번호", { placeholder: "닉네임#482193", enterkeyhint: "next" }, "is-wide"),
+const membersCard = () => card("members", "닉네임을 정한 회원", { cls: " adm-fill", count: true, pages: true }, h("label", { class: "searchbox" }, svg("search"),
+  h("input", { type: "search", placeholder: "닉네임이나 번호로 찾기", "aria-label": "회원 찾기", autocomplete: "off", spellcheck: "false", enterkeyhint: "search" })), h("ul", { class: "adm-pick", hidden: true }), ...lines());
+/** 번호 바꿔 주기: 명단에서 고른 회원의 번호 */
+const retagCard = () => card("retag", "번호 바꿔 주기", { small: "" }, h("form", { class: "adm-form", "data-form": "retag", novalidate: true }, inline(
   field("adm-retag-to", "to", "새 번호", { inputmode: "numeric", maxlength: "6", placeholder: "000000", enterkeyhint: "done" }), submitBtn("바꾸기")), ...lines()));
 const reportsCard = () => card("reports", "닉네임 신고", { cls: " adm-fill", count: true, side: btn("closed", "끝낸 신고도 보기"), pages: true }, waiting(), ...lines());
 const orphansCard = () => card("orphans", "지운 계정이 남긴 번호와 열쇠", { side: btn("orphans", "찾기") }, h("p", { class: "adm-note" }, ORPHANS), ...lines());
@@ -982,7 +976,7 @@ async function findReported(b) {
 /** 고른 회원이 받은 신고(끝낸 것까지). 한 번 읽은 사람은 다시 골라도 다시 읽지 않는다(읽을 때마다 서버에 '신고 보기' 기록이 남는다) */
 async function readGot() {
   const mine = board, m = mine.members, r = m.pick;
-  if (!r || !mine.list) return;
+  if (!r) return;
   if (!m.got.has(r.uid)) m.got.set(r.uid, leaves(mine, core.reportsOf(r.uid, r.tag)).then((rows) => { m.got.set(r.uid, rows); }));
   paintGot();
   const read = m.got.get(r.uid);
@@ -1005,7 +999,6 @@ function gotRows() {
 }
 /** 신고를 여러 번 받은 사람이면 여기도 쪽으로 넘긴다(한 화면에 들게). 꺾쇠는 넘칠 때만 둔다: 없으면 이름이 제목 줄의 오른쪽 끝에 온다 */
 function paintGot() {
-  if (!board.list) return;
   const { pick: p, got } = board.members, read = p && got.get(p.uid), rows = gotRows(), n = rows.length, x = board.got, head = boxOf("got").querySelector(".adm-h"), first = firstOf(x, n);
   countIn("got", n);
   fill("got", !p ? none(PICK) : !read ? failed(LOAD.reports.text, "got") : read !== rows ? waiting() : n ? h("ul", { class: "adm-list" }, rows.slice(first, first + x.size).map(gotRow)) : none("받은 신고가 없어요"));
@@ -1018,7 +1011,7 @@ function paintGot() {
 // ---------------------------------------------------------------- 이용 제한(서버 일은 update216, 카드는 디자인 211판. 이용약관 제8조②. 12월 31일부터)
 
 const RARE = "정지는 위반이 반복되거나 심할 때만 써 주세요"; // 정지 옆에 꼭 둔다(법무 12/17)
-const TOLD = "본인에게 사유와 문의 주소가 보여요. 앱 1.0.2 이하에는 안 보여요"; // 알림이 든 안드로이드 판이 모두에게 나가면 뒤 문장을 뺀다(그전에는 주인이 메일로 한 번 알린다, 법무 12/17)
+const TOLD = "본인에게 사유와 문의 주소가 보여요"; // 알림이 든 안드로이드 판(1.0.3)은 12/18 에 모두에게 나갔다. 아이폰은 첫 판부터 들어 있다
 const LIMIT_ERR = { NOT_YET: "이용 제한은 12월 31일부터 쓸 수 있어요", BAD_REASON: "사유를 골라 주세요", ALREADY: "이미 임시 닉네임이에요", NEED_NUMBER: "네 자리 번호를 쓰는 회원이에요. 번호부터 바꿔 주세요" };
 let arm = 0; // 한 번 누른 '제한하기'가 풀리는 때
 
@@ -1136,7 +1129,7 @@ async function orphanStep(b, clean) {
 // ---------------------------------------------------------------- 신고
 
 /** 신고 한 줄: 그때 닉네임#번호(누르면 그 회원을 고른다), 까닭과 보낸 때, 덧붙인 말. 신고한 사람은 보이지 않는다(법무 11/17) */
-const reportRow = (r) => h("li", { class: "adm-row" }, h("span", { class: "w" }, board.list ? h("button", { type: "button", class: "adm-who", "data-adm": "find", "data-id": r.id }, person(r.handle)) : person(r.handle), h("small", {}, [REASON[r.reason] || r.reason, pub.when(r.created)].filter(Boolean).join(" · ")),
+const reportRow = (r) => h("li", { class: "adm-row" }, h("span", { class: "w" }, h("button", { type: "button", class: "adm-who", "data-adm": "find", "data-id": r.id }, person(r.handle)), h("small", {}, [REASON[r.reason] || r.reason, pub.when(r.created)].filter(Boolean).join(" · ")),
   r.note ? h("span", { class: "m" }, r.note) : null),
 r.state === "closed" ? h("small", {}, "끝냄") : h("button", { type: "button", class: "btn-add", "data-adm": "close", "data-id": r.id }, "끝내기"));
 /** 남은 신고(all 이면 끝낸 것까지)를 읽는다. 무엇을 물었는지 답에 같이 둔다: 그사이 '끝낸 신고도 보기'를 눌렀을 수 있다 */
@@ -1209,7 +1202,7 @@ function putFeedback([use, got]) {
   box.classList.add("adm-fill");
   countIn("feedback", got.open ?? rows.length);
   fill("feedback", !board.owner ? none("열린 의견은 주인 계정에만 나와요")
-    : !got.rows ? none("열린 의견은 다음 정각의 자동 작업 뒤에 나와요")
+    : !got.rows ? none("열린 의견은 자동 작업이 목록을 만들면 나와요")
       : rows.length ? h("ul", { class: "adm-list is-even" }, rows.slice(0, 3).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))) : none("열린 의견이 없어요"));
 }
 function noFeedback(line) {
@@ -1387,8 +1380,8 @@ async function submit(form) {
   if (kind === "limit") { await restrict(form); return; }
   if (b.getAttribute("aria-busy") === "true") return;
   wipe();
-  const p = mine && mine.list ? mine.members.pick : null; // 번호를 바꿔 줄 사람(명단이 열리기 전에는 적은 닉네임#번호)
-  if (kind === "retag" && mine.list && !p) { fail(form, "명단에서 회원을 골라 주세요", "to"); return; }
+  const p = mine ? mine.members.pick : null; // 번호를 바꿔 줄 사람
+  if (kind === "retag" && !p) { fail(form, "명단에서 회원을 골라 주세요", "to"); return; }
   if (kind === "set" && val("pw") !== val("pw2")) { fail(form, "두 비밀번호가 달라요", "pw2"); return; }
   if (kind === "change" && val("new") !== val("new2")) { fail(form, "두 비밀번호가 달라요", "new2"); return; }
   const stop = busyOn(b, PROGRESS[kind]), gated = kind === "set" || kind === "unlock";
@@ -1399,10 +1392,9 @@ async function submit(form) {
       await (kind === "set" ? core.setPassword(val("pw")) : core.unlock(val("pw")));
       if (sheet.open) await enter();
     } else if (kind === "retag") {
-      const r = await leaves(mine, core.retag(!p ? val("from") : /^\d{6}$/.test(p.tag) ? p.tag : handleOf(p), val("to")));
+      const r = await leaves(mine, core.retag(/^\d{6}$/.test(p.tag) ? p.tag : handleOf(p), val("to")));
       if (board !== mine) return;
-      if (p) changed(p.uid, { nick: r.nick, tag: r.tag }); // 번호로 찾았으니 그사이 본인이 바꾼 닉네임도 온다
-      else form.elements.from.value = handleOf(r);
+      changed(p.uid, { nick: r.nick, tag: r.tag }); // 번호로 찾았으니 그사이 본인이 바꾼 닉네임도 온다
       form.elements.to.value = "";
       note(form, r.from === r.tag ? "이미 그 번호예요" : `${handleOf(r)}${ro(r.tag)} 바꿨어요`);
     } else if (kind === "add") {
@@ -1445,7 +1437,7 @@ async function refresh(b) {
   }
   if (tab === "people") members.got.clear();
   if (tab === "dev" && mine.dev) mine.dev.measure();
-  await loadSet(["jobs", "reports", ...{ now: ["issues", "data", "feedback"], people: mine.list ? ["members", "got"] : [], admin: mine.owner ? ["admins"] : [], dev: [] }[tab]]);
+  await loadSet(["jobs", "reports", ...{ now: ["issues", "data", "feedback"], people: ["members", "got"], admin: mine.owner ? ["admins"] : [], dev: [] }[tab]]);
   if (board === mine) tell("status", `${clock(mine.at)} 기준`);
 }
 

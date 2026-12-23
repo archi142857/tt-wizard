@@ -111,7 +111,7 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
   Firestore `feedbackInbox/open` 하나에 통째로 바꿔 쓴다. 서버 규칙은 주인만 읽게 하고 아무도 쓰지 못하게 한다(서비스 계정은 규칙을 거치지 않는다).
 - 제목과 글은 적지 않는다(법무 12/17 '제목은 어디에도 저장하지 않는다'). 그래서 줄의 첫 줄은 종류(`버그 제보` 같은 의견 보내기의 이름)다.
 - 쓰려면 `ttw-feedback-mover` 역할에 `datastore.entities.create`, `datastore.entities.update` 를 더한다. 데이터베이스 전체에 걸리고(위 '서비스 계정의 실제 권한'), 처리방침 제14조의
-  '목록 조회, 읽기, 삭제 권한'과 달라져서 법무가 본 뒤에 더한다(12/17 에 이 길을 쓰지 않은 까닭이었다). 더하기 전에는 작업 기록에 '못 적음' 한 줄이 남고 칸은 '다음 정각' 글을 보인다.
+  '목록 조회, 읽기, 삭제 권한'과 달라져서 법무가 본 뒤에 더한다(12/17 에 이 길을 쓰지 않은 까닭이었다). 더하기 전에는 작업 기록에 '못 적음' 한 줄이 남고 칸은 '열린 의견은 자동 작업이 목록을 만들면 나와요'를 보인다.
 - 12/17~12/21 의 토큰 길(주인이 만든 `github_pat_` 를 브라우저에 잠가 두고 GitHub 에서 바로 읽기)은 뺐다. 전에 넣어 둔 것(localStorage `ttw.adminGithub`)은 관리자 화면을 열 때 지운다.
 - 시험: `tests/test_feedback_mover.py`(목록에 제목과 글이 없는지, 쓰는 꼴), `tests/test_account.py` test_admin_feedback, `tests/rules_test.mjs`(주인만 읽기, 쓰기 막음),
   `tests/admin_rows_runner.mjs`(줄 글자에 든 HTML 이 글자로만 나오는지). 실제 저장소의 이슈는 세션이 열지 않는다.
