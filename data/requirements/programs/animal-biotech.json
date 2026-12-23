@@ -48,8 +48,22 @@
      "s14",
      "s15",
      "s16",
-     "s33"
-    ]
+     "s34"
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -81,7 +95,7 @@
       "s14",
       "s15",
       "s16",
-      "s33"
+      "s34"
      ],
      "sum": {
       "of": "major",
@@ -186,7 +200,7 @@
       "s2",
       "s3",
       "s4",
-      "s33"
+      "s34"
      ],
      "note": "별표 15과목: 2022 졸업요건 페이지(2학년 7·3학년 7·4학년 1), 2023 교육과정 페이지, 2024 본부 목록 이수표준형태(519.002*·500.301A* 포함)가 모두 같다. '13과목 40학점'은 목록의 동물생명 과목 칸(5252·M1702 번호)만 센 값이다. 편람 2023–2026 에서도 그 13과목은 '전필'. 2023 교육과정 페이지는 면역학·동물성식품학 번호가 서로 바뀌어 있다(편람 기준 5252.310A = 동물면역학, 5252.405 = 동물성식품학). 2025학번 적용 문서는 없어 '부분'."
     },
@@ -246,42 +260,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 전공 48학점 + 자연계 학번별 교양 이수 요건 모두 충족",
-     "min_count": null,
-     "min_credits": 48,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s1",
-      "s6"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 48학점 이상",
+     "text": "복수전공 48학점 이상. 농업생명과학대학 자연계의 학번별 교양 이수 요건도 모두 충족해야 함",
      "min_count": null,
      "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15",
-      "s16",
       "s33"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "animal-minor",
@@ -289,9 +279,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 전공필수 9학점과 경제동물생산학 및 실습 M1702.000600을 포함해 24학점 이상",
-     "min_count": null,
-     "min_credits": 24,
+     "text": "부전공 필수: 경제동물생산학 및 실습 4학점",
+     "min_count": 1,
+     "min_credits": 4,
      "courses": [
       {
        "code": "M1702.000600",
@@ -299,40 +289,117 @@
        "credits": 4
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s7",
-      "s6"
+      "s33"
      ],
-     "note": "'전공필수 9학점'이 어느 과목인지 정해져 있지 않다.",
      "name": "부전공 필수"
     },
     {
-     "id": "minor-total",
+     "id": "animal-minor-core",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 24학점 이상",
+     "text": "전공필수 과목 중 9학점 이상(경제동물생산학 및 실습 제외). 지정된 과목은 없음",
+     "min_count": null,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1702.001000",
+       "name": "동물생화학 1",
+       "credits": 3
+      },
+      {
+       "code": "M1702.001100",
+       "name": "동물생화학 2",
+       "credits": 3
+      },
+      {
+       "code": "519.002",
+       "name": "유기화학",
+       "credits": 3
+      },
+      {
+       "code": "500.301A",
+       "name": "통계학개론 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.201A",
+       "name": "동물해부생리학 입문 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.202A",
+       "name": "동물유전학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.308A",
+       "name": "동물미생물학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.301",
+       "name": "동물영양학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.302",
+       "name": "동물세포공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.410",
+       "name": "동물육종유전체학 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.307A",
+       "name": "동물번식학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.309A",
+       "name": "반추동물영양학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.310A",
+       "name": "동물면역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.405",
+       "name": "동물성식품학 및 실험",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "전공필수 과목",
+     "src": [
+      "s33"
+     ]
+    },
+    {
+     "id": "animal-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상: 전공필수 9학점과 경제동물생산학 및 실습 포함",
      "min_count": null,
      "min_credits": 24,
      "courses": [],
      "status": "확인",
-     "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15",
-      "s16",
-      "s33"
-     ],
+     "name": "부전공 전체 학점",
      "sum": {
       "of": "major"
      },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "src": [
+      "s33"
+     ]
     },
     {
      "id": "animal-rename",
@@ -954,7 +1021,21 @@
      "s14",
      "s15",
      "s16"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1119,15 +1200,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 전공 48학점 + 자연계 학번별 교양 이수 요건 모두 충족",
+     "text": "복수전공 48학점 이상. 농업생명과학대학 자연계의 학번별 교양 이수 요건도 모두 충족해야 함",
      "min_count": null,
      "min_credits": 48,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s6"
-     ]
+      "s33"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "animal-minor",
@@ -1135,9 +1219,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 전공필수 9학점과 경제동물생산학 및 실습 M1702.000600을 포함해 24학점 이상",
-     "min_count": null,
-     "min_credits": 24,
+     "text": "부전공 필수: 경제동물생산학 및 실습 4학점",
+     "min_count": 1,
+     "min_credits": 4,
      "courses": [
       {
        "code": "M1702.000600",
@@ -1145,13 +1229,117 @@
        "credits": 4
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s7",
-      "s6"
+      "s33"
      ],
-     "note": "'전공필수 9학점'이 어느 과목인지 정해져 있지 않다."
+     "name": "부전공 필수"
+    },
+    {
+     "id": "animal-minor-core",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "전공필수 과목 중 9학점 이상(경제동물생산학 및 실습 제외). 지정된 과목은 없음",
+     "min_count": null,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1702.001000",
+       "name": "동물생화학 1",
+       "credits": 3
+      },
+      {
+       "code": "M1702.001100",
+       "name": "동물생화학 2",
+       "credits": 3
+      },
+      {
+       "code": "519.002",
+       "name": "유기화학",
+       "credits": 3
+      },
+      {
+       "code": "500.301A",
+       "name": "통계학개론 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.201A",
+       "name": "동물해부생리학 입문 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.202A",
+       "name": "동물유전학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.308A",
+       "name": "동물미생물학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.301",
+       "name": "동물영양학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.302",
+       "name": "동물세포공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.410",
+       "name": "동물육종유전체학 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.307A",
+       "name": "동물번식학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.309A",
+       "name": "반추동물영양학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.310A",
+       "name": "동물면역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.405",
+       "name": "동물성식품학 및 실험",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "전공필수 과목",
+     "src": [
+      "s33"
+     ]
+    },
+    {
+     "id": "animal-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상: 전공필수 9학점과 경제동물생산학 및 실습 포함",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "src": [
+      "s33"
+     ]
     },
     {
      "id": "animal-rename",
@@ -1773,8 +1961,22 @@
      "s14",
      "s15",
      "s16",
-     "s34"
-    ]
+     "s35"
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1806,7 +2008,7 @@
       "s14",
       "s15",
       "s16",
-      "s34"
+      "s35"
      ],
      "sum": {
       "of": "major",
@@ -1911,7 +2113,7 @@
       "s2",
       "s3",
       "s4",
-      "s34"
+      "s35"
      ],
      "note": "별표 15과목: 2022 졸업요건 페이지(2학년 7·3학년 7·4학년 1), 2023 교육과정 페이지, 2024 본부 목록 이수표준형태(519.002*·500.301A* 포함)가 모두 같다. '13과목 40학점'은 목록의 동물생명 과목 칸(5252·M1702 번호)만 센 값이다. 편람 2023–2026 에서도 그 13과목은 '전필'. 2023 교육과정 페이지는 면역학·동물성식품학 번호가 서로 바뀌어 있다(편람 기준 5252.310A = 동물면역학, 5252.405 = 동물성식품학). 2025학번 적용 문서는 없어 '부분'."
     },
@@ -1971,42 +2173,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 전공 48학점 + 자연계 학번별 교양 이수 요건 모두 충족",
-     "min_count": null,
-     "min_credits": 48,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s1",
-      "s6"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 48학점 이상",
+     "text": "복수전공 48학점 이상. 농업생명과학대학 자연계의 학번별 교양 이수 요건도 모두 충족해야 함",
      "min_count": null,
      "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15",
-      "s16",
-      "s34"
+      "s33"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "animal-minor",
@@ -2014,9 +2192,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 전공필수 9학점과 경제동물생산학 및 실습 M1702.000600을 포함해 24학점 이상",
-     "min_count": null,
-     "min_credits": 24,
+     "text": "부전공 필수: 경제동물생산학 및 실습 4학점",
+     "min_count": 1,
+     "min_credits": 4,
      "courses": [
       {
        "code": "M1702.000600",
@@ -2024,40 +2202,117 @@
        "credits": 4
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s7",
-      "s6"
+      "s33"
      ],
-     "note": "'전공필수 9학점'이 어느 과목인지 정해져 있지 않다.",
      "name": "부전공 필수"
     },
     {
-     "id": "minor-total",
+     "id": "animal-minor-core",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 24학점 이상",
+     "text": "전공필수 과목 중 9학점 이상(경제동물생산학 및 실습 제외). 지정된 과목은 없음",
+     "min_count": null,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1702.001000",
+       "name": "동물생화학 1",
+       "credits": 3
+      },
+      {
+       "code": "M1702.001100",
+       "name": "동물생화학 2",
+       "credits": 3
+      },
+      {
+       "code": "519.002",
+       "name": "유기화학",
+       "credits": 3
+      },
+      {
+       "code": "500.301A",
+       "name": "통계학개론 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.201A",
+       "name": "동물해부생리학 입문 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.202A",
+       "name": "동물유전학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.308A",
+       "name": "동물미생물학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.301",
+       "name": "동물영양학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.302",
+       "name": "동물세포공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.410",
+       "name": "동물육종유전체학 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.307A",
+       "name": "동물번식학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.309A",
+       "name": "반추동물영양학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.310A",
+       "name": "동물면역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.405",
+       "name": "동물성식품학 및 실험",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "전공필수 과목",
+     "src": [
+      "s33"
+     ]
+    },
+    {
+     "id": "animal-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상: 전공필수 9학점과 경제동물생산학 및 실습 포함",
      "min_count": null,
      "min_credits": 24,
      "courses": [],
      "status": "확인",
-     "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15",
-      "s16",
-      "s34"
-     ],
+     "name": "부전공 전체 학점",
      "sum": {
       "of": "major"
      },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "src": [
+      "s33"
+     ]
     },
     {
      "id": "animal-rename",
@@ -2150,7 +2405,21 @@
     "src": [
      "s26",
      "s27"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -2335,37 +2604,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 전공 48학점 + 자연계 학번별 교양 이수 요건 모두 충족",
-     "min_count": null,
-     "min_credits": 48,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s1",
-      "s6"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 48학점 이상",
+     "text": "복수전공 48학점 이상. 농업생명과학대학 자연계의 학번별 교양 이수 요건도 모두 충족해야 함",
      "min_count": null,
      "min_credits": 48,
      "courses": [],
      "status": "확인",
      "src": [
-      "s26",
-      "s27"
+      "s33"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "animal-minor",
@@ -2373,9 +2623,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 전공필수 9학점과 경제동물생산학 및 실습 M1702.000600을 포함해 24학점 이상",
-     "min_count": null,
-     "min_credits": 24,
+     "text": "부전공 필수: 경제동물생산학 및 실습 4학점",
+     "min_count": 1,
+     "min_credits": 4,
      "courses": [
       {
        "code": "M1702.000600",
@@ -2383,35 +2633,117 @@
        "credits": 4
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s7",
-      "s6"
+      "s33"
      ],
-     "note": "'전공필수 9학점'이 어느 과목인지 정해져 있지 않다.",
      "name": "부전공 필수"
     },
     {
-     "id": "minor-total",
+     "id": "animal-minor-core",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 24학점 이상",
+     "text": "전공필수 과목 중 9학점 이상(경제동물생산학 및 실습 제외). 지정된 과목은 없음",
+     "min_count": null,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "300.312",
+       "name": "생화학 1",
+       "credits": 3
+      },
+      {
+       "code": "300.313",
+       "name": "생화학 2",
+       "credits": 3
+      },
+      {
+       "code": "519.002",
+       "name": "유기화학",
+       "credits": 3
+      },
+      {
+       "code": "500.301A",
+       "name": "통계학개론 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.201A",
+       "name": "동물해부생리학 입문 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.202A",
+       "name": "동물유전학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.308A",
+       "name": "동물미생물학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.301",
+       "name": "동물영양학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.302",
+       "name": "동물세포공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.410",
+       "name": "동물육종유전체학 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5252.307A",
+       "name": "동물번식학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.309A",
+       "name": "반추동물영양학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.310A",
+       "name": "동물면역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "5252.405",
+       "name": "동물성식품학 및 실험",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "전공필수 과목",
+     "src": [
+      "s33"
+     ]
+    },
+    {
+     "id": "animal-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상: 전공필수 9학점과 경제동물생산학 및 실습 포함",
      "min_count": null,
      "min_credits": 24,
      "courses": [],
      "status": "확인",
-     "src": [
-      "s26",
-      "s27"
-     ],
+     "name": "부전공 전체 학점",
      "sum": {
       "of": "major"
      },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "src": [
+      "s33"
+     ]
     },
     {
      "id": "animal-rename",
@@ -2513,8 +2845,7 @@
   "2019·2020학번 중 300.312·300.313 미이수자가 동물생화학 1·2 로 대체하는지",
   "2025학번 전공 이수 학점(단일, 다른 전공 병행)",
   "전공필수 목록과 학점(통계학개론 및 실습·유기화학 포함 여부 = 15과목 46학점인지)",
-  "동물생명공학논문연구가 졸업에 필수인지",
-  "복수전공·부전공 학점과 필수 과목(부전공 '전필 9학점'의 범위)"
+  "동물생명공학논문연구가 졸업에 필수인지"
  ],
  "sources": {
   "s1": {
@@ -2710,12 +3041,18 @@
    "accessed": "2026-11-17"
   },
   "s33": {
+   "title": "동물생명공학전공 — 졸업요건 학부과정(2022년도)",
+   "url": "https://anibiotech.snu.ac.kr/index.php?hCode=EDU_03_03_08",
+   "locator": "복수전공, 부전공 항목",
+   "accessed": "2026-12-23"
+  },
+  "s34": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
    "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s34": {
+  "s35": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2024학년도, 2026-11-17 확인)",
    "locator": "2021~2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",

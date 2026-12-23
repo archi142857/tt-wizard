@@ -337,6 +337,7 @@ scripts/
   course_limits.py           수강편람 비고 → 수강 제한 알림의 분반 규칙 data/limits/, 수강신청 일정표 모으기 (docs/limits.md)
   requirements_import.py     졸업 요건 조사 자료 → data/requirements/ (docs/requirements.md)
   requirement_rules.py       졸업 요건 줄 다듬기: 규칙 설명 줄, 외국어진행강좌 셈 꼴, 백엔드가 찾은 사실 (import가 부름, docs/requirements.md 1-4절)
+  requirement_findings.py    학과 홈페이지에서 다시 찾은 전공필수, 복수전공, 부전공, 졸업논문 (import가 부름, docs/requirements.md 1-7절)
   snugenie.py                스누지니 전공 탐색 조사 자료(공유 폴더)로 전필 목록, 규정별 학점 확인, 규정 나누기, 다른 줄 보고서 (import가 부름)
   same_courses.py            이름이나 번호가 바뀐 과목 짝, 더 안 열리는 과목(웹으로 옮길 때 course_map.json에 붙임, docs/requirements.md 1-3절)
   dept_catalog.py            학과 목록(처음 화면의 대학 → 학과 → 전공, 편람 학과 → 과정) → data/requirements/catalog.json

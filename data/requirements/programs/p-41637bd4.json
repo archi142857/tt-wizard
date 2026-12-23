@@ -39,7 +39,21 @@
      "s3",
      "s12",
      "s16"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s35"
+      ]
+     },
+     "minor": {
+      "status": "충돌",
+      "src": [
+       "s35"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -286,7 +300,8 @@
      },
      "shares": [
       "edu-kor-core",
-      "edu-kor-subjedu"
+      "edu-kor-subjedu",
+      "edu-kor-double"
      ]
     },
     {
@@ -326,7 +341,8 @@
      "auto": "shape",
      "shares": [
       "edu-kor-core",
-      "edu-kor-ge-writing"
+      "edu-kor-ge-writing",
+      "edu-kor-double"
      ]
     },
     {
@@ -673,7 +689,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-kor-core"
+      "edu-kor-core",
+      "edu-kor-double"
      ]
     },
     {
@@ -690,8 +707,8 @@
      "status": "확인",
      "src": [
       "s11",
-      "s35",
-      "s36"
+      "s38",
+      "s39"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -984,16 +1001,101 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 국어교육 복수전공 52학점(필수 과목은 공개된 자료에서 확인되지 않음)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
+     "text": "복수전공 필수 9과목 27학점: 전공필수 8과목(국어교육학개론, 문학교육원론, 국어학교육론, 국어사고와 논술교육론, 국어문법교육론, 국어사교육론, 국어교수학습론, 한국고전문학사교육론 또는 한국현대문학사교육론)과 선택 1과목(화법교육론, 작문교육론, 독서교육론 중). 이 밖에 전공선택 25학점 이상. 2023년 안내 기준이며, 문학교육원론은 2026년부터 문학교육론으로 열림",
+     "min_count": 9,
+     "min_credits": 27,
+     "courses": [
+      {
+       "code": "705.151",
+       "name": "국어교육학개론",
+       "credits": 3
+      },
+      {
+       "code": "705.153",
+       "name": "문학교육원론",
+       "credits": 3,
+       "alt_codes": [
+        "M1844.002500"
+       ]
+      },
+      {
+       "code": "705.209A",
+       "name": "국어학교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.327",
+       "name": "국어사고와 논술교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.218B",
+       "name": "국어문법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.220A",
+       "name": "국어사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.313",
+       "name": "국어교수학습론",
+       "credits": 3
+      },
+      {
+       "code": "705.221",
+       "name": "한국고전문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.222",
+       "name": "한국현대문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.326A",
+       "name": "화법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.314A",
+       "name": "작문교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.412A",
+       "name": "독서교육론",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s12",
-      "s13"
+      "s13",
+      "s35"
      ],
-     "note": "학과 다전공 페이지는 선발 기준(직전 학기 평점 3.0 이상, 선이수·학업계획 정성평가)만 있음."
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
+     "min_count": null,
+     "min_credits": 52,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-kor-minor",
@@ -1001,14 +1103,16 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 안내에는 '부전공: 사범대학 내 불허'로 적혀 있음",
+     "text": "부전공: 학과 선발 계획에는 34학점(필수 4과목 12학점과 학과 과목 22학점), 2024년 교과과정 해설에는 21학점으로 적혀 있음. 필수 4과목은 국어교육학개론, 국어교수학습론, 국어학교육론, 한국문학교육론. 사범대학 학생은 이수할 수 없고, 교원자격증은 발급되지 않음",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "충돌",
      "src": [
       "s12",
-      "s3"
+      "s3",
+      "s35",
+      "s36"
      ]
     },
     {
@@ -1018,15 +1122,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문 제출. 분량과 제출 시기, 심사 기준은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s14"
+      "s37"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -1071,7 +1174,21 @@
      "s3",
      "s12",
      "s16"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s35"
+      ]
+     },
+     "minor": {
+      "status": "충돌",
+      "src": [
+       "s35"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -1319,7 +1436,8 @@
      },
      "shares": [
       "edu-kor-core",
-      "edu-kor-subjedu"
+      "edu-kor-subjedu",
+      "edu-kor-double"
      ]
     },
     {
@@ -1359,7 +1477,8 @@
      "auto": "shape",
      "shares": [
       "edu-kor-core",
-      "edu-kor-ge-writing"
+      "edu-kor-ge-writing",
+      "edu-kor-double"
      ]
     },
     {
@@ -1706,7 +1825,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-kor-core"
+      "edu-kor-core",
+      "edu-kor-double"
      ]
     },
     {
@@ -1723,8 +1843,8 @@
      "status": "확인",
      "src": [
       "s11",
-      "s35",
-      "s36"
+      "s38",
+      "s39"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -2017,16 +2137,101 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 국어교육 복수전공 52학점(필수 과목은 공개된 자료에서 확인되지 않음)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
+     "text": "복수전공 필수 9과목 27학점: 전공필수 8과목(국어교육학개론, 문학교육원론, 국어학교육론, 국어사고와 논술교육론, 국어문법교육론, 국어사교육론, 국어교수학습론, 한국고전문학사교육론 또는 한국현대문학사교육론)과 선택 1과목(화법교육론, 작문교육론, 독서교육론 중). 이 밖에 전공선택 25학점 이상. 2023년 안내 기준이며, 문학교육원론은 2026년부터 문학교육론으로 열림",
+     "min_count": 9,
+     "min_credits": 27,
+     "courses": [
+      {
+       "code": "705.151",
+       "name": "국어교육학개론",
+       "credits": 3
+      },
+      {
+       "code": "705.153",
+       "name": "문학교육원론",
+       "credits": 3,
+       "alt_codes": [
+        "M1844.002500"
+       ]
+      },
+      {
+       "code": "705.209A",
+       "name": "국어학교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.327",
+       "name": "국어사고와 논술교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.218B",
+       "name": "국어문법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.220A",
+       "name": "국어사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.313",
+       "name": "국어교수학습론",
+       "credits": 3
+      },
+      {
+       "code": "705.221",
+       "name": "한국고전문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.222",
+       "name": "한국현대문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.326A",
+       "name": "화법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.314A",
+       "name": "작문교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.412A",
+       "name": "독서교육론",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s12",
-      "s13"
+      "s13",
+      "s35"
      ],
-     "note": "학과 다전공 페이지는 선발 기준(직전 학기 평점 3.0 이상, 선이수·학업계획 정성평가)만 있음."
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
+     "min_count": null,
+     "min_credits": 52,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-kor-minor",
@@ -2034,14 +2239,16 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 안내에는 '부전공: 사범대학 내 불허'로 적혀 있음",
+     "text": "부전공: 학과 선발 계획에는 34학점(필수 4과목 12학점과 학과 과목 22학점), 2024년 교과과정 해설에는 21학점으로 적혀 있음. 필수 4과목은 국어교육학개론, 국어교수학습론, 국어학교육론, 한국문학교육론. 사범대학 학생은 이수할 수 없고, 교원자격증은 발급되지 않음",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "충돌",
      "src": [
       "s12",
-      "s3"
+      "s3",
+      "s35",
+      "s36"
      ]
     },
     {
@@ -2051,15 +2258,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문 제출. 분량과 제출 시기, 심사 기준은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s14"
+      "s37"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -2104,7 +2310,21 @@
     "src": [
      "s22",
      "s21"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s35"
+      ]
+     },
+     "minor": {
+      "status": "충돌",
+      "src": [
+       "s35"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -2379,7 +2599,8 @@
      },
      "shares": [
       "edu-kor-core",
-      "edu-kor-subjedu"
+      "edu-kor-subjedu",
+      "edu-kor-double"
      ]
     },
     {
@@ -2419,6 +2640,7 @@
      "auto": "shape",
      "shares": [
       "edu-kor-core",
+      "edu-kor-double",
       "edu-kor-geold-writing"
      ]
     },
@@ -2691,16 +2913,80 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 국어교육 복수전공 52학점(필수 과목은 공개된 자료에서 확인되지 않음)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
+     "text": "복수전공 필수 9과목 27학점: 전공필수 8과목(국어교육학개론, 문학교육원론, 국어학교육론, 국어사고와 논술교육론, 국어문법교육론, 국어사교육론, 국어교수학습론, 한국고전문학사교육론 또는 한국현대문학사교육론)과 선택 1과목(화법교육론, 작문교육론, 독서교육론 중). 이 밖에 전공선택 25학점 이상. 2023년 안내 기준이며, 문학교육원론은 2026년부터 문학교육론으로 열림",
+     "min_count": 9,
+     "min_credits": 27,
+     "courses": [
+      {
+       "code": "705.151",
+       "name": "국어교육학개론",
+       "credits": 3
+      },
+      {
+       "code": "705.153",
+       "name": "문학교육원론",
+       "credits": 3,
+       "alt_codes": [
+        "M1844.002500"
+       ]
+      },
+      {
+       "code": "705.209A",
+       "name": "국어학교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.327",
+       "name": "국어사고와 논술교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.218B",
+       "name": "국어문법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.220A",
+       "name": "국어사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.313",
+       "name": "국어교수학습론",
+       "credits": 3
+      },
+      {
+       "code": "705.221",
+       "name": "한국고전문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.222",
+       "name": "한국현대문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.326A",
+       "name": "화법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.314A",
+       "name": "작문교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.412A",
+       "name": "독서교육론",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s12",
-      "s13"
+      "s13",
+      "s35"
      ],
-     "note": "학과 다전공 페이지는 선발 기준(직전 학기 평점 3.0 이상, 선이수·학업계획 정성평가)만 있음.",
      "name": "복수전공 필수"
     },
     {
@@ -2715,8 +3001,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s22",
-      "s21"
+      "s35"
      ],
      "sum": {
       "of": "major"
@@ -2730,37 +3015,17 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 안내에는 '부전공: 사범대학 내 불허'로 적혀 있음",
+     "text": "부전공: 학과 선발 계획에는 34학점(필수 4과목 12학점과 학과 과목 22학점), 2024년 교과과정 해설에는 21학점으로 적혀 있음. 필수 4과목은 국어교육학개론, 국어교수학습론, 국어학교육론, 한국문학교육론. 사범대학 학생은 이수할 수 없고, 교원자격증은 발급되지 않음",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "충돌",
      "src": [
       "s12",
-      "s3"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s22",
-      "s21"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+      "s3",
+      "s35",
+      "s36"
+     ]
     },
     {
      "id": "edu-kor-thesis-unknown",
@@ -2769,15 +3034,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문 제출. 분량과 제출 시기, 심사 기준은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s14"
+      "s37"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -2895,7 +3159,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-kor-core"
+      "edu-kor-core",
+      "edu-kor-double"
      ]
     },
     {
@@ -3294,7 +3559,21 @@
     "status": "확인",
     "src": [
      "s27"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s35"
+      ]
+     },
+     "minor": {
+      "status": "충돌",
+      "src": [
+       "s35"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -3568,7 +3847,8 @@
      },
      "shares": [
       "edu-kor-core",
-      "edu-kor-subjedu"
+      "edu-kor-subjedu",
+      "edu-kor-double"
      ]
     },
     {
@@ -3608,6 +3888,7 @@
      "auto": "shape",
      "shares": [
       "edu-kor-core",
+      "edu-kor-double",
       "edu-kor-geold-writing"
      ]
     },
@@ -3871,16 +4152,80 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 국어교육 복수전공 52학점(필수 과목은 공개된 자료에서 확인되지 않음)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
+     "text": "복수전공 필수 9과목 27학점: 전공필수 8과목(국어교육학개론, 문학교육원론, 국어학교육론, 국어사고와 논술교육론, 국어문법교육론, 국어사교육론, 국어교수학습론, 한국고전문학사교육론 또는 한국현대문학사교육론)과 선택 1과목(화법교육론, 작문교육론, 독서교육론 중). 이 밖에 전공선택 25학점 이상. 2023년 안내 기준이며, 문학교육원론은 2026년부터 문학교육론으로 열림",
+     "min_count": 9,
+     "min_credits": 27,
+     "courses": [
+      {
+       "code": "705.151",
+       "name": "국어교육학개론",
+       "credits": 3
+      },
+      {
+       "code": "705.153",
+       "name": "문학교육원론",
+       "credits": 3,
+       "alt_codes": [
+        "M1844.002500"
+       ]
+      },
+      {
+       "code": "705.209A",
+       "name": "국어학교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.327",
+       "name": "국어사고와 논술교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.218B",
+       "name": "국어문법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.220A",
+       "name": "국어사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.313",
+       "name": "국어교수학습론",
+       "credits": 3
+      },
+      {
+       "code": "705.221",
+       "name": "한국고전문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.222",
+       "name": "한국현대문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.326A",
+       "name": "화법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.314A",
+       "name": "작문교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.412A",
+       "name": "독서교육론",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s12",
-      "s13"
+      "s13",
+      "s35"
      ],
-     "note": "학과 다전공 페이지는 선발 기준(직전 학기 평점 3.0 이상, 선이수·학업계획 정성평가)만 있음.",
      "name": "복수전공 필수"
     },
     {
@@ -3895,7 +4240,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s27"
+      "s35"
      ],
      "sum": {
       "of": "major"
@@ -3909,36 +4254,17 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 안내에는 '부전공: 사범대학 내 불허'로 적혀 있음",
+     "text": "부전공: 학과 선발 계획에는 34학점(필수 4과목 12학점과 학과 과목 22학점), 2024년 교과과정 해설에는 21학점으로 적혀 있음. 필수 4과목은 국어교육학개론, 국어교수학습론, 국어학교육론, 한국문학교육론. 사범대학 학생은 이수할 수 없고, 교원자격증은 발급되지 않음",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "충돌",
      "src": [
       "s12",
-      "s3"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s27"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+      "s3",
+      "s35",
+      "s36"
+     ]
     },
     {
      "id": "edu-kor-thesis-unknown",
@@ -3947,15 +4273,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문 제출. 분량과 제출 시기, 심사 기준은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s14"
+      "s37"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -4073,7 +4398,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-kor-core"
+      "edu-kor-core",
+      "edu-kor-double"
      ]
     },
     {
@@ -4474,7 +4800,21 @@
      "s29",
      "s30",
      "s24"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s35"
+      ]
+     },
+     "minor": {
+      "status": "충돌",
+      "src": [
+       "s35"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -4746,7 +5086,8 @@
      },
      "shares": [
       "edu-kor-core",
-      "edu-kor-subjedu"
+      "edu-kor-subjedu",
+      "edu-kor-double"
      ]
     },
     {
@@ -4786,6 +5127,7 @@
      "auto": "shape",
      "shares": [
       "edu-kor-core",
+      "edu-kor-double",
       "edu-kor-geold-writing"
      ]
     },
@@ -5049,16 +5391,80 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 국어교육 복수전공 52학점(필수 과목은 공개된 자료에서 확인되지 않음)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
+     "text": "복수전공 필수 9과목 27학점: 전공필수 8과목(국어교육학개론, 문학교육원론, 국어학교육론, 국어사고와 논술교육론, 국어문법교육론, 국어사교육론, 국어교수학습론, 한국고전문학사교육론 또는 한국현대문학사교육론)과 선택 1과목(화법교육론, 작문교육론, 독서교육론 중). 이 밖에 전공선택 25학점 이상. 2023년 안내 기준이며, 문학교육원론은 2026년부터 문학교육론으로 열림",
+     "min_count": 9,
+     "min_credits": 27,
+     "courses": [
+      {
+       "code": "705.151",
+       "name": "국어교육학개론",
+       "credits": 3
+      },
+      {
+       "code": "705.153",
+       "name": "문학교육원론",
+       "credits": 3,
+       "alt_codes": [
+        "M1844.002500"
+       ]
+      },
+      {
+       "code": "705.209A",
+       "name": "국어학교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.327",
+       "name": "국어사고와 논술교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.218B",
+       "name": "국어문법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.220A",
+       "name": "국어사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.313",
+       "name": "국어교수학습론",
+       "credits": 3
+      },
+      {
+       "code": "705.221",
+       "name": "한국고전문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.222",
+       "name": "한국현대문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.326A",
+       "name": "화법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.314A",
+       "name": "작문교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.412A",
+       "name": "독서교육론",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s12",
-      "s13"
+      "s13",
+      "s35"
      ],
-     "note": "학과 다전공 페이지는 선발 기준(직전 학기 평점 3.0 이상, 선이수·학업계획 정성평가)만 있음.",
      "name": "복수전공 필수"
     },
     {
@@ -5073,9 +5479,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s29",
-      "s30",
-      "s24"
+      "s35"
      ],
      "sum": {
       "of": "major"
@@ -5089,38 +5493,17 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 안내에는 '부전공: 사범대학 내 불허'로 적혀 있음",
+     "text": "부전공: 학과 선발 계획에는 34학점(필수 4과목 12학점과 학과 과목 22학점), 2024년 교과과정 해설에는 21학점으로 적혀 있음. 필수 4과목은 국어교육학개론, 국어교수학습론, 국어학교육론, 한국문학교육론. 사범대학 학생은 이수할 수 없고, 교원자격증은 발급되지 않음",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "충돌",
      "src": [
       "s12",
-      "s3"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s29",
-      "s30",
-      "s24"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+      "s3",
+      "s35",
+      "s36"
+     ]
     },
     {
      "id": "edu-kor-thesis-unknown",
@@ -5129,15 +5512,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문 제출. 분량과 제출 시기, 심사 기준은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s14"
+      "s37"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -5256,7 +5638,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-kor-core"
+      "edu-kor-core",
+      "edu-kor-double"
      ]
     },
     {
@@ -5592,7 +5975,21 @@
      "s28",
      "s34",
      "s23"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s35"
+      ]
+     },
+     "minor": {
+      "status": "충돌",
+      "src": [
+       "s35"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -5864,7 +6261,8 @@
      },
      "shares": [
       "edu-kor-core",
-      "edu-kor-subjedu"
+      "edu-kor-subjedu",
+      "edu-kor-double"
      ]
     },
     {
@@ -5904,6 +6302,7 @@
      "auto": "shape",
      "shares": [
       "edu-kor-core",
+      "edu-kor-double",
       "edu-kor-geold-writing"
      ]
     },
@@ -6185,16 +6584,80 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 국어교육 복수전공 52학점(필수 과목은 공개된 자료에서 확인되지 않음)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
+     "text": "복수전공 필수 9과목 27학점: 전공필수 8과목(국어교육학개론, 문학교육원론, 국어학교육론, 국어사고와 논술교육론, 국어문법교육론, 국어사교육론, 국어교수학습론, 한국고전문학사교육론 또는 한국현대문학사교육론)과 선택 1과목(화법교육론, 작문교육론, 독서교육론 중). 이 밖에 전공선택 25학점 이상. 2023년 안내 기준이며, 문학교육원론은 2026년부터 문학교육론으로 열림",
+     "min_count": 9,
+     "min_credits": 27,
+     "courses": [
+      {
+       "code": "705.151",
+       "name": "국어교육학개론",
+       "credits": 3
+      },
+      {
+       "code": "705.153",
+       "name": "문학교육원론",
+       "credits": 3,
+       "alt_codes": [
+        "M1844.002500"
+       ]
+      },
+      {
+       "code": "705.209A",
+       "name": "국어학교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.327",
+       "name": "국어사고와 논술교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.218B",
+       "name": "국어문법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.220A",
+       "name": "국어사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.313",
+       "name": "국어교수학습론",
+       "credits": 3
+      },
+      {
+       "code": "705.221",
+       "name": "한국고전문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.222",
+       "name": "한국현대문학사교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.326A",
+       "name": "화법교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.314A",
+       "name": "작문교육론",
+       "credits": 3
+      },
+      {
+       "code": "705.412A",
+       "name": "독서교육론",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s12",
-      "s13"
+      "s13",
+      "s35"
      ],
-     "note": "학과 다전공 페이지는 선발 기준(직전 학기 평점 3.0 이상, 선이수·학업계획 정성평가)만 있음.",
      "name": "복수전공 필수"
     },
     {
@@ -6209,9 +6672,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s28",
-      "s34",
-      "s23"
+      "s35"
      ],
      "sum": {
       "of": "major"
@@ -6225,38 +6686,17 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 안내에는 '부전공: 사범대학 내 불허'로 적혀 있음",
+     "text": "부전공: 학과 선발 계획에는 34학점(필수 4과목 12학점과 학과 과목 22학점), 2024년 교과과정 해설에는 21학점으로 적혀 있음. 필수 4과목은 국어교육학개론, 국어교수학습론, 국어학교육론, 한국문학교육론. 사범대학 학생은 이수할 수 없고, 교원자격증은 발급되지 않음",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "충돌",
      "src": [
       "s12",
-      "s3"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s28",
-      "s34",
-      "s23"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+      "s3",
+      "s35",
+      "s36"
+     ]
     },
     {
      "id": "edu-kor-thesis-unknown",
@@ -6265,15 +6705,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문 제출. 분량과 제출 시기, 심사 기준은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s14"
+      "s37"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -6393,7 +6832,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-kor-core"
+      "edu-kor-core",
+      "edu-kor-double"
      ]
     },
     {
@@ -6757,8 +7197,7 @@
   }
  ],
  "ask_department": [
-  "'부전공: 사범대 내 불허'가 국어교육과 학생의 사범대 학과 부전공 금지인지, 사범대 학생의 국어교육 부전공 금지인지",
-  "다른 학과 학생의 국어교육 복수·부전공 필수 과목",
+  "부전공 학점(학과 선발 계획 34, 2024 해설 21)과 2026년 교과 개편 뒤의 복수전공 필수 과목",
   "문학교육원론 폐지 뒤 2025학번 대체 과목(문학교육론 인정 여부)",
   "2025학번 이전 학생이 문학교육원론·한국문학교육론·문학감상론연습을 못 들었을 때 새 과목(문학교육론·문학자료탐구·문학감상비평교육론)으로 대체되는지"
  ],
@@ -6960,12 +7399,30 @@
    "accessed": "2026-11-12"
   },
   "s35": {
+   "title": "국어교육과, 복수전공과 부전공 선발 계획(PDF)",
+   "url": "https://koredu.snu.ac.kr/wp-content/uploads/sites/204/2023/09/국어교육과-다전공선발-계획국어교육과.pdf",
+   "locator": "1~3쪽 이수 방식(2023-09 게시)",
+   "accessed": "2026-12-23"
+  },
+  "s36": {
+   "title": "국어교육과, 2026학번 졸업 정보",
+   "url": "https://koredu.snu.ac.kr/wp-content/uploads/sites/204/2026/02/2026학번-졸업-정보.pdf",
+   "locator": "1쪽 부전공",
+   "accessed": "2026-12-23"
+  },
+  "s37": {
+   "title": "국어교육과, 졸업 정보(학번별 PDF 목록)",
+   "url": "https://koredu.snu.ac.kr/졸업-정보/",
+   "locator": "학부 졸업논문의 인공지능 활용 지침 안내",
+   "accessed": "2026-12-23"
+  },
+  "s38": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s36": {
+  "s39": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

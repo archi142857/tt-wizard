@@ -47,7 +47,7 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
 
 | 칸 | 이름 | 앱이 넣는 것 |
 | --- | --- | --- |
-| `title` | 제목 | `[출처] 동물생명공학전공 · 졸업 논문`(과정은 catalog 의 `short`, 줄은 `gradView` 줄의 `name`) |
+| `title` | 제목 | `[출처] 동물생명공학전공 · 졸업논문`(과정은 catalog 의 `short`, 줄은 `gradView` 줄의 `name`) |
 | `program` · `row` | 과정 · 요건 줄 | 위와 같은 과정·줄 이름 |
 | `url` | 공개 문서 주소(필수) | 넣지 않는다(쓴 사람이 적는다) |
 | `what` | 문서 내용 | 앱이 내용 칸을 두면 그 글, 없으면 넣지 않는다 |

@@ -31,7 +31,7 @@
     "single": 60,
     "parallel": 52,
     "double": 52,
-    "minor": null,
+    "minor": 21,
     "status": "충돌",
     "src": [
      "s1",
@@ -39,7 +39,33 @@
      "s14",
      "s12",
      "s16"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -48,6 +74,31 @@
     "s18"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-bio-core",
      "type": "major_required",
@@ -160,7 +211,8 @@
      "type": "distribution",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
      "min_count": 7,
@@ -169,7 +221,8 @@
      "status": "부분",
      "src": [
       "s4",
-      "s5"
+      "s5",
+      "s29"
      ],
      "note": "학과 전공과목 중 기본이수 지정 과목. 분야-과목 대응표를 이번에 못 구함 → 앱은 '확인 필요'.",
      "extra": {
@@ -181,12 +234,18 @@
      "type": "major_choose",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "교과교육 3과목 8학점 이상(모두 전공필수): 생명과학교육론, 생명과학 교재연구 및 지도법, 과학논리 및 논술",
+     "text": "교과교육 3과목 8학점 이상: 과학논리 및 논술, 생명과학교육론, 생명과학 교재연구 및 지도법, 생명과학교재론, 탐구학습과 생명과학실험 지도 중 이수",
      "min_count": 3,
      "min_credits": 8,
      "courses": [
+      {
+       "code": "700.401A",
+       "name": "과학논리 및 논술",
+       "credits": 2
+      },
       {
        "code": "M1878.000200",
        "name": "생명과학교육론",
@@ -198,24 +257,24 @@
        "credits": 3
       },
       {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
+       "code": "M1878.000300",
+       "name": "생명과학교재론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000500",
+       "name": "탐구학습과 생명과학실험 지도",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s4",
-      "s5"
+      "s29"
      ],
-     "note": "학과 자료에 '교과교육' 표시가 따로 없어 과목 이름으로 묶음. 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-bio-core",
-      "edu-bio-ge-writing"
+      "edu-bio-ge-writing",
+      "edu-bio-double-core"
      ]
     },
     {
@@ -553,8 +612,8 @@
      "status": "확인",
      "src": [
       "s12",
-      "s29",
-      "s30"
+      "s31",
+      "s32"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -1028,14 +1087,44 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
+     "text": "복수전공 52학점 이상: 기본이수과목 21학점 이상과 교과교육 8학점 이상 포함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s13",
-      "s14"
+      "s29"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "edu-bio-double-core",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 필수 6학점: 생명과학교육론, 생명과학 교재연구 및 지도법",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1878.000200",
+       "name": "생명과학교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000100",
+       "name": "생명과학 교재연구 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "복수전공 필수",
+     "src": [
+      "s29"
      ]
     },
     {
@@ -1044,15 +1133,36 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 2024년 교과과정 해설에는 21학점, 2024년 전공별 교과목 목록에는 '해당사항 없음'으로 적혀 있음",
+     "text": "부전공 21학점 이상. 교원자격증은 발급되지 않음. 2008년 규정의 기본이수과목 14학점 이상과 교과교육 6학점(생명과학교육론, 생명과학 교재연구 및 지도법)도 이수해야 하는지는 학과에 확인 필요",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 21,
      "courses": [],
-     "status": "충돌",
+     "status": "부분",
      "src": [
-      "s13",
-      "s14"
-     ]
+      "s29",
+      "s30"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-bio-thesis-unknown",
@@ -1061,18 +1171,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 4학년 1학기 초(3월)에 지도교수를 신청해 1년 동안 지도를 받고, 4학년 2학기 말(12월)에 공개 발표. 발표 한 달 전에 중간 보고서를 제출. 조기졸업을 하려면 3학년 2학기 초(9월)에 지도교수를 신청",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s29"
+     ]
     },
     {
      "id": "edu-bio-foreign-unknown",
@@ -1081,16 +1187,18 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 요건: 공개된 자료에서 확인되지 않음. 사범대학의 다른 학과 중에는 9~10학점(전공 3학점 포함)을 요구하는 곳이 있음",
+     "text": "외국어 진행 강좌 9학점 이상(전공 3학점 포함)",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 9,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
+      "s29"
      ],
-     "extra": {
-      "app_checkable": false
+     "foreign": {
+      "lang": "any",
+      "min_credits": 9,
+      "major_credits": 3
      }
     }
    ],
@@ -1108,12 +1216,38 @@
     "single": 60,
     "parallel": 52,
     "double": 52,
-    "minor": null,
+    "minor": 21,
     "status": "충돌",
     "src": [
      "s19",
      "s17"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -1122,6 +1256,31 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-bio-core",
      "type": "major_required",
@@ -1234,7 +1393,8 @@
      "type": "distribution",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
      "min_count": 7,
@@ -1243,7 +1403,8 @@
      "status": "부분",
      "src": [
       "s4",
-      "s5"
+      "s5",
+      "s29"
      ],
      "note": "학과 전공과목 중 기본이수 지정 과목. 분야-과목 대응표를 이번에 못 구함 → 앱은 '확인 필요'.",
      "extra": {
@@ -1255,12 +1416,18 @@
      "type": "major_choose",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "교과교육 3과목 8학점 이상(모두 전공필수): 생명과학교육론, 생명과학 교재연구 및 지도법, 과학논리 및 논술",
+     "text": "교과교육 3과목 8학점 이상: 과학논리 및 논술, 생명과학교육론, 생명과학 교재연구 및 지도법, 생명과학교재론, 탐구학습과 생명과학실험 지도 중 이수",
      "min_count": 3,
      "min_credits": 8,
      "courses": [
+      {
+       "code": "700.401A",
+       "name": "과학논리 및 논술",
+       "credits": 2
+      },
       {
        "code": "M1878.000200",
        "name": "생명과학교육론",
@@ -1272,23 +1439,23 @@
        "credits": 3
       },
       {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
+       "code": "M1878.000300",
+       "name": "생명과학교재론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000500",
+       "name": "탐구학습과 생명과학실험 지도",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s4",
-      "s5"
+      "s29"
      ],
-     "note": "학과 자료에 '교과교육' 표시가 따로 없어 과목 이름으로 묶음. 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-bio-core",
+      "edu-bio-double-core",
       "edu-bio-geold-writing"
      ]
     },
@@ -1561,14 +1728,44 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
+     "text": "복수전공 52학점 이상: 기본이수과목 21학점 이상과 교과교육 8학점 이상 포함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s13",
-      "s14"
+      "s29"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "edu-bio-double-core",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 필수 6학점: 생명과학교육론, 생명과학 교재연구 및 지도법",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1878.000200",
+       "name": "생명과학교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000100",
+       "name": "생명과학 교재연구 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "복수전공 필수",
+     "src": [
+      "s29"
      ]
     },
     {
@@ -1577,15 +1774,36 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 2024년 교과과정 해설에는 21학점, 2024년 전공별 교과목 목록에는 '해당사항 없음'으로 적혀 있음",
+     "text": "부전공 21학점 이상. 교원자격증은 발급되지 않음. 2008년 규정의 기본이수과목 14학점 이상과 교과교육 6학점(생명과학교육론, 생명과학 교재연구 및 지도법)도 이수해야 하는지는 학과에 확인 필요",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 21,
      "courses": [],
-     "status": "충돌",
+     "status": "부분",
      "src": [
-      "s13",
-      "s14"
-     ]
+      "s29",
+      "s30"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-bio-thesis-unknown",
@@ -1594,18 +1812,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 4학년 1학기 초(3월)에 지도교수를 신청해 1년 동안 지도를 받고, 4학년 2학기 말(12월)에 공개 발표. 발표 한 달 전에 중간 보고서를 제출. 조기졸업을 하려면 3학년 2학기 초(9월)에 지도교수를 신청",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s29"
+     ]
     },
     {
      "id": "edu-bio-foreign-unknown",
@@ -1614,16 +1828,18 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 요건: 공개된 자료에서 확인되지 않음. 사범대학의 다른 학과 중에는 9~10학점(전공 3학점 포함)을 요구하는 곳이 있음",
+     "text": "외국어 진행 강좌 9학점 이상(전공 3학점 포함)",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 9,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
+      "s29"
      ],
-     "extra": {
-      "app_checkable": false
+     "foreign": {
+      "lang": "any",
+      "min_credits": 9,
+      "major_credits": 3
      }
     },
     {
@@ -2233,12 +2449,38 @@
     "single": 60,
     "parallel": 52,
     "double": 52,
-    "minor": null,
+    "minor": 21,
     "status": "충돌",
     "src": [
      "s19",
      "s17"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -2247,6 +2489,31 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-bio-core",
      "type": "major_required",
@@ -2359,7 +2626,8 @@
      "type": "distribution",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
      "min_count": 7,
@@ -2368,7 +2636,8 @@
      "status": "부분",
      "src": [
       "s4",
-      "s5"
+      "s5",
+      "s29"
      ],
      "note": "학과 전공과목 중 기본이수 지정 과목. 분야-과목 대응표를 이번에 못 구함 → 앱은 '확인 필요'.",
      "extra": {
@@ -2380,12 +2649,18 @@
      "type": "major_choose",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "교과교육 3과목 8학점 이상(모두 전공필수): 생명과학교육론, 생명과학 교재연구 및 지도법, 과학논리 및 논술",
+     "text": "교과교육 3과목 8학점 이상: 과학논리 및 논술, 생명과학교육론, 생명과학 교재연구 및 지도법, 생명과학교재론, 탐구학습과 생명과학실험 지도 중 이수",
      "min_count": 3,
      "min_credits": 8,
      "courses": [
+      {
+       "code": "700.401A",
+       "name": "과학논리 및 논술",
+       "credits": 2
+      },
       {
        "code": "M1878.000200",
        "name": "생명과학교육론",
@@ -2397,23 +2672,23 @@
        "credits": 3
       },
       {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
+       "code": "M1878.000300",
+       "name": "생명과학교재론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000500",
+       "name": "탐구학습과 생명과학실험 지도",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s4",
-      "s5"
+      "s29"
      ],
-     "note": "학과 자료에 '교과교육' 표시가 따로 없어 과목 이름으로 묶음. 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-bio-core",
+      "edu-bio-double-core",
       "edu-bio-geold-writing"
      ]
     },
@@ -2677,14 +2952,44 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
+     "text": "복수전공 52학점 이상: 기본이수과목 21학점 이상과 교과교육 8학점 이상 포함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s13",
-      "s14"
+      "s29"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "edu-bio-double-core",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 필수 6학점: 생명과학교육론, 생명과학 교재연구 및 지도법",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1878.000200",
+       "name": "생명과학교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000100",
+       "name": "생명과학 교재연구 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "복수전공 필수",
+     "src": [
+      "s29"
      ]
     },
     {
@@ -2693,15 +2998,36 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 2024년 교과과정 해설에는 21학점, 2024년 전공별 교과목 목록에는 '해당사항 없음'으로 적혀 있음",
+     "text": "부전공 21학점 이상. 교원자격증은 발급되지 않음. 2008년 규정의 기본이수과목 14학점 이상과 교과교육 6학점(생명과학교육론, 생명과학 교재연구 및 지도법)도 이수해야 하는지는 학과에 확인 필요",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 21,
      "courses": [],
-     "status": "충돌",
+     "status": "부분",
      "src": [
-      "s13",
-      "s14"
-     ]
+      "s29",
+      "s30"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-bio-thesis-unknown",
@@ -2710,18 +3036,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 4학년 1학기 초(3월)에 지도교수를 신청해 1년 동안 지도를 받고, 4학년 2학기 말(12월)에 공개 발표. 발표 한 달 전에 중간 보고서를 제출. 조기졸업을 하려면 3학년 2학기 초(9월)에 지도교수를 신청",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s29"
+     ]
     },
     {
      "id": "edu-bio-foreign-unknown",
@@ -2730,16 +3052,18 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 요건: 공개된 자료에서 확인되지 않음. 사범대학의 다른 학과 중에는 9~10학점(전공 3학점 포함)을 요구하는 곳이 있음",
+     "text": "외국어 진행 강좌 9학점 이상(전공 3학점 포함)",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 9,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
+      "s29"
      ],
-     "extra": {
-      "app_checkable": false
+     "foreign": {
+      "lang": "any",
+      "min_credits": 9,
+      "major_credits": 3
      }
     },
     {
@@ -3349,14 +3673,40 @@
     "single": 60,
     "parallel": 52,
     "double": 52,
-    "minor": null,
+    "minor": 21,
     "status": "충돌",
     "src": [
      "s21",
      "s25",
      "s24",
      "s17"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     }
+    }
    },
    "status": "충돌",
    "src": [
@@ -3366,6 +3716,31 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-bio-core",
      "type": "major_required",
@@ -3478,7 +3853,8 @@
      "type": "distribution",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
      "min_count": 7,
@@ -3487,7 +3863,8 @@
      "status": "부분",
      "src": [
       "s4",
-      "s5"
+      "s5",
+      "s29"
      ],
      "note": "학과 전공과목 중 기본이수 지정 과목. 분야-과목 대응표를 이번에 못 구함 → 앱은 '확인 필요'.",
      "extra": {
@@ -3499,12 +3876,18 @@
      "type": "major_choose",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "교과교육 3과목 8학점 이상(모두 전공필수): 생명과학교육론, 생명과학 교재연구 및 지도법, 과학논리 및 논술",
+     "text": "교과교육 3과목 8학점 이상: 과학논리 및 논술, 생명과학교육론, 생명과학 교재연구 및 지도법, 생명과학교재론, 탐구학습과 생명과학실험 지도 중 이수",
      "min_count": 3,
      "min_credits": 8,
      "courses": [
+      {
+       "code": "700.401A",
+       "name": "과학논리 및 논술",
+       "credits": 2
+      },
       {
        "code": "M1878.000200",
        "name": "생명과학교육론",
@@ -3516,23 +3899,23 @@
        "credits": 3
       },
       {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
+       "code": "M1878.000300",
+       "name": "생명과학교재론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000500",
+       "name": "탐구학습과 생명과학실험 지도",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s4",
-      "s5"
+      "s29"
      ],
-     "note": "학과 자료에 '교과교육' 표시가 따로 없어 과목 이름으로 묶음. 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-bio-core",
+      "edu-bio-double-core",
       "edu-bio-geold-writing"
      ]
     },
@@ -3796,14 +4179,44 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
+     "text": "복수전공 52학점 이상: 기본이수과목 21학점 이상과 교과교육 8학점 이상 포함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s13",
-      "s14"
+      "s29"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "edu-bio-double-core",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 필수 6학점: 생명과학교육론, 생명과학 교재연구 및 지도법",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1878.000200",
+       "name": "생명과학교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000100",
+       "name": "생명과학 교재연구 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "복수전공 필수",
+     "src": [
+      "s29"
      ]
     },
     {
@@ -3812,15 +4225,36 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 2024년 교과과정 해설에는 21학점, 2024년 전공별 교과목 목록에는 '해당사항 없음'으로 적혀 있음",
+     "text": "부전공 21학점 이상. 교원자격증은 발급되지 않음. 2008년 규정의 기본이수과목 14학점 이상과 교과교육 6학점(생명과학교육론, 생명과학 교재연구 및 지도법)도 이수해야 하는지는 학과에 확인 필요",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 21,
      "courses": [],
-     "status": "충돌",
+     "status": "부분",
      "src": [
-      "s13",
-      "s14"
-     ]
+      "s29",
+      "s30"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-bio-thesis-unknown",
@@ -3829,18 +4263,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 4학년 1학기 초(3월)에 지도교수를 신청해 1년 동안 지도를 받고, 4학년 2학기 말(12월)에 공개 발표. 발표 한 달 전에 중간 보고서를 제출. 조기졸업을 하려면 3학년 2학기 초(9월)에 지도교수를 신청",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s29"
+     ]
     },
     {
      "id": "edu-bio-foreign-unknown",
@@ -3849,16 +4279,18 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 요건: 공개된 자료에서 확인되지 않음. 사범대학의 다른 학과 중에는 9~10학점(전공 3학점 포함)을 요구하는 곳이 있음",
+     "text": "외국어 진행 강좌 9학점 이상(전공 3학점 포함)",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 9,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
+      "s29"
      ],
-     "extra": {
-      "app_checkable": false
+     "foreign": {
+      "lang": "any",
+      "min_credits": 9,
+      "major_credits": 3
      }
     },
     {
@@ -4446,14 +4878,40 @@
     "single": 60,
     "parallel": 52,
     "double": 52,
-    "minor": null,
+    "minor": 21,
     "status": "충돌",
     "src": [
      "s20",
      "s28",
      "s24",
      "s17"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     }
+    }
    },
    "status": "충돌",
    "src": [
@@ -4463,6 +4921,31 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-bio-core",
      "type": "major_required",
@@ -4575,7 +5058,8 @@
      "type": "distribution",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
      "min_count": 7,
@@ -4584,7 +5068,8 @@
      "status": "부분",
      "src": [
       "s4",
-      "s5"
+      "s5",
+      "s29"
      ],
      "note": "학과 전공과목 중 기본이수 지정 과목. 분야-과목 대응표를 이번에 못 구함 → 앱은 '확인 필요'.",
      "extra": {
@@ -4596,12 +5081,18 @@
      "type": "major_choose",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "교과교육 3과목 8학점 이상(모두 전공필수): 생명과학교육론, 생명과학 교재연구 및 지도법, 과학논리 및 논술",
+     "text": "교과교육 3과목 8학점 이상: 과학논리 및 논술, 생명과학교육론, 생명과학 교재연구 및 지도법, 생명과학교재론, 탐구학습과 생명과학실험 지도 중 이수",
      "min_count": 3,
      "min_credits": 8,
      "courses": [
+      {
+       "code": "700.401A",
+       "name": "과학논리 및 논술",
+       "credits": 2
+      },
       {
        "code": "M1878.000200",
        "name": "생명과학교육론",
@@ -4613,23 +5104,23 @@
        "credits": 3
       },
       {
-       "code": "700.401A",
-       "name": "과학논리 및 논술",
-       "credits": 2
+       "code": "M1878.000300",
+       "name": "생명과학교재론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000500",
+       "name": "탐구학습과 생명과학실험 지도",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s4",
-      "s5"
+      "s29"
      ],
-     "note": "학과 자료에 '교과교육' 표시가 따로 없어 과목 이름으로 묶음. 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-bio-core",
+      "edu-bio-double-core",
       "edu-bio-geold-writing"
      ]
     },
@@ -4911,14 +5402,44 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
+     "text": "복수전공 52학점 이상: 기본이수과목 21학점 이상과 교과교육 8학점 이상 포함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s13",
-      "s14"
+      "s29"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "edu-bio-double-core",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 필수 6학점: 생명과학교육론, 생명과학 교재연구 및 지도법",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1878.000200",
+       "name": "생명과학교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1878.000100",
+       "name": "생명과학 교재연구 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "복수전공 필수",
+     "src": [
+      "s29"
      ]
     },
     {
@@ -4927,15 +5448,36 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 2024년 교과과정 해설에는 21학점, 2024년 전공별 교과목 목록에는 '해당사항 없음'으로 적혀 있음",
+     "text": "부전공 21학점 이상. 교원자격증은 발급되지 않음. 2008년 규정의 기본이수과목 14학점 이상과 교과교육 6학점(생명과학교육론, 생명과학 교재연구 및 지도법)도 이수해야 하는지는 학과에 확인 필요",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 21,
      "courses": [],
-     "status": "충돌",
+     "status": "부분",
      "src": [
-      "s13",
-      "s14"
-     ]
+      "s29",
+      "s30"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-bio-thesis-unknown",
@@ -4944,18 +5486,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 4학년 1학기 초(3월)에 지도교수를 신청해 1년 동안 지도를 받고, 4학년 2학기 말(12월)에 공개 발표. 발표 한 달 전에 중간 보고서를 제출. 조기졸업을 하려면 3학년 2학기 초(9월)에 지도교수를 신청",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s29"
+     ]
     },
     {
      "id": "edu-bio-foreign-unknown",
@@ -4964,16 +5502,18 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 요건: 공개된 자료에서 확인되지 않음. 사범대학의 다른 학과 중에는 9~10학점(전공 3학점 포함)을 요구하는 곳이 있음",
+     "text": "외국어 진행 강좌 9학점 이상(전공 3학점 포함)",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 9,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s15"
+      "s29"
      ],
-     "extra": {
-      "app_checkable": false
+     "foreign": {
+      "lang": "any",
+      "min_credits": 9,
+      "major_credits": 3
      }
     },
     {
@@ -5577,10 +6117,8 @@
   }
  ],
  "ask_department": [
-  "부전공 제공 여부(2024 목록 '해당사항 없음')",
-  "졸업논문·졸업시험 여부",
-  "교과교육 지정 과목",
-  "다른 전공 병행 시 52학점·전필 구성",
+  "부전공 때 2008년 규정의 기본이수과목 14학점과 교과교육 6학점도 들어야 하는지",
+  "다른 전공 병행(52학점) 때 전필 구성",
   "2019학번 교양 학점(학과 표 38 vs 해설 39)과 2021~2022학번 교양 학점(학과 표 39 vs 해설 41)"
  ],
  "sources": {
@@ -5745,12 +6283,24 @@
    "accessed": "2026-11-12"
   },
   "s29": {
+   "title": "생물교육과, 교육과정 운영 규정",
+   "url": "https://biologyedu.snu.ac.kr/생물교육과-교육과정-운영-규정/",
+   "locator": "전공이수학점 표, 학사과정 교과목 이수 규정 마), 사), 아), 자), 논문 제출 항목(2020-10-28 개정)",
+   "accessed": "2026-12-23"
+  },
+  "s30": {
+   "title": "생물교육과, 공지('2027학년도 1학기 생물교육과 다전공 선발 안내')",
+   "url": "https://biologyedu.snu.ac.kr/category/board-62-GN-R8t115bH-20210421170820/",
+   "locator": "글 10266의 부전공 칸(2026-09-22)",
+   "accessed": "2026-12-23"
+  },
+  "s31": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s30": {
+  "s32": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

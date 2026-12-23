@@ -791,40 +791,22 @@
      "applies_to": [
       "double"
      ],
-     "text": "식품영양학 복수전공: 39학점(생활과학신입생세미나 제외) + 실적심사",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s9",
-      "s10"
-     ],
-     "note": "복수전공 지정 필수 과목은 공개 자료에 없다. 생활대 안의 다른 학과를 복수전공하면 그 학과 39학점(주전공 48 + 39).",
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s13"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-minor",
@@ -832,39 +814,22 @@
      "applies_to": [
       "minor"
      ],
-     "text": "식품영양학 부전공: 24학점(생활과학신입생세미나 제외)",
-     "min_count": null,
-     "min_credits": 24,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s10"
-     ],
-     "note": "부전공 지정 필수 과목은 공개 자료에 없다.",
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 24학점 이상",
+     "text": "부전공 24학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 24,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s13"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-dietitian",
@@ -1168,7 +1133,7 @@
       "s16",
       "s17",
       "s4",
-      "s34"
+      "s36"
      ],
      "note": "2026학년도 이수규정 책자는 생활대 표에 TEPS 525 기준을 적고 '2025학년도 입학생부터 적용'이라 붙였다. 2025 길잡이·2025 이수규정·식품영양학과 25학번 칸은 452 → 2025학번 영어 기준은 452로 두되 '충돌' 메모. 2026학년도 1학기 기초교양 수강편람 105쪽 표가 생활과학대 2024~2025학번은 New TEPS 452 이하, 2026학번부터 525 이하로 나눈다(2026학년도 이수규정 책자의 '2025학년도 입학생부터 적용'은 표 전체에 붙은 각주). 2025 길잡이·2025 이수규정과 같게 452 로 확인(update162).",
      "extra": {
@@ -1788,40 +1753,22 @@
      "applies_to": [
       "double"
      ],
-     "text": "식품영양학 복수전공: 39학점(생활과학신입생세미나 제외) + 실적심사",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s9",
-      "s10"
-     ],
-     "note": "복수전공 지정 필수 과목은 공개 자료에 없다. 생활대 안의 다른 학과를 복수전공하면 그 학과 39학점(주전공 48 + 39).",
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s18"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-minor",
@@ -1829,39 +1776,22 @@
      "applies_to": [
       "minor"
      ],
-     "text": "식품영양학 부전공: 24학점(생활과학신입생세미나 제외)",
-     "min_count": null,
-     "min_credits": 24,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s10"
-     ],
-     "note": "부전공 지정 필수 과목은 공개 자료에 없다.",
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 24학점 이상",
+     "text": "부전공 24학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 24,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s18"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-dietitian",
@@ -2168,7 +2098,7 @@
       "s16",
       "s17",
       "s4",
-      "s34"
+      "s36"
      ],
      "note": "2026학년도 이수규정 책자는 생활대 표에 TEPS 525 기준을 적고 '2025학년도 입학생부터 적용'이라 붙였다. 2025 길잡이·2025 이수규정·식품영양학과 25학번 칸은 452 → 2025학번 영어 기준은 452로 두되 '충돌' 메모. 2026학년도 1학기 기초교양 수강편람 105쪽 표가 생활과학대 2024~2025학번은 New TEPS 452 이하, 2026학번부터 525 이하로 나눈다(2026학년도 이수규정 책자의 '2025학년도 입학생부터 적용'은 표 전체에 붙은 각주). 2025 길잡이·2025 이수규정과 같게 452 로 확인(update162).",
      "extra": {
@@ -2731,40 +2661,22 @@
      "applies_to": [
       "double"
      ],
-     "text": "식품영양학 복수전공: 39학점(생활과학신입생세미나 제외) + 실적심사",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s9",
-      "s10"
-     ],
-     "note": "복수전공 지정 필수 과목은 공개 자료에 없다. 생활대 안의 다른 학과를 복수전공하면 그 학과 39학점(주전공 48 + 39).",
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s23"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-minor",
@@ -2772,39 +2684,22 @@
      "applies_to": [
       "minor"
      ],
-     "text": "식품영양학 부전공: 24학점(생활과학신입생세미나 제외)",
-     "min_count": null,
-     "min_credits": 24,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s10"
-     ],
-     "note": "부전공 지정 필수 과목은 공개 자료에 없다.",
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 24학점 이상",
+     "text": "부전공 24학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 24,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s23"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-dietitian",
@@ -3229,7 +3124,7 @@
       "s16",
       "s17",
       "s4",
-      "s34"
+      "s36"
      ],
      "note": "2026학년도 이수규정 책자는 생활대 표에 TEPS 525 기준을 적고 '2025학년도 입학생부터 적용'이라 붙였다. 2025 길잡이·2025 이수규정·식품영양학과 25학번 칸은 452 → 2025학번 영어 기준은 452로 두되 '충돌' 메모. 2026학년도 1학기 기초교양 수강편람 105쪽 표가 생활과학대 2024~2025학번은 New TEPS 452 이하, 2026학번부터 525 이하로 나눈다(2026학년도 이수규정 책자의 '2025학년도 입학생부터 적용'은 표 전체에 붙은 각주). 2025 길잡이·2025 이수규정과 같게 452 로 확인(update162).",
      "extra": {
@@ -3711,40 +3606,22 @@
      "applies_to": [
       "double"
      ],
-     "text": "식품영양학 복수전공: 39학점(생활과학신입생세미나 제외) + 실적심사",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s9",
-      "s10"
-     ],
-     "note": "복수전공 지정 필수 과목은 공개 자료에 없다. 생활대 안의 다른 학과를 복수전공하면 그 학과 39학점(주전공 48 + 39).",
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s27"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-minor",
@@ -3752,39 +3629,22 @@
      "applies_to": [
       "minor"
      ],
-     "text": "식품영양학 부전공: 24학점(생활과학신입생세미나 제외)",
-     "min_count": null,
-     "min_credits": 24,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s10"
-     ],
-     "note": "부전공 지정 필수 과목은 공개 자료에 없다.",
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 24학점 이상",
+     "text": "부전공 24학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 24,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s27"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-dietitian",
@@ -4677,40 +4537,22 @@
      "applies_to": [
       "double"
      ],
-     "text": "식품영양학 복수전공: 39학점(생활과학신입생세미나 제외) + 실적심사",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s9",
-      "s10"
-     ],
-     "note": "복수전공 지정 필수 과목은 공개 자료에 없다. 생활대 안의 다른 학과를 복수전공하면 그 학과 39학점(주전공 48 + 39).",
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s32"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-minor",
@@ -4718,39 +4560,22 @@
      "applies_to": [
       "minor"
      ],
-     "text": "식품영양학 부전공: 24학점(생활과학신입생세미나 제외)",
-     "min_count": null,
-     "min_credits": 24,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s5",
-      "s10"
-     ],
-     "note": "부전공 지정 필수 과목은 공개 자료에 없다.",
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 24학점 이상",
+     "text": "부전공 24학점 이상(생활과학신입생세미나 제외)",
      "min_count": null,
      "min_credits": 24,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s4",
-      "s32"
+      "s34",
+      "s35"
      ],
-     "sum": {
-      "of": "major"
-     },
      "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2174.001600"
+      ]
+     }
     },
     {
      "id": "fn-dietitian",
@@ -5262,6 +5087,18 @@
    "accessed": "2026-11-12"
   },
   "s34": {
+   "title": "식품영양학과, 졸업 이수 학점",
+   "url": "https://foodnutrition.snu.ac.kr/졸업-이수-학점/",
+   "locator": "학점 표의 ** 주석",
+   "accessed": "2026-12-23"
+  },
+  "s35": {
+   "title": "식품영양학과, 전공 이수 규정",
+   "url": "https://foodnutrition.snu.ac.kr/전공-이수-규정/",
+   "locator": "복수, 부전공자 줄",
+   "accessed": "2026-12-23"
+  },
+  "s36": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

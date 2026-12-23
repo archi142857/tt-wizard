@@ -129,9 +129,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 홈페이지에는 필수 4과목 포함으로, 2024년 전공별 교과목 목록에는 '부전공 이수규정 해당사항 없음'으로 적혀 있음",
+     "text": "부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상",
      "min_count": 4,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "100.100",
@@ -154,37 +154,32 @@
        "credits": 3
       }
      ],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s1",
-      "s6"
+      "s20"
      ],
-     "name": "부전공 필수"
+     "name": "부전공 필수",
+     "auto": "whole"
     },
     {
-     "id": "minor-total",
+     "id": "kor-minor-core-total",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s20"
      ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
      "sum": {
       "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "kor-thesis",
@@ -194,15 +189,14 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출과 승인(지도교수 상담 3월과 9월, 계획서 4월과 10월 말, 초고와 발표 6월과 12월 중순, 최종본 6월과 12월 말). '고전번역 세미나 1' 학술 번역 프로젝트로 대신할 수 있음",
+     "text": "졸업논문: 3월과 9월에 지도교수 면담, 4월 말과 10월 말에 요약문 제출, 6월 초와 12월 초에 발표회, 6월 말과 12월 말에 최종본 제출. 졸업하는 학기에 발표하는 것이 원칙. 고전문헌번역연습 1의 역주 과제로 대체할 수 있음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "고전번역 세미나 1 의 과목 번호는 못 찾음(연계전공 고전문헌학 과목으로 보임)."
+      "s20"
+     ]
     },
     {
      "id": "kor-fieldtrip",
@@ -213,15 +207,14 @@
       "double",
       "minor"
      ],
-     "text": "학술답사 참여 필수(봄학기, 4월 말~5월 초)",
+     "text": "학술답사: 1회 이상 참여. 매년 1학기(4월 말~5월 초)에 진행",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "필요 횟수는 페이지에 없음. 2026 답사 공지에는 졸업요건 언급 없음."
+      "s20"
+     ]
     },
     {
      "id": "kor-double-extra",
@@ -229,61 +222,33 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공(타 단과대학 포함): 39학점(필수 4과목 포함), 외국어 진행 서울대 과목 3개, 비영어권 외국어 1과목 C- 이상, 고전 읽기 1 또는 2, 졸업논문, 학술답사는 단일전공과 같음",
-     "min_count": 4,
-     "min_credits": 39,
-     "courses": [
-      {
-       "code": "100.100",
-       "name": "한국어연구입문",
-       "credits": 3
-      },
-      {
-       "code": "101.221",
-       "name": "한국고전문학사",
-       "credits": 3
-      },
-      {
-       "code": "101.222",
-       "name": "한국현대문학사",
-       "credits": 3
-      },
-      {
-       "code": "101.301A",
-       "name": "한국어의 역사",
-       "credits": 3
-      }
-     ],
-     "status": "부분",
-     "src": [
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 4과목 12학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s20"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
+    },
+    {
+     "id": "kor-double-other",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공의 그 밖의 요건: 복수전공 과목의 평점평균 2.0 이상, 외국어 진행 강좌 3과목, 제2외국어 1과목(C- 이상), 소그룹 고전원전읽기 1 또는 2",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "kor-elective-credit",
@@ -576,7 +541,8 @@
       "s8",
       "s9"
      ],
-     "note": "의무사항 표는 '삶과 인문학 또는 삶과 인문학 세미나'. 2025학번 인문계열·전공예약생은 해당으로 읽음. 학부대학 광역에서 들어온 학생에게 적용되는지 미확인."
+     "note": "의무사항 표는 '삶과 인문학 또는 삶과 인문학 세미나'. 2025학번 인문계열·전공예약생은 해당으로 읽음. 학부대학 광역에서 들어온 학생에게 적용되는지 미확인.",
+     "credit": "general"
     },
     {
      "id": "hum-ge25-2ndlang",
@@ -878,9 +844,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 홈페이지에는 필수 4과목 포함으로, 2024년 전공별 교과목 목록에는 '부전공 이수규정 해당사항 없음'으로 적혀 있음",
+     "text": "부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상",
      "min_count": 4,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "100.100",
@@ -903,37 +869,32 @@
        "credits": 3
       }
      ],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s1",
-      "s6"
+      "s20"
      ],
-     "name": "부전공 필수"
+     "name": "부전공 필수",
+     "auto": "whole"
     },
     {
-     "id": "minor-total",
+     "id": "kor-minor-core-total",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s20"
      ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
      "sum": {
       "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "kor-thesis",
@@ -943,15 +904,14 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출과 승인(지도교수 상담 3월과 9월, 계획서 4월과 10월 말, 초고와 발표 6월과 12월 중순, 최종본 6월과 12월 말). '고전번역 세미나 1' 학술 번역 프로젝트로 대신할 수 있음",
+     "text": "졸업논문: 3월과 9월에 지도교수 면담, 4월 말과 10월 말에 요약문 제출, 6월 초와 12월 초에 발표회, 6월 말과 12월 말에 최종본 제출. 졸업하는 학기에 발표하는 것이 원칙. 고전문헌번역연습 1의 역주 과제로 대체할 수 있음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "고전번역 세미나 1 의 과목 번호는 못 찾음(연계전공 고전문헌학 과목으로 보임)."
+      "s20"
+     ]
     },
     {
      "id": "kor-fieldtrip",
@@ -962,15 +922,14 @@
       "double",
       "minor"
      ],
-     "text": "학술답사 참여 필수(봄학기, 4월 말~5월 초)",
+     "text": "학술답사: 1회 이상 참여. 매년 1학기(4월 말~5월 초)에 진행",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "필요 횟수는 페이지에 없음. 2026 답사 공지에는 졸업요건 언급 없음."
+      "s20"
+     ]
     },
     {
      "id": "kor-double-extra",
@@ -978,61 +937,33 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공(타 단과대학 포함): 39학점(필수 4과목 포함), 외국어 진행 서울대 과목 3개, 비영어권 외국어 1과목 C- 이상, 고전 읽기 1 또는 2, 졸업논문, 학술답사는 단일전공과 같음",
-     "min_count": 4,
-     "min_credits": 39,
-     "courses": [
-      {
-       "code": "100.100",
-       "name": "한국어연구입문",
-       "credits": 3
-      },
-      {
-       "code": "101.221",
-       "name": "한국고전문학사",
-       "credits": 3
-      },
-      {
-       "code": "101.222",
-       "name": "한국현대문학사",
-       "credits": 3
-      },
-      {
-       "code": "101.301A",
-       "name": "한국어의 역사",
-       "credits": 3
-      }
-     ],
-     "status": "부분",
-     "src": [
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 4과목 12학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s20"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
+    },
+    {
+     "id": "kor-double-other",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공의 그 밖의 요건: 복수전공 과목의 평점평균 2.0 이상, 외국어 진행 강좌 3과목, 제2외국어 1과목(C- 이상), 소그룹 고전원전읽기 1 또는 2",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "kor-elective-credit",
@@ -1328,7 +1259,7 @@
      "src": [
       "s8",
       "s9",
-      "s20"
+      "s21"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -1675,7 +1606,8 @@
       "s8",
       "s9"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -1813,9 +1745,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 홈페이지에는 필수 4과목 포함으로, 2024년 전공별 교과목 목록에는 '부전공 이수규정 해당사항 없음'으로 적혀 있음",
+     "text": "부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상",
      "min_count": 4,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "100.100",
@@ -1838,37 +1770,32 @@
        "credits": 3
       }
      ],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s1",
-      "s6"
+      "s20"
      ],
-     "name": "부전공 필수"
+     "name": "부전공 필수",
+     "auto": "whole"
     },
     {
-     "id": "minor-total",
+     "id": "kor-minor-core-total",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s20"
      ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
      "sum": {
       "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "kor-thesis",
@@ -1878,15 +1805,14 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출과 승인(지도교수 상담 3월과 9월, 계획서 4월과 10월 말, 초고와 발표 6월과 12월 중순, 최종본 6월과 12월 말). '고전번역 세미나 1' 학술 번역 프로젝트로 대신할 수 있음",
+     "text": "졸업논문: 3월과 9월에 지도교수 면담, 4월 말과 10월 말에 요약문 제출, 6월 초와 12월 초에 발표회, 6월 말과 12월 말에 최종본 제출. 졸업하는 학기에 발표하는 것이 원칙. 고전문헌번역연습 1의 역주 과제로 대체할 수 있음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "고전번역 세미나 1 의 과목 번호는 못 찾음(연계전공 고전문헌학 과목으로 보임)."
+      "s20"
+     ]
     },
     {
      "id": "kor-fieldtrip",
@@ -1897,15 +1823,14 @@
       "double",
       "minor"
      ],
-     "text": "학술답사 참여 필수(봄학기, 4월 말~5월 초)",
+     "text": "학술답사: 1회 이상 참여. 매년 1학기(4월 말~5월 초)에 진행",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "필요 횟수는 페이지에 없음. 2026 답사 공지에는 졸업요건 언급 없음."
+      "s20"
+     ]
     },
     {
      "id": "kor-double-extra",
@@ -1913,61 +1838,33 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공(타 단과대학 포함): 39학점(필수 4과목 포함), 외국어 진행 서울대 과목 3개, 비영어권 외국어 1과목 C- 이상, 고전 읽기 1 또는 2, 졸업논문, 학술답사는 단일전공과 같음",
-     "min_count": 4,
-     "min_credits": 39,
-     "courses": [
-      {
-       "code": "100.100",
-       "name": "한국어연구입문",
-       "credits": 3
-      },
-      {
-       "code": "101.221",
-       "name": "한국고전문학사",
-       "credits": 3
-      },
-      {
-       "code": "101.222",
-       "name": "한국현대문학사",
-       "credits": 3
-      },
-      {
-       "code": "101.301A",
-       "name": "한국어의 역사",
-       "credits": 3
-      }
-     ],
-     "status": "부분",
-     "src": [
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 4과목 12학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s20"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
+    },
+    {
+     "id": "kor-double-other",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공의 그 밖의 요건: 복수전공 과목의 평점평균 2.0 이상, 외국어 진행 강좌 3과목, 제2외국어 1과목(C- 이상), 소그룹 고전원전읽기 1 또는 2",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "kor-elective-credit",
@@ -2263,7 +2160,7 @@
      "src": [
       "s8",
       "s9",
-      "s20"
+      "s21"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2610,7 +2507,8 @@
       "s8",
       "s9"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -2748,9 +2646,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점. 학과 홈페이지에는 필수 4과목 포함으로, 2024년 전공별 교과목 목록에는 '부전공 이수규정 해당사항 없음'으로 적혀 있음",
+     "text": "부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상",
      "min_count": 4,
-     "min_credits": 21,
+     "min_credits": null,
      "courses": [
       {
        "code": "100.100",
@@ -2773,37 +2671,32 @@
        "credits": 3
       }
      ],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s1",
-      "s6"
+      "s20"
      ],
-     "name": "부전공 필수"
+     "name": "부전공 필수",
+     "auto": "whole"
     },
     {
-     "id": "minor-total",
+     "id": "kor-minor-core-total",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s20"
      ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
      "sum": {
       "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "kor-thesis",
@@ -2813,15 +2706,14 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출과 승인(지도교수 상담 3월과 9월, 계획서 4월과 10월 말, 초고와 발표 6월과 12월 중순, 최종본 6월과 12월 말). '고전번역 세미나 1' 학술 번역 프로젝트로 대신할 수 있음",
+     "text": "졸업논문: 3월과 9월에 지도교수 면담, 4월 말과 10월 말에 요약문 제출, 6월 초와 12월 초에 발표회, 6월 말과 12월 말에 최종본 제출. 졸업하는 학기에 발표하는 것이 원칙. 고전문헌번역연습 1의 역주 과제로 대체할 수 있음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "고전번역 세미나 1 의 과목 번호는 못 찾음(연계전공 고전문헌학 과목으로 보임)."
+      "s20"
+     ]
     },
     {
      "id": "kor-fieldtrip",
@@ -2832,15 +2724,14 @@
       "double",
       "minor"
      ],
-     "text": "학술답사 참여 필수(봄학기, 4월 말~5월 초)",
+     "text": "학술답사: 1회 이상 참여. 매년 1학기(4월 말~5월 초)에 진행",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "필요 횟수는 페이지에 없음. 2026 답사 공지에는 졸업요건 언급 없음."
+      "s20"
+     ]
     },
     {
      "id": "kor-double-extra",
@@ -2848,61 +2739,33 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공(타 단과대학 포함): 39학점(필수 4과목 포함), 외국어 진행 서울대 과목 3개, 비영어권 외국어 1과목 C- 이상, 고전 읽기 1 또는 2, 졸업논문, 학술답사는 단일전공과 같음",
-     "min_count": 4,
-     "min_credits": 39,
-     "courses": [
-      {
-       "code": "100.100",
-       "name": "한국어연구입문",
-       "credits": 3
-      },
-      {
-       "code": "101.221",
-       "name": "한국고전문학사",
-       "credits": 3
-      },
-      {
-       "code": "101.222",
-       "name": "한국현대문학사",
-       "credits": 3
-      },
-      {
-       "code": "101.301A",
-       "name": "한국어의 역사",
-       "credits": 3
-      }
-     ],
-     "status": "부분",
-     "src": [
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 4과목 12학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s20"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
+    },
+    {
+     "id": "kor-double-other",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공의 그 밖의 요건: 복수전공 과목의 평점평균 2.0 이상, 외국어 진행 강좌 3과목, 제2외국어 1과목(C- 이상), 소그룹 고전원전읽기 1 또는 2",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "kor-elective-credit",
@@ -3198,7 +3061,7 @@
      "src": [
       "s8",
       "s9",
-      "s20"
+      "s21"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3545,7 +3408,8 @@
       "s8",
       "s9"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -3576,10 +3440,6 @@
  ],
  "change_points": [],
  "ask_department": [
-  "부전공 필수 4과목(학과 국문판) ↔ 2022·2024 목록 '해당사항 없음' 중 어느 쪽인지",
-  "2025학번 부전공에도 필수 4과목이 걸리는지(학과 페이지 ↔ 2024 목록)",
-  "학술답사 필요 횟수(주전공·복수·부전공)",
-  "졸업논문 대체 '고전번역 세미나 1'의 정확한 과목",
   "학과 졸업요건 한국어판이 2025학번에 그대로 적용되는지(영문판은 2023-12 수정)"
  ],
  "sources": {
@@ -3698,6 +3558,12 @@
    "repo": "data/history/"
   },
   "s20": {
+   "title": "국어국문학과 졸업요건(국문판, 수정 2026-02-19)",
+   "url": "https://korean.snu.ac.kr/졸업요건/",
+   "locator": "주전공 학생, 복수전공 학생, 부전공 학생 항목",
+   "accessed": "2026-12-23"
+  },
+  "s21": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

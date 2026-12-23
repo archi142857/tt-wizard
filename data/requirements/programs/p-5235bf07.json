@@ -122,8 +122,8 @@
      "status": "확인",
      "src": [
       "s1",
-      "s21",
-      "s22"
+      "s22",
+      "s23"
      ],
      "note": "입학 시 TEPS 900점(New TEPS 525점) 이하인 학생은 영어 1과목 필수. TEPS 점수는 앱이 모르므로 '확인 필요'로 둔다.",
      "extra": {
@@ -382,7 +382,7 @@
       "parallel",
       "double"
      ],
-     "text": "학부 공통 전공선택 가군(사상·역사·기초) 6학점 이상",
+     "text": "학부 공통 전공선택 가군(사상, 역사, 기초) 6학점 이상",
      "min_count": null,
      "min_credits": 6,
      "courses": [
@@ -515,15 +515,25 @@
        "code": "216B.428",
        "name": "동아시아국제정치사상론",
        "credits": 3
+      },
+      {
+       "code": "M1319.001400",
+       "name": "국제관계사 1",
+       "credits": 3
+      },
+      {
+       "code": "M1319.001500",
+       "name": "국제관계사 2",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s4",
       "s3",
-      "s7"
-     ],
-     "note": "정치학전공 6학점은 누리집과 2024 목록이 같다. 가군 과목 목록은 2024 이수표준형태에서 옮김(누리집 교과과정 탭엔 전선 목록이 안 보임) → 목록 자체는 '부분'."
+      "s7",
+      "s21"
+     ]
     },
     {
      "id": "psir-ps-na",
@@ -533,7 +543,7 @@
       "parallel",
       "double"
      ],
-     "text": "학부 공통 전공선택 나군(각국 정치 및 외교정책·지역연구) 6학점 이상",
+     "text": "학부 공통 전공선택 나군(각국 정치 및 외교정책, 지역연구) 6학점 이상",
      "min_count": null,
      "min_credits": 6,
      "courses": [
@@ -646,15 +656,30 @@
        "code": "M1321.002000",
        "name": "한일관계론",
        "credits": 3
+      },
+      {
+       "code": "M3715.000100",
+       "name": "유럽 포퓰리즘",
+       "credits": 3
+      },
+      {
+       "code": "2021.301",
+       "name": "유럽지역학입문1",
+       "credits": 3
+      },
+      {
+       "code": "2021.401",
+       "name": "유럽지역통합이론",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s4",
       "s3",
-      "s7"
-     ],
-     "note": "정치학전공 6학점은 누리집과 2024 목록이 같다. 연계전공 유럽지역학 개설 전공교과목도 나군으로 인정(2024 목록·누리집). 목록은 2024 이수표준형태."
+      "s7",
+      "s21"
+     ]
     },
     {
      "id": "psir-ps-da",
@@ -664,7 +689,7 @@
       "parallel",
       "double"
      ],
-     "text": "별도 전공선택 다군(세부전공) 중 소속 전공(정치학전공) 개설 과목 6학점 이상",
+     "text": "전공선택 다군(세부전공) 중 정치학전공 개설 과목 6학점 이상",
      "min_count": null,
      "min_credits": 6,
      "courses": [
@@ -762,15 +787,20 @@
        "code": "M1320.001700",
        "name": "헌법",
        "credits": 3
+      },
+      {
+       "code": "216A.413",
+       "name": "국가론",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s4",
       "s3",
-      "s7"
-     ],
-     "note": "정치학전공 6학점은 누리집과 2024 목록이 같다. 다군 가운데 정치학전공 개설분만 셈(216A.·M1320. 번호). 목록은 2024 이수표준형태."
+      "s7",
+      "s21"
+     ]
     },
     {
      "id": "psir-ps-single",
@@ -797,284 +827,43 @@
      "auto": "shape"
     },
     {
+     "id": "psir-ps-recog",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "다른 학과의 전공선택 인정 과목: 6학점까지 인정되고, 학부 개설 전공을 39학점 이상 이수하면 9학점까지 인정. 가군, 나군, 다군에는 포함되지 않으며, 다른 학과의 전공과 중복해 인정되지 않음. 앱은 이 과목들을 세지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s21"
+     ]
+    },
+    {
      "id": "psir-ps-parallel",
      "type": "major_elective",
      "applies_to": [
       "parallel"
      ],
-     "text": "다른 전공 병행 주전공: 전공 39학점(필수 9학점 + 가군, 나군, 다군을 포함한 전공선택)",
+     "text": "다른 전공 병행: 전공 39학점 이상(전공필수 9학점과 가군, 나군, 다군 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
       "s8",
       "s4",
-      "s3"
+      "s3",
+      "s21"
      ],
-     "note": "39학점은 해설 표 1. 타과 인정 한도가 자료마다 다름: 누리집 '학부 내규 전공선택 인정교과목은 전공학점 이내 6학점', '타과 전공인정 교과목은 정치외교학부 개설 전공교과목 39학점 이내 이수 시 6학점, 39학점 이상 이수 시 9학점(분야분류 불산입)' / 2024 목록 '타학과 개설 전공인정교과목은 정치외교학부 개설 전공 39학점 이상 이수한 경우 인정', '학부 내규 상 전공선택 인정교과목은 단일전공 이수자에 한해 9학점까지'.",
-     "extra": {
-      "recognized_courses": [
-       {
-        "code": "M3544.002200",
-        "name": "20세기 한국사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3544.000300",
-        "name": "한국근대사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3544.001000",
-        "name": "한국독립운동사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3544.001200",
-        "name": "한국현대사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3545.000500",
-        "name": "일본근현대사1",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3545.001000",
-        "name": "중국근대사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.000200",
-        "name": "미국사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001300",
-        "name": "영국사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.000900",
-        "name": "서양근대사2: 긴 19세기의 역사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001200",
-        "name": "독일사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.000300",
-        "name": "프랑스사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001000",
-        "name": "20세기 전반의 역사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001100",
-        "name": "20세기 후반의 역사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001400",
-        "name": "러시아사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "1003.232",
-        "name": "이슬람 문명의 기원과 전개",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "1003.321",
-        "name": "아시아문명교류사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M2751.000500",
-        "name": "동남아시아의 국가와 사회",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "205.245A",
-        "name": "정치사회학",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "205.344A",
-        "name": "민족사회학과 북한연구",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "205.345A",
-        "name": "일본과 동아시아",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M1304.001300",
-        "name": "동아시아 사회",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "206.320",
-        "name": "문화와 권력",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "M1307.000700",
-        "name": "전지구화와 문화변동",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "208.407A",
-        "name": "공간정치와 지정학",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "M1310.000400",
-        "name": "북한지역연구특강",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "211.311",
-        "name": "정치커뮤니케이션",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.203",
-        "name": "경제사",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.214",
-        "name": "경제수학",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.314",
-        "name": "한국경제사",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.341",
-        "name": "국제경제사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "212.412",
-        "name": "한국경제론",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.472",
-        "name": "이행기 경제와 경제체제론",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "M1314.000200",
-        "name": "북한경제론",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "3341.201",
-        "name": "해석개론 1",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "3341.202",
-        "name": "해석개론 2",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "300.203A",
-        "name": "선형대수학 1",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "300.206A",
-        "name": "선형대수학 2",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "326.311",
-        "name": "수리통계 1",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "326.312",
-        "name": "수리통계 2",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "326.313",
-        "name": "회귀분석 및 실습",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "326.411",
-        "name": "베이즈통계 및 실습",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "2021.301",
-        "name": "유럽지역학입문 1",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "2021.401",
-        "name": "유럽지역통합이론",
-        "credits": null,
-        "credits_from": null
-       }
-      ]
-     }
+     "sum": {
+      "of": "major"
+     },
+     "name": "전공 학점"
     },
     {
      "id": "psir-ps-double",
@@ -1166,7 +955,7 @@
      "note": "학부 공개 페이지(졸업/이수규정·심화전공·학사안내)에 졸업논문 언급이 없다."
     }
    ],
-   "note": "1차 요건 그대로. 2026학번도 같다고 본다: 학부 누리집 이수규정·다전공 페이지에 학번 구분이 없고 경과조치는 '2018학년도 입학자부터'. 편람에서 공통 전필 2과목과 정치학연습은 2021-1~2026-2 내내 전필."
+   "note": "학부 홈페이지의 이수규정은 2018학년도 입학자부터라 2026학번까지 같다. 가군, 나군, 다군의 최소 학점은 이 규정의 6학점이다(update230)."
   },
   {
    "entry_years": [
@@ -1297,7 +1086,7 @@
       "parallel",
       "double"
      ],
-     "text": "학부 공통 전공선택 가군(사상·역사·기초) 6학점 이상",
+     "text": "학부 공통 전공선택 가군(사상, 역사, 기초) 6학점 이상",
      "min_count": null,
      "min_credits": 6,
      "courses": [
@@ -1430,15 +1219,25 @@
        "code": "216B.428",
        "name": "동아시아국제정치사상론",
        "credits": 3
+      },
+      {
+       "code": "M1319.001400",
+       "name": "국제관계사 1",
+       "credits": 3
+      },
+      {
+       "code": "M1319.001500",
+       "name": "국제관계사 2",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s4",
       "s3",
-      "s7"
-     ],
-     "note": "정치학전공 6학점은 누리집과 2024 목록이 같다. 가군 과목 목록은 2024 이수표준형태에서 옮김(누리집 교과과정 탭엔 전선 목록이 안 보임) → 목록 자체는 '부분'."
+      "s7",
+      "s21"
+     ]
     },
     {
      "id": "psir-ps-na",
@@ -1448,7 +1247,7 @@
       "parallel",
       "double"
      ],
-     "text": "학부 공통 전공선택 나군(각국 정치 및 외교정책·지역연구) 6학점 이상",
+     "text": "학부 공통 전공선택 나군(각국 정치 및 외교정책, 지역연구) 6학점 이상",
      "min_count": null,
      "min_credits": 6,
      "courses": [
@@ -1561,15 +1360,30 @@
        "code": "M1321.002000",
        "name": "한일관계론",
        "credits": 3
+      },
+      {
+       "code": "M3715.000100",
+       "name": "유럽 포퓰리즘",
+       "credits": 3
+      },
+      {
+       "code": "2021.301",
+       "name": "유럽지역학입문1",
+       "credits": 3
+      },
+      {
+       "code": "2021.401",
+       "name": "유럽지역통합이론",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s4",
       "s3",
-      "s7"
-     ],
-     "note": "정치학전공 6학점은 누리집과 2024 목록이 같다. 연계전공 유럽지역학 개설 전공교과목도 나군으로 인정(2024 목록·누리집). 목록은 2024 이수표준형태."
+      "s7",
+      "s21"
+     ]
     },
     {
      "id": "psir-ps-da",
@@ -1579,7 +1393,7 @@
       "parallel",
       "double"
      ],
-     "text": "별도 전공선택 다군(세부전공) 중 소속 전공(정치학전공) 개설 과목 6학점 이상",
+     "text": "전공선택 다군(세부전공) 중 정치학전공 개설 과목 6학점 이상",
      "min_count": null,
      "min_credits": 6,
      "courses": [
@@ -1677,15 +1491,20 @@
        "code": "M1320.001700",
        "name": "헌법",
        "credits": 3
+      },
+      {
+       "code": "216A.413",
+       "name": "국가론",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s4",
       "s3",
-      "s7"
-     ],
-     "note": "정치학전공 6학점은 누리집과 2024 목록이 같다. 다군 가운데 정치학전공 개설분만 셈(216A.·M1320. 번호). 목록은 2024 이수표준형태."
+      "s7",
+      "s21"
+     ]
     },
     {
      "id": "psir-ps-single",
@@ -1712,284 +1531,21 @@
      "auto": "shape"
     },
     {
-     "id": "psir-ps-parallel",
-     "type": "major_elective",
+     "id": "psir-ps-recog",
+     "type": "rule",
      "applies_to": [
-      "parallel"
+      "single",
+      "parallel",
+      "double"
      ],
-     "text": "다른 전공 병행 주전공: 전공 39학점(필수 9학점 + 가군, 나군, 다군을 포함한 전공선택)",
+     "text": "다른 학과의 전공선택 인정 과목: 6학점까지 인정되고, 학부 개설 전공을 39학점 이상 이수하면 9학점까지 인정. 가군, 나군, 다군에는 포함되지 않으며, 다른 학과의 전공과 중복해 인정되지 않음. 앱은 이 과목들을 세지 않음",
      "min_count": null,
-     "min_credits": 39,
+     "min_credits": null,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s8",
-      "s4",
-      "s3"
-     ],
-     "note": "39학점은 해설 표 1. 타과 인정 한도가 자료마다 다름: 누리집 '학부 내규 전공선택 인정교과목은 전공학점 이내 6학점', '타과 전공인정 교과목은 정치외교학부 개설 전공교과목 39학점 이내 이수 시 6학점, 39학점 이상 이수 시 9학점(분야분류 불산입)' / 2024 목록 '타학과 개설 전공인정교과목은 정치외교학부 개설 전공 39학점 이상 이수한 경우 인정', '학부 내규 상 전공선택 인정교과목은 단일전공 이수자에 한해 9학점까지'.",
-     "extra": {
-      "recognized_courses": [
-       {
-        "code": "M3544.002200",
-        "name": "20세기 한국사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3544.000300",
-        "name": "한국근대사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3544.001000",
-        "name": "한국독립운동사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3544.001200",
-        "name": "한국현대사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3545.000500",
-        "name": "일본근현대사1",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3545.001000",
-        "name": "중국근대사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.000200",
-        "name": "미국사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001300",
-        "name": "영국사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.000900",
-        "name": "서양근대사2: 긴 19세기의 역사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001200",
-        "name": "독일사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.000300",
-        "name": "프랑스사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001000",
-        "name": "20세기 전반의 역사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001100",
-        "name": "20세기 후반의 역사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M3546.001400",
-        "name": "러시아사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "1003.232",
-        "name": "이슬람 문명의 기원과 전개",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "1003.321",
-        "name": "아시아문명교류사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M2751.000500",
-        "name": "동남아시아의 국가와 사회",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "205.245A",
-        "name": "정치사회학",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "205.344A",
-        "name": "민족사회학과 북한연구",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "205.345A",
-        "name": "일본과 동아시아",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "M1304.001300",
-        "name": "동아시아 사회",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "206.320",
-        "name": "문화와 권력",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "M1307.000700",
-        "name": "전지구화와 문화변동",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "208.407A",
-        "name": "공간정치와 지정학",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "M1310.000400",
-        "name": "북한지역연구특강",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "211.311",
-        "name": "정치커뮤니케이션",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.203",
-        "name": "경제사",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.214",
-        "name": "경제수학",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.314",
-        "name": "한국경제사",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.341",
-        "name": "국제경제사",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "212.412",
-        "name": "한국경제론",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "212.472",
-        "name": "이행기 경제와 경제체제론",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "M1314.000200",
-        "name": "북한경제론",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "3341.201",
-        "name": "해석개론 1",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "3341.202",
-        "name": "해석개론 2",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "300.203A",
-        "name": "선형대수학 1",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "300.206A",
-        "name": "선형대수학 2",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "326.311",
-        "name": "수리통계 1",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "326.312",
-        "name": "수리통계 2",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "326.313",
-        "name": "회귀분석 및 실습",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "326.411",
-        "name": "베이즈통계 및 실습",
-        "credits": 3,
-        "credits_from": "2024 교과목 목록"
-       },
-       {
-        "code": "2021.301",
-        "name": "유럽지역학입문 1",
-        "credits": null,
-        "credits_from": null
-       },
-       {
-        "code": "2021.401",
-        "name": "유럽지역통합이론",
-        "credits": null,
-        "credits_from": null
-       }
-      ]
-     }
+      "s21"
+     ]
     },
     {
      "id": "psir-ps-double",
@@ -2132,10 +1688,7 @@
   "전공선택 인정교과목(타과) 표의 '2024년 7월 개정'이 수강 시기 기준인지 학번 기준인지(2019~2023학번이 개정 전 표의 과목을 들었을 때 인정되는지).",
   "가·나·다군 소속이 교과과정 판마다 다를 때(예: 216A.413 국가론은 2022 목록 다군, 2024 목록에 없음) 옛 학번은 어느 판의 군을 쓰는지.",
   "2026-1 학기에 복수·연합전공을 시작한(2025년 말~2026년 초 선발) 학생이 '시행 전 이수 중'으로 종전 겹쳐 인정(9+3학점)을 고를 수 있는지.",
-  "가·나군·다군 최소 학점: 누리집은 두 전공 모두 '각 6학점', 2024 전공별 교과목 목록은 '정치학전공 6 / 외교학전공 9' — 2025학번 외교학전공은 어느 쪽인가?",
-  "학부 내규 전공선택 인정교과목·타과 인정 한도: 누리집 '전공학점 이내 6학점, 타과는 39학점 이내 6·이상 9', 2024 목록 '단일전공 이수자에 한해 9학점', 심화전공 페이지 '타학과 9학점', 복수전공 '6학점' — 병행 주전공(39학점)은 몇 학점까지인가?",
   "2024 이수표준형태에 없는 새 과목(정치외교학방법론 1·2·3 M1319.001700~, 현대민주주의이론 등)의 가·나·다군 소속.",
-  "사회과학 고전강독 1·2(편람 '일선')가 가군 전공학점으로 바로 들어가는지, 교과구분 변경이 필요한지.",
   "졸업논문·졸업시험 요건이 있는지(공개 페이지에서 못 찾음).",
   "타과 전공인정 교과목 표: 누리집 표(옛 번호, 사회복지정책·거시경제이론·게임이론 및 응용 등 포함)와 2024 목록 표가 다르다 — 지금 쓰는 표는?"
  ],
@@ -2261,12 +1814,18 @@
    "accessed": "2026-11-12"
   },
   "s21": {
+   "title": "정치외교학부, 졸업/이수규정(교양/전공이수규정)",
+   "url": "https://psir.snu.ac.kr/view/undergraduate/liberal-arts",
+   "locator": "전공 이수규정, 전공선택 가군, 나군, 다군 표, 전공선택 인정교과목",
+   "accessed": "2026-12-23"
+  },
+  "s22": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s22": {
+  "s23": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

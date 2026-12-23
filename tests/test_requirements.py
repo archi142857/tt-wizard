@@ -299,6 +299,22 @@ def test_major_course_rule(tmp_path):
 
 
 @node
+def test_accepted_common_courses_are_major(tmp_path):
+    """공과대학 공통 과목(400, M2177)을 모두 전공선택으로 인정하는 에너지자원공학과는 여는 학과와 교과구분이 달라도 전공 학점으로 센다(update230).
+    그 규정을 확인하지 못한 과정은 전처럼 요건 목록에 있는 과목만"""
+    c = lambda code, name, cls="전선", dept="공과대학", credits=3: {"code": code, "name": name, "cls": cls, "dept": dept, "credits": credits}
+    common = [c("400.310", "공학기술과사회"), c("M2177.008400", "창업현장실습 1", "일선"), c("400.018", "창의공학설계", dept="전기·정보공학부")]
+    other = [c("400.310", "공학기술과사회", "교양"), c("406.302", "다른 학과 전선", dept="산업공학과")]
+    pids = [("p-5754ebe4", 2026), ("p-5754ebe4", 2019), ("p-825e63cf", 2026)]
+    got = _run(tmp_path, [{"kind": "major", "program": pid, "entryYear": year, "courses": common + other} for pid, year in pids])
+    assert got == [[True, True, True, False, False], [True, True, True, False, False], [False, False, True, False, False]]
+    records = [_rec(x, cls=x["cls"], dept=x["dept"]) for x in [*common, other[1]]]
+    rows = _run(tmp_path, [{"kind": "evaluate", "program": "p-5754ebe4", "entryYear": 2026, "role": role, "records": records} for role in ("single", "parallel")])
+    assert [r[f"ere-major-total-{role}"]["have"] for r, role in zip(rows, ("single", "parallel"))] == [3, 3]
+    assert {p["program"] for p in programs().values() if any(v.get("accept_prefixes") for v in p["versions"])} == {"에너지자원공학과"}
+
+
+@node
 def test_gpa_rules(tmp_path):
     """A+ 4.3 … F 0. S·U·W 와 다른 학교 학점은 평점에서 빼고, 재수강은 나중 성적. 학기 평점은 조정 전, 계절 제외."""
     r = lambda code, cr, grade, term, **kw: {"code": code, "credits": cr, "grade": grade, "term": term,
@@ -743,7 +759,7 @@ def test_limit_line_fit_label_and_order(tmp_path):
     fits = [{"add": {"travel": 3.2, "late": 1.1, "days": 0}, "unknownRoom": False}, {"add": {"travel": 0, "late": 0, "days": 1}, "unknownRoom": False},
             {"add": {"travel": 2, "late": 0, "days": 0}, "unknownRoom": True}, {"add": {"travel": -1, "late": 0, "days": 0}, "unknownRoom": False}]
     sug = [{"course": {"id": "A"}, "strength": "need", "reasons": [{"name": "전공필수", "strength": "need"}]},
-           {"course": {"id": "B"}, "strength": "maybe", "reasons": [{"name": "졸업 논문", "strength": "maybe"}]},
+           {"course": {"id": "B"}, "strength": "maybe", "reasons": [{"name": "졸업논문", "strength": "maybe"}]},
            {"course": {"id": "C"}, "strength": "choose", "reasons": [{"name": "지정 과목", "strength": "choose"}, {"name": "전공선택", "strength": "choose"}]}]
     fit = {"fits": [{"course": {"id": "A"}, "add": {"cost": 9, "days": 0, "travel": 9, "late": 0}}, {"course": {"id": "B"}, "add": {"cost": 0, "days": 0, "travel": 0, "late": 0}},
                     {"course": {"id": "C"}, "add": {"cost": 1, "days": 0, "travel": 1, "late": 0}}]}  # 덜 걷는 순은 화면의 '걷기 주 +n분'(engine.fitRank)
@@ -785,7 +801,7 @@ def test_row_names(tmp_path):
 
 @node
 def test_row_names_tidy(tmp_path):
-    """요건 줄 이름 정리(update117, 프론트엔드 11/15 '줄 이름 정리'): 자료의 이름이 먼저, 표 번호·따옴표·끝 토씨·줄임말·졸업 논문 학과 앞말,
+    """요건 줄 이름 정리(update117, 프론트엔드 11/15 '줄 이름 정리'): 자료의 이름이 먼저, 표 번호·따옴표·끝 토씨·줄임말·졸업논문 학과 앞말,
     복수전공·부전공 전체 줄, 낱말에 붙은 숫자는 살림, 너무 짧은 앞말은 종류 이름이나 풀어 쓴 이름"""
     got = _run(tmp_path, [{"kind": "rowname", "texts": [
         ["생명과학학위논문연구(1학점, 전필)", "thesis"], ["전선 학점: 단일 47 이상, 병행·복수 26 이상", "major_elective"],
@@ -954,7 +970,8 @@ def test_old_curriculum_areas_and_star(tmp_path):
 def test_converted_rows_are_countable():
     """requirements_lists.apply 가 바꾼 줄은 모두 앱이 셀 수 있는 꼴이고(countable), 2025학번 판에서 '과목 목록이 없는 조건'인 교양 줄이 크게 줄었다."""
     import requirements_lists as rl
-    # 한 줄에 같이 있던 조건을 나누고 남은 몫이라 앱이 못 센다(update190): 생명존중 교육 이수증, 학과 칸을 못 정한 과정의 복수전공 전체 학점
+    # 한 줄에 같이 있던 조건을 나누고 남은 몫이라 앱이 못 센다(update190): 생명존중 교육 이수증, 학과 칸을 못 정한 과정의 복수전공 전체 학점.
+    # 음악대학의 전체 학점도 못 센다(update230): 실기를 학기마다 반복하는데 앱은 같은 과목을 한 번만 센다
     opened = {"ece-edu", "nuc-edu", "naoe-edu-life"}
     n = 0
     no_list_ge_2025 = 0
@@ -963,7 +980,8 @@ def test_converted_rows_are_countable():
             for r in v["requirements"]:
                 if r.get("auto"):
                     n += 1
-                    blank = r["id"] in opened or (r["id"] == "asia-double-total" and not prog["depts"])
+                    blank = r["id"] in opened or (r["id"] == "asia-double-total" and not prog["depts"]) \
+                        or (prog["college"] == rl.MUSIC and r["auto"] in ("major_total", "role_total"))
                     assert rl.countable(r) != blank, (pid, r["id"])
                     for gr in (r.get("extra") or {}).get("groups") or []:
                         assert gr.get("prefixes") or gr.get("courses") or gr.get("codes") or gr.get("cond"), (pid, r["id"])
@@ -1409,7 +1427,7 @@ def test_double_thesis_rows():
         assert "졸업논문" not in rows["cbe-double"]["text"] and rows["cbe-double"]["min_count"] in (13, 14)
     cf = {r["id"]: r for r in ps["p-db64f2a8"]["versions"][0]["requirements"]}
     assert [c["code"] for c in cf["cf-double-thesis"]["courses"]] == ["M2808.003100"] and cf["cf-double-thesis"]["min_count"] == 1
-    assert cf["cf-double"]["courses"] == [] and cf["cf-double"]["sum"] == {"of": "major"} and cf["cf-double"]["min_credits"] == 39
+    assert cf["cf-double"]["courses"] == [] and cf["cf-double"]["sum"]["of"] == "major" and cf["cf-double"]["min_credits"] == 39
     assert all("musicology-double-thesis" in {r["id"] for r in v["requirements"]} for v in ps["p-8bc02fbf"]["versions"])
     piano = {tuple(v["entry_years"]): {r["id"] for r in v["requirements"]} for v in ps["p-085d9249"]["versions"]}
     assert "piano-double-recitals" in piano[(2021, 2022)] and "piano-double-recitals" not in piano[(2019, 2020)]  # 2021학번부터

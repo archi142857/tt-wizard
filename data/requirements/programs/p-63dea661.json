@@ -43,7 +43,7 @@
     "grad": 130,
     "ge": 36,
     "single": 72,
-    "parallel": 74,
+    "parallel": 72,
     "double": 72,
     "minor": 30,
     "status": "충돌",
@@ -52,7 +52,21 @@
      "s9",
      "s4",
      "s8"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "부분",
+      "src": [
+       "s27"
+      ]
+     },
+     "parallel": {
+      "status": "부분",
+      "src": [
+       "s27"
+      ]
+     }
+    }
    },
    "status": "충돌",
    "src": [
@@ -197,6 +211,21 @@
       "s3"
      ],
      "note": "내규 표의 관현악 1·2 번호(650.1336·6533.1336·6533.3337)는 편람에 없고 실제 번호는 6532.1337·6532.3337. 현악문헌 2를 6533.4339로 적은 것도 오기(편람 6533.4340)."
+    },
+    {
+     "id": "string-parallel",
+     "type": "rule",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공 병행: 현악전공 내규에는 72학점, 2024년 교과과정 해설에는 74학점으로 적혀 있음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s27"
+     ]
     },
     {
      "id": "string-instrument",
@@ -677,7 +706,7 @@
     "grad": 130,
     "ge": 36,
     "single": 72,
-    "parallel": 74,
+    "parallel": 72,
     "double": 72,
     "minor": 30,
     "status": "충돌",
@@ -686,7 +715,21 @@
      "s9",
      "s4",
      "s8"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "부분",
+      "src": [
+       "s27"
+      ]
+     },
+     "parallel": {
+      "status": "부분",
+      "src": [
+       "s27"
+      ]
+     }
+    }
    },
    "status": "충돌",
    "src": [
@@ -829,6 +872,21 @@
       "s3"
      ],
      "note": "내규 표의 관현악 1·2 번호(650.1336·6533.1336·6533.3337)는 편람에 없고 실제 번호는 6532.1337·6532.3337. 현악문헌 2를 6533.4339로 적은 것도 오기(편람 6533.4340)."
+    },
+    {
+     "id": "string-parallel",
+     "type": "rule",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공 병행: 현악전공 내규에는 72학점, 2024년 교과과정 해설에는 74학점으로 적혀 있음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s27"
+     ]
     },
     {
      "id": "string-instrument",
@@ -1280,7 +1338,7 @@
     "grad": 130,
     "ge": 36,
     "single": 72,
-    "parallel": 74,
+    "parallel": 72,
     "double": 72,
     "minor": 30,
     "status": "충돌",
@@ -1289,7 +1347,21 @@
      "s21",
      "s19",
      "s20"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "부분",
+      "src": [
+       "s27"
+      ]
+     },
+     "parallel": {
+      "status": "부분",
+      "src": [
+       "s27"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1431,6 +1503,21 @@
       "s18"
      ],
      "note": "2022 목록 과목 설명(실내악 3개 학기 필수, 6개 학기까지)과 같다."
+    },
+    {
+     "id": "string-parallel",
+     "type": "rule",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공 병행: 현악전공 내규에는 72학점, 2024년 교과과정 해설에는 74학점으로 적혀 있음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s27"
+     ]
     },
     {
      "id": "string-instrument",
@@ -1883,7 +1970,7 @@
     "grad": 130,
     "ge": 36,
     "single": 72,
-    "parallel": 74,
+    "parallel": 72,
     "double": 74,
     "minor": 30,
     "status": "충돌",
@@ -1895,7 +1982,21 @@
      "s23",
      "s24",
      "s19"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "부분",
+      "src": [
+       "s27"
+      ]
+     },
+     "parallel": {
+      "status": "부분",
+      "src": [
+       "s27"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -2036,6 +2137,21 @@
       "s18"
      ],
      "note": "2022 목록 과목 설명(실내악 3개 학기 필수, 6개 학기까지)과 같다."
+    },
+    {
+     "id": "string-parallel",
+     "type": "rule",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공 병행: 현악전공 내규에는 72학점, 2024년 교과과정 해설에는 74학점으로 적혀 있음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s27"
+     ]
     },
     {
      "id": "string-instrument",
@@ -2511,11 +2627,9 @@
   }
  ],
  "ask_department": [
-  "2019~2022학번 단일 72(규정)와 해설 74, 병행 74의 근거",
+  "다른 전공 병행 때 주전공 학점이 내규 값(72)인지 해설 값(74)인지",
   "현악 복수전공 필수 과목과 2022학번 기준(72 또는 74)",
   "졸업연주 조건(규정 PDF에 없음)",
-  "단일전공 학점이 72(전필 68+전선 4)인지 68인지",
-  "병행 학점 74가 맞는지",
   "현악 복수전공 72의 필수 과목과 부전공 30의 필수 과목",
   "졸업연주 조건"
  ],
@@ -2675,6 +2789,12 @@
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/12/Explanation_kor_2020.pdf",
    "locator": "<표 1> 학사과정 졸업(수료) 이수학점 기준, 9쪽(PDF 2쪽) 미술대학·음악대학 줄",
    "accessed": "2026-11-12"
+  },
+  "s27": {
+   "title": "서울대학교 음악대학 관현악과(현악전공) 학부과정(학사) 졸업 규정(기준연도 2024.03.)",
+   "url": "https://music.snu.ac.kr/rule/9",
+   "locator": "4~6쪽 학번별 전공 교과목 이수 규정",
+   "accessed": "2026-12-23"
   }
  },
  "checked_on": "2026-11-12"

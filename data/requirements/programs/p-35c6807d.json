@@ -86,11 +86,12 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
       "s2",
-      "s3"
+      "s3",
+      "s31"
      ],
      "note": "편람에서 기계체조 2(722.207B)는 교과구분 전선."
     },
@@ -111,10 +112,11 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2020학번 이전 내규는 본문 5회·표 3회로 엇갈림.",
      "extra": {
@@ -132,10 +134,11 @@
      "min_count": 2,
      "min_credits": 2,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "extra": {
       "groups": [
@@ -189,14 +192,15 @@
       "single",
       "parallel"
      ],
-     "text": "전공 실기 21(학점) 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)",
+     "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "실기 과목을 따로 표시한 목록이 필요(대부분 1학점 실기, 722.xxx)."
     },
@@ -237,10 +241,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "편람에서 스포츠학입문은 교과구분 전선."
     },
@@ -257,7 +262,7 @@
      "courses": [
       {
        "code": "722.205A",
-       "name": "체육사.철학",
+       "name": "체육사·철학",
        "credits": 3
       },
       {
@@ -273,26 +278,20 @@
       {
        "code": "M1886.002300",
        "name": "운동학습및심리-스포츠심리",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1886.004100"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2026-2부터 스포츠심리학(M1886.004100)으로 바뀜. 스포츠심리학과 운동학습 및 제어를 둘 다 들으면 하나만 인정(2021~ 내규 요약).",
-     "extra": {
-      "alt_new": [
-       {
-        "code": "M1886.004100",
-        "name": "스포츠심리학",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (체육교육과, 2026-2)"
-       }
-      ]
-     }
+     "auto": "shape"
     },
     {
      "id": "edu-pe-theory-b",
@@ -328,26 +327,35 @@
       {
        "code": "M1886.002400",
        "name": "운동학습및심리-운동학습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1886.004200"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
-     "note": "2026-2부터 운동학습 및 제어(M1886.004200).",
-     "extra": {
-      "alt_new": [
-       {
-        "code": "M1886.004200",
-        "name": "운동학습 및 제어",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (체육교육과, 2026-2)"
-       }
-      ]
-     }
+     "note": "2026-2부터 운동학습 및 제어(M1886.004200)."
+    },
+    {
+     "id": "edu-pe-theory-one",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "운동학습 및 제어, 스포츠심리학은 모두 이수해도 1과목만 인정(2021학번부터)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
+     ]
     },
     {
      "id": "edu-pe-grad-practical",
@@ -360,10 +368,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "성적으로 면제되므로 앱은 '확인 필요'.",
      "extra": {
@@ -381,10 +390,12 @@
      "min_count": null,
      "min_credits": 10,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31",
+      "s32"
      ],
      "extra": {
       "app_checkable": false
@@ -848,8 +859,8 @@
      "status": "확인",
      "src": [
       "s12",
-      "s34",
-      "s35"
+      "s35",
+      "s36"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -1140,21 +1151,20 @@
     },
     {
      "id": "edu-pe-thesis-unknown",
-     "type": "thesis",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 2024학번부터의 이수 내규와 졸업내규에는 졸업논문 요건이 적혀 있지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s1",
-      "s2"
+      "s31",
+      "s32"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -1280,10 +1290,11 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2020학번 이전 내규는 본문 5회·표 3회로 엇갈림.",
      "extra": {
@@ -1301,10 +1312,11 @@
      "min_count": 2,
      "min_credits": 2,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "extra": {
       "groups": [
@@ -1358,14 +1370,15 @@
       "single",
       "parallel"
      ],
-     "text": "전공 실기 21(학점) 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)",
+     "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "실기 과목을 따로 표시한 목록이 필요(대부분 1학점 실기, 722.xxx)."
     },
@@ -1427,7 +1440,7 @@
      "courses": [
       {
        "code": "722.205A",
-       "name": "체육사.철학",
+       "name": "체육사·철학",
        "credits": 3
       },
       {
@@ -1443,26 +1456,20 @@
       {
        "code": "M1886.002300",
        "name": "운동학습및심리-스포츠심리",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1886.004100"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2026-2부터 스포츠심리학(M1886.004100)으로 바뀜. 스포츠심리학과 운동학습 및 제어를 둘 다 들으면 하나만 인정(2021~ 내규 요약).",
-     "extra": {
-      "alt_new": [
-       {
-        "code": "M1886.004100",
-        "name": "스포츠심리학",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (체육교육과, 2026-2)"
-       }
-      ]
-     }
+     "auto": "shape"
     },
     {
      "id": "edu-pe-theory-b",
@@ -1498,26 +1505,35 @@
       {
        "code": "M1886.002400",
        "name": "운동학습및심리-운동학습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1886.004200"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
-     "note": "2026-2부터 운동학습 및 제어(M1886.004200).",
-     "extra": {
-      "alt_new": [
-       {
-        "code": "M1886.004200",
-        "name": "운동학습 및 제어",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (체육교육과, 2026-2)"
-       }
-      ]
-     }
+     "note": "2026-2부터 운동학습 및 제어(M1886.004200)."
+    },
+    {
+     "id": "edu-pe-theory-one",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "운동학습 및 제어, 스포츠심리학은 모두 이수해도 1과목만 인정(2021학번부터)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
+     ]
     },
     {
      "id": "edu-pe-grad-practical",
@@ -1530,10 +1546,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "성적으로 면제되므로 앱은 '확인 필요'.",
      "extra": {
@@ -1551,10 +1568,12 @@
      "min_count": null,
      "min_credits": 10,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31",
+      "s32"
      ],
      "extra": {
       "app_checkable": false
@@ -2000,21 +2019,20 @@
     },
     {
      "id": "edu-pe-thesis-unknown",
-     "type": "thesis",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 2024학번부터의 이수 내규와 졸업내규에는 졸업논문 요건이 적혀 있지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s1",
-      "s2"
+      "s31",
+      "s32"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -2545,7 +2563,7 @@
       "s1",
       "s2",
       "s3",
-      "s32"
+      "s33"
      ],
      "note": "편람에서 기계체조 2(722.207B)는 교과구분 전선."
     },
@@ -2696,7 +2714,7 @@
      "src": [
       "s1",
       "s2",
-      "s32"
+      "s33"
      ],
      "note": "편람에서 스포츠학입문은 교과구분 전선."
     },
@@ -2804,6 +2822,22 @@
        }
       ]
      }
+    },
+    {
+     "id": "edu-pe-theory-one",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "운동학습 및 제어, 스포츠심리학은 모두 이수해도 1과목만 인정(2021학번부터)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
+     ]
     },
     {
      "id": "edu-pe-grad-practical",
@@ -3806,7 +3840,7 @@
       "s1",
       "s2",
       "s3",
-      "s33"
+      "s34"
      ],
      "note": "편람에서 기계체조 2(722.207B)는 교과구분 전선."
     },
@@ -3957,7 +3991,7 @@
      "src": [
       "s1",
       "s2",
-      "s33"
+      "s34"
      ],
      "note": "편람에서 스포츠학입문은 교과구분 전선."
     },
@@ -4065,6 +4099,22 @@
        }
       ]
      }
+    },
+    {
+     "id": "edu-pe-theory-one",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "운동학습 및 제어, 스포츠심리학은 모두 이수해도 1과목만 인정(2021학번부터)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
+     ]
     },
     {
      "id": "edu-pe-grad-practical",
@@ -6302,10 +6352,7 @@
   }
  ],
  "ask_department": [
-  "2025학번 졸업내규(2024학번 내규와 같은지)",
-  "전공 실기 21이 학점인지 과목 수인지",
   "2025 교양 체계에서 '교양 체육 졸업학점 미포함'·창의와 융합 체육 처리",
-  "스포츠학입문·기계체조 2 전필 여부(편람은 전선)",
   "2020학번 이전 '운동학습및심리' 두 과목을 다 들었을 때 택5에서 몇 과목으로 세는지",
   "2020학번 이전 특별활동 횟수(내규 PDF 5회 vs 학과 페이지 표 3회)"
  ],
@@ -6483,30 +6530,36 @@
    "accessed": "2026-11-12"
   },
   "s31": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
-   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "title": "체육교육과, 학부 > 교과과정(학번별 졸업 내규 요약)",
+   "url": "https://sports.snu.ac.kr/교과과정/",
+   "locator": "'2024~ 체육교육과 학사과정 이수 내규(2024.1. 기준)' 표, '2021학번 이후' 항목",
+   "accessed": "2026-12-23"
   },
   "s32": {
+   "title": "체육교육과, 2024학번 졸업내규(졸업사정 자가진단표, ‘체육교육과 졸업 내규(2021학번-)’)",
+   "url": "https://sports.snu.ac.kr/wp-content/uploads/sites/185/2026/04/2024학번-졸업내규.pdf",
+   "locator": "외국어 진행강좌 칸, 졸업실기 칸",
+   "accessed": "2026-12-23"
+  },
+  "s33": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
    "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s33": {
+  "s34": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2022학년도, 2026-11-17 확인)",
    "locator": "2021~2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s34": {
+  "s35": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s35": {
+  "s36": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

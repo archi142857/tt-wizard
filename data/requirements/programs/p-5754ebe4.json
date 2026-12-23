@@ -36,7 +36,35 @@
     "src": [
      "s13",
      "s14"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -48,9 +76,10 @@
      "id": "ere-major-required",
      "type": "major_required",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공필수 13과목 33학점(2024년 전공별 교과목 목록 기준)",
+     "text": "전공필수 13과목 33학점(2025~2026학번)",
      "min_count": 13,
      "min_credits": 33,
      "courses": [
@@ -65,23 +94,23 @@
        "credits": 1
       },
       {
-       "code": "M1594.001300",
-       "name": "에너지자원재료역학",
-       "credits": 3
-      },
-      {
-       "code": "M1594.003100",
-       "name": "에너지자원물리화학 1",
-       "credits": 3
-      },
-      {
        "code": "465.202",
        "name": "에너지환경기술경영",
        "credits": 3
       },
       {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
        "code": "M1594.001500",
        "name": "에너지자원유체역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.003100",
+       "name": "에너지자원물리화학 1",
        "credits": 3
       },
       {
@@ -105,61 +134,45 @@
        "credits": 3
       },
       {
-       "code": "465.302",
-       "name": "자원처리공학",
-       "credits": 3
+       "code": "M1594.003900",
+       "name": "에너지자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "465.302"
+       ]
       },
       {
-       "code": "465.304",
-       "name": "에너지자원 수치해석",
-       "credits": 3
+       "code": "M1594.004000",
+       "name": "에너지자원 전달 현상",
+       "credits": 3,
+       "alt_codes": [
+        "465.304"
+       ]
       },
       {
-       "code": "M1594.001200",
-       "name": "자원공학설계",
-       "credits": 1
+       "code": "M1594.004100",
+       "name": "에너지자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.001200"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s2",
-      "s3"
-     ],
-     "note": "그 칸에 * 범례는 없지만 편람 교과구분(전필)과 13과목이 모두 맞는다. 편람에서 2025-2·2026-1 에 새 전필 3과목(alt_courses)이 생기고 옛 과목 3개가 빠졌다 → 2025학번 목록은 학과 확인 필요.",
-     "extra": {
-      "alt_courses": [
-       {
-        "code": "M1594.003900",
-        "name": "에너지자원처리공학",
-        "credits": 3,
-        "credits_from": "편람 2021-1~2026-2 (data/history)",
-        "note": "2025-2 첫 개설, 전필"
-       },
-       {
-        "code": "M1594.004000",
-        "name": "에너지자원 전달 현상",
-        "credits": 3,
-        "credits_from": "편람 2021-1~2026-2 (data/history)",
-        "note": "2025-2 첫 개설, 전필"
-       },
-       {
-        "code": "M1594.004100",
-        "name": "에너지자원공학설계",
-        "credits": 1,
-        "credits_from": "편람 2021-1~2026-2 (data/history)",
-        "note": "2026-1 첫 개설, 전필"
-       }
-      ]
-     }
+      "s53",
+      "s51",
+      "s54"
+     ]
     },
     {
      "id": "ere-eng-intro",
      "type": "major_choose",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "공과대학 공통 '공학개론' 영역 3학점(400.024 에너지자원공학개론 제외)",
+     "text": "공과대학 공통 공학개론 3학점 이상(에너지자원공학개론 제외)",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
@@ -189,13 +202,8 @@
        "credits": 3
       },
       {
-       "code": "M2177.008600",
-       "name": "인공지능 개론",
-       "credits": 3
-      },
-      {
-       "code": "M2177.008700",
-       "name": "정보 보호 및 블록체인 개론",
+       "code": "400.023",
+       "name": "화학생물공학개론",
        "credits": 3
       },
       {
@@ -204,16 +212,22 @@
        "credits": 3
       },
       {
-       "code": "400.023",
-       "name": "화학생물공학개론",
+       "code": "M2177.008600",
+       "name": "인공지능 개론",
+       "credits": 3
+      },
+      {
+       "code": "M2177.008700",
+       "name": "정보 보호 및 블록체인 개론",
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
-     ],
-     "note": "이수표준형태 2학년 1학기에 '( )* 공과대학 공통과목'으로 들어 있다(전필 표시). 2025학번 적용은 미확인. 2025 공학개론 영역 목록은 다른 학과 자료 기준(공학 전공 탐색 M2177.008100 포함 여부 미확인)."
+      "s51",
+      "s53",
+      "s52"
+     ]
     },
     {
      "id": "ere-major-total-single",
@@ -221,16 +235,21 @@
      "applies_to": [
       "single"
      ],
-     "text": "단일전공 전공 62학점 이상",
+     "text": "전공 62학점 이상(단일전공). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학, 혁신융합대학 과목은 학과장 승인을 받아 13학점까지 인정되고, 혁신융합대학의 에너지신산업 분야 과목은 5학점을 더해 모두 18학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5",
-      "s6"
+      "s51",
+      "s52"
      ],
-     "note": "전선 인정: 공과대학 공통교과목 전체(400·M2177), 공과대학·자연과학대학 과목 중 학과장 승인. 학과 내규를 못 열어 세부(전필 몇 학점 등)는 모른다."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-major-total-parallel",
@@ -238,15 +257,21 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "다른 전공 병행: 전공 47학점 이상",
+     "text": "다른 전공 병행: 전공 47학점 이상(전공필수 33학점과 공학개론 3학점 포함). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학 과목과 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 6학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 47,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s51",
+      "s52"
      ],
-     "note": "구성 미확인."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-ge-total",
@@ -713,11 +738,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s10"
-     ],
-     "note": "과목이 아니라서 앱은 '확인 필요'로만 보여 준다."
+      "s10",
+      "s55",
+      "s56"
+     ]
     },
     {
      "id": "ere-foreign-lang-lectures",
@@ -732,9 +758,9 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s10"
-     ],
-     "note": "학과 자료를 못 열었다. 공과대학 지침(2024학번부터 권장) 기준."
+      "s10",
+      "s55"
+     ]
     },
     {
      "id": "ere-gpa",
@@ -761,18 +787,54 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 에너지자원공학과 복수전공 39학점 이상(2021년 2학기 다전공 선발자(2020학번)부터)",
+     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "부분",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함')."
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s51"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ere-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s51"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
      "type": "minor",
      "applies_to": [
       "minor"
@@ -781,28 +843,49 @@
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인."
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "ere-double-scope",
+     "type": "rule",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "복수전공, 부전공 인정 범위: 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 전공선택 3학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 이 과목들을 세지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s52"
+     ]
     },
     {
      "id": "ere-thesis",
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "졸업논문과 졸업시험 요건",
+     "text": "졸업논문: 졸업을 신청할 때 지도교수 선정 신청서와 논문 계획서를 내고 종강일까지 논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s3"
-     ],
-     "note": "내규를 못 열었다."
+      "s51",
+      "s56"
+     ]
     },
     {
      "id": "ere-overlap",
@@ -821,7 +904,11 @@
      ]
     }
    ],
-   "note": "1차(2025학번) 요건 그대로 두되 전공필수 목록은 여전히 '후보'다. 2026 길잡이 교양 49·영역이 2025와 같다. 편람에 2025-2 에너지자원처리공학·에너지자원 전달 현상, 2026-1 에너지자원공학설계(모두 전필)가 새로 열려 2025·2026학번 목록은 학과 확인이 필요하다."
+   "note": "전공 요건은 학과의 학번별 표준이수형태, 졸업카드, 내규로 확인했다(update230).",
+   "accept_prefixes": [
+    "400.",
+    "M2177."
+   ]
   },
   {
    "entry_years": [
@@ -839,7 +926,35 @@
     "status": "확인",
     "src": [
      "s20"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -848,37 +963,13 @@
    ],
    "requirements": [
     {
-     "id": "major-total",
-     "type": "other",
+     "id": "ere-major-required",
+     "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공 62학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 47학점 이상",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s20"
-     ],
-     "sum": {
-      "of": "major",
-      "by_role": {
-       "single": 62,
-       "parallel": 47
-      }
-     },
-     "name": "전공 학점",
-     "auto": "major_total"
-    },
-    {
-     "id": "ere-major-required",
-     "type": "major_required",
-     "applies_to": [
-      "single"
-     ],
-     "text": "전공필수 13과목 33학점(2024년 전공별 교과목 목록 기준)",
+     "text": "전공필수 13과목 33학점(2023~2024학번)",
      "min_count": 13,
      "min_credits": 33,
      "courses": [
@@ -893,23 +984,23 @@
        "credits": 1
       },
       {
-       "code": "M1594.001300",
-       "name": "에너지자원재료역학",
-       "credits": 3
-      },
-      {
-       "code": "M1594.003100",
-       "name": "에너지자원물리화학 1",
-       "credits": 3
-      },
-      {
        "code": "465.202",
        "name": "에너지환경기술경영",
        "credits": 3
       },
       {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
        "code": "M1594.001500",
        "name": "에너지자원유체역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.003100",
+       "name": "에너지자원물리화학 1",
        "credits": 3
       },
       {
@@ -935,59 +1026,43 @@
       {
        "code": "465.302",
        "name": "자원처리공학",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
       },
       {
        "code": "465.304",
        "name": "에너지자원 수치해석",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1594.004000"
+       ]
       },
       {
        "code": "M1594.001200",
        "name": "자원공학설계",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s2",
-      "s3"
-     ],
-     "note": "그 칸에 * 범례는 없지만 편람 교과구분(전필)과 13과목이 모두 맞는다. 편람에서 2025-2·2026-1 에 새 전필 3과목(alt_courses)이 생기고 옛 과목 3개가 빠졌다 → 2025학번 목록은 학과 확인 필요.",
-     "extra": {
-      "alt_courses": [
-       {
-        "code": "M1594.003900",
-        "name": "에너지자원처리공학",
-        "credits": 3,
-        "credits_from": "편람 2021-1~2026-2 (data/history)",
-        "note": "2025-2 첫 개설, 전필"
-       },
-       {
-        "code": "M1594.004000",
-        "name": "에너지자원 전달 현상",
-        "credits": 3,
-        "credits_from": "편람 2021-1~2026-2 (data/history)",
-        "note": "2025-2 첫 개설, 전필"
-       },
-       {
-        "code": "M1594.004100",
-        "name": "에너지자원공학설계",
-        "credits": 1,
-        "credits_from": "편람 2021-1~2026-2 (data/history)",
-        "note": "2026-1 첫 개설, 전필"
-       }
-      ]
-     }
+      "s53",
+      "s51",
+      "s54"
+     ]
     },
     {
      "id": "ere-eng-intro",
      "type": "major_choose",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "공과대학 공통 '공학개론' 영역 3학점(400.024 에너지자원공학개론 제외)",
+     "text": "공과대학 공통 공학개론 3학점 이상(에너지자원공학개론 제외)",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
@@ -1017,13 +1092,8 @@
        "credits": 3
       },
       {
-       "code": "M2177.008600",
-       "name": "인공지능 개론",
-       "credits": 3
-      },
-      {
-       "code": "M2177.008700",
-       "name": "정보 보호 및 블록체인 개론",
+       "code": "400.023",
+       "name": "화학생물공학개론",
        "credits": 3
       },
       {
@@ -1032,16 +1102,22 @@
        "credits": 3
       },
       {
-       "code": "400.023",
-       "name": "화학생물공학개론",
+       "code": "M2177.008600",
+       "name": "인공지능 개론",
+       "credits": 3
+      },
+      {
+       "code": "M2177.008700",
+       "name": "정보 보호 및 블록체인 개론",
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
-     ],
-     "note": "이수표준형태 2학년 1학기에 '( )* 공과대학 공통과목'으로 들어 있다(전필 표시). 2025학번 적용은 미확인. 2025 공학개론 영역 목록은 다른 학과 자료 기준(공학 전공 탐색 M2177.008100 포함 여부 미확인)."
+      "s51",
+      "s53",
+      "s52"
+     ]
     },
     {
      "id": "ere-major-total-single",
@@ -1049,16 +1125,21 @@
      "applies_to": [
       "single"
      ],
-     "text": "단일전공 전공 62학점 이상",
+     "text": "전공 62학점 이상(단일전공). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학, 혁신융합대학 과목은 학과장 승인을 받아 13학점까지 인정되고, 혁신융합대학의 에너지신산업 분야 과목은 5학점을 더해 모두 18학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5",
-      "s6"
+      "s51",
+      "s52"
      ],
-     "note": "전선 인정: 공과대학 공통교과목 전체(400·M2177), 공과대학·자연과학대학 과목 중 학과장 승인. 학과 내규를 못 열어 세부(전필 몇 학점 등)는 모른다."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-major-total-parallel",
@@ -1066,15 +1147,21 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "다른 전공 병행: 전공 47학점 이상",
+     "text": "다른 전공 병행: 전공 47학점 이상(전공필수 33학점과 공학개론 3학점 포함). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학 과목과 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 6학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 47,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s51",
+      "s52"
      ],
-     "note": "구성 미확인."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-ge-total",
@@ -1550,11 +1637,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s10"
-     ],
-     "note": "과목이 아니라서 앱은 '확인 필요'로만 보여 준다."
+      "s10",
+      "s55",
+      "s56"
+     ]
     },
     {
      "id": "ere-foreign-lang-lectures",
@@ -1569,9 +1657,9 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s10"
-     ],
-     "note": "학과 자료를 못 열었다. 공과대학 지침(2024학번부터 권장) 기준."
+      "s10",
+      "s55"
+     ]
     },
     {
      "id": "ere-gpa",
@@ -1598,15 +1686,14 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 에너지자원공학과 복수전공 39학점 이상(2021년 2학기 다전공 선발자(2020학번)부터)",
+     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "부분",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함').",
      "name": "복수전공 필수"
     },
     {
@@ -1621,7 +1708,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s20"
+      "s51"
      ],
      "sum": {
       "of": "major"
@@ -1635,15 +1722,14 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "부분",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인.",
      "name": "부전공 필수"
     },
     {
@@ -1658,7 +1744,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s20"
+      "s51"
      ],
      "sum": {
       "of": "major"
@@ -1667,21 +1753,38 @@
      "auto": "role_total"
     },
     {
+     "id": "ere-double-scope",
+     "type": "rule",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "복수전공, 부전공 인정 범위: 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 전공선택 3학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 이 과목들을 세지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s52"
+     ]
+    },
+    {
      "id": "ere-thesis",
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "졸업논문과 졸업시험 요건",
+     "text": "졸업논문: 졸업을 신청할 때 지도교수 선정 신청서와 논문 계획서를 내고 종강일까지 논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s3"
-     ],
-     "note": "내규를 못 열었다."
+      "s51",
+      "s56"
+     ]
     },
     {
      "id": "ere-overlap",
@@ -1765,11 +1868,15 @@
     }
    ],
    "changed": "교양만 옛 체계 49(학문의 세계 12·4개 영역, 컴퓨터와 정보 활용 3), 전공 요건 같음",
-   "note": "전공 요건은 1차와 같다(1차 전필 후보가 2024 본부 목록 = 2024학번부터 적용하는 이수표준형태). 교양만 옛 체계 49(학문의 세계 4개 영역). 2024 목록 전필 에너지자원 수치해석(465.304)은 편람상 2023-2 가 마지막 개설이라 2024학번이 실제로 무엇을 듣는지 학과 확인 필요."
+   "note": "전공 요건은 학과의 학번별 표준이수형태, 졸업카드, 내규로 확인했다(update230).",
+   "accept_prefixes": [
+    "400.",
+    "M2177."
+   ]
   },
   {
    "entry_years": [
-    2022,
+    2023,
     2023
    ],
    "basis": "입학 연도",
@@ -1783,7 +1890,35 @@
     "status": "부분",
     "src": [
      "s27"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1795,11 +1930,12 @@
      "id": "ere-major-required",
      "type": "major_required",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공필수 12과목 30학점(2022년 전공별 교과목 목록 기준, 2022학번부터 적용)",
-     "min_count": 12,
-     "min_credits": 30,
+     "text": "전공필수 13과목 33학점(2023~2024학번)",
+     "min_count": 13,
+     "min_credits": 33,
      "courses": [
       {
        "code": "M1594.000300",
@@ -1822,13 +1958,13 @@
        "credits": 3
       },
       {
-       "code": "M1594.001400",
-       "name": "에너지자원열역학",
+       "code": "M1594.001500",
+       "name": "에너지자원유체역학",
        "credits": 3
       },
       {
-       "code": "M1594.001500",
-       "name": "에너지자원유체역학",
+       "code": "M1594.003100",
+       "name": "에너지자원물리화학 1",
        "credits": 3
       },
       {
@@ -1847,34 +1983,50 @@
        "credits": 3
       },
       {
-       "code": "465.302",
-       "name": "자원처리공학",
-       "credits": 3
-      },
-      {
        "code": "M1594.001800",
        "name": "탄성파탐사",
        "credits": 3
       },
       {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "465.304",
+       "name": "에너지자원 수치해석",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.004000"
+       ]
+      },
+      {
        "code": "M1594.001200",
        "name": "자원공학설계",
-       "credits": 1
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s23"
-     ],
-     "note": "2024 목록과 달리 에너지자원열역학(M1594.001400)이 전필이고 에너지자원물리화학 1·에너지자원 수치해석은 없다. 공학개론 3학점('( )* 공과대학 공통과목')은 따로(ere-eng-intro). 2023학번 목록은 못 봤다(2024 목록이 '2023학번 이전은 종전'이라 적음)."
+      "s53",
+      "s51",
+      "s54"
+     ]
     },
     {
      "id": "ere-eng-intro",
      "type": "major_choose",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "공과대학 공통 '공학개론' 영역 3학점(400.024 에너지자원공학개론 제외)",
+     "text": "공과대학 공통 공학개론 3학점 이상(에너지자원공학개론 제외)",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
@@ -1904,6 +2056,16 @@
        "credits": 3
       },
       {
+       "code": "400.023",
+       "name": "화학생물공학개론",
+       "credits": 3
+      },
+      {
+       "code": "M2177.007800",
+       "name": "VR/AR의 개론 및 실습",
+       "credits": 3
+      },
+      {
        "code": "M2177.008600",
        "name": "인공지능 개론",
        "credits": 3
@@ -1914,21 +2076,22 @@
        "credits": 3
       },
       {
-       "code": "M2177.007800",
-       "name": "VR/AR의 개론 및 실습",
+       "code": "M2177.004900",
+       "name": "IoT·인공지능·빅데이터 개론 및 실습",
        "credits": 3
       },
       {
-       "code": "400.023",
-       "name": "화학생물공학개론",
+       "code": "M2177.006300",
+       "name": "사이버 보안과 블록체인 개론 및 실습",
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
-     ],
-     "note": "이수표준형태 2학년 1학기에 '( )* 공과대학 공통과목'으로 들어 있다(전필 표시). 2025학번 적용은 미확인. 2025 공학개론 영역 목록은 다른 학과 자료 기준(공학 전공 탐색 M2177.008100 포함 여부 미확인)."
+      "s51",
+      "s53",
+      "s52"
+     ]
     },
     {
      "id": "ere-major-total-single",
@@ -1936,16 +2099,21 @@
      "applies_to": [
       "single"
      ],
-     "text": "단일전공 전공 62학점 이상",
+     "text": "전공 62학점 이상(단일전공). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학, 혁신융합대학 과목은 학과장 승인을 받아 13학점까지 인정되고, 혁신융합대학의 에너지신산업 분야 과목은 5학점을 더해 모두 18학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5",
-      "s6"
+      "s51",
+      "s52"
      ],
-     "note": "전선 인정: 공과대학 공통교과목 전체(400·M2177), 공과대학·자연과학대학 과목 중 학과장 승인. 학과 내규를 못 열어 세부(전필 몇 학점 등)는 모른다."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-major-total-parallel",
@@ -1953,15 +2121,21 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "다른 전공 병행: 전공 47학점 이상",
+     "text": "다른 전공 병행: 전공 47학점 이상(전공필수 33학점과 공학개론 3학점 포함). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학 과목과 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 6학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 47,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s51",
+      "s52"
      ],
-     "note": "구성 미확인."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-ge-total",
@@ -2400,11 +2574,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s10"
-     ],
-     "note": "과목이 아니라서 앱은 '확인 필요'로만 보여 준다."
+      "s10",
+      "s55",
+      "s56"
+     ]
     },
     {
      "id": "ere-foreign-lang-lectures",
@@ -2417,11 +2592,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s26"
+      "s26",
+      "s55"
      ],
-     "note": "공대 지침 기준(학과 자료 없음).",
      "foreign": {
       "lang": "any",
       "min_count": 3,
@@ -2456,18 +2631,54 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 에너지자원공학과 복수전공 39학점 이상(2021년 2학기 다전공 선발자(2020학번)부터)",
+     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "부분",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함')."
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s51"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ere-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s51"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
      "type": "minor",
      "applies_to": [
       "minor"
@@ -2476,28 +2687,49 @@
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인."
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "ere-double-scope",
+     "type": "rule",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "복수전공, 부전공 인정 범위: 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 전공선택 3학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 이 과목들을 세지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s52"
+     ]
     },
     {
      "id": "ere-thesis",
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "졸업논문과 졸업시험 요건",
+     "text": "졸업논문: 졸업을 신청할 때 지도교수 선정 신청서와 논문 계획서를 내고 종강일까지 논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s3"
-     ],
-     "note": "내규를 못 열었다."
+      "s51",
+      "s56"
+     ]
     },
     {
      "id": "ere-overlap",
@@ -2581,12 +2813,17 @@
     }
    ],
    "changed": "전필 후보 2022 목록(에너지자원열역학 포함, 에너지자원물리화학 1·수치해석 없음) 30 + 공학개론 3, 학문의 세계 3개 영역, 컴퓨터 [1-1] 컴퓨터의 개념 및 실습, 외국어 진행 강좌 의무",
-   "note": "2022학번은 2022 목록으로 확인, 2023학번은 2023 목록·학과 내규를 못 봐 2022 목록을 따른다고 본다(편람상 에너지자원 수치해석이 2023-2부터 전필로 표시돼 2023학번 목록이 달랐을 수도 있다)."
+   "note": "전공 요건은 학과의 학번별 표준이수형태, 졸업카드, 내규로 확인했다(update230).",
+   "split": "학과 요건이 학번마다 달라 나눔(update230)",
+   "accept_prefixes": [
+    "400.",
+    "M2177."
+   ]
   },
   {
    "entry_years": [
-    2021,
-    2021
+    2022,
+    2022
    ],
    "basis": "입학 연도",
    "credits": {
@@ -2598,39 +2835,136 @@
     "minor": 21,
     "status": "부분",
     "src": [
-     "s31",
-     "s32"
-    ]
+     "s27"
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
-    "s33",
-    "s34"
+    "s28",
+    "s29"
    ],
    "requirements": [
     {
      "id": "ere-major-required",
      "type": "major_required",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공필수: 이 학번의 과목 목록은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
+     "text": "전공필수 12과목 30학점(2020~2022학번)",
+     "min_count": 12,
+     "min_credits": 30,
+     "courses": [
+      {
+       "code": "M1594.000300",
+       "name": "에너지자원공학의 이해",
+       "credits": 1
+      },
+      {
+       "code": "M1594.000400",
+       "name": "에너지자원공학실습",
+       "credits": 1
+      },
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001500",
+       "name": "에너지자원유체역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001400",
+       "name": "에너지자원열역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001600",
+       "name": "에너지자원지구화학",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
+     ],
+     "status": "확인",
      "src": [
-      "s30"
-     ],
-     "note": "2021학번 이전 이수표준형태(2020·2021 교과목 목록·학과 내규)를 공개 경로에서 못 열었다. 편람상 같은 과목들이 2021-1부터 전필로 열려 2022 목록과 비슷했을 수 있으나 확인 못 함."
+      "s53",
+      "s51",
+      "s54"
+     ]
     },
     {
      "id": "ere-eng-intro",
      "type": "major_choose",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "공과대학 공통 '공학개론' 영역 3학점(400.024 에너지자원공학개론 제외)",
+     "text": "공과대학 공통 공학개론 3학점 이상(에너지자원공학개론 제외)",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
@@ -2660,31 +2994,27 @@
        "credits": 3
       },
       {
-       "code": "M2177.008600",
-       "name": "인공지능 개론",
-       "credits": 3
-      },
-      {
-       "code": "M2177.008700",
-       "name": "정보 보호 및 블록체인 개론",
-       "credits": 3
-      },
-      {
-       "code": "M2177.007800",
-       "name": "VR/AR의 개론 및 실습",
-       "credits": 3
-      },
-      {
        "code": "400.023",
        "name": "화학생물공학개론",
        "credits": 3
+      },
+      {
+       "code": "M2177.004900",
+       "name": "IoT·인공지능·빅데이터 개론 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "M2177.006300",
+       "name": "사이버 보안과 블록체인 개론 및 실습",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
-     ],
-     "note": "이수표준형태 2학년 1학기에 '( )* 공과대학 공통과목'으로 들어 있다(전필 표시). 2025학번 적용은 미확인. 2025 공학개론 영역 목록은 다른 학과 자료 기준(공학 전공 탐색 M2177.008100 포함 여부 미확인)."
+      "s51",
+      "s53",
+      "s52"
+     ]
     },
     {
      "id": "ere-major-total-single",
@@ -2692,16 +3022,21 @@
      "applies_to": [
       "single"
      ],
-     "text": "단일전공 전공 62학점 이상",
+     "text": "전공 62학점 이상(단일전공). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학, 혁신융합대학 과목은 학과장 승인을 받아 13학점까지 인정되고, 혁신융합대학의 에너지신산업 분야 과목은 5학점을 더해 모두 18학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5",
-      "s6"
+      "s51",
+      "s52"
      ],
-     "note": "전선 인정: 공과대학 공통교과목 전체(400·M2177), 공과대학·자연과학대학 과목 중 학과장 승인. 학과 내규를 못 열어 세부(전필 몇 학점 등)는 모른다."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-major-total-parallel",
@@ -2709,15 +3044,21 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "다른 전공 병행: 전공 47학점 이상",
+     "text": "다른 전공 병행: 전공 47학점 이상(전공필수 30학점과 공학개론 3학점 포함). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학 과목과 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 6학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 47,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s51",
+      "s52"
      ],
-     "note": "구성 미확인."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-ge-total",
@@ -3156,11 +3497,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s10"
-     ],
-     "note": "과목이 아니라서 앱은 '확인 필요'로만 보여 준다."
+      "s10",
+      "s55",
+      "s56"
+     ]
     },
     {
      "id": "ere-foreign-lang-lectures",
@@ -3173,11 +3515,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s26"
+      "s26",
+      "s55"
      ],
-     "note": "공대 지침 기준(학과 자료 없음).",
      "foreign": {
       "lang": "any",
       "min_count": 3,
@@ -3212,18 +3554,54 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 에너지자원공학과 복수전공 39학점 이상(2021년 2학기 다전공 선발자(2020학번)부터)",
+     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "부분",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함')."
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s51"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ere-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s51"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
      "type": "minor",
      "applies_to": [
       "minor"
@@ -3232,28 +3610,973 @@
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인."
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "ere-double-scope",
+     "type": "rule",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "복수전공, 부전공 인정 범위: 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 전공선택 3학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 이 과목들을 세지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s52"
+     ]
     },
     {
      "id": "ere-thesis",
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "졸업논문과 졸업시험 요건",
+     "text": "졸업논문: 졸업을 신청할 때 지도교수 선정 신청서와 논문 계획서를 내고 종강일까지 논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s3"
+      "s51",
+      "s56"
+     ]
+    },
+    {
+     "id": "ere-overlap",
+     "type": "rule",
+     "applies_to": [
+      "double",
+      "minor"
      ],
-     "note": "내규를 못 열었다."
+     "text": "다전공 중복 인정(학교 공통): 주전공, 복수전공, 연합전공이 함께 인정하는 과목은 3과목까지(2026년 3월 시행). 그 전부터 복수전공이나 연합전공을 이수하던 학생은 종전 기준(함께 인정하는 과목 9학점, 함께 인정하는 타 학과 과목 3학점)을 선택할 수 있음. 부전공, 연계전공, 학생설계전공은 중복 인정 없음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s12"
+     ]
+    },
+    {
+     "id": "ere-ge-world",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 12학점: 언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회 5개 영역 중 3개 영역 이상",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s25"
+     ],
+     "note": "자연과 기술·생명과 환경은 이 요건에 들지 않는다. 2025-1 이후 열린 교양 과목은 학부대학 비교표로 옛 '학문의 세계' 영역을 인정받는다(교양 개편 안내).",
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
+    }
+   ],
+   "changed": "전필 후보 2022 목록(에너지자원열역학 포함, 에너지자원물리화학 1·수치해석 없음) 30 + 공학개론 3, 학문의 세계 3개 영역, 컴퓨터 [1-1] 컴퓨터의 개념 및 실습, 외국어 진행 강좌 의무",
+   "note": "전공 요건은 학과의 학번별 표준이수형태, 졸업카드, 내규로 확인했다(update230).",
+   "split": "학과 요건이 학번마다 달라 나눔(update230)",
+   "accept_prefixes": [
+    "400.",
+    "M2177."
+   ]
+  },
+  {
+   "entry_years": [
+    2021,
+    2021
+   ],
+   "basis": "입학 연도",
+   "credits": {
+    "grad": 130,
+    "ge": 49,
+    "single": 62,
+    "parallel": 47,
+    "double": 39,
+    "minor": 21,
+    "status": "부분",
+    "src": [
+     "s31",
+     "s32"
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     }
+    }
+   },
+   "status": "부분",
+   "src": [
+    "s33",
+    "s34"
+   ],
+   "requirements": [
+    {
+     "id": "ere-major-required",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공필수 12과목 30학점(2020~2022학번)",
+     "min_count": 12,
+     "min_credits": 30,
+     "courses": [
+      {
+       "code": "M1594.000300",
+       "name": "에너지자원공학의 이해",
+       "credits": 1
+      },
+      {
+       "code": "M1594.000400",
+       "name": "에너지자원공학실습",
+       "credits": 1
+      },
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001500",
+       "name": "에너지자원유체역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001400",
+       "name": "에너지자원열역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001600",
+       "name": "에너지자원지구화학",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s53",
+      "s51",
+      "s54"
+     ]
+    },
+    {
+     "id": "ere-eng-intro",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "공과대학 공통 공학개론 3학점 이상(에너지자원공학개론 제외)",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "400.013",
+       "name": "기계공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.015",
+       "name": "산업공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.019A",
+       "name": "전기·정보공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.020",
+       "name": "재료공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.022",
+       "name": "건설환경공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.023",
+       "name": "화학생물공학개론",
+       "credits": 3
+      },
+      {
+       "code": "M2177.004900",
+       "name": "IoT·인공지능·빅데이터 개론 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "M2177.006300",
+       "name": "사이버 보안과 블록체인 개론 및 실습",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s51",
+      "s53",
+      "s52"
+     ]
+    },
+    {
+     "id": "ere-major-total-single",
+     "type": "major_elective",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 62학점 이상(단일전공). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학, 혁신융합대학 과목은 학과장 승인을 받아 13학점까지 인정되고, 혁신융합대학의 에너지신산업 분야 과목은 5학점을 더해 모두 18학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
+     "min_count": null,
+     "min_credits": 62,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s51",
+      "s52"
+     ],
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
+    },
+    {
+     "id": "ere-major-total-parallel",
+     "type": "major_elective",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공 병행: 전공 47학점 이상(전공필수 30학점과 공학개론 3학점 포함). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학 과목과 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 6학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
+     "min_count": null,
+     "min_credits": 47,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s51",
+      "s52"
+     ],
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
+    },
+    {
+     "id": "ere-ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 49학점 이상(2024학번)",
+     "min_count": null,
+     "min_credits": 49,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17"
+     ],
+     "note": "학문의 기초·학문의 세계(2014~2024 체계). 영역별 최저를 더하면 총합과 같다(자유 선택분 0).",
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "rule_total"
+    },
+    {
+     "id": "ere-ge-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "사고와 표현 4학점: [1-1] 대학 글쓰기 1, [1-2] 대학 글쓰기 2: 과학기술글쓰기",
+     "min_count": 2,
+     "min_credits": 4,
+     "courses": [
+      {
+       "code": "L0440.000600",
+       "name": "대학 글쓰기 1",
+       "credits": 2,
+       "alt_codes": [
+        "F11.101"
+       ]
+      },
+      {
+       "code": "L0440.000900",
+       "name": "대학 글쓰기 2: 과학기술글쓰기",
+       "credits": 2,
+       "alt_codes": [
+        "F11.203"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s17"
+     ],
+     "note": "alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+    },
+    {
+     "id": "ere-ge-foreign",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하면 영어 1과목 필수",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ere-ge-math",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "수량적 분석과 추론 12학점: [1-1] 수학 1과 수학연습 1(또는 고급수학 1과 연습 1), [1-2] 수학 2와 수학연습 2(또는 고급수학 2와 연습 2), [2-1] 공학수학 1, [2-2] 공학수학 2",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "L0442.000100",
+       "name": "수학 1",
+       "credits": 2,
+       "alt_codes": [
+        "F31.104"
+       ]
+      },
+      {
+       "code": "L0442.000200",
+       "name": "수학연습 1",
+       "credits": 1,
+       "alt_codes": [
+        "F31.104L"
+       ]
+      },
+      {
+       "code": "L0442.000500",
+       "name": "고급수학 1",
+       "credits": 2,
+       "alt_codes": [
+        "F31.106"
+       ]
+      },
+      {
+       "code": "L0442.000600",
+       "name": "고급수학연습 1",
+       "credits": 1,
+       "alt_codes": [
+        "F31.106L"
+       ]
+      },
+      {
+       "code": "L0442.000300",
+       "name": "수학 2",
+       "credits": 2,
+       "alt_codes": [
+        "F31.105"
+       ]
+      },
+      {
+       "code": "L0442.000400",
+       "name": "수학연습 2",
+       "credits": 1,
+       "alt_codes": [
+        "F31.105L"
+       ]
+      },
+      {
+       "code": "L0442.000700",
+       "name": "고급수학 2",
+       "credits": 2,
+       "alt_codes": [
+        "F31.107"
+       ]
+      },
+      {
+       "code": "L0442.000800",
+       "name": "고급수학연습 2",
+       "credits": 1,
+       "alt_codes": [
+        "F31.107L"
+       ]
+      },
+      {
+       "code": "033.014",
+       "name": "공학수학 1",
+       "credits": 3,
+       "alt_codes": [
+        "F31.201"
+       ]
+      },
+      {
+       "code": "033.015",
+       "name": "공학수학 2",
+       "credits": 3,
+       "alt_codes": [
+        "F31.202"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s17"
+     ],
+     "note": "연습 과목은 같은 학기에 함께 듣는다. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+    },
+    {
+     "id": "ere-ge-science",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 12학점(선택적 필수): 물리학 1·2, 화학 1·2, 물리학, 화학(또는 고급화학), 지구시스템과학, 통계학과 각 실험 중 총 12학점",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "034.001",
+       "name": "물리학 1",
+       "credits": 3,
+       "alt_codes": [
+        "F33.106"
+       ]
+      },
+      {
+       "code": "034.009",
+       "name": "물리학실험 1",
+       "credits": 1,
+       "alt_codes": [
+        "F33.106L"
+       ]
+      },
+      {
+       "code": "034.005",
+       "name": "물리의 기본 1",
+       "credits": 3,
+       "alt_codes": [
+        "F33.103"
+       ]
+      },
+      {
+       "code": "034.003",
+       "name": "고급물리학 1",
+       "credits": 3,
+       "alt_codes": [
+        "F33.108"
+       ]
+      },
+      {
+       "code": "034.002",
+       "name": "물리학 2",
+       "credits": 3,
+       "alt_codes": [
+        "F33.107"
+       ]
+      },
+      {
+       "code": "034.010",
+       "name": "물리학실험 2",
+       "credits": 1,
+       "alt_codes": [
+        "F33.107L"
+       ]
+      },
+      {
+       "code": "034.006",
+       "name": "물리의 기본 2",
+       "credits": 3,
+       "alt_codes": [
+        "F33.104"
+       ]
+      },
+      {
+       "code": "034.004",
+       "name": "고급물리학 2",
+       "credits": 3,
+       "alt_codes": [
+        "F33.109"
+       ]
+      },
+      {
+       "code": "034.007",
+       "name": "물리학",
+       "credits": 3,
+       "alt_codes": [
+        "F33.105"
+       ]
+      },
+      {
+       "code": "034.011",
+       "name": "물리학실험",
+       "credits": 1,
+       "alt_codes": [
+        "F33.105L"
+       ]
+      },
+      {
+       "code": "034.016",
+       "name": "화학 1",
+       "credits": 3,
+       "alt_codes": [
+        "F34.104"
+       ]
+      },
+      {
+       "code": "034.022",
+       "name": "화학실험 1",
+       "credits": 1,
+       "alt_codes": [
+        "F34.104L"
+       ]
+      },
+      {
+       "code": "034.017",
+       "name": "화학 2",
+       "credits": 3,
+       "alt_codes": [
+        "F34.105"
+       ]
+      },
+      {
+       "code": "034.023",
+       "name": "화학실험 2",
+       "credits": 1,
+       "alt_codes": [
+        "F34.105L"
+       ]
+      },
+      {
+       "code": "034.020",
+       "name": "화학",
+       "credits": 3,
+       "alt_codes": [
+        "F34.103"
+       ]
+      },
+      {
+       "code": "L0443.000100",
+       "name": "고급화학",
+       "credits": 3,
+       "alt_codes": [
+        "F34.106"
+       ]
+      },
+      {
+       "code": "034.024",
+       "name": "화학실험",
+       "credits": 1,
+       "alt_codes": [
+        "F34.103L"
+       ]
+      },
+      {
+       "code": "034.040",
+       "name": "지구시스템과학",
+       "credits": 3,
+       "alt_codes": [
+        "F36.103"
+       ]
+      },
+      {
+       "code": "034.041",
+       "name": "지구시스템과학실험",
+       "credits": 1,
+       "alt_codes": [
+        "F36.103L"
+       ]
+      },
+      {
+       "code": "033.019",
+       "name": "통계학",
+       "credits": 3,
+       "alt_codes": [
+        "F32.102"
+       ]
+      },
+      {
+       "code": "033.020",
+       "name": "통계학실험",
+       "credits": 1,
+       "alt_codes": [
+        "F32.102L"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s18"
+     ],
+     "note": "통계학·통계학실험은 수량 영역 과목이지만 이 영역으로 인정. alt_codes 는 2025-1부터 같은 이름으로 열리는 새 번호(학부대학 비교표로 옛 영역 인정, 대응은 이름 기준)"
+    },
+    {
+     "id": "ere-ge-computing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "컴퓨터와 정보 활용 3학점: [1-1] 컴퓨터의 개념 및 실습",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "035.001",
+       "name": "컴퓨터의 개념 및 실습",
+       "credits": 3,
+       "alt_codes": [
+        "F37.202"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s24"
+     ]
+    },
+    {
+     "id": "ere-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 졸업 신청 때 이수증 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s55",
+      "s56"
+     ]
+    },
+    {
+     "id": "ere-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s26",
+      "s55"
+     ],
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     }
+    },
+    {
+     "id": "ere-gpa",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "전체 평점 2.0 이상, 전공(복수전공, 부전공, 연합전공 등 포함) 평점 2.0 이상(학칙 제83조)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [],
+     "note": "앱은 성적을 받지 않으므로 안내만 한다.",
+     "same_as": "grad-gpa",
+     "auto": "rule_gpa"
+    },
+    {
+     "id": "ere-double",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s51"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s51"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "ere-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s51"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s51"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "ere-double-scope",
+     "type": "rule",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "복수전공, 부전공 인정 범위: 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 전공선택 3학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 이 과목들을 세지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s52"
+     ]
+    },
+    {
+     "id": "ere-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "졸업논문: 졸업을 신청할 때 지도교수 선정 신청서와 논문 계획서를 내고 종강일까지 논문을 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s51",
+      "s56"
+     ]
     },
     {
      "id": "ere-overlap",
@@ -3337,7 +4660,11 @@
     }
    ],
    "changed": "전공필수 목록 미확인(2022 목록 이전 판)",
-   "note": "학점 틀(교양 49·단일 62·병행 47)은 앞뒤 해설로 정했고, 전공필수 목록은 공개 자료로 못 정했다(2022 목록은 '2021학번 이전은 종전')."
+   "note": "전공 요건은 학과의 학번별 표준이수형태, 졸업카드, 내규로 확인했다(update230).",
+   "accept_prefixes": [
+    "400.",
+    "M2177."
+   ]
   },
   {
    "entry_years": [
@@ -3355,7 +4682,35 @@
     "status": "확인",
     "src": [
      "s38"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s51",
+       "s52"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -3363,53 +4718,98 @@
    ],
    "requirements": [
     {
-     "id": "major-total",
-     "type": "other",
+     "id": "ere-major-required",
+     "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공 62학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 47학점 이상",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
+     "text": "전공필수 12과목 30학점(2020~2022학번)",
+     "min_count": 12,
+     "min_credits": 30,
+     "courses": [
+      {
+       "code": "M1594.000300",
+       "name": "에너지자원공학의 이해",
+       "credits": 1
+      },
+      {
+       "code": "M1594.000400",
+       "name": "에너지자원공학실습",
+       "credits": 1
+      },
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001500",
+       "name": "에너지자원유체역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001400",
+       "name": "에너지자원열역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001600",
+       "name": "에너지자원지구화학",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
+     ],
      "status": "확인",
      "src": [
-      "s38"
-     ],
-     "sum": {
-      "of": "major",
-      "by_role": {
-       "single": 62,
-       "parallel": 47
-      }
-     },
-     "name": "전공 학점",
-     "auto": "major_total"
-    },
-    {
-     "id": "ere-major-required",
-     "type": "major_required",
-     "applies_to": [
-      "single"
-     ],
-     "text": "전공필수: 이 학번의 과목 목록은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s30"
-     ],
-     "note": "2021학번 이전 이수표준형태(2020·2021 교과목 목록·학과 내규)를 공개 경로에서 못 열었다. 편람상 같은 과목들이 2021-1부터 전필로 열려 2022 목록과 비슷했을 수 있으나 확인 못 함."
+      "s53",
+      "s51",
+      "s54"
+     ]
     },
     {
      "id": "ere-eng-intro",
      "type": "major_choose",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "공과대학 공통 '공학개론' 영역 3학점(400.024 에너지자원공학개론 제외)",
+     "text": "공과대학 공통 공학개론 3학점 이상(에너지자원공학개론 제외)",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
@@ -3439,31 +4839,27 @@
        "credits": 3
       },
       {
-       "code": "M2177.008600",
-       "name": "인공지능 개론",
-       "credits": 3
-      },
-      {
-       "code": "M2177.008700",
-       "name": "정보 보호 및 블록체인 개론",
-       "credits": 3
-      },
-      {
-       "code": "M2177.007800",
-       "name": "VR/AR의 개론 및 실습",
-       "credits": 3
-      },
-      {
        "code": "400.023",
        "name": "화학생물공학개론",
        "credits": 3
+      },
+      {
+       "code": "M2177.004900",
+       "name": "IoT·인공지능·빅데이터 개론 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "M2177.006300",
+       "name": "사이버 보안과 블록체인 개론 및 실습",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
-     ],
-     "note": "이수표준형태 2학년 1학기에 '( )* 공과대학 공통과목'으로 들어 있다(전필 표시). 2025학번 적용은 미확인. 2025 공학개론 영역 목록은 다른 학과 자료 기준(공학 전공 탐색 M2177.008100 포함 여부 미확인)."
+      "s51",
+      "s53",
+      "s52"
+     ]
     },
     {
      "id": "ere-major-total-single",
@@ -3471,16 +4867,21 @@
      "applies_to": [
       "single"
      ],
-     "text": "단일전공 전공 62학점 이상",
+     "text": "전공 62학점 이상(단일전공). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학, 혁신융합대학 과목은 학과장 승인을 받아 13학점까지 인정되고, 혁신융합대학의 에너지신산업 분야 과목은 5학점을 더해 모두 18학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5",
-      "s6"
+      "s51",
+      "s52"
      ],
-     "note": "전선 인정: 공과대학 공통교과목 전체(400·M2177), 공과대학·자연과학대학 과목 중 학과장 승인. 학과 내규를 못 열어 세부(전필 몇 학점 등)는 모른다."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-major-total-parallel",
@@ -3488,15 +4889,21 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "다른 전공 병행: 전공 47학점 이상",
+     "text": "다른 전공 병행: 전공 47학점 이상(전공필수 30학점과 공학개론 3학점 포함). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학 과목과 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 6학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 47,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s51",
+      "s52"
      ],
-     "note": "구성 미확인."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-ge-total",
@@ -3918,11 +5325,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s10"
-     ],
-     "note": "과목이 아니라서 앱은 '확인 필요'로만 보여 준다."
+      "s10",
+      "s55",
+      "s56"
+     ]
     },
     {
      "id": "ere-foreign-lang-lectures",
@@ -3935,11 +5343,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s26"
+      "s26",
+      "s55"
      ],
-     "note": "공대 지침 기준(학과 자료 없음).",
      "foreign": {
       "lang": "any",
       "min_count": 3,
@@ -3974,15 +5382,14 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 에너지자원공학과 복수전공 39학점 이상(2021년 2학기 다전공 선발자(2020학번)부터)",
+     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "부분",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함').",
      "name": "복수전공 필수"
     },
     {
@@ -3997,7 +5404,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s38"
+      "s51"
      ],
      "sum": {
       "of": "major"
@@ -4011,15 +5418,14 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "부분",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인.",
      "name": "부전공 필수"
     },
     {
@@ -4034,7 +5440,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s38"
+      "s51"
      ],
      "sum": {
       "of": "major"
@@ -4043,21 +5449,38 @@
      "auto": "role_total"
     },
     {
+     "id": "ere-double-scope",
+     "type": "rule",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "복수전공, 부전공 인정 범위: 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 전공선택 3학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 이 과목들을 세지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s52"
+     ]
+    },
+    {
      "id": "ere-thesis",
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "졸업논문과 졸업시험 요건",
+     "text": "졸업논문: 졸업을 신청할 때 지도교수 선정 신청서와 논문 계획서를 내고 종강일까지 논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s3"
-     ],
-     "note": "내규를 못 열었다."
+      "s51",
+      "s56"
+     ]
     },
     {
      "id": "ere-overlap",
@@ -4141,7 +5564,11 @@
     }
    ],
    "changed": "외국어 4~6학점(교양 47), 과학 영역에 통계학 없음",
-   "note": "학점·교양은 2020 해설로 확인. 외국어 4~6학점(교양 47), 과학 영역 목록에 통계학이 없다. 전공필수 목록은 미확인(2021학번과 같음)."
+   "note": "전공 요건은 학과의 학번별 표준이수형태, 졸업카드, 내규로 확인했다(update230).",
+   "accept_prefixes": [
+    "400.",
+    "M2177."
+   ]
   },
   {
    "entry_years": [
@@ -4153,7 +5580,7 @@
     "grad": 130,
     "ge": 41,
     "single": 62,
-    "parallel": null,
+    "parallel": 42,
     "double": 39,
     "minor": 21,
     "status": "부분",
@@ -4161,7 +5588,33 @@
      "s47",
      "s48",
      "s49"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     }
+    }
    },
    "status": "미확인",
    "src": [
@@ -4173,33 +5626,83 @@
      "id": "ere-major-required",
      "type": "major_required",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공필수: 이 학번의 과목 목록은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
+     "text": "전공필수 9과목 21학점(2019학번)",
+     "min_count": 9,
+     "min_credits": 21,
+     "courses": [
+      {
+       "code": "M1594.000300",
+       "name": "에너지자원공학의 이해",
+       "credits": 1
+      },
+      {
+       "code": "M1594.000400",
+       "name": "에너지자원공학실습",
+       "credits": 1
+      },
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "465.211",
+       "name": "에너지자원역학",
+       "credits": 3
+      },
+      {
+       "code": "465.204",
+       "name": "지구물리공학",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
+     ],
+     "status": "확인",
      "src": [
-      "s30"
-     ],
-     "note": "2021학번 이전 이수표준형태(2020·2021 교과목 목록·학과 내규)를 공개 경로에서 못 열었다. 편람상 같은 과목들이 2021-1부터 전필로 열려 2022 목록과 비슷했을 수 있으나 확인 못 함."
+      "s53",
+      "s51",
+      "s54"
+     ]
     },
     {
      "id": "ere-eng-intro",
      "type": "major_choose",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "공과대학 공통 '공학개론' 영역 3학점(400.024 에너지자원공학개론 제외)",
+     "text": "공과대학 공통 공학개론 3학점 이상(에너지자원공학개론 제외)",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
-      {
-       "code": "400.013",
-       "name": "기계공학개론",
-       "credits": 3
-      },
       {
        "code": "400.015",
        "name": "산업공학개론",
@@ -4221,31 +5724,27 @@
        "credits": 3
       },
       {
-       "code": "M2177.008600",
-       "name": "인공지능 개론",
-       "credits": 3
-      },
-      {
-       "code": "M2177.008700",
-       "name": "정보 보호 및 블록체인 개론",
-       "credits": 3
-      },
-      {
-       "code": "M2177.007800",
-       "name": "VR/AR의 개론 및 실습",
-       "credits": 3
-      },
-      {
        "code": "400.023",
        "name": "화학생물공학개론",
        "credits": 3
+      },
+      {
+       "code": "M2177.003200",
+       "name": "융합공학도를 위한 전기전자회로 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "M2177.004900",
+       "name": "IoT·인공지능·빅데이터 개론 및 실습",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
-     ],
-     "note": "이수표준형태 2학년 1학기에 '( )* 공과대학 공통과목'으로 들어 있다(전필 표시). 2025학번 적용은 미확인. 2025 공학개론 영역 목록은 다른 학과 자료 기준(공학 전공 탐색 M2177.008100 포함 여부 미확인)."
+      "s51",
+      "s53",
+      "s52"
+     ]
     },
     {
      "id": "ere-major-total-single",
@@ -4253,16 +5752,21 @@
      "applies_to": [
       "single"
      ],
-     "text": "단일전공 전공 62학점 이상",
+     "text": "전공 62학점 이상(단일전공). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학, 혁신융합대학 과목은 학과장 승인을 받아 13학점까지 인정되고, 혁신융합대학의 에너지신산업 분야 과목은 5학점을 더해 모두 18학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5",
-      "s6"
+      "s51",
+      "s52"
      ],
-     "note": "전선 인정: 공과대학 공통교과목 전체(400·M2177), 공과대학·자연과학대학 과목 중 학과장 승인. 학과 내규를 못 열어 세부(전필 몇 학점 등)는 모른다."
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-major-total-parallel",
@@ -4270,15 +5774,21 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "다른 전공 병행: 2019학번의 주전공 학점은 공개된 자료에서 확인되지 않음",
+     "text": "다른 전공 병행: 전공 42학점 이상(전공필수 21학점과 공학개론 3학점 포함). 공과대학 공통 과목은 모두 전공선택으로 인정. 공과대학, 자연과학대학 과목과 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 6학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 승인이 필요한 과목을 세지 않음",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 42,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s42",
-      "s43"
-     ]
+      "s51",
+      "s52"
+     ],
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "ere-ge-total",
@@ -4702,11 +6212,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s10"
-     ],
-     "note": "과목이 아니라서 앱은 '확인 필요'로만 보여 준다."
+      "s10",
+      "s55",
+      "s56"
+     ]
     },
     {
      "id": "ere-foreign-lang-lectures",
@@ -4719,11 +6230,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s26"
+      "s26",
+      "s55"
      ],
-     "note": "공대 지침 기준(학과 자료 없음).",
      "foreign": {
       "lang": "any",
       "min_count": 3,
@@ -4758,18 +6269,57 @@
      "applies_to": [
       "double"
      ],
-     "text": "다른 학과 학생의 에너지자원공학과 복수전공 39학점 이상(2021년 2학기 다전공 선발자(2020학번)부터)",
+     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "부분",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인(2024 목록: '학과내규에 의함')."
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s51"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "406.324A"
+      ]
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ere-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s51"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
      "type": "minor",
      "applies_to": [
       "minor"
@@ -4778,28 +6328,52 @@
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s11"
+      "s51"
      ],
-     "note": "필수 과목 미확인."
+     "sum": {
+      "of": "major",
+      "not": [
+       "406.324A"
+      ]
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "ere-double-scope",
+     "type": "rule",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "복수전공, 부전공 인정 범위: 혁신융합대학의 에너지신산업 분야 과목은 학과장 승인을 받아 전공선택 3학점까지 인정(파이썬 프로그래밍 입문, 에너지와 지속가능경영의 기초 제외). 앱은 이 과목들을 세지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s52"
+     ]
     },
     {
      "id": "ere-thesis",
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "졸업논문과 졸업시험 요건",
+     "text": "졸업논문: 졸업을 신청할 때 지도교수 선정 신청서와 논문 계획서를 내고 종강일까지 논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s3"
-     ],
-     "note": "내규를 못 열었다."
+      "s51",
+      "s56"
+     ]
     },
     {
      "id": "ere-overlap",
@@ -4819,20 +6393,66 @@
     },
     {
      "id": "ere-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "학문의 세계(2019학번)",
+     "text": "학문의 세계 6학점: 언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회 5개 영역 중 2개 영역 이상",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 6,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s44",
-      "s45"
-     ]
+      "s51"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 2
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "ere-eng-social-creative",
@@ -4845,11 +6465,11 @@
      "min_count": 2,
      "min_credits": 6,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s46"
+      "s46",
+      "s51"
      ],
-     "note": "공과대학 공통 규정(2013~2019학번). 에너지자원공학과 2019 자료는 없지만 다른 공대 학과 2019 규정이 모두 이 요건을 적는다. 학문의 세계 '인간과 사회'·'문화와 예술'로도 이수 가능.",
      "extra": {
       "groups": [
        {
@@ -4978,19 +6598,24 @@
         ]
        }
       ]
-     }
+     },
+     "name": "사회성, 창의성 교과목군"
     }
    ],
    "changed": "교양·병행 학점과 학문의 세계 영역 수 미확인, 사회성·창의성 각 3(공대 공통)",
-   "note": "공개 자료로 2019학번 규정을 정하지 못했다. 공과대학 공통 사회성·창의성 교과목군(2013~2019학번)만 붙는다고 본다."
+   "note": "전공 요건은 학과의 학번별 표준이수형태, 졸업카드, 내규로 확인했다(update230).",
+   "accept_prefixes": [
+    "400.",
+    "M2177."
+   ]
   }
  ],
  "change_points": [
   {
    "entry_year": 2020,
    "basis": "입학 연도",
-   "what": "교양 47(2018 해설 40), 병행 47(2018 해설 42), 학문의 세계 12·3개 영역 — 2019학번 값은 미확인",
-   "status": "부분"
+   "what": "교양 41 → 47, 다른 전공 병행 42 → 47, 학문의 세계 6(2개 영역) → 12(3개 영역), 전공필수 9과목 21 → 12과목 30",
+   "status": "확인"
   },
   {
    "entry_year": 2021,
@@ -4999,15 +6624,15 @@
    "status": "부분"
   },
   {
-   "entry_year": 2022,
+   "entry_year": 2023,
    "basis": "입학 연도",
-   "what": "이수표준형태 새로 적용('2022학번부터 적용'): 전필 후보 12과목 30(에너지자원열역학 포함)",
+   "what": "전공필수 12과목 30 → 13과목 33: 에너지자원열역학이 빠지고 에너지자원물리화학 1과 에너지자원 수치해석이 들어옴",
    "status": "확인"
   },
   {
    "entry_year": 2024,
    "basis": "입학 연도",
-   "what": "이수표준형태 새로 적용('2024학번부터'): 에너지자원물리화학 1·에너지자원 수치해석 전필, 에너지자원열역학 빠짐(13과목 33). 학문의 세계 4개 영역, 외국어 진행 강좌 권장(공대 지침)",
+   "what": "학문의 세계 4개 영역, 외국어 진행 강좌는 권장(공과대학 지침)",
    "status": "확인"
   },
   {
@@ -5017,10 +6642,10 @@
    "status": "확인"
   },
   {
-   "entry_year": 2023,
-   "basis": "교과 개편 학기",
-   "what": "교과 개편(편람): 에너지자원열역학 마지막 2023-1, 에너지자원 수치해석 마지막 2023-2(2023-2 전필 표시), 자원처리공학 마지막 2024-2, 자원공학설계 마지막 2025-1, 새 전필 에너지자원처리공학·에너지자원 전달 현상(2025-2), 에너지자원공학설계(2026-1). 대체 관계는 미확인",
-   "status": "부분"
+   "entry_year": 2025,
+   "basis": "입학 연도",
+   "what": "전공필수 셋이 새 과목으로: 자원처리공학 → 에너지자원처리공학, 에너지자원 수치해석 → 에너지자원 전달 현상, 자원공학설계 → 에너지자원공학설계",
+   "status": "확인"
   },
   {
    "entry_year": 2020,
@@ -5030,15 +6655,8 @@
   }
  ],
  "ask_department": [
-  "2019~2021학번·2023학번 전공필수 목록(학과 내규 2023-12-04 파일은 옛 누리집이라 robots 차단·연결 실패)",
-  "2019학번 교양·다른 전공 병행 학점",
-  "에너지자원 수치해석(465.304, 2023-2 마지막 개설)이 전필인 2024학번은 무엇으로 대체하는가",
-  "에너지자원열역학(M1594.001400, 2023-1 마지막 개설)이 전필인 2022·2023학번의 대체 과목(에너지자원물리화학 1 인지)",
-  "2025학번 전공필수 목록과 학점(자원처리공학 → 에너지자원처리공학, 에너지자원 수치해석 → 에너지자원 전달 현상?, 자원공학설계 → 에너지자원공학설계 대체 관계)",
-  "다른 전공 병행 47학점의 구성(전필 몇 학점)",
-  "다른 학과 학생의 복수전공 39·부전공 21 필수 과목",
-  "졸업논문·졸업시험 요건",
-  "최신 전공 이수규정(내규) 공개 위치(옛 누리집 파일은 열리지 않음)"
+  "에너지자원열역학(M1594.001400, 2023-1 마지막 개설)이 전필인 2020~2022학번의 대체 과목",
+  "다른 학과 학생의 복수전공 전필 19학점과 부전공 전필 15학점에 드는 과목"
  ],
  "sources": {
   "s1": {
@@ -5341,6 +6959,42 @@
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
    "locator": "표 1·표 2·□ 에너지자원공학과",
    "accessed": "2026-11-12"
+  },
+  "s51": {
+   "title": "에너지자원공학과, 졸업카드(2017~2026학번, HWP)",
+   "url": "https://ere.snu.ac.kr/images/down/ere_graduate_card_sub4_4_260310.hwp",
+   "locator": "학번별 카드의 전공 칸, 타과생 복수전공과 부전공, 유의사항(2026-03-10)",
+   "accessed": "2026-12-23"
+  },
+  "s52": {
+   "title": "에너지자원공학과, 전공 이수규정(내규)(2025-11-25)",
+   "url": "https://ere.snu.ac.kr/images/down/2025_ere_culture_sub4_3_251127.pdf",
+   "locator": "1쪽 2번, 3번과 비교표(2025-11-25)",
+   "accessed": "2026-12-23"
+  },
+  "s53": {
+   "title": "에너지자원공학과, 학번별 표준이수형태(PDF)",
+   "url": "https://ere.snu.ac.kr/images/down/2026_ere_major_sub4_1.pdf",
+   "locator": "3~11쪽 학번별 표",
+   "accessed": "2026-12-23"
+  },
+  "s54": {
+   "title": "에너지자원공학과, 과목 변천표(PDF)",
+   "url": "https://ere.snu.ac.kr/images/down/2025_ere_complete_sub4_1_251002.pdf",
+   "locator": "학번별 칸(2025-10-02)",
+   "accessed": "2026-12-23"
+  },
+  "s55": {
+   "title": "에너지자원공학과, 전공 이수규정(내규)(2025-11-25)",
+   "url": "https://ere.snu.ac.kr/images/down/2025_ere_culture_sub4_3_251127.pdf",
+   "locator": "2쪽 4번(2025-11-25)",
+   "accessed": "2026-12-23"
+  },
+  "s56": {
+   "title": "에너지자원공학과, 공지('2026학년도 전기(2027.2.24.) 졸업 신청 안내')",
+   "url": "https://ere.snu.ac.kr/bbs/board.php?bo_table=sub5_1&wr_id=2029",
+   "locator": "제출서류 3번, 4번, 7번(2026-08-21)",
+   "accessed": "2026-12-23"
   }
  },
  "checked_on": "2026-11-12"

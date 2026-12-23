@@ -46,7 +46,21 @@
      "s7",
      "s4",
      "s6"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s22"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s22"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -654,7 +668,21 @@
      "s7",
      "s4",
      "s6"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s22"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s22"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -3577,7 +3605,6 @@
  "ask_department": [
   "2019~2022학번이 현대음악사 1·2를 못 들은 경우의 처리",
   "지휘 복수·부전공 학점(해설 58·64 대 내규 셈)",
-  "2025학번 지휘전공 전공 학점(해설 78, 내규 74)",
   "지휘 복수·부전공 학점(내규 문장 셈 63)"
  ],
  "sources": {
@@ -3706,6 +3733,12 @@
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
    "locator": "<표 2> 복수·부전공 이수학점 기준, 10–11쪽(PDF 3–4쪽) 미술대학·음악대학 줄",
    "accessed": "2026-11-12"
+  },
+  "s22": {
+   "title": "작곡과, 내규(PDF)",
+   "url": "https://music.snu.ac.kr/rule/5",
+   "locator": "2쪽(작곡전공)과 12쪽(지휘전공)의 전공 학점",
+   "accessed": "2026-12-23"
   }
  },
  "checked_on": "2026-11-12"

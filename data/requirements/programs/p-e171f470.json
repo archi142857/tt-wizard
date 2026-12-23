@@ -142,83 +142,35 @@
     },
     {
      "id": "chn-exam",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "중국어시험과 한문시험(2024년 전공별 교과목 목록에 시험을 대체하는 과목이 표시되어 있음)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M1234.000600",
-       "name": "현대중국의 영화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "102.318A",
-       "name": "중국현대문학강독",
-       "credits": 3
-      },
-      {
-       "code": "102.321",
-       "name": "고급중국어",
-       "credits": 3
-      },
-      {
-       "code": "102.203",
-       "name": "한문강독 1",
-       "credits": 2
-      },
-      {
-       "code": "102.204A",
-       "name": "한문강독 2",
-       "credits": 3
-      },
-      {
-       "code": "102.215",
-       "name": "중국역대시가강독 1",
-       "credits": 3
-      },
-      {
-       "code": "102.216",
-       "name": "중국역대시가강독 2",
-       "credits": 3
-      },
-      {
-       "code": "102.325",
-       "name": "중국역대산문강독 1",
-       "credits": 3
-      },
-      {
-       "code": "102.326",
-       "name": "중국역대산문강독 2",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
-     "src": [
-      "s6"
-     ],
-     "note": "2026 학과 이수안내에는 시험 언급이 없다. ## 과목 다수가 2026년에 폐지(편람). 2025학번에 시험 요건이 남는지 학과 확인 필요."
-    },
-    {
-     "id": "chn-multi-extra",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "다전공(타 대학 소속): 학문의 기초 외국어 1과목 C- 이상, 소그룹고전원전읽기 1 또는 2, 외국어 진행 3과목, 졸업논문 심사 합격",
+     "text": "중국어시험과 한문시험: 2024년 전공별 교과목 목록에 시험을 대체하는 과목이 표시되어 있으나, 학과의 현재 이수 안내에는 시험 요건이 없음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "부분",
      "src": [
-      "s2"
+      "s6",
+      "s20"
+     ]
+    },
+    {
+     "id": "chn-multi-extra",
+     "type": "double",
+     "applies_to": [
+      "double"
      ],
-     "note": "첫 항목만 '타 대학 소속인 경우'로 명시, 나머지 적용 범위는 원문이 밝히지 않음."
+     "text": "복수전공의 그 밖의 요건: 외국어 1과목(다른 단과대학 학생만, C- 이상), 소그룹 고전원전읽기 1 또는 2, 외국어 진행 강좌 3과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "double-total",
@@ -244,6 +196,25 @@
      },
      "name": "복수전공 전체 학점",
      "auto": "role_total"
+    },
+    {
+     "id": "chn-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상(전공필수 포함). 평점평균 2.0 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "chn-entry",
@@ -529,7 +500,8 @@
       "s7",
       "s8"
      ],
-     "note": "의무사항 표는 '삶과 인문학 또는 삶과 인문학 세미나'. 2025학번 인문계열·전공예약생은 해당으로 읽음. 학부대학 광역에서 들어온 학생에게 적용되는지 미확인."
+     "note": "의무사항 표는 '삶과 인문학 또는 삶과 인문학 세미나'. 2025학번 인문계열·전공예약생은 해당으로 읽음. 학부대학 광역에서 들어온 학생에게 적용되는지 미확인.",
+     "credit": "general"
     },
     {
      "id": "hum-ge25-2ndlang",
@@ -716,31 +688,6 @@
        }
       ]
      }
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s9",
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
     }
    ],
    "note": "학번별 규정 문구가 없다. 전필은 '한문 강독·중국문학사·고급중국어' 세 자리로 같고, 자리마다 과목이 교과 개편 학기에 바뀌었다(change_points). 학번 구분은 공개 자료에 없음.",
@@ -869,83 +816,35 @@
     },
     {
      "id": "chn-exam",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "중국어시험과 한문시험(2024년 전공별 교과목 목록에 시험을 대체하는 과목이 표시되어 있음)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M1234.000600",
-       "name": "현대중국의 영화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "102.318A",
-       "name": "중국현대문학강독",
-       "credits": 3
-      },
-      {
-       "code": "102.321",
-       "name": "고급중국어",
-       "credits": 3
-      },
-      {
-       "code": "102.203",
-       "name": "한문강독 1",
-       "credits": 2
-      },
-      {
-       "code": "102.204A",
-       "name": "한문강독 2",
-       "credits": 3
-      },
-      {
-       "code": "102.215",
-       "name": "중국역대시가강독 1",
-       "credits": 3
-      },
-      {
-       "code": "102.216",
-       "name": "중국역대시가강독 2",
-       "credits": 3
-      },
-      {
-       "code": "102.325",
-       "name": "중국역대산문강독 1",
-       "credits": 3
-      },
-      {
-       "code": "102.326",
-       "name": "중국역대산문강독 2",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
-     "src": [
-      "s6"
-     ],
-     "note": "2026 학과 이수안내에는 시험 언급이 없다. ## 과목 다수가 2026년에 폐지(편람). 2025학번에 시험 요건이 남는지 학과 확인 필요."
-    },
-    {
-     "id": "chn-multi-extra",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "다전공(타 대학 소속): 학문의 기초 외국어 1과목 C- 이상, 소그룹고전원전읽기 1 또는 2, 외국어 진행 3과목, 졸업논문 심사 합격",
+     "text": "중국어시험과 한문시험: 2024년 전공별 교과목 목록에 시험을 대체하는 과목이 표시되어 있으나, 학과의 현재 이수 안내에는 시험 요건이 없음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "부분",
      "src": [
-      "s2"
+      "s6",
+      "s20"
+     ]
+    },
+    {
+     "id": "chn-multi-extra",
+     "type": "double",
+     "applies_to": [
+      "double"
      ],
-     "note": "첫 항목만 '타 대학 소속인 경우'로 명시, 나머지 적용 범위는 원문이 밝히지 않음."
+     "text": "복수전공의 그 밖의 요건: 외국어 1과목(다른 단과대학 학생만, C- 이상), 소그룹 고전원전읽기 1 또는 2, 외국어 진행 강좌 3과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "double-total",
@@ -971,6 +870,25 @@
      },
      "name": "복수전공 전체 학점",
      "auto": "role_total"
+    },
+    {
+     "id": "chn-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상(전공필수 포함). 평점평균 2.0 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "chn-entry",
@@ -1259,7 +1177,7 @@
      "src": [
       "s7",
       "s8",
-      "s20"
+      "s21"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -1606,7 +1524,8 @@
       "s7",
       "s8"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -1629,31 +1548,6 @@
       "lang": "any",
       "min_count": 3
      }
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s9",
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
     }
    ],
    "note": "학번별 규정 문구가 없다. 전필은 '한문 강독·중국문학사·고급중국어' 세 자리로 같고, 자리마다 과목이 교과 개편 학기에 바뀌었다(change_points). 학번 구분은 공개 자료에 없음.",
@@ -1782,83 +1676,35 @@
     },
     {
      "id": "chn-exam",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "중국어시험과 한문시험(2024년 전공별 교과목 목록에 시험을 대체하는 과목이 표시되어 있음)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M1234.000600",
-       "name": "현대중국의 영화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "102.318A",
-       "name": "중국현대문학강독",
-       "credits": 3
-      },
-      {
-       "code": "102.321",
-       "name": "고급중국어",
-       "credits": 3
-      },
-      {
-       "code": "102.203",
-       "name": "한문강독 1",
-       "credits": 2
-      },
-      {
-       "code": "102.204A",
-       "name": "한문강독 2",
-       "credits": 3
-      },
-      {
-       "code": "102.215",
-       "name": "중국역대시가강독 1",
-       "credits": 3
-      },
-      {
-       "code": "102.216",
-       "name": "중국역대시가강독 2",
-       "credits": 3
-      },
-      {
-       "code": "102.325",
-       "name": "중국역대산문강독 1",
-       "credits": 3
-      },
-      {
-       "code": "102.326",
-       "name": "중국역대산문강독 2",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
-     "src": [
-      "s6"
-     ],
-     "note": "2026 학과 이수안내에는 시험 언급이 없다. ## 과목 다수가 2026년에 폐지(편람). 2025학번에 시험 요건이 남는지 학과 확인 필요."
-    },
-    {
-     "id": "chn-multi-extra",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "다전공(타 대학 소속): 학문의 기초 외국어 1과목 C- 이상, 소그룹고전원전읽기 1 또는 2, 외국어 진행 3과목, 졸업논문 심사 합격",
+     "text": "중국어시험과 한문시험: 2024년 전공별 교과목 목록에 시험을 대체하는 과목이 표시되어 있으나, 학과의 현재 이수 안내에는 시험 요건이 없음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "부분",
      "src": [
-      "s2"
+      "s6",
+      "s20"
+     ]
+    },
+    {
+     "id": "chn-multi-extra",
+     "type": "double",
+     "applies_to": [
+      "double"
      ],
-     "note": "첫 항목만 '타 대학 소속인 경우'로 명시, 나머지 적용 범위는 원문이 밝히지 않음."
+     "text": "복수전공의 그 밖의 요건: 외국어 1과목(다른 단과대학 학생만, C- 이상), 소그룹 고전원전읽기 1 또는 2, 외국어 진행 강좌 3과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "double-total",
@@ -1884,6 +1730,25 @@
      },
      "name": "복수전공 전체 학점",
      "auto": "role_total"
+    },
+    {
+     "id": "chn-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상(전공필수 포함). 평점평균 2.0 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "chn-entry",
@@ -2172,7 +2037,7 @@
      "src": [
       "s7",
       "s8",
-      "s20"
+      "s21"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2519,7 +2384,8 @@
       "s7",
       "s8"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -2542,31 +2408,6 @@
       "lang": "any",
       "min_count": 3
      }
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s9",
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
     }
    ],
    "note": "학번별 규정 문구가 없다. 전필은 '한문 강독·중국문학사·고급중국어' 세 자리로 같고, 자리마다 과목이 교과 개편 학기에 바뀌었다(change_points). 학번 구분은 공개 자료에 없음.",
@@ -2695,83 +2536,35 @@
     },
     {
      "id": "chn-exam",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "중국어시험과 한문시험(2024년 전공별 교과목 목록에 시험을 대체하는 과목이 표시되어 있음)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M1234.000600",
-       "name": "현대중국의 영화와 사회",
-       "credits": 3
-      },
-      {
-       "code": "102.318A",
-       "name": "중국현대문학강독",
-       "credits": 3
-      },
-      {
-       "code": "102.321",
-       "name": "고급중국어",
-       "credits": 3
-      },
-      {
-       "code": "102.203",
-       "name": "한문강독 1",
-       "credits": 2
-      },
-      {
-       "code": "102.204A",
-       "name": "한문강독 2",
-       "credits": 3
-      },
-      {
-       "code": "102.215",
-       "name": "중국역대시가강독 1",
-       "credits": 3
-      },
-      {
-       "code": "102.216",
-       "name": "중국역대시가강독 2",
-       "credits": 3
-      },
-      {
-       "code": "102.325",
-       "name": "중국역대산문강독 1",
-       "credits": 3
-      },
-      {
-       "code": "102.326",
-       "name": "중국역대산문강독 2",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
-     "src": [
-      "s6"
-     ],
-     "note": "2026 학과 이수안내에는 시험 언급이 없다. ## 과목 다수가 2026년에 폐지(편람). 2025학번에 시험 요건이 남는지 학과 확인 필요."
-    },
-    {
-     "id": "chn-multi-extra",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "다전공(타 대학 소속): 학문의 기초 외국어 1과목 C- 이상, 소그룹고전원전읽기 1 또는 2, 외국어 진행 3과목, 졸업논문 심사 합격",
+     "text": "중국어시험과 한문시험: 2024년 전공별 교과목 목록에 시험을 대체하는 과목이 표시되어 있으나, 학과의 현재 이수 안내에는 시험 요건이 없음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "부분",
      "src": [
-      "s2"
+      "s6",
+      "s20"
+     ]
+    },
+    {
+     "id": "chn-multi-extra",
+     "type": "double",
+     "applies_to": [
+      "double"
      ],
-     "note": "첫 항목만 '타 대학 소속인 경우'로 명시, 나머지 적용 범위는 원문이 밝히지 않음."
+     "text": "복수전공의 그 밖의 요건: 외국어 1과목(다른 단과대학 학생만, C- 이상), 소그룹 고전원전읽기 1 또는 2, 외국어 진행 강좌 3과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "double-total",
@@ -2797,6 +2590,25 @@
      },
      "name": "복수전공 전체 학점",
      "auto": "role_total"
+    },
+    {
+     "id": "chn-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상(전공필수 포함). 평점평균 2.0 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major"
+     },
+     "src": [
+      "s20"
+     ]
     },
     {
      "id": "chn-entry",
@@ -3085,7 +2897,7 @@
      "src": [
       "s7",
       "s8",
-      "s20"
+      "s21"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3432,7 +3244,8 @@
       "s7",
       "s8"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -3455,31 +3268,6 @@
       "lang": "any",
       "min_count": 3
      }
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s9",
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
     }
    ],
    "note": "학번별 규정 문구가 없다. 전필은 '한문 강독·중국문학사·고급중국어' 세 자리로 같고, 자리마다 과목이 교과 개편 학기에 바뀌었다(change_points). 학번 구분은 공개 자료에 없음.",
@@ -3507,7 +3295,6 @@
   "한문강독 1(102.203, 2학점) 이수자의 전필 인정과 한문 강독(M1234.001700)과의 대체 관계",
   "중국어시험·한문시험이 몇 학번까지 졸업 요건인지",
   "2025학번 전공필수가 M1234.001700 한문 강독·중국문학사·고급중국어 세 과목인지, 102.203 한문강독 1 이수자를 인정하는지",
-  "중국어시험·한문시험이 2025학번 졸업요건에 남는지와 대체과목",
   "외국어진행 3과목에 전공 1과목이 들어가야 하는지"
  ],
  "sources": {
@@ -3626,6 +3413,12 @@
    "repo": "data/history/"
   },
   "s20": {
+   "title": "중어중문학과 이수안내(학부)(수정 2026-02-10)",
+   "url": "https://snucll.snu.ac.kr/입학·전공진입/",
+   "locator": "주전공, 다전공, 졸업신청 항목",
+   "accessed": "2026-12-23"
+  },
+  "s21": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

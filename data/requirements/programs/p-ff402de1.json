@@ -49,7 +49,23 @@
      "s12",
      "s13",
      "s14"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s17",
+       "s18"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s17",
+       "s18"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -158,18 +174,107 @@
      "id": "vewd-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
-      "minor"
+      "double"
      ],
-     "text": "복수전공 41학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
+     "text": "복수전공 41학점 이상. 필수 과목은 공개된 자료에서 확인되지 않음",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 41,
      "courses": [],
      "status": "부분",
      "src": [
-      "s5",
-      "s3"
+      "s18",
+      "s17"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 41학점 이상",
+     "min_count": null,
+     "min_credits": 41,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17",
+      "s18"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "vewd-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 전공필수 12학점: 6과목 중 4과목. 더 이수한 전공필수 과목은 전공선택으로 인정",
+     "min_count": 4,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "M1671.001500",
+       "name": "디지털 전환 시대의 삶, 진로, 직업",
+       "credits": 3
+      },
+      {
+       "code": "500.E304",
+       "name": "농업교육학개론",
+       "credits": 3
+      },
+      {
+       "code": "M1671.000800",
+       "name": "산업인력개발 통계분석 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "5173.302A",
+       "name": "산업인력개발교수학습방법론",
+       "credits": 3
+      },
+      {
+       "code": "5173.304",
+       "name": "산업인력양성프로그램개발",
+       "credits": 3
+      },
+      {
+       "code": "M1671.001000",
+       "name": "산업인력조직개발론",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "부전공 필수",
+     "src": [
+      "s18"
      ]
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17",
+      "s18"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-cals-natural",
@@ -814,10 +919,9 @@
  ],
  "ask_department": [
   "복수전공 39 → 41 이 적용되는 기준(졸업 시기인지 학번인지)",
-  "부전공 '전필 6과목 중 4과목(12학점) 선택'(2017 공지)이 지금도 유효한지",
   "2025학번 주전공 학점이 50인지 48인지",
   "삶, 진로, 직업 → 디지털 전환 시대의 삶, 진로, 직업 대체 관계",
-  "복수·부전공 필수 과목"
+  "복수전공 필수 과목"
  ],
  "sources": {
   "s1": {
@@ -915,6 +1019,18 @@
    "url": "https://anibiotech.snu.ac.kr/index.php?hCode=EDU_03_03_08",
    "locator": "1. 기본 이수 요건 마(농업생명과학대학 공통: 2008학년도 신입생부터 외국어진행강좌 3과목, 그중 전공 1과목 이상, 대학영어 포함)",
    "accessed": "2026-11-17"
+  },
+  "s17": {
+   "title": "산업인력개발학과 홈페이지 — 공지 '산업인력개발학전공 복수·부전공 이수학점 기준'(2017-07-27)",
+   "url": "https://vewd.snu.ac.kr/community/notice?bm=v&bbsidx=8198",
+   "locator": "본문",
+   "accessed": "2026-12-23"
+  },
+  "s18": {
+   "title": "산업인력개발학과 홈페이지 — 공지 '[필독]산업인력개발학전공 이수 규정 안내'(2020-06-23 게시, 2025학년도 내용 반영)",
+   "url": "https://vewd.snu.ac.kr/community/notice?bm=v&bbsidx=8304",
+   "locator": "첨부 규정의 복수전공, 부전공 항목",
+   "accessed": "2026-12-23"
   }
  },
  "checked_on": "2026-11-12"

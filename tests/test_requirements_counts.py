@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import requirements_counts as rc  # noqa: E402
+import requirements_import as ri  # noqa: E402
 import requirements_lists as rl  # noqa: E402
 import requirements_shapes as rs  # noqa: E402
 from test_requirements import _run, load, node, programs  # noqa: E402
@@ -19,6 +20,7 @@ PROGS = programs()
 MAP = load("course_map.json")
 PAIRS = load("same_courses.json")["pairs"]
 NAMES = {p["program"]: pid for pid, p in PROGS.items()}
+DEPTS, ALWAYS_GE = ri.course_depts(ri.HISTORY), ri.always_ge(ri.HISTORY)
 
 
 def every_row():
@@ -54,7 +56,7 @@ def test_steps_are_already_applied():
         again = copy.deepcopy(prog)
         done = {"shape": rs.reshape(again), "alts": rc.fix_alts(again), "accepted": rc.add_accepted(again), "same": rc.merge_same(again, MAP, PAIRS), "codes": rc.fill_codes(again),
                 "one": rc.one_list(again, MAP, PAIRS, rl.countable), "whole": rc.split_whole(again), "roles": rc.add_role_totals(again), "ge": rc.add_ge_totals(again, table, rl.by_entry),
-                "fit": rc.fit_roles(again), "shares": rc.add_shares(again)}
+                "fit": rc.fit_roles(again), "shares": rc.add_shares(again), "outside": rc.leave_out(again, DEPTS, ALWAYS_GE)}
         assert not any(done.values()) and again == prog, (pid, done)
 
 
@@ -139,31 +141,81 @@ def test_required_and_total_rows():
     assert (need["name"], need["min_count"], need["min_credits"], len(need["courses"])) == ("복수전공 필수", 7, None, 7)
     assert (total["name"], total["min_count"], total["min_credits"], total["courses"], total["sum"]["of"]) == ("복수전공 전체 학점", None, 39, [], "major")
 
-    # 컴퓨터공학부의 복수전공과 부전공은 모든 판에서 공대 공통 과목을 합에서 뺀다(update196, update197). 다른 과정에는 그런 줄이 없다.
+    # 컴퓨터공학부의 복수전공과 부전공은 모든 판에서 공대 공통 과목을 합에서 뺀다(update196, update197). 다른 과정에서 빼는 과목은 test_courses_of_other_departments
     # 공대 공통은 번호가 400 이나 M2177 로 시작하는 과목이라, 줄의 목록에 없어도 컴퓨터공학부가 연 세 과목을 더 뺀다
-    off = {(pid, r["id"], tuple(v["entry_years"])): r["sum"]["not"] for pid, prog, v, r in every_row() if (r.get("sum") or {}).get("not")}
+    off = {(pid, r["id"], tuple(v["entry_years"])): r["sum"]["not"] for pid, prog, v, r in every_row() if (r.get("sum") or {}).get("not") and pid == NAMES["컴퓨터공학부"]}
     years = [tuple(v["entry_years"]) for v in PROGS[NAMES["컴퓨터공학부"]]["versions"]]
     common = {c["code"] for y, _ in years for c in row_of(NAMES["컴퓨터공학부"], "cse-eng-common", y)["courses"]}
     assert sorted(off) == sorted((NAMES["컴퓨터공학부"], rid, y) for rid in ("cse-double-total", "cse-minor-total") for y in years)
     assert all(set(codes) == common | {"400.021", "M2177.003000", "M2177.004300"} and len(codes) == 53 for codes in off.values())
     assert [r["id"] for r in cse].index("cse-double-total") == [r["id"] for r in cse].index("cse-double") + 1 and need["text"] == total["text"]
     left = set()
-    for pid, prog, v, r in every_row():  # 목록을 다 들어도 전체 학점에 안 닿는 줄이 남아 있지 않다
+    for pid, prog, v, r in every_row():  # 목록을 다 들어도 전체 학점에 안 닿는 줄은 실기를 반복하는 음악대학에만 남는다(목록을 다 들은 뒤 학생이 확인한다)
         cs = r["courses"]
         if r["type"] in rc.WHOLE and r["status"] == "확인" and cs and not r.get("extra") and not r.get("sum") and r["min_credits"] is not None \
                 and all(c["credits"] is not None for c in cs) and sum(c["credits"] for c in cs) < r["min_credits"]:
-            left.add((pid, r["id"]))
-    assert left <= rc.SKIP_WHOLE
+            left.add(prog["college"])
+    assert left == {rl.MUSIC}
+
+
+def test_courses_of_other_departments():
+    """다른 학과 과목은 그 과정이 인정하는 역할의 학점 합에만 든다(leave_out, update230). 앱은 어느 줄에든 적힌 과목을 그 과정의 전공 과목으로 보아서,
+    주전공만 인정하는 공학개론과 타 학과 인정 과목이 복수전공과 부전공의 학점에도 들어갔다"""
+    cse, told = NAMES["컴퓨터공학부"], {(NAMES["심리학과"], "psy-minor-total"): {"E11.146"},  # 학과가 부전공 21학점과 별도라고 적은 심리학개론
+                                   **{(NAMES[p], f"{i}-{role}"): {"M2174.001600"} for p, i in (("의류학과", "cl"), ("식품영양학과", "fn")) for role in ("double", "minor")}}
+    refused = {(pid, rid): {code} for pid, ids, code, _ in rc.REFUSED for rid in ids}
+    seen = {}
+    for pid, prog, v, r in every_row():
+        s, k = r.get("sum") or {}, (pid, r["id"])
+        if s.get("of") != "major" or pid == cse:
+            assert "not" not in s or pid == cse, k
+            continue
+        no, listed, needed = set(s.get("not") or []), set(), set()
+        assert s.get("not") is None or (no and s["not"] == sorted(no)), k
+        for q in (q for q in v["requirements"] if q["type"] != "ge" and q.get("credit") != "general"):
+            codes = {x for box, key in rc._lists(q) for c in box.get(key) or [] for x in [c["code"], *(c.get("alt_codes") or [])]}
+            listed |= codes
+            if q["type"] == "major_required" or set(q["applies_to"]) & set(r["applies_to"]):
+                needed |= codes
+        own = {x for x in no if set(DEPTS.get(x, [])) & set(prog["depts"])}
+        extra = refused.get(k, set()) | told.get(k, set())
+        assert own <= extra and no - extra <= listed - ALWAYS_GE, (k, v["entry_years"])  # 학과가 연 과목은 불인정이라고 적힌 것만 빼고, 앱이 셀 과목만 적는다
+        assert k in rc.OWN_ONLY or not (no - extra) & needed, (k, v["entry_years"])  # 그 역할의 줄이나 전공필수 줄에 있는 과목은 센다
+        if no:
+            seen.setdefault(k, set()).update(no)
+    assert set(rc.OWN_ONLY) | set(refused) | set(told) <= set(seen) and not rc.ANY_LIST & set(seen) and len(seen) > 50
+    assert all(codes <= seen[k] for k, codes in {**refused, **told}.items())
+    ids = {(pid, r["id"]) for pid, _, _, r in every_row() if (r.get("sum") or {}).get("of") == "major"}
+    assert rc.ANY_LIST <= ids
+
+    off = lambda program, rid, year=2025: set(row_of(NAMES.get(program, program), rid, year)["sum"].get("not") or [])
+    mech, industrial = "400.013", "400.015"  # 기계공학개론, 산업공학개론
+    assert all({mech, "400.310"} <= off("산업공학과", rid) for rid in ("ie-dept-elective", "ie-double-total", "ie-minor-total"))
+    assert off("산업공학과", "ie-major-total") == off("산업공학과", "ie-parallel") == {industrial} and industrial not in off("산업공학과", "ie-double-total")
+    common = row_of(NAMES["산업공학과"], "ie-eng-common", 2025)
+    assert industrial not in {c["code"] for c in common["courses"]} and len(common["courses"]) == 43 and common["text"].endswith("산업공학개론 제외)")
+    assert mech in off("원자핵공학과", "nuc-dept-48", 2024) and "207.230" in off("언론정보학과", "comm-minor-total")  # 사회심리학 및 실험
+    # 역할을 가리지 않고 인정하는 과목은 그대로 센다: 공학개론(전기·정보공학부), 공대 공통 과목 모두(에너지자원공학과), 사범대학이 여는 과학논리 및 논술
+    assert not off("전기·정보공학부", "ece-double-total") | off("에너지자원공학과", "double-total") | off("지구과학교육과", "minor-total", 2024)
+
+
+def test_life_and_humanities_is_not_a_major_course():
+    """인문대학의 삶과 인문학(세미나)은 꼭 듣지만 교과구분이 일반선택이라 전공 학점이 아니다(update230). 전에는 전공 학점에 1학점이 더해졌다"""
+    rows = [r for _, _, _, r in every_row() if r["id"] in rc.GENERAL]
+    assert len(rows) > 80 and all(r["credit"] == "general" and r["type"] == "other" for r in rows)
+    kinds = {c[4] for path in ri.history_files(ri.HISTORY) for c in json.loads(path.read_text(encoding="utf-8"))["courses"] if c[0] in {x["code"] for r in rows for x in r["courses"]}}
+    assert kinds == {"일선"}
 
 
 def test_every_role_has_its_total():
-    """복수전공과 부전공의 학점이 '확인'인 판에는 그 학점을 세는 줄이 있고, 교양 줄이 있는 판의 교양 학점도 판에 적힌 것과 같다"""
+    """복수전공과 부전공의 학점이 '확인'인 판에는 그 학점을 세는 줄이 있고, 교양 줄이 있는 판의 교양 학점도 판에 적힌 것과 같다.
+    확인했는지는 역할마다 본다(credits.roles, update230)"""
     counted = {"double": 0, "minor": 0}
     for pid, prog in PROGS.items():
         for v in prog["versions"]:
             for role, whole in rc.WHOLE.items():
                 need = v["credits"][role]
-                if v["credits"]["status"] != "확인" or not need or not prog["depts"] or pid in rc.DOUBTFUL_TOTALS:
+                if not rl.credit_sure(v["credits"], role) or not need or not prog["depts"] or pid in rc.DOUBTFUL_TOTALS:
                     continue
                 rows = [r for r in v["requirements"] if role in (r.get("applies_to") or [role])]
                 assert any(rc._lists_enough(r, role, need) for r in rows), (pid, v["entry_years"], role)
@@ -338,6 +390,22 @@ def test_other_course_is_not_the_same_course(tmp_path):
     rows = made_rows(both)
     assert both["total"] == 6 and rows["필수"]["value"] == "충족" and rows["전공 학점"]["value"] == "3학점 남음"
     assert again["total"] == 3  # 번호만 바뀐 같은 과목은 재수강
+
+
+@node
+def test_other_departments_are_added_only_where_they_count(tmp_path):
+    """산업공학과: 기계공학개론은 주전공 59학점에만 들고 '학과 개설 21학점', 복수전공, 부전공에는 안 든다. 산업공학개론은 거꾸로 주전공에만 안 든다.
+    국어국문학과의 삶과 인문학은 줄은 채우지만 전공 학점이 아니다"""
+    ie, kor = NAMES["산업공학과"], NAMES["국어국문학과"]
+    intro = took(("400.013", 3), cls="전선", dept="기계공학부") + took(("400.015", 3), cls="전선", dept="산업공학과")
+    see = lambda pid, role, records, *ids, year=2025: {"kind": "rows", "program": pid, "entryYear": year, "role": role, "ids": list(ids), "records": records}
+    main, double, minor, hum = _run(tmp_path, [
+        see(ie, "single", intro, "ie-major-total", "ie-dept-elective", "ie-eng-common"), see(ie, "double", intro, "ie-double-total"), see(ie, "minor", intro, "ie-minor-total"),
+        see(kor, "single", took(("100.165", 1), cls="일선", dept="인문대학"), "major-total", "hum-life", year=2024)])
+    counted = lambda row: [x[0] for x in row["courses"]]
+    assert (counted(main["ie-major-total"]), counted(main["ie-dept-elective"]), main["ie-eng-common"]["value"]) == (["400.013"], [], "충족")
+    assert counted(double["ie-double-total"]) == counted(minor["ie-minor-total"]) == ["400.015"]
+    assert hum["hum-life"]["value"] == "충족" and counted(hum["major-total"]) == []
 
 
 @node

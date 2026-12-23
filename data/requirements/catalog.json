@@ -2673,7 +2673,7 @@
     2019,
     2026
    ],
-   "double": 39,
+   "double": 40,
    "minor": 21,
    "data": true,
    "newer": null
@@ -3242,7 +3242,7 @@
     2023,
     2026
    ],
-   "double": 62,
+   "double": 72,
    "minor": 30,
    "data": true,
    "newer": null
@@ -3566,7 +3566,7 @@
     2026
    ],
    "double": 52,
-   "minor": null,
+   "minor": 21,
    "data": true,
    "newer": null
   },

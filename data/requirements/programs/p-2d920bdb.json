@@ -38,7 +38,21 @@
      "s6",
      "s15",
      "s18"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -52,7 +66,8 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공필수 11과목 33학점(2025년 개편 후 교과과정, 2025~2026년 수강편람 기준)",
      "min_count": 11,
@@ -120,7 +135,8 @@
       "s2",
       "s3",
       "s4",
-      "s36"
+      "s36",
+      "s37"
      ],
      "note": "불어교육과는 2025-1부터 과목 체계를 바꿈(M1851.0013~0029 신설). 학과 교과과정 페이지의 * 과목(708.235A·708.236A·708.304A·708.305A·708.334B·708.338A·708.425A)과 2024 목록 * 15과목은 옛 체계. 개편 안내 글(2024-11-12)을 못 열어 2025학번 전필을 편람 교과구분으로만 추정."
     },
@@ -233,7 +249,8 @@
      },
      "shares": [
       "edu-fr-core",
-      "edu-fr-ge-writing"
+      "edu-fr-ge-writing",
+      "edu-fr-minor"
      ]
     },
     {
@@ -574,7 +591,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-fr-core"
+      "edu-fr-core",
+      "edu-fr-minor"
      ]
     },
     {
@@ -591,8 +609,8 @@
      "status": "확인",
      "src": [
       "s15",
-      "s38",
-      "s39"
+      "s39",
+      "s40"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -867,16 +885,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(불어교육과 전공필수 포함)",
+     "text": "복수전공 52학점 이상(전공필수 포함). 전공필수는 복수전공에 진입한 해의 신입생 기준을 따름",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "edu-fr-minor",
@@ -884,16 +904,91 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(불어교육과 전공필수 포함)",
+     "text": "부전공 21학점 중 전공필수 12학점 이상. 전공필수는 부전공에 진입한 해의 신입생 기준을 따름",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "M1851.001900",
+       "name": "프랑스어 어휘와 문법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002000",
+       "name": "프랑스 현대문학강독",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002100",
+       "name": "심화프랑스어회화 1",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002200",
+       "name": "심화프랑스어회화 2",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002300",
+       "name": "프랑스어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002500",
+       "name": "프랑스어 발음 및 듣기 지도법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002800",
+       "name": "프랑스언어학의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002900",
+       "name": "프랑스어 데이터와 언어학",
+       "credits": 3
+      },
+      {
+       "code": "708.304A",
+       "name": "프랑스문학개관 1",
+       "credits": 3
+      },
+      {
+       "code": "708.338A",
+       "name": "프랑스어교과논리 및 논술",
+       "credits": 3
+      },
+      {
+       "code": "M1851.000400",
+       "name": "프랑스어 교재 분석 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s36"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-foreign-unknown",
@@ -935,7 +1030,21 @@
      "s16",
      "s6",
      "s15"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -949,7 +1058,8 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공필수 11과목 33학점(2025년 개편 후 교과과정, 2025~2026년 수강편람 기준)",
      "min_count": 11,
@@ -1017,7 +1127,8 @@
       "s2",
       "s3",
       "s4",
-      "s37"
+      "s36",
+      "s38"
      ],
      "note": "불어교육과는 2025-1부터 과목 체계를 바꿈(M1851.0013~0029 신설). 학과 교과과정 페이지의 * 과목(708.235A·708.236A·708.304A·708.305A·708.334B·708.338A·708.425A)과 2024 목록 * 15과목은 옛 체계. 개편 안내 글(2024-11-12)을 못 열어 2025학번 전필을 편람 교과구분으로만 추정."
     },
@@ -1130,7 +1241,8 @@
      },
      "shares": [
       "edu-fr-core",
-      "edu-fr-ge-writing"
+      "edu-fr-ge-writing",
+      "edu-fr-minor"
      ]
     },
     {
@@ -1471,7 +1583,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-fr-core"
+      "edu-fr-core",
+      "edu-fr-minor"
      ]
     },
     {
@@ -1488,8 +1601,8 @@
      "status": "확인",
      "src": [
       "s15",
-      "s38",
-      "s39"
+      "s39",
+      "s40"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -1764,16 +1877,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(불어교육과 전공필수 포함)",
+     "text": "복수전공 52학점 이상(전공필수 포함). 전공필수는 복수전공에 진입한 해의 신입생 기준을 따름",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "edu-fr-minor",
@@ -1781,16 +1896,91 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(불어교육과 전공필수 포함)",
+     "text": "부전공 21학점 중 전공필수 12학점 이상. 전공필수는 부전공에 진입한 해의 신입생 기준을 따름",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "M1851.001900",
+       "name": "프랑스어 어휘와 문법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002000",
+       "name": "프랑스 현대문학강독",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002100",
+       "name": "심화프랑스어회화 1",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002200",
+       "name": "심화프랑스어회화 2",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002300",
+       "name": "프랑스어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002500",
+       "name": "프랑스어 발음 및 듣기 지도법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002800",
+       "name": "프랑스언어학의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002900",
+       "name": "프랑스어 데이터와 언어학",
+       "credits": 3
+      },
+      {
+       "code": "708.304A",
+       "name": "프랑스문학개관 1",
+       "credits": 3
+      },
+      {
+       "code": "708.338A",
+       "name": "프랑스어교과논리 및 논술",
+       "credits": 3
+      },
+      {
+       "code": "M1851.000400",
+       "name": "프랑스어 교재 분석 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s36"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-foreign-unknown",
@@ -1832,7 +2022,21 @@
     "src": [
      "s25",
      "s28"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     }
+    }
    },
    "status": "충돌",
    "src": [
@@ -2051,6 +2255,7 @@
      },
      "shares": [
       "edu-fr-core",
+      "edu-fr-double",
       "edu-fr-geold-writing"
      ]
     },
@@ -2317,16 +2522,91 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(불어교육과 전공필수 포함)",
+     "text": "복수전공 필수: 복수전공에 진입한 해의 신입생 전공필수와 같음. 2025년부터 진입하면 11과목 33학점(프랑스어 어휘와 문법, 프랑스 현대문학강독, 심화프랑스어회화 1, 심화프랑스어회화 2, 프랑스어교과교육론, 프랑스어 발음 및 듣기 지도법, 프랑스언어학의 이해, 프랑스어 데이터와 언어학, 프랑스문학개관 1, 프랑스어교과논리 및 논술, 프랑스어 교재 분석 및 지도법)",
+     "min_count": 11,
+     "min_credits": 33,
+     "courses": [
+      {
+       "code": "M1851.001900",
+       "name": "프랑스어 어휘와 문법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002000",
+       "name": "프랑스 현대문학강독",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002100",
+       "name": "심화프랑스어회화 1",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002200",
+       "name": "심화프랑스어회화 2",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002300",
+       "name": "프랑스어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002500",
+       "name": "프랑스어 발음 및 듣기 지도법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002800",
+       "name": "프랑스언어학의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002900",
+       "name": "프랑스어 데이터와 언어학",
+       "credits": 3
+      },
+      {
+       "code": "708.304A",
+       "name": "프랑스문학개관 1",
+       "credits": 3
+      },
+      {
+       "code": "708.338A",
+       "name": "프랑스어교과논리 및 논술",
+       "credits": 3
+      },
+      {
+       "code": "M1851.000400",
+       "name": "프랑스어 교재 분석 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "부분",
+     "src": [
+      "s36"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-minor",
@@ -2334,16 +2614,35 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(불어교육과 전공필수 포함)",
+     "text": "부전공 필수: 전공필수 12학점 이상(2026학년도부터 진입한 경우). 전공필수는 부전공에 진입한 해의 신입생 기준을 따름",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": 12,
      "courses": [],
      "status": "부분",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-foreign-unknown",
@@ -2457,7 +2756,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-fr-core"
+      "edu-fr-core",
+      "edu-fr-double"
      ]
     },
     {
@@ -2879,7 +3179,21 @@
     "status": "부분",
     "src": [
      "s25"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     }
+    }
    },
    "status": "충돌",
    "src": [
@@ -3096,6 +3410,7 @@
      },
      "shares": [
       "edu-fr-core",
+      "edu-fr-double",
       "edu-fr-geold-writing"
      ]
     },
@@ -3355,16 +3670,91 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(불어교육과 전공필수 포함)",
+     "text": "복수전공 필수: 복수전공에 진입한 해의 신입생 전공필수와 같음. 2025년부터 진입하면 11과목 33학점(프랑스어 어휘와 문법, 프랑스 현대문학강독, 심화프랑스어회화 1, 심화프랑스어회화 2, 프랑스어교과교육론, 프랑스어 발음 및 듣기 지도법, 프랑스언어학의 이해, 프랑스어 데이터와 언어학, 프랑스문학개관 1, 프랑스어교과논리 및 논술, 프랑스어 교재 분석 및 지도법)",
+     "min_count": 11,
+     "min_credits": 33,
+     "courses": [
+      {
+       "code": "M1851.001900",
+       "name": "프랑스어 어휘와 문법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002000",
+       "name": "프랑스 현대문학강독",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002100",
+       "name": "심화프랑스어회화 1",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002200",
+       "name": "심화프랑스어회화 2",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002300",
+       "name": "프랑스어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002500",
+       "name": "프랑스어 발음 및 듣기 지도법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002800",
+       "name": "프랑스언어학의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002900",
+       "name": "프랑스어 데이터와 언어학",
+       "credits": 3
+      },
+      {
+       "code": "708.304A",
+       "name": "프랑스문학개관 1",
+       "credits": 3
+      },
+      {
+       "code": "708.338A",
+       "name": "프랑스어교과논리 및 논술",
+       "credits": 3
+      },
+      {
+       "code": "M1851.000400",
+       "name": "프랑스어 교재 분석 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "부분",
+     "src": [
+      "s36"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-minor",
@@ -3372,16 +3762,35 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(불어교육과 전공필수 포함)",
+     "text": "부전공 필수: 전공필수 12학점 이상(2026학년도부터 진입한 경우). 전공필수는 부전공에 진입한 해의 신입생 기준을 따름",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": 12,
      "courses": [],
      "status": "부분",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-foreign-unknown",
@@ -3495,7 +3904,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-fr-core"
+      "edu-fr-core",
+      "edu-fr-double"
      ]
     },
     {
@@ -3918,7 +4328,21 @@
     "src": [
      "s27",
      "s32"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     }
+    }
    },
    "status": "충돌",
    "src": [
@@ -4135,6 +4559,7 @@
      },
      "shares": [
       "edu-fr-core",
+      "edu-fr-double",
       "edu-fr-geold-writing"
      ]
     },
@@ -4394,16 +4819,91 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(불어교육과 전공필수 포함)",
+     "text": "복수전공 필수: 복수전공에 진입한 해의 신입생 전공필수와 같음. 2025년부터 진입하면 11과목 33학점(프랑스어 어휘와 문법, 프랑스 현대문학강독, 심화프랑스어회화 1, 심화프랑스어회화 2, 프랑스어교과교육론, 프랑스어 발음 및 듣기 지도법, 프랑스언어학의 이해, 프랑스어 데이터와 언어학, 프랑스문학개관 1, 프랑스어교과논리 및 논술, 프랑스어 교재 분석 및 지도법)",
+     "min_count": 11,
+     "min_credits": 33,
+     "courses": [
+      {
+       "code": "M1851.001900",
+       "name": "프랑스어 어휘와 문법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002000",
+       "name": "프랑스 현대문학강독",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002100",
+       "name": "심화프랑스어회화 1",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002200",
+       "name": "심화프랑스어회화 2",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002300",
+       "name": "프랑스어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002500",
+       "name": "프랑스어 발음 및 듣기 지도법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002800",
+       "name": "프랑스언어학의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002900",
+       "name": "프랑스어 데이터와 언어학",
+       "credits": 3
+      },
+      {
+       "code": "708.304A",
+       "name": "프랑스문학개관 1",
+       "credits": 3
+      },
+      {
+       "code": "708.338A",
+       "name": "프랑스어교과논리 및 논술",
+       "credits": 3
+      },
+      {
+       "code": "M1851.000400",
+       "name": "프랑스어 교재 분석 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "부분",
+     "src": [
+      "s36"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-minor",
@@ -4411,16 +4911,35 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(불어교육과 전공필수 포함)",
+     "text": "부전공 필수: 전공필수 12학점 이상(2026학년도부터 진입한 경우). 전공필수는 부전공에 진입한 해의 신입생 기준을 따름",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": 12,
      "courses": [],
      "status": "부분",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-foreign-unknown",
@@ -4535,7 +5054,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-fr-core"
+      "edu-fr-core",
+      "edu-fr-double"
      ]
     },
     {
@@ -4893,7 +5413,21 @@
     "src": [
      "s26",
      "s35"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     }
+    }
    },
    "status": "충돌",
    "src": [
@@ -5110,6 +5644,7 @@
      },
      "shares": [
       "edu-fr-core",
+      "edu-fr-double",
       "edu-fr-geold-writing"
      ]
     },
@@ -5388,16 +5923,91 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(불어교육과 전공필수 포함)",
+     "text": "복수전공 필수: 복수전공에 진입한 해의 신입생 전공필수와 같음. 2025년부터 진입하면 11과목 33학점(프랑스어 어휘와 문법, 프랑스 현대문학강독, 심화프랑스어회화 1, 심화프랑스어회화 2, 프랑스어교과교육론, 프랑스어 발음 및 듣기 지도법, 프랑스언어학의 이해, 프랑스어 데이터와 언어학, 프랑스문학개관 1, 프랑스어교과논리 및 논술, 프랑스어 교재 분석 및 지도법)",
+     "min_count": 11,
+     "min_credits": 33,
+     "courses": [
+      {
+       "code": "M1851.001900",
+       "name": "프랑스어 어휘와 문법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002000",
+       "name": "프랑스 현대문학강독",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002100",
+       "name": "심화프랑스어회화 1",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002200",
+       "name": "심화프랑스어회화 2",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002300",
+       "name": "프랑스어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002500",
+       "name": "프랑스어 발음 및 듣기 지도법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002800",
+       "name": "프랑스언어학의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002900",
+       "name": "프랑스어 데이터와 언어학",
+       "credits": 3
+      },
+      {
+       "code": "708.304A",
+       "name": "프랑스문학개관 1",
+       "credits": 3
+      },
+      {
+       "code": "708.338A",
+       "name": "프랑스어교과논리 및 논술",
+       "credits": 3
+      },
+      {
+       "code": "M1851.000400",
+       "name": "프랑스어 교재 분석 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "부분",
+     "src": [
+      "s36"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-minor",
@@ -5405,16 +6015,35 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(불어교육과 전공필수 포함)",
+     "text": "부전공 필수: 전공필수 12학점 이상(2026학년도부터 진입한 경우). 전공필수는 부전공에 진입한 해의 신입생 기준을 따름",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": 12,
      "courses": [],
      "status": "부분",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-foreign-unknown",
@@ -5529,7 +6158,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-fr-core"
+      "edu-fr-core",
+      "edu-fr-double"
      ]
     },
     {
@@ -5887,7 +6517,21 @@
     "src": [
      "s26",
      "s35"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s36"
+      ]
+     }
+    }
    },
    "status": "충돌",
    "src": [
@@ -6104,6 +6748,7 @@
      },
      "shares": [
       "edu-fr-core",
+      "edu-fr-double",
       "edu-fr-geold-writing"
      ]
     },
@@ -6382,16 +7027,91 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(불어교육과 전공필수 포함)",
+     "text": "복수전공 필수: 복수전공에 진입한 해의 신입생 전공필수와 같음. 2025년부터 진입하면 11과목 33학점(프랑스어 어휘와 문법, 프랑스 현대문학강독, 심화프랑스어회화 1, 심화프랑스어회화 2, 프랑스어교과교육론, 프랑스어 발음 및 듣기 지도법, 프랑스언어학의 이해, 프랑스어 데이터와 언어학, 프랑스문학개관 1, 프랑스어교과논리 및 논술, 프랑스어 교재 분석 및 지도법)",
+     "min_count": 11,
+     "min_credits": 33,
+     "courses": [
+      {
+       "code": "M1851.001900",
+       "name": "프랑스어 어휘와 문법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002000",
+       "name": "프랑스 현대문학강독",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002100",
+       "name": "심화프랑스어회화 1",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002200",
+       "name": "심화프랑스어회화 2",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002300",
+       "name": "프랑스어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002500",
+       "name": "프랑스어 발음 및 듣기 지도법",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002800",
+       "name": "프랑스언어학의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1851.002900",
+       "name": "프랑스어 데이터와 언어학",
+       "credits": 3
+      },
+      {
+       "code": "708.304A",
+       "name": "프랑스문학개관 1",
+       "credits": 3
+      },
+      {
+       "code": "708.338A",
+       "name": "프랑스어교과논리 및 논술",
+       "credits": 3
+      },
+      {
+       "code": "M1851.000400",
+       "name": "프랑스어 교재 분석 및 지도법",
+       "credits": 3
+      }
+     ],
+     "status": "부분",
+     "src": [
+      "s36"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-minor",
@@ -6399,16 +7119,35 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(불어교육과 전공필수 포함)",
+     "text": "부전공 필수: 전공필수 12학점 이상(2026학년도부터 진입한 경우). 전공필수는 부전공에 진입한 해의 신입생 기준을 따름",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": 12,
      "courses": [],
      "status": "부분",
      "src": [
-      "s16",
-      "s3",
-      "s4"
-     ]
+      "s36"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s36"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-fr-foreign-unknown",
@@ -6523,7 +7262,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-fr-core"
+      "edu-fr-core",
+      "edu-fr-double"
      ]
     },
     {
@@ -6913,7 +7653,6 @@
   "2025학번 전공필수 목록·학점(개편 안내 글 내용)",
   "옛 과목(708.xxx)과 새 과목(M1851.xxx) 대체표",
   "교과교육 지정 과목",
-  "복수·부전공 필수 과목",
   "2019~2024학번의 옛 전필(708.xxx) 미이수분 대체 과목(학번별 졸업사정 글)",
   "옛 전필이 목록 * 15과목인지 편람 전필 13과목인지"
  ],
@@ -7122,24 +7861,30 @@
    "accessed": "2026-11-12"
   },
   "s36": {
+   "title": "불어교육과, 공지('2027학년도 1학기 다전공 선발 안내')",
+   "url": "https://french.snu.ac.kr/category/board-258-GN-bph9LsJw-20231228143420/",
+   "locator": "글 19987 '불어교육과 다전공 이수기준'(2026-09-16)",
+   "accessed": "2026-12-23"
+  },
+  "s37": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2026학년도, 2026-11-17 확인)",
    "locator": "2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s37": {
+  "s38": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
    "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s38": {
+  "s39": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s39": {
+  "s40": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",
