@@ -321,6 +321,7 @@ img { -webkit-user-drag: none; }
 a { color: var(--accent-text); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+label.sr-only:has(+ select[hidden]) { display: none; } /* 선택칸이 없는 동안에는 그 이름표도 읽지 않는다 */
 [hidden] { display: none !important; }
 .pin, .tt-hours, .leg-label, .sec-when, .day-summary, .r-meta, .c-meta, .rank-sum, .asof, .chip, .time-row { font-variant-numeric: tabular-nums; }
 
