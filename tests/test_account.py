@@ -262,7 +262,7 @@ def test_admin_board():
     for text in ('"지금 볼 것"', '"지금 볼 것이 없어요"', '"확인하는 중"', '`닉네임 신고 ${comma(n)}건`', '`${j.name} 실패`', '"편람 갱신한 지 하루 넘음"', '`지운 계정이 남긴 것 ${left}개`',
                  '"남은 번호와 열쇠 찾은 지 5일 넘음"', '`콘솔에서 지울 관리자 기록 ${comma(c.old)}개`', '"자동 작업 결과 모름"', '"닉네임을 정한 회원"', '"닉네임이나 번호로 찾기"',
                  'NOT_YET: "명단은 12월 24일부터 볼 수 있어요"', '"받은 신고가 없어요"', '"끝낸 신고도 보기"', '"남은 신고만 보기"', '"끝내기"', '`끝냈어요 · 남은 신고 ${comma(left)}건`',
-                 '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '`이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`', '"열린 의견이 없어요"', '"열린 의견은 주인 계정에만 나와요"', '"열린 의견은 다음 정각의 자동 작업 뒤에 나와요"', 'OFFLINE: "인터넷에 연결되면 다시 해 주세요"', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
+                 '"남은 신고가 없어요"', '"끝내지 못했어요"', '"열린 이슈가 없어요"', '`이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`', '"열린 의견이 없어요"', '"열린 의견은 주인 계정에만 나와요"', '"열린 의견은 자동 작업이 목록을 만들면 나와요"', 'OFFLINE: "인터넷에 연결되면 다시 해 주세요"', '"결과 모름"', '"main(배포 전)"', '"배포 시각 모름"', '"1년 동안 보관해요"',
                  '`최근 30일에 강의실이 바뀐 분반 ${comma(t.rooms)}개`', '"최근 30일에 바뀐 강의실 없음"', '"개인정보 처리방침"', '"다음 버전 없음"', '"GitHub에서 불러오지 못했어요"', '"다시 시도"',
                  '"이전 버전 앱으로 계정을 지우면 남아요. 5일 안에 한 번씩 찾아 정리해 주세요"', '"명단에서 회원을 고르면 나와요"', '"검색 결과가 없어요"', '"닉네임을 정한 회원이 없어요"', '"개발자 메뉴를 불러오지 못했어요"',
                  '`${handleOf(r)}${ro(r.tag)} 바꿨어요`', '`관리자로 더했어요 · ${handleOf(r)}`', '"더한 사람은 처음 들어올 때 자기 비밀번호를 정해요"', "잊으면 주인이 처음으로 돌려야 해요`",
@@ -300,7 +300,7 @@ def test_admin_tabs():
     assert not re.search(r"adm-(?:grid|run|grow|scroll|more|mem|jobs|links|two|nums)(?![\w-])|is-scrolled", ui + dev)  # 세로로 이어지던 판의 클래스
     # 여는 것만으로는 명단을 본 기록이 남지 않는다: 명단과 관리자 목록은 그 탭을 처음 열 때 읽고, 화살표로 지나가는 것은 여는 것이 아니다(법무 12/15, 12/16)
     assert 'loadSet(["jobs", "issues", "data", "feedback", "reports"]);' in paint and paint.count("load(") == 0
-    assert 'if (k === "people" && mine.list && !mine.asks.members) { LOAD.members.wait(); load("members"); }' in tab and 'if (!mine.asks.admins) load("admins");' in tab
+    assert 'if (k === "people" && !mine.asks.members) { LOAD.members.wait(); load("members"); }' in tab and 'if (!mine.asks.admins) load("admins");' in tab
     assert "all[to].focus();" in keys and "openTab" not in keys
     # 한 번 읽은 사람의 신고는 다시 골라도 다시 읽지 않는다(읽을 때마다 기록이 남는다). 새로고침만 다시 읽는다
     assert "if (!m.got.has(r.uid)) m.got.set(r.uid, leaves(mine, core.reportsOf(r.uid, r.tag))" in ui and ui.count("core.reportsOf(") == 1
@@ -879,18 +879,17 @@ def test_admin_limit_card():
     def fn(head):
         assert ui.count(head) == 1, head
         return ui[ui.index(head):].split("\n}")[0]
-    # 회원 탭의 새 자리는 명단이 열린 뒤에만. 그전에는 누구인지 적는 칸이 있어야 번호를 바꿔 준다
-    people = fn("function paint() {").split('pane("people", ...(list')[1].split('pane("admin"')[0]
-    after, before = people.split("\n        : [")
-    assert [x in after for x in ("retagCard(true)", 'card("got"', 'card("limit", "이용 제한"', "reportsCard()", "orphansCard()")] == [True] * 5
-    assert "retagCard(false)" in before and "card(" not in before.replace("membersCard(", "") and 'list ? null : field("adm-retag-from"' in ui
+    # 회원 탭의 자리는 하나다: 명단이 열린 2026-12-24 에 그전의 자리(누구인지 적는 칸, 신고 여섯씩)를 지웠다
+    people = fn("function paint() {").split('pane("people", ')[1].split('pane("admin"')[0]
+    assert [x in people for x in ("membersCard()", "retagCard()", 'card("got"', 'card("limit", "이용 제한"', "reportsCard()", "orphansCard()")] == [True] * 6
+    assert not [x for x in ("mine.list", "board.list", "core.membersOpen", "adm-retag-from") if x in ui]
     assert "ROWS = 10, LEAST = 5, REPORTS = 5, GOT = 3;" in ui
     for text in ("이용 제한은 12월 31일부터 쓸 수 있어요", "명단에서 회원을 고르면 쓸 수 있어요", "명단에서 회원을 골라 주세요", "임시 닉네임으로 바꾸기", "이미 임시 닉네임이에요", "정지는 위반이 반복되거나 심할 때만 써 주세요",
                  "처음이면 임시 닉네임부터예요", "사유 고르기", "사유를 골라 주세요", "임시 닉네임이나 이용 정지를 골라 주세요", "이용 정지 기간을 골라 주세요", "네 자리 번호를 쓰는 회원이에요. 번호부터 바꿔 주세요",
                  "이용을 제한하지 못했어요", "이용 제한을 풀지 못했어요", "임시 닉네임으로 바꿨어요", "이용 제한을 풀었어요", "지난 제한을 지웠어요", "정지 중", "제한하는 중", "푸는 중", "정말 제한하기", "정말 풀기"):
         assert f'"{text}"' in ui, text
-    # 본인에게 보인다고 한 자리에서, 아직 안 보이는 판이 무엇인지도 같이 말한다(법무 12/17)
-    assert 'const TOLD = "본인에게 사유와 문의 주소가 보여요. 앱 1.0.2 이하에는 안 보여요";' in ui
+    # 사유가 본인에게 어디서 보이는지. 안 보이는 옛 앱을 말하던 뒤 문장은 알림이 든 판이 모두에게 나간 뒤 뺐다(법무 12/17, 12/24)
+    assert 'const TOLD = "본인에게 사유와 문의 주소가 보여요";' in ui
     # 두 번 눌러야 하고, 다른 것을 누르거나 고른 것이 바뀌면 처음으로. 서버에 부르는 곳은 하나다
     body = fn("async function restrict(form) {")
     assert body.index("if (!b.dataset.armed) {") < body.index("arm = setTimeout(disarm, 8000);") < body.index("    return;\n  }\n  if (hasty(b)) return;\n  clearTimeout(arm);") < body.index("core.restrict(p.uid, want)")

@@ -43,7 +43,7 @@
 - 들을 과목을 담으면 시간이 겹치지 않는 분반 조합을 모두 비교해서, 한 주 동안 걷는 시간이 짧고 지각이 적은 순서로 보여 줍니다.
 - 요일마다 수업 순서대로 걷는 길을 지도에 그리고 구간마다 몇 분 걷는지 적어 줍니다. 쉬는 시간 안에 가기 빠듯한 수업은 몇 분 지각하는지도 알려 주고, 지도는 크게 펼치거나 확대해 볼 수 있습니다.
 - 후보마다 한 주에 걷는 시간과 학교 가는 요일, 지각하는 수업이 한 줄로 나옵니다. 마음에 드는 후보는 바로 저장합니다.
-- 하루를 시작하고 끝낼 곳(정문, 기숙사 동, 다른 건물)을 고릅니다. 걷는 시간은 늘 오르막과 계단을 반영해 계산합니다.
+- 하루를 시작하고 끝낼 곳(정문, 기숙사 동, 행정관 정류장, 다른 건물)을 고릅니다. 걷는 시간은 늘 오르막과 계단을 반영해 계산합니다.
 - `추가 설정`에서 공강 요일과 점심시간을 정하면 그 조건을 지키는 조합만 찾습니다. 맞는 조합이 없으면 왜 없는지와 걸리는 과목을 알려 줍니다.
 - 과목마다 들을 분반만 켜 둘 수 있고, 강의실이나 시간이 아직 안 나왔거나 바뀐 분반은 직접 넣거나 고칩니다. 넣지 않은 수업은 걷는 시간 계산에서 빠지고, 결과 화면에 그렇다고 적어 줍니다.
 - 학과와 학번을 넣었으면, 지금 학기 수강편람의 비고를 읽어 내가 신청할 수 없을 것 같은 분반에 `수강 제한`, `학번 제한`, `8월 10일부터` 같은 태그를 붙입니다. 확실할 때만 태그를 붙이고 나머지는 비고 원문을 보여 주며, 조합에서 빼지는 않습니다.
@@ -119,11 +119,11 @@
 
 - 테마는 기기 설정, 라이트, 다크 가운데 고릅니다. 12월 한 달은 크리스마스 테마가 켜지고, 원하면 바로 되돌립니다.
 - 과목명, 교과목번호, 교수 이름으로 찾고, 과목명과 교수 이름을 함께 치면 그 교수의 분반이 맨 위에 나옵니다. 줄임말(`대글`), 초성 섞어 쓰기(`ㄷㅎ글쓰기`), 한/영 전환을 잊고 친 글자(`eogkr`)도 알아듣습니다. 태블릿이나 컴퓨터에서는 교양이나 학과별 과목 목록을 둘러볼 수도 있습니다.
-- 2021년 1학기부터 지난 학기 편람도 골라 볼 수 있습니다.
+- 지난 학기 편람도 2013년 1학기 것부터 골라 볼 수 있습니다.
 - 과목 화면에서 강의평 검색과 수강편람 사이트를 바로 엽니다.
 - 로그인하지 않으면 담은 과목과 시간표는 기기에만 저장됩니다. 한 번 열어 두면 인터넷이 끊겨도 그대로 씁니다.
 - 폰 홈 화면에 추가하면 웹도 앱처럼 씁니다. 컴퓨터에서는 맨 위 그림처럼 왼쪽 메뉴와 넓은 화면으로 보입니다.
-- 정보 화면의 `의견 보내기`로 버그 제보와 기능 제안을 보냅니다. GitHub 계정 없이 보낼 수 있고, 보낸 글은 개발자만 확인합니다.
+- 정보 화면의 `의견 보내기`로 버그 제보, 기능 제안, 졸업 요건 출처를 보냅니다. GitHub 계정 없이 보낼 수 있고, 보낸 글은 개발자만 확인합니다.
 - 글자 크기를 키워도 화면이 맞춰지고, 스크린리더로도 쓸 수 있게 만들었습니다.
 
 화면 캡처는 2026년 2학기 편람으로 찍었고, 교수 이름은 ○○○로 가렸습니다. 졸업 요건 화면은 생명과학부 26학번으로 넣어 본 예시입니다.
@@ -156,7 +156,7 @@ python scripts/export_web.py         # data/ → web/data/*.json
 python -m http.server 8000 -d web    # 웹 앱: http://localhost:8000
 ```
 
-웹 앱은 정적 파일(GitHub Pages)로 돌아갑니다. 탐색 엔진을 자바스크립트로 옮긴 `web/js/engine.js`가 브라우저 안에서 조합을 찾고, 파이썬 엔진과 같은 답을 내는지는 테스트로 확인합니다. 졸업 요건과 성적 계산(`web/js/requirements.js`), 수강 제한 태그(`web/js/limits.js`), 캘린더 파일(`web/js/ics.js`)도 모두 브라우저 안에서 만듭니다. 서버는 로그인과 시간표 동기화, 친구 기능에만 씁니다(Firebase Authentication과 Cloud Firestore, [docs/account.md](docs/account.md)). 로그인은 저장소 변수 `FIREBASE_WEB_CONFIG`의 Firebase 설정을 넣어 배포한 사이트와 앱에서만 되고, 위처럼 로컬에서 띄우면 설정이 비어 있어 로그인할 수 없습니다. 화면 쪽 자세한 내용은 [web/README.md](web/README.md)에 있습니다.
+웹 앱은 정적 파일(GitHub Pages)로 돌아갑니다. 탐색 엔진을 자바스크립트로 옮긴 `web/js/engine.js`가 브라우저 안에서 조합을 찾고, 파이썬 엔진과 같은 답을 내는지는 테스트로 확인합니다. 졸업 요건과 성적 계산(`web/js/requirements.js`), 수강 제한 태그(`web/js/limits.js`), 캘린더 파일(`web/js/ics.js`)도 모두 브라우저 안에서 만듭니다. 서버는 로그인, 동기화(시간표, 졸업 요건 정보), 친구 기능, 의견 보내기에만 씁니다(Firebase Authentication과 Cloud Firestore, [docs/account.md](docs/account.md)). 로그인은 저장소 변수 `FIREBASE_WEB_CONFIG`의 Firebase 설정을 넣어 배포한 사이트와 앱에서만 되고, 위처럼 로컬에서 띄우면 설정이 비어 있어 로그인할 수 없습니다. 화면 쪽 자세한 내용은 [web/README.md](web/README.md)에 있습니다.
 
 <details>
 <summary>실제 편람으로 명령줄에서 찾기</summary>
@@ -179,7 +179,7 @@ python -m ttwizard search --lectures data/lectures.json --courses F11.101,4190.3
 <details>
 <summary>스토어 앱 (안드로이드, iOS)</summary>
 
-같은 웹 화면을 Capacitor 8로 감싼 앱입니다(`app/`). 화면 파일과 글꼴, 과목 정보를 앱에 넣어서 처음 켤 때부터 오프라인으로 돌고, 정보(JSON)만 웹에서 새로 불러옵니다. 위젯, 폰 알림, 앱 안 Google 로그인, 앱 내 업데이트처럼 안드로이드에서만 되는 것은 `app/android/`의 Java 플러그인이고, 화면과는 `app/src/native.js`로 잇습니다. GitHub Actions의 `app.yml`이 안드로이드 디버그 APK와 iOS 시뮬레이터 빌드를, `release.yml`이 업로드 키로 서명한 출시용 AAB를 만듭니다(키와 비밀번호는 GitHub Secrets에만 둡니다). 안드로이드 앱은 Google Play에서 설치할 수 있고, iOS 앱은 아직 내지 않았습니다. 구조와 남은 할 일은 [docs/app.md](docs/app.md)에 있습니다.
+같은 웹 화면을 Capacitor 8로 감싼 앱입니다(`app/`). 화면 파일과 글꼴, 과목 정보를 앱에 넣어서 처음 켤 때부터 오프라인으로 돌고, 정보(JSON)만 웹에서 새로 불러옵니다. 지도 자료는 안드로이드 앱에만 넣고, iOS 앱은 켤 때 웹에서 받아 둡니다(처음 한 번은 인터넷에 연결해야 지도를 그립니다). 위젯, 폰 알림, 앱 안 로그인처럼 앱에서만 되는 것은 `app/android/`(Java)와 `app/ios/`(Swift)에 따로 만들었고, 화면과는 `app/src/native.js`로 잇습니다. 앱 내 업데이트는 안드로이드에만 있습니다. GitHub Actions의 `app.yml`이 안드로이드 디버그 APK와 iOS 시뮬레이터 빌드를, `release.yml`이 업로드 키로 서명한 안드로이드 출시용 AAB를 만들고, `ios-release.yml`이 iOS 앱을 TestFlight에 올립니다(키와 비밀번호는 GitHub Secrets에만 둡니다). 안드로이드 앱은 Google Play에서 설치할 수 있고, iOS 앱은 아직 내지 않았습니다. 구조와 남은 할 일은 [docs/app.md](docs/app.md)에 있습니다.
 
 ```
 python scripts/export_web.py
@@ -189,7 +189,7 @@ cd app && npx cap sync && npx cap open android   # iOS는 Mac과 Xcode 26 이상
 python scripts/app_icons.py                      # 아이콘을 바꿀 때만
 ```
 
-`build_app.py`는 서비스 워커, 개발자 메뉴, three.js, 실측 페이지, 처리방침, 문의, 이용약관, 계정 삭제 페이지(앱은 웹 주소로 엽니다)를 빼고 글꼴을 앱 안에 넣습니다.
+`build_app.py`는 서비스 워커, 웹 소개 페이지, 링크 미리보기 페이지, 관리자 화면, 개발자 메뉴, three.js, 실측 페이지, 처리방침, 문의, 이용약관, 계정 삭제 페이지(앱은 웹 주소로 엽니다)를 빼고 글꼴을 앱 안에 넣습니다. iOS 앱을 만들 때는 `--no-map`을 붙여 지도 자료도 뺍니다.
 
 </details>
 
@@ -218,9 +218,9 @@ SNUTT와 같은 방식입니다. 학기 전체 강좌 엑셀을 주기적으로 
 | 새 학기 편람이 올라온 뒤 30일 | 6시간 |
 | 수강신청 기간(장바구니 시작 3일 전부터 수강신청변경 마감 3일 뒤까지, 첫 화면 일정표로 판단) | 6시간 |
 
-`.github/workflows/sync-due.yml`이 받을 때가 됐는지 한 시간마다 확인하고, 됐으면 `sync.yml`이 `scripts/sync.py`로 받습니다. GitHub가 예약한 작업을 늦게 돌리거나 건너뛸 때가 있어서 받는 주기보다 자주 확인합니다. 때가 아니면 학교 사이트에 접속하지 않습니다. 한 번 받을 때 요청은 네 번이고(첫 화면 두 번, 학기 확인 한 번, 엑셀 한 번), 강좌별 상세 팝업은 부르지 않습니다. 학기가 바뀌면 끝난 학기의 `lectures.json`을 `data/history/<학기>.json`에 남겨 지난 학기로 고를 수 있게 합니다(지난 학기 엑셀을 새로 받았을 때는 `python scripts/build_history.py`). 받을 때마다 강의실이 정해진 비율을 `data/stats.csv`에 쌓아서, 편람 정보가 얼마나 빨리 채워지는지도 볼 수 있습니다.
+`.github/workflows/sync-due.yml`이 받을 때가 됐는지 15분마다 확인하고, 됐으면 `sync.yml`이 `scripts/sync.py`로 받습니다. GitHub가 예약한 작업을 늦게 돌리거나 건너뛸 때가 있어서 받는 주기보다 자주, 다른 자동 작업이 끝날 때도 확인합니다. 때가 아니면 학교 사이트에 접속하지 않습니다. 한 번 받을 때 요청은 네 번이고(첫 화면 두 번, 학기 확인 한 번, 엑셀 한 번), 강좌별 상세 팝업은 부르지 않습니다. 학기가 바뀌면 끝난 학기의 `lectures.json`을 `data/history/<학기>.json`에 남겨 지난 학기로 고를 수 있게 합니다(지난 학기 엑셀을 새로 받았을 때는 `python scripts/build_history.py`). 받을 때마다 강의실이 정해진 비율을 `data/stats.csv`에 쌓아서, 편람 정보가 얼마나 빨리 채워지는지도 볼 수 있습니다.
 
-같은 첫 화면에서 수강신청 일정표도 학기마다 `data/registration.json`에 모읍니다(수강 제한 태그의 날짜, [docs/limits.md](docs/limits.md)). 바뀐 강좌는 `data/changes/`에 남고, 그 가운데 최근 30일 것이 안드로이드 편람 알림이 불러오는 `web/data/notify.json`이 됩니다.
+같은 첫 화면에서 수강신청 일정표도 학기마다 `data/registration.json`에 모읍니다(수강 제한 태그의 날짜, [docs/limits.md](docs/limits.md)). 바뀐 강좌는 `data/changes/`에 남고, 그 가운데 최근 30일 것이 앱의 편람 알림이 불러오는 `web/data/notify.json`이 됩니다.
 
 </details>
 
@@ -322,6 +322,7 @@ scripts/
   fetch_campus_buildings.py  캠퍼스맵의 동 번호 있는 건물 전체 → campus_buildings.csv
   fetch_osm_footprints.py    OpenStreetMap 건물 윤곽, 출입구, 보행로 → osm_*.geojson
   fetch_osm_basemap.py       OpenStreetMap 숲, 잔디, 길 → osm_basemap.geojson
+  fetch_osm_stops.py         OpenStreetMap 정류장 → osm_stops.geojson, 주요 거점의 좌표(hubs.csv)
   dem_from_contours.py       수치지형도 등고선, 표고점 → DEM, 건물 윤곽
   building_elevation.py      건물별, 출입구별 고도 (고도가 든 것은 PC의 data/local/, 저장소에는 그 열을 뺀 파일)
   graph_patch.py             도로 그래프 보강 (끊긴 갈림목 잇기, 없는 엣지 막기, 기숙사 둘레 길)
@@ -340,11 +341,17 @@ scripts/
   snugenie.py                스누지니 전공 탐색 조사 자료(공유 폴더)로 전필 목록, 규정별 학점 확인, 규정 나누기, 다른 줄 보고서 (import가 부름)
   same_courses.py            이름이나 번호가 바뀐 과목 짝, 더 안 열리는 과목(웹으로 옮길 때 course_map.json에 붙임, docs/requirements.md 1-3절)
   dept_catalog.py            학과 목록(처음 화면의 대학 → 학과 → 전공, 편람 학과 → 과정) → data/requirements/catalog.json
+  requirements_lists.py      졸업 요건 줄을 앱이 계산할 수 있는 형태로 바꾸기. 나머지 규칙은 requirements_shapes.py, requirements_counts.py, english_rules.py(영어), sti_rules.py(첨단융합학부) (import가 부름)
+  roadmap_offers.py          지난 학기 편람 엑셀 → 로드맵의 개설 학기와 권장 학년(data/requirements/offers.json)
+  roadmap_tracks.py          교과과정의 이수표준형태와 학과 안내 → 로드맵의 권장 이수 학기와 선이수(data/requirements/tracks.json)
   field_validation.py        실측 구간 고르기, 실측과 모형 비교, GPS 기록 분석
   legal_pages.py             docs/legal/ → 처리방침, 문의, 이용약관, 계정 삭제 안내 페이지(web/privacy/ 등)
+  cleanup_signups.py         가입을 마치지 않은 계정 삭제 (cleanup-signups.yml이 부름)
+  feedback_mover.py          의견 보내기로 받은 글을 비공개 저장소의 이슈로 옮기기 (docs/feedback.md)
   build_app.py               web/ → app/www/ (스토어 앱에 넣는 파일)
   app_icons.py               아이콘 → 안드로이드 mipmap, iOS AppIcon
   widget_themes.py           홈 화면 위젯의 테마별 버전(라이트, 다크, 크리스마스)
+  ios_*.py, ios_*.sh         iOS 앱 빌드, 시험, TestFlight 올리기 (GitHub Actions의 Mac에서, docs/app.md)
   google_notices.py          앱에 든 Google 라이브러리 고지문 → licenses/google.txt
   local_data.py              높이 자료(PC의 data/local/)와 공개 파일 나누기
   common.py                  스크립트들이 같이 쓰는 작은 도구
@@ -362,16 +369,20 @@ data/
   graph_patch/               그래프에 더할 길, 막을 엣지, 출입구, 접속선
   field/                     실측 구간과 기록 양식
   README.md                  걷는 시간과 경로 파일(travel*.csv, route_stats.csv, route_paths.json)의 자료 조건(ODbL)
-  lectures.json, buildings.csv, travel.csv, travel_slope.csv, route_stats.csv, route_paths.json, basemap.json, stats.csv, changes/
+  lectures.json, buildings.csv, hubs.csv(주요 거점), travel.csv, travel_slope.csv, route_stats.csv, route_paths.json, basemap.json, stats.csv, policy.json(처리방침과 이용약관이 바뀌는 날), changes/
 web/                         웹 앱 (GitHub Pages)
   js/                        app.js(화면), engine.js(탐색, 동선, 빈 자리 과목), search.js(과목 검색), search-worker.js(탐색 워커),
-                             timetables.js(저장한 시간표), requirements.js(졸업 요건, 성적, 학기 학점, 로드맵 계산), limits.js(수강 제한 태그),
+                             timetables.js(저장한 시간표), requirements.js(졸업 요건, 성적, 학기 학점, 로드맵 계산), roadmap.js(로드맵의 칸과 선 배치),
+                             limits.js(수강 제한 태그), basemap.js(바탕 지도를 조각으로 나눠 그리기),
                              ics.js(캘린더 파일), account.js(로그인, 동기화, 친구, 의견 보내기. Firebase SDK는 로그인하거나 의견을 보낼 때만 불러옵니다), sync.js(시간표, 졸업 요건 정보, 친구 이름의 동기화와 친구 사본 계산),
-                             firebase-config.js(배포 때 채우는 Firebase 웹 설정. 저장소에서는 비어 있습니다), dev.js(개발자 메뉴)
+                             firebase-config.js(배포 때 채우는 Firebase 웹 설정. 저장소에서는 비어 있습니다), dev.js(개발자 메뉴),
+                             admin.js와 admin-*.js(관리자 화면. 앱에는 넣지 않습니다)
   licenses/                  고지문 (SNUTT, Pretendard, Fredoka, OpenStreetMap, 공공누리, Leaflet)
   privacy/, support/, terms/, delete-account/   처리방침, 문의, 이용약관, 계정 삭제 안내 페이지 (scripts/legal_pages.py가 만듭니다)
   field/                     실측 기록 페이지 (앱 화면에서는 연결하지 않는 페이지)
-app/                         스토어 앱 (Capacitor 8): android/(위젯, 폰 알림, 로그인, 앱 내 업데이트 플러그인), ios/, src/native.js(화면과 앱 잇기), assets/icons/
+  intro/                     웹 소개 페이지의 그림
+  t/, f/                     시간표 링크와 친구 초대 링크의 미리보기 페이지
+app/                         스토어 앱 (Capacitor 8): android/(위젯, 폰 알림, 로그인, 앱 내 업데이트), ios/(위젯, 폰 알림, 로그인), src/native.js(화면과 앱 잇기), assets/icons/
 firebase/                    Firestore 규칙(firestore.rules)과 에뮬레이터 설정(firebase.json)
 results/experiments/         비교 실험 결과
 docs/                        방법과 결정 (travel_time_method, experiments, elevation_method, basemap, search, timetables, app, account, topo, requirements, calendar, limits, feedback 등)
@@ -379,7 +390,7 @@ docs/                        방법과 결정 (travel_time_method, experiments, 
   screenshots/               이 README의 앱 화면 캡처
 licenses/                    앱에만 들어가는 다른 사람 코드의 고지문 (Capacitor, AndroidX, Cordova, Google)
 tests/                       pytest, node 시험(*_runner.mjs), Firestore 규칙 시험(rules_test.mjs)
-.github/workflows/           sync(편람 갱신), sync-due(편람을 받을 때인지 확인), pages(웹 배포), app(앱 빌드), release(서명한 AAB), firebase(규칙 시험), cleanup-signups(가입을 마치지 않은 계정 삭제)
+.github/workflows/           sync(편람 갱신), sync-due(편람을 받을 때인지 확인), pages(웹 배포), app(앱 빌드), release(서명한 안드로이드 AAB), ios-release(iOS 앱을 TestFlight에 올리기), ios-tour(시뮬레이터에서 iOS 앱을 눌러 보고 화면 찍기), firebase(규칙 시험), cleanup-signups(가입을 마치지 않은 계정 삭제)
 ```
 
 </details>
