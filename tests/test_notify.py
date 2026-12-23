@@ -86,7 +86,7 @@ def test_alerts_and_book_news(tmp_path):
     subprocess.run(["node", str(ROOT / "tests" / "widgets_runner.mjs"), str(web / "campus.json"), str(data)],
                    capture_output=True, text=True, encoding="utf-8", check=True)
     out = tmp_path / "classes"
-    sources = [JAVA / n for n in ("WidgetData.java", "RouteMap.java", "ClassAlerts.java", "BookNews.java", "LimitNews.java")]
+    sources = [JAVA / n for n in ("WidgetData.java", "RouteMap.java", "ClassAlerts.java", "BookNews.java", "LimitNews.java", "Wrap.java")]
     sources += sorted((ROOT / "tests" / "widget_java").rglob("*.java"))
     subprocess.run(["javac", "-encoding", "UTF-8", "-d", str(out), *map(str, sources)], check=True, capture_output=True)
     run = subprocess.run(["java", "-cp", str(out), "com.ttwizard.app.NotifyCheck", str(data), str(tmp_path / "widgets-dated.json")], check=True, capture_output=True)
@@ -108,6 +108,11 @@ def test_alerts_and_book_news(tmp_path):
                           "유전학, 10:18 출발|유전학, 10:18 출발|12분, 83동 201호까지|12분, 25동에서 83동 201호까지",
                           "생화학 1, 11:45 출발|생화학 1, 11:45 출발|18분, 301동 105호까지, 3분 지각|18분, 301동 105호까지, 3분 지각",
                           "모임, 14:48 출발|모임, 14:48 출발|12분 거리|12분 거리", "물리학 1, 17:00 시작|물리학 1, 17:00 시작|강의실 미정|강의실 미정"]
+    # 펼친 알림은 낱말 가운데서 줄이 바뀌지 않는다(QA 12/23). 못 바꾸는 자리는 |, 줄이 안 바뀌는 띄어쓰기는 ~. 제목은 마지막 낱말만 잇는다(다 이으면 출발 시각이 잘리는 과목이 는다)
+    assert r["wrap"] == ["유전학, 10:18~출|발", "대학 글쓰기 2: 과학기술 글쓰기, 17:00~시|작", "유전학 강의실이 바|뀌|었|어|요", "2027년 1학기 수강편람이 나|왔|어|요", "Biology",
+                         "12|분, 25|동|에|서 83|동 201|호|까|지", "71|동 대|강|당|(지|하)|에|서\n71|동 LAB|으|로", "수|강|편|람 11|월 20|일 09:00 기|준"]
+    n = (JAVA / "Notifier.java").read_text(encoding="utf-8")
+    assert "setBigContentTitle(Wrap.title(title)).bigText(Wrap.text(text))" in n and n.count("Wrap.") == 2  # 접힌 글은 한 줄이라 그대로 둔다
     assert r["dueLate"] == r["dueEarly"] == r["afterFirst"] and r["dueStale"] == r["tooEarly"] == []  # 5분 이른 알람부터 출발 뒤 7분까지 알린다
     # 수업 없는 날·종강 뒤(위젯 자료의 학사 일정, update208). 학사 일정이 없는 학기는 어림 기간(12/21 까지)
     assert r["holiday"][0]["at"] == "2026-10-28 09:08" and r["termOver"] == [] and r["rough"][0]["at"] == "2026-12-16 09:08"

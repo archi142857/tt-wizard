@@ -214,6 +214,14 @@ public final class NotifyCheck {
             o.append(i == 0 ? "" : ",").append(q(ClassAlerts.headOf(l) + "|" + ClassAlerts.titleOf(l) + "|" + ClassAlerts.lineOf(l) + "|" + ClassAlerts.textOf(day0, l)));
         }
         o.append("]");
+        // 펼친 알림의 줄바꿈(Wrap): 줄을 못 바꾸는 자리는 |, 줄이 안 바뀌는 띄어쓰기는 ~ 로 적는다. 앞의 다섯은 제목
+        String[] shown = { "유전학, 10:18 출발", "대학 글쓰기 2: 과학기술 글쓰기, 17:00 시작", "유전학 강의실이 바뀌었어요", "2027년 1학기 수강편람이 나왔어요", "Biology",
+            "12분, 25동에서 83동 201호까지", "71동 대강당(지하)에서\n71동 LAB으로", "수강편람 11월 20일 09:00 기준" };
+        o.append(",\"wrap\":[");
+        for (int i = 0; i < shown.length; i++) {
+            o.append(i == 0 ? "" : ",").append(q((i < 5 ? Wrap.title(shown[i]) : Wrap.text(shown[i])).replace('\u2060', '|').replace('\u00A0', '~')));
+        }
+        o.append("]");
         // 편람 알림의 바뀐 것(update220): 제목|줄들. 그리고 조사
         String[][] changes = { { "83동 201호", "81동 101호" }, { "302동 1105호", "301동 1105호" }, { "302동 B1105호", "301동 1105호" }, { "월수 10:30~11:45", "화목 11:00~12:15" },
             { "월수 10:30~11:45 83동 201호", "화목 11:00~12:15 81동 101호" }, { "금 09:00~12:00", "금 13:00~16:00" }, { "강의실 미정", "83동 201호" }, { "83동 201호", "강의실 미정" },

@@ -145,7 +145,7 @@ final class Notifier {
         m.createNotificationChannel(ch);
     }
 
-    /** 알림 하나(head 와 line 은 접었을 때, title 과 text 는 펼쳤을 때의 제목과 글). 누르면 앱이 url 을 연다(위젯과 같은 길: AppActivity 의 ACTION_VIEW → native.js launchUrl) */
+    /** 알림 하나(head 와 line 은 접었을 때, title 과 text 는 펼쳤을 때의 제목과 글. 펼친 글은 낱말 가운데서 줄이 바뀌지 않게 Wrap 을 거친다). 누르면 앱이 url 을 연다(위젯과 같은 길: AppActivity 의 ACTION_VIEW → native.js launchUrl) */
     @SuppressLint("MissingPermission") // allowed() 가 권한을 본다
     static void post(Context c, String channel, int id, String head, String title, String line, String text, String url) {
         if (!allowed(c)) return;
@@ -171,7 +171,7 @@ final class Notifier {
             .setPublicVersion(pub)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT);
         if (cls) b.setCategory(NotificationCompat.CATEGORY_REMINDER);
-        if (!text.isEmpty()) b.setContentText(line).setStyle(new NotificationCompat.BigTextStyle().setBigContentTitle(title).bigText(text));
+        if (!text.isEmpty()) b.setContentText(line).setStyle(new NotificationCompat.BigTextStyle().setBigContentTitle(Wrap.title(title)).bigText(Wrap.text(text)));
         try {
             NotificationManagerCompat.from(c).notify(id, b.build());
         } catch (SecurityException e) {
