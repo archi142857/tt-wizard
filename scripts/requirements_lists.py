@@ -23,6 +23,9 @@ from __future__ import annotations
 import copy
 import re
 
+MUSIC = "음악대학"
+MUSIC_WHY = ". 여러 학기 반복해 이수하는 과목은 학기마다 학점을 합산"  # 앱이 합을 셀 수 없는 줄(sums_major) 끝에 붙이는 말
+
 NEW_AREAS = {
     "글쓰기와 말하기": ["F11.", "F12."],
     "외국어": [f"F2{i}." for i in range(1, 10)],
@@ -636,10 +639,16 @@ def countable(r: dict) -> bool:
 
 # ---------------------------------------------------------------- 전공 학점 합 · 평점 줄
 
+def sums_major(prog: dict) -> bool:
+    """전공 학점 합을 앱이 셀 수 있는 과정인가. 학과 칸(depts)을 못 정한 과정(요건 목록으로만 세는 17과정)은 전공 과목을 가를 수 없다.
+    음악대학은 실기와 연주를 학기마다 반복해 이수하는데, 앱은 같은 과목을 다시 들으면 재수강으로 보고 한 번만 세서 합이 늘 모자라게 나온다(update230)"""
+    return bool(prog.get("depts")) and prog.get("college") != MUSIC
+
+
 def rule_major_sum(r, prog):
     """'전공 N학점'·'전공선택 N학점'·'복수전공 … N학점'·'부전공 … N학점' 처럼 학점 합만 따지는 줄 → 전공 과목 학점 합.
-    학과 칸(depts)을 못 정한 과정(요건 목록으로만 세는 17과정)은 뺀다. 다른 학과 인정 과목·대학원 과목은 학생이 아는 것이라 조건부로"""
-    if not prog.get("depts"):
+    합을 셀 수 없는 과정(sums_major)은 뺀다. 다른 학과 인정 과목·대학원 과목은 학생이 아는 것이라 조건부로"""
+    if not sums_major(prog):
         return None
     t = r["text"]
     if r["type"] not in ("major_elective", "double", "minor"):
@@ -1126,24 +1135,41 @@ def _major_total(r: dict) -> bool:
     return "single" in roles or (r.get("min_credits") is not None and "single" in (r.get("applies_to") or ["single"]))
 
 
+def credit_sure(cr: dict, role: str) -> bool:
+    """이 역할의 전공 학점이 '확인'인가. 역할마다 따로 적은 상태(credits.roles, update230. 복수전공 학점만 학과 자료로 확인한 과정이 많다)가 먼저, 없으면 판 학점의 상태"""
+    return ((cr.get("roles") or {}).get(role) or cr).get("status") == "확인"
+
+
+def credit_src(cr: dict, *roles: str) -> list[str]:
+    """이 역할들의 전공 학점이 적힌 출처"""
+    return list(dict.fromkeys(k for role in roles for k in ((cr.get("roles") or {}).get(role) or cr).get("src") or []))
+
+
 def add_major_totals(prog: dict) -> int:
     """판 학점(credits)이 '확인'이고 단일전공 학점이 있는데 전공 전체 학점을 세는 줄이 없으면 '전공 학점' 줄을 맨 앞에 더한다
     (사용자 11/17 '졸업 요건 모르는 건 … 알아내라': 동물생명공학 '단일전공 이수 48'이 요건 목록에 없었다). 단일·병행만(복수·부전공은 그 줄이 따로 있다).
-    전공 과목은 학과(depts)·번호 앞자리로 가리니(requirements.js isMajorCourse) 학과를 못 정한 과정은 뺀다. 더한 줄 수"""
-    if not prog.get("depts"):
+    전공 과목은 학과(depts)·번호 앞자리로 가리니(requirements.js isMajorCourse) 학과를 못 정한 과정은 뺀다.
+    음악대학의 합은 앱이 셀 수 없어(sums_major) 학생이 '이 요건을 채웠어요'로 표시하는 줄로 둔다. 전공 학점이 모두 전공필수면(작곡과) 같은 것을 두 번 표시하게 되어 더하지 않는다(update230). 더한 줄 수"""
+    music = prog.get("college") == MUSIC
+    if not prog.get("depts") and not music:
         return 0
     n = 0
     for v in prog.get("versions") or []:
         cr = v.get("credits") or {}
-        if cr.get("status") != "확인" or not cr.get("single") or any(_major_total(r) for r in v.get("requirements") or []):
+        roles = {k: cr[k] for k in ("single", "parallel") if cr.get(k) and credit_sure(cr, k)}
+        if "single" not in roles or any(_major_total(r) or r["id"] == "major-total" for r in v.get("requirements") or []):
             continue
-        roles = {k: cr[k] for k in ("single", "parallel") if cr.get(k)}
+        if music and any(r["type"] == "major_required" and r["status"] == "확인" and (r.get("min_credits") or 0) >= max(roles.values()) for r in v["requirements"]):
+            continue
         par = roles.get("parallel")
         text = (f"전공 {roles['single']}학점 이상" + ("" if par is None else f"(다른 전공과 함께 이수해도 {par}학점)" if par == roles["single"]
                                                       else f"(단일전공). 다른 전공과 함께 이수하면 주전공 {par}학점 이상"))
         row = {"id": "major-total", "type": "other", "applies_to": list(roles), "text": text, "min_count": None, "min_credits": None,
-               "courses": [], "status": "확인", "src": list(cr.get("src") or []), "sum": {"of": "major", "by_role": roles},
+               "courses": [], "status": "확인", "src": credit_src(cr, *roles), "sum": {"of": "major", "by_role": roles},
                "name": "전공 학점", "auto": "major_total"}
+        if music:
+            del row["sum"]
+            row["text"] += MUSIC_WHY
         v["requirements"] = [row] + list(v.get("requirements") or [])
         n += 1
     return n

@@ -39,7 +39,21 @@
      "s11",
      "s13",
      "s14"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s31"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -55,9 +69,10 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 13과목(2024년 전공별 교과목 목록 기준). 2025~2026년 수강편람에서 전공필수로 열린 과목은 영어독해를 제외한 12과목 33학점",
+     "text": "전공필수 12과목 33학점. 2024년 전공별 교과목 목록에는 영어독해도 전공필수로 표시되어 있음",
      "min_count": 12,
      "min_credits": 33,
      "courses": [
@@ -128,18 +143,6 @@
       "s2",
       "s30"
      ],
-     "note": "2024 목록은 영어독해(M1848.000500, 3학점)에도 * 를 붙였으나 편람은 전선 → 영어독해 포함 시 13과목 36학점. 2025 학과 내규 미확인.",
-     "extra_research": {
-      "disputed_courses": [
-       {
-        "code": "M1848.000500",
-        "name": "영어독해",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (영어교육과, 2026-2)"
-       }
-      ]
-     },
      "auto": "shape"
     },
     {
@@ -202,7 +205,8 @@
      },
      "shares": [
       "edu-eng-core",
-      "edu-eng-ge-writing"
+      "edu-eng-ge-writing",
+      "edu-eng-minor"
      ]
     },
     {
@@ -543,7 +547,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-eng-core"
+      "edu-eng-core",
+      "edu-eng-minor"
      ]
     },
     {
@@ -560,8 +565,8 @@
      "status": "확인",
      "src": [
       "s11",
-      "s35",
-      "s36"
+      "s33",
+      "s34"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -854,14 +859,54 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 33학점, 전공선택 19학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12",
-      "s1"
+      "s30"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "edu-eng-second-reading",
+     "type": "major_required",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "영어독해: 졸업 전까지 반드시 이수. 영미어문교육의 기초와 같은 과목",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1848.000500",
+       "name": "영어독해",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s32"
+     ]
+    },
+    {
+     "id": "edu-eng-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 제출해 심사를 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
      ]
     },
     {
@@ -870,15 +915,96 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점 중 전공필수 15학점(5과목) 이상",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "707.204",
+       "name": "영어응용음성학",
+       "credits": 3
+      },
+      {
+       "code": "707.212B",
+       "name": "영국문학과 영국문화의 이해 B",
+       "credits": 3
+      },
+      {
+       "code": "707.213A",
+       "name": "영어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "707.215",
+       "name": "영어작문 2",
+       "credits": 2
+      },
+      {
+       "code": "707.301",
+       "name": "영어학개론",
+       "credits": 3
+      },
+      {
+       "code": "707.309A",
+       "name": "미국문학과 미국문화의 이해",
+       "credits": 3
+      },
+      {
+       "code": "707.313",
+       "name": "영어교수법",
+       "credits": 3
+      },
+      {
+       "code": "707.319B",
+       "name": "영국문학과 영국문화의 이해 A",
+       "credits": 3
+      },
+      {
+       "code": "707.321",
+       "name": "영어회화 3",
+       "credits": 2
+      },
+      {
+       "code": "707.324",
+       "name": "영어문법",
+       "credits": 3
+      },
+      {
+       "code": "707.404A",
+       "name": "영어교과교재 및 연구법",
+       "credits": 3
+      },
+      {
+       "code": "707.422A",
+       "name": "영어교과논리 및 논술",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12",
-      "s1"
-     ]
+      "s31"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-eng-thesis-unknown",
@@ -887,13 +1013,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "주전공 학생의 졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
-      "s13"
+      "s13",
+      "s30"
      ],
      "note": "학과 문의 목록에 넣음.",
      "extra": {
@@ -920,7 +1047,7 @@
      }
     }
    ],
-   "note": "1차 2025학번 요건 그대로. 학과 누리집을 못 열어 2026 전공 규정은 미확인, 교양은 2026 같음."
+   "note": "전공필수 12과목 33학점은 학과의 다전공 선발 계획(2026년 3월)으로 확인했다(update230). 교양은 2025학번과 2026학번이 같다."
   },
   {
    "entry_years": [
@@ -940,7 +1067,21 @@
      "s19",
      "s16",
      "s18"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s31"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -982,9 +1123,10 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 13과목(2024년 전공별 교과목 목록 기준). 2025~2026년 수강편람에서 전공필수로 열린 과목은 영어독해를 제외한 12과목 33학점",
+     "text": "전공필수 12과목 33학점. 2024년 전공별 교과목 목록에는 영어독해도 전공필수로 표시되어 있음",
      "min_count": 12,
      "min_credits": 33,
      "courses": [
@@ -1053,20 +1195,8 @@
      "src": [
       "s1",
       "s2",
-      "s31"
+      "s30"
      ],
-     "note": "2024 목록은 영어독해(M1848.000500, 3학점)에도 * 를 붙였으나 편람은 전선 → 영어독해 포함 시 13과목 36학점. 2025 학과 내규 미확인.",
-     "extra_research": {
-      "disputed_courses": [
-       {
-        "code": "M1848.000500",
-        "name": "영어독해",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (영어교육과, 2026-2)"
-       }
-      ]
-     },
      "auto": "shape"
     },
     {
@@ -1129,6 +1259,7 @@
      },
      "shares": [
       "edu-eng-core",
+      "edu-eng-minor",
       "edu-eng-geold-writing"
      ]
     },
@@ -1395,38 +1526,55 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 52학점 이상",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 33학점, 전공선택 19학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
-      "s19",
-      "s16",
-      "s18"
+      "s30"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
+    },
+    {
+     "id": "edu-eng-second-reading",
+     "type": "major_required",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "영어독해: 졸업 전까지 반드시 이수. 영미어문교육의 기초와 같은 과목",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1848.000500",
+       "name": "영어독해",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s32"
+     ]
+    },
+    {
+     "id": "edu-eng-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 제출해 심사를 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "edu-eng-minor",
@@ -1434,14 +1582,74 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
+     "text": "부전공 21학점 중 전공필수 15학점(5과목) 이상",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "707.204",
+       "name": "영어응용음성학",
+       "credits": 3
+      },
+      {
+       "code": "707.212B",
+       "name": "영국문학과 영국문화의 이해 B",
+       "credits": 3
+      },
+      {
+       "code": "707.213A",
+       "name": "영어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "707.215",
+       "name": "영어작문 2",
+       "credits": 2
+      },
+      {
+       "code": "707.301",
+       "name": "영어학개론",
+       "credits": 3
+      },
+      {
+       "code": "707.309A",
+       "name": "미국문학과 미국문화의 이해",
+       "credits": 3
+      },
+      {
+       "code": "707.313",
+       "name": "영어교수법",
+       "credits": 3
+      },
+      {
+       "code": "707.319B",
+       "name": "영국문학과 영국문화의 이해 A",
+       "credits": 3
+      },
+      {
+       "code": "707.321",
+       "name": "영어회화 3",
+       "credits": 2
+      },
+      {
+       "code": "707.324",
+       "name": "영어문법",
+       "credits": 3
+      },
+      {
+       "code": "707.404A",
+       "name": "영어교과교재 및 연구법",
+       "credits": 3
+      },
+      {
+       "code": "707.422A",
+       "name": "영어교과논리 및 논술",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
      "src": [
-      "s12",
-      "s1"
+      "s31"
      ],
      "name": "부전공 필수"
     },
@@ -1457,9 +1665,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s19",
-      "s16",
-      "s18"
+      "s31"
      ],
      "sum": {
       "of": "major"
@@ -1474,13 +1680,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "주전공 학생의 졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
-      "s13"
+      "s13",
+      "s30"
      ],
      "note": "학과 문의 목록에 넣음.",
      "extra": {
@@ -1599,7 +1806,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-eng-core"
+      "edu-eng-core",
+      "edu-eng-minor"
      ]
     },
     {
@@ -2021,7 +2229,21 @@
     "status": "부분",
     "src": [
      "s19"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s31"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -2034,9 +2256,10 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 13과목(2024년 전공별 교과목 목록 기준). 2025~2026년 수강편람에서 전공필수로 열린 과목은 영어독해를 제외한 12과목 33학점",
+     "text": "전공필수 12과목 33학점. 2024년 전공별 교과목 목록에는 영어독해도 전공필수로 표시되어 있음",
      "min_count": 12,
      "min_credits": 33,
      "courses": [
@@ -2105,20 +2328,8 @@
      "src": [
       "s1",
       "s2",
-      "s32"
+      "s30"
      ],
-     "note": "2024 목록은 영어독해(M1848.000500, 3학점)에도 * 를 붙였으나 편람은 전선 → 영어독해 포함 시 13과목 36학점. 2025 학과 내규 미확인.",
-     "extra_research": {
-      "disputed_courses": [
-       {
-        "code": "M1848.000500",
-        "name": "영어독해",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (영어교육과, 2026-2)"
-       }
-      ]
-     },
      "auto": "shape"
     },
     {
@@ -2181,6 +2392,7 @@
      },
      "shares": [
       "edu-eng-core",
+      "edu-eng-minor",
       "edu-eng-geold-writing"
      ]
     },
@@ -2440,14 +2652,54 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 33학점, 전공선택 19학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12",
-      "s1"
+      "s30"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "edu-eng-second-reading",
+     "type": "major_required",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "영어독해: 졸업 전까지 반드시 이수. 영미어문교육의 기초와 같은 과목",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1848.000500",
+       "name": "영어독해",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s32"
+     ]
+    },
+    {
+     "id": "edu-eng-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 제출해 심사를 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
      ]
     },
     {
@@ -2456,15 +2708,96 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점 중 전공필수 15학점(5과목) 이상",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "707.204",
+       "name": "영어응용음성학",
+       "credits": 3
+      },
+      {
+       "code": "707.212B",
+       "name": "영국문학과 영국문화의 이해 B",
+       "credits": 3
+      },
+      {
+       "code": "707.213A",
+       "name": "영어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "707.215",
+       "name": "영어작문 2",
+       "credits": 2
+      },
+      {
+       "code": "707.301",
+       "name": "영어학개론",
+       "credits": 3
+      },
+      {
+       "code": "707.309A",
+       "name": "미국문학과 미국문화의 이해",
+       "credits": 3
+      },
+      {
+       "code": "707.313",
+       "name": "영어교수법",
+       "credits": 3
+      },
+      {
+       "code": "707.319B",
+       "name": "영국문학과 영국문화의 이해 A",
+       "credits": 3
+      },
+      {
+       "code": "707.321",
+       "name": "영어회화 3",
+       "credits": 2
+      },
+      {
+       "code": "707.324",
+       "name": "영어문법",
+       "credits": 3
+      },
+      {
+       "code": "707.404A",
+       "name": "영어교과교재 및 연구법",
+       "credits": 3
+      },
+      {
+       "code": "707.422A",
+       "name": "영어교과논리 및 논술",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12",
-      "s1"
-     ]
+      "s31"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-eng-thesis-unknown",
@@ -2473,13 +2806,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "주전공 학생의 졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
-      "s13"
+      "s13",
+      "s30"
      ],
      "note": "학과 문의 목록에 넣음.",
      "extra": {
@@ -2598,7 +2932,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-eng-core"
+      "edu-eng-core",
+      "edu-eng-minor"
      ]
     },
     {
@@ -3024,7 +3359,21 @@
      "s24",
      "s26",
      "s18"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s31"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -3069,9 +3418,10 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 13과목(2024년 전공별 교과목 목록 기준). 2025~2026년 수강편람에서 전공필수로 열린 과목은 영어독해를 제외한 12과목 33학점",
+     "text": "전공필수 12과목 33학점. 2024년 전공별 교과목 목록에는 영어독해도 전공필수로 표시되어 있음",
      "min_count": 12,
      "min_credits": 33,
      "courses": [
@@ -3140,20 +3490,8 @@
      "src": [
       "s1",
       "s2",
-      "s33"
+      "s30"
      ],
-     "note": "2024 목록은 영어독해(M1848.000500, 3학점)에도 * 를 붙였으나 편람은 전선 → 영어독해 포함 시 13과목 36학점. 2025 학과 내규 미확인.",
-     "extra_research": {
-      "disputed_courses": [
-       {
-        "code": "M1848.000500",
-        "name": "영어독해",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (영어교육과, 2026-2)"
-       }
-      ]
-     },
      "auto": "shape"
     },
     {
@@ -3216,6 +3554,7 @@
      },
      "shares": [
       "edu-eng-core",
+      "edu-eng-minor",
       "edu-eng-geold-writing"
      ]
     },
@@ -3475,40 +3814,55 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 52학점 이상",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 33학점, 전공선택 19학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
-      "s21",
-      "s25",
-      "s24",
-      "s26",
-      "s18"
+      "s30"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
+    },
+    {
+     "id": "edu-eng-second-reading",
+     "type": "major_required",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "영어독해: 졸업 전까지 반드시 이수. 영미어문교육의 기초와 같은 과목",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1848.000500",
+       "name": "영어독해",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s32"
+     ]
+    },
+    {
+     "id": "edu-eng-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 제출해 심사를 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "edu-eng-minor",
@@ -3516,14 +3870,74 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
+     "text": "부전공 21학점 중 전공필수 15학점(5과목) 이상",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "707.204",
+       "name": "영어응용음성학",
+       "credits": 3
+      },
+      {
+       "code": "707.212B",
+       "name": "영국문학과 영국문화의 이해 B",
+       "credits": 3
+      },
+      {
+       "code": "707.213A",
+       "name": "영어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "707.215",
+       "name": "영어작문 2",
+       "credits": 2
+      },
+      {
+       "code": "707.301",
+       "name": "영어학개론",
+       "credits": 3
+      },
+      {
+       "code": "707.309A",
+       "name": "미국문학과 미국문화의 이해",
+       "credits": 3
+      },
+      {
+       "code": "707.313",
+       "name": "영어교수법",
+       "credits": 3
+      },
+      {
+       "code": "707.319B",
+       "name": "영국문학과 영국문화의 이해 A",
+       "credits": 3
+      },
+      {
+       "code": "707.321",
+       "name": "영어회화 3",
+       "credits": 2
+      },
+      {
+       "code": "707.324",
+       "name": "영어문법",
+       "credits": 3
+      },
+      {
+       "code": "707.404A",
+       "name": "영어교과교재 및 연구법",
+       "credits": 3
+      },
+      {
+       "code": "707.422A",
+       "name": "영어교과논리 및 논술",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
      "src": [
-      "s12",
-      "s1"
+      "s31"
      ],
      "name": "부전공 필수"
     },
@@ -3539,11 +3953,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s21",
-      "s25",
-      "s24",
-      "s26",
-      "s18"
+      "s31"
      ],
      "sum": {
       "of": "major"
@@ -3558,13 +3968,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "주전공 학생의 졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
-      "s13"
+      "s13",
+      "s30"
      ],
      "note": "학과 문의 목록에 넣음.",
      "extra": {
@@ -3684,7 +4095,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-eng-core"
+      "edu-eng-core",
+      "edu-eng-minor"
      ]
     },
     {
@@ -4044,7 +4456,21 @@
      "s29",
      "s24",
      "s26"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s31"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -4087,9 +4513,10 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 13과목(2024년 전공별 교과목 목록 기준). 2025~2026년 수강편람에서 전공필수로 열린 과목은 영어독해를 제외한 12과목 33학점",
+     "text": "전공필수 12과목 33학점. 2024년 전공별 교과목 목록에는 영어독해도 전공필수로 표시되어 있음",
      "min_count": 12,
      "min_credits": 33,
      "courses": [
@@ -4158,20 +4585,8 @@
      "src": [
       "s1",
       "s2",
-      "s34"
+      "s30"
      ],
-     "note": "2024 목록은 영어독해(M1848.000500, 3학점)에도 * 를 붙였으나 편람은 전선 → 영어독해 포함 시 13과목 36학점. 2025 학과 내규 미확인.",
-     "extra_research": {
-      "disputed_courses": [
-       {
-        "code": "M1848.000500",
-        "name": "영어독해",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (영어교육과, 2026-2)"
-       }
-      ]
-     },
      "auto": "shape"
     },
     {
@@ -4234,6 +4649,7 @@
      },
      "shares": [
       "edu-eng-core",
+      "edu-eng-minor",
       "edu-eng-geold-writing"
      ]
     },
@@ -4512,39 +4928,55 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 52학점 이상",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 33학점, 전공선택 19학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
-      "s20",
-      "s29",
-      "s24",
-      "s26"
+      "s30"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
+    },
+    {
+     "id": "edu-eng-second-reading",
+     "type": "major_required",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "영어독해: 졸업 전까지 반드시 이수. 영미어문교육의 기초와 같은 과목",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1848.000500",
+       "name": "영어독해",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s32"
+     ]
+    },
+    {
+     "id": "edu-eng-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 제출해 심사를 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "edu-eng-minor",
@@ -4552,14 +4984,74 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
+     "text": "부전공 21학점 중 전공필수 15학점(5과목) 이상",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "707.204",
+       "name": "영어응용음성학",
+       "credits": 3
+      },
+      {
+       "code": "707.212B",
+       "name": "영국문학과 영국문화의 이해 B",
+       "credits": 3
+      },
+      {
+       "code": "707.213A",
+       "name": "영어교과교육론",
+       "credits": 3
+      },
+      {
+       "code": "707.215",
+       "name": "영어작문 2",
+       "credits": 2
+      },
+      {
+       "code": "707.301",
+       "name": "영어학개론",
+       "credits": 3
+      },
+      {
+       "code": "707.309A",
+       "name": "미국문학과 미국문화의 이해",
+       "credits": 3
+      },
+      {
+       "code": "707.313",
+       "name": "영어교수법",
+       "credits": 3
+      },
+      {
+       "code": "707.319B",
+       "name": "영국문학과 영국문화의 이해 A",
+       "credits": 3
+      },
+      {
+       "code": "707.321",
+       "name": "영어회화 3",
+       "credits": 2
+      },
+      {
+       "code": "707.324",
+       "name": "영어문법",
+       "credits": 3
+      },
+      {
+       "code": "707.404A",
+       "name": "영어교과교재 및 연구법",
+       "credits": 3
+      },
+      {
+       "code": "707.422A",
+       "name": "영어교과논리 및 논술",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
      "src": [
-      "s12",
-      "s1"
+      "s31"
      ],
      "name": "부전공 필수"
     },
@@ -4575,10 +5067,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s20",
-      "s29",
-      "s24",
-      "s26"
+      "s31"
      ],
      "sum": {
       "of": "major"
@@ -4593,13 +5082,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "주전공 학생의 졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
-      "s13"
+      "s13",
+      "s30"
      ],
      "note": "학과 문의 목록에 넣음.",
      "extra": {
@@ -4719,7 +5209,8 @@
      },
      "auto": "shape",
      "shares": [
-      "edu-eng-core"
+      "edu-eng-core",
+      "edu-eng-minor"
      ]
     },
     {
@@ -5088,11 +5579,10 @@
   }
  ],
  "ask_department": [
-  "2025학번 전공필수 목록·학점(영어독해 포함 여부)",
+  "주전공 학생도 영어독해가 전공필수인지",
   "교과교육 지정 과목, 기본이수 분야",
-  "졸업논문·졸업시험 여부",
+  "주전공 학생의 졸업논문, 졸업시험 여부",
   "외국어 진행 강좌 요건",
-  "복수·부전공 필수 과목",
   "2019~2024학번 전공 요건(학과 누리집 접속 불가로 학번별 차이 미확인)"
  ],
  "sources": {
@@ -5265,42 +5755,30 @@
    "accessed": "2026-11-12"
   },
   "s30": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
-   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "title": "영어교육과, 공지('2026학년도 2학기 다전공자 선발 계획 알림') 첨부 발표 자료",
+   "url": "https://engedu.snu.ac.kr/05_sub/5c_sub01.php?mode=view&number=92&page=1",
+   "locator": "첨부 발표 자료 10쪽 복수전공(2026-03-19)",
+   "accessed": "2026-12-23"
   },
   "s31": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
-   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "title": "영어교육과, 공지('2026학년도 2학기 다전공자 선발 계획 알림') 첨부 발표 자료",
+   "url": "https://engedu.snu.ac.kr/05_sub/5c_sub01.php?mode=view&number=92&page=1",
+   "locator": "첨부 발표 자료 11쪽 부전공(2026-03-19)",
+   "accessed": "2026-12-23"
   },
   "s32": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
-   "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "title": "영어교육과, 공지('다전공 선발 계획 안내')",
+   "url": "https://engedu.snu.ac.kr/05_sub/5c_sub01.php?mode=view&number=69&page=1",
+   "locator": "본문 3번 영어독해",
+   "accessed": "2026-12-23"
   },
   "s33": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2022학년도, 2026-11-17 확인)",
-   "locator": "2021~2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
-  },
-  "s34": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2020학년도, 2026-11-17 확인)",
-   "locator": "2019~2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
-  },
-  "s35": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s36": {
+  "s34": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

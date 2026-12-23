@@ -230,12 +230,16 @@ function requirementCodes(version, ge = false, general = false) {
   return s;
 }
 
-/** 이 과목이 이 과정의 전공 과목인가: 교양이 아니고, 전공 요건 목록에 있거나 개설 학과가 같고 교과구분이 전필·전선(번호 앞자리가 정해진 과정은 그것까지) */
+/**
+ * 이 과목이 이 과정의 전공 과목인가: 교양이 아니고, 전공 요건 목록에 있거나 개설 학과가 같고 교과구분이 전필·전선(번호 앞자리가 정해진 과정은 그것까지).
+ * 판의 accept_prefixes(update230)로 시작하는 번호는 여는 학과와 교과구분이 달라도 전공이다(공과대학 공통 과목을 모두 전공선택으로 인정하는 에너지자원공학과)
+ */
 export function isMajorCourse(course, program, version, sameCourse = (c) => c) {
   if (course.cls === "교양") return false;
   const key = course.key || sameCourse(course.code);
   const codes = requirementCodes(version);
   if (codes.has(course.code) || [...codes].some((c) => sameCourse(c) === key)) return true;
+  if (((version && version.accept_prefixes) || []).some((p) => String(course.code).startsWith(p))) return true;
   if (!MAJOR_CLS.has(course.cls)) return false;
   if (!(program.depts || []).includes(course.dept)) return false;
   const pre = program.code_prefixes || [];
@@ -284,7 +288,7 @@ function autoReason(r) {
 export const SUBSTITUTED = "대체 과목을 둘 다 들음";
 export const SHARED_COURSE = "여러 요건에 걸린 과목";
 const TYPE_NAME = { major_required: "전공필수", major_elective: "전공선택", major_choose: "지정 과목", double: "복수전공", minor: "부전공",
-  thesis: "졸업 논문", distribution: "분배 이수", ge: "교양", other: "기타 조건", rule: "이수 규칙" };
+  thesis: "졸업논문", distribution: "분배 이수", ge: "교양", other: "기타 조건", rule: "이수 규칙" };
 
 const ROW_STOP = new Set(["표", "총", "합"]); // 줄 이름이 될 수 없는 앞말 → 종류 이름
 const ROW_MAP = { "등록": "등록 학기", "학기당": "학기당 수강 학점", "유형별": "유형별 과목군", "생명존중": "생명존중 교육", // 너무 짧은 앞말
@@ -293,7 +297,7 @@ const ROW_MAP = { "등록": "등록 학기", "학기당": "학기당 수강 학�
  * 요건 줄 이름(짧게). 자료에 이름(name)이 있으면 그것(requirements_import.py ROW_NAMES), 없으면 자료 글의 앞부분
  * ('전공필수 15과목 46학점' → '전공필수', '외국어진행강좌(…) 3과목' → '외국어진행강좌'), 길거나 숫자로 시작하면 종류 이름.
  * update117(프론트엔드 11/15 '줄 이름 정리'): '표 1 …'의 표 번호, 낱말에 붙은 숫자('제2외국어')는 살리고 띄어 쓴 숫자부터 자름, 따옴표·끝 마침표·물음표,
- * 끝 토씨(' 중'·'…에서'·'전공은'), 줄임말(전선 → 전공선택, 전필 → 전공필수), 졸업 논문 줄의 학과 이름 앞말, 복수전공·부전공 전체 줄은 '… 전체 학점'.
+ * 끝 토씨(' 중'·'…에서'·'전공은'), 줄임말(전선 → 전공선택, 전필 → 전공필수), 졸업논문 줄의 학과 이름 앞말, 복수전공·부전공 전체 줄은 '… 전체 학점'.
  * 외국어진행강좌는 과정마다 띄어 쓴 한 이름 '외국어 진행 강좌'(영어만이면 '영어 진행 강좌', 디자인 153판, update137)
  */
 export function rowName(req) {

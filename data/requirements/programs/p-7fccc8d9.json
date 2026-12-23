@@ -1183,7 +1183,10 @@
      "name": "부전공 전체 학점",
      "auto": "whole",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "881.007"
+      ]
      }
     },
     {
@@ -1234,7 +1237,10 @@
      "name": "복수전공 전체 학점",
      "auto": "whole",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "881.007"
+      ]
      }
     }
    ],
@@ -2335,7 +2341,10 @@
      "name": "부전공 전체 학점",
      "auto": "whole",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "881.007"
+      ]
      }
     },
     {
@@ -2386,7 +2395,10 @@
      "name": "복수전공 전체 학점",
      "auto": "whole",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "881.007"
+      ]
      }
     },
     {
@@ -3635,7 +3647,10 @@
      "name": "부전공 전체 학점",
      "auto": "whole",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "881.007"
+      ]
      }
     },
     {
@@ -3686,7 +3701,10 @@
      "name": "복수전공 전체 학점",
      "auto": "whole",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "881.007"
+      ]
      }
     },
     {

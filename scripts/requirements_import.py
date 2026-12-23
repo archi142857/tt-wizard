@@ -31,6 +31,7 @@ import requirements_lists  # noqa: E402  (update127: 셀 수 없던 줄을 셀 �
 import requirements_counts  # noqa: E402  (update190: 셈이 틀리던 줄 바로잡기)
 import requirements_shapes  # noqa: E402  (update190: 글로 못 읽던 줄을 줄마다 세는 꼴로)
 import requirement_rules  # noqa: E402  (update135: 규칙 설명 줄·외국어진행강좌 셈 꼴·백엔드가 찾은 사실)
+import requirement_findings  # noqa: E402  (update230: 학과 홈페이지에서 다시 찾은 전공필수, 복수전공, 부전공, 졸업논문)
 import sti_rules  # noqa: E402  (update178: 첨단융합학부 다섯 전공)
 import english_rules  # noqa: E402  (update162: 단과대학·학번별 영어 이수 규정으로 외국어·영어 줄 맞추기)
 import snugenie  # noqa: E402  (update135: 스누지니 전공 탐색 조사 자료로 확인)
@@ -62,7 +63,21 @@ ROW_NAMES = {
     ("life-sciences", "bio-ge-msc-area"): "수학·과학·컴퓨팅",   # '학문의 토대 '수학·과학·컴퓨팅' 영역 24학점'
     ("life-sciences", "bio-ge-science"): "과학 과목",          # '통계학(…), 물리학 1·2(…), 화학 1·2, 생물학 1·2…'
     ("life-sciences", "bio-ge-exempt"): "진단평가 면제",       # '2026학년도 입학생부터: 「…학습역량 진단 평가」에서…'
-    ("chem-bio-eng", "cbe-elective-single"): "단일전공 전공 학점",  # '단일전공 전공 62학점 = 전필 46 + 전선 16'
+    # 공대의 전공 전체 학점 줄이 '단일전공 전공', '전공', '다른 전공 병행', '전공필수'처럼 과정마다 다른 이름이었다. 다른 단과대와 같게(update230)
+    **{(pid, rid): "전공 학점" for pid, rids in (
+        ("chem-bio-eng", "cbe-elective-single cbe-parallel"), ("p-121aa7bb", "ece-major-total ece-parallel"), ("p-18cd75ef", "cse-major-total cse-parallel"),
+        ("p-1ff44350", "cee-major-total-single cee-major-total-parallel"), ("p-463194e6", "mse-major-total-single mse-major-total-parallel"),
+        ("p-49fa7eeb", "ie-major-total ie-parallel"), ("p-5754ebe4", "ere-major-total-single ere-major-total-parallel"), ("p-825e63cf", "nuc-major-total nuc-parallel"),
+        ("p-84fb4524", "ae-major-total-single ae-major-total-parallel"), ("p-90504114", "archae-major-total archae-parallel"), ("p-a4068275", "arch5-major-total"),
+        ("p-c91f696e", "naoe-single naoe-parallel"), ("p-d8bff34e", "me-major-total-single me-major-total-parallel")) for rid in rids.split()},
+    ("p-825e63cf", "nuc-dept-48"): "학과 개설 과목",            # '전공 62학점 중 학과 개설 교과목 48학점 이상': 전공 학점 줄과 이름이 같았다(update230)
+    # '공과대학 사회성 교과목군 3학점 이상, 창의성 교과목군 3학점 이상': 사회성만 든 줄로 보였다(update230)
+    **{(pid, rid): "사회성, 창의성 교과목군" for pid, rid in (
+        ("chem-bio-eng", "cbe-eng-social-creative"), ("p-1ff44350", "cee-eng-social-creative"), ("p-463194e6", "mse-eng-social-creative"), ("p-5754ebe4", "ere-eng-social-creative"),
+        ("p-84fb4524", "ae-eng-social-creative"), ("p-d8bff34e", "me-eng-social-creative"), ("p-121aa7bb", "ece-social-creative"), ("p-18cd75ef", "cse-social-creative"),
+        ("p-49fa7eeb", "ie-social-creative"), ("p-825e63cf", "nuc-social-creative"), ("p-c91f696e", "naoe-social-creative"))},
+    **{(pid, rid): "공과대학 공통 과목" for pid, rid in (("chem-bio-eng", "cbe-eng-intro"), ("p-825e63cf", "nuc-eng-common"), ("p-84fb4524", "ae-eng-intro"),
+                                                        ("p-c91f696e", "naoe-eng-common"), ("p-d8bff34e", "me-eng-intro"))},
     ("p-fccadae3", "med-main-required"): "본과 전공필수",       # '본과 1~3학년과 4학년 1학기 전공필수'
     # 여러 과목을 늘어놓은 줄이 첫 과목 이름으로 보여서(로드맵의 교양 자리 '통계학 10학점'): 이미 쓰는 이름으로(update187)
     **{(pid, rid): "과학 과목" for pid, rid in (("p-3b4ed39d", "astro-ge-science"), ("p-38d77850", "chem-ge-science"), ("p-58922b29", "math-ge-science"),
@@ -458,6 +473,15 @@ def course_depts(history: Path) -> dict[str, list[str]]:
             if c[2] and c[2] not in names:
                 names.append(c[2])
     return out
+
+
+def always_ge(history: Path) -> set[str]:
+    """지난 편람에서 늘 교양이던 교과목번호"""
+    kinds: dict[str, set[str]] = {}
+    for f in history_files(history):
+        for c in json.loads(f.read_text(encoding="utf-8")).get("courses", []):
+            kinds.setdefault(c[0], set()).add(c[4])
+    return {code for code, ks in kinds.items() if ks == {"교양"}}
 
 
 def prefix(code: str) -> str:
@@ -905,6 +929,7 @@ def main(argv: list[str] | None = None) -> int:
         if w:
             warns[prog["id"]] = w
     depts_of = course_depts(Path(args.history))
+    general = always_ge(Path(args.history))
     hist = history_courses(Path(args.history))
     course_map = read_course_map(Path(args.course_map))
     tables = requirements_lists.Tables(course_map, hist)
@@ -931,6 +956,8 @@ def main(argv: list[str] | None = None) -> int:
         counted["판 나눔"] = counted.get("판 나눔", 0) + requirements_lists.split_new_ge(prog, ge_table)  # update127: 셀 수 있는 꼴로(requirements_lists.py)
         for k, n in requirement_rules.refine(prog).items():  # update135
             counted[k] = counted.get(k, 0) + n
+        for k, n in requirement_findings.apply(prog).items():  # update230: 학과 홈페이지에서 다시 찾은 것
+            counted[f"다시 찾은 {k}"] = counted.get(f"다시 찾은 {k}", 0) + n
         for k, n in snugenie.apply(prog, sg, same, owner(prog, depts_of)).items():  # update135
             counted[f"스누지니 {k}"] = counted.get(f"스누지니 {k}", 0) + n
         counted["줄마다 적은 꼴"] = counted.get("줄마다 적은 꼴", 0) + requirements_shapes.reshape(prog)  # update190
@@ -954,6 +981,7 @@ def main(argv: list[str] | None = None) -> int:
         counted["교양 학점 줄"] = counted.get("교양 학점 줄", 0) + requirements_counts.add_ge_totals(prog, ge_table, requirements_lists.by_entry)  # update190
         counted["역할 맞춤"] = counted.get("역할 맞춤", 0) + requirements_counts.fit_roles(prog)  # update190
         counted["함께 세는 줄"] = counted.get("함께 세는 줄", 0) + requirements_counts.add_shares(prog)  # update190
+        counted["합에서 뺀 다른 학과 과목"] = counted.get("합에서 뺀 다른 학과 과목", 0) + requirements_counts.leave_out(prog, depts_of, general)  # update230
         counted["교양 줄 이름"] = counted.get("교양 줄 이름", 0) + ge_names(prog)  # update189
         counted["출처 제목"] = counted.get("출처 제목", 0) + clean_sources(prog)  # update150: 누리집 → 홈페이지, 조사 메모는 memo 로. update152: 수강편람·스누지니 제목
         (out / "programs" / f"{prog['id']}.json").write_text(json.dumps(prog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

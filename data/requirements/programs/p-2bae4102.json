@@ -647,33 +647,6 @@
    ],
    "requirements": [
     {
-     "id": "major-total",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "전공 68학점 이상(다른 전공과 함께 이수해도 68학점)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s20",
-      "s21",
-      "s22"
-     ],
-     "sum": {
-      "of": "major",
-      "by_role": {
-       "single": 68,
-       "parallel": 68
-      }
-     },
-     "name": "전공 학점",
-     "auto": "major_total"
-    },
-    {
      "id": "vocal-core",
      "type": "major_required",
      "applies_to": [

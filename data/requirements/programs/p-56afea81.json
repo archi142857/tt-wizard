@@ -39,7 +39,21 @@
      "s11",
      "s13",
      "s14"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -54,25 +68,31 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 6과목 18학점(추정): 2024년 전공별 교과목 목록의 전공필수 5과목과 2025년 1학기에 신설된 통합사회교육론",
-     "min_count": 6,
-     "min_credits": 18,
+     "text": "전공필수 12과목 36학점(2011학번부터). 수강편람에 전공선택으로 표시된 과목도 학과 규정에서는 전공필수",
+     "min_count": 12,
+     "min_credits": 36,
      "courses": [
       {
-       "code": "700.118",
-       "name": "민주주의론",
+       "code": "M1865.001000",
+       "name": "윤리학개론",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002500",
+       "name": "응용윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.403",
+       "name": "동양윤리사상",
        "credits": 3
       },
       {
        "code": "714.306",
        "name": "한국윤리사상",
-       "credits": 3
-      },
-      {
-       "code": "M1865.001000",
-       "name": "윤리학개론",
        "credits": 3
       },
       {
@@ -86,17 +106,41 @@
        "credits": 3
       },
       {
-       "code": "M1865.003300",
-       "name": "통합사회교육론",
+       "code": "M1865.001400",
+       "name": "도덕심리학",
+       "credits": 3
+      },
+      {
+       "code": "714.337",
+       "name": "다문화와 국제윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.330",
+       "name": "통일교육론",
+       "credits": 3
+      },
+      {
+       "code": "700.118",
+       "name": "민주주의론",
+       "credits": 3
+      },
+      {
+       "code": "M0000.009300",
+       "name": "시민교육론 연구",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002200",
+       "name": "도덕·윤리 논리 및 논술",
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s2"
-     ],
-     "note": "통합사회교육론(M1865.003300)이 2025학번부터 필수인지 학과 확인 필요(지리교육과는 2025학번부터 명시)."
+      "s31",
+      "s29"
+     ]
     },
     {
      "id": "edu-eth-basic",
@@ -121,14 +165,14 @@
     },
     {
      "id": "edu-eth-subjedu",
-     "type": "major_choose",
+     "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "교과교육 3과목 8학점 이상. 해당할 것으로 보이는 과목: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
+     "text": "교과교육 9학점 이상: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
      "min_count": 3,
-     "min_credits": 8,
+     "min_credits": 9,
      "courses": [
       {
        "code": "M1865.001300",
@@ -146,16 +190,10 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s3",
-      "s4"
+      "s31"
      ],
-     "note": " 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-eth-core",
       "edu-eth-ge-writing"
@@ -497,7 +535,10 @@
        }
       ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "shares": [
+      "edu-eth-core"
+     ]
     },
     {
      "id": "edu-eth-ge-lang",
@@ -805,15 +846,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 36학점과 전공선택 16학점 이상. 졸업하는 학기나 그 전 학기에 학과에서 졸업사정을 받아야 함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12",
-      "s1"
-     ]
+      "s29"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "edu-eth-minor",
@@ -821,15 +865,37 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점 이상. 필수 과목은 공개된 자료에서 확인되지 않음. 교원자격증은 발급되지 않음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "부분",
      "src": [
       "s12",
-      "s1"
-     ]
+      "s1",
+      "s30"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-eth-thesis-unknown",
@@ -838,19 +904,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 참고문헌을 포함해 18쪽 이상을 학과 양식으로 작성하고, 한글이나 워드 파일과 PDF를 함께 제출. 제출 시기는 학기마다 학과 공지로 안내",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s13",
-      "s1"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s32"
+     ]
     },
     {
      "id": "edu-eth-foreign-unknown",
@@ -872,7 +933,7 @@
      }
     }
    ],
-   "note": "1차 2025학번 요건 그대로(통합사회교육론 전필 포함은 추정). 학과 누리집 robots 차단, 교양은 2026 같음."
+   "note": "전공필수 12과목과 복수전공 52학점은 학과 홈페이지로 확인했다(update230). 교양은 2025학번과 2026학번이 같다."
   },
   {
    "entry_years": [
@@ -892,7 +953,21 @@
      "s19",
      "s15",
      "s17"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -934,25 +1009,31 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 5과목 15학점: 민주주의론, 한국윤리사상, 윤리학개론, 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법",
-     "min_count": 5,
-     "min_credits": 15,
+     "text": "전공필수 12과목 36학점(2011학번부터). 수강편람에 전공선택으로 표시된 과목도 학과 규정에서는 전공필수",
+     "min_count": 12,
+     "min_credits": 36,
      "courses": [
       {
-       "code": "700.118",
-       "name": "민주주의론",
+       "code": "M1865.001000",
+       "name": "윤리학개론",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002500",
+       "name": "응용윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.403",
+       "name": "동양윤리사상",
        "credits": 3
       },
       {
        "code": "714.306",
        "name": "한국윤리사상",
-       "credits": 3
-      },
-      {
-       "code": "M1865.001000",
-       "name": "윤리학개론",
        "credits": 3
       },
       {
@@ -964,16 +1045,43 @@
        "code": "M1865.002100",
        "name": "도덕·윤리 교재연구 및 지도법",
        "credits": 3
+      },
+      {
+       "code": "M1865.001400",
+       "name": "도덕심리학",
+       "credits": 3
+      },
+      {
+       "code": "714.337",
+       "name": "다문화와 국제윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.330",
+       "name": "통일교육론",
+       "credits": 3
+      },
+      {
+       "code": "700.118",
+       "name": "민주주의론",
+       "credits": 3
+      },
+      {
+       "code": "M0000.009300",
+       "name": "시민교육론 연구",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002200",
+       "name": "도덕·윤리 논리 및 논술",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
-      "s18",
-      "s15",
-      "s17",
+      "s31",
       "s29"
-     ],
-     "note": "통합사회교육론(M1865.003300)은 2025-1 신설 전필 → 2024학번 이전 필수 아님으로 봄(지리교육과가 '2025학번부터'로 명시)."
+     ]
     },
     {
      "id": "edu-eth-basic",
@@ -998,14 +1106,14 @@
     },
     {
      "id": "edu-eth-subjedu",
-     "type": "major_choose",
+     "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "교과교육 3과목 8학점 이상. 해당할 것으로 보이는 과목: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
+     "text": "교과교육 9학점 이상: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
      "min_count": 3,
-     "min_credits": 8,
+     "min_credits": 9,
      "courses": [
       {
        "code": "M1865.001300",
@@ -1023,16 +1131,10 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s3",
-      "s4"
+      "s31"
      ],
-     "note": " 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-eth-core",
       "edu-eth-geold-writing"
@@ -1317,38 +1419,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 52학점 이상",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 36학점과 전공선택 16학점 이상. 졸업하는 학기나 그 전 학기에 학과에서 졸업사정을 받아야 함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
-      "s19",
-      "s15",
-      "s17"
+      "s29"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "edu-eth-minor",
@@ -1356,14 +1438,15 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점 이상. 필수 과목은 공개된 자료에서 확인되지 않음. 교원자격증은 발급되지 않음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "부분",
      "src": [
       "s12",
-      "s1"
+      "s1",
+      "s30"
      ],
      "name": "부전공 필수"
     },
@@ -1379,9 +1462,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s19",
-      "s15",
-      "s17"
+      "s30"
      ],
      "sum": {
       "of": "major"
@@ -1396,19 +1477,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 참고문헌을 포함해 18쪽 이상을 학과 양식으로 작성하고, 한글이나 워드 파일과 PDF를 함께 제출. 제출 시기는 학기마다 학과 공지로 안내",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s13",
-      "s1"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s32"
+     ]
     },
     {
      "id": "edu-eth-foreign-unknown",
@@ -1520,7 +1596,10 @@
        }
       ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "shares": [
+      "edu-eth-core"
+     ]
     },
     {
      "id": "edu-eth-geold-lang",
@@ -1900,7 +1979,7 @@
     }
    ],
    "changed": "교양 옛 체계(권장과목 해당 없음, 컴퓨터 3). 전필에서 통합사회교육론 빠짐(5과목 15).",
-   "note": "통합사회교육론 빼고 2024 목록 * 5과목. 학과 자료 없음."
+   "note": "전공필수는 학과 홈페이지의 12과목(2011학번부터)이다. 2024년 교과목 목록에는 이 가운데 5과목에만 전공필수 표시(*)가 있다(update230)."
   },
   {
    "entry_years": [
@@ -1918,7 +1997,21 @@
     "status": "부분",
     "src": [
      "s19"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1931,25 +2024,31 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 5과목 15학점: 민주주의론, 한국윤리사상, 윤리학개론, 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법",
-     "min_count": 5,
-     "min_credits": 15,
+     "text": "전공필수 12과목 36학점(2011학번부터). 수강편람에 전공선택으로 표시된 과목도 학과 규정에서는 전공필수",
+     "min_count": 12,
+     "min_credits": 36,
      "courses": [
       {
-       "code": "700.118",
-       "name": "민주주의론",
+       "code": "M1865.001000",
+       "name": "윤리학개론",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002500",
+       "name": "응용윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.403",
+       "name": "동양윤리사상",
        "credits": 3
       },
       {
        "code": "714.306",
        "name": "한국윤리사상",
-       "credits": 3
-      },
-      {
-       "code": "M1865.001000",
-       "name": "윤리학개론",
        "credits": 3
       },
       {
@@ -1961,16 +2060,43 @@
        "code": "M1865.002100",
        "name": "도덕·윤리 교재연구 및 지도법",
        "credits": 3
+      },
+      {
+       "code": "M1865.001400",
+       "name": "도덕심리학",
+       "credits": 3
+      },
+      {
+       "code": "714.337",
+       "name": "다문화와 국제윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.330",
+       "name": "통일교육론",
+       "credits": 3
+      },
+      {
+       "code": "700.118",
+       "name": "민주주의론",
+       "credits": 3
+      },
+      {
+       "code": "M0000.009300",
+       "name": "시민교육론 연구",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002200",
+       "name": "도덕·윤리 논리 및 논술",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
-      "s18",
-      "s15",
-      "s17",
-      "s30"
-     ],
-     "note": "통합사회교육론(M1865.003300)은 2025-1 신설 전필 → 2024학번 이전 필수 아님으로 봄(지리교육과가 '2025학번부터'로 명시)."
+      "s31",
+      "s29"
+     ]
     },
     {
      "id": "edu-eth-basic",
@@ -1995,14 +2121,14 @@
     },
     {
      "id": "edu-eth-subjedu",
-     "type": "major_choose",
+     "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "교과교육 3과목 8학점 이상. 해당할 것으로 보이는 과목: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
+     "text": "교과교육 9학점 이상: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
      "min_count": 3,
-     "min_credits": 8,
+     "min_credits": 9,
      "courses": [
       {
        "code": "M1865.001300",
@@ -2020,16 +2146,10 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s3",
-      "s4"
+      "s31"
      ],
-     "note": " 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-eth-core",
       "edu-eth-geold-writing"
@@ -2307,15 +2427,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 36학점과 전공선택 16학점 이상. 졸업하는 학기나 그 전 학기에 학과에서 졸업사정을 받아야 함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12",
-      "s1"
-     ]
+      "s29"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "edu-eth-minor",
@@ -2323,15 +2446,37 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점 이상. 필수 과목은 공개된 자료에서 확인되지 않음. 교원자격증은 발급되지 않음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "부분",
      "src": [
       "s12",
-      "s1"
-     ]
+      "s1",
+      "s30"
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-eth-thesis-unknown",
@@ -2340,19 +2485,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 참고문헌을 포함해 18쪽 이상을 학과 양식으로 작성하고, 한글이나 워드 파일과 PDF를 함께 제출. 제출 시기는 학기마다 학과 공지로 안내",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s13",
-      "s1"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s32"
+     ]
     },
     {
      "id": "edu-eth-foreign-unknown",
@@ -2464,7 +2604,10 @@
        }
       ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "shares": [
+      "edu-eth-core"
+     ]
     },
     {
      "id": "edu-eth-geold-lang",
@@ -2865,7 +3008,21 @@
      "s25",
      "s24",
      "s18"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -2908,25 +3065,31 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 5과목 15학점: 민주주의론, 한국윤리사상, 윤리학개론, 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법",
-     "min_count": 5,
-     "min_credits": 15,
+     "text": "전공필수 12과목 36학점(2011학번부터). 수강편람에 전공선택으로 표시된 과목도 학과 규정에서는 전공필수",
+     "min_count": 12,
+     "min_credits": 36,
      "courses": [
       {
-       "code": "700.118",
-       "name": "민주주의론",
+       "code": "M1865.001000",
+       "name": "윤리학개론",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002500",
+       "name": "응용윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.403",
+       "name": "동양윤리사상",
        "credits": 3
       },
       {
        "code": "714.306",
        "name": "한국윤리사상",
-       "credits": 3
-      },
-      {
-       "code": "M1865.001000",
-       "name": "윤리학개론",
        "credits": 3
       },
       {
@@ -2938,16 +3101,43 @@
        "code": "M1865.002100",
        "name": "도덕·윤리 교재연구 및 지도법",
        "credits": 3
+      },
+      {
+       "code": "M1865.001400",
+       "name": "도덕심리학",
+       "credits": 3
+      },
+      {
+       "code": "714.337",
+       "name": "다문화와 국제윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.330",
+       "name": "통일교육론",
+       "credits": 3
+      },
+      {
+       "code": "700.118",
+       "name": "민주주의론",
+       "credits": 3
+      },
+      {
+       "code": "M0000.009300",
+       "name": "시민교육론 연구",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002200",
+       "name": "도덕·윤리 논리 및 논술",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
-      "s18",
-      "s15",
-      "s17",
-      "s31"
-     ],
-     "note": "통합사회교육론(M1865.003300)은 2025-1 신설 전필 → 2024학번 이전 필수 아님으로 봄(지리교육과가 '2025학번부터'로 명시)."
+      "s31",
+      "s29"
+     ]
     },
     {
      "id": "edu-eth-basic",
@@ -2972,14 +3162,14 @@
     },
     {
      "id": "edu-eth-subjedu",
-     "type": "major_choose",
+     "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "교과교육 3과목 8학점 이상. 해당할 것으로 보이는 과목: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
+     "text": "교과교육 9학점 이상: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
      "min_count": 3,
-     "min_credits": 8,
+     "min_credits": 9,
      "courses": [
       {
        "code": "M1865.001300",
@@ -2997,16 +3187,10 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s3",
-      "s4"
+      "s31"
      ],
-     "note": " 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-eth-core",
       "edu-eth-geold-writing"
@@ -3284,39 +3468,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 52학점 이상",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 36학점과 전공선택 16학점 이상. 졸업하는 학기나 그 전 학기에 학과에서 졸업사정을 받아야 함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
-      "s21",
-      "s25",
-      "s24",
-      "s18"
+      "s29"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "edu-eth-minor",
@@ -3324,14 +3487,15 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점 이상. 필수 과목은 공개된 자료에서 확인되지 않음. 교원자격증은 발급되지 않음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "부분",
      "src": [
       "s12",
-      "s1"
+      "s1",
+      "s30"
      ],
      "name": "부전공 필수"
     },
@@ -3347,10 +3511,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s21",
-      "s25",
-      "s24",
-      "s18"
+      "s30"
      ],
      "sum": {
       "of": "major"
@@ -3365,19 +3526,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 참고문헌을 포함해 18쪽 이상을 학과 양식으로 작성하고, 한글이나 워드 파일과 PDF를 함께 제출. 제출 시기는 학기마다 학과 공지로 안내",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s13",
-      "s1"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s32"
+     ]
     },
     {
      "id": "edu-eth-foreign-unknown",
@@ -3490,7 +3646,10 @@
        }
       ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "shares": [
+      "edu-eth-core"
+     ]
     },
     {
      "id": "edu-eth-geold-lang",
@@ -3826,7 +3985,21 @@
      "s28",
      "s24",
      "s18"
-    ]
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s29"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s30"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -3869,25 +4042,31 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "전공필수 5과목 15학점: 민주주의론, 한국윤리사상, 윤리학개론, 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법",
-     "min_count": 5,
-     "min_credits": 15,
+     "text": "전공필수 12과목 36학점(2011학번부터). 수강편람에 전공선택으로 표시된 과목도 학과 규정에서는 전공필수",
+     "min_count": 12,
+     "min_credits": 36,
      "courses": [
       {
-       "code": "700.118",
-       "name": "민주주의론",
+       "code": "M1865.001000",
+       "name": "윤리학개론",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002500",
+       "name": "응용윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.403",
+       "name": "동양윤리사상",
        "credits": 3
       },
       {
        "code": "714.306",
        "name": "한국윤리사상",
-       "credits": 3
-      },
-      {
-       "code": "M1865.001000",
-       "name": "윤리학개론",
        "credits": 3
       },
       {
@@ -3899,16 +4078,43 @@
        "code": "M1865.002100",
        "name": "도덕·윤리 교재연구 및 지도법",
        "credits": 3
+      },
+      {
+       "code": "M1865.001400",
+       "name": "도덕심리학",
+       "credits": 3
+      },
+      {
+       "code": "714.337",
+       "name": "다문화와 국제윤리",
+       "credits": 3
+      },
+      {
+       "code": "714.330",
+       "name": "통일교육론",
+       "credits": 3
+      },
+      {
+       "code": "700.118",
+       "name": "민주주의론",
+       "credits": 3
+      },
+      {
+       "code": "M0000.009300",
+       "name": "시민교육론 연구",
+       "credits": 3
+      },
+      {
+       "code": "M1865.002200",
+       "name": "도덕·윤리 논리 및 논술",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
-      "s18",
-      "s15",
-      "s17",
-      "s32"
-     ],
-     "note": "통합사회교육론(M1865.003300)은 2025-1 신설 전필 → 2024학번 이전 필수 아님으로 봄(지리교육과가 '2025학번부터'로 명시)."
+      "s31",
+      "s29"
+     ]
     },
     {
      "id": "edu-eth-basic",
@@ -3933,14 +4139,14 @@
     },
     {
      "id": "edu-eth-subjedu",
-     "type": "major_choose",
+     "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "교과교육 3과목 8학점 이상. 해당할 것으로 보이는 과목: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
+     "text": "교과교육 9학점 이상: 도덕·윤리교육론, 도덕·윤리 교재연구 및 지도법, 도덕·윤리 논리 및 논술",
      "min_count": 3,
-     "min_credits": 8,
+     "min_credits": 9,
      "courses": [
       {
        "code": "M1865.001300",
@@ -3958,16 +4164,10 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s3",
-      "s4"
+      "s31"
      ],
-     "note": " 교과교육 과목은 전공 학점으로도 셈.",
-     "extra": {
-      "group": "교직"
-     },
      "shares": [
       "edu-eth-core",
       "edu-eth-geold-writing"
@@ -4264,39 +4464,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 52학점 이상",
+     "text": "복수전공 52학점 이상: 전공필수 12과목 36학점과 전공선택 16학점 이상. 졸업하는 학기나 그 전 학기에 학과에서 졸업사정을 받아야 함",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
-      "s20",
-      "s28",
-      "s24",
-      "s18"
+      "s29"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "edu-eth-minor",
@@ -4304,14 +4483,15 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점 이상. 필수 과목은 공개된 자료에서 확인되지 않음. 교원자격증은 발급되지 않음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "부분",
      "src": [
       "s12",
-      "s1"
+      "s1",
+      "s30"
      ],
      "name": "부전공 필수"
     },
@@ -4327,10 +4507,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s20",
-      "s28",
-      "s24",
-      "s18"
+      "s30"
      ],
      "sum": {
       "of": "major"
@@ -4345,19 +4522,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 참고문헌을 포함해 18쪽 이상을 학과 양식으로 작성하고, 한글이나 워드 파일과 PDF를 함께 제출. 제출 시기는 학기마다 학과 공지로 안내",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s13",
-      "s1"
-     ],
-     "note": "학과 문의 목록에 넣음.",
-     "extra": {
-      "app_checkable": false
-     }
+      "s32"
+     ]
     },
     {
      "id": "edu-eth-foreign-unknown",
@@ -4470,7 +4642,10 @@
        }
       ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "shares": [
+      "edu-eth-core"
+     ]
     },
     {
      "id": "edu-eth-geold-lang",
@@ -4816,17 +4991,13 @@
   {
    "entry_year": 2025,
    "basis": "입학 연도",
-   "what": "통합사회교육론(M1865.003300) 전필 신설(2025-1 개설) — 2025학번부터로 추정",
-   "status": "부분"
+   "what": "통합사회교육론(M1865.003300) 신설(2025-1 개설). 학과의 전공필수 목록에는 없다",
+   "status": "확인"
   }
  ],
  "ask_department": [
-  "2025학번 전공필수(통합사회교육론 포함 여부)",
-  "교과교육 지정",
   "기본이수 분야",
-  "졸업논문·시험 여부",
-  "복수·부전공 필수 과목",
-  "통합사회교육론 전필이 2025학번부터인지(2024학번 이전 필수 여부)"
+  "부전공 필수 과목"
  ],
  "sources": {
   "s1": {
@@ -4992,28 +5163,28 @@
    "accessed": "2026-11-12"
   },
   "s29": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
-   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "title": "윤리교육과, 학부공지('복수전공 이수 규정')",
+   "url": "https://ethics.snu.ac.kr/sub_notice/board02.php?mode=view&number=1389&page=1&b_name=notice",
+   "locator": "'11학번~' 항목(2020-08-12)",
+   "accessed": "2026-12-23"
   },
   "s30": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
-   "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "title": "윤리교육과, 학부공지('2025학년도 1학기 다전공자 선발 계획')",
+   "url": "https://ethics.snu.ac.kr/sub_notice/board02.php?mode=view&number=2290&page=1&b_name=notice",
+   "locator": "부전공 선발 계획(2024-03-12)",
+   "accessed": "2026-12-23"
   },
   "s31": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2022학년도, 2026-11-17 확인)",
-   "locator": "2021~2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "title": "윤리교육과, 학부과정",
+   "url": "https://ethics.snu.ac.kr/sub_subject/course01.php",
+   "locator": "표준이수형태의 전공필수 표시와 주석, 전공 이수 학점 표",
+   "accessed": "2026-12-23"
   },
   "s32": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2020학년도, 2026-11-17 확인)",
-   "locator": "2019~2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "title": "윤리교육과, 학부공지('2026학년도 2학기 졸업 논문 제출 안내')",
+   "url": "https://ethics.snu.ac.kr/sub_notice/board02.php?mode=view&number=2802&page=1&b_name=notice",
+   "locator": "본문(2026-11-18)",
+   "accessed": "2026-12-23"
   },
   "s33": {
    "title": "2026학년도 1학기 기초교양 수강편람",

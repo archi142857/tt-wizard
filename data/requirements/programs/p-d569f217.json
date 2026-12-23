@@ -502,7 +502,7 @@
       "single",
       "parallel"
      ],
-     "text": "역사논문세미나(전공필수)로 논문 작성. 복수전공생은 졸업 학기에 졸업논문 제출",
+     "text": "졸업논문: 역사논문세미나(전공필수)에서 작성. 주전공 학생의 제출 규정은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -914,8 +914,8 @@
      "status": "확인",
      "src": [
       "s13",
-      "s30",
-      "s31"
+      "s31",
+      "s32"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -1208,9 +1208,9 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 53학점: 전공필수 10과목 29학점 + 전공선택 24학점 이상(세계사교재연구 및 지도법, 국사교재연구 및 지도법 + 시대사 3과목 + 분류사 2과목)",
-     "min_count": null,
-     "min_credits": 53,
+     "text": "복수전공 필수 13과목 38학점: 전공필수 10과목 29학점과 세계사교재연구 및 지도법, 국사교재연구 및 지도법, 역사연구의 새로운 동향",
+     "min_count": 13,
+     "min_credits": 38,
      "courses": [
       {
        "code": "712.201",
@@ -1238,11 +1238,6 @@
        "credits": 3
       },
       {
-       "code": "712.303",
-       "name": "역사적 사고와 논술",
-       "credits": 2
-      },
-      {
        "code": "712.312",
        "name": "한국근세사",
        "credits": 3
@@ -1253,13 +1248,18 @@
        "credits": 3
       },
       {
-       "code": "M1858.001100",
-       "name": "역사논문세미나",
+       "code": "M1858.001200",
+       "name": "동아시아고중세사",
        "credits": 3
       },
       {
-       "code": "M1858.001200",
-       "name": "동아시아고중세사",
+       "code": "712.303",
+       "name": "역사적 사고와 논술",
+       "credits": 2
+      },
+      {
+       "code": "M1858.001100",
+       "name": "역사논문세미나",
        "credits": 3
       },
       {
@@ -1271,14 +1271,135 @@
        "code": "712.402",
        "name": "국사교재연구 및 지도법",
        "credits": 3
+      },
+      {
+       "code": "M1858.000800",
+       "name": "역사연구의 새로운 동향",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s14"
+      "s30"
      ],
-     "note": "전공선택 세부 합이 21학점인데 '24학점 이상'으로 적힘 → 확인 필요. 복수전공생은 졸업 학기에 졸업논문 제출. 국사교육강독 전 초급한문 이수(2018 진입생부터).",
      "name": "복수전공 필수"
+    },
+    {
+     "id": "edu-his-double-period",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "시대사 9학점(3과목)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "712.215",
+       "name": "한국근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.232",
+       "name": "서양중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.233B",
+       "name": "서양근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.311",
+       "name": "한국중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.317",
+       "name": "한국현대사",
+       "credits": 3
+      },
+      {
+       "code": "712.332A",
+       "name": "20세기현대사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001300",
+       "name": "동아시아근세사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001400",
+       "name": "동아시아근현대사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-double-topical",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "분류사 6학점(2과목)",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "700.322A",
+       "name": "한국문화사",
+       "credits": 3
+      },
+      {
+       "code": "712.223",
+       "name": "아시아지역사특강",
+       "credits": 3
+      },
+      {
+       "code": "712.302A",
+       "name": "역사와 역사교육",
+       "credits": 3
+      },
+      {
+       "code": "712.316",
+       "name": "한국사회경제사",
+       "credits": 3
+      },
+      {
+       "code": "M0000.028700",
+       "name": "세계사의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000700",
+       "name": "동아시아사상사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000900",
+       "name": "한국의 정치사상과 제도",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001500",
+       "name": "통합사회교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001600",
+       "name": "한국사교육자료탐구",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "double-total",
@@ -1303,6 +1424,39 @@
      },
      "name": "복수전공 전체 학점",
      "auto": "role_total"
+    },
+    {
+     "id": "edu-his-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-prereq",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "국사교육강독 선이수: 초급한문 1 또는 초급한문 2",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "edu-his-minor",
@@ -1862,7 +2016,7 @@
       "single",
       "parallel"
      ],
-     "text": "역사논문세미나(전공필수)로 논문 작성. 복수전공생은 졸업 학기에 졸업논문 제출",
+     "text": "졸업논문: 역사논문세미나(전공필수)에서 작성. 주전공 학생의 제출 규정은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2181,9 +2335,9 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 53학점: 전공필수 10과목 29학점 + 전공선택 24학점 이상(세계사교재연구 및 지도법, 국사교재연구 및 지도법 + 시대사 3과목 + 분류사 2과목)",
-     "min_count": null,
-     "min_credits": 53,
+     "text": "복수전공 필수 13과목 38학점: 전공필수 10과목 29학점과 세계사교재연구 및 지도법, 국사교재연구 및 지도법, 역사연구의 새로운 동향",
+     "min_count": 13,
+     "min_credits": 38,
      "courses": [
       {
        "code": "712.201",
@@ -2211,11 +2365,6 @@
        "credits": 3
       },
       {
-       "code": "712.303",
-       "name": "역사적 사고와 논술",
-       "credits": 2
-      },
-      {
        "code": "712.312",
        "name": "한국근세사",
        "credits": 3
@@ -2226,13 +2375,18 @@
        "credits": 3
       },
       {
-       "code": "M1858.001100",
-       "name": "역사논문세미나",
+       "code": "M1858.001200",
+       "name": "동아시아고중세사",
        "credits": 3
       },
       {
-       "code": "M1858.001200",
-       "name": "동아시아고중세사",
+       "code": "712.303",
+       "name": "역사적 사고와 논술",
+       "credits": 2
+      },
+      {
+       "code": "M1858.001100",
+       "name": "역사논문세미나",
        "credits": 3
       },
       {
@@ -2244,14 +2398,135 @@
        "code": "712.402",
        "name": "국사교재연구 및 지도법",
        "credits": 3
+      },
+      {
+       "code": "M1858.000800",
+       "name": "역사연구의 새로운 동향",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s14"
+      "s30"
      ],
-     "note": "전공선택 세부 합이 21학점인데 '24학점 이상'으로 적힘 → 확인 필요. 복수전공생은 졸업 학기에 졸업논문 제출. 국사교육강독 전 초급한문 이수(2018 진입생부터).",
      "name": "복수전공 필수"
+    },
+    {
+     "id": "edu-his-double-period",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "시대사 9학점(3과목)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "712.215",
+       "name": "한국근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.232",
+       "name": "서양중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.233B",
+       "name": "서양근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.311",
+       "name": "한국중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.317",
+       "name": "한국현대사",
+       "credits": 3
+      },
+      {
+       "code": "712.332A",
+       "name": "20세기현대사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001300",
+       "name": "동아시아근세사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001400",
+       "name": "동아시아근현대사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-double-topical",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "분류사 6학점(2과목)",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "700.322A",
+       "name": "한국문화사",
+       "credits": 3
+      },
+      {
+       "code": "712.223",
+       "name": "아시아지역사특강",
+       "credits": 3
+      },
+      {
+       "code": "712.302A",
+       "name": "역사와 역사교육",
+       "credits": 3
+      },
+      {
+       "code": "712.316",
+       "name": "한국사회경제사",
+       "credits": 3
+      },
+      {
+       "code": "M0000.028700",
+       "name": "세계사의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000700",
+       "name": "동아시아사상사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000900",
+       "name": "한국의 정치사상과 제도",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001500",
+       "name": "통합사회교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001600",
+       "name": "한국사교육자료탐구",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "double-total",
@@ -2273,6 +2548,39 @@
      },
      "name": "복수전공 전체 학점",
      "auto": "role_total"
+    },
+    {
+     "id": "edu-his-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-prereq",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "국사교육강독 선이수: 초급한문 1 또는 초급한문 2",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "edu-his-minor",
@@ -3329,7 +3637,7 @@
       "single",
       "parallel"
      ],
-     "text": "역사논문세미나(전공필수)로 논문 작성. 복수전공생은 졸업 학기에 졸업논문 제출",
+     "text": "졸업논문: 역사논문세미나(전공필수)에서 작성. 주전공 학생의 제출 규정은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -3639,9 +3947,9 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 53학점: 전공필수 10과목 29학점 + 전공선택 24학점 이상(세계사교재연구 및 지도법, 국사교재연구 및 지도법 + 시대사 3과목 + 분류사 2과목)",
-     "min_count": null,
-     "min_credits": 53,
+     "text": "복수전공 필수 13과목 38학점: 전공필수 10과목 29학점과 세계사교재연구 및 지도법, 국사교재연구 및 지도법, 역사연구의 새로운 동향",
+     "min_count": 13,
+     "min_credits": 38,
      "courses": [
       {
        "code": "712.201",
@@ -3669,11 +3977,6 @@
        "credits": 3
       },
       {
-       "code": "712.303",
-       "name": "역사적 사고와 논술",
-       "credits": 2
-      },
-      {
        "code": "712.312",
        "name": "한국근세사",
        "credits": 3
@@ -3684,13 +3987,18 @@
        "credits": 3
       },
       {
-       "code": "M1858.001100",
-       "name": "역사논문세미나",
+       "code": "M1858.001200",
+       "name": "동아시아고중세사",
        "credits": 3
       },
       {
-       "code": "M1858.001200",
-       "name": "동아시아고중세사",
+       "code": "712.303",
+       "name": "역사적 사고와 논술",
+       "credits": 2
+      },
+      {
+       "code": "M1858.001100",
+       "name": "역사논문세미나",
        "credits": 3
       },
       {
@@ -3702,14 +4010,135 @@
        "code": "712.402",
        "name": "국사교재연구 및 지도법",
        "credits": 3
+      },
+      {
+       "code": "M1858.000800",
+       "name": "역사연구의 새로운 동향",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s14"
+      "s30"
      ],
-     "note": "전공선택 세부 합이 21학점인데 '24학점 이상'으로 적힘 → 확인 필요. 복수전공생은 졸업 학기에 졸업논문 제출. 국사교육강독 전 초급한문 이수(2018 진입생부터).",
      "name": "복수전공 필수"
+    },
+    {
+     "id": "edu-his-double-period",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "시대사 9학점(3과목)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "712.215",
+       "name": "한국근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.232",
+       "name": "서양중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.233B",
+       "name": "서양근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.311",
+       "name": "한국중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.317",
+       "name": "한국현대사",
+       "credits": 3
+      },
+      {
+       "code": "712.332A",
+       "name": "20세기현대사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001300",
+       "name": "동아시아근세사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001400",
+       "name": "동아시아근현대사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-double-topical",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "분류사 6학점(2과목)",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "700.322A",
+       "name": "한국문화사",
+       "credits": 3
+      },
+      {
+       "code": "712.223",
+       "name": "아시아지역사특강",
+       "credits": 3
+      },
+      {
+       "code": "712.302A",
+       "name": "역사와 역사교육",
+       "credits": 3
+      },
+      {
+       "code": "712.316",
+       "name": "한국사회경제사",
+       "credits": 3
+      },
+      {
+       "code": "M0000.028700",
+       "name": "세계사의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000700",
+       "name": "동아시아사상사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000900",
+       "name": "한국의 정치사상과 제도",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001500",
+       "name": "통합사회교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001600",
+       "name": "한국사교육자료탐구",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "double-total",
@@ -3730,6 +4159,39 @@
      },
      "name": "복수전공 전체 학점",
      "auto": "role_total"
+    },
+    {
+     "id": "edu-his-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-prereq",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "국사교육강독 선이수: 초급한문 1 또는 초급한문 2",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "edu-his-minor",
@@ -4756,7 +5218,7 @@
       "single",
       "parallel"
      ],
-     "text": "역사논문세미나(전공필수)로 논문 작성. 복수전공생은 졸업 학기에 졸업논문 제출",
+     "text": "졸업논문: 역사논문세미나(전공필수)에서 작성. 주전공 학생의 제출 규정은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -5066,9 +5528,9 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 53학점: 전공필수 10과목 29학점 + 전공선택 24학점 이상(세계사교재연구 및 지도법, 국사교재연구 및 지도법 + 시대사 3과목 + 분류사 2과목)",
-     "min_count": null,
-     "min_credits": 53,
+     "text": "복수전공 필수 13과목 38학점: 전공필수 10과목 29학점과 세계사교재연구 및 지도법, 국사교재연구 및 지도법, 역사연구의 새로운 동향. 2019~2022학년도에 진입했으면 동아시아고중세사 대신 동아시아근대사",
+     "min_count": 13,
+     "min_credits": 38,
      "courses": [
       {
        "code": "712.201",
@@ -5096,11 +5558,6 @@
        "credits": 3
       },
       {
-       "code": "712.303",
-       "name": "역사적 사고와 논술",
-       "credits": 2
-      },
-      {
        "code": "712.312",
        "name": "한국근세사",
        "credits": 3
@@ -5111,13 +5568,21 @@
        "credits": 3
       },
       {
-       "code": "M1858.001100",
-       "name": "역사논문세미나",
-       "credits": 3
-      },
-      {
        "code": "M1858.001200",
        "name": "동아시아고중세사",
+       "credits": 3,
+       "alt_codes": [
+        "M1858.000300"
+       ]
+      },
+      {
+       "code": "712.303",
+       "name": "역사적 사고와 논술",
+       "credits": 2
+      },
+      {
+       "code": "M1858.001100",
+       "name": "역사논문세미나",
        "credits": 3
       },
       {
@@ -5129,14 +5594,150 @@
        "code": "712.402",
        "name": "국사교재연구 및 지도법",
        "credits": 3
+      },
+      {
+       "code": "M1858.000800",
+       "name": "역사연구의 새로운 동향",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s14"
+      "s30"
      ],
-     "note": "전공선택 세부 합이 21학점인데 '24학점 이상'으로 적힘 → 확인 필요. 복수전공생은 졸업 학기에 졸업논문 제출. 국사교육강독 전 초급한문 이수(2018 진입생부터).",
      "name": "복수전공 필수"
+    },
+    {
+     "id": "edu-his-double-period",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "시대사 9학점(3과목)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "712.215",
+       "name": "한국근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.232",
+       "name": "서양중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.233B",
+       "name": "서양근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.311",
+       "name": "한국중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.317",
+       "name": "한국현대사",
+       "credits": 3
+      },
+      {
+       "code": "712.332A",
+       "name": "20세기현대사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001300",
+       "name": "동아시아근세사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001400",
+       "name": "동아시아근현대사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000100",
+       "name": "동아시아중세사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000500",
+       "name": "동아시아현대사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-double-topical",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "분류사 6학점(2과목)",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "700.322A",
+       "name": "한국문화사",
+       "credits": 3
+      },
+      {
+       "code": "712.223",
+       "name": "아시아지역사특강",
+       "credits": 3
+      },
+      {
+       "code": "712.302A",
+       "name": "역사와 역사교육",
+       "credits": 3
+      },
+      {
+       "code": "712.316",
+       "name": "한국사회경제사",
+       "credits": 3
+      },
+      {
+       "code": "M0000.028700",
+       "name": "세계사의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000700",
+       "name": "동아시아사상사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000900",
+       "name": "한국의 정치사상과 제도",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001500",
+       "name": "통합사회교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001600",
+       "name": "한국사교육자료탐구",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001000",
+       "name": "한국사 자료탐구",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "double-total",
@@ -5160,12 +5761,45 @@
      "auto": "role_total"
     },
     {
+     "id": "edu-his-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-prereq",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "국사교육강독 선이수: 초급한문 1 또는 초급한문 2",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
      "id": "edu-his-minor",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 36학점: 전공필수 8과목 24학점 + 전공선택 12학점(교재연구 1과목 3학점, 시대사 2과목 6학점, 분류사 1과목 3학점)",
+     "text": "부전공 36학점: 전공필수 8과목 24학점 + 전공선택 12학점(교재연구 1과목 3학점, 시대사 2과목 6학점, 분류사 1과목 3학점). 2019~2022학년도에 진입했으면 동아시아고중세사 대신 동아시아근대사",
      "min_count": 8,
      "min_credits": null,
      "courses": [
@@ -5207,12 +5841,15 @@
       {
        "code": "M1858.001200",
        "name": "동아시아고중세사",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1858.000300"
+       ]
       }
      ],
      "status": "확인",
      "src": [
-      "s14"
+      "s30"
      ],
      "name": "부전공 필수",
      "auto": "whole"
@@ -5223,13 +5860,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 36학점: 전공필수 8과목 24학점 + 전공선택 12학점(교재연구 1과목 3학점, 시대사 2과목 6학점, 분류사 1과목 3학점)",
+     "text": "부전공 36학점: 전공필수 8과목 24학점 + 전공선택 12학점(교재연구 1과목 3학점, 시대사 2과목 6학점, 분류사 1과목 3학점). 2019~2022학년도에 진입했으면 동아시아고중세사 대신 동아시아근대사",
      "min_count": null,
      "min_credits": 36,
      "courses": [],
      "status": "확인",
      "src": [
-      "s14"
+      "s30"
      ],
      "name": "부전공 전체 학점",
      "auto": "whole",
@@ -6117,7 +6754,7 @@
       "single",
       "parallel"
      ],
-     "text": "역사논문세미나(전공필수)로 논문 작성. 복수전공생은 졸업 학기에 졸업논문 제출",
+     "text": "졸업논문: 역사논문세미나(전공필수)에서 작성. 주전공 학생의 제출 규정은 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -6445,9 +7082,9 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 53학점: 전공필수 10과목 29학점 + 전공선택 24학점 이상(세계사교재연구 및 지도법, 국사교재연구 및 지도법 + 시대사 3과목 + 분류사 2과목)",
-     "min_count": null,
-     "min_credits": 53,
+     "text": "복수전공 필수 13과목 38학점: 전공필수 10과목 29학점과 세계사교재연구 및 지도법, 국사교재연구 및 지도법, 역사연구의 새로운 동향. 2019~2022학년도에 진입했으면 동아시아고중세사 대신 동아시아근대사",
+     "min_count": 13,
+     "min_credits": 38,
      "courses": [
       {
        "code": "712.201",
@@ -6475,11 +7112,6 @@
        "credits": 3
       },
       {
-       "code": "712.303",
-       "name": "역사적 사고와 논술",
-       "credits": 2
-      },
-      {
        "code": "712.312",
        "name": "한국근세사",
        "credits": 3
@@ -6490,13 +7122,21 @@
        "credits": 3
       },
       {
-       "code": "M1858.001100",
-       "name": "역사논문세미나",
-       "credits": 3
-      },
-      {
        "code": "M1858.001200",
        "name": "동아시아고중세사",
+       "credits": 3,
+       "alt_codes": [
+        "M1858.000300"
+       ]
+      },
+      {
+       "code": "712.303",
+       "name": "역사적 사고와 논술",
+       "credits": 2
+      },
+      {
+       "code": "M1858.001100",
+       "name": "역사논문세미나",
        "credits": 3
       },
       {
@@ -6508,14 +7148,150 @@
        "code": "712.402",
        "name": "국사교재연구 및 지도법",
        "credits": 3
+      },
+      {
+       "code": "M1858.000800",
+       "name": "역사연구의 새로운 동향",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s14"
+      "s30"
      ],
-     "note": "전공선택 세부 합이 21학점인데 '24학점 이상'으로 적힘 → 확인 필요. 복수전공생은 졸업 학기에 졸업논문 제출. 국사교육강독 전 초급한문 이수(2018 진입생부터).",
      "name": "복수전공 필수"
+    },
+    {
+     "id": "edu-his-double-period",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "시대사 9학점(3과목)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "712.215",
+       "name": "한국근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.232",
+       "name": "서양중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.233B",
+       "name": "서양근대사",
+       "credits": 3
+      },
+      {
+       "code": "712.311",
+       "name": "한국중세사",
+       "credits": 3
+      },
+      {
+       "code": "712.317",
+       "name": "한국현대사",
+       "credits": 3
+      },
+      {
+       "code": "712.332A",
+       "name": "20세기현대사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001300",
+       "name": "동아시아근세사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001400",
+       "name": "동아시아근현대사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000100",
+       "name": "동아시아중세사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000500",
+       "name": "동아시아현대사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-double-topical",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "분류사 6학점(2과목)",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "700.322A",
+       "name": "한국문화사",
+       "credits": 3
+      },
+      {
+       "code": "712.223",
+       "name": "아시아지역사특강",
+       "credits": 3
+      },
+      {
+       "code": "712.302A",
+       "name": "역사와 역사교육",
+       "credits": 3
+      },
+      {
+       "code": "712.316",
+       "name": "한국사회경제사",
+       "credits": 3
+      },
+      {
+       "code": "M0000.028700",
+       "name": "세계사의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000700",
+       "name": "동아시아사상사",
+       "credits": 3
+      },
+      {
+       "code": "M1858.000900",
+       "name": "한국의 정치사상과 제도",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001500",
+       "name": "통합사회교육론",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001600",
+       "name": "한국사교육자료탐구",
+       "credits": 3
+      },
+      {
+       "code": "M1858.001000",
+       "name": "한국사 자료탐구",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "double-total",
@@ -6539,12 +7315,45 @@
      "auto": "role_total"
     },
     {
+     "id": "edu-his-double-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "double"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "edu-his-prereq",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "국사교육강독 선이수: 초급한문 1 또는 초급한문 2",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
      "id": "edu-his-minor",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 36학점: 전공필수 8과목 24학점 + 전공선택 12학점(교재연구 1과목 3학점, 시대사 2과목 6학점, 분류사 1과목 3학점)",
+     "text": "부전공 36학점: 전공필수 8과목 24학점 + 전공선택 12학점(교재연구 1과목 3학점, 시대사 2과목 6학점, 분류사 1과목 3학점). 2019~2022학년도에 진입했으면 동아시아고중세사 대신 동아시아근대사",
      "min_count": 8,
      "min_credits": null,
      "courses": [
@@ -6586,12 +7395,15 @@
       {
        "code": "M1858.001200",
        "name": "동아시아고중세사",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1858.000300"
+       ]
       }
      ],
      "status": "확인",
      "src": [
-      "s14"
+      "s30"
      ],
      "name": "부전공 필수",
      "auto": "whole"
@@ -6602,13 +7414,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 36학점: 전공필수 8과목 24학점 + 전공선택 12학점(교재연구 1과목 3학점, 시대사 2과목 6학점, 분류사 1과목 3학점)",
+     "text": "부전공 36학점: 전공필수 8과목 24학점 + 전공선택 12학점(교재연구 1과목 3학점, 시대사 2과목 6학점, 분류사 1과목 3학점). 2019~2022학년도에 진입했으면 동아시아고중세사 대신 동아시아근대사",
      "min_count": null,
      "min_credits": 36,
      "courses": [],
      "status": "확인",
      "src": [
-      "s14"
+      "s30"
      ],
      "name": "부전공 전체 학점",
      "auto": "whole",
@@ -7105,7 +7917,6 @@
   }
  ],
  "ask_department": [
-  "복수전공 전공선택 24학점과 세부 합 21학점 차이",
   "주전공 졸업논문 제출 규정",
   "교육부 기본이수 교과군별 과목 대응",
   "25학번 페이지의 '복수 52·부전공 34' 문장이 지금도 유효한지",
@@ -7278,12 +8089,18 @@
    "accessed": "2026-11-12"
   },
   "s30": {
+   "title": "역사교육과, 복수전공·부전공 관련 규정",
+   "url": "https://histoedu.snu.ac.kr/다전공/",
+   "locator": "'2023학년도 이후 진입생'과 '2019~2022학년도 진입생'의 복수전공, 부전공 표",
+   "accessed": "2026-12-23"
+  },
+  "s31": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s31": {
+  "s32": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

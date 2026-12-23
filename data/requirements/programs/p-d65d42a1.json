@@ -44,13 +44,64 @@
     "src": [
      "s9",
      "s10"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s28"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s28"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s28"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s28"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
     "s9"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 53학점 이상(다른 전공과 함께 이수해도 53학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 53,
+       "parallel": 53
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "ab-core",
      "type": "major_required",
@@ -152,16 +203,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 전공필수 18학점 포함 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 6과목 18학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s1",
-      "s3"
+      "s28"
      ],
-     "note": "표 2 는 52."
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "ab-minor",
@@ -776,13 +829,64 @@
     "src": [
      "s9",
      "s10"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s28"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s28"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s28"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s28"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
     "s9"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 53학점 이상(다른 전공과 함께 이수해도 53학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 53,
+       "parallel": 53
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "ab-core",
      "type": "major_required",
@@ -884,16 +988,18 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 전공필수 18학점 포함 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 6과목 18학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s1",
-      "s3"
+      "s28"
      ],
-     "note": "표 2 는 52."
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "ab-minor",
@@ -1807,8 +1913,6 @@
  ],
  "ask_department": [
   "2019학번 종전 규정의 전필 목록",
-  "해설 표(52)가 아직 고쳐지지 않은 것과 관계없이 2024학번 이후 졸업 사정에 53·복수 39 를 쓰는지",
-  "해설 표(52)와 학과 2024학번 규정(53, 복수 39) 중 2025학번 졸업 사정 기준",
   "자연대 과목 대체 인정 범위"
  ],
  "sources": {
@@ -1973,6 +2077,12 @@
    "url": "https://anibiotech.snu.ac.kr/index.php?hCode=EDU_03_03_08",
    "locator": "1. 기본 이수 요건 마(농업생명과학대학 공통: 2008학년도 신입생부터 외국어진행강좌 3과목, 그중 전공 1과목 이상, 대학영어 포함)",
    "accessed": "2026-11-17"
+  },
+  "s28": {
+   "title": "응용생물화학부 홈페이지 — 응용생물학전공 교과과정",
+   "url": "https://abc.snu.ac.kr/응용생물학전공-교과과정/",
+   "locator": "전공 이수 규정 1항과 2항, 복수전공 이수규정(2024학년도 입학생부터)",
+   "accessed": "2026-12-23"
   }
  },
  "checked_on": "2026-11-12"

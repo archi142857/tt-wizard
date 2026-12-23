@@ -85,7 +85,9 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double",
+      "minor"
      ],
      "text": "전공필수 4과목 12학점: 말소리의 세계, 역사비교언어학, 통사론, 컴퓨터언어학",
      "min_count": 4,
@@ -117,7 +119,8 @@
       "s1",
       "s2",
       "s3",
-      "s4"
+      "s4",
+      "s19"
      ],
      "note": "편람의 언어학과 '전필'에는 연계전공 인문데이터과학 과목(M2911.*)도 섞여 나오니 쓰지 말 것."
     },
@@ -161,44 +164,20 @@
      "id": "ling-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공 39학점, 부전공 21학점(필수 과목은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s1",
-      "s6"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 4과목 12학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s9",
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14"
+      "s19"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "hum-ge-total",
@@ -468,7 +447,8 @@
       "s7",
       "s8"
      ],
-     "note": "의무사항 표는 '삶과 인문학 또는 삶과 인문학 세미나'. 2025학번 인문계열·전공예약생은 해당으로 읽음. 학부대학 광역에서 들어온 학생에게 적용되는지 미확인."
+     "note": "의무사항 표는 '삶과 인문학 또는 삶과 인문학 세미나'. 2025학번 인문계열·전공예약생은 해당으로 읽음. 학부대학 광역에서 들어온 학생에게 적용되는지 미확인.",
+     "credit": "general"
     },
     {
      "id": "hum-ge25-2ndlang",
@@ -751,7 +731,9 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double",
+      "minor"
      ],
      "text": "전공필수 4과목 12학점: 말소리의 세계, 역사비교언어학, 통사론, 컴퓨터언어학",
      "min_count": 4,
@@ -783,7 +765,8 @@
       "s1",
       "s2",
       "s3",
-      "s4"
+      "s4",
+      "s19"
      ],
      "note": "편람의 언어학과 '전필'에는 연계전공 인문데이터과학 과목(M2911.*)도 섞여 나오니 쓰지 말 것."
     },
@@ -827,44 +810,20 @@
      "id": "ling-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공 39학점, 부전공 21학점(필수 과목은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s1",
-      "s6"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 4과목 12학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s9",
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14"
+      "s19"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "hum-ge-total",
@@ -1137,7 +1096,7 @@
      "src": [
       "s7",
       "s8",
-      "s19"
+      "s20"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -1484,7 +1443,8 @@
       "s7",
       "s8"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -1603,7 +1563,9 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double",
+      "minor"
      ],
      "text": "전공필수 4과목 12학점: 말소리의 세계, 역사비교언어학, 통사론, 컴퓨터언어학",
      "min_count": 4,
@@ -1635,7 +1597,8 @@
       "s1",
       "s2",
       "s3",
-      "s4"
+      "s4",
+      "s19"
      ],
      "note": "편람의 언어학과 '전필'에는 연계전공 인문데이터과학 과목(M2911.*)도 섞여 나오니 쓰지 말 것."
     },
@@ -1679,44 +1642,20 @@
      "id": "ling-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공 39학점, 부전공 21학점(필수 과목은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s1",
-      "s6"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 4과목 12학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s9",
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14"
+      "s19"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "hum-ge-total",
@@ -1989,7 +1928,7 @@
      "src": [
       "s7",
       "s8",
-      "s19"
+      "s20"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2336,7 +2275,8 @@
       "s7",
       "s8"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -2455,7 +2395,9 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double",
+      "minor"
      ],
      "text": "전공필수 4과목 12학점: 말소리의 세계, 역사비교언어학, 통사론, 컴퓨터언어학",
      "min_count": 4,
@@ -2487,7 +2429,8 @@
       "s1",
       "s2",
       "s3",
-      "s4"
+      "s4",
+      "s19"
      ],
      "note": "편람의 언어학과 '전필'에는 연계전공 인문데이터과학 과목(M2911.*)도 섞여 나오니 쓰지 말 것."
     },
@@ -2531,44 +2474,20 @@
      "id": "ling-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공 39학점, 부전공 21학점(필수 과목은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s1",
-      "s6"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공 39학점 이상(전공필수 4과목 12학점 포함)",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s9",
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14"
+      "s19"
      ],
+     "name": "복수전공 전체 학점",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "hum-ge-total",
@@ -2841,7 +2760,7 @@
      "src": [
       "s7",
       "s8",
-      "s19"
+      "s20"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3188,7 +3107,8 @@
       "s7",
       "s8"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -3244,7 +3164,6 @@
  ],
  "change_points": [],
  "ask_department": [
-  "복수·부전공 전공필수(4과목 모두인지)",
   "외국어진행 3과목에 전공 포함 여부",
   "2025학번 적용 이수규정 최신판"
  ],
@@ -3358,6 +3277,12 @@
    "repo": "data/history/"
   },
   "s19": {
+   "title": "언어학과 이수규정(국문, 수정 2025-12-04)",
+   "url": "https://linguist.snu.ac.kr/교육/학부/이수규정/",
+   "locator": "복수전공, 부전공 항목",
+   "accessed": "2026-12-23"
+  },
+  "s20": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

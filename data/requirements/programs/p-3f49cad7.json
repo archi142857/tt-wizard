@@ -829,7 +829,8 @@
       "s4",
       "s5"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",
@@ -1669,7 +1670,8 @@
       "s4",
       "s5"
      ],
-     "name": "삶과 인문학"
+     "name": "삶과 인문학",
+     "credit": "general"
     },
     {
      "id": "hum-foreign-taught",

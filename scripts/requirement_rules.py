@@ -207,7 +207,8 @@ CSE_COMMON_NOTICE = {"title": "컴퓨터공학부, 공지('(20학번 이후~) �
                      "locator": "본문 끝 괄호(2022-09-07)", "accessed": _CSE_READ}
 
 # (과정 id, 줄 id) → 바꿀 값. 학번마다 다르면 값의 목록(years: 첫 학번과 끝 학번. 그 안에 다 드는 판에만).
-#   sources: 과정 sources 에 더하고 src 에 잇는다, src: src 를 이 출처들로 바꾼다, without: 목록에서 뺄 과목 번호. 값이 None 인 note 는 지운다
+#   sources: 과정 sources 에 더하고 src 에 잇는다, src: src 를 이 출처들로 바꾼다, without: 목록에서 뺄 과목 번호, also: 이 역할에도 건다,
+#   courses_of: 같은 판의 이 줄에 적힌 과목을 목록으로, more: 목록에 더할 과목(이미 있는 번호는 그대로). 값이 None 인 note, extra, name, foreign, sum 은 지운다
 FACTS = {
     ("animal-biotech", "animal-thesis"): _thesis("4학년 동물생명공학논문연구(M1702.000400, 3학점)", (ANIBIO_BOARD,)),
     ("p-1b7f1668", "crop-thesis"): _thesis("작물생명과학 학사논문연구(M1672.000100, 3학점)"),
@@ -332,7 +333,11 @@ def _fact(prog: dict, v: dict, r: dict) -> dict | None:
     return next((f for f in fact if _covers(f["years"], v)), None) if isinstance(fact, list) else fact
 
 
-def _set_fact(prog: dict, r: dict, fact: dict) -> None:
+ROLES = ("single", "parallel", "double", "minor")
+
+
+def _set_fact(prog: dict, r: dict, fact: dict, rows: list[dict] = ()) -> None:
+    """줄에 사실을 넣는다. rows: 같은 판의 줄들(courses_of 가 찾는다)"""
     for k, val in fact.items():
         if k == "sources":
             r["src"] = list(dict.fromkeys(list(r.get("src") or []) + [add_source(prog, s) for s in val]))
@@ -340,22 +345,39 @@ def _set_fact(prog: dict, r: dict, fact: dict) -> None:
             r["src"] = [add_source(prog, s) for s in val]
         elif k == "without":
             r["courses"] = [c for c in r.get("courses") or [] if c["code"] not in val]
-        elif k == "note" and val is None:
-            r.pop("note", None)
+        elif k == "also":
+            r["applies_to"] = [x for x in ROLES if x in {*(r.get("applies_to") or []), *val}]
+        elif k == "courses_of":
+            r["courses"] = list_of(rows, val)
+        elif k == "more":
+            have = {c["code"] for c in r.get("courses") or []}
+            r["courses"] = [*(r.get("courses") or []), *copy.deepcopy([c for c in val if c["code"] not in have])]
+        elif val is None and k in ("note", "extra", "name", "foreign", "sum"):
+            r.pop(k, None)
         elif k != "years":
-            r[k] = val
+            r[k] = copy.deepcopy(val)
 
 
-def add_rows(prog: dict) -> int:
-    """NEW_ROWS 의 줄을 그 판에 넣는다(이미 있으면 그대로). 같은 줄 뒤에 여럿이면 적은 차례대로. 넣은 줄 수"""
+def list_of(rows: list[dict], rid: str) -> list[dict]:
+    """같은 판의 이 줄에 적힌 과목(새로 베낀 것)"""
+    return copy.deepcopy(next(r["courses"] for r in rows if r["id"] == rid))
+
+
+def add_rows(prog: dict, table: list[dict]) -> int:
+    """새 줄(NEW_ROWS 의 꼴)을 그 판에 넣는다(이미 있으면 그대로). 같은 줄 뒤에 여럿이면 적은 차례대로. 줄의 courses_of 는 같은 판의 그 줄에 적힌 과목(without 번호는 빼고). 넣은 줄 수"""
     n = 0
     for v in prog.get("versions") or []:
-        for new in reversed(NEW_ROWS.get(prog["id"]) or []):
+        for new in reversed(table):
             rows = v.get("requirements") or []
             at = next((i for i, r in enumerate(rows) if r["id"] == new["after"]), None)
             if at is None or not _covers(new["years"], v) or any(r["id"] == new["row"]["id"] for r in rows):
                 continue
-            rows.insert(at + 1, {**copy.deepcopy(new["row"]), "src": [add_source(prog, s) for s in new["sources"]]})
+            row = {**copy.deepcopy(new["row"]), "src": [add_source(prog, s) for s in new["sources"]]}
+            if "courses_of" in row:
+                row["courses"] = list_of(rows, row.pop("courses_of"))
+            out = row.pop("without", ())
+            row["courses"] = [c for c in row.get("courses") or [] if c["code"] not in out]
+            rows.insert(at + 1, row)
             n += 1
     return n
 
@@ -387,7 +409,7 @@ def refine(prog: dict) -> dict[str, int]:
                 elif spec and not r.get("courses"):
                     r["foreign"] = spec
                     hit("외국어진행강좌")
-    new = add_rows(prog)
+    new = add_rows(prog, NEW_ROWS.get(pid) or [])
     if new:
         done["새 줄"] = new
     return done
