@@ -2314,7 +2314,7 @@ div.info-row { cursor: default; }
 .gr-track.is-drag { user-select: none; }
 .gr-slide { position: relative; flex: 0 0 100%; min-width: 0; }
 .gr-slide > h2.section-title { margin-top: var(--space-2); padding: 0 var(--space-8) 0 var(--space-6); }
-.gr-pbtn { position: absolute; top: -2px; z-index: 1; color: var(--on-bg-text2); }
+.gr-pbtn { position: absolute; top: calc(var(--space-2) + 0.875rem - 24px); z-index: 1; color: var(--on-bg-text2); } /* 제목 첫 줄(위 space-2, 줄 1.75rem)의 가운데. 224판 전에는 -2px 라 글자를 키우면 제목보다 위에 떴다 */
 .gr-pbtn.is-prev { left: calc(var(--space-3) * -1); }
 .gr-pbtn.is-next { right: calc(var(--space-3) * -1); }
 .gr-pbtn.is-off { opacity: 0.38; cursor: default; } /* 첫 장의 이전·끝 장의 다음은 흐리게(disabled, 누르지 않음. 11/16 사용자 '맨 끝 학기여도 화살표는 없애진 마. 차라리 색을 옅게') */
@@ -2412,8 +2412,9 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .tk .b { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .tk .t { font-size: 1rem; line-height: 1.5rem; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
 .tk .m { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
-/* 재수강해서 빠진 과목: 이름 옆 빨간 '(2025년 겨울학기 재수강)'(11/16 사용자 "재수강은 저런식으로 빨간 글씨로 써줘. 문장형으로 하지 말고") */
-.tk .t .rt, .gr-ck .t .rt { margin-left: 0.375em; font-size: 0.875rem; font-weight: 500; color: var(--danger); white-space: nowrap; } /* 재수강 표시. 180판부터 요건 시트와 수강한 과목의 (수강부적격)도(사용자 12/3) */
+/* 재수강해서 빠진 과목: 이름 뒤에 한 칸 띄어 빨간 '(2025년 겨울학기 재수강)'(11/16 사용자 "재수강은 저런식으로 빨간 글씨로 써줘. 문장형으로 하지 말고"). 180판부터 요건 시트와 수강한 과목의 (수강부적격)도(사용자 12/3).
+   사이는 여백이 아니라 띄어쓰기다(app.js): 다음 줄로 가면 이름과 왼쪽 끝이 같다. 한 덩이라 통째로 다음 줄로 가고, 한 줄에도 들지 않을 때만 제 칸 안에서 줄을 바꾼다(224판. 전에는 nowrap 이라 글자 200%에서 성적과 겹쳤다) */
+.tk .t .rt, .gr-ck .t .rt { display: inline-block; font-size: 0.875rem; font-weight: 500; color: var(--danger); }
 /* 학기 평점에서 재수강해서 빠진 과목을 뺐으면 제목 바로 아래 한 줄 '재수강한 과목은 반영하지 않았어요'(13/18 on-bg-text2, 늘 보인다.
    11/16 사용자: 처음엔 평점 옆 ? 를 눌러 폈는데 '물음표 저런식으로 하지 말고 저 문장은 띄워줘') */
 .gr-view p.gr-tip { margin: calc(var(--space-1) * -1) var(--space-1) var(--space-2); font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-bg-text2); word-break: keep-all;

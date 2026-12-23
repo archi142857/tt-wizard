@@ -9278,8 +9278,8 @@ function gradTakenView(g) {
       const rec = records[r.index], again = by.get(r.index);
       // 재수강해서 빠진 과목: 이름 옆 빨간 '(2025년 겨울학기 재수강)', 메타는 '교양 · 2학점'만(11/16 사용자 "재수강은 저런식으로 빨간 글씨로 써줘. 문장형으로 하지 말고")
       const meta = again ? `${rec.cls ? `${rec.cls} · ` : ""}${r.credits}학점` : r.meta;
-      return h("li", { class: "tk" }, h("span", { class: "b" }, h("span", { class: "t" }, r.name, again ? h("span", { class: "rt" }, `(${R.termName(again)} 재수강)`) : null,
-        bad.has(`${rec.term}|${rec.code}`) ? h("span", { class: "rt" }, "(수강부적격)") : null),
+      return h("li", { class: "tk" }, h("span", { class: "b" }, h("span", { class: "t" }, r.name, again ? [" ", h("span", { class: "rt" }, `(${R.termName(again)} 재수강)`)] : null,
+        bad.has(`${rec.term}|${rec.code}`) ? [" ", h("span", { class: "rt" }, "(수강부적격)")] : null),
         h("span", { class: "m" }, meta)),
         rec.manual
           ? h("button", { type: "button", class: "icon-btn remove", "aria-label": `${r.name} 빼기`, "data-del": rec.mid, "data-gk": `del:${rec.mid}` }, icon(I.x, 20))
@@ -10695,7 +10695,7 @@ function rqCk(c) {
     // 과목 줄 ineligible·분야 ineligible): 들은 줄 꼴 그대로, 동그라미는 채우지 않은 둘레, 과목명 바로 뒤 빨간 '(수강부적격)'(재수강 표시와 같은 꼴). 체크 칸으로 바꾸지 않는다
     const bad = !!c.ineligible || keys.some((k) => rqBad.has(k));
     return h("li", {}, h("div", { class: "gr-ck" }, grSt(bad ? "left" : "met"), h("span", { class: "t" }, h("span", { class: "sr-only" }, "수강, "), name,
-      bad ? h("span", { class: "rt" }, "(수강부적격)") : null,
+      bad ? [" ", h("span", { class: "rt" }, "(수강부적격)")] : null,
       h("small", {}, [`${Number(f.credits) || 0}학점 · ${R.termName(f.term)}`, rqTook(c, f)].filter(Boolean).join(" · ")))));
   }
   const ck = Object.keys(checks).some((k) => keys.includes(same(k))), hint = ck ? null : rqHint(c);
