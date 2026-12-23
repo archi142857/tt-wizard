@@ -398,7 +398,7 @@ export async function open(a, opener) {
 function build() {
   document.head.append(h("style", {}, CSS));
   title = h("h2", { class: "sheet-title", id: "admin-title" }, "관리자 화면");
-  small = h("div", { class: "sheet-head" }, h("div", { class: "h" }, title), h("button", { type: "button", class: "btn-text small", "data-close": true }, "닫기"));
+  small = h("div", { class: "sheet-head" }, h("div", { class: "h" }, title), h("button", { type: "button", class: "btn-text", "data-close": true }, "닫기"));
   body = h("div", { class: "sheet-body" });
   // 모달 시트가 열려 있으면 화면의 알림 영역은 읽히지 않는다: 시트 안에 알림 영역 둘(app.js announce 도 열린 시트의 [data-live] 를 쓴다)
   sheet = h("dialog", { class: "sheet adm-sheet", id: "admin-sheet", "aria-labelledby": "admin-title" }, small, body,
@@ -1200,10 +1200,13 @@ async function toggleClosed(b) {
 // ---------------------------------------------------------------- 의견(비공개 저장소의 열린 이슈)
 
 /** 이번 한 시간에 받은 수(제목 옆)와 열린 의견의 수, 새것 셋: 종류, 번호와 연 날. 제목과 글은 여기 없고 줄을 누르면 GitHub 에서 열린다
- *  (update227: 옮기는 작업이 적은 feedbackInbox/open 을 읽는다. 토큰을 넣지 않는다. 법무 12/17 '제목은 어디에도 저장하지 않는다'). 주인만 본다 */
+ *  (update227: 옮기는 작업이 적은 feedbackInbox/open 을 읽는다. 토큰을 넣지 않는다. 법무 12/17 '제목은 어디에도 저장하지 않는다'). 주인만 본다.
+ *  옮기는 작업은 한 시간마다인데 GitHub 가 예약을 몇 시간씩 빼먹는다(12/24 에는 네 시간 가까이): 목록이 LIST_OLD 보다 오래됐고 새로 받은 것도 없으면 제목 옆에 목록의 때를 적는다 */
+const LIST_OLD = 2 * 3600e3;
 function putFeedback([use, got]) {
   const box = boxOf("feedback"), aside = box.querySelector(".adm-h > small"), rows = got.rows || [];
-  aside.textContent = `이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`;
+  const old = !use.n && Date.now() - Date.parse(got.at) > LIST_OLD; // got.at 이 없으면(주인이 아니거나 아직 안 적힘) 거짓
+  aside.textContent = old ? `${pub.when(got.at)} 기준` : `이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`;
   aside.hidden = false;
   box.classList.add("adm-fill");
   countIn("feedback", got.open ?? rows.length);

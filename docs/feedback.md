@@ -110,8 +110,9 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
 - update227 부터 토큰을 넣지 않는다. 의견을 옮기는 작업(`scripts/feedback_mover.py` inbox, put_inbox)이 한 시간마다 열린 이슈의 수와 새것 20개의 번호, 종류, 연 때를
   Firestore `feedbackInbox/open` 하나에 통째로 바꿔 쓴다. 서버 규칙은 주인만 읽게 하고 아무도 쓰지 못하게 한다(서비스 계정은 규칙을 거치지 않는다).
 - 제목과 글은 적지 않는다(법무 12/17 '제목은 어디에도 저장하지 않는다'). 그래서 줄의 첫 줄은 종류(`버그 제보` 같은 의견 보내기의 이름)다.
-- 쓰려면 `ttw-feedback-mover` 역할에 `datastore.entities.create`, `datastore.entities.update` 를 더한다. 데이터베이스 전체에 걸리고(위 '서비스 계정의 실제 권한'), 처리방침 제14조의
-  '목록 조회, 읽기, 삭제 권한'과 달라져서 법무가 본 뒤에 더한다(12/17 에 이 길을 쓰지 않은 까닭이었다). 더하기 전에는 작업 기록에 '못 적음' 한 줄이 남고 칸은 '열린 의견은 자동 작업이 목록을 만들면 나와요'를 보인다.
+- 쓰려고 `ttw_feedback_mover` 역할에 `datastore.entities.create`, `datastore.entities.update` 를 더했다(2026-12-24 6시 22분, 법무가 본 뒤). 데이터베이스 전체에 걸리고(위 '서비스 계정의 실제 권한'), 처리방침 제14조의
+  '목록 조회, 읽기, 삭제 권한'과 달라지는 것이 12/17 에 이 길을 쓰지 않은 까닭이었다. 규칙은 같은 날 6시 7분에 게시했고 7시 0분에 처음 적혔다. 적히기 전이면 칸은 '열린 의견은 자동 작업이 목록을 만들면 나와요'를 보인다.
+- 예약은 GitHub 가 몇 시간씩 빼먹는다(12/24 에는 3시 12분부터 7시까지 안 돌았다). 목록이 적힌 지 두 시간이 넘으면 제목 옆에 `03:12 기준` 처럼 때가 나온다. 이번 한 시간에 받은 의견이 있으면 그 수가 먼저다.
 - 12/17~12/21 의 토큰 길(주인이 만든 `github_pat_` 를 브라우저에 잠가 두고 GitHub 에서 바로 읽기)은 뺐다. 전에 넣어 둔 것(localStorage `ttw.adminGithub`)은 관리자 화면을 열 때 지운다.
 - 시험: `tests/test_feedback_mover.py`(목록에 제목과 글이 없는지, 쓰는 꼴), `tests/test_account.py` test_admin_feedback, `tests/rules_test.mjs`(주인만 읽기, 쓰기 막음),
   `tests/admin_rows_runner.mjs`(줄 글자에 든 HTML 이 글자로만 나오는지). 실제 저장소의 이슈는 세션이 열지 않는다.

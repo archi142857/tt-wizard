@@ -341,6 +341,8 @@ def test_admin_feedback():
     assert set(names) == kinds and names == dict(re.findall(r'name="fb-kind" value="(\w+)"[^>]*>([^<]+)</label>', index))  # 의견 보내기의 종류와 같은 이름(라이팅 12/17)
     assert 'import { rowsOf } from "./admin-feedback.js";' in core and 'F.doc(db, "feedbackInbox", "open")' in core and not re.search(r"\b(?:hold|rekey|drop)\(", core)
     assert "board.owner ? core.feedbackOpen() : {}" in ui  # 주인만(서버 규칙도 주인만 읽게 한다)
+    # 옮기는 작업이 몇 시간 밀리면(12/24) 목록의 때를 적는다. 이번 한 시간에 받은 것이 있으면 그 수가 먼저다
+    assert "const LIST_OLD = 2 * 3600e3;" in ui and "const old = !use.n && Date.now() - Date.parse(got.at) > LIST_OLD;" in ui and "old ? `${pub.when(got.at)} 기준` : `이번 한 시간에" in ui
     # 줄: 첫 줄은 종류(모르면 '의견'), 둘째 줄은 번호와 연 날. 남이 적은 글이 HTML 로 들어가는 길은 관리자 화면 어디에도 없다
     assert 'rows.slice(0, n).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))' in ui
     for name in ("admin.js", "admin-core.js", "admin-status.js", "admin-feedback.js", "dev.js"):
