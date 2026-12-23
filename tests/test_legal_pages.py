@@ -100,7 +100,7 @@ def test_next_version_lines():
                   "이용자는 기기마다 동기화를 끌 수 있으며, 끌 때 서버에 저장된 정보를 삭제할 수 있습니다. 삭제하면 다른 기기의 동기화도 꺼집니다.",
                   "친구에게 붙인 이름: 이용자가 친구에게 따로 붙인 이름(12자 이내) 및 이름을 붙일 때의 친구 닉네임.",
                   "가입 확인 기록(동의한 이용약관의 시행일 및 동의 시각)", "자동 작업의 실행(GitHub Actions)",
-                  "로드맵 설정(졸업 목표 학기, 학기당 최대 학점, 다른 학기로 옮긴 과목)은 기기에만 저장합니다."):  # 옮긴 과목은 12/24 판(update194)
+                  "로드맵 설정(졸업 목표 학기, 학기당 최대 학점, 다른 학기로 옮긴 과목, 다른 과목으로 변경하거나 직접 선택한 과목)은 기기에만 저장합니다."):  # 옮긴 과목은 12/24 판(update194), 변경하거나 선택한 과목은 12/31 판
         assert text.count(words) == 1, words
     assert "동의한 이용약관의 시행일을 확인하는" not in text and "비밀 키 없이" not in text
 
@@ -179,6 +179,7 @@ def test_ios_and_restriction_version_lines():
         assert gone not in body, gone
     before = (ROOT / "web" / "privacy" / "2026-12-24" / "index.html").read_text(encoding="utf-8")
     assert "Apple 계정" not in before and "이용 제한 기록" not in before
+    assert text.count("서버에 저장한 시각(제1조), 로드맵에서 변경하거나 선택한 과목(제1조), 로그아웃한 후에도") == 1 and "직접 선택한 과목" not in before  # 라이팅과 법무 12/23
     terms = (ROOT / "web" / "terms" / "index.html").read_text(encoding="utf-8")
     assert "닉네임을 임시 닉네임으로 변경하는 등 해당 정보가 표시되지 않도록 조치할 수 있으며" in terms and "이 경우 개발자는 그 사유와 이의 제기 방법을 이용자에게 알립니다." in terms
     acc = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
