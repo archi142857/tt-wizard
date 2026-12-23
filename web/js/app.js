@@ -183,9 +183,10 @@ const FRESH = (() => { try { return !Object.keys(localStorage).some((k) => k.sta
 // 담은 과목·직접 넣은 강의실과 시간은 학기마다 따로 둔다(같은 교과목번호·분반 번호라도 학기마다 다른 강좌다)
 const semKey = (k, sem = state.semester) => `${k}@${sem}`;
 
-/** 알림 영역(role=status, role=alert)에 읽을 문구. 같은 문구도 다시 읽히게 비웠다가 채운다. 3초 뒤에는 비운다: 남겨 두면 시트를 닫을 때마다 톡백이 또 읽는다(QA 12/15). */
+/** 알림 영역(role=status, role=alert)에 읽을 문구. 같은 문구도 다시 읽히게 비웠다가 채운다. 3초 뒤에는 비운다: 남겨 두면 시트를 닫을 때마다 톡백이 또 읽는다(QA 12/15).
+ *  wait: 몇 ms 뒤에 채우나. 초점을 옮기며 알릴 때 늦춘다(RM_LATE). 그사이 다른 알림이 오면 그것만 읽는다 */
 const liveTimers = {};
-function announce(text, kind = "status") {
+function announce(text, kind = "status", wait = 60) {
   // 시트(모달 dialog)가 열려 있으면 그 밖은 inert 라 화면의 알림 영역은 읽히지 않는다. 열린 시트 안에 알림 영역이 있으면 그것을 쓴다(과목 시트, 추가 설정 시트)
   const sheet = topSheet(); // 시트 위에 띄운 팝업(시간표 목록 위의 메뉴·새 시간표)이 있으면 맨 위 것
   const el = (sheet && sheet.querySelector(`[data-live="${kind}"]`)) || $(kind);
@@ -194,7 +195,7 @@ function announce(text, kind = "status") {
   liveTimers[kind] = setTimeout(() => {
     el.textContent = text;
     liveTimers[kind] = setTimeout(() => { el.textContent = ""; }, 3000);
-  }, 60);
+  }, wait);
 }
 
 // ---------------------------------------------------------------- 표기 (디자인 규칙 '형식')
@@ -9521,6 +9522,7 @@ function rmShort(plan) {
 /** 조건 카드 아래에 있을 때만 있는 카드들(못 채울 때의 띠, 옮긴 과목) */
 const rmCards = (plan) => [rmShort(plan), rmMovedCard(plan)].filter(Boolean);
 let rmSaid = ""; // 마지막으로 짠 것의 rmNeed. 글이 달라졌을 때만 읽는다: 화면의 줄에 aria-live 를 두었더니 시트를 닫을 때마다 톡백이 또 읽었다(QA 12/15)
+let rmTold = { text: "", at: 0 }; // rmSay 가 늦춰 둔 글과 그 글을 넣을 때(performance.now). 그 전에 띠의 제목이 달라지면(rmEarliest) 이어서 읽는다
 /** 그 카드들을 지금 짠 것으로 다시 그리고(조건 카드는 그대로 두고), 넣은 과목 수가 바뀌었으면 읽는다 */
 function paintRmCards() {
   const conds = $("grad-body").querySelector(".gr-view.rm-view > .rm-conds"), plan = gradNow && gradNow.rm && gradNow.rm.plan;
@@ -9528,9 +9530,9 @@ function paintRmCards() {
   const old = [...conds.parentElement.querySelectorAll(":scope > :is(.rm-short, .rm-moved)")], had = old.some((el) => el.contains(document.activeElement));
   for (const el of old) el.remove();
   conds.after(...rmCards(plan));
-  const need = rmNeed(plan), same = need === rmSaid;
+  const need = rmNeed(plan), same = need === rmSaid, late = rmTold.at - performance.now();
   rmSaid = need;
-  if (!same && need) announce(need);
+  if (!same && need) announce(late > 0 && rmTold.text ? `${rmTold.text}. ${need}` : need, "status", Math.max(60, late));
   if (had) $("rm-goal")?.focus({ preventScroll: true }); // 띠 안에 있던 초점은 졸업 목표 선택칸으로(띠를 다시 그렸다)
 }
 /** 가장 이른 목표(R.earliestRoadmapTarget, 짜기 1 + log2(남은 목표 수) 번)를 셈해 r.early 에 둔다: { to }, 목표를 늦춰도 안 되면 null.
@@ -10340,14 +10342,16 @@ function rmMoveTo(x, term, at = null) {
 }
 /** 스낵바의 되돌리기: 초점도 되돌린 칸으로. 사파리는 누른 버튼에 초점을 주지 않아서 rmApply 는 초점이 스낵바에 있었는지 모른다 */
 function rmUndo(to, id, at) {
-  rmApply(to, id, at);
+  rmSay("", () => rmApply(to, id, at));
   focusTo(rmBoxOf(id));
 }
-/** 바꾸고 그 글을 읽어 준다(스낵바는 보이기만 한다). 넣은 과목 수가 달라졌으면 이어서 한 번에: 따로 알리면 뒤의 것이 앞의 것을 지운다 */
+const RM_LATE = 1000; // 초점을 옮기며 알리는 글은 이만큼(ms) 늦게 넣는다: 톡백이 초점이 간 칸을 0.1초 안에 두 번 읽고, 두 번째가 그 사이에 줄 선 글을 지운다(QA 12/24. 0.3초로는 가끔 지워진다)
+/** 바꾸고 그 글을 읽어 준다(스낵바는 보이기만 한다). 넣은 과목 수가 달라졌으면 이어서 한 번에: 따로 알리면 뒤의 것이 앞의 것을 지운다. text 가 없으면(되돌리기) 달라진 수만 */
 function rmSay(text, run) {
   const was = rmSaid;
   run();
-  announce(rmSaid && rmSaid !== was ? `${text}. ${rmSaid}` : text);
+  rmTold = { text, at: performance.now() + RM_LATE };
+  announce([text, rmSaid === was ? "" : rmSaid].filter(Boolean).join(". "), "status", RM_LATE); // 읽을 것이 없어도 부른다: 되돌린 것의 '바꿨어요'가 뒤늦게 읽히지 않게
 }
 /** 판의 과목이나 자리를 다시 짠 뒤에도 알아보는 이름(과목은 열쇠, 자리는 꼴과 이름과 학기) */
 const rmIdOf = (x) => x.key || `${x.ring}|${x.name}|${x.term}`;
@@ -10459,7 +10463,7 @@ function rmSwapTo(x, c) {
     [gradNow.rm, rmFirst] = kept;
     rmKept = gradNow.rm;
     const why = plan && (plan.notSwapped || []).find((q) => same(q.code) === to), no = `${c.name}${josaEul(c.name)} 넣을 수 없어요${why && why.reasonText ? `. ${why.reasonText}` : ""}`;
-    announce(no);
+    announce(no, "status", RM_LATE);
     showSnackbar(no);
     focusTo(rmBoxOf(id));
     return;
@@ -11383,14 +11387,14 @@ $("grad-body").addEventListener("click", (e) => {
     const { moves, swaps } = rmStore(), text = "원래대로 바꿨어요";
     rmSay(text, () => rmApply({ moves: {}, swaps: {} }));
     $("rm-cap")?.focus({ preventScroll: true });
-    showSnackbar(text, "되돌리기", () => { rmApply({ moves, swaps }); $("grad-body").querySelector('[data-gk="rmhome"]')?.focus({ preventScroll: true }); });
+    showSnackbar(text, "되돌리기", () => { rmSay("", () => rmApply({ moves, swaps })); $("grad-body").querySelector('[data-gk="rmhome"]')?.focus({ preventScroll: true }); });
     return;
   }
   if (d.rmgo) { // 이 목표로 바꾸기(183판): 목표를 그 학기로 바꿔 다시 짜면 띠가 사라지니 초점은 졸업 목표 선택칸으로
     store.set(ROADMAP, { ...rmStore(), to: d.rmgo });
     const sel = $("rm-goal");
     if (sel) sel.value = d.rmgo;
-    rmRepaint();
+    rmSay("", rmRepaint);
     sel?.focus({ preventScroll: true });
     return;
   }
