@@ -1247,6 +1247,16 @@
     <button type="button" class="btn-text" id="fri-send">요청 보내기</button>
   </div>
 </dialog>
+<!-- 이용 제한 알림의 팝업(디자인 210·212판): 정지된 동안 안 되는 것(친구 추가, 요청 수락, 닉네임 바꾸기, 닉네임 신고)을 눌렀을 때, 앱을 켰거나 돌아왔을 때 제한마다 한 번. 친구 화면 첫 카드(.rs-card)와
+     같은 글이고 [확인] 하나, 임시 닉네임만이면 [닫기] [새 닉네임 정하기]. 글과 단추는 app.js rsShow 가 채운다 -->
+<dialog class="sheet ask rs-pop" id="rs-pop" aria-labelledby="rs-title" aria-describedby="rs-text">
+  <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="rs-title" tabindex="-1" autofocus></h2></div></div>
+  <div class="sheet-body" id="rs-body"><p id="rs-text"></p></div>
+  <div class="sheet-actions">
+    <button type="button" class="btn-text" id="rs-close" data-close>확인</button>
+    <button type="button" class="btn-text" id="rs-rename" aria-haspopup="dialog" hidden>새 닉네임 정하기</button>
+  </div>
+</dialog>
 
 <!-- 내 시간표: 항목(과목) 시트. 과목 시트와 같은 모양 -->
 <dialog class="sheet" id="item-sheet" aria-labelledby="is-title">

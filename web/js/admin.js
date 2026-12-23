@@ -1,4 +1,4 @@
-// TT Wizard 관리자 화면(웹만, update140. 대시보드는 update204, 탭 넷은 update214). 사용자 11/18 '웹에서 내 구글계정으로 로그인한 상황이면 개발자 화면으로 진입하는 버튼을 띄우고,
+// TT Wizard 관리자 화면(웹만, update140. 대시보드는 update204, 탭 넷은 update214, 이용 제한 카드는 update218). 사용자 11/18 '웹에서 내 구글계정으로 로그인한 상황이면 개발자 화면으로 진입하는 버튼을 띄우고,
 // 비밀번호를 입력했을 때만 … 나중에 관리자를 추가할 수 있도록 인원추가가 쉽게', 12/15 '거의 화면 크기 만큼의 팝업을 띄우는 걸로 하자. 대시보드의 형태로 하고,
 // 거의 관리할 수 있는 모든 항목을 다 관리자 화면에서 볼 수 있도록', 12/17 '대시보드는 기본적으로 위아래 스크롤을 자제하고, 필요한 경우에는 탭을 나누는 방식으로, 그니까 한 화면에 다 보이도록'.
 // 계정 화면의 '관리자 화면' 줄(관리자 문서가 있는 계정, 웹만)을 누르면 app.js 가 이 파일을 불러 open(api, opener) 를 부른다. 서버 일은 admin-core.js, GitHub 와 웹 자료는 admin-status.js,
@@ -6,9 +6,9 @@
 // 스토어 앱 묶음에는 넣지 않는다(scripts/build_app.py).
 //   잠금: 작은 시트. 처음이면 비밀번호 정하기(두 번), 그다음부터 비밀번호 넣기 → 30분 열림(잠그기·로그아웃하면 바로 잠김). 잠근 까닭은 비밀번호 칸 위 한 줄
 //   열린 판(.is-board, 글과 꼴은 디자인 207판. 사용자 12/17 '이대로'): 탭 넷을 한 번에 그려 두고 hidden 으로만 바꾼다(고른 회원, 찾는 글, 보던 쪽이 남는다). 폭 1100, 높이 680부터는 한 탭이 한 화면에 다 든다
-//     현황: 맨 위 띠 '지금 볼 것', 의견, 공개 저장소 이슈, 자동 작업, 버전, 자료, 바로 가기 | 회원: 명단, 번호 바꿔 주기, 받은 신고, 지운 계정이 남긴 것, 닉네임 신고
+//     현황: 맨 위 띠 '지금 볼 것', 의견, 공개 저장소 이슈, 자동 작업, 버전, 자료, 바로 가기 | 회원: 명단, 고른 회원의 카드 셋(번호 바꿔 주기, 받은 신고, 이용 제한), 닉네임 신고, 지운 계정이 남긴 것
 //     관리자: 관리자 기록과 관리자(주인만), 내 비밀번호 | 개발자 메뉴(update140 부터 여기로만 연다. 11/18 사용자 '원래 있던 개발자 루트는 지워야겠지?')
-//     틀을 먼저 그리고 카드마다 따로 채워서 하나가 늦거나 못 불러와도 나머지는 뜬다. 길어지는 목록은 스크롤하지 않고 꺾쇠로 넘긴다: 한 쪽의 줄 수는 카드에 드는 만큼(rowsOfList, rowsOfTable, rowsOfGot)
+//     틀을 먼저 그리고 카드마다 따로 채워서 하나가 늦거나 못 불러와도 나머지는 뜬다. 길어지는 목록은 스크롤하지 않고 꺾쇠로 넘긴다: 한 쪽의 줄 수는 카드에 드는 만큼(rowsOfList, rowsOfTable)
 //     새 탭을 여는 줄(의견, 이슈, 버전)의 제목은 남이 적은 글이라 h() 에 글자로만 넘기고, 길면 두 줄(낮은 창은 한 줄)에서 말줄임한다
 //   읽는 때(법무 12/15, 12/16): 열 때는 현황의 것과 신고, 기록만 읽고 명단은 회원 탭을, 관리자 목록은 관리자 탭을 처음 열 때 읽는다. 여는 것만으로는 '회원 명단 보기'가 기록에 남지 않는다.
 //     그래서 탭은 화살표로 지나가기만 해서는 열리지 않는다(누르거나 Enter)
@@ -76,7 +76,7 @@ dialog.sheet.adm-sheet.is-board[open] { display: flex; flex-direction: column; }
 .adm-col { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .adm-card { container: adm-card / inline-size; scroll-margin: var(--space-4); display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--radius-lg); background: var(--card); }
 .adm-fill { flex: 1 1 0px; min-height: min-content; }
-.adm-col:not(:has(> .adm-fill)) > .adm-card:last-child { flex: 1 0 auto; }   /* 채울 카드가 없는 단은 맨 아래 카드가 끝을 맞춘다(12월 24일 전의 회원 탭) */
+.adm-col:not(:only-child, :has(> .adm-fill)) > .adm-card:last-child { flex: 1 0 auto; }   /* 채울 카드가 없는 단은 맨 아래 카드가 옆 단과 끝을 맞춘다(12월 24일 전의 회원 탭). 혼자인 단은 그대로(주인이 아닌 관리자의 관리자 탭) */
 .adm-fill.is-4 { flex-grow: 4; } .adm-fill.is-3 { flex-grow: 3; }   /* 줄 수만큼 나눈다: 두 카드의 줄 높이가 같다 */
 .adm-h { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); box-sizing: border-box; min-height: 3.25rem; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); }
 .adm-h h3:focus { outline: none; }
@@ -88,7 +88,7 @@ dialog.sheet.adm-sheet.is-board[open] { display: flex; flex-direction: column; }
 @container adm-card (max-width: 21.5rem) { .adm-h > small:not(:last-child) { order: 1; flex: 1 0 100%; margin-top: calc(var(--space-1) * -1); padding-bottom: var(--space-2); } }   /* 좁은 카드에서는 작은 글이 제목 아래 줄로(의견의 '이번 한 시간에 …') */
 .adm-card .btn-text { white-space: nowrap; text-decoration: none; }
 .adm-card .btn-text svg { flex: none; }
-/* 길어지는 목록은 스크롤하지 않고 제목 줄의 꺾쇠로 넘긴다(회원, 관리자 기록, 여섯을 넘긴 신고). 끝에서는 그쪽만 흐리게(학기 넘기기와 같다) */
+/* 길어지는 목록은 스크롤하지 않고 제목 줄의 꺾쇠로 넘긴다(회원, 관리자 기록, 다섯을 넘긴 신고, 셋을 넘긴 받은 신고). 끝에서는 그쪽만 흐리게(학기 넘기기와 같다) */
 .adm-pg { display: flex; align-items: center; margin-left: auto; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .adm-h > .btn-text + .adm-pg { margin-left: 0; }
 .adm-pg .icon-btn { width: 2.75rem; height: 2.75rem; color: var(--text2); }
@@ -129,10 +129,34 @@ button.adm-cell { cursor: pointer; }
 .adm-pick { position: relative; display: grid; grid-template-rows: repeat(var(--n, 10), minmax(var(--touch), auto)); margin: 0; padding: 0; list-style: none; }
 .adm-pick > li { display: grid; }
 .adm-pick .adm-row { cursor: pointer; }
+/* 신고 줄의 닉네임#번호(211판): 누르면 명단에서 그 회원을 고른다. 누르는 자리는 줄의 글 전체 */
+.adm-row .w:has(> .adm-who) { position: relative; }
+.adm-who { justify-self: start; padding: 0; border: 0; background: none; font: inherit; color: var(--accent-text); text-align: left; cursor: pointer; }
+.adm-who::after { content: ""; position: absolute; inset: calc(var(--space-2) * -1) 0; border-radius: var(--radius-sm); }
+.adm-who .adm-id i { color: inherit; }
+.adm-who:focus-visible { outline: none; } .adm-who:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
 .adm-pick .adm-row[aria-current="true"] { background: var(--fill); }
 .adm-pick .adm-row[aria-current="true"] .adm-id { font-weight: 700; color: var(--heading); }
 .adm-pick .adm-row[aria-current="true"] :is(small, .adm-id i) { font-weight: 400; color: var(--text2); }
 .adm-form { padding: 0 var(--space-4) var(--space-4); }
+/* 이용 제한(211판): 고른 회원에게 할 일 둘(임시 닉네임, 정지)과 사유. 이미 제한된 회원이면 폼 대신 무엇이 언제까지인지와 풀기 한 줄(.adm-row 와 .adm-note.is-line) */
+.adm-limit { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
+.adm-limit > :is(.adm-hold, .adm-note, .select) { flex: 1 0 100%; }
+.adm-limit > .check { margin: calc(var(--space-2) * -1) 0 0; }
+.adm-limit > p.check { color: var(--text3); cursor: default; }
+.adm-hold { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
+.adm-hold > .seg { flex: 1 1 10rem; min-width: 0; }   /* 글자를 크게 하면 이름 아래 줄로 내려간다 */
+.adm-hold > .seg label { padding: 0 var(--space-1); white-space: nowrap; }
+.adm-form.adm-limit > .adm-note { padding: var(--space-2) 0 var(--space-3); }
+.adm-limit > .adm-note > span { display: inline-block; }   /* 문장마다 한 덩이: 좁으면 문장 사이에서 줄을 바꾼다 */
+.adm-limit > .select { box-sizing: border-box; width: 100%; margin: 0; }
+/* 맨 아래 줄: 왼쪽에 글 하나(무엇이 보이는지, 한 번 더 물을 때는 무엇을 하는지, 오류), 오른쪽에 버튼 */
+.adm-limit > :is(.adm-why, .adm-msg, .error-line) { flex: 1 1 9rem; min-width: 0; margin: var(--space-2) 0 0; font-size: 0.875rem; line-height: 1.25rem; word-break: keep-all; text-wrap: pretty; }
+.adm-limit > .adm-why { color: var(--text3); }
+.adm-limit > :is(.error-line:not([hidden]), .adm-msg:not(:empty)) ~ .adm-why { display: none; }
+.adm-limit > .btn-secondary { align-self: flex-end; margin: var(--space-2) 0 0 auto; }   /* 글이 길어져도 버튼은 제자리: 두 번 누르는 동안 움직이지 않는다 */
+.adm-limit > .btn-secondary[data-armed] { border-color: var(--danger); color: var(--danger); }
+.adm-note.is-line { padding-top: var(--space-3); border-top: 1px solid var(--line); }
 .adm-form.is-foot { margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--line); }   /* 카드의 맨 아래에 붙은 폼(관리자 더하기) */
 .adm-form > .adm-note { padding: var(--space-2) 0 0; }
 .adm-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
@@ -196,9 +220,9 @@ button.adm-cell { cursor: pointer; }
   .adm-pane { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-pane > :is(.adm-now, .adm-wide) { grid-column: 1 / -1; }
 }
-/* 두 단: 혼자 남는 단이 창의 반을 비우지 않게 한다. 회원의 명단은 옆의 두 단만큼 길고, 현황과 관리자의 끝 단은 온 폭에 둘씩 눕는다 */
+/* 두 단: 혼자 남는 단이 창의 반을 비우지 않게 한다. 회원의 명단은 옆의 두 단 곁에 서고(번호 바꿔 주기가 명단 바로 아래에 있게 늘리지 않는다, 211판), 현황과 관리자의 끝 단은 온 폭에 둘씩 눕는다 */
 @media (min-width: 42.5em) and (max-width: 68.6875em) {
-  .adm-pane.is-people > .adm-col:first-child { grid-row: span 2; }
+  .adm-pane.is-people > .adm-col:first-child { grid-row: span 2; align-self: start; }
   .adm-pane:is(.is-now, .is-admin) > .adm-col:last-child { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-pane.is-admin > .adm-col:last-child { align-items: start; }
   .adm-pane.is-dev { align-items: start; }   /* 시간표 이미지 카드가 옆 단만큼 늘어나지 않게 */
@@ -215,7 +239,8 @@ button.adm-cell { cursor: pointer; }
   .adm-pane > .is-2 { grid-column: span 2; }
   .adm-cells.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .adm-cells.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .adm-fill > .adm-pick { flex: 1; grid-template-rows: repeat(var(--n, 10), minmax(var(--touch), 1fr)); }
+  .adm-fill > .adm-pick { flex: 1; grid-template-rows: repeat(var(--n, 10), minmax(min-content, 1fr)); }
+  .adm-fill > .adm-pick .adm-row { min-height: 2.5rem; }   /* 줄 수는 48로 세고(쪽 세기.js), 아래 카드에 결과나 오류 줄이 생기면 여기까지 줄어든다(211판) */
   .adm-fill > .is-even { flex: 1; display: grid; grid-template-rows: repeat(var(--k, 3), minmax(min-content, 1fr)); }   /* 카드의 남는 높이를 줄 셋(시험은 넷)이 똑같이 나눈다. 줄이 모자라면 그만큼 아래가 빈다 */
   .is-even :is(.adm-row, .adm-cell) { min-height: 3.125rem; padding-block: 0.125rem; }   /* 창이 낮거나 글이 두 줄이면 여기까지 줄어든다 */
   /* 새 탭을 여는 줄(의견, 이슈, 버전)의 제목은 길이를 모른다: 한 줄만 보이고 넘치면 말줄임한다. 누르면 전체가 있다. 창 높이 744부터는 두 줄까지(아래). 신고의 덧붙인 글처럼 여기에만 있는 글은 자르지 않는다 */
@@ -224,6 +249,10 @@ button.adm-cell { cursor: pointer; }
   .adm-shot > a { flex: 1 1 0px; height: auto; min-height: 11rem; }
 }
 @media (min-width: 68.75em) and (min-height: 46.5em) { a.adm-row .w > :is(span, small) { -webkit-line-clamp: 2; } }
+/* 창 높이 711까지(211판): 이용 제한을 한 번 더 물을 때는 안내의 둘째 문장을 뺀다(토큰 칸은 update227 에 뺐다) */
+@media (min-width: 68.75em) and (max-height: 44.4375em) {
+  .adm-limit:has([data-armed]) > .adm-note > span + span { display: none; }
+}
 /* 고대비: 카드와 바탕이 같은 기기 색이라 테두리로 가른다 */
 @media (forced-colors: active) {
   .adm-card, .adm-now, .adm-todo { border: 1px solid CanvasText; }
@@ -245,19 +274,18 @@ const ICON = {
 const ERR = { BAD_HANDLE: "닉네임#번호로 넣어 주세요", BAD_TAG: "새 번호는 숫자 여섯 자리예요", NOT_FOUND: "그 닉네임#번호를 쓰는 계정이 없어요",
   TAKEN: "다른 사람이 쓰거나 거둔 번호예요", LOCKED: "잠겼어요. 비밀번호를 다시 넣어 주세요", SIGNED_OUT: "로그인해 주세요", OFFLINE: "인터넷에 연결되면 다시 해 주세요",
   SHORT: "", WRONG_PASSWORD: "비밀번호가 맞지 않아요(기기 시계가 많이 틀려도 그래요)", NOT_ALLOWED: "비밀번호를 정할 수 없어요. 계정 화면을 새로 열어 주세요",
-  NOT_YET: "명단은 12월 24일부터 볼 수 있어요", SELF: "나는 여기서 바꿀 수 없어요", ALREADY: "이미 관리자예요", NOT_TOKEN: "github_pat_으로 시작하는 토큰을 넣어 주세요",
-  BAD_TOKEN: "토큰이 맞지 않거나 기간이 끝났어요. 새로 만들어 넣어 주세요", NO_ACCESS: "이 토큰으로는 의견을 볼 수 없어요. 고른 저장소와 Issues 권한을 확인해 주세요", NO_CRYPTO: "이 브라우저에서는 열 수 없어요(https 주소로 열어 주세요)" };
+  NOT_YET: "명단은 12월 24일부터 볼 수 있어요", SELF: "나는 여기서 바꿀 수 없어요", ALREADY: "이미 관리자예요",
+  NO_CRYPTO: "이 브라우저에서는 열 수 없어요(https 주소로 열어 주세요)" };
 // 오류 code 가 어느 칸(name) 탓인지: 그 칸에 aria-invalid
 const FIELD = { set: { SHORT: "pw", WRONG_PASSWORD: "pw" }, unlock: { SHORT: "pw", WRONG_PASSWORD: "pw", TOO_MANY: "pw" },
-  retag: { BAD_HANDLE: "from", NOT_FOUND: "from", BAD_TAG: "to", TAKEN: "to" }, add: { BAD_HANDLE: "who", NOT_FOUND: "who", SELF: "who", ALREADY: "who" }, change: { SHORT: "new" },
-  link: { NOT_TOKEN: "token", BAD_TOKEN: "token", NO_ACCESS: "token" } };
+  retag: { BAD_HANDLE: "from", NOT_FOUND: "from", BAD_TAG: "to", TAKEN: "to" }, add: { BAD_HANDLE: "who", NOT_FOUND: "who", SELF: "who", ALREADY: "who" }, change: { SHORT: "new" } };
 // 버튼 안 진행 글(디자인 154판). 줄 안 버튼(끝내기, 비밀번호 처음으로, 빼기)은 글을 바꾸지 않는다
-const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 중", add: "더하는 중", change: "바꾸는 중", link: "연결하는 중", refresh: "새로고침", lock: "잠그는 중",
+const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 중", add: "더하는 중", change: "바꾸는 중", link: "연결하는 중", limit: "제한하는 중", free: "푸는 중", forget: "지우는 중", refresh: "새로고침", lock: "잠그는 중",
   closed: "불러오는 중", orphans: "찾는 중", clean: "정리하는 중", image: "만드는 중" };
 // 관리자 기록의 일 이름(admin-core note 의 act). 버튼에 쓴 말에 맞추되 기록만 봐도 무엇을 했는지 알게(라이팅 12/15)
 const ACT = { try: "비밀번호 넣기", open: "관리자 화면 열기", lock: "관리자 화면 잠그기", password: "새 비밀번호 정하기", members: "회원 명단 보기", reports: "신고 보기", close: "신고 끝내기",
   retag: "번호 바꾸기", orphans: "남은 번호와 열쇠 찾기", clean: "남은 번호와 열쇠 정리", add: "관리자 더하기", reset: "비밀번호 처음으로", remove: "관리자 빼기",
-  rename: "임시 닉네임으로 변경", hold: "이용 정지", both: "임시 닉네임과 이용 정지", free: "이용 제한 풀기" }; // 이용 제한(update216)
+  rename: "임시 닉네임으로 바꾸기", hold: "이용 정지", both: "임시 닉네임과 이용 정지", free: "이용 제한 풀기" }; // 이용 제한(update216)
 const REASON = { nick: "부적절한 닉네임", impersonation: "다른 사람 사칭", stranger: "모르는 사람의 친구 요청", other: "기타" }; // 신고 시트와 같은 이름(라이팅 11/23 B14)
 const CANT = { set: "비밀번호를 정하지 못했어요", unlock: "관리자 화면을 열지 못했어요", retag: "번호를 바꾸지 못했어요", add: "관리자를 더하지 못했어요", change: "비밀번호를 바꾸지 못했어요", link: "연결하지 못했어요" };
 const JOB = { ok: "성공", bad: "실패", run: "실행 중" };
@@ -267,9 +295,12 @@ const GITHUB = "GitHub에서 불러오지 못했어요", ORPHANS = "이전 버�
 const UNKNOWN = { order: 7, icon: "bad", text: "자동 작업 결과 모름", go: "jobs" };
 // 탭의 이름과, '지금 볼 것'의 칸(go)이 찾아가는 카드가 있는 탭
 const TABS = [["now", "현황"], ["people", "회원"], ["admin", "관리자"], ["dev", "개발자 메뉴"]], TAB_OF = { jobs: "now", reports: "people", orphans: "people" };
-const SURE = { reset: "정말 처음으로", remove: "정말 빼기", wipe: "정말 지우기" }; // 두 번 눌러야 하는 것
-// 세 단이 되는 폭과 두 단이 되는 폭(CSS 와 같게), 재지 않을 때의 줄 수와 가장 적은 줄 수, 한 쪽의 신고
-const WIDE = matchMedia("(min-width: 68.75em)"), TWO = matchMedia("(min-width: 42.5em)"), ROWS = 10, LEAST = 5, REPORTS = 6;
+const SURE = { reset: "정말 처음으로", remove: "정말 빼기", wipe: "정말 지우기", free: "정말 풀기", forget: "정말 지우기" }; // 두 번 눌러야 하는 것
+// 버튼의 글이나 줄이 바뀐 지 0.7초 안에 또 누른 것은 세지 않고 그때부터 다시 잰다: 더블클릭하거나 Enter 를 누르고 있으면 읽기도 전에 다음 것이 눌린다(QA 12/18). x.drawn: 바뀐 때
+const QUICK = 700;
+const hasty = (x) => { const now = Date.now(), soon = now - (x.drawn || 0) < QUICK; if (soon) x.drawn = now; return soon; };
+// 세 단이 되는 폭과 두 단이 되는 폭(CSS 와 같게), 재지 않을 때의 줄 수와 가장 적은 줄 수, 한 쪽의 신고와 받은 신고
+const WIDE = matchMedia("(min-width: 68.75em)"), TWO = matchMedia("(min-width: 42.5em)"), ROWS = 10, LEAST = 5, REPORTS = 5, GOT = 3;
 
 const two = (n) => String(n).padStart(2, "0");
 /** 한 시간에 열 번을 넘게 넣어 보면(update143 보안 점검, admin-core TOO_MANY) 다시 넣을 때를 알린다. 글은 디자인 159판(몇 번인지 적고, '~ㄹ 수 있어요' 꼴은 화면 글에 쓰지 않는다) */
@@ -381,7 +412,10 @@ function build() {
     else if (b.matches('[role="tab"]')) openTab(b.id.slice(6));
   });
   sheet.addEventListener("keydown", tabKeys);
-  sheet.addEventListener("input", (e) => { if (e.target.type === "search") search(); });
+  sheet.addEventListener("input", (e) => {
+    if (e.target.type === "search") search();
+    else if (e.target.closest('[data-form="limit"]')) wipe(); // 고른 것이 바뀌었다: 한 번 누른 '제한하기'를 풀고 오류를 지운다
+  });
   sheet.addEventListener("close", () => {
     if (trip || sheet.open) return; // 시험을 보러 닫았거나 그사이 다시 열었다: 판을 남긴다
     turn += 1;
@@ -433,6 +467,7 @@ function note(scope, text) {
 }
 /** 새로 누르면 앞의 결과와 오류를 모두 지운다: 한 번에 한 카드만 말한다. 못 불러온 카드의 줄과 잠근 까닭은 그대로 */
 function wipe() {
+  disarm();
   const had = [...sheet.querySelectorAll(`:is(${PAGES}) > .error-line`)].some((l) => !l.hidden);
   for (const m of sheet.querySelectorAll(".adm-main .adm-msg")) m.textContent = "";
   for (const l of sheet.querySelectorAll(".error-line:not(.adm-fail > *)")) { l.hidden = true; l.textContent = ""; }
@@ -513,7 +548,7 @@ function paint() {
   board = { owner, list, at: new Date(), tab: "now", x: 0, left: 0, asks: {}, // x: 띠를 옆으로 민 자리, left: 서버에 기록이 남는 일을 한 수, asks: 카드마다 부른 차례
     todo: new Map(), told: false, check: null, found: null, dev: null, // dev: 개발자 메뉴(dev.js draw)
     members: { state: "", rows: [], extra: [], asked: [], next: null, total: 0, find: "", pick: null, got: new Map(), ...page(ROWS) }, // pick: 고른 회원, got: 읽어 둔 받은 신고
-    got: page(REPORTS), reports: { open: [], done: null, shown: false, ...page(REPORTS) }, logs: { rows: [], next: null, seen: -1, ...page(ROWS) }, // seen: 읽을 때의 left
+    got: page(GOT), limit: "", reports: { open: [], done: null, shown: false, ...page(list ? REPORTS : 6) }, logs: { rows: [], next: null, seen: -1, ...page(ROWS) }, // limit: '이용 제한'에 그려 둔 것, seen: 읽을 때의 left
     top: h("div", { class: "adm-top" }, h("h2", { id: "admin-title", tabindex: "-1" }, "관리자 화면"),
       h("div", { class: "adm-tabs", role: "tablist", "aria-labelledby": "admin-title" }, TABS.map(([k, label]) => h("button", { type: "button", role: "tab", id: `adm-t-${k}`, "aria-controls": `adm-p-${k}`,
         "aria-selected": String(k === "now"), tabindex: k === "now" ? null : "-1" }, h("span", {}, label)))),
@@ -521,19 +556,17 @@ function paint() {
       h("span", { class: "acts" }, btn("refresh", "새로고침"), btn("lock", "잠그기"), h("button", { type: "button", class: "btn-text small", "data-close": true }, "닫기"))),
     main: h("div", { class: "adm-main" },
       pane("now", h("section", { class: "adm-now", "aria-label": "지금 볼 것" }),
-        col("", card("feedback", "의견", { ...fills, count: true, small: "", side: link(inbox.PAGE, "모두 보기") }, owner ? tokenForm() : null, waiting(), ...lines()),
+        col("", card("feedback", "의견", { ...fills, count: true, small: "", side: link(inbox.PAGE, "모두 보기") }, waiting(), ...lines()),
           card("issues", "공개 저장소 이슈", { ...fills, count: true, side: link(`${pub.PAGE}/issues`, "모두 보기") }, waiting())),
         col("", card("jobs", "자동 작업", fills, jobList(pub.blank(), WAITING)), card("live", "버전", fills, liveList(null, WAITING))),
         col("", card("data", "자료", fills, waiting()), card("links", "바로 가기", fills, h("ul", { class: "adm-cells is-2 is-even" }, [["Firebase 콘솔", CONSOLE], ["Google Cloud", "https://console.cloud.google.com/"],
           ["Play Console", "https://play.google.com/console/"], ["GitHub Actions", `${pub.PAGE}/actions`], ["공개 저장소", pub.PAGE], ["비공개 저장소", inbox.PAGE]]
           .map(([label, href]) => h("li", {}, h("a", { class: "adm-cell", href, ...away }, h("span", { class: "w" }, label), svg("ext", 16)))))))),
-      pane("people", col("", membersCard(list)),
-        col("", card("retag", "번호 바꿔 주기", {}, h("form", { class: "adm-form", "data-form": "retag", novalidate: true }, inline(
-          field("adm-retag-from", "from", "닉네임#번호", { placeholder: "닉네임#482193", enterkeyhint: "next" }, "is-wide"),
-          field("adm-retag-to", "to", "새 번호", { inputmode: "numeric", maxlength: "6", placeholder: "000000", enterkeyhint: "done" }), submitBtn("바꾸기")), ...lines())),
-        list ? card("got", "받은 신고", { ...fills, count: true, small: "" }, none(PICK), ...lines()) : null,
-        card("orphans", "지운 계정이 남긴 번호와 열쇠", { side: btn("orphans", "찾기") }, h("p", { class: "adm-note" }, ORPHANS), ...lines())),
-        col("", card("reports", "닉네임 신고", { ...fills, count: true, side: btn("closed", "끝낸 신고도 보기"), pages: true }, waiting(), ...lines()))),
+      pane("people", ...(list
+        ? [col("", membersCard(list), retagCard(true)),
+          col("", card("got", "받은 신고", { ...fills, count: true, small: "" }, none(PICK), ...lines()), card("limit", "이용 제한", { small: "" }, ...lines())),
+          col("", reportsCard(), orphansCard())]
+        : [col("", membersCard(list)), col("", retagCard(false), orphansCard()), col("", reportsCard())])),
       pane("admin", owner ? col(" is-2 adm-wide", card("logs", "관리자 기록", { ...fills, small: "1년 동안 보관해요", pages: true }, waiting(), ...lines())) : null,
         col("", owner ? card("admins", "관리자", { ...fills, count: true }, waiting(), ...lines(), h("form", { class: "adm-form is-foot", "data-form": "add", novalidate: true },
           inline(field("adm-add", "who", "닉네임#번호", { placeholder: "닉네임#482193", enterkeyhint: "done" }), submitBtn("더하기")), ...lines(),
@@ -545,6 +578,7 @@ function paint() {
   sheet.classList.add("is-board");
   sheet.prepend(board.top, board.main);
   watch.observe(board.main);
+  if (list) paintPicked();
   board.top.querySelector("h2").focus();
   paintNow();
   loadSet(["jobs", "issues", "data", "feedback", "reports"]);
@@ -611,7 +645,7 @@ const LOAD = {
   jobs: { get: () => pub.runs(), put: putRuns, text: GITHUB, wait: () => noRuns(WAITING, WAITING), miss: (line) => noRuns("결과 모름", "배포 시각 모름", line) },
   issues: { get: () => pub.issues(), put: putIssues, text: GITHUB },
   data: { get: () => pub.facts(), put: putFacts, text: "자료를 불러오지 못했어요" },
-  feedback: { get: () => Promise.all([core.feedbackUse(), board.owner ? inbox.list() : {}]), put: putFeedback, text: "의견을 불러오지 못했어요", miss: noFeedback },
+  feedback: { get: () => Promise.all([core.feedbackUse(), board.owner ? core.feedbackOpen() : {}]), put: putFeedback, text: "의견을 불러오지 못했어요", miss: noFeedback },
   members: { get: (b) => leaves(b, core.members()), put: putMembers, text: "명단을 불러오지 못했어요", wait: () => noMembers("wait", waiting()), miss: (line) => noMembers("fail", line) },
   reports: { get: (b) => readReports(b, b.reports.shown), put: putReports, text: "신고를 불러오지 못했어요" },
   logs: { get: (b) => { b.logs.seen = b.left; return core.logs(); }, put: putLogs, text: "기록을 불러오지 못했어요" },
@@ -704,7 +738,8 @@ const PAGES = '[data-box="members"], [data-box="logs"]'; // 줄 수를 재는 �
 /** 보던 자리: first 는 첫 줄, size 는 한 쪽의 줄 수, n 은 넘긴 차례(그사이 또 찾거나 넘겼으면 앞의 것은 버린다) */
 const page = (size) => ({ first: 0, size, n: 0 });
 
-/** 회원 명단(ul.adm-pick)의 한 쪽에 드는 줄 수. one 은 줄 하나(li). 목록을 비우고 남는 높이를 줄의 제 높이로 나눈다. 줄은 남는 높이를 똑같이 나눠 갖는다(--n).
+/** 회원 명단(ul.adm-pick)의 한 쪽에 드는 줄 수. one 은 줄 하나(li). 목록을 비우고 남는 높이를 줄의 제 높이로 나눈다. 줄은 남는 높이를 똑같이 나눠 갖는다(--n)
+ *  (아래 카드에 결과나 오류 줄이 생기면 40까지 줄어들 수 있지만 셀 때는 48로 센다, 디자인 211판).
  *  세 단일 때만 잰다. 그보다 좁으면 탭의 안이 스크롤하니 열 줄이다. 재는 동안의 모습은 화면에 나오지 않는다(한 번에 끝난다) */
 function rowsOfList(ul, one) {
   if (!WIDE.matches) { ul.style.setProperty("--n", ROWS); return ROWS; }
@@ -712,6 +747,7 @@ function rowsOfList(ul, one) {
   ul.replaceChildren(one);
   const room = ul.clientHeight;
   one.style.cssText = "position: absolute; visibility: hidden; inset-inline: 0";
+  one.firstElementChild.style.minHeight = "var(--touch)";
   const n = Math.max(LEAST, Math.floor(room / one.getBoundingClientRect().height));
   ul.replaceChildren();
   ul.style.setProperty("--n", n);
@@ -728,25 +764,14 @@ function rowsOfTable(box, one) {
   table.style.setProperty("--rh", `${Math.floor(room / n)}px`);
   return n;
 }
-/** 고른 회원이 받은 신고의 한 쪽에 드는 줄 수(신고 카드처럼 여섯까지). one 은 덧붙인 말까지 있는 줄(li). 재는 동안에는 판을 창 높이로 묶는다: 옆 단의 명단이 창을 줄이기 전의 높이로 판을 밀고 있을 수 있다 */
-function rowsOfGot(one) {
-  if (!WIDE.matches) return REPORTS;
-  const box = boxOf("got"), pane = box.closest(".adm-pane");
-  pane.style.cssText = "height: 100%; grid-template-rows: minmax(0, 1fr)";
-  fill("got", h("ul", { class: "adm-list" }, one));
-  const n = Math.floor((box.clientHeight - box.querySelector(".adm-h").offsetHeight) / one.offsetHeight);
-  pane.style.cssText = "";
-  return Math.min(REPORTS, Math.max(2, n));
-}
 /** 보일 쪽의 첫 줄: 줄 수가 바뀌어도 보던 첫 줄이 든 쪽이고, 줄(n개)이 줄었으면 마지막 쪽이다 */
 function firstOf(x, n) {
   const at = (i) => Math.floor(i / x.size) * x.size;
   return Math.min(at(x.first), at(Math.max(0, n - 1)));
 }
-/** 보이는 탭의 명단과 받은 신고, 기록을 다시 재고 그린다: 탭을 열 때, 창 크기가 바뀔 때, 카드에 오류 줄이 생기거나 사라질 때. 숨은 탭은 높이가 0이라 재지 않는다(그리는 쪽이 가린다) */
+/** 보이는 탭의 명단이나 기록을 다시 재고 그린다: 탭을 열 때, 창 크기가 바뀔 때, 카드에 오류 줄이 생기거나 사라질 때. 숨은 탭은 높이가 0이라 재지 않는다(그리는 쪽이 가린다) */
 function fit() {
   if (!board || trip) return;
-  if (board.tab === "people") paintGot();
   if (board.tab === "people" && board.members.state === "ok") paintMembers();
   if (board.tab === "admin") paintLogs();
 }
@@ -794,6 +819,12 @@ const membersCard = (list) => (list
   ? card("members", "닉네임을 정한 회원", { cls: " adm-fill", count: true, pages: true }, h("label", { class: "searchbox" }, svg("search"),
     h("input", { type: "search", placeholder: "닉네임이나 번호로 찾기", "aria-label": "회원 찾기", autocomplete: "off", spellcheck: "false", enterkeyhint: "search" })), h("ul", { class: "adm-pick", hidden: true }), ...lines())
   : card("members", "닉네임을 정한 회원", { cls: " adm-fill" }, none(ERR.NOT_YET)));
+/** 번호 바꿔 주기. 명단이 열리면 고른 회원의 것이고, 그전에는 닉네임#번호를 적는다(12월 24일이 지나면 이 칸과 paint 의 앞 자리를 지운다) */
+const retagCard = (list) => card("retag", "번호 바꿔 주기", { small: "" }, h("form", { class: "adm-form", "data-form": "retag", novalidate: true }, inline(
+  list ? null : field("adm-retag-from", "from", "닉네임#번호", { placeholder: "닉네임#482193", enterkeyhint: "next" }, "is-wide"),
+  field("adm-retag-to", "to", "새 번호", { inputmode: "numeric", maxlength: "6", placeholder: "000000", enterkeyhint: "done" }), submitBtn("바꾸기")), ...lines()));
+const reportsCard = () => card("reports", "닉네임 신고", { cls: " adm-fill", count: true, side: btn("closed", "끝낸 신고도 보기"), pages: true }, waiting(), ...lines());
+const orphansCard = () => card("orphans", "지운 계정이 남긴 번호와 열쇠", { side: btn("orphans", "찾기") }, h("p", { class: "adm-note" }, ORPHANS), ...lines());
 const askedKey = () => pub.memberKey(boxOf("members").querySelector('input[type="search"]').value);
 /** 보일 줄: 찾는 글이 있으면 받아 둔 줄과 찾아서 받은 줄 가운데 맞는 것만 */
 function memberRows() {
@@ -807,6 +838,7 @@ async function putMembers(r) {
   Object.assign(m, { state: "ok", rows: r.rows, next: r.next, total: r.total, extra: [], asked: [] });
   m.pick = r.rows.find((x) => m.pick && x.uid === m.pick.uid) || m.pick;
   countIn("members", r.total);
+  paintPicked();
   if (!askedKey()) await gather("members", m.first + m.size);
   if (board === mine) search(true); // 명단이 오기 전에 찾는 글을 적어 두었으면 그 글로
 }
@@ -832,10 +864,11 @@ async function moreMembers() {
   countIn("members", r.total);
 }
 
-/** 회원 한 줄: 닉네임#번호, 학교 계정(본인이 보이게 둔 사람만). 누르면 옆 카드 둘이 그 사람 것이 된다(pick) */
+/** 회원 한 줄: 닉네임#번호, 학교 계정(본인이 보이게 둔 사람만. 이용이 정지된 동안에는 그것 대신 정지 중). 누르면 카드 셋이 그 사람 것이 된다(pick) */
 function memberRow(r) {
   const p = board.members.pick;
-  const b = h("button", { type: "button", class: "adm-row", "aria-current": p && p.uid === r.uid ? "true" : null }, h("span", { class: "w" }, who(r.nick, r.tag)), r.school ? h("small", {}, "학교 계정") : null);
+  const b = h("button", { type: "button", class: "adm-row", "aria-current": p && p.uid === r.uid ? "true" : null }, h("span", { class: "w" }, who(r.nick, r.tag)),
+    r.limit && r.limit.hold ? h("small", {}, "정지 중") : r.school ? h("small", {}, "학교 계정") : null);
   b.member = r;
   return h("li", {}, b);
 }
@@ -888,18 +921,63 @@ function search(keep = false) {
   }, 600);
 }
 
-/** 회원을 골랐다: '번호 바꿔 주기'의 첫 칸에 그 사람을 넣고 '받은 신고'를 읽는다. 좁은 창에서는 바꾸는 칸이 화면 밖이라 그리로 내린다 */
+/** 고른 회원에게 하는 일(번호 바꾸기, 제한하기, 풀기)이 끝나지 않았나. 그사이에 사람을 바꾸면 그 답이 다른 사람의 카드에 적힌다 */
+const working = () => !!board.main.querySelector('[data-box="retag"] [aria-busy="true"], [data-box="limit"] [aria-busy="true"]');
+/** 회원을 골랐다: 카드 셋이 그 사람 것이 되고 '받은 신고'를 읽는다. 두 단부터는 카드가 명단 옆에 있고, 한 단에서는 화면 밖이라 그리로 내린다 */
 function pick(r) {
-  const f = boxOf("retag").querySelector("form");
+  const m = board.members, at = boxOf("retag");
+  if (working()) return;
   wipe();
-  if (!board.members.pick || board.members.pick.uid !== r.uid) board.got.first = 0;
-  board.members.pick = r;
+  if (!m.pick || m.pick.uid !== r.uid) board.got.first = 0;
+  m.pick = r;
   for (const b of boxOf("members").querySelectorAll(".adm-pick button")) if (b.member.uid === r.uid) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
-  f.elements.from.value = handleOf(r);
-  f.elements.to.value = "";
+  at.querySelector("form").elements.to.value = "";
+  paintPicked();
   readGot();
-  boxOf("retag").scrollIntoView({ block: TWO.matches ? "nearest" : "start" });
-  if (!TWO.matches) boxOf("retag").querySelector("h3").focus({ preventScroll: true });
+  if (TWO.matches) return;
+  at.scrollIntoView({ block: "start" });
+  at.querySelector("h3").focus({ preventScroll: true });
+}
+/** 고른 회원의 카드 셋: 단이 나뉘어 있어서 누구 것인지 카드마다 제목 줄에 적는다(디자인 211판) */
+function paintPicked() {
+  const p = board.members.pick;
+  for (const name of ["retag", "got", "limit"]) {
+    const aside = boxOf(name).querySelector(".adm-h small");
+    aside.hidden = !p;
+    aside.replaceChildren(...(p ? [who(p.nick, p.tag)] : []));
+  }
+  paintLimit();
+}
+/** 회원 하나가 바뀌었다(번호, 닉네임, 이용 제한): 명단의 줄과 카드 셋을 같이 고친다 */
+function changed(uid, now) {
+  const m = board.members;
+  for (const x of new Set([...m.rows, ...m.extra, m.pick])) if (x && x.uid === uid) Object.assign(x, now);
+  if (m.state === "ok") paintMembers();
+  paintPicked();
+}
+/** 신고 줄의 닉네임#번호: 명단에서 그 회원을 찾아 고른다. 신고한 뒤에 번호를 바꿔 준 사람도 찾게 계정으로 알아본다. 그사이 계정을 지웠으면 고른 사람 없이 '검색 결과가 없어요'다 */
+async function findReported(b) {
+  const mine = board, m = mine.members, r = reportRows().find((x) => x.id === b.dataset.id), all = () => [...m.rows, ...m.extra], input = boxOf("members").querySelector('input[type="search"]');
+  if (working()) return;
+  let row = all().find((x) => x.uid === r.target);
+  if (!row) {
+    try { row = await leaves(mine, core.member(r.target)); } catch (e) { await oops(e, boxOf("reports"), LOAD.members.text); return; }
+    if (board !== mine) return;
+    if (row && !all().some((x) => x.uid === row.uid)) m.extra.push(row);
+  }
+  input.value = row ? `#${row.tag}` : r.handle;
+  m.asked.push({ key: askedKey(), all: false }); // 누구인지 이미 안다: 찾기가 서버에 또 묻지 않게
+  search();
+  if (row) {
+    pick(row);
+    if (TWO.matches) [...boxOf("members").querySelectorAll(".adm-pick button")].find((x) => x.member.uid === row.uid)?.focus();
+    return;
+  }
+  m.pick = null;
+  paintPicked();
+  paintGot();
+  input.focus();
+  tell("status", "검색 결과가 없어요");
 }
 /** 고른 회원이 받은 신고(끝낸 것까지). 한 번 읽은 사람은 다시 골라도 다시 읽지 않는다(읽을 때마다 서버에 '신고 보기' 기록이 남는다) */
 async function readGot() {
@@ -915,7 +993,7 @@ async function readGot() {
     if (m.got.get(r.uid) === read) m.got.delete(r.uid); // 다시 고르거나 '다시 시도'를 누르면 다시 묻는다
     if (board !== mine || await gone(e)) return;
   }
-  if (board === mine && m.pick.uid === r.uid) paintGot(); // 그사이 다른 사람을 골랐으면 버린다
+  if (board === mine && m.pick && m.pick.uid === r.uid) paintGot(); // 그사이 다른 사람을 골랐으면 버린다
 }
 /** 받은 신고 하나. 누구 것인지는 제목 옆에 있으니 까닭이 먼저다. 이름을 첫머리에 두면 신고한 사람으로 읽혀서, 무엇인지 밝혀 아래에 둔다(라이팅 12/17) */
 const gotRow = (r) => h("li", { class: "adm-row" }, h("span", { class: "w" }, REASON[r.reason] || r.reason, h("small", {}, [pub.when(r.created), `신고 당시 ${r.handle}`].filter(Boolean).join(" · ")),
@@ -928,24 +1006,109 @@ function gotRows() {
 /** 신고를 여러 번 받은 사람이면 여기도 쪽으로 넘긴다(한 화면에 들게). 꺾쇠는 넘칠 때만 둔다: 없으면 이름이 제목 줄의 오른쪽 끝에 온다 */
 function paintGot() {
   if (!board.list) return;
-  const { pick: p, got } = board.members, read = p && got.get(p.uid), rows = gotRows(), n = rows.length, x = board.got, head = boxOf("got").querySelector(".adm-h"), aside = head.querySelector("small");
-  aside.hidden = !p;
-  aside.replaceChildren(...(p ? [who(p.nick, p.tag)] : []));
+  const { pick: p, got } = board.members, read = p && got.get(p.uid), rows = gotRows(), n = rows.length, x = board.got, head = boxOf("got").querySelector(".adm-h"), first = firstOf(x, n);
   countIn("got", n);
-  if (n > 2 && board.tab === "people" && !trip) x.size = rowsOfGot(gotRow({ ...rows[0], note: "덧붙인 말" }));
-  const first = firstOf(x, n);
   fill("got", !p ? none(PICK) : !read ? failed(LOAD.reports.text, "got") : read !== rows ? waiting() : n ? h("ul", { class: "adm-list" }, rows.slice(first, first + x.size).map(gotRow)) : none("받은 신고가 없어요"));
   if (n > x.size && !head.querySelector(".adm-pg")) head.append(pager("got"));
   const pg = head.querySelector(".adm-pg");
   if (pg) paintPager("got", first, x.size, n, n, false);
   if (pg && pg.hidden) pg.remove();
 }
-/** 번호를 바꿨다: 명단의 줄과 '받은 신고'의 이름도 새 번호로 */
-function renumber(r) {
-  const m = board.members;
-  for (const x of new Set([...m.rows, ...m.extra, ...(m.pick ? [m.pick] : [])])) if (x.tag === r.from) Object.assign(x, { nick: r.nick, tag: r.tag });
-  if (m.state === "ok") paintMembers();
-  paintGot();
+
+// ---------------------------------------------------------------- 이용 제한(서버 일은 update216, 카드는 디자인 211판. 이용약관 제8조②. 12월 31일부터)
+
+const RARE = "정지는 위반이 반복되거나 심할 때만 써 주세요"; // 정지 옆에 꼭 둔다(법무 12/17)
+const TOLD = "본인에게 사유와 문의 주소가 보여요. 앱 1.0.2 이하에는 안 보여요"; // 알림이 든 안드로이드 판이 모두에게 나가면 뒤 문장을 뺀다(그전에는 주인이 메일로 한 번 알린다, 법무 12/17)
+const LIMIT_ERR = { NOT_YET: "이용 제한은 12월 31일부터 쓸 수 있어요", BAD_REASON: "사유를 골라 주세요", ALREADY: "이미 임시 닉네임이에요", NEED_NUMBER: "네 자리 번호를 쓰는 회원이에요. 번호부터 바꿔 주세요" };
+let arm = 0; // 한 번 누른 '제한하기'가 풀리는 때
+
+const limited = (r) => !!r.limit && (r.limit.rename || r.limit.hold); // 지금 제한 중인가(아니면 지난 제한이거나 없다)
+/** 제한 중이 아닌 회원의 폼. 임시 닉네임은 켠 채로 시작한다: 처음이면 이것만으로 된다(법무 12/17). 정지는 되풀이될 때 쓰는 것이라 지난 제한이 있으면 그 옆에 적는다 */
+function limitForm({ nick, limit: l }) {
+  const temp = nick === core.TEMP_NICK;
+  const about = l ? [`지난 제한: ${l.days ? `${pub.day(l.until)}까지 이용 정지` : `${pub.day(l.from)}에 임시 닉네임으로 바꿈`}(${l.why}호).`, RARE] : temp ? [RARE] : [`${RARE}.`, "처음이면 임시 닉네임부터예요"];
+  return h("form", { class: "adm-form adm-limit", "data-form": "limit", novalidate: true },
+    temp ? h("p", { class: "check" }, LIMIT_ERR.ALREADY) : h("label", { class: "check" }, h("input", { type: "checkbox", name: "ren", checked: true }), "임시 닉네임으로 바꾸기"),
+    h("div", { class: "adm-hold" }, h("span", { id: "adm-hold-t" }, "이용 정지"), h("div", { class: "seg", role: "radiogroup", "aria-labelledby": "adm-hold-t", "aria-describedby": "adm-hold-n" },
+      [0, ...core.HOLD_DAYS].map((n) => h("label", {}, h("input", { type: "radio", name: "hold", value: String(n), checked: n === 0 }), n ? `${n}일` : "안 함")))),
+    h("p", { class: "adm-note", id: "adm-hold-n" }, about.flatMap((t) => [h("span", {}, t), " "])),
+    h("select", { class: "select", name: "why", "aria-label": "사유" }, h("option", { value: "" }, "사유 고르기"), core.RESTRICT_WHY.map((t, i) => h("option", { value: String(i + 1) }, `${i + 1}호 ${t}`))),
+    ...lines(), h("p", { class: "adm-why" }, TOLD), submitBtn("제한하기"));
+}
+/** 고른 회원의 이용 제한: 제한 중이면 무엇이 언제까지인지와 풀기, 아니면 폼. 값은 명단의 줄에 같이 온다(limit). 새로고침해도 그대로면 고르던 것을 지우지 않는다 */
+function paintLimit() {
+  const box = boxOf("limit"), head = box.querySelector(".adm-h"), p = board.members.pick, l = p && p.limit, on = core.limitsOn(), now = JSON.stringify([on, p && [p.uid, p.nick, l]]);
+  if (board.limit === now) return;
+  board.limit = now;
+  for (const x of [box.querySelector(":scope > form"), head.querySelector(".btn-text")]) if (x) x.remove();
+  if (!on || !p) { fill("limit", none(on ? "명단에서 회원을 고르면 쓸 수 있어요" : LIMIT_ERR.NOT_YET)); return; }
+  if (limited(p)) {
+    fill("limit", h("ul", { class: "adm-list" }, h("li", { class: "adm-row" }, h("span", { class: "w" }, [l.rename ? core.TEMP_NICK : "", l.hold ? `${pub.when(l.until)}까지 이용 정지` : ""].filter(Boolean).join(", "),
+      h("small", {}, `${pub.when(l.from)} · ${l.why}호 ${core.RESTRICT_WHY[l.why - 1]}`)), btn("free", "풀기"))),
+    h("p", { class: "adm-note is-line" }, `풀면 본인에게 보이는 알림도 사라져요${l.rename ? ". 닉네임은 돌아오지 않고 본인이 새로 정해요" : ""}`));
+    return;
+  }
+  fill("limit");
+  box.insertBefore(limitForm(p), box.querySelector(":scope > .error-line"));
+  if (l) head.append(btn("forget", "지난 제한 지우기"));
+}
+/** 한 번 누른 '제한하기'를 처음으로: 8초가 지났거나, 고른 것을 바꿨거나, 다른 것을 눌렀을 때. 버튼의 글만 남고 설명이 사라지면 무엇을 하는지 모르고 누른다 */
+function disarm() {
+  clearTimeout(arm);
+  const b = board && board.main.querySelector('[data-form="limit"] [data-armed]');
+  if (!b || b.getAttribute("aria-busy") === "true") return;
+  delete b.dataset.armed;
+  b.textContent = "제한하기";
+  b.form.querySelector(":scope > .adm-msg").textContent = "";
+}
+/** 제한하기: 한 번 누르면 누구에게 무엇을 하는지 적고, 8초 안에 한 번 더 누르면 한다(읽을 것이 두 줄이라 다른 두 번 누르기보다 길다) */
+async function restrict(form) {
+  const mine = board, p = mine.members.pick, b = form.querySelector('button[type="submit"]'), { ren, hold, why } = form.elements;
+  const want = { rename: !!ren && ren.checked, days: Number(hold.value), why: Number(why.value) };
+  if (b.getAttribute("aria-busy") === "true") return;
+  if (!b.dataset.armed) {
+    wipe();
+    if (!want.rename && !want.days) {
+      fail(form, ren ? "임시 닉네임이나 이용 정지를 골라 주세요" : "이용 정지 기간을 골라 주세요", ren ? "ren" : null);
+      if (!ren) form.querySelector(".seg").setAttribute("aria-invalid", "true");
+      (ren || form.querySelector('[name="hold"]:checked')).focus();
+    } else if (!want.why) {
+      fail(form, LIMIT_ERR.BAD_REASON, "why");
+      why.focus();
+    } else {
+      b.dataset.armed = "1";
+      b.drawn = Date.now();
+      b.textContent = "정말 제한하기";
+      note(form, `${handleOf(p)}의 ${!want.rename ? `이용을 ${want.days}일 동안 정지해요` : `닉네임을 임시 닉네임으로 ${want.days ? `바꾸고 ${want.days}일 동안 이용을 정지해요` : "바꿔요"}`}(${want.why}호). 한 번 더 눌러 주세요`);
+      arm = setTimeout(disarm, 8000);
+    }
+    return;
+  }
+  if (hasty(b)) return;
+  clearTimeout(arm);
+  const stop = busyOn(b, PROGRESS.limit), box = boxOf("limit");
+  let r = null, bad = null;
+  try { r = await leaves(mine, core.restrict(p.uid, want)); } catch (e) { bad = e; }
+  await stop();
+  if (bad) {
+    disarm();
+    if (LIMIT_ERR[bad.code] && form.isConnected) fail(form, LIMIT_ERR[bad.code]); else await oops(bad, form, "이용을 제한하지 못했어요");
+  } else if (board === mine) {
+    changed(p.uid, r);
+    note(box, want.days ? `${want.rename ? "임시 닉네임으로 바꾸고 " : ""}${pub.when(r.limit.until)}까지 정지했어요` : "임시 닉네임으로 바꿨어요");
+    box.querySelector("h3").focus();
+  }
+}
+/** 풀기와 '지난 제한 지우기'는 같은 일이다: 그 사람의 제한 문서를 지운다(법무 12/17). 결과는 다시 나온 폼에 */
+async function freeOne(past) {
+  const mine = board, p = mine.members.pick, box = boxOf("limit"), at = () => box.querySelector(":scope > form") || box;
+  try {
+    await leaves(mine, core.free(p.uid));
+    if (board !== mine) return;
+    changed(p.uid, { limit: null });
+    note(at(), past ? "지난 제한을 지웠어요" : "이용 제한을 풀었어요");
+    box.querySelector("h3").focus();
+  } catch (e) { await oops(e && e.code === "NOT_FOUND" ? null : e, at(), "이용 제한을 풀지 못했어요"); } // NOT_FOUND: 다른 관리자가 먼저 풀었다
 }
 
 // ---------------------------------------------------------------- 지운 계정이 남긴 번호와 열쇠
@@ -961,7 +1124,7 @@ async function orphanStep(b, clean) {
     else text(left ? count((x) => x.length) : "남은 것이 없어요");
     mine.found = left ? got : null;
     mine.todo.set("due", []);
-    mine.todo.set("orphans", left ? [{ order: 4, icon: "key", text: `남은 번호와 열쇠 ${left}개`, go: "orphans" }] : []);
+    mine.todo.set("orphans", left ? [{ order: 4, icon: "key", text: `지운 계정이 남긴 것 ${left}개`, go: "orphans" }] : []);
     paintNow();
     return () => { b.textContent = left ? "정리" : "찾기"; b.dataset.adm = left ? "clean" : "orphans"; };
   } catch (e) {
@@ -972,8 +1135,8 @@ async function orphanStep(b, clean) {
 
 // ---------------------------------------------------------------- 신고
 
-/** 신고 한 줄: 그때 닉네임#번호, 까닭과 보낸 때, 덧붙인 말. 신고한 사람은 보이지 않는다(법무 11/17) */
-const reportRow = (r) => h("li", { class: "adm-row" }, h("span", { class: "w" }, person(r.handle), h("small", {}, [REASON[r.reason] || r.reason, pub.when(r.created)].filter(Boolean).join(" · ")),
+/** 신고 한 줄: 그때 닉네임#번호(누르면 그 회원을 고른다), 까닭과 보낸 때, 덧붙인 말. 신고한 사람은 보이지 않는다(법무 11/17) */
+const reportRow = (r) => h("li", { class: "adm-row" }, h("span", { class: "w" }, board.list ? h("button", { type: "button", class: "adm-who", "data-adm": "find", "data-id": r.id }, person(r.handle)) : person(r.handle), h("small", {}, [REASON[r.reason] || r.reason, pub.when(r.created)].filter(Boolean).join(" · ")),
   r.note ? h("span", { class: "m" }, r.note) : null),
 r.state === "closed" ? h("small", {}, "끝냄") : h("button", { type: "button", class: "btn-add", "data-adm": "close", "data-id": r.id }, "끝내기"));
 /** 남은 신고(all 이면 끝낸 것까지)를 읽는다. 무엇을 물었는지 답에 같이 둔다: 그사이 '끝낸 신고도 보기'를 눌렀을 수 있다 */
@@ -1008,6 +1171,7 @@ async function closeReport(b) {
     if (x && r.done) r.done.unshift({ ...x, state: "closed" });
     for (const rows of mine.members.got.values()) if (Array.isArray(rows)) for (const y of rows) if (y.id === id) y.state = "closed"; // 고른 회원의 '받은 신고'에서도 끝냄
     paintReports();
+    r.drawn = Date.now(); // 다음 신고의 '끝내기'가 같은 자리로 올라왔다
     paintGot();
     paintNow();
     const left = r.open.length, rest = buttons();
@@ -1036,28 +1200,20 @@ async function toggleClosed(b) {
 
 // ---------------------------------------------------------------- 의견(비공개 저장소의 열린 이슈)
 
-/** 토큰을 넣는 칸(주인만, 아직 안 넣었거나 못 쓸 때만 보인다). 비밀번호 칸으로 만들지 않는다: 브라우저가 저장해 둔 다른 비밀번호를 채우거나 토큰을 저장하겠다고 묻는다 */
-const tokenForm = () => h("form", { class: "adm-form", "data-form": "link", novalidate: true, hidden: true },
-  h("div", { class: "adm-inline" }, field("adm-token", "token", "GitHub 토큰", { placeholder: "github_pat_", enterkeyhint: "done" }), submitBtn("연결")), ...lines(),
-  h("p", { class: "adm-note" }, "토큰을 넣으면 열린 의견이 여기에 나와요. 만들 때 저장소는 ", h("b", {}, "tt-wizard-feedback"), " 하나만 골라 주세요. 토큰은 관리자 비밀번호로 잠가 이 브라우저에만 저장해요"),
-  h("p", { class: "adm-later" }, link(inbox.NEW_TOKEN, "토큰 만들기")));
-
-/** 이번 한 시간에 받은 수(제목 옆)와 열린 의견의 새것 셋: 보낸 사람이 적은 제목, 종류와 번호와 옮긴 날. 글은 여기 없고 줄을 누르면 GitHub 에서 열린다(법무 12/17: 제목은 주인에게만, 글자로만). 토큰은 주인만 넣는다 */
+/** 이번 한 시간에 받은 수(제목 옆)와 열린 의견의 수, 새것 셋: 종류, 번호와 연 날. 제목과 글은 여기 없고 줄을 누르면 GitHub 에서 열린다
+ *  (update227: 옮기는 작업이 적은 feedbackInbox/open 을 읽는다. 토큰을 넣지 않는다. 법무 12/17 '제목은 어디에도 저장하지 않는다'). 주인만 본다 */
 function putFeedback([use, got]) {
-  const box = boxOf("feedback"), form = box.querySelector("form"), aside = box.querySelector(".adm-h > small"), rows = got.rows || [], ask = got.why !== undefined;
+  const box = boxOf("feedback"), aside = box.querySelector(".adm-h > small"), rows = got.rows || [];
   aside.textContent = `이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`;
   aside.hidden = false;
-  if (form) form.hidden = !ask;
-  box.classList.toggle("adm-fill", !ask); // 넣는 칸이 보이면 그 높이만큼이다
-  if (got.why) Object.assign(form.querySelector(".error-line"), { textContent: ERR[got.why], hidden: false });
-  countIn("feedback", rows.length);
+  box.classList.add("adm-fill");
+  countIn("feedback", got.open ?? rows.length);
   fill("feedback", !board.owner ? none("열린 의견은 주인 계정에만 나와요")
-    : got.shut ? h("p", { class: "adm-fail" }, h("span", {}, "열린 의견은 비밀번호를 다시 넣으면 나와요"), btn("again", "비밀번호 넣기"))
-      : !got.rows ? null : rows.length ? h("ul", { class: "adm-list is-even" }, rows.slice(0, 3).map((x) => rowLink(x.url, x.title, [KIND[x.kind], `#${x.number}`, pub.day(x.at)].filter(Boolean).join(" · "), null))) : none("열린 의견이 없어요"));
+    : !got.rows ? none("열린 의견은 다음 정각의 자동 작업 뒤에 나와요")
+      : rows.length ? h("ul", { class: "adm-list is-even" }, rows.slice(0, 3).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))) : none("열린 의견이 없어요"));
 }
 function noFeedback(line) {
-  const box = boxOf("feedback"), form = box.querySelector("form");
-  if (form) form.hidden = true;
+  const box = boxOf("feedback");
   box.querySelector(".adm-h > small").hidden = true;
   box.classList.add("adm-fill");
   empty("feedback", line);
@@ -1228,8 +1384,11 @@ function back(run) {
 async function submit(form) {
   const b = form.querySelector('button[type="submit"]'), kind = form.dataset.form, mine = board;
   const val = (name) => (form.elements[name] ? form.elements[name].value : "");
+  if (kind === "limit") { await restrict(form); return; }
   if (b.getAttribute("aria-busy") === "true") return;
   wipe();
+  const p = mine && mine.list ? mine.members.pick : null; // 번호를 바꿔 줄 사람(명단이 열리기 전에는 적은 닉네임#번호)
+  if (kind === "retag" && mine.list && !p) { fail(form, "명단에서 회원을 골라 주세요", "to"); return; }
   if (kind === "set" && val("pw") !== val("pw2")) { fail(form, "두 비밀번호가 달라요", "pw2"); return; }
   if (kind === "change" && val("new") !== val("new2")) { fail(form, "두 비밀번호가 달라요", "new2"); return; }
   const stop = busyOn(b, PROGRESS[kind]), gated = kind === "set" || kind === "unlock";
@@ -1240,11 +1399,11 @@ async function submit(form) {
       await (kind === "set" ? core.setPassword(val("pw")) : core.unlock(val("pw")));
       if (sheet.open) await enter();
     } else if (kind === "retag") {
-      const r = await leaves(mine, core.retag(val("from"), val("to")));
+      const r = await leaves(mine, core.retag(!p ? val("from") : /^\d{6}$/.test(p.tag) ? p.tag : handleOf(p), val("to")));
       if (board !== mine) return;
-      form.elements.from.value = handleOf(r);
+      if (p) changed(p.uid, { nick: r.nick, tag: r.tag }); // 번호로 찾았으니 그사이 본인이 바꾼 닉네임도 온다
+      else form.elements.from.value = handleOf(r);
       form.elements.to.value = "";
-      renumber(r);
       note(form, r.from === r.tag ? "이미 그 번호예요" : `${handleOf(r)}${ro(r.tag)} 바꿨어요`);
     } else if (kind === "add") {
       const r = await core.addAdmin(val("who"));
@@ -1259,14 +1418,6 @@ async function submit(form) {
       form.reset();
       note(form, "비밀번호를 바꿨어요");
       if (mine.owner) newLogs();
-    } else if (kind === "link") {
-      await inbox.link(val("token"));
-      form.reset();
-      await load("feedback");
-      if (board === mine) { // 넣는 칸이 사라진다
-        note(boxOf("feedback"), "연결했어요");
-        boxOf("feedback").querySelector("h3").focus();
-      }
     }
   } catch (e) {
     missed = true;
@@ -1298,15 +1449,23 @@ async function refresh(b) {
   if (board === mine) tell("status", `${clock(mine.at)} 기준`);
 }
 
-const DO = { refresh, lock: lockNow, close: closeReport, closed: toggleClosed, again: () => gate(false, "비밀번호를 다시 넣으면 열린 의견이 나와요"), orphans: (b) => orphanStep(b, false), clean: (b) => orphanStep(b, true),
+const DO = { refresh, lock: lockNow, close: closeReport, closed: toggleClosed, orphans: (b) => orphanStep(b, false), clean: (b) => orphanStep(b, true),
+  find: findReported, free: () => freeOne(false), forget: () => freeOne(true),
   reset: (b) => changeAdmin(b, false), remove: (b) => changeAdmin(b, true), image: (b) => board.dev.image(b), wipe: () => api.wipe() };
 async function act(k, b) {
-  if (SURE[k] && !b.dataset.armed) { // 두 번 눌러야 한다(4초 안에)
-    b.dataset.armed = "1";
-    const text = b.textContent;
-    b.textContent = SURE[k];
-    setTimeout(() => { delete b.dataset.armed; b.textContent = text; }, 4000);
-    return;
+  if (k === "close" && hasty(board.reports)) return;
+  if (SURE[k]) { // 두 번 눌러야 한다(4초 안에)
+    if (!b.dataset.armed) {
+      disarm();
+      const text = b.textContent, t = setTimeout(() => b.back(), 4000);
+      b.back = () => { clearTimeout(t); delete b.dataset.armed; b.textContent = text; };
+      b.dataset.armed = "1";
+      b.drawn = Date.now();
+      b.textContent = SURE[k];
+      return;
+    }
+    if (hasty(b)) return;
+    b.back(); // 하는 동안에는 제 글로(길어지면 진행 글이 된다)
   }
   const stop = busyOn(b, b.dataset.only ? WAITING : PROGRESS[k]);
   if (!stop) return;

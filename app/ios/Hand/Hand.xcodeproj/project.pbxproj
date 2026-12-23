@@ -1,0 +1,160 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		7B2E00012C3B4A5968770001 /* Hand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2E00022C3B4A5968770002 /* Hand.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		7B2E00022C3B4A5968770002 /* Hand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hand.swift; sourceTree = "<group>"; };
+		7B2E00032C3B4A5968770003 /* Hand.xctest */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = Hand.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7B2E00042C3B4A5968770004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		7B2E00052C3B4A5968770005 = {
+			isa = PBXGroup;
+			children = (
+				7B2E00022C3B4A5968770002 /* Hand.swift */,
+				7B2E00062C3B4A5968770006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7B2E00062C3B4A5968770006 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7B2E00032C3B4A5968770003 /* Hand.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7B2E00072C3B4A5968770007 /* Hand */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7B2E00082C3B4A5968770008 /* Build configuration list for PBXNativeTarget "Hand" */;
+			buildPhases = (
+				7B2E00092C3B4A5968770009 /* Sources */,
+				7B2E00042C3B4A5968770004 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Hand;
+			productName = Hand;
+			productReference = 7B2E00032C3B4A5968770003 /* Hand.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7B2E000A2C3B4A596877000A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					7B2E00072C3B4A5968770007 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = 7B2E000B2C3B4A596877000B /* Build configuration list for PBXProject "Hand" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 7B2E00052C3B4A5968770005;
+			productRefGroup = 7B2E00062C3B4A5968770006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7B2E00072C3B4A5968770007 /* Hand */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7B2E00092C3B4A5968770009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7B2E00012C3B4A5968770001 /* Hand.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		7B2E000C2C3B4A596877000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7B2E000D2C3B4A596877000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ttwizard.hand;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7B2E00082C3B4A5968770008 /* Build configuration list for PBXNativeTarget "Hand" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B2E000D2C3B4A596877000D /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7B2E000B2C3B4A596877000B /* Build configuration list for PBXProject "Hand" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B2E000C2C3B4A596877000C /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7B2E000A2C3B4A596877000A /* Project object */;
+}

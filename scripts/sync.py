@@ -1,15 +1,10 @@
 """수강편람 갱신 스크립트 (SNUTT의 sugangSnuMigrationJob에 해당).
 
-갱신 정책
-- 기본: 12시간마다
-- 부스트 1: 새 학기 편람을 감지한 시각부터 30일간 6시간마다
-- 부스트 2: 수강신청 기간(장바구니 시작 3일 전 ~ 수강신청변경 마감 3일 후) 6시간마다
-  일정은 첫 화면 일정표를 파싱해 읽는다. 표가 없으면(방학 등) 기본 주기로.
+얼마나 자주 받나: 평소 12시간, 새 학기와 수강신청 때 6시간(scripts/sync_due.py). GitHub Actions 는 그 규칙으로 15분마다 때만 보고(sync-due), 때가 됐을 때 이 스크립트를 부른다(sync).
 
 실행할 때마다 하는 일
 1. 현재 학기 확인 → 바뀌었으면 detected_at 갱신
-2. 정책상 아직 때가 아니면 종료 (GitHub Actions cron은 6시간마다 이 스크립트를 부르고, 실제 다운로드
-   여부는 여기서 결정한다)
+2. 아직 때가 아니면 종료(손으로 돌렸거나, 방금 읽은 일정표로는 때가 아닐 때)
 3. 엑셀 다운로드 → 파싱 → 이전 lectures.json과 (교과목번호, 강좌번호) 키로 비교
 4. 바뀐 게 있으면 lectures.json 갱신 + changes/ 에 diff 기록. 받은 엑셀은 raw/<학기>_<시각>.xls 로 두고 6의 비고를 읽는 데 쓴다.
    원본은 저장소에 올리지 않는다(.gitignore, 2026-12-14 사용자 'PC에만 두기'): GitHub Actions 에서는 그 실행이 끝나면 없어지고, PC 에는 --raw-only 로 받아 둔다.
@@ -31,7 +26,7 @@ import argparse
 import csv
 import json
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,21 +37,14 @@ from ttwizard.parse_sugang import location_stats, parse_sugang_excel, sections_f
 import build_history  # noqa: E402
 import course_limits  # noqa: E402
 import sugang_client as sc  # noqa: E402
+from sync_due import KST, STATE, is_due, parse_iso  # noqa: E402
 
 DATA = ROOT / "data"
-STATE = DATA / "sync_state.json"
 LECTURES = DATA / "lectures.json"
 CHANGES = DATA / "changes"
 RAW = DATA / "raw"
 STATS = DATA / "stats.csv"
 HISTORY = DATA / "history"
-
-KST = timezone(timedelta(hours=9))
-BASE_INTERVAL = timedelta(hours=12)
-BOOST_INTERVAL = timedelta(hours=6)
-NEW_SEMESTER_BOOST_DAYS = 30
-REG_MARGIN_DAYS = 3
-BOOST_TYPES = ("장바구니", "선착순", "수강신청변경")  # 부스트 2에 포함할 일정표 '구분' 키워드
 
 
 def now_kst() -> datetime:
@@ -71,30 +59,6 @@ def load_state() -> dict:
 
 def save_state(state: dict) -> None:
     STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
-
-
-def parse_iso(s: str | None) -> datetime | None:
-    return datetime.fromisoformat(s) if s else None
-
-
-def boost_window(windows: list[dict]) -> tuple[date, date] | None:
-    """일정표에서 부스트 2 구간 계산. 해당 유형이 없으면 None."""
-    rel = [w for w in windows if any(k in w["type"] for k in BOOST_TYPES)]
-    if not rel:
-        return None
-    start = min(w["start"] for w in rel) - timedelta(days=REG_MARGIN_DAYS)
-    end = max(w["end"] for w in rel) + timedelta(days=REG_MARGIN_DAYS)
-    return start, end
-
-
-def decide_interval(now: datetime, state: dict, windows: list[dict]) -> tuple[timedelta, str]:
-    detected = parse_iso(state.get("detected_at"))
-    if detected and now - detected < timedelta(days=NEW_SEMESTER_BOOST_DAYS):
-        return BOOST_INTERVAL, f"새 학기 감지 후 {(now - detected).days}일째"
-    bw = boost_window(windows)
-    if bw and bw[0] <= now.date() <= bw[1]:
-        return BOOST_INTERVAL, f"수강신청 기간 {bw[0]}~{bw[1]}"
-    return BASE_INTERVAL, "기본"
 
 
 def diff_sections(old: list, new: list) -> dict:
@@ -190,9 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry_run and course_limits.update_registration(cb.label, state["registration_windows"], now.date().isoformat()):
         print(f"수강신청 일정표: {cb.label} 줄 {len(windows)}개 확인 → data/registration.json")
 
-    interval, reason = decide_interval(now, state, windows)
+    due, interval, reason = is_due(now, state, windows)
     last = parse_iso(state.get("last_fetch"))
-    due = last is None or now - last >= interval - timedelta(minutes=30)
     print(f"학기 {cb.label} · 주기 {interval} ({reason}) · 마지막 {last} · {'실행' if (due or args.force) else '건너뜀'}")
     if not (due or args.force):
         if not args.dry_run:

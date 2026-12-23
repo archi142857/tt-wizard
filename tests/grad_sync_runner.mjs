@@ -1,67 +1,9 @@
-// tests/test_account.py 가 부른다: 졸업 요건 자료 맞추기(web/js/account.js sync 의 grad, update168)를 가짜 Firebase(메모리 안의 인증·문서)로 돌려 JSON 으로 찍는다.
+// tests/test_account.py 가 부른다: 졸업 요건 자료 맞추기(web/js/account.js sync 의 grad, update168)를 가짜 Firebase(fake_firebase.mjs)로 돌려 JSON 으로 찍는다.
 // 기기 둘(A, B)은 저장소 둘이고 계정은 하나다. 켜는 날(GRAD_SYNC_FROM)은 시험에서 configure 로 준다. 규칙은 따로 시험한다(rules_test.mjs)
 import * as account from "../web/js/account.js";
+import { fakeFirebase, memStore } from "./fake_firebase.mjs";
 
-const docs = new Map();
-const auth = { currentUser: null };
-const listeners = new Set();
-let nextUser = null;
-const setUser = (u) => { auth.currentUser = u; for (const cb of listeners) cb(u); };
-const authM = {
-  getAuth: () => auth,
-  initializeAuth: () => auth,
-  indexedDBLocalPersistence: {},
-  GoogleAuthProvider: class { setCustomParameters() {} static credential(t) { return { t }; } },
-  signInWithPopup: async () => { const u = { ...nextUser }; setUser(u); return { user: u }; },
-  signInWithCredential: async () => { const u = { ...nextUser }; setUser(u); return { user: u }; },
-  onAuthStateChanged: (a, cb) => { listeners.add(cb); cb(auth.currentUser); return () => listeners.delete(cb); },
-  signOut: async () => setUser(null),
-  deleteUser: async () => setUser(null),
-};
-const TS = { ts: true };
-const pathOf = (first, rest) => [first && first.path ? first.path : null, ...rest].filter((x) => x !== null).join("/");
-const writes = [];
-const fsM = {
-  getFirestore: () => ({}),
-  doc: (first, ...p) => ({ path: pathOf(first, p) }),
-  collection: (first, ...p) => ({ path: pathOf(first, p) }),
-  where: (field, op, value) => ({ field, op, value }),
-  query: (col, ...conds) => ({ path: col.path, conds }),
-  getDocFromServer: async (ref) => { const d = docs.get(ref.path); return { exists: () => d !== undefined, data: () => (d === undefined ? undefined : JSON.parse(JSON.stringify(d))), id: ref.path.split("/").pop() }; },
-  getDocsFromServer: async (q) => ({
-    docs: [...docs.entries()]
-      .filter(([k, v]) => k.startsWith(`${q.path}/`) && !k.slice(q.path.length + 1).includes("/") && (q.conds || []).every((c) => v[c.field] === c.value))
-      .map(([k, v]) => ({ id: k.split("/").pop(), data: () => v, ref: { path: k } })),
-  }),
-  setDoc: async (ref, data, opts) => {
-    writes.push({ path: ref.path, keys: Object.keys(data).sort(), opts: opts ? Object.keys(opts) : [] });
-    const cur = docs.get(ref.path) || {};
-    if (opts && Array.isArray(opts.mergeFields)) { const next = { ...cur }; for (const f of opts.mergeFields) next[f] = JSON.parse(JSON.stringify(data[f])); docs.set(ref.path, next); }
-    else docs.set(ref.path, opts && opts.merge ? { ...cur, ...data } : data);
-  },
-  updateDoc: async (ref, data) => {
-    if (!docs.has(ref.path)) throw Object.assign(new Error("not-found"), { code: "not-found" });
-    const next = { ...docs.get(ref.path) };
-    for (const [k, v] of Object.entries(data)) { if (v && v.deleteField) delete next[k]; else next[k] = v; }
-    docs.set(ref.path, next);
-  },
-  deleteDoc: async (ref) => { docs.delete(ref.path); },
-  writeBatch: () => {
-    const ops = [];
-    return {
-      set: (r, d, o) => ops.push(() => fsM.setDoc(r, d, o)),
-      update: (r, d) => ops.push(() => fsM.updateDoc(r, d)),
-      delete: (r) => ops.push(() => docs.delete(r.path)),
-      commit: async () => { for (const f of ops) await f(); },
-    };
-  },
-  serverTimestamp: () => TS,
-  deleteField: () => ({ deleteField: true }),
-};
-const memStore = (init = {}) => {
-  const m = new Map(Object.entries(init));
-  return { get: (k) => (m.has(k) ? JSON.parse(JSON.stringify(m.get(k))) : null), set: (k, v) => m.set(k, JSON.parse(JSON.stringify(v))), keys: () => [...m.keys()], remove: (k) => m.delete(k) };
-};
+const { docs, writes, user, sdk } = fakeFirebase();
 const out = {};
 const serverGrad = () => { const u = docs.get("users/me"); return u && u.grad ? u.grad : null; };
 const grades = (st) => (st.get("grad") || {}).grades || {};
@@ -71,8 +13,8 @@ const GRAD_A = { v: 1, view: "taken", grades: { "2025-1|M1": "A+", "2025-1|M2": 
 const DEPT_A = { v: 1, major: { id: "p-animal", entry: null }, others: [], year: 2025, grade: 1, gradeYear: 2026, name: "동물생명공학전공", names: [] };
 
 // 1. 켜는 날이 없으면(지금) 서버에 아무것도 안 간다
-account.configure({ sdk: { app: { initializeApp: () => ({}) }, auth: authM, firestore: fsM }, config: { apiKey: "k", projectId: "p" }, connect: async () => {}, gradSyncFrom: null });
-nextUser = { uid: "me", email: "me@example.com", displayName: "나" };
+account.configure({ sdk, config: { apiKey: "k", projectId: "p" }, connect: async () => {}, gradSyncFrom: null });
+user.next = { uid: "me", email: "me@example.com", displayName: "나" };
 await account.signIn();
 const A = memStore({ grad: GRAD_A, dept: DEPT_A });
 const off = await account.sync(A);
@@ -80,7 +22,7 @@ out.off = { grad: off.grad, server: serverGrad(), key: A.get("gradSync") };
 
 // 2. 켠 뒤: A 는 이미 넣은 자료가 있어 처음 올리기 전에 묻는다(gradAsk, 그동안 서버에 안 감, 법무 12/2 ②). [맞추기]를 고르면 올린다
 // (마지막으로 본 화면 view 와 판 v 는 안 감, grad 칸만 통째로)
-account.configure({ sdk: { app: { initializeApp: () => ({}) }, auth: authM, firestore: fsM }, config: { apiKey: "k", projectId: "p" }, connect: async () => {}, gradSyncFrom: "2020-01-01" });
+account.configure({ sdk, config: { apiKey: "k", projectId: "p" }, connect: async () => {}, gradSyncFrom: "2020-01-01" });
 await account.signIn();
 const ask = await account.sync(A);
 out.ask = { gradAsk: ask.gradAsk, grad: ask.grad, server: serverGrad(), choice: await account.gradSyncChoice(A) };
@@ -99,7 +41,7 @@ out.download = { gradAsk: down.gradAsk, choice: await account.gradSyncChoice(B),
 // 4. B 에서 성적 하나를 지우고 하나를 넣으면(서버는 그대로) B 것이 올라가고, 지운 것도 서버에서 빠진다
 const gB = B.get("grad"); delete gB.grades["2025-1|M2"]; gB.grades["2025-2|M3"] = "A0"; B.set("grad", gB);
 const upB = await account.sync(B);
-out.bUpload = { grad: upB.grad, server: Object.keys(serverGrad().grad.grades).sort() };
+out.bUpload = { grad: upB.grad, server: Object.keys(serverGrad().grad.grades).sort(), write: writes.filter((w) => w.path === "users/me").pop() };
 
 // 5. A(그동안 안 바꿈)는 B 것을 받는다: 지운 성적이 A 에서도 빠진다. view 는 A 의 것 그대로
 const downA = await account.sync(A);

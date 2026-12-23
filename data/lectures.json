@@ -143,7 +143,29 @@
   "classification": "전선",
   "program": "학사",
   "status": "설강",
-  "meetings": []
+  "meetings": [
+   {
+    "day": 1,
+    "start": 720,
+    "end": 890,
+    "building": "",
+    "room": ""
+   },
+   {
+    "day": 2,
+    "start": 720,
+    "end": 890,
+    "building": "",
+    "room": ""
+   },
+   {
+    "day": 3,
+    "start": 720,
+    "end": 890,
+    "building": "",
+    "room": ""
+   }
+  ]
  },
  {
   "course_id": "M3502.015500",
@@ -375,21 +397,21 @@
     "start": 720,
     "end": 890,
     "building": "301",
-    "room": "301-103(무선랜제공)"
+    "room": "301-201"
    },
    {
     "day": 2,
     "start": 720,
     "end": 890,
     "building": "301",
-    "room": "301-103(무선랜제공)"
+    "room": "301-201"
    },
    {
     "day": 3,
     "start": 720,
     "end": 890,
     "building": "301",
-    "room": "301-103(무선랜제공)"
+    "room": "301-201"
    }
   ]
  },
@@ -2918,11 +2940,11 @@
   ]
  },
  {
-  "course_id": "M2868.006700",
+  "course_id": "701.803",
   "section_no": "001",
   "course_name": "대학원논문연구",
-  "instructor": "강진호",
-  "department": "국제농업기술학과",
+  "instructor": "김동일",
+  "department": "교육학과",
   "credit": 3.0,
   "classification": "논문",
   "program": "석박사통합",
@@ -2930,11 +2952,11 @@
   "meetings": []
  },
  {
-  "course_id": "701.803",
+  "course_id": "M3311.000600",
   "section_no": "001",
   "course_name": "대학원논문연구",
-  "instructor": "김동일",
-  "department": "교육학과",
+  "instructor": "황준석",
+  "department": "협동과정 기술경영·경제·정책전공",
   "credit": 3.0,
   "classification": "논문",
   "program": "석박사통합",
@@ -2954,11 +2976,11 @@
   "meetings": []
  },
  {
-  "course_id": "M3311.000600",
+  "course_id": "M2868.006700",
   "section_no": "001",
   "course_name": "대학원논문연구",
-  "instructor": "황준석",
-  "department": "협동과정 기술경영·경제·정책전공",
+  "instructor": "강진호",
+  "department": "국제농업기술학과",
   "credit": 3.0,
   "classification": "논문",
   "program": "석박사통합",
@@ -5384,7 +5406,7 @@
   "course_id": "M3450.000600",
   "section_no": "001",
   "course_name": "융합교육을 위한 기초 프로그래밍",
-  "instructor": "왕효원",
+  "instructor": "안영석",
   "department": "AI융합교육학과",
   "credit": 3.0,
   "classification": "전필",
@@ -8139,11 +8161,11 @@
   "meetings": []
  },
  {
-  "course_id": "M3502.020200",
+  "course_id": "M2177.010700",
   "section_no": "002",
   "course_name": "현장실습 3",
-  "instructor": "허진회",
-  "department": "혁신공유학부",
+  "instructor": "임영섭",
+  "department": "공과대학",
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",
@@ -8151,11 +8173,11 @@
   "meetings": []
  },
  {
-  "course_id": "M2177.010700",
+  "course_id": "M3502.020200",
   "section_no": "002",
   "course_name": "현장실습 3",
-  "instructor": "임영섭",
-  "department": "공과대학",
+  "instructor": "허진회",
+  "department": "혁신공유학부",
   "credit": 3.0,
   "classification": "일선",
   "program": "학사",

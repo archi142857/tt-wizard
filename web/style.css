@@ -309,11 +309,11 @@ button, select { cursor: pointer; }
 button, [role="tab"], .seg label, .days label, .btn-add, .rank-hit, .info-row { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 /* 글자 선택(12/2 사용자 '그리고 글씨가 저런식으로 선택이 되네..?': 공유 시트의 고지 한 줄을 길게 누르니 골라져 복사 메뉴가 떴다): 화면의 글(제목, 설명, 고지, 라벨,
    빈 상태, 스낵바, 링크 칸의 주소)은 고르지 않고 내용만 고른다. 고를 수 있는 것: 입력칸, 과목 시트와 항목 시트와 친구 과목 팝업의 과목 정보(과목명, 번호, 교수, 강의실),
-   자료 출처와 개발자 정보의 글, 라이선스 전문. 그 안의 버튼, 탭, 세그먼트는 위 줄대로 고르지 않는다. 열린 모달 시트는 크로미움이 따로 user-select: text 를 주어(최상위 층)
-   몸의 값을 물려받지 않아 시트에도 적는다 */
+   자료 출처와 개발자 정보의 글, 이용 제한 알림의 사유와 주소, 라이선스 전문. 그 안의 버튼, 탭, 세그먼트는 위 줄대로 고르지 않는다. 열린 모달 시트는 크로미움이 따로
+   user-select: text 를 주어(최상위 층) 몸의 값을 물려받지 않아 시트에도 적는다 */
 body, dialog { -webkit-user-select: none; user-select: none; }
 input, textarea, [contenteditable="true"], #course-sheet .sheet-head .h, #cs-body, #item-sheet .sheet-head .h, #is-body, #frc-pop .sheet-head .h, #frc-body,
-.src:not(.is-lic) .v, .lic-block, #rq-sheet :is(.rq-detail, .rq-parts, .rq-rules, .rq-src) { -webkit-user-select: text; user-select: text; }
+.src:not(.is-lic) .v, .rs-list dd, .lic-block, #rq-sheet :is(.rq-detail, .rq-parts, .rq-rules, .rq-src) { -webkit-user-select: text; user-select: text; }
 /* 요건 시트의 자료 글과 틀, 이수 규칙, 출처 줄(178판: 학과에 물을 때 옮겨 적는 글). 그 안의 링크는 고르지 않는다 */
 #rq-sheet :is(.rq-detail, .rq-parts, .rq-rules, .rq-src) a { -webkit-user-select: none; user-select: none; }
 a, select, input, label { touch-action: manipulation; }
@@ -2719,14 +2719,17 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .gr-body .gr-cols.is-even { align-items: stretch; }
   .gr-body .is-even > .gr-col { display: flex; flex-direction: column; }
   .gr-body .is-even > .gr-col > .card { flex: 1; }
-  /* 수강한 과목(205판, 사용자 12/17 '일단 이거 위치가 좀 별로임. 좌우 요소도 높이 안 맞는 거 좀 별로야'): 왼쪽 학기별 과목(.gr-sem), 오른쪽 평점(.gr-gpa)과 다른 곳에서 수강한 과목(.gr-more). 제목 둘이 한 줄이고 카드의 위 끝과 아래 끝이 같다.
-     줄: 1~2 학기 창 | 1 평점, 2 다른 곳. 3 점. 4 체크한 과목(.gr-cked, 온 폭). 5 이끄는 글. 창과 점과 글은 묶음(.gr-sem, .gr-pager)을 건너뛰고 바로 이 격자에 놓인다. 문서 차례는 폰 그대로(평점, 학기, 체크한 과목, 다른 곳) */
+  /* 수강한 과목(205판, 사용자 12/17 '일단 이거 위치가 좀 별로임. 좌우 요소도 높이 안 맞는 거 좀 별로야'): 왼쪽 학기별 과목(.gr-sem), 오른쪽 평점(.gr-gpa)과 다른 곳에서 수강한 과목(.gr-more). 제목 둘이 한 줄이고 카드의 위 끝이 같다.
+     학기 카드가 더 길면 오른쪽이 늘어 아래 끝도 같고, 더 짧으면 학기 카드는 제 높이에서 끝난다(12/23 사용자 '?? 이건 여백이 왜저래').
+     줄: 1~2 학기 창과 그 바로 아래 점 | 1 평점, 2 다른 곳. 3 점 높이만큼 빈 줄(점이 있을 때). 4 체크한 과목(.gr-cked, 온 폭). 5 이끄는 글. 창과 점과 글은 묶음(.gr-sem, .gr-pager)을 건너뛰고 바로 이 격자에 놓인다. 문서 차례는 폰 그대로(평점, 학기, 체크한 과목, 다른 곳) */
   .gr-body .gr-cols.is-taken { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr auto; align-items: stretch; reading-flow: grid-rows; } /* Tab 과 읽는 차례도 보이는 차례로(Chromium 137 부터. 그 밖에서는 폰의 차례) */
   .gr-body .is-taken > .gr-sem, .gr-body .is-taken .gr-pager { display: contents; }
   .gr-body .is-taken > .gr-gpa { grid-area: 1 / 2; display: flex; flex-direction: column; }
   .gr-body .is-taken > .gr-more { grid-area: 2 / 2; }
   .gr-body .is-taken > .gr-more > .card { margin-top: var(--space-4); }
-  .gr-body .is-taken .gr-dots { grid-area: 3 / 1; }
+  .gr-body .is-taken:has(.gr-dots:not([hidden])) { grid-template-rows: 1fr auto calc(8px + var(--space-3)); }
+  /* 점은 학기 창 바로 아래(--gr-h 는 창 높이, app.js gradPager). 줄 높이를 셀 때는 창 높이만큼만 들어서, 학기 카드가 더 길면 셋째 줄로 내려온다 */
+  .gr-body .is-taken .gr-dots { grid-area: 1 / 1 / span 2 / 2; align-self: start; margin: calc(var(--gr-h, 0px) + var(--space-3)) 0 calc(-8px - var(--space-3)); transition: margin-top var(--dur-move) var(--ease-standard); }
   .gr-body .is-taken > .gr-cked { grid-area: 4 / 1 / auto / -1; }
   .gr-body .is-taken .gr-lead { grid-area: 5 / 1 / auto / -1; margin-top: var(--space-5); }
   .gr-body .is-taken:not(:has(.gr-port)) > :is(.gr-gpa, .gr-more) { grid-column: 1 / -1; } /* 학기가 하나도 없으면(입학 전 학번) 온 폭에 위아래로 */
@@ -2736,12 +2739,13 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .gr-body .is-taken > .gr-gpa > .gpa { flex: 1; display: flex; margin-top: 0; }
   .gr-body .is-taken .gpa > .list { flex: 1; display: grid; }
   .gr-body .is-taken .gpa li { align-content: center; }
-  /* 학기 창의 높이는 보이는 학기만큼이고(199판, 사용자 12/15 저녁 '수강한 과목 탭은 이제 가장 긴 목록에 세로 폭 안 맞춰도 되겠다 그럼') 오른쪽보다 짧아지지 않는다(min-height). 넘기면 두 쪽이 같은 시간에 같이 늘고 준다.
-     높이는 app.js gradPager 가 잰다(보이는 장과 오른쪽 가운데 긴 쪽). 처음 그릴 때와 창 크기가 바뀔 때는 .is-still. 폰은 가장 긴 학기 그대로 */
-  .gr-body .is-taken .gr-port { grid-area: 1 / 1 / span 2 / 2; display: flex; min-height: 100%; transition: height var(--dur-move) var(--ease-standard); }
-  .gr-body .is-taken.is-still :is(.gr-port, .gr-gpa > h2) { transition: none; }
+  /* 학기 창의 높이는 보이는 학기만큼이다(199판, 사용자 12/15 저녁 '수강한 과목 탭은 이제 가장 긴 목록에 세로 폭 안 맞춰도 되겠다 그럼'). 오른쪽보다 짧아도 늘이지 않는다(12/23 사용자
+     '?? 이건 여백이 왜저래'. 205판은 min-height 로 오른쪽만큼 늘였다). 넘기면 창과 점과 늘어난 평점 카드가 같은 시간에 같이 움직인다.
+     높이는 app.js gradPager 가 잰다. 처음 그릴 때와 창 크기가 바뀔 때는 .is-still. 폰은 가장 긴 학기 그대로 */
+  .gr-body .is-taken .gr-port { grid-area: 1 / 1 / span 2 / 2; align-self: start; display: flex; transition: height var(--dur-move) var(--ease-standard); }
+  .gr-body .is-taken.is-still :is(.gr-port, .gr-dots, .gr-gpa > h2) { transition: none; }
   .gr-body .is-taken .gr-track { flex: 0 0 100%; align-items: stretch; }
-  /* 학기 카드의 흰 면은 창의 아래 끝까지 간다(과목이 적으면 아래가 빈다). 재수강 안내는 제목 아래가 아니라 카드의 맨 아랫줄이다(두 카드의 위 끝이 어긋나지 않게) */
+  /* 학기 카드의 흰 면은 창의 아래 끝까지 간다(끄는 동안 옆의 짧은 학기만 아래가 빈다). 재수강 안내는 제목 아래가 아니라 카드의 맨 아랫줄이다(두 카드의 위 끝이 어긋나지 않게) */
   .gr-body .is-taken .gr-slide { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
   .gr-body .is-taken .gr-slide::before { content: ""; grid-area: 2 / 1 / span 2 / 2; border-radius: var(--radius-lg); background: var(--card); }
   .gr-body .is-taken .gr-slide > .card { grid-area: 2 / 1; background: none; }
@@ -2767,7 +2771,7 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .gr-body .rm-bar > .rm-key { flex: 0 1 auto; margin: 0 auto 0 calc(var(--space-2) * -1); }
   .gr-body .rm-big { margin: 0 calc(var(--space-2) * -1) 0 0; }
 }
-@media (prefers-reduced-motion: reduce) { .gr-body .gr-cols.is-taken :is(.gr-port, .gr-gpa > h2) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gr-body .gr-cols.is-taken :is(.gr-port, .gr-dots, .gr-gpa > h2) { transition: none; } }
 @media (forced-colors: active) and (min-width: 42.5em), (forced-colors: active) and (horizontal-viewport-segments: 2) { /* 강제 색의 카드 테두리도 흰 면(.gr-slide::before)에 */
   .gr-body .is-taken .gr-slide > .card { border: 0; }
   .gr-body .is-taken .gr-slide::before { border: 1px solid CanvasText; }
@@ -2953,6 +2957,21 @@ button.fr-row { cursor: pointer; }
 button.fr-row:active { background: var(--surface-hover); }
 @media (hover: hover) { button.fr-row:hover { background: var(--surface-hover); } button.fr-row:hover > svg { color: var(--text2); } }
 .fr-empty { margin: 0; padding: var(--space-4); font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
+/* 이용 제한 알림(디자인 210판, bundle.css 그대로): 닉네임이 임시 닉네임으로 바뀌었거나 이용이 정지된 본인에게만 보인다. 친구 화면과 계정 화면의 첫 카드가 .rs-card 이고, 정지된 동안 안 되는 것을
+   눌렀을 때의 팝업이 .rs-pop 이다. 글은 둘이 같다: 제목, 안 되는 것(.rs-body), 사유와 이의 제기(.rs-list). 제목은 두 덩이(span)라 좁으면 '까지' 뒤에서 줄을 바꾼다 */
+.rs-card { padding: var(--space-4); }
+.fr-head + .rs-card { margin-bottom: var(--space-5); }
+.rs-title { margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--heading); word-break: keep-all; }
+.rs-title > span, .rs-pop .sheet-title > span { display: inline-block; }
+.rs-body { margin: var(--space-1) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; text-wrap: pretty; }
+.rs-pop .sheet-body > p { text-wrap: pretty; }
+.rs-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--line);
+  font-size: 0.875rem; line-height: 1.25rem; }
+.rs-list dt { color: var(--text3); }
+.rs-list dd { margin: 0; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; } /* 글자를 고를 수 있다(위 '글자 선택') */
+.rs-list a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.rs-list .rs-rule { display: block; width: fit-content; margin-top: 2px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); } /* 사유의 호: 이용약관의 그 조를 연다 */
+.rs-card .btn-secondary { margin-top: var(--space-4); } /* 새 닉네임 정하기(임시 닉네임만일 때) */
 .nick-help { display: flex; justify-content: space-between; gap: var(--space-2); margin: var(--space-1) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 .nick-help > span:only-child { margin-left: auto; } /* 내 닉네임 팝업은 글자 수만(153판) */
 /* 친구 이름(177·178판, 사용자 12/2): 친구 메뉴 머리의 원래 닉네임#번호, 행 아래 줄의 번호, 이름 칸 바로 아래 도움말 '나에게만 보여요'(.nick-help 꼴, 위 4. 라이팅 12/2),

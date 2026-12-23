@@ -30,6 +30,7 @@
 //   members({ after }?)            → { rows: [{ uid, nick, tag, school, limit }], total, next }   회원 명단(닉네임을 정한 계정만, 닉네임 차례로 MEMBERS_PAGE 명씩). 더 있으면 next 를
 //                                  다음 after 로 준다. MEMBERS_FROM(처리방침 12/24 판 시행일) 전에는 NOT_YET. limit 은 그 사람의 이용 제한(아래), 없으면 null
 //   findMembers(글)                → { rows, more }   닉네임이나 번호의 앞부분으로 찾기(명단을 덜 불러왔을 때만). more: FIND_MAX 명을 채워 더 있을 수 있다. 찾은 글은 기록에 없다
+//   member(uid)                    → 명단의 줄 하나   신고 줄에서 그 회원을 고를 때. 번호가 바뀌었어도 찾는다. 계정을 지웠으면 null
 //   restrict(uid, { rename, days, why })  → { nick, tag, limit }   이용 제한(update216, RESTRICT_FROM 부터. 그 전에는 NOT_YET). rename: 닉네임을 임시 닉네임으로 바꾼다, days: 이용 정지 7일이나 30일(0이면 안 함).
 //                                  둘 가운데 하나는 있어야 하고 같이 할 수도 있다. why: 이용약관 제6조의 호 1~6(BAD_REASON). 정지된 사람을 임시 닉네임으로만 바꾸면 정지는 그대로 간다.
 //                                  limit: { rename, hold, why, from, until, days }. rename 은 지금 임시 닉네임인가, hold 는 지금 정지된 동안인가. 둘 다 아니면 끝난 제한이다
@@ -38,6 +39,7 @@
 //   logs({ after }?)               → { rows: [{ id, at, act, who, n, why, device, by, me }], next }   관리자 기록(새것 먼저, LOGS_PAGE 줄씩). 주인만. by 는 '닉네임#번호'(없으면 빈 글)
 //   chores(첫 쪽)                  → { old, due }   주인만. 콘솔에서 지울 기록(1년이 지난 것)의 수와, 지운 계정이 남긴 것을 찾은 지 FIND_DAYS 일이 넘었나. 첫 쪽은 logs() 의 답
 //   feedbackUse()                  → { n, max }   의견 보내기가 이번 한 시간에 받은 수와 한도(수만 있고 글은 없다)
+//   feedbackOpen()                 → { rows, open, more, at } | { rows: null }   주인만. 열린 의견의 수와 새것의 번호, 종류, 연 때(update227, 아직 안 적혔으면 rows: null)
 //   orphans()                      → { numbers, handles, limits }   지운 계정이 남긴 번호·찾는 열쇠·이용 제한(그 uid 의 프로필이 없는 것)
 //   cleanOrphans(found)            → { numbers, handles, limits }(정리한 수)   번호는 '안 씀', 열쇠와 이용 제한은 지운다
 //   admins()                       → [{ uid, role, nick, tag, added, me }]   주인만. 주인 먼저
@@ -47,10 +49,11 @@
 // 잠겼거나(시간이 지났거나) 그 일을 할 수 없는 계정이면 LOCKED
 // 시험(tests/rules_test.mjs, account_e2e.mjs)은 에뮬레이터의 지어낸 계정으로만 돌린다. 실제 명단은 주인만 연다(법무 12/15: 다른 곳에서 열면 회원 정보가 밖으로 나간다)
 
-import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, FEEDBACK_HOURLY } from "./account.js";
+import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, RESTRICT_WHY, FEEDBACK_HOURLY } from "./account.js";
 import { memberKey } from "./admin-status.js";
-import { hold, rekey, drop } from "./admin-feedback.js"; // 비밀번호를 섞은 값으로 이 브라우저에 둔 GitHub 토큰도 잠근다(update206)
+import { rowsOf } from "./admin-feedback.js"; // 열린 의견 목록의 꼴(update227)
 import { parseHandle, handleKey, isNumber } from "./sync.js";
+export { limitsOn, TEMP_NICK, RESTRICT_WHY }; // 관리자 화면의 이용 제한 카드가 쓴다
 
 export const SESSION_MINUTES = 30;
 export const MIN_PASSWORD = 10;
@@ -145,7 +148,6 @@ export async function state() {
     key = "set"; // 정해 둔 비밀번호 문서는 아무도 못 읽는다(없을 때만 '없음'으로 읽힌다)
   }
   const until = untilOf(await sessionOf(db, F, uid));
-  if (!until) drop();
   return { role: a.data().role === "admin" ? "admin" : "owner", key, until };
 }
 
@@ -226,7 +228,6 @@ export async function unlock(password) {
   } catch (e) {
     throw err(e && e.code === "permission-denied" ? "WRONG_PASSWORD" : "FAILED", { cause: e });
   }
-  await hold(h);
   return { until: new Date(until).toISOString() };
 }
 
@@ -244,7 +245,6 @@ export async function lock() {
 /** 열린 시간을 지금으로 끝낸다(n: 지금 차례). 기록과 같이 쓰되, 기록이 막히는 때에도 잠그기는 한다(규칙도 잠그기만은 기록 없이 받는다).
  *  로그아웃할 때 account.js 의 lockAdmin 도 부른다 */
 export async function endSession(ctx, n) {
-  drop();
   const { uid, db, F } = ctx, ref = F.doc(db, "adminSessions", uid), end = { until: F.serverTimestamp(), proof: "", n: (n || 0) + 1 };
   const b = F.writeBatch(db);
   b.set(ref, end);
@@ -274,7 +274,6 @@ export async function changePassword(password) {
   } catch (e) {
     throw denied(e);
   }
-  await rekey(h).catch(() => {}); // 비밀번호는 바뀌었다: 토큰을 다시 잠그지 못했으면 의견 칸이 다시 묻는다
 }
 
 // ---------------------------------------------------------------- 번호 바꿔 주기
@@ -302,7 +301,7 @@ export async function retag(text, tag) {
       tx.set(F.doc(db, "numbers", next), { uid });
       tx.set(F.doc(db, "handles", key), { uid });
       if (p.handle && p.handle !== key && p.handle !== p.oldHandle) tx.delete(F.doc(db, "handles", p.handle)); // 옛 번호의 열쇠는 지운다
-      tx.update(F.doc(db, "profiles", uid), { tag: next, handle: key, updated: F.serverTimestamp() });
+      tx.update(F.doc(db, "profiles", uid), { tag: next, handle: key });
       note(tx, ctx, "retag", [p.tag, next], 1); // 옛 번호, 새 번호 차례
       return { nick: p.nick, tag: next, from: p.tag };
     });
@@ -394,12 +393,26 @@ export async function findMembers(text) {
   }
 }
 
+/** 회원 하나(update218): 명단을 다 부르지 않고 신고된 계정으로 찾는다. 이것도 명단을 본 것이라 기록을 먼저 남긴다 */
+export async function member(uid) {
+  if (!membersOpen()) throw err("NOT_YET");
+  const ctx = await firestore(), { db, F } = ctx, at = (c) => F.doc(db, c, String(uid));
+  try {
+    await noteFirst(ctx, "members", "", 1);
+    const [d, l] = await Promise.all([readDoc(F, at("profiles")), readDoc(F, at("restrictions")).catch(unpublished)]);
+    return d.exists() ? memberOf(d, new Map(l && l.exists() ? [[d.id, l.data()]] : [])) : null;
+  } catch (e) {
+    throw denied(e);
+  }
+}
+
 // ---------------------------------------------------------------- 이용 제한(update216. 뜻과 글은 docs/account.md '이용 제한', 날은 account.js RESTRICT_FROM)
 
-/** 모든 사람의 이용 제한(uid → 문서). 몇 안 돼서 통째로 읽고, 명단을 본 기록을 남긴 뒤에만 부른다. 규칙이 아직 게시되지 않아 못 읽으면 없는 것으로 본다 */
+const unpublished = (e) => { if (e && e.code === "permission-denied") return null; throw e; }; // 규칙이 아직 게시되지 않아 못 읽으면 없는 것으로 본다
+/** 모든 사람의 이용 제한(uid → 문서). 몇 안 돼서 통째로 읽고, 명단을 본 기록을 남긴 뒤에만 부른다 */
 async function readLimits({ db, F }) {
-  const snap = await readDocs(F, F.collection(db, "restrictions")).catch((e) => { if (e && e.code === "permission-denied") return { docs: [] }; throw e; });
-  return new Map(snap.docs.map((d) => [d.id, d.data()]));
+  const snap = await readDocs(F, F.collection(db, "restrictions")).catch(unpublished);
+  return new Map(snap ? snap.docs.map((d) => [d.id, d.data()]) : []);
 }
 const endOf = (d) => (d.from && typeof d.from.toMillis === "function" ? d.from.toMillis() : Date.now()) + d.days * DAY; // 방금 쓴 서버 시각은 아직 값이 없다
 const limitOf = (d, nick) => (d ? { rename: d.rename === true && nick === TEMP_NICK, hold: endOf(d) > Date.now(), why: d.why, days: d.days,
@@ -415,7 +428,7 @@ export async function restrict(uid, { rename = false, days = 0, why = 0 } = {}) 
       const ps = await tx.get(who), old = await tx.get(at);
       if (!ps.exists()) throw err("NOT_FOUND");
       const p = ps.data(), before = old.exists() ? old.data() : null, going = !!before && endOf(before) > Date.now();
-      if (rename && p.nick === TEMP_NICK) throw err("ALREADY");
+      if (rename && handleKey(p.nick, "") === handleKey(TEMP_NICK, "")) throw err("ALREADY"); // 1.0.2 까지는 '임시닉네임'을 고를 수 있었다. 찾는 열쇠가 같아서 규칙이 받지 않는다
       if (rename && !isNumber(p.tag)) throw err("NEED_NUMBER");
       const next = days ? { rename: rename || !!(before && before.rename), why, from: F.serverTimestamp(), days }
         : { rename: true, why, from: going ? before.from : F.serverTimestamp(), days: going ? before.days : 0 };
@@ -599,6 +612,17 @@ export async function feedbackUse() {
     const s = await readDoc(F, F.doc(db, "feedbackLimit", "all")), d = s.exists() ? s.data() : {};
     const now = d.w && typeof d.w.toMillis === "function" && Date.now() < d.w.toMillis() + HOUR;
     return { n: now ? Number(d.k) || 0 : 0, max: FEEDBACK_HOURLY };
+  } catch (e) {
+    throw denied(e);
+  }
+}
+
+/** 열린 의견(update227): 의견을 옮기는 작업이 한 시간마다 통째로 바꿔 쓰는 feedbackInbox/open. 제목과 글은 없다(admin-feedback.js) */
+export async function feedbackOpen() {
+  const { db, F } = await firestore();
+  try {
+    const s = await readDoc(F, F.doc(db, "feedbackInbox", "open"));
+    return s.exists() ? rowsOf(s.data()) : { rows: null };
   } catch (e) {
     throw denied(e);
   }

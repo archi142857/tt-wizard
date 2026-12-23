@@ -21,14 +21,14 @@
 
         <TextView
             android:id="@+id/w_date"
-            style="@style/TTWWidget.BandTitle.Light"
-            android:layout_width="0dp"
-            android:layout_weight="1" />
-
+            style="@style/TTWWidget.BandTitle.Light" />
         <TextView
             android:id="@+id/w_title"
             style="@style/TTWWidget.BandText.Light"
-            android:layout_marginStart="8dp" />
+            android:layout_width="0dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:gravity="end" />
     </LinearLayout>
 
     <LinearLayout

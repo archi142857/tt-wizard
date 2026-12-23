@@ -437,9 +437,9 @@ struct TodayRow: View {
     @ViewBuilder
     private var sub: some View {
         let late = past ? "" : WidgetText.late(lesson.late)
-        let subs = WidgetText.rowSubs(lesson)
-        if !late.isEmpty || !subs[0].isEmpty {
-            HStack(spacing: 6) {
+        let parts = WidgetText.rowParts(lesson)
+        if !late.isEmpty || !parts[0].isEmpty {
+            HStack(spacing: 8) {
                 if !late.isEmpty {
                     Text(late)
                         .font(look.font(12, .bold))
@@ -447,19 +447,20 @@ struct TodayRow: View {
                         .lineLimit(1)
                 }
                 ViewThatFits(in: .horizontal) {
-                    piece(subs[0])
-                    piece(subs[1])
-                    piece(subs[2])
+                    line(parts[0])
+                    line(parts[1])
+                    line(parts[2])
                 }
             }
         }
     }
 
-    private func piece(_ text: String) -> some View {
-        Text(text)
+    private func line(_ parts: [String]) -> some View {
+        Text(parts.joined(separator: WidgetText.gap))
             .font(look.font(12))
             .foregroundStyle(look.ink.text3)
             .lineLimit(1)
+            .accessibilityLabel(parts.joined(separator: ", ")) // VoiceOver 는 띄운 자리에서 쉬지 않는다
     }
 }
 
@@ -476,7 +477,7 @@ struct WeekView: View {
         let term = data?.termOn(now)
         let problem = WidgetText.problem(data, term)
         VStack(spacing: 0) {
-            Band(look: look, side: side, titles: [term.map { "\($0.label) · \($0.title)" } ?? "주간 시간표"])
+            Band(look: look, side: side, titles: [term?.label ?? "주간 시간표"], right: term?.title ?? "")
             if let t = term, problem == nil {
                 WeekCells(look: look, byCls: data?.colors == "cls", term: t, now: now,
                           width: look.size.width - 2 * side, height: look.size.height - look.band - 6 - side)

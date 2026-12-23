@@ -41,7 +41,7 @@
                 android:id="@+id/r_late"
                 style="@style/TTWWidget.RowSub"
                 android:layout_width="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="8dp"
                 android:textColor="@color/widget_danger"
                 android:textStyle="bold"
                 android:visibility="gone" />

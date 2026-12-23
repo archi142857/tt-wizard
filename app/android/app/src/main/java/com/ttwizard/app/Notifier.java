@@ -14,17 +14,21 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.util.AtomicFile;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
@@ -33,7 +37,8 @@ import org.json.JSONArray;
 /**
  * 폰 알림 — 백엔드 세션(update109, 법무 11/13, 디자인 '폰 알림' 01·02). 서버 없이 기기 안에서만 알린다(알림 서버·토큰 없음).
  *   채널 둘(사용자가 따로 끈다): class '수업 알림'(대표 시간표 수업의 출발 시각, ClassAlerts), book '편람 알림'(새 학기 수강편람·담은 과목의 시간·강의실 바뀜, BookNews).
- *   잠금 화면은 VISIBILITY_PRIVATE + 공개 판('수업 알림 · 곧 출발 시각', '편람 알림 · 수강편람 소식')이라 기기의 '민감한 내용 숨기기'가 먹는다.
+ *   이용이 제한된 본인에게는 편람을 보는 때에 하루 한 번 같이 보고 account '계정 알림'으로 알린다(LimitNews, update219). 이 채널은 처음 보낼 때 만들어서 제한된 적이 없으면 폰 설정에 없다.
+ *   잠금 화면은 VISIBILITY_PRIVATE + 공개 판('수업 알림 · 곧 출발 시각', '편람 알림 · 수강편람 소식', '계정 알림 · 계정 소식')이라 기기의 '민감한 내용 숨기기'가 먹는다.
  *   작은 아이콘은 디자인 ic_stat_tt(흰 단색), 색은 테마와 상관없이 #415FEC(notify_accent).
  *   알람:
  *     수업 알림은 폰 설정의 '알람 및 리마인더'가 켜져 있으면 정확한 알람 하나로 제때 알린다(SCHEDULE_EXACT_ALARM, 안드로이드 12 부터, update212. QA 12/17: 앱을 며칠 안 연
@@ -52,6 +57,7 @@ final class Notifier {
 
     static final String CLASS = "class";
     static final String BOOK = "book";
+    static final String ACCOUNT = "account";
     static final String NOTIFY_URL = "https://archi142857.github.io/tt-wizard/data/notify.json";
 
     private static final String TAG = "TTWNotify";
@@ -65,6 +71,8 @@ final class Notifier {
     private static final String KEY_BOOK_LAST = "book_last"; // 마지막으로 받아 본 때(ms)
     private static final long BOOK_WINDOW_MS = 60 * 60_000L; // 편람 알람의 창(BookNews.nextCheck 의 때부터 한 시간)
     private static final int MAX_BYTES = 512 * 1024;
+    private static final String WATCH_FILE = "limit.json"; // 맡아 둔 계정(LimitNews.Watch). 로그인 토큰이 들어 있어 기기 백업에 들어가지 않는 폴더에 둔다
+    private static final Object WATCH_LOCK = new Object();
 
     private Notifier() {}
 
@@ -123,43 +131,47 @@ final class Notifier {
 
     static void channels(Context c) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        NotificationManager m = c.getSystemService(NotificationManager.class);
-        if (m == null) return;
-        NotificationChannel a = new NotificationChannel(CLASS, c.getString(R.string.notify_class), NotificationManager.IMPORTANCE_DEFAULT);
-        a.setDescription(c.getString(R.string.notify_class_desc));
-        a.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-        NotificationChannel b = new NotificationChannel(BOOK, c.getString(R.string.notify_book), NotificationManager.IMPORTANCE_DEFAULT);
-        b.setDescription(c.getString(R.string.notify_book_desc));
-        b.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-        m.createNotificationChannels(Arrays.asList(a, b));
+        channel(c, CLASS, R.string.notify_class, R.string.notify_class_desc);
+        channel(c, BOOK, R.string.notify_book, R.string.notify_book_desc);
     }
 
-    /** 알림 하나. 누르면 앱이 url 을 연다(위젯과 같은 길: AppActivity 의 ACTION_VIEW → native.js launchUrl) */
+    private static void channel(Context c, String id, int name, int desc) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager m = c.getSystemService(NotificationManager.class);
+        if (m == null) return;
+        NotificationChannel ch = new NotificationChannel(id, c.getString(name), NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setDescription(c.getString(desc));
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+        m.createNotificationChannel(ch);
+    }
+
+    /** 알림 하나(head 와 line 은 접었을 때, title 과 text 는 펼쳤을 때의 제목과 글). 누르면 앱이 url 을 연다(위젯과 같은 길: AppActivity 의 ACTION_VIEW → native.js launchUrl) */
     @SuppressLint("MissingPermission") // allowed() 가 권한을 본다
-    static void post(Context c, String channel, int id, String title, String text, String url) {
+    static void post(Context c, String channel, int id, String head, String title, String line, String text, String url) {
         if (!allowed(c)) return;
         channels(c);
-        boolean cls = CLASS.equals(channel);
+        boolean cls = CLASS.equals(channel), account = ACCOUNT.equals(channel);
+        if (account) channel(c, ACCOUNT, R.string.notify_account, R.string.notify_account_desc);
         int color = ContextCompat.getColor(c, R.color.notify_accent);
         Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(url), c, AppActivity.class);
         PendingIntent pi = PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification pub = new NotificationCompat.Builder(c, channel)
             .setSmallIcon(R.drawable.ic_stat_tt)
             .setColor(color)
-            .setContentTitle(c.getString(cls ? R.string.notify_class : R.string.notify_book))
-            .setContentText(c.getString(cls ? R.string.notify_class_public : R.string.notify_book_public))
+            .setContentTitle(c.getString(cls ? R.string.notify_class : account ? R.string.notify_account : R.string.notify_book))
+            .setContentText(c.getString(cls ? R.string.notify_class_public : account ? R.string.notify_account_public : R.string.notify_book_public))
             .build();
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, channel)
             .setSmallIcon(R.drawable.ic_stat_tt)
             .setColor(color)
-            .setContentTitle(title)
+            .setContentTitle(head)
             .setContentIntent(pi)
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(pub)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT);
         if (cls) b.setCategory(NotificationCompat.CATEGORY_REMINDER);
-        if (text != null && !text.isEmpty()) b.setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(text));
+        if (!text.isEmpty()) b.setContentText(line).setStyle(new NotificationCompat.BigTextStyle().setBigContentTitle(title).bigText(text));
         try {
             NotificationManagerCompat.from(c).notify(id, b.build());
         } catch (SecurityException e) {
@@ -242,7 +254,7 @@ final class Notifier {
         long last = p.getLong(KEY_CLASS_LAST, now);
         if (classOn(c) && allowed(c)) {
             for (ClassAlerts.Alert a : ClassAlerts.due(WidgetUpdater.load(c), lead(c), Calendar.getInstance(), last)) {
-                post(c, CLASS, a.id, a.title, a.text, a.url);
+                post(c, CLASS, a.id, a.head, a.title, a.line, a.text, a.url);
             }
         }
         p.edit().putLong(KEY_CLASS_LAST, Math.max(last, now + ClassAlerts.EARLY_MIN * ClassAlerts.MINUTE)).apply();
@@ -256,9 +268,10 @@ final class Notifier {
             rearm(c);
             return;
         }
+        String json = null;
         try {
             if (!bookOn(c) || !allowed(c)) return;
-            String json = fetch(NOTIFY_URL);
+            json = fetch(NOTIFY_URL);
             if (json != null) {
                 List<String> terms = null;
                 String raw = p.getString(KEY_BOOK_TERMS, null);
@@ -269,7 +282,7 @@ final class Notifier {
                 }
                 BookNews.Result r = BookNews.check(json, BookNews.watches(WidgetUpdater.load(c)), p.getString(KEY_BOOK_SEEN, null), terms);
                 if (r != null) {
-                    for (BookNews.Note n : r.notes) post(c, BOOK, n.id, n.title, n.text, n.url);
+                    for (BookNews.Note n : r.notes) post(c, BOOK, n.id, n.title, n.title, n.line, n.text, n.url);
                     p.edit().putString(KEY_BOOK_SEEN, r.seen).putString(KEY_BOOK_TERMS, new JSONArray(r.terms).toString()).apply();
                 }
             }
@@ -279,32 +292,127 @@ final class Notifier {
             p.edit().putLong(KEY_BOOK_LAST, System.currentTimeMillis()).apply();
             rearm(c);
         }
+        if (json != null) checkLimit(c); // 네트워크가 되는 때에만. 다음 알람을 건 뒤라 여기서 오래 걸려 멈춰도 알림이 이어진다
     }
 
-    /** 공개 자료 하나를 받는다(15초, 512 KB 까지). 못 받으면 null */
-    static String fetch(String url) {
-        HttpURLConnection con = null;
+    // ------------------------------------------------------------ 계정 알림(LimitNews, update219)
+
+    private static AtomicFile watchFile(Context c) {
+        return new AtomicFile(new File(c.getNoBackupFilesDir(), WATCH_FILE));
+    }
+
+    /** 맡아 둔 것. 없거나 깨졌으면 null(WATCH_LOCK 안에서) */
+    private static String watched(Context c) {
         try {
-            con = (HttpURLConnection) new URL(url).openConnection();
+            return new String(watchFile(c).readFully(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** null 이면 지운다(WATCH_LOCK 안에서). 적지 못하면 폰 알림만 안 온다: 앱을 켜면 앱이 알린다 */
+    private static void keep(Context c, LimitNews.Watch w) {
+        AtomicFile file = watchFile(c);
+        if (w == null) {
+            file.delete();
+            return;
+        }
+        FileOutputStream out = null;
+        try {
+            out = file.startWrite();
+            out.write(w.json().getBytes(StandardCharsets.UTF_8));
+            file.finishWrite(out);
+        } catch (IOException e) {
+            file.failWrite(out);
+            Log.w(TAG, "account not kept", e);
+        }
+    }
+
+    /** 화면이 로그인한 계정을 맡긴다(NotifyPlugin.limitWatch). 빠진 칸이 있으면(로그아웃) 맡아 둔 것을 지운다 */
+    static void limitWatch(Context c, String uid, String token, String key, String project) {
+        synchronized (WATCH_LOCK) {
+            String old = watched(c);
+            LimitNews.Watch w = LimitNews.Watch.of(uid, token, key, project, LimitNews.Watch.parse(old));
+            if (w == null ? old != null : !w.json().equals(old)) keep(c, w);
+        }
+    }
+
+    /** 앱이 at 에 걸린 제한을 보여 줬다: 폰 알림으로는 알리지 않는다 */
+    static void limitSeen(Context c, long at) {
+        synchronized (WATCH_LOCK) {
+            LimitNews.Watch w = LimitNews.Watch.parse(watched(c));
+            if (w != null && at > w.seen) keep(c, w.saw(at));
+        }
+    }
+
+    /** 폰 알림으로 마지막에 알린 때(ms). 없으면 0 */
+    static long limitTold(Context c) {
+        synchronized (WATCH_LOCK) {
+            LimitNews.Watch w = LimitNews.Watch.parse(watched(c));
+            return w == null ? 0 : w.told;
+        }
+    }
+
+    /** 본인의 이용 제한을 묻고 알린다. 편람을 받아 본 김에 하루 한 번만이라 로그인했고, 편람 알림이 켜져 있고, 알림을 허용한 사람의 것만 묻는다 */
+    private static void checkLimit(Context c) {
+        long now = System.currentTimeMillis();
+        String before;
+        synchronized (WATCH_LOCK) {
+            before = watched(c);
+        }
+        LimitNews.Watch w = LimitNews.Watch.parse(before);
+        if (!LimitNews.due(w, now) || BookNews.quiet(now)) return;
+        LimitNews.Result r = LimitNews.look(w, Notifier::ask, now);
+        if (r == null) return;
+        synchronized (WATCH_LOCK) {
+            if (!before.equals(watched(c))) return; // 묻는 사이에 로그아웃했거나 앱을 열었다
+            keep(c, r.keep);
+        }
+        if (r.note != null) post(c, ACCOUNT, r.note.id, r.note.title, r.note.title, r.note.text, r.note.text, LimitNews.OPEN_URL);
+    }
+
+    // ------------------------------------------------------------ 받기
+
+    /** 공개 자료 하나를 받는다. 못 받으면 null */
+    static String fetch(String url) {
+        try {
+            LimitNews.Reply r = ask(url, null, null);
+            return r.status == 200 ? r.body : null;
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "fetch failed", e);
+            return null;
+        }
+    }
+
+    /** 한 번 묻는다(15초씩, 512 KB 까지). form 이 있으면 보내고, bearer 가 있으면 로그인 증명으로 붙인다. 글은 200 일 때만 읽는다 */
+    private static LimitNews.Reply ask(String url, String bearer, String form) throws IOException {
+        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        try {
             con.setConnectTimeout(15_000);
             con.setReadTimeout(15_000);
             con.setRequestProperty("Accept", "application/json");
-            if (con.getResponseCode() != 200) return null;
+            if (bearer != null) con.setRequestProperty("Authorization", "Bearer " + bearer);
+            if (form != null) {
+                con.setDoOutput(true);
+                con.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                try (OutputStream out = con.getOutputStream()) {
+                    out.write(form.getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            int status = con.getResponseCode();
+            if (status != 200) return new LimitNews.Reply(status, "");
             try (InputStream in = con.getInputStream()) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
                 int n;
                 while ((n = in.read(buf)) > 0) {
                     out.write(buf, 0, n);
-                    if (out.size() > MAX_BYTES) return null;
+                    if (out.size() > MAX_BYTES) throw new IOException("too long");
                 }
-                return new String(out.toByteArray(), StandardCharsets.UTF_8);
+                return new LimitNews.Reply(status, new String(out.toByteArray(), StandardCharsets.UTF_8));
             }
-        } catch (Exception e) {
-            Log.w(TAG, "fetch failed", e);
-            return null;
         } finally {
-            if (con != null) con.disconnect();
+            con.disconnect();
         }
     }
 }

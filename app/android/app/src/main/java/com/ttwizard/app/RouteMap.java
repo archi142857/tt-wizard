@@ -277,7 +277,7 @@ final class RouteMap {
         for (List<Integer> nums : groups) {
             java.util.Collections.sort(nums);
             StringBuilder label = new StringBuilder();
-            for (int n : nums) label.append(label.length() == 0 ? "" : "·").append(n);
+            for (int n : nums) label.append(label.length() == 0 ? "" : ", ").append(n);
             p.labels.add(label.toString());
         }
         if (p.home != null && !pinOf.containsKey(home)) pinOf.put(home, new float[] { p.x(p.home[0]), p.y(p.home[1]) });

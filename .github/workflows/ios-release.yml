@@ -9,12 +9,19 @@
 # 작업을 셋으로 나눈다: 짓는 작업(build, npm 꾸러미를 돌린다)에는 열쇠가 없고, 열쇠를 쓰는 작업(testflight)은 다 지은 묶음을 애플의 xcodebuild 로 내보내기만 한다.
 # 둘 사이에 산출물로 넘기는 앱 묶음은 잠가서 올린다: 공개 저장소의 산출물은 GitHub 에 로그인한 사람이면 누구나 받는데, 애플 약관은 앱을 다른 길로 남이 받게 두지 말라고 한다(법무 12/17).
 # 첫 작업(lock)이 API 키로 자물쇠를 만들고 여는 것은 testflight 만 한다(scripts/ios_lock.sh).
+# 맥은 app.yml 과 같다(기본은 인텔, 돌릴 때 고른다).
 # 빌드 번호(CFBundleVersion)는 이 워크플로의 실행 번호 + 100 이다(안드로이드 release 와 같은 셈, 번호는 따로 간다). 판은 MARKETING_VERSION 그대로.
 
 name: ios-release
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: 앱을 짓고 올릴 맥(한쪽을 못 받으면 다른 쪽으로 새로 돌린다)
+        type: choice
+        options: [macos-26-intel, macos-latest]
+        default: macos-26-intel
 
 permissions:
   contents: read
@@ -59,8 +66,8 @@ jobs:
 
   build:
     needs: lock
-    runs-on: macos-latest
-    timeout-minutes: 60
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -108,7 +115,7 @@ jobs:
 
   testflight:
     needs: build
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     environment: app-store
     timeout-minutes: 60
     steps:

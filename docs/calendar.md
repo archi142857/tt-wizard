@@ -49,16 +49,22 @@
   안드로이드 11 이상은 매니페스트 `<queries>` 의 VIEW text/calendar 로 그 앱들이 보인다(모든 앱을 보는 권한은 쓰지 않는다).
 - **더 보기**: `TTW_APP.shareFile({ text, name, mime: "text/calendar", title })` → 기기 공유 창(앱 캐시에 쓰고 FileProvider 주소로, 권한 없음, `ImagePlugin.shareFile`).
   플러그인에 그 함수가 없는 옛 앱은 `UNSUPPORTED` → 화면은 웹과 같은 길.
-- **아이폰 앱**(update207): `더 보기` 하나다(`ImagePlugin.swift` 의 `shareFile` → `UIActivityViewController`). 앱 안 웹뷰는 내려받기를 하지 않고, 아이폰에는 앱이 물어보지 않고 쓸
-  다운로드 폴더가 없어서 파일로 남기는 것은 공유 시트의 '파일에 저장'이 한다. 애플 캘린더는 공유 시트에 나오지 않는다는 사용자 글이 많아서(메일이나 Safari 로 연 파일은 바로 넣어진다)
-  아이폰에서 캘린더에 넣어지는지 TestFlight 판으로 본다. 안 되면 길을 더한다(캘린더 권한은 쓰지 않는다: 법무 방식은 파일과 공유 창).
+- **아이폰 앱**(update207·215)은 둘이다.
+  - `캘린더`: 앱 안 Safari(`SFSafariViewController`)로 파일 주소를 연다(`ImagePlugin.swift` 의 `openCalendar`). Safari 가 수업을 모은 창을 띄우고, 거기서 `모두 추가`를 한 번 누르면 캘린더 앱에 다 들어간다.
+    주소는 앱이 이 폰 안에서만 여는 작은 서버다(`CalendarPage.swift`, `http://127.0.0.1:…/열쇠/`). 파일이 폰 밖으로 나가지 않고, 인터넷도 권한도 필요 없다. 창을 닫으면 남는 쪽에 `앱으로 돌아가기`와 `창 다시 열기`가 있다.
+    못 열면 공유 시트를 띄운다.
+  - `더 보기`: 공유 시트(`shareFile` → `UIActivityViewController`). 앱 안 웹뷰는 내려받기를 하지 않고, 아이폰에는 앱이 물어보지 않고 쓸 다운로드 폴더가 없어서 파일로 남기는 것은 공유 시트의 '파일에 저장'이 한다.
+  - 이 길을 고른 까닭(12/17, 시뮬레이터 iOS 26.5 에서 길마다 본 것): 공유 시트에는 캘린더가 나오지 않고, 앱 안 미리보기(Quick Look)에는 넣는 단추가 없고, 앱 밖 Safari 로 주소를 열면 구독 캘린더를 더하는 창이 뜬다.
+    캘린더 권한(EventKit)은 쓰지 않는다(법무 방식은 파일과 공유 창).
+  - 웹을 아이폰의 Safari 로 볼 때는 `파일로 저장`을 누르면 같은 창이 뜬다(내려받을 `.ics` 를 Safari 가 바로 연다).
 - 구글 캘린더 안드로이드 앱이 .ics 를 직접 못 가져온다는 안내는 두지 않는다(디자인 122판: 구글 캘린더에 넣는 길은 Tachyon 이 맡는다).
 
 ## 4. 시험
 
 - `tests/test_calendar.py`: 자료 꼴, 웹 내보내기, 2026-2 의 요일마다 수업 수(월 14·화 15·목 14·금 13: 10/5·9/24·9/25·10/9 빠짐), 보강 기간이 안 들어가는지, 해를 넘기는 2026-W(12/25·1/1 빠짐),
   75 옥텟 접기·이스케이프, 장소 글. `icalendar` 가 깔려 있으면 그것으로도 읽어 본다(클라우드에서 icalendar 7.3 + dateutil 로 되풀이를 펼쳐 같은 수를 확인함).
-- `tests/test_app.py`: `TTW_APP.shareFile` 이 글을 UTF-8 base64 로 넘기는지, 옛 플러그인이면 UNSUPPORTED, 플러그인이 받는 mime 이 캘린더 하나인지.
+- `tests/test_app.py`: `TTW_APP.shareFile` 이 글을 UTF-8 base64 로 넘기는지, 옛 플러그인이면 UNSUPPORTED, 플러그인이 받는 mime 이 캘린더 하나인지, 아이폰의 `캘린더`.
+- 아이폰의 폰 안 서버는 `app/ios/App/Tests/CalendarTests.swift` 가, 캘린더 앱에 들어가는 데까지는 시뮬레이터 둘러보기(`docs/app.md`)가 본다.
 
 ## 5. 앱 묶음
 

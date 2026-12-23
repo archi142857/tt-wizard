@@ -286,6 +286,9 @@ def test_native_shim():
     assert c["save"] == ["saveFile", "BEGIN:VCALENDAR", "2026년 2학기 시간표 1.ics", "text/calendar"]
     assert [a["id"] for a in c["apps"]] == ["com.samsung.android.calendar", "a", "b"] and c["apps"][0]["icon"] == "data:image/png;base64,QUJD"
     assert c["open"] == ["com.samsung.android.calendar", "BEGIN:VCALENDAR\r\n나", "2026년 2학기 시간표 1.ics"] and c["failedApps"] == []
+    # 아이폰(update215): 캘린더 하나(앱 안 Safari). 파일을 여는 길이 없는 판에는 두지 않는다
+    assert r["calendarIos"] == {"shown": [{"id": "ios", "app": "캘린더", "icon": ""}], "open": ["openCalendar", "BEGIN:VCALENDAR\r\n다", "a.ics", "text/calendar"],
+                                "shut": "FAILED", "none": ["undefined", "undefined"]}
     assert "MediaStore.Downloads.getContentUri" in java and "Environment.DIRECTORY_DOWNLOADS" in java
     assert 'ret.put("saveFile", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)' in java
     share = (APP / "android" / "app" / "src" / "main" / "java" / "com" / "ttwizard" / "app" / "SharePlugin.java").read_text(encoding="utf-8")
@@ -359,6 +362,10 @@ def test_native_shim():
     assert wm["calls"][6:] == ["maps"] and wm["again"] == [0, 0]
     assert wm["broken"] == [0, ["maps", "done"], [["blob:", 1, "basemap,campus,routes"]]] and wm["old"] == -1 and wm["android"] == "undefined"
     assert wm["listening"] == 2  # 내릴 때(자료)와 돌아올 때(자료와 그림)
+    # 이용 제한의 폰 알림(TTWNotify, update219): 네 값만 넘기고 빈 것은 지우기다. 못 넘겨도 화면에는 오류가 없다
+    li = r["limit"]
+    assert li["calls"] == [["limitWatch", {"uid": "u", "token": "t", "key": "k", "project": "p"}], ["limitWatch", {}], ["limitSeen", {"at": 5}], ["limitTold", {}]]
+    assert li["told"] == 7 and li["failed"] == li["old"] == [None, None, 0] and li["none"] == "undefined"
 
 
 def test_android_app_update():

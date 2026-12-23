@@ -70,7 +70,7 @@ def test_day_map_matches_android(drawn):
             assert x["px"] == near(y["px"]) and [v for s in x["stubs"] for v in s] == near([v for s in y["stubs"] for v in s]), ask
             seen["stubs"] += len(x["stubs"])
             seen["back"] += x["back"]
-        seen["joined"] += sum("·" in s[2] for s in a["spots"])
+        seen["joined"] += sum(", " in s[2] for s in a["spots"])
     assert all(seen.values()), seen  # 견준 날들에 점선, 돌아가는 길, 묶인 핀이 다 들어 있다
 
 

@@ -1,26 +1,34 @@
 # 수강편람 자동 갱신 (SNUTT의 CronJob에 해당).
-# 6시간마다 깨어나서 scripts/sync.py 를 부르고, 실제로 내려받을지는 스크립트가 정책(12h / 부스트 6h)으로 정한다.
+# 예약은 없다: sync-due.yml 이 15분마다(다른 작업이 끝날 때도) 때를 보고 받을 때가 됐으면 이것을 돌린다(규칙은 scripts/sync_due.py, 평소 12시간, 새 학기와 수강신청 때 6시간).
+# 손으로 돌려도 된다(Run workflow). 아직 때가 아니면 첫 화면만 보고 받지 않는다.
 # 켜는 법: 레포 Settings → Actions → "Allow all actions", 그리고 Settings → Actions → General →
-#          Workflow permissions 를 "Read and write" 로. 끄려면 이 파일의 schedule 을 지우거나 워크플로를 Disable.
+#          Workflow permissions 를 "Read and write" 로. 끄려면 sync-due 워크플로를 Disable.
 # 받은 엑셀 원본은 올리지 않는다(.gitignore 의 data/raw). 이 실행 안에서만 읽고, 산출물, 캐시, Releases 에도 두지 않는다(공개 저장소라 남이 받을 수 있다).
-# 주의: GitHub 서버에서 sugang.snu.ac.kr 에 접속한다. 실행당 요청 2~3회라 부담은 작지만, 차단되면 로컬에서 수동 실행으로 전환.
+# 주의: GitHub 서버에서 sugang.snu.ac.kr 에 접속한다. 한 번 받을 때 요청은 네 번(첫 화면 둘, 학기 확인, 엑셀)이라 부담은 작지만, 차단되면 로컬에서 수동 실행으로 전환.
 
 name: sync-coursebook
 
 on:
-  schedule:
-    - cron: "17 */6 * * *"   # UTC 기준 6시간마다 (KST 03:17, 09:17, 15:17, 21:17). 분을 0이 아닌 값으로 두면 혼잡 시간대를 피한다
-  workflow_dispatch: {}      # Actions 탭에서 수동 실행
+  workflow_dispatch: {}
 
 permissions:
   contents: write
+
+# 손으로 돌린 것과 겹치면 앞의 것이 끝난 다음에 돈다(그때는 때가 아니라서 받지 않고 끝난다)
+concurrency:
+  group: sync-coursebook
+  cancel-in-progress: false
 
 jobs:
   sync:
     # ubuntu-latest 가 10/19 부터 Ubuntu 26 으로 바뀐다. 확인하기 전까지 24.04 로 묶어 둔다
     runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.save.outputs.changed }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -28,6 +36,7 @@ jobs:
       - name: Run sync
         run: python scripts/sync.py
       - name: Commit data changes
+        id: save
         run: |
           git config user.name "tt-wizard-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -36,5 +45,20 @@ jobs:
             echo "변경 없음"
           else
             git commit -m "sync: coursebook $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git push
+            git push || { git pull --rebase origin main && git push; }  # 그사이 main 이 바뀌었으면 그 위에 얹는다
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+  web:
+    # 새 자료로 웹을 다시 올린다. 봇이 GITHUB_TOKEN 으로 푸시한 커밋은 pages 를 깨우지 않아서 여기서 돌린다.
+    # 작업을 나눈 까닭: 꾸러미를 깔고 돌리는 앞 작업에 다른 워크플로를 돌릴 권한을 주지 않으려고
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -46,7 +46,7 @@ public final class NotifyCheck {
     private static String alerts(List<ClassAlerts.Alert> list) {
         List<String> out = new ArrayList<>();
         for (ClassAlerts.Alert a : list) {
-            out.add("{\"at\":" + q(when(a.at)) + ",\"depart\":" + q(when(a.depart)) + ",\"title\":" + q(a.title) + ",\"text\":" + q(a.text)
+            out.add("{\"at\":" + q(when(a.at)) + ",\"depart\":" + q(when(a.depart)) + ",\"head\":" + q(a.head) + ",\"title\":" + q(a.title) + ",\"line\":" + q(a.line) + ",\"text\":" + q(a.text)
                 + ",\"url\":" + q(a.url) + "}");
         }
         return "[" + String.join(",", out) + "]";
@@ -55,7 +55,7 @@ public final class NotifyCheck {
     private static String notes(BookNews.Result r) {
         if (r == null) return "null";
         List<String> out = new ArrayList<>();
-        for (BookNews.Note n : r.notes) out.add("{\"title\":" + q(n.title) + ",\"text\":" + q(n.text) + ",\"url\":" + q(n.url) + "}");
+        for (BookNews.Note n : r.notes) out.add("{\"title\":" + q(n.title) + ",\"line\":" + q(n.line) + ",\"text\":" + q(n.text) + ",\"url\":" + q(n.url) + "}");
         List<String> terms = new ArrayList<>();
         for (String t : r.terms) terms.add(q(t));
         return "{\"notes\":[" + String.join(",", out) + "],\"seen\":" + q(r.seen) + ",\"terms\":[" + String.join(",", terms) + "]}";
@@ -201,6 +201,31 @@ public final class NotifyCheck {
         List<WidgetData.Lesson> none0 = new ArrayList<>();
         o.append(",\"unknownWalk\":[").append(q(ClassAlerts.textOf(none0, new WidgetData.Lesson("유전학", "83동 201호", "req", 630, 705, 0, -1, true, 0))))
             .append(",").append(q(ClassAlerts.textOf(none0, new WidgetData.Lesson("유전학", "", "req", 630, 705, 0, -1, true, 0)))).append("]");
+        // 수업 알림의 접힌 제목|펼친 제목|접힌 글|펼친 글(update220, update223): 그날 첫 수업, 앞 수업에서, 지각, 강의실 글이 없음, 걷는 시간을 모름
+        List<WidgetData.Lesson> day0 = new ArrayList<>();
+        day0.add(new WidgetData.Lesson("통계학", "25동 102호", "req", 540, 615, 0, 9, true, 0));
+        day0.add(new WidgetData.Lesson("유전학", "83동 201호", "req", 630, 705, 0, 12, false, 0));
+        day0.add(new WidgetData.Lesson("생화학 1", "301동 105호", "req", 720, 795, 0, 18, false, 3));
+        day0.add(new WidgetData.Lesson("모임", "", "req", 900, 975, 0, 12, false, 0));
+        day0.add(new WidgetData.Lesson("물리학 1", "", "req", 1020, 1095, 0, -1, false, 0));
+        o.append(",\"lines\":[");
+        for (int i = 0; i < day0.size(); i++) {
+            WidgetData.Lesson l = day0.get(i);
+            o.append(i == 0 ? "" : ",").append(q(ClassAlerts.headOf(l) + "|" + ClassAlerts.titleOf(l) + "|" + ClassAlerts.lineOf(l) + "|" + ClassAlerts.textOf(day0, l)));
+        }
+        o.append("]");
+        // 편람 알림의 바뀐 것(update220): 제목|줄들. 그리고 조사
+        String[][] changes = { { "83동 201호", "81동 101호" }, { "302동 1105호", "301동 1105호" }, { "302동 B1105호", "301동 1105호" }, { "월수 10:30~11:45", "화목 11:00~12:15" },
+            { "월수 10:30~11:45 83동 201호", "화목 11:00~12:15 81동 101호" }, { "금 09:00~12:00", "금 13:00~16:00" }, { "강의실 미정", "83동 201호" }, { "83동 201호", "강의실 미정" },
+            { "월수 10:30~11:45", "시간 미정" }, { "83동 201호", "" } };
+        o.append(",\"changed\":[");
+        for (int i = 0; i < changes.length; i++) {
+            o.append(i == 0 ? "" : ",").append(q(BookNews.titleOf("유전학", "강의실", changes[i][1]) + "|" + String.join("|", BookNews.changed(changes[i][0], changes[i][1]))));
+        }
+        o.append("],\"toward\":{");
+        String[] ends = { "12:00", "11:45", "83동 201호", "시간 미정", "71동 강당", "71동 서울", "71동 대강당(지하)", "71동 LAB", "71동 M", "71동 10", "71동 7" };
+        for (int i = 0; i < ends.length; i++) o.append(i == 0 ? "" : ",").append(q(ends[i])).append(":").append(q(BookNews.toward(ends[i])));
+        o.append("}");
         o.append(",\"defaultOn\":[").append(BookNews.onByDefault(at(2026, 11, 14, 23, 59))).append(",").append(BookNews.onByDefault(at(2026, 11, 15, 0, 0))).append("]");
         o.append(",\"quiet\":[").append(BookNews.quiet(at(2026, 11, 20, 21, 59).getTimeInMillis())).append(",")
             .append(BookNews.quiet(at(2026, 11, 20, 22, 0).getTimeInMillis())).append(",").append(BookNews.quiet(at(2026, 11, 21, 7, 59).getTimeInMillis()))

@@ -23,6 +23,11 @@
             android:layout_width="0dp"
             android:layout_weight="1"
             android:text="@string/w_preview_week" />
+
+        <TextView
+            style="@style/TTWWidget.BandText"
+            android:layout_marginStart="8dp"
+            android:text="@string/w_preview_title" />
     </LinearLayout>
 
     <LinearLayout
