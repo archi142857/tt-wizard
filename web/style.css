@@ -673,7 +673,8 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
   display: flex; align-items: center; gap: var(--space-2); max-width: 560px; min-height: 48px; margin: 0 auto; padding: 0 var(--space-1) 0 var(--space-4);
   border-radius: var(--radius-md); background: var(--inverse); color: var(--on-inverse); box-shadow: var(--shadow-md); font-size: 0.875rem; line-height: 1.25rem;
   animation: tt-rise var(--dur-move) var(--ease-standard); }
-.snackbar p { flex: 1; margin: 0; }
+.snackbar p { flex: 1; margin: 0; padding: var(--space-2) 0; text-wrap: balance; } /* 두 줄이면 위아래 8을 띄우고 줄을 고르게 나눈다. 한 줄은 높이 48 그대로(226판. 전에는 두 줄이면 4, 세 줄이거나 글자를 키우면 글이 띠의 끝에 붙었다) */
+.snackbar p:has(+ [hidden]) { padding-right: var(--space-3); } /* 단추가 없으면 오른쪽도 왼쪽처럼 16 */
 .snackbar button { min-height: 48px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--inverse-accent);
   font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
 @keyframes tt-rise { from { opacity: 0; transform: translateY(8px); } }
