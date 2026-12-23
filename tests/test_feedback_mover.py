@@ -211,11 +211,110 @@ def test_inbox_has_no_titles_and_writes_one_doc():
     assert fm.put_inbox(Patch(403), box) is False  # 역할에 만들기와 고치기를 더하기 전
 
 
+PLAY_PAGE = ('<script nonce="a">var x = {"ratingValue": "1.0"};</script><script type="application/ld+json" nonce="b">{"@type": "Organization", "name": "비밀"}</script>'
+             '<script type="application/ld+json" nonce="b">%s</script><div>비밀 리뷰의 글</div>')
+
+
+class Shops:
+    """스토어 둘(update229): Google Play 는 앱 페이지의 JSON-LD, App Store 는 공개 조회의 답. 쓰지 않을 글이 섞여 온다"""
+
+    def __init__(self, play=("4.666666507720947", "12"), apple=(5.0, 3), down=()):
+        self.play, self.apple, self.down, self.asked = play, apple, down, []
+
+    def get(self, url, params=None, timeout=None):
+        import json
+        self.asked.append((url, params))
+        name = "play" if "play.google" in url else "ios"
+        if name in self.down:
+            return Resp(503)
+        if name == "play":
+            app = {"@type": "SoftwareApplication", "url": "https://play.google.com/store/apps/details/TT_Wizard?id=com.ttwizard.app", "description": "비밀 소개"}
+            if self.play:
+                app["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": self.play[0], "ratingCount": self.play[1]}
+            r = Resp()
+            r.text = PLAY_PAGE % json.dumps(app, ensure_ascii=False)
+            return r
+        app = self.apple and {"bundleId": "com.ttwizard.app", "trackId": 6700000000, "averageUserRating": self.apple[0], "userRatingCount": self.apple[1], "sellerName": "비밀"}
+        return Resp(200, {"resultCount": 1, "results": [{"bundleId": "com.other"}, app]} if app else {"resultCount": 0, "results": []})
+
+
+class Doc:
+    """지금 적혀 있는 feedbackInbox/open"""
+
+    def __init__(self, stores=None):
+        self.stores = stores
+
+    def get(self, url, params=None, timeout=None):
+        assert url == fm.INBOX_URL.format(project="tt-wizard")
+        return Resp(200, {"fields": {"open": {"integerValue": "0"}, "stores": {"mapValue": {"fields": self.stores}}}}) if self.stores else Resp(404, {})
+
+
+def test_store_ratings_are_numbers_only():
+    """스토어 평점(update229, 사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'): 평균 별점과 평가 수만. 리뷰의 글과 작성자는 적지 않는다(법무 12/23)"""
+    import json
+    now, web = fm.dt.datetime(2026, 12, 24, 3, 41, tzinfo=fm.dt.timezone.utc), Shops()
+    at = {"timestampValue": "2026-12-24T03:41:00Z"}
+    got = fm.stores(Doc(), web, now=now)
+    assert got == {"at": at, "play": {"mapValue": {"fields": {"stars": {"doubleValue": 4.67}, "count": {"integerValue": "12"}, "at": at}}},
+                   "ios": {"mapValue": {"fields": {"stars": {"doubleValue": 5.0}, "count": {"integerValue": "3"}, "id": {"integerValue": "6700000000"}, "at": at}}}}
+    assert "비밀" not in json.dumps(got, ensure_ascii=False)
+    assert web.asked == [("https://play.google.com/store/apps/details", {"id": "com.ttwizard.app", "hl": "ko", "gl": "KR"}),
+                         ("https://itunes.apple.com/lookup", {"bundleId": "com.ttwizard.app", "country": "kr"})]  # 한 번씩만, robots 가 막지 않는 두 주소만
+    # 평가가 적어 평균이 없는 앱, 아직 열리지 않은 앱
+    few = fm.stores(Doc(), Shops(play=None, apple=None), now=now)
+    assert few["play"]["mapValue"]["fields"] == {"stars": {"nullValue": None}, "count": {"integerValue": "0"}, "at": at}
+    assert few["ios"]["mapValue"]["fields"] == {"stars": {"nullValue": None}, "count": {"integerValue": "0"}, "id": {"integerValue": "0"}, "at": at}
+    # 같은 문서의 stores 칸에 같이 쓴다. 평점이 없으면 칸을 두지 않는다
+    s, box = Patch(), {"open": 0, "more": False, "rows": []}
+    assert fm.put_inbox(s, box, now=now, stars=got) is True and fm.put_inbox(s, box, now=now) is True
+    assert [url for url, _ in s.sent] == [fm.INBOX_URL.format(project="tt-wizard")] * 2
+    assert s.sent[0][1]["fields"]["stores"] == {"mapValue": {"fields": got}} and set(s.sent[1][1]["fields"]) == {"open", "more", "rows", "at"}
+
+
+def test_store_ratings_every_six_hours():
+    """여섯 시간에 한 번만 묻고, 못 받은 스토어는 지난번 값을 사흘까지 둔다. 그 뒤에는 마지막으로 받은 때만 남는다"""
+    t0 = fm.dt.datetime(2026, 12, 24, 0, 41, tzinfo=fm.dt.timezone.utc)
+    old = fm.stores(Doc(), Shops(), now=t0)
+    web = Shops(play=("3.5", "20"))
+    assert fm.stores(Doc(old), web, now=t0 + fm.dt.timedelta(hours=5, minutes=59)) == old and web.asked == []
+    new = fm.stores(Doc(old), web, now=t0 + fm.STORES_EVERY)
+    assert new["play"]["mapValue"]["fields"]["stars"] == {"doubleValue": 3.5} and len(web.asked) == 2
+    # Google Play 가 답을 안 하면 App Store 만 새것이다. 물은 때는 새로 적어서 여섯 시간 뒤에 다시 묻는다
+    half = fm.stores(Doc(old), Shops(apple=(4.0, 9), down={"play"}), now=t0 + fm.dt.timedelta(days=2))
+    assert half["play"] == old["play"] and half["ios"]["mapValue"]["fields"]["count"] == {"integerValue": "9"} and half["at"] == {"timestampValue": "2026-12-26T00:41:00Z"}
+    late = fm.stores(Doc(half), Shops(down={"play", "ios"}), now=t0 + fm.STORES_KEEP)
+    assert late["play"] == {"mapValue": {"fields": {"at": old["at"]}}} and late["ios"] == half["ios"]  # 사흘이 지나면 마지막으로 받은 때만 남는다
+    gone = fm.stores(Doc(late), Shops(down={"play", "ios"}), now=t0 + fm.dt.timedelta(days=9))
+    assert gone["play"] == late["play"] and set(gone["ios"]["mapValue"]["fields"]) == {"at", "id"}  # 그 뒤로도 그대로고, App Store 는 앱 페이지로 갈 번호도 남는다
+    odd = Shops()
+    odd.get = lambda url, params=None, timeout=None: type("R", (Resp,), {"text": "<html>꼴이 바뀜</html>"})(200, {})
+    assert fm.stores(Doc(), odd, now=t0) == {"at": {"timestampValue": "2026-12-24T00:41:00Z"}}  # 꼴이 바뀌면 짐작하지 않는다
+
+
+def test_store_pages_leave_no_trace(tmp_path, monkeypatch, capsys):
+    """법무 12/23 꼭: Google Play 페이지에는 리뷰를 쓴 사람의 이름과 사진이 있다. 숫자 둘만 꺼내고 받은 페이지는 오류가 나도 파일이나 기록에 남기지 않는다. 막히면 그때는 건너뛴다"""
+    monkeypatch.chdir(tmp_path)
+    now = fm.dt.datetime(2026, 12, 24, 0, 41, tzinfo=fm.dt.timezone.utc)
+    page = lambda status, body: type("R", (Resp,), {"text": body})(status, {})  # noqa: E731
+    for r in (page(403, "비밀 이름"), page(429, "비밀 이름"), page(200, "로봇이 아닙니까? 비밀 이름"), page(200, '<script type="application/ld+json">{비밀 이름</script>')):
+        web = Shops()
+        web.get = lambda url, params=None, timeout=None, r=r, asked=web.asked: asked.append(url) or r
+        assert fm.stores(Doc(), web, now=now) == {"at": {"timestampValue": "2026-12-24T00:41:00Z"}} and len(web.asked) == 2  # 다시 묻거나 다른 길로 가지 않는다
+    assert capsys.readouterr() == ("", "") and list(tmp_path.iterdir()) == []
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
+    import re
+    google = "firestore.googleapis.com/v1/"
+    assert sorted(re.findall(r'_URL = "https://([^"]+)"', src)) == ["api.github.com/repos/{repo}/issues", google + "projects/{project}/databases/(default)/documents/feedback",
+                                                                     google + "projects/{project}/databases/(default)/documents/feedbackInbox/open", google + "{name}",
+                                                                     "itunes.apple.com/lookup", "play.google.com/store/apps/details"]  # 부르는 주소는 이 여섯뿐이다
+    assert src.count(".text") == 1 and not any(x in src for x in ("open(", "write_text", "logging", "traceback"))
+
+
 def test_main_keeps_moving_when_inbox_fails(monkeypatch, capsys):
     """목록을 못 적어도 옮기기의 결과는 그대로다. 기록에는 수만"""
     src = (Path(__file__).resolve().parents[1] / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
     body = src[src.index("    if not a.dry_run:  # 목록은 덤이다"):src.index('    return 1 if n["failed"] else 0')]
-    assert "except Exception:" in body and "print(f\"관리자 화면 목록: 열린 의견 {box['open']}개\"" in body and "title" not in body
+    assert "except Exception:" in body and "print(f\"관리자 화면 목록: 열린 의견 {box['open']}개, 스토어 평점 {sum('count' in str(x) for x in stars.values())}곳\" if ok" in body and "title" not in body
 
 
 def test_writes_only_the_inbox_doc():
@@ -225,3 +324,6 @@ def test_writes_only_the_inbox_doc():
     assert sorted(re.findall(r"\b(\w+)\.(patch|post|put)\((\w+)", src)) == [("gh", "post", "ISSUES_URL"), ("session", "patch", "INBOX_URL")]  # GitHub 이슈 만들기와 그 문서 하나
     assert not re.search(r":commit|:batchWrite|:beginTransaction|\.request\(", src)
     assert fm.INBOX_URL.endswith("/documents/feedbackInbox/open") and re.findall(r"\{(\w+)\}", fm.INBOX_URL) == ["project"]
+    # 읽는 곳도 정해져 있다. 스토어에는 GitHub 토큰이 없는 새 연결로 묻는다(update229)
+    assert sorted(set(re.findall(r"\b(\w+)\.get\((\w+_URL)", src))) == [("gh", "ISSUES_URL"), ("session", "DOCS_URL"), ("session", "INBOX_URL"), ("web", "APPLE_URL"), ("web", "PLAY_URL")]
+    assert "stars = stores(session, requests.Session(), project)" in src and re.findall(r"(\w+)\.headers", src) == ["gh"]

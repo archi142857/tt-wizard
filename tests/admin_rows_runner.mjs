@@ -8,6 +8,7 @@ class El {
   constructor(tag) { this.tag = tag; this.attrs = {}; this.kids = []; this.nodeType = 1; }
   set className(v) { this.attrs.class = v; }
   setAttribute(k, v) { this.attrs[k] = String(v); }
+  get style() { return { setProperty: (k, v) => { (this.attrs.style ??= {})[k] = String(v); } }; }
   append(...xs) { for (const x of xs) this.kids.push(typeof x === "string" ? x : x.tree ?? x); }
   get tree() { return [this.tag, this.attrs, ...this.kids]; }
 }
@@ -17,8 +18,14 @@ for (const name of ["insertAdjacentHTML", "setHTML", "setHTMLUnsafe"]) El.protot
 const app = source("app.js"), ui = source("admin.js");
 const make = new Function("document", "svg", `${cut(app, "function h(tag", "\n}\n")}
 ${cut(ui, "const away = ", "\n")}
+${cut(ui, "const comma = ", "\n")}
 ${cut(ui, "const rowLink = ", ";\n")}
-return rowLink;`);
-const rowLink = make({ createElement: (tag) => new El(tag) }, (name) => `(${name})`);
+${cut(ui, "const starRow = ", "}));\n")}
+return { rowLink, starRow };`);
+const { rowLink, starRow } = make({ createElement: (tag) => new El(tag) }, (name) => `(${name})`);
 const { titles } = JSON.parse(process.argv[2]);
-console.log(JSON.stringify(titles.map((t) => rowLink("https://github.com/x/y/issues/1", t, "버그 제보 · #1 · 12월 28일", null).tree)));
+// 스토어 별점 한 줄(update229): 받은 때, 평균이 아직 없거나 안 열린 때, 못 받은 때
+const play = "https://play.google.com/store/apps/details?id=com.ttwizard.app", apple = "https://apps.apple.com/kr/app/id6700000000";
+const stars = [[{ url: play, count: 1204, stars: 4.67 }, { url: apple, count: 3, stars: 5 }], [{ url: play, count: 0, stars: null }, { url: "", count: 0, stars: null }],
+  [{ url: play, count: null, stars: null, late: true }, { url: "", count: null, stars: null, late: false }]].map(([p, i]) => starRow({ play: p, ios: i }).tree);
+console.log(JSON.stringify({ rows: titles.map((t) => rowLink("https://github.com/x/y/issues/1", t, "버그 제보 · #1 · 12월 28일", null).tree), stars }));

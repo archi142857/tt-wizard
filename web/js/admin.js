@@ -124,6 +124,10 @@ button.adm-cell { cursor: pointer; }
 .adm-job.is-bad :is(svg, small) { color: var(--danger); }
 .adm-job.is-run > svg { color: var(--accent-text); }
 .adm-job.is-none > svg { color: var(--muted); }
+/* 의견 카드의 맨 아랫줄: 스토어 둘의 별점(update229, 디자인 225판). 폰에서도 두 칸이고 늘 카드의 바닥에 붙는다. 끝 칸의 아이콘은 위 줄의 아이콘과 같은 세로줄에 */
+.adm-cells.adm-stores { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: auto; }
+.adm-stores > li:last-child > .adm-cell { padding-right: var(--space-4); }
+@container adm-card (max-width: 21.5rem) { .adm-stores svg { display: none; } }   /* 좁은 카드에서는 평가가 1,000개를 넘어도 한 줄에 들게 링크 아이콘을 뺀다 */
 /* 회원 명단: 한 쪽에 카드에 드는 만큼(--n). 고른 줄은 친구 탭에서 고른 줄과 같은 꼴이고 오른쪽 두 카드가 그 사람 것이 된다 */
 .adm-card .searchbox { flex: none; min-height: var(--touch); margin: 0 var(--space-4) var(--space-3); padding-left: var(--space-3); border-radius: var(--radius-sm); }
 .adm-pick { position: relative; display: grid; grid-template-rows: repeat(var(--n, 10), minmax(var(--touch), auto)); margin: 0; padding: 0; list-style: none; }
@@ -242,6 +246,8 @@ button.adm-cell { cursor: pointer; }
   .adm-fill > .adm-pick .adm-row { min-height: 2.5rem; }   /* 줄 수는 48로 세고(쪽 세기.js), 아래 카드에 결과나 오류 줄이 생기면 여기까지 줄어든다(211판) */
   .adm-fill > .is-even { flex: 1; display: grid; grid-template-rows: repeat(var(--k, 3), minmax(min-content, 1fr)); }   /* 카드의 남는 높이를 줄 셋(시험은 넷)이 똑같이 나눈다. 줄이 모자라면 그만큼 아래가 빈다 */
   .is-even :is(.adm-row, .adm-cell) { min-height: 3.125rem; padding-block: 0.125rem; }   /* 창이 낮거나 글이 두 줄이면 여기까지 줄어든다 */
+  .adm-fill > :has(+ .adm-stores) { flex-grow: 2; }   /* 의견 둘에 별점 한 줄: 의견이 하나거나 없어도 별점은 셋째 줄 자리 그대로다 */
+  .is-even > .adm-none { align-self: start; }
   /* 새 탭을 여는 줄(의견, 이슈, 버전)의 제목은 길이를 모른다: 한 줄만 보이고 넘치면 말줄임한다. 누르면 전체가 있다. 창 높이 744부터는 두 줄까지(아래). 신고의 덧붙인 글처럼 여기에만 있는 글은 자르지 않는다 */
   a.adm-row .w > :is(span, small) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
   a.adm-row .w > span { line-height: 1.375rem; }
@@ -1201,10 +1207,18 @@ function putFeedback([use, got]) {
   aside.hidden = false;
   box.classList.add("adm-fill");
   countIn("feedback", got.open ?? rows.length);
+  const stars = got.stores ? starRow(got.stores) : null, n = stars ? 2 : 3; // 카드는 세 줄이다: 별점이 맨 아랫줄을 쓰면 의견은 새것 둘
+  const two = stars && { "--k": "2" }, say = (line) => (stars ? h("div", { class: "is-even", style: two }, none(line)) : none(line)); // 의견이 없어도 별점은 셋째 줄 자리에
   fill("feedback", !board.owner ? none("열린 의견은 주인 계정에만 나와요")
-    : !got.rows ? none("열린 의견은 자동 작업이 목록을 만들면 나와요")
-      : rows.length ? h("ul", { class: "adm-list is-even" }, rows.slice(0, 3).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))) : none("열린 의견이 없어요"));
+    : [!got.rows ? say("열린 의견은 자동 작업이 목록을 만들면 나와요") : !rows.length ? say("열린 의견이 없어요")
+      : h("ul", { class: "adm-list is-even", style: two }, rows.slice(0, n).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))), stars]);
 }
+/** 스토어 별점 한 줄(update229): Google Play 와 App Store 의 평균 별점과 평가 수. 누르면 그 스토어의 앱 페이지가 열린다(아직 안 열린 앱은 누를 곳이 없다). 리뷰의 글은 없다.
+ *  이름(aria-label)이 있어야 'App Store, 공개 전'만 들려도 무슨 칸인지 안다(디자인 12/23) */
+const starRow = (s) => h("ul", { class: "adm-cells is-2 is-even adm-stores", style: { "--k": "1" }, "aria-label": "스토어 별점" }, [["Google Play", s.play], ["App Store", s.ios]].map(([name, x]) => {
+  const say = h("span", { class: "w" }, h("span", {}, name), h("small", {}, x.count === null ? (x.late ? "확인한 지 3일 넘음" : "확인하지 못했어요") : !x.url ? "공개 전" : x.stars === null ? "별점 나오기 전" : `별점 ${x.stars.toFixed(1)}, 평가 ${comma(x.count)}개`));
+  return h("li", {}, x.url ? h("a", { class: "adm-cell", href: x.url, ...away }, say, svg("ext", 16)) : h("div", { class: "adm-cell" }, say));
+}));
 function noFeedback(line) {
   const box = boxOf("feedback");
   box.querySelector(".adm-h > small").hidden = true;
