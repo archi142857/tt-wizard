@@ -1120,6 +1120,16 @@
   </div>
 </dialog>
 
+<!-- 과목 바꾸기, 과목 고르기(221판, 사용자 12/21 '과목 묶음 중에 몇 개의 과목을 선택하는 방식의 요건은 로드맵에서 수정이 안되는 것 같더라?'): 여럿 가운데 몇을 고르는 요건의 과목을 그 묶음의 다른 과목으로 바꾸거나,
+     정해진 목록이 있는 자리를 과목으로 채운다. 로드맵에서 누른 과목의 아래 판 '바꾸기'와 자리의 '과목 고르기'가 연다. 제목과 줄은 app.js openRmSwap 이 넣는다 -->
+<dialog class="sheet" id="rm-swap" aria-labelledby="rmw-title" aria-describedby="rmw-meta">
+  <div class="sheet-head">
+    <div class="h"><h2 class="sheet-title" id="rmw-title"></h2><p class="sheet-meta" id="rmw-meta"></p></div>
+    <button type="button" class="btn-text" data-close>닫기</button>
+  </div>
+  <div class="rm-sem-body"><ul class="rm-tos" id="rmw-list"></ul></div>
+</dialog>
+
 <!-- 공유받은 시간표(웹·앱에서 연 시간표 링크): 그 시간표를 보여 주고 '내 시간표에 넣기'(10/23 사용자: "보여 주고 넣기 버튼"). 앱도 같다(11/4 사용자. 그 전에는 앱은 보여 주지 않고 바로 넣었다).
      이름·과목명·일정 이름은 남이 만든 링크의 글이라 app.js 가 글로만 넣는다(10/23 법무). 격자는 내 시간표와 같은 .wk(누르지 않는 칸).
      사용자가 누르지 않았는데 뜨는 시트라 처음 초점은 제목에 둔다(묻는 팝업과 같다: 닫기 버튼에 초점 테두리가 먼저 보이지 않게) -->
