@@ -9026,8 +9026,8 @@ function gradPager(pg = $("grad-body").querySelector(".gr-pager")) {
   const btns = [...port.querySelectorAll(":scope > [data-pg]")]; // 이전·다음(창에 하나씩, 제자리)
   let at = slides.findIndex((s) => s.dataset.term === gradTermAt), drag = null, dragged = false;
   if (at < 0) at = n - 1;
-  // 넓은 화면의 높이: 창은 보이는 장만큼이다(12/23 사용자 '?? 이건 여백이 왜저래'. 205판은 오른쪽만큼 늘였다). 오른쪽이 더 짧으면 평점 카드가 늘어 아래 끝이 맞고(style.css), 제목 '평점'은
-  // 그 장의 제목만큼(좁거나 글자가 크면 두 줄)이라 두 카드의 위 끝이 맞는다. 점은 창 바로 아래(--gr-h, style.css). 넘기면 dur-move 로 바뀌고, 끄는 동안은 옆 장까지 본다.
+  // 넓은 화면의 높이: 창은 보이는 장만큼이다(12/23 사용자 '?? 이건 여백이 왜저래'. 205판은 오른쪽만큼 늘였다). 오른쪽 카드들은 창이 길든 짧든 제 크기이고(12/23 사용자 '크기 유지하도록 해줘', style.css),
+  // 제목 '평점'은 그 장의 제목만큼(좁거나 글자가 크면 두 줄)이라 두 카드의 위 끝이 맞는다. 점은 창 바로 아래(--gr-h, style.css). 넘기면 dur-move 로 바뀌고, 끄는 동안은 옆 장까지 본다.
   // 장은 창만큼 늘어나 있어서 잴 때만 제 높이로 둔다. 폰은 가장 긴 장 그대로(높이를 주지 않는다)
   const cols = pg.closest(".gr-cols"), title = cols.querySelector(".gr-gpa").firstElementChild;
   const fit = (...js) => {
