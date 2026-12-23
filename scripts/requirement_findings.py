@@ -865,6 +865,14 @@ K_CONDUCT = {
 }
 
 
+# ---------------------------------------------------------------- 경제학부(update231, QA 12/24 '전공필수 다섯이 로드맵에 하나도 없다')
+
+# 조사할 때 내규 원문을 못 봐서 '부분'이던 전공필수 줄. 같은 자료의 학번별 표에 '전필 2010학번부터 15학점 5과목'이 있어(판 쪽지) 확인으로 올린다
+ECON_RULE = _doc("경제학부, 경제학부 졸업신청 및 졸업사정 요령 안내(2026-2 졸업신청 공지 첨부 1)", "https://econ.snu.ac.kr/announcement/notice?bm=a&act=DOWN&bbsidx=11409&fileidx=17616",
+                 "II. 졸업사정요령 — 졸업 최저 이수학점 표·3. 전공학점(학번별 전필, 타학과 전선 인정 학번별), PDF 2쪽", "2026-11-12")
+ECON = {"rows": {"econ-core": {"status": "확인", "note": None, "sources": (ECON_RULE,)}}}
+
+
 FINDINGS: dict[str, dict] = {
     "p-56afea81": ETHICS,
     "p-41637bd4": KOREAN,
@@ -909,6 +917,7 @@ FINDINGS: dict[str, dict] = {
     "p-f76a4a1c": K_THEORY,
     "p-f3e53a1e": K_COMPOSE,
     "p-4ccd7012": K_CONDUCT,
+    "p-26c40934": ECON,
 }
 
 
