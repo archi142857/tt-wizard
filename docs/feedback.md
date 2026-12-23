@@ -105,7 +105,7 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
 
 사용자 12/17 '앱에서 의견 보내면 비공개 저장소 그 feedback레포의 이슈로 쌓이잖아. 거기랑 연결되어야 하는 거 아님?', 12/21 토큰 칸을 보고 '이건 뭐 어쩌라는 거임? 둘 다 자동으로 연동 되어있도록 해줘'.
 관리자 화면(웹, 주인만)의 `의견` 칸이 비공개 저장소의 열린 이슈를 보인다: 수와 새것 셋(종류, 번호, 연 날). 줄을 누르면 GitHub 에서 열린다(주인은 GitHub 에 로그인해 있다).
-화면은 `web/js/admin.js`, 읽는 일은 `web/js/admin-core.js` feedbackOpen 과 `web/js/admin-feedback.js`.
+화면은 `web/js/admin.js`, 읽는 일은 `web/js/admin-core.js` feedbackOpen 과 `web/js/admin-feedback.js`. 스토어 평점(2-3절)이 있으면 새것은 둘이다(카드가 세 줄이다).
 
 - update227 부터 토큰을 넣지 않는다. 의견을 옮기는 작업(`scripts/feedback_mover.py` inbox, put_inbox)이 한 시간마다 열린 이슈의 수와 새것 20개의 번호, 종류, 연 때를
   Firestore `feedbackInbox/open` 하나에 통째로 바꿔 쓴다. 서버 규칙은 주인만 읽게 하고 아무도 쓰지 못하게 한다(서비스 계정은 규칙을 거치지 않는다).
@@ -116,6 +116,18 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
 - 시험: `tests/test_feedback_mover.py`(목록에 제목과 글이 없는지, 쓰는 꼴), `tests/test_account.py` test_admin_feedback, `tests/rules_test.mjs`(주인만 읽기, 쓰기 막음),
   `tests/admin_rows_runner.mjs`(줄 글자에 든 HTML 이 글자로만 나오는지). 실제 저장소의 이슈는 세션이 열지 않는다.
 
-### 2-3. 그 밖
+### 2-3. 스토어 평점 (update229)
+
+사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'. 같은 카드의 맨 아랫줄에 Google Play 와 App Store 의 평균 별점과 평가 수가 보이고, 누르면 그 스토어의 앱 페이지가 열린다.
+
+- 의견을 옮기는 작업(`scripts/feedback_mover.py` stores)이 여섯 시간에 한 번 받아 `feedbackInbox/open` 의 `stores` 칸에 적는다. 쓰는 문서는 그대로 하나고, 역할에 더할 권한도 없다(2-2절의 권한과 규칙 게시가 되면 같이 보인다).
+- 받는 곳: Google Play 는 앱 페이지에 검색 엔진이 읽으라고 둔 표시(JSON-LD 의 `aggregateRating`), App Store 는 Apple 의 공개 조회(`itunes.apple.com/lookup`, 한국)다. 둘 다 로그인이 없고 robots 가 막지 않는다
+  (2026-12-23 확인. Google Play 의 `getreviews` 와 iTunes 의 `rss` 는 막혀 있어 부르지 않는다). 여기에는 GitHub 토큰을 보내지 않는다.
+- 리뷰의 제목, 글, 작성자, 날짜는 받지도 적지도 않는다. 별점과 수에는 누구인지 알 수 있는 것이 없어 처리방침을 고치지 않는다(법무 12/23). 글까지 보이려면 처리방침 그다음 판이 시행된 뒤여야 한다.
+- 평가가 적으면 Google Play 가 평균을 내지 않아 `별점 나오기 전`, 아직 안 열린 앱은 `공개 전` 이다. 못 받은 스토어는 지난번 값을 사흘까지 두고 그 뒤에는 `확인한 지 3일 넘음`,
+  한 번도 못 받았으면 `확인하지 못했어요` 를 보인다(글은 라이팅 12/23).
+- 시험: `tests/test_feedback_mover.py`(적는 것이 수뿐인지, 여섯 시간과 사흘, 읽고 쓰는 주소), `tests/test_account.py` test_admin_feedback, `tests/admin_rows_runner.mjs`(한 줄의 꼴).
+
+### 2-4. 그 밖
 
 - 11/1 에 이 길을 접은 까닭(무료 학생 앱이면 1이 가볍다)은 사용자가 12/3 에 바꿨다. 10/31 에 본 Cloudflare Worker 길은 쓰지 않는다(새 위탁처와 토큰이 늘어서).

@@ -1,6 +1,6 @@
 // TT Wizard 관리자 화면이 보이는 공개 정보(웹만, update204): GitHub 의 자동 작업과 공개 이슈, 웹이 이미 내보내는 자료 파일. 화면은 admin.js, 서버 일은 admin-core.js.
 // 스토어 앱 묶음에는 넣지 않는다(scripts/build_app.py). 로그인도 토큰도 쓰지 않고 누구나 볼 수 있는 것만 읽는다. 회원, 신고, 의견은 여기서 다루지 않는다.
-// GitHub 는 한 인터넷 주소에서 한 시간에 60번까지만 답한다: 열 때 서너 번 묻고, 같은 것은 2분 동안 다시 묻지 않는다(새로고침을 이어 눌러도).
+// GitHub 는 한 인터넷 주소에서 한 시간에 60번까지만 답한다: 열 때 네댓 번 묻고, 같은 것은 2분 동안 다시 묻지 않는다(새로고침을 이어 눌러도).
 //
 //   runs()      → { jobs: [{ file, name, state: 'ok'|'bad'|'run'|'none', at, url }], old: 편람 갱신이 하루 넘게 멈췄나, web, main: { title, at, url } | null }
 //                 web 은 마지막으로 나간 웹 배포, main 은 아직 안 나간 커밋(다 나갔으면 null). main 가지의 것만 본다(출시용 앱 빌드는 태그에서 돌아 가지를 보지 않는다)
@@ -17,7 +17,7 @@ export const REPO = "archi142857/tt-wizard";
 export const PAGE = `https://github.com/${REPO}`;
 const API = `https://api.github.com/repos/${REPO}`;
 const KEEP = 120000, WAIT = 15000, DAY = 86400000, ROWS = 3;
-const SYNC = "sync.yml", WEB = "pages.yml", RELEASE = "release.yml";
+const SYNC = "sync.yml", WEB = "pages.yml", RELEASE = "release.yml", IOS = "ios-release.yml";
 const JOBS = [[SYNC, "편람 갱신"], [WEB, "웹 배포"], ["cleanup-signups.yml", "가입 정리"], ["firebase.yml", "규칙 시험"], ["app.yml", "앱 빌드 확인"], [RELEASE, "출시용 앱 빌드"]];
 const TERM = { 1: "1학기", S: "여름학기", 2: "2학기", W: "겨울학기" };
 
@@ -55,17 +55,20 @@ export const blank = () => JOBS.map(unknown);
 
 export async function runs(now = Date.now()) {
   const page = listOf(await ask("/actions/runs?per_page=100")), lists = {};
-  await Promise.all(JOBS.map(async ([file]) => {
+  await Promise.all([...JOBS.map(([file]) => file), IOS].map(async (file) => {
     const here = page.filter((r) => fileOf(r) === file && (file === RELEASE || r.head_branch === "main"));
     lists[file] = here.some(look) ? here : [...here, ...await earlier(file)];
   }));
   const jobs = blank().map((j) => {
-    const r = lists[j.file].find(look);
+    const r = j.file === RELEASE ? last([lists[RELEASE].find(look), lists[IOS].find(look)]) : lists[j.file].find(look);
     return r ? { ...j, ...look(r), url: runPage(r) } : j;
   });
   const { web, main } = liveOf(lists[WEB]);
   return { jobs, old: stopped(lists[SYNC], now), web: await named(web), main: await named(main) };
 }
+
+/** 출시용 앱 빌드는 안드로이드(release)와 아이폰(ios-release)이 따로 돈다. 칸은 하나라 실패한 것, 도는 것, 나중에 끝난 것의 차례로 하나를 보인다 */
+const last = (two) => two.filter(Boolean).map((r) => [["bad", "run", "ok"].indexOf(look(r).state), -Date.parse(look(r).at), r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2])[0];
 
 async function earlier(file) {
   if (before.has(file)) return before.get(file);

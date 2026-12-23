@@ -342,7 +342,7 @@ def test_admin_feedback():
     assert 'import { rowsOf } from "./admin-feedback.js";' in core and 'F.doc(db, "feedbackInbox", "open")' in core and not re.search(r"\b(?:hold|rekey|drop)\(", core)
     assert "board.owner ? core.feedbackOpen() : {}" in ui  # 주인만(서버 규칙도 주인만 읽게 한다)
     # 줄: 첫 줄은 종류(모르면 '의견'), 둘째 줄은 번호와 연 날. 남이 적은 글이 HTML 로 들어가는 길은 관리자 화면 어디에도 없다
-    assert 'rows.slice(0, 3).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))' in ui
+    assert 'rows.slice(0, n).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))' in ui
     for name in ("admin.js", "admin-core.js", "admin-status.js", "admin-feedback.js", "dev.js"):
         assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|DOMParser|document\.write|setHTML|srcdoc", (ROOT / "web" / "js" / name).read_text(encoding="utf-8")), name
     if shutil.which("node") is None:
@@ -351,20 +351,37 @@ def test_admin_feedback():
 const ts = (s) => ({ toDate: () => new Date(s) });
 const full = rowsOf({ open: 5, more: true, at: ts("2026-12-21T14:00:00Z"), rows: [{ n: 17, kind: "bug", at: ts("2026-12-20T03:00:00Z"), title: "x" },
   { n: 15, kind: "other", at: "2026-12-19T03:00:00Z" }, { n: "3", kind: "bug" }, null, { n: 0 }] });
-console.log(JSON.stringify({ full, odd: rowsOf({ rows: "x", open: -1 }), page: PAGE }));"""
+const stores = (play, ios) => rowsOf({ rows: [], stores: { at: ts("2026-12-24T03:41:00Z"), play, ios } }).stores;
+console.log(JSON.stringify({ full, odd: rowsOf({ rows: "x", open: -1 }), page: PAGE, stores: [stores({ stars: 4.67, count: 12, text: "x" }, { stars: 5, count: 3, id: 6700000000 }),
+  stores({ stars: null, count: 0 }, { stars: null, count: 0, id: 0 }), stores(), stores({ stars: "4", count: 3 }, { stars: 9, count: "2", id: "1" }),
+  stores({ at: ts("2026-12-20T03:41:00Z") }, { at: ts("2026-12-20T03:41:00Z"), id: 6700000000 })] }));"""
     run = subprocess.run(["node", "--input-type=module", "-e", script.replace("URL", (ROOT / "web" / "js" / "admin-feedback.js").as_uri())],
                          capture_output=True, text=True, encoding="utf-8", check=True)
     r = json.loads(run.stdout)
     page = "https://github.com/archi142857/tt-wizard-feedback/issues"
     assert r["full"] == {"rows": [{"number": 17, "kind": "bug", "at": "2026-12-20T03:00:00.000Z", "url": f"{page}/17"},
-                                  {"number": 15, "kind": "", "at": "2026-12-19T03:00:00Z", "url": f"{page}/15"}], "open": 5, "more": True, "at": "2026-12-21T14:00:00.000Z"}
-    assert r["odd"] == {"rows": [], "open": 0, "more": False, "at": ""} and r["page"] == page  # 꼴이 다른 줄은 버리고, 제목이 와도 옮기지 않는다
+                                  {"number": 15, "kind": "", "at": "2026-12-19T03:00:00Z", "url": f"{page}/15"}], "open": 5, "more": True, "at": "2026-12-21T14:00:00.000Z", "stores": None}
+    assert r["odd"] == {"rows": [], "open": 0, "more": False, "at": "", "stores": None} and r["page"] == page  # 꼴이 다른 줄은 버리고, 제목이 와도 옮기지 않는다
+    # 스토어 평점(update229): 별점과 수만. 못 받았으면 count 가 비고, 아직 안 열린 앱은 주소가 없다. 주소는 번호로만 만든다
+    play, apple = "https://play.google.com/store/apps/details?id=com.ttwizard.app", "https://apps.apple.com/kr/app/id6700000000"
+    assert r["stores"] == [{"play": {"url": play, "count": 12, "stars": 4.67}, "ios": {"url": apple, "count": 3, "stars": 5}},
+                           {"play": {"url": play, "count": 0, "stars": None}, "ios": {"url": "", "count": 0, "stars": None}},
+                           {"play": {"url": play, "count": None, "stars": None, "late": False}, "ios": {"url": "", "count": None, "stars": None, "late": False}},
+                           {"play": {"url": play, "count": 3, "stars": None}, "ios": {"url": "", "count": None, "stars": None, "late": False}},
+                           {"play": {"url": play, "count": None, "stars": None, "late": True}, "ios": {"url": apple, "count": None, "stars": None, "late": True}}]  # 전에 받은 적이 있다
     html = '<img src=x onerror=alert(1)> 검색이 안 돼요'
     # 꺾쇠가 든 제목도, 주소뿐인 제목도 줄의 글자 하나가 된다(태그나 링크가 생기지 않는다)
     titles = [html, "https://example.com/?a=1&b=<b>", "</span><script>alert(1)</script>"]
     rows = json.loads(subprocess.run(["node", str(ROOT / "tests" / "admin_rows_runner.mjs"), json.dumps({"titles": titles})], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     link = {"class": "adm-row", "href": "https://github.com/x/y/issues/1", "target": "_blank", "rel": "noopener"}
-    assert rows == [["li", {}, ["a", link, ["span", {"class": "w"}, ["span", {}, t], ["small", {}, "버그 제보 · #1 · 12월 28일"]], "(ext)"]] for t in titles]
+    assert rows["rows"] == [["li", {}, ["a", link, ["span", {"class": "w"}, ["span", {}, t], ["small", {}, "버그 제보 · #1 · 12월 28일"]], "(ext)"]] for t in titles]
+    # 스토어 별점 한 줄: 받은 때, 평균이 아직 없거나 안 열린 때, 못 받은 때. 주소가 없는 칸은 누를 수 없고, 무슨 칸인지는 목록의 이름이 말한다(디자인 12/23)
+    assert all(row[:2] == ["ul", {"class": "adm-cells is-2 is-even adm-stores", "style": {"--k": "1"}, "aria-label": "스토어 별점"}] and [li[:2] for li in row[2:]] == [["li", {}]] * 2 for row in rows["stars"])
+    seen = [[(c[0], c[1].get("href"), c[2][2][2], c[2][3][2]) for _, _, c in row[2:]] for row in rows["stars"]]
+    assert seen == [[("a", play, "Google Play", "별점 4.7, 평가 1,204개"), ("a", apple, "App Store", "별점 5.0, 평가 3개")],
+                    [("a", play, "Google Play", "별점 나오기 전"), ("div", None, "App Store", "공개 전")],
+                    [("a", play, "Google Play", "확인한 지 3일 넘음"), ("div", None, "App Store", "확인하지 못했어요")]]  # 글은 라이팅 12/23
+    assert "got.stores ? starRow(got.stores) : null, n = stars ? 2 : 3;" in ui  # 카드는 세 줄: 별점이 한 줄을 쓰면 의견은 새것 둘
 
 
 def test_admin_status():
@@ -373,8 +390,7 @@ def test_admin_status():
         pytest.skip("node 없음")
     js = (ROOT / "web" / "js" / "admin-status.js").read_text(encoding="utf-8")
     flows = {p.name for p in (ROOT / ".github" / "workflows").glob("*.yml")}
-    later = {"ios-release.yml",  # 아이폰 앱 올리기: 아직 돌린 적이 없어 '결과 모름'만 보인다. 처음 돌린 뒤 화면에 넣고 여기서 뺀다
-             "sync-due.yml",  # 편람을 받을 때인지만 본다. 이것이 멈추면 화면에는 '편람 갱신한 지 하루 넘음'이 뜬다
+    later = {"sync-due.yml",  # 편람을 받을 때인지만 본다. 이것이 멈추면 화면에는 '편람 갱신한 지 하루 넘음'이 뜬다
              "ios-tour.yml"}  # 아이폰 앱을 시뮬레이터에서 둘러보기: 작업 브랜치에서만 저절로 돌고, 무엇이 맞는지는 그림을 보고 정해서 화면에 두지 않는다
     assert set(re.findall(r'"([\w-]+\.yml)"', js)) == flows - later  # 자동 작업이 늘거나 이름이 바뀌면 화면도 고친다
     assert not re.search(r"[Aa]uthorization|token\b", js)
@@ -382,10 +398,13 @@ def test_admin_status():
     r = json.loads(run.stdout)
     u = r["usual"]
     assert [x[:4] for x in u["jobs"]] == [["sync.yml", "편람 갱신", "ok", "20:10"], ["pages.yml", "웹 배포", "run", "20:40"], ["cleanup-signups.yml", "가입 정리", "ok", "04:00"],
-                                          ["firebase.yml", "규칙 시험", "ok", "12월 27일 22:14"], ["app.yml", "앱 빌드 확인", "bad", "12월 27일 22:15"], ["release.yml", "출시용 앱 빌드", "ok", "12월 16일 18:02"]]
+                                          ["firebase.yml", "규칙 시험", "ok", "12월 27일 22:14"], ["app.yml", "앱 빌드 확인", "bad", "12월 27일 22:15"], ["release.yml", "출시용 앱 빌드", "ok", "12월 24일 01:10"]]  # 안드로이드(12/16)와 아이폰(12/24) 가운데 나중 것
     assert all(re.fullmatch(r"/actions/runs/\d+", x[4]) for x in u["jobs"])
     assert u["old"] is False and u["web"] == ["로드맵을 넓은 화면에 맞춤", "19:32"] and u["main"] == ["관리자 화면을 대시보드로 바꿈", "20:39"]
-    assert r["usualCalls"] == ["/actions/runs?per_page=100", "/actions/workflows/release.yml/runs?per_page=5"] and r["again"] == 2 and r["headers"] is True
+    assert r["usualCalls"] == ["/actions/runs?per_page=100", "/actions/workflows/release.yml/runs?per_page=5", "/actions/workflows/ios-release.yml/runs?per_page=5&branch=main"]
+    assert r["again"] == 3 and r["headers"] is True
+    # 출시용 앱 빌드 한 칸: 둘 가운데 실패한 것, 도는 것, 나중 것. 하나를 못 받으면 받은 것만
+    assert r["stores"] == {"둘 다 성공": ["ok", 2], "아이폰 실패": ["bad", 2], "안드로이드 실패": ["bad", 1], "도는 중": ["run", 1], "아이폰만": ["ok", 2], "안드로이드만": ["ok", 1], "없음": ["none", None]}
     assert r["atToday"] == ["20:10", "12월 27일 22:15", "12월 27일", "", ""]
     m = r["merge"]
     assert m["old"] is True and m["web"] == ["서버 읽기를 줄임", "19:00"] and m["main"] is None and m["jobs"][5][2:] == ["none", "", "/actions/workflows/release.yml"]

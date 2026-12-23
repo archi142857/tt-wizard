@@ -15,6 +15,7 @@ GitHub 예약 작업은 늦거나 빠져서(6시간마다 예약한 편람 갱�
 추가 데이터베이스는 요금제를 올려야 함). 이 스크립트는 feedback 컬렉션만 읽고 지운다. 가입 정리 계정(ttw-signup-cleanup)과는 따로다.
 update227: 관리자 화면의 열린 의견 목록(feedbackInbox/open 하나. 수, 번호, 종류, 연 때)을 쓰려면 역할에 datastore.entities.create, update 를 더한다.
 처리방침이 이 계정의 권한을 '목록 조회, 읽기, 삭제'로 적고 있어 법무가 본 뒤에 더한다. 더하기 전에는 목록만 못 적고(기록에 한 줄) 옮기기는 그대로 된다.
+update229: 같은 문서의 stores 칸에 Google Play 와 App Store 의 평균 별점과 평가 수를 적는다(리뷰의 글과 작성자는 받지 않는다). 권한은 더 들지 않는다.
 
 한 번만 할 설정(사용자, 또는 사용자가 하나씩 허락하면 백엔드가 크롬으로. 가입 정리 scripts/cleanup_signups.py 의 설정과 같이 하면 된다):
   1. GitHub 에 비공개 저장소 하나(이름 tt-wizard-feedback). 라벨 bug, enhancement, documentation 을 둔다(새 저장소에는 기본으로 있다).
@@ -35,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import os
 import re
 import sys
@@ -58,6 +60,16 @@ LABEL_KIND = {label: kind for kind, (_, _, label) in KINDS.items()}  # 이름표
 # 제목과 글은 적지 않는다(법무 12/17 '제목은 어디에도 저장하지 않는다'). 서버 규칙은 주인만 읽게 한다(firebase/firestore.rules feedbackInbox)
 INBOX_URL = "https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents/feedbackInbox/open"
 INBOX_ROWS = 20  # 넘기는 줄 수(새것부터). 화면은 셋을 보인다
+# 스토어 평점(update229, 사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'): 평균 별점과 평가 수만. 리뷰의 제목, 글, 작성자는 받지도 적지도 않는다(법무 12/23: 누구인지 알 수 있는 것이
+# 없어 처리방침을 고치지 않아도 된다). Google Play 는 앱 페이지에 검색 엔진이 읽으라고 둔 표시(JSON-LD 의 aggregateRating), App Store 는 Apple 의 공개 조회(iTunes lookup)에서 받는다.
+# 둘 다 로그인이 없고 robots 가 막지 않는 주소다(12/23. Play 의 getreviews, iTunes 의 rss 와 나라가 앞에 오는 /kr/lookup 은 막혀 있어 부르지 않는다). GitHub 토큰은 보내지 않는다.
+# 법무 12/23 꼭: 조회에 우리 앱이 없으면 빈칸으로 두고 App Store 웹 페이지에서 대신 읽지 않는다. Play 페이지에는 리뷰를 쓴 사람의 이름과 사진이 있어서 숫자 둘만 꺼내고,
+# 받은 페이지는 오류가 났을 때도 파일이나 기록에 남기지 않는다. 막히면(403, 429, 로봇인지 묻는 화면) 그때는 건너뛴다. 관리자 화면에만 보인다
+APP_ID = "com.ttwizard.app"
+PLAY_URL = "https://play.google.com/store/apps/details"
+APPLE_URL = "https://itunes.apple.com/lookup"
+STORES_EVERY = dt.timedelta(hours=6)  # 이만큼 지나야 스토어에 다시 묻는다. 그 사이에는 문서에 있던 값을 그대로 둔다
+STORES_KEEP = dt.timedelta(days=3)  # 못 받는 동안 지난번 값을 두는 때. 지나면 별점과 수를 뺀다(화면은 '확인한 지 3일 넘음')
 
 
 def _value(field: dict | None) -> str:
@@ -197,13 +209,65 @@ def inbox(gh, repo: str) -> dict:
     return {"open": len(items), "more": len(got) >= 100, "rows": rows}
 
 
-def put_inbox(session, box: dict, project: str = PROJECT, now: dt.datetime | None = None) -> bool:
-    """feedbackInbox/open 을 통째로 바꿔 쓴다. 서비스 계정 역할에 만들기와 고치기(datastore.entities.create, update)가 없으면 False"""
+def _stamp(now: dt.datetime) -> dict:
+    return {"timestampValue": now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+def _rating(stars, count) -> dict:
+    """평균 별점과 평가 수(Firestore 의 꼴). 평가가 적어 스토어가 평균을 아직 안 내면 stars 는 빈 값"""
+    n, s = max(0, int(count or 0)), float(stars or 0)
+    return {"stars": {"doubleValue": round(s, 2)} if n and 1 <= s <= 5 else {"nullValue": None}, "count": {"integerValue": str(n)}}
+
+
+def play_rating(web) -> dict:
+    r = web.get(PLAY_URL, params={"id": APP_ID, "hl": "ko", "gl": "KR"}, timeout=20)
+    r.raise_for_status()
+    for raw in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', r.text, re.S):
+        app = json.loads(raw)
+        if app.get("@type") == "SoftwareApplication" and APP_ID in str(app.get("url")):
+            got = app.get("aggregateRating") or {}
+            return _rating(got.get("ratingValue"), got.get("ratingCount"))
+    raise ValueError("앱 페이지의 꼴이 바뀜")
+
+
+def apple_rating(web) -> dict:
+    """한국 App Store 의 값. id 는 앱 페이지의 번호고, 아직 열리지 않은 앱이면 0"""
+    r = web.get(APPLE_URL, params={"bundleId": APP_ID, "country": "kr"}, timeout=20)
+    r.raise_for_status()
+    app = next((x for x in r.json()["results"] if x.get("bundleId") == APP_ID), {})
+    return {**_rating(app.get("averageUserRating"), app.get("userRatingCount")), "id": {"integerValue": str(int(app.get("trackId") or 0))}}
+
+
+def stores(session, web, project: str = PROJECT, now: dt.datetime | None = None) -> dict:
+    """문서의 stores 칸에 쓸 값(Firestore 의 꼴 그대로). STORES_EVERY 가 안 지났으면 문서에 있던 값, 지났으면 새로 묻는다. 못 받은 스토어는 지난번 값을 STORES_KEEP 까지 두고,
+    지나면 마지막으로 받은 때와 앱 페이지의 번호만 남긴다. web 은 GitHub 토큰이 없는 연결"""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    r = session.get(INBOX_URL.format(project=project), timeout=30)
+    old = r.json().get("fields", {}).get("stores", {}).get("mapValue", {}).get("fields", {}) if r.status_code == 200 else {}
+    fresh = lambda fields, limit: bool(_value(fields.get("at"))) and _age(_value(fields.get("at")), now) < limit  # noqa: E731
+    if fresh(old, STORES_EVERY):
+        return old
+    at = _stamp(now)
+    out = {"at": at}
+    for key, ask in (("play", play_rating), ("ios", apple_rating)):
+        try:
+            out[key] = {"mapValue": {"fields": {**ask(web), "at": at}}}
+        except Exception:  # noqa: BLE001  스토어가 답을 안 해도 의견 목록은 적는다
+            last = old.get(key, {}).get("mapValue", {}).get("fields", {})
+            if last:
+                out[key] = {"mapValue": {"fields": last if fresh(last, STORES_KEEP) else {k: v for k, v in last.items() if k in ("at", "id")}}}
+    return out
+
+
+def put_inbox(session, box: dict, project: str = PROJECT, now: dt.datetime | None = None, stars: dict | None = None) -> bool:
+    """feedbackInbox/open 을 통째로 바꿔 쓴다. stars 는 stores() 의 값. 서비스 계정 역할에 만들기와 고치기(datastore.entities.create, update)가 없으면 False"""
     now = now or dt.datetime.now(dt.timezone.utc)
     when = lambda s: {"timestampValue": s} if s else {"nullValue": None}  # noqa: E731
     rows = [{"mapValue": {"fields": {"n": {"integerValue": str(x["n"])}, "kind": {"stringValue": x["kind"]}, "at": when(x["at"])}}} for x in box["rows"]]
     body = {"fields": {"open": {"integerValue": str(box["open"])}, "more": {"booleanValue": bool(box["more"])},
-                       "rows": {"arrayValue": {"values": rows}}, "at": when(now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))}}
+                       "rows": {"arrayValue": {"values": rows}}, "at": _stamp(now)}}
+    if stars:
+        body["fields"]["stores"] = {"mapValue": {"fields": stars}}
     return session.patch(INBOX_URL.format(project=project), json=body, timeout=30).status_code == 200
 
 
@@ -228,11 +292,13 @@ def main(argv: list[str] | None = None) -> int:
           + (" (셈만)" if a.dry_run else ""))
     if not a.dry_run:  # 목록은 덤이다: 못 적어도 옮기기와 지우기의 결과(초록, 빨강)는 그대로 둔다. 기록에는 수만
         try:
-            box = inbox(gh, repo)
-            ok = put_inbox(session, box, os.environ.get("FIREBASE_PROJECT", PROJECT))
+            box, project = inbox(gh, repo), os.environ.get("FIREBASE_PROJECT", PROJECT)
+            stars = stores(session, requests.Session(), project)  # 스토어에는 GitHub 토큰이 없는 새 연결로
+            ok = put_inbox(session, box, project, stars=stars)
         except Exception:  # noqa: BLE001
-            box, ok = None, False
-        print(f"관리자 화면 목록: 열린 의견 {box['open']}개" if ok else "관리자 화면 목록을 못 적음(서비스 계정 역할에 datastore.entities.create, update 가 있는지)")
+            box, stars, ok = None, {}, False
+        print(f"관리자 화면 목록: 열린 의견 {box['open']}개, 스토어 평점 {sum('count' in str(x) for x in stars.values())}곳" if ok
+              else "관리자 화면 목록을 못 적음(서비스 계정 역할에 datastore.entities.create, update 가 있는지)")
     return 1 if n["failed"] else 0
 
 
