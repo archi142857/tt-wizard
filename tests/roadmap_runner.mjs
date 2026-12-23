@@ -254,8 +254,8 @@ out.u175.foreign = {
   two: briefF(planF(fl(2, 1), LLF)), // A(전공)와 X1
   eng: briefF(planF(fl(2, 1, "영어"), { terms: { "2026-1": { A: "001:중국어" }, "2026-2": { X1: "001" } } })), // 영어만: A 는 중국어라 안 되고 전공 과목이 없다
   free: briefF(planF(fl(3, 0), { terms: {} })), // 외국어 분반이 있는 과목이 없으면 일반선택 자리 셋을 그 줄의 자리로
-  none: briefF(planF(fl(2, 1), null)), // 강의 언어 자료가 없으면 지금처럼 과목이 아닌 요건
-  majorMiss: briefF(planF(fl(2, 1), { terms: {} })), // 전공 과목으로 채울 수 없으면 그 한 과목은 남겨 두고(일반선택 자리 하나만) 과목이 아닌 요건에도
+  none: briefF(planF(fl(2, 1), null)), // 강의 언어 자료가 없으면 지금처럼 따로 확인할 요건
+  majorMiss: briefF(planF(fl(2, 1), { terms: {} })), // 전공 과목으로 채울 수 없으면 그 한 과목은 남겨 두고(일반선택 자리 하나만) 따로 확인할 요건에도
   base: plan().terms.map((t) => t.credits),
 };
 // 레포 자료: 동물생명공학전공 25학번(사례 4)의 외국어진행강좌 줄(3과목, 전공 1과목)은 evaluateProgram 이 남은 값(foreignLeft)을 주고, 로드맵이 강의 언어로 채운다

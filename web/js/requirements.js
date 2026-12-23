@@ -1872,7 +1872,7 @@ function planOnce(picks, opts) {
       const unsure = r0.state === "check" ? unsureRow(r0, d) : null, r = unsure || r0;
       if (r.state === "check") { notes.push({ ...why, reason: r.reason || null }); continue; }
       if (r.state !== "remaining") continue;
-      // 외국어 진행 강좌(update175): 넣을 과목 가운데 외국어로 진행하는 분반이 있는 과목으로 채운다(5). 강의 언어 자료가 없으면 지금처럼 과목이 아닌 요건
+      // 외국어 진행 강좌(update175): 넣을 과목 가운데 외국어로 진행하는 분반이 있는 과목으로 채운다(5). 강의 언어 자료가 없으면 지금처럼 따로 확인할 요건
       if (d.foreign && typeof d.foreign === "object" && r.foreignLeft) {
         foreignRows.push({ ...why, ...r.foreignLeft, pick: picks.find((p) => p.program === program) || null });
         continue;
@@ -2624,7 +2624,7 @@ function planOnce(picks, opts) {
   // 전공 조건(major_count)부터: ① 넣은 과목 가운데 그 과정 전공 ② 모자라면 그 과정 전공 과목을 새로 넣는다(전공 자리나 일반선택 자리를 바꾸고, 없으면 학기 상한 안에서 더함,
   // kind 'foreign'). 그다음 남은 수: ③ 넣은 과목 아무거나 ④ 고를 목록이 있는 교양 자리를 그 목록의 외국어 분반 과목으로(kind 'choice') ⑤ 일반선택 자리를 이 줄의 자리로
   // 표시(slot.foreign 'any' | '영어', name 은 줄 이름). 과목은 그 분반만으로 시간표가 나와야 하고, tags 에 '외국어 진행'(영어만 세는 줄은 '영어 진행'),
-  // foreign: { secs: 분반 번호, lang }. 다 못 채우면 foreignLeft 와 notes(지금처럼 과목이 아닌 요건)
+  // foreign: { secs: 분반 번호, lang }. 다 못 채우면 foreignLeft 와 notes(지금처럼 따로 확인할 요건)
   const foreignLeft = [];
   if (foreignRows.length && !LL) for (const f of foreignRows) notes.push({ program: f.program, row: f.row, name: f.name, reason: null });
   if (foreignRows.length && LL) {

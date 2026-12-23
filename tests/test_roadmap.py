@@ -257,12 +257,12 @@ def test_u175_foreign_taught_courses(out):
     """외국어 진행 강좌(사용자 12/3 '이건 수강하는 과목 중에 외국어 강좌가 있으면 채워지는 건데 왜 확인을 못하냐. 이것도 되게 해줘'): 강의 언어로 넣은 과목의 외국어 분반을 고른다"""
     f = out["u175"]["foreign"]
     assert f["two"]["marked"] == [["2027-1", "A", ["외국어 진행"], ["001"], "required"], ["2027-2", "X1", ["외국어 진행"], ["001"], "elective"]]  # 전공 조건 먼저, 그다음 아무 과목
-    assert f["two"]["foreignLeft"] == [] and not f["two"]["noted"] and f["two"]["credits"] == f["base"]  # 다 채우면 과목이 아닌 요건에서 빠지고, 학점은 그대로
+    assert f["two"]["foreignLeft"] == [] and not f["two"]["noted"] and f["two"]["credits"] == f["base"]  # 다 채우면 따로 확인할 요건에서 빠지고, 학점은 그대로
     assert f["eng"]["marked"] == [["2027-2", "X1", ["영어 진행"], ["001"], "elective"]]  # 영어만 세는 줄: 중국어 분반(A)은 안 세고, 전공 전선 X1 이 전공 조건까지
     assert f["eng"]["slots"] == [["2028-1", "외국어 진행 강좌", "영어", 1, 3]]  # 남은 하나는 일반선택 자리를 그 줄의 자리로
     assert f["free"]["slots"] == [["2028-1", "외국어 진행 강좌", "any", 3, 9]] and f["free"]["foreignLeft"] == []
     assert f["none"]["noted"] and f["none"]["marked"] == [] and f["none"]["slots"] == []  # 강의 언어 자료가 없으면 지금처럼
-    mm = f["majorMiss"]  # 전공 과목으로 채울 수 없으면 그 하나는 남겨 두고(ok 아님) 과목이 아닌 요건에도
+    mm = f["majorMiss"]  # 전공 과목으로 채울 수 없으면 그 하나는 남겨 두고(ok 아님) 따로 확인할 요건에도
     assert mm["slots"] == [["2028-1", "외국어 진행 강좌", "any", 1, 3]] and mm["noted"]
     assert mm["foreignLeft"] == [{"program": "p", "row": "fl", "name": "외국어 진행 강좌", "left": 1, "unit": "과목", "majorLeft": 1, "majorUnit": "과목"}]
     r = out["u175"]["realForeign"]  # 레포 자료: 25학번 동물생명공학전공(3과목, 전공 1과목)
