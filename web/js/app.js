@@ -7688,22 +7688,24 @@ function settleAdd(full) {
   if (reduceMotion.matches || !addSheet.animate) return;
   addSheet.animate([from, { height: `${addSheet.getBoundingClientRect().height}px`, transform: "translateY(0)" }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
 }
-/** 화상 키보드: 시트 안 검색창에 초점이 있고 키보드가 떠 있으면 시트가 키보드 위의 보이는 높이를 다 쓴다(결과가 보이게. 그동안 시간표는 가린다). 내려가면 연 높이로.
- *  키보드는 updateTyping 과 같게 판단한다(보이는 높이가 120px 넘게 줄었다). 브라우저는 visual viewport 만 줄고(iOS 는 그 안에서 화면을 밀어 올리기도 한다)
+/** 화상 키보드: 시트 안 검색창에 초점이 있고 키보드가 떠 있으면 시트(과목 추가, 긴 과목 바꾸기 227판)가 키보드 위의 보이는 높이를 다 쓴다(결과가 보이게. 과목 추가는 그동안 시간표를
+ *  가린다). 내려가면 연 높이로. 키보드는 updateTyping 과 같게 판단한다(보이는 높이가 120px 넘게 줄었다). 브라우저는 visual viewport 만 줄고(iOS 는 그 안에서 화면을 밀어 올리기도 한다)
  *  앱 껍데기는 창이 준다: 어느 쪽이든 보이는 자리(offsetTop, height)에 맞춘다 */
-function fitAddSheet() {
-  if (!addSheet.open) return;
+function fitKbSheets() {
   const a = document.activeElement;
-  const kb = !!vv && coarsePointer.matches && addSheet.contains(a) && typingField(a) && fullH - viewH() > 120;
-  if (kb) {
-    // 앱에서는 창이 줄 때 보이는 높이가 키보드만큼 한 번 더 줄었다가 돌아온다(914 → 242 → 578). 그대로 따르면 시트가 잠깐 짧아져 뒤의 시간표가 비친다(QA 12/17): 창이 줄었으면 창에 맞춘다
-    const own = fullH - window.innerHeight > 120;
-    addSheet.style.setProperty("--kb-top", `${own ? 0 : Math.round(vv.offsetTop)}px`);
-    addSheet.style.setProperty("--kb-h", `${own ? window.innerHeight : Math.round(vv.height)}px`);
+  for (const d of [addSheet, $("rm-swap")]) {
+    if (!d.open) continue;
+    const kb = !!vv && coarsePointer.matches && d.contains(a) && typingField(a) && fullH - viewH() > 120;
+    if (kb) {
+      // 앱에서는 창이 줄 때 보이는 높이가 키보드만큼 한 번 더 줄었다가 돌아온다(914 → 242 → 578). 그대로 따르면 시트가 잠깐 짧아져 뒤의 시간표가 비친다(QA 12/17): 창이 줄었으면 창에 맞춘다
+      const own = fullH - window.innerHeight > 120;
+      d.style.setProperty("--kb-top", `${own ? 0 : Math.round(vv.offsetTop)}px`);
+      d.style.setProperty("--kb-h", `${own ? window.innerHeight : Math.round(vv.height)}px`);
+    }
+    d.classList.toggle("is-kb", kb);
+    // 키보드가 떠 있는 동안(시간표를 가렸다) 넣은 것은 내려간 뒤 그 자리로(iOS 는 행을 눌러도 검색창에서 초점이 떠나지 않아 키보드가 그대로다)
+    if (d === addSheet && !kb && addReveal) { const r = addReveal; addReveal = null; requestAnimationFrame(() => revealAdded(r.key, r.removed)); }
   }
-  addSheet.classList.toggle("is-kb", kb);
-  // 키보드가 떠 있는 동안(시간표를 가렸다) 넣은 것은 내려간 뒤 그 자리로(iOS 는 행을 눌러도 검색창에서 초점이 떠나지 않아 키보드가 그대로다)
-  if (!kb && addReveal) { const r = addReveal; addReveal = null; requestAnimationFrame(() => revealAdded(r.key, r.removed)); }
 }
 /**
  * 폰 시트에서 분반을 넣거나 바꿨다(겹쳐서 다른 항목을 뺀 때도): 그 칸이 시트에 가려 있으면(위로 지나가 있어도) 시트 위로 보이는 시간표를 그 시각으로 스크롤한다
@@ -7734,7 +7736,7 @@ function revealAdded(key, removed) {
 /**
  * 검색 결과를 방향키로(10/23 사용자: "검색하고 나서 방향키로 안 움직여짐"): 검색창에서 ↓ 는 첫 행, 행에서 ↓·↑ 는 다음·앞 행(첫 행에서 ↑ 는 검색창), Home·End 는 처음·끝 행,
  * Esc 는 검색창. 행에서 글자나 지우기를 누르면 검색창으로 가서 이어 친다. 넓은 화면은 행이 이어 붙으므로 끝 가까이 가면 더 그려진다(feedList).
- * 행은 그 행의 버튼(sel)이다(탐색은 담기, 과목 추가는 추가)
+ * 행은 그 행의 버튼(sel)이다(탐색은 담기, 과목 추가는 추가, 과목 바꾸기는 줄 전체). 검색창이 숨어 있으면(짧은 과목 바꾸기 목록) 아무것도 하지 않는다: Esc 는 시트를 닫아야 한다
  */
 function listKeys(input, box, sel) {
   const rows = () => [...box.querySelectorAll(sel)].filter((el) => el.getClientRects().length);
@@ -7747,7 +7749,7 @@ function listKeys(input, box, sel) {
   });
   box.addEventListener("keydown", (e) => {
     const cur = e.target.closest && e.target.closest(sel);
-    if (!cur || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!cur || e.altKey || e.ctrlKey || e.metaKey || !input.getClientRects().length) return;
     const all = rows(), i = all.indexOf(cur);
     let next;
     if (e.key === "ArrowDown") next = all[i + 1];
@@ -9655,11 +9657,13 @@ function rmSlotRow(s) {
     h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, name), h("span", { class: "rm-m" }, h("span", {}, sub))),
     h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(s.credits)));
 }
-/** 넣지 못한 과목 줄: 점, 이름, 학점과 아래 줄 까닭(엔진 reasonText. 겹친 과목을 하나로 못 집으면 '다른 과목과 시간이 겹쳐요') */
+const RM_CHECK = "확인 필요"; // 자료가 모자라거나 서로 다른 요건 줄의 과목에 엔진이 다는 태그(update231)
+/** 넣지 못한 과목 줄: 점, 이름, 학점과 아래 줄 까닭(엔진 reasonText. 겹친 과목을 하나로 못 집으면 '다른 과목과 시간이 겹쳐요'). 확인 필요인 과목은 까닭 뒤에 그 태그만 단다(227판) */
 function rmOutRow(x) {
+  const check = x.check ? RM_CHECK : "";
   return h("li", {}, h("span", { class: "dot", "aria-hidden": "true", style: { background: clsColor(x.cls) } }),
-    h("span", { class: "sr-only" }, [x.name, fmtCredit(x.credits), x.reasonText].filter(Boolean).join(", ")),
-    h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, x.name), h("span", { class: "rm-m" }, h("span", { class: "rm-why" }, x.reasonText))),
+    h("span", { class: "sr-only" }, [x.name, fmtCredit(x.credits), x.reasonText, check].filter(Boolean).join(", ")),
+    h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, x.name), h("span", { class: "rm-m" }, h("span", { class: "rm-why" }, x.reasonText), check ? h("span", { class: "tag" }, check) : null)),
     h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(x.credits)));
 }
 /** 넣지 못한 자리 [종류, 이름, 학점]: 종류마다 하나(이름은 풀이의 말 '일반선택 자리', 학점 합). 엔진 slotsLeft 는 종류마다 학점({ ge, major, free }, update172).
@@ -9770,7 +9774,7 @@ function rmMapOf(plan) {
   const warns = rmWarns(plan);
   for (const t of plan.terms) {
     const c = cell(t.term);
-    for (const x of t.courses) c.items.push({ cls: x.cls || "", name: x.name, credits: x.credits, label: x.label || "", tags: x.tags || [], alts: x.alts, key: same(x.code), warn: warns.get(same(x.code)) || null,
+    for (const x of t.courses) c.items.push({ cls: x.cls || "", code: x.code, name: x.name, credits: x.credits, label: x.label || "", tags: x.tags || [], alts: x.alts, key: same(x.code), warn: warns.get(same(x.code)) || null,
       after: [...new Set((x.after || []).map((a) => same(a)))], must: new Set((x.must || []).map((a) => same(a))) });
     // 요건이 달라도 이름이 같은 자리(교양 둘)는 한 칸으로: 똑같은 칸이 둘로 보인다
     for (const s of rmSlotGroups(t.slots, (x) => `${x.kind}|${rmSlotName(x)}`)) c.items.push({ ring: RM_RING[s.kind] || "etc", name: rmSlotName(s), credits: s.credits, count: rmCount(s.count), label: rmSlotSub(s), alts: s.alts, rq: rowOf(s) });
@@ -10142,7 +10146,7 @@ function paintRmInfo(x) {
   const act = (cls, data, name) => h("button", { type: "button", class: `btn-text ${cls}`, [data]: "1", "aria-label": `${x.name} ${name}` }, name);
   const acts = [alts && !x.ring ? act("rm-sw", "data-rmsw", "바꾸기") : null, ways ? act("rm-mv", "data-rmmv", "옮기기") : null].filter(Boolean);
   const rq = x.ring && x.rq ? h("button", { type: "button", class: "btn-secondary", "data-rmrq": x.rq }, "요건 보기") : null;
-  info.replaceChildren(h("div", { class: "rm-what" }, h("h3", { id: "rm-info-t", tabindex: "-1" }, x.name), h("p", { class: "m" }, [x.when, fmtCredit(x.credits), x.taken ? "수강한 과목" : x.label, ...rmTags(x), was ? "옮긴 과목" : ""].filter(Boolean).join(" · ")),
+  info.replaceChildren(h("div", { class: "rm-what" }, h("h3", { id: "rm-info-t", tabindex: "-1" }, x.name), h("p", { class: "m" }, dotted([x.when, fmtCredit(x.credits), x.taken ? "수강한 과목" : x.label, ...rmTags(x), was ? "옮긴 과목" : ""].filter(Boolean))),
     (x.warn || []).map((w) => h("p", { class: "m is-warn" }, rmBarText(w)))),
     ...(acts.length ? [h("div", { class: "rm-acts" }, acts)] : []), // replaceChildren 은 null 을 글자로 적는다
     h("button", { type: "button", class: "icon-btn", "aria-label": "닫기", "data-rmclose": "1" }, icon(I.x, 24)),
@@ -10414,7 +10418,7 @@ $("rm-move").addEventListener("click", (e) => {
 
 // ---- 과목 바꾸기와 고르기(디자인 221~222판, 사용자 12/21 '졸업 요건 중에 과목 묶음 중에 몇 개의 과목을 선택하는 방식의 요건은 로드맵에서 수정이 안되는 것 같더라? 이거도 어떻게 잘 해줘봐').
 // 여럿 가운데 몇을 고르는 요건에서 로드맵이 고른 과목을 그 묶음의 다른 과목으로 바꾸고, 정해진 목록이 있는 교양 자리는 목록의 과목으로 채운다. 바꿀 과목은 엔진이 준다(alts: { program, row, group, list },
-// 엔진이 고르는 차례). 다 들어야 하는 요건의 과목(영어는 같은 단계에 여럿이면 있다), 전공 학점을 채우려고 넣은 과목, 수강한 과목, 교양 영역 자리와 일반선택 자리에는 없다.
+// 엔진이 고르는 차례). 전공 학점을 채우려고 넣은 과목에도 있다(update231). 다 들어야 하는 요건의 과목(영어는 같은 단계에 여럿이면 있다), 수강한 과목, 교양 영역 자리와 일반선택 자리에는 없다.
 // 새 과목은 엔진이 넣은 학기로 가고 바꾼 뒤에도 옮기거나 다시 바꿀 수 있다.
 // 바꿨다는 표시는 판에 두지 않는다(222판, 사용자 12/22 '바뀐 과목이라는 표시가 굳이 붙어야 할까'). 이 기기에만 둔다
 /** 이 과목이나 자리에 대신 넣을 수 있는 과목들. 없으면 null */
@@ -10428,21 +10432,68 @@ function rmAltsMeta({ program, row, group }) {
   const c = g.min_count == null && g.min_credits == null && (lone || told) ? d : g, n = ((c === g || lone) && (g.courses || []).length) || Infinity; // 목록 대신 번호 앞자리로 세는 분야(영어)는 몇 과목 가운데인지 모른다
   return [rmOwned(program, name), group && !told ? group : "", n < Infinity && c.min_count && c.min_count < n ? `${n}과목 중 ${c.min_count}과목` : rqCond(n, c.min_count, c.min_credits)].filter(Boolean).join(" · ");
 }
-/** 과목 바꾸기 시트(#rm-swap). 지금 과목이 맨 위에 체크이고(누르면 닫기만), 그 아래가 바꿀 과목이다. 바꾼 뒤에 열면 원래 과목에 '원래 과목'. 자리에서 열면 '과목 고르기'이고 체크가 없다 */
+/** 바꿀 과목의 줄에 적을 학과 이름(227판, 목록의 차례대로. 적지 않으면 ""): 전공 줄의 목록에 그 과정의 학과 과목과 다른 학과 과목이 섞여 있을 때 다른 학과 과목에만 적는다.
+ *  교직 줄(전공 학점이 아닌 줄, credit: "general")에는 적지 않는다: 사범대 학과들이 나눠 열어서 같은 과목의 학과가 학기마다 다르다.
+ *  이름은 수강편람의 것이다. 학기마다 다르면 제 학과가 연 학기가 먼저, 그다음이 정규 학기다. 편람에 없는 과목은 모른다 */
+function rmAltDepts({ program, row }, list) {
+  const p = gradNow.picks.find((q) => q.program.id === program), own = (p && p.program.depts) || [], d = rmDef(program, row), of = new Map();
+  if (own.length && d && d.type !== "ge" && d.credit !== "general") for (const term of Object.values(rmBasisTerms()).reverse()) for (const c of rmBook.get(term) || []) if (!own.includes(of.get(c.id))) of.set(c.id, c.dept);
+  const depts = list.map((c) => of.get(c.code) || ""), mixed = depts.some((t) => own.includes(t));
+  return depts.map((t) => (mixed && !own.includes(t) ? t : ""));
+}
+const RM_FIND = 13; // 지금 과목까지 이만큼이면 검색칸을 둔다(227판. 12줄까지는 폰에서 거의 한 화면이다)
+const rmwQ = $("rmw-q");
+/** 과목 바꾸기 시트(#rm-swap). 지금 과목이 맨 위에 체크이고(누르면 닫기만), 그 아래가 바꿀 과목이다. 바꾼 뒤에 열면 원래 과목에 '원래 과목'. 자리에서 열면 '과목 고르기'이고 체크가 없다.
+ *  태그 '확인 필요'는 적지 않는다(227판): 같은 요건 줄의 과목은 모두 확인 필요인데 엔진은 지금 과목에만 주어서, 적으면 바꾸면 없어질 것처럼 읽힌다.
+ *  줄이 많으면 맨 위에 검색칸이 있다. 이름과 줄에 적은 학과를 과목 검색과 같은 법으로 찾고, 차례도 그 결과의 차례다(검색어가 없으면 엔진의 차례) */
 function openRmSwap(x, opener) {
   const a = rmAlts(x), { same } = gradNow, from = x.ring ? null : rmStore().swaps[x.key] || null; // 이 과목이 대신한 원래 과목
   if (!a) return;
-  const row = (c, i) => {
-    const m = [fmtCredit(c.credits), ...rmTagsAll(c), from && i >= 0 && same(c.code) === from ? "원래 과목" : ""].filter(Boolean);
+  const d = $("rm-swap"), list = x.ring ? a.list : [x, ...a.list], depts = rmAltDepts(a, list), find = list.length >= RM_FIND;
+  const rows = list.map((c, k) => {
+    const i = x.ring ? k : k - 1, m = [depts[k], fmtCredit(c.credits), ...rmTagsAll(c).filter((t) => t !== RM_CHECK), from && i >= 0 && same(c.code) === from ? "원래 과목" : ""].filter(Boolean); // i: 엔진 목록의 번호, 지금 과목은 -1
     return h("li", {}, h("button", { type: "button", class: "rm-to", "data-rmc": String(i), "aria-current": i < 0 ? "true" : null, "aria-label": [c.name, ...m].join(", ") },
       h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, c.name), m.length ? h("span", { class: "rm-m" }, m.join(" · ")) : null), i < 0 ? icon(I.check, 20) : null));
-  };
+  });
+  const index = find ? indexSearch(list.map((c, k) => ({ id: c.code, name: c.name, dept: depts[k], credit: c.credits, cls: "", program: "", sections: [], li: rows[k] }))) : null;
   $("rmw-title").textContent = x.ring ? "과목 고르기" : "과목 바꾸기";
   $("rmw-meta").textContent = x.ring ? `${x.name} · ${x.label}` : rmAltsMeta(a);
-  $("rmw-list").replaceChildren(...(x.ring ? [] : [row(x, -1)]), ...a.list.map(row));
-  $("rm-swap").rmItem = x;
-  openSheet($("rm-swap"), opener);
+  $("rmw-box").hidden = !find;
+  d.rmItem = x;
+  d.rmFind = (raw) => (index && raw.trim() ? searchCourses(index, raw).hits.map((hit) => hit.c.li) : rows);
+  rmwQ.value = "";
+  renderRmSwap();
+  openSheet(d, opener);
+  if (find && finePointer.matches) rmwQ.focus({ preventScroll: true }); // 과목 추가처럼 마우스 기기만. 터치 기기는 화상 키보드를 바로 올리지 않는다
 }
+/** 검색어에 맞는 줄을 보이고, 치기를 멈추면 수를 읽는다. 없으면 '고를 수 있는 과목 중에 없어요'(라이팅 12/24: 로드맵에 이미 있는 과목은 이 목록에 없다) */
+function renderRmSwap() {
+  const raw = rmwQ.value, rows = $("rm-swap").rmFind(raw);
+  $("rmw-clear").hidden = !raw;
+  $("rmw-list").replaceChildren(...rows);
+  $("rmw-empty").hidden = rows.length > 0;
+  clearTimeout(countTimer);
+  if (raw.trim()) countTimer = setTimeout(() => announce(rows.length ? `결과 ${rows.length}개` : "고를 수 있는 과목 중에 없음"), 500);
+}
+// 글쇠와 키보드는 과목 추가의 검색창과 같다: Enter 는 첫 줄로(폰은 키보드만 내린다), 방향키와 Esc 는 listKeys, 키보드가 떠 있어도 줄과 지우기는 한 번에 눌린다
+rmwQ.addEventListener("input", renderRmSwap);
+rmwQ.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+  e.preventDefault();
+  const first = finePointer.matches && $("rmw-list").querySelector(".rm-to");
+  if (first) first.focus(); else rmwQ.blur();
+});
+$("rmw-clear").addEventListener("click", () => { rmwQ.value = ""; renderRmSwap(); rmwQ.focus(); });
+for (const el of [$("rmw-list"), $("rmw-clear")]) {
+  el.addEventListener("mousedown", (e) => { if (document.activeElement === rmwQ && e.target.closest("button")) e.preventDefault(); });
+}
+listKeys(rmwQ, $("rmw-list"), ".rm-to");
+$("rm-swap").addEventListener("close", () => {
+  if ($("rm-swap").open) return;
+  $("rm-swap").classList.remove("is-kb");
+  clearTimeout(countTimer);
+  rmwQ.value = "";
+});
 $("rm-swap").addEventListener("click", (e) => {
   const d = $("rm-swap"), b = e.target.closest("[data-rmc]"), x = d.rmItem;
   if (!b || d.closing) return;
@@ -14971,12 +15022,12 @@ function updateTyping() {
   const typing = coarsePointer.matches && (typingField(document.activeElement) ? up || now < typingGrace : up && body.contains("is-typing") && now < typingLeave);
   body.toggle("is-typing", typing);
   if (typing && performance.now() < seeUntil) seeSoon();
-  fitAddSheet(); // 폰의 과목 추가 시트는 키보드 위의 보이는 높이를 다 쓴다
+  fitKbSheets(); // 검색창이 있는 시트는 키보드 위의 보이는 높이를 다 쓴다
 }
 document.addEventListener("focusin", (e) => { if (typingField(e.target)) { paintBackdrop(); typingGrace = performance.now() + 800; updateTyping(); setTimeout(updateTyping, 850); } });
 document.addEventListener("focusout", (e) => { if (typingField(e.target)) { typingGrace = 0; typingLeave = performance.now() + 500; updateTyping(); setTimeout(updateTyping, 550); } });
 (vv || window).addEventListener("resize", updateTyping);
-if (vv) vv.addEventListener("scroll", fitAddSheet); // iOS 는 키보드가 뜨면 보이는 자리를 밀어 올린다(시트를 그 자리에 맞춘다)
+if (vv) vv.addEventListener("scroll", fitKbSheets); // iOS 는 키보드가 뜨면 보이는 자리를 밀어 올린다(시트를 그 자리에 맞춘다)
 const onRotate = () => { fullH = 0; updateTyping(); };
 if (window.screen.orientation) window.screen.orientation.addEventListener("change", onRotate); // screen 은 이 파일에서 지금 화면 이름이라 window.screen
 else window.addEventListener("orientationchange", onRotate);

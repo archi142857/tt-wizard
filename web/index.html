@@ -1121,13 +1121,24 @@
 </dialog>
 
 <!-- 과목 바꾸기, 과목 고르기(221판, 사용자 12/21 '과목 묶음 중에 몇 개의 과목을 선택하는 방식의 요건은 로드맵에서 수정이 안되는 것 같더라?'): 여럿 가운데 몇을 고르는 요건의 과목을 그 묶음의 다른 과목으로 바꾸거나,
-     정해진 목록이 있는 자리를 과목으로 채운다. 로드맵에서 누른 과목의 아래 판 '바꾸기'와 자리의 '과목 고르기'가 연다. 제목과 줄은 app.js openRmSwap 이 넣는다 -->
+     정해진 목록이 있는 자리를 과목으로 채운다. 로드맵에서 누른 과목의 아래 판 '바꾸기'와 자리의 '과목 고르기'가 연다. 제목과 줄은 app.js openRmSwap 이 넣는다.
+     검색칸은 13줄부터(227판): 전공 학점을 채운 과목은 바꿀 과목이 마흔 개가 넘기도 한다 -->
 <dialog class="sheet" id="rm-swap" aria-labelledby="rmw-title" aria-describedby="rmw-meta">
   <div class="sheet-head">
     <div class="h"><h2 class="sheet-title" id="rmw-title"></h2><p class="sheet-meta" id="rmw-meta"></p></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
-  <div class="rm-sem-body"><ul class="rm-tos" id="rmw-list"></ul></div>
+  <div class="rm-sem-body">
+    <div class="searchbox" id="rmw-box" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input id="rmw-q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="과목명" aria-label="과목 검색">
+      <button type="button" class="icon-btn" id="rmw-clear" aria-label="지우기" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <ul class="rm-tos" id="rmw-list"></ul>
+    <p class="empty" id="rmw-empty" hidden>고를 수 있는 과목 중에 없어요</p>
+  </div>
+  <div class="sr-only" role="status" data-live="status"></div>
+  <div class="sr-only" role="alert" data-live="alert"></div>
 </dialog>
 
 <!-- 공유받은 시간표(웹·앱에서 연 시간표 링크): 그 시간표를 보여 주고 '내 시간표에 넣기'(10/23 사용자: "보여 주고 넣기 버튼"). 앱도 같다(11/4 사용자. 그 전에는 앱은 보여 주지 않고 바로 넣었다).
