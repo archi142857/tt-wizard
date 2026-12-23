@@ -9331,13 +9331,20 @@ function gradTakenView(g) {
 // 넓은 화면에서는 나란히), 있을 때만 못 채울 때의 띠와 옮긴 과목, 가로 판(아래 rmMapView), 넣지 못한 과목, 과목이 아닌 요건, 추정 고지. 열리는 학기와 권장 학년은 offers.json(258KB, 로드맵을 열 때만 받는다),
 // 시간 겹침은 학기마다 목록에서 가장 늦은 같은 학기 편람(2027-1 이면 2026-1, 여름학기와 겨울학기도)으로 엔진이 본다. 고른 것과 옮기거나 바꾼 과목은 이 기기에만 둔다(ttw.roadmap. 계정의 졸업 요건
 // 자료 맞추기에도 넣지 않는다, 백엔드 12/2). 백엔드 update175(12/3): 졸업 목표는 재학연한까지, 계절학기 장, 외국어 진행 강좌 채우기. 목표까지 졸업 못 할 때 알림은 디자인 판 뒤
-const ROADMAP = "roadmap", RM_CAPS = range(12, 21);
-/** 고른 졸업 목표(정규 학기 'YYYY-1'·'YYYY-2', 고르기 전에는 null), 학기당 최대 학점(12~21, 처음 18), 옮긴 과목 { 과목 열쇠: 학기 },
- *  바꾼 과목 { 새 과목 열쇠: 그 과목이 대신한 원래 과목 열쇠. 정해진 목록이 있는 자리에서 고른 과목이면 null }(221판) */
+const ROADMAP = "roadmap";
+/** 고른 졸업 목표(to, 정규 학기 'YYYY-1'·'YYYY-2')와 학기당 최대 학점(max. 둘 다 고르기 전에는 null), 옮긴 과목 { 과목 열쇠: 학기 },
+ *  바꾼 과목 { 새 과목 열쇠: 그 과목이 대신한 원래 과목 열쇠. 정해진 목록이 있는 자리에서 고른 과목이면 null }(221판).
+ *  12/24 까지는 최대 학점을 cap 에 두었고 고르지 않아도 18을 적었다: 거기 있는 18은 고르지 않은 것으로 본다 */
 function rmStore() {
   const v = store.get(ROADMAP, null), ok = gradObj(v), some = (x, fine) => (ok && gradObj(x) ? Object.fromEntries(Object.entries(x).filter(([, y]) => fine(y))) : {});
-  return { to: ok && typeof v.to === "string" && /^\d{4}-[12]$/.test(v.to) ? v.to : null, cap: ok && RM_CAPS.includes(v.cap) ? v.cap : 18,
+  return { to: ok && typeof v.to === "string" && /^\d{4}-[12]$/.test(v.to) ? v.to : null, max: (ok && (v.max ?? (v.cap === 18 ? null : v.cap))) || null,
     moves: some(v?.moves, (t) => /^\d{4}-[12SW]$/.test(t)), swaps: some(v?.swaps, (k) => k === null || (typeof k === "string" && k !== "")) };
+}
+/** 학기당 최대 학점: 12학점부터 21학점까지 고르고, 학기 상한이 그보다 높은 과정은 그 상한까지(의예과 23, 수의학과 25, 의학과 26). 고르기 전에는 그 과정의 학기 상한(대부분 18)이다.
+ *  의학과를 18로 두면 전공필수가 다 들어가지 않는다(백엔드 12/24) */
+function rmCaps() {
+  const { base } = termLimit(), { max } = rmStore(), list = range(12, Math.max(21, base));
+  return { list, cap: list.includes(max) ? max : base };
 }
 /** 학년을 세는 기준(백엔드 update175): 학과와 학번에 넣은 학년(deptGrade)과 그 해(latestYear). 휴학이나 병역으로 쉰 해는 재학연한에 들지 않아 학번으로 세면 목표가 잘린다.
  *  학년을 넣지 않았으면 null(엔진이 학번으로 센다) */
@@ -9409,7 +9416,7 @@ function rmInputs({ v, all, cur, cal }) {
 function rmPlan() {
   const bt = rmBasisTerms(), { from, to } = rmTerms(), real = rmReal(from);
   if (!rmOffers || rmTracks === undefined || [bt[1], bt[2], bt.S, bt.W, real].some((s) => s && !rmBook.has(s))) return null;
-  const { v, base, picks, view, same, cur, cal } = gradNow, { cap, moves, swaps } = rmStore(), at = rmGradeAt(), today = kstToday();
+  const { v, base, picks, view, same, cur, cal } = gradNow, { moves, swaps } = rmStore(), { cap } = rmCaps(), at = rmGradeAt(), today = kstToday();
   const key = [JSON.stringify([moves, swaps]), from, to, cap, bt[1], bt[2], bt.S, bt.W, real, at ? `${at.year}:${at.grade}` : "", today].join("|");
   if (gradNow.rm && gradNow.rm.key === key) return gradNow.rm.plan;
   const inputs = rmInputs(gradNow);
@@ -9486,11 +9493,11 @@ function rmNextCard() {
  *  이름과 선택칸뿐이다. 넣은 과목 수는 화면에 적지 않고, 바뀌면 알림 영역만 읽는다(paintRmCards).
  *  졸업 목표 아래 줄 '2028년 2학기까지 학기 4개'(180판)는 뺐다(사용자 12/3 오후 '이건 굳이 없어도 될 말인듯'. 학기마다의 해는 장 제목 옆에 있다) */
 function rmConds() {
-  const { to, targets } = rmTerms(), { cap } = rmStore();
+  const { to, targets } = rmTerms(), { cap, list } = rmCaps();
   const one = (id, name, kind, options) => h("div", { class: "card rm-cond" }, h("label", { class: "k", for: id }, name), h("select", { class: "browse-select", id, "data-rm": kind, "data-gk": `rm:${kind}` }, options));
   return h("div", { class: "rm-conds" },
     one("rm-goal", "졸업 목표", "to", targets.map((t) => h("option", { value: t, selected: t === to }, rmTermName(t)))),
-    one("rm-cap", "학기당 최대 학점", "cap", RM_CAPS.map((n) => h("option", { value: String(n), selected: n === cap }, `${n}학점`))));
+    one("rm-cap", "학기당 최대 학점", "cap", list.map((n) => h("option", { value: String(n), selected: n === cap }, `${n}학점`))));
 }
 /** '옮긴 과목 2개 · 바꾼 과목 1개 · 확인할 과목 1개' [원래대로] 카드(195판, 경고가 붙은 과목의 수는 197판과 라이팅 12/15, 따로 된 카드는 199판, 바꾼 과목은 221판): 직접 옮기거나 바꾼 과목이 있을 때만.
  *  바꾸고 옮긴 과목은 옮긴 과목으로만 센다(222판). 원래대로는 묻지 않고 바꾸고 스낵바로 되돌린다 */
@@ -10160,7 +10167,7 @@ const rmBarShort = (w) => RM_BAR[w.reason] || RM_BAR.not_offered;
 /** 온 문장의 까닭 */
 function rmBarText(w) {
   const name = w.with ? rmShortOf(w.with) : "";
-  return w.reason === "prereq" ? `${name}보다 나중에 수강해야 해요` : w.reason === "next" ? `${name}보다 먼저 수강해야 해요` : w.reason === "full" ? `학기당 최대 ${rmStore().cap}학점을 넘어요`
+  return w.reason === "prereq" ? `${name}보다 나중에 수강해야 해요` : w.reason === "next" ? `${name}보다 먼저 수강해야 해요` : w.reason === "full" ? `학기당 최대 ${rmCaps().cap}학점을 넘어요`
     : w.reason === "clash" ? (name ? `${name} 수업과 시간이 겹쳐요` : "다른 과목과 시간이 겹쳐요") : "이 학기에는 열리지 않아요";
 }
 let rmDrag = null, rmDropAt = 0; // 누르고 있는 과목 { x, b: 그 칸, id: 포인터, px·py: 누른 자리, cx·cy: 지금 자리, mouse: 마우스인가(꾹 누르지 않아도 끌면 들린다),
@@ -10714,15 +10721,18 @@ function josaEul(name) {
   const s = String(name).replace(/[\s)\]>」』"'’”.]+$/, ""), k = s.charCodeAt(s.length - 1) - 0xac00;
   return (k >= 0 && k < 11172 ? k % 28 : /[013678ⅠⅢLMNR]$|(^|\s)I(II)?$/.test(s)) ? "을" : "를";
 }
+/** 주전공의 학기당 학점 상한(R.termCreditLimit). base: 학과 규정의 상한, limit: 거기에 몇 번째 학기인지(term)와 직전 두 학기 평점(gpaLastTwo)을 넣은 상한 */
+function termLimit(more = {}) {
+  const { base, picks: [{ id, program }], v } = gradNow;
+  return R.termCreditLimit(base.common.term_limit, { college: cat.programs[id].college || "", unit: program.unit || "", program: program.program || "", entryYear: v.year, ...more });
+}
 /** 수강한 과목 맨 위 평점 카드(성적 계산기, 11/15 수강한 과목에 합침): 전체·전공 평점, 직전 두 학기와 다음 학기 학점 상한, 목표 평점과 남은 학점에서 필요한 평균 */
 function gpaCard(g) {
   const { grades, others, picks, base, v, cur } = gradNow;
   const fmt = (x) => (x && x.gpa != null ? x.gpa.toFixed(2) : "–");
   const all = grades && grades.all, last = grades && grades.lastTwoRegular;
   // 직전 두 학기(계절 빼고 재이수 조정 전): 기본 상한이 낮은 곳은 3.3 이상이면 다음 학기 21학점까지(학사 공통 규정, termCreditLimit)
-  const lims = base.common.term_limit, plus = lims.plus, next = R.nextRegularTerm(cur), main = picks[0];
-  const lim = R.termCreditLimit(lims, { college: cat.programs[main.id].college || "", unit: main.program.unit || "", program: main.program.program || "",
-    entryYear: v.year, term: R.nthRegularTerm(v.year, next), gpaLastTwo: last ? last.gpa : null });
+  const plus = base.common.term_limit.plus, next = R.nextRegularTerm(cur), main = picks[0], lim = termLimit({ term: R.nthRegularTerm(v.year, next), gpaLastTwo: last ? last.gpa : null });
   let limText = null;
   if (last && last.gpa != null) {
     limText = plus && lim.base <= plus.base_max
@@ -11456,7 +11466,7 @@ $("grad-body").addEventListener("change", (e) => {
   else if (d.target) setGrad({ target: Number(el.value) });
   else if (d.rm) { // 로드맵 조건(179판): 이 기기에만 두고 바로 다시 짠다(조건 카드는 그대로라 초점과 스크롤 자리가 그대로, 넣은 과목 수가 바뀌면 읽어 준다)
     const s = rmStore();
-    store.set(ROADMAP, d.rm === "to" ? { ...s, to: el.value } : { ...s, cap: Number(el.value) });
+    store.set(ROADMAP, d.rm === "to" ? { ...s, to: el.value } : { ...s, max: Number(el.value) });
     rmRepaint();
     return;
   } else return;
