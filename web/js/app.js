@@ -2583,7 +2583,7 @@ function renderDay({ reveal = false, fade = false } = {}) {
   const ev = currentEv();
   renderTimetable(ev, state.day, gridPx);
   if (!maps.small) maps.small = makeMap($("map"), false);
-  if (maps.small) renderMap(maps.small, ev, state.day, { reveal });
+  if (maps.small) renderMap(maps.small, ev, state.day, { reveal, fade });
   renderSummary(ev, state.day);
   if (fade && !reduceMotion.matches) { // 시간표와 경로는 150ms 교차 페이드
     const p = $("panes");
@@ -3102,12 +3102,13 @@ function makeMap(el, full) {
   map.setView(campusBounds.getCenter(), 15, { animate: false });
   const legend = el.closest(".mapcard").querySelector(".legend");
   const mp = { map, el, base, full, buttons, legend, back: L.layerGroup().addTo(map), lines: L.layerGroup().addTo(map), stubs: L.layerGroup().addTo(map),
-    marks: L.layerGroup().addTo(map), legLabels: L.layerGroup().addTo(map), names: L.layerGroup().addTo(map), data: null };
+    marks: L.layerGroup().addTo(map), legLabels: L.layerGroup().addTo(map), names: L.layerGroup().addTo(map), data: null, moving: false, held: new Set() };
   turnInit(mp);
+  backInit(mp);
   // 배율이 바뀌면 붙어 보이는 번호를 다시 묶고, 옆으로 비킨 선을 그 배율의 화소 간격으로 다시 그린다(선 끝과 핀을 잇는 점선도 그 자리로).
   // 구간 라벨과 건물 번호는 옮길 때마다(화면 가장자리·버튼에 걸리지 않게). 배율이 바뀌면 zoomend 다음에 moveend 가 온다
   map.on("zoomend", () => { if (mp.data) { placeMarks(mp); drawReturn(mp); drawStubs(mp); } });
-  map.on("moveend", () => { if (mp.data) { placeLegLabels(mp); placeLabels(mp); } });
+  map.on("moveend", () => { mp.moving = false; if (mp.data) { backCheck(mp); placeLegLabels(mp); placeLabels(mp); } });
   loadBasemap();
   return mp;
 }
@@ -3323,10 +3324,10 @@ function turnStop(map) {
 function turnSettle(map) {
   const mp = map._mp, deg = map._rotDeg || 0;
   if (!deg) map._rotOn = false; // 다음에 다시 그릴 때부터 화면 크기 그대로 그린다
-  if (mp) northShow(mp, deg !== 0);
+  if (mp) mapBtnShow(mp, mp.north, deg !== 0, deg === 0);
   map.options.minZoom = mapMinZoom(map);
   map.fire("zoomlevelschange");
-  if (mp && mp.data && !map._animatingZoom) { placeMarks(mp); drawStubs(mp); placeLegLabels(mp); placeLabels(mp); }
+  if (mp && mp.data && !map._animatingZoom) { placeMarks(mp); drawStubs(mp); backCheck(mp); placeLegLabels(mp); placeLabels(mp); }
 }
 
 /** 요일이나 후보를 바꾸면 북쪽이 위(renderMap). 돌리던 손가락과 애니메이션도 멈춘다 */
@@ -3337,20 +3338,26 @@ function turnReset(mp) {
   map._rotDeg = 0;
   map._rotOn = false;
   rePivot(map);
-  if (mp.north) { clearTimeout(mp.northTimer); mp.north.hidden = true; mp.north.classList.remove("is-out"); }
+  mapBtnShow(mp, mp.north, false);
 }
 
-/** 북쪽 맞추기 버튼: 보일 때는 바로, 숨길 때는 dur-fade 로 흐려진 뒤 */
-function northShow(mp, on) {
-  const btn = mp.north;
+/** 있다가 없다가 하는 지도 버튼(북쪽 맞추기, 원래 위치로)을 보이거나 숨긴다. fade 면 dur-fade 로 나타나고 사라진다(동작 줄이기면 바로) */
+function mapBtnShow(mp, btn, on, fade = false) {
   if (!btn) return;
-  clearTimeout(mp.northTimer);
-  if (on) { btn.hidden = false; btn.classList.remove("is-out"); return; }
+  const soft = fade && !reduceMotion.matches;
+  clearTimeout(btn.outTimer);
+  if (on) {
+    if (soft && btn.hidden) { btn.classList.add("is-out"); btn.hidden = false; void btn.offsetWidth; }
+    btn.hidden = false;
+    btn.classList.remove("is-out");
+    return;
+  }
   if (btn.hidden) return;
   if (btn.contains(document.activeElement)) mp.el.focus({ preventScroll: true }); // 사라지는 버튼에 있던 초점은 지도로(167판)
-  if (reduceMotion.matches) { btn.hidden = true; return; }
+  const gone = () => { btn.hidden = true; btn.classList.remove("is-out"); };
+  if (!soft) { gone(); return; }
   btn.classList.add("is-out");
-  mp.northTimer = setTimeout(() => { btn.hidden = true; btn.classList.remove("is-out"); }, 150);
+  btn.outTimer = setTimeout(gone, 150);
 }
 
 /** '북쪽 위로': 북쪽이 위로 돌아온다(200ms, 동작 줄이기면 바로) */
@@ -3437,7 +3444,7 @@ const PinchTurn = typeof L === "undefined" ? null : L.Handler.extend({
     if (pivotOff(map)) rePivot(map); // 지난 각도로 중심을 가운데에(그림 그대로) 잡은 뒤 새 각도로
     map._rotDeg = this._deg;
     spinPane(map);
-    if (this._deg && map._mp) northShow(map._mp, true);
+    if (this._deg && map._mp) mapBtnShow(map._mp, map._mp.north, true);
     map._move(this._center, this._zoom, { pinch: true, round: false });
   },
   _end(e) {
@@ -3457,6 +3464,43 @@ const PinchTurn = typeof L === "undefined" ? null : L.Handler.extend({
     else turnSettle(map);
   },
 });
+
+// ---------------------------------------------------------------- 원래 위치로
+// 231판(QA 12/24): 같은 쪽으로 두 번만 밀어도 그날 핀과 선이 다 화면 밖으로 나가고, 돌아오려면 화면을 나갔다 오거나 요일을 바꿔야 했다.
+// 동선이 지도에서 사라졌을 때만 뜨는 버튼이고, 누르면 그 요일을 열 때의 맞춤을 그대로 다시 한다(북쪽도 위로).
+const GONE_EDGE = 12; // 지도 칸 가장자리에서 이만큼 안쪽까지 들어온 것만 보이는 것으로 친다(조금 걸친 핀만 남은 지도에서도 뜨게)
+
+/** 버튼을 잇고, 지도에 댄 손가락과 지도가 움직이는 중인지를 센다(makeMap 에서 한 번).
+ *  손가락을 대고 있는 동안에는 뜨지도 사라지지도 않는다: 미끄러지는 지도를 손으로 잡을 때와 두 손가락 가운데 하나만 뗄 때도 moveend 가 온다.
+ *  다 뗐을 때 지도가 서 있으면 바로 보고, 아직 움직이면 멈출 때의 moveend 가 본다(끌다가 놓으면 pointerup 이 dragend 보다 먼저 온다) */
+function backInit(mp) {
+  const { map, el } = mp;
+  mp.backBtn = el.parentElement.querySelector(".map-back");
+  mp.backBtn.addEventListener("click", () => { if (state.result) renderMap(mp, currentEv(), state.day, { fade: true }); });
+  map.on("movestart", () => { mp.moving = true; });
+  el.addEventListener("pointerdown", (e) => { if (e.isPrimary) mp.held.clear(); mp.held.add(e.pointerId); });
+  for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, (e) => {
+    if (mp.held.delete(e.pointerId) && !mp.moving && mp.data && backCheck(mp)) { placeLegLabels(mp); placeLabels(mp); }
+  }, true);
+}
+
+/** 그날 핀(⌂, 묶인 핀)과 선(⌂ 가는 파선, 핀과 잇는 점선)이 지도에서 다 사라졌나 */
+function dayGone(mp) {
+  const { map, data } = mp, size = map.getSize(), view = [GONE_EDGE, GONE_EDGE, size.x - GONE_EDGE, size.y - GONE_EDGE];
+  const pins = (mp.pins || []).map((pin) => [pin.at, pin.w / 2]).concat(data.homeAt ? [[data.homeAt, 12]] : []);
+  const seen = ([at, hw]) => { const p = map.latLngToContainerPoint(at); return boxHit([p.x - hw, p.y - 12, p.x + hw, p.y + 12], view); };
+  return pins.length > 0 && !pins.some(seen) && !routeSegs(mp).some(([a, b]) => boxSegDist(view, a, b) === 0);
+}
+
+/** 동선이 사라졌으면 버튼을 보이고, 다시 보이면 숨긴다. 이름표가 버튼을 피하니 placeLegLabels, placeLabels 보다 먼저 부른다. → 버튼이 바뀌었으면 true */
+function backCheck(mp) {
+  if (mp.held.size) return false;
+  const btn = mp.backBtn, box = mp.el.parentElement, on = dayGone(mp), was = !btn.hidden && !btn.classList.contains("is-out");
+  // 출처의 위 끝까지: 지도 폭, 글자 크기, 간행심사 번호에 따라 한 줄에서 세 줄이고, 전체 화면 지도에서 번호표가 비면 안전 영역만큼 올라가 있다
+  if (on) box.style.setProperty("--attr-h", `${box.getBoundingClientRect().bottom - box.querySelector(".map-attr").getBoundingClientRect().top}px`);
+  if (on !== was) mapBtnShow(mp, btn, on, true);
+  return on !== was;
+}
 
 // 수업 뒤 출발·도착 자리로 가는 길: ⌂ 핀과 같은 색(home) 파선 + 흰 테두리, 경로선 옆으로 7px 비켜서(같은 길을 되짚어도 경로선이 가려지지 않게)
 const RETURN_OFFSET = 7, RETURN_DASH = "8 6";
@@ -3573,10 +3617,11 @@ function renderLegend(mp, legs, hasReturn) {
   mp.legend.replaceChildren(...items);
 }
 
-function renderMap(mp, ev, day, { reveal = false } = {}) {
+function renderMap(mp, ev, day, { reveal = false, fade = false } = {}) {
   const { map } = mp;
   const R = state.result;
   turnReset(mp); // 요일이나 후보를 바꾸면 북쪽이 위(167판). 전체 화면 지도도 북쪽이 위인 채 연다
+  mapBtnShow(mp, mp.backBtn, false, fade); // 맞추고 나면 동선이 다 보인다. 화면을 새로 열 때는 흐려지는 것도 안 보이게 바로
   mp.data = null; // 아래에서 배율을 맞추는 동안(zoomend·moveend) 앞 요일의 핀·라벨을 다시 놓지 않게
   const legs = ev.days[day] ? ev.legs.filter((l) => l.day === day) : [];
   // 선: 수업 가는 길(번호가 붙은 수업으로)은 실선, 마지막 수업 뒤 출발·도착 자리로 가는 길은 점선
@@ -3731,10 +3776,10 @@ const tagBox = (p, pin, t) => {
     : t.side === "left" ? [p.x - hw - 5 - t.lw, p.y - t.hh, p.x - hw, p.y + t.hh] : [p.x + hw, p.y - t.hh, p.x + hw + 5 + t.lw, p.y + t.hh];
 };
 
-/** 지도 오른쪽 위 버튼(크게 보기, 마우스·전체 화면 지도의 확대·축소, 돌렸을 때의 북쪽 맞추기)의 상자, 지도 칸 좌표 [x0, y0, x1, y1]. */
+/** 지도 버튼(오른쪽 위의 크게 보기, 마우스·전체 화면 지도의 확대·축소, 돌렸을 때의 북쪽 맞추기, 아래쪽의 원래 위치로)의 상자, 지도 칸 좌표 [x0, y0, x1, y1]. */
 function mapButtonBoxes(mp) {
   const host = mp.el.getBoundingClientRect(), out = [];
-  for (const el of mp.el.parentElement.querySelectorAll(".map-expand > span, .leaflet-control-zoom, .map-north:not([hidden]) > span")) {
+  for (const el of mp.el.parentElement.querySelectorAll(".map-expand > span, .leaflet-control-zoom, .map-north:not([hidden]) > span, .map-back:not([hidden]):not(.is-out)")) {
     const r = el.getBoundingClientRect();
     if (r.width) out.push([r.left - host.left - 2, r.top - host.top - 2, r.right - host.left + 2, r.bottom - host.top + 2]);
   }
@@ -3797,7 +3842,7 @@ function placeLegLabels(mp) {
   if (!data) return;
   const size = map.getSize(), at = (ll) => map.latLngToContainerPoint(ll); // 화면 좌표(지도 칸 왼쪽 위가 0, 0. 돌린 지도도 화면 기준으로 피한다, 167판)
   const withName = map.getZoom() >= 17.25;
-  // 피할 상자(화면 좌표): 핀과 핀 옆 건물 번호, 지도 위 버튼(크게 보기, 확대·축소, 북쪽 맞추기)과 저작권 표기
+  // 피할 상자(화면 좌표): 핀과 핀 옆 건물 번호, 지도 위 버튼(크게 보기, 확대·축소, 북쪽 맞추기, 원래 위치로)과 저작권 표기
   const pins = [], avoid = [], btns = mapButtonBoxes(mp); // 버튼 상자는 한 번만 잰다(핀마다 재면 그때마다 레이아웃을 다시 셈한다)
   if (data.homeAt) { const p = at(data.homeAt); pins.push([p.x - 14, p.y - 14, p.x + 14, p.y + 14]); }
   for (const pin of mp.pins || []) {
@@ -3807,7 +3852,7 @@ function placeLegLabels(mp) {
   }
   const ui = [];
   const host = mp.el.getBoundingClientRect();
-  for (const el of mp.el.parentElement.querySelectorAll(".map-expand, .leaflet-control-zoom, .map-attr, .map-north:not([hidden])")) {
+  for (const el of mp.el.parentElement.querySelectorAll(".map-expand, .leaflet-control-zoom, .map-attr, .map-north:not([hidden]), .map-back:not([hidden]):not(.is-out)")) {
     const r = el.getBoundingClientRect();
     if (r.width) ui.push([r.left - host.left - 4, r.top - host.top - 4, r.right - host.left + 4, r.bottom - host.top + 4]);
   }
