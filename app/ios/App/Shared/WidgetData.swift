@@ -385,12 +385,11 @@ struct WidgetData {
 
     // MARK: 그리기에 쓰는 셈
 
-    /// 보일 행 [첫, 끝): 아직 안 끝난 수업부터 fit 개(넘치면 마지막 자리는 '외 n개'에 내준다), 남는 자리는 앞의 끝난 수업으로 채운다.
-    /// '외 n개' 줄은 행보다 낮아서, 그 줄과 같이 들어가는 행 수를 잴 수 있으면 withMore 로 준다(아이폰 위젯). 없으면 안드로이드처럼 fit - 1
-    static func rowsToShow(_ lessons: [Lesson], _ min: Int, _ fit: Int, withMore: Int? = nil) -> Range<Int> {
+    /// 보일 행 [첫, 끝): 아직 안 끝난 수업부터 fit 개(넘치면 '외 n개' 줄과 같이 들어가는 withMore 개), 남는 자리는 앞의 끝난 수업으로 채운다
+    static func rowsToShow(_ lessons: [Lesson], _ min: Int, _ fit: Int, withMore: Int) -> Range<Int> {
         let n = lessons.count
         guard let first = lessons.firstIndex(where: { $0.end > min }) else { return max(0, n - fit)..<n }
-        if n - first > fit { return first..<(first + max(1, Swift.min(withMore ?? fit - 1, fit))) }
+        if n - first > fit { return first..<(first + max(1, Swift.min(withMore, fit))) }
         return max(0, n - fit)..<n
     }
 

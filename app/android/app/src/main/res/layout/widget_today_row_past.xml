@@ -50,6 +50,15 @@
                 android:id="@+id/r_sub"
                 style="@style/TTWWidget.RowSub"
                 android:layout_width="wrap_content" />
+
+            <!-- '10:18 출발', '걷기 12분'(WidgetData.rowMore): 안 드는 덩이는 다음 줄로 밀려 안 보인다. 그래서 말줄임이 없고 줄은 앞에서부터 채운다 -->
+            <TextView
+                android:id="@+id/r_more"
+                style="@style/TTWWidget.RowSub"
+                android:layout_width="wrap_content"
+                android:breakStrategy="simple"
+                android:ellipsize="none"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 

@@ -319,7 +319,7 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(t.days.map { $0.count }, [2, 1, 2, 1, 2, 0, 0])
     }
 
-    /// '외 n개' 줄과 같이 들어가는 행 수를 주면 그만큼 보인다(안드로이드는 늘 한 줄을 비운다)
+    /// 다 안 들어가면 '외 n개' 줄과 같이 들어가는 행 수만큼 보인다
     func testRowsWithMoreLine() {
         let day = (0..<5).map { i -> WidgetData.Lesson in
             var l = WidgetData.Lesson()
@@ -328,7 +328,6 @@ final class WidgetTests: XCTestCase {
             l.index = i
             return l
         }
-        XCTAssertEqual(WidgetData.rowsToShow(day, 500, 3), 0..<2)
         XCTAssertEqual(WidgetData.rowsToShow(day, 500, 3, withMore: 3), 0..<3)
         XCTAssertEqual(WidgetData.rowsToShow(day, 500, 3, withMore: 2), 0..<2)
         XCTAssertEqual(WidgetData.rowsToShow(day, 500, 1, withMore: 1), 0..<1)

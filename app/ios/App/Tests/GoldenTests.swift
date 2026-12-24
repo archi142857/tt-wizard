@@ -76,7 +76,7 @@ final class GoldenTests: XCTestCase {
         out["sem"] = t.sem
         out["today"] = today.count
         out["rows"] = (1...5).map { fit -> [Int] in
-            let rows = WidgetData.rowsToShow(today, now.minute, fit)
+            let rows = WidgetData.rowsToShow(today, now.minute, fit, withMore: fit)
             return [rows.lowerBound, rows.upperBound]
         }
         guard let n = WidgetData.next(t, now) else {

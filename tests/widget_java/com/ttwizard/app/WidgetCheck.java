@@ -177,13 +177,24 @@ public final class WidgetCheck {
             .append(",").append(only.terms.get(0).on(at(2026, 11, 2, 0, 0)).size()).append(",").append(only.terms.get(0).on(at(2026, 12, 14, 0, 0)).size()).append("]");
         out.append("},\"change\":[").append(change(d, at(2026, 10, 26, 8, 0))).append(",").append(change(d, at(2026, 10, 26, 10, 0)))
             .append(",").append(change(d, at(2026, 10, 26, 12, 30))).append(",").append(change(d, at(2026, 12, 25, 9, 0))).append("]");
-        // 오늘 수업 행 고르기: 수업 다섯(9~10, 10~11, ...), 들어가는 행 3
+        // 오늘 수업 행 고르기: 수업 다섯(9~10, 10~11, ...)에 행 셋, 하나
         List<WidgetData.Lesson> five = new ArrayList<>();
         for (int h = 9; h < 14; h++) five.add(lesson(h * 60, h * 60 + 50));
         int[][] rows = { WidgetData.rowsToShow(five, 8 * 60, 3), WidgetData.rowsToShow(five, 10 * 60 + 55, 3), WidgetData.rowsToShow(five, 12 * 60 + 10, 3),
             WidgetData.rowsToShow(five, 15 * 60, 3), WidgetData.rowsToShow(five, 8 * 60, 1), WidgetData.rowsToShow(five.subList(0, 2), 9 * 60 + 55, 3) };
         out.append(",\"rows\":[");
         for (int i = 0; i < rows.length; i++) out.append(i == 0 ? "" : ",").append(Arrays.toString(rows[i]).replace(" ", ""));
+        // 행 1~5개일 때 드는 높이와, 정한 높이에 드는 가장 많은 행(update240): 바탕 43, 행 47(강의실이 없는 넷째는 28), '외 n개' 23. 아침(다섯 다 남음)과 12:10(둘 남음)
+        float[] rowH = { 47, 47, 47, 28, 47 }, roomAt = { 90, 113, 159.9f, 160, 206, 400 };
+        int[] fromAt = { 8 * 60, 12 * 60 + 10 };
+        out.append("],\"needs\":[");
+        for (int i = 0; i < fromAt.length; i++) {
+            float[] needs = new float[5];
+            for (int k = 0; k < 5; k++) needs[k] = WidgetData.rowsNeed(rowH, WidgetData.rowsToShow(five, fromAt[i], k + 1), 43, 23);
+            int[] most = new int[roomAt.length];
+            for (int k = 0; k < most.length; k++) most[k] = WidgetData.tallest(needs, roomAt[k]) + 1;
+            out.append(i == 0 ? "" : ",").append("[").append(floats(needs)).append(",").append(Arrays.toString(most).replace(" ", "")).append("]");
+        }
         out.append("]");
         // 주간 격자: 보일 요일·시각, 겹치는 수업의 줄
         out.append(",\"grid\":{\"days\":").append(WidgetData.dayCount(a)).append(",\"hours\":").append(Arrays.toString(WidgetData.hours(a, 5)).replace(" ", ""));
@@ -285,16 +296,9 @@ public final class WidgetCheck {
             out.append(i == 0 ? "" : ",").append(q((r[0] ? "1" : "0") + (r[1] ? "1" : "0")));
         }
         out.append("]");
-        // 오늘 수업 행 아래 줄(update78): 글자 수를 폭으로 보고 '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다
-        Object[][] subAt = { { "26동 104호", "10:18 출발", "걷기 12분", 40 }, { "26동 104호", "10:18 출발", "걷기 12분", 18 }, { "26동 104호", "10:18 출발", "걷기 12분", 12 },
-            { "26동 104호", "10:18 출발", "걷기 12분", 3 }, { "", "10:18 출발", "걷기 12분", 9 }, { "", "10:18 출발", "걷기 12분", 3 }, { "1동 303호", "", "걷기 8분", 9 },
-            { "", "", "", 3 } };
-        out.append(",\"rowParts\":[");
-        for (int i = 0; i < subAt.length; i++) {
-            int limit = (Integer) subAt[i][3];
-            out.append(i == 0 ? "" : ",").append(q(String.join("|", WidgetData.rowParts((String) subAt[i][0], (String) subAt[i][1], (String) subAt[i][2], x -> x.length() <= limit))));
-        }
-        out.append("]");
+        // 오늘 수업 행에서 강의실 뒤의 글(update240): 첫 수업, 그다음 수업, 강의실이 없는 첫 수업, 걷기를 모르는 수업
+        out.append(",\"rowMore\":[").append(q(WidgetData.rowMore("26동 104호", "10:18 출발", "걷기 12분"))).append(",").append(q(WidgetData.rowMore("1동 303호", "", "걷기 8분")))
+            .append(",").append(q(WidgetData.rowMore("", "10:18 출발", "걷기 12분"))).append(",").append(q(WidgetData.rowMore("26동 104호", "", ""))).append("]");
         // 개강 전의 머리(update210): 긴 것부터, 폭에 드는 첫째. 다 안 들면 가장 짧은 것
         out.append(",\"firstFit\":[");
         for (int i = 0; i < 4; i++) {

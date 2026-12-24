@@ -162,8 +162,10 @@ def test_app_reads_widget_data(made, tmp_path):
     assert (e["before"]["sem"], e["before"]["day"]) == ("2026-2", 20260907) and e["off"] == [0, 1, 1]  # 개강 전, 쉬는 날·보통 월요일·종강일의 수업 수
     # 다시 그릴 때: 오늘 남은 수업의 시작·끝, 없으면 다음 날 0시
     assert r["change"] == ["2026-10-26 09:30", "2026-10-26 10:45", "2026-10-27 00:00", "2026-12-26 00:00"]
-    # 오늘 수업 행(수업 다섯, 행 셋): 안 끝난 것부터, 넘치면 '외 n개' 자리를 남기고, 남는 자리는 끝난 수업으로 채운다
-    assert r["rows"] == [[0, 2], [2, 5], [2, 5], [2, 5], [0, 1], [0, 2]]
+    # 오늘 수업 행(수업 다섯, 행 셋): 안 끝난 것부터, 남는 자리는 끝난 수업으로 채운다. 넘치는 수업의 '외 n개' 는 행 자리를 뺏지 않고 높이로 센다(update240)
+    assert r["rows"] == [[0, 3], [2, 5], [2, 5], [2, 5], [0, 1], [0, 2]]
+    # 행 1~5개일 때 드는 높이(남은 수업이 있으면 '외 n개' 까지)와, 높이 90·113·159.9·160·206·400 에 드는 가장 많은 행(하나도 안 들면 하나)
+    assert r["needs"] == [[[113, 160, 207, 235, 259], [1, 1, 1, 2, 2, 5]], [[94, 118, 165, 212, 259], [1, 1, 2, 2, 3, 5]]]
     # 주간 격자: 월~금, 수업이 있는 시간만(9시~15시), 겹치는 수업은 나란히
     assert r["grid"] == {"days": 5, "hours": [9, 15], "lane": [0, 1, 2, 0], "lanes": [3, 3, 3, 1]}
     # 오늘 열의 지금 줄(update98, 사용자 11/12): 보이는 시각 [9시, 15시) 안, 학기 안의 보이는 요일만(수업이 없는 화요일도). 토요일·학기 뒤·개강 전은 없다
@@ -216,8 +218,9 @@ def test_app_reads_widget_data(made, tmp_path):
     assert r["wordScale"] == [0.5, 0.5, 0.75]
     # 블록 아래 줄 {아래 글, 지각}: 둘이 들면 둘 다, 넘치면 '25동에서'를 빼고 '5분 지각'만, 그것도 넘치면 줄째
     assert r["heroLine"] == ["11", "01", "00", "10", "00", "01", "00"]
-    # 오늘 수업 행 아래 줄의 조각들: 넘치면 '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남기고(그래도 넘치면 cellPlace), 강의실이 없으면 줄이 없다
-    assert r["rowParts"] == ["26동 104호|10:18 출발|걷기 12분", "26동 104호|10:18 출발", "26동 104호", "26동 104호", "10:18 출발", "", "1동 303호", ""]
+    # 오늘 수업 행에서 강의실 뒤의 글(update240): 줄은 덩이 앞에서만 바뀐다(덩이 안은 U+00A0 과 U+2060 으로 잇는다). 한 줄만 보이니 안 드는 덩이는 '걷기 n분' → '10:18 출발' 차례로 통째로 빠진다
+    leave, walk, gap = "10:18\u00a0출\u2060발", "걷\u2060기\u00a012\u2060분", "\u2002 "
+    assert r["rowMore"] == [gap + leave + gap + walk, gap + walk.replace("12", "8"), "\u200b" + leave + gap + walk, ""]
     # 개강 전의 머리(update210, 디자인 207판): 폭이 모자라면 (요일), 앞 낱말 차례로 빼고 … 로 자르지 않는다
     assert r["firstFit"] == ["첫 수업 9월 1일 (화)", "첫 수업 9월 1일", "9월 1일", "9월 1일"]
     # 격자 칸의 강의실(update210): 0.85배까지 줄여 통째로, 안 되면 건물만(호가 … 로 잘리면 다른 호로 읽힌다), 건물도 안 들면 그대로
@@ -518,10 +521,47 @@ def test_places_shrink_before_they_are_cut():
         el = [t for t in ET.parse(RES / "layout" / f"{layout}.xml").getroot().iter() if _attrs(t).get("id") == f"@+id/{vid}"][0]
         assert el.attrib["style"] == f"@style/TTWWidget.{style}"
         assert f">{sp}sp<" in re.search(rf'<style name="TTWWidget.{style}">(.*?)</style>', styles, re.S).group(1)
-    body = views[views.index("private static void placeLine("):]
+    body = views[views.index("private static boolean placeLine("):]
     body = body[:body.index("\n    }\n")]
     assert "WidgetData.cellPlace(place, " in body and "v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);" in body and "v.setContentDescription(id, place);" in body
     assert "setTextViewText(R.id.w_place" not in views
+
+
+def test_today_rows_fit_the_real_size():
+    """오늘 수업은 위젯이 실제로 받은 자리에 맞춘다(update240, QA 12/24: 마지막 행의 강의실이 아래로 잘리고 '걷기 12분' 이 '걷기 1…' 로 잘렸다. 런처가 알려 주는 크기는 실제보다 몇 dp 크다)"""
+    import xml.etree.ElementTree as ET
+    views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
+    styles = (RES / "values" / "widget_styles.xml").read_text(encoding="utf-8")
+
+    def style(name):
+        return dict(re.findall(r'<item name="android:(\w+)">([^<]*)<', re.search(rf'<style name="TTWWidget.{name}">(.*?)</style>', styles, re.S).group(1)))
+
+    def ids(root):
+        return {a["id"].split("/")[1]: a for a in map(_attrs, root.iter()) if "id" in a}
+
+    # 행이 드는 높이(RowText.height, today)는 레이아웃의 여백과 글자 크기를 코드에 따로 적은 것이라 둘이 같아야 한다
+    for name in ("widget_today_row", "widget_today_row_past"):
+        root = ET.parse(RES / "layout" / f"{name}.xml").getroot()
+        el = ids(root)
+        assert (el["r_root"]["paddingTop"], el["r_root"]["paddingBottom"], el["r_now"]["layout_marginTop"] if "r_now" in el else "3dp") == ("3dp", "3dp", "3dp"), name
+        line = next(x for x in root.iter("LinearLayout") if any(_attrs(k).get("id") == "@+id/r_sub" for k in x))
+        assert _attrs(line)["layout_marginTop"] == "3dp" and [_attrs(k)["id"].split("/")[1] for k in line][-2:] == ["r_sub", "r_more"], name
+        # 강의실 뒤의 글: 말줄임 없이 앞에서부터 채워 한 줄만 보인다(안 드는 덩이는 안 보이는 다음 줄로 밀린다)
+        more = el["r_more"]
+        assert (more["layout_width"], more["ellipsize"], more["breakStrategy"], more["visibility"]) == ("wrap_content", "none", "simple", "gone"), name
+        assert [k.attrib["style"] for k in line if _attrs(k)["id"] == "@+id/r_more"] == ["@style/TTWWidget.RowSub"], name
+    assert [style(n)["textSize"] for n in ("RowName", "RowSub", "RowTime", "Tag", "Body", "BandTitle")] == ["14sp", "12sp", "12sp", "12sp", "13sp", "13sp"]
+    assert all(style(n)["maxLines"] == "1" for n in ("RowName", "RowSub", "RowTime", "Body"))
+    assert [n for n in ("RowName", "RowSub", "RowTime", "Tag", "Body") if style(n).get("includeFontPadding") != "false"] == ["Body"]
+    assert (style("Tag")["paddingTop"], style("Tag")["paddingBottom"]) == ("1dp", "1dp")
+    root = ET.parse(RES / "layout" / "widget_today.xml").getroot()
+    body = next(_attrs(x) for x in root.iter("LinearLayout") if any(_attrs(k).get("id") == "@+id/w_rows" for k in x))
+    assert (body["paddingTop"], body["paddingBottom"], ids(root)["w_sub"]["layout_marginTop"]) == ("6dp", "12dp", "4dp")
+    assert "+ me.dp(px(c, 6) + px(c, 12) - px(c, 3));" in views and "if (last) r.setViewPadding(R.id.r_root, 0, px(c, 3), 0, 0);" in views  # 맨 아래 행은 아래 여백을 뺀다
+    assert "float more = me.dp(px(c, 4)) + lineDp(c, c.getString(R.string.w_more, n), 13, false, true);" in views
+    # 안드로이드 12 이상은 벌마다 드는 높이를 같이 넘겨 런처가 고르고, 그 아래는 알려 준 크기에서 SLACK 을 뺀다
+    assert "if (Build.VERSION.SDK_INT < 31) return todayRows(" in views and "WidgetData.tallest(needs, wh[1] - SLACK)" in views
+    assert "by.put(new SizeF(1, needs[i] + 2), " in views and "int MOST_SIZES = 16;" in views and "me.px(widthDp - SLACK - 24 - 12 - 8 - 1)" in views
 
 
 def test_no_middle_dots_in_widgets_and_alerts():
@@ -536,7 +576,7 @@ def test_no_middle_dots_in_widgets_and_alerts():
         assert not [t for t in re.findall(r'"(?:[^"\\\n]|\\.)*"', code) if "·" in t], path.name
     # 띄운 자리를 스크린리더에는 쉼표로 읽힌다
     views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
-    assert "r.setTextViewText(R.id.r_sub, String.join(WidgetData.GAP, sub));" in views and 'r.setContentDescription(R.id.r_sub, String.join(", ", sub));' in views
+    assert "r.setTextViewText(R.id.r_more, x.more);" in views and "r.setContentDescription(R.id.r_more, x.spoken);" in views and 'spoken = leave.isEmpty() ? walk : leave + ", " + walk;' in views
 
 
 def test_widget_resources_and_manifest():
@@ -638,6 +678,11 @@ def test_widget_views_reset_what_they_change():
     """런처는 같은 레이아웃이면 전에 펼친 화면 위에 바꿈만 다시 얹으므로(update69) 위젯마다 그릴 때 바꾸는 보이기를 다 처음 모양으로 되돌린다.
     되돌리는 목록은 레이아웃 XML 의 처음 보이기와 같고, 그리는 코드가 보이기를 바꾸는 것은 모두 목록에 있다"""
     views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
+
+    def method(head):
+        start = views.index(head)
+        return views[start:views.index("\n    }\n", start)]
+
     for kind, layout in (("NEXT", "widget_next"), ("TODAY", "widget_today"), ("WEEK", "widget_week"), ("MAP", "widget_map")):
         ids = {k: re.findall(r"R\.id\.(\w+)", re.search(rf"static final int\[\] {kind}_{k} = \{{(.*?)\}};", views).group(1))
                for k in ("SHOWN", "HIDDEN")}
@@ -646,13 +691,15 @@ def test_widget_views_reset_what_they_change():
                 xml = _with_includes(path.read_text(encoding="utf-8"), path.parent)
                 assert [_visibility(xml, v) for v in ids["SHOWN"]] == ["visible"] * len(ids["SHOWN"]), path.name
                 assert [_visibility(xml, v) for v in ids["HIDDEN"]] == ["gone"] * len(ids["HIDDEN"]), path.name
-        start = views.index(f"static RemoteViews {kind.lower()}(")
-        body = views[start:views.index("\n    }\n", start)]
+        body = method(f"static RemoteViews {kind.lower()}(")
+        if kind == "TODAY":  # 되돌리기는 바탕(todayHead)에 있고, 수업이 없는 날(today)과 행 수마다의 벌(todayRows, update240)이 다 거기서 시작한다
+            rows = method("private static RemoteViews todayRows(")
+            assert all(x.index("RemoteViews v = todayHead(c, t, now, theme);") < x.index("setOnClickPendingIntent") for x in (body, rows))
+            body = method("private static RemoteViews todayHead(") + body + rows
         assert body.index(f"reset(v, {kind}_SHOWN, {kind}_HIDDEN);") < body.index("setOnClickPendingIntent")
         changed = set(re.findall(r"setViewVisibility\(R\.id\.(\w+)", body))
         if "empty(v, " in body:  # 빈 상태 도우미가 바꾸는 것(widget_empty)
-            start_e = views.index("private static void empty(")
-            changed |= set(re.findall(r"setViewVisibility\(R\.id\.(\w+)", views[start_e:views.index("\n    }\n", start_e)]))
+            changed |= set(re.findall(r"setViewVisibility\(R\.id\.(\w+)", method("private static void empty(")))
         for group in re.findall(r"for \(int id : new int\[\] \{(.*?)\}\) v\.setViewVisibility\(id", body):
             changed |= set(re.findall(r"R\.id\.(\w+)", group))
         assert changed and changed <= set(ids["SHOWN"]) | set(ids["HIDDEN"]), (kind, changed)

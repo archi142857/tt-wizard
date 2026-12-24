@@ -48,6 +48,13 @@
                 android:id="@+id/r_sub"
                 style="@style/TTWWidget.RowSub.Xmas"
                 android:layout_width="wrap_content" />
+            <TextView
+                android:id="@+id/r_more"
+                style="@style/TTWWidget.RowSub.Xmas"
+                android:layout_width="wrap_content"
+                android:breakStrategy="simple"
+                android:ellipsize="none"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 

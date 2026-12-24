@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 오늘 수업 위젯의 행 하나: 항목 색 막대 | 과목명·강의실과 걷기 | 시각·'지금'. 누르면 그 수업의 항목 시트(update77, 눌린 동안 기기 기본 물결 update78).
-     아래 줄이 넘치면 '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다(WidgetData.rowSub) -->
+     아래 줄이 넘치면 '걷기 n분' → '10:18 출발' 차례로 덩이째 빠지고(r_more), 강의실은 줄이거나 건물만 쓴다(r_sub) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/r_root"
     android:layout_width="match_parent"
@@ -48,6 +48,15 @@
                 android:id="@+id/r_sub"
                 style="@style/TTWWidget.RowSub"
                 android:layout_width="wrap_content" />
+
+            <!-- '10:18 출발', '걷기 12분'(WidgetData.rowMore): 안 드는 덩이는 다음 줄로 밀려 안 보인다. 그래서 말줄임이 없고 줄은 앞에서부터 채운다 -->
+            <TextView
+                android:id="@+id/r_more"
+                style="@style/TTWWidget.RowSub"
+                android:layout_width="wrap_content"
+                android:breakStrategy="simple"
+                android:ellipsize="none"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 

@@ -580,16 +580,17 @@ final class WidgetData {
     static final String GAP = "\u2002 ";
 
     /**
-     * 오늘 수업 행의 아래 줄에 쓸 조각들: 강의실, '10:18 출발', '걷기 12분'(update78, 디자인 106판: 수가 든 덩이가 말줄임으로 잘리지 않게).
-     * GAP 으로 이은 글이 한 줄 폭에 안 들면(fits 가 false) '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남긴다(그래도 넘치면 cellPlace).
-     * 강의실이 없는데 '10:18 출발'도 안 들면 빈 목록: 줄이 없다
+     * 오늘 수업 행에서 강의실 place 뒤에 오는 글: '10:18 출발', '걷기 12분'. 수가 든 덩이는 말줄임으로 잘리지 않고 '걷기 n분' → '10:18 출발' 차례로 통째로 빠진다(update78, 디자인 106판).
+     * 폭을 재지 않고 줄바꿈으로 뺀다(update240): 덩이 안에서는 줄을 못 바꾸게 잇고(Wrap.text, U+00A0) 한 줄만 보이는 칸(r_more)에 넣으면, 안 드는 덩이는 보이지 않는 다음 줄로 밀린다.
+     * 맨 앞에서도 줄이 바뀔 수 있어(GAP, 강의실이 없으면 U+200B) 첫 덩이가 안 들면 아무것도 안 보인다. 전에는 런처가 알려 준 폭에 맞춰 뺐는데, 그 폭이 실제보다 몇 dp 넓어서
+     * '걷기 12분' 이 '걷기 1…' 로 잘렸다(QA 12/24)
      */
-    static List<String> rowParts(String place, String leave, String walk, Predicate<String> fits) {
-        List<String> parts = new ArrayList<>();
-        for (String x : new String[] { place, leave, walk }) if (x != null && !x.isEmpty()) parts.add(x);
-        boolean hasPlace = place != null && !place.isEmpty();
-        while (!parts.isEmpty() && !(hasPlace && parts.size() == 1) && !fits.test(String.join(GAP, parts))) parts.remove(parts.size() - 1);
-        return parts;
+    static String rowMore(String place, String... chunks) {
+        StringBuilder s = new StringBuilder();
+        for (String x : chunks) {
+            if (!x.isEmpty()) s.append(s.length() > 0 || !place.isEmpty() ? GAP : "\u200B").append(Wrap.text(x).replace(' ', '\u00A0'));
+        }
+        return s.toString();
     }
 
     /** 긴 것부터 늘어놓은 글 가운데 폭에 드는(fits) 첫째. 다 안 들면 맨 끝의 가장 짧은 것(update210) */
@@ -745,17 +746,26 @@ final class WidgetData {
     // ------------------------------------------------------------ 그리기에 쓰는 셈(화면 코드 없이 시험한다)
 
     /**
-     * 보일 행 [첫, 끝): 아직 안 끝난 수업부터 fit 개(넘치면 마지막 자리는 '외 n개'에 내준다), 남는 자리는 앞의 끝난 수업으로 채운다.
-     * 다 끝났으면 마지막 fit 개(흐리게).
+     * 오늘 수업에 행 k 개(1부터)를 둘 때 보일 행 [첫, 끝): 아직 안 끝난 수업부터 k 개(그래도 남으면 그 아래에 '외 n개' 한 줄이 붙는다), 자리가 남으면 앞의 끝난 수업으로 채운다.
+     * 다 끝났으면 마지막 k 개(흐리게). 몇 개를 둘지는 높이가 정한다(rowsNeed, tallest)
      */
-    static int[] rowsToShow(List<Lesson> lessons, int min, int fit) {
-        int n = lessons.size();
-        int first = 0;
+    static int[] rowsToShow(List<Lesson> lessons, int min, int k) {
+        int n = lessons.size(), first = 0;
         while (first < n && lessons.get(first).end <= min) first++;
-        if (first == n) return new int[] { Math.max(0, n - fit), n };
-        int rest = n - first;
-        if (rest > fit) return new int[] { first, first + Math.max(1, fit - 1) };
-        return new int[] { Math.max(0, n - fit), n };
+        return n - first > k ? new int[] { first, first + k } : new int[] { Math.max(0, n - k), n };
+    }
+
+    /** 그 행들(pick)을 두면 드는 높이: 바탕 base 에 행마다의 높이 rows, 뒤에 남은 수업이 있으면 '외 n개' 줄 more 까지(update240) */
+    static float rowsNeed(float[] rows, int[] pick, float base, float more) {
+        float h = base + (pick[1] < rows.length ? more : 0);
+        for (int i = pick[0]; i < pick[1]; i++) h += rows[i];
+        return h;
+    }
+
+    /** 높이 room 에 드는 마지막 것의 차례(needs 는 행이 적은 것부터). 다 안 들면 맨 앞 */
+    static int tallest(float[] needs, float room) {
+        for (int i = needs.length - 1; i > 0; i--) if (needs[i] <= room) return i;
+        return 0;
     }
 
     /** 보일 요일 수: 월~금, 토·일은 수업이 있을 때만 */
