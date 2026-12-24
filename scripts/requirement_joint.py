@@ -17,7 +17,7 @@ from requirement_readings import KEEPS, after, row
 COURSES = json.loads((Path(__file__).resolve().parent / "program_courses.json").read_text(encoding="utf-8"))
 ALL = findings.ALL
 SEEN = "2026-12-24"
-COUNTED_BY_HAND = "(앱은 이 과목을 세지 않음)"  # 한도가 있는 인정 과목
+COUNTED_BY_HAND = "(앱은 이 과목을 세지 않음)"  # 한도는 있는데 어느 과목인지 정한 목록이 없는 인정 과목. 목록이 있으면 requirement_accepts 가 센다
 
 
 def _page(title: str, url: str, locator: str) -> dict:
@@ -80,7 +80,7 @@ AI_CHIP = {
                                 text="전공필수 4학점 이상: 프로젝트 4과목 중 2과목. 인공지능 반도체 소자 설계 프로젝트는 반도체소자를 먼저 이수해야 함")},
     "drop": {"aisc-logic": ALL, "aisc-proc": ALL},
     "new": [
-        after("aisc-core", _total("aisc-total", "double", 39, f"전공 39학점 이상: 전공필수 4학점 이상, 전공선택 35학점 이상. 다른 학과 인정 과목은 1과목 3학점까지 인정{COUNTED_BY_HAND}", "p-4d92ea73"), ALL, _CHIP),
+        after("aisc-core", _total("aisc-total", "double", 39, f"전공 39학점 이상: 전공필수 4학점 이상, 전공선택 35학점 이상. 다른 학과 인정 과목은 1과목 3학점까지 인정", "p-4d92ea73"), ALL, _CHIP),
         after("aisc-core", row("aisc-similar", "rule", "double", "비슷한 과목은 하나만 인정: 프로그래밍방법론과 컴퓨터프로그래밍, 논리설계 및 실험과 논리설계, 반도체집적공정과 반도체화학공정, "
                                "기계학습 기초 및 전기정보 응용과 기계학습 기초, 나노소재화학과 재료화학 2"), ALL, _CHIP),
         after("aisc-core", row("aisc-thesis", "thesis", "double", _like_ee("프로젝트 과목")), ALL, _CHIP_END),
@@ -103,7 +103,7 @@ INFO_CULTURE = {
                                             _group("p-85768b17", "디지털영상실습", min_count=1)]}),
         "isc-capstone": _sure(_ISC, text="졸업논문 대체: 산학연구실습이나 창의연구실습 중 1과목 이상"),
         "isc-total": _sure(_ISC, _ISC_LIST, _ISC_OTHER, type="double", **_whole("p-85768b17", 39),
-                           text=f"전공 39학점 이상: 전공필수 12학점, 전공선택 27학점(9과목). 다른 학과 인정 과목은 주전공 학과에서 개설한 과목 6학점, 그 밖의 학과에서 개설한 과목 3학점까지 인정{COUNTED_BY_HAND}"),
+                           text=f"전공 39학점 이상: 전공필수 12학점, 전공선택 27학점(9과목). 다른 학과 인정 과목은 주전공 학과에서 개설한 과목 6학점, 그 밖의 학과에서 개설한 과목 3학점까지 인정"),
     },
     "asked": {"이수규정": None},
 }
@@ -273,9 +273,11 @@ _AI = _page("연합전공 인공지능 이수규정", "https://imai.snu.ac.kr/ac
 AI = {
     "accept": [(ALL, ("M3244.",))],
     "rows": {"ai-prog": {"name": "컴퓨터프로그래밍"}, "ai-ds": {"name": "자료구조"}, "ai-sem": {"name": "인공지능 세미나"}, "ai-algo": {"name": "알고리즘"}},  # 네 줄이 모두 '전공필수'로 보였다
+    "drop": {"ai-other-dept": ALL},  # 다른 학과 과목 3과목까지는 전공 학점 줄에 있다
     "new": [
-        after("ai-sel-dl", _total("ai-total", "double", 39, f"전공 39학점 이상: 전공필수 10학점 이상과 전공선택(전공선택필수 6학점 이상 포함). 다른 학과의 전공선택 인정 과목은 3과목까지 인정{COUNTED_BY_HAND}", "p-21e29be7"), ALL, _AI),
-        after("ai-other-dept", row("ai-similar", "rule", "double", "비슷한 과목은 하나만 인정: 컴퓨터구조와 컴퓨터조직론, 컴퓨터그래픽스와 시스템소프트웨어특강, 운영체제와 운영체제의 기초, 컴파일러와 컴파일러의 기초, "
+        after("ai-sel-dl", {**_total("ai-total", "double", 39, "전공 39학점 이상: 전공필수 10학점 이상과 전공선택(전공선택필수 6학점 이상 포함). 다른 학과의 전공선택 인정 과목은 3과목까지 인정", "p-21e29be7"),
+                            "note": "학부 공지(2026.7.21.)로 2026-2부터 다른 학과 과목의 기준 변경 예고(기존 '학생당 최대 6학점'). 변경 내용 미확인."}, ALL, _AI),
+        after("ai-sel-dl", row("ai-similar", "rule", "double", "비슷한 과목은 하나만 인정: 컴퓨터구조와 컴퓨터조직론, 컴퓨터그래픽스와 시스템소프트웨어특강, 운영체제와 운영체제의 기초, 컴파일러와 컴파일러의 기초, "
                                    "논리설계와 논리설계 및 실험, 디지털신호처리와 디지털신호처리의 기초"), ALL, _AI),
     ],
     "asked": {"이수규정": None},
@@ -486,7 +488,7 @@ JAPAN = {
         "js-core": _sure(_JPN, _JPN_LIST, min_count=1, min_credits=3, text="전공필수: 일본학 입문"),
         "js-rules": _sure(_JPN, _JPN_LIST, id="js-outside", type="distribution", name="소속 외 과목", text="소속 단과대학이 아닌 대학에서 개설한 전공선택 과목 6학점 이상. 일본학 연계전공에서 개설한 전공선택 과목도 인정하지만, 자유전공학부와 학부대학 광역 학생에게는 인정하지 않음"),
     },
-    "new": [after("js-core", _total("js-total", "minor", 21, f"전공 21학점 이상: 전공필수 3학점, 전공선택과 인정 과목 18학점. 다른 학과 인정 과목은 6학점까지 인정{COUNTED_BY_HAND}. 주전공과 중복해 인정되지 않음", "p-45680310"), ALL, _JPN, _JPN_LIST)],
+    "new": [after("js-core", _total("js-total", "minor", 21, f"전공 21학점 이상: 전공필수 3학점, 전공선택과 인정 과목 18학점. 다른 학과 인정 과목은 6학점까지 인정. 주전공과 중복해 인정되지 않음", "p-45680310"), ALL, _JPN, _JPN_LIST)],
     "asked": {"이수규정": None},
 }
 

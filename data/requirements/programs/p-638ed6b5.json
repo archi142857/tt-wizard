@@ -1103,7 +1103,18 @@
      "src": [
       "s15",
       "s16"
-     ]
+     ],
+     "accept": {
+      "parts": [
+       {
+        "depts": [
+         "수리과학부",
+         "컴퓨터공학부"
+        ],
+        "every": true
+       }
+      ]
+     }
     },
     {
      "id": "stat-double",
@@ -2320,7 +2331,18 @@
      "src": [
       "s15",
       "s16"
-     ]
+     ],
+     "accept": {
+      "parts": [
+       {
+        "depts": [
+         "수리과학부",
+         "컴퓨터공학부"
+        ],
+        "every": true
+       }
+      ]
+     }
     },
     {
      "id": "stat-double",
@@ -2796,7 +2818,18 @@
      "src": [
       "s15",
       "s16"
-     ]
+     ],
+     "accept": {
+      "parts": [
+       {
+        "depts": [
+         "수리과학부",
+         "컴퓨터공학부"
+        ],
+        "every": true
+       }
+      ]
+     }
     },
     {
      "id": "stat-double",
@@ -4105,7 +4138,18 @@
      "status": "확인",
      "src": [
       "s37"
-     ]
+     ],
+     "accept": {
+      "parts": [
+       {
+        "depts": [
+         "수리과학부",
+         "컴퓨터공학부"
+        ],
+        "every": true
+       }
+      ]
+     }
     },
     {
      "id": "stat-double",
@@ -5362,7 +5406,18 @@
      "status": "확인",
      "src": [
       "s37"
-     ]
+     ],
+     "accept": {
+      "parts": [
+       {
+        "depts": [
+         "수리과학부",
+         "컴퓨터공학부"
+        ],
+        "every": true
+       }
+      ]
+     }
     },
     {
      "id": "stat-double",
@@ -6619,7 +6674,18 @@
      "status": "확인",
      "src": [
       "s49"
-     ]
+     ],
+     "accept": {
+      "parts": [
+       {
+        "depts": [
+         "수리과학부",
+         "컴퓨터공학부"
+        ],
+        "every": true
+       }
+      ]
+     }
     },
     {
      "id": "stat-double",

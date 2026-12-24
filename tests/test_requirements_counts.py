@@ -189,8 +189,8 @@ def test_courses_of_other_departments():
             listed |= codes
             if q["type"] == "major_required" or set(q["applies_to"]) & set(r["applies_to"]):
                 needed |= codes
-        by = prog.get("dept_prefixes") or {}  # 다른 과정과 나눠 쓰는 이름은 제 번호만 제 학과의 과목이다(update233)
-        own = {x for x in no if any(d in prog["depts"] and (d not in by or x.startswith(tuple(by[d]))) for d in DEPTS.get(x, []))}
+        by, joint = prog.get("dept_prefixes") or {}, tuple(prog.get("joint_prefixes") or [])  # 다른 과정과 나눠 쓰는 이름은 제 번호만 제 학과의 과목이다(update233). 주관하는 연합전공의 과목은 아니다(update238)
+        own = {x for x in no if not x.startswith(joint) and any(d in prog["depts"] and (d not in by or x.startswith(tuple(by[d]))) for d in DEPTS.get(x, []))}
         extra = refused.get(k, set()) | told.get(k, set())
         assert own <= extra and no - extra <= listed - ALWAYS_GE, (k, v["entry_years"])  # 학과가 연 과목은 불인정이라고 적힌 것만 빼고, 앱이 셀 과목만 적는다
         assert k in rc.OWN_ONLY or not (no - extra) & needed, (k, v["entry_years"])  # 그 역할의 줄이나 전공필수 줄에 있는 과목은 센다
@@ -208,7 +208,7 @@ def test_courses_of_other_departments():
     assert off("산업공학과", "ie-major-total") == off("산업공학과", "ie-parallel") == {industrial} and industrial not in off("산업공학과", "ie-double-total")
     common = row_of(NAMES["산업공학과"], "ie-eng-common", 2025)
     assert industrial not in {c["code"] for c in common["courses"]} and len(common["courses"]) == 43 and common["text"].endswith("산업공학개론 제외)")
-    assert mech in off("원자핵공학과", "nuc-dept-48", 2024) and "207.230" in off("언론정보학과", "comm-minor-total")  # 사회심리학 및 실험
+    assert mech in off("원자핵공학과", "nuc-dept-48", 2024) and {"207.230", "M2836.000100"} <= off("경영학과", "biz-minor")  # 사회심리학 및 실험, 창업론 실습 1(연합전공 벤처경영학)
     # 역할을 가리지 않고 인정하는 과목은 그대로 센다: 공학개론(전기·정보공학부), 공대 공통 과목 모두(에너지자원공학과), 사범대학이 여는 과학논리 및 논술
     assert not off("전기·정보공학부", "ece-double-total") | off("에너지자원공학과", "double-total") | off("지구과학교육과", "edu-earth-minor", 2024)
 
@@ -229,7 +229,7 @@ def test_one_row_for_each_role():
     assert {text for _, text in shared} <= {"복수전공과 부전공 이수규정", "복수전공과 부전공 이수규정(전공선택 인정 포함)"}, shared
     ids = {name: {r["id"] for v in PROGS[NAMES[name]]["versions"] for r in v["requirements"]} for name in ("원자핵공학과", "서양사학과")}
     assert {"nuc-double", "nuc-minor"} <= ids["원자핵공학과"] and not any(i.startswith("nuc-dm-courses") for i in ids["원자핵공학과"])
-    assert {"wh22-double-minor", "wh22-double-minor-minor"} <= ids["서양사학과"]
+    assert "wh22-double-minor" not in ids["서양사학과"]  # 복수전공과 부전공의 필수를 줄마다 역할로 적었다(update238)
 
 
 def test_courses_of_a_shared_name():

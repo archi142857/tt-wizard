@@ -8,6 +8,9 @@
   "인류학과"
  ],
  "code_prefixes": [],
+ "joint_prefixes": [
+  "M3236."
+ ],
  "ge_key": "사회과학대학",
  "exists_for": [
   2019,
@@ -407,7 +410,8 @@
        "single": 51,
        "parallel": 30,
        "double": 30
-      }
+      },
+      "own": true
      }
     },
     {
@@ -426,7 +430,15 @@
      "src": [
       "s3",
       "s13"
-     ]
+     ],
+     "accept": {
+      "max": 9,
+      "parts": [
+       {
+        "any": true
+       }
+      ]
+     }
     },
     {
      "id": "anth-premajor",
@@ -1058,7 +1070,8 @@
        "single": 51,
        "parallel": 30,
        "double": 30
-      }
+      },
+      "own": true
      }
     },
     {
@@ -1077,7 +1090,15 @@
      "src": [
       "s3",
       "s14"
-     ]
+     ],
+     "accept": {
+      "max": 9,
+      "parts": [
+       {
+        "any": true
+       }
+      ]
+     }
     },
     {
      "id": "anth-premajor",

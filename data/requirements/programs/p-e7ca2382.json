@@ -725,10 +725,17 @@
       "of": "major",
       "cls": [
        "전선"
-      ],
-      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+      ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "accept": {
+      "max": 12,
+      "parts": [
+       {
+        "any": true
+       }
+      ]
+     }
     },
     {
      "id": "pharm-rec-je",
@@ -1995,10 +2002,17 @@
       "of": "major",
       "cls": [
        "전선"
-      ],
-      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+      ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "accept": {
+      "max": 12,
+      "parts": [
+       {
+        "any": true
+       }
+      ]
+     }
     },
     {
      "id": "pharm-rec-je",
@@ -3280,10 +3294,17 @@
       "of": "major",
       "cls": [
        "전선"
-      ],
-      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+      ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "accept": {
+      "max": 12,
+      "parts": [
+       {
+        "any": true
+       }
+      ]
+     }
     },
     {
      "id": "pharm-rec-je",
@@ -4609,10 +4630,17 @@
       "of": "major",
       "cls": [
        "전선"
-      ],
-      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+      ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "accept": {
+      "max": 12,
+      "parts": [
+       {
+        "any": true
+       }
+      ]
+     }
     },
     {
      "id": "pharm-rec-je",

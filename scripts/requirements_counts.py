@@ -573,10 +573,11 @@ def fit_roles(prog: dict) -> int:
 COMMON = ("400.", "M2177.")  # 공과대학 공통 과목의 번호 앞자리
 GENERAL = ("hum-life", "hum-life-seminar")  # 인문대학의 삶과 인문학, 삶과 인문학 세미나: 꼭 듣지만 교과구분이 일반선택이라 전공 학점이 아니다
 
-# 다른 학과 과목을 하나도 세지 않는 합: (과정, 줄) → 그렇게 읽은 글. leave_out 의 규칙만으로는 남는 것만 적는다(주전공의 줄에 적힌 공학개론처럼)
+# 다른 학과 과목을 하나도 세지 않는 합: (과정, 줄) → 그렇게 읽은 글. leave_out 의 규칙만으로는 남는 것과, 인정 규칙(accept)이 있는 역할의 것을 적는다
 OWN_ONLY = {
     ("chem-bio-eng", "cbe-parallel"): r"학부 개설 교과목만|지정된 12과목",
     ("p-1ff44350", "cee-major-54"): r"학부 전공 54학점",
+    ("p-1ff44350", "cee-major-total-single"): r"단일전공 전공 62학점",  # 공과대학 공통 과목은 전공이 아니라 필수 지정 과목 학점에 든다
     ("p-463194e6", "mse-major-total-parallel"): r"재료공학부 개설 전공교과목",
     ("p-49fa7eeb", "ie-dept-elective"): r"산업공학과 개설 과목만",
     ("p-58032f4f", "anth-own-dept"): r"인류학과 개설 전공",
@@ -600,12 +601,12 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
     다른 학과 과목은 그 합과 역할이 겹치는 줄이나 전공필수 줄의 목록에 있을 때만 센다(전공필수는 주전공의 줄에만 적힌 과정이 많다).
     판의 accept_prefixes 로 시작하는 과목은 역할을 가리지 않으면(accept_roles 가 없으면) 전공이라 그대로 둔다. 일반선택인 줄(GENERAL)에는 credit 을 적는다.
     depts_of: 지난 편람의 번호 → 연 학과들, always_ge: 늘 교양이던 번호(앱이 어차피 전공으로 안 세어 적지 않는다). 고친 줄 수"""
-    own, by, n = set(prog.get("depts") or []), prog.get("dept_prefixes") or {}, 0
+    own, by, joint, n = set(prog.get("depts") or []), prog.get("dept_prefixes") or {}, tuple(prog.get("joint_prefixes") or []), 0
     if own and prog.get("college") == "사범대학":
         own.add("사범대학")  # 과학논리 및 논술: 과학 계열 교육과들의 교과교육 과목을 사범대학이 함께 연다
 
-    def ours(code: str) -> bool:  # 다른 과정과 나눠 쓰는 이름은 제 번호일 때만(dept_prefixes)
-        return any(d in own and (d not in by or code.startswith(tuple(by[d]))) for d in depts_of.get(code) or [])
+    def ours(code: str) -> bool:  # 다른 과정과 나눠 쓰는 이름은 제 번호일 때만(dept_prefixes). 학과가 주관하는 연합전공, 연계전공의 과목(joint_prefixes)은 아니다
+        return not code.startswith(joint) and any(d in own and (d not in by or code.startswith(tuple(by[d]))) for d in depts_of.get(code) or [])
 
     for v in prog.get("versions") or []:
         rows, at = v.get("requirements") or [], {}
@@ -632,6 +633,9 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
             off = set(s.get("not") or []) | {code for pid, ids, code, word in REFUSED if pid == k[0] and k[1] in ids and re.search(word, said)}
             if k in OWN_ONLY and re.search(OWN_ONLY[k], r["text"]):
                 off |= set(others)
+                if any(set((x.get("accept") or {}).get("roles") or x.get("applies_to") or []) & set(r.get("applies_to") or []) for x in rows if x.get("accept")) and not s.get("own"):
+                    s["own"] = True  # 한도 안에서 인정한 다른 학과 과목도 이 합에는 들지 않는다(update238)
+                    n += 1
             elif k not in ANY_LIST:
                 roles = set(r.get("applies_to") or [])
                 off |= {code for code, rs in others.items() if not any(x["type"] == "major_required" or roles & set(x.get("applies_to") or roles) for x in rs)}

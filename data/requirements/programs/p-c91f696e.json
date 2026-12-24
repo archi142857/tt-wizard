@@ -737,6 +737,55 @@
      "note": "학사논문연구 1·2는 이수표준형태에 전선으로 있음(필수 표시 없음). 논문 심사·제출 세부는 공개 자료에 없음"
     },
     {
+     "id": "naoe-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목과 공과대학 다른 학과의 학사과정 전공 과목을 합해 12학점까지, 다른 전공을 함께 이수하면 6학점까지 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s32"
+     ],
+     "accept": {
+      "max": {
+       "single": 12,
+       "parallel": 6
+      },
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       },
+       {
+        "depts": [
+         "건설환경공학부",
+         "건설환경도시공학부",
+         "건축학과",
+         "기계공학부",
+         "기계항공공학부",
+         "산업공학과",
+         "에너지자원공학과",
+         "원자핵공학과",
+         "재료공학부",
+         "전기·정보공학부",
+         "조선해양공학과",
+         "컴퓨터공학부",
+         "항공우주공학과",
+         "화학생물공학부"
+        ]
+       }
+      ]
+     }
+    },
+    {
      "id": "naoe-edu",
      "type": "other",
      "applies_to": [
@@ -1698,6 +1747,34 @@
       "s4"
      ],
      "note": "학사논문연구 1·2는 이수표준형태에 전선으로 있음(필수 표시 없음). 논문 심사·제출 세부는 공개 자료에 없음"
+    },
+    {
+     "id": "naoe-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목은 6학점까지 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s33"
+     ],
+     "accept": {
+      "max": 6,
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       }
+      ]
+     }
     },
     {
      "id": "naoe-edu",
@@ -3060,6 +3137,34 @@
      "note": "학사논문연구 1·2는 이수표준형태에 전선으로 있음(필수 표시 없음). 논문 심사·제출 세부는 공개 자료에 없음"
     },
     {
+     "id": "naoe-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목은 6학점까지 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "accept": {
+      "max": 6,
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       }
+      ]
+     }
+    },
+    {
      "id": "naoe-edu",
      "type": "other",
      "applies_to": [
@@ -4409,6 +4514,34 @@
      ]
     },
     {
+     "id": "naoe-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목은 6학점까지 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35"
+     ],
+     "accept": {
+      "max": 6,
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       }
+      ]
+     }
+    },
+    {
      "id": "naoe-edu",
      "type": "other",
      "applies_to": [
@@ -5753,6 +5886,34 @@
       "s18",
       "s21"
      ]
+    },
+    {
+     "id": "naoe-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목은 6학점까지 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s36"
+     ],
+     "accept": {
+      "max": 6,
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       }
+      ]
+     }
     },
     {
      "id": "naoe-edu",
@@ -7104,6 +7265,34 @@
      ]
     },
     {
+     "id": "naoe-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목 6학점까지, 공과대학과 자연과학대학의 다른 과목 가운데 학과장이 인정한 과목(앱은 이 과목을 세지 않음)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s37"
+     ],
+     "accept": {
+      "max": 6,
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       }
+      ]
+     }
+    },
+    {
      "id": "naoe-edu",
      "type": "other",
      "applies_to": [
@@ -7570,6 +7759,42 @@
    "url": "https://naoe.snu.ac.kr/department/rule?md=down&bbsidx=13321&fileidx=28205",
    "locator": "3쪽 '~2019학번 130/62/39'",
    "accessed": "2026-11-12"
+  },
+  "s32": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s33": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s34": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
+   "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s35": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2022학년도, 2026-11-17 확인)",
+   "locator": "2021~2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s36": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
+   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s37": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
+   "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   }
  },
  "checked_on": "2026-11-12"

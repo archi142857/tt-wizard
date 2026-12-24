@@ -39,6 +39,7 @@ import official_credits  # noqa: E402  (update234: 본부 교과과정 해설과
 import requirement_readings  # noqa: E402  (update235: 학과의 졸업이수규정 글을 읽고 맞춘 줄)
 import requirement_joint  # noqa: E402  (update235: 연합전공과 연계전공의 이수규정을 읽고 맞춘 줄)
 import requirement_ge  # noqa: E402  (update236: 해마다의 대학별 교양 이수규정으로 맞춘 교양 줄)
+import requirement_accepts  # noqa: E402  (update238: 전공으로 인정하는 다른 학과 과목과 그 한도)
 import requirement_names  # noqa: E402  (update235: 한 목록에서 이름이 겹치던 줄의 이름)
 import snugenie  # noqa: E402  (update135: 스누지니 전공 탐색 조사 자료로 확인)
 
@@ -641,6 +642,14 @@ def for_others(prog: dict) -> int:
     return len(codes)
 
 
+def joint_courses(prog: dict) -> int:
+    """학과가 주관하는 연합전공, 연계전공의 과목(shared_majors.JOINT)을 joint_prefixes 칸에. 학과 이름으로 열려도 요건 줄과 인정 규칙에 있는 것만 전공이다(update238). 적은 수"""
+    codes = shared_majors.JOINT.get(plain(prog.get("program")), "").split() if prog.get("kind") != "multi" else []
+    if codes:
+        put_after(prog, next(k for k in ("for_others", "dept_prefixes", "code_prefixes") if k in prog), "joint_prefixes", codes)
+    return len(codes)
+
+
 def last_books(history: Path) -> dict[str, list[list]]:
     """최근 정규 학기 둘의 학사 전공과목: 학기 → 편람 줄"""
     terms = [f for f in history_files(history) if f.stem[5:] in ("1", "2")][-2:]
@@ -1082,6 +1091,7 @@ def main(argv: list[str] | None = None) -> int:
     for prog in built.values():
         counted["편람의 다른 학과 이름"] = counted.get("편람의 다른 학과 이름", 0) + book_names(prog)  # update232
         counted["다른 학과 학생용 과목"] = counted.get("다른 학과 학생용 과목", 0) + for_others(prog)  # update233
+        counted["연합전공과 연계전공 과목"] = counted.get("연합전공과 연계전공 과목", 0) + joint_courses(prog)  # update238
         name_rows(prog)
         fill_code_lists(prog, hist)
         counted["인문대 공통 판 나눔"] = counted.get("인문대 공통 판 나눔", 0) + requirements_lists.expand_humanities(prog, hum1, tables, star)
@@ -1123,6 +1133,7 @@ def main(argv: list[str] | None = None) -> int:
         counted["역할 맞춤"] = counted.get("역할 맞춤", 0) + requirements_counts.fit_roles(prog)  # update190
         counted["되풀이된 필수 줄 뺌"] = counted.get("되풀이된 필수 줄 뺌", 0) + requirements_counts.drop_covered(prog)  # update235
         counted["함께 세는 줄"] = counted.get("함께 세는 줄", 0) + requirements_counts.add_shares(prog)  # update190
+        counted["다른 학과 과목 인정 규칙"] = counted.get("다른 학과 과목 인정 규칙", 0) + requirement_accepts.apply(prog, hist)  # update238
         counted["합에서 뺀 다른 학과 과목"] = counted.get("합에서 뺀 다른 학과 과목", 0) + requirements_counts.leave_out(prog, depts_of, general)  # update230
         counted["교양 줄 이름"] = counted.get("교양 줄 이름", 0) + ge_names(prog)  # update189
         counted["줄 이름"] = counted.get("줄 이름", 0) + requirement_names.apply(prog, named)  # update235

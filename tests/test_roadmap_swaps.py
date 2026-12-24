@@ -88,6 +88,25 @@ def test_swapping_a_course_taught_in_a_foreign_language(out):
     assert repo["산업교육교재론"] == [True, False] and sum(swappable for foreign, swappable in repo.values() if not foreign) >= 8
 
 
+def test_accepted_courses_of_other_departments(out):
+    """한도를 두고 인정하는 다른 학과 과목(update238): 로드맵이 먼저 고르지 않고, 전공 학점을 채운 전선 대신 넣을 과목으로 한도가 남은 만큼만 내놓는다"""
+    g = out["guests"]
+    a, b, c = g["spots"]
+    offered = lambda x: {code: alts for code, (_, alts) in g[x]["fill"].items()}
+    # 내용이 같은 제 과목(A)이 있는 K4 와 81과목 가운데 번호로 적지 않은 것은 없다. 여는 학과의 전필(K1)도 전공선택이다
+    assert offered("first") == {x: ["K1", "K2", "K3", "K5", "Z7"] for x in (a, b, c)} and g["first"]["marks"] == ["false false 전선", "true true 전선"]
+    assert not [x for x in g["first"]["all"] if x[0] in "KZ"]
+    # 하나(3학점)를 넣으면 하나가 더 들고, 둘이면 6학점이 차서 넣은 것끼리만 바꿀 수 있다
+    assert offered("one") == {"K1": ["K2", "K3", "K5", "Z7"], b: ["K2", "K3", "K5", "Z7"], c: ["K2", "K3", "K5", "Z7"]} and g["one"]["fill"]["K1"][0] == "전선" and a not in g["one"]["all"]
+    assert offered("two") == {"K1": ["K2", "K3", "K5"], "Z7": ["K2", "K3", "K5"], c: []}
+    assert g["three"]["not"] == [["K3", None]] and set(g["three"]["fill"]) == {"K1", "K2", c}  # 한도를 넘는 짝은 쓰지 않는다
+    # 이미 들은 인정 과목도 한도에 든다
+    assert list(offered("had").values()) == [["K1", "K2", "K3", "Z7"]] * 2 and list(offered("full").values()) == [[]]
+    # 과목 수와 부분의 한도, 학과가 연 과목만 세는 합, 인정하지 않는 역할, 함께 이수하는 전공의 제 과목
+    assert offered("count") == {"K2": ["K1", "K3", "K5", "Z7"], b: [], c: []} and offered("part")[b] == ["Z7", "Z8"] and offered("part")["K1"] == ["K2", "K3", "K5", "Z7", "Z8"]
+    assert all(not x for k in ("own", "minor") for x in offered(k).values()) and all(x == ["Z7"] for x in offered("both").values())
+
+
 def test_swaps_that_chain_fail_or_are_done(out):
     base = out["base"]
     # F 를 G 대신, J 를 F 대신 = J 를 G 대신

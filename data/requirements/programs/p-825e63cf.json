@@ -791,6 +791,7 @@
      "name": "학과 개설 과목",
      "sum": {
       "of": "major",
+      "own": true,
       "not": [
        "400.018"
       ]
@@ -873,6 +874,75 @@
      "src": [
       "s7"
      ]
+    },
+    {
+     "id": "nuc-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학과 자연과학대학의 전공 과목 가운데 학과장이 승인한 과목(앱은 이 과목을 세지 않음), 경영대학 지정 과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s40"
+     ],
+     "accept": {
+      "parts": [
+       {
+        "courses": [
+         {
+          "code": "251.101",
+          "name": "경영학원론",
+          "credits": 3
+         },
+         {
+          "code": "251.205",
+          "name": "회계원리",
+          "credits": 3
+         },
+         {
+          "code": "251.209",
+          "name": "조직행위론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004000"
+          ]
+         },
+         {
+          "code": "251.215",
+          "name": "조직구조론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004100"
+          ]
+         },
+         {
+          "code": "251.301",
+          "name": "재무관리",
+          "credits": 3
+         },
+         {
+          "code": "251.303",
+          "name": "인사관리",
+          "credits": 3
+         },
+         {
+          "code": "251.321",
+          "name": "마케팅관리",
+          "credits": 3
+         },
+         {
+          "code": "251.322",
+          "name": "국제경영",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "nuc-edu",
@@ -1869,6 +1939,7 @@
      "name": "학과 개설 과목",
      "sum": {
       "of": "major",
+      "own": true,
       "not": [
        "400.003",
        "400.013",
@@ -2237,6 +2308,85 @@
      ]
     },
     {
+     "id": "nuc-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학과 자연과학대학의 전공 과목 가운데 학과장이 승인한 과목(앱은 이 과목을 세지 않음), 경영대학 지정 과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s41"
+     ],
+     "accept": {
+      "parts": [
+       {
+        "courses": [
+         {
+          "code": "251.101",
+          "name": "경영학원론",
+          "credits": 3
+         },
+         {
+          "code": "251.205",
+          "name": "회계원리",
+          "credits": 3
+         },
+         {
+          "code": "251.209",
+          "name": "조직행위론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004000"
+          ]
+         },
+         {
+          "code": "251.215",
+          "name": "조직구조론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004100"
+          ]
+         },
+         {
+          "code": "251.301",
+          "name": "재무관리",
+          "credits": 3
+         },
+         {
+          "code": "251.303",
+          "name": "인사관리",
+          "credits": 3
+         },
+         {
+          "code": "251.321",
+          "name": "마케팅관리",
+          "credits": 3
+         },
+         {
+          "code": "251.204A",
+          "name": "중급회계1",
+          "credits": 3
+         },
+         {
+          "code": "251.322",
+          "name": "국제경영",
+          "credits": 3
+         },
+         {
+          "code": "251.332",
+          "name": "현대경영이론",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
      "id": "nuc-edu",
      "type": "other",
      "applies_to": [
@@ -2564,7 +2714,7 @@
       "src": [
        "s8",
        "s25",
-       "s41"
+       "s45"
       ]
      },
      "minor": {
@@ -2572,7 +2722,7 @@
       "src": [
        "s8",
        "s25",
-       "s41"
+       "s45"
       ]
      }
     }
@@ -3365,6 +3515,7 @@
      "name": "학과 개설 과목",
      "sum": {
       "of": "major",
+      "own": true,
       "not": [
        "400.018"
       ]
@@ -3452,6 +3603,85 @@
      ]
     },
     {
+     "id": "nuc-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학과 자연과학대학의 전공 과목 가운데 학과장이 승인한 과목(앱은 이 과목을 세지 않음), 경영대학 지정 과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s42"
+     ],
+     "accept": {
+      "parts": [
+       {
+        "courses": [
+         {
+          "code": "251.101",
+          "name": "경영학원론",
+          "credits": 3
+         },
+         {
+          "code": "251.205",
+          "name": "회계원리",
+          "credits": 3
+         },
+         {
+          "code": "251.209",
+          "name": "조직행위론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004000"
+          ]
+         },
+         {
+          "code": "251.215",
+          "name": "조직구조론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004100"
+          ]
+         },
+         {
+          "code": "251.301",
+          "name": "재무관리",
+          "credits": 3
+         },
+         {
+          "code": "251.303",
+          "name": "인사관리",
+          "credits": 3
+         },
+         {
+          "code": "251.321",
+          "name": "마케팅관리",
+          "credits": 3
+         },
+         {
+          "code": "251.204A",
+          "name": "중급회계1",
+          "credits": 3
+         },
+         {
+          "code": "251.322",
+          "name": "국제경영",
+          "credits": 3
+         },
+         {
+          "code": "251.332",
+          "name": "현대경영이론",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
      "id": "nuc-edu",
      "type": "other",
      "applies_to": [
@@ -3526,7 +3756,7 @@
      "src": [
       "s8",
       "s25",
-      "s41"
+      "s45"
      ],
      "sum": {
       "of": "major",
@@ -3756,13 +3986,13 @@
      "double": {
       "status": "확인",
       "src": [
-       "s41"
+       "s45"
       ]
      },
      "minor": {
       "status": "확인",
       "src": [
-       "s41"
+       "s45"
       ]
      }
     }
@@ -4566,6 +4796,7 @@
      "name": "학과 개설 과목",
      "sum": {
       "of": "major",
+      "own": true,
       "not": [
        "400.018"
       ]
@@ -4652,6 +4883,85 @@
      ]
     },
     {
+     "id": "nuc-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학과 자연과학대학의 전공 과목 가운데 학과장이 승인한 과목(앱은 이 과목을 세지 않음), 경영대학 지정 과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s43"
+     ],
+     "accept": {
+      "parts": [
+       {
+        "courses": [
+         {
+          "code": "251.101",
+          "name": "경영학원론",
+          "credits": 3
+         },
+         {
+          "code": "251.205",
+          "name": "회계원리",
+          "credits": 3
+         },
+         {
+          "code": "251.209",
+          "name": "조직행위론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004000"
+          ]
+         },
+         {
+          "code": "251.215",
+          "name": "조직구조론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004100"
+          ]
+         },
+         {
+          "code": "251.301",
+          "name": "재무관리",
+          "credits": 3
+         },
+         {
+          "code": "251.303",
+          "name": "인사관리",
+          "credits": 3
+         },
+         {
+          "code": "251.321",
+          "name": "마케팅관리",
+          "credits": 3
+         },
+         {
+          "code": "251.204A",
+          "name": "중급회계1",
+          "credits": 3
+         },
+         {
+          "code": "251.322",
+          "name": "국제경영",
+          "credits": 3
+         },
+         {
+          "code": "251.332",
+          "name": "현대경영이론",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
      "id": "nuc-edu",
      "type": "other",
      "applies_to": [
@@ -4724,7 +5034,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s41"
+      "s45"
      ],
      "sum": {
       "of": "major",
@@ -4959,8 +5269,8 @@
      "double": {
       "status": "확인",
       "src": [
-       "s41",
-       "s42"
+       "s45",
+       "s46"
       ]
      }
     }
@@ -5766,6 +6076,7 @@
      "name": "학과 개설 과목",
      "sum": {
       "of": "major",
+      "own": true,
       "not": [
        "400.018"
       ]
@@ -5848,6 +6159,85 @@
      ]
     },
     {
+     "id": "nuc-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학과 자연과학대학의 전공 과목 가운데 학과장이 승인한 과목(앱은 이 과목을 세지 않음), 경영대학 지정 과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s44"
+     ],
+     "accept": {
+      "parts": [
+       {
+        "courses": [
+         {
+          "code": "251.101",
+          "name": "경영학원론",
+          "credits": 3
+         },
+         {
+          "code": "251.205",
+          "name": "회계원리",
+          "credits": 3
+         },
+         {
+          "code": "251.209",
+          "name": "조직행위론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004000"
+          ]
+         },
+         {
+          "code": "251.215",
+          "name": "조직구조론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004100"
+          ]
+         },
+         {
+          "code": "251.301",
+          "name": "재무관리",
+          "credits": 3
+         },
+         {
+          "code": "251.303",
+          "name": "인사관리",
+          "credits": 3
+         },
+         {
+          "code": "251.321",
+          "name": "마케팅관리",
+          "credits": 3
+         },
+         {
+          "code": "251.204A",
+          "name": "중급회계1",
+          "credits": 3
+         },
+         {
+          "code": "251.322",
+          "name": "국제경영",
+          "credits": 3
+         },
+         {
+          "code": "251.332",
+          "name": "현대경영이론",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
      "id": "nuc-edu",
      "type": "other",
      "applies_to": [
@@ -5920,8 +6310,8 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s41",
-      "s42"
+      "s45",
+      "s46"
      ],
      "sum": {
       "of": "major",
@@ -6069,7 +6459,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s43"
+      "s47"
      ],
      "extra": {
       "groups": [
@@ -6421,18 +6811,42 @@
    "url": "https://snugenie.snu.ac.kr"
   },
   "s41": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s42": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2023학년도, 2026-11-17 확인)",
+   "locator": "2021~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s43": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
+   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s44": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
+   "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s45": {
    "title": "서울대학교 2020 교과과정 해설",
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/12/Explanation_kor_2020.pdf",
    "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
    "accessed": "2026-12-24"
   },
-  "s42": {
+  "s46": {
    "title": "서울대학교 2018 교과과정 해설",
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
    "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
    "accessed": "2026-12-24"
   },
-  "s43": {
+  "s47": {
    "title": "학부대학, 2019학년도 단과대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2019.pdf",
    "locator": "PDF p.17 □ 공과대학(원자핵공학과)",

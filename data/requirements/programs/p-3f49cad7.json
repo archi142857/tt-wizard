@@ -116,38 +116,45 @@
       "double",
       "minor"
      ],
-     "text": "서양사를 보는 시각, 사료로 보는 서양사: 2022년 전공별 교과목 목록에는 두 과목 모두 전공필수로, 역사학부 공지에는 22학번까지 두 과목 중 1과목 필수로 적혀 있음",
+     "text": "서양사를 보는 시각, 사료로 보는 서양사 중 1과목 이상",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
       {
        "code": "100.141",
        "name": "서양사를 보는 시각",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3546.000400"
+       ]
       },
       {
        "code": "100.142",
        "name": "사료로 보는 서양사",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3546.000500"
+       ]
       }
      ],
-     "status": "충돌",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s11"
      ],
-     "note": "최신 공지(둘 중 하나)를 따르는 쪽이 맞아 보이나 학번별 졸업이수확인서를 못 봐 충돌로 둠."
+     "name": "전공필수"
     },
     {
      "id": "wh22-reading",
-     "type": "major_required",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "영문사적강독 + 독문사적강독, 불문사적강독, 노문사적강독(연계전공 러시아학) 중 1과목",
-     "min_count": 2,
+     "text": "영문사적강독, 영어로 역사 읽기 중 1과목 이상",
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -155,6 +162,31 @@
        "name": "영문사적강독",
        "credits": 2
       },
+      {
+       "code": "M3533.000100",
+       "name": "영어로 역사 읽기",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s11"
+     ],
+     "name": "영어 사적강독"
+    },
+    {
+     "id": "wh22-reading-euro",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "독문사적강독, 불문사적강독, 노문사적강독, 원어로 읽는 유럽사 중 1과목 이상",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
       {
        "code": "112.326",
        "name": "독문사적강독",
@@ -169,13 +201,18 @@
        "code": "1061.301",
        "name": "노문사적강독",
        "credits": 3
+      },
+      {
+       "code": "M3533.000200",
+       "name": "원어로 읽는 유럽사",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s11"
      ],
-     "note": "2023 이후 역사학부 '원어로 읽는 유럽사'·'영어로 역사 읽기'와의 대체 관계 미확인."
+     "name": "유럽어 사적강독"
     },
     {
      "id": "wh22-thesis",
@@ -185,7 +222,7 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 과목: 서양사연습(112.432)",
+     "text": "졸업논문 과목: 서양사연습, 역사학 논문쓰기 3 중 1과목 이상",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
@@ -193,30 +230,54 @@
        "code": "112.432",
        "name": "서양사연습",
        "credits": 3
+      },
+      {
+       "code": "M3533.000800",
+       "name": "역사학 논문쓰기 3",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "2023 이후 역사학 논문쓰기와의 대체 관계 미확인."
+      "s1",
+      "s11"
+     ]
     },
     {
      "id": "wh22-cross",
      "type": "distribution",
      "applies_to": [
-      "single",
-      "parallel",
-      "double"
+      "single"
      ],
-     "text": "동양사학과, 국사학과 전공과목 중 1과목 이상",
+     "text": "단일전공은 국사학과나 동양사학과 전공 과목 1과목 이상",
      "min_count": 1,
      "min_credits": 3,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ]
+      "s1",
+      "s11"
+     ],
+     "accept": {
+      "roles": [
+       "single",
+       "parallel",
+       "double"
+      ],
+      "parts": [
+       {
+        "depts": [
+         "국사학과",
+         "동양사학과"
+        ],
+        "prefixes": [
+         "M3544.",
+         "M3545."
+        ]
+       }
+      ]
+     },
+     "name": "국사학과, 동양사학과 과목"
     },
     {
      "id": "wh22-seminar",
@@ -242,78 +303,126 @@
      ]
     },
     {
-     "id": "wh22-double-minor",
-     "type": "double",
+     "id": "wh22-fieldtrip",
+     "type": "other",
      "applies_to": [
+      "single",
+      "parallel",
       "double"
      ],
-     "text": "복수전공: 서양사를 보는 시각, 사료로 보는 서양사, 사적강독, 졸업논문 과목, 동양사학과나 국사학과 전공과목 1과목 이상을 주전공과 같이 모두 이수. 부전공: 서양사를 보는 시각, 사료로 보는 서양사만 이수",
+     "text": "답사 2회 이상 참여: 서양사학과나 역사학부의 답사(역사학부의 다른 전공이 주관한 답사 포함)",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ]
+    },
+    {
+     "id": "wh22-elective",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "전공선택 인정 범위: 국사학과와 동양사학과의 모든 전공 과목, 1학년 때 수강한 역사 계열과 철학 계열의 전공탐색 과목 9학점까지(앱은 이 과목을 세지 않음), 그 밖에 학과가 정한 과목(철학과의 서양고대철학, 서양중세철학은 합해 3학점까지)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
-      "s1"
+      "s11"
      ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s8",
-      "s7"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
-    },
-    {
-     "id": "wh22-double-minor-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "복수전공: 서양사를 보는 시각, 사료로 보는 서양사, 사적강독, 졸업논문 과목, 동양사학과나 국사학과 전공과목 1과목 이상을 주전공과 같이 모두 이수. 부전공: 서양사를 보는 시각, 사료로 보는 서양사만 이수",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s1"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s8",
-      "s7"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "accept": {
+      "parts": [
+       {
+        "courses": [
+         {
+          "code": "100.177",
+          "name": "서양고대철학",
+          "credits": 3
+         },
+         {
+          "code": "113.362",
+          "name": "서양중세철학",
+          "credits": 3
+         }
+        ],
+        "max": 3
+       },
+       {
+        "courses": [
+         {
+          "code": "116.218",
+          "name": "서양고대 및 중세미술",
+          "credits": 3
+         },
+         {
+          "code": "116.219",
+          "name": "르네상스와 바로크미술",
+          "credits": 3
+         },
+         {
+          "code": "216A.203",
+          "name": "서양정치사상1",
+          "credits": 3
+         },
+         {
+          "code": "216A.204",
+          "name": "서양정치사상2",
+          "credits": 3
+         },
+         {
+          "code": "216B.211",
+          "name": "국제관계사개설",
+          "credits": 3
+         },
+         {
+          "code": "216B.221",
+          "name": "국제정치사상",
+          "credits": 3
+         },
+         {
+          "code": "100.149",
+          "name": "세계종교",
+          "credits": 3
+         },
+         {
+          "code": "212.203",
+          "name": "경제사",
+          "credits": 3
+         },
+         {
+          "code": "208.210",
+          "name": "유럽지리",
+          "credits": 3
+         },
+         {
+          "code": "208.318A",
+          "name": "아메리카지리",
+          "credits": 3
+         },
+         {
+          "code": "1061.301",
+          "name": "노문사적강독",
+          "credits": 3
+         },
+         {
+          "code": "712.231",
+          "name": "서양고대사",
+          "credits": 3
+         },
+         {
+          "code": "1031.301",
+          "name": "미국학개론",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "wh22-transfer",
@@ -602,7 +711,7 @@
      "src": [
       "s4",
       "s5",
-      "s11"
+      "s14"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -973,6 +1082,54 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s7"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s7"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "1061.301",
+       "M3533.000100",
+       "M3533.000200",
+       "M3533.000800"
+      ]
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학번별 '서양사학과 졸업이수확인서'(게시물 16402)는 본문이 스크립트로 그려져 첨부를 못 봄 — 2022 목록과 2024-12 공지로 핵심만 적음.",
@@ -980,7 +1137,7 @@
   },
   {
    "entry_years": [
-    2019,
+    2020,
     2020
    ],
    "basis": "입학 연도",
@@ -1002,29 +1159,25 @@
      "single": {
       "status": "확인",
       "src": [
-       "s7",
-       "s6"
+       "s7"
       ]
      },
      "parallel": {
       "status": "확인",
       "src": [
-       "s7",
-       "s6"
+       "s7"
       ]
      },
      "double": {
       "status": "확인",
       "src": [
-       "s7",
-       "s6"
+       "s7"
       ]
      },
      "minor": {
       "status": "확인",
       "src": [
-       "s7",
-       "s6"
+       "s7"
       ]
      }
     }
@@ -1049,8 +1202,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s7",
-      "s6"
+      "s7"
      ],
      "sum": {
       "of": "major",
@@ -1071,38 +1223,45 @@
       "double",
       "minor"
      ],
-     "text": "서양사를 보는 시각, 사료로 보는 서양사: 2022년 전공별 교과목 목록에는 두 과목 모두 전공필수로, 역사학부 공지에는 22학번까지 두 과목 중 1과목 필수로 적혀 있음",
+     "text": "서양사를 보는 시각, 사료로 보는 서양사 중 1과목 이상",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
       {
        "code": "100.141",
        "name": "서양사를 보는 시각",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3546.000400"
+       ]
       },
       {
        "code": "100.142",
        "name": "사료로 보는 서양사",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M3546.000500"
+       ]
       }
      ],
-     "status": "충돌",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s12"
      ],
-     "note": "최신 공지(둘 중 하나)를 따르는 쪽이 맞아 보이나 학번별 졸업이수확인서를 못 봐 충돌로 둠."
+     "name": "전공필수"
     },
     {
      "id": "wh22-reading",
-     "type": "major_required",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "영문사적강독 + 독문사적강독, 불문사적강독, 노문사적강독(연계전공 러시아학) 중 1과목",
-     "min_count": 2,
+     "text": "영문사적강독, 영어로 역사 읽기 중 1과목 이상",
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -1110,6 +1269,31 @@
        "name": "영문사적강독",
        "credits": 2
       },
+      {
+       "code": "M3533.000100",
+       "name": "영어로 역사 읽기",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s12"
+     ],
+     "name": "영어 사적강독"
+    },
+    {
+     "id": "wh22-reading-euro",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "독문사적강독, 불문사적강독, 노문사적강독, 원어로 읽는 유럽사 중 1과목 이상",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
       {
        "code": "112.326",
        "name": "독문사적강독",
@@ -1124,13 +1308,18 @@
        "code": "1061.301",
        "name": "노문사적강독",
        "credits": 3
+      },
+      {
+       "code": "M3533.000200",
+       "name": "원어로 읽는 유럽사",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s12"
      ],
-     "note": "2023 이후 역사학부 '원어로 읽는 유럽사'·'영어로 역사 읽기'와의 대체 관계 미확인."
+     "name": "유럽어 사적강독"
     },
     {
      "id": "wh22-thesis",
@@ -1140,7 +1329,7 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 과목: 서양사연습(112.432)",
+     "text": "졸업논문 과목: 서양사연습, 역사학 논문쓰기 3 중 1과목 이상",
      "min_count": 1,
      "min_credits": 3,
      "courses": [
@@ -1148,30 +1337,54 @@
        "code": "112.432",
        "name": "서양사연습",
        "credits": 3
+      },
+      {
+       "code": "M3533.000800",
+       "name": "역사학 논문쓰기 3",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "2023 이후 역사학 논문쓰기와의 대체 관계 미확인."
+      "s1",
+      "s12"
+     ]
     },
     {
      "id": "wh22-cross",
      "type": "distribution",
      "applies_to": [
-      "single",
-      "parallel",
-      "double"
+      "single"
      ],
-     "text": "동양사학과, 국사학과 전공과목 중 1과목 이상",
+     "text": "단일전공은 국사학과나 동양사학과 전공 과목 1과목 이상",
      "min_count": 1,
      "min_credits": 3,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ]
+      "s1",
+      "s12"
+     ],
+     "accept": {
+      "roles": [
+       "single",
+       "parallel",
+       "double"
+      ],
+      "parts": [
+       {
+        "depts": [
+         "국사학과",
+         "동양사학과"
+        ],
+        "prefixes": [
+         "M3544.",
+         "M3545."
+        ]
+       }
+      ]
+     },
+     "name": "국사학과, 동양사학과 과목"
     },
     {
      "id": "wh22-seminar",
@@ -1197,78 +1410,126 @@
      ]
     },
     {
-     "id": "wh22-double-minor",
-     "type": "double",
+     "id": "wh22-fieldtrip",
+     "type": "other",
      "applies_to": [
+      "single",
+      "parallel",
       "double"
      ],
-     "text": "복수전공: 서양사를 보는 시각, 사료로 보는 서양사, 사적강독, 졸업논문 과목, 동양사학과나 국사학과 전공과목 1과목 이상을 주전공과 같이 모두 이수. 부전공: 서양사를 보는 시각, 사료로 보는 서양사만 이수",
+     "text": "답사 1회 이상 참여: 서양사학과나 역사학부의 답사(역사학부의 다른 전공이 주관한 답사 포함)",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12"
+     ]
+    },
+    {
+     "id": "wh22-elective",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "전공선택 인정 범위: 국사학과와 동양사학과의 모든 전공 과목, 1학년 때 수강한 역사 계열과 철학 계열의 전공탐색 과목 9학점까지(앱은 이 과목을 세지 않음), 그 밖에 학과가 정한 과목(철학과의 서양고대철학, 서양중세철학은 합해 3학점까지)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
-      "s1"
+      "s12"
      ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s7",
-      "s6"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
-    },
-    {
-     "id": "wh22-double-minor-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "복수전공: 서양사를 보는 시각, 사료로 보는 서양사, 사적강독, 졸업논문 과목, 동양사학과나 국사학과 전공과목 1과목 이상을 주전공과 같이 모두 이수. 부전공: 서양사를 보는 시각, 사료로 보는 서양사만 이수",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s1"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점 이상",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s7",
-      "s6"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     "accept": {
+      "parts": [
+       {
+        "courses": [
+         {
+          "code": "100.177",
+          "name": "서양고대철학",
+          "credits": 3
+         },
+         {
+          "code": "113.362",
+          "name": "서양중세철학",
+          "credits": 3
+         }
+        ],
+        "max": 3
+       },
+       {
+        "courses": [
+         {
+          "code": "116.218",
+          "name": "서양고대 및 중세미술",
+          "credits": 3
+         },
+         {
+          "code": "116.219",
+          "name": "르네상스와 바로크미술",
+          "credits": 3
+         },
+         {
+          "code": "216A.203",
+          "name": "서양정치사상1",
+          "credits": 3
+         },
+         {
+          "code": "216A.204",
+          "name": "서양정치사상2",
+          "credits": 3
+         },
+         {
+          "code": "216B.211",
+          "name": "국제관계사개설",
+          "credits": 3
+         },
+         {
+          "code": "216B.221",
+          "name": "국제정치사상",
+          "credits": 3
+         },
+         {
+          "code": "100.149",
+          "name": "세계종교",
+          "credits": 3
+         },
+         {
+          "code": "212.203",
+          "name": "경제사",
+          "credits": 3
+         },
+         {
+          "code": "208.210",
+          "name": "유럽지리",
+          "credits": 3
+         },
+         {
+          "code": "208.318A",
+          "name": "아메리카지리",
+          "credits": 3
+         },
+         {
+          "code": "1061.301",
+          "name": "노문사적강독",
+          "credits": 3
+         },
+         {
+          "code": "712.231",
+          "name": "서양고대사",
+          "credits": 3
+         },
+         {
+          "code": "1031.301",
+          "name": "미국학개론",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "wh22-transfer",
@@ -1557,7 +1818,7 @@
      "src": [
       "s4",
       "s5",
-      "s11"
+      "s14"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -1928,10 +2189,1151 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "1061.301",
+       "M3533.000100",
+       "M3533.000200",
+       "M3533.000800"
+      ]
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학번별 '서양사학과 졸업이수확인서'(게시물 16402)는 본문이 스크립트로 그려져 첨부를 못 봄 — 2022 목록과 2024-12 공지로 핵심만 적음.",
-   "split": "인문대학 공통 교양이 학번마다 달라 나눔(update127)"
+   "split": "학과 요건이 학번마다 달라 나눔(update230)"
+  },
+  {
+   "entry_years": [
+    2019,
+    2019
+   ],
+   "basis": "입학 연도",
+   "credits": {
+    "grad": 130,
+    "ge": 36,
+    "single": 60,
+    "parallel": 39,
+    "double": 39,
+    "minor": 21,
+    "status": "부분",
+    "src": [
+     "s6",
+     "s7",
+     "s8",
+     "s9"
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s6"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s6"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s6"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s6"
+      ]
+     }
+    }
+   },
+   "status": "부분",
+   "src": [
+    "s1",
+    "s2",
+    "s10"
+   ],
+   "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s6"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 39
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "wh22-core",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "서양사를 보는 시각, 사료로 보는 서양사 중 1과목 이상",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "100.141",
+       "name": "서양사를 보는 시각",
+       "credits": 3,
+       "alt_codes": [
+        "M3546.000400"
+       ]
+      },
+      {
+       "code": "100.142",
+       "name": "사료로 보는 서양사",
+       "credits": 3,
+       "alt_codes": [
+        "M3546.000500"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s2",
+      "s13"
+     ],
+     "name": "전공필수"
+    },
+    {
+     "id": "wh22-reading",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "영문사적강독, 영어로 역사 읽기 중 1과목 이상",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1250.000200",
+       "name": "영문사적강독",
+       "credits": 2
+      },
+      {
+       "code": "M3533.000100",
+       "name": "영어로 역사 읽기",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s13"
+     ],
+     "name": "영어 사적강독"
+    },
+    {
+     "id": "wh22-reading-euro",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "독문사적강독, 불문사적강독, 노문사적강독, 원어로 읽는 유럽사 중 1과목 이상",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "112.326",
+       "name": "독문사적강독",
+       "credits": 2
+      },
+      {
+       "code": "112.328",
+       "name": "불문사적강독",
+       "credits": 2
+      },
+      {
+       "code": "1061.301",
+       "name": "노문사적강독",
+       "credits": 3
+      },
+      {
+       "code": "M3533.000200",
+       "name": "원어로 읽는 유럽사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s13"
+     ],
+     "name": "유럽어 사적강독"
+    },
+    {
+     "id": "wh22-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "졸업논문 과목: 서양사연습, 역사학 논문쓰기 3 중 1과목 이상",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "112.432",
+       "name": "서양사연습",
+       "credits": 3
+      },
+      {
+       "code": "M3533.000800",
+       "name": "역사학 논문쓰기 3",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s13"
+     ]
+    },
+    {
+     "id": "wh22-cross",
+     "type": "distribution",
+     "applies_to": [
+      "single"
+     ],
+     "text": "단일전공은 국사학과나 동양사학과 전공 과목 1과목 이상",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s13"
+     ],
+     "accept": {
+      "roles": [
+       "single",
+       "parallel",
+       "double"
+      ],
+      "parts": [
+       {
+        "depts": [
+         "국사학과",
+         "동양사학과"
+        ],
+        "prefixes": [
+         "M3544.",
+         "M3545."
+        ]
+       }
+      ]
+     },
+     "name": "국사학과, 동양사학과 과목"
+    },
+    {
+     "id": "wh22-seminar",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "삼사과 통합과목 1과목(18학번 이후): 2018년 2학기 한국사특강 2, 2019년 2학기부터 역사학 세미나",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M3533.000700",
+       "name": "역사학 세미나",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1"
+     ]
+    },
+    {
+     "id": "wh22-elective",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "전공선택 인정 범위: 국사학과와 동양사학과의 모든 전공 과목, 1학년 때 수강한 역사 계열과 철학 계열의 전공탐색 과목 9학점까지(앱은 이 과목을 세지 않음), 그 밖에 학과가 정한 과목(철학과의 서양고대철학, 서양중세철학은 합해 3학점까지)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s13"
+     ],
+     "accept": {
+      "parts": [
+       {
+        "courses": [
+         {
+          "code": "100.177",
+          "name": "서양고대철학",
+          "credits": 3
+         },
+         {
+          "code": "113.362",
+          "name": "서양중세철학",
+          "credits": 3
+         }
+        ],
+        "max": 3
+       },
+       {
+        "courses": [
+         {
+          "code": "116.218",
+          "name": "서양고대 및 중세미술",
+          "credits": 3
+         },
+         {
+          "code": "116.219",
+          "name": "르네상스와 바로크미술",
+          "credits": 3
+         },
+         {
+          "code": "216A.203",
+          "name": "서양정치사상1",
+          "credits": 3
+         },
+         {
+          "code": "216A.204",
+          "name": "서양정치사상2",
+          "credits": 3
+         },
+         {
+          "code": "216B.211",
+          "name": "국제관계사개설",
+          "credits": 3
+         },
+         {
+          "code": "216B.221",
+          "name": "국제정치사상",
+          "credits": 3
+         },
+         {
+          "code": "100.149",
+          "name": "세계종교",
+          "credits": 3
+         },
+         {
+          "code": "212.203",
+          "name": "경제사",
+          "credits": 3
+         },
+         {
+          "code": "208.210",
+          "name": "유럽지리",
+          "credits": 3
+         },
+         {
+          "code": "208.318A",
+          "name": "아메리카지리",
+          "credits": 3
+         },
+         {
+          "code": "1061.301",
+          "name": "노문사적강독",
+          "credits": 3
+         },
+         {
+          "code": "712.231",
+          "name": "서양고대사",
+          "credits": 3
+         },
+         {
+          "code": "1031.301",
+          "name": "미국학개론",
+          "credits": 3
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "wh22-transfer",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학적 변경: 역사학부로 변경 가능(변경하면 역사학부 서양사학전공 규정, 답사 2회)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s3"
+     ]
+    },
+    {
+     "id": "hum-ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상(인문대학 2019~2020학번)",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "name": "교양 학점",
+     "sum": {
+      "of": "ge"
+     },
+     "auto": "humanities"
+    },
+    {
+     "id": "hum-ge-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "사고와 표현 4학점: 대학 글쓰기 1 + 대학 글쓰기 2(인문학, 사회과학, 과학기술 글쓰기 중 1과목)",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "name": "사고와 표현",
+     "auto": "rule_writing"
+    },
+    {
+     "id": "hum-ge-2ndlang",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "제2외국어 9학점(3과목), 그중 중급 이상 1과목 이상. 제2외국어가 전공이면 영어와 전공어를 뺀 외국어나 고전어",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "name": "제2외국어",
+     "auto": "humanities",
+     "extra": {
+      "groups": [
+       {
+        "name": "제2외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 3
+       },
+       {
+        "name": "중급 이상",
+        "codes": [
+         "032.007",
+         "032.008",
+         "032.009",
+         "032.012",
+         "032.013",
+         "032.014",
+         "032.015",
+         "032.016",
+         "032.029",
+         "032.030",
+         "032.031",
+         "032.033",
+         "032.036",
+         "032.037",
+         "032.038",
+         "L0441.00300",
+         "032.040",
+         "032.043",
+         "032.044",
+         "032.046",
+         "032.050",
+         "032.051",
+         "032.052",
+         "032.053",
+         "032.054",
+         "032.056",
+         "032.058",
+         "032.068",
+         "032.070",
+         "032.074",
+         "032.076",
+         "032.072",
+         "032.064",
+         "032.065",
+         "032.066",
+         "032.078",
+         "032.080"
+        ],
+        "area": true,
+        "min_count": 1,
+        "also": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000600",
+        "name": "대학영어 1",
+        "credits": 3,
+        "alt_codes": [
+         "F21.101"
+        ]
+       },
+       {
+        "code": "L0441.000700",
+        "name": "대학영어 2: 글쓰기",
+        "credits": 3,
+        "alt_codes": [
+         "F21.201"
+        ]
+       },
+       {
+        "code": "L0441.000800",
+        "name": "대학영어 2: 말하기",
+        "credits": 3,
+        "alt_codes": [
+         "F21.202"
+        ]
+       },
+       {
+        "code": "L0441.000900",
+        "name": "고급영어: 산문",
+        "credits": 3,
+        "alt_codes": [
+         "F21.304"
+        ]
+       },
+       {
+        "code": "L0441.001000",
+        "name": "고급영어: 학술작문",
+        "credits": 3,
+        "alt_codes": [
+         "F21.307"
+        ]
+       },
+       {
+        "code": "L0441.001100",
+        "name": "고급영어: 영화",
+        "credits": 3,
+        "alt_codes": [
+         "F21.306"
+        ]
+       },
+       {
+        "code": "L0441.001200",
+        "name": "고급영어: 연극",
+        "credits": 3,
+        "alt_codes": [
+         "F21.305"
+        ]
+       },
+       {
+        "code": "L0441.001300",
+        "name": "고급영어: 문화와 사회",
+        "credits": 3,
+        "alt_codes": [
+         "F21.302"
+        ]
+       },
+       {
+        "code": "L0441.001400",
+        "name": "고급영어: 발표",
+        "credits": 3,
+        "alt_codes": [
+         "F21.303"
+        ]
+       },
+       {
+        "code": "L0441.001500",
+        "name": "고급영어: 문학",
+        "credits": 3,
+        "alt_codes": [
+         "F21.301"
+        ]
+       },
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "hum-ge-english",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "영어 1~2과목 2(4)학점: 입학 때 TEPS 점수에 따라 대학영어 1, 대학영어 2, 고급영어 중 1~2과목",
+     "min_count": 1,
+     "min_credits": 2,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5",
+      "s14"
+     ],
+     "name": "영어",
+     "auto": "humanities",
+     "extra": {
+      "groups": [
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "english": true
+       },
+       {
+        "name": "영어 2과목",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 2,
+        "cond": "입학 때 TEPS 800점(New TEPS 452점) 이하였다면 영어 2과목이 필요해요.",
+        "teps_max": 452,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "hum-ge-world",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 15학점: 4개 영역 이상. '언어와 문학, 문화와 예술, 역사와 철학' 영역 권장과목 1과목 필수",
+     "min_count": null,
+     "min_credits": 15,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "name": "학문의 세계",
+     "auto": "humanities",
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       },
+       {
+        "name": "자연과 기술",
+        "prefixes": [
+         "046.",
+         "L0550."
+        ],
+        "area": true
+       },
+       {
+        "name": "생명과 환경",
+        "prefixes": [
+         "047.",
+         "L0551."
+        ],
+        "area": true
+       },
+       {
+        "name": "권장과목",
+        "codes": [
+         "043.074",
+         "043.075",
+         "041.035",
+         "041.019",
+         "041.032",
+         "041.038",
+         "041.023",
+         "041.025",
+         "042.007",
+         "042.009",
+         "041.022",
+         "042.011",
+         "043.028",
+         "041.033",
+         "L0545.000700",
+         "L0545.000500",
+         "L0545.000600",
+         "041.004",
+         "042.005",
+         "042.016",
+         "L0545.001000",
+         "L0547.001200",
+         "043.004",
+         "L0547.000400",
+         "L0547.001000",
+         "L0547.001800",
+         "043.064",
+         "043.048",
+         "043.041",
+         "043.083",
+         "L0547.002900",
+         "043.047",
+         "043.006",
+         "L0547.001900",
+         "043.076",
+         "L0547.000300",
+         "043.003",
+         "043.049",
+         "043.029",
+         "041.037",
+         "041.040",
+         "041.021",
+         "042.013",
+         "041.029"
+        ],
+        "area": true,
+        "min_count": 1,
+        "also": true
+       }
+      ],
+      "min_areas": 4
+     }
+    },
+    {
+     "id": "hum-ge-world-split",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 배분: 언어와 문학, 문화와 예술, 역사와 철학에서 6학점 이상. 정치와 경제, 인간과 사회에서 3학점 이상. 자연과 기술, 생명과 환경에서 3학점 이상(학문의 기초의 수량적 분석과 추론, 과학적 사고와 실험, 컴퓨터와 정보 활용 중 1과목으로 대체 가능)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "name": "학문의 세계 배분",
+     "auto": "humanities",
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학, 문화와 예술, 역사와 철학",
+        "prefixes": [
+         "041.",
+         "L0545.",
+         "042.",
+         "L0546.",
+         "043.",
+         "L0547."
+        ],
+        "area": true,
+        "min_credits": 6
+       },
+       {
+        "name": "정치와 경제, 인간과 사회",
+        "prefixes": [
+         "044.",
+         "L0548.",
+         "045.",
+         "L0549."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "자연과 기술, 생명과 환경",
+        "area": true,
+        "min_credits": 3,
+        "prefixes": [
+         "046.",
+         "L0550.",
+         "047.",
+         "L0551.",
+         "033.",
+         "L0442.",
+         "034.",
+         "L0443.",
+         "035.",
+         "L0444."
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "hum-ge-select",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "선택교양 2학점, 그 안에 소그룹 고전원전읽기 1 또는 2 중 1과목(054.008, 054.009)",
+     "min_count": null,
+     "min_credits": 2,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "name": "선택교양",
+     "auto": "humanities",
+     "extra": {
+      "groups": [
+       {
+        "name": "선택교양",
+        "prefixes": [
+         "051.",
+         "052.",
+         "053.",
+         "054.",
+         "055.",
+         "L0652.",
+         "L0653.",
+         "L0654.",
+         "L0655.",
+         "L0656."
+        ],
+        "area": true
+       },
+       {
+        "name": "소그룹 고전원전읽기",
+        "codes": [
+         "054.008",
+         "054.009"
+        ],
+        "area": true,
+        "min_count": 1,
+        "also": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "hum-ge-free",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 4학점(영어를 2과목 수강하면 그만큼 줄어듦)",
+     "min_count": null,
+     "min_credits": 4,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "name": "자유 선택 교양",
+     "sum": {
+      "of": "ge",
+      "after": 32
+     },
+     "auto": "humanities"
+    },
+    {
+     "id": "hum-life",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "삶과 인문학(100.165, 1학점, 일반선택) 수강 의무: 인문대학 신입생만(복수전공, 편입, 전과, 자유전공학부 학생은 해당하지 않음)",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "100.165",
+       "name": "삶과 인문학",
+       "credits": 1
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "name": "삶과 인문학",
+     "credit": "general"
+    },
+    {
+     "id": "hum-foreign-taught",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(서울대 개설 과목, 대학영어 같은 외국어 진행 교양 포함, 국외수학 불인정)",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "name": "외국어 진행 강좌(인문대학)",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3
+     }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s6"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s6"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "1061.301",
+       "M3533.000100",
+       "M3533.000200",
+       "M3533.000800"
+      ]
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
+    }
+   ],
+   "note": "학번별 '서양사학과 졸업이수확인서'(게시물 16402)는 본문이 스크립트로 그려져 첨부를 못 봄 — 2022 목록과 2024-12 공지로 핵심만 적음.",
+   "split": "학과 요건이 학번마다 달라 나눔(update230)"
   }
  ],
  "change_points": [
@@ -2009,6 +3411,24 @@
    "accessed": "2026-11-12"
   },
   "s11": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2022학년도, 2026-11-17 확인)",
+   "locator": "2021~2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s12": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
+   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s13": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
+   "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s14": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

@@ -857,6 +857,33 @@
       "s13",
       "s54"
      ]
+    },
+    {
+     "id": "mse-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목 6학점까지, 공과대학 다른 학과와 다른 단과대학 자연계열 학과의 과목 가운데 학부장이 인정한 과목(앱은 이 과목을 세지 않음)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s55"
+     ],
+     "accept": {
+      "max": 6,
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       }
+      ]
+     }
     }
    ],
    "note": "1차(2025학번) 요건 그대로. 2026학번도 같다: 학부 학번별 필수이수교과목(2026-09-03 판)의 [2026학번] 칸이 [2025학번] 칸과 글자까지 같고, 2026 길잡이 교양 49·영역도 같다."
@@ -1755,6 +1782,33 @@
       "s13",
       "s54"
      ]
+    },
+    {
+     "id": "mse-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목 6학점까지, 공과대학 다른 학과와 다른 단과대학 자연계열 학과의 과목 가운데 학부장이 인정한 과목(앱은 이 과목을 세지 않음)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s56"
+     ],
+     "accept": {
+      "max": 6,
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       }
+      ]
+     }
     },
     {
      "id": "mse-ge-world",
@@ -2793,6 +2847,33 @@
      ]
     },
     {
+     "id": "mse-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목 6학점까지, 공과대학 다른 학과와 다른 단과대학 자연계열 학과의 과목 가운데 학부장이 인정한 과목(앱은 이 과목을 세지 않음)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s57"
+     ],
+     "accept": {
+      "max": 6,
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       }
+      ]
+     }
+    },
+    {
      "id": "mse-ge-world",
      "type": "ge",
      "applies_to": [
@@ -3823,6 +3904,33 @@
       "s13",
       "s54"
      ]
+    },
+    {
+     "id": "mse-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 공통 과목 3학점까지, 공과대학 다른 학과와 다른 단과대학 자연계열 학과의 과목 가운데 학부장이 인정한 과목(앱은 이 과목을 세지 않음)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s58"
+     ],
+     "accept": {
+      "max": 3,
+      "parts": [
+       {
+        "prefixes": [
+         "400.",
+         "M2177."
+        ],
+        "claim": true
+       }
+      ]
+     }
     },
     {
      "id": "mse-ge-world",
@@ -4881,6 +4989,108 @@
       "s13",
       "s54"
      ]
+    },
+    {
+     "id": "mse-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공선택 인정 범위: 공과대학 다른 학과 과목, 자연과학대학 과목, 그 밖의 단과대학 자연계열 학과의 과목(앱은 이 과목을 세지 않음), 경영대학 지정 10과목",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s59"
+     ],
+     "accept": {
+      "parts": [
+       {
+        "courses": [
+         {
+          "code": "251.101",
+          "name": "경영학원론",
+          "credits": 3
+         },
+         {
+          "code": "251.205",
+          "name": "회계원리",
+          "credits": 3
+         },
+         {
+          "code": "251.209",
+          "name": "조직행위론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004000"
+          ]
+         },
+         {
+          "code": "251.215",
+          "name": "조직구조론",
+          "credits": 3,
+          "alt_codes": [
+           "M1338.004100"
+          ]
+         },
+         {
+          "code": "251.301",
+          "name": "재무관리",
+          "credits": 3
+         },
+         {
+          "code": "251.303",
+          "name": "인사관리",
+          "credits": 3
+         },
+         {
+          "code": "251.321",
+          "name": "마케팅관리",
+          "credits": 3
+         },
+         {
+          "code": "251.204A",
+          "name": "중급회계1",
+          "credits": 3
+         },
+         {
+          "code": "251.322",
+          "name": "국제경영",
+          "credits": 3
+         },
+         {
+          "code": "251.332",
+          "name": "현대경영이론",
+          "credits": 3
+         }
+        ],
+        "depts": [
+         "자연과학대학",
+         "수리과학부",
+         "통계학과",
+         "물리·천문학부",
+         "화학부",
+         "생명과학부",
+         "지구환경과학부",
+         "건설환경공학부",
+         "건설환경도시공학부",
+         "건축학과",
+         "기계공학부",
+         "기계항공공학부",
+         "산업공학과",
+         "에너지자원공학과",
+         "원자핵공학과",
+         "재료공학부",
+         "전기·정보공학부",
+         "조선해양공학과",
+         "컴퓨터공학부",
+         "항공우주공학과",
+         "화학생물공학부"
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "mse-ge-world",

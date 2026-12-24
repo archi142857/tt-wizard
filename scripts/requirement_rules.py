@@ -33,7 +33,7 @@ RULE_ROWS = {
     "p-1643f5b3": ["sti-elective-cap", "sti-ge-major-credit", "sti-track-ilseon"],
     "p-18cd75ef": ["cse-parallel-courses", "cse-similar"],
     "p-1bcbd6fe": ["asia-must-pair"],
-    "p-21e29be7": ["ai-kjc", "ai-other-dept"],
+    "p-21e29be7": ["ai-kjc"],
     "p-234741e0": ["nur-double-minor", "nur-free", "nur-ge-world"],
     "p-2408e57e": ["rus-native", "rus-prereq"],
     "p-26c40934": ["econ-prereq"],
@@ -232,11 +232,11 @@ FACTS = {
 # 조사 자료에 없던 줄: 과정 id → [{after: 이 줄 뒤에, years: 그 안에 다 드는 판에만, row: 줄, sources: 출처}]
 NEW_ROWS = {
     "p-18cd75ef": [
-        # 앱은 9학점 제한을 세지 않고 다른 학과의 인정 과목도 세지 않는다. 학생이 알 수 있게 규칙 글로. 두 과목은 전공 학점이 되므로 목록에 적는다(개설 학과가 다른 학기가 있다)
+        # 공통 과목 9학점은 인정 규칙이 센다(requirement_accepts). 승인이 필요한 다른 학과 과목은 세지 않아 학생이 알 수 있게 글로. 두 과목은 한도 없이 전공이라 목록에 적는다(개설 학과가 다른 학기가 있다)
         {"after": "cse-parallel-courses", "years": (2020, 2026), "sources": (CSE_DEGREE, CSE_COMMON_NOTICE), "row": {
             "id": "cse-elective-scope", "type": "rule", "applies_to": ["single", "parallel"], "status": "확인", "min_count": None, "min_credits": None,
             "text": "전공선택 인정 범위: 공과대학 공통 과목은 9학점까지 전공 학점으로 인정하고, 딥러닝의 기초와 정보통신융합은 이 제한 없이 전공선택으로 인정. "
-                    "전기·정보공학부, 수리과학부, 통계학과, 연합전공 인공지능, 연합전공 인공지능반도체공학 과목은 학부장이 인정한 과목만 12학점까지 인정(2026년 기준). 앱은 9학점 제한을 적용하지 않고, 이 다른 학과 과목은 세지 않음",
+                    "전기·정보공학부, 수리과학부, 통계학과, 연합전공 인공지능, 연합전공 인공지능반도체공학 과목은 학부장이 인정한 것만 12학점까지 인정(2026년 기준, 앱은 이 과목을 세지 않음)",
             "courses": [{"code": "M2177.004300", "name": "딥러닝의 기초", "credits": 3}, {"code": "400.021", "name": "정보통신융합", "credits": 3}]}},
         {"after": "cse-parallel-courses", "years": (2008, 2026), "sources": (CSE_DEGREE,), "row": {
             "id": "cse-elective-scope-2", "type": "rule", "applies_to": ["double", "minor"], "status": "확인", "min_count": None, "min_credits": None,
