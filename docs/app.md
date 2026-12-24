@@ -353,7 +353,7 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 
 사용자 10/23 "시간표 이미지로 내보내는 기능". 그림에 시간표 자료를 넣는 것은 `web/js/timetables.js`(`docs/timetables.md` '이미지 파일에 담기'),
 앱에서 나누고 저장하는 것은 이 앱 안의 플러그인 `TTWImage`(안드로이드 `app/android/app/src/main/java/com/ttwizard/app/ImagePlugin.java`, iOS `app/ios/App/App/ImagePlugin.swift`).
-화면은 `native.js` 의 `TTW_APP.shareImage({bytes, name, title})`·`TTW_APP.saveImage({bytes, name})` 를 부른다. 그림은 늘 1080×1920 RGB PNG(알파 없음, 100~200 KB 남짓)다.
+화면은 `native.js` 의 `TTW_APP.shareImage({bytes, name, title})`·`TTW_APP.saveImage({bytes, name})` 를 부른다. 그림은 PNG 다. 시간표 이미지는 1080×1920(100~250 KB), 로드맵 이미지는 2880×2160(500 KB 남짓)이고, 알파 채널이 있지만 투명한 점은 없다.
 메뉴에 줄을 둘지는 `TTW_APP.canSaveImage`(사진에 저장되는 기기)·`TTW_APP.canShareImage`(공유 시트) 로 본다(디자인 10/23).
 캘린더 파일(update102·104, `docs/calendar.md`)은 같은 플러그인의 `TTW_APP.shareFile`(기기 공유 창. iOS 는 update207 부터)·`TTW_APP.saveFile`(기기 다운로드, `canSaveFile`: 안드로이드 10 이상)과
 TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까지, 그 앱으로 열기)로 넘긴다. 받는 mime 은 text/calendar 하나다.
