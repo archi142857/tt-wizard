@@ -3084,6 +3084,8 @@ function makeMap(el, full) {
     zoomSnap: 0.25, zoomDelta: 0.5, maxZoom: 19.5, maxBounds: dataBounds || undefined, maxBoundsViscosity: 1.0,
   });
   map.addHandler("pinchTurn", PinchTurn);
+  // 미끄러지는 지도는 손을 대면 그 자리에 선다. Leaflet 은 끌기 시작할 때에야 멈춰서, 대고 바로 끌면 그사이 미끄러진 만큼 되튀었다(QA 12/24)
+  map.dragging._draggable.on("down", () => map._stop());
   const buttons = full || mouse;
   if (buttons) L.control.zoom({ position: "topright", zoomInTitle: "확대", zoomOutTitle: "축소" }).addTo(map);
   el.setAttribute("role", "region");
@@ -4051,7 +4053,7 @@ function renderFullMap() {
   $("map-title").textContent = `${DAY_KO[state.day]}요일 지도`;
   if (!maps.full) {
     const attr = $("view-map").querySelector(".map-attr"), rv = mapReview(); // 간행심사 번호. 핀과 글이 피하는 크기라 그리기 전에
-    if (rv && !attr.querySelector(".rv")) attr.append(h("span", { class: "sep rv" }, " · "), h("span", { class: "u rv" }, rv.no));
+    if (rv && !attr.querySelector(".rv")) attr.append(h("span", { class: "sep rv", "aria-hidden": "true" }, " · "), h("span", { class: "u rv" }, rv.no));
     maps.full = makeMap($("map-full"), true);
   }
   if (maps.full) renderMap(maps.full, currentEv(), state.day);
