@@ -103,25 +103,49 @@ enum WidgetText {
         }
     }
 
-    /// 오늘 수업의 행 아래 줄에 쓸 조각들: 강의실, '10:18 출발'(그날 첫 수업), '걷기 12분'. 보이는 글은 gap 으로, VoiceOver 가 읽는 글은 쉼표로 잇는다(saidRow).
-    /// 긴 것부터. 폭이 모자라면 '걷기 n분', '10:18 출발' 차례로 뺀다
-    static func rowParts(_ l: WidgetData.Lesson) -> [[String]] {
-        let leave = l.fromHome && l.walk >= 0 ? "\(WidgetData.hm(max(0, l.leave))) 출발" : ""
-        let walking = l.walk >= 0 ? walk(l.walk) : ""
-        return [[l.place, leave, walking], [l.place, leave], [l.place]].map { $0.filter { !$0.isEmpty } }
+    /// 오늘 수업의 행에서 강의실 뒤에 쓸 조각들: '10:18 출발'(그날 첫 수업), '걷기 12분'
+    private static func chunks(_ l: WidgetData.Lesson) -> [String] {
+        if l.walk < 0 { return [] }
+        return (l.fromHome ? ["\(WidgetData.hm(max(0, l.leave))) 출발"] : []) + [walk(l.walk)]
     }
 
-    /// 한 줄에 놓아 보는 강의실: 글과 글자 배율
+    /// 한 줄에 놓아 보는 글: 강의실(과 시각이나 걷기)과 글자 배율
     struct Place: Equatable {
         let text: String
         let scale: Double
     }
 
+    /// 글자를 0.85배까지 줄여 본다
+    private static func shrunk(_ text: String) -> [Place] {
+        return [1, 0.95, 0.9, 0.85].map { Place(text: text, scale: $0) }
+    }
+
     /// 한 줄에 놓아 볼 강의실들, 앞의 것부터(update239, 안드로이드의 WidgetData.cellPlace). 폭에 드는 첫째를 쓴다: 넘치면 0.85배까지 줄이고, 그래도 넘치면 '2동, 3동' 처럼 건물만.
     /// 호가 … 로 잘리면 다른 호로 읽힌다. 건물도 안 들면 맨 끝의 것이고, 끝이 줄어든다
     static func places(_ place: String) -> [Place] {
-        let steps: [Place] = [place, WidgetData.buildings(place)].flatMap { text in [1, 0.95, 0.9, 0.85].map { Place(text: text, scale: $0) } }
-        return steps + [Place(text: place, scale: 1)]
+        return shrunk(place) + shrunk(WidgetData.buildings(place)) + [Place(text: place, scale: 1)]
+    }
+
+    /// 오늘 수업의 행 아래 줄에 놓아 볼 것들: 강의실은 places 의 차례고, 그 뒤 남은 자리에 드는 조각까지 붙인다(update245, 안드로이드와 같게. 전에는 강의실을 줄이면 뒤에 아무것도 없었다).
+    /// 자리가 모자라면 '걷기 n분', '10:18 출발' 차례로 뺀다. 조금 줄인 강의실(0.95~0.85배) 뒤에는 조각이 들 자리가 없다
+    static func rowLines(_ l: WidgetData.Lesson) -> [Place] {
+        let rest = chunks(l)
+        return places(l.place).flatMap { p -> [Place] in
+            if p.scale < 1 { return [p] }
+            return (0...rest.count).reversed().map { n in
+                Place(text: ([p.text] + rest.prefix(n)).filter { !$0.isEmpty }.joined(separator: gap), scale: 1)
+            }
+        }
+    }
+
+    /// 다음 수업의 시각과 강의실을 한 줄로 쓸 때 놓아 볼 것들(update245, 디자인 244판. 안드로이드의 WidgetData.timePlace): 폭에 드는 첫째를 쓴다.
+    /// '11:00~11:50 25동 101-1호' → '11:00 25동 101-1호' → '25동 101-1호' → '11:00~11:50 25동' → '11:00 25동' → '25동'. 끝 시각이 없는 것은 0.85배까지 줄여서라도 둔다:
+    /// 블록이 '걷기 8분' 이면 시각을 말하는 줄이 여기뿐이다. 시각과 강의실 가운데 하나만 들면 강의실이다(어디로 가는지는 다른 줄에 없다)
+    static func timePlaces(_ l: WidgetData.Lesson) -> [Place] {
+        let steps: [Place] = [l.place, WidgetData.buildings(l.place)].flatMap { text -> [Place] in
+            [Place(text: "\(range(l)) \(text)", scale: 1)] + shrunk("\(WidgetData.hm(l.start)) \(text)") + shrunk(text)
+        }
+        return steps + [Place(text: l.place, scale: 1)]
     }
 
     /// 오늘 수업이 없을 때의 글과 그 아래 줄. 남은 수업이 없으면(종강 뒤) 다른 위젯과 같은 글
@@ -195,9 +219,8 @@ enum WidgetText {
 
     /// 오늘 수업의 행: '대학 글쓰기 1, 5분 지각, 1동 303호, 걷기 8분, 13:00~14:15, 지금'
     static func saidRow(_ l: WidgetData.Lesson, late: String, current: Bool) -> String {
-        let under: [String] = rowParts(l)[0]
         let last: [String] = [range(l), current ? nowTag : ""]
-        return said([l.name, late] + under + last)
+        return said([l.name, late, l.place] + chunks(l) + last)
     }
 
     /// '09:30 생명과학 1 26동 104호'

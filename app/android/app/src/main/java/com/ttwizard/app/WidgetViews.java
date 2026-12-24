@@ -26,6 +26,7 @@ import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
@@ -149,6 +150,11 @@ final class WidgetViews {
             return s == null || s.isEmpty() ? 0 : paint(sp, bold).measureText(s);
         }
 
+        /** 글을 그 배율로 줄여 쓰면 폭 room(px)에 드는지(WidgetData.cellPlace, timePlace). sp = 줄이지 않은 크기 */
+        BiPredicate<String, Float> fits(float sp, float room) {
+            return (x, scale) -> width(x, sp * scale, false) <= room;
+        }
+
         /** 큰 줄(TTWWidget.Hero: 굵게, 자릿수 맞춤)의 폭: 수는 sp, 나머지 낱말은 그 반이되 12 아래로는 안 내린다(bigLine 과 같다: WidgetData.wordScale) */
         float big(String text, String number, float sp) {
             int[] at = WidgetData.bigPart(text, number);
@@ -259,16 +265,9 @@ final class WidgetViews {
         Measure me = new Measure(c);
         float line = me.px(w - 24 - 1);
         String start = WidgetData.hm(l.start), end = WidgetData.hm(l.end), range = start + "~" + end;
-        String when = place || l.place.isEmpty() ? range : WidgetData.timeLine(start, end, l.place, s -> me.width(s, 13, false) <= line);
-        if (!time) {
-            v.setViewVisibility(R.id.w_time, View.GONE);
-        } else if (when.isEmpty()) { // 시작 시각도 안 드는 긴 강의실
-            placeLine(v, R.id.w_time, me, l.place, 13, line);
-        } else {
-            v.setTextViewText(R.id.w_time, when);
-            v.setTextViewTextSize(R.id.w_time, TypedValue.COMPLEX_UNIT_SP, 13); // 전에 placeLine 이 줄였을 수 있다
-        }
-        if (place) placeLine(v, R.id.w_place, me, l.place, 13, line);
+        if (time) write(v, R.id.w_time, 13, place || l.place.isEmpty() ? new WidgetData.CellPlace(range, 1) : WidgetData.timePlace(start, end, l.place, me.fits(13, line)));
+        else v.setViewVisibility(R.id.w_time, View.GONE);
+        if (place) write(v, R.id.w_place, 13, WidgetData.cellPlace(l.place, me.fits(13, line)));
         else v.setViewVisibility(R.id.w_place, View.GONE);
         // 스크린리더는 자리가 모자라 뺀 줄까지 읽는다(update243, QA 12/25: 강의실과 지각이 빠졌으면 읽지도 않았다)
         v.setContentDescription(R.id.w_lecture, WidgetData.said(l.name, range, l.place));
@@ -433,11 +432,10 @@ final class WidgetViews {
     }
 
     /**
-     * 강의실만 있는 한 줄(다음 수업, 오늘 수업의 행. update239): 폭 room(px)에 넘치면 주간 격자의 칸처럼 글자를 줄이고, 그래도 넘치면 건물만 쓴다(WidgetData.cellPlace).
+     * 강의실이 든 한 줄(다음 수업, 오늘 수업의 행. update239): 폭에 넘치면 주간 격자의 칸처럼 글자를 줄이고, 그래도 넘치면 건물만 쓴다(WidgetData.cellPlace, timePlace).
      * 런처가 전에 줄인 크기 위에 다시 얹을 수 있어 크기를 늘 적는다. 스크린리더가 읽는 글은 그 둘레(수업 줄, 행)에 강의실까지 다 있다
      */
-    private static void placeLine(RemoteViews v, int id, Measure me, String place, float sp, float room) {
-        WidgetData.CellPlace p = WidgetData.cellPlace(place, (x, scale) -> me.width(x, sp * scale, false) <= room);
+    private static void write(RemoteViews v, int id, float sp, WidgetData.CellPlace p) {
         v.setTextViewText(id, p.text);
         v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);
     }
@@ -498,7 +496,7 @@ final class WidgetViews {
             float right = me.width(x.time, 12, false);
             if (x.current) right = Math.max(right, me.width(c.getString(R.string.w_now_tag), 12, true) + me.px(10));
             float room = me.px(widthDp - SLACK - 24 - 12 - 8 - 1) - right - (x.late.isEmpty() ? 0 : me.width(x.late, 12, true) + me.px(8));
-            placeLine(r, R.id.r_sub, me, l.place, 12, room);
+            write(r, R.id.r_sub, 12, WidgetData.cellPlace(l.place, me.fits(12, room)));
         }
         if (!x.more.isEmpty()) {
             r.setViewVisibility(R.id.r_more, View.VISIBLE);

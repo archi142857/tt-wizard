@@ -513,7 +513,7 @@ final class WidgetData {
 
     /**
      * 높이 h(dp)·기기 글자 크기 f 에 들어가는 줄: {과목명 두 줄, 강의실, 블록 안 아래 줄, 시각, 작은 블록}. 머리 줄·과목명 한 줄·블록은 늘 둔다.
-     * 강의실이 거짓이고 시각이 참이면 강의실 줄을 따로 둘 자리가 없는 것이라 시각과 한 줄로 쓴다(timeLine, update243. 폭 360 폰의 2×2 는 177dp 라 강의실이 안 보였다, QA 12/25).
+     * 강의실이 거짓이고 시각이 참이면 강의실 줄을 따로 둘 자리가 없는 것이라 시각과 한 줄로 쓴다(timePlace, update243. 폭 360 폰의 2×2 는 177dp 라 강의실이 안 보였다, QA 12/25).
      * under = 블록 안 아래 줄에 쓸 글이 있는지. 없으면(걷는 시간을 몰라 '10:00 시작') 그 자리를 다른 줄이 쓴다.
      * 위아래 여백 24 + 머리와 과목명 사이 0 + 블록 위 띄움 8 + 블록 안 여백 16 에, 글자 크기를 따르는 줄(머리 16, 과목명 23씩, 시각·강의실 19씩,
      * 큰 시각 38, 아래 줄 19 + 사이 2)을 더한 높이. 빼는 차례는 전과 같다: 과목명 둘째 줄 → 강의실 → 블록 안 아래 줄 → 시각.
@@ -534,11 +534,18 @@ final class WidgetData {
     }
 
     /**
-     * 시각과 강의실을 한 줄로 쓴 글(update243, 아이폰의 NextBody 와 같다): 폭이 모자라면 끝 시각을 뺀다. 그래도 안 들면 "" 이고 그때는 강의실만 둔다
-     * (언제 나서는지는 블록이 말하고, 어디로 가는지는 강의실이 말한다. 디자인 규칙 '다음 수업의 자리')
+     * 시각과 강의실을 한 줄로 쓴 글(update243, 차례는 update245 디자인 244판. 아이폰의 WidgetText.timePlaces 와 같다): 폭에 드는 첫째를 쓴다.
+     * '11:00~11:50 25동 101-1호' → '11:00 25동 101-1호' → '25동 101-1호' → '11:00~11:50 25동' → '11:00 25동' → '25동'. 끝 시각이 없는 것은 0.85배까지 줄여서라도 둔다:
+     * 블록이 '걷기 8분' 이면 시각을 말하는 줄이 여기뿐이다. 시각과 강의실 가운데 하나만 들면 강의실이다(어디로 가는지는 다른 줄에 없다). fits 는 cellPlace 와 같다
      */
-    static String timeLine(String start, String end, String place, Predicate<String> fits) {
-        return firstFit(x -> x.isEmpty() || fits.test(x), start + "~" + end + " " + place, start + " " + place, "");
+    static CellPlace timePlace(String start, String end, String place, BiPredicate<String, Float> fits) {
+        for (String x : new String[] { place, buildings(place) }) {
+            String full = start + "~" + end + " " + x;
+            if (fits.test(full, 1f)) return new CellPlace(full, 1);
+            CellPlace p = shrunk(fits, start + " " + x, x);
+            if (p != null) return p;
+        }
+        return new CellPlace(place, 1);
     }
 
     /** 스크린리더가 읽는 글(update243): 조각을 쉼표로 잇는다. 자리가 모자라 줄이거나 뺀 것까지 다 넣는다 */
@@ -611,7 +618,7 @@ final class WidgetData {
         return texts[texts.length - 1];
     }
 
-    /** 한 줄에 쓰는 강의실: 글과 글자 배율 */
+    /** 한 줄에 쓰는 강의실(이나 시각과 강의실): 글과 글자 배율 */
     static final class CellPlace {
         final String text;
         final float scale;
@@ -628,10 +635,16 @@ final class WidgetData {
      * fits(글, 배율) = 그 배율로 쓴 글이 폭에 드는지(글자 폭은 크기에 꼭 비례하지 않아 배율마다 잰다)
      */
     static CellPlace cellPlace(String place, BiPredicate<String, Float> fits) {
-        for (String x : new String[] { place, buildings(place) }) {
+        CellPlace p = shrunk(fits, place, buildings(place));
+        return p != null ? p : new CellPlace(place, 1);
+    }
+
+    /** 늘어놓은 글 가운데 0.85배까지 줄여 폭에 드는 첫째. 없으면 null */
+    private static CellPlace shrunk(BiPredicate<String, Float> fits, String... texts) {
+        for (String x : texts) {
             for (float s : new float[] { 1, 0.95f, 0.9f, 0.85f }) if (fits.test(x, s)) return new CellPlace(x, s);
         }
-        return new CellPlace(place, 1);
+        return null;
     }
 
     /** 큰 줄 글에서 크게 쓸 수(시각 '10:18' 이나 걷는 분 '8')의 [처음, 끝). 없으면 null: 글 전체를 크게 */

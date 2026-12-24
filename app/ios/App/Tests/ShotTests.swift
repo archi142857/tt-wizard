@@ -91,7 +91,7 @@ final class ShotTests: XCTestCase {
             return try width(Text(text).font(look.font(points)).lineLimit(1), nil)
         }
         func line(_ room: CGFloat) throws -> CGFloat {
-            return try width(PlaceLine(look: look, place: rooms, points: 13, color: look.ink.text2), room)
+            return try width(PlaceLine(look: look, places: WidgetText.places(rooms), points: 13, color: look.ink.text2), room)
         }
         let full = try text(rooms, 13)
         let small = try text(rooms, 13 * 0.9)

@@ -284,9 +284,7 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(WidgetText.noClass(t, Golden.moment("2026-08-31 10:00")), "아직 개강 전이에요")
         XCTAssertEqual(WidgetText.noClass(t, Golden.moment("2026-12-16 10:00")), "이번 학기 수업이 끝났어요")
         let friday = t.days[4]
-        XCTAssertEqual(WidgetText.rowParts(friday[0]), [["26동 104호", "10:18 출발", "걷기 12분"], ["26동 104호", "10:18 출발"], ["26동 104호"]])
-        XCTAssertEqual(WidgetText.rowParts(friday[1]), [["1동 303호", "걷기 8분"], ["1동 303호"], ["1동 303호"]])
-        XCTAssertEqual(WidgetText.rowParts(t.days[1][0]), [[], [], []]) // 강의실 미정
+        XCTAssertEqual(Set(WidgetText.rowLines(t.days[1][0]).map { $0.text }), [""]) // 강의실 미정
         XCTAssertEqual(WidgetText.said(friday[0]), "10:30 생명과학 1 26동 104호")
         // 위젯이 좁아 안 보이는 것도 읽는다(update243)
         XCTAssertEqual(WidgetText.saidRow(friday[0], late: "", current: false), "생명과학 1, 26동 104호, 10:18 출발, 걷기 12분, 10:30~11:45")
@@ -308,6 +306,34 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(two.map { $0.text }, [full, full, full, full, short, short, short, short, full])
         XCTAssertEqual(two.map { $0.scale }, [1, 0.95, 0.9, 0.85, 1, 0.95, 0.9, 0.85, 1])
         XCTAssertEqual(WidgetText.places("26동 104호")[4], WidgetText.Place(text: "26동", scale: 1))
+    }
+
+    /// 오늘 수업의 행: 강의실을 건물만 쓴 뒤에도 남은 자리에 드는 '걷기 12분' 을 붙인다(update245, 안드로이드와 같게)
+    func testRowLines() throws {
+        let t = try XCTUnwrap(try fall().termOn(Golden.moment("2026-10-30 10:00")))
+        let g = WidgetText.gap
+        let first = WidgetText.rowLines(t.days[4][0]) // 그날 첫 수업
+        XCTAssertEqual(first.map { $0.text }, [
+            "26동 104호\(g)10:18 출발\(g)걷기 12분", "26동 104호\(g)10:18 출발", "26동 104호", "26동 104호", "26동 104호", "26동 104호",
+            "26동\(g)10:18 출발\(g)걷기 12분", "26동\(g)10:18 출발", "26동", "26동", "26동", "26동",
+            "26동 104호\(g)10:18 출발\(g)걷기 12분", "26동 104호\(g)10:18 출발", "26동 104호"
+        ])
+        XCTAssertEqual(first.map { $0.scale }, [1, 1, 1, 0.95, 0.9, 0.85, 1, 1, 1, 0.95, 0.9, 0.85, 1, 1, 1])
+        XCTAssertEqual(WidgetText.rowLines(t.days[4][1]).prefix(6).map { $0.text }, ["1동 303호\(g)걷기 8분", "1동 303호", "1동 303호", "1동 303호", "1동 303호", "1동\(g)걷기 8분"])
+    }
+
+    /// 다음 수업의 시각과 강의실 한 줄(update245, 디자인 244판): 끝 시각이 있는 것은 제 크기로만, 나머지는 0.85배까지. 강의실이 안 들면 건물로 같은 차례
+    func testTimePlaces() {
+        var l = WidgetData.Lesson()
+        l.start = 660
+        l.end = 710
+        l.place = "25동 101-1호"
+        let all = WidgetText.timePlaces(l)
+        func times(_ text: String, _ count: Int) -> [String] { Array(repeating: text, count: count) }
+        let rooms: [String] = ["11:00~11:50 25동 101-1호"] + times("11:00 25동 101-1호", 4) + times("25동 101-1호", 4)
+        let buildings: [String] = ["11:00~11:50 25동"] + times("11:00 25동", 4) + times("25동", 4)
+        XCTAssertEqual(all.map { $0.text }, rooms + buildings + ["25동 101-1호"])
+        XCTAssertEqual(all.map { $0.scale }, [1, 1, 0.95, 0.9, 0.85, 1, 0.95, 0.9, 0.85, 1, 1, 0.95, 0.9, 0.85, 1, 0.95, 0.9, 0.85, 1])
     }
 
     /// 위젯을 고르는 화면의 보기

@@ -207,7 +207,13 @@ def test_app_reads_widget_data(made, tmp_path):
     # 빼는 차례는 과목명 둘째 줄 → 강의실 → 블록 안 아래 줄 → 시각, 그래도 모자라면 블록을 줄인다(블록 아래 여백이 좌우와 같은 12 로 남게)
     # 강의실 줄이 없고 시각 줄이 있으면 둘을 한 줄로 쓴다(update243, QA 12/25: 폭 360 폰의 2×2 는 177dp 라 강의실이 안 보였다). 아래 줄에 쓸 글이 없으면 그 자리를 다른 줄이 쓴다
     assert r["nextRows"] == ["11110", "01110", "00110", "00010", "00001", "00001", "00010", "01110", "00110", "01010", "11010"]
-    assert r["timeLine"] == ["11:00~11:50 25동 101-1호", "11:00 25동 101-1호", ""] and r["said"] == "통계학, 11:00~11:50, 25동 101-1호"
+    # 그 한 줄에 놓아 볼 글의 차례(update245, 디자인 244판): 시각 둘과 강의실 → 시작 시각과 강의실 → 강의실 → 시각 둘과 건물 → 시작 시각과 건물 → 건물. 끝 시각이 없는 것은 0.85배까지 줄여 본다.
+    # 전에는 0.85배로 줄이지 않고 시각을 뺐다: 폭 160 에서 여러 강의실에서 듣는 29개 분반(2026년 2학기)이 모두 시각을 잃었고, 블록이 '걷기 8분' 이면 위젯에 시각이 하나도 없었다
+    assert r["timePlace"] == ["11:00~11:50 25동 101-1호@1.0", "11:00 25동 101-1호@1.0", "11:00 25동 101-1호@0.95", "11:00 25동 101-1호@0.85", "25동 101-1호@1.0", "25동 101-1호@0.9",
+                              "11:00 25동@0.85", "25동@1.0", "25동@0.85", "25동 101-1호@1.0",
+                              "11:00 2동 104-1호, 3동 107호@0.9", "2동 104-1호, 3동 107호@1.0", "11:00 2동, 3동@1.0", "2동, 3동@1.0",
+                              "61동 320, 102~107, 110호@0.85", "11:00~11:50 61동@1.0", "11:00 61동@1.0", "11:00 61동@0.85"]
+    assert r["said"] == "통계학, 11:00~11:50, 25동 101-1호"
     # 머리 띠(update78·79): 띠는 16·f + 12(28)로 두므로 보통 그대로이고, 아주 큰 글꼴로 띠가 그보다 높아지면 그만큼만 기준을 올린다(낮으면 그대로)
     assert r["nextRowsBand"] == ["01110", "00110", "01110", "01110", "11110"]
     # 띠 위아래 여백(update79, 디자인 108판): 띠 = 16·f + 12. 안드로이드 13 이상 한글 띠 글(19 안팎)은 4.6, 기본 글꼴 줄(15.2)은 6.4, 3 아래로는 안 줄인다
@@ -513,20 +519,22 @@ def test_widget_header_band_and_ripples():
 
 def test_places_shrink_before_they_are_cut():
     """다음 수업과 오늘 수업의 강의실도 주간 격자의 칸처럼 넘치면 0.85배까지 줄이고, 그래도 넘치면 건물만 쓴다(update239, 디자인. `2동 104-1호, 3동 10…` 은 다른 호로 읽힌다).
-    크기는 레이아웃의 글자 크기에서 줄이고 늘 적는다(런처는 전에 줄인 줄 위에 다시 얹는다). 줄이는 셈은 WidgetCheck 의 cellPlace 가 본다"""
+    크기는 레이아웃의 글자 크기에서 줄이고 늘 적는다(런처는 전에 줄인 줄 위에 다시 얹는다). 줄이는 셈은 WidgetCheck 의 cellPlace 와 timePlace 가 본다"""
     import xml.etree.ElementTree as ET
     views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
     styles = (RES / "values" / "widget_styles.xml").read_text(encoding="utf-8")
-    calls = re.findall(r"placeLine\((\w+), R\.id\.(\w+), me, l\.place, (\d+), ", views)
-    assert calls == [("v", "w_time", "13"), ("v", "w_place", "13"), ("r", "r_sub", "12")]  # 시각 줄은 시작 시각도 안 드는 긴 강의실일 때(update243)
+    calls = re.findall(r"\bwrite\((\w+), R\.id\.(\w+), (\d+), ", views)
+    assert calls == [("v", "w_time", "13"), ("v", "w_place", "13"), ("r", "r_sub", "12")]
     for (_, vid, sp), layout, style in zip(calls, ("widget_next", "widget_next", "widget_today_row"), ("Body", "Body", "RowSub"), strict=True):
         el = [t for t in ET.parse(RES / "layout" / f"{layout}.xml").getroot().iter() if _attrs(t).get("id") == f"@+id/{vid}"][0]
         assert el.attrib["style"] == f"@style/TTWWidget.{style}"
         assert f">{sp}sp<" in re.search(rf'<style name="TTWWidget.{style}">(.*?)</style>', styles, re.S).group(1)
-    body = views[views.index("private static void placeLine("):]
+    body = views[views.index("private static void write("):]
     body = body[:body.index("\n    }\n")]
-    assert "WidgetData.cellPlace(place, " in body and "v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);" in body
-    assert "setTextViewText(R.id.w_place" not in views and "v.setTextViewTextSize(R.id.w_time, TypedValue.COMPLEX_UNIT_SP, 13);" in views
+    assert "v.setTextViewText(id, p.text);" in body and "v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);" in body
+    assert not re.search(r"setTextViewText\(R\.id\.(w_place|w_time|r_sub)\b", views)
+    assert [f"{views.count(x)}" for x in ("WidgetData.cellPlace(l.place, me.fits(13, line))", "WidgetData.cellPlace(l.place, me.fits(12, room))",
+                                          "WidgetData.timePlace(start, end, l.place, me.fits(13, line))")] == ["1", "1", "1"]
 
 
 def test_widgets_read_what_does_not_fit():

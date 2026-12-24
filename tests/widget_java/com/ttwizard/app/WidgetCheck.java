@@ -275,11 +275,15 @@ public final class WidgetCheck {
             out.append(i == 0 ? "" : ",").append(q(b.toString()));
         }
         out.append("]");
-        // 시각과 강의실을 한 줄로(update243): 폭이 모자라면 끝 시각을 빼고, 그래도 안 들면 ""
-        out.append(",\"timeLine\":[");
-        for (int i = 0; i < 3; i++) {
-            int limit = new int[] { 22, 21, 15 }[i];
-            out.append(i == 0 ? "" : ",").append(q(WidgetData.timeLine("11:00", "11:50", "25동 101-1호", s -> s.length() <= limit)));
+        // 시각과 강의실을 한 줄로(update245, 디자인 244판): 글자 하나의 폭이 배율이라고 볼 때 폭 limit 에 드는 글과 배율
+        out.append(",\"timePlace\":[");
+        String[] rooms = { "25동 101-1호", "2동 104-1호, 3동 107호", "61동 320, 102~107, 110호" };
+        float[][] limits = { { 22, 21, 15.2f, 14, 10, 9.4f, 8, 7, 2.6f, 1 }, { 22, 19, 13, 9 }, { 19, 16, 14, 8 } };
+        for (int i = 0, n = 0; i < rooms.length; i++) {
+            for (float limit : limits[i]) {
+                WidgetData.CellPlace p = WidgetData.timePlace("11:00", "11:50", rooms[i], (s, scale) -> s.length() * scale <= limit + 0.001f);
+                out.append(n++ == 0 ? "" : ",").append(q(p.text + "@" + p.scale));
+            }
         }
         out.append("],\"said\":").append(q(WidgetData.said("통계학", "", "11:00~11:50", "25동 101-1호")));
         // 큰 줄 글자 크기(update78·79): 폭 함수·블록 안 폭·작은 블록·높이 한도 → 32(작은 블록 26), 26, 0.5씩 줄여 드는 크기(적어도 12). 높이 한도가 있으면 그 아래(0.5 내림)

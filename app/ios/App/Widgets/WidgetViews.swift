@@ -161,15 +161,14 @@ struct Blank: View {
     }
 }
 
-/// 강의실만 있는 한 줄(다음 수업, 오늘 수업의 행): 폭에 넘치면 주간 시간표의 칸처럼 줄이고, 그래도 넘치면 건물만(WidgetText.places). VoiceOver 가 읽는 글은 그 둘레에 강의실까지 다 있다(saidNext, saidRow)
+/// 강의실이 든 한 줄(다음 수업, 오늘 수업의 행): 놓아 볼 글들(WidgetText.places, timePlaces, rowLines) 가운데 폭에 드는 첫째. VoiceOver 가 읽는 글은 그 둘레에 강의실까지 다 있다(saidNext, saidRow)
 struct PlaceLine: View {
     let look: Look
-    let place: String
+    let places: [WidgetText.Place]
     let points: CGFloat
     let color: Color
 
     var body: some View {
-        let places = WidgetText.places(place)
         ViewThatFits(in: .horizontal) {
             ForEach(places.indices, id: \.self) { i in
                 Text(places[i].text)
@@ -270,19 +269,11 @@ struct NextBody: View {
         } else if apart {
             VStack(alignment: .leading, spacing: 1) {
                 line(WidgetText.range(lesson))
-                place
+                PlaceLine(look: look, places: WidgetText.places(lesson.place), points: 13, color: look.ink.text2)
             }
         } else {
-            ViewThatFits(in: .horizontal) {
-                line("\(WidgetText.range(lesson)) \(lesson.place)")
-                line("\(WidgetData.hm(lesson.start)) \(lesson.place)")
-                place
-            }
+            PlaceLine(look: look, places: WidgetText.timePlaces(lesson), points: 13, color: look.ink.text2)
         }
-    }
-
-    private var place: some View {
-        PlaceLine(look: look, place: lesson.place, points: 13, color: look.ink.text2)
     }
 
     private func line(_ text: String) -> some View {
@@ -464,8 +455,8 @@ struct TodayRow: View {
 
     @ViewBuilder
     private var sub: some View {
-        let parts = WidgetText.rowParts(lesson)
-        if !late.isEmpty || !parts[0].isEmpty {
+        let lines = WidgetText.rowLines(lesson)
+        if !late.isEmpty || !lines[0].text.isEmpty {
             HStack(spacing: 8) {
                 if !late.isEmpty {
                     Text(late)
@@ -473,24 +464,9 @@ struct TodayRow: View {
                         .foregroundStyle(look.ink.danger)
                         .lineLimit(1)
                 }
-                ViewThatFits(in: .horizontal) {
-                    line(parts[0])
-                    line(parts[1])
-                    if lesson.place.isEmpty {
-                        line(parts[2])
-                    } else {
-                        PlaceLine(look: look, place: lesson.place, points: 12, color: look.ink.text3)
-                    }
-                }
+                PlaceLine(look: look, places: lines, points: 12, color: look.ink.text3)
             }
         }
-    }
-
-    private func line(_ parts: [String]) -> some View {
-        Text(parts.joined(separator: WidgetText.gap))
-            .font(look.font(12))
-            .foregroundStyle(look.ink.text3)
-            .lineLimit(1)
     }
 }
 
