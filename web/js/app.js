@@ -11138,6 +11138,12 @@ function rqRaw(bid, rid) {
   const v = p && (bid === "common" && p.own ? p.own : p.version);
   return (v && (v.requirements || []).find((x) => String(x.id) === rid)) || null;
 }
+/** 이 시트에서 한 줄(과목 줄, 묶음 머리, 상태 칸)을 읽는 글: 하나로 두고 보이는 글은 aria-hidden 으로 숨긴다. 이름, 작은 글, 오른쪽 값을 그대로 두면 톡백이 한 줄에서 세 번 멈춘다(QA 12/25).
+ *  rqSay 는 줄을 덮는 읽는 글(.sr-row), rqTick 은 체크 칸과 그 이름. 이름을 label 로 주면 톡백이 칸에서 읽은 글을 옆에서 또 읽는다 */
+const rqLine = (x) => x.filter(Boolean).join(", ").replace(/ · /g, ", ");
+const rqSay = (...x) => h("span", { class: "sr-row" }, rqLine(x));
+let rqTicks = 0;
+const rqTick = (attrs, ...x) => srName(rqLine(x), h("input", { type: "checkbox", id: `rq-tick-${++rqTicks}`, ...attrs }));
 /** 과목 줄(141판 .gr-ck 52): 시간표·직접 넣은 과목으로 들었으면 충족 동그라미와 '3학점 · 2025년 1학기'(누르지 않음), 아니면 체크 칸 22·이름·오른쪽 학점,
  *  체크했으면 이름 아래 '직접 체크'. c: { code, name, credits, alt_codes? } */
 /** 이름·번호가 바뀐 과목(백엔드 update131, 사용자 11/17 '통계 인공지능 개론 및 실습은 통계학개론 및 실습에서 이름이 바뀐 거라'):
@@ -11153,23 +11159,22 @@ function rqHint(c) {
   return last ? `마지막 개설 ${R.termName(last)}` : null;
 }
 /** 수강했지만 전공으로 인정되지 않은 과목의 까닭(인정 규칙의 over 에 붙은 why, 백엔드 update241. 글은 라이팅 12/25): 동그라미는 빈 둘레이고 작은 글 끝에 붙는다.
- *  졸업 학점으로 인정되지 않는 과목(off)은 묶음 머리가 까닭이라 빈 둘레만 둔다 */
+ *  졸업 학점으로 인정되지 않는 과목(off)은 묶음 머리가 까닭이라 빈 둘레만 두고, 빈 둘레가 들리지 않는 읽는 글에만 '졸업 학점 불인정'을 붙인다 */
 const RQ_WHY = { limit: "인정 한도를 넘음", shared: "다른 전공으로 인정", twin: "내용이 같은 과목도 수강", letter: "S/U로 수강" };
 function rqCk(c) {
-  const { same, fixed } = gradNow, checks = gradStore().checks, name = c.name || c.code, why = c.why ? RQ_WHY[c.why] || RQ_WHY.limit : null;
+  const { same, fixed } = gradNow, checks = gradStore().checks, name = c.name || c.code, why = c.why ? RQ_WHY[c.why] || RQ_WHY.limit : null, off = c.off && "졸업 학점 불인정";
   const keys = [c.code, ...(c.alt_codes || [])].map(same);
   const f = keys.map((k) => fixed.get(k)).find(Boolean);
   if (f) {
     // 들었지만 수강부적격으로 인정되지 않는 영어 과목(180판, 사용자 12/3 '270이라고 넣었을 때 왜 충족이라고 뜨냐 대영1부터 수강해야 하는 거잖아', 백엔드 update172
     // 과목 줄 ineligible·분야 ineligible): 들은 줄 꼴 그대로, 동그라미는 채우지 않은 둘레, 과목명 바로 뒤 빨간 '(수강부적격)'(재수강 표시와 같은 꼴). 체크 칸으로 바꾸지 않는다
-    const bad = !!c.ineligible || keys.some((k) => rqBad.has(k));
-    return h("li", {}, h("div", { class: "gr-ck" }, grSt(bad || why || c.off ? "left" : "met"), h("span", { class: "t" }, h("span", { class: "sr-only" }, "수강, "), name,
-      bad ? [" ", h("span", { class: "rt" }, "(수강부적격)")] : null,
-      h("small", {}, [`${Number(f.credits) || 0}학점 · ${R.termName(f.term)}`, rqTook(c, f), why].filter(Boolean).join(" · ")))));
+    const bad = !!c.ineligible || keys.some((k) => rqBad.has(k)), small = [`${Number(f.credits) || 0}학점 · ${R.termName(f.term)}`, rqTook(c, f), why].filter(Boolean).join(" · ");
+    return h("li", {}, h("div", { class: "gr-ck" }, grSt(bad || why || c.off ? "left" : "met"), rqSay("수강", name, bad && "수강부적격", small, off),
+      h("span", { class: "t", "aria-hidden": "true" }, name, bad ? [" ", h("span", { class: "rt" }, "(수강부적격)")] : null, h("small", {}, small))));
   }
-  const ck = Object.keys(checks).some((k) => keys.includes(same(k))), hint = ck ? null : rqHint(c);
-  return h("li", {}, h("label", { class: "gr-ck" }, h("input", { type: "checkbox", checked: ck, "data-ck": c.code, "data-ckn": name, "data-ckc": c.credits ?? "" }),
-    h("span", { class: "t" }, name, ck ? h("small", {}, ["직접 체크", why].filter(Boolean).join(" · ")) : hint ? h("small", {}, hint) : null), c.credits != null ? h("span", { class: "cr" }, `${c.credits}학점`) : null));
+  const ck = Object.keys(checks).some((k) => keys.includes(same(k))), small = ck ? ["직접 체크", why].filter(Boolean).join(" · ") : rqHint(c), cr = c.credits != null ? `${c.credits}학점` : null;
+  return h("li", {}, h("label", { class: "gr-ck" }, rqTick({ checked: ck, "data-ck": c.code, "data-ckn": name, "data-ckc": c.credits ?? "" }, name, small, cr, off),
+    h("span", { class: "t", "aria-hidden": "true" }, name, small ? h("small", {}, small) : null), cr ? h("span", { class: "cr", "aria-hidden": "true" }, cr) : null));
 }
 /** 목록에서 들은 정도(이 시트의 줄 그대로: 시간표·직접 넣은 과목으로 들었거나 체크한 과목) */
 function rqHave(list) {
@@ -11198,11 +11203,11 @@ function rqListState(list, minCount, minCredits) {
   if (nk > 0) return { kind: "left", text: `${nk}학점 남음` };
   return { kind: "met", text: "충족" };
 }
-/** 분야 머리 .gr-fh(141판: 이름 15/22 700, 조건 13/18 text3, 오른쪽 값). 기준 없는 영역의 값이 0 이면 비우고 읽기만 '0과목'(149판, 분야 줄과 같게) */
+/** 분야 머리 .gr-fh(141판: 이름 15/22 700, 조건 13/18 text3, 오른쪽 값). 기준 없는 영역의 값이 0 이면 비우고 읽기만 '0과목'(149판, 분야 줄과 같게). st: { kind, text, said? 보이는 글과 다르게 읽을 때 } */
 function rqHead(id, name, cond, st) {
   const quiet = st && st.kind === "count" && /^0/.test(st.text);
-  return h("div", { class: "gr-fh" }, h("span", { class: "n", id }, name), cond ? h("span", { class: "c" }, cond) : null,
-    st ? h("span", { class: quiet ? "sr-only" : `v ${GRV[st.kind] || ""}` }, st.text) : null);
+  return h("div", { class: "gr-fh" }, rqSay(...((st && st.said) || [name, cond, st && st.text])), h("span", { class: "n", id, "aria-hidden": "true" }, name), cond ? h("span", { class: "c", "aria-hidden": "true" }, cond) : null,
+    st && !quiet ? h("span", { class: `v ${GRV[st.kind] || ""}`, "aria-hidden": "true" }, st.text) : null);
 }
 /** 과목 목록(ul.gr-checks). 20줄을 넘으면(149판: 교양 영역 목록 지성의 열쇠 76·58·49·38, 외국어 85, 베리타스 57) 들은 과목(앱이 센 줄)과 체크한 줄만 두고 접는다:
  *  그 아래 '모두 보기' + 아래 꺾쇠 16(.btn-text.small.gr-more, aria-expanded, 이름 '문화 해석과 상상 과목 모두 보기'), 펴면 들은 것 먼저 그다음 가나다로 다 보이고 끝에 '접기' + 위 꺾쇠.
@@ -11245,8 +11250,9 @@ function rqArea(g, sg) {
   const v = (sg && sg.value) || null, kind = v ? v.kind : null, n = sg ? (sg.codes || []).length : 0;
   const st = kind === "met" || (kind === "count" && n > 0) ? "met" : kind === "check" ? "check" : "left";
   const val = !v || (kind === "count" && !n) ? null : v.text, sub = g.cond || (sg && sg.need) || null;
-  return h("li", {}, h("div", { class: "gr-ck" }, grSt(st), h("span", { class: "t" }, String(g.name || g.field || ""), sub ? h("small", {}, sub) : null),
-    val ? h("span", { class: `cr${kind === "left" ? " is-left" : kind === "met" ? " is-ok" : ""}` }, val) : kind === "count" ? h("span", { class: "sr-only" }, "0과목") : null));
+  const name = String(g.name || g.field || "");
+  return h("li", {}, h("div", { class: "gr-ck" }, grSt(st), rqSay(name, sub, val || (kind === "count" && "0과목")), h("span", { class: "t", "aria-hidden": "true" }, name, sub ? h("small", {}, sub) : null),
+    val ? h("span", { class: `cr${kind === "left" ? " is-left" : kind === "met" ? " is-ok" : ""}`, "aria-hidden": "true" }, val) : null));
 }
 /** 갈래 조건 글: 갈래 이름 앞 '(1)'·'A.' 를 모아 '(1), (2), (3) 중 하나', 없으면 '3가지 중 하나'(라이팅 F5·F53) */
 function rqPathCond(paths, need) {
@@ -11265,14 +11271,14 @@ function rqGpa() {
   const row = (k, label, x) => {
     const has = !!(x && x.gpa != null), name = `${label} ${min.toFixed(1)} 이상`;
     if (done) {
-      const ok = has ? x.gpa >= min : k === "major";
+      const ok = has ? x.gpa >= min : k === "major", small = has ? `넣은 성적으로 계산 · ${x.gpa.toFixed(2)}` : "전공 과목 성적이 없어요";
       if (ok) n += 1;
-      return h("li", {}, h("div", { class: "gr-ck" }, grSt(ok ? "met" : "left"), h("span", { class: "t" }, name,
-        h("small", {}, has ? `넣은 성적으로 계산 · ${x.gpa.toFixed(2)}` : "전공 과목 성적이 없어요"))));
+      return h("li", {}, h("div", { class: "gr-ck" }, grSt(ok ? "met" : "left"), rqSay(name, small), h("span", { class: "t", "aria-hidden": "true" }, name, h("small", {}, small))));
     }
     if (mine[k]) n += 1;
-    return h("li", {}, h("label", { class: "gr-ck" }, h("input", { type: "checkbox", checked: !!mine[k], "data-gpa": k }),
-      h("span", { class: "t" }, name, mine[k] ? h("small", {}, "직접 체크") : null), h("span", { class: "cr" }, has ? x.gpa.toFixed(2) : "성적 없음")));
+    const small = mine[k] ? "직접 체크" : null, val = has ? x.gpa.toFixed(2) : "성적 없음";
+    return h("li", {}, h("label", { class: "gr-ck" }, rqTick({ checked: !!mine[k], "data-gpa": k }, name, small, val),
+      h("span", { class: "t", "aria-hidden": "true" }, name, small ? h("small", {}, small) : null), h("span", { class: "cr", "aria-hidden": "true" }, val)));
   };
   const rows = [row("all", "전체 평점", grades && grades.all), row("major", "전공 평점", grades && grades.major)];
   return { rows, n };
@@ -11296,16 +11302,19 @@ function tepsField(v) {
     err ? h("p", { class: "error-line", id: "rq-teps-err" }, err) : null,
     note ? h("p", { class: "teps-note", id: note }, "점수는 이 기기에만 저장돼요") : null);
 }
-/** 상태 칸(141판 .gr-sstat): 동그라미, 센 값('<b>12</b> / 18학점', 모르면 합 글의 앞말이나 줄 이름), 오른쪽 값. 확인 필요는 점선과 '확인 필요'만 */
+/** 상태 칸(141판 .gr-sstat): 동그라미, 센 값('<b>12</b> / 18학점', 모르면 합 글의 앞말이나 줄 이름), 오른쪽 값. 확인 필요는 점선과 '확인 필요'만. 읽는 글은 '18학점 중 12학점, 6학점 남음' */
 function rqStat(r) {
   const k = grKind(r), s = r.sheet, p = grProgress(r);
-  if (k === "check") { // 센 값을 알면 '2 / 3과목'과 오른쪽 '확인 필요'(143판 ④ 졸업 평점과 같은 꼴), 모르면 '확인 필요'만
-    return h("div", { class: "gr-sstat" }, grSt("check"), p ? [h("span", { class: "t" }, h("b", {}, String(p.have)), ` / ${p.need}${p.unit}`), h("span", { class: "v is-ask" }, r.value.text)]
-      : h("span", { class: "t" }, "확인 필요"));
-  }
+  if (k === "check" && !p) return h("div", { class: "gr-sstat" }, grSt("check"), h("span", { class: "t" }, "확인 필요"));
+  // 확인 필요도 센 값을 알면 '2 / 3과목'과 오른쪽 '확인 필요'(143판 ④ 졸업 평점과 같은 꼴)
   const pre = s.summary && s.strong && s.summary.endsWith(s.strong) ? s.summary.slice(0, -s.strong.length).replace(/\s*·\s*$/, "") : s.summary;
-  const t = p ? [h("b", {}, String(p.have)), ` / ${p.need}${p.unit}`] : k === "met" ? "요건을 채웠어요" : pre || r.name;
-  return h("div", { class: "gr-sstat" }, grSt(k, p ? p.have / p.need : 0), h("span", { class: "t" }, t), h("span", { class: `v ${GRV[k]}` }, r.value.text));
+  return rqSum(grSt(k, p && k !== "check" ? p.have / p.need : 0), p || { text: k === "met" ? "요건을 채웠어요" : pre || r.name }, k, r.value.text);
+}
+/** 상태 칸 하나. p: 센 값 { have, need, unit, shown? 보이는 단위, of? 읽을 때 앞말 }, 모르면 { text }. 기준을 넘기면 '3학점 이상, 11학점'으로 읽는다('3학점 중 11학점'은 말이 안 된다, 라이팅 12/25) */
+function rqSum(mark, p, k, value) {
+  const { need, have, unit } = p, said = p.text || (have > need ? `${need}${unit} 이상, ${have}${unit}` : `${p.of || ""}${need}${unit} 중 ${have}${unit}`);
+  return h("div", { class: "gr-sstat" }, mark, rqSay(said, value),
+    h("span", { class: "t", "aria-hidden": "true" }, p.text || [h("b", {}, String(have)), ` / ${need}${p.shown ?? unit}`]), h("span", { class: `v ${GRV[k]}`, "aria-hidden": "true" }, value));
 }
 /** 자료 글을 틀로 나눈다(11/17 사용자 '이것도 글로 줄줄 쓰지 말고 틀로 짜 보', 교양 학점의 '교양 36학점 이상(…): 글쓰기와 말하기 4(…), 외국어 2과목 6, …'):
  *  괄호 밖 첫 ': ' 앞이 머리(끝 괄호는 그 아래 작은 글), 뒤를 괄호 밖 쉼표로 나눈 항목이 셋 이상이고 항목마다 끝에 학점('4', '2과목 6')이 붙어 그 합이 머리의 학점과 같을 때만
@@ -11335,10 +11344,12 @@ function rqParts(text) {
     ? { head, sub, items: rows.map(({ name, amt, note }) => ({ name, amt, note })) } : null;
 }
 /** 전공으로 인정하는 과목(백엔드 update238, 디자인 243판): 인정 규칙 하나 { name?, max, count, credits, taken, over } → 전공 학점과 전공선택 시트의 학과 과목 목록 뒤에 두는 묶음.
- *  머리는 이름, 한도('9학점까지', '4과목, 12학점까지'), 인정한 만큼(한도와 같은 단위. 채워야 하는 기준이 아니라서 색이 없다). 인정한 과목 먼저, 그다음 수강했지만 인정되지 않은 과목(over), 둘 다 새 학기부터 */
+ *  머리는 이름, 한도('9학점까지', '4과목, 12학점까지'), 인정한 만큼(한도와 같은 단위. 채워야 하는 기준이 아니라서 색이 없다). 읽을 때는 어느 수가 한도인지 들리게 '4과목 12학점까지, 1과목 3학점 인정'(라이팅 12/25).
+ *  인정한 과목 먼저, 그다음 수강했지만 인정되지 않은 과목(over), 둘 다 새 학기부터 */
 function rqAccepted(a, i) {
-  const say = (n, cr) => [n != null ? `${n}과목` : null, cr != null ? `${cr}학점` : null].filter(Boolean).join(", "), cap = say(a.count, a.max);
-  return rqField(`rqa-${i}`, a.name || "전공으로 인정", cap ? `${cap}까지` : null, { kind: "count", text: say(a.count != null ? a.taken.length : null, a.max != null || a.count == null ? a.credits : null) },
+  const both = (n, cr) => [n != null ? `${n}과목` : null, cr != null ? `${cr}학점` : null].filter(Boolean), name = a.name || "전공으로 인정";
+  const cap = both(a.count, a.max), got = both(a.count != null ? a.taken.length : null, a.max != null || a.count == null ? a.credits : null);
+  return rqField(`rqa-${i}`, name, cap.length ? `${cap.join(", ")}까지` : null, { kind: "count", text: got.join(", "), said: [name, cap.length && `${cap.join(" ")}까지`, `${got.join(" ")} 인정`] },
     h("ul", { class: "gr-checks" }, [...rqLate(a.taken), ...rqLate(a.over)].map(rqCk)));
 }
 const rqLate = (list) => [...list].sort((a, z) => R.termOrder(z.term) - R.termOrder(a.term)); // 새 학기부터. 직접 체크한 과목(학기 모름)은 끝에
@@ -11429,8 +11440,7 @@ function paintRq(key) {
   const lists = flat.length + accepted.length + fields.filter(({ g }) => (g.courses || []).length).length + paths.length > 0;
   if (gpa) { // 졸업 평점: 상태 칸은 채운 조건 수('1 / 2')와 목록의 그 줄 상태(143판 ④: 둘 다 채우기 전엔 점선과 '확인 필요'), 그 아래 조건 둘
     const g = rqGpa();
-    body.push(h("div", { class: "gr-sstat" }, grSt(k), h("span", { class: "t" }, h("b", {}, String(g.n)), " / 2"),
-      h("span", { class: `v ${GRV[k]}` }, r.value.text)), h("ul", { class: "gr-checks gr-gpa" }, g.rows));
+    body.push(rqSum(grSt(k), { have: g.n, need: 2, unit: "개", shown: "", of: "조건 " }, k, r.value.text), h("ul", { class: "gr-checks gr-gpa" }, g.rows));
   } else {
     body.push(rqStat(r));
     let because = s.because;
@@ -11478,8 +11488,9 @@ function paintRq(key) {
   // 엔진(gradView rowChecks, update121)이 그 줄을 충족으로 보면 byChecks
   // 조건부 요건(입학 TEPS 같은 학생만 아는 조건, s.cond)은 목록이 있어도 체크할 수 있다(백엔드 update128)
   if (!gpa && (!lists || s.cond) && rid !== "grad-credits" && (k === "check" || r.byChecks)) {
-    body.push(h("ul", { class: "gr-checks" }, h("li", {}, h("label", { class: "gr-ck" }, h("input", { type: "checkbox", checked: !!r.byChecks, "data-rowok": key }),
-      h("span", { class: "t" }, "이 요건을 채웠어요", r.byChecks ? h("small", {}, "직접 체크") : null)))));
+    const name = "이 요건을 채웠어요", small = r.byChecks ? "직접 체크" : null;
+    body.push(h("ul", { class: "gr-checks" }, h("li", {}, h("label", { class: "gr-ck" }, rqTick({ checked: !!r.byChecks, "data-rowok": key }, name, small),
+      h("span", { class: "t", "aria-hidden": "true" }, name, small ? h("small", {}, small) : null)))));
   }
   if (k === "check" && !gpa) {
     const dept = s.link ? ext(s.link, "학과 졸업요건", " 페이지", true) : null;

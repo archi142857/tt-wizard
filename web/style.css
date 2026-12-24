@@ -323,6 +323,7 @@ img { -webkit-user-drag: none; }
 a { color: var(--accent-text); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sr-row { position: absolute; inset: 0; overflow: hidden; opacity: 0; } /* 줄을 덮는 읽는 글(요건 시트의 줄, app.js rqSay): 줄 어디를 짚어도 읽히고 톡백의 초점 테두리가 줄을 두른다 */
 [hidden] { display: none !important; }
 .pin, .tt-hours, .leg-label, .sec-when, .day-summary, .r-meta, .c-meta, .rank-sum, .asof, .chip, .time-row { font-variant-numeric: tabular-nums; }
 
@@ -2406,6 +2407,7 @@ div.info-row { cursor: default; }
 .rq-parts .a { font-size: 0.875rem; line-height: 1.3125rem; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rq-parts small { grid-column: 1 / -1; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; }
 /* 요건 시트(141판): 상태 칸, 분야, 과목 줄(앱이 센 과목은 동그라미, 그 밖은 체크 칸), 갈래 */
+.gr-sstat, .gr-fh, .gr-ck { position: relative; } /* 줄을 덮는 읽는 글(.sr-row)의 자리 */
 .gr-sstat { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--inset); }
 .sheet-body > .gr-sstat:first-child { margin-top: 0; } /* 자료 글이 없을 때 */
 .gr-sstat .t { font-size: 1rem; line-height: 1.5rem; color: var(--text); }
