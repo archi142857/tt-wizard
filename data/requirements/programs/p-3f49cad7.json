@@ -189,7 +189,22 @@
      "id": "wh22-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
+      "double"
+     ],
+     "text": "복수전공: 서양사를 보는 시각, 사료로 보는 서양사, 사적강독, 졸업논문 과목, 동양사학과나 국사학과 전공과목 1과목 이상을 주전공과 같이 모두 이수. 부전공: 서양사를 보는 시각, 사료로 보는 서양사만 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "wh22-double-minor-minor",
+     "type": "minor",
+     "applies_to": [
       "minor"
      ],
      "text": "복수전공: 서양사를 보는 시각, 사료로 보는 서양사, 사적강독, 졸업논문 과목, 동양사학과나 국사학과 전공과목 1과목 이상을 주전공과 같이 모두 이수. 부전공: 서양사를 보는 시각, 사료로 보는 서양사만 이수",
@@ -199,7 +214,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "name": "부전공 필수"
     },
     {
      "id": "wh22-transfer",
@@ -1030,7 +1046,22 @@
      "id": "wh22-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
+      "double"
+     ],
+     "text": "복수전공: 서양사를 보는 시각, 사료로 보는 서양사, 사적강독, 졸업논문 과목, 동양사학과나 국사학과 전공과목 1과목 이상을 주전공과 같이 모두 이수. 부전공: 서양사를 보는 시각, 사료로 보는 서양사만 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "wh22-double-minor-minor",
+     "type": "minor",
+     "applies_to": [
       "minor"
      ],
      "text": "복수전공: 서양사를 보는 시각, 사료로 보는 서양사, 사적강독, 졸업논문 과목, 동양사학과나 국사학과 전공과목 1과목 이상을 주전공과 같이 모두 이수. 부전공: 서양사를 보는 시각, 사료로 보는 서양사만 이수",
@@ -1040,7 +1071,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "name": "부전공 필수"
     },
     {
      "id": "wh22-transfer",

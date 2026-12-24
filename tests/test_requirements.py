@@ -1,5 +1,6 @@
 """졸업 요건 자료(data/requirements/)가 바른 꼴인지, 계산(web/js/requirements.js)이 학교 규칙대로 도는지. node 가 없으면 계산 쪽은 건너뛴다."""
 
+import itertools
 import json
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import export_web as ew  # noqa: E402
 import requirements_import as ri  # noqa: E402
 import same_courses as sc  # noqa: E402
+import shared_majors as sm  # noqa: E402
 
 STATUS = {"확인", "부분", "미확인", "충돌"}
 PILOTS = ("animal-biotech", "life-sciences", "chem-bio-eng")
@@ -146,19 +148,47 @@ def test_derived_depts_match_pilots():
 
 
 def test_book_names(tmp_path):
-    """편람이 과정과 다른 이름으로 여는 학과(update232, 프론트엔드 12/24 '전공으로 안 세어지고'): 그 이름이 depts 에 있고, 나눠 쓰는 이름에는 번호 앞자리가 따로 있다.
-    더한 이름을 빼면 가져올 때 찍는 점검(silent_depts)에 모두 걸린다"""
+    """편람이 과정과 다른 이름으로 열거나(update232, 프론트엔드 12/24 '전공으로 안 세어지고') 열던(update233) 학과: 그 이름이 depts 에 있고, 나눠 쓰는 이름에는 번호 앞자리가 따로 있다.
+    지금 쓰는 이름을 빼면 가져올 때 찍는 점검(silent_depts)에 모두 걸린다"""
     ps = {ri.plain(p["program"]): p for p in programs().values() if p["kind"] != "multi"}
-    for name, more in ri.BOOK_NAMES.items():
+    names = {n: {**ri.BOOK_NAMES.get(n, {}), **ri.OLD_NAMES.get(n, {})} for n in (*ri.BOOK_NAMES, *ri.OLD_NAMES)}
+    for name, more in names.items():
         assert ps[name]["depts"][1:] == list(more) and ps[name].get("dept_prefixes") == ({d: pre for d, pre in more.items() if pre} or None), name
-    assert {n for n, p in ps.items() if p.get("dept_prefixes")} == {n for n, more in ri.BOOK_NAMES.items() if any(more.values())}
-    for name, (dept, own) in ri.OWN_PREFIXES.items():
-        assert (ps[name]["depts"], ps[name]["code_prefixes"]) == ([dept], own), name
+    assert {n for n, p in ps.items() if len(p["depts"]) > 1} == set(names)
+    assert {n for n, p in ps.items() if p.get("dept_prefixes")} == {n for n, more in names.items() if any(more.values())}
     for term in ("2026-1", "2026-2"):  # 편람은 계속 늘어나니 두 학기만 본다
         shutil.copy(ri.HISTORY / f"{term}.json", tmp_path)
     assert ri.silent_depts(list(ps.values()), tmp_path) == []
     cut = [{**p, "depts": p["depts"][:1]} for name, p in ps.items() if name in ri.BOOK_NAMES]
     assert {x.split("(")[0] for x in ri.silent_depts(cut, tmp_path)} == set(ri.BOOK_NAMES)
+
+
+def test_shared_majors(tmp_path):
+    """학과(부) 하나를 나눠 쓰는 전공(update233): 공식 '전공별 교과목' 목록에서 옮긴 번호(scripts/shared_majors.py)가 자료에 그대로 있고, 과목 하나는 전공 하나의 것이다.
+    함께 세는 것은 학과(부) 공통(COMMON), 어느 전공의 것인지 모르는 나머지(REST), 두 판이 두 전공에 모두 적은 공예작가론뿐이다"""
+    ps = {ri.plain(p["program"]): p for p in programs().values() if p["kind"] != "multi"}
+    users = {}
+    for name, (dept, own) in sm.OWN.items():
+        assert (ps[name]["depts"][0], ps[name]["code_prefixes"]) == (dept, own) and len(own) == len(set(own)), name
+        for d in ps[name]["depts"]:
+            users.setdefault(d, []).append(name)
+    both = {x for part in (sm.COMMON, sm.REST) for codes in part.values() for x in codes.split()} | {"6123.3001", "6123.400"}
+    assert len(users["디자인학부"]) == 4  # 디자인과와 공예과의 옛 이름
+    for dept, names in users.items():
+        for a, b in itertools.combinations(names, 2):
+            assert {max(x, y, key=len) for x in sm.OWN[a][1] for y in sm.OWN[b][1] if x.startswith(y) or y.startswith(x)} <= both, (dept, a, b)
+    assert set(sm.COMMON) | set(sm.REST) <= set(sm.LISTED) and set(sm.BY_NAME) <= set(sm.OWN)
+    assert {n: p["for_others"] for n, p in ps.items() if p.get("for_others")} == {n: codes.split() for n, codes in sm.FOR_OTHERS.items()}
+    assert sum(p["kind"] == "major" and not p["depts"] for p in ps.values()) == 7  # 광역 둘, 자유전공학부 둘, 번호로 못 가르는 음악대학의 전공 셋
+    # 새 번호로 연 과목이 있으면 가져올 때 알려 준다(unplaced)
+    for term in ("2026-1", "2026-2"):
+        shutil.copy(ri.HISTORY / f"{term}.json", tmp_path)
+    assert ri.unplaced(list(ps.values()), tmp_path) == []
+    book = json.loads((tmp_path / "2026-2.json").read_text(encoding="utf-8"))
+    book["courses"] += [["M9999.000100", "새 과목", "산림과학부", 3, "전선", "학사", []], ["M9999.000200", "대학원 과목", "산림과학부", 3, "전선", "석사", []],
+                        ["M9999.000300", "다른 학과 과목", "수리과학부", 3, "전선", "학사", []], ["538.301", "환경경영학", "산림과학부", 3, "전필", "학사", []]]
+    (tmp_path / "2026-2.json").write_text(json.dumps(book, ensure_ascii=False), encoding="utf-8")
+    assert ri.unplaced(list(ps.values()), tmp_path) == ["산림과학부 M9999.000100 새 과목"]
 
 
 def test_selection_and_single_round_programs():
@@ -337,6 +367,50 @@ def test_major_course_by_book_name(tmp_path):
     got = _run(tmp_path, [{"kind": "major", "program": pid, "entryYear": year, "courses": [x for x, _ in cs]} for pid, year, cs in want])
     for (pid, _, cs), row in zip(want, got):
         assert row == [yes for _, yes in cs], pid
+
+
+@node
+def test_major_course_by_official_list(tmp_path):
+    """학과(부) 하나를 나눠 쓰는 전공(update233): 요건 목록에 없는 제 과목도 전공이고, 옆 전공의 과목과 연합전공의 과목은 아니다. 지금은 없는 학과 이름으로 들은 것도 같다"""
+    c = lambda code, dept, cls="전선": {"code": code, "cls": cls, "dept": dept}
+    forest, asia, home, mech, design = "산림과학부", "아시아언어문명학부", "소비자아동학부", "기계항공공학부", "디자인학부"
+    want = {
+        "산림환경학전공": (2024, [(c("5241.214A", forest), True), (c("5242.311", forest), False), (c("538.301", forest, "전필"), False)]),  # 산림생태학 및 실습, 천연임산물화학, 환경경영학(연합전공 글로벌환경경영학)
+        "환경재료과학전공": (2024, [(c("5242.311", forest), True), (c("5241.214A", forest), False)]),
+        "서아시아언어문명전공": (2024, [(c("M2752.000500", asia), True), (c("M2750.000100", asia), False)]),  # 서아시아 문명 특강, 근세 인도의 문화와 사회
+        "인도언어문명전공": (2024, [(c("M2752.000500", asia), False), (c("M2750.000100", asia), True)]),
+        "아동가족학전공": (2024, [(c("357.424", home), True)]),  # 가족정책론
+        "소비자학전공": (2024, [(c("357.424", home), False)]),
+        "항공우주공학과": (2020, [(c("M2795.003700", mech), True), (c("M2794.004200", mech), False)]),  # 소음공학, 기계시스템설계 1
+        "기계공학부": (2020, [(c("M2795.003700", mech), False), (c("M2794.004200", mech), True)]),
+        "디자인과 시각디자인전공": (2019, [(c("6125.4108", design), True), (c("M1774.004700", design), False)]),  # 시각디자인프로젝트 1, 도자공예
+        "공예과 도자공예전공": (2019, [(c("6125.4108", design), False), (c("M1774.004700", design), True)]),
+    }
+    ids = {p["program"]: pid for pid, p in programs().items()}
+    got = _run(tmp_path, [{"kind": "major", "program": ids[name], "entryYear": year, "courses": [x for x, _ in cs]} for name, (year, cs) in want.items()])
+    assert dict(zip(want, got)) == {name: [yes for _, yes in cs] for name, (_, cs) in want.items()}
+
+
+@node
+def test_courses_for_other_departments(tmp_path):
+    """학과가 다른 학과 학생을 위해 여는 과목(for_others, update233)은 그 학과를 부전공으로 하는 학생에게만 전공 학점이고, 주전공과 복수전공이 들으면 일반선택이다.
+    물리학전공은 단학기 전자기학을 부전공 줄에 적었지만 주전공에는 안 센다. 주전공 줄에 적힌 과목이면 목록이 먼저다"""
+    ids = {p["program"]: pid for pid, p in programs().items()}
+    guests = [("수리과학부", "881.007", "수리과학부"), ("물리학전공", "3342.002A", "물리·천문학부"), ("화학부", "886.031", "화학부"), ("응용생명화학전공", "519.006", "응용생물화학부")]
+    row = lambda rid, typ, roles, code: {"id": rid, "type": typ, "applies_to": roles, "text": rid, "min_count": 1, "min_credits": None, "courses": [{"code": code, "name": code, "credits": 3}], "status": "확인", "src": []}
+    made = {"id": "t", "depts": ["가"], "code_prefixes": [], "for_others": ["G."], "exists_for": [2019, 2026], "versions": [{
+        "entry_years": [2019, 2026], "credits": {"grad": 130}, "requirements": [row("전필", "major_required", [], "G.1"), row("부전공", "minor", ["minor"], "G.2")]}]}
+    roles = ("single", "parallel", "double", "minor")
+    asked = [*((ids[name], code, dept) for name, code, dept in guests), *((made, code, "가") for code in ("G.1", "G.2", "G.3", "A.1"))]
+    got = _run(tmp_path, [{"kind": "credits", "picks": [{"program": prog, "entryYear": 2024, "role": role}], "records": [_rec({"code": code, "name": code, "credits": 3}, cls="전선", dept=dept)]}
+                          for prog, code, dept in asked for role in roles])
+    major = [[next(iter(g["majors"].values())) for g in got[i:i + len(roles)]] for i in range(0, len(got), len(roles))]
+    only_minor, every_role = [0, 0, 0, 3], [3, 3, 3, 3]
+    assert major == [*[only_minor] * len(guests), every_role, only_minor, only_minor, every_role]
+    assert all(g["general"] == 3 - next(iter(g["majors"].values())) for g in got)
+    [rows] = _run(tmp_path, [{"kind": "rows", "program": ids["물리학전공"], "entryYear": 2024, "role": "parallel", "ids": ["major-total", "phys-elective"],
+                              "records": [_rec({"code": code, "name": code, "credits": 3}, cls="전선", dept="물리·천문학부") for code in ("3342.002A", "3348.408")]}])
+    assert [[x[0] for x in rows[rid]["courses"]] for rid in ("major-total", "phys-elective")] == [["3348.408"]] * 2  # 물리연구 1 만
 
 
 @node
@@ -531,6 +605,8 @@ def test_dept_catalog():
     # 편람이 다른 이름으로 여는 학과(update232): 그 이름을 한 학과(부)만 쓸 때. 예과와 본과가 같이 쓰는 수의과대학은 화면이 고를 수 없고, 역사학부는 제 학과(부)만
     assert [cat["depts"][d]["units"] for d in ("건설환경도시공학부", "간호대학", "약학대학")] == [[units[u]["id"]] for u in ("건설환경공학부", "간호학과", "약학계열")]
     assert "수의과대학" not in cat["depts"] and cat["depts"]["역사학부"]["units"] == [units["역사학부"]["id"]]
+    # 옛 이름(update233): 외교학과는 정치외교학부. 두 학과가 같이 쓰던 디자인학부와 기계항공공학부는 넣지 않는다
+    assert cat["depts"]["외교학과"]["units"] == [units["정치외교학부"]["id"]] and not {"디자인학부", "기계항공공학부"} & set(cat["depts"])
     assert all(len(m["units"]) == 1 for m in cat["depts"].values())
 
 
@@ -1015,7 +1091,7 @@ def test_old_curriculum_areas_and_star(tmp_path):
 def test_converted_rows_are_countable():
     """requirements_lists.apply 가 바꾼 줄은 모두 앱이 셀 수 있는 꼴이고(countable), 2025학번 판에서 '과목 목록이 없는 조건'인 교양 줄이 크게 줄었다."""
     import requirements_lists as rl
-    # 한 줄에 같이 있던 조건을 나누고 남은 몫이라 앱이 못 센다(update190): 생명존중 교육 이수증, 학과 칸을 못 정한 과정의 복수전공 전체 학점.
+    # 한 줄에 같이 있던 조건을 나누고 남은 몫이라 앱이 못 센다(update190): 생명존중 교육 이수증.
     # 음악대학의 전체 학점도 못 센다(update230): 실기를 학기마다 반복하는데 앱은 같은 과목을 한 번만 센다
     opened = {"ece-edu", "nuc-edu", "naoe-edu-life"}
     n = 0
@@ -1025,8 +1101,7 @@ def test_converted_rows_are_countable():
             for r in v["requirements"]:
                 if r.get("auto"):
                     n += 1
-                    blank = r["id"] in opened or (r["id"] == "asia-double-total" and not prog["depts"]) \
-                        or (prog["college"] == rl.MUSIC and r["auto"] in ("major_total", "role_total"))
+                    blank = r["id"] in opened or (prog["college"] == rl.MUSIC and r["auto"] in ("major_total", "role_total"))
                     assert rl.countable(r) != blank, (pid, r["id"])
                     for gr in (r.get("extra") or {}).get("groups") or []:
                         assert gr.get("prefixes") or gr.get("courses") or gr.get("codes") or gr.get("cond"), (pid, r["id"])
@@ -1381,6 +1456,12 @@ def test_snugenie_confirms_and_splits():
     sg["subjects"]["525B"]["jp"]["2025"] = ["5252.201A", "5252.301", "5252.410"]
     assert sgn.apply(prog2, sg, sgn.Same(), own) == {} and prog2["versions"][0]["requirements"][0]["status"] == "부분"
     assert "5252.410" in sgn.report(sg) and "전필 목록이 달라 그대로 둔 줄" in sgn.report(sg)
+    # 스누지니 목록에 빠진 전공필수는 다른 공식 목록에서 확인한 것(shared_majors.REQUIRED, update233)만 빼고 견준다
+    sg["subjects"]["525B"]["jp"]["2025"] = ["5252.201A"]
+    for proven, done, status in ((set(), {}, "부분"), ({"5252.201A"}, {}, "부분"), ({"5252.301"}, {"전필 줄 확인": 1}, "확인")):
+        prog3 = {"id": "animal-biotech", "program": "동물생명공학전공", "sources": {},
+                 "versions": [{"entry_years": [2025, 2025], "basis": "입학 연도", "credits": {}, "requirements": [dict(core)]}]}
+        assert sgn.apply(prog3, sg, sgn.Same(), own, proven) == done and prog3["versions"][0]["requirements"][0]["status"] == status, proven
 
 
 def test_major_totals_and_old_ge():
@@ -1395,6 +1476,25 @@ def test_major_totals_and_old_ge():
     old = {"entry_years": [2021, 2024], "requirements": [{"id": "ge-x", "type": "ge", "text": "교양: 학문의 토대 … 지성의 열쇠 9학점", "src": []}]}
     rl.old_ge(old, {"table": {"k": {str(y): 36 for y in range(2019, 2027)}}}, "k")
     assert [r["id"] for r in old["requirements"]] == ["ge-x-old-total"]
+
+
+def test_known_total():
+    """학점은 분명한데 그 안의 구성을 못 밝혀 '부분'인 전공 학점 줄은 그 역할의 판 학점('확인')과 같을 때만 센다(update233).
+    항공우주공학과는 단일전공 62학점을 세면서 병행 42학점은 확인 필요였고, 건축학과는 '전공 학점' 줄이 둘이 될 뻔했다"""
+    cr = {"single": 62, "parallel": 42, "status": "확인"}
+    row = {"type": "major_elective", "applies_to": ["parallel"], "min_credits": 42, "courses": [], "status": "부분"}
+    assert rl.known_total(row, cr) and rl.known_total(row, {**cr, "status": "부분", "roles": {"parallel": {"status": "확인"}}})
+    for other, credits in (({"min_credits": 45}, cr), ({"min_credits": None}, cr), ({"status": "충돌"}, cr), ({"applies_to": []}, cr), ({"applies_to": ["single", "parallel"]}, cr),
+                           ({"courses": [{"code": "A"}]}, cr), ({"extra": {"groups": []}, "type": "major_choose"}, cr), ({}, {**cr, "status": "부분"})):
+        assert not rl.known_total({**row, **other}, credits), other
+    totals = {}
+    for prog in programs().values():
+        if prog["program"] in ("항공우주공학과", "건축학전공(5년제)", "건축공학전공"):
+            for v in prog["versions"]:
+                for r in v["requirements"]:
+                    if (r.get("sum") or {}).get("of") == "major" and r["status"] == "확인" and "parallel" in r["applies_to"]:
+                        totals.setdefault((prog["program"], v["entry_years"][0]), []).append(r["min_credits"])
+    assert totals == {**{("항공우주공학과", y): [42] for y in (2019, 2020, 2021, 2024, 2025)}, **{("건축공학전공", y): [54] for y in (2020, 2024)}, **{("건축학전공(5년제)", y): [110] for y in (2020, 2024)}}
 
 
 @node

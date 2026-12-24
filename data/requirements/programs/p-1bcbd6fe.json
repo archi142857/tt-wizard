@@ -4,8 +4,21 @@
  "unit": "아시아언어문명학부",
  "program": "서아시아언어문명전공",
  "kind": "major",
- "depts": [],
- "code_prefixes": [],
+ "depts": [
+  "아시아언어문명학부"
+ ],
+ "code_prefixes": [
+  "1003.22",
+  "1003.32",
+  "1003.42",
+  "M2641.0003",
+  "M2752.",
+  "100.169",
+  "1003.23",
+  "1003.43",
+  "M2169.0077",
+  "M2641.0002"
+ ],
  "ge_key": "인문대학",
  "exists_for": [
   2019,
@@ -296,7 +309,10 @@
       "s1"
      ],
      "name": "복수전공 전체 학점",
-     "auto": "whole"
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "asia-minor",
@@ -311,7 +327,17 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "114.214",
+       "114.412",
+       "216B.345",
+       "M3545.001800"
+      ]
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "hum-ge-total",
@@ -1046,7 +1072,10 @@
       "s1"
      ],
      "name": "복수전공 전체 학점",
-     "auto": "whole"
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "asia-minor",
@@ -1061,7 +1090,17 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "114.214",
+       "114.412",
+       "216B.345",
+       "M3545.001800"
+      ]
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "hum-ge-total",
@@ -1960,7 +1999,10 @@
       "s1"
      ],
      "name": "복수전공 전체 학점",
-     "auto": "whole"
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "asia-minor",
@@ -1975,7 +2017,17 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "114.214",
+       "114.412",
+       "216B.345",
+       "M3545.001800"
+      ]
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "hum-ge-total",
@@ -2875,7 +2927,10 @@
       "s1"
      ],
      "name": "복수전공 전체 학점",
-     "auto": "whole"
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "asia-minor",
@@ -2890,7 +2945,17 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "114.214",
+       "114.412",
+       "216B.345",
+       "M3545.001800"
+      ]
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "hum-ge-total",

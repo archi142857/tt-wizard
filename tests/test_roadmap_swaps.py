@@ -72,6 +72,11 @@ def test_picking_never_adds_slots(out):
     assert out["seats"]["repo"][0] == ["통계학", [6, 16], [5, 13], [5, 13]]
 
 
+def test_labs_of_a_needed_course_stay(out):
+    """고급수학 2 를 고르면 필수 선이수 고급수학 1 과 그 연습이 같이 들어온다(update233, 프론트엔드 12/24). 연습을 다른 과목으로 바꿔도 도로 들어와서 둘 다 바꿀 목록이 없다. 연습만 고르면 바꿀 수 있다"""
+    assert out["tied"] == [{"고급수학연습 1": True}, {"고급수학 1": False, "고급수학연습 1": False, "고급수학 2": True}]
+
+
 def test_swaps_that_chain_fail_or_are_done(out):
     base = out["base"]
     # F 를 G 대신, J 를 F 대신 = J 를 G 대신

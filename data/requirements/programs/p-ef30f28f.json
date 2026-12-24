@@ -4,8 +4,22 @@
  "unit": "아시아언어문명학부",
  "program": "일본언어문명전공",
  "kind": "major",
- "depts": [],
- "code_prefixes": [],
+ "depts": [
+  "아시아언어문명학부"
+ ],
+ "code_prefixes": [
+  "1003.22",
+  "1003.32",
+  "1003.42",
+  "M2641.0003",
+  "M2753.",
+  "100.171",
+  "1003.27",
+  "1003.301",
+  "1003.37",
+  "1003.47",
+  "M2169.0092"
+ ],
  "ge_key": "인문대학",
  "exists_for": [
   2019,
@@ -269,7 +283,10 @@
       "s1"
      ],
      "name": "복수전공 전체 학점",
-     "auto": "whole"
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "asia-minor",
@@ -284,7 +301,11 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "hum-ge-total",
@@ -992,7 +1013,10 @@
       "s1"
      ],
      "name": "복수전공 전체 학점",
-     "auto": "whole"
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "asia-minor",
@@ -1007,7 +1031,11 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "hum-ge-total",
@@ -1879,7 +1907,10 @@
       "s1"
      ],
      "name": "복수전공 전체 학점",
-     "auto": "whole"
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "asia-minor",
@@ -1894,7 +1925,11 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "hum-ge-total",
@@ -2767,7 +2802,10 @@
       "s1"
      ],
      "name": "복수전공 전체 학점",
-     "auto": "whole"
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "asia-minor",
@@ -2782,7 +2820,11 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "hum-ge-total",

@@ -133,8 +133,8 @@ def _confirm(r: dict, key: str, note: str | None = None) -> None:
         r["note"] = ((r.get("note") or "") + " " + note).strip()
 
 
-def apply(prog: dict, sg: dict | None, same: Same, own) -> dict[str, int]:
-    """과정 하나. own(번호) → 이 과정 학과의 과목인가. 바꾼 것 수(종류별)"""
+def apply(prog: dict, sg: dict | None, same: Same, own, proven: set[str] | frozenset[str] = frozenset()) -> dict[str, int]:
+    """과정 하나. own(번호) → 이 과정 학과의 과목인가, proven: 스누지니 전필 목록에 없어도 다른 공식 자료로 전공필수가 확인된 번호. 바꾼 것 수(종류별)"""
     done: dict[str, int] = {}
     if not sg:
         return done
@@ -145,6 +145,7 @@ def apply(prog: dict, sg: dict | None, same: Same, own) -> dict[str, int]:
     def hit(k, n=1):
         done[k] = done.get(k, 0) + n
 
+    sure = {same.find(_code(c)) for c in proven}
     out = []
     for v in prog.get("versions") or []:
         lo, hi = v["entry_years"]
@@ -169,10 +170,10 @@ def apply(prog: dict, sg: dict | None, same: Same, own) -> dict[str, int]:
             for y in have:
                 mine = {c for c in jp[y] if own(c)} or jp[y]
                 ok1 = mine <= listed
-                ok2 = all(ks & jp[y] for ks in keys if any(own(k) for k in ks))
+                ok2 = all(ks & jp[y] for ks in keys if any(own(k) for k in ks) and not ks & sure)
                 res[y] = ok1 and ok2
                 if not res[y]:
-                    diff.append((r["id"], y, sorted(mine - listed), sorted(min(ks) for ks in keys if any(own(k) for k in ks) and not ks & jp[y])))
+                    diff.append((r["id"], y, sorted(mine - listed), sorted(min(ks) for ks in keys if any(own(k) for k in ks) and not ks & (jp[y] | sure))))
             if have and all(res.values()):
                 ok_rows.append(r["id"])
         rest = [y for y in years if y not in have]

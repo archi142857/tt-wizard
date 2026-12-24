@@ -1083,13 +1083,24 @@ def ge_area(r: dict) -> bool:
     return r["type"] == "distribution" and r["text"].startswith(("지성의 열쇠", "학문의 세계"))
 
 
+def known_total(r: dict, cr: dict) -> bool:
+    """학점은 분명한데 그 안의 구성(병행 때의 전공필수, 전공선택 인정 범위)을 못 밝혀 '부분'으로 남은 전공 학점 줄인가(update233): 줄의 학점이 그 역할의 판 학점('확인')과 같다.
+    확인 필요로 두면 단일전공은 학점을 세 주는데 병행은 안 세 주거나(항공우주공학과, 조선해양공학과), '전공 학점' 줄이 둘이 된다(건축학과)"""
+    roles = r.get("applies_to") or []
+    return bool(r.get("type") == "major_elective" and r.get("status") == "부분" and roles and r.get("min_credits") and not r.get("courses") and not r.get("extra")
+                and all(cr.get(k) == r["min_credits"] and credit_sure(cr, k) for k in roles))
+
+
 def apply(prog: dict, tables: Tables, star: list[dict] | None = None) -> dict:
     """과정 하나의 판마다 셀 수 없는 줄을 규칙으로 바꾼다. 바꾼 줄 수를 규칙 이름별로 돌려준다"""
     done: dict[str, int] = {}
     for v in prog.get("versions") or []:
-        ge_total = (v.get("credits") or {}).get("ge")
+        cr = v.get("credits") or {}
+        ge_total = cr.get("ge")
         reqs = []
         for r in v.get("requirements") or []:
+            if known_total(r, cr) and rule_major_sum(r, prog):
+                r = {**r, "status": "확인", "src": list(dict.fromkeys([*(r.get("src") or []), *credit_src(cr, *r["applies_to"])]))}
             if r.get("auto") or r.get("status") != "확인" or countable(r) or r.get("type") == "rule":
                 reqs.append(r)
                 continue

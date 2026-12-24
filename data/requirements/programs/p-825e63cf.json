@@ -898,23 +898,6 @@
       "s8",
       "s5"
      ]
-    },
-    {
-     "id": "nuc-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s5"
-     ],
-     "note": "교과과정엔 '학과내규에 따름'만 있고, 학과 누리집 졸업규정·공지(1쪽)에서 못 찾음"
     }
    ],
    "note": "2026학번 = 2025학번. 2026 길잡이 머리말도 '원자핵공학과'로 고침"
@@ -2139,23 +2122,6 @@
      ]
     },
     {
-     "id": "nuc-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s5"
-     ],
-     "note": "교과과정엔 '학과내규에 따름'만 있고, 학과 누리집 졸업규정·공지(1쪽)에서 못 찾음"
-    },
-    {
      "id": "nuc-ge-world",
      "type": "ge",
      "applies_to": [
@@ -3187,23 +3153,6 @@
       "s8",
       "s5"
      ]
-    },
-    {
-     "id": "nuc-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s5"
-     ],
-     "note": "교과과정엔 '학과내규에 따름'만 있고, 학과 누리집 졸업규정·공지(1쪽)에서 못 찾음"
     },
     {
      "id": "nuc-ge-world",
@@ -4248,23 +4197,6 @@
       "s8",
       "s5"
      ]
-    },
-    {
-     "id": "nuc-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s5"
-     ],
-     "note": "교과과정엔 '학과내규에 따름'만 있고, 학과 누리집 졸업규정·공지(1쪽)에서 못 찾음"
     },
     {
      "id": "nuc-ge-world",
@@ -5312,23 +5244,6 @@
       "s8",
       "s5"
      ]
-    },
-    {
-     "id": "nuc-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s5"
-     ],
-     "note": "교과과정엔 '학과내규에 따름'만 있고, 학과 누리집 졸업규정·공지(1쪽)에서 못 찾음"
     },
     {
      "id": "nuc-ge-world",

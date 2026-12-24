@@ -4,8 +4,29 @@
  "unit": "건축학과",
  "program": "건축학전공(5년제)",
  "kind": "major",
- "depts": [],
- "code_prefixes": [],
+ "depts": [
+  "건축학과"
+ ],
+ "code_prefixes": [
+  "4013.204",
+  "4013.206",
+  "M1498.0007",
+  "M1498.0008",
+  "M1498.0136",
+  "M1498.0137",
+  "M1498.0140",
+  "4012.",
+  "M1498.0019",
+  "M1498.0020",
+  "M1498.0021",
+  "M1498.0030",
+  "M1498.0031",
+  "M1498.0009",
+  "M1498.0010",
+  "M1498.0138",
+  "M1498.0139",
+  "M1498.0045"
+ ],
  "ge_key": "공과대학 건축학과",
  "exists_for": [
   2019,
@@ -701,23 +722,6 @@
      ]
     },
     {
-     "id": "arch5-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(110), 부전공(66)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s2"
-     ],
-     "note": "교과과정엔 '학과내규에 의함'만 있고 내규는 못 찾음(누리집 개편으로 옛 첨부 접근 불가)"
-    },
-    {
      "id": "arch5-kaab",
      "type": "other",
      "applies_to": [
@@ -1284,13 +1288,19 @@
      "min_count": null,
      "min_credits": 110,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s9",
+      "s12"
      ],
      "note": "전선 8은 산술 계산(문서에 전선 최소 문장 없음). 전선 인정 범위(타학과) 공개 문장 못 찾음",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "arch5-internship",
@@ -1379,7 +1389,29 @@
       "s5",
       "s2"
      ],
-     "note": "2021-2 다전공 선발자(2020학번)부터"
+     "note": "2021-2 다전공 선발자(2020학번)부터",
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 110학점 이상",
+     "min_count": null,
+     "min_credits": 110,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "arch5-minor",
@@ -1395,24 +1427,29 @@
      "src": [
       "s5",
       "s2"
-     ]
+     ],
+     "name": "부전공 필수"
     },
     {
-     "id": "arch5-dm-courses",
-     "type": "double",
+     "id": "minor-total",
+     "type": "minor",
      "applies_to": [
-      "double",
       "minor"
      ],
-     "text": "복수전공(110), 부전공(66)의 필수 과목, 조건",
+     "text": "부전공 66학점 이상",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 66,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s2"
+      "s9",
+      "s12"
      ],
-     "note": "교과과정엔 '학과내규에 의함'만 있고 내규는 못 찾음(누리집 개편으로 옛 첨부 접근 불가)"
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "arch5-kaab",
@@ -2159,23 +2196,6 @@
      ]
     },
     {
-     "id": "arch5-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(110), 부전공(66)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s2"
-     ],
-     "note": "교과과정엔 '학과내규에 의함'만 있고 내규는 못 찾음(누리집 개편으로 옛 첨부 접근 불가)"
-    },
-    {
      "id": "arch5-kaab",
      "type": "other",
      "applies_to": [
@@ -2759,13 +2779,19 @@
      "min_count": null,
      "min_credits": 110,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s19",
+      "s20"
      ],
      "note": "전선 8은 산술 계산(문서에 전선 최소 문장 없음). 전선 인정 범위(타학과) 공개 문장 못 찾음",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "arch5-internship",
@@ -2854,7 +2880,29 @@
       "s5",
       "s2"
      ],
-     "note": "2021-2 다전공 선발자(2020학번)부터"
+     "note": "2021-2 다전공 선발자(2020학번)부터",
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 110학점 이상",
+     "min_count": null,
+     "min_credits": 110,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19",
+      "s20"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "arch5-minor",
@@ -2870,24 +2918,29 @@
      "src": [
       "s5",
       "s2"
-     ]
+     ],
+     "name": "부전공 필수"
     },
     {
-     "id": "arch5-dm-courses",
-     "type": "double",
+     "id": "minor-total",
+     "type": "minor",
      "applies_to": [
-      "double",
       "minor"
      ],
-     "text": "복수전공(110), 부전공(66)의 필수 과목, 조건",
+     "text": "부전공 66학점 이상",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 66,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s2"
+      "s19",
+      "s20"
      ],
-     "note": "교과과정엔 '학과내규에 의함'만 있고 내규는 못 찾음(누리집 개편으로 옛 첨부 접근 불가)"
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "arch5-kaab",
@@ -3505,23 +3558,6 @@
       "s5",
       "s2"
      ]
-    },
-    {
-     "id": "arch5-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(110), 부전공(66)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s2"
-     ],
-     "note": "교과과정엔 '학과내규에 의함'만 있고 내규는 못 찾음(누리집 개편으로 옛 첨부 접근 불가)"
     },
     {
      "id": "arch5-kaab",

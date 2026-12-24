@@ -8,11 +8,12 @@ requirements_import.py 가 부른다. 조사 자료는 사람이 읽게 적은 �
   4. one_list    분야와 갈래에 든 과목을 줄의 목록에서 뺀다(시트가 둘을 다 그려서 같은 과목이 두 번 나왔다)
   5. split_whole 필수 과목과 전체 학점이 한 줄에 적힌 복수전공과 부전공을 '필수' 줄과 '전체 학점' 줄로
                  (목록에는 필수만 있어서 전공선택을 아무리 들어도 전체 학점이 차지 않았다)
-  6. add_role_totals  복수전공이나 부전공을 고른 학생에게 전체 학점 줄이 없던 과정에 그 줄을(판의 학점 credits.double, credits.minor)
-  7. add_ge_totals    교양 줄은 있는데 세는 '교양 학점' 줄이 없던 판에 그 줄을(판의 학점과 학교 교양 학점 표가 같을 때만)
-  8. fit_roles        역할마다 기준이 다른 학점 합 줄에서 기준이 없는 역할을 뺀다(복수전공생에게 '기준 수가 없는 조건'으로 보였다)
-  9. add_shares       한 과목을 두 줄에 함께 세는 것이 규정인 줄 짝을 적는다(사범대 기본이수와 전공필수처럼. 앱이 '확인 필요'로 두던 것)
-  10. leave_out       전공 학점 합에 들지 않는 다른 학과 과목을 그 합의 sum.not 에 적는다(update230. 주전공만 인정하는 공학개론이 복수전공 학점에도 들어갔다)
+  6. one_role_each    복수전공과 부전공을 함께 적은 줄을 역할마다 한 줄로(update233. 부전공 학생에게도 줄 이름이 '복수전공'으로 나왔다)
+  7. add_role_totals  복수전공이나 부전공을 고른 학생에게 전체 학점 줄이 없던 과정에 그 줄을(판의 학점 credits.double, credits.minor)
+  8. add_ge_totals    교양 줄은 있는데 세는 '교양 학점' 줄이 없던 판에 그 줄을(판의 학점과 학교 교양 학점 표가 같을 때만)
+  9. fit_roles        역할마다 기준이 다른 학점 합 줄에서 기준이 없는 역할을 뺀다(복수전공생에게 '기준 수가 없는 조건'으로 보였다)
+  10. add_shares      한 과목을 두 줄에 함께 세는 것이 규정인 줄 짝을 적는다(사범대 기본이수와 전공필수처럼. 앱이 '확인 필요'로 두던 것)
+  11. leave_out       전공 학점 합에 들지 않는 다른 학과 과목을 그 합의 sum.not 에 적는다(update230. 주전공만 인정하는 공학개론이 복수전공 학점에도 들어갔다)
 표준 라이브러리만 쓴다.
 """
 
@@ -378,6 +379,26 @@ DOUBTFUL_TOTALS = {"p-2bae4102"}
 KEEP_NAME = re.compile(r"^(?:복수전공|부전공) 이수규정|^복수전공과 부전공|^다전공")
 
 
+def one_role_each(prog: dict) -> int:
+    """복수전공과 부전공을 한 줄에 적은 것('복수전공(39), 부전공(21)의 필수 과목, 조건')을 역할마다 한 줄로 나눈다. 앱이 글의 앞말로 이름을 지어서 부전공 학생에게도 '복수전공'으로 보였다.
+    그 역할에 목록 없는 '세부 기준은 내규에 따름' 줄이 따로 있으면 같은 말이라 더하지 않는다. 글이 이수규정 안내인 줄(KEEP_NAME)은 이름이 맞아서 그대로 둔다.
+    줄에 적힌 기준 수는 복수전공의 것이라 부전공의 줄에서는 비운다. 나눈 줄 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        rows, out = v.get("requirements") or [], []
+        for r in rows:
+            if r.get("type") != "double" or set(r.get("applies_to") or []) != set(WHOLE) or r.get("name") or KEEP_NAME.match(r.get("text") or ""):
+                out.append(r)
+                continue
+            for role, whole in WHOLE.items():
+                if not any(q is not r and q.get("type") == role and q.get("applies_to") == [role] and q.get("status") != "확인" and not q.get("courses") for q in rows):
+                    out.append({**copy.deepcopy(r), "type": role, "applies_to": [role], "name": f"{whole} 필수",
+                                **({"id": f"{r['id']}-minor", "min_count": None, "min_credits": None} if role == "minor" else {})})
+            n += 1
+        v["requirements"] = out
+    return n
+
+
 def add_role_totals(prog: dict) -> int:
     """판의 복수전공·부전공 학점이 '확인'인데 그 학점을 세는 줄이 없으면 '복수전공 전체 학점', '부전공 전체 학점' 줄을 더한다.
     그 역할의 줄이 하나도 없는 판이 많았다: 복수전공을 골라도 무엇을 얼마나 들어야 하는지 앱이 알려 주지 못했다. 더한 줄 수.
@@ -512,9 +533,13 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
     다른 학과 과목은 그 합과 역할이 겹치는 줄이나 전공필수 줄의 목록에 있을 때만 센다(전공필수는 주전공의 줄에만 적힌 과정이 많다).
     판의 accept_prefixes 로 시작하는 과목은 역할을 가리지 않고 전공이라 그대로 둔다. 일반선택인 줄(GENERAL)에는 credit 을 적는다.
     depts_of: 지난 편람의 번호 → 연 학과들, always_ge: 늘 교양이던 번호(앱이 어차피 전공으로 안 세어 적지 않는다). 고친 줄 수"""
-    own, n = set(prog.get("depts") or []), 0
+    own, by, n = set(prog.get("depts") or []), prog.get("dept_prefixes") or {}, 0
     if own and prog.get("college") == "사범대학":
         own.add("사범대학")  # 과학논리 및 논술: 과학 계열 교육과들의 교과교육 과목을 사범대학이 함께 연다
+
+    def ours(code: str) -> bool:  # 다른 과정과 나눠 쓰는 이름은 제 번호일 때만(dept_prefixes)
+        return any(d in own and (d not in by or code.startswith(tuple(by[d]))) for d in depts_of.get(code) or [])
+
     for v in prog.get("versions") or []:
         rows, at = v.get("requirements") or [], {}
         for r in rows:
@@ -531,7 +556,7 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
             continue
         free = tuple(v.get("accept_prefixes") or [])
         others = {code: rs for code, rs in at.items() if (code in depts_of or code.startswith(COMMON)) and code not in always_ge
-                  and not own & set(depts_of.get(code) or []) and not code.startswith(free)}
+                  and not ours(code) and not code.startswith(free)}
         said = "\n".join(f"{r['text']}\n{r.get('note') or ''}" for r in rows)
         for r in rows:
             s, k = r.get("sum") or {}, (prog["id"], r["id"])

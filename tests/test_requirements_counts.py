@@ -55,7 +55,7 @@ def test_steps_are_already_applied():
     for pid, prog in PROGS.items():
         again = copy.deepcopy(prog)
         done = {"shape": rs.reshape(again), "alts": rc.fix_alts(again), "accepted": rc.add_accepted(again), "same": rc.merge_same(again, MAP, PAIRS), "codes": rc.fill_codes(again),
-                "one": rc.one_list(again, MAP, PAIRS, rl.countable), "whole": rc.split_whole(again), "roles": rc.add_role_totals(again), "ge": rc.add_ge_totals(again, table, rl.by_entry),
+                "one": rc.one_list(again, MAP, PAIRS, rl.countable), "whole": rc.split_whole(again), "each": rc.one_role_each(again), "roles": rc.add_role_totals(again), "ge": rc.add_ge_totals(again, table, rl.by_entry),
                 "fit": rc.fit_roles(again), "shares": rc.add_shares(again), "outside": rc.leave_out(again, DEPTS, ALWAYS_GE)}
         assert not any(done.values()) and again == prog, (pid, done)
 
@@ -177,7 +177,8 @@ def test_courses_of_other_departments():
             listed |= codes
             if q["type"] == "major_required" or set(q["applies_to"]) & set(r["applies_to"]):
                 needed |= codes
-        own = {x for x in no if set(DEPTS.get(x, [])) & set(prog["depts"])}
+        by = prog.get("dept_prefixes") or {}  # 다른 과정과 나눠 쓰는 이름은 제 번호만 제 학과의 과목이다(update233)
+        own = {x for x in no if any(d in prog["depts"] and (d not in by or x.startswith(tuple(by[d]))) for d in DEPTS.get(x, []))}
         extra = refused.get(k, set()) | told.get(k, set())
         assert own <= extra and no - extra <= listed - ALWAYS_GE, (k, v["entry_years"])  # 학과가 연 과목은 불인정이라고 적힌 것만 빼고, 앱이 셀 과목만 적는다
         assert k in rc.OWN_ONLY or not (no - extra) & needed, (k, v["entry_years"])  # 그 역할의 줄이나 전공필수 줄에 있는 과목은 센다
@@ -197,6 +198,39 @@ def test_courses_of_other_departments():
     assert mech in off("원자핵공학과", "nuc-dept-48", 2024) and "207.230" in off("언론정보학과", "comm-minor-total")  # 사회심리학 및 실험
     # 역할을 가리지 않고 인정하는 과목은 그대로 센다: 공학개론(전기·정보공학부), 공대 공통 과목 모두(에너지자원공학과), 사범대학이 여는 과학논리 및 논술
     assert not off("전기·정보공학부", "ece-double-total") | off("에너지자원공학과", "double-total") | off("지구과학교육과", "minor-total", 2024)
+
+
+def test_one_row_for_each_role():
+    """복수전공과 부전공을 함께 적은 줄은 역할마다 하나다(update233). 부전공 학생에게 이름이 '복수전공'인 줄이 보였다. 그 역할의 '내규에 따름' 줄이 따로 있으면 되풀이하지 않는다"""
+    both = {"id": "함께", "type": "double", "applies_to": ["double", "minor"], "status": "미확인", "text": "복수전공(39), 부전공(21)의 필수 과목, 조건"}
+    names = lambda prog: [(r["id"], r["type"], r["applies_to"], r["name"]) for r in prog["versions"][0]["requirements"]]
+    prog = made({**both, "min_credits": 39})
+    prog["versions"][0]["requirements"][0].pop("name")
+    assert rc.one_role_each(prog) == 1 and rc.one_role_each(prog) == 0
+    assert names(prog) == [("함께", "double", ["double"], "복수전공 필수"), ("함께-minor", "minor", ["minor"], "부전공 필수")]
+    assert [r["min_credits"] for r in prog["versions"][0]["requirements"]] == [39, None]
+    prog = made(both, {"id": "복수", "type": "double", "applies_to": ["double"], "status": "부분"})
+    prog["versions"][0]["requirements"][0].pop("name")
+    assert rc.one_role_each(prog) == 1 and names(prog) == [("함께-minor", "minor", ["minor"], "부전공 필수"), ("복수", "double", ["double"], "복수")]
+    shared = {(p["program"], r["text"].split(":")[0]) for p in PROGS.values() for v in p["versions"] for r in v["requirements"] if r["type"] == "double" and "minor" in r["applies_to"]}
+    assert {text for _, text in shared} <= {"복수전공과 부전공 이수규정", "복수전공과 부전공 이수규정(전공선택 인정 포함)"}, shared
+    ids = {name: {r["id"] for v in PROGS[NAMES[name]]["versions"] for r in v["requirements"]} for name in ("원자핵공학과", "농업·자원경제학전공")}
+    assert {"nuc-double", "nuc-minor"} <= ids["원자핵공학과"] and not any(i.startswith("nuc-dm-courses") for i in ids["원자핵공학과"])
+    assert {"are-double-minor", "are-double-minor-minor"} <= ids["농업·자원경제학전공"]
+
+
+def test_courses_of_a_shared_name():
+    """옛 이름 하나로 두 학과가 열던 과목(기계항공공학부)은 번호로 가른다(dept_prefixes, update233): 제 번호는 제 학과의 것이고, 남의 번호는 그 역할의 줄에 없으면 학점 합에서 뺀다"""
+    book = {code: ["기계항공공학부"] for code in ("M2794.001", "M2795.002")}
+
+    def off(**kw):
+        prog = made({"id": "고르기", "type": "major_choose", "applies_to": ["single"], "courses": [c("M2794.001"), c("M2795.002")]},
+                    {"id": "복수", "type": "double", "applies_to": ["double"], "min_credits": 39, "sum": {"of": "major"}}, depts=("기계공학부", "기계항공공학부"), **kw)
+        rc.leave_out(prog, book, set())
+        return prog["versions"][0]["requirements"][1]["sum"].get("not")
+
+    assert off(dept_prefixes={"기계항공공학부": ["400.", "M2794."]}) == ["M2795.002"] and off() is None
+    assert "M2795.002100" in row_of(NAMES["기계공학부"], "me-major-total-single", 2024)["sum"]["not"]
 
 
 def test_life_and_humanities_is_not_a_major_course():

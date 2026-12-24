@@ -8,7 +8,9 @@
   "농경제사회학부"
  ],
  "code_prefixes": [
-  "5201."
+  "5201.",
+  "M1680.",
+  "M2649."
  ],
  "ge_key": "농업생명과학대학 인문계(농경제사회학부)",
  "exists_for": [
@@ -119,7 +121,23 @@
      "id": "are-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
+      "double"
+     ],
+     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s1",
+      "s3"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "are-double-minor-minor",
+     "type": "minor",
+     "applies_to": [
       "minor"
      ],
      "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
@@ -130,7 +148,8 @@
      "src": [
       "s1",
       "s3"
-     ]
+     ],
+     "name": "부전공 필수"
     },
     {
      "id": "ge-cals-humanities",
@@ -492,7 +511,23 @@
      "id": "are-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
+      "double"
+     ],
+     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s1",
+      "s3"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "are-double-minor-minor",
+     "type": "minor",
+     "applies_to": [
       "minor"
      ],
      "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
@@ -503,7 +538,8 @@
      "src": [
       "s1",
       "s3"
-     ]
+     ],
+     "name": "부전공 필수"
     },
     {
      "id": "ge-cals-humanities-old-total",
@@ -648,7 +684,23 @@
      "id": "are-double-minor",
      "type": "double",
      "applies_to": [
-      "double",
+      "double"
+     ],
+     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s1",
+      "s3"
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "are-double-minor-minor",
+     "type": "minor",
+     "applies_to": [
       "minor"
      ],
      "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
@@ -659,7 +711,8 @@
      "src": [
       "s1",
       "s3"
-     ]
+     ],
+     "name": "부전공 필수"
     },
     {
      "id": "ge-cals-humanities-old-total",

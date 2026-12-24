@@ -4,8 +4,34 @@
  "unit": "건축학과",
  "program": "건축공학전공",
  "kind": "major",
- "depts": [],
- "code_prefixes": [],
+ "depts": [
+  "건축학과"
+ ],
+ "code_prefixes": [
+  "4012.203",
+  "4012.204",
+  "4012.303",
+  "4012.312",
+  "M1498.0007",
+  "M1498.0008",
+  "M1498.0136",
+  "M1498.0137",
+  "M1498.0140",
+  "4013.",
+  "M1498.0013",
+  "M1498.0014",
+  "M1498.0015",
+  "M1498.0016",
+  "M1498.0022",
+  "M1498.0027",
+  "M1498.0039",
+  "M1498.0043",
+  "M1498.0009",
+  "M1498.0010",
+  "M1498.0138",
+  "M1498.0139",
+  "M1498.0045"
+ ],
  "ge_key": "공과대학 건축학과",
  "exists_for": [
   2019,
@@ -684,22 +710,6 @@
       "s6",
       "s2"
      ]
-    },
-    {
-     "id": "archae-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s2"
-     ]
     }
    ],
    "note": "2025 표부터 대학 글쓰기 2 대체 문장이 없어짐(2020~2024 표엔 있음). 전공 학점·전필은 1차(2025) 요건과 같다고 봄: 해설 표 1의 전공 학점은 2018·2020·2022·2024 판이 같고(2016학년도 입학자부터), 학과 이수기준은 2020~2022 판(1차 WebFetch 요약)만 봄. 건축학과 누리집은 robots(Disallow: /)라 이번엔 열지 않음. 2026-1 편람에 건축공학캡스톤설계(M1498.004300, 전필) 첫 개설, 건축공학시스템설계(4013.315)는 2025-1이 마지막 개설 — 학번이 아닌 교과 개편 학기 문제로 보임(대체 여부 미확인)"
@@ -1208,12 +1218,19 @@
      "min_count": null,
      "min_credits": 73,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s2"
+      "s2",
+      "s10",
+      "s13"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "archae-parallel",
@@ -1225,12 +1242,18 @@
      "min_count": null,
      "min_credits": 54,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s5",
+      "s10",
+      "s13"
      ],
      "note": "병행 때 전필 60을 다 들어야 하는지(54 < 60) 공개 자료로 못 정함 → 학과 문의",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "archae-capstone",
@@ -1334,7 +1357,29 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "archae-minor",
@@ -1350,23 +1395,29 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "name": "부전공 필수"
     },
     {
-     "id": "archae-dm-courses",
-     "type": "double",
+     "id": "minor-total",
+     "type": "minor",
      "applies_to": [
-      "double",
       "minor"
      ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
+     "text": "부전공 21학점 이상",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 21,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s2"
-     ]
+      "s10",
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "archae-ge-world",
@@ -2084,22 +2135,6 @@
      ]
     },
     {
-     "id": "archae-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s2"
-     ]
-    },
-    {
      "id": "archae-ge-world",
      "type": "distribution",
      "applies_to": [
@@ -2623,12 +2658,19 @@
      "min_count": null,
      "min_credits": 73,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s2"
+      "s2",
+      "s20",
+      "s21"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "archae-parallel",
@@ -2640,12 +2682,18 @@
      "min_count": null,
      "min_credits": 54,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s5",
+      "s20",
+      "s21"
      ],
      "note": "병행 때 전필 60을 다 들어야 하는지(54 < 60) 공개 자료로 못 정함 → 학과 문의",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "archae-capstone",
@@ -2749,7 +2797,29 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20",
+      "s21"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "archae-minor",
@@ -2765,23 +2835,29 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "name": "부전공 필수"
     },
     {
-     "id": "archae-dm-courses",
-     "type": "double",
+     "id": "minor-total",
+     "type": "minor",
      "applies_to": [
-      "double",
       "minor"
      ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
+     "text": "부전공 21학점 이상",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 21,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s2"
-     ]
+      "s20",
+      "s21"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "archae-ge-world",
@@ -3366,22 +3442,6 @@
      "status": "부분",
      "src": [
       "s6",
-      "s2"
-     ]
-    },
-    {
-     "id": "archae-dm-courses",
-     "type": "double",
-     "applies_to": [
-      "double",
-      "minor"
-     ],
-     "text": "복수전공(39), 부전공(21)의 필수 과목, 조건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
       "s2"
      ]
     },

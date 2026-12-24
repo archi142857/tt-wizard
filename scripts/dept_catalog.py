@@ -9,8 +9,8 @@ update103(11/13, 디자인·프론트엔드 요청). 졸업 요건 과정 목록
 - 다른 전공 묶음(연합·연계·학생설계전공)은 대학 목록 끝(others).
 - 더 새 학번 규정을 고를 수 있는 과정(newer, update106·디자인 124판): 판 이름이 선택칸이 된다.
 - 편람 개설학과 이름 → 학과(부)·전공(depts): 지난 시간표의 전필·전선 과목으로 주전공을 미리 채울 때.
-  같은 학과를 쓰는 전공은 과목번호 앞자리(prefixes)로 가르고, 못 가르면 학과(부)까지만. 편람이 다른 이름으로 여는 학과(dept_prefixes, update232)는
-  그 이름을 한 학과(부)만 쓸 때 넣는다(약학대학 → 약학계열). 수의과대학은 예과와 본과가 같이 써서 화면이 고를 수 없고, 역사학부는 제 학과(부)가 따로 있다.
+  같은 학과를 쓰는 전공은 과목번호 앞자리(prefixes)로 가르고, 못 가르면 학과(부)까지만. 편람이 다른 이름으로 열거나 열던 것(depts 의 둘째부터, update232, 233)은
+  그 이름을 한 학과(부)만 쓸 때 넣는다(약학대학 → 약학계열). 수의과대학(예과와 본과)과 디자인학부(디자인과와 공예과)는 같이 써서 화면이 고를 수 없고, 역사학부는 제 학과(부)가 따로 있다.
 
 python scripts/dept_catalog.py [--requirements data/requirements] [--history data/history]
 """
@@ -116,9 +116,9 @@ def build(req: Path = REQ, history: Path = HISTORY) -> dict:
                 "double": cr.get("double"), "minor": cr.get("minor"), "data": p["data"],
                 "newer": NEWER.get((p["college"], p["unit"], p["program"]))}
             by = f.get("dept_prefixes") or {}
-            for d in f.get("depts") or []:
-                if d in by:
-                    shared.setdefault(d, []).append((uid, {"id": p["id"], "prefixes": by[d]}))
+            for i, d in enumerate(f.get("depts") or []):
+                if i:
+                    shared.setdefault(d, []).append((uid, {"id": p["id"], "prefixes": by.get(d) or f.get("code_prefixes") or []}))
                     continue
                 hit = dept_map.setdefault(d, {"units": [], "programs": []})
                 hit["programs"].append({"id": p["id"], "prefixes": f.get("code_prefixes") or []})

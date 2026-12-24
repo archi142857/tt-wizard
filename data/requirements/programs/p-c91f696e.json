@@ -1659,12 +1659,17 @@
      "min_count": null,
      "min_credits": 45,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s7",
-      "s13"
+      "s13",
+      "s14"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "naoe-thesis",
@@ -3014,12 +3019,17 @@
      "min_count": null,
      "min_credits": 45,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s7",
-      "s13"
+      "s13",
+      "s17"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "naoe-thesis",
@@ -4368,12 +4378,17 @@
      "min_count": null,
      "min_credits": 45,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s7",
-      "s13"
+      "s13",
+      "s18"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "naoe-thesis",
@@ -5709,12 +5724,17 @@
      "min_count": null,
      "min_credits": 45,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s7",
-      "s13"
+      "s13",
+      "s23"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "naoe-thesis",

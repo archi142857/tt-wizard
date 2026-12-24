@@ -64,6 +64,15 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
     const first = run([], null), c = first.terms.flatMap((t) => t.slots).find((s) => s.row === row).alts.list[0], had = { code: c.code, name: c.name, credits: c.credits, earned: c.credits, term: "2026-1", cls: "교양", grade: "A0" };
     return [c.name, seats(first, row), seats(run([], { [c.code]: null }), row), seats(run([had], null), row)];
   });
+  // 필수 선이수에 딸려 들어온 연습(update233, 프론트엔드 12/24): 조선해양공학과의 교양 자리에 고급수학연습 1 만 고를 때와 고급수학 2 도 고를 때(고급수학 1 과 그 연습이 같이 들어온다)
+  {
+    const p = W("requirements/programs/p-c91f696e.json"), ver = R.pickVersionFor(p, { entryYear: 2024 }).version, as = R.buildSameCourse(courseMap, [p]);
+    const view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: 2024 }], records: [], sameCourse: as, areas, common, lectureLang, teps: null });
+    out.tied = [{ "F31.106L": null }, { "F31.106L": null, "F31.107": null }].map((swaps) => {
+      const has = new Map(flat(R.planRoadmap(view.plan, { ...real, from: "2027-1", to: "2030-2", entryYear: 2024, earned: view.total, taken: view.taken, sameCourse: as, swaps })).map((c) => [c.name, Boolean(c.alts)]));
+      return Object.fromEntries(["고급수학 1", "고급수학연습 1", "고급수학 2"].filter((n) => has.has(n)).map((n) => [n, has.get(n)]));
+    });
+  }
   const r = out.repo = { courses: 0, slots: 0, english: 0, moves: 0, not: {}, kept: 0, shifted: 0, bad: [] };
   for (const [id, year, seasonal, teps] of [["animal-biotech", 2025, false, 400], ["p-ddda9e11", 2025, false, null], ["p-121aa7bb", 2024, true, null], ["p-b1cc35e9", 2025, true, 500], ["chem-bio-eng", 2026, false, null], ["p-ff402de1", 2025, false, null], ["p-825e63cf", 2023, true, null]]) {
     const p = W(`requirements/programs/${id}.json`), ver = R.pickVersionFor(p, { entryYear: year }).version, as = R.buildSameCourse(courseMap, [p]);

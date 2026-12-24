@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shared_majors  # noqa: E402  (update233: 학과(부) 하나를 나눠 쓰는 전공마다 제 과목의 번호)
 import requirements_lists  # noqa: E402  (update127: 셀 수 없던 줄을 셀 수 있는 꼴로)
 import requirements_counts  # noqa: E402  (update190: 셈이 틀리던 줄 바로잡기)
 import requirements_shapes  # noqa: E402  (update190: 글로 못 읽던 줄을 줄마다 세는 꼴로)
@@ -69,8 +70,13 @@ BOOK_NAMES = {
     "동양사학과": {"역사학부": ["M3545.", "M3533.000500", "M3533.000600", "M3533.000700", "M3533.001100"]},
     "서양사학과": {"역사학부": ["M3546."]},
 }
-# 유도한 번호 앞자리 대신 쓰는 것(update232): 역사학부의 공통과목군(M3533)은 세 전공이 모두 제 전공으로 센다. 서양사학전공은 요건 목록에 제 번호대(M3546) 과목이 없어 학과 칸이 비어 있었다
-OWN_PREFIXES = {name: ("역사학부", ["M3533.", own]) for name, own in (("한국사학전공", "M3544."), ("동양사학전공", "M3545."), ("서양사학전공", "M3546."))}
+# 2019학번부터 있는 과정이 옛 이름으로 열던 과목(update233): 2019, 2020학번이 그때 들은 전공과목
+OLD_NAMES = {
+    "기계공학부": {"기계항공공학부": ["400.", "M2794."]},  # 2020-2 까지. 번호로 두 학과를 가른다
+    "항공우주공학과": {"기계항공공학부": ["M2795."]},
+    **{name: {"디자인학부": []} for unit in ("디자인과", "공예과") for name in shared_majors.LISTED[unit]},  # 2021-2 까지. 과목 번호는 지금과 같다
+    "외교학전공": {"외교학과": []},
+}
 
 
 # 요건 줄 이름(앱 화면). 보통은 web/js/requirements.js rowName 이 자료 글의 앞부분에서 줄이지만, 글이 조건으로 시작해
@@ -529,7 +535,7 @@ def plain(name: str | None) -> str:
 def derive_depts(progs: list[dict], depts_of: dict[str, list[str]], min_codes: int = 3) -> dict[str, tuple[list[str], list[str]]]:
     """과정마다 (depts, code_prefixes). 학과는 전공 요건 과목이 열린 학과 가운데 학과(부)·과정 이름과 같은 것,
     없으면 과목의 40% 이상이 열린 학과 하나. 같은 학과를 쓰는 과정이 여럿이면 그 과정 과목에만 나오는 번호 앞자리로 가르고,
-    가를 앞자리가 없으면 학과를 비운다(요건 목록으로만 알아본다). 손으로 적은 것(OWN_PREFIXES)이 있으면 그것. 다전공(연합·연계·학생설계)은
+    가를 앞자리가 없으면 학과를 비운다(요건 목록으로만 알아본다). 공식 목록에서 옮긴 번호(shared_majors)가 있으면 그것. 다전공(연합·연계·학생설계)은
     여러 학과 과목을 모으는 것이라 학과를 두지 않는다. 편람의 다른 이름은 book_names 가 더한다."""
     picked: dict[str, list[str]] = {}
     codes: dict[str, set[str]] = {}
@@ -570,41 +576,70 @@ def derive_depts(progs: list[dict], depts_of: dict[str, list[str]], min_codes: i
             own = sorted(mine - others)
             out[p["id"]] = (ds, own) if own else ([], [])
     for p in progs:
-        dept, own = OWN_PREFIXES.get(plain(p.get("program")), (None, None))
+        dept, own = shared_majors.OWN.get(plain(p.get("program")), (None, None))
         if dept in known and p.get("kind") != "multi":
             out[p["id"]] = ([dept], list(own))
     return out
 
 
 def book_names(prog: dict) -> int:
-    """편람이 다른 이름으로 여는 학과(BOOK_NAMES)를 depts 에 더한다. 앞자리가 있는 이름은 dept_prefixes(code_prefixes 바로 뒤)에. 더한 이름 수"""
-    more = BOOK_NAMES.get(plain(prog.get("program"))) if prog.get("kind") != "multi" and prog.get("depts") else None
+    """편람이 다른 이름으로 열거나(BOOK_NAMES) 열던(OLD_NAMES) 학과를 depts 에 더한다. 앞자리가 있는 이름은 dept_prefixes(code_prefixes 바로 뒤)에. 더한 이름 수"""
+    name = plain(prog.get("program"))
+    more = {**BOOK_NAMES.get(name, {}), **OLD_NAMES.get(name, {})} if prog.get("kind") != "multi" and prog.get("depts") else None
     if not more:
         return 0
     prog["depts"] = [*prog["depts"], *more]
     by = {name: pre for name, pre in more.items() if pre}
     if by:
-        items = list(prog.items())
-        at = [k for k, _ in items].index("code_prefixes") + 1
-        prog.clear()
-        prog.update([*items[:at], ("dept_prefixes", by), *items[at:]])
+        put_after(prog, "code_prefixes", "dept_prefixes", by)
     return len(more)
+
+
+def put_after(prog: dict, key: str, name: str, value) -> None:
+    """과정의 칸 key 바로 뒤에 새 칸 name 을 넣는다(파일에서 같이 읽는 칸이 나란히 있게)"""
+    items = list(prog.items())
+    at = [k for k, _ in items].index(key) + 1
+    prog.clear()
+    prog.update([*items[:at], (name, value), *items[at:]])
+
+
+def for_others(prog: dict) -> int:
+    """학과가 열지만 다른 학과나 전공의 학생을 위한 과목(shared_majors.FOR_OTHERS)을 for_others 칸에. 부전공이 아니면 전공으로 세지 않는다(update233). 적은 수"""
+    codes = shared_majors.FOR_OTHERS.get(plain(prog.get("program")), "").split() if prog.get("kind") != "multi" else []
+    if codes:
+        put_after(prog, "dept_prefixes" if "dept_prefixes" in prog else "code_prefixes", "for_others", codes)
+    return len(codes)
+
+
+def last_books(history: Path) -> dict[str, list[list]]:
+    """최근 정규 학기 둘의 학사 전공과목: 학기 → 편람 줄"""
+    terms = [f for f in history_files(history) if f.stem[5:] in ("1", "2")][-2:]
+    return {f.stem: [c for c in json.loads(f.read_text(encoding="utf-8")).get("courses", []) if c[4] in ("전필", "전선") and c[5] == "학사"] for f in terms}
 
 
 def silent_depts(progs: list[dict], history: Path) -> list[str]:
     """제 학과 이름으로 연 학사 전공과목이 최근 정규 학기 둘 가운데 하나라도 없는 과정: 편람의 학과 이름이 바뀌었을 수 있으니 BOOK_NAMES 를 본다(update232).
     실기를 학기마다 반복하는 음악대학은 뺀다"""
-    terms = [f for f in history_files(history) if f.stem[5:] in ("1", "2")][-2:]
-    books = [[c for c in json.loads(f.read_text(encoding="utf-8")).get("courses", []) if c[4] in ("전필", "전선") and c[5] == "학사"] for f in terms]
+    books = last_books(history)
     out = []
     for p in progs:
         own = owner(p, {})
         if not p.get("depts") or p.get("college") == requirements_lists.MUSIC:
             continue
-        n = [sum(c[2] in p["depts"] and own(c[0], c[2]) for c in b) for b in books]
-        if n and not min(n):
-            out.append(f"{p['program']}({', '.join(p['depts'])}): " + ", ".join(f"{f.stem} {k}과목" for f, k in zip(terms, n)))
+        n = {term: sum(c[2] in p["depts"] and own(c[0], c[2]) for c in b) for term, b in books.items()}
+        if n and not min(n.values()):
+            out.append(f"{p['program']}({', '.join(p['depts'])}): " + ", ".join(f"{term} {k}과목" for term, k in n.items()))
     return out
+
+
+def unplaced(progs: list[dict], history: Path) -> list[str]:
+    """학과(부) 하나를 나눠 쓰는 전공들이 최근 정규 학기 둘에 연 학사 전공과목 가운데 어느 전공의 것인지 모르는 것: 새 번호로 연 과목이니 shared_majors 에 더한다(update233)"""
+    known = {dept: set(shared_majors.LEFT_OUT) for dept in shared_majors.LISTED}
+    for p in progs:
+        dept, own = shared_majors.OWN.get(plain(p.get("program")), (None, None))
+        if dept and p.get("kind") != "multi":
+            known[dept] |= {*own, *major_codes(p)}
+    return list(dict.fromkeys(f"{c[2]} {c[0]} {c[1]}" for b in last_books(history).values() for c in b if c[2] in known and not c[0].startswith(tuple(known[c[2]]))))
 
 
 def pid(agent: str, unit: str, program: str) -> str:
@@ -1006,6 +1041,7 @@ def main(argv: list[str] | None = None) -> int:
             built[i]["depts"], built[i]["code_prefixes"] = ds, pre
     for prog in built.values():
         counted["편람의 다른 학과 이름"] = counted.get("편람의 다른 학과 이름", 0) + book_names(prog)  # update232
+        counted["다른 학과 학생용 과목"] = counted.get("다른 학과 학생용 과목", 0) + for_others(prog)  # update233
         name_rows(prog)
         fill_code_lists(prog, hist)
         counted["인문대 공통 판 나눔"] = counted.get("인문대 공통 판 나눔", 0) + requirements_lists.expand_humanities(prog, hum1, tables, star)
@@ -1014,7 +1050,7 @@ def main(argv: list[str] | None = None) -> int:
             counted[k] = counted.get(k, 0) + n
         for k, n in requirement_findings.apply(prog).items():  # update230: 학과 홈페이지에서 다시 찾은 것
             counted[f"다시 찾은 {k}"] = counted.get(f"다시 찾은 {k}", 0) + n
-        for k, n in snugenie.apply(prog, sg, same, owner(prog, depts_of)).items():  # update135
+        for k, n in snugenie.apply(prog, sg, same, owner(prog, depts_of), shared_majors.REQUIRED).items():  # update135
             counted[f"스누지니 {k}"] = counted.get(f"스누지니 {k}", 0) + n
         counted["줄마다 적은 꼴"] = counted.get("줄마다 적은 꼴", 0) + requirements_shapes.reshape(prog)  # update190
         for k, n in requirements_lists.apply(prog, tables, star).items():
@@ -1033,6 +1069,7 @@ def main(argv: list[str] | None = None) -> int:
         counted["복수전공과 부전공 나눔"] = counted.get("복수전공과 부전공 나눔", 0) + requirements_counts.split_whole(prog)  # update190
         counted["글 다듬기"] = counted.get("글 다듬기", 0) + plain_texts(prog)  # update178: 화면 글에 남은 줄 id 와 조사 메모
         counted["화면 글"] = counted.get("화면 글", 0) + screen_texts(prog, own_words)  # update184: 조사 글 → 화면 글
+        counted["역할마다 한 줄"] = counted.get("역할마다 한 줄", 0) + requirements_counts.one_role_each(prog)  # update233
         counted["복수·부전공 전체 학점 줄"] = counted.get("복수·부전공 전체 학점 줄", 0) + requirements_counts.add_role_totals(prog)  # update190: 글이 이미 화면 글이다
         counted["교양 학점 줄"] = counted.get("교양 학점 줄", 0) + requirements_counts.add_ge_totals(prog, ge_table, requirements_lists.by_entry)  # update190
         counted["역할 맞춤"] = counted.get("역할 맞춤", 0) + requirements_counts.fit_roles(prog)  # update190
@@ -1061,6 +1098,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  ! {k}: {x}")
     for x in silent_depts(list(built.values()), Path(args.history)):
         print(f"  ! 최근 편람에 학과 이름이 없다: {x}")
+    for x in unplaced(list(built.values()), Path(args.history)):
+        print(f"  ! 어느 전공의 과목인지 모른다: {x}")
     return 0
 
 
