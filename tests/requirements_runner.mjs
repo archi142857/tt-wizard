@@ -122,6 +122,14 @@ const out = read(casesPath).map((c) => {
         rows: Object.fromEntries(b.rows.map((r) => [r.id, r.value.text])), marked: Object.fromEntries(b.rows.map((r) => [r.id, r.sheet.courses.filter((x) => x.accepted).map((x) => x.code)]).filter(([, xs]) => xs.length)),
         gpa: c.records.filter(tests[i]).map((x) => x.code), average: gpa(c.records, { sameCourse: same, isMajor: tests[i], finalTerms: true }).major.gpa }));
     }
+    case "uncounted": {
+      // 졸업 학점으로도 인정하지 않는 과목(update242): 졸업 학점, 교양 학점, 졸업 학점 줄에서 뺀 과목, 과정마다 전공 학점과 규칙이 뺀 과목과 줄의 값
+      const picks = c.picks.map((x) => { const p = program(x.program); return { role: "single", ...x, program: p, version: pickVersionFor(p, x).version }; });
+      const v = gradView({ picks, records: c.records, common, sameCourse: buildSameCourse(courseMap, picks.map((x) => x.program)), areas: geAreas }), credit = v.bundles[0].rows[0];
+      const values = (rows) => Object.fromEntries(rows.map((r) => [r.id, r.value.text]));
+      return { total: v.total, ge: v.credits.ge, general: v.credits.general, have: credit.progress.have, lost: (credit.sheet.uncounted || []).map((x) => `${x.code} ${x.meta}`), common: values(v.bundles[0].rows),
+        programs: v.bundles.filter((b) => b.kind === "program").map((b) => ({ credits: v.credits.majors[b.id], rules: Object.fromEntries(b.rules.filter((r) => r.uncounted).map((r) => [r.id, r.uncounted.map((x) => x.code)])), rows: values(b.rows) })) };
+    }
     case "gpa": {
       const g = gpa(c.records, { ...(c.majorCodes ? { isMajor: (x) => c.majorCodes.includes(x.code) } : {}), finalTerms: Boolean(c.finalTerms) });
       return { all: g.all, major: g.major, byTerm: g.byTerm, lastTwoRegular: g.lastTwoRegular, ungraded: g.ungraded,

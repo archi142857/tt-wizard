@@ -6,6 +6,7 @@
 
 ACCEPTS: 과정 id → 줄 id → 규칙(학번마다 다르면 여럿)
   years: 이 학번들의 판에만(없으면 모두). 판의 학번이 규칙 하나에 다 들지 않으면 멈추지 않고 MISSED 에 적는다
+  name: 한 과정에 규칙이 둘일 때 화면에서 가르는 이름(update242)
   roles, max, count, letter, alone, twins: 그대로 옮긴다(뜻은 acceptRules)
   parts: 인정하는 과목들. part("번호 번호~대체번호 …", prefixes=…, depts=…, any=…, …). 이름과 학점은 지난 편람에서 찾는다
          LISTED 는 그 줄에 적혀 있던 과목들이다(moved("2114.")이면 그 앞자리만). 과목은 줄에서 규칙으로 옮긴다: 줄에 남은 과목은 한도 없이 전공이다
@@ -99,8 +100,8 @@ _TRACKS = {pid: tuple(c for c in shared_majors.OWN[name][1] if c not in shared_m
 def _asia(pid: str) -> dict:
     others = tuple(p for k, ps in _TRACKS.items() if k != pid for p in ps)
     return {
-        "asia-elective-credit": {"count": 3, "parts": [LISTED]},
-        "asia-cross-track": {"count": 2, "parts": [part(prefixes=others, claim=True)], "offered": (others, "2024-1")},
+        "asia-elective-credit": {"name": "다른 학과 과목", "count": 3, "parts": [LISTED]},
+        "asia-cross-track": {"name": "다른 세부전공 과목", "count": 2, "parts": [part(prefixes=others, claim=True)], "offered": (others, "2024-1")},
     }
 
 
@@ -120,7 +121,8 @@ _INFO_CULTURE = ("2114.", "M1313.", "M1317.")  # 연합전공 정보문화학의
 _CONVERGENCE = {"sti-elective-cap": {"max": 9, "parts": [part(depts=("첨단융합학부",))]}}
 
 # 졸업사정 카드의 전공선택 인정교과목. 머신러닝을 위한 기초 수학 및 프로그래밍 실습은 졸업학점으로도 인정하지 않는다(2025학번 카드. 2019학번 카드에는 없다)
-_ELECTRICAL_COMMON = [{"years": (2019, 2019), "parts": [part(prefixes=ENG_COMMON)]}, {"years": (2020, 2026), "parts": [part(prefixes=ENG_COMMON, out=("M2177.005800",))]}]
+_ELECTRICAL_COMMON = [{"name": "공과대학 공통 과목", "years": (2019, 2019), "parts": [part(prefixes=ENG_COMMON)]},
+                      {"name": "공과대학 공통 과목", "years": (2020, 2026), "parts": [part(prefixes=ENG_COMMON, out=("M2177.005800",))]}]
 
 ACCEPTS: dict[str, dict[str, dict | list[dict]]] = {
     # 인문대학
@@ -135,8 +137,8 @@ ACCEPTS: dict[str, dict[str, dict | list[dict]]] = {
         part(ASIAN_HISTORY, depts=("국사학과", "서양사학과"), prefixes=("M3544.", "M3546.", "M3533."))]}},
     # 국사학과와 동양사학과 과목은 1과목 이상 들으라는 줄(단일전공)이 센다. 인정은 어느 역할이나 같다
     "p-3f49cad7": {
-        "wh22-cross": {"roles": SPD, "parts": [part(depts=("국사학과", "동양사학과"), prefixes=("M3544.", "M3545."))]},
-        "wh22-elective": {"parts": [part("100.177 113.362", max=3), part(WESTERN_HISTORY)]}},
+        "wh22-cross": {"name": "국사학과와 동양사학과 과목", "roles": SPD, "parts": [part(depts=("국사학과", "동양사학과"), prefixes=("M3544.", "M3545."))]},
+        "wh22-elective": {"name": "그 밖의 학과 과목", "parts": [part("100.177 113.362", max=3), part(WESTERN_HISTORY)]}},
     **{pid: _asia(pid) for pid in _TRACKS},
     # 사회과학대학
     "p-26c40934": {"econ-recog": {"max": 12, "parts": [LISTED]}},
@@ -160,7 +162,7 @@ ACCEPTS: dict[str, dict[str, dict | list[dict]]] = {
     # 공과대학
     "p-18cd75ef": {"cse-elective-scope": {"max": 9, "parts": [part(prefixes=ENG_COMMON, out=("M2177.004300", "400.021"), claim=True)]}},
     # 내용이 같다고 학부가 정한 컴퓨터공학부 과목은 전기·정보공학부 과목을 들었으면 전공이 아니다(ece-overlap). 공통 과목은 9학점 밖에서 한도 없이 인정한다
-    "p-121aa7bb": {"ece-major-total": _ELECTRICAL_COMMON, "ece-parallel": _ELECTRICAL_COMMON, "ece-elective-scope": {"max": 9, "parts": [
+    "p-121aa7bb": {"ece-major-total": _ELECTRICAL_COMMON, "ece-parallel": _ELECTRICAL_COMMON, "ece-elective-scope": {"name": "다른 학과 과목", "max": 9, "parts": [
         part(f"{_BIZ} 251.204A 251.332", max=3), part(depts=(*SCIENCE, *ENGINEERING), out=ENG_COMMON)], "twins": [
         ["M1522.000700", "430.201A"], ["M1522.000600", "430.211"], ["M1522.000900", "430.217", "430.329"], ["4190.307", "430.318"],
         ["4190.308", "430.322"], ["M1522.002100", "M2608.001200"], ["4190.411", "M2608.001200"], ["4190.409", "430.414"]]}},
@@ -202,6 +204,17 @@ ACCEPTS: dict[str, dict[str, dict | list[dict]]] = {
 
 
 # ---------------------------------------------------------------- 넣기
+
+# 졸업 학점으로도 인정하지 않는 과목(update242). 과정 id → 줄 id → {years, codes, prefixes, depts, out}. 그 줄의 uncounted 가 되고, 앱은 이 과정의 요건에서 빼고 주전공이면
+# 졸업 학점에서도 뺀다(web/js/requirements.js uncountedCourses). depts: 앞자리가 맞아도 이 학과가 연 과목만(E43 에는 조소과 과목도 있다)
+# '1~2학년 때 수강한 대학원 과목'처럼 수강한 학년에 따르는 것은 넣지 않는다(앱은 휴학을 몰라 그 학기의 학년을 모른다. 줄의 글로만 보인다)
+_GENERAL_PE = {"prefixes": ("051.", "E43.", "L0652."), "depts": ("체육교육과",)}
+UNCOUNTED: dict[str, dict[str, dict | list[dict]]] = {
+    "p-121aa7bb": {"ece-ge-phys": [{"years": (2020, 2026), "codes": "034.005~F33.103 034.006~F33.104 034.007~F33.105"}],
+                   "ece-elective-scope": [{"years": (2020, 2026), "codes": "M2177.005800"}]},
+    "p-58922b29": {"math-not-allowed": {"codes": "881.003 881.007 881.006 881.001 881.004 881.008 3341.001"}},
+    "p-35c6807d": {"edu-pe-ge-pe-excluded": [{"years": (2019, 2020), **_GENERAL_PE, "out": ("051.001", "051.002")}, {"years": (2021, 2026), **_GENERAL_PE}]},
+}
 
 RENAME = {"since": "from", "out": "not"}  # 파이썬 말이라 다르게 적은 키
 
@@ -257,7 +270,7 @@ def apply(prog: dict, hist: dict) -> int:
                 for p in parts:
                     if "courses" in p:
                         p["courses"] = [_slim(c) for c in p["courses"] if c.get("name")]  # 이름이 없는 번호는 2019학년도부터 편람에 없던 것이다
-                r["accept"] = {**{k: s[k] for k in ("roles", "max", "count", "letter", "alone", "twins") if k in s}, "parts": parts}
+                r["accept"] = {**{k: s[k] for k in ("name", "roles", "max", "count", "letter", "alone", "twins") if k in s}, "parts": parts}
                 if len(left) != had:
                     r["courses"] = left
                 if s.get("offered"):
@@ -270,4 +283,20 @@ def apply(prog: dict, hist: dict) -> int:
                     if (r.get("sum") or {}).get("note") == WHOLE_NOTE:
                         r["sum"].pop("note")
         findings.MISSED.extend(f"{where}: {s.get('years') or '모든 학번'} 규칙이 맞는 줄이 없다" for i, s in enumerate(specs) if i not in used)
+    return n
+
+
+def uncount(prog: dict, hist: dict) -> int:
+    """졸업 학점으로도 인정하지 않는 과목을 그 줄에(UNCOUNTED). 단 줄 수(판마다)"""
+    n = 0
+    for rid, specs in (UNCOUNTED.get(prog["id"]) or {}).items():
+        where = f"{prog.get('program')} {prog['id']} 졸업 학점으로도 인정하지 않는 과목 {rid}"
+        for s in specs if isinstance(specs, list) else [specs]:
+            first, last = s.get("years") or ALL
+            rows = [r for v in prog.get("versions") or [] if first <= v["entry_years"][0] and v["entry_years"][1] <= last for r in v.get("requirements") or [] if r["id"] == rid]
+            if not rows:
+                findings.MISSED.append(f"{where}: {first}~{last} 에 맞는 줄이 없다")
+            for r in rows:
+                r["uncounted"] = {k: [_slim(c) for c in x] if k == "courses" else x for k, x in _part({k: x for k, x in s.items() if k != "years"}, [], hist, where).items()}
+                n += 1
     return n

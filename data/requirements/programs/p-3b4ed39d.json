@@ -2170,7 +2170,7 @@
       "parallel",
       "double"
      ],
-     "text": "9과목 중 2과목 이상(개인천문연구 또는 졸업논문은 한 과목으로 셈)",
+     "text": "9과목 중 2과목 이상(개인천문연구 또는 졸업논문은 한 과목으로 인정)",
      "min_count": 2,
      "min_credits": null,
      "courses": [
@@ -2505,7 +2505,7 @@
       "parallel",
       "double"
      ],
-     "text": "9과목 중 2과목 이상(개인천문연구 또는 졸업논문은 한 과목으로 셈)",
+     "text": "9과목 중 2과목 이상(개인천문연구 또는 졸업논문은 한 과목으로 인정)",
      "min_count": 2,
      "min_credits": null,
      "courses": [
@@ -3633,7 +3633,7 @@
       "parallel",
       "double"
      ],
-     "text": "9과목 중 2과목 이상(개인천문연구 또는 졸업논문은 한 과목으로 셈)",
+     "text": "9과목 중 2과목 이상(개인천문연구 또는 졸업논문은 한 과목으로 인정)",
      "min_count": 2,
      "min_credits": null,
      "courses": [

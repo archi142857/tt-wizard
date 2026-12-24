@@ -17,7 +17,7 @@ from requirement_readings import KEEPS, after, row
 COURSES = json.loads((Path(__file__).resolve().parent / "program_courses.json").read_text(encoding="utf-8"))
 ALL = findings.ALL
 SEEN = "2026-12-24"
-COUNTED_BY_HAND = "(앱은 이 과목을 세지 않음)"  # 한도는 있는데 어느 과목인지 정한 목록이 없는 인정 과목. 목록이 있으면 requirement_accepts 가 센다
+COUNTED_BY_HAND = "(앱 계산에서는 빠짐)"  # 한도는 있는데 어느 과목인지 정한 목록이 없는 인정 과목. 목록이 있으면 requirement_accepts 가 센다
 
 
 def _page(title: str, url: str, locator: str) -> dict:
@@ -303,7 +303,7 @@ HEALTH_TECH = {
         "hst-area-eng": {"name": "의학 영역", **_hst_fields("공과대학 학생", (1, 2, 3), (1, 2, 3, 4, 5))},
         "hst-area-med": {"name": "공학 영역", **_hst_fields("의과대학 학생", (6, 7, 8), (6, 7, 8, 9))},
     },
-    "new": [after("hst-area-med", row("hst-total", "double", "double", "전공 39학점 이상: 필수 6과목 18학점과 영역별 과목. 필수 과목은 아직 과목 번호가 없어 앱이 세지 않음", name="전공 학점"), ALL, _HST)],
+    "new": [after("hst-area-med", row("hst-total", "double", "double", "전공 39학점 이상: 필수 6과목 18학점과 영역별 과목. 필수 과목은 아직 과목 번호가 없어 앱 계산에서 빠짐", name="전공 학점"), ALL, _HST)],
 }
 
 

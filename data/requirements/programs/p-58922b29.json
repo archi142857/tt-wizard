@@ -12,6 +12,7 @@
   "881.001",
   "881.003",
   "881.004",
+  "881.006",
   "881.007",
   "881.008",
   "3341.001"
@@ -3205,6 +3206,63 @@
      "note": "2017 입학생부터 해석개론 및 연습 1. 그 전 입학생은 3341.201 해석개론 1(2024 목록 ②③)."
     },
     {
+     "id": "math-not-allowed",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "수강 금지 과목(다른 학과 학생을 위한 과목): 미분방정식, 선형대수학, 응용해석, 응용해석 1, 복소변수함수론, 해석개론, 현대대수학. 수강해도 졸업 학점이나 복수전공, 부전공 학점으로 인정되지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s66"
+     ],
+     "uncounted": {
+      "courses": [
+       {
+        "code": "881.003",
+        "name": "미분방정식",
+        "credits": 3
+       },
+       {
+        "code": "881.007",
+        "name": "선형대수학",
+        "credits": 3
+       },
+       {
+        "code": "881.006",
+        "name": "응용해석",
+        "credits": 3
+       },
+       {
+        "code": "881.001",
+        "name": "응용해석 1",
+        "credits": 3
+       },
+       {
+        "code": "881.004",
+        "name": "복소변수함수론",
+        "credits": 3
+       },
+       {
+        "code": "881.008",
+        "name": "해석개론",
+        "credits": 3
+       },
+       {
+        "code": "3341.001",
+        "name": "현대대수학",
+        "credits": 3
+       }
+      ]
+     }
+    },
+    {
      "id": "math-thesis",
      "type": "thesis",
      "applies_to": [
@@ -4260,6 +4318,63 @@
       "s55"
      ],
      "note": "2017 입학생부터 해석개론 및 연습 1. 그 전 입학생은 3341.201 해석개론 1(2024 목록 ②③)."
+    },
+    {
+     "id": "math-not-allowed",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "수강 금지 과목(다른 학과 학생을 위한 과목): 미분방정식, 선형대수학, 응용해석, 응용해석 1, 복소변수함수론, 해석개론, 현대대수학. 수강해도 졸업 학점이나 복수전공, 부전공 학점으로 인정되지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s67"
+     ],
+     "uncounted": {
+      "courses": [
+       {
+        "code": "881.003",
+        "name": "미분방정식",
+        "credits": 3
+       },
+       {
+        "code": "881.007",
+        "name": "선형대수학",
+        "credits": 3
+       },
+       {
+        "code": "881.006",
+        "name": "응용해석",
+        "credits": 3
+       },
+       {
+        "code": "881.001",
+        "name": "응용해석 1",
+        "credits": 3
+       },
+       {
+        "code": "881.004",
+        "name": "복소변수함수론",
+        "credits": 3
+       },
+       {
+        "code": "881.008",
+        "name": "해석개론",
+        "credits": 3
+       },
+       {
+        "code": "3341.001",
+        "name": "현대대수학",
+        "credits": 3
+       }
+      ]
+     }
     },
     {
      "id": "math-thesis",

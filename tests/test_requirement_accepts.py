@@ -1,4 +1,5 @@
-"""전공으로 인정하는 다른 학과 과목과 그 한도(update238): 표(scripts/requirement_accepts.py), 표를 단 자료, 한도와 겹침을 지켜 세는 앱(web/js/requirements.js majorCourses)."""
+"""전공으로 인정하는 다른 학과 과목과 그 한도(update238): 표(scripts/requirement_accepts.py), 표를 단 자료, 한도와 겹침을 지켜 세는 앱(web/js/requirements.js majorCourses).
+졸업 학점으로도 인정하지 않는 과목(update242)도 여기서 본다."""
 
 import json
 import re
@@ -46,7 +47,7 @@ def test_every_rule_of_the_table_is_in_the_data():
     roles = {"single", "parallel", "double", "minor"}
     for pid, _, v, r in accepting():
         a, where = r["accept"], (pid, r["id"], v["entry_years"])
-        assert a["parts"] and set(a) <= {"roles", "max", "count", "letter", "alone", "twins", "parts"}, where
+        assert a["parts"] and set(a) <= {"name", "roles", "max", "count", "letter", "alone", "twins", "parts"}, where
         assert set(a.get("roles") or []) <= roles, where
         for box in (a, *a["parts"]):
             for key in ("max", "count"):
@@ -56,6 +57,20 @@ def test_every_rule_of_the_table_is_in_the_data():
             assert set(p) <= {"courses", "prefixes", "depts", "any", "every", "not", "from", "until", "max", "count", "by_main", "claim"}, where
             assert p.get("courses") or p.get("prefixes") or p.get("depts") or p.get("any"), where
             assert all(re.fullmatch(r"20\d\d-[1SW2]", p[k]) for k in ("from", "until") if k in p), where
+
+
+def test_two_rules_of_one_major_have_names():
+    """한 역할에 규칙이 둘 이상이면 화면이 가를 이름이 저마다 있다(update242). 이름이 줄의 글에 나오는 말과 어긋나지 않게 짧게 적는다"""
+    found = 0
+    for pid, prog in PROGS.items():
+        for v in prog["versions"]:
+            for role in ("single", "parallel", "double", "minor"):
+                names = [r["accept"].get("name") for r in v["requirements"] if r.get("accept") and role in (r["accept"].get("roles") or r.get("applies_to") or [role])]
+                if len(names) > 1:
+                    found += 1
+                    assert all(names) and len(set(names)) == len(names), (pid, v["entry_years"], role, names)
+                assert all(len(n) <= 14 for n in names if n), (pid, names)
+    assert found >= 30
 
 
 NOT_OPENED = {"M2641.0019"}  # 동남아시아언어문명전공의 번호로 공식 목록에 있지만 2019년부터 열린 적이 없다
@@ -181,6 +196,16 @@ def test_caps(tmp_path):
     assert [r["credits"] for [r] in by_role] == [6, 3, 9, 9]  # 역할의 숫자가 없으면 한도가 없다
     assert w["credits"] == 9 and w["rules"]["인정"]["taken"] == ["a", "c", "d"] and free["credits"] == 14
     assert x["marked"] == {"합": ["a", "b", "c"]} and x["gpa"] == ["a", "b", "c"]  # 줄의 시트에 '인정'으로, 전공 평점에는 센 과목만
+
+
+@node
+def test_a_course_accepted_by_another_rule_is_not_over(tmp_path):
+    """규칙이 둘이면 한 규칙의 한도를 넘은 과목을 다른 규칙이 인정할 수 있다. 그 과목은 넘은 것으로 알리지 않는다(update242, 라이팅 12/25)"""
+    na = {"depts": ["나"]}
+    p = made({"count": 1, "parts": [na]}, row("먼저", accept={"count": 2, "parts": [na]}), total())
+    [[got]] = count(tmp_path, ([p], took("a", "b", "c", "d")))
+    first, second = got["rules"]["먼저"], got["rules"]["인정"]
+    assert got["credits"] == 9 and first["taken"] == ["a", "b"] and second["taken"] == ["c"] and first["over"] == second["over"] == ["d"]
 
 
 @node
@@ -326,6 +351,67 @@ def test_real_programs(tmp_path):
         assert [(sum(x["credits"] for x in b["rules"].values()), b["credits"]) for b in got] == want, (picks, said, got)
 
 
+# ---------------------------------------------------------------- 졸업 학점으로도 인정하지 않는 과목(update242)
+
+def lost(tmp_path, *cases):
+    """(과정들, 과목들) → 졸업 학점과 뺀 과목. 과정은 과정이나 (과정, 역할, 학번)"""
+    pick = lambda x: dict(zip(("program", "role", "entryYear"), (*x, 2024)[:3] if isinstance(x, tuple) else (x, "single", 2024)))
+    return _run(tmp_path, [{"kind": "uncounted", "records": records, "picks": [pick(x) for x in picks]} for picks, records in cases])
+
+
+def test_uncounted_courses_are_in_the_data():
+    """표에 적은 줄과 학번에만 있고, 번호는 편람에 있으며, 목록에 적은 과목은 줄의 글이 이름을 말한다"""
+    have = {(pid, r["id"], *v["entry_years"]): r for pid, prog in PROGS.items() for v in prog["versions"] for r in v["requirements"] if r.get("uncounted")}
+    want = set()
+    for pid, rows in ra.UNCOUNTED.items():
+        for rid, specs in rows.items():
+            for s in specs if isinstance(specs, list) else [specs]:
+                lo, hi = s.get("years") or ra.ALL
+                want |= {(pid, rid, *v["entry_years"]) for v in PROGS[pid]["versions"] for r in v["requirements"] if r["id"] == rid and lo <= v["entry_years"][0] and v["entry_years"][1] <= hi}
+    assert set(have) == want and len(want) >= 15
+    for where, r in have.items():
+        u = r["uncounted"]
+        assert set(u) <= {"courses", "prefixes", "depts", "not"} and (u.get("courses") or u.get("prefixes")), where
+        assert all(re.sub(r" \d$", "", c["name"]) in r["text"] for c in u.get("courses") or []), (where, r["text"])
+        assert {c["code"] for c in u.get("courses") or []} | {a for c in u.get("courses") or [] for a in c.get("alt_codes") or []} | set(u.get("not") or []) <= set(HIST), where
+        assert all(opened(x) for x in u.get("prefixes") or []) and set(u.get("depts") or []) <= {d for ds in DEPTS.values() for d in ds}, where
+
+
+@node
+def test_uncounted_courses_leave_the_total(tmp_path):
+    """주전공이 인정하지 않는 과목은 졸업 학점, 교양 학점, 전공 학점, 요건 줄에서 모두 빠지고 어느 규칙 때문인지 알린다. 다른 전공이 인정하지 않는 과목은 그 전공에서만 빠진다.
+    번호 앞자리는 적은 학과가 연 과목만(학과를 모르는 과목은 번호로만), not 은 세고, F 는 알리지 않는다"""
+    rule = lambda roles=ROLES, **u: row("금지", roles=roles, uncounted=u)
+    a = made(None, total(), row("필수", "major_required", min_count=2, courses=[course("X.1"), course("O.1")]), rule(courses=[course("X.1")]), pid="a", dept="나")
+    b = made(None, total(), rule(["double", "minor"], prefixes=["X."], depts=["나"], **{"not": ["X.2"]}), pid="b", dept="나")
+    three = took("X.1", "X.2", "O.1", "X.9:3:나:F", "G.1:3:다::2025-1:교양")
+    ge = made(None, total(), rule(prefixes=["G."], depts=["다"]), pid="g", dept="나")
+    general = [*took("G.1:3:다::2025-1:교양", "G.2:2:라::2025-1:교양"), {"code": "G.3", "name": "G.3", "credits": 1, "cls": "교양", "dept": "", "term": None, "checked": True}]
+    x, both, minor, single, g = lost(tmp_path, ([a], three), ([(a, "parallel"), (b, "double")], three), ([(ge, "single"), (b, "minor")], three), ([b], three), ([ge], general))
+    assert (x["total"], x["have"], x["ge"], x["lost"]) == (9, 9, 3, ["X.1 3학점 · 2025년 1학기"])
+    assert x["programs"] == [{"credits": 6, "rules": {"금지": ["X.1"]}, "rows": {"합": "33학점 남음", "필수": "1과목 남음"}}]
+    assert both["total"] == 9 and [p["credits"] for p in both["programs"]] == [6, 6] and [p["rules"] for p in both["programs"]] == [{"금지": ["X.1"]}] * 2
+    assert minor["total"] == 9 and minor["lost"] == ["G.1 3학점 · 2025년 1학기"] and minor["programs"][1]["credits"] == 6 and minor["programs"][1]["rules"] == {"금지": ["X.1"]}  # 부전공이 인정하지 않아도 졸업 학점에는 든다
+    assert (single["total"], single["lost"], single["programs"][0]["credits"]) == (12, [], 9)  # 역할이 다르면 규칙이 없다
+    assert (g["total"], g["ge"], g["lost"]) == (2, 2, ["G.1 3학점 · 2025년 1학기", "G.3 1학점 · 체크"])
+
+
+@node
+def test_uncounted_courses_of_real_programs(tmp_path):
+    """전기·정보공학부(2020학번부터)의 물리학과 머신러닝 기초 수학, 수리과학부(2019~2021학번)의 다른 학과용 과목, 체육교육과의 교양 체육"""
+    ece, math, pe = "p-121aa7bb", "p-58922b29", "p-35c6807d"
+    physics = took("F33.105:3:물리·천문학부::2025-1:교양", "034.005:3:물리·천문학부::2024-1:교양", "F33.101:3:물리·천문학부::2025-2:교양", "M2177.005800:3:공과대학", "430.201A:3:전기·정보공학부")
+    maths = took("881.007:3:수리과학부", "881.006:3:수리과학부:A0:2021-2", "300.203A:3:수리과학부")
+    sports = took("051.001:1:체육교육과::2020-1:교양", "051.019:1:체육교육과::2020-1:교양", "E43.104:1:체육교육과::2025-1:교양", "E43.132:2:조소과::2026-2:교양", "E11.136:2:체육교육과::2025-1:교양")
+    got = lost(tmp_path, ([(ece, "single", 2024)], physics), ([(ece, "single", 2019)], physics), ([(math, "single", 2020)], maths), ([(math, "single", 2024)], maths),
+               ([("p-26c40934", "parallel", 2020), (math, "minor", 2020)], maths), ([("p-26c40934", "parallel", 2024), (math, "minor", 2024)], maths), ([(pe, "single", 2020)], sports), ([(pe, "single", 2024)], sports))
+    codes = [[x.split()[0] for x in r["lost"]] for r in got]
+    assert codes[:2] == [["F33.105", "034.005", "M2177.005800"], []] and [r["total"] for r in got[:2]] == [6, 15] and got[0]["programs"][0]["rules"] == {"ece-elective-scope": ["M2177.005800"]}
+    assert codes[2:4] == [["881.007", "881.006"], []] and [r["total"] for r in got[2:4]] == [3, 9] and got[2]["programs"][0]["rules"] == {"math-not-allowed": ["881.007", "881.006"]}
+    assert codes[4:6] == [[], []] and [r["total"] for r in got[4:6]] == [9, 9] and [r["programs"][1]["credits"] for r in got[4:6]] == [3, 9]  # 부전공이 인정하지 않아도 졸업 학점에는 든다
+    assert codes[6:] == [["051.019", "E43.104"], ["051.001", "051.019", "E43.104"]] and [r["total"] for r in got[6:]] == [5, 4]
+
+
 def test_apply_is_strict(monkeypatch):
     """표가 가리키는 줄이나 판이 없거나, 편람에 없는 번호를 적으면 가져오기가 알린다. 옮긴 과목은 줄에서 빠지고, 규칙이 있는 판의 합에는 '세지 않았어요' 쪽지가 없다"""
     monkeypatch.setattr(ra.findings, "MISSED", [])
@@ -338,3 +424,14 @@ def test_apply_is_strict(monkeypatch):
     assert first[0]["accept"] == {"max": 3, "parts": [{"courses": [course("A.1")]}]} and first[0]["courses"] == [course("B.1")] and "note" not in first[1]["sum"]
     assert second[0]["accept"] == {"parts": [{"courses": [], "prefixes": ["B."]}]} and "accept" not in third[0] and third[1]["sum"]["note"] == ra.WHOLE_NOTE
     assert [x.split(": ", 1)[1] for x in ra.findings.MISSED] == ["편람에 없는 번호 없음", "2023~2026 판에 맞는 규칙이 없다", "모든 학번 규칙이 맞는 줄이 없다"]
+
+
+def test_uncount_is_strict(monkeypatch):
+    """졸업 학점으로도 인정하지 않는 과목의 표도 맞는 줄이 없거나 편람에 없는 번호면 알린다"""
+    monkeypatch.setattr(ra.findings, "MISSED", [])
+    monkeypatch.setitem(ra.UNCOUNTED, "t", {"줄": [{"years": (2019, 2020), "codes": "A.1~A.2 없음"}, {"years": (2021, 2022), "prefixes": ("A.",), "out": ("A.1",)}], "없는줄": {"codes": "A.1"}})
+    prog = made(None, row("줄"))
+    prog["versions"] = [{**prog["versions"][0], "entry_years": years, "requirements": [row("줄")]} for years in ([2019, 2020], [2021, 2026])]
+    assert ra.uncount(prog, {"A.1": ("과목", 3.0, "2025-1"), "A.2": ("과목", 3.0, "2025-1")}) == 1
+    assert prog["versions"][0]["requirements"][0]["uncounted"] == {"courses": [{"code": "A.1", "name": "과목", "credits": 3, "alt_codes": ["A.2"]}]} and "uncounted" not in prog["versions"][1]["requirements"][0]
+    assert [x.split(": ", 1)[1] for x in ra.findings.MISSED] == ["편람에 없는 번호 없음", "2021~2022 에 맞는 줄이 없다", "2019~2026 에 맞는 줄이 없다"]
