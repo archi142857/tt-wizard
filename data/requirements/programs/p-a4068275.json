@@ -2323,19 +2323,66 @@
     },
     {
      "id": "arch5-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 5개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회) 중 3개 영역 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s14"
-     ]
+      "s31"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     }
    ],
    "changed": "학문의 세계가 3개 영역 이상",
@@ -3072,19 +3119,66 @@
     },
     {
      "id": "arch5-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 5개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회) 중 3개 영역 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s14"
-     ]
+      "s31"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     }
    ],
    "changed": "외국어 2과목 4–6학점(표에 '전체 교양 교과목 0–4' 칸)",
@@ -3174,31 +3268,59 @@
       "single",
       "parallel"
      ],
-     "text": "사고와 표현: 2019학번 기준은 공개된 자료에서 확인되지 않음. 2018학번은 글쓰기의 기초 또는 과학과 기술 글쓰기(3학점), 2020학번은 대학 글쓰기 1·2(2~4학점, 대학 글쓰기 2는 대체 가능)",
-     "min_count": null,
+     "text": "사고와 표현 2~4학점: [1-1] 대학 글쓰기 1(필수), [1-2] 대학 글쓰기 2: 과학기술글쓰기. 대학 글쓰기 2는 건축디자인이론 2나 건축공학시스템설계로 대체 가능(대체하면 교양 학점으로는 인정되지 않음)",
+     "min_count": 2,
      "min_credits": null,
-     "courses": [
-      {
-       "code": "L0440.000600",
-       "name": "대학 글쓰기 1",
-       "credits": 2,
-       "alt_codes": [
-        "F11.101"
-       ]
-      },
-      {
-       "code": "L0440.000900",
-       "name": "대학 글쓰기 2: 과학기술글쓰기",
-       "credits": 2,
-       "alt_codes": [
-        "F11.203"
-       ]
-      }
-     ],
-     "status": "미확인",
+     "courses": [],
+     "status": "확인",
      "src": [
-      "s22",
-      "s23"
+      "s32"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         },
+         {
+          "code": "M1498.002000",
+          "name": "건축디자인이론 2",
+          "credits": 3
+         },
+         {
+          "code": "4013.315",
+          "name": "건축공학시스템설계",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape",
+     "shares": [
+      "arch5-core-major"
      ]
     },
     {
@@ -3208,15 +3330,59 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 2개 교과목(4~6학점. 2018학번과 2020학번의 기준이 같음)",
+     "text": "외국어 2개 교과목 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
      "min_count": 2,
      "min_credits": 4,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s22",
-      "s23"
-     ]
+      "s32"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
     },
     {
      "id": "arch5-ge-math",
@@ -3225,9 +3391,9 @@
       "single",
       "parallel"
      ],
-     "text": "수량적 분석과 추론: 2019학번 기준은 공개된 자료에서 확인되지 않음. 2018학번은 수학 및 연습 1·2(고급수학 가능)와 공학수학 1(9학점), 2020학번은 공학수학 1·2와 수학 1, 수학연습 1(6~9학점)",
+     "text": "수량적 분석과 추론 9학점: [1-1] 수학 1과 수학연습 1(또는 고급수학 1과 고급수학연습 1), [1-2] 수학 2와 수학연습 2(또는 고급수학 2와 고급수학연습 2), [2-1] 공학수학 1",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 9,
      "courses": [
       {
        "code": "L0442.000100",
@@ -3243,6 +3409,22 @@
        "credits": 1,
        "alt_codes": [
         "F31.104L"
+       ]
+      },
+      {
+       "code": "L0442.000500",
+       "name": "고급수학 1",
+       "credits": 2,
+       "alt_codes": [
+        "F31.106"
+       ]
+      },
+      {
+       "code": "L0442.000600",
+       "name": "고급수학연습 1",
+       "credits": 1,
+       "alt_codes": [
+        "F31.106L"
        ]
       },
       {
@@ -3262,27 +3444,36 @@
        ]
       },
       {
+       "code": "L0442.000700",
+       "name": "고급수학 2",
+       "credits": 2,
+       "alt_codes": [
+        "F31.107"
+       ]
+      },
+      {
+       "code": "L0442.000800",
+       "name": "고급수학연습 2",
+       "credits": 1,
+       "alt_codes": [
+        "F31.107L"
+       ]
+      },
+      {
        "code": "033.014",
        "name": "공학수학 1",
        "credits": 3,
        "alt_codes": [
         "F31.201"
        ]
-      },
-      {
-       "code": "033.015",
-       "name": "공학수학 2",
-       "credits": 3,
-       "alt_codes": [
-        "F31.202"
-       ]
       }
      ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s22",
-      "s23"
-     ]
+      "s32"
+     ],
+     "auto": "ge_book",
+     "name": "수량적 분석과 추론"
     },
     {
      "id": "arch5-ge-sci",
@@ -3771,20 +3962,63 @@
     },
     {
      "id": "arch5-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "학문의 세계 12학점: 2019학번의 영역 기준은 공개된 자료에서 확인되지 않음. 2018학번은 언어와 문학, 문화와 예술, 역사와 철학 각 3학점과 정치와 경제 또는 인간과 사회 3학점. 2020학번은 5개 영역 중 3개 영역 이상",
+     "text": "학문의 세계 12학점: 언어와 문학 3 + 문화와 예술 3 + 역사와 철학 3 + 정치와 경제 또는 인간과 사회 3",
      "min_count": null,
      "min_credits": 12,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s22",
-      "s23"
-     ]
+      "s32"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "정치와 경제, 인간과 사회",
+        "prefixes": [
+         "044.",
+         "L0548.",
+         "045.",
+         "L0549."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ]
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     }
    ],
    "changed": "교양 세부 구성 미확인(2018 판과 2020 판 사이). 합계 40은 같음",
@@ -4006,6 +4240,18 @@
    "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
+  },
+  "s31": {
+   "title": "학부대학, 2020~2023학년도 대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 공과대학(건축학과)(PDF 쪽: 2020학년도 13, 2021학년도 6, 2022학년도 7, 2023학년도 9)",
+   "accessed": "2026-12-24"
+  },
+  "s32": {
+   "title": "학부대학, 2019학년도 단과대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2019.pdf",
+   "locator": "PDF p.13 □ 공과대학(건축학과)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

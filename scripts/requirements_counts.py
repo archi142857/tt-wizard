@@ -493,8 +493,8 @@ def add_role_totals(prog: dict) -> int:
 GE_TOTAL_ROW = re.compile(r".+-ge(?:old)?-total")  # 학과 조사 자료의 교양 학점 줄
 
 
-def add_ge_totals(prog: dict, ge_table: dict | None, by_entry) -> int:
-    """교양 줄은 있는데 교양 학점을 세는 줄이 없는 판에 '교양 학점' 줄을 더한다. 입학 연도로 고르는 판(by_entry)이고,
+def add_ge_totals(prog: dict, ge_table: dict | None, by_major) -> int:
+    """교양 줄은 있는데 교양 학점을 세는 줄이 없는 판에 '교양 학점' 줄을 더한다. 앱이 입학 연도로 고르는 판(by_major 가 아닌 것)이고,
     판의 교양 학점이 학교 교양 학점 표(ge_credits.json)의 그 학번 값과 모두 같을 때만. 더한 줄 수.
     조사할 때 정하지 못한 교양 학점 줄(GE_TOTAL_ROW, '2019학번 기준은 공개된 자료에서 확인되지 않음')이 있으면 따로 더하지 않고
     그 줄을 채운다: 둘이 같이 있으면 '교양 45학점 이상'과 '확인되지 않음'이 나란히 나온다. 자료끼리 달랐던 줄('충돌')의 글은 쪽지에 남긴다"""
@@ -505,7 +505,7 @@ def add_ge_totals(prog: dict, ge_table: dict | None, by_entry) -> int:
         ge = [i for i, r in enumerate(rows) if r.get("type") == "ge"]
         total = any((r.get("sum") or {}).get("of") == "ge" and not r["sum"].get("after") for r in rows)
         lo, hi = v["entry_years"]
-        if not ge or total or not by_entry(v) or not cr.get("ge") or any(table.get(str(y)) != cr["ge"] for y in range(lo, hi + 1)):
+        if not ge or total or by_major(v) or not cr.get("ge") or any(table.get(str(y)) != cr["ge"] for y in range(lo, hi + 1)):
             continue
         row = {"id": "ge-total", "type": "ge", "applies_to": ["single", "parallel"], "text": f"교양 {cr['ge']}학점 이상", "min_count": None,
                "min_credits": cr["ge"], "courses": [], "status": "확인", "src": list(cr.get("src") or []), "sum": {"of": "ge"}, "name": "교양 학점",

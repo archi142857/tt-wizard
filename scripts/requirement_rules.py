@@ -353,7 +353,7 @@ def _set_fact(prog: dict, r: dict, fact: dict, rows: list[dict] = ()) -> None:
         elif k == "more":
             have = {c["code"] for c in r.get("courses") or []}
             r["courses"] = [*(r.get("courses") or []), *copy.deepcopy([c for c in val if c["code"] not in have])]
-        elif val is None and k in ("note", "extra", "name", "foreign", "sum"):
+        elif val is None and k in ("note", "extra", "name", "foreign", "sum", "entry_years"):
             r.pop(k, None)
         elif k != "years":
             r[k] = copy.deepcopy(val)

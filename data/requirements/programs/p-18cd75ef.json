@@ -4472,19 +4472,74 @@
     },
     {
      "id": "cse-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 6개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회, 생명과 환경) 중 3개 영역 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s25"
-     ]
+      "s58"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       },
+       {
+        "name": "생명과 환경",
+        "prefixes": [
+         "047.",
+         "L0551."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     }
    ],
    "changed": "학문의 세계 3개 영역 이상. 타과생 복수전공 열이 전기전자회로 포함 8과목 26 + 전선 13",
@@ -5961,19 +6016,74 @@
     },
     {
      "id": "cse-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 12학점: 6개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회, 생명과 환경) 중 3개 영역 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 12,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s25"
-     ]
+      "s58"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       },
+       {
+        "name": "생명과 환경",
+        "prefixes": [
+         "047.",
+         "L0551."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     }
    ],
    "changed": "자료구조 4학점(전필 31), 병행 45/48 = 31 + 8 + 6/9, 외국어 4–6(교양 51). 타과생 복수전공 전필 28 + 전선 11"
@@ -7222,20 +7332,66 @@
     },
     {
      "id": "cse-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
      "text": "학문의 세계 6학점: 5개 영역(언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회) 중 2개 영역 이상. 공과대학 사회성, 창의성 교과목군은 별도",
-     "min_count": 2,
+     "min_count": null,
      "min_credits": 6,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s38"
+      "s59"
      ],
-     "note": "2019 해설이 없어 2018 판(5개 영역 중 2개 영역 이상 6)으로 둠"
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 2
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "cse-social-creative",
@@ -7642,6 +7798,18 @@
    "title": "서울대학교 2018 교과과정 해설",
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
    "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
+  },
+  "s58": {
+   "title": "학부대학, 2020~2023학년도 대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 공과대학(컴퓨터공학부)(PDF 쪽: 2020학년도 11, 2021학년도 10, 2022학년도 11, 2023학년도 13)",
+   "accessed": "2026-12-24"
+  },
+  "s59": {
+   "title": "학부대학, 2019학년도 단과대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2019.pdf",
+   "locator": "PDF p.11 □ 공과대학(컴퓨터공학부)",
    "accessed": "2026-12-24"
   }
  },

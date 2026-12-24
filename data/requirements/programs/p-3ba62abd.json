@@ -304,7 +304,7 @@
       "single",
       "parallel"
      ],
-     "text": "교양 36학점 이상(2025학번, 농업생명과학대학 인문계=농경제사회학부): 글쓰기와 말하기 4, 외국어 2과목 6, 수학·과학·컴퓨팅 3, 지성의 열쇠 9(4영역 중 3영역), 베리타스 3, 전체 교양 11",
+     "text": "교양 36학점 이상",
      "min_count": null,
      "min_credits": 36,
      "courses": [],
@@ -313,12 +313,11 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
      "sum": {
       "of": "ge"
      },
      "name": "교양 학점",
-     "auto": "rule_composite"
+     "auto": "rule_total"
     },
     {
      "id": "ge-cals-humanities-writing",
@@ -336,7 +335,6 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
      "extra": {
       "groups": [
        {
@@ -386,7 +384,7 @@
       ]
      },
      "name": "글쓰기와 말하기",
-     "auto": "rule_composite"
+     "auto": "rule_writing"
     },
     {
      "id": "ge-cals-humanities-foreign",
@@ -404,8 +402,6 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
-     "name": "외국어",
      "extra": {
       "groups": [
        {
@@ -447,7 +443,44 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ge-cals-humanities-msc",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 토대 > 수학·과학·컴퓨팅 3학점",
+     "min_count": null,
+     "min_credits": 3,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "수학·과학·컴퓨팅",
+        "prefixes": [
+         "F31.",
+         "F32.",
+         "F33.",
+         "F34.",
+         "F35.",
+         "F36.",
+         "F37."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "name": "수학·과학·컴퓨팅",
+     "auto": "rule_msc"
     },
     {
      "id": "ge-cals-humanities-keys",
@@ -465,8 +498,6 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
-     "name": "지성의 열쇠",
      "extra": {
       "groups": [
        {
@@ -500,7 +531,8 @@
       ],
       "min_areas": 3
      },
-     "auto": "rule_composite"
+     "name": "지성의 열쇠",
+     "auto": "rule_keys"
     },
     {
      "id": "ge-cals-humanities-veritas",
@@ -518,8 +550,6 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
-     "name": "베리타스",
      "extra": {
       "groups": [
        {
@@ -533,7 +563,31 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "name": "베리타스",
+     "auto": "rule_veritas"
+    },
+    {
+     "id": "ge-cals-humanities-free",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 중 자유 선택 11학점",
+     "min_count": null,
+     "min_credits": 11,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "sum": {
+      "of": "ge",
+      "after": 25
+     },
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
     },
     {
      "id": "cals-foreign-lang-lectures",
@@ -858,7 +912,7 @@
       "single",
       "parallel"
      ],
-     "text": "교양 36학점 이상(2025학번, 농업생명과학대학 인문계=농경제사회학부): 글쓰기와 말하기 4, 외국어 2과목 6, 수학·과학·컴퓨팅 3, 지성의 열쇠 9(4영역 중 3영역), 베리타스 3, 전체 교양 11",
+     "text": "교양 36학점 이상",
      "min_count": null,
      "min_credits": 36,
      "courses": [],
@@ -867,12 +921,11 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
      "sum": {
       "of": "ge"
      },
      "name": "교양 학점",
-     "auto": "rule_composite"
+     "auto": "rule_total"
     },
     {
      "id": "ge-cals-humanities-writing",
@@ -890,7 +943,6 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
      "extra": {
       "groups": [
        {
@@ -940,7 +992,7 @@
       ]
      },
      "name": "글쓰기와 말하기",
-     "auto": "rule_composite"
+     "auto": "rule_writing"
     },
     {
      "id": "ge-cals-humanities-foreign",
@@ -958,8 +1010,6 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
-     "name": "외국어",
      "extra": {
       "groups": [
        {
@@ -1001,7 +1051,44 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ge-cals-humanities-msc",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 토대 > 수학·과학·컴퓨팅 3학점",
+     "min_count": null,
+     "min_credits": 3,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "수학·과학·컴퓨팅",
+        "prefixes": [
+         "F31.",
+         "F32.",
+         "F33.",
+         "F34.",
+         "F35.",
+         "F36.",
+         "F37."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "name": "수학·과학·컴퓨팅",
+     "auto": "rule_msc"
     },
     {
      "id": "ge-cals-humanities-keys",
@@ -1019,8 +1106,6 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
-     "name": "지성의 열쇠",
      "extra": {
       "groups": [
        {
@@ -1054,7 +1139,8 @@
       ],
       "min_areas": 3
      },
-     "auto": "rule_composite"
+     "name": "지성의 열쇠",
+     "auto": "rule_keys"
     },
     {
      "id": "ge-cals-humanities-veritas",
@@ -1072,8 +1158,6 @@
       "s4",
       "s5"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수.",
-     "name": "베리타스",
      "extra": {
       "groups": [
        {
@@ -1087,7 +1171,31 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "name": "베리타스",
+     "auto": "rule_veritas"
+    },
+    {
+     "id": "ge-cals-humanities-free",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 중 자유 선택 11학점",
+     "min_count": null,
+     "min_credits": 11,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s5"
+     ],
+     "sum": {
+      "of": "ge",
+      "after": 25
+     },
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
     },
     {
      "id": "cals-foreign-lang-lectures",
@@ -1214,6 +1322,375 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-cals-humanities-old-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "rule_total"
+    },
+    {
+     "id": "ge-cals-humanities-old-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "사고와 표현 4학점: 대학 글쓰기 1 + 대학 글쓰기 2(인문학, 사회과학, 과학기술글쓰기 중 1과목)",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "name": "사고와 표현",
+     "auto": "rule_writing"
+    },
+    {
+     "id": "ge-cals-humanities-old-foreign",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 2개 교과목 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "min_count": 2,
+     "min_credits": 4,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "entry_years": [
+      2019,
+      2020
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ge-cals-humanities-old-foreign-2021",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s25"
+     ],
+     "entry_years": [
+      2021,
+      2023
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ge-cals-humanities-old-world",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 6학점: 언어와 문학 또는 문화와 예술 또는 역사와 철학 3 + 정치와 경제 또는 인간과 사회 3",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학, 문화와 예술, 역사와 철학",
+        "prefixes": [
+         "041.",
+         "L0545.",
+         "042.",
+         "L0546.",
+         "043.",
+         "L0547."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "정치와 경제, 인간과 사회",
+        "prefixes": [
+         "044.",
+         "L0548.",
+         "045.",
+         "L0549."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ]
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
+    },
+    {
+     "id": "ge-cals-humanities-old-nature",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 6학점: 자연과 기술 3 + 생명과 환경 3. 둘 중 한 영역은 학문의 기초(수량적 분석과 추론, 과학적 사고와 실험, 컴퓨터와 정보 활용) 1과목(3학점)으로 대체 가능",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "자연과 기술",
+        "prefixes": [
+         "046.",
+         "L0550."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "생명과 환경",
+        "prefixes": [
+         "047.",
+         "L0551."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "학문의 기초",
+        "prefixes": [
+         "033.",
+         "L0442.",
+         "034.",
+         "L0443.",
+         "035.",
+         "L0444."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ],
+      "min_areas": 2
+     },
+     "name": "자연과 기술, 생명과 환경",
+     "auto": "rule_world"
+    },
+    {
+     "id": "ge-cals-humanities-old-free",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 중 자유 선택 14학점(외국어를 6학점보다 적게 수강하면 그만큼 늘어남)",
+     "min_count": null,
+     "min_credits": 14,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "entry_years": [
+      2019,
+      2020
+     ],
+     "sum": {
+      "of": "ge",
+      "after": 22
+     },
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
+    },
+    {
+     "id": "ge-cals-humanities-old-free-2021",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 중 자유 선택 14학점",
+     "min_count": null,
+     "min_credits": 14,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s25"
+     ],
+     "entry_years": [
+      2021,
+      2023
+     ],
+     "sum": {
+      "of": "ge",
+      "after": 22
+     },
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
+    },
+    {
      "id": "are-core",
      "type": "major_required",
      "applies_to": [
@@ -1425,28 +1902,6 @@
      },
      "name": "부전공 전체 학점",
      "auto": "role_total"
-    },
-    {
-     "id": "ge-cals-humanities-old-total",
-     "type": "ge",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교양 36학점 이상(2019~2024학번, 학부대학 교양 이수규정의 단과대학과 학과별 교양 학점)",
-     "min_count": null,
-     "min_credits": 36,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s4",
-      "s5"
-     ],
-     "sum": {
-      "of": "ge"
-     },
-     "name": "교양 학점",
-     "auto": "old_total"
     },
     {
      "id": "cals-foreign-lang-lectures",
@@ -1558,6 +2013,276 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-cals-humanities-old-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "rule_total"
+    },
+    {
+     "id": "ge-cals-humanities-old-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "사고와 표현 4학점: 대학 글쓰기 1 + 대학 글쓰기 2(인문학, 사회과학, 과학기술글쓰기 중 1과목)",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "name": "사고와 표현",
+     "auto": "rule_writing"
+    },
+    {
+     "id": "ge-cals-humanities-old-foreign",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s25"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ge-cals-humanities-old-world",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 6학점: 언어와 문학 또는 문화와 예술 또는 역사와 철학 3 + 정치와 경제 또는 인간과 사회 3",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학, 문화와 예술, 역사와 철학",
+        "prefixes": [
+         "041.",
+         "L0545.",
+         "042.",
+         "L0546.",
+         "043.",
+         "L0547."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "정치와 경제, 인간과 사회",
+        "prefixes": [
+         "044.",
+         "L0548.",
+         "045.",
+         "L0549."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ]
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
+    },
+    {
+     "id": "ge-cals-humanities-old-nature",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 6학점: 자연과 기술 3 + 생명과 환경 3. 둘 중 한 영역은 학문의 기초(수량적 분석과 추론, 과학적 사고와 실험, 컴퓨터와 정보 활용) 1과목(3학점)으로 대체 가능",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "자연과 기술",
+        "prefixes": [
+         "046.",
+         "L0550."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "생명과 환경",
+        "prefixes": [
+         "047.",
+         "L0551."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "학문의 기초",
+        "prefixes": [
+         "033.",
+         "L0442.",
+         "034.",
+         "L0443.",
+         "035.",
+         "L0444."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ],
+      "min_areas": 2
+     },
+     "name": "자연과 기술, 생명과 환경",
+     "auto": "rule_world"
+    },
+    {
+     "id": "ge-cals-humanities-old-free",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 중 자유 선택 14학점",
+     "min_count": null,
+     "min_credits": 14,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s25"
+     ],
+     "sum": {
+      "of": "ge",
+      "after": 22
+     },
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
+    },
+    {
      "id": "are-core",
      "type": "major_required",
      "applies_to": [
@@ -1763,28 +2488,6 @@
      },
      "name": "부전공 전체 학점",
      "auto": "role_total"
-    },
-    {
-     "id": "ge-cals-humanities-old-total",
-     "type": "ge",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교양 36학점 이상(2019~2024학번, 학부대학 교양 이수규정의 단과대학과 학과별 교양 학점)",
-     "min_count": null,
-     "min_credits": 36,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s4",
-      "s5"
-     ],
-     "sum": {
-      "of": "ge"
-     },
-     "name": "교양 학점",
-     "auto": "old_total"
     },
     {
      "id": "cals-foreign-lang-lectures",
@@ -1957,6 +2660,24 @@
    "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
+  },
+  "s23": {
+   "title": "학부대학, 2019~2024학년도 대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 농업생명과학대학 인문계(PDF 쪽: 2019~2021학년도 18, 2022학년도 19, 2023~2024학년도 21)",
+   "accessed": "2026-12-24"
+  },
+  "s24": {
+   "title": "학부대학, 2019~2020학년도 단과대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 농업생명과학대학 인문계(PDF 쪽: 2019~2020학년도 18)",
+   "accessed": "2026-12-24"
+  },
+  "s25": {
+   "title": "학부대학, 2021~2024학년도 대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 농업생명과학대학 인문계(PDF 쪽: 2021학년도 18, 2022학년도 19, 2023~2024학년도 21)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

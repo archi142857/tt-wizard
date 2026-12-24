@@ -131,11 +131,11 @@ def test_animal_biotech_cohorts():
     ge = [r for r in new["requirements"] if r["type"] == "ge"]
     assert [r["id"] for r in ge] == ["ge-cals-natural", "ge-cals-natural-writing", "ge-cals-natural-foreign", "ge-cals-natural-math",
                                      "ge-cals-natural-science", "ge-cals-natural-keys", "ge-cals-natural-veritas"]
-    assert all(r["auto"] == "rule_composite" for r in ge) and ge[0]["sum"] == {"of": "ge"} and ge[0]["min_credits"] == 36
-    # 옛 학번 쪽: 교양 학점 합(학부대학 표 36)만. 2025학번 교양 글 줄은 뺀다(update135, 프론트엔드 11/17 '옛 판의 2025 교양 줄')
-    assert [r["id"] for r in mid["requirements"] if r["type"] == "ge"] == ["ge-cals-natural-old-total"]
-    total = next(r for r in mid["requirements"] if r["type"] == "ge")
-    assert total["sum"] == {"of": "ge"} and total["min_credits"] == 36
+    assert ge[0]["sum"] == {"of": "ge"} and ge[0]["min_credits"] == 36
+    # 옛 학번 쪽: 학부대학 책자의 옛 교양 표(update236. update135 부터는 교양 학점 합 줄만 있었다). 2025학번 교양 줄은 없다
+    was = [r for r in mid["requirements"] if r["type"] == "ge"]
+    assert [r["id"].removeprefix("ge-cals-natural-old-") for r in was] == ["total", "writing", "foreign", "math", "science", "world"]
+    assert was[0]["sum"] == {"of": "ge"} and was[0]["min_credits"] == 36
     assert p["depts"] == ["식품·동물생명공학부"] and p["code_prefixes"] == ["5252.", "M1702."]
 
 
@@ -1241,7 +1241,7 @@ def test_area_lists_undecided_and_nearest(tmp_path):
 
 def test_ge_rows_split_by_entry_in_other_basis_versions():
     """update128: 전공 진입·교과 개편·졸업 시기로 고르는 판은 2025 앞뒤 학번이 같이 걸려 교양 줄을 입학 연도로 나눈다(줄의 entry_years).
-    새 교양 줄 [2025, …]은 영역별로 셀 수 있게, 옛 학번 줄은 id 끝 '-old' · [2019, 2024] · 부분. 판 안 요건 id 는 겹치지 않는다"""
+    입학 연도로 고르는 판에서도 교양이 학번마다 다르면(외국어 4~6학점) 줄을 나눈다(update236). 어느 쪽이든 옛 교양과 새 교양에 걸친 줄은 없다. 판 안 요건 id 는 겹치지 않는다"""
     tagged = 0
     for pid, p in programs().items():
         for v in p["versions"]:
@@ -1251,15 +1251,14 @@ def test_ge_rows_split_by_entry_in_other_basis_versions():
             if not spans:
                 continue
             tagged += 1
-            assert spans == {(2025, max(v["entry_years"][1], 2026)), (2019, 2024)}, (pid, spans)
-            assert not v["basis"].startswith("입학 연도"), pid  # 입학 연도 판은 판을 나눈다(split_new_ge)
-            for r in v["requirements"]:
-                if r.get("entry_years") == [2019, 2024] and r.get("auto") != "old_total":
-                    assert r["id"].endswith("-old") and r["status"] == "부분", (pid, r["id"])
+            assert all(lo <= hi and (hi <= 2024 or lo >= 2025) for lo, hi in spans), (pid, spans)
+            if v["basis"].startswith("입학 연도"):  # 입학 연도 판은 2025 앞뒤로 판을 나눈다(split_new_ge)
+                assert all(v["entry_years"][0] <= lo and hi <= v["entry_years"][1] for lo, hi in spans), (pid, spans)
     assert tagged >= 4
-    fd = programs()["p-e202bbef"]  # 식품생명공학전공(교과 개편 학기 판 2021~2026)
-    ids = [r["id"] for r in fd["versions"][0]["requirements"] if r.get("entry_years") == [2025, 2026]]
-    assert {"ge-cals-natural", "ge-cals-natural-keys", "ge-cals-natural-veritas"} <= set(ids)
+    lbc = programs()["p-ff570a3c"]["versions"][0]  # 응용생명화학전공(2023년부터 진입한 판): 2022학번부터 2026학번까지 본다
+    of = lambda years: {r["id"].removeprefix("ge-cals-natural") for r in lbc["requirements"] if r.get("entry_years") == years}
+    assert lbc["entry_years"] == [2023, 2026] and {"", "-keys", "-veritas"} <= of([2025, 2026]) and {"-old-total", "-old-world"} <= of([2019, 2024])
+    assert of([2019, 2020]) == {"-old-foreign"} and of([2021, 2024]) == {"-old-foreign-2021"}
 
 
 @node
@@ -1267,27 +1266,28 @@ def test_ge_rows_follow_entry_year(tmp_path):
     """update128: 교양은 늘 입학 연도 규정. 교양 줄을 입학 연도로 나눈 판은 학번으로 거르고(rowsForEntry, 모르면 가장 새 학번 줄),
     더 새 판을 고른 주전공(응용생물학전공 2022학번이 현행 판)도 교양 줄은 학번으로 고른 자기 판(own)에서"""
     got = _run(tmp_path, [
-        {"kind": "view", "picks": [{"program": "p-e202bbef", "role": "single", "entryYear": 2025}], "records": []},
-        {"kind": "view", "picks": [{"program": "p-e202bbef", "role": "single", "entryYear": 2021}], "records": []},
+        {"kind": "view", "picks": [{"program": "p-ff570a3c", "role": "single", "entryYear": 2025}], "records": []},
+        {"kind": "view", "picks": [{"program": "p-ff570a3c", "role": "single", "entryYear": 2023}], "records": []},
         {"kind": "view", "picks": [{"program": "p-d65d42a1", "role": "single", "entryYear": 2022, "version": 0, "own": 2,
                                     "newer": {"mode": "latest", "entry_max": 2023, "roles": ["single", "parallel"]}}], "records": []},
         {"kind": "view", "picks": [{"program": "p-d65d42a1", "role": "single", "entryYear": 2022, "version": 0}], "records": []},
-        {"kind": "rowsfor", "program": "p-e202bbef", "version": 0},
-        {"kind": "rowsfor", "program": "p-e202bbef", "version": 0, "entryYear": 2023},
+        {"kind": "rowsfor", "program": "p-ff570a3c", "version": 0},
+        {"kind": "rowsfor", "program": "p-ff570a3c", "version": 0, "entryYear": 2020},
     ])
-    new, old, chose, chose_no_own, unknown, y2023 = got
+    new, old, chose, chose_no_own, unknown, y2020 = got
     rows = new["bundles"][0]["rows"]
-    assert "ge-cals-natural-keys" in rows and not any(k.endswith("-old") or k.endswith("-old-total") for k in rows)
+    assert "ge-cals-natural-keys" in rows and not any("-old" in k for k in rows)
     assert [g[0] for g in rows["ge-cals-natural-keys"]["groups"]][:3] == ["문화 해석과 상상", "역사적 탐구와 철학적 사유", "인간의 이해와 사회 분석"]
     rows = old["bundles"][0]["rows"]
-    # 옛 학번에는 교양 학점 합 줄만(2025학번 교양 글 줄 '-old' 는 update135 부터 뺀다)
-    assert "ge-cals-natural-keys" not in rows and rows["ge-cals-natural-old-total"]["value"] == "36학점 남음" and "ge-cals-natural-old" not in rows
+    # 옛 학번에는 옛 교양 표(update236)
+    assert "ge-cals-natural-keys" not in rows and rows["ge-cals-natural-old-total"]["value"] == "36학점 남음" and rows["ge-cals-natural-old-world"]["value"] == "4영역 남음"
+    assert "ge-cals-natural-old-foreign-2021" in rows and "ge-cals-natural-old-foreign" not in rows
     rows = chose["bundles"][0]["rows"]
-    assert "ge-cals-natural-keys" not in rows and "ge-cals-natural-old-total" in rows
+    assert "ge-cals-natural-keys" not in rows and rows["ge-cals-natural-old-total"]["meta"] == "공통 · 2022~2023학번 규정"  # 고른 판(2025~2026)이 아니라 자기 판의 학번(update236)
     assert chose["bundles"][1]["label"] == "2025~2026학번 규정"  # 전공은 고른 판 그대로
     assert "ge-cals-natural-keys" in chose_no_own["bundles"][0]["rows"]  # own 을 안 주면 옛 동작(고른 판의 교양)
-    assert "ge-cals-natural-keys" in unknown and "ge-cals-natural-old" not in unknown
-    assert "ge-cals-natural-old-total" in y2023 and "ge-cals-natural-old" not in y2023 and "ge-cals-natural-keys" not in y2023
+    assert "ge-cals-natural-keys" in unknown and not any("-old" in k for k in unknown)
+    assert {"ge-cals-natural-old-total", "ge-cals-natural-old-foreign"} <= set(y2020) and not {"ge-cals-natural-keys", "ge-cals-natural-old-foreign-2021"} & set(y2020)
 
 
 def test_lecture_lang_and_history_range():
@@ -1483,9 +1483,8 @@ def test_snugenie_confirms_and_splits():
         assert sgn.apply(prog3, sg, sgn.Same(), own, proven) == done and prog3["versions"][0]["requirements"][0]["status"] == status, proven
 
 
-def test_major_totals_and_old_ge():
-    """판에 주전공 학점이 있는데 그 학점을 세는 줄이 없으면 '전공 학점' 줄. 이 학번의 자료로 확인되지 않은 학점은 '확인 필요'인 줄로 나누고, 자료끼리 다른 학점('충돌')은 더하지 않는다(update234).
-    옛 학번 판의 2025학번 교양 글 줄은 교양 학점 합 줄이 서면 뺀다"""
+def test_major_totals():
+    """판에 주전공 학점이 있는데 그 학점을 세는 줄이 없으면 '전공 학점' 줄. 이 학번의 자료로 확인되지 않은 학점은 '확인 필요'인 줄로 나누고, 자료끼리 다른 학점('충돌')은 더하지 않는다(update234)"""
     v = lambda reqs, status="확인", **kw: {"entry_years": [2025, 2025], "credits": {"single": 48, "parallel": 39, "status": status, "src": ["s1"], **kw}, "requirements": reqs}
     row = lambda rid, status, roles, text: (rid, status, roles, text, {"of": "major", "by_role": {k: {"single": 48, "parallel": 39}[k] for k in roles}}, "전공 학점")
     seen = lambda version: [(r["id"], r["status"], r["applies_to"], r["text"], r["sum"], r["name"]) for r in version["requirements"] if r.get("auto") == "major_total"]
@@ -1501,9 +1500,17 @@ def test_major_totals_and_old_ge():
         [row("major-total", "확인", ["parallel"], other)]]
     assert [r["src"] for r in prog["versions"][3]["requirements"]] == [["s2"], ["s1"]]
     assert rl.add_major_totals({"id": "y", "depts": [], "versions": [v([])]}) == 0  # 학과를 모르면 전공 과목을 못 가린다
-    old = {"entry_years": [2021, 2024], "requirements": [{"id": "ge-x", "type": "ge", "text": "교양: 학문의 토대 … 지성의 열쇠 9학점", "src": []}]}
-    rl.old_ge(old, {"table": {"k": {str(y): 36 for y in range(2019, 2027)}}}, "k")
-    assert [r["id"] for r in old["requirements"]] == ["ge-x-old-total"]
+
+
+def test_new_ge_leaves_old_cohorts():
+    """2025 새 교양 줄은 2025학번부터만 남는다(split_new_ge): 입학 연도 판은 나누고, 옛 판에서는 빼고, 전공 진입 판은 줄에 입학 연도를 단다"""
+    new = {"id": "ge-x", "type": "ge", "text": "지성의 열쇠 9학점"}
+    prog = {"versions": [{"entry_years": list(y), "basis": b, "requirements": [dict(new), {"id": "m", "type": "major_required", "text": "전공필수"}]}
+                         for y, b in (((2021, 2026), "입학 연도"), ((2022, 2024), "입학 연도"), ((2025, 2026), "입학 연도"), ((2019, 2026), "전공 진입 연도"), ((2025, 2026), "전공 진입 연도"))]}
+    assert rl.split_new_ge(prog) == 1
+    assert [(v["entry_years"], [(r["id"], r.get("entry_years")) for r in v["requirements"]]) for v in prog["versions"]] == [
+        ([2025, 2026], [("ge-x", None), ("m", None)]), ([2021, 2024], [("m", None)]), ([2022, 2024], [("m", None)]), ([2025, 2026], [("ge-x", None), ("m", None)]),
+        ([2019, 2026], [("ge-x", [2025, 2026]), ("m", None)]), ([2025, 2026], [("ge-x", [2025, 2026]), ("m", None)])]
 
 
 def test_known_total():

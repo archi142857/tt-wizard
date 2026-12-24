@@ -494,7 +494,7 @@ export function evaluateProgram(program, version, courses, { role = "single", pa
 
 // ---------------------------------------------------------------- 분야·갈래 줄(11/16 졸업 요건 체크박스, 프론트엔드 요청)
 
-const GROUP_KEYS = new Set(["groups", "not_counted", "min_groups", "min_areas", "min_in_one_group", "group"]);
+const GROUP_KEYS = new Set(["groups", "not_counted", "min_groups", "min_areas", "min_in_one_group", "group", "floor", "floor_areas", "cond"]);
 // 줄 종류의 갈래: 같은 갈래끼리는 목록이 품고 품기면 함께 센다(전선 총학점과 분야별 전선). 갈래가 다르면 함께 센 과목을 '겹침'으로 본다
 const KIND = { major_required: "required", major_elective: "elective", distribution: "elective", major_choose: "elective", ge: "ge",
   double: "double", minor: "minor", thesis: "thesis", other: "other" };
@@ -774,6 +774,8 @@ function perCourse(list) {
  * area(교양 영역 분야)는 추천 과목에 넣지 않고(수백 과목) 줄 기준이 목록을 넘는지 보지 않는다. cond(조건부 분야: '입학 때 TEPS 900점 이하이면 영어 1과목')는
  * 기준·겹침에 넣지 않고, 다른 기준을 다 채웠는데 그 분야를 못 채웠으면 확인 필요(COND, because = cond 글).
  * also(덧붙은 조건 분야: '그중 중급 이상 1과목'·'권장과목(★) 1과목')는 다른 분야와 겹쳐도 되는 부분 조건이라 겹침·합에 넣지 않고, 못 채우면 남음
+ * 줄의 floor(학점)·floor_areas(영역 수)·cond(그 까닭 글): 학생이 아는 것이나 학과 글에 따라 기준이 낮아지는 줄(update236). 진단평가로 면제받은 자연과학대학 학생의
+ * '수학·과학·컴퓨팅 24학점'(최소 8), 교양 이수규정은 4개 영역인데 졸업기준은 3개인 경영대학. 낮은 기준은 채우고 본디 기준은 못 채웠으면 확인 필요
  * off(입학 때 TEPS 로 필요 없어진 영어 분야, withTeps)는 어디에도 세지 않고 시트에만 '필수 아님'으로 남긴다.
  * row.groups = [{name, need, value: {kind: met|left|check|count|off, text}, codes}](시트의 분야 소제목 값. count 는 기준 없는 분야의 들은 수).
  * 점수로 풀 수 있는 TEPS 조건 분야에는 teps: "ask"(점수 모름: 조건부 그대로) | "on"(점수로 필요: 덧붙은 조건) | "off"(점수로 필요 없음: need '필수 아님',
@@ -842,6 +844,9 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null, inel = nu
   if (row.state === "check") row.reason = totalUnknown && !groups.some((G) => G.list && G.okLoose && !G.okStrict) ? NO_LIST : SHARED_COURSE;
   const condMiss = conds.find((G) => !G.list || !G.okLoose); // 목록 없는 조건부 분야는 늘 학생이 확인
   if (row.state === "met" && condMiss) Object.assign(row, { state: "check", reason: COND, because: condMiss.g.cond });
+  // 기준이 낮아질 수 있는 줄(update236): 낮은 기준(학점 floor, 영역 수 floor_areas)까지 채웠으면 확인 필요
+  if (row.state === "remaining" && e.cond && !totalUnknown && !shortOf({ ...r, min_credits: e.floor ?? r.min_credits }, loose)
+    && fields((G) => G.okLoose) >= (e.floor_areas ?? fieldsNeed)) Object.assign(row, { state: "check", reason: COND, because: e.cond });
   const alsoMiss = alsos.filter((G) => G.list && !G.okLoose);
   if (alsoMiss.length && row.state !== "remaining") { // 덧붙은 조건을 못 채우면 나머지가 다 찼어도 남음
     const sh = shortOf(alsoMiss[0].g, alsoMiss[0].taken, perOf(alsoMiss[0])) || { unit: "과목", left: 1 };
@@ -970,7 +975,9 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null, inel = nu
       const sh = shortOf(also.g, also.taken, perOf(also)) || { unit: "과목", left: 1 };
       s.summary = `${s.summary || s.text || `${s.left}${s.unit} 남음`} · ${also.g.name || "덧붙은 조건"} ${sh.left}${sh.unit} 포함`;
     }
-    if (s && (!tot || s.courses >= totCourses)) {
+    // 둘 다 학점으로 모자라면 큰 쪽(예술과 체육 2학점에 '체육 1학점 이상 포함'이 '1학점 남음'으로 나오던 것, update236)
+    const more = Boolean(s && tot && s.unit === "학점" && tot.unit === "학점" && tot.left > s.left);
+    if (s && !more && (!tot || s.courses >= totCourses)) {
       row.short = { unit: s.unit, left: s.left, ...(s.text ? { text: s.text } : {}) };
       if (s.summary) row.summaryText = s.summary;
       row.progress = s.progress || totals(r.min_credits != null ? "학점" : "과목") || byFields();
@@ -1584,17 +1591,21 @@ function geSlotCredits(r, per) {
 
 /** 그 줄에 셀 수 있는 과목(update186): 번호(대체 번호도)와 번호 앞자리, 세지 않는 과목(not_counted). 조건부와 덧붙은 분야(cond, also)는 빼고. own: 대신 인정될 뿐인 다른 과목(or_codes)도 빼고 */
 function rowPool(d, same, own = false) {
-  const e = d.extra || {}, codes = [], prefixes = [], put = (c) => codes.push(c.code, ...(c.alt_codes || []).filter((a) => !own || !(c.or_codes || []).includes(a)));
+  const e = d.extra || {}, sets = [], prefixes = [], put = (c) => sets.push([c.code, ...(c.alt_codes || []).filter((a) => !own || !(c.or_codes || []).includes(a))]);
   const parts = [...(e.groups || []).filter((g) => !g.cond && !g.also && !g.off), ...(e.paths || [])];
-  for (const g of parts) { (g.courses || []).forEach(put); codes.push(...(g.codes || [])); prefixes.push(...(g.prefixes || [])); }
+  for (const g of parts) { (g.courses || []).forEach(put); (g.codes || []).forEach((code) => put({ code })); prefixes.push(...(g.prefixes || [])); }
   if (!parts.length) (d.courses || []).forEach(put);
-  return { codes: [...new Set(codes)], keys: new Set(codes.map(same)), prefixes: [...new Set(prefixes)],
+  const codes = sets.flat(); // sets: 과목마다의 번호들
+  return { sets: [...new Map(sets.map((x) => [same(x[0]), x])).values()], codes: [...new Set(codes)], keys: new Set(codes.map(same)), prefixes: [...new Set(prefixes)],
     off: new Set((e.not_counted || []).flatMap((c) => [c.code, ...(c.alt_codes || [])]).map(same)) };
 }
-const poolHas = (P, code, same) => !P.off.has(same(code)) && (P.keys.has(same(code)) || P.prefixes.some((p) => String(code).startsWith(p) || String(same(code)).startsWith(p)));
-/** 줄 A 가 줄 B 안의 작은 요건인가: A 의 번호 앞자리가 모두, 과목은 절반 넘게 B 에도 든다(첨단융합학부 2024학번의 '과학 1과목'은 2025년에 새로 생긴 과목만 '학문의 기초 20학점'에 안 든다) */
-const poolInside = (A, B, same) => A.codes.length + A.prefixes.length > 0 && A.prefixes.every((p) => B.prefixes.some((q) => p.startsWith(q)))
-  && (!A.codes.length || A.codes.filter((c) => poolHas(B, c, same)).length * 2 > A.codes.length);
+/** 그 과목의 번호들(옛 번호와 새 번호) 가운데 줄의 앞자리에 드는 것. 로드맵은 요즘 번호로 과목을 넣는데 옛 교양 영역의 앞자리는 옛 번호다(생물학 1: F35.104 와 034.027. update236) */
+const numberIn = (P, code, same) => (P.prefixes.length ? [code, same(code), ...(same.group ? same.group(code) : [])].find((c) => P.prefixes.some((p) => String(c).startsWith(p))) : undefined);
+const poolHas = (P, code, same) => !P.off.has(same(code)) && (P.keys.has(same(code)) || numberIn(P, code, same) !== undefined);
+/** 줄 A 가 줄 B 안의 작은 요건인가: A 의 번호 앞자리가 모두, 과목은 절반 넘게 B 에도 든다(첨단융합학부 2024학번의 '과학 1과목'은 2025년에 새로 생긴 과목만 '학문의 기초 20학점'에 안 든다).
+ *  번호가 아니라 과목으로 센다: 한 과목의 새 번호와 옛 번호 가운데 B 의 체계에 맞는 것은 하나라, 번호로 세면 절반을 못 넘는다(자연대 '수학·과학·컴퓨팅 24학점' 안의 수학과 과학, update236) */
+const poolInside = (A, B, same) => A.sets.length + A.prefixes.length > 0 && A.prefixes.every((p) => B.prefixes.some((q) => p.startsWith(q)))
+  && (!A.sets.length || A.sets.filter((cs) => cs.some((c) => poolHas(B, c, same))).length * 2 > A.sets.length);
 
 /**
  * 분야로 나뉜 교양 줄에서 고를 것 없이 다 들어야 하는 과목들(update190): 저마다 기준이 있는 분야 가운데 남은 과목이 그 기준만큼뿐인 것
@@ -2169,7 +2180,7 @@ function planOnce(picks, opts) {
       while (keys.has(key)) key += "+";
       mine.add(code);
       keys.add(key);
-      return { code, key, credits: x.credits, earned: x.credits, cls: "교양" };
+      return { code: numberIn(g.pool, code, same) ?? code, key, credits: x.credits, earned: x.credits, cls: "교양" };
     });
   };
   // 자리도 선이수와 번호 차례를 지킨다(update187. 대학 글쓰기 2 는 대학 글쓰기 1 이 필수 선이수인데 두 자리가 다 1학년 1학기에 놓였다): 줄의 자리마다 목록에서 먼저 들을
@@ -3402,6 +3413,8 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
     }
     const opts = { program: p.program, title, label, entryYear: p.entryYear, sameCourse };
     const raw = new Map([...(p.version.requirements || []), ...ownGe].map((x) => [x.id, x]));
+    // 교양 줄 시트의 규정 이름은 그 줄의 학번으로(update236): 한 판 안에서 학번마다 다른 줄(entry_years)과 더 새 판을 고른 주전공이 자기 판에서 보는 줄은 판의 학번과 다르다
+    const geLabel = (r) => ((raw.get(r.id) || {}).entry_years ? versionLabel(null, raw.get(r.id)) : own ? versionLabel(p.program, own) : label);
     const mine = [];
     for (const r of rows) {
       const toCommon = i === 0 && r.type === "ge";
@@ -3415,7 +3428,7 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
         Object.assign(r, { state: gpaRow.state, because: gpaRow.because || null, byChecks: byChecks || undefined });
         delete r.reason;
       }
-      if (toCommon) commonRows.push(rowView(r, { ...opts, title: "공통" }));
+      if (toCommon) commonRows.push(rowView(r, { ...opts, title: "공통", label: geLabel(r) }));
       else mine.push(rowView(r, opts));
     }
     const choices = versionChoices(p.program, p.version, { newer: p.newer, entryYear: p.entryYear, role, selectionTerm: p.selectionTerm })

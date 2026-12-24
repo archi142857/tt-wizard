@@ -6058,20 +6058,45 @@
     },
     {
      "id": "nuc-ge-world",
-     "type": "distribution",
+     "type": "ge",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "학문의 세계: 학과 안내에는 문화와 예술(창의성 교과목) 3, 역사와 철학 3, 언어와 문학 또는 정치와 경제 3, 인간과 사회(사회성 교과목) 3으로 모두 12학점. 공과대학 공통 규정으로는 학문의 세계 6학점(2개 영역)과 사회성, 창의성 교과목 6학점",
+     "text": "학문의 세계 6학점: 역사와 철학 3 + 언어와 문학 또는 정치와 경제 3",
      "min_count": null,
      "min_credits": 6,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s28",
-      "s32"
-     ]
+      "s43"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "언어와 문학, 정치와 경제",
+        "prefixes": [
+         "041.",
+         "L0545.",
+         "044.",
+         "L0548."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ]
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
     },
     {
      "id": "nuc-social-creative",
@@ -6405,6 +6430,12 @@
    "title": "서울대학교 2018 교과과정 해설",
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
    "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
+  },
+  "s43": {
+   "title": "학부대학, 2019학년도 단과대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2019.pdf",
+   "locator": "PDF p.17 □ 공과대학(원자핵공학과)",
    "accessed": "2026-12-24"
   }
  },

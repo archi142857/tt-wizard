@@ -2005,30 +2005,20 @@
       "single",
       "parallel"
      ],
-     "text": "전체 교양 교과목 3~5학점(외국어 학점에 따라 교양 합계 36학점에 맞춤)",
+     "text": "전체 교양 교과목 중 자유 선택 3학점(외국어를 6학점보다 적게 수강하면 그만큼 늘어남)",
      "min_count": null,
      "min_credits": 3,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s19",
-      "s18"
+      "s31"
      ],
-     "note": "간호대 표는 3~5, 2020 해설은 4~6(2018학번 표의 숫자가 남은 것으로 보임: 4+4~6+8+12+3+3~5 = 36). 교양 합 36은 같으니 앱은 36만 맞으면 충족으로 본다.",
-     "extra": {
-      "area": "전체 교양",
-      "conflict": [
-       {
-        "value": "3-5",
-        "source": "간호대학 2020 교과과정 표"
-       },
-       {
-        "value": "4-6",
-        "source": "본부 2020 교과과정 해설 p.17"
-       }
-      ]
+     "sum": {
+      "of": "ge",
+      "after": 33
      },
-     "name": "자유 선택 교양"
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
     },
     {
      "id": "nur-core",
@@ -2588,6 +2578,30 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s21",
+      "s22",
+      "s24",
+      "s25"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "ge_total"
+    },
+    {
      "id": "nur-ge-writing",
      "type": "ge",
      "applies_to": [
@@ -2848,30 +2862,20 @@
       "single",
       "parallel"
      ],
-     "text": "전체 교양 교과목 3~5학점(외국어 학점에 따라 교양 합계 36학점에 맞춤)",
+     "text": "전체 교양 교과목 중 자유 선택 3학점(외국어를 6학점보다 적게 수강하면 그만큼 늘어남)",
      "min_count": null,
      "min_credits": 3,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
-      "s19",
-      "s18"
+      "s32"
      ],
-     "note": "간호대 표는 3~5, 2020 해설은 4~6(2018학번 표의 숫자가 남은 것으로 보임: 4+4~6+8+12+3+3~5 = 36). 교양 합 36은 같으니 앱은 36만 맞으면 충족으로 본다.",
-     "extra": {
-      "area": "전체 교양",
-      "conflict": [
-       {
-        "value": "3-5",
-        "source": "간호대학 2020 교과과정 표"
-       },
-       {
-        "value": "4-6",
-        "source": "본부 2020 교과과정 해설 p.17"
-       }
-      ]
+     "sum": {
+      "of": "ge",
+      "after": 33
      },
-     "name": "자유 선택 교양"
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
     },
     {
      "id": "nur-core",
@@ -3355,7 +3359,7 @@
    "accessed": "2026-11-12"
   },
   "s9": {
-   "title": "학부대학 게시, 2024학년도 대학별 교양 이수규정(PDF)",
+   "title": "학부대학, 2024학년도 대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/12/liberaledu_2024_2.pdf",
    "locator": "PDF p.6 □ 간호대학",
    "accessed": "2026-11-12"
@@ -3373,13 +3377,13 @@
    "accessed": "2026-11-12"
   },
   "s12": {
-   "title": "학부대학 게시, 2024학년도 대학별 교양 이수규정(PDF)",
+   "title": "학부대학, 2024학년도 대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/12/liberaledu_2024_2.pdf",
    "locator": "PDF p.6 □ 간호대학(표 그림으로 칸 확인)",
    "accessed": "2026-11-12"
   },
   "s13": {
-   "title": "학부대학 게시, 2023학년도 대학별 교양 이수규정(PDF)",
+   "title": "학부대학, 2023학년도 대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/12/liberaledu_2023_2.pdf",
    "locator": "PDF p.6 □ 간호대학",
    "accessed": "2026-11-12"
@@ -3485,6 +3489,18 @@
    "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
+  },
+  "s31": {
+   "title": "학부대학, 2020학년도 단과대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2020.pdf",
+   "locator": "PDF p.4 □ 간호대학",
+   "accessed": "2026-12-24"
+  },
+  "s32": {
+   "title": "학부대학, 2019학년도 단과대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2019.pdf",
+   "locator": "PDF p.4 □ 간호대학",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

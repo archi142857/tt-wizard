@@ -38,6 +38,7 @@ import english_rules  # noqa: E402  (update162: 단과대학·학번별 영어 �
 import official_credits  # noqa: E402  (update234: 본부 교과과정 해설과 학과 이수규정 글로 전공 학점 확인)
 import requirement_readings  # noqa: E402  (update235: 학과의 졸업이수규정 글을 읽고 맞춘 줄)
 import requirement_joint  # noqa: E402  (update235: 연합전공과 연계전공의 이수규정을 읽고 맞춘 줄)
+import requirement_ge  # noqa: E402  (update236: 해마다의 대학별 교양 이수규정으로 맞춘 교양 줄)
 import requirement_names  # noqa: E402  (update235: 한 목록에서 이름이 겹치던 줄의 이름)
 import snugenie  # noqa: E402  (update135: 스누지니 전공 탐색 조사 자료로 확인)
 
@@ -1084,7 +1085,7 @@ def main(argv: list[str] | None = None) -> int:
         name_rows(prog)
         fill_code_lists(prog, hist)
         counted["인문대 공통 판 나눔"] = counted.get("인문대 공통 판 나눔", 0) + requirements_lists.expand_humanities(prog, hum1, tables, star)
-        counted["판 나눔"] = counted.get("판 나눔", 0) + requirements_lists.split_new_ge(prog, ge_table)  # update127: 셀 수 있는 꼴로(requirements_lists.py)
+        counted["판 나눔"] = counted.get("판 나눔", 0) + requirements_lists.split_new_ge(prog)  # update127: 셀 수 있는 꼴로(requirements_lists.py)
         for k, n in requirement_rules.refine(prog).items():  # update135
             counted[k] = counted.get(k, 0) + n
         for k, n in requirement_findings.apply(prog).items():  # update230: 학과 홈페이지에서 다시 찾은 것
@@ -1096,6 +1097,8 @@ def main(argv: list[str] | None = None) -> int:
                 counted[f"읽은 {k}"] = counted.get(f"읽은 {k}", 0) + n
         for k, n in official_credits.apply(prog, sg).items():  # update234
             counted[f"공식 {k}"] = counted.get(f"공식 {k}", 0) + n
+        for k, n in requirement_ge.apply(prog).items():  # update236: 해마다의 대학별 교양 이수규정
+            counted[f"교양 책자 {k}"] = counted.get(f"교양 책자 {k}", 0) + n
         counted["줄마다 적은 꼴"] = counted.get("줄마다 적은 꼴", 0) + requirements_shapes.reshape(prog)  # update190
         for k, n in requirements_lists.apply(prog, tables, star).items():
             counted[k] = counted.get(k, 0) + n
@@ -1116,7 +1119,7 @@ def main(argv: list[str] | None = None) -> int:
         counted["역할마다 한 줄"] = counted.get("역할마다 한 줄", 0) + requirements_counts.one_role_each(prog)  # update233
         counted["줄로 확인한 학점"] = counted.get("줄로 확인한 학점", 0) + requirements_counts.prove_credits(prog)  # update235
         counted["복수·부전공 전체 학점 줄"] = counted.get("복수·부전공 전체 학점 줄", 0) + requirements_counts.add_role_totals(prog)  # update190: 글이 이미 화면 글이다
-        counted["교양 학점 줄"] = counted.get("교양 학점 줄", 0) + requirements_counts.add_ge_totals(prog, ge_table, requirements_lists.by_entry)  # update190
+        counted["교양 학점 줄"] = counted.get("교양 학점 줄", 0) + requirements_counts.add_ge_totals(prog, ge_table, requirements_lists.by_major)  # update190
         counted["역할 맞춤"] = counted.get("역할 맞춤", 0) + requirements_counts.fit_roles(prog)  # update190
         counted["되풀이된 필수 줄 뺌"] = counted.get("되풀이된 필수 줄 뺌", 0) + requirements_counts.drop_covered(prog)  # update235
         counted["함께 세는 줄"] = counted.get("함께 세는 줄", 0) + requirements_counts.add_shares(prog)  # update190

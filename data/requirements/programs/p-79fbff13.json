@@ -4019,13 +4019,13 @@
    "accessed": "2026-11-12"
   },
   "s17": {
-   "title": "학부대학(옛 기초교육원), 2023학년도 대학별 교양 이수규정(2025-12 게시 '_2' 판)",
+   "title": "학부대학, 2023학년도 대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/12/liberaledu_2023_2.pdf",
    "locator": "PDF p.33 □ 수의과대학(수의예과) 표",
    "accessed": "2026-11-12"
   },
   "s18": {
-   "title": "학부대학(옛 기초교육원), 2024학년도 대학별 교양 이수규정(2025-12 게시 '_2' 판)",
+   "title": "학부대학, 2024학년도 대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/12/liberaledu_2024_2.pdf",
    "locator": "PDF p.33 □ 수의과대학(수의예과) 표",
    "accessed": "2026-11-12"
@@ -4073,13 +4073,13 @@
    "repo": "data/history/<학기>.json"
   },
   "s26": {
-   "title": "학부대학(옛 기초교육원), 2021학년도 대학별 교양 이수규정",
+   "title": "학부대학, 2021학년도 대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2021.pdf",
    "locator": "PDF p.28(인쇄 133) □ 수의과대학(수의예과) 표",
    "accessed": "2026-11-12"
   },
   "s27": {
-   "title": "학부대학(옛 기초교육원), 2022학년도 대학별 교양 이수규정",
+   "title": "학부대학, 2022학년도 대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2022.pdf",
    "locator": "PDF p.29(인쇄 132) □ 수의과대학(수의예과) 표",
    "accessed": "2026-11-12"
@@ -4115,7 +4115,7 @@
    "repo": "data/history/<학기>.json"
   },
   "s33": {
-   "title": "학부대학(옛 기초교육원), 2020학년도 단과대학별 교양 이수규정",
+   "title": "학부대학, 2020학년도 단과대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2020.pdf",
    "locator": "PDF p.28 □ 수의과대학(수의예과) 표",
    "accessed": "2026-11-12"
@@ -4163,7 +4163,7 @@
    "repo": "data/history/<학기>.json"
   },
   "s41": {
-   "title": "학부대학(옛 기초교육원), 2019학년도 단과대학별 교양 이수규정",
+   "title": "학부대학, 2019학년도 단과대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2025/04/liberaledu_2019.pdf",
    "locator": "PDF p.28 □ 수의과대학(수의예과) 표",
    "accessed": "2026-11-12"

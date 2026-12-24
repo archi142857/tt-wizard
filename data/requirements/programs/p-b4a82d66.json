@@ -1669,16 +1669,13 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 2개 교과목: 2021~2024학번 6학점, 2019~2020학번 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
      "min_count": 2,
      "min_credits": 6,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s27"
      ],
      "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
      "extra": {
@@ -1734,16 +1731,13 @@
       "single",
       "parallel"
      ],
-     "text": "전체 교양 교과목 중 자유 선택: 2021~2024학번 14학점, 2019~2020학번 14~16학점(외국어 학점에 따라)",
+     "text": "전체 교양 교과목 중 자유 선택 14학점",
      "min_count": null,
      "min_credits": 14,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s27"
      ],
      "sum": {
       "of": "ge",
@@ -2493,16 +2487,13 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 2개 교과목: 2021~2024학번 6학점, 2019~2020학번 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
      "min_count": 2,
      "min_credits": 6,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s27"
      ],
      "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
      "extra": {
@@ -2558,16 +2549,13 @@
       "single",
       "parallel"
      ],
-     "text": "전체 교양 교과목 중 자유 선택: 2021~2024학번 14학점, 2019~2020학번 14~16학점(외국어 학점에 따라)",
+     "text": "전체 교양 교과목 중 자유 선택 14학점",
      "min_count": null,
      "min_credits": 14,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s27"
      ],
      "sum": {
       "of": "ge",
@@ -3249,16 +3237,13 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 2개 교과목: 2021~2024학번 6학점, 2019~2020학번 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
      "min_count": 2,
      "min_credits": 6,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s27"
      ],
      "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
      "extra": {
@@ -3314,16 +3299,13 @@
       "single",
       "parallel"
      ],
-     "text": "전체 교양 교과목 중 자유 선택: 2021~2024학번 14학점, 2019~2020학번 14~16학점(외국어 학점에 따라)",
+     "text": "전체 교양 교과목 중 자유 선택 14학점",
      "min_count": null,
      "min_credits": 14,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s27"
      ],
      "sum": {
       "of": "ge",
@@ -3984,16 +3966,13 @@
       "single",
       "parallel"
      ],
-     "text": "외국어 2개 교과목: 2021~2024학번 6학점, 2019~2020학번 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "text": "외국어 2개 교과목 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
      "min_count": 2,
      "min_credits": 4,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s28"
      ],
      "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
      "extra": {
@@ -4049,16 +4028,13 @@
       "single",
       "parallel"
      ],
-     "text": "전체 교양 교과목 중 자유 선택: 2021~2024학번 14학점, 2019~2020학번 14~16학점(외국어 학점에 따라)",
+     "text": "전체 교양 교과목 중 자유 선택 14학점(외국어를 6학점보다 적게 수강하면 그만큼 늘어남)",
      "min_count": null,
      "min_credits": 14,
      "courses": [],
      "status": "확인",
      "src": [
-      "s12",
-      "s13",
-      "s14",
-      "s15"
+      "s28"
      ],
      "sum": {
       "of": "ge",
@@ -4363,6 +4339,18 @@
    "locator": "2021학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
+  },
+  "s27": {
+   "title": "학부대학, 2021~2024학년도 대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 미술대학(PDF 쪽: 2021학년도 20, 2022학년도 21, 2023~2024학년도 23)",
+   "accessed": "2026-12-24"
+  },
+  "s28": {
+   "title": "학부대학, 2019~2020학년도 단과대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 미술대학(PDF 쪽: 2019~2020학년도 20)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

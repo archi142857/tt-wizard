@@ -357,9 +357,10 @@ def test_ge_slots_add_up(out):
     free, stated, took, none = u["total"]
     assert free["열쇠"] == [9, 3] and free["자유 선택"] == [27, 9]  # 33 + 3 = 36학점
     assert stated["교양"] == [6, 2] and took["열쇠"] == [6, 2] and took["교양"] == [3, 1] and "교양" not in none  # 판의 교양 학점 15 - 얻은 교양 6 - 열쇠 6 = 3
-    # 레포 자료 모두. 건축학과 두 과정은 요건 줄을 다 채우면 교양 40학점을 넘는 것이 맞다: 공학수학 1 을 교양이 아닌 과목으로 대신할 수 있어 '수학 6~9학점'이다(update190)
+    # 레포 자료 모두(자연과학대학은 '수학·과학·컴퓨팅 24학점' 안에 수학 줄과 과학 줄이 든다. 번호가 새것과 옛것으로 달라도 같은 과목으로 본다, update236).
+    # 건축학과 두 과정은 요건 줄을 다 채우면 교양 40학점을 넘는 것이 맞다: 공학수학 1 을 교양이 아닌 과목으로 대신할 수 있어 '수학 6~9학점'이다(update190)
     off = [x for x in u["ge"]["off"] if not (x[0] in ("건축학전공(5년제)", "건축공학전공") and 0 < x[3] - x[2] <= 3)]
-    assert u["ge"]["n"] > 400 and off == [] and len(u["ge"]["off"]) == 4
+    assert u["ge"]["n"] > 440 and off == [] and len(u["ge"]["off"]) == 6
 
 
 def test_required_courses_not_offered_yet(out):

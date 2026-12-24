@@ -368,7 +368,7 @@
       "single",
       "parallel"
      ],
-     "text": "교양 36학점 이상(2025학번, 농업생명과학대학 자연계, 스마트시스템과학과 제외): 글쓰기와 말하기 4(대학 글쓰기 1 + 대학 글쓰기 2 인문학, 사회과학, 과학기술 중 1과목), 외국어 2과목 6, 수학·과학·컴퓨팅 14(수학 6 = 생명과학을 위한 수학 1·2 / 수학 1·2와 연습 / 고급수학 1·2와 연습 중 한 짝, 과학 8 = 물리학, 화학(또는 고급화학), 생물학, 대기과학, 지구시스템과학 중 2과목, 실험 같은 학기), 지성의 열쇠 9(4영역 중 3영역), 베리타스 3",
+     "text": "교양 36학점 이상",
      "min_count": null,
      "min_credits": 36,
      "courses": [],
@@ -377,12 +377,11 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
      "sum": {
       "of": "ge"
      },
      "name": "교양 학점",
-     "auto": "rule_composite"
+     "auto": "rule_total"
     },
     {
      "id": "ge-cals-natural-writing",
@@ -400,7 +399,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
      "extra": {
       "groups": [
        {
@@ -450,7 +448,7 @@
       ]
      },
      "name": "글쓰기와 말하기",
-     "auto": "rule_composite"
+     "auto": "rule_writing"
     },
     {
      "id": "ge-cals-natural-foreign",
@@ -468,8 +466,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
-     "name": "외국어",
      "extra": {
       "groups": [
        {
@@ -511,7 +507,8 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "name": "외국어",
+     "auto": "rule_foreign"
     },
     {
      "id": "ge-cals-natural-math",
@@ -520,7 +517,7 @@
       "single",
       "parallel"
      ],
-     "text": "수학 6학점: 생명과학을 위한 수학 1·2 / 수학 1·2와 수학연습 1·2 / 고급수학 1·2와 고급수학연습 1·2 중 한 짝",
+     "text": "수학 6학점: 생명과학을 위한 수학 1·2 / 수학 1·2와 수학연습 1·2 / 고급수학 1·2와 고급수학연습 1·2 중 한 가지",
      "min_count": 1,
      "min_credits": null,
      "courses": [],
@@ -529,7 +526,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
      "name": "수학",
      "extra": {
       "paths": [
@@ -646,7 +642,7 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "auto": "rule_pairs"
     },
     {
      "id": "ge-cals-natural-science",
@@ -655,7 +651,7 @@
       "single",
       "parallel"
      ],
-     "text": "과학 8학점: 물리학, 화학(또는 고급화학), 생물학, 대기과학, 지구시스템과학 중 2과목(이론과 실험을 같은 학기에)",
+     "text": "과학 8학점: 물리학, 화학(또는 고급화학), 생물학, 대기과학, 지구시스템과학 중 2과목 + 해당 실험 동시 수강",
      "min_count": 2,
      "min_credits": null,
      "courses": [],
@@ -664,7 +660,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
      "name": "과학",
      "extra": {
       "paths": [
@@ -820,7 +815,7 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "auto": "rule_pairs"
     },
     {
      "id": "ge-cals-natural-keys",
@@ -838,8 +833,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
-     "name": "지성의 열쇠",
      "extra": {
       "groups": [
        {
@@ -873,7 +866,8 @@
       ],
       "min_areas": 3
      },
-     "auto": "rule_composite"
+     "name": "지성의 열쇠",
+     "auto": "rule_keys"
     },
     {
      "id": "ge-cals-natural-veritas",
@@ -891,8 +885,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
-     "name": "베리타스",
      "extra": {
       "groups": [
        {
@@ -906,7 +898,8 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "name": "베리타스",
+     "auto": "rule_veritas"
     },
     {
      "id": "cals-foreign-lang-lectures",
@@ -1283,7 +1276,7 @@
       "single",
       "parallel"
      ],
-     "text": "교양 36학점 이상(2025학번, 농업생명과학대학 자연계, 스마트시스템과학과 제외): 글쓰기와 말하기 4(대학 글쓰기 1 + 대학 글쓰기 2 인문학, 사회과학, 과학기술 중 1과목), 외국어 2과목 6, 수학·과학·컴퓨팅 14(수학 6 = 생명과학을 위한 수학 1·2 / 수학 1·2와 연습 / 고급수학 1·2와 연습 중 한 짝, 과학 8 = 물리학, 화학(또는 고급화학), 생물학, 대기과학, 지구시스템과학 중 2과목, 실험 같은 학기), 지성의 열쇠 9(4영역 중 3영역), 베리타스 3",
+     "text": "교양 36학점 이상",
      "min_count": null,
      "min_credits": 36,
      "courses": [],
@@ -1292,12 +1285,11 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
      "sum": {
       "of": "ge"
      },
      "name": "교양 학점",
-     "auto": "rule_composite"
+     "auto": "rule_total"
     },
     {
      "id": "ge-cals-natural-writing",
@@ -1315,7 +1307,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
      "extra": {
       "groups": [
        {
@@ -1365,7 +1356,7 @@
       ]
      },
      "name": "글쓰기와 말하기",
-     "auto": "rule_composite"
+     "auto": "rule_writing"
     },
     {
      "id": "ge-cals-natural-foreign",
@@ -1383,8 +1374,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
-     "name": "외국어",
      "extra": {
       "groups": [
        {
@@ -1426,7 +1415,8 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "name": "외국어",
+     "auto": "rule_foreign"
     },
     {
      "id": "ge-cals-natural-math",
@@ -1435,7 +1425,7 @@
       "single",
       "parallel"
      ],
-     "text": "수학 6학점: 생명과학을 위한 수학 1·2 / 수학 1·2와 수학연습 1·2 / 고급수학 1·2와 고급수학연습 1·2 중 한 짝",
+     "text": "수학 6학점: 생명과학을 위한 수학 1·2 / 수학 1·2와 수학연습 1·2 / 고급수학 1·2와 고급수학연습 1·2 중 한 가지",
      "min_count": 1,
      "min_credits": null,
      "courses": [],
@@ -1444,7 +1434,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
      "name": "수학",
      "extra": {
       "paths": [
@@ -1561,7 +1550,7 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "auto": "rule_pairs"
     },
     {
      "id": "ge-cals-natural-science",
@@ -1570,7 +1559,7 @@
       "single",
       "parallel"
      ],
-     "text": "과학 8학점: 물리학, 화학(또는 고급화학), 생물학, 대기과학, 지구시스템과학 중 2과목(이론과 실험을 같은 학기에)",
+     "text": "과학 8학점: 물리학, 화학(또는 고급화학), 생물학, 대기과학, 지구시스템과학 중 2과목 + 해당 실험 동시 수강",
      "min_count": 2,
      "min_credits": null,
      "courses": [],
@@ -1579,7 +1568,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
      "name": "과학",
      "extra": {
       "paths": [
@@ -1735,7 +1723,7 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "auto": "rule_pairs"
     },
     {
      "id": "ge-cals-natural-keys",
@@ -1753,8 +1741,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
-     "name": "지성의 열쇠",
      "extra": {
       "groups": [
        {
@@ -1788,7 +1774,8 @@
       ],
       "min_areas": 3
      },
-     "auto": "rule_composite"
+     "name": "지성의 열쇠",
+     "auto": "rule_keys"
     },
     {
      "id": "ge-cals-natural-veritas",
@@ -1806,8 +1793,6 @@
       "s5",
       "s6"
      ],
-     "note": "입학 시 TEPS 900(New TEPS 525) 이하는 영어 1과목 필수. 전체 교양 칸은 학점이 적혀 있지 않다(4+6+14+9+3=36).",
-     "name": "베리타스",
      "extra": {
       "groups": [
        {
@@ -1821,7 +1806,8 @@
        }
       ]
      },
-     "auto": "rule_composite"
+     "name": "베리타스",
+     "auto": "rule_veritas"
     },
     {
      "id": "cals-foreign-lang-lectures",
@@ -1934,6 +1920,519 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-cals-natural-old-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "rule_total"
+    },
+    {
+     "id": "ge-cals-natural-old-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "사고와 표현 4학점: 대학 글쓰기 1 + 대학 글쓰기 2(인문학, 사회과학, 과학기술글쓰기 중 1과목)",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "name": "사고와 표현",
+     "auto": "rule_writing"
+    },
+    {
+     "id": "ge-cals-natural-old-foreign",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s21"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ge-cals-natural-old-math",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "수량적 분석과 추론 6학점: 생명과학을 위한 수학 1·2 / 수학 1·2와 수학연습 1·2 / 고급수학 1·2와 고급수학연습 1·2 중 한 가지",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "name": "수량적 분석과 추론",
+     "extra": {
+      "paths": [
+       {
+        "name": "생명과학을 위한 수학 1 + 생명과학을 위한 수학 2",
+        "codes": [
+         "033.007",
+         "033.008"
+        ],
+        "courses": [
+         {
+          "code": "033.007",
+          "name": "생명과학을 위한 수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F31.111"
+          ]
+         },
+         {
+          "code": "033.008",
+          "name": "생명과학을 위한 수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F31.112"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "수학 1 + 수학연습 1 + 수학 2 + 수학연습 2",
+        "codes": [
+         "L0442.000100",
+         "L0442.000200",
+         "L0442.000300",
+         "L0442.000400"
+        ],
+        "courses": [
+         {
+          "code": "L0442.000100",
+          "name": "수학 1",
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
+         },
+         {
+          "code": "L0442.000200",
+          "name": "수학연습 1",
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
+         },
+         {
+          "code": "L0442.000300",
+          "name": "수학 2",
+          "credits": 2,
+          "alt_codes": [
+           "F31.105"
+          ]
+         },
+         {
+          "code": "L0442.000400",
+          "name": "수학연습 2",
+          "credits": 1,
+          "alt_codes": [
+           "F31.105L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "고급수학 1 + 고급수학연습 1 + 고급수학 2 + 고급수학연습 2",
+        "codes": [
+         "L0442.000500",
+         "L0442.000600",
+         "L0442.000700",
+         "L0442.000800"
+        ],
+        "courses": [
+         {
+          "code": "L0442.000500",
+          "name": "고급수학 1",
+          "credits": 2,
+          "alt_codes": [
+           "F31.106"
+          ]
+         },
+         {
+          "code": "L0442.000600",
+          "name": "고급수학연습 1",
+          "credits": 1,
+          "alt_codes": [
+           "F31.106L"
+          ]
+         },
+         {
+          "code": "L0442.000700",
+          "name": "고급수학 2",
+          "credits": 2,
+          "alt_codes": [
+           "F31.107"
+          ]
+         },
+         {
+          "code": "L0442.000800",
+          "name": "고급수학연습 2",
+          "credits": 1,
+          "alt_codes": [
+           "F31.107L"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "auto": "rule_pairs"
+    },
+    {
+     "id": "ge-cals-natural-old-science",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 8학점: 물리학, 화학(또는 고급화학), 생물학, 대기과학, 지구시스템과학 중 2과목 + 해당 실험 동시 수강",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "name": "과학적 사고와 실험",
+     "extra": {
+      "paths": [
+       {
+        "name": "물리학 + 물리학실험",
+        "codes": [
+         "034.007",
+         "034.011"
+        ],
+        "courses": [
+         {
+          "code": "034.007",
+          "name": "물리학",
+          "credits": 3,
+          "alt_codes": [
+           "F33.105"
+          ]
+         },
+         {
+          "code": "034.011",
+          "name": "물리학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F33.105L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "034.020",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "L0443.000100",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "생물학 + 생물학실험",
+        "codes": [
+         "034.029",
+         "034.033"
+        ],
+        "courses": [
+         {
+          "code": "034.029",
+          "name": "생물학",
+          "credits": 3,
+          "alt_codes": [
+           "F35.103"
+          ]
+         },
+         {
+          "code": "034.033",
+          "name": "생물학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F35.103L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "대기과학 + 대기과학실험",
+        "codes": [
+         "034.038",
+         "034.039"
+        ],
+        "courses": [
+         {
+          "code": "034.038",
+          "name": "대기과학",
+          "credits": 3,
+          "alt_codes": [
+           "F36.101"
+          ]
+         },
+         {
+          "code": "034.039",
+          "name": "대기과학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F36.101L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "지구시스템과학 + 지구시스템과학실험",
+        "codes": [
+         "034.040",
+         "034.041"
+        ],
+        "courses": [
+         {
+          "code": "034.040",
+          "name": "지구시스템과학",
+          "credits": 3,
+          "alt_codes": [
+           "F36.103"
+          ]
+         },
+         {
+          "code": "034.041",
+          "name": "지구시스템과학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F36.103L"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "auto": "rule_pairs"
+    },
+    {
+     "id": "ge-cals-natural-old-world",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 12학점: 언어와 문학 또는 문화와 예술 3 + 역사와 철학 3 + 정치와 경제 3 + 인간과 사회 3",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학, 문화와 예술",
+        "prefixes": [
+         "041.",
+         "L0545.",
+         "042.",
+         "L0546."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ]
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
+    },
+    {
      "id": "ems-core",
      "type": "major_required",
      "applies_to": [
@@ -2193,28 +2692,6 @@
      "src": [
       "s18"
      ]
-    },
-    {
-     "id": "ge-cals-natural-old-total",
-     "type": "ge",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교양 36학점 이상(2022~2024학번, 학부대학 교양 이수규정의 단과대학과 학과별 교양 학점)",
-     "min_count": null,
-     "min_credits": 36,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s5",
-      "s6"
-     ],
-     "sum": {
-      "of": "ge"
-     },
-     "name": "교양 학점",
-     "auto": "old_total"
     },
     {
      "id": "cals-foreign-lang-lectures",
@@ -2314,6 +2791,588 @@
      "auto": "major_total"
     },
     {
+     "id": "ge-cals-natural-old-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "rule_total"
+    },
+    {
+     "id": "ge-cals-natural-old-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "사고와 표현 4학점: 대학 글쓰기 1 + 대학 글쓰기 2(인문학, 사회과학, 과학기술글쓰기 중 1과목)",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "name": "사고와 표현",
+     "auto": "rule_writing"
+    },
+    {
+     "id": "ge-cals-natural-old-foreign",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 2개 교과목 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "min_count": 2,
+     "min_credits": 4,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s22"
+     ],
+     "entry_years": [
+      2019,
+      2020
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ge-cals-natural-old-foreign-2021",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 2개 교과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s21"
+     ],
+     "entry_years": [
+      2021,
+      2021
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ge-cals-natural-old-math",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "수량적 분석과 추론 6학점: 생명과학을 위한 수학 1·2 / 수학 1·2와 수학연습 1·2 / 고급수학 1·2와 고급수학연습 1·2 중 한 가지",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "name": "수량적 분석과 추론",
+     "extra": {
+      "paths": [
+       {
+        "name": "생명과학을 위한 수학 1 + 생명과학을 위한 수학 2",
+        "codes": [
+         "033.007",
+         "033.008"
+        ],
+        "courses": [
+         {
+          "code": "033.007",
+          "name": "생명과학을 위한 수학 1",
+          "credits": 3,
+          "alt_codes": [
+           "F31.111"
+          ]
+         },
+         {
+          "code": "033.008",
+          "name": "생명과학을 위한 수학 2",
+          "credits": 3,
+          "alt_codes": [
+           "F31.112"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "수학 1 + 수학연습 1 + 수학 2 + 수학연습 2",
+        "codes": [
+         "L0442.000100",
+         "L0442.000200",
+         "L0442.000300",
+         "L0442.000400"
+        ],
+        "courses": [
+         {
+          "code": "L0442.000100",
+          "name": "수학 1",
+          "credits": 2,
+          "alt_codes": [
+           "F31.104"
+          ]
+         },
+         {
+          "code": "L0442.000200",
+          "name": "수학연습 1",
+          "credits": 1,
+          "alt_codes": [
+           "F31.104L"
+          ]
+         },
+         {
+          "code": "L0442.000300",
+          "name": "수학 2",
+          "credits": 2,
+          "alt_codes": [
+           "F31.105"
+          ]
+         },
+         {
+          "code": "L0442.000400",
+          "name": "수학연습 2",
+          "credits": 1,
+          "alt_codes": [
+           "F31.105L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "고급수학 1 + 고급수학연습 1 + 고급수학 2 + 고급수학연습 2",
+        "codes": [
+         "L0442.000500",
+         "L0442.000600",
+         "L0442.000700",
+         "L0442.000800"
+        ],
+        "courses": [
+         {
+          "code": "L0442.000500",
+          "name": "고급수학 1",
+          "credits": 2,
+          "alt_codes": [
+           "F31.106"
+          ]
+         },
+         {
+          "code": "L0442.000600",
+          "name": "고급수학연습 1",
+          "credits": 1,
+          "alt_codes": [
+           "F31.106L"
+          ]
+         },
+         {
+          "code": "L0442.000700",
+          "name": "고급수학 2",
+          "credits": 2,
+          "alt_codes": [
+           "F31.107"
+          ]
+         },
+         {
+          "code": "L0442.000800",
+          "name": "고급수학연습 2",
+          "credits": 1,
+          "alt_codes": [
+           "F31.107L"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "auto": "rule_pairs"
+    },
+    {
+     "id": "ge-cals-natural-old-science",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학적 사고와 실험 8학점: 물리학, 화학(또는 고급화학), 생물학, 대기과학, 지구시스템과학 중 2과목 + 해당 실험 동시 수강",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "name": "과학적 사고와 실험",
+     "extra": {
+      "paths": [
+       {
+        "name": "물리학 + 물리학실험",
+        "codes": [
+         "034.007",
+         "034.011"
+        ],
+        "courses": [
+         {
+          "code": "034.007",
+          "name": "물리학",
+          "credits": 3,
+          "alt_codes": [
+           "F33.105"
+          ]
+         },
+         {
+          "code": "034.011",
+          "name": "물리학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F33.105L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "034.020",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "034.020",
+          "name": "화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.103"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "L0443.000100",
+         "034.024"
+        ],
+        "courses": [
+         {
+          "code": "L0443.000100",
+          "name": "고급화학",
+          "credits": 3,
+          "alt_codes": [
+           "F34.106"
+          ]
+         },
+         {
+          "code": "034.024",
+          "name": "화학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F34.103L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "생물학 + 생물학실험",
+        "codes": [
+         "034.029",
+         "034.033"
+        ],
+        "courses": [
+         {
+          "code": "034.029",
+          "name": "생물학",
+          "credits": 3,
+          "alt_codes": [
+           "F35.103"
+          ]
+         },
+         {
+          "code": "034.033",
+          "name": "생물학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F35.103L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "대기과학 + 대기과학실험",
+        "codes": [
+         "034.038",
+         "034.039"
+        ],
+        "courses": [
+         {
+          "code": "034.038",
+          "name": "대기과학",
+          "credits": 3,
+          "alt_codes": [
+           "F36.101"
+          ]
+         },
+         {
+          "code": "034.039",
+          "name": "대기과학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F36.101L"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "지구시스템과학 + 지구시스템과학실험",
+        "codes": [
+         "034.040",
+         "034.041"
+        ],
+        "courses": [
+         {
+          "code": "034.040",
+          "name": "지구시스템과학",
+          "credits": 3,
+          "alt_codes": [
+           "F36.103"
+          ]
+         },
+         {
+          "code": "034.041",
+          "name": "지구시스템과학실험",
+          "credits": 1,
+          "alt_codes": [
+           "F36.103L"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "auto": "rule_pairs"
+    },
+    {
+     "id": "ge-cals-natural-old-world",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 12학점: 언어와 문학 또는 문화와 예술 3 + 역사와 철학 3 + 정치와 경제 3 + 인간과 사회 3",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학, 문화와 예술",
+        "prefixes": [
+         "041.",
+         "L0545.",
+         "042.",
+         "L0546."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ]
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
+    },
+    {
      "id": "ems-core",
      "type": "major_required",
      "applies_to": [
@@ -2573,28 +3632,6 @@
      "src": [
       "s18"
      ]
-    },
-    {
-     "id": "ge-cals-natural-old-total",
-     "type": "ge",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교양 36학점 이상(2019~2021학번, 학부대학 교양 이수규정의 단과대학과 학과별 교양 학점)",
-     "min_count": null,
-     "min_credits": 36,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s5",
-      "s6"
-     ],
-     "sum": {
-      "of": "ge"
-     },
-     "name": "교양 학점",
-     "auto": "old_total"
     },
     {
      "id": "cals-foreign-lang-lectures",
@@ -2750,6 +3787,24 @@
    "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
+  },
+  "s20": {
+   "title": "학부대학, 2019~2024학년도 대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 농업생명과학대학 자연계(PDF 쪽: 2019~2021학년도 19, 2022학년도 20, 2023~2024학년도 22)",
+   "accessed": "2026-12-24"
+  },
+  "s21": {
+   "title": "학부대학, 2021~2024학년도 대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 농업생명과학대학 자연계(PDF 쪽: 2021학년도 19, 2022학년도 20, 2023~2024학년도 22)",
+   "accessed": "2026-12-24"
+  },
+  "s22": {
+   "title": "학부대학, 2019~2020학년도 단과대학별 교양 이수규정",
+   "url": "https://snuc.snu.ac.kr/이수규정/",
+   "locator": "□ 농업생명과학대학 자연계(PDF 쪽: 2019~2020학년도 19)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

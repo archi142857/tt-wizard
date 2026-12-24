@@ -65,7 +65,7 @@ def test_steps_are_already_applied():
     for pid, prog in PROGS.items():
         again = copy.deepcopy(prog)
         done = {"shape": rs.reshape(again), "alts": rc.fix_alts(again), "accepted": rc.add_accepted(again), "same": rc.merge_same(again, MAP, PAIRS), "codes": rc.fill_codes(again),
-                "one": rc.one_list(again, MAP, PAIRS, rl.countable), "whole": rc.split_whole(again), "each": rc.one_role_each(again), "roles": rc.add_role_totals(again), "ge": rc.add_ge_totals(again, table, rl.by_entry),
+                "one": rc.one_list(again, MAP, PAIRS, rl.countable), "whole": rc.split_whole(again), "each": rc.one_role_each(again), "roles": rc.add_role_totals(again), "ge": rc.add_ge_totals(again, table, rl.by_major),
                 "fit": rc.fit_roles(again), "shares": rc.add_shares(again), "outside": rc.leave_out(again, DEPTS, ALWAYS_GE)}
         assert not any(done.values()) and again == prog, (pid, done)
 

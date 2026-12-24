@@ -71,6 +71,7 @@ OLD_AREAS = {
     "창의와 융합": ["054.", "L0655."],
     "한국의 이해": ["055.", "L0656."],
 }
+BASICS = ["수량적 분석과 추론", "과학적 사고와 실험", "컴퓨터와 정보 활용"]
 WORLD = ["언어와 문학", "문화와 예술", "역사와 철학", "정치와 경제", "인간과 사회", "자연과 기술", "생명과 환경"]
 # 옛 영어 과목(대학영어 1·2, 고급영어. 기초영어 L0441.000400 은 뺌): 옛 외국어 번호 L0441 안에서 앞자리로 못 가르니 목록으로
 OLD_ENGLISH = ["L0441.000600", "L0441.000700", "L0441.000800", "L0441.000900", "L0441.001000", "L0441.001100",
@@ -210,6 +211,9 @@ def english_group(cur: str, tables: Tables, cond: str) -> dict:
 
 # ---------------------------------------------------------------- 교양 줄 규칙
 
+EXEMPTED = "진단평가로 면제받은 학점이 있으면 그만큼 기준이 줄어요(최소 {}학점)."
+
+
 def rule_total(r, ctx):
     """'교양 N학점 이상'·'공통교육과정 N학점 이상'·'교양 합계 N학점' → 교과구분 교양 학점 합"""
     t = r["text"]
@@ -217,12 +221,12 @@ def rule_total(r, ctx):
     if not m or ":" in t.split("(")[0]:
         return None
     if re.match(r"^교양 \d+학점 이상\(2025학번, 농생대", t) or "): 글쓰기" in t or "):" in t:
-        return None  # 영역이 함께 적힌 묶음 줄은 rule_composite
+        return None
     n = int(m.group(1))
     out = {"min_count": None, "min_credits": n, "sum": {"of": "ge"}, "name": "교양 학점"}
     floor = (r.get("extra_research") or {}).get("min_credits_if_exempted")
     if floor:
-        out["sum"].update({"floor": floor, "cond": f"진단평가로 면제받은 학점만큼 기준이 줄어요(최소 {floor}학점)."})
+        out["sum"].update({"floor": floor, "cond": EXEMPTED.format(floor)})
     return [out]
 
 
@@ -345,6 +349,13 @@ def rule_msc(r, ctx):
              "text": "과학 두 분야에서 각 1과목 이상(물리·화학·생물·지구과학)",
              "extra": {"groups": [area_group(x, "new") for x in ("물리", "화학", "생물", "지구과학")], "min_areas": 2}}
         return [a, b]
+    m = re.match(r"^학문의 토대 '수학·과학·컴퓨팅' 영역 (\d+)학점(?:\(진단평가 면제자는 [^)]+\))?$", t)
+    if m:  # 자연과학대학(update236): 필수 과목은 다른 줄이 세고, 이 줄은 영역 전체의 학점이다
+        extra = {"groups": [area_group("수학·과학·컴퓨팅", "new")]}
+        floor = (r.get("extra_research") or {}).get("min_credits_if_exempted")
+        if floor:
+            extra.update({"floor": floor, "cond": EXEMPTED.format(floor)})
+        return [{"min_count": None, "min_credits": int(m.group(1)), "extra": extra, "name": "수학·과학·컴퓨팅"}]
     m = re.match(r"^(?:학문의 토대\s*>\s*)?수학·과학·컴퓨팅\s*(\d+)\s*학점(?:\s*\((?:지정 과목 없음|과목 지정 없음)\))?(\s*필수\s*\+.*)?$", t)
     if m:
         n = int(m.group(1))
@@ -383,7 +394,7 @@ def star_group(ctx, areas: list[str] | None = None) -> dict:
     return {"name": "권장과목", "codes": [c["code"] for c in star], "area": True, "min_count": 1, "also": True}
 
 
-STAR_AREAS = re.compile(r"'((?:언어와 문학|문화와 예술|역사와 철학)(?:, (?:언어와 문학|문화와 예술|역사와 철학))*)' 영역 권장과목\(\*표시\) 1과목 필수")
+STAR_AREAS = re.compile(r"'((?:언어와 문학|문화와 예술|역사와 철학)(?:, (?:언어와 문학|문화와 예술|역사와 철학))*)' 영역 권장과목(?:\(\*표시\))? 1과목 필수")
 
 
 def rule_world(r, ctx):
@@ -402,6 +413,11 @@ def rule_world(r, ctx):
             names = part[:-2].split(" 또는 ")
             groups.append({"name": ", ".join(names), "prefixes": [p for n in names for p in OLD_AREAS[n]], "area": True, "min_credits": 3})
         return [{"min_count": None, "min_credits": _num(r"(\d+)\s*학점:", t), "extra": {"groups": groups + stars}, "name": "학문의 세계"}]
+    m = re.match(r"^학문의 세계 (\d+)학점: 자연과 기술 3 \+ 생명과 환경 3\. 둘 중 한 영역은 학문의 기초\([^)]+\) 1과목\(3학점\)으로 대체 가능$", t)
+    if m:  # 농업생명과학대학 인문계(update236): 세 칸 가운데 두 칸. 학문의 기초만으로는 한 칸이다
+        groups = [area_group(a, "old", min_credits=3) for a in WORLD[5:]]
+        groups.append({"name": "학문의 기초", "prefixes": [p for a in BASICS for p in OLD_AREAS[a]], "area": True, "min_credits": 3})
+        return [{"min_count": None, "min_credits": int(m.group(1)), "extra": {"groups": groups, "min_areas": 2}, "name": "자연과 기술, 생명과 환경"}]
     if "묶음마다" in t:
         bundles = re.findall(r"\[([^\]]+)\]", t)
         per = _num(r"묶음마다\s*(\d+)\s*학점", t)
@@ -447,6 +463,9 @@ def rule_world(r, ctx):
             groups.append({"name": f"{m.group(1)}, {m.group(2)}", "prefixes": OLD_AREAS[m.group(1)] + OLD_AREAS[m.group(2)], "area": True,
                            "min_credits": int(m.group(3)), "also": True})
         out = {"min_count": None, "min_credits": n, "extra": {"groups": groups, "min_areas": k}, "name": "학문의 세계"}
+        m = re.search(r"\. (\S+) 졸업기준에는 (\d)개 영역 이상으로 적혀 있음$", t)
+        if m:  # 경영대(update236): 교양 이수규정은 4개, 단과대학 졸업기준은 3개. 3개를 채웠으면 어느 쪽으로 보는지 학생이 확인한다
+            out["extra"].update({"floor_areas": int(m.group(2)), "cond": f"학부대학 교양 이수규정에는 {k}개, {m.group(1)} 졸업기준에는 {m.group(2)}개 영역 이상으로 적혀 있어요."})
         if "(college_common" in r["text"]:
             out["text"] = re.sub(r"\(college_common[^)]*\)", "", r["text"])  # 조사 메모가 글에 남은 것(공과대학 2019학번)
         return [out]
@@ -460,8 +479,12 @@ def rule_basics(r, ctx):
         return None
     m = re.match(r"^학문의 기초 수량적 분석과 추론·과학적 사고와 실험·컴퓨터와 정보 활용 합 (\d+)학점: 영역별 각 1과목", t)
     if m:
-        groups = [area_group(a, "old", min_count=1) for a in ("수량적 분석과 추론", "과학적 사고와 실험", "컴퓨터와 정보 활용")]
+        groups = [area_group(a, "old", min_count=1) for a in BASICS]
         return [{"min_count": 6, "min_credits": int(m.group(1)), "extra": {"groups": groups}, "name": "학문의 기초"}]
+    m = re.match(r"^학문의 기초\(수량적 분석과 추론·과학적 사고와 실험·컴퓨터와 정보 활용\) (\d+)학점$", t)
+    if m:  # 자연과학대학(update236)
+        g = {"name": "수량적 분석과 추론, 과학적 사고와 실험, 컴퓨터와 정보 활용", "prefixes": [p for a in BASICS for p in OLD_AREAS[a]], "area": True}
+        return [{"min_count": None, "min_credits": int(m.group(1)), "extra": {"groups": [g]}, "name": "학문의 기초"}]
     m = re.match(r"^학문의 기초 <과학적 사고와 실험>·<컴퓨터와 정보 활용> 영역에서 (\d+)학점", t)
     if m:
         g = {"name": "과학적 사고와 실험, 컴퓨터와 정보 활용", "prefixes": OLD_AREAS["과학적 사고와 실험"] + OLD_AREAS["컴퓨터와 정보 활용"], "area": True}
@@ -553,72 +576,30 @@ SCIENCE_LABS = {"물리학": [["물리학", "물리학실험"]], "화학": [["�
                 "대기과학": [["대기과학", "대기과학실험"]], "지구시스템과학": [["지구시스템과학", "지구시스템과학실험"]]}
 
 
-def rule_composite(r, ctx):
-    """'교양 36학점 이상(2025학번, 농생대 자연계…): 글쓰기와 말하기 4(…), 외국어 2과목 6, 수학·과학·컴퓨팅 14(수학 6 = … 중 한 짝,
-    과학 8 = 물리학·화학(또는 고급화학)·생물학·대기과학·지구시스템과학 중 2과목, 실험 같은 학기), 지성의 열쇠 9(4영역 중 3영역), 베리타스 3'
-    처럼 한 줄에 영역이 다 적힌 교양 → 영역마다 줄(교양 학점 · 글쓰기와 말하기 · 외국어 · 수학 · 과학 · 지성의 열쇠 · 베리타스)"""
-    t, cur, tables = r["text"], ctx["cur"], ctx["tables"]
-    m = re.match(r"^교양 (\d+)학점 이상\([^)]*\):\s*(.+)$", t) or re.match(r"^교양 (\d+)학점 이상:\s*(.+)$", t)
-    if not m or cur != "new":
-        return None
-    total, body = int(m.group(1)), m.group(2)
-    rows = [{"min_count": None, "min_credits": total, "sum": {"of": "ge"}, "name": "교양 학점", "courses": []}]
-    if "글쓰기와 말하기" in body:
-        w = rule_writing({"text": "대학 글쓰기 1 + 대학 글쓰기 2(인문학·사회과학·과학기술 중 1)"}, ctx)
-        if not w:
-            return None
-        w[0].update({"id_suffix": "writing", "text": "글쓰기와 말하기 4학점: 대학 글쓰기 1 + 대학 글쓰기 2(인문학·사회과학·과학기술글쓰기 중 1)"})
-        rows += w
-    if re.search(r"외국어 2과목 6", body):
-        note = (r.get("note") or "") + " " + t
-        groups = [area_group("외국어", "new", min_count=2)]
-        tc = teps_cond(note.replace("필수", "영어 1과목 필수") if "영어 1과목" not in note else note)
-        if tc:
-            groups.append(english_group("new", tables, tc))
-        rows.append({"id_suffix": "foreign", "min_count": 2, "min_credits": 6, "name": "외국어", "courses": [],
-                     "text": "외국어 2개 교과목 6학점" + (". 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수" if tc else ""),
-                     "extra": {"groups": groups}})
-    mm = re.search(r"수학 (\d+) = 생명과학을 위한 수학 1·2 / 수학 1·2와 연습 / 고급수학 1·2와 연습 중 한 짝", body)
-    if mm:
-        paths = _pair_paths(MATH_PAIRS, "new", tables)
-        if not paths:
-            return None
-        rows.append({"id_suffix": "math", "min_count": 1, "min_credits": None, "name": "수학", "courses": [],
-                     "text": f"수학 {mm.group(1)}학점: 생명과학을 위한 수학 1·2 / 수학 1·2와 수학연습 1·2 / 고급수학 1·2와 고급수학연습 1·2 중 한 짝",
-                     "extra": {"paths": paths}})
-    ms = re.search(r"과학 (\d+) = ([^,]+?) 중 (\d)과목, 실험 같은 학기", body)
-    if ms:
-        subjects = [x.strip() for x in re.sub(r"\(또는 고급화학\)", "", ms.group(2)).split("·")]
-        pairs = [pp for sname in subjects for pp in SCIENCE_LABS.get(sname, [None])]
-        if None in pairs:
-            return None
-        paths = _pair_paths(pairs, "new", tables)
-        if not paths:
-            return None
-        rows.append({"id_suffix": "science", "min_count": int(ms.group(3)), "min_credits": None, "name": "과학", "courses": [],
-                     "text": f"과학 {ms.group(1)}학점: {ms.group(2)} 중 {ms.group(3)}과목(이론과 실험을 같은 학기에)", "extra": {"paths": paths}})
-    mk = re.search(r"지성의 열쇠 (\d+)\((\d)영역 중 (\d)영역\)", body)
-    if mk:
-        rows.append({"id_suffix": "keys", "min_count": None, "min_credits": int(mk.group(1)), "name": "지성의 열쇠", "courses": [],
-                     "text": f"지성의 열쇠 {mk.group(1)}학점: 4개 영역 중 {mk.group(3)}개 영역 이상",
-                     "extra": {"groups": [area_group(a, "new") for a in KEYS], "min_areas": int(mk.group(3))}})
-    mv = re.search(r"베리타스 (\d+)", body)
-    if mv:
-        rows.append({"id_suffix": "veritas", "min_count": None, "min_credits": int(mv.group(1)), "name": "베리타스", "courses": [],
-                     "text": f"베리타스 {mv.group(1)}학점(베리타스 강좌 1·강좌 2·실천 중)",
-                     "extra": {"groups": [{"name": "베리타스", "prefixes": list(NEW_AREAS["베리타스"]), "area": True}]}})
-    if len(rows) < 4:
-        return None
-    return rows
+MATH_TEXT = "생명과학을 위한 수학 1·2 / 수학 1·2와 수학연습 1·2 / 고급수학 1·2와 고급수학연습 1·2"
 
 
-GE_RULES = [rule_composite, rule_options, rule_writing, rule_total, rule_free, rule_foreign, rule_keys, rule_veritas, rule_msc, rule_pe,
+def rule_pairs(r, ctx):
+    """농업생명과학대학 자연계의 수학과 과학(update236): '수학 6학점: 생명과학을 위한 수학 1·2 / … 중 한 가지', '과학 8학점: 물리학, 화학(또는 고급화학), … 중 2과목 + 해당 실험 동시 수강'
+    → 갈래 줄(한 갈래의 과목을 다 들어야 찬다). 2024학번까지는 영역 이름이 '수량적 분석과 추론', '과학적 사고와 실험'이다"""
+    m = re.match(r"^(수학|수량적 분석과 추론|과학|과학적 사고와 실험) \d+학점: (.+) 중 (?:한 가지|(\d)과목 \+ 해당 실험 동시 수강)$", r["text"])
+    if not m or ctx["cur"] is None:
+        return None
+    if m.group(3):
+        pairs = [x for name in m.group(2).replace("(또는 고급화학)", "").split(", ") for x in SCIENCE_LABS.get(name) or [None]]
+    else:
+        pairs = MATH_PAIRS if m.group(2) == MATH_TEXT else [None]
+    paths = None if None in pairs else _pair_paths(pairs, ctx["cur"], ctx["tables"])
+    return paths and [{"min_count": int(m.group(3) or 1), "min_credits": None, "name": m.group(1), "extra": {"paths": paths}}]
+
+
+GE_RULES = [rule_pairs, rule_options, rule_writing, rule_total, rule_free, rule_foreign, rule_keys, rule_veritas, rule_msc, rule_pe,
             rule_world, rule_basics, rule_all_listed, rule_one_of]
 
 
 # ---------------------------------------------------------------- 셀 수 있는지(앱 requirements.js 와 같은 판단)
 
-GROUP_KEYS = {"groups", "not_counted", "min_groups", "min_areas", "min_in_one_group", "group"}
+GROUP_KEYS = {"groups", "not_counted", "min_groups", "min_areas", "min_in_one_group", "group", "floor", "floor_areas", "cond"}
 
 
 def countable(r: dict) -> bool:
@@ -947,83 +928,40 @@ def by_entry(v: dict) -> bool:
     return b is None or str(b).startswith("입학 연도") or str(b).startswith("미확인(입학 연도")
 
 
-def old_ge(v: dict, ge_table: dict | None, ge_key: str | None) -> None:
-    """나뉜 옛 학번 판: 2025학번 교양 글이 든 줄은 그 학번 규정이 아니라 '부분'(학과·학부대학 자료로 확인)으로 두고,
-    학부대학 교양 학점 표(ge_credits.json)에서 그 학번들의 교양 학점이 하나로 같으면 '교양 학점' 합 줄을 더한다.
-    합 줄을 더했으면 2025학번 교양 글 줄은 뺀다(update135, 프론트엔드 11/17: 22학번 판에 '교양, 확인 필요' 줄이 하나 더 서고 그 시트에 2025학번 교양 틀)"""
-    lo, hi = v["entry_years"]
-    reqs = []
-    first = None
-    for r in v.get("requirements") or []:
-        if r.get("type") == "ge" and any(c in r["text"] for c in NEW_CUES):
-            r = dict(r, status="부분", note=((r.get("note") or "") + f" 이 판({lo}~{hi}학번)에는 2025학번 교양 글이 들어 있다: 그 학번 교양 영역 규정은 조사 자료에 없음(update127)").strip())
-            first = first or r
-        reqs.append(r)
-    table = ((ge_table or {}).get("table") or {}).get(ge_key or "") or {}
-    vals = {table.get(str(y)) for y in range(lo, hi + 1)}
-    if first and len(vals) == 1 and None not in vals:
-        n = vals.pop()
-        reqs.insert(reqs.index(first), {"id": f"{first['id']}-old-total", "type": "ge", "applies_to": list(first.get("applies_to") or []),
-                                        "text": f"교양 {n}학점 이상({lo}~{hi}학번, 학부대학 교양 이수규정의 단과대·학과 교양 학점)", "min_count": None,
-                                        "min_credits": n, "courses": [], "status": "확인", "src": list(first.get("src") or []),
-                                        "sum": {"of": "ge"}, "name": "교양 학점", "auto": "old_total"})
-        reqs = [r for r in reqs if not (r.get("type") == "ge" and r.get("auto") != "old_total" and any(c in r["text"] for c in NEW_CUES))]
-    v["requirements"] = reqs
+def by_major(v: dict) -> bool:
+    """전공 진입 연도로 고르는 판인가: 입학은 그보다 앞이라 판의 첫해보다 앞에 입학한 학생도 본다. 교과 개편 학기나 졸업 시기로 적힌 판은 앱이 입학 연도로 고른다(requirements.js pickVersionFor)"""
+    return str(v.get("basis") or "").startswith("전공 진입")
 
 
 FIRST_COHORT, LAST_COHORT = 2019, 2026  # 요건 자료가 덮는 학번(requirements_import LO, HI)
 
 
-def ge_by_entry(v: dict, ge_table: dict | None, ge_key: str | None) -> int:
-    """전공 진입 연도·교과 개편 학기·졸업 시기로 고르는 판(by_entry 가 아님)에 2025학번 교양 글이 든 것(update128, 사용자 11/16 '최대한 정보를 다 넣어'):
-    교양은 늘 입학 연도 규정이라 판은 그대로 두고 교양 줄만 입학 연도로 나눈다. 새 줄은 줄의 entry_years [2025, 끝](apply 가 영역별로 나눈다),
-    옛 학번 줄(id 끝 '-old')은 [2019, 2024](old_ge 와 같게 '부분' + 학부대학 교양 학점이 하나로 같으면 합 줄). 화면 계산(requirements.js rowsForEntry)이
-    학생 입학 연도로 거른다. 나눈 줄 수"""
-    hi = max(v["entry_years"][1], LAST_COHORT)
-    hit = [r for r in v.get("requirements") or [] if r.get("type") == "ge" and any(c in r["text"] for c in NEW_CUES)]
-    if not hit:
-        return 0
-    old = {"entry_years": [FIRST_COHORT, SPLIT_YEAR - 1], "requirements": [dict(copy.deepcopy(r), id=f"{r['id']}-old") for r in hit]}
-    old_ge(old, ge_table, ge_key)
-    for r in old["requirements"]:
-        if r["id"].endswith("-old-old-total"):
-            r["id"] = r["id"][: -len("-old-old-total")] + "-old-total"
-        r["entry_years"] = [FIRST_COHORT, SPLIT_YEAR - 1]
-    reqs = []
-    for r in v["requirements"]:
-        if r is hit[0]:
-            reqs += [dict(x, entry_years=[SPLIT_YEAR, hi]) for x in hit] + old["requirements"]
-        elif r not in hit:
-            reqs.append(r)
-    v["requirements"] = reqs
-    return len(hit)
+def split_new_ge(prog: dict) -> int:
+    """판이 2024학번과 2025학번에 걸치고 그 판의 교양 줄이 2025 새 교양(학문의 토대, 지성의 열쇠 …)이면 판을 [2025, hi]와 [lo, 2024]로 나눈다
+    (2025학번 교양 개편. 조사 자료는 학과 규정이 같으면 판을 나누지 않았다). 옛 쪽에서는 새 교양 줄을 뺀다: 그 학번의 교양은 학부대학 책자로 채운다(requirement_ge, update236).
+    입학 연도로 고르는 판만. 다른 것으로 고르는 판은 판을 두고 새 교양 줄에 입학 연도 [2025, 끝]을 단다(update128. 앱 requirements.js rowsForEntry 가 거른다). 나눈 판 수"""
+    def fresh(r: dict) -> bool:
+        return r.get("type") == "ge" and any(c in r["text"] for c in NEW_CUES)
 
+    def older(v: dict) -> dict:
+        return {**v, "requirements": [r for r in v["requirements"] if not fresh(r)]}
 
-def split_new_ge(prog: dict, ge_table: dict | None = None) -> int:
-    """판이 2024·2025학번에 걸치고 그 판의 교양 줄이 2025 새 교양(학문의 토대·지성의 열쇠 …)이면 판을 [2025, hi]·[lo, 2024]로 나눈다
-    (2025학번 교양 개편. 조사 자료는 학과 규정이 같으면 판을 나누지 않았다). 옛 쪽은 줄을 그대로 둔다(그 학번 교양 규정은 조사 자료에 없어 확인 필요 그대로).
-    입학 연도로 고르는 판만. 다른 것으로 고르는 판은 판 대신 교양 줄을 입학 연도로 나눈다(ge_by_entry, update128). 나눈 판 수"""
     out, n = [], 0
     for v in prog.get("versions") or []:
         lo, hi = v["entry_years"]
-        ge = [r["text"] for r in v.get("requirements") or [] if r.get("type") == "ge"]
-        newish = bool(ge) and any(any(c in t for c in NEW_CUES) for t in ge) and not any(any(c in t for c in OLD_CUES) for t in ge)
-        if lo < SPLIT_YEAR <= hi and newish and by_entry(v):
-            a, b = copy.deepcopy(v), copy.deepcopy(v)
-            a["entry_years"], b["entry_years"] = [SPLIT_YEAR, hi], [lo, SPLIT_YEAR - 1]
-            a["split"] = b["split"] = "2025학번 교양 개편으로 나눔(update127)"
-            old_ge(b, ge_table, prog.get("ge_key"))
-            out += [a, b]
+        rows = v.get("requirements") or []
+        if not any(map(fresh, rows)) or any(r.get("type") == "ge" and any(c in r["text"] for c in OLD_CUES) for r in rows):
+            out.append(v)
+        elif hi < SPLIT_YEAR:
+            out.append(older(v))  # 전공 진입이나 졸업 시기로 고르는 판도 끝이 2024 이하면 입학은 그보다 앞이라 옛 교양이다
+        elif lo < SPLIT_YEAR and by_entry(v):
+            why = "2025학번 교양 개편으로 나눔(update127)"
+            out += [{**copy.deepcopy(v), "entry_years": [SPLIT_YEAR, hi], "split": why}, {**older(copy.deepcopy(v)), "entry_years": [lo, SPLIT_YEAR - 1], "split": why}]
             n += 1
         else:
-            if hi < SPLIT_YEAR and newish:
-                # 옛 학번만 걸린 판에 2025학번 교양 글이 든 것도 같게. 전공 진입·졸업 같은 다른 기준으로 고르는 판도 그 끝이 2024 이하면
-                # 입학은 그보다 앞이라 옛 교양이다(update128)
-                old_ge(v, ge_table, prog.get("ge_key"))
-            elif hi >= SPLIT_YEAR and newish and not by_entry(v) and (lo < SPLIT_YEAR or str(v.get("basis") or "").startswith("전공 진입")):
-                # 2025 앞뒤 학번이 같이 걸리는 판만(교과 개편·졸업 시기 판은 화면이 입학 연도로 고르므로 2025 부터인 판엔 옛 학번이 없다.
-                # 전공 진입 판은 2025 진입이라도 2024 입학이 있다)
-                ge_by_entry(v, ge_table, prog.get("ge_key"))
+            if not by_entry(v) and (lo < SPLIT_YEAR or by_major(v)):  # 전공 진입으로 고르는 판은 2025 진입이라도 2024 입학이 있다
+                for r in filter(fresh, rows):
+                    r["entry_years"] = [SPLIT_YEAR, max(hi, LAST_COHORT)]
             out.append(v)
     prog["versions"] = out
     return n
@@ -1120,7 +1058,7 @@ def apply(prog: dict, tables: Tables, star: list[dict] | None = None) -> dict:
             work["extra_research"] = r.get("extra")
             specs, name = None, None
             if r["type"] == "ge" or ge_area(r):
-                years = r.get("entry_years") or v["entry_years"]  # 입학 연도로 나눈 교양 줄(ge_by_entry)은 줄의 학번으로
+                years = r.get("entry_years") or v["entry_years"]  # 입학 연도로 나눈 교양 줄(split_new_ge, requirement_ge)은 줄의 학번으로
                 ctx = {"cur": curriculum(r["text"], years), "years": years, "ge_total": ge_total,
                        "tables": tables, "star": star or []}
                 for rule in GE_RULES:
