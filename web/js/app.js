@@ -7436,7 +7436,7 @@ async function reqCompute(sig) {
   const counted = picks.filter((p) => p.version);
   const same = R.buildSameCourse(base.courseMap, counted.map((p) => p.program));
   const tidy = R.tidyRecords(own, same);
-  const evald = counted.map((p) => ({ program: p.program, rows: R.evaluateProgram(p.program, p.version, tidy.courses, { role: p.role, sameCourse: same, entryYear: p.entryYear }) }));
+  const evald = counted.map((p) => ({ program: p.program, rows: R.evaluateProgram(p.program, p.version, tidy.courses, { role: p.role, sameCourse: same, entryYear: p.entryYear, selectionTerm: p.selectionTerm || null }) }));
   const sugg = R.suggestCourses(evald, courses.filter((c) => c.program === "학사" && c.sections.length), { sameCourse: same });
   const grades = own.some((r) => r.grade) ? R.gpa(own, { sameCourse: same, finalTerms: true }) : null; // 직전 두 학기는 학사 규정대로 재수강 전 성적도(update121)
   const main = counted[0];
@@ -8489,6 +8489,9 @@ $("view-dept").addEventListener("change", (e) => {
 // 누르거나 ↓ 면 고른 대학의 목록(대학을 고르지 않았으면 모두), 치면 모든 대학에서 이름 일부(앞부분이 먼저)나 글자 차례(줄임말 '동생공')로 찾는다(띄어쓰기·가운뎃점은 뺀다).
 // 고르면 대학(·학과·전공)을 채운다. 초점은 입력칸에 남고 ↓↑ 가 고르는 줄(aria-activedescendant), Enter 로 고르고 Esc 는 닫는다(글자는 지금 값으로 돌린다)
 const findKey = (s) => String(s || "").replace(/[\s·・()（）,]/g, "").toLowerCase();
+/** 이름이 바뀐 과정의 옛 이름(catalog 의 was, 백엔드 update235): 그 이름으로 뽑힌 학번이면 옛 이름으로 쳐도 찾는다(2020학번의 기계항공공학부 → 기계공학부, 항공우주공학과).
+ *  학번은 학과 다음에 고르니 고르기 전에도 찾는다 */
+const oldNames = (ids) => ids.map((id) => (cat.programs[id] || {}).was).filter((w) => w && forYear(w.entry_years, dd.year)).map((w) => w.name);
 /** 주전공 줄: 학과(부)와, 나뉘면 전공마다(고르면 학과와 전공을 함께 채운다). college 를 주면 그 대학만(목록), 없으면 모든 대학(메타에 대학) */
 function unitItems(college) {
   const out = [];
@@ -8496,10 +8499,10 @@ function unitItems(college) {
     if (college && g.name !== college) continue;
     for (const u of g.units) {
       if (!forYear(u.exists_for, dd.year, u.id === dd.unit)) continue;
-      out.push({ college: g.name, unit: u.id, prog: "", name: u.name, meta: college ? "" : g.name, keys: [u.name] });
+      out.push({ college: g.name, unit: u.id, prog: "", name: u.name, meta: college ? "" : g.name, keys: [u.name], was: oldNames(u.programs) });
       if (!college && u.splits) for (const id of u.programs) {
         if (!cat.programs[id] || !forYear(cat.programs[id].exists_for, dd.year)) continue;
-        out.push({ college: g.name, unit: u.id, prog: id, name: progName(id), meta: `${g.name} · ${u.name}`, keys: [progName(id), progShort(id)] });
+        out.push({ college: g.name, unit: u.id, prog: id, name: progName(id), meta: `${g.name} · ${u.name}`, keys: [progName(id), progShort(id)], was: oldNames([id]) });
       }
     }
   }
@@ -8516,20 +8519,24 @@ function addItems(group) {
       for (const id of u.programs) {
         if (taken.has(id) || !cat.programs[id] || !forYear(cat.programs[id].exists_for, dd.year)) continue;
         const name = g.other ? progName(id) : progShort(id);
-        out.push({ college: g.key, unit: u.id, prog: id, name, meta: group ? "" : g.other || u.name === name ? g.name : `${g.name} · ${u.name}`, keys: [name, progName(id), u.name] });
+        out.push({ college: g.key, unit: u.id, prog: id, name, meta: group ? "" : g.other || u.name === name ? g.name : `${g.name} · ${u.name}`, keys: [name, progName(id), u.name], was: oldNames([id]) });
       }
     }
   }
   return out;
 }
-/** 맞는 정도: 0 앞부분, 1 가운데, 2 글자 차례(두 글자부터), 없으면 -1 */
+/** 맞는 정도: 0 앞부분, 1 가운데, 2 글자 차례(두 글자부터), 없으면 -1. 옛 이름(was)으로만 맞는 줄은 지금 이름이 맞는 줄 다음이다(3~5) */
 function findScore(item, q) {
-  let best = -1;
-  for (const k of item.keys.map(findKey)) {
-    const s = k.startsWith(q) ? 0 : k.includes(q) ? 1 : q.length >= 2 && [...q].every(((i) => (c) => (i = k.indexOf(c, i) + 1) > 0)(0)) ? 2 : -1;
-    if (s >= 0 && (best < 0 || s < best)) best = s;
-  }
-  return best;
+  const fit = (names) => {
+    let best = -1;
+    for (const k of names.map(findKey)) {
+      const s = k.startsWith(q) ? 0 : k.includes(q) ? 1 : q.length >= 2 && [...q].every(((i) => (c) => (i = k.indexOf(c, i) + 1) > 0)(0)) ? 2 : -1;
+      if (s >= 0 && (best < 0 || s < best)) best = s;
+    }
+    return best;
+  };
+  const now = fit(item.keys), old = now < 0 ? fit(item.was || []) : -1;
+  return old < 0 ? now : old + 3;
 }
 const COMBO_FIND = 8; // 치면 이만큼까지
 let mouseOn = null; // 마우스로 누르고 있는 요소(손가락은 뗀 뒤에 초점이 옮겨 가서 볼 것이 없다)
