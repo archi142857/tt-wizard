@@ -47,7 +47,7 @@ from common import console_safe, read_rows
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from ttwizard.models import Meeting, merge_duplicate_meetings  # noqa: E402
+from ttwizard.models import Meeting, merge_duplicate_meetings, split_place  # noqa: E402
 
 DATA = ROOT / "data"
 OUT = ROOT / "web" / "data"
@@ -61,10 +61,48 @@ STAND_IN = {"71-1": "71"}  # 좌표가 없는 지점 → 지도에 대신 찍을
 SKIP_CLASSIFICATION = {"논문"}  # 논문연구 등: 수업 시간이 없어 시간표와 무관
 
 
-def room_no(room: str) -> str:
-    """'38-B105(무선랜제공)' → 'B105', '220-1-201' → '201', '083-302' → '302'."""
-    r = re.sub(r"\(.*?\)", "", room or "").strip()
-    return r.rsplit("-", 1)[1] if "-" in r else r
+# 호실 번호: 118, B102, 301A, 101-1, D-101(500동처럼 날개가 있는 동). 화면이 이런 글에만 '호'를 붙인다(web/js/timetables.js ROOM_NO 와 같다)
+ROOM_NO = re.compile(r"(?:[A-Za-z]-)?[A-Za-z]?\d+[A-Za-z]?(?:-\d+)?[A-Za-z]?")
+
+
+def _room_order(room: str) -> list:
+    """'9' < '102' < '104-1': 글 속의 수를 수로 견준다"""
+    return [int(x) if i % 2 else x for i, x in enumerate(re.split(r"(\d+)", room))]
+
+
+def _room_ranges(rooms: list[str]) -> str:
+    """['320', '102', '103', '104'] → '320, 102~104호'. 번호가 셋 넘게 이어지면 묶는다"""
+    out: list[str] = []
+    i = 0
+    while i < len(rooms):
+        j = i
+        while j + 1 < len(rooms) and rooms[j].isdigit() and rooms[j + 1].isdigit() and int(rooms[j + 1]) == int(rooms[j]) + 1:
+            j += 1
+        out += [f"{rooms[i]}~{rooms[j]}"] if j - i >= 2 else rooms[i : j + 1]
+        i = j + 1
+    return ", ".join(out) + ("호" if ROOM_NO.fullmatch(rooms[-1]) else "")
+
+
+def room_text(building: str, room: str) -> str:
+    """수업의 강의실 원문 → 화면에서 '61동 ' 뒤에 오는 글(update237).
+    한 곳이면 호실만: '38-B105(무선랜제공)' → 'B105', '2-104-1' → '104-1'('호'는 화면이 붙인다)
+    여러 곳이면(merge_duplicate_meetings 가 '/'로 이은 것) 다 적는다: '320, 102~107호', 다른 동이면 '104-1호, 3동 107호'. 처음 적힌 곳만 앞에 두고 나머지는 번호 차례다.
+    시각이 다르면 '321호, 105~107호(15:30~16:45)'. 검색은 이 글을 web/js/search.js placesOf 로 되읽는다"""
+    spots: dict[tuple[str, str], list[str]] = {}
+    for piece in (room or "").split("/"):
+        when = re.search(r"\(\d\d:\d\d~\d\d:\d\d\)$", piece)
+        b, r = split_place(piece)
+        spots.setdefault((b or building, when[0] if when else ""), []).append(r)
+    if sum(map(len, spots.values())) == 1:
+        return next(iter(spots.values()))[0]
+    out = []
+    for (b, when), rooms in sorted(spots.items(), key=lambda x: x[0][0] != building):  # 이 수업의 동이 먼저(글이 그 동 뒤에 온다)
+        rooms = [r for r in rooms if r]
+        rooms = rooms[:1] + sorted(rooms[1:], key=_room_order) if not out else sorted(rooms, key=_room_order)
+        text = " ".join(filter(None, ("" if b == building else f"{b}동", _room_ranges(rooms) if rooms else "")))
+        if text:
+            out.append(text + when)
+    return ", ".join(out)
 
 
 def export_courses(lectures: Path) -> dict:
@@ -83,7 +121,7 @@ def courses_from_rows(data: list[dict]) -> dict:
             c = courses[d["course_id"]] = [d["course_id"], d["course_name"], d.get("department", ""),
                                             d.get("credit", 0), d.get("classification", ""), d.get("program", ""), []]
         c[6].append([d["section_no"], d.get("instructor", ""), "" if d.get("status", "설강") == "설강" else d["status"],
-                     [[m.day, m.start, m.end, m.building, room_no(m.room)] for m in meetings]])
+                     [[m.day, m.start, m.end, m.building, room_text(m.building, m.room)] for m in meetings]])
     for c in courses.values():
         c[6].sort(key=lambda s: s[0])
     return {"fields": {"course": ["id", "name", "dept", "credit", "cls", "program", "sections"],
@@ -310,13 +348,13 @@ def term_name(label: str) -> str:
 
 
 def place_text(building: str, room: str) -> str:
-    """화면 강의실 꼴(web/js/ics.js placeOf): 301동 118호, 호수가 글이면 '301동 강당', 강의실이 없으면 '301동', 동도 없으면 """""
+    """화면 강의실 꼴(web/js/ics.js placeOf): 301동 118호, 호수가 글이면 '301동 강당', 여러 곳이면 '61동 320, 102~107호', 강의실이 없으면 '301동', 동도 없으면 """""
     if not building:
         return ""
-    r = room_no(room)
+    r = room_text(building, room)
     if not r:
         return f"{building}동"
-    return f"{building}동 {r}호" if re.match(r"[A-Za-z]?\d", r) else f"{building}동 {r}"
+    return f"{building}동 {r}호" if ROOM_NO.fullmatch(r) else f"{building}동 {r}"
 
 
 def _hm(minute: int) -> str:

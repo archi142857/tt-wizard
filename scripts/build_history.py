@@ -1,7 +1,7 @@
 """지난 학기 편람 엑셀(data/raw/history/<학기>.xls) → data/history/<학기>.json (웹 화면 courses.json 형식).
 
   python scripts/build_history.py          # 아직 없는 학기만
-  python scripts/build_history.py --all    # 전부 다시
+  python scripts/build_history.py --all    # 전부 다시(2026-2 까지는 강의실 글의 꼴이 바뀌어 저장한 시간표에 '편람 바뀜'이 붙는다. docs/timetables.md)
 
 웹 화면의 학기 선택이 읽는다. Pages 배포(export_web.py)는 pip 설치 없이 돌아야 해서 엑셀 대신 이 파일을 쓴다.
 지금 학기는 data/lectures.json 을 쓰므로 만들지 않는다. 학기가 바뀌면 sync.py 가 끝난 학기를 여기에 보관한다

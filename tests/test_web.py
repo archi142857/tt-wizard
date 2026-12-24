@@ -41,9 +41,41 @@ def _python_side(courses_json, campus, mode="flat"):
     return courses, TravelMatrix(buildings=buildings, table=table)
 
 
-def test_room_no():
-    assert ew.room_no("38-B105(무선랜제공)") == "B105"
-    assert ew.room_no("220-1-201") == "201" and ew.room_no("083-302") == "302" and ew.room_no("") == ""
+def test_room_text():
+    """화면에서 '61동 ' 뒤에 오는 강의실 글. 한 곳이면 호실만, 여러 곳이면 다 적는다(update237)"""
+    assert ew.room_text("38", "38-B105(무선랜제공)") == "B105" and ew.room_text("2", "2-104-1(무선랜제공)") == "104-1"
+    assert ew.room_text("220-1", "220-1-201") == "201" and ew.room_text("83", "083-302") == "302" and ew.room_text("", "") == ""
+    assert ew.room_text("500", "500-D-101") == "D-101" and ew.room_text("71", "71") == ""
+    rooms = "/".join(["61-320(무선랜제공)", *(f"61-{n}" for n in range(102, 108))])
+    assert ew.room_text("61", rooms) == "320, 102~107호" and ew.room_text("5", "5-101-1/5-101-2") == "101-1, 101-2호"
+    assert ew.room_text("61", "61-320/61-107/61-106/61-105") == "320, 105~107호"  # 처음 적힌 곳 뒤로는 번호 차례
+    assert ew.room_text("61", "61-107/61-106/61-105") == "107, 105, 106호" and ew.room_text("3", "3-9/3-104-1/3-104/3-B1") == "9, 104, 104-1, B1호"
+    assert ew.room_text("2", "2-104-1(무선랜제공)/3-107") == "104-1호, 3동 107호"
+    assert ew.room_text("2", "3-107/2-101/2-102") == "101, 102호, 3동 107호"  # 글이 '2동 ' 뒤에 오므로 그 동이 먼저다
+    assert ew.room_text("61", "61-321/61-105(15:30~16:45)/61-106(15:30~16:45)/61-107(15:30~16:45)") == "321호, 105~107호(15:30~16:45)"
+    assert ew.room_text("84", "84-301(12:30~14:20)/62(14:00~15:15)") == "301호(12:30~14:20), 62동(14:00~15:15)"
+
+
+def test_room_number_rule_is_shared():
+    """'호'를 붙일 호실 번호의 규칙은 세 곳이 같다: 자료(export_web), 화면과 위젯(timetables.js), 캘린더 파일(ics.js)"""
+    rule = ew.ROOM_NO.pattern
+    assert f"export const ROOM_NO = /^{rule}$/;" in (ROOT / "web" / "js" / "timetables.js").read_text(encoding="utf-8")
+    assert f"/^{rule}$/.test(m.room)" in (ROOT / "web" / "js" / "ics.js").read_text(encoding="utf-8")
+
+
+def test_no_section_meets_twice_at_once():
+    """지금 학기 웹 자료에서 한 분반의 수업끼리 겹치지 않는다: 겹치면 동선이 지각으로 센다(update237)"""
+    courses = ew.export_courses(ROOT / "data" / "lectures.json")["courses"]
+    for c in courses:
+        for no, _, _, ms in c[6]:
+            assert not [1 for i, a in enumerate(ms) for b in ms[i + 1:] if a[0] == b[0] and a[1] < b[2] and b[1] < a[2]], (c[0], no)
+
+
+def test_export_runs_without_pandas():
+    """Pages 배포는 pip 설치 없이 이 스크립트를 돌린다: 엑셀을 읽는 pandas 를 끌어오면 배포가 멈춘다"""
+    code = "import sys; sys.modules['pandas'] = sys.modules['numpy'] = None; sys.path[:0] = sys.argv[1:]; import export_web; print(export_web.room_text('2', '2-104-1'))"
+    res = subprocess.run([sys.executable, "-c", code, str(ROOT), str(ROOT / "scripts")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert res.returncode == 0 and res.stdout.strip() == "104-1", res.stderr
 
 
 def test_building_display_names():

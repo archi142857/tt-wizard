@@ -21,13 +21,10 @@ from collections.abc import Iterable
 
 import pandas as pd
 
-from .models import DAY_INDEX, Meeting, Section, hm_to_min, merge_duplicate_meetings
+from .models import DAY_INDEX, Meeting, Section, hm_to_min, merge_duplicate_meetings, parse_building
 
 # 월(09:30~10:45) 형태. 공백이 섞여도 잡히게 \s* 허용.
 _TIME_RE = re.compile(r"([월화수목금토일])\s*\(\s*(\d{1,2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2})\s*\)")
-
-# 강의실 칸에 이런 값이 오면 '위치 없음'으로 본다.
-_NO_LOCATION_WORDS = ("미정", "온라인", "비대면", "원격", "e-learning", "etl", "ETL", "none", "None", "nan")
 
 # 필요한 열과, 그 열을 찾을 때 쓰는 포함 문자열 후보들
 _COLUMN_HINTS = {
@@ -69,40 +66,6 @@ def _map_columns(header: list[str]) -> dict[str, int]:
     if missing:
         raise ValueError(f"필수 열을 찾지 못했습니다: {missing}. 헤더: {header}")
     return idx
-
-
-def parse_building(place: str) -> tuple[str, str]:
-    """강의실 원문 → (동 번호, 캠퍼스).
-
-    SNUTT의 PlaceInfo 규칙을 따른다.
-      '301-118'      → ('301', '관악')
-      '220-1-201'    → ('220-1', '관악')   (세 조각이고 가운데가 한 글자면 앞 둘을 합침)
-      '083-302'      → ('83', '관악')      (앞자리 0 제거)
-      '#101-1-2'     → ('101-1', '연건')
-      '*201'         → ('201', '평창')
-      '미정' / ''     → ('', '관악')
-    """
-    text = (place or "").strip()
-    campus = "관악"
-    if text.startswith("#"):
-        campus = "연건"
-        text = text[1:]
-    elif text.startswith("*"):
-        campus = "평창"
-        text = text[1:]
-    text = text.replace("(무선랜제공)", "").strip()
-    if not text or any(w in text for w in _NO_LOCATION_WORDS):
-        return "", campus
-
-    parts = [p for p in text.split("-") if p and not re.fullmatch(r"[A-Za-z]+", p)]
-    if not parts:
-        return "", campus
-    if len(parts) == 3 and len(parts[1]) == 1:
-        building = f"{parts[0]}-{parts[1]}"
-    else:
-        building = parts[0]
-    building = building.lstrip("0") or "0"
-    return building, campus
 
 
 def parse_meetings(time_text: str, room_text: str) -> tuple[list[Meeting], set[str]]:

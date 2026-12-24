@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -147,8 +148,12 @@ final class BookNews {
         return from.length() + 1 + to.length() <= LINE ? new String[] { from + " " + to } : new String[] { from, to };
     }
 
+    /** 수업 시간의 일부에만 쓰는 강의실 뒤의 시각 '(15:30~16:45)'(update237). 조사는 그 앞 글자를 본다: '105~107호(15:30~16:45)로' */
+    private static final Pattern PART_TIME = Pattern.compile("\\([0-9]{2}:[0-9]{2}~[0-9]{2}:[0-9]{2}\\)$");
+
     /** 조사 '로'와 '으로': 읽는 대로 붙인다. 시각은 '12:00로'(열두 시로), '11:45으로'(사십오 분으로), 그 밖은 끝 글자의 받침(없거나 ㄹ 이면 '로') */
     static String toward(String text) {
+        text = PART_TIME.matcher(text).replaceFirst("");
         if (text.matches(".*:\\d\\d")) return text.endsWith(":00") ? "로" : "으로";
         int i = text.length() - 1;
         while (i > 0 && !Character.isLetterOrDigit(text.charAt(i))) i--; // 끝의 괄호는 읽지 않는다

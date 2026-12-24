@@ -308,6 +308,18 @@ struct WidgetData {
         return s.firstIndex(of: " ").map { String(s[..<$0]) } ?? s
     }
 
+    /// 강의실 표기에 나오는 건물 모두(update237): '301동 118호' → '301동', 반을 두 건물로 나눈 수업 '2동 104-1호, 3동 107호' → '2동, 3동'.
+    /// 첫 건물만 쓰면 3동으로 갈 학생이 잘못 안다. 한 건물의 여러 강의실('61동 320, 102~107호')은 '61동'
+    static func buildings(_ place: String) -> String {
+        var out: [String] = []
+        for part in place.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: ", ") {
+            let named = part.range(of: "^[0-9]+(-[0-9]+)?동(?=[ (]|$)", options: .regularExpression).map { String(part[$0]) }
+            guard let name = named ?? (out.isEmpty ? buildingPart(part) : nil), !out.contains(name) else { continue }
+            out.append(name)
+        }
+        return out.joined(separator: ", ")
+    }
+
     // MARK: 누르면 여는 주소
 
     /// 위젯을 누르면 여는 주소의 앞(화면이 '#tab=mine' 을 보고 내 시간표로 간다)

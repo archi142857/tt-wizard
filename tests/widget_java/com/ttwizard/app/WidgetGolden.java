@@ -230,6 +230,7 @@ public final class WidgetGolden {
                 case "changed": out.add(changed(c[1], c[2])); break;
                 case "quiet": out.add(String.valueOf(BookNews.quiet(when(c[1]).getTimeInMillis()))); break;
                 case "glue": out.add(q(WidgetData.glueTail(c[1], s -> s.length() <= Integer.parseInt(c[2])))); break;
+                case "buildings": out.add(list(Arrays.asList(q(WidgetData.buildings(c[1])), q(WidgetData.buildingPart(c[1]))))); break;
                 case "limit": out.add(limit(limits(args[1], c[1]), when(c[2]).getTimeInMillis())); break;
                 case "login": out.add(kept(LimitNews.Watch.of(c[2], c[3], c[4], c[5], watch(limits(args[1], c[1]))))); break;
                 case "map": out.add(map(m, c[1], c[2].split(",", -1), Integer.parseInt(c[3]), Integer.parseInt(c[4]), Float.parseFloat(c[5]))); break;

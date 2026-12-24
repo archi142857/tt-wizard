@@ -6,7 +6,7 @@ import pytest
 
 from ttwizard.bound import tsp_lower_bound
 from ttwizard.evaluate import Weights, evaluate
-from ttwizard.models import Course, Meeting, Section, group_into_courses
+from ttwizard.models import Course, Meeting, Section, group_into_courses, merge_duplicate_meetings, split_place
 from ttwizard.parse_sugang import parse_building, parse_meetings, sections_from_json
 from ttwizard.search import brute_force, search
 from ttwizard.travel import TravelMatrix
@@ -103,6 +103,39 @@ def test_duplicate_meetings_are_merged():
     assert len(ms) == 2
     wed = [m for m in ms if m.day == 2][0]
     assert wed.building == "5" and wed.room == "5-116/5-208"
+
+
+def test_split_class_in_two_buildings_is_one_meeting():
+    """반을 두 동으로 나눈 수업(초급독일어 1)도 한 번의 수업이다(update237). 전에는 겹치는 두 수업으로 보여 분반 하나만 담아도 지각이 50분이었다"""
+    ms, _ = parse_meetings("월(11:00~12:15)/월(17:00~17:50)/월(17:00~17:50)/수(11:00~12:15)", "3-103/2-104-1(무선랜제공)/3-107/3-103")
+    assert [(m.day, m.start, m.building, m.room) for m in ms] == [(0, 660, "3", "3-103"), (0, 1020, "2", "2-104-1(무선랜제공)/3-107"), (2, 660, "3", "3-103")]
+    assert merge_duplicate_meetings(ms) == tuple(ms)  # 합친 것을 다시 넣어도 그대로(sync 가 lectures.json 을 되읽을 때)
+    travel = TravelMatrix.load(SAMPLE / "buildings.csv", SAMPLE / "travel.csv")
+    assert evaluate([Section("F22.101", "001", "초급독일어 1", tuple(ms))], travel, "919").late_minutes == 0
+    # 강의실이 정해진 쪽의 건물을 쓴다
+    ms, _ = parse_meetings("화(09:00~10:15)/화(09:00~10:15)", "/83-201")
+    assert [(m.building, m.room) for m in ms] == [("83", "83-201")]
+
+
+def test_partly_overlapping_meetings_of_one_section():
+    """큰 강의 뒤에 여러 방으로 나뉘는 수업: 처음부터 끝까지 한 번이고, 시각이 다른 강의실에는 그 시각을 붙인다(update237)"""
+    ms, _ = parse_meetings("수(14:00~16:50)/수(15:30~16:45)/수(15:30~16:45)/목(09:00~10:15)", "61-321/61-105/61-106/61-321")
+    assert [(m.day, m.start, m.end, m.building, m.room) for m in ms] == [
+        (2, 840, 1010, "61", "61-321/61-105(15:30~16:45)/61-106(15:30~16:45)"), (3, 540, 615, "61", "61-321")]
+    assert merge_duplicate_meetings(ms) == tuple(ms)
+    # 먼저 시작하는 곳의 건물로 재고, 떨어져 있던 두 수업을 잇는 수업이 나오면 셋이 하나다
+    ms, _ = parse_meetings("화(14:00~15:15)/화(12:30~13:20)/화(13:00~14:20)", "62-205/84-301/83-201")
+    assert [(m.start, m.end, m.building) for m in ms] == [(750, 915, "84")]
+    assert ms[0].room == "84-301(12:30~13:20)/62-205(14:00~15:15)/83-201(13:00~14:20)"
+
+
+@pytest.mark.parametrize("place,expected", [
+    ("38-B105(무선랜제공)", ("38", "B105")), ("220-1-201", ("220-1", "201")), ("083-302", ("83", "302")), ("2-104-1(무선랜제공)", ("2", "104-1")),
+    ("500-D-101", ("500", "D-101")), ("#17--108", ("17", "108")), ("61-105(15:30~16:45)", ("61", "105")), ("71", ("71", "")), ("", ("", "")),
+])
+def test_split_place(place, expected):
+    """동은 앞에서 뗀다. 전에는 마지막 붙임표 뒤만 남겨 2동 104-1호가 '2동 1호'로 나왔다(update237)"""
+    assert split_place(place) == expected
 
 
 def _shortcut_case():

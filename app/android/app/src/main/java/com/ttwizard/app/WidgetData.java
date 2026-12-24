@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiPredicate;
@@ -465,6 +466,22 @@ final class WidgetData {
         return i < 0 ? s : s.substring(0, i);
     }
 
+    private static final Pattern BUILDING = Pattern.compile("^([0-9]+(?:-[0-9]+)?동)(?=[ (]|$)");
+
+    /**
+     * 강의실 표기에 나오는 건물 모두(update237): '301동 118호' → '301동', 반을 두 건물로 나눈 수업 '2동 104-1호, 3동 107호' → '2동, 3동'.
+     * 첫 건물만 쓰면 3동으로 갈 학생이 잘못 안다. 한 건물의 여러 강의실('61동 320, 102~107호')은 '61동'
+     */
+    static String buildings(String place) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String part : (place == null ? "" : place.trim()).split(", ")) {
+            Matcher m = BUILDING.matcher(part);
+            if (m.find()) out.add(m.group(1));
+            else if (out.isEmpty()) out.add(buildingPart(part));
+        }
+        return String.join(", ", out);
+    }
+
     /**
      * 위젯을 누르면 여는 주소: 웹 앱 주소 + '#tab=mine', 학기가 있으면 '&sem=2026-2', 요일이 있으면 '&route=4'(월 0 … 일 6).
      * 화면(app.js)이 route 를 읽으면 그 학기 대표 시간표의 그 요일 동선 지도를 연다(update70 에서 프론트엔드에 요청). 읽기 전에는 내 시간표가 열린다
@@ -593,12 +610,12 @@ final class WidgetData {
     }
 
     /**
-     * 격자 칸의 강의실(update210, 디자인 207판. 아이폰 위젯의 WeekCell 과 같다): 폭에 넘치면 글자를 0.85배까지 줄이고, 그래도 넘치면 '26동' 처럼 건물만 쓴다.
+     * 격자 칸의 강의실(update210, 디자인 207판. 아이폰 위젯의 WeekCell 과 같다): 폭에 넘치면 글자를 0.85배까지 줄이고, 그래도 넘치면 '26동' 처럼 건물만 쓴다(buildings).
      * 호가 … 로 잘리면 다른 호로 읽힌다. 건물도 안 들면(띄어쓰기 없이 긴 장소) 그대로 돌려주고 그리는 쪽이 끝을 줄인다.
      * fits(글, 배율) = 그 배율로 쓴 글이 폭에 드는지(글자 폭은 크기에 꼭 비례하지 않아 배율마다 잰다)
      */
     static CellPlace cellPlace(String place, BiPredicate<String, Float> fits) {
-        for (String x : new String[] { place, buildingPart(place) }) {
+        for (String x : new String[] { place, buildings(place) }) {
             for (float s : new float[] { 1, 0.95f, 0.9f, 0.85f }) if (fits.test(x, s)) return new CellPlace(x, s);
         }
         return new CellPlace(place, 1);

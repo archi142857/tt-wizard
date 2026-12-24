@@ -4,6 +4,7 @@
   python scripts/experiments.py --bundles 500 --seed 1
   python scripts/experiments.py --real data/experiments/real_timetables.csv
   python scripts/experiments.py --no-history --no-figures
+  python scripts/experiments.py --semester 2026-2 --book data/raw/2026-2_2026-10-01_2210.xls   # 전에 쓴 편람으로 다시
 
 정의·방법·한계는 docs/experiments.md. 결과는 results/experiments/ (CSV, 그림, README.md 요약).
 
@@ -61,9 +62,12 @@ TOP_K = 5  # 웹 화면과 같은 값 (탐색 시간 비교용)
 ENUM_CAP = 50_000  # 시간이 겹치지 않는 조합을 이 수까지 모두 센다. 넘으면 표본으로
 EVAL_CAP = 20_000  # 이 수 이하면 무작위 분포를 모든 조합으로 정확히 잰다
 N_SAMPLE = 4_000  # 그보다 많으면 균등 표본 수
+STRESS_RUNS = 3  # 부하 시험은 이만큼 되풀이해 가운데 값을 쓴다. 한 번만 재면 컴퓨터가 잠깐 바쁠 때 몇 배로 튄다
 # 경사 반영 이동시간 표(None 이면 data/travel_slope.csv). --travel-slope 가 바꾼다: 경사 계수 비교(slope_travel.py --k 1.3 의 표,
 # 공모전 2차 백엔드 update158). 그때 결과는 results/ 가 아니라 따로 둔 곳(-o)에 쓴다
 SLOPE_CSV: Path | None = None
+# 학기 → 편람 엑셀. --book 이 채운다. 편람은 날마다 바뀌어서, 규칙만 바뀐 결과를 전 결과와 견주려면 같은 편람이어야 한다
+BOOKS: dict[str, Path] = {}
 
 
 # ---------------------------------------------------------------- 자료
@@ -84,7 +88,11 @@ def current_semester() -> str:
 
 
 def excel_for(sem: str) -> Path:
-    """학기 편람 엑셀: 자동 갱신이 남긴 날짜별 원본(data/raw/<학기>_*.xls) 중 최신, 없으면 data/raw/history/<학기>.xls."""
+    """학기 편람 엑셀: 자동 갱신이 남긴 날짜별 원본(data/raw/<학기>_*.xls) 중 최신, 없으면 data/raw/history/<학기>.xls.
+
+    --book 으로 정한 것이 있으면 그것."""
+    if sem in BOOKS:
+        return BOOKS[sem]
     dated = sorted((DATA / "raw").glob(f"{sem}_*.xls*"))
     if dated:
         return dated[-1]
@@ -128,10 +136,10 @@ _cache: dict[str, tuple[list[Section], dict]] = {}
 
 
 def load_semester(sem: str) -> tuple[list[Section], dict[tuple[str, str], Meta]]:
-    """학기 → (분반 목록, 엑셀 칸). 지금 학기는 웹 화면과 같은 data/lectures.json 을 쓴다."""
+    """학기 → (분반 목록, 엑셀 칸). 지금 학기는 웹 화면과 같은 data/lectures.json 을 쓴다(--book 으로 정했으면 그 편람)."""
     if sem not in _cache:
         path = excel_for(sem)
-        if sem == current_semester() and (DATA / "lectures.json").exists():
+        if sem == current_semester() and sem not in BOOKS and (DATA / "lectures.json").exists():
             sections = sections_from_json(DATA / "lectures.json")
         else:
             sections = parse_sugang_excel(path)
@@ -247,15 +255,16 @@ def spread_summary(rows: list[dict]) -> list[dict]:
     return out
 
 
-def spread_by_semester(current: str) -> list[dict]:
-    """학기별 분반–건물 분산 비율. 지난 학기는 data/raw/history/ (학기가 끝난 뒤 받은 편람이라 강의실이 거의 다 찼다).
+def spread_by_semester(sem_now: str) -> list[dict]:
+    """학기별 분반–건물 분산 비율. 지난 학기는 data/raw/history/ (학기가 끝난 뒤 받은 편람이라 강의실이 거의 다 찼다),
+    sem_now(이번에 재는 학기)는 나머지 표와 같은 편람.
 
     ratio_located(건물을 아는 과목 중)가 학기끼리 견줄 수 있는 값이다. ratio_all 은 location_stats·docs/stats 와 같은
     정의(강의실 미정 과목까지 분모)라 강의실이 덜 찬 지금 학기는 낮게 나온다.
     """
     files = {p.stem: p for p in sorted((DATA / "raw" / "history").glob("*.xls*"))}
     try:
-        files[current] = excel_for(current)
+        files[sem_now] = excel_for(sem_now)
     except FileNotFoundError:
         pass
     rows = []
@@ -524,14 +533,18 @@ def stress_rows(sections: list[Section], meta: dict, travel: dict[str, TravelMat
                "sections": " ".join(str(len(c.sections)) for c in grouped),
                "n_combinations_grouped": math.prod(len(c.sections) for c in grouped), "py_ms": "", "py_leaves": ""}
         if k <= py_max:
-            t0 = time.perf_counter()
-            res = search(grouped, travel["slope"], DORM, top_k=TOP_K)
-            row.update(py_ms=round((time.perf_counter() - t0) * 1000, 1), py_leaves=res.stats.leaves,
+            took = []
+            for _ in range(STRESS_RUNS):
+                t0 = time.perf_counter()
+                res = search(grouped, travel["slope"], DORM, top_k=TOP_K)
+                took.append(time.perf_counter() - t0)
+            row.update(py_ms=round(statistics.median(took) * 1000, 1), py_leaves=res.stats.leaves,
                        opt_cost=round(res.ranked[0].cost, 1) if res.ranked else "")
         rows.append(row)
         cases.append(js_case(grouped, DORM))
-    for row, t in zip(rows, js_times(cases) or []):
-        row.update(js_ms=round(t["ms"], 1), js_leaves=t["leaves"])
+    runs = js_times(cases * STRESS_RUNS) or []
+    for i, row in enumerate(rows if runs else []):
+        row.update(js_ms=round(statistics.median(t["ms"] for t in runs[i::len(rows)]), 1), js_leaves=runs[i]["leaves"])
         print(f"  교양 {row['k']}개: 조합 {row['n_combinations_grouped']:.1e}, 웹 엔진 {row['js_ms']:,.0f} ms"
               + (f", 파이썬 {row['py_ms']:,.0f} ms" if row["py_ms"] != "" else ""))
     return rows
@@ -662,10 +675,14 @@ def bundle_summary(rows: list[dict]) -> list[dict]:
 
 def write_readme(path: Path, args, sem: str, summary: list[dict], spread: list[dict], semesters: list[dict],
                  stress: list[dict], real: list[dict], figures: list[str]) -> None:
+    chosen = f" --semester {sem}" if args.semester else ""
+    if args.book:
+        book = Path(args.book).resolve()
+        chosen += f" --book {book.relative_to(ROOT).as_posix() if book.is_relative_to(ROOT) else book.name}"
     lines = [
         "# 비교 실험 결과",
         "",
-        f"`python scripts/experiments.py --bundles {args.bundles} --seed {args.seed}` 로 만든 파일이다 "
+        f"`python scripts/experiments.py --bundles {args.bundles} --seed {args.seed}{chosen}` 로 만든 파일이다 "
         f"({time.strftime('%Y-%m-%d %H:%M')}, 편람 {sem}). 정의와 방법은 `docs/experiments.md`.",
         "이동시간은 캠퍼스 마법 지도 도로 그래프(점검·보강한 것) 위 우리 경로에 경사를 반영해 추정한 값이고 실측이 아니다.",
         "",
@@ -694,7 +711,7 @@ def write_readme(path: Path, args, sem: str, summary: list[dict], spread: list[d
                      f"{'' if unit == '비율' else unit} |")
     if stress:
         lines += ["", "## 2b. 부하 시험: 수강인원이 가장 많은 교양 k개를 모든 분반 그대로", "",
-                  "웹 화면에서 분반을 끄지 않고 담았을 때와 같다. 시간은 이 컴퓨터의 node 기준이라 폰에서는 몇 배 걸릴 수 있다.", "",
+                  "웹 화면에서 분반을 끄지 않고 담았을 때와 같다. 시간은 세 번 잰 가운데 값이고 이 컴퓨터의 node 기준이라 폰에서는 몇 배 걸릴 수 있다.", "",
                   "| k | 과목 | 조합 수 (묶은 뒤) | 웹 엔진 | 파이썬 |", "| --- | --- | --- | --- | --- |"]
         for i, r in enumerate(stress):
             names = r["courses"].split(" | ")
@@ -751,7 +768,7 @@ def pyplot():
     for fam in ("Malgun Gothic", "Apple SD Gothic Neo", "AppleGothic", "NanumGothic", "Noto Sans KR",
                 "Noto Sans CJK KR", "Noto Sans CJK JP"):
         if fam in have:
-            plt.rcParams["font.family"] = fam
+            plt.rcParams["font.family"] = [fam, "DejaVu Sans"]  # 맑은 고딕에 없는 글자(빼기 기호 −)는 matplotlib 에 딸린 글꼴로
             break
     plt.rcParams.update({
         "axes.unicode_minus": False, "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
@@ -875,6 +892,9 @@ def figures(out: Path, spread_rows_: list[dict], spread_sum: list[dict], semeste
                        linewidth=0.8, label="웹 엔진 (engine.js, node)")
         ax.set_xscale("log")
         ax.set_yscale("log")
+        # 눈금은 10⁻¹ 같은 지수 대신 수로: 0.1, 1,000, 10만
+        ax.xaxis.set_major_formatter(lambda v, _: f"{v / 10_000:,.0f}만" if v >= 10_000 else f"{v:,g}")
+        ax.yaxis.set_major_formatter(lambda v, _: f"{v:,g}")
         ax.set_xlabel("이론상 조합 수 (같은 시간·건물 분반을 하나로 묶은 뒤 분반 수의 곱)")
         ax.set_ylabel("탐색 시간 (ms)")
         ax.legend(loc="upper left", fontsize=8.5)
@@ -908,6 +928,7 @@ def main(argv: list[str] | None = None) -> int:
     console_safe()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--semester", default="", help="가상 묶음·분산에 쓸 학기 (기본: 지금 학기)")
+    ap.add_argument("--book", default="", help="그 학기 편람 엑셀을 직접 정한다 (기본: 받아 둔 것 중 가장 최근). --semester 와 같이 준다")
     ap.add_argument("--bundles", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--real", default="", help="실제 시간표 CSV (person,semester,college,department,course,section)")
@@ -924,10 +945,16 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--travel-slope 로 돌린 결과가 results/experiments 를 덮지 않게 -o 를 따로(data/local/ 아래) 준다")
     SLOPE_CSV = slope
 
-    out = Path(args.output)
-    out.mkdir(parents=True, exist_ok=True)
     current = current_semester()
     sem = args.semester or current
+    BOOKS.clear()
+    if args.book:
+        # 파일 이름은 학기로 시작한다(sync.py). 다른 학기의 편람을 재고 학기를 잘못 적는 일을 막는다
+        if not Path(args.book).name.startswith(sem) or not Path(args.book).exists():
+            ap.error(f"--book 은 {sem} 학기 편람이어야 한다 (학기는 --semester)")
+        BOOKS[sem] = Path(args.book)
+    out = Path(args.output)
+    out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(args.seed)
     t_start = time.perf_counter()
 
@@ -942,7 +969,7 @@ def main(argv: list[str] | None = None) -> int:
     write_csv(out / "spread_summary.csv", s_sum)
     for r in s_sum:
         print(f"  {r['group']}: {r['courses_multi_building']}/{r['courses_located']} ({pct(r['ratio'])})")
-    semesters = [] if args.no_history else spread_by_semester(current)
+    semesters = [] if args.no_history else spread_by_semester(sem)
     write_csv(out / "spread_by_semester.csv", semesters)
 
     print(f"2. 가상 묶음 {args.bundles}개")

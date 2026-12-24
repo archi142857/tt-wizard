@@ -83,7 +83,9 @@ enum BookNews {
     }
 
     /// 조사 '로'와 '으로': 읽는 대로 붙인다. 시각은 '12:00로'(열두 시로), '11:45으로'(사십오 분으로), 그 밖은 끝 글자의 받침(없거나 ㄹ 이면 '로')
-    static func toward(_ text: String) -> String {
+    /// 수업 시간의 일부에만 쓰는 강의실 뒤의 시각 '(15:30~16:45)'(update237)은 빼고 그 앞 글자를 본다: '105~107호(15:30~16:45)로'
+    static func toward(_ full: String) -> String {
+        let text = full.replacingOccurrences(of: "\\([0-9]{2}:[0-9]{2}~[0-9]{2}:[0-9]{2}\\)$", with: "", options: .regularExpression)
         if text.range(of: ":[0-9]{2}$", options: .regularExpression) != nil { return text.hasSuffix(":00") ? "로" : "으로" }
         guard let last = text.last(where: { $0.isLetter || $0.isNumber }) else { return "로" } // 끝의 괄호는 읽지 않는다
         if let code = last.unicodeScalars.first?.value, code >= 0xAC00, code <= 0xD7A3 {

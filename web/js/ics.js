@@ -44,7 +44,7 @@ export function placeOf(m) {
   if (!m) return "";
   if (!m.building) return String(m.room || "").replace(/\s+/g, " ").trim();
   if (!m.room) return `${m.building}동`;
-  return /^[A-Za-z]?\d+[A-Za-z]?(?:-\d+)?[A-Za-z]?$/.test(m.room) ? `${m.building}동 ${m.room}호` : `${m.building}동 ${m.room}`; // timetables.js ROOM_NO
+  return /^(?:[A-Za-z]-)?[A-Za-z]?\d+[A-Za-z]?(?:-\d+)?[A-Za-z]?$/.test(m.room) ? `${m.building}동 ${m.room}호` : `${m.building}동 ${m.room}`; // timetables.js ROOM_NO
 }
 
 /** 엔진 분반(parseCourses 의 section) → 일정 항목 */

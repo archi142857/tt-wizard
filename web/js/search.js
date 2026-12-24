@@ -285,6 +285,25 @@ export function fromQwerty(text) {
 const MAJOR = new Set(["전선", "전필"]);
 const GRAD = new Set(["석사", "박사", "석박사통합"]);
 const meets = (c, f) => c.sections.some((s) => s.meetings.some(f));
+/**
+ * 수업이 열리는 곳 모두 [[동, 호실], ...]. 보통은 한 곳이고, 반을 나눈 수업은 room 이 여러 곳을 적은 글이다(export_web.room_text, update237):
+ * '320, 102~107호', '104-1호, 3동 107호', '321호, 105~107호(15:30~16:45)'. 동을 안 적은 곳은 바로 앞에 적은 동이다
+ */
+export function placesOf(m) {
+  let at = String(m.building || "");
+  const room = String(m.room ?? "");
+  if (!at) return [];
+  if (!/[,~]/.test(room)) return [[at, room]];
+  const out = [];
+  for (const part of room.split(", ")) {
+    const [, b, name] = /^(?:(\d+(?:-\d+)?)동(?: |(?=\()|$))?(.*?)호?(?:\(\d\d:\d\d~\d\d:\d\d\))?$/.exec(part);
+    if (b) at = b;
+    const run = /^(\d+)~(\d+)$/.exec(name);
+    if (!run) out.push([at, name]);
+    else for (let n = Number(run[1]); n <= Number(run[2]); n++) out.push([at, String(n).padStart(run[1].length, "0")]);
+  }
+  return out;
+}
 /** 특별 낱말 → { test(과목), title: 과목명에 이어진 그대로 있어도 맞나 } 또는 null. typing 이면 강의실 번호는 앞부분만 맞아도 */
 function special(w, typing = false) {
   if (w === "전공") return { title: true, test: (c) => MAJOR.has(c.cls) };
@@ -295,14 +314,14 @@ function special(w, typing = false) {
   let m = /^(\d+(?:\.\d+)?)학점$/.exec(w);
   if (m) return { test: (c) => Number(c.credit) === Number(m[1]) };
   m = /^[#*]?(\d+(?:-\d+)?)동$/.exec(w);
-  if (m) return { test: (c) => meets(c, (x) => String(x.building) === m[1]) };
+  if (m) return { test: (c) => meets(c, (x) => placesOf(x).some(([b]) => b === m[1])) };
   m = /^[#*]?(\d+(?:-\d+|-[A-Za-z])?-[A-Za-z]?\d+[A-Za-z]?(?:-\d+)?)$/.exec(w); // SNUTT 의 강의실 꼴: 301-118, 43-1-101, 43-1(43-1동)
   if (m) {
     const p = m[1].toUpperCase();
-    return { test: (c) => meets(c, (x) => {
-      const key = `${x.building}-${String(x.room ?? "").toUpperCase()}`;
-      return String(x.building) === p || key === p || key.startsWith(typing ? p : p + "-");
-    }) };
+    return { test: (c) => meets(c, (x) => placesOf(x).some(([b, room]) => {
+      const key = `${b}-${room.toUpperCase()}`;
+      return b === p || key === p || key.startsWith(typing ? p : p + "-");
+    })) };
   }
   return null;
 }

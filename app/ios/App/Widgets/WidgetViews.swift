@@ -680,7 +680,7 @@ struct WeekCell: View {
         guard !lesson.place.isEmpty, p.name.count < lines else { return p }
         // 강의실은 조금 모자라면 0.85배까지 줄이고, 그래도 안 들어가면 건물만
         let regular = UIFont.systemFont(ofSize: p.small * look.f)
-        let choices = [lesson.place, WidgetData.buildingPart(lesson.place)]
+        let choices = [lesson.place, WidgetData.buildings(lesson.place)]
         if let text = choices.first(where: { measure($0, regular) * 0.85 <= width }) {
             p.place = text
             p.small *= min(1, width / max(1, measure(text, regular)))

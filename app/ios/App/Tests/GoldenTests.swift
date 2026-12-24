@@ -45,6 +45,8 @@ final class GoldenTests: XCTestCase {
         case "glue":
             let limit = Int(try number(ask[2]))
             return WidgetData.glueTail(ask[1]) { $0.utf16.count <= limit }
+        case "buildings":
+            return [WidgetData.buildings(ask[1]), WidgetData.buildingPart(ask[1])]
         case "limit":
             return try await limited(ask[1], Golden.moment(ask[2]))
         case "login":

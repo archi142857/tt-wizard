@@ -705,9 +705,9 @@ function placeOf(m) {
   if (!m.room) return `${m.building}동`;
   return ROOM_NO.test(m.room) ? `${m.building}동 ${m.room}호` : `${m.building}동 ${m.room}`;
 }
-// 호를 붙이는 강의실 번호: 118, B102, L302, 101-1, 301A. 편람 2013~2026 의 강의실 351개에서 전과 같고(update148),
-// '3층 라운지'·'118호'처럼 사람이 적은 글에는 호를 더 붙이지 않는다(app.js roomLabel 도 같은 규칙으로, 프론트엔드)
-export const ROOM_NO = /^[A-Za-z]?\d+[A-Za-z]?(?:-\d+)?[A-Za-z]?$/;
+// 호를 붙이는 강의실 번호: 118, B102, L302, 101-1, 301A, D-101(500동처럼 날개가 있는 동, update237). 사람이 적은 글('3층 라운지', '118호')과
+// 여러 곳을 적은 글('320, 102~107호')에는 호를 더 붙이지 않는다(app.js roomLabel 도 같은 규칙으로, 프론트엔드. export_web.py 의 ROOM_NO 와 같다)
+export const ROOM_NO = /^(?:[A-Za-z]-)?[A-Za-z]?\d+[A-Za-z]?(?:-\d+)?[A-Za-z]?$/;
 
 /** 하루 수업들(시작 차례) → 위젯의 수업. 걷는 시간·늦음은 engine.evaluate 와 같은 차례로 잰다 */
 function widgetDay(list, { name, place, minutes, home, slots }) {

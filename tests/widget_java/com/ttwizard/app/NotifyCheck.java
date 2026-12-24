@@ -231,7 +231,7 @@ public final class NotifyCheck {
             o.append(i == 0 ? "" : ",").append(q(BookNews.titleOf("유전학", "강의실", changes[i][1]) + "|" + String.join("|", BookNews.changed(changes[i][0], changes[i][1]))));
         }
         o.append("],\"toward\":{");
-        String[] ends = { "12:00", "11:45", "83동 201호", "시간 미정", "71동 강당", "71동 서울", "71동 대강당(지하)", "71동 LAB", "71동 M", "71동 10", "71동 7" };
+        String[] ends = { "12:00", "11:45", "83동 201호", "시간 미정", "71동 강당", "71동 서울", "71동 대강당(지하)", "71동 LAB", "71동 M", "71동 10", "71동 7", "61동 321호, 105~107호(15:30~16:45)" };
         for (int i = 0; i < ends.length; i++) o.append(i == 0 ? "" : ",").append(q(ends[i])).append(":").append(q(BookNews.toward(ends[i])));
         o.append("}");
         o.append(",\"defaultOn\":[").append(BookNews.onByDefault(at(2026, 11, 14, 23, 59))).append(",").append(BookNews.onByDefault(at(2026, 11, 15, 0, 0))).append("]");

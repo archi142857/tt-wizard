@@ -4,6 +4,8 @@ import random
 import sys
 from pathlib import Path
 
+import pytest
+
 from ttwizard.models import Course, Meeting, Section
 from ttwizard.parse_sugang import sections_from_json
 from ttwizard.search import brute_force
@@ -74,3 +76,23 @@ def test_candidate_course_keeps_real_pick():
     assert [x.section_no for x in c.sections] == ["002"]
     c = ex.candidate_course([s, t], m, HUM, keep=s)
     assert sorted(x.section_no for x in c.sections) == ["001", "002"]
+
+
+def test_book_replaces_newest(monkeypatch):
+    """--book 으로 정한 편람이 가장 최근 것보다 먼저다. 다른 학기는 그대로"""
+    before = ex.excel_for("2026-1")
+    monkeypatch.setitem(ex.BOOKS, "2026-2", Path("정한 편람.xls"))
+    assert ex.excel_for("2026-2") == Path("정한 편람.xls")
+    assert ex.excel_for("2026-1") == before
+
+
+def test_book_of_another_semester_is_refused(tmp_path, capsys):
+    """학기와 편람이 어긋나면 아무것도 쓰지 않고 멈춘다 (학기를 잘못 적은 결과가 남지 않게)"""
+    book = tmp_path / "2026-2_2026-10-01_2210.xls"
+    book.write_bytes(b"")
+    out = tmp_path / "out"
+    for args in (["--semester", "2026-1", "--book", str(book)], ["--semester", "2026-2", "--book", str(tmp_path / "2026-2_x.xls")]):
+        with pytest.raises(SystemExit):
+            ex.main([*args, "-o", str(out)])
+        assert "--book" in capsys.readouterr().err
+    assert not out.exists() and not ex.BOOKS
