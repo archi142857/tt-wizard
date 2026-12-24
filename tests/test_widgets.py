@@ -205,7 +205,9 @@ def test_app_reads_widget_data(made, tmp_path):
                             "https://x/#tab=mine&sem=2026-2", "https://x/#tab=mine", "https://x/#tab=mine&sem=2026-2&item=k1"]
     # 다음 수업 위젯의 줄(update77 출발 시각 블록, 높이 dp·글자 크기): {과목명 두 줄, 강의실, 블록 안 아래 줄, 시각, 작은 블록}.
     # 빼는 차례는 과목명 둘째 줄 → 강의실 → 블록 안 아래 줄 → 시각, 그래도 모자라면 블록을 줄인다(블록 아래 여백이 좌우와 같은 12 로 남게)
-    assert r["nextRows"] == ["11110", "01110", "00110", "00010", "00001", "00001", "00010", "01110"]
+    # 강의실 줄이 없고 시각 줄이 있으면 둘을 한 줄로 쓴다(update243, QA 12/25: 폭 360 폰의 2×2 는 177dp 라 강의실이 안 보였다). 아래 줄에 쓸 글이 없으면 그 자리를 다른 줄이 쓴다
+    assert r["nextRows"] == ["11110", "01110", "00110", "00010", "00001", "00001", "00010", "01110", "00110", "01010", "11010"]
+    assert r["timeLine"] == ["11:00~11:50 25동 101-1호", "11:00 25동 101-1호", ""] and r["said"] == "통계학, 11:00~11:50, 25동 101-1호"
     # 머리 띠(update78·79): 띠는 16·f + 12(28)로 두므로 보통 그대로이고, 아주 큰 글꼴로 띠가 그보다 높아지면 그만큼만 기준을 올린다(낮으면 그대로)
     assert r["nextRowsBand"] == ["01110", "00110", "01110", "01110", "11110"]
     # 띠 위아래 여백(update79, 디자인 108판): 띠 = 16·f + 12. 안드로이드 13 이상 한글 띠 글(19 안팎)은 4.6, 기본 글꼴 줄(15.2)은 6.4, 3 아래로는 안 줄인다
@@ -511,20 +513,33 @@ def test_widget_header_band_and_ripples():
 
 def test_places_shrink_before_they_are_cut():
     """다음 수업과 오늘 수업의 강의실도 주간 격자의 칸처럼 넘치면 0.85배까지 줄이고, 그래도 넘치면 건물만 쓴다(update239, 디자인. `2동 104-1호, 3동 10…` 은 다른 호로 읽힌다).
-    크기는 레이아웃의 글자 크기에서 줄이고 늘 적는다(런처는 전에 줄인 줄 위에 다시 얹는다). 스크린리더는 강의실까지 읽는다. 줄이는 셈은 WidgetCheck 의 cellPlace 가 본다"""
+    크기는 레이아웃의 글자 크기에서 줄이고 늘 적는다(런처는 전에 줄인 줄 위에 다시 얹는다). 줄이는 셈은 WidgetCheck 의 cellPlace 가 본다"""
     import xml.etree.ElementTree as ET
     views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
     styles = (RES / "values" / "widget_styles.xml").read_text(encoding="utf-8")
     calls = re.findall(r"placeLine\((\w+), R\.id\.(\w+), me, l\.place, (\d+), ", views)
-    assert calls == [("v", "w_place", "13"), ("r", "r_sub", "12")]
-    for (_, vid, sp), layout, style in zip(calls, ("widget_next", "widget_today_row"), ("Body", "RowSub"), strict=True):
+    assert calls == [("v", "w_time", "13"), ("v", "w_place", "13"), ("r", "r_sub", "12")]  # 시각 줄은 시작 시각도 안 드는 긴 강의실일 때(update243)
+    for (_, vid, sp), layout, style in zip(calls, ("widget_next", "widget_next", "widget_today_row"), ("Body", "Body", "RowSub"), strict=True):
         el = [t for t in ET.parse(RES / "layout" / f"{layout}.xml").getroot().iter() if _attrs(t).get("id") == f"@+id/{vid}"][0]
         assert el.attrib["style"] == f"@style/TTWWidget.{style}"
         assert f">{sp}sp<" in re.search(rf'<style name="TTWWidget.{style}">(.*?)</style>', styles, re.S).group(1)
-    body = views[views.index("private static boolean placeLine("):]
+    body = views[views.index("private static void placeLine("):]
     body = body[:body.index("\n    }\n")]
-    assert "WidgetData.cellPlace(place, " in body and "v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);" in body and "v.setContentDescription(id, place);" in body
-    assert "setTextViewText(R.id.w_place" not in views
+    assert "WidgetData.cellPlace(place, " in body and "v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);" in body
+    assert "setTextViewText(R.id.w_place" not in views and "v.setTextViewTextSize(R.id.w_time, TypedValue.COMPLEX_UNIT_SP, 13);" in views
+
+
+def test_widgets_read_what_does_not_fit():
+    """톡백은 자리가 모자라 줄이거나 뺀 것까지 읽는다(update243, QA 12/25: 강의실을 건물만 쓴 행은 출발 시각과 걷기를, 다음 수업은 빠진 강의실과 지각을 읽지 않았다).
+    읽는 글은 누르는 덩이(수업 줄, 블록, 행)에 하나씩 둔다. 줄마다 두면 안 보이는 줄의 것은 읽지 않는다"""
+    views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
+    assert "v.setContentDescription(R.id.w_lecture, WidgetData.said(l.name, range, l.place));" in views
+    assert "v.setContentDescription(R.id.w_block, WidgetData.said(big, small, lateText));" in views
+    assert "r.setContentDescription(R.id.r_root, x.said);" in views
+    assert 'said = WidgetData.said(l.name, late, l.place, leave, walk, time, current ? c.getString(R.string.w_now_tag) : "");' in views
+    assert set(re.findall(r"setContentDescription\(R\.id\.(\w+)", views)) == {"w_lecture", "w_block", "r_root", "w_grid_dark", "w_grid_light", "w_map_dark", "w_map_light", "w_hit"}
+    # 강의실을 줄여도 남은 자리에 '걷기 6분' 이 보인다
+    assert "if (!x.more.isEmpty()) {" in views
 
 
 def test_today_rows_fit_the_real_size():
@@ -574,9 +589,9 @@ def test_no_middle_dots_in_widgets_and_alerts():
                  ROOT / "app" / "src" / "widget-map.js"):
         code = re.sub(r"(?m)^\s*(//|/?\*).*$", "", path.read_text(encoding="utf-8"))
         assert not [t for t in re.findall(r'"(?:[^"\\\n]|\\.)*"', code) if "·" in t], path.name
-    # 띄운 자리를 스크린리더에는 쉼표로 읽힌다
+    # 띄운 자리를 스크린리더에는 쉼표로 읽힌다(WidgetData.said)
     views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
-    assert "r.setTextViewText(R.id.r_more, x.more);" in views and "r.setContentDescription(R.id.r_more, x.spoken);" in views and 'spoken = leave.isEmpty() ? walk : leave + ", " + walk;' in views
+    assert "r.setTextViewText(R.id.r_more, x.more);" in views and "R.id.r_more, x.said" not in views
 
 
 def test_widget_resources_and_manifest():

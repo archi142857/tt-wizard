@@ -8,6 +8,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import java.util.Calendar;
 
@@ -34,15 +36,29 @@ public class WidgetUpdater extends BroadcastReceiver {
     private static final String PREFS = "ttw_widgets";
     private static final String KEY_DATA = "data";
     private static final long WINDOW_MS = WidgetData.NOW_STEP * 60 * 1000L;
+    private static final long ICON_WAIT_MS = 3000;
     private static final Class<?>[] PROVIDERS = { NextClassWidget.class, TodayWidget.class, WeekWidget.class, DayMapWidget.class };
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        LauncherIcon.sync(context); // 계절 아이콘(update108): 0시 알람·기기 날짜 바뀜·앱 업데이트 때도 앱이 안 보이면 맞춘다
+        if (LauncherIcon.due(context)) syncIcon(context.getApplicationContext());
         Notifier.rearm(context); // 폰 알림(update109): 기기 시각 바뀜·앱 업데이트 뒤, 폰을 켰을 때(update208), '알람 및 리마인더'를 켰을 때(update212)도 알람을 다시 건다
         long fullAt = ACTION_TICK.equals(intent.getAction()) ? intent.getLongExtra(EXTRA_FULL_AT, 0) : 0;
         if (System.currentTimeMillis() < fullAt) refreshWeek(context); // 지금 줄만 옮긴다(늦게 와서 다 그릴 때가 지났으면 다 그린다)
         else refreshAll(context);
+    }
+
+    /**
+     * 계절 아이콘(update108): 0시 알람·기기 날짜 바뀜·앱 업데이트·폰을 켰을 때도 앱이 안 보이면 맞춘다. 바로 바꾸지 않고 ICON_WAIT_MS 뒤에 한다(update243, QA 12/25):
+     * 방송이 앱이 열리는 때와 겹치면 화면이 뜨기(onStart) 전에 먼저 와서, 방금 누른 별칭을 끄고 열리던 앱을 닫는다. 안드로이드 15 부터는 강제 중지한 앱을 열 때마다
+     * BOOT_COMPLETED 가 같이 오고, 앱을 업데이트하고 바로 다시 열 때는 MY_PACKAGE_REPLACED 가 온다. 조금 뒤에는 열리던 화면이 보여서 LauncherIcon 이 지나간다
+     */
+    private void syncIcon(Context app) {
+        PendingResult hold = goAsync();
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            LauncherIcon.sync(app);
+            if (hold != null) hold.finish();
+        }, ICON_WAIT_MS);
     }
 
     private static SharedPreferences prefs(Context c) {

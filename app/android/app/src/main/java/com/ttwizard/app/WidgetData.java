@@ -513,27 +513,39 @@ final class WidgetData {
 
     /**
      * 높이 h(dp)·기기 글자 크기 f 에 들어가는 줄: {과목명 두 줄, 강의실, 블록 안 아래 줄, 시각, 작은 블록}. 머리 줄·과목명 한 줄·블록은 늘 둔다.
+     * 강의실이 거짓이고 시각이 참이면 강의실 줄을 따로 둘 자리가 없는 것이라 시각과 한 줄로 쓴다(timeLine, update243. 폭 360 폰의 2×2 는 177dp 라 강의실이 안 보였다, QA 12/25).
+     * under = 블록 안 아래 줄에 쓸 글이 있는지. 없으면(걷는 시간을 몰라 '10:00 시작') 그 자리를 다른 줄이 쓴다.
      * 위아래 여백 24 + 머리와 과목명 사이 0 + 블록 위 띄움 8 + 블록 안 여백 16 에, 글자 크기를 따르는 줄(머리 16, 과목명 23씩, 시각·강의실 19씩,
      * 큰 시각 38, 아래 줄 19 + 사이 2)을 더한 높이. 빼는 차례는 전과 같다: 과목명 둘째 줄 → 강의실 → 블록 안 아래 줄 → 시각.
      * 그래도 모자라면(옛 런처 2×2 의 110dp) 블록을 줄인다(시각 26, 안 여백 5): 위아래 여백이 좌우와 같은 12 로 남게(사용자 11/2: "밑 부분 패딩도 좌우랑 동일하게")
-     */
-    static boolean[] nextRows(int h, float f) {
-        return nextRows(h, f, 0);
-    }
-
-    /**
-     * 머리 띠(update78, 디자인 106판)를 단 다음: 띠 28(16·f + 12)이 그전 위 여백 12 + 머리 줄 16 자리라 기준은 그대로다.
+     * 머리 띠(update78, 디자인 106판)를 단 다음에도 띠 28(16·f + 12)이 그전 위 여백 12 + 머리 줄 16 자리라 기준은 그대로다.
      * 띠는 위아래 여백을 줄여서라도 16·f + 12 로 두므로(update79, 디자인 108판: bandPad) extra 는 보통 0 이다. 여백이 3 까지 줄어도 띠 글이 더 높아
      * 띠가 그보다 높아지면(아주 큰 글꼴) 그 차이(dp)만큼 기준을 올린다
      */
-    static boolean[] nextRows(int h, float f, float extra) {
+    static boolean[] nextRows(int h, float f, float extra, boolean under) {
         float base = 48 + (16 + 23 + 38) * f + Math.max(0, extra); // 블록 위 띄움 8 + 블록 안 여백 16 + 위아래 여백 24
+        float low = under ? 2 + 19 * f : 0;
         boolean time = h >= base + 19 * f + 1;
-        boolean sub = h >= base + 2 + 38 * f + 1;
-        boolean place = h >= base + 2 + 57 * f + 1;
-        boolean twoLines = h >= base + 2 + 80 * f + 1;
+        boolean sub = under && h >= base + low + 19 * f + 1;
+        boolean place = h >= base + low + 38 * f + 1;
+        boolean twoLines = h >= base + low + 61 * f + 1;
         boolean compact = h < base + 1;
         return new boolean[] { twoLines, place, sub, time, compact };
+    }
+
+    /**
+     * 시각과 강의실을 한 줄로 쓴 글(update243, 아이폰의 NextBody 와 같다): 폭이 모자라면 끝 시각을 뺀다. 그래도 안 들면 "" 이고 그때는 강의실만 둔다
+     * (언제 나서는지는 블록이 말하고, 어디로 가는지는 강의실이 말한다. 디자인 규칙 '다음 수업의 자리')
+     */
+    static String timeLine(String start, String end, String place, Predicate<String> fits) {
+        return firstFit(x -> x.isEmpty() || fits.test(x), start + "~" + end + " " + place, start + " " + place, "");
+    }
+
+    /** 스크린리더가 읽는 글(update243): 조각을 쉼표로 잇는다. 자리가 모자라 줄이거나 뺀 것까지 다 넣는다 */
+    static String said(String... parts) {
+        StringBuilder s = new StringBuilder();
+        for (String x : parts) if (!x.isEmpty()) s.append(s.length() > 0 ? ", " : "").append(x);
+        return s.toString();
     }
 
     /**

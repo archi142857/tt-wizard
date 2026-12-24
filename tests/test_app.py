@@ -571,7 +571,12 @@ def test_launcher_aliases_for_season_icon():
     assert "ownWindowOpen = false;" in app.split("public void onResume() {", 1)[1].split("\n    }\n")[0] and app.count("markOwnLaunch();") == 2
     updater = (java / "WidgetUpdater.java").read_text(encoding="utf-8")
     body = updater.split("public void onReceive(Context context, Intent intent) {", 1)[1]
-    assert body.lstrip().startswith("LauncherIcon.sync(context);")
+    assert body.lstrip().startswith("if (LauncherIcon.due(context)) syncIcon(context.getApplicationContext());")
+    # 방송은 앱이 열리는 때와 겹친다(update243, QA 12/25: 강제 중지한 앱을 12월에 처음 열면 BOOT_COMPLETED 가 화면보다 먼저 와서 앱이 닫혔다). 조금 있다가 보면 열리던 화면이 보여 지나간다
+    wait = updater.split("private void syncIcon(Context app) {", 1)[1].split("\n    }\n")[0]
+    assert "PendingResult hold = goAsync();" in wait and wait.index("LauncherIcon.sync(app);") < wait.index("hold.finish();") < wait.index("}, ICON_WAIT_MS);")
+    assert updater.count("LauncherIcon.sync(") == 1 and "ICON_WAIT_MS = 3000;" in updater
+    assert "if (!due(c, month) || AppActivity.visible() || mayComeBack(c)) return;" in icon
     # 위젯이 여는 화면은 별칭이 아니라 AppActivity(12월에 기본 별칭이 꺼져도 열린다)
     views = (java / "WidgetViews.java").read_text(encoding="utf-8")
     assert "c, AppActivity.class)" in views and "MainActivity.class" not in views

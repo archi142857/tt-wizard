@@ -254,10 +254,12 @@ public final class WidgetCheck {
             .append(",").append(q(WidgetData.itemUrl(base, null, "bad id", "x y"))).append(",").append(q(WidgetData.itemUrl(base, "2026-2", "a&b", "k1"))).append("]");
         out.append(",\"keys\":[").append(q(a.id)).append(",").append(q(a.days.get(0).get(0).key)).append(",").append(q(a.days.get(0).get(1).key)).append("]");
         // 다음 수업 위젯의 줄(update77 출발 시각 블록): {과목명 두 줄, 강의실, 블록 안 아래 줄, 시각, 작은 블록}
-        int[][] rowsAt = { { 220, 100 }, { 186, 100 }, { 170, 100 }, { 150, 100 }, { 120, 100 }, { 110, 100 }, { 186, 130 }, { 240, 130 } };
+        // 끝 셋은 폭 360 폰의 2×2(177dp, update243)와, 블록 안 아래 줄에 쓸 글이 없을 때
+        int[][] rowsAt = { { 220, 100, 1 }, { 186, 100, 1 }, { 170, 100, 1 }, { 150, 100, 1 }, { 120, 100, 1 }, { 110, 100, 1 }, { 186, 130, 1 }, { 240, 130, 1 }, { 177, 100, 1 },
+            { 177, 100, 0 }, { 187, 100, 0 } };
         out.append(",\"nextRows\":[");
         for (int i = 0; i < rowsAt.length; i++) {
-            boolean[] r = WidgetData.nextRows(rowsAt[i][0], rowsAt[i][1] / 100f);
+            boolean[] r = WidgetData.nextRows(rowsAt[i][0], rowsAt[i][1] / 100f, 0, rowsAt[i][2] > 0);
             StringBuilder b = new StringBuilder();
             for (boolean x : r) b.append(x ? '1' : '0');
             out.append(i == 0 ? "" : ",").append(q(b.toString()));
@@ -267,12 +269,19 @@ public final class WidgetCheck {
         out.append(",\"nextRowsBand\":[");
         float[][] bandAt = { { 186, 0 }, { 186, 3 }, { 186, -3 }, { 208, 3 }, { 211, 3 } };
         for (int i = 0; i < bandAt.length; i++) {
-            boolean[] r = WidgetData.nextRows((int) bandAt[i][0], 1f, bandAt[i][1]);
+            boolean[] r = WidgetData.nextRows((int) bandAt[i][0], 1f, bandAt[i][1], true);
             StringBuilder b = new StringBuilder();
             for (boolean x : r) b.append(x ? '1' : '0');
             out.append(i == 0 ? "" : ",").append(q(b.toString()));
         }
         out.append("]");
+        // 시각과 강의실을 한 줄로(update243): 폭이 모자라면 끝 시각을 빼고, 그래도 안 들면 ""
+        out.append(",\"timeLine\":[");
+        for (int i = 0; i < 3; i++) {
+            int limit = new int[] { 22, 21, 15 }[i];
+            out.append(i == 0 ? "" : ",").append(q(WidgetData.timeLine("11:00", "11:50", "25동 101-1호", s -> s.length() <= limit)));
+        }
+        out.append("],\"said\":").append(q(WidgetData.said("통계학", "", "11:00~11:50", "25동 101-1호")));
         // 큰 줄 글자 크기(update78·79): 폭 함수·블록 안 폭·작은 블록·높이 한도 → 32(작은 블록 26), 26, 0.5씩 줄여 드는 크기(적어도 12). 높이 한도가 있으면 그 아래(0.5 내림)
         float inf = Float.POSITIVE_INFINITY;
         float[][] sizeAt = { { 80, 100, 0, inf }, { 110, 100, 0, inf }, { 140, 100, 0, inf }, { 80, 100, 1, inf }, { 1000, 100, 0, inf }, { 0, 100, 0, inf },

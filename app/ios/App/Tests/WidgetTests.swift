@@ -288,6 +288,10 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(WidgetText.rowParts(friday[1]), [["1동 303호", "걷기 8분"], ["1동 303호"], ["1동 303호"]])
         XCTAssertEqual(WidgetText.rowParts(t.days[1][0]), [[], [], []]) // 강의실 미정
         XCTAssertEqual(WidgetText.said(friday[0]), "10:30 생명과학 1 26동 104호")
+        // 위젯이 좁아 안 보이는 것도 읽는다(update243)
+        XCTAssertEqual(WidgetText.saidRow(friday[0], late: "", current: false), "생명과학 1, 26동 104호, 10:18 출발, 걷기 12분, 10:30~11:45")
+        XCTAssertEqual(WidgetText.saidRow(friday[1], late: "5분 지각", current: true), "대학 글쓰기 1, 5분 지각, 1동 303호, 걷기 8분, 13:00~14:15, 지금")
+        XCTAssertEqual(WidgetText.saidNext(friday[0], before.hero), "생명과학 1, 10:30~11:45, 26동 104호, 10:18 출발, 걷기 12분")
         XCTAssertEqual(WidgetText.saidMap("오늘", friday), "오늘 동선 지도. 1 생명과학 1 26동 104호, 2 대학 글쓰기 1 1동 303호")
 
         XCTAssertEqual(WidgetText.problem(nil, nil), WidgetText.noData)

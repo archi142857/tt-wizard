@@ -161,7 +161,7 @@ struct Blank: View {
     }
 }
 
-/// 강의실만 있는 한 줄(다음 수업, 오늘 수업의 행): 폭에 넘치면 주간 시간표의 칸처럼 줄이고, 그래도 넘치면 건물만(WidgetText.places). VoiceOver 는 건물만 보여도 강의실까지 읽는다
+/// 강의실만 있는 한 줄(다음 수업, 오늘 수업의 행): 폭에 넘치면 주간 시간표의 칸처럼 줄이고, 그래도 넘치면 건물만(WidgetText.places). VoiceOver 가 읽는 글은 그 둘레에 강의실까지 다 있다(saidNext, saidRow)
 struct PlaceLine: View {
     let look: Look
     let place: String
@@ -176,7 +176,6 @@ struct PlaceLine: View {
                     .font(look.font(points * CGFloat(places[i].scale)))
                     .foregroundStyle(color)
                     .lineLimit(1)
-                    .accessibilityLabel(place)
             }
         }
     }
@@ -236,6 +235,8 @@ struct NextBody: View {
             page(Page(detail: false, under: false, tight: true))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WidgetText.saidNext(lesson, hero)) // 자리가 모자라 뺀 줄까지 읽는다(update243)
     }
 
     private func page(_ p: Page) -> some View {
@@ -420,6 +421,7 @@ struct TodayRow: View {
 
     private var past: Bool { lesson.end <= minute }
     private var current: Bool { lesson.start <= minute && minute < lesson.end }
+    private var late: String { past ? "" : WidgetText.late(lesson.late) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -456,12 +458,12 @@ struct TodayRow: View {
                 .opacity(past ? 0.4 : 1)
         }
         .padding(.vertical, 3)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WidgetText.saidRow(lesson, late: late, current: current)) // 자리가 모자라 뺀 조각까지 읽는다(update243)
     }
 
     @ViewBuilder
     private var sub: some View {
-        let late = past ? "" : WidgetText.late(lesson.late)
         let parts = WidgetText.rowParts(lesson)
         if !late.isEmpty || !parts[0].isEmpty {
             HStack(spacing: 8) {
@@ -489,7 +491,6 @@ struct TodayRow: View {
             .font(look.font(12))
             .foregroundStyle(look.ink.text3)
             .lineLimit(1)
-            .accessibilityLabel(parts.joined(separator: ", ")) // VoiceOver 는 띄운 자리에서 쉬지 않는다
     }
 }
 

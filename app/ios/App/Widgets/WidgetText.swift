@@ -103,7 +103,7 @@ enum WidgetText {
         }
     }
 
-    /// 오늘 수업의 행 아래 줄에 쓸 조각들: 강의실, '10:18 출발'(그날 첫 수업), '걷기 12분'. 보이는 글은 gap 으로, VoiceOver 가 읽는 글은 쉼표로 잇는다.
+    /// 오늘 수업의 행 아래 줄에 쓸 조각들: 강의실, '10:18 출발'(그날 첫 수업), '걷기 12분'. 보이는 글은 gap 으로, VoiceOver 가 읽는 글은 쉼표로 잇는다(saidRow).
     /// 긴 것부터. 폭이 모자라면 '걷기 n분', '10:18 출발' 차례로 뺀다
     static func rowParts(_ l: WidgetData.Lesson) -> [[String]] {
         let leave = l.fromHome && l.walk >= 0 ? "\(WidgetData.hm(max(0, l.leave))) 출발" : ""
@@ -181,6 +181,24 @@ enum WidgetText {
     }
 
     // MARK: 화면 읽기(VoiceOver)
+
+    /// 조각을 쉼표로 잇는다(VoiceOver 는 띄운 자리에서 쉬지 않는다). 자리가 모자라 줄이거나 뺀 것까지 다 넣는다(update243, 안드로이드의 WidgetData.said)
+    static func said(_ parts: [String]) -> String {
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// 다음 수업의 몸: '생명과학 1, 10:30~11:45, 26동 104호, 10:18 출발, 걷기 12분'
+    static func saidNext(_ l: WidgetData.Lesson, _ h: Hero) -> String {
+        let big = "\(h.before)\(h.number)\(h.after)"
+        return said([l.name, range(l), l.place, big, h.small, h.late])
+    }
+
+    /// 오늘 수업의 행: '대학 글쓰기 1, 5분 지각, 1동 303호, 걷기 8분, 13:00~14:15, 지금'
+    static func saidRow(_ l: WidgetData.Lesson, late: String, current: Bool) -> String {
+        let under: [String] = rowParts(l)[0]
+        let last: [String] = [range(l), current ? nowTag : ""]
+        return said([l.name, late] + under + last)
+    }
 
     /// '09:30 생명과학 1 26동 104호'
     static func said(_ l: WidgetData.Lesson) -> String {

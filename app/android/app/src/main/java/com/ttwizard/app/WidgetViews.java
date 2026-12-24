@@ -113,6 +113,9 @@ final class WidgetViews {
         for (int id : hidden) v.setViewVisibility(id, View.GONE);
     }
 
+    /** 런처가 알려 주는 크기(size)가 위젯이 실제로 받는 자리보다 클 수 있는 만큼(dp). 안드로이드 17 의 기본 런처에서 4쯤이었다(QA 12/18, 12/24) */
+    private static final int SLACK = 4;
+
     /** 위젯이 지금 받은 크기(dp, {폭, 높이}): 세로 화면은 최소 폭·최대 높이, 가로 화면은 최대 폭·최소 높이(AppWidgetManager 설명). 모르면 w0·h0 */
     private static int[] size(Context c, Bundle options, int w0, int h0) {
         boolean land = c.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
@@ -214,26 +217,6 @@ final class WidgetViews {
             return v;
         }
         WidgetData.Lesson l = n.lesson;
-        // 자리(update70 출발 줄을 크게, update77 출발 시각 블록): 높이(dp)가 모자라면 덜 중요한 줄부터 뺀다. 과목명 두 줄 → 한 줄 → 강의실 줄 →
-        // 블록 안 아래 줄 → 시각 줄, 그래도 모자라면 블록을 줄인다. 머리 띠와 블록은 늘 둔다(언제 나서는지가 이 위젯의 일이다). 기준은 WidgetData.nextRows.
-        // 머리 띠(update78)는 그전 위 여백과 머리 줄 자리(16·f + 12)라 기준이 그대로다(update79: 띠를 그 높이로 둔다. 그래도 높아지면 그만큼만 올린다)
-        int[] wh = size(c, options, 110, 110);
-        float f = font(c);
-        String caption = caption(c, t, n, now, px(c, wh[0] - 24 - 14 - 1)); // 띠 좌우 12, 점과 그 띄움 14, 1: 잰 폭과 그린 폭의 작은 차이
-        float bandH = band(c, v, caption, 12);
-        boolean[] rows = WidgetData.nextRows(wh[1], f, bandH - (16 * f + 12));
-        boolean twoLines = rows[0], place = rows[1], sub = rows[2], time = rows[3], compact = rows[4];
-        v.setOnClickPendingIntent(R.id.w_lecture, openItem(c, t, l)); // 수업 줄은 그 수업의 항목 시트, 나머지(블록 포함)는 그 요일 동선 지도
-        v.setTextViewText(R.id.w_caption, caption);
-        v.setViewVisibility(R.id.w_mark, View.VISIBLE);
-        v.setImageViewResource(R.id.w_mark, mark(d, l, theme)); // 점(8)은 그림, 둘레의 card 1 테두리는 바탕(widget_dot_ring)
-        v.setInt(R.id.w_name, "setMaxLines", twoLines ? 2 : 1);
-        v.setTextViewText(R.id.w_name, twoLines ? WidgetData.glueTail(l.name, titleFits(c, wh[0] - 24)) : l.name);
-        if (time) v.setTextViewText(R.id.w_time, WidgetData.hm(l.start) + "~" + WidgetData.hm(l.end));
-        else v.setViewVisibility(R.id.w_time, View.GONE);
-        Measure me = new Measure(c);
-        if (l.place.isEmpty() || !place) v.setViewVisibility(R.id.w_place, View.GONE);
-        else placeLine(v, R.id.w_place, me, l.place, 13, me.px(wh[0] - 24 - 1));
         WidgetData.Hero hero = WidgetData.hero(t, n);
         String big, number, small = "";
         switch (hero.kind) {
@@ -256,10 +239,44 @@ final class WidgetViews {
                 number = WidgetData.hm(hero.minute);
                 big = c.getString(R.string.w_hero_start, number);
         }
+        String lateText = hero.late > 0 ? c.getString(R.string.w_late, hero.late) : "";
+        // 자리(update70 출발 줄을 크게, update77 출발 시각 블록): 높이(dp)가 모자라면 덜 중요한 줄부터 뺀다. 과목명 두 줄 → 한 줄 → 강의실 줄(시각과 한 줄로, update243) →
+        // 블록 안 아래 줄 → 시각 줄, 그래도 모자라면 블록을 줄인다. 머리 띠와 블록은 늘 둔다(언제 나서는지가 이 위젯의 일이다). 기준은 WidgetData.nextRows.
+        // 머리 띠(update78)는 그전 위 여백과 머리 줄 자리(16·f + 12)라 기준이 그대로다(update79: 띠를 그 높이로 둔다. 그래도 높아지면 그만큼만 올린다)
+        int[] wh = size(c, options, 110, 110);
+        int w = wh[0] - SLACK;
+        float f = font(c);
+        String caption = caption(c, t, n, now, px(c, w - 24 - 14 - 1)); // 띠 좌우 12, 점과 그 띄움 14, 1: 잰 폭과 그린 폭의 작은 차이
+        float bandH = band(c, v, caption, 12);
+        boolean[] rows = WidgetData.nextRows(wh[1], f, bandH - (16 * f + 12), !small.isEmpty() || !lateText.isEmpty());
+        boolean twoLines = rows[0], place = rows[1] && !l.place.isEmpty(), sub = rows[2], time = rows[3], compact = rows[4];
+        v.setOnClickPendingIntent(R.id.w_lecture, openItem(c, t, l)); // 수업 줄은 그 수업의 항목 시트, 나머지(블록 포함)는 그 요일 동선 지도
+        v.setTextViewText(R.id.w_caption, caption);
+        v.setViewVisibility(R.id.w_mark, View.VISIBLE);
+        v.setImageViewResource(R.id.w_mark, mark(d, l, theme)); // 점(8)은 그림, 둘레의 card 1 테두리는 바탕(widget_dot_ring)
+        v.setInt(R.id.w_name, "setMaxLines", twoLines ? 2 : 1);
+        v.setTextViewText(R.id.w_name, twoLines ? WidgetData.glueTail(l.name, titleFits(c, w - 24)) : l.name);
+        Measure me = new Measure(c);
+        float line = me.px(w - 24 - 1);
+        String start = WidgetData.hm(l.start), end = WidgetData.hm(l.end), range = start + "~" + end;
+        String when = place || l.place.isEmpty() ? range : WidgetData.timeLine(start, end, l.place, s -> me.width(s, 13, false) <= line);
+        if (!time) {
+            v.setViewVisibility(R.id.w_time, View.GONE);
+        } else if (when.isEmpty()) { // 시작 시각도 안 드는 긴 강의실
+            placeLine(v, R.id.w_time, me, l.place, 13, line);
+        } else {
+            v.setTextViewText(R.id.w_time, when);
+            v.setTextViewTextSize(R.id.w_time, TypedValue.COMPLEX_UNIT_SP, 13); // 전에 placeLine 이 줄였을 수 있다
+        }
+        if (place) placeLine(v, R.id.w_place, me, l.place, 13, line);
+        else v.setViewVisibility(R.id.w_place, View.GONE);
+        // 스크린리더는 자리가 모자라 뺀 줄까지 읽는다(update243, QA 12/25: 강의실과 지각이 빠졌으면 읽지도 않았다)
+        v.setContentDescription(R.id.w_lecture, WidgetData.said(l.name, range, l.place));
+        v.setContentDescription(R.id.w_block, WidgetData.said(big, small, lateText));
         // 블록 가운데 큰 줄: 시각·분은 32(낮으면 26), '출발'·'걷기'·'분' 같은 낱말은 그 반(update77, 사용자 11/2 "시간을 좀 더 가운데에 큼지막하게").
         // 말줄임하지 않고 블록 안 폭(위젯 폭 − 몸 좌우 24 − 블록 안 16)에 맞춰 줄인다(update78, 디자인 106판: '10:1…' 처럼 잘린 시각은 틀린 시각으로 읽힌다).
         // 작은 블록은 높이에도 맞춘다(update79, 디자인 108판: 블록 아래가 좌우와 같은 12 로 남는 데까지 26 에서 줄인다. 옛 런처 2×2 의 110dp 에서 7~8 이던 것)
-        float room = me.px(wh[0] - 24 - 16 - 2); // 2: 잰 폭과 그린 폭의 작은 차이
+        float room = me.px(w - 24 - 16 - 2); // 2: 잰 폭과 그린 폭의 작은 차이
         float maxSp = Float.POSITIVE_INFINITY;
         if (compact) { // 띠, 과목명 한 줄(그 위 4), 블록 위 띄움 4, 블록 안 위아래 5씩, 아래 여백 12 를 빼고 남는 높이가 큰 줄 한 줄
             float left = wh[1] - bandH - 4 - lineDp(c, l.name, 16, true, true) - 4 - 10 - 12;
@@ -272,15 +289,14 @@ final class WidgetViews {
         int padH = px(c, 8), padV = px(c, compact ? 5 : 8);
         v.setViewPadding(R.id.w_block, padH, padV, padH, padV);
         // 블록 아래 줄(13): 폭이 모자라면 '25동에서'를 빼고 '5분 지각'만, 그래도 넘치면 줄째 뺀다(update78). 높이가 모자라면(sub 가 거짓) 처음부터 없다
-        String lateText = hero.late > 0 ? c.getString(R.string.w_late, hero.late) : "";
-        boolean[] line = sub ? WidgetData.heroLine(me.width(small, 13, false), me.width(lateText, 13, true), me.px(6), room) : new boolean[] { false, false };
-        if (line[0]) v.setTextViewText(R.id.w_hero_sub, small);
+        boolean[] under = sub ? WidgetData.heroLine(me.width(small, 13, false), me.width(lateText, 13, true), me.px(6), room) : new boolean[] { false, false };
+        if (under[0]) v.setTextViewText(R.id.w_hero_sub, small);
         else v.setViewVisibility(R.id.w_hero_sub, View.GONE);
-        if (line[1]) {
+        if (under[1]) {
             v.setViewVisibility(R.id.w_late, View.VISIBLE);
             v.setTextViewText(R.id.w_late, lateText);
         }
-        if (!line[0] && !line[1]) v.setViewVisibility(R.id.w_hero_line, View.GONE); // 아래 줄이 없으면 그 띄움도 뺀다(블록 위아래 여백이 같게)
+        if (!under[0] && !under[1]) v.setViewVisibility(R.id.w_hero_line, View.GONE); // 아래 줄이 없으면 그 띄움도 뺀다(블록 위아래 여백이 같게)
         return v;
     }
 
@@ -338,9 +354,6 @@ final class WidgetViews {
     }
 
     // ------------------------------------------------------------ 오늘 수업
-
-    /** 런처가 알려 주는 크기(size)가 위젯이 실제로 받는 자리보다 클 수 있는 만큼(dp). 안드로이드 17 의 기본 런처에서 4쯤이었다(QA 12/18, 12/24) */
-    private static final int SLACK = 4;
 
     /** 한 위젯에 넣을 수 있는 벌 수(RemoteViews 가 정한 것) */
     private static final int MOST_SIZES = 16;
@@ -421,14 +434,12 @@ final class WidgetViews {
 
     /**
      * 강의실만 있는 한 줄(다음 수업, 오늘 수업의 행. update239): 폭 room(px)에 넘치면 주간 격자의 칸처럼 글자를 줄이고, 그래도 넘치면 건물만 쓴다(WidgetData.cellPlace).
-     * 런처가 전에 줄인 크기 위에 다시 얹을 수 있어 크기를 늘 적는다. 스크린리더는 건물만 보여도 강의실까지 읽는다. 돌려주는 값: 줄이지 않고 다 썼는지
+     * 런처가 전에 줄인 크기 위에 다시 얹을 수 있어 크기를 늘 적는다. 스크린리더가 읽는 글은 그 둘레(수업 줄, 행)에 강의실까지 다 있다
      */
-    private static boolean placeLine(RemoteViews v, int id, Measure me, String place, float sp, float room) {
+    private static void placeLine(RemoteViews v, int id, Measure me, String place, float sp, float room) {
         WidgetData.CellPlace p = WidgetData.cellPlace(place, (x, scale) -> me.width(x, sp * scale, false) <= room);
         v.setTextViewText(id, p.text);
         v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);
-        v.setContentDescription(id, place);
-        return p.scale == 1 && p.text.equals(place);
     }
 
     /** 오늘 수업 행 하나의 글. 높이를 재는 것과 그리는 것이 같은 글을 쓴다 */
@@ -439,7 +450,7 @@ final class WidgetViews {
         final String time;
         final String late;
         final String more; // 강의실 뒤의 글(WidgetData.rowMore): '10:18 출발'(그날 첫 수업), '걷기 12분'
-        final String spoken; // 스크린리더가 읽는 그 글. 띄운 자리에서 쉬지 않아 쉼표로 잇는다
+        final String said; // 스크린리더가 읽는 행(update243): 자리가 모자라 줄이거나 뺀 것까지
 
         RowText(Context c, WidgetData.Lesson l, int min) {
             lesson = l;
@@ -450,7 +461,7 @@ final class WidgetViews {
             String leave = l.fromHome && l.walk >= 0 ? c.getString(R.string.w_hero_leave, WidgetData.hm(Math.max(0, l.leave()))) : "";
             String walk = l.walk >= 0 ? c.getString(R.string.w_walk, l.walk) : "";
             more = WidgetData.rowMore(l.place, leave, walk);
-            spoken = leave.isEmpty() ? walk : leave + ", " + walk;
+            said = WidgetData.said(l.name, late, l.place, leave, walk, time, current ? c.getString(R.string.w_now_tag) : "");
         }
 
         /** 행의 높이(dp, widget_today_row): 위아래 3, 과목명(14)과 아래 줄(12)과 그 사이 3. 오른쪽 칸(시각, 그 아래 '지금')이 더 높으면 그쪽 */
@@ -469,6 +480,7 @@ final class WidgetViews {
         WidgetData.Lesson l = x.lesson;
         RemoteViews r = new RemoteViews(c.getPackageName(), x.past ? PAST_ROWS[theme] : ROWS[theme]);
         r.setOnClickPendingIntent(R.id.r_root, openItem(c, t, l)); // 행을 누르면 그 수업의 항목 시트(update77). 행 밖은 그 요일 동선 지도
+        r.setContentDescription(R.id.r_root, x.said);
         if (last) r.setViewPadding(R.id.r_root, 0, px(c, 3), 0, 0);
         r.setInt(R.id.r_mark, "setBackgroundResource", mark(d, l, theme));
         r.setTextViewText(R.id.r_name, l.name);
@@ -478,21 +490,19 @@ final class WidgetViews {
             r.setTextViewText(R.id.r_late, x.late);
         }
         if (x.current) r.setViewVisibility(R.id.r_now, View.VISIBLE);
-        // 아래 줄: 지각, 강의실, 그 뒤의 글(안 드는 덩이는 저절로 빠진다: WidgetData.rowMore). 강의실이 안 들면 줄이거나 건물만 쓰고 뒤의 글은 두지 않는다.
+        // 아래 줄: 지각, 강의실, 그 뒤의 글(안 드는 덩이는 저절로 빠진다: WidgetData.rowMore). 강의실이 안 들면 줄이거나 건물만 쓰고, 뒤의 글은 그러고 남은 자리에 드는 만큼 보인다.
         // 들 폭 = 위젯 폭 − 몸 좌우 24 − 막대 4와 사이 8 − 오른쪽 칸(사이 8 + 시각, 지금 수업이면 '지금' 태그와 넓은 쪽) − 지각 글과 사이 8. 1: 잰 폭과 그린 폭의 작은 차이
-        boolean whole = true;
         if (l.place.isEmpty()) {
             r.setViewVisibility(R.id.r_sub, View.GONE);
         } else {
             float right = me.width(x.time, 12, false);
             if (x.current) right = Math.max(right, me.width(c.getString(R.string.w_now_tag), 12, true) + me.px(10));
             float room = me.px(widthDp - SLACK - 24 - 12 - 8 - 1) - right - (x.late.isEmpty() ? 0 : me.width(x.late, 12, true) + me.px(8));
-            whole = placeLine(r, R.id.r_sub, me, l.place, 12, room);
+            placeLine(r, R.id.r_sub, me, l.place, 12, room);
         }
-        if (whole && !x.more.isEmpty()) {
+        if (!x.more.isEmpty()) {
             r.setViewVisibility(R.id.r_more, View.VISIBLE);
             r.setTextViewText(R.id.r_more, x.more);
-            r.setContentDescription(R.id.r_more, x.spoken);
         }
         return r;
     }

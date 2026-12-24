@@ -18,7 +18,7 @@ import java.util.List;
  *   아이콘은 런처 별칭 둘(AndroidManifest.xml)이다: DEFAULT(켜짐. 예전 판의 런처 이름 그대로라 업데이트해도 홈 화면 아이콘이 남는다)와
  *   XMAS(꺼짐). 둘 다 AppActivity 를 연다. 12월에는 XMAS 를 켜고 DEFAULT 를 끄고, 그 밖에는 둘 다 매니페스트 값으로 되돌린다.
  *   켜는 쪽을 먼저(안드로이드 13 이상은 한 번에) 바꿔 런처 아이콘이 없는 때가 없게 한다.
- *   바꾸는 때는 앱이 안 보일 때만: AppActivity.onStop, WidgetUpdater(위젯 0시 알람, 기기 시각·시간대 바뀜, 앱 업데이트).
+ *   바꾸는 때는 앱이 안 보일 때만: AppActivity.onStop, WidgetUpdater(위젯 0시 알람, 기기 시각·시간대 바뀜, 앱 업데이트, 폰을 켰을 때. 앱이 열리는 중일 수 있어 조금 있다가 본다).
  *   별칭을 끄면 그 별칭으로 연 작업이 최근 앱에서 지워진다(다음에 누르면 새로 켜진다). 그래서 사용자가 곧 이 작업으로 돌아올 수 있을 때는
  *   바꾸지 않고 다음 때를 기다린다: 앱이 보일 때, 우리 작업 맨 위에 다른 앱 화면(앱 안 브라우저·사진 고르기·공유 창)이 있을 때,
  *   이 앱이 연 창에서 아직 안 돌아왔을 때(문자처럼 제 작업으로 따로 열리는 앱에 공유한 때. 바꾸면 돌아올 앱이 없어진다, update194),
@@ -32,6 +32,9 @@ final class LauncherIcon {
     static final String XMAS = "com.ttwizard.app.MainActivityXmas";
 
     private static final String TAG = "TTWIcon";
+    private static final int ON = PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    private static final int OFF = PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+    private static final int BACK = PackageManager.COMPONENT_ENABLED_STATE_DEFAULT; // 매니페스트 값: DEFAULT 켜짐, XMAS 꺼짐
 
     private LauncherIcon() {}
 
@@ -45,25 +48,35 @@ final class LauncherIcon {
         sync(c, Calendar.getInstance().get(Calendar.MONTH) + 1);
     }
 
+    /** 이달에 켤 별칭과 지금이 다른가 */
+    static boolean due(Context c) {
+        try {
+            return due(c, Calendar.getInstance().get(Calendar.MONTH) + 1);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "launcher icon not read", e);
+            return false;
+        }
+    }
+
+    private static boolean due(Context c, int month) {
+        PackageManager pm = c.getPackageManager();
+        int def = pm.getComponentEnabledSetting(new ComponentName(c, DEFAULT)), season = pm.getComponentEnabledSetting(new ComponentName(c, XMAS));
+        return XMAS.equals(wanted(Build.VERSION.SDK_INT, month)) ? season != ON || def != OFF : season != BACK || def != BACK;
+    }
+
     /** month(1~12, 기기 날짜)의 별칭으로 */
     static void sync(Context c, int month) {
         try {
+            if (!due(c, month) || AppActivity.visible() || mayComeBack(c)) return;
             boolean xmas = XMAS.equals(wanted(Build.VERSION.SDK_INT, month));
             PackageManager pm = c.getPackageManager();
             ComponentName def = new ComponentName(c, DEFAULT);
             ComponentName season = new ComponentName(c, XMAS);
-            int defState = pm.getComponentEnabledSetting(def);
-            int seasonState = pm.getComponentEnabledSetting(season);
-            int on = PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-            int off = PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-            int back = PackageManager.COMPONENT_ENABLED_STATE_DEFAULT; // 매니페스트 값: DEFAULT 켜짐, XMAS 꺼짐
-            if (xmas ? (seasonState == on && defState == off) : (seasonState == back && defState == back)) return; // 이미 맞다
-            if (AppActivity.visible() || mayComeBack(c)) return;
             // 켜는 쪽 먼저
             ComponentName first = xmas ? season : def;
             ComponentName second = xmas ? def : season;
-            int firstState = xmas ? on : back;
-            int secondState = xmas ? off : back;
+            int firstState = xmas ? ON : BACK;
+            int secondState = xmas ? OFF : BACK;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 List<PackageManager.ComponentEnabledSetting> both = new ArrayList<>();
                 both.add(new PackageManager.ComponentEnabledSetting(first, firstState, PackageManager.DONT_KILL_APP));
