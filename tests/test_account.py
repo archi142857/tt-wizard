@@ -317,7 +317,7 @@ def test_admin_tabs():
     popups = dict(re.findall(r'(\w+): "(\w+)"', re.search(r"const POPUP = \{(.+?)\};", dev).group(1)))
     menu = app[app.index("const devApi = () => ({"):].split("\n});")[0]
     told = re.findall(r"^  (\w+)\(done\) \{", menu, re.M)
-    assert len(tests) == 12 and sorted([k for k, icon in tests if icon == "next"]) == sorted([*popups, *told]) and len(told) == 5  # 끝난 때를 아는 길이 시험마다 하나
+    assert len(tests) == 12 and sorted([k for k, icon in tests if icon == "next"]) == sorted([*popups, *told]) and len(told) == 6  # 끝난 때를 아는 길이 시험마다 하나
     assert all(re.search(rf"^  {name}\(opener\) \{{", menu, re.M) for name in popups.values())
     trial, back = fn("function trial("), fn("function back(run) {")
     assert trial.index("main.remove();") < trial.index("sheet.close();") < trial.index("start(opener")  # 떼어 두고 나서 닫는다
