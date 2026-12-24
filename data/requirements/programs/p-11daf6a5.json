@@ -5,9 +5,15 @@
  "program": "약학과(6년제)",
  "kind": "major",
  "depts": [
-  "약학과"
+  "약학과",
+  "약학대학"
  ],
  "code_prefixes": [],
+ "dept_prefixes": {
+  "약학대학": [
+   "M2175."
+  ]
+ },
  "ge_key": "약학대학(6년제)",
  "exists_for": [
   2022,

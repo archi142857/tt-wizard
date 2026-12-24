@@ -63,6 +63,15 @@ def test_picking_a_course_for_a_ge_slot(out):
     assert out["geBack"]["swapped"] == [{"code": "GB", "from": None}] and "GC" not in out["geBack"]["at"]
 
 
+def test_picking_never_adds_slots(out):
+    """학점만 남은 교양 줄은 처음 목록의 첫 과목 학점으로 나눈다(update232, 디자인 12/24). 남은 목록으로 나누면 통계학을 고른 뒤 1학점짜리 실험이 첫 과목이 되어 여섯 자리가 열세 자리가 됐다"""
+    # 8학점은 3, 3, 2 → 3학점 과목을 고르거나 들으면 3, 2 → 1학점 과목이면 3, 3, 1. 둘 다면 2
+    assert out["seats"]["made"] == [[3, 8], [2, 5], [2, 5], [3, 7], [1, 2]]
+    for name, was, picked, taken in out["seats"]["repo"]:
+        assert picked[0] < was[0] and picked[1] < was[1] and taken == picked, name
+    assert out["seats"]["repo"][0] == ["통계학", [6, 16], [5, 13], [5, 13]]
+
+
 def test_swaps_that_chain_fail_or_are_done(out):
     base = out["base"]
     # F 를 G 대신, J 를 F 대신 = J 를 G 대신

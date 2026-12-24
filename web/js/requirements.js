@@ -232,6 +232,7 @@ function requirementCodes(version, ge = false, general = false) {
 
 /**
  * 이 과목이 이 과정의 전공 과목인가: 교양이 아니고, 전공 요건 목록에 있거나 개설 학과가 같고 교과구분이 전필·전선(번호 앞자리가 정해진 과정은 그것까지).
+ * 앞자리는 과정에 하나(code_prefixes)이고, 다른 과정과 나눠 쓰는 이름에는 그 이름의 것(dept_prefixes, update232)이 먼저다(역사학부로 합쳐진 국사학과, 수의과대학 하나로 여는 예과와 본과)
  * 판의 accept_prefixes(update230)로 시작하는 번호는 여는 학과와 교과구분이 달라도 전공이다(공과대학 공통 과목을 모두 전공선택으로 인정하는 에너지자원공학과)
  */
 export function isMajorCourse(course, program, version, sameCourse = (c) => c) {
@@ -242,7 +243,7 @@ export function isMajorCourse(course, program, version, sameCourse = (c) => c) {
   if (((version && version.accept_prefixes) || []).some((p) => String(course.code).startsWith(p))) return true;
   if (!MAJOR_CLS.has(course.cls)) return false;
   if (!(program.depts || []).includes(course.dept)) return false;
-  const pre = program.code_prefixes || [];
+  const pre = (program.dept_prefixes || {})[course.dept] || program.code_prefixes || [];
   return pre.length === 0 || pre.some((p) => String(course.code).startsWith(p));
 }
 
@@ -1490,12 +1491,13 @@ const series = (name) => { const m = /^(.*?\S)\s*(\d)(?:\s*:.*)?$/.exec(String(n
  * 남은 교양 줄 하나에 둘 자리들의 학점(update186, QA 12/15 '교양 자리를 요건보다 많이 잡아'). 합이 줄에서 모자란 학점과 같게 한다.
  *  - 갈래 줄(paths): 가장 가까운 갈래의 남은 과목 학점 그대로. 이론과 그 연습, 실험은 같은 학기에 들어서 한 자리다(수학 1, 수학연습 1 → 3. update187)
  *  - 과목 수와 학점이 같이 모자라면 과목 수만큼 나눈다(과학 8과목 16학점 → 2학점 여덟, 6과목 20학점 → 4, 4, 3, 3, 3, 3)
- *  - 학점만이면 목록 첫 과목의 학점(없으면 3)씩, 끝 자리는 남은 만큼(과학 4학점 → 3, 1)
+ *  - 학점만이면 목록 첫 과목의 학점(없으면 3)씩, 끝 자리는 남은 만큼(과학 4학점 → 3, 1). 첫 과목은 아무것도 안 들은 때의 목록에서 본다(per, update232):
+ *    남은 목록에서 보면 통계학을 고른 뒤 1학점짜리 통계학실험이 첫 과목이 되어, 과학 16학점 여섯 자리가 13학점 열세 자리로 늘었다(디자인 12/24)
  *  - 과목 수만이면 고를 과목들의 평균 학점. 덧붙은 조건으로 과목이 더 남았으면(영어 1과목 3학점 줄에서 TEPS 로 2과목) 늘어난 과목만큼 학점도 는다
  *  - 영역 수로 남은 줄은 영역마다 한 과목(3학점)은 되게(지성의 열쇠 3영역 → 9)
  * 전에는 목록 첫 과목의 학점을 모든 자리에 써서 과학 16학점이 24학점이 됐다
  */
-function geSlotCredits(r) {
+function geSlotCredits(r, per) {
   const left = r.nearest || r.missing || [], opts = left.map((m) => Number(m.credits) || RM_SLOT), need = r.need || {}, have = r.have || {};
   if (r.paths && opts.length) {
     const pairs = new Map();
@@ -1503,7 +1505,7 @@ function geSlotCredits(r) {
     return [...pairs.values()];
   }
   const less = (a, b) => (a == null ? 0 : Math.max(0, a - (b || 0)));
-  const per = opts[0] || RM_SLOT, credits = less(need.credits, have.credits), unit = r.short ? r.short.unit : null;
+  const credits = less(need.credits, have.credits), unit = r.short ? r.short.unit : null;
   const count = r.short ? (unit === "학점" ? 0 : r.short.left) : less(need.count, have.count);
   if (!count) { // 학점만 남았다
     const out = [];
@@ -2128,12 +2130,14 @@ function planOnce(picks, opts) {
     const cover = [...laid.filter((x) => (x.row ? insideOf(x.row, g) : !own.has(same(x.choices[0])) && poolHas(g.pool, x.choices[0], same))),
       ...lent(g).map((it) => ({ choices: [it.code], credits: it.credits, row: null }))];
     let r = g.r;
+    const again = (xs) => evaluateProgram(g.program, { ...g.version, requirements: [g.d] }, xs, { role: g.role || "single", sameCourse: same, teps: g.r.teps ? g.r.teps.band : null })[0];
     if (cover.length) { // 이 줄만 들은 것 + 넣은 것으로 다시 센다
       const had = (r.taken || []).map((x) => ({ code: x.code, name: x.name, credits: x.credits, earned: x.credits, term: x.term, key: x.key, cls: "교양" }));
-      r = evaluateProgram(g.program, { ...g.version, requirements: [g.d] }, [...had, ...coverFor(g, cover)], { role: g.role || "single", sameCourse: same, teps: r.teps ? r.teps.band : null })[0];
+      r = again([...had, ...coverFor(g, cover)]);
       if (!r || r.state !== "remaining") continue;
     }
-    let credits = geSlotCredits(r);
+    const whole = again([]) || r, one = (whole.nearest || whole.missing || [])[0]; // 아무것도 안 들은 때의 첫 과목
+    let credits = geSlotCredits(r, (one && Number(one.credits)) || RM_SLOT);
     for (const st of g.english) if (st.counted && r.short && r.short.unit === "과목") credits = credits.slice(0, -1); // 과목으로 넣은 영어만큼 자리를 뺀다
     const listed = (r.missing || []).map((m) => m.code).filter((c) => !barred.has(same(c))), gs = ((g.d.extra && g.d.extra.groups) || []).filter((x) => (x.prefixes || []).length && !x.cond && !x.also && !x.off);
     const byArea = gs.filter((x) => (r.groups || []).some((y) => y.name === (x.name || x.field || "") && y.value && y.value.kind !== "met"));

@@ -145,6 +145,22 @@ def test_derived_depts_match_pilots():
     assert sum(bool(p["depts"]) for p in ps.values() if p["kind"] == "major") >= 100
 
 
+def test_book_names(tmp_path):
+    """편람이 과정과 다른 이름으로 여는 학과(update232, 프론트엔드 12/24 '전공으로 안 세어지고'): 그 이름이 depts 에 있고, 나눠 쓰는 이름에는 번호 앞자리가 따로 있다.
+    더한 이름을 빼면 가져올 때 찍는 점검(silent_depts)에 모두 걸린다"""
+    ps = {ri.plain(p["program"]): p for p in programs().values() if p["kind"] != "multi"}
+    for name, more in ri.BOOK_NAMES.items():
+        assert ps[name]["depts"][1:] == list(more) and ps[name].get("dept_prefixes") == ({d: pre for d, pre in more.items() if pre} or None), name
+    assert {n for n, p in ps.items() if p.get("dept_prefixes")} == {n for n, more in ri.BOOK_NAMES.items() if any(more.values())}
+    for name, (dept, own) in ri.OWN_PREFIXES.items():
+        assert (ps[name]["depts"], ps[name]["code_prefixes"]) == ([dept], own), name
+    for term in ("2026-1", "2026-2"):  # 편람은 계속 늘어나니 두 학기만 본다
+        shutil.copy(ri.HISTORY / f"{term}.json", tmp_path)
+    assert ri.silent_depts(list(ps.values()), tmp_path) == []
+    cut = [{**p, "depts": p["depts"][:1]} for name, p in ps.items() if name in ri.BOOK_NAMES]
+    assert {x.split("(")[0] for x in ri.silent_depts(cut, tmp_path)} == set(ri.BOOK_NAMES)
+
+
 def test_selection_and_single_round_programs():
     """선발 시기로 판이 갈리는 다전공, 1차에만 있는 연합·연계전공, 2차에만 있는 옛 학과."""
     ps = {p["program"]: p for p in programs().values()}
@@ -296,6 +312,31 @@ def test_major_course_rule(tmp_path):
                                         c("500.301A", "전필", "농업생명과학대학")]}]
                      )[0]
     assert got == [True, True, False, False, True]  # 농생대 공통 통계학개론 및 실습은 요건 목록에 있어서 전공
+
+
+@node
+def test_major_course_by_book_name(tmp_path):
+    """학과 이름이 바뀌었거나 다른 과정과 이름을 나눠 쓰는 학과(update232). 요건 목록에 없는 과목도 제 학과 것이면 전공이고, 같은 이름의 남의 과목은 아니다"""
+    c = lambda code, dept, cls="전선": {"code": code, "cls": cls, "dept": dept}
+    vet, hist = "수의과대학", "역사학부"
+    want = [
+        ("p-1ff44350", 2024, [(c("M3749.000100", "건설환경도시공학부"), True), (c("M2177.008900", "건설환경도시공학부"), True), (c("M3749.000100", "공과대학"), False)]),  # 지반공학, 공학기술의 응용과 전망
+        ("p-234741e0", 2019, [(c("M1991.001200", "간호대학", "전필"), True)]),  # 인체구조와 기능 1: 2019학번 목록에는 없다
+        *((pid, 2024, [(c("M2175.012200", "약학대학"), True), (c("376.431", "약학대학"), False)]) for pid in ("p-11daf6a5", "p-e7ca2382")),  # 신약개발의 원리, 2+4년제의 옛 분자종양생물학
+        # 본과: 수의공중보건학 및 실습 2, 수의 응급의학(두 이름 다), 예과의 수의통계학과 수의생명의학 1
+        ("p-ad49affe", 2020, [(c("552.302A", vet, "전필"), True), (c("M2180.001200", vet, "전필"), True), (c("M2180.001200", "수의학과", "전필"), True), (c("M2606.000300", vet), False), (c("M2180.002300", vet, "전필"), False)]),
+        ("p-79fbff13", 2019, [(c("M2606.000300", vet), True), (c("M2180.002300", vet, "전필"), True), (c("552.302A", vet, "전필"), False), (c("M1744.004900", vet, "전필"), False)]),
+        # 역사학부로 합쳐진 세 학과의 22학번까지: 한국사특강 1, 중국고대사, 역사학의 역사, 미국사, 젠더로 이해하는 역사
+        ("p-44f16156", 2021, [(c("M3544.000600", hist), True), (c("M3545.000900", hist), False), (c("M3533.000900", hist), False), (c("109.311", "국사학과"), True)]),
+        ("p-89f20073", 2021, [(c("M3545.000900", hist), True), (c("M3533.001100", hist), True), (c("M3533.000900", hist), False), (c("M3544.000600", hist), False)]),
+        ("p-3f49cad7", 2021, [(c("M3546.000200", hist), True), (c("M3545.000900", hist), False)]),
+        # 역사학부의 세 전공은 공통과목군을 모두 센다
+        ("p-5e5648a7", 2025, [(c("M3546.000200", hist), True), (c("M3533.000900", hist), True), (c("M3544.000600", hist), False)]),
+        ("p-b1cc35e9", 2025, [(c("M3544.000600", hist), True), (c("M3533.000900", hist), True), (c("M3546.000200", hist), False)]),
+    ]
+    got = _run(tmp_path, [{"kind": "major", "program": pid, "entryYear": year, "courses": [x for x, _ in cs]} for pid, year, cs in want])
+    for (pid, _, cs), row in zip(want, got):
+        assert row == [yes for _, yes in cs], pid
 
 
 @node
@@ -487,6 +528,10 @@ def test_dept_catalog():
     m = cat["depts"]["식품·동물생명공학부"]
     assert len(m["units"]) == 1 and next(x for x in m["programs"] if x["id"] == "animal-biotech")["prefixes"] == ["5252.", "M1702."]
     assert cat["depts"]["생명과학부"]["programs"] == [{"id": "life-sciences", "prefixes": []}]
+    # 편람이 다른 이름으로 여는 학과(update232): 그 이름을 한 학과(부)만 쓸 때. 예과와 본과가 같이 쓰는 수의과대학은 화면이 고를 수 없고, 역사학부는 제 학과(부)만
+    assert [cat["depts"][d]["units"] for d in ("건설환경도시공학부", "간호대학", "약학대학")] == [[units[u]["id"]] for u in ("건설환경공학부", "간호학과", "약학계열")]
+    assert "수의과대학" not in cat["depts"] and cat["depts"]["역사학부"]["units"] == [units["역사학부"]["id"]]
+    assert all(len(m["units"]) == 1 for m in cat["depts"].values())
 
 
 @node

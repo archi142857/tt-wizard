@@ -5,7 +5,8 @@
  "program": "간호학과",
  "kind": "major",
  "depts": [
-  "간호학과"
+  "간호학과",
+  "간호대학"
  ],
  "code_prefixes": [],
  "ge_key": "간호대학",

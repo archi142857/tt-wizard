@@ -5,9 +5,15 @@
  "program": "서양사학과",
  "kind": "major",
  "depts": [
-  "서양사학과"
+  "서양사학과",
+  "역사학부"
  ],
  "code_prefixes": [],
+ "dept_prefixes": {
+  "역사학부": [
+   "M3546."
+  ]
+ },
  "ge_key": "인문대학",
  "exists_for": [
   2019,

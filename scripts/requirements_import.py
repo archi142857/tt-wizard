@@ -53,6 +53,25 @@ PILOTS = {
         "id": "chem-bio-eng", "depts": ["화학생물공학부"], "code_prefixes": [], "ge_key": "공과대학 화학생물공학부"},
 }
 
+# 편람이 과정과 다른 이름으로 여는 학과(update232): 과정 → {편람의 이름: 번호 앞자리}. 유도(derive_depts)는 과정 이름과 같은 학과 하나만 골라서, 학과 이름이 바뀌거나
+# 단과대 이름으로 여는 곳은 요건 목록에 없는 전공과목이 전공으로 안 세어졌다(프론트엔드 12/24). 앞자리는 그 이름을 다른 과정이나 옛 교육과정과 나눠 쓸 때만 적는다(dept_prefixes)
+BOOK_NAMES = {
+    "건설환경공학부": {"건설환경도시공학부": []},  # 2026-2 부터
+    "간호학과": {"간호대학": []},  # 2026-2 부터
+    # 학사 과목은 모두 약학대학으로 연다. 370, 372, 376 은 2+4년제 학생의 옛 번호이고, 이름이 같은 새 번호와 나란히 열려서 넣으면 로드맵이 같은 과목을 두 번 고른다
+    **{name: {"약학대학": ["M2175."]} for name in ("약학과", "제약학과")},
+    # 예과와 본과 과목을 모두 수의과대학으로 연다. M2180 은 둘이 나눠 써서 번호를 하나씩 적는다
+    "수의학과": {"수의과대학": ["551.", "552.", "M1742.", "M1744.", "M2180.001200", "M2180.003700"]},
+    "수의예과": {"수의과대학": ["552P.", "M2606.", *(f"M2180.00{n}" for n in range(2300, 3200, 100))]},
+    # 2023년에 역사학부로 합쳐졌다. 22학번까지에게 인정한다고 적힌 것만: 국사학과는 한국사학전공 과목(공통 과목은 4과목까지라 요건 목록에 있는 것만), 동양사학과는 동양사 과목 전부와
+    # 공통 과목 넷(한문사료강독 2, 역사학 논문쓰기 2, 역사학 세미나, 역사학의 역사). 서양사학과는 글을 못 찾아 두 학과처럼 제 전공 과목만
+    "국사학과": {"역사학부": ["M3544."]},
+    "동양사학과": {"역사학부": ["M3545.", "M3533.000500", "M3533.000600", "M3533.000700", "M3533.001100"]},
+    "서양사학과": {"역사학부": ["M3546."]},
+}
+# 유도한 번호 앞자리 대신 쓰는 것(update232): 역사학부의 공통과목군(M3533)은 세 전공이 모두 제 전공으로 센다. 서양사학전공은 요건 목록에 제 번호대(M3546) 과목이 없어 학과 칸이 비어 있었다
+OWN_PREFIXES = {name: ("역사학부", ["M3533.", own]) for name, own in (("한국사학전공", "M3544."), ("동양사학전공", "M3545."), ("서양사학전공", "M3546."))}
+
 
 # 요건 줄 이름(앱 화면). 보통은 web/js/requirements.js rowName 이 자료 글의 앞부분에서 줄이지만, 글이 조건으로 시작해
 # 이름이 맞지 않는 줄은 여기서 정한다: (과정 id, 요건 id) → 이름. 프론트엔드 11/15 '요건 줄 이름 정리'(사용자 '사진에 나온 졸업 요건들 이름도 좀 정리해봐', update117)
@@ -510,8 +529,8 @@ def plain(name: str | None) -> str:
 def derive_depts(progs: list[dict], depts_of: dict[str, list[str]], min_codes: int = 3) -> dict[str, tuple[list[str], list[str]]]:
     """과정마다 (depts, code_prefixes). 학과는 전공 요건 과목이 열린 학과 가운데 학과(부)·과정 이름과 같은 것,
     없으면 과목의 40% 이상이 열린 학과 하나. 같은 학과를 쓰는 과정이 여럿이면 그 과정 과목에만 나오는 번호 앞자리로 가르고,
-    가를 앞자리가 없으면 학과를 비운다(요건 목록으로만 알아본다). 다전공(연합·연계·학생설계)은 여러 학과 과목을 모으는 것이라
-    학과를 두지 않는다."""
+    가를 앞자리가 없으면 학과를 비운다(요건 목록으로만 알아본다). 손으로 적은 것(OWN_PREFIXES)이 있으면 그것. 다전공(연합·연계·학생설계)은
+    여러 학과 과목을 모으는 것이라 학과를 두지 않는다. 편람의 다른 이름은 book_names 가 더한다."""
     picked: dict[str, list[str]] = {}
     codes: dict[str, set[str]] = {}
     known = {d for names in depts_of.values() for d in names}
@@ -550,6 +569,41 @@ def derive_depts(progs: list[dict], depts_of: dict[str, list[str]], min_codes: i
         else:
             own = sorted(mine - others)
             out[p["id"]] = (ds, own) if own else ([], [])
+    for p in progs:
+        dept, own = OWN_PREFIXES.get(plain(p.get("program")), (None, None))
+        if dept in known and p.get("kind") != "multi":
+            out[p["id"]] = ([dept], list(own))
+    return out
+
+
+def book_names(prog: dict) -> int:
+    """편람이 다른 이름으로 여는 학과(BOOK_NAMES)를 depts 에 더한다. 앞자리가 있는 이름은 dept_prefixes(code_prefixes 바로 뒤)에. 더한 이름 수"""
+    more = BOOK_NAMES.get(plain(prog.get("program"))) if prog.get("kind") != "multi" and prog.get("depts") else None
+    if not more:
+        return 0
+    prog["depts"] = [*prog["depts"], *more]
+    by = {name: pre for name, pre in more.items() if pre}
+    if by:
+        items = list(prog.items())
+        at = [k for k, _ in items].index("code_prefixes") + 1
+        prog.clear()
+        prog.update([*items[:at], ("dept_prefixes", by), *items[at:]])
+    return len(more)
+
+
+def silent_depts(progs: list[dict], history: Path) -> list[str]:
+    """제 학과 이름으로 연 학사 전공과목이 최근 정규 학기 둘 가운데 하나라도 없는 과정: 편람의 학과 이름이 바뀌었을 수 있으니 BOOK_NAMES 를 본다(update232).
+    실기를 학기마다 반복하는 음악대학은 뺀다"""
+    terms = [f for f in history_files(history) if f.stem[5:] in ("1", "2")][-2:]
+    books = [[c for c in json.loads(f.read_text(encoding="utf-8")).get("courses", []) if c[4] in ("전필", "전선") and c[5] == "학사"] for f in terms]
+    out = []
+    for p in progs:
+        own = owner(p, {})
+        if not p.get("depts") or p.get("college") == requirements_lists.MUSIC:
+            continue
+        n = [sum(c[2] in p["depts"] and own(c[0], c[2]) for c in b) for b in books]
+        if n and not min(n):
+            out.append(f"{p['program']}({', '.join(p['depts'])}): " + ", ".join(f"{f.stem} {k}과목" for f, k in zip(terms, n)))
     return out
 
 
@@ -872,13 +926,14 @@ def from_round1(p1: dict, rule: dict | None) -> dict:
 
 
 def owner(prog: dict, depts_of: dict[str, list[str]]):
-    """번호 → 이 과정 학과의 과목인가(번호 앞자리가 정해진 과정은 그것, 아니면 지난 편람의 개설 학과). 스누지니 전필 목록과 견줄 때(update135)"""
-    pre, depts = prog.get("code_prefixes") or [], set(prog.get("depts") or [])
+    """번호 → 이 과정 학과의 과목인가(번호 앞자리가 정해진 과정은 그것, 아니면 지난 편람의 개설 학과. 앞자리가 있는 이름은 dept_prefixes 도). 스누지니 전필 목록과 견줄 때(update135).
+    dept 를 주면 그 이름으로 연 과목으로 본다"""
+    pre, depts, by = prog.get("code_prefixes") or [], set(prog.get("depts") or []), prog.get("dept_prefixes") or {}
 
-    def own(code: str) -> bool:
+    def own(code: str, dept: str | None = None) -> bool:
         if pre:
             return any(code.startswith(p) for p in pre)
-        return bool(depts) and bool(depts & set(depts_of.get(code) or []))
+        return any(d in depts and (d not in by or code.startswith(tuple(by[d]))) for d in ([dept] if dept else depts_of.get(code) or []))
     return own
 
 
@@ -950,6 +1005,7 @@ def main(argv: list[str] | None = None) -> int:
         if i not in pilot_ids:
             built[i]["depts"], built[i]["code_prefixes"] = ds, pre
     for prog in built.values():
+        counted["편람의 다른 학과 이름"] = counted.get("편람의 다른 학과 이름", 0) + book_names(prog)  # update232
         name_rows(prog)
         fill_code_lists(prog, hist)
         counted["인문대 공통 판 나눔"] = counted.get("인문대 공통 판 나눔", 0) + requirements_lists.expand_humanities(prog, hum1, tables, star)
@@ -1003,6 +1059,8 @@ def main(argv: list[str] | None = None) -> int:
     for k, w in warns.items():
         for x in w:
             print(f"  ! {k}: {x}")
+    for x in silent_depts(list(built.values()), Path(args.history)):
+        print(f"  ! 최근 편람에 학과 이름이 없다: {x}")
     return 0
 
 
