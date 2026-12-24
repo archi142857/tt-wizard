@@ -3,7 +3,7 @@
 // 의견 보내기·개발자 정보·오픈소스 라이선스)는 탭과 같은 층의 따로 된 묶음이고(10/23) 전체 화면 지도가 그 위에 뜬다. 화면만 방문 기록(pushState)을 남기고 탭 바꾸기와 시트(<dialog>)는 남기지 않는다.
 // 화면 문구는 디자인 규칙 '문구'를 따른다(문장은 해요체 한 줄, 그 밖에는 명사구).
 import { DAY_KO, parseCourses, TravelMatrix, search, countFeasible, feasible, routeLine, whyNone, meetsRules, gapFit, fitLabel, byWalk } from "./engine.js";
-import { indexCourses as indexSearch, searchCourses, splitMarks, normKey } from "./search.js";
+import { indexCourses as indexSearch, searchCourses, splitMarks, normKey, placesOf } from "./search.js";
 import * as T from "./timetables.js";
 import { termInfo, buildIcs, termRangeLabel, MIME as ICS_MIME } from "./ics.js"; // 캘린더 파일(.ics, 백엔드 update102·104. docs/calendar.md)
 import { studentFrom, limitOf, sectionTag, courseTag, noticeFor, sourceText, scheduleSourceText } from "./limits.js"; // 수강 제한 알림(백엔드 update105. docs/limits.md)
@@ -237,9 +237,11 @@ function roomLabel(m) {
   if (!m.room) return `${m.building}동`;
   return T.ROOM_NO.test(m.room) ? `${m.building}동 ${m.room}호` : `${m.building}동 ${m.room}`;
 }
-/** 좁은 격자 칸의 강의실(폰 내 시간표, 11/15 사용자가 SNUTT 와 견줌): 수강편람 표기 '200-4213'. 호수가 글자면 '301동 강당', 건물만 알면 '301동' */
+/** 좁은 격자 칸의 강의실(폰 내 시간표, 11/15 사용자가 SNUTT 와 견줌): 수강편람 표기 '200-4213'. 호수가 글자면 '301동 강당', 건물만 알면 '301동'.
+ *  여러 곳이면 '2-104-1, 3-107', '61-320, 102~107'(아래 spotsOf) */
 function roomShort(m) {
   if (!m.building || m.manual || !m.room) return roomLabel(m).replace(" (직접 입력)", "");
+  if (manySpots(m.room)) return spotsOf(roomLabel(m), true).map((s) => s.join("")).join(", ");
   return T.ROOM_NO.test(m.room) ? `${m.building}-${m.room}` : `${m.building}동 ${m.room}`;
 }
 /** 일정의 장소(디자인 162판): 건물과 장소 글을 한 칸 띄어 잇는다('301동 3층 라운지', 건물만 '301동', 글만 '학생회관 4층 동아리방').
@@ -255,6 +257,56 @@ function denseRoom(m, text, width, font) {
   if (text !== roomShort(m) || !m.building || !m.room || m.manual || !T.ROOM_NO.test(m.room)) return { kids: [breakLong(text, width, widthOf)], lines: textLines(text, font, width) };
   const a = `${m.building}-`, b = String(m.room);
   return { kids: [h("span", { class: "r-part" }, a), h("wbr"), h("span", { class: "r-part" }, b)], lines: widthOf(a + b) <= width ? 1 : 2 };
+}
+/** 강의실에서 건물만 적을 때: '61동'. 두 건물에서 여는 수업(백엔드 update237 의 '2동 104-1호, 3동 107호')은 '2동, 3동': 첫 건물만 적으면 다른 건물로 가야 하는
+ *  학생이 잘못 안다(라이팅 12/24) */
+const buildingsLabel = (m) => [...new Set(placesOf(m).map(([b]) => b))].map(buildingLabel).join(", ");
+/** 여러 곳을 적은 강의실 글인가: '61동 320, 102~107호'(백엔드 update237). 일정의 장소는 사람이 적은 글이라 여기에 넣지 않는다 */
+const manySpots = (text) => /[,~]/.test(text);
+/** 여러 곳을 적은 강의실 글 → 곳마다 [동, 번호, 시각]: '61동 321호, 105~107호(15:30~16:45)' → ['61동 ', '321호', ''], ['', '105~107호', '(15:30~16:45)'].
+ *  dense(좁은 격자)는 수강편람 표기 '61-321, 105~107(15:30~16:45)'. 같은 동이 이어지면 번호만 적되 번호에 붙임표가 있으면 동을 다시 적는다('5-101-1, 5-101-2':
+ *  그냥 '101-2'는 101동 2호로 읽힌다. 디자인 237판) */
+function spotsOf(text, dense = false) {
+  let at = "";
+  return text.split(", ").map((spot) => {
+    const [, b, name, time = ""] = /^(?:(\d+(?:-\d+)?)동(?: |(?=\()|$))?(.*?)(\([\d:~]+\))?$/.exec(spot);
+    const no = dense ? name.replace(/호$/, "") : name, moved = !!b && b !== at;
+    if (b) at = b;
+    if (dense && T.ROOM_NO.test(no.split("~")[0])) return [moved || no.includes("-") ? `${at}-` : "", no, time];
+    return [b && (moved || !dense || !no) ? `${b}동${no ? " " : ""}` : "", no, time];
+  });
+}
+/** 그 곳들을 칸에 넣을 조각(kids)과 줄 수. 줄은 쉼표 뒤에서 먼저 바꾸고('2동 104-1호,' / '3동 107호'), 한 곳이 줄보다 길 때만 그 안에서 시각의 괄호 앞, 건물과 호 사이, '~' 뒤 차례로
+ *  바꾼다(디자인 237판). 한 곳은 .r-spot, 그 안의 줄을 바꾸지 않는 조각은 .r-part, 시각과 이어진 번호('105~107')는 안에 .r-spot 을 한 번 더. 그냥 두면 '102~107' / '호',
+ *  '(15:30~16:4' / '5)'처럼 번호와 시각의 가운데가 끊겼다. 조각은 줄 + spare(칸 안 여백)까지 쓰고, wide 는 그래도 길어 잘리는 조각이 있다는 뜻. track 은 자간(px) */
+function spotLines(spots, font, width, { spare = 0, track = 0 } = {}) {
+  const inked = canvasWidth(font), widthOf = (s) => inked(s) + s.length * track, space = widthOf(" ");
+  let wide = false;
+  const box = (items) => { // 한 줄에 이어 놓다가 넘치면 다음 줄로. 두 줄이 된 덩이는 줄 폭을 다 쓴다
+    let lines = 1, x = 0;
+    for (const { w, lines: own, gap } of items) {
+      const from = x && gap ? x + space : x;
+      if (x && from + w > width - 0.5) { lines += 1; x = w; } else x = from + w;
+      lines += own - 1;
+    }
+    return { w: lines > 1 ? width : x, lines, kids: items.flatMap(({ el, gap }, k) => (k ? [gap ? " " : h("wbr"), el] : [el])) };
+  };
+  const wrap = (items) => {
+    if (items.length === 1) return items[0];
+    const { w, lines, kids } = box(items);
+    return { el: h("span", { class: "r-spot" }, ...kids), w, lines };
+  };
+  const piece = (text) => wrap(text.match(/[^~]+~?/g).map((s) => {
+    const w = widthOf(s);
+    wide ||= w > width + spare;
+    return { el: h("span", { class: "r-part" }, s), w, lines: 1 };
+  }));
+  const { kids, lines } = box(spots.map((spot, k) => {
+    const texts = spot.filter(Boolean);
+    if (k < spots.length - 1) texts.push(`${texts.pop()},`);
+    return { ...wrap(texts.map((s, i) => ({ ...piece(s.trimEnd()), gap: i > 0 && texts[i - 1].endsWith(" ") }))), gap: true };
+  }));
+  return { kids, lines, wide };
 }
 const daysLabel = (days) => days.map((d) => DAY_KO[d]).join("·");
 
@@ -2657,12 +2709,19 @@ function renderTimetable(ev, day, gridPx) {
     const short = px < 38 * k;
     const raw = shortName(m.section.name), title = glueTail(raw, textW, canvasWidth(titleFont)); // 끝 번호는 앞 낱말에(위 glueTail. 줄 어림도 그 덩이로)
     const need = Math.min(3, textLines(title, titleFont, textW));
-    const place = roomLabel(m);
+    const place = roomLabel(m), bld = m.building ? buildingsLabel(m) : "";
     const rooms = place ? [place] : [];
-    if (place && m.building && place !== buildingLabel(m.building)) rooms.push(buildingLabel(m.building));
+    if (place && bld && place !== bld) rooms.push(bld);
+    // 쌓는 칸의 강의실은 한 줄이다. 여러 곳을 적은 글('61동 320, 102~107호', 백엔드 update237)은 과목명 한 줄이 남으면 한 곳씩 줄을 바꿔 다 적고, 안 남으면 건물만
+    const titleRows = (avail, n) => Math.floor((avail + (n > 1 ? 0 : 2) - n * 16 * k) / (18 * k)); // 강의실이 n 줄일 때 과목명에 남는 줄 수
+    const stacked = (avail) => {
+      if (!m.building || !manySpots(place)) return { text: place, lines: 1 };
+      const tries = rooms.map((text) => ({ text, ...spotLines(spotsOf(text), labelFont, textW) }));
+      return tries.find((r) => !r.wide && titleRows(avail, r.lines) >= 1) || { text: bld, lines: 1 };
+    };
     const fit = (avail) => {
-      const lines = Math.max(1, Math.min(3, Math.floor((avail + 2 - 16 * k) / (18 * k))));
-      return { lines, used: Math.min(lines, need) * 18 * k + 16 * k };
+      const spot = stacked(avail), lines = Math.max(1, Math.min(3, titleRows(avail, spot.lines)));
+      return { lines, used: Math.min(lines, need) * 18 * k + spot.lines * 16 * k, room: spot.text, kids: spot.lines > 1 ? spot.kids : null };
     };
     // 지각 알약은 오른쪽 위. 과목명 첫 줄 옆에 들어가거나(넓은 칸) 가운데 놓인 글이 알약 아래에서 시작하면(높은 칸) 그대로 두고,
     // 둘 다 아니면 과목명 위에 알약 줄을 따로 둔다(과목명이 한 줄 밀린다). 낮은 칸은 한 줄의 오른쪽 끝(글은 알약 앞에서 끝난다)
@@ -2675,12 +2734,16 @@ function renderTimetable(ev, day, gridPx) {
     }
     // 글 자리(10/2 디자인 '시간표'의 순서). 한 줄에 나란히 둘 때는 캔버스로 잰 폭에 1px 여유를 둔다: 강의실은 줄이지 않으므로(flex: none)
     // 0.1px 만 모자라도 과목명 끝 글자가 … 로 바뀐다
-    let room = rooms[0], roomTop = false, pillRow = false, roomOnly = false, lines = 1;
+    let room = rooms[0], kids = null, roomTop = false, pillRow = false, roomOnly = false, lines = 1;
     const gap = 8 * k + 1, tW = widthOf(raw, titleFont); // 한 줄로 둘 때의 폭은 붙이기 전 글로(낮은 칸은 줄을 바꾸지 않는다)
-    let head = "", count = 0;
-    for (const ch of raw) { head += ch; if (ch.trim() && ++count >= 3) break; }
-    const minT = Math.min(tW, widthOf(`${head}…`, titleFont)); // 과목명은 세 글자 + … 까지만 줄인다(그 아래로 자르면 읽히지 않는다)
-    const roomBeside = (rowW) => rooms.find((r) => tW + gap + widthOf(r) <= rowW) || rooms.find((r) => minT + gap + widthOf(r) <= rowW) || "";
+    const cutTo = (n) => {
+      let head = "", count = 0;
+      for (const ch of raw) { head += ch; if (ch.trim() && ++count >= n) break; }
+      return Math.min(tW, widthOf(`${head}…`, titleFont));
+    };
+    // 과목명은 세 글자 + … 까지만 줄인다(그 아래로 자르면 읽히지 않는다). 건물이 둘인 수업만 두 글자까지: 폭 360 폰의 50분 칸에 '2동, 3동'이 남게
+    const minT = cutTo(3), least = manySpots(bld) ? [tW, minT, cutTo(2)] : [tW, minT];
+    const roomBeside = (rowW) => least.reduce((found, w) => found || rooms.find((r) => w + gap + widthOf(r) <= rowW) || "", "");
     if (short) {
       // 낮은 칸: 과목명(14px 그대로) 옆에 강의실, 늦으면 줄 끝에 알약(글은 알약 앞에서 끝난다).
       // 알약 옆에 과목명 세 글자와 강의실이 안 들어가면 과목명만, 과목명 세 글자도 안 들어가면 과목명 대신 강의실
@@ -2698,7 +2761,7 @@ function renderTimetable(ev, day, gridPx) {
         pillRow = true;
         room = roomBeside(textW);
       }
-    } else ({ lines } = fit(px - 6 - lateRow));
+    } else ({ lines, room, kids } = fit(px - 6 - lateRow));
     const kind = state.byId.get(m.section.courseId)?.cls || "", fill = clsFill(kind);
     const nx = legs[i + 1];
     let next = "";
@@ -2716,7 +2779,7 @@ function renderTimetable(ev, day, gridPx) {
     h("span", { class: "sr-only" }, said),
     late ? h("span", { class: "tt-late", "aria-hidden": "true", title: lateWhy(l) }, `${late}분 지각`) : null,
     ...(pillRow ? [h("span", { class: "b-line", "aria-hidden": "true" }, h("span", { class: "b-title" }, title), room ? h("span", { class: "b-room" }, room) : null)]
-      : [roomOnly ? null : h("span", { class: "b-title", "aria-hidden": "true" }, title), room ? h("span", { class: "b-room", "aria-hidden": "true" }, room) : null])));
+      : [roomOnly ? null : h("span", { class: "b-title", "aria-hidden": "true" }, title), room ? h("span", { class: kids ? "b-room is-spots" : "b-room", "aria-hidden": "true" }, ...(kids || [room])) : null])));
   });
 }
 
@@ -4659,8 +4722,9 @@ function renderWeek(t, entries, clash, opts = {}) {
     if (!ghosts.length) return;
     // 끝 번호 붙이기(glueTail)의 폭: 칸 폭(.wk-ghosts 는 시각 칸 --wk-hours + 2px 오른쪽) − 안쪽 여백 3·3 − 점선 2·2
     const gw = (body.clientWidth - hoursW) / n - 2 - 10, gName = breakLong(glueTail(shortName(pv.name), gw, canvasWidth(font)), gw, canvasWidth(font));
+    const gRoom = (text) => (manySpots(text) ? spotLines(spotsOf(text), font, gw).kids : [text]);
     body.append(h("ol", { class: "wk-ghosts", "aria-hidden": "true" }, ghosts.map((m) => h("li", { style: at(m) },
-      h("span", { class: "wk-ghost" }, h("span", { class: "b-title" }, gName), h("span", { class: "b-room" }, roomLabel(m)))))));
+      h("span", { class: "wk-ghost" }, h("span", { class: "b-title" }, gName), h("span", { class: "b-room" }, ...gRoom(roomLabel(m))))))));
   };
   if (!t.items.length) { if (ghosts.length) addGhosts(); else body.append(h("p", { class: "wk-empty" }, "시간표가 비어 있어요")); return; }
   if (!blocks.length) { addGhosts(); return; }
@@ -4684,18 +4748,20 @@ function renderWeek(t, entries, clash, opts = {}) {
     const spoken = e.item.custom ? customPlace(m) : roomLabel(m); // 스크린리더는 늘 '200동 4213호'(일정은 건물과 장소 글 '301동 3층 라운지', 162판)
     const free = e.item.custom && freePlace(m); // 일정의 장소 글(호실 번호가 아닌 글): 과목 강의실처럼 늘 다 보이게 하지 않는다(아래)
     const full = dense && spoken && !free ? roomShort(m) : spoken;
-    // 강의실 글과 줄 수(좁은 격자는 건물·호 덩이 또는 긴 낱말만 글자 사이, denseRoom). 낮아서 과목명 한 줄도 못 두면 건물만('43-1동')
-    let room = "", roomKids = [], roomLines = 0;
+    // 강의실 글과 줄 수(여러 곳을 적은 글은 한 곳씩, spotLines. 좁은 격자는 건물·호 덩이 또는 긴 낱말만 글자 사이, denseRoom). 낮아서 과목명 한 줄도 못 두면 건물만('43-1동')
+    let room = "", roomKids = [], roomLines = 0, roomWide = false;
     const setRoom = (text) => {
-      room = text;
-      if (!text) { roomKids = []; roomLines = 0; } else if (dense) ({ kids: roomKids, lines: roomLines } = denseRoom(m, text, textW, font));
+      room = text; roomWide = false;
+      if (!text) { roomKids = []; roomLines = 0; }
+      else if (!e.item.custom && manySpots(text)) ({ kids: roomKids, lines: roomLines, wide: roomWide } = spotLines(spotsOf(text === full ? spoken : text, dense), font, textW, dense ? { spare: 3, track: -0.01 * fs } : {}));
+      else if (dense) ({ kids: roomKids, lines: roomLines } = denseRoom(m, text, textW, font));
       else { roomKids = [text]; roomLines = textLines(text, font, textW); }
     };
     setRoom(full);
     // 낮은 칸: 과목명 한 줄 + 강의실 한 줄(강의실이 없으면 과목명 한 줄)이 위아래 여백 3·3 안에 들어가지 않는 칸이다. 두 줄보다 2px 이상 높으면(pair) 여백을 빼고 두 줄을 세로 가운데에(235판 .tight.
     // 강의실이 두 줄로 꺾이면 건물만(토요일까지 있는 폰의 '200-4213' → '200동'), 일정의 장소 글은 한 줄로 자른다). 건물만 적어도 꺾이거나(겹친 반 칸) 그보다 낮으면 한 줄에 나란히(156판 .short, 사이 space-1).
     // 나란히 둘 때 강의실은 과목명이 세 글자 + … 까지 줄어도 들어가는 것만(그대로 → 건물만 '26동' → 없음). 한 줄 높이보다 낮은 칸은 글 없이(칸 이름·읽는 글은 그대로)
-    const bld = m.building ? buildingLabel(m.building) : "";
+    const bld = !m.building ? "" : e.item.custom ? buildingLabel(m.building) : buildingsLabel(m);
     const bare = height < lh, squat = height - 6 < (room ? 2 : 1) * lh, pair = squat && !!room && height >= 2 * lh + 2;
     if (pair && roomLines > 1 && !free && bld) setRoom(bld);
     const tight = pair && (roomLines === 1 || free), short = squat && !bare && !tight;
@@ -4711,8 +4777,8 @@ function renderWeek(t, entries, clash, opts = {}) {
     else if (free && room) { // 162판: 이름 줄이 먼저(칸에 한 줄은 장소에 남긴다), 장소는 낱말 사이에서 줄을 바꾸며 남는 줄만큼, 마지막 줄 말줄임
       const total = Math.floor(inner / lh);
       roomLines = Math.max(1, Math.min(roomLines, total - Math.max(1, Math.min(textLines(glued, font, textW), total - 1))));
-    } else { // 과목명 한 줄도 안 남으면 건물만, 그것도 두 줄로 꺾여 자리가 없으면(시간이 겹쳐 폭이 반인 칸) 강의실 없이. 그대로 두면 과목명이 눌려 안 보인다
-      const crushed = () => !!room && inner - roomLines * lh < lh;
+    } else { // 과목명 한 줄도 안 남거나 강의실 조각이 칸보다 길면 건물만, 그것도 안 되면(시간이 겹쳐 폭이 반인 칸) 강의실 없이. 그대로 두면 과목명이 눌려 안 보인다
+      const crushed = () => !!room && (roomWide || inner - roomLines * lh < lh);
       if (crushed() && bld) setRoom(bld);
       if (crushed()) setRoom("");
     }
@@ -5256,7 +5322,7 @@ function layoutExport(root, entries, { name, card, legend, late }) {
     const w = half ? (cw - EX.gap) / 2 : cw;
     const x = EX.axis + days.indexOf(m.day) * (cw + EX.gap) + (half === "right" ? w + EX.gap : 0);
     const room = e.item.custom ? customPlace(m) : roomLabel(m); // 일정은 건물과 장소 글(162판)
-    const bld = m.building ? buildingLabel(m.building) : room;
+    const bld = !m.building ? room : e.item.custom ? buildingLabel(m.building) : buildingsLabel(m);
     const free = e.item.custom && freePlace(m); // 장소 글은 이름 다음에 남는 줄만큼(fitExportBlock)
     const slot = tree && tree.get(e.key);
     body.append(h("div", { class: "ex-block", "data-min": String(m.end - m.start), style: {
@@ -5267,7 +5333,9 @@ function layoutExport(root, entries, { name, card, legend, late }) {
   }
 }
 /** 칸 글자 단계 고르기(디자인 79판): 큰 단계부터 그려 보고 한 칸이라도 걸리면 한 단계 줄인다(22 에서도 걸리면 22). 걸리는 것: 어느 칸이든 과목명의 낱말 하나가 한 줄보다 길다,
- *  75분 이상인 칸에 과목명이 다 들어가지 않거나 강의실이 한 줄로 들어가지 않는다(위아래 여백을 4로 줄여 들어가면 들어간 것). 75분보다 짧은 칸은 단계를 고르는 데 넣지 않는다. → 고른 단계 번호 */
+ *  75분 이상인 칸에 과목명이 다 들어가지 않거나 강의실이 한 줄로 들어가지 않는다(위아래 여백을 4로 줄여 들어가면 들어간 것).
+ *  75분보다 짧은 칸은 단계를 고르는 데 넣지 않는다. 여러 곳을 적은 강의실('61동 320, 102~107호', 백엔드 update237)은 건물만 적은 글로 재고 단계를 고른 뒤에 다시 넣는다(디자인 237판):
+ *  다 적은 글을 한 줄로 두려고 하면 그런 수업 하나 때문에 그림 전체가 가장 작은 글자가 됐다. → 고른 단계 번호 */
 function fitExport(root) {
   const blocks = [...root.querySelectorAll(".ex-block")];
   const measure = document.createElement("canvas").getContext("2d");
@@ -5280,16 +5348,22 @@ function fitExport(root) {
     root.style.setProperty("--bp", `${bp}px`);
     let ok = true;
     for (const bk of blocks) {
-      const r = fitExportBlock(bk, measure);
+      const r = fitExportBlock(bk, measure, true);
       if (r.broken || (!r.full && Number(bk.dataset.min) >= 75)) { ok = false; if (!last) break; }
     }
-    if (ok || last) return k;
+    if (!ok && !last) continue;
+    for (const bk of blocks) if (exportSpots(bk)) fitExportBlock(bk, measure);
+    return k;
   }
   return EX_LEVELS.length - 1;
 }
+/** 이미지 칸의 강의실이 여러 곳을 적은 글인가(일정의 장소 글은 빼고) */
+const exportSpots = (bk) => { const i = bk.querySelector("i"); return !!i && !i.classList.contains("is-place") && manySpots(i.dataset.full); };
 /** 칸 하나를 그 단계 글자로 맞춘다. 다 들어가지 않으면 이 차례로 줄인다: 위아래 여백 4 → 과목명 줄 수(마지막 줄 말줄임) → 강의실 건물만과 과목명 한 줄 → 과목명 한 줄만.
+ *  여러 곳을 적은 강의실은 한 곳씩 줄을 바꿔 다 적어 보고(spotLines), 75분 이상인 칸은 과목명과 함께 다 들어가지 않으면 과목명을 줄이지 않고 건물만 적는다(디자인 237판).
+ *  picking(단계를 고르는 동안)이면 처음부터 건물만 적은 글로 잰다.
  *  → { full: 과목명이 다 들어가고 강의실이 한 줄, broken: 과목명의 낱말 하나가 한 줄보다 길다 } */
-function fitExportBlock(bk, measure) {
+function fitExportBlock(bk, measure, picking = false) {
   const b = bk.querySelector("b"), i = bk.querySelector("i");
   const fits = () => bk.scrollHeight <= bk.clientHeight + 0.5;
   const clamp = (n) => b.style.setProperty("-webkit-line-clamp", String(n));
@@ -5321,16 +5395,33 @@ function fitExportBlock(bk, measure) {
     i.style.display = "none";
     return { full: false, broken };
   }
-  const tries = [[false, "full", need], [true, "full", need]];
-  for (let n = need - 1; n >= 1; n--) tries.push([false, "full", n], [true, "full", n]);
-  if (i) tries.push([false, "bld", 1], [true, "bld", 1]);
+  const many = exportSpots(bk), is = many && getComputedStyle(i);
+  let wide = false;
+  const put = (room) => {
+    if (!many) { if (i) i.textContent = i.dataset[room]; return; }
+    const r = spotLines(spotsOf(i.dataset[room]), `${is.fontWeight} ${is.fontSize} ${is.fontFamily}`, i.clientWidth);
+    wide = r.wide;
+    i.replaceChildren(...r.kids);
+  };
+  const tries = [], add = (room, from, to) => { for (let n = from; n >= to; n--) tries.push([false, room, n], [true, room, n]); };
+  if (!many) {
+    add("full", need, 1);
+    if (i) add("bld", 1, 1);
+  } else {
+    if (!picking) {
+      add("full", need, need);
+      if (Number(bk.dataset.min) >= 75) add("bld", need, need);
+      add("full", need - 1, 1);
+    }
+    add("bld", need, 1);
+  }
   for (const [tight, room, n] of tries) {
     bk.classList.toggle("is-tight", tight);
-    if (i) i.textContent = i.dataset[room];
+    put(room);
     clamp(n);
-    if (fits()) {
-      const roomLines = i ? Math.round(i.getBoundingClientRect().height / parseFloat(getComputedStyle(i).lineHeight)) : 1;
-      return { full: n === need && room === "full" && roomLines <= 1, broken };
+    if (!wide && fits()) {
+      const roomLines = i && !many ? Math.round(i.getBoundingClientRect().height / parseFloat(getComputedStyle(i).lineHeight)) : 1;
+      return { full: n === need && (many || room === "full") && roomLines <= 1, broken };
     }
   }
   bk.classList.add("is-tight");
