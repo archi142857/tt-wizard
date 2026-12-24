@@ -5277,21 +5277,14 @@ function exportSleighFits(root) {
 }
 /** 화면 밖 판(그림 px 그대로. 시간표 1080×1920, 로드맵 1920×1440)을 캔버스로: 바탕(이벤트 테마는 무늬 점까지), 썰매 그림(art, 크리스마스),
  *  요소마다 바탕색·둥근 모서리·테두리·잘림, 그림(워드마크), 글자(한 글자씩 판의 그 자리에). over(g, R)는 다 그린 위에 더 그린다(로드맵의 선이수 화살표. 좌표는 화면 자리).
- *  px: 그림 px 하나를 몇 화소로 그리나, w: 판의 폭(로드맵은 1920 을 1.5배로) */
-function paintExport(root, art = null, over = null, px = 1, w = EXPORT_W) {
-  const pic = paintRoot(root, art, over, px, w);
-  // 알파 없는 PNG(디자인 규칙 '시간표 이미지'): 다 그린 판을 불투명 캔버스로 옮겨 RGB 로 내보낸다. 처음부터 불투명 캔버스에 그리면
-  // 크롬이 글자를 LCD 방식(색 번짐)으로 그려 기기 설정마다 그림이 달라진다. 옮긴 뒤 처음 캔버스는 비운다(iOS 캔버스 메모리)
-  const flat = h("canvas", { width: pic.width, height: pic.height });
-  flat.getContext("2d", { alpha: false }).drawImage(pic, 0, 0);
-  pic.width = pic.height = 0;
-  return flat;
-}
-/** 판을 캔버스에 그린다 */
-function paintRoot(root, art, over, px, w0) {
+ *  px: 그림 px 하나를 몇 화소로 그리나, w0: 판의 폭(로드맵은 1920 을 1.5배로) */
+function paintExport(root, art = null, over = null, px = 1, w0 = EXPORT_W) {
   const R = root.getBoundingClientRect(), k = (w0 / R.width) * px;
   const pic = h("canvas", { width: Math.round(w0 * px), height: Math.round(R.height * k) });
-  const g = pic.getContext("2d");
+  // GPU 를 쓰지 않고 메모리에 그린다(willReadFrequently). GPU 로 그린 큰 캔버스를 한 번이라도 PNG 로 내보내면 안드로이드 앱은 끌 때까지
+  // 과목을 누르거나 시트를 열 때마다 0.3~0.9초씩 멈칫한다(QA 12/24). 불투명 캔버스(alpha: false)로 바꾸지 않는다: 메모리에서는 알파 채널이
+  // 그대로 붙고, 크롬이 글자를 LCD 방식(색 번짐)으로 그려 기기마다 그림이 달라진다. 바탕을 다 칠하므로 투명한 점은 없다
+  const g = pic.getContext("2d", { willReadFrequently: true });
   g.scale(k, k);
   g.translate(-R.left, -R.top);
   g.fillStyle = getComputedStyle(root).backgroundColor;
