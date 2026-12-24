@@ -697,7 +697,7 @@ dialog.sheet::backdrop { background: var(--scrim, #18203366); } /* ::backdrop �
 .sheet-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line-strong); }
 .sheet-head .h { flex: 1; min-width: 0; }
 .sheet-title { margin: 0; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); word-break: keep-all; }
-.sheet-head > .btn-text { margin-top: calc(var(--space-3) * -1); }
+.sheet-head > .btn-text { margin-top: calc((1.5rem - var(--touch)) / 2); } /* 제목 첫 줄(24)과 가운데를 맞춘다. 글자 100%에서 -12. 12로 못 박으면 글자를 키울 때 제목보다 위에 남는다(227판) */
 .sheet-head > .btn-text.small { margin-right: var(--space-1); } /* 198판: 작은 글 버튼도 글 끝이 본문 끝(space-5)에서 */
 /* 내용이 붙어 있는 머리 밑으로 올라가 있는 동안 머리 아래에 선(app.js 가 scrollTop > 0 일 때 is-scrolled 를 붙인다). 맨 위에서는 없다 */
 dialog.sheet.is-scrolled .sheet-head { box-shadow: 0 1px 0 var(--line); }
@@ -2633,6 +2633,7 @@ dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space)
 /* 글 단추 자리: 이름 첫 줄에서만 비킨다. 그러고 남는 폭이 여섯 글자쯤(6rem)도 안 되면(좁거나 글자를 크게 쓸 때) 첫 줄을 통째로 비우고 이름은 그 아래부터 */
 .rm-info:has(> .rm-acts) .rm-what::before { content: ""; float: right; width: clamp(var(--rm-aw), (var(--rm-aw) + 6rem - 100%) * 999, 100%); height: 1.5rem; }
 .rm-info .m { margin: 2px 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; overflow-wrap: anywhere; }
+.rm-info .m .nw { display: inline-block; max-width: 100%; } /* 덩이 사이에서만 줄을 바꾼다(227판): 태그가 셋이면 폭 390에서 '확인 필요'가 갈라졌다 */
 .rm-info .m.is-warn { color: var(--warning); font-weight: 500; } /* 197판 까닭: 한 줄에 하나 */
 .rm-info .m:not(.is-warn) + .m.is-warn { margin-top: var(--space-1); }
 .rm-more > .btn-secondary { width: 100%; margin-top: var(--space-3); }
@@ -2656,6 +2657,11 @@ dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space)
 .rm-rel .is-must .rm-tag { background: var(--heading); box-shadow: none; color: var(--card); }
 .rm-sem-body { padding: 0 var(--space-5) var(--space-4); }
 .rm-sem-body .empty { margin: var(--space-2) 0 0; padding-inline: 0; }
+/* 긴 과목 바꾸기 시트의 검색칸(227판, 13줄부터): 붙은 머리가 아니라 본문 맨 위에 두어 목록과 같이 올라간다. 시트 높이를 정해 두어 줄이 줄어도 치던 칸이 움직이지 않고,
+   화상 키보드가 떠 있는 동안(.is-kb)은 과목 추가 시트처럼 키보드 위의 보이는 높이를 다 쓴다(app.js fitKbSheets) */
+.rm-sem-body > .searchbox { margin: var(--space-1) 0 var(--space-2); background: var(--raised); }
+dialog.sheet:has(> .rm-sem-body > .searchbox:not([hidden])) { height: min(90dvh, 60rem); }
+#rm-swap.is-kb { top: calc(var(--kb-top, 0px) + var(--safe-top)); bottom: auto; height: calc(var(--kb-h, 100dvh) - var(--safe-top)); max-height: none; margin: 0 auto; }
 /* 195판 학기 옮기기 시트: 학기마다 한 줄. 누르면 바로 옮긴다. 지금 학기는 체크. 197판: 까닭이 있는 학기는 아래 줄이 경고 색의 까닭이다(여럿이면 한 줄에 하나).
    과목 바꾸기와 고르기 시트(221판)도 같은 줄이다: 지금 과목이 맨 위에 체크 */
 .rm-tip { margin: 0 0 var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; }
