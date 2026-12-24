@@ -10427,6 +10427,8 @@ $("rm-move").addEventListener("click", (e) => {
 // 바꿨다는 표시는 판에 두지 않는다(222판, 사용자 12/22 '바뀐 과목이라는 표시가 굳이 붙어야 할까'). 이 기기에만 둔다
 /** 이 과목이나 자리에 대신 넣을 수 있는 과목들. 없으면 null */
 const rmAlts = (x) => (x.alts && x.alts.list && x.alts.list.length ? x.alts : null);
+/** 이 과목이 대신한 원래 과목(열쇠). 자리에서 고른 과목이면 null, 로드맵이 고른 과목이면 undefined. 엔진이 쓰지 않은 기록(그 줄을 이미 채웠다)은 없는 것으로 본다 */
+const rmFrom = (x) => (((gradNow.rm && gradNow.rm.plan.swapped) || []).some((q) => gradNow.same(q.code) === x.key) ? rmStore().swaps[x.key] : undefined);
 /** 과목이 채우는 요건 '전공필수 · 6과목 중 4과목', 분야 줄이면 '전공선택필수 · 선형대수'. 과목 수로 고르지 않으면 요건 보기의 조건 그대로 '9학점 이상' */
 function rmAltsMeta({ program, row, group }) {
   const d = rmDef(program, row);
@@ -10449,9 +10451,10 @@ const RM_FIND = 13; // 지금 과목까지 이만큼이면 검색칸을 둔다(2
 const rmwQ = $("rmw-q");
 /** 과목 바꾸기 시트(#rm-swap). 지금 과목이 맨 위에 체크이고(누르면 닫기만), 그 아래가 바꿀 과목이다. 바꾼 뒤에 열면 원래 과목에 '원래 과목'. 자리에서 열면 '과목 고르기'이고 체크가 없다.
  *  태그 '확인 필요'는 적지 않는다(227판): 같은 요건 줄의 과목은 모두 확인 필요인데 엔진은 지금 과목에만 주어서, 적으면 바꾸면 없어질 것처럼 읽힌다.
+ *  자리에서 고른 과목에는 원래 과목이 없어서 지금 과목 바로 아래에 '빼고 나중에 고르기'가 있다(228판: 스낵바가 닫히면 그 과목만 되돌릴 길이 없었다). 과목이 아니라 찾는 동안에는 없고 줄 수에도 세지 않는다.
  *  줄이 많으면 맨 위에 검색칸이 있다. 이름과 줄에 적은 학과를 과목 검색과 같은 법으로 찾고, 차례도 그 결과의 차례다(검색어가 없으면 엔진의 차례) */
 function openRmSwap(x, opener) {
-  const a = rmAlts(x), { same } = gradNow, from = x.ring ? null : rmStore().swaps[x.key] || null; // 이 과목이 대신한 원래 과목
+  const a = rmAlts(x), { same } = gradNow, from = x.ring ? undefined : rmFrom(x);
   if (!a) return;
   const d = $("rm-swap"), list = x.ring ? a.list : [x, ...a.list], depts = rmAltDepts(a, list), find = list.length >= RM_FIND;
   const rows = list.map((c, k) => {
@@ -10460,6 +10463,7 @@ function openRmSwap(x, opener) {
       h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, c.name), m.length ? h("span", { class: "rm-m" }, m.join(" · ")) : null), i < 0 ? icon(I.check, 20) : null));
   });
   const index = find ? indexSearch(list.map((c, k) => ({ id: c.code, name: c.name, dept: depts[k], credit: c.credits, cls: "", program: "", sections: [], li: rows[k] }))) : null;
+  if (from === null) rows.splice(1, 0, h("li", {}, h("button", { type: "button", class: "rm-to", "data-rmlater": "1" }, h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, "빼고 나중에 고르기")))));
   $("rmw-title").textContent = x.ring ? "과목 고르기" : "과목 바꾸기";
   $("rmw-meta").textContent = x.ring ? `${x.name} · ${x.label}` : rmAltsMeta(a);
   $("rmw-box").hidden = !find;
@@ -10499,42 +10503,86 @@ $("rm-swap").addEventListener("close", () => {
   rmwQ.value = "";
 });
 $("rm-swap").addEventListener("click", (e) => {
-  const d = $("rm-swap"), b = e.target.closest("[data-rmc]"), x = d.rmItem;
+  const d = $("rm-swap"), b = e.target.closest("[data-rmc], [data-rmlater]"), x = d.rmItem;
   if (!b || d.closing) return;
   if (!b.hasAttribute("aria-current")) { // 옮기기 시트처럼 다 닫힌 뒤에 바꾼다
     d.returnTo = null;
-    d.addEventListener("close", () => rmSwapTo(x, x.alts.list[Number(b.dataset.rmc)]), { once: true });
+    d.addEventListener("close", () => (b.dataset.rmlater ? rmSwapOut(x) : rmSwapTo(x, x.alts.list[Number(b.dataset.rmc)])), { once: true });
   }
   closeSheet(d);
 });
 /** 과목 x 를 과목 c 로 바꾸거나 자리 x 를 과목 c 로 채운다. 이어서 바꿔도 원래 과목은 처음 것이고, 원래 과목으로 돌아가면 기록이 없어진다. 엔진이 넣지 못하면 그대로 두고 까닭을 알린다(notSwapped) */
 function rmSwapTo(x, c) {
-  const { same } = gradNow, s = rmStore(), id = rmIdOf(x), to = same(c.code), moves = { ...s.moves }, swaps = { ...s.swaps }, was = x.ring ? null : x.key in swaps ? swaps[x.key] : x.key; // was: 이 칸의 원래 과목
+  const { same } = gradNow, s = rmStore(), id = rmIdOf(x), to = same(c.code), moves = { ...s.moves }, swaps = { ...s.swaps }, from = x.ring ? null : rmFrom(x), was = from === undefined ? x.key : from; // was: 이 칸의 원래 과목
   if (!rmBoxOf(id)) return; // 시트를 연 사이에 다시 짰다
   delete moves[x.key];
   delete swaps[x.key];
   const other = was && Object.keys(swaps).find((k) => swaps[k] === to); // c 가 다른 과목이 대신한 원래 과목이면, 이제 그 과목이 was 를 대신한 것이다
   if (was) for (const k of Object.keys(swaps)) if (swaps[k] === was) delete swaps[k]; // 엔진이 넣지 못해 남아 있던 기록
+  if (!was) rmForget(x, swaps);
   if (other) swaps[other] = was; else if (to !== was) swaps[to] = was;
-  const kept = [gradNow.rm, rmFirst];
-  store.set(ROADMAP, { ...s, moves, swaps });
-  let plan = null;
-  try { plan = rmPlan(); } catch { /* 아래에서 그대로 둔다 */ }
-  const fine = plan && plan.terms.some((t) => t.courses.some((q) => same(q.code) === to));
-  store.set(ROADMAP, s);
-  if (!fine) {
-    [gradNow.rm, rmFirst] = kept;
-    rmKept = gradNow.rm;
-    const why = plan && (plan.notSwapped || []).find((q) => same(q.code) === to), no = `${c.name}${josaEul(c.name)} 넣을 수 없어요${why && why.reasonText ? `. ${why.reasonText}` : ""}`;
-    announce(no, "status", RM_LATE);
-    showSnackbar(no);
-    focusTo(rmBoxOf(id));
+  const kept = [gradNow.rm, rmFirst], plan = rmTry({ moves, swaps });
+  if (!rmHas(plan, to)) {
+    const why = plan && (plan.notSwapped || []).find((q) => same(q.code) === to);
+    rmStay(kept, `${c.name}${josaEul(c.name)} 넣을 수 없어요${why && why.reasonText ? `. ${why.reasonText}` : ""}`, id);
     return;
   }
   const text = x.ring ? `${c.name}${josaEul(c.name)} 골랐어요` : `${c.name}${R.josaRo(c.name)} 바꿨어요`;
   rmSay(text, () => rmApply({ moves, swaps }, to, id));
   focusTo(rmBoxOf(to));
   showSnackbar(text, "되돌리기", () => rmUndo({ moves: s.moves, swaps: s.swaps }, id, to));
+}
+/** 자리에서 고른 과목 x 를 빼고 고를 과목 칸으로 되돌린다('빼고 나중에 고르기', 228판). 옮긴 과목이면 옮긴 것도 없앤다. 초점은 돌아온 자리로, 그 줄을 다른 과목이 채워 자리가 없으면 그 학기의 이름으로.
+ *  다른 고른 과목이 도로 끌어오는 과목이면(고급수학 2 를 골랐을 때의 고급수학연습 1) 그대로 두고 무엇과 같이 들어가는지 알린다(rmWith) */
+function rmSwapOut(x) {
+  const s = rmStore(), moves = { ...s.moves }, swaps = { ...s.swaps }, name = `${x.name}${josaEul(x.name)}`, text = `${name} 뺐어요`;
+  if (!rmBoxOf(x.key)) return; // 시트를 연 사이에 다시 짰다
+  delete moves[x.key];
+  delete swaps[x.key];
+  rmForget(x, swaps);
+  const kept = [gradNow.rm, rmFirst], plan = rmTry({ moves, swaps });
+  if (!plan || rmHas(plan, x.key)) { rmStay(kept, `${name} 뺄 수 없어요${plan ? `. ${rmWith(plan, x.key, moves, swaps)} 같이 들어가요` : ""}`, x.key); return; }
+  const id = rmSlotBack(x, kept[0].plan, plan);
+  rmSay(text, () => rmApply({ moves, swaps }, id, x.key));
+  focusTo(rmBoxOf(id) || rmm.root.querySelector(`[data-rmterm="${x.term}"]`) || rmm.root.querySelector("[data-rmterm]"));
+  showSnackbar(text, "되돌리기", () => rmUndo({ moves: s.moves, swaps: s.swaps }, x.key, id));
+}
+/** 옮기고 바꾼 것을 to 로 해서 짜 본다. 저장한 것은 그대로다(그대로 저장하면 rmApply 가 이 판을 쓴다). 짜지 못하면 null */
+function rmTry(to) {
+  const s = rmStore();
+  store.set(ROADMAP, { ...s, ...to });
+  try { return rmPlan(); } catch { return null; } finally { store.set(ROADMAP, s); }
+}
+const rmHas = (plan, key) => !!plan && plan.terms.some((t) => t.courses.some((q) => gradNow.same(q.code) === key));
+/** 빼도 판(plan)에 도로 들어온 과목 key 가 무엇과 같이 들어가는지('고급수학 2를 고르면'). 남은 고른 과목을 하나씩 더 빼고 짜 봐서 key 가 빠지면 그 과목이다. 하나로 안 정해지면 이름 없이 */
+function rmWith(plan, key, moves, swaps) {
+  const names = new Map(plan.terms.flatMap((t) => t.courses.map((q) => [gradNow.same(q.code), q.name])));
+  for (const k of Object.keys(swaps)) {
+    const name = names.get(k), { [k]: out, ...rest } = swaps, less = name && rmTry({ moves, swaps: rest });
+    if (less && !rmHas(less, key)) return `${name}${josaEul(name)} 고르면`;
+  }
+  return "다른 과목과";
+}
+/** 짜 보니 안 된다: 앞의 로드맵(kept: 짜 보기 전의 [gradNow.rm, rmFirst])을 그대로 두고 알린다 */
+function rmStay(kept, no, id) {
+  [gradNow.rm, rmFirst] = kept;
+  rmKept = gradNow.rm;
+  announce(no, "status", RM_LATE);
+  showSnackbar(no);
+  focusTo(rmBoxOf(id));
+}
+/** 자리에서 골랐지만 엔진이 쓰지 않아 판에 없는 과목의 기록을 지운다(x 와 같은 요건 줄의 것만). 남겨 두면 그 줄을 다시 고르거나 비울 때 고른 과목이나 자리 대신 도로 들어온다 */
+function rmForget(x, swaps) {
+  const { same, rm } = gradNow;
+  for (const q of rm.plan.notSwapped || []) if (!q.from && x.alts.list.some((c) => same(c.code) === same(q.code))) delete swaps[same(q.code)];
+}
+/** 과목 x 를 뺀 로드맵(now)에서 돌아온 자리의 이름(rmIdOf): 같은 요건 줄의 자리 가운데 앞(was)보다 과목 수가 가장 많이 는 것, 같으면 x 가 있던 학기에 가까운 것 */
+function rmSlotBack(x, was, now) {
+  const slots = (plan) => plan.terms.flatMap((t) => t.slots.filter((q) => q.alts && q.alts.program === x.alts.program && q.alts.row === x.alts.row)
+    .map((q) => ({ id: rmIdOf({ ring: RM_RING[q.kind] || "etc", name: rmSlotName(q), term: t.term }), n: q.count, far: Math.abs(R.termOrder(t.term) - R.termOrder(x.term)) })));
+  const old = new Map(slots(was).map((q) => [q.id, q.n])), more = (q) => q.n - (old.get(q.id) || 0);
+  const [best] = slots(now).sort((a, b) => more(b) - more(a) || a.far - b.far);
+  return best ? best.id : null;
 }
 
 const rmTags = (x) => (x.tags || []).filter((t) => !/^(필수 )?선이수 /.test(t)); // 선이수는 따로 적는다
