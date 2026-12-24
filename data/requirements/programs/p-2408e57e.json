@@ -40,7 +40,37 @@
      "s14",
      "s15",
      "s16"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "부분",
+      "src": [
+       "s11",
+       "s12",
+       "s13",
+       "s14",
+       "s15",
+       "s16"
+      ]
+     },
+     "minor": {
+      "status": "부분",
+      "src": [
+       "s11",
+       "s12",
+       "s13",
+       "s14",
+       "s15",
+       "s16"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s27"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -48,6 +78,57 @@
     "s18"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s27"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 60학점 이상(단일전공)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s11",
+      "s12",
+      "s13",
+      "s14",
+      "s15",
+      "s16"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "rus-core",
      "type": "major_required",
@@ -739,6 +820,31 @@
        }
       ]
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s11",
+      "s12",
+      "s13",
+      "s14",
+      "s15",
+      "s16"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "1차(2025학번) 요건에 26학번 초급폴란드어(rus-polish)를 더하고 선수과목을 미디어로 배우는 러시아어로 바꿈."
@@ -764,13 +870,94 @@
      "s14",
      "s21",
      "s22"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "부분",
+      "src": [
+       "s11",
+       "s12",
+       "s13",
+       "s14",
+       "s21",
+       "s22"
+      ]
+     },
+     "minor": {
+      "status": "부분",
+      "src": [
+       "s11",
+       "s12",
+       "s13",
+       "s14",
+       "s21",
+       "s22"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s28"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
     "s23"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 60학점 이상(단일전공)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s11",
+      "s12",
+      "s13",
+      "s14",
+      "s21",
+      "s22"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "rus-core",
      "type": "major_required",
@@ -1445,6 +1632,31 @@
        }
       ]
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s11",
+      "s12",
+      "s13",
+      "s14",
+      "s21",
+      "s22"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "초급폴란드어 의무 없음. 문학사 선수과목이 러시아어 듣기와 쓰기(옛 러시아어로 읽는 문화와 예술).",
@@ -1471,13 +1683,58 @@
      "s14",
      "s21",
      "s22"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s14"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s14"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s14"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
     "s23"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s14"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "rus-core",
      "type": "major_required",
@@ -1967,7 +2224,7 @@
      "src": [
       "s9",
       "s10",
-      "s27"
+      "s29"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2338,6 +2595,26 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "초급폴란드어 의무 없음. 문학사 선수과목이 러시아어 듣기와 쓰기(옛 러시아어로 읽는 문화와 예술).",
@@ -2364,13 +2641,66 @@
      "s14",
      "s21",
      "s22"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s14",
+       "s13",
+       "s12"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s14",
+       "s13",
+       "s12"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s14",
+       "s13",
+       "s12"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
     "s23"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s14",
+      "s13",
+      "s12"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "rus-core",
      "type": "major_required",
@@ -2860,7 +3190,7 @@
      "src": [
       "s9",
       "s10",
-      "s27"
+      "s29"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3231,6 +3561,28 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s14",
+      "s13",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "초급폴란드어 의무 없음. 문학사 선수과목이 러시아어 듣기와 쓰기(옛 러시아어로 읽는 문화와 예술).",
@@ -3257,13 +3609,58 @@
      "s14",
      "s21",
      "s22"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s12"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s12"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s12"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
     "s23"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "rus-core",
      "type": "major_required",
@@ -3753,7 +4150,7 @@
      "src": [
       "s9",
       "s10",
-      "s27"
+      "s29"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -4124,6 +4521,26 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "초급폴란드어 의무 없음. 문학사 선수과목이 러시아어 듣기와 쓰기(옛 러시아어로 읽는 문화와 예술).",
@@ -4149,13 +4566,62 @@
      "s13",
      "s14",
      "s21"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
     "s26"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s11"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "rus-core",
      "type": "major_required",
@@ -4642,7 +5108,7 @@
      "src": [
       "s9",
       "s10",
-      "s27"
+      "s29"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -5013,6 +5479,27 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s11"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "어학성적은 SNULT 55점만(토르플 2단계 대안은 2020학번~). 언어프로그램 2회 의무는 2019학번~ 이라 같음."
@@ -5206,6 +5693,18 @@
    "accessed": "2026-11-12"
   },
   "s27": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2026학년도, 2026-11-17 확인)",
+   "locator": "2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s28": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
+   "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s29": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

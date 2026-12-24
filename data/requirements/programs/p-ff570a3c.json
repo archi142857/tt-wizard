@@ -875,13 +875,66 @@
      "s19",
      "s20",
      "s16"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s16",
+       "s20",
+       "s19"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s16",
+       "s20",
+       "s19"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s16",
+       "s20",
+       "s19"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
     "s21"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 48학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s16",
+      "s20",
+      "s19"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "alc-core",
      "type": "major_required",
@@ -1066,7 +1119,30 @@
       "s15",
       "s16"
      ],
-     "note": "'주전공과 동일'이 48(병행 기준)인지 60인지 문장만으로는 단정 못 해 표 2 값 48 을 둔다."
+     "note": "'주전공과 동일'이 48(병행 기준)인지 60인지 문장만으로는 단정 못 해 표 2 값 48 을 둔다.",
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s16",
+      "s20",
+      "s19"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-cals-natural-old-total",

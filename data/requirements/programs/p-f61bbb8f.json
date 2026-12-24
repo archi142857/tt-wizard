@@ -40,7 +40,21 @@
      "s13",
      "s15",
      "s16"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s32"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s32"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -51,6 +65,31 @@
     "s20"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s32"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-earth-core",
      "type": "major_required",
@@ -1078,15 +1117,24 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(서울대학교 규정에 따름)",
+     "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "부분",
      "src": [
       "s14",
-      "s1"
-     ]
+      "s1",
+      "s5",
+      "s13",
+      "s15",
+      "s16"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-earth-minor",
@@ -1094,15 +1142,24 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(서울대학교 규정에 따름)",
+     "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "부분",
      "src": [
       "s14",
-      "s1"
-     ]
+      "s1",
+      "s5",
+      "s13",
+      "s15",
+      "s16"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-earth-foreign-unknown",
@@ -1639,29 +1696,14 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(서울대학교 규정에 따름)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s14",
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
      "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
+      "s14",
+      "s1",
       "s21",
       "s18",
       "s20"
@@ -1678,29 +1720,14 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(서울대학교 규정에 따름)",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s14",
-      "s1"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
      "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
+      "s14",
+      "s1",
       "s21",
       "s18",
       "s20"
@@ -2351,7 +2378,37 @@
     "src": [
      "s21",
      "s20"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s14",
+       "s27"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s14",
+       "s27"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s14",
+       "s27"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s14",
+       "s27"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -2360,6 +2417,32 @@
     "s20"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s14",
+      "s27"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-earth-core",
      "type": "major_required",
@@ -2811,15 +2894,21 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(서울대학교 규정에 따름)",
+     "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s14",
-      "s1"
-     ]
+      "s1",
+      "s27"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-earth-minor",
@@ -2827,15 +2916,21 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(서울대학교 규정에 따름)",
+     "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s14",
-      "s1"
-     ]
+      "s1",
+      "s27"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-earth-foreign-unknown",
@@ -3971,29 +4066,14 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(서울대학교 규정에 따름)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s14",
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
      "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
+      "s14",
+      "s1",
       "s23",
       "s27",
       "s26",
@@ -4012,29 +4092,14 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(서울대학교 규정에 따름)",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s14",
-      "s1"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
      "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
+      "s14",
+      "s1",
       "s23",
       "s27",
       "s26",
@@ -5161,29 +5226,14 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점(서울대학교 규정에 따름)",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s14",
-      "s1"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
      "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
+      "s14",
+      "s1",
       "s22",
       "s31",
       "s26",
@@ -5201,29 +5251,14 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(서울대학교 규정에 따름)",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s14",
-      "s1"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
      "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
+      "s14",
+      "s1",
       "s22",
       "s31",
       "s26",

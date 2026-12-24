@@ -29,7 +29,7 @@ const version = (...more) => ({ entry_years: [2021, 2026], credits: { grad: 130 
   { id: "geopt", type: "ge", text: "고르는 교양", min_count: 2, courses: listOf("GA", "GB", "GC", "GD"), status: "확인" }, ...more] });
 const prereqs = new Map([["F", [{ code: "C", kind: "required" }]]]);
 const plan = (o = {}, had = [], v = version()) => {
-  const rows = R.evaluateProgram(program, v, had.map((code) => ({ code, key: code, name: name(code), credits: credit(code), earned: credit(code), term: "2026-2", cls: COURSES[code][0], grade: "A0" })), { role: "single", entryYear: 2025 });
+  const rows = R.evaluateProgram(program, v, had.map((code) => ({ code, key: code, name: name(code), credits: credit(code), earned: credit(code), term: "2026-2", cls: COURSES[code][0], grade: "A0" })), { role: "single", entryYear: 2025, lectureLang: o.lectureLang || null });
   return R.planRoadmap([{ program, version: v, role: "single", rows }], { from: "2027-1", to: "2028-2", entryYear: 2025, offers, basis, fits, cap: 18, earned: 90 + 3 * had.length, taken: had, prereqs, ...o });
 };
 const got = (p) => ({ at: Object.fromEntries(flat(p).map((c) => [c.code, c.term])), swapped: p.swapped, not: p.notSwapped.map((x) => [x.code, x.from, x.reason, x.reasonText]), left: p.left.map((x) => x.code),
@@ -42,6 +42,14 @@ Object.assign(out, { base: got(base), list: flat(base).find((c) => c.code === "G
   many: sw({ F: "G", P2: "P1", GC: null }), chain: sw({ F: "G", J: "F" }), fail: sw({ H: "G" }), late: sw({ J: "G" }, { from: "2028-2" }),
   taken: [got(plan({}, ["F"])), sw({ F: "E" }, {}, ["F"])], moved: sw({ F: "G" }, { moves: { F: "2028-1" } }), other: sw({ F: "G" }, { moves: { C: "2027-2" } }), ways: plan({ swaps: { F: "G" } }).moveTo("F").map((x) => [x.term, x.here, x.home]),
   elective: [got(plan({}, [], version(major))), sw({ F: "G" }, {}, [], version(major))] });
+
+// 외국어 진행 강좌 1과목, 그것도 전공이어야 하는 줄(update234). 외국어 분반은 전선으로 넣은 J 와 아직 안 넣은 Q2 에만, 또는 J 에만 있다. J 를 P2 로 바꾸면 Q2 가 그 줄을 채우고, J 뿐이면 J 는 바꿀 수 없다
+{
+  const v = version(major, { id: "fl", type: "other", text: "외국어 진행 강좌", courses: [], status: "확인", foreign: { lang: "any", min_count: 1, major_count: 1, exclude: [] } });
+  const lang = (...codes) => ({ terms: Object.fromEntries(["2026-1", "2026-2"].map((t) => [t, Object.fromEntries(codes.map((c) => [c, "001"]))])) });
+  const see = (codes, swaps) => { const p = plan({ lectureLang: lang(...codes), swaps }, [], v); return { ...got(p), foreign: flat(p).filter((c) => c.foreign).map((c) => c.code), kinds: Object.fromEntries(flat(p).map((c) => [c.code, c.kind])), lack: p.foreignLeft.length }; };
+  out.foreign = { two: see(["J", "Q2"]), swap: see(["J", "Q2"], { P2: "J" }), only: see(["J"]) };
+}
 
 // 학점만 남은 교양 줄의 자리 [수, 학점](update232, 디자인 12/24 '하나를 고르면 남은 과목 수가 늘어'): 첫 과목 S1(3학점)을 고르거나 들으면 남은 목록의 첫 과목이 1학점짜리 L1 이 된다
 const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row === row)).reduce(([n, c], s) => [n + s.count, c + s.credits], [0, 0]);
@@ -72,6 +80,12 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
       const has = new Map(flat(R.planRoadmap(view.plan, { ...real, from: "2027-1", to: "2030-2", entryYear: 2024, earned: view.total, taken: view.taken, sameCourse: as, swaps })).map((c) => [c.name, Boolean(c.alts)]));
       return Object.fromEntries(["고급수학 1", "고급수학연습 1", "고급수학 2"].filter((n) => has.has(n)).map((n) => [n, has.get(n)]));
     });
+  }
+  // 외국어로 진행하는 전공 과목이 하나뿐인 과정(update234): 산업인력개발학전공의 산업교육교재론. 전선 → [외국어 분반으로 셌나, 바꿀 수 있나]
+  {
+    const p = W("requirements/programs/p-ff402de1.json"), ver = R.pickVersionFor(p, { entryYear: 2025 }).version, as = R.buildSameCourse(courseMap, [p]);
+    const view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: 2025 }], records: [], sameCourse: as, areas, common, lectureLang, teps: null });
+    out.foreign.repo = Object.fromEntries(flat(R.planRoadmap(view.plan, { ...real, from: "2027-1", to: "2030-2", entryYear: 2025, earned: view.total, taken: view.taken, sameCourse: as })).filter((c) => c.kind === "elective").map((c) => [c.name, [Boolean(c.foreign), Boolean(c.alts)]]));
   }
   const r = out.repo = { courses: 0, slots: 0, english: 0, moves: 0, not: {}, kept: 0, shifted: 0, bad: [] };
   for (const [id, year, seasonal, teps] of [["animal-biotech", 2025, false, 400], ["p-ddda9e11", 2025, false, null], ["p-121aa7bb", 2024, true, null], ["p-b1cc35e9", 2025, true, 500], ["chem-bio-eng", 2026, false, null], ["p-ff402de1", 2025, false, null], ["p-825e63cf", 2023, true, null]]) {

@@ -377,6 +377,13 @@ def _lists_enough(r: dict, role: str, need: float) -> bool:
 # 조사한 학점을 그대로 믿기 어려워 전체 학점 줄을 더하지 않는 과정: 성악과(복수 68, 부 60은 전필 합인지 전체인지 자료마다 다르다)
 DOUBTFUL_TOTALS = {"p-2bae4102"}
 KEEP_NAME = re.compile(r"^(?:복수전공|부전공) 이수규정|^복수전공과 부전공|^다전공")
+SAID_IN = re.compile(r"\((?:해설[^()]*|\d{4}학번|\d{4} 목록|서울대학교 규정에 따름)\)|'서울대학교 규정에 따른다'|[,:]")  # 학점을 어디서 보았는지 적은 말
+
+
+def only_credits(r: dict, role: str, need: float) -> bool:
+    """글이 그 역할의 전체 학점뿐인 줄인가('복수전공 52학점(해설 표 2)', '부전공(2019학번): 24학점 이상'). '세부 기준은 내규에 따름'이 붙은 줄은 아니다"""
+    bare = " ".join(SAID_IN.sub(" ", r.get("text") or "").split())
+    return bool(r.get("type") == role and r.get("applies_to") == [role] and re.fullmatch(rf"{WHOLE[role]} {need}(?:학점)?(?: 이상)?", bare))
 
 
 def one_role_each(prog: dict) -> int:
@@ -402,7 +409,8 @@ def one_role_each(prog: dict) -> int:
 def add_role_totals(prog: dict) -> int:
     """판의 복수전공·부전공 학점이 '확인'인데 그 학점을 세는 줄이 없으면 '복수전공 전체 학점', '부전공 전체 학점' 줄을 더한다.
     그 역할의 줄이 하나도 없는 판이 많았다: 복수전공을 골라도 무엇을 얼마나 들어야 하는지 앱이 알려 주지 못했다. 더한 줄 수.
-    같은 역할에 조사가 덜 된 줄이 있으면 이름이 겹치니 '복수전공 필수'로 적는다(글이 이수규정 안내인 줄은 그대로)"""
+    같은 역할에 조사가 덜 된 줄이 있으면 이름이 겹치니 '복수전공 필수'로 적는다(글이 이수규정 안내인 줄은 그대로). 글이 학점뿐인 줄(only_credits)은 그 자리를 전체 학점 줄로 바꾼다(update234).
+    학점이 이 학번의 자료로 확인되지 않았으면('부분') 마지막으로 나온 학점을 '확인 필요'로 보인다(update234, requirements_lists.add_major_totals 와 같다)"""
     music = prog.get("college") == requirements_lists.MUSIC  # 합을 셀 수 없어 학생이 확인하는 줄로 둔다(requirements_lists.sums_major)
     if not prog.get("depts") and not music or prog["id"] in DOUBTFUL_TOTALS:
         return 0
@@ -410,19 +418,26 @@ def add_role_totals(prog: dict) -> int:
     for v in prog.get("versions") or []:
         cr, rows = v.get("credits") or {}, v.get("requirements") or []
         for role, whole in WHOLE.items():
-            need = cr.get(role)
-            if not requirements_lists.credit_sure(cr, role) or not need or any(_lists_enough(r, role, need) for r in rows):
+            need, status = cr.get(role), requirements_lists.credit_status(cr, role)
+            own = next((r for r in rows if r.get("status") == "부분" and not r.get("auto") and only_credits(r, role, need) and requirements_lists.total_of(r, cr)), None)
+            for r in rows:  # '복수전공 52학점(세부 기준은 학과 내규에 따름)'이 그대로 전체 학점 줄이 된 것(requirements_lists.unsure_total)
+                if r is not own and r.get("status") != "확인" and r.get("sum") and not r.get("name") and re.match(rf"{whole} \d+학점", r.get("text") or ""):
+                    r["name"] = f"{whole} 전체 학점"
+            if not need or status not in ("확인", "부분") or (music and (own or status != "확인")) or any(r is not own and _lists_enough(r, role, need) for r in rows):
                 continue
-            mine = [i for i, r in enumerate(rows) if r.get("type") == role]
+            mine = [i for i, r in enumerate(rows) if r.get("type") == role and r is not own]
             for i in mine:
                 if rows[i].get("status") != "확인" and not rows[i].get("name") and not KEEP_NAME.match(rows[i].get("text") or ""):
                     rows[i]["name"] = f"{whole} 필수"
             row = {"id": f"{role}-total", "type": role, "applies_to": [role], "text": f"{whole} {need}학점 이상", "min_count": None, "min_credits": need,
-                   "courses": [], "status": "확인", "src": requirements_lists.credit_src(cr, role), "sum": {"of": "major"}, "name": f"{whole} 전체 학점", "auto": "role_total"}
+                   "courses": [], "status": status, "src": requirements_lists.credit_src(cr, role), "sum": {"of": "major"}, "name": f"{whole} 전체 학점", "auto": "role_total"}
             if music:
                 del row["sum"]
                 row["text"] += requirements_lists.MUSIC_WHY
-            rows.insert(mine[-1] + 1 if mine else len(rows), row)
+            if own:
+                rows[rows.index(own)] = {**row, "id": own["id"], "src": list(dict.fromkeys([*(own.get("src") or []), *row["src"]]))}
+            else:
+                rows.insert(mine[-1] + 1 if mine else len(rows), row)
             n += 1
         v["requirements"] = rows
     return n

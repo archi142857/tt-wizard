@@ -75,7 +75,7 @@
      "applies_to": [
       "single"
      ],
-     "text": "전공 60학점 이상",
+     "text": "전공 60학점 이상(단일전공)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -88,6 +88,33 @@
       "of": "major",
       "by_role": {
        "single": 60
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s11",
+      "s12",
+      "s13",
+      "s14",
+      "s15"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 39
       }
      },
      "name": "전공 학점",
@@ -793,7 +820,7 @@
      "applies_to": [
       "single"
      ],
-     "text": "전공 60학점 이상",
+     "text": "전공 60학점 이상(단일전공)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -806,6 +833,33 @@
       "of": "major",
       "by_role": {
        "single": 60
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s11",
+      "s12",
+      "s13",
+      "s14",
+      "s15"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 39
       }
      },
      "name": "전공 학점",
@@ -1500,6 +1554,12 @@
        "s24",
        "s25"
       ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s14"
+      ]
      }
     }
    },
@@ -1514,21 +1574,24 @@
      "id": "major-total",
      "type": "other",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공 60학점 이상",
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
       "s24",
-      "s25"
+      "s25",
+      "s14"
      ],
      "sum": {
       "of": "major",
       "by_role": {
-       "single": 60
+       "single": 60,
+       "parallel": 39
       }
      },
      "name": "전공 학점",
@@ -2409,6 +2472,14 @@
        "s24",
        "s25"
       ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s14",
+       "s13",
+       "s12"
+      ]
      }
     }
    },
@@ -2423,21 +2494,26 @@
      "id": "major-total",
      "type": "other",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공 60학점 이상",
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
       "s24",
-      "s25"
+      "s25",
+      "s14",
+      "s13",
+      "s12"
      ],
      "sum": {
       "of": "major",
       "by_role": {
-       "single": 60
+       "single": 60,
+       "parallel": 39
       }
      },
      "name": "전공 학점",
@@ -3318,6 +3394,13 @@
        "s24",
        "s25"
       ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11"
+      ]
      }
     }
    },
@@ -3332,21 +3415,25 @@
      "id": "major-total",
      "type": "other",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공 60학점 이상",
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
       "s24",
-      "s25"
+      "s25",
+      "s12",
+      "s11"
      ],
      "sum": {
       "of": "major",
       "by_role": {
-       "single": 60
+       "single": 60,
+       "parallel": 39
       }
      },
      "name": "전공 학점",

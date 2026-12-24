@@ -26,7 +26,7 @@
    "credits": {
     "grad": null,
     "ge": 36,
-    "single": null,
+    "single": 60,
     "parallel": null,
     "double": null,
     "minor": null,
@@ -37,7 +37,15 @@
      "s5",
      "s3",
      "s4"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s6"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -48,6 +56,29 @@
     "s4"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 60학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-lsci-ge-total",
      "type": "ge",
@@ -575,7 +606,7 @@
   }
  ],
  "ask_department": [
-  "졸업·전공 학점, 전공필수·선택 구성, 교직 과정 여부",
+  "졸업 학점, 전공선택 구성, 교직 과정 여부",
   "교양 체육 1학점인지 2학점인지(이수규정 표 안에서 엇갈림)"
  ],
  "sources": {
@@ -607,6 +638,12 @@
    "title": "사범대학, 학과소개 > 융합학습과학전공('2026년에 신설')",
    "url": "https://edu.snu.ac.kr/%ED%95%99%EB%B6%80-%EB%8C%80%ED%95%99%EC%9B%90/%ED%95%99%EA%B3%BC%EC%86%8C%EA%B0%9C/%EC%9C%B5%ED%95%A9%ED%95%99%EC%8A%B5%EA%B3%BC%ED%95%99%EC%A0%84%EA%B3%B5/",
    "accessed": "2026-11-12"
+  },
+  "s6": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2026학년도, 2026-11-17 확인)",
+   "url": "https://snugenie.snu.ac.kr",
+   "locator": "2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17"
   }
  },
  "checked_on": "2026-11-12"

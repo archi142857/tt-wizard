@@ -35,6 +35,7 @@ import requirement_rules  # noqa: E402  (update135: 규칙 설명 줄·외국어
 import requirement_findings  # noqa: E402  (update230: 학과 홈페이지에서 다시 찾은 전공필수, 복수전공, 부전공, 졸업논문)
 import sti_rules  # noqa: E402  (update178: 첨단융합학부 다섯 전공)
 import english_rules  # noqa: E402  (update162: 단과대학·학번별 영어 이수 규정으로 외국어·영어 줄 맞추기)
+import official_credits  # noqa: E402  (update234: 본부 교과과정 해설과 학과 이수규정 글로 전공 학점 확인)
 import snugenie  # noqa: E402  (update135: 스누지니 전공 탐색 조사 자료로 확인)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1052,6 +1053,8 @@ def main(argv: list[str] | None = None) -> int:
             counted[f"다시 찾은 {k}"] = counted.get(f"다시 찾은 {k}", 0) + n
         for k, n in snugenie.apply(prog, sg, same, owner(prog, depts_of), shared_majors.REQUIRED).items():  # update135
             counted[f"스누지니 {k}"] = counted.get(f"스누지니 {k}", 0) + n
+        for k, n in official_credits.apply(prog, sg).items():  # update234
+            counted[f"공식 {k}"] = counted.get(f"공식 {k}", 0) + n
         counted["줄마다 적은 꼴"] = counted.get("줄마다 적은 꼴", 0) + requirements_shapes.reshape(prog)  # update190
         for k, n in requirements_lists.apply(prog, tables, star).items():
             counted[k] = counted.get(k, 0) + n

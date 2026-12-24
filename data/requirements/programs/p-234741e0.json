@@ -2807,7 +2807,21 @@
      "s22",
      "s24",
      "s25"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s21"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s21"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -2816,6 +2830,31 @@
     "s23"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 85학점 이상(다른 전공과 함께 이수해도 85학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s21"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 85,
+       "parallel": 85
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "nur-ge-writing",
      "type": "ge",

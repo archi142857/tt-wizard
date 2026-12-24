@@ -197,7 +197,7 @@ def test_courses_of_other_departments():
     assert industrial not in {c["code"] for c in common["courses"]} and len(common["courses"]) == 43 and common["text"].endswith("산업공학개론 제외)")
     assert mech in off("원자핵공학과", "nuc-dept-48", 2024) and "207.230" in off("언론정보학과", "comm-minor-total")  # 사회심리학 및 실험
     # 역할을 가리지 않고 인정하는 과목은 그대로 센다: 공학개론(전기·정보공학부), 공대 공통 과목 모두(에너지자원공학과), 사범대학이 여는 과학논리 및 논술
-    assert not off("전기·정보공학부", "ece-double-total") | off("에너지자원공학과", "double-total") | off("지구과학교육과", "minor-total", 2024)
+    assert not off("전기·정보공학부", "ece-double-total") | off("에너지자원공학과", "double-total") | off("지구과학교육과", "edu-earth-minor", 2024)
 
 
 def test_one_row_for_each_role():
@@ -242,27 +242,61 @@ def test_life_and_humanities_is_not_a_major_course():
 
 
 def test_every_role_has_its_total():
-    """복수전공과 부전공의 학점이 '확인'인 판에는 그 학점을 세는 줄이 있고, 교양 줄이 있는 판의 교양 학점도 판에 적힌 것과 같다.
-    확인했는지는 역할마다 본다(credits.roles, update230)"""
-    counted = {"double": 0, "minor": 0}
+    """전공 학점(단일전공, 병행, 복수전공, 부전공)이 '확인'이거나 '부분'인 판에는 그 학점을 세는 줄이 있고, 교양 줄이 있는 판의 교양 학점도 판에 적힌 것과 같다.
+    확인했는지는 역할마다 본다(credits.roles, update230). 2026학번은 과정 절반 가까이가 전공을 몇 학점 들어야 하는지 앱에 안 나왔다(update234)"""
+    counted = {(role, status): 0 for role in ("single", "parallel", "double", "minor") for status in ("확인", "부분")}
     for pid, prog in PROGS.items():
         for v in prog["versions"]:
-            for role, whole in rc.WHOLE.items():
+            for role, status in counted:
                 need = v["credits"][role]
-                if not rl.credit_sure(v["credits"], role) or not need or not prog["depts"] or pid in rc.DOUBTFUL_TOTALS:
+                if rl.credit_status(v["credits"], role) != status or not need or not prog["depts"] or prog["college"] == rl.MUSIC:
                     continue
-                rows = [r for r in v["requirements"] if role in (r.get("applies_to") or [role])]
-                assert any(rc._lists_enough(r, role, need) for r in rows), (pid, v["entry_years"], role)
-                counted[role] += 1
+                rows = [r for r in v["requirements"] if rl.counts_total(r, role) or rl.lists_total(r, role, need) or (role in rc.WHOLE and rc._lists_enough(r, role, need))]
+                rows = [r for r in rows if (((r.get("sum") or {}).get("by_role") or {}).get(role) or r["min_credits"]) >= need]  # '학부 전공 54학점'은 62학점의 일부다
+                assert rows and (status == "부분" or any(r["status"] == "확인" for r in rows)), (pid, v["entry_years"], role)
+                assert all(r["status"] == status for r in rows if r.get("auto") in ("major_total", "role_total")), (pid, v["entry_years"], role)  # 더한 줄은 학점의 상태대로
+                counted[role, status] += 1
             for r in v["requirements"]:
                 if r.get("auto") == "ge_total":
                     assert r["min_credits"] == v["credits"]["ge"] and r["sum"] == {"of": "ge"} and r["name"] == "교양 학점", (pid, r["id"])
                 by = (r.get("sum") or {}).get("by_role")
                 if by and r["min_credits"] is None:  # 역할마다 기준이 다른 줄은 기준이 있는 역할에만
                     assert set(r["applies_to"]) <= set(by), (pid, r["id"])
-    assert counted["double"] > 200 and counted["minor"] > 200, counted
+    assert all(counted[role, "확인"] > 330 and counted[role, "부분"] >= 20 for role in ("single", "parallel", "double", "minor")), counted
     alc = [r["id"] for r in version_of(PROGS[NAMES["응용생명화학전공"]], 2024)["requirements"] if r["type"] == "minor"]
     assert alc == ["alc-minor"]  # '전필 30학점 모두'가 곧 전체 30학점이다
+
+
+def test_totals_take_the_place_of_rows_with_only_the_credits():
+    """글이 학점뿐인 줄은 그 자리가 전체 학점 줄이 된다(update234). 전에는 같은 학점이 '복수전공 전체 학점'과 '복수전공 필수'로 두 번 나왔다.
+    줄 번호는 그대로라 학생이 켜 둔 '이 요건을 채웠어요'가 남고, 다른 기준이 함께 적힌 줄은 그대로 있다"""
+    only = lambda text, role="double", need=52: rc.only_credits({"type": role, "applies_to": [role], "text": text}, role, need)
+    assert all(only(t) for t in ("복수전공 52학점", "복수전공 52학점 이상", "복수전공 52학점(해설 표 2)", "복수전공 52학점, '서울대학교 규정에 따른다'(2024 목록)", "복수전공 52(해설 2018 표 2)"))
+    assert only("부전공(2019학번): 24학점 이상", "minor", 24) and only("부전공 21학점(서울대학교 규정에 따름)", "minor", 21)
+    assert not any(only(t) for t in ("복수전공 52학점(세부 기준은 학과 내규에 따름)", "복수전공 52학점(전공필수 9학점 포함)", "복수전공 48학점", "부전공 52학점", "복수전공 52학점 이상. 필수 과목은 공개된 자료에서 확인되지 않음"))
+    assert not rc.only_credits({"type": "double", "applies_to": ["double", "minor"], "text": "복수전공 52학점"}, "double", 52)
+
+    def totals(status, *rows, need=52):
+        prog = made(*[{"type": "double", "applies_to": ["double"], "status": "부분", "src": ["s1"], **r} for r in rows])
+        prog["versions"][0]["credits"].update(double=need, status=status, src=["s2"])
+        for r in prog["versions"][0]["requirements"]:
+            r.pop("name")
+        n = rc.add_role_totals(prog)
+        assert rc.add_role_totals(prog) == 0  # 다시 돌려도 같다
+        return n, [(r["id"], r["status"], r.get("name"), r["text"], r["src"], r.get("sum")) for r in prog["versions"][0]["requirements"]]
+
+    plain, more = {"id": "두", "text": "복수전공 52학점(해설 표 2)", "min_credits": 52}, {"id": "두", "text": "복수전공 52학점 이상. 필수 과목은 공개된 자료에서 확인되지 않음", "min_credits": 52}
+    total = lambda rid, status, *src: (rid, status, "복수전공 전체 학점", "복수전공 52학점 이상", list(src), {"of": "major"})
+    for status in ("확인", "부분"):
+        assert totals(status, plain) == (1, [total("두", status, "s1", "s2")]) and totals(status) == (1, [total("double-total", status, "s2")])
+        assert totals(status, more) == (1, [("두", "부분", "복수전공 필수", more["text"], ["s1"], None), total("double-total", status, "s2")])
+    assert totals("충돌") == (0, []) and totals("충돌", plain) == (0, [("두", "부분", None, plain["text"], ["s1"], None)])
+    # 이미 학점 합을 단 줄(requirements_lists.unsure_total)이 있으면 더하지 않고 이름만 적는다
+    ruled = {"id": "두", "text": "복수전공 52학점(세부 기준은 학과 내규에 따름)", "min_credits": 52, "sum": {"of": "major"}}
+    assert totals("부분", ruled) == (0, [("두", "부분", "복수전공 전체 학점", ruled["text"], ["s1"], {"of": "major"})])
+    for name, rid, role in (("수학교육과", "edu-math-double", "double"), ("지구과학교육과", "edu-earth-minor", "minor")):
+        rows = [r for r in version_of(PROGS[NAMES[name]], 2024)["requirements"] if r["type"] == role and (r.get("sum") or {}).get("of") == "major"]
+        assert [(r["id"], r["status"], r["name"]) for r in rows] == [(rid, "확인", f"{rc.WHOLE[role]} 전체 학점")], name
 
 
 def test_one_row_for_ge_credits():
@@ -469,6 +503,26 @@ def test_rows_that_both_need_the_whole_list(tmp_path):
     assert [got[1][k]["reason"] for k in ("전필", "선택")] == ["여러 요건에 걸린 과목"] * 2
     assert [got[2][k]["state"] for k in ("전필", "선택")] == ["remaining", "met"]
     assert [got[3][k]["have"] for k in ("edu-geo-core", "edu-geo-subjedu")] == [1, 1]  # 지리교육론
+
+
+@node
+def test_unsure_totals_show_the_credits_so_far(tmp_path):
+    """이 학번의 자료로 확인되지 않은 전공 학점 줄(update234): 들은 학점은 세어 보이지만, 기준만큼 들어도 맞는 기준인지 몰라 늘 '확인 필요'다. 학생이 '이 요건을 채웠어요'를 켜면 충족이다.
+    '확인'인 줄은 전처럼 남은 학점이나 충족이다"""
+    row = {"id": "학점", "type": "other", "name": "전공 학점", "sum": {"of": "major", "by_role": {"single": 9, "parallel": 6}}}
+    loose, sure = made({**row, "status": "부분"}), made(row)
+    odd = made({"id": "학점", "type": "double", "status": "충돌", "min_credits": 9, "applies_to": ["double"], "sum": {"of": "major"}}, {"id": "교양", "type": "ge", "status": "부분", "min_credits": 9, "sum": {"of": "ge"}})
+    two, four = took(("A", 3), ("B", 3), dept="가학과"), took(("A", 3), ("B", 3), ("C", 3), ("D", 3), dept="가학과")
+    see = lambda prog, records, role="single", **kw: {"kind": "view", "picks": [{"program": prog, "role": role, "entryYear": 2026}], "records": records, **kw}
+    views = _run(tmp_path, [see(loose, two), see(loose, four), see(loose, two, rowChecks={"made|학점": True}), see(loose, two, role="parallel"), see(sure, two), see(sure, four), see(odd, two, role="double")])
+    rows = [made_rows(v)["학점"] for v in views]
+    seen = [(r["value"], [r["progress"][k] for k in ("have", "need", "unit")] if r["progress"] else None, r["cond"], r["byChecks"]) for r in rows]
+    assert seen[:4] == [("확인 필요", [6, 9, "학점"], True, False), ("확인 필요", [12, 9, "학점"], True, False), ("충족", None, True, True), ("확인 필요", [6, 6, "학점"], True, False)]
+    assert [s[0] for s in seen[4:6]] == ["3학점 남음", "충족"] and not seen[4][2] and not seen[5][2]
+    assert seen[6][:3] == ("확인 필요", [6, 9, "학점"], True) and rows[6]["because"] == "공개된 자료끼리 내용이 달라요."
+    assert rows[0]["because"].startswith("2026학번 ") and [c[0] for c in rows[0]["courses"]] == ["A", "B"]  # 무엇을 세었는지도 보인다
+    ge = {**{r: x for b in views[6]["bundles"] for r, x in b["rows"].items()}}["교양"]
+    assert ge["value"] == "확인 필요" and ge["progress"] is None and not ge["cond"]  # 전공 학점이 아닌 합은 전처럼 세지 않는다
 
 
 @node

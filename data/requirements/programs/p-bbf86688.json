@@ -31,7 +31,7 @@
  "versions": [
   {
    "entry_years": [
-    2025,
+    2026,
     2026
    ],
    "basis": "입학 연도",
@@ -59,6 +59,32 @@
     "s16"
    ],
    "requirements": [
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 60학점 이상(단일전공)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s10",
+      "s11",
+      "s12",
+      "s13"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "psir-ir-ge-soc-total",
      "type": "ge",
@@ -125,8 +151,8 @@
      "status": "확인",
      "src": [
       "s1",
-      "s22",
-      "s23"
+      "s23",
+      "s24"
      ],
      "note": "입학 시 TEPS 900점(New TEPS 525점) 이하인 학생은 영어 1과목 필수. TEPS 점수는 앱이 모르므로 '확인 필요'로 둔다.",
      "extra": {
@@ -884,7 +910,10 @@
       "s3",
       "s9"
      ],
-     "note": "39는 해설 표 2(복수전공 페이지엔 학점 숫자 없음). 정치학·외교학 전공이 인정하는 타학과 개설 전공선택은 6학점까지만, 해외수학 15학점까지 전선(전공주임 승인), 복수전공 평점 2.0 이상. 정치학전공과 외교학전공은 동시에 다전공할 수 없다. 신청: 2개 정규학기·33학점 이상, 우선선발(정치외교 전공과목 2개 이상 기이수 + 평균 3.3 이상)."
+     "note": "39는 해설 표 2(복수전공 페이지엔 학점 숫자 없음). 정치학·외교학 전공이 인정하는 타학과 개설 전공선택은 6학점까지만, 해외수학 15학점까지 전선(전공주임 승인), 복수전공 평점 2.0 이상. 정치학전공과 외교학전공은 동시에 다전공할 수 없다. 신청: 2개 정규학기·33학점 이상, 우선선발(정치외교 전공과목 2개 이상 기이수 + 평균 3.3 이상).",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "psir-ir-minor",
@@ -958,7 +987,980 @@
      "note": "학부 공개 페이지(졸업/이수규정·심화전공·학사안내)에 졸업논문 언급이 없다."
     }
    ],
-   "note": "학부 홈페이지의 이수규정은 2018학년도 입학자부터라 2026학번까지 같다. 가군, 나군, 다군의 최소 학점은 이 규정의 6학점이다(update230)."
+   "note": "학부 홈페이지의 이수규정은 2018학년도 입학자부터라 2026학번까지 같다. 가군, 나군, 다군의 최소 학점은 이 규정의 6학점이다(update230).",
+   "split": "전공 학점을 확인한 학번이 달라 나눔(update234)"
+  },
+  {
+   "entry_years": [
+    2025,
+    2025
+   ],
+   "basis": "입학 연도",
+   "credits": {
+    "grad": 130,
+    "ge": 36,
+    "single": 60,
+    "parallel": 39,
+    "double": 39,
+    "minor": 21,
+    "status": "부분",
+    "src": [
+     "s10",
+     "s11",
+     "s12",
+     "s13"
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s22"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s22"
+      ]
+     }
+    }
+   },
+   "status": "부분",
+   "src": [
+    "s14",
+    "s11",
+    "s12",
+    "s15",
+    "s16"
+   ],
+   "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 60학점 이상(단일전공)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s22"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "psir-ir-ge-soc-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상(2025학년도 입학생부터, 사회과학대학)",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "note": "영역 학점 합: 글쓰기와 말하기 4 + 외국어 6 + 수학·과학·컴퓨팅 3 + 지성의 열쇠 9 + 베리타스 3 + 전체 교양 11 = 36.",
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "rule_total"
+    },
+    {
+     "id": "psir-ir-ge-soc-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 토대 > 글쓰기와 말하기 4학점: 대학 글쓰기 1, 대학 글쓰기 2: 사회과학글쓰기",
+     "min_count": 2,
+     "min_credits": 4,
+     "courses": [
+      {
+       "code": "F11.101",
+       "name": "대학 글쓰기 1",
+       "credits": 2
+      },
+      {
+       "code": "F11.202",
+       "name": "대학 글쓰기 2: 사회과학글쓰기",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s2"
+     ],
+     "note": "길잡이는 글쓰기 1 을 1학년 안에 먼저 듣고 사회과학글쓰기를 2학년 안에 듣기를 '권장'한다(이수학기 [1-1,1-2]/[1-2,2-1,2-2] 는 권장). 2024 이전 번호: L0440.000600, L0440.000800. 과목 번호는 편람에서 채움.",
+     "name": "글쓰기와 말하기"
+    },
+    {
+     "id": "psir-ir-ge-soc-foreign",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 토대 > 외국어 6학점: 외국어 2개 교과목([1-2] 권장)",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s23",
+      "s24"
+     ],
+     "note": "입학 시 TEPS 900점(New TEPS 525점) 이하인 학생은 영어 1과목 필수. TEPS 점수는 앱이 모르므로 '확인 필요'로 둔다.",
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "F21.",
+         "F22.",
+         "F23.",
+         "F24.",
+         "F25.",
+         "F26.",
+         "F27.",
+         "F28.",
+         "F29."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "prefixes": [
+         "F21."
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "F21.100",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "L0441.000400"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "psir-ir-ge-soc-msc",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 토대 > 수학·과학·컴퓨팅 3학점",
+     "min_count": null,
+     "min_credits": 3,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "note": "사회과학대학 표에는 지정 과목이 없다.",
+     "extra": {
+      "groups": [
+       {
+        "name": "수학·과학·컴퓨팅",
+        "prefixes": [
+         "F31.",
+         "F32.",
+         "F33.",
+         "F34.",
+         "F35.",
+         "F36.",
+         "F37."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "name": "수학·과학·컴퓨팅",
+     "auto": "rule_msc"
+    },
+    {
+     "id": "psir-ir-ge-soc-keys",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "지성의 열쇠 9학점: 문화 해석과 상상 / 역사적 탐구와 철학적 사유 / 인간의 이해와 사회 분석 / 과학적 사고와 응용 중 3개 영역 이상에서 9학점 이상",
+     "min_count": null,
+     "min_credits": 9,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "note": "min_count 는 영역 수(3개 영역 이상).",
+     "extra": {
+      "groups": [
+       {
+        "name": "문화 해석과 상상",
+        "prefixes": [
+         "C10."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사적 탐구와 철학적 사유",
+        "prefixes": [
+         "C20."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간의 이해와 사회 분석",
+        "prefixes": [
+         "C30."
+        ],
+        "area": true
+       },
+       {
+        "name": "과학적 사고와 응용",
+        "prefixes": [
+         "C40."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "지성의 열쇠",
+     "auto": "rule_keys"
+    },
+    {
+     "id": "psir-ir-ge-soc-veritas",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "베리타스 3학점: 베리타스 강좌 1 / 베리타스 강좌 2 / 베리타스 실천",
+     "min_count": null,
+     "min_credits": 3,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s2"
+     ],
+     "note": "편람의 베리타스 과목 번호 머리: 강좌 1 = V10., 강좌 2 = V20., 실천 = V30.(2025-1~).",
+     "extra": {
+      "groups": [
+       {
+        "name": "베리타스",
+        "prefixes": [
+         "V10.",
+         "V20.",
+         "V30."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "name": "베리타스",
+     "auto": "rule_veritas"
+    },
+    {
+     "id": "psir-ir-ge-soc-free",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 11학점(학생이 자유롭게 선택)",
+     "min_count": null,
+     "min_credits": 11,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "sum": {
+      "of": "ge",
+      "after": 25
+     },
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
+    },
+    {
+     "id": "psir-ir-common-core",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "학부 공통 전공필수: 정치학원론, 국제정치학개론",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "200.103",
+       "name": "정치학원론",
+       "credits": 3
+      },
+      {
+       "code": "200.104",
+       "name": "국제정치학개론",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s3",
+      "s4",
+      "s5",
+      "s2"
+     ],
+     "note": "부전공도 두 과목 필수(복수전공/부전공 페이지). 편람 2021-1~2026-2 교과구분 전필."
+    },
+    {
+     "id": "psir-ir-seminar",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "외교학전공 전공필수: 국제정치연습(4학년 1/2학기)",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "216B.420",
+       "name": "국제정치연습",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s3",
+      "s4",
+      "s6",
+      "s7",
+      "s2"
+     ],
+     "note": "복수전공은 '동일 년도 입학자와 같은 이수규정'이라 같은 과목을 듣는 것으로 읽음. 표준형태엔 4학년 1학기에 놓였으나 규정 문장은 '4학년 1/2학기'."
+    },
+    {
+     "id": "psir-ir-ga",
+     "type": "distribution",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "학부 공통 전공선택 가군(사상, 역사, 기초) 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M2170.006600",
+       "name": "사회과학 고전강독 1",
+       "credits": 3
+      },
+      {
+       "code": "M2170.006700",
+       "name": "사회과학 고전강독 2",
+       "credits": 3
+      },
+      {
+       "code": "216A.202",
+       "name": "비교정치론",
+       "credits": 3
+      },
+      {
+       "code": "216A.203",
+       "name": "서양정치사상 1",
+       "credits": 3
+      },
+      {
+       "code": "216A.219",
+       "name": "시민정치론",
+       "credits": 3
+      },
+      {
+       "code": "216B.211",
+       "name": "국제관계사개설",
+       "credits": 3
+      },
+      {
+       "code": "M1320.001900",
+       "name": "정치사회 고전연구",
+       "credits": 3
+      },
+      {
+       "code": "216A.204",
+       "name": "서양정치사상 2",
+       "credits": 3
+      },
+      {
+       "code": "216A.214A",
+       "name": "한국정치사입문",
+       "credits": 3
+      },
+      {
+       "code": "216A.220",
+       "name": "정치경제론",
+       "credits": 3
+      },
+      {
+       "code": "216B.209",
+       "name": "한국외교사",
+       "credits": 3
+      },
+      {
+       "code": "216B.221",
+       "name": "국제정치사상",
+       "credits": 3
+      },
+      {
+       "code": "M1320.001100",
+       "name": "인권",
+       "credits": 3
+      },
+      {
+       "code": "M1321.002200",
+       "name": "국제정치 자료분석",
+       "credits": 3
+      },
+      {
+       "code": "M1321.003200",
+       "name": "서양정치사상 개론",
+       "credits": null
+      },
+      {
+       "code": "216A.301",
+       "name": "정치학연구방법론",
+       "credits": 3
+      },
+      {
+       "code": "216B.337A",
+       "name": "한국 정치·외교사상",
+       "credits": 3
+      },
+      {
+       "code": "M1321.000200",
+       "name": "현대국제정치사상",
+       "credits": 3
+      },
+      {
+       "code": "M0000.022400",
+       "name": "한국정치사",
+       "credits": 3
+      },
+      {
+       "code": "216A.310A",
+       "name": "동아시아정치사상",
+       "credits": 3
+      },
+      {
+       "code": "216B.340",
+       "name": "외교론",
+       "credits": 3
+      },
+      {
+       "code": "M1320.000600",
+       "name": "법과 민주주의",
+       "credits": 3
+      },
+      {
+       "code": "M1320.001600",
+       "name": "한국헌정사",
+       "credits": 3
+      },
+      {
+       "code": "216A.403",
+       "name": "한국정치사상",
+       "credits": 3
+      },
+      {
+       "code": "M1320.001800",
+       "name": "계량정치",
+       "credits": 3
+      },
+      {
+       "code": "216B.428",
+       "name": "동아시아국제정치사상론",
+       "credits": 3
+      },
+      {
+       "code": "M1319.001400",
+       "name": "국제관계사 1",
+       "credits": 3
+      },
+      {
+       "code": "M1319.001500",
+       "name": "국제관계사 2",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s3",
+      "s7",
+      "s21"
+     ]
+    },
+    {
+     "id": "psir-ir-na",
+     "type": "distribution",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "학부 공통 전공선택 나군(각국 정치 및 외교정책, 지역연구) 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "216A.207",
+       "name": "일본정치론",
+       "credits": 3
+      },
+      {
+       "code": "216B.214",
+       "name": "중국외교정책론",
+       "credits": 3
+      },
+      {
+       "code": "216B.227",
+       "name": "외교정책론",
+       "credits": 3
+      },
+      {
+       "code": "M1320.001300",
+       "name": "정치 체제와 변동",
+       "credits": 3
+      },
+      {
+       "code": "216B.219A",
+       "name": "세계지역연구개론",
+       "credits": 3
+      },
+      {
+       "code": "216B.222",
+       "name": "미국과 국제관계",
+       "credits": 3
+      },
+      {
+       "code": "216B.341",
+       "name": "일본과 국제관계",
+       "credits": 3
+      },
+      {
+       "code": "M1319.000800",
+       "name": "유럽정치론",
+       "credits": 3
+      },
+      {
+       "code": "216A.308",
+       "name": "중국정치론",
+       "credits": 3
+      },
+      {
+       "code": "216A.328",
+       "name": "동아시아정치경제",
+       "credits": 3
+      },
+      {
+       "code": "216B.335A",
+       "name": "미국 정책결정과정의 이해",
+       "credits": 3
+      },
+      {
+       "code": "216B.338A",
+       "name": "러시아 국제관계론",
+       "credits": 3
+      },
+      {
+       "code": "216B.339",
+       "name": "유라시아 국제관계론",
+       "credits": 3
+      },
+      {
+       "code": "M1321.001400",
+       "name": "현대동북아국제정치경제",
+       "credits": 3
+      },
+      {
+       "code": "216A.320",
+       "name": "러시아동구정치론",
+       "credits": 3
+      },
+      {
+       "code": "216A.323",
+       "name": "미국정치론",
+       "credits": 3
+      },
+      {
+       "code": "216B.342",
+       "name": "비교 연방제와 연방국가",
+       "credits": 3
+      },
+      {
+       "code": "216B.345",
+       "name": "중동/아프리카 지역연구",
+       "credits": 3
+      },
+      {
+       "code": "M1320.001400",
+       "name": "중국의 부상과 아시아의 미래",
+       "credits": 3
+      },
+      {
+       "code": "M1321.001200",
+       "name": "유럽지역연구",
+       "credits": 3
+      },
+      {
+       "code": "216B.427",
+       "name": "동남아의 정치와 외교",
+       "credits": 3
+      },
+      {
+       "code": "M1321.002000",
+       "name": "한일관계론",
+       "credits": 3
+      },
+      {
+       "code": "M3715.000100",
+       "name": "유럽 포퓰리즘",
+       "credits": 3
+      },
+      {
+       "code": "2021.301",
+       "name": "유럽지역학입문1",
+       "credits": 3
+      },
+      {
+       "code": "2021.401",
+       "name": "유럽지역통합이론",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s3",
+      "s7",
+      "s21"
+     ]
+    },
+    {
+     "id": "psir-ir-da",
+     "type": "distribution",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "전공선택 다군(세부전공) 중 외교학전공 개설 과목 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "216B.223",
+       "name": "국제정치경제론",
+       "credits": 3
+      },
+      {
+       "code": "216B.226",
+       "name": "한반도와 국제정치",
+       "credits": 3
+      },
+      {
+       "code": "M1321.001600",
+       "name": "무역과 투자의 국제정치경제",
+       "credits": 3
+      },
+      {
+       "code": "216B.224",
+       "name": "안보론",
+       "credits": 3
+      },
+      {
+       "code": "216B.225",
+       "name": "탈근대세계정치론",
+       "credits": 3
+      },
+      {
+       "code": "216B.347",
+       "name": "금융과 발전의 국제정치경제",
+       "credits": 3
+      },
+      {
+       "code": "M1321.002300",
+       "name": "테러리즘과 반테러리즘의 정치",
+       "credits": 3
+      },
+      {
+       "code": "216B.302",
+       "name": "국제정치이론",
+       "credits": 3
+      },
+      {
+       "code": "216B.328A",
+       "name": "정보세계정치론",
+       "credits": 3
+      },
+      {
+       "code": "216B.228",
+       "name": "개발과 협력의 국제정치경제",
+       "credits": 3
+      },
+      {
+       "code": "M1321.000800",
+       "name": "글로벌 리더십 연습",
+       "credits": 3
+      },
+      {
+       "code": "M1321.000900",
+       "name": "글로벌 냉전의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1321.001100",
+       "name": "국제법과 국제관계",
+       "credits": 3
+      },
+      {
+       "code": "216B.326",
+       "name": "국제기구론",
+       "credits": 3
+      },
+      {
+       "code": "216B.336",
+       "name": "한국외교정책론",
+       "credits": 3
+      },
+      {
+       "code": "216B.343",
+       "name": "환경과 세계정치",
+       "credits": 3
+      },
+      {
+       "code": "M1321.001800",
+       "name": "분쟁해결과 국제기구",
+       "credits": 3
+      },
+      {
+       "code": "216B.423",
+       "name": "동아시아국제정치론",
+       "credits": 3
+      },
+      {
+       "code": "216B.415",
+       "name": "국제문화론",
+       "credits": 3
+      },
+      {
+       "code": "216B.426A",
+       "name": "국제정치의 주요쟁점",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s4",
+      "s3",
+      "s7",
+      "s21"
+     ]
+    },
+    {
+     "id": "psir-ir-single",
+     "type": "major_elective",
+     "applies_to": [
+      "single"
+     ],
+     "text": "심화전공(단일전공): 필수, 가군, 나군, 다군, 타 학과, 해외수학 학점을 포함해 전공선택 51학점 이상(전공 합 60학점), 전체 평점과 전공 평점 각 2.0 이상",
+     "min_count": null,
+     "min_credits": 51,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "note": "대상: 주전공 밖 다른 전공(복수·부·연합·연계·설계)을 하지 않는 학생, 따로 신청 없음. 타 학과 개설 전공선택 9학점까지 인정(분야분류 불산입), 해외수학은 전공주임 승인 전공교과목 15학점까지 전선 인정.",
+     "sum": {
+      "of": "major",
+      "cls": [
+       "전선"
+      ],
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "shape"
+    },
+    {
+     "id": "psir-ir-recog",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "다른 학과의 전공선택 인정 과목: 6학점까지 인정되고, 학부 개설 전공을 39학점 이상 이수하면 9학점까지 인정. 가군, 나군, 다군에는 포함되지 않으며, 다른 학과의 전공과 중복해 인정되지 않음. 앱은 이 과목들을 세지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s21"
+     ]
+    },
+    {
+     "id": "psir-ir-parallel",
+     "type": "major_elective",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공 병행: 전공 39학점 이상(전공필수 9학점과 가군, 나군, 다군 포함)",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s4",
+      "s3",
+      "s21"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "전공 학점"
+    },
+    {
+     "id": "psir-ir-double",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "다른 학과 학생의 외교학전공 복수전공: 정치외교학부 동일 년도 입학자와 같은 이수규정(공통 전공필수, 국제정치연습, 가군, 나군, 다군), 39학점",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s5",
+      "s3",
+      "s9"
+     ],
+     "note": "39는 해설 표 2(복수전공 페이지엔 학점 숫자 없음). 정치학·외교학 전공이 인정하는 타학과 개설 전공선택은 6학점까지만, 해외수학 15학점까지 전선(전공주임 승인), 복수전공 평점 2.0 이상. 정치학전공과 외교학전공은 동시에 다전공할 수 없다. 신청: 2개 정규학기·33학점 이상, 우선선발(정치외교 전공과목 2개 이상 기이수 + 평균 3.3 이상).",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "psir-ir-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "외교학전공 부전공: 정치학원론과 국제정치학개론(부전공 필수)을 포함해 외교학전공 개설 전공선택 교과목을 영역(가군, 나군, 다군) 구분 없이 21학점 이상",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "200.103",
+       "name": "정치학원론",
+       "credits": 3
+      },
+      {
+       "code": "200.104",
+       "name": "국제정치학개론",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s4",
+      "s3"
+     ],
+     "note": "타학과 개설 전공교과목 불인정, 해외수학 7학점까지 전선(전공주임 승인), 주전공·다른 제2전공과 과목 중복 인정 안 함.",
+     "name": "부전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "psir-ir-minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "외교학전공 부전공: 정치학원론과 국제정치학개론(부전공 필수)을 포함해 외교학전공 개설 전공선택 교과목을 영역(가군, 나군, 다군) 구분 없이 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s4",
+      "s3"
+     ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "psir-ir-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문과 졸업시험 요건",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "미확인",
+     "src": [
+      "s4",
+      "s7"
+     ],
+     "note": "학부 공개 페이지(졸업/이수규정·심화전공·학사안내)에 졸업논문 언급이 없다."
+    }
+   ],
+   "note": "학부 홈페이지의 이수규정은 2018학년도 입학자부터라 2026학번까지 같다. 가군, 나군, 다군의 최소 학점은 이 규정의 6학점이다(update230).",
+   "split": "전공 학점을 확인한 학번이 달라 나눔(update234)"
   },
   {
    "entry_years": [
@@ -1823,12 +2825,18 @@
    "accessed": "2026-12-23"
   },
   "s22": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
+   "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s23": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s23": {
+  "s24": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

@@ -68,7 +68,21 @@
     "src": [
      "s5",
      "s6"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s23"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s23"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -79,6 +93,31 @@
     "s11"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 69학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 57학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 69,
+       "parallel": 57
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "art-common-core",
      "type": "major_required",
@@ -334,6 +373,36 @@
      ]
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 57학점 이상",
+     "min_count": null,
+     "min_credits": 57,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s5",
+      "s6"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2182.000700",
+       "M2182.000800",
+       "M2182.000900",
+       "M2182.001000",
+       "M2182.001300",
+       "M2182.001400",
+       "M3412.000100"
+      ]
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "craft-minor",
      "type": "minor",
      "applies_to": [
@@ -348,6 +417,36 @@
       "s1",
       "s3"
      ]
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s5",
+      "s6"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2182.000700",
+       "M2182.000800",
+       "M2182.000900",
+       "M2182.001000",
+       "M2182.001300",
+       "M2182.001400",
+       "M3412.000100"
+      ]
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-total",
@@ -671,7 +770,43 @@
      "s21",
      "s22",
      "s6"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s19",
+       "s18",
+       "s17"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s19",
+       "s18",
+       "s17"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s6",
+       "s22"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s6",
+       "s22",
+       "s21",
+       "s20"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -679,6 +814,34 @@
     "s7"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 69학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 57학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s19",
+      "s18",
+      "s17"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 69,
+       "parallel": 57
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "art-common-core",
      "type": "major_required",
@@ -931,6 +1094,36 @@
      ]
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 57학점 이상",
+     "min_count": null,
+     "min_credits": 57,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s22"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2182.000700",
+       "M2182.000800",
+       "M2182.000900",
+       "M2182.001000",
+       "M2182.001300",
+       "M2182.001400",
+       "M3412.000100"
+      ]
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "craft-minor",
      "type": "minor",
      "applies_to": [
@@ -945,6 +1138,38 @@
       "s1",
       "s3"
      ]
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s22",
+      "s21",
+      "s20"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2182.000700",
+       "M2182.000800",
+       "M2182.000900",
+       "M2182.001000",
+       "M2182.001300",
+       "M2182.001400",
+       "M3412.000100"
+      ]
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-total",
@@ -1233,11 +1458,10 @@
    "entry_year": 2017,
    "basis": "다전공 선발 시기",
    "what": "복수전공 57(\"2017학년도 1학기 이수자부터, 진입시기 기준\") — 범위(2019~) 이전부터라 버전을 나누지 않음",
-   "status": "충돌"
+   "status": "확인"
   }
  ],
  "ask_department": [
-  "공예 복수전공 57의 적용(2018·2020 판 해설 48과 다름)",
   "디자인학부→공예과 이름 변경 학번",
   "전공 지원 선발 방식(정원·성적 기준)과 \"기초과정 8개 과목\"의 범위",
   "복수전공(57)·부전공(21) 필수 과목(학부내규)",

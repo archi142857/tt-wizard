@@ -67,7 +67,15 @@
      "s8",
      "s9",
      "s10"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s32"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -567,12 +575,18 @@
      "min_count": null,
      "min_credits": 73,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s2"
+      "s2",
+      "s32"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "archae-parallel",
@@ -589,7 +603,10 @@
       "s5"
      ],
      "note": "병행 때 전필 60을 다 들어야 하는지(54 < 60) 공개 자료로 못 정함 → 학과 문의",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "archae-capstone",
@@ -693,7 +710,10 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "archae-minor",
@@ -709,7 +729,10 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     }
    ],
    "note": "2025 표부터 대학 글쓰기 2 대체 문장이 없어짐(2020~2024 표엔 있음). 전공 학점·전필은 1차(2025) 요건과 같다고 봄: 해설 표 1의 전공 학점은 2018·2020·2022·2024 판이 같고(2016학년도 입학자부터), 학과 이수기준은 2020~2022 판(1차 WebFetch 요약)만 봄. 건축학과 누리집은 robots(Disallow: /)라 이번엔 열지 않음. 2026-1 편람에 건축공학캡스톤설계(M1498.004300, 전필) 첫 개설, 건축공학시스템설계(4013.315)는 2025-1이 마지막 개설 — 학번이 아닌 교과 개편 학기 문제로 보임(대체 여부 미확인)"
@@ -1503,7 +1526,41 @@
     "src": [
      "s16",
      "s17"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s16",
+       "s20"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s16",
+       "s20"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s6",
+       "s16",
+       "s20"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s6",
+       "s16",
+       "s20"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1990,12 +2047,20 @@
      "min_count": null,
      "min_credits": 73,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s2"
+      "s2",
+      "s5",
+      "s16",
+      "s20"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "archae-parallel",
@@ -2007,12 +2072,18 @@
      "min_count": null,
      "min_credits": 54,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s5",
+      "s16",
+      "s20"
      ],
      "note": "병행 때 전필 60을 다 들어야 하는지(54 < 60) 공개 자료로 못 정함 → 학과 문의",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "archae-capstone",
@@ -2116,7 +2187,30 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s16",
+      "s20"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "archae-minor",
@@ -2132,7 +2226,30 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6",
+      "s16",
+      "s20"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "archae-ge-world",
@@ -2896,7 +3013,30 @@
     "src": [
      "s26",
      "s20"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s20",
+       "s26"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s20",
+       "s26"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s20",
+       "s26"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -3303,12 +3443,19 @@
      "min_count": null,
      "min_credits": 73,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s2"
+      "s2",
+      "s20",
+      "s26"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "archae-parallel",
@@ -3320,12 +3467,18 @@
      "min_count": null,
      "min_credits": 54,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s5",
+      "s20",
+      "s26"
      ],
      "note": "병행 때 전필 60을 다 들어야 하는지(54 < 60) 공개 자료로 못 정함 → 학과 문의",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "archae-capstone",
@@ -3427,7 +3580,29 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20",
+      "s26"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "archae-minor",
@@ -3443,7 +3618,10 @@
      "src": [
       "s6",
       "s2"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "archae-ge-world",
@@ -3702,6 +3880,12 @@
   "s31": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
    "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s32": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   }

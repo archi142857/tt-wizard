@@ -65,6 +65,22 @@
        "s17",
        "s18"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11",
+       "s19"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11",
+       "s19"
+      ]
      }
     }
    },
@@ -74,6 +90,33 @@
     "s15"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 50학점 이상(다른 전공과 함께 이수해도 50학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s11",
+      "s19"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 50,
+       "parallel": 50
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "vewd-core",
      "type": "major_required",
@@ -920,7 +963,6 @@
  ],
  "ask_department": [
   "복수전공 39 → 41 이 적용되는 기준(졸업 시기인지 학번인지)",
-  "2025학번 주전공 학점이 50인지 48인지",
   "삶, 진로, 직업 → 디지털 전환 시대의 삶, 진로, 직업 대체 관계",
   "복수전공 필수 과목"
  ],
@@ -1032,6 +1074,12 @@
    "url": "https://vewd.snu.ac.kr/community/notice?bm=v&bbsidx=8304",
    "locator": "첨부 규정의 복수전공, 부전공 항목",
    "accessed": "2026-12-23"
+  },
+  "s19": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2026학년도, 2026-11-17 확인)",
+   "locator": "2019~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   }
  },
  "checked_on": "2026-11-12"

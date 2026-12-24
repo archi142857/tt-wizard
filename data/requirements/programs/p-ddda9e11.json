@@ -38,7 +38,21 @@
      "s12",
      "s11",
      "s14"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s33"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -47,6 +61,31 @@
     "s16"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s33"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-math-core",
      "type": "major_required",
@@ -676,8 +715,8 @@
      "status": "확인",
      "src": [
       "s11",
-      "s33",
-      "s34"
+      "s34",
+      "s35"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -1158,16 +1197,23 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점",
+     "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "부분",
      "src": [
       "s12",
-      "s13"
+      "s13",
+      "s1",
+      "s11",
+      "s14"
      ],
-     "note": "교직실무는 수학교육전공 복수전공자는 주전공 개설 분반 가능(학과 2025 졸업규정)."
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-math-minor",
@@ -1175,14 +1221,22 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점",
+     "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "부분",
      "src": [
-      "s12"
-     ]
+      "s12",
+      "s1",
+      "s11",
+      "s14"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학과 '2025,26학년도 입학생' 졸업규정 한 페이지 → 2026학번도 1차와 같음."
@@ -1778,30 +1832,14 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "note": "교직실무는 수학교육전공 복수전공자는 주전공 개설 분반 가능(학과 2025 졸업규정).",
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
      "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
+      "s12",
+      "s13",
       "s18",
       "s21"
      ],
@@ -1817,28 +1855,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
      "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
+      "s12",
       "s18",
       "s21"
      ],
@@ -3208,30 +3231,14 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "note": "교직실무는 수학교육전공 복수전공자는 주전공 개설 분반 가능(학과 2025 졸업규정).",
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
      "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
+      "s12",
+      "s13",
       "s22",
       "s21"
      ],
@@ -3247,28 +3254,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
      "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
+      "s12",
       "s22",
       "s21"
      ],
@@ -4641,30 +4633,14 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "note": "교직실무는 수학교육전공 복수전공자는 주전공 개설 분반 가능(학과 2025 졸업규정).",
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
      "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
+      "s12",
+      "s13",
       "s24",
       "s23",
       "s29"
@@ -4681,28 +4657,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
      "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
+      "s12",
       "s24",
       "s23",
       "s29"
@@ -6066,30 +6027,14 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 52학점",
-     "min_count": null,
-     "min_credits": 52,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "note": "교직실무는 수학교육전공 복수전공자는 주전공 개설 분반 가능(학과 2025 졸업규정).",
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
      "text": "복수전공 52학점 이상",
      "min_count": null,
      "min_credits": 52,
      "courses": [],
      "status": "확인",
      "src": [
+      "s12",
+      "s13",
       "s25",
       "s32"
      ],
@@ -6105,28 +6050,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s12"
-     ],
-     "name": "부전공 필수"
-    },
-    {
-     "id": "minor-total",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
      "text": "부전공 21학점 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
+      "s12",
       "s25",
       "s32"
      ],
@@ -7113,12 +7043,18 @@
    "accessed": "2026-11-12"
   },
   "s33": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s34": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s34": {
+  "s35": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

@@ -1092,7 +1092,8 @@ def test_converted_rows_are_countable():
     """requirements_lists.apply 가 바꾼 줄은 모두 앱이 셀 수 있는 꼴이고(countable), 2025학번 판에서 '과목 목록이 없는 조건'인 교양 줄이 크게 줄었다."""
     import requirements_lists as rl
     # 한 줄에 같이 있던 조건을 나누고 남은 몫이라 앱이 못 센다(update190): 생명존중 교육 이수증.
-    # 음악대학의 전체 학점도 못 센다(update230): 실기를 학기마다 반복하는데 앱은 같은 과목을 한 번만 센다
+    # 음악대학의 전체 학점도 못 센다(update230): 실기를 학기마다 반복하는데 앱은 같은 과목을 한 번만 센다.
+    # 이 학번의 자료로 확인되지 않은 전공 학점은 들은 만큼 세어 보이지만 '확인 필요'다(update234)
     opened = {"ece-edu", "nuc-edu", "naoe-edu-life"}
     n = 0
     no_list_ge_2025 = 0
@@ -1101,8 +1102,9 @@ def test_converted_rows_are_countable():
             for r in v["requirements"]:
                 if r.get("auto"):
                     n += 1
-                    blank = r["id"] in opened or (prog["college"] == rl.MUSIC and r["auto"] in ("major_total", "role_total"))
-                    assert rl.countable(r) != blank, (pid, r["id"])
+                    total = r["auto"] in ("major_total", "role_total")
+                    blank = r["id"] in opened or (total and (prog["college"] == rl.MUSIC or r["status"] == "부분"))
+                    assert rl.countable(r) != blank and (r["status"] == "확인" or (total and r["sum"]["of"] == "major")), (pid, r["id"])
                     for gr in (r.get("extra") or {}).get("groups") or []:
                         assert gr.get("prefixes") or gr.get("courses") or gr.get("codes") or gr.get("cond"), (pid, r["id"])
                 if r["type"] == "ge" and v["entry_years"][0] <= 2025 <= v["entry_years"][1] and r["status"] == "확인" and not rl.countable(r):
@@ -1465,13 +1467,22 @@ def test_snugenie_confirms_and_splits():
 
 
 def test_major_totals_and_old_ge():
-    """판 학점이 '확인'인데 전공 전체 학점 줄이 없으면 '전공 학점' 줄(단일·병행). 옛 학번 판의 2025학번 교양 글 줄은 교양 학점 합 줄이 서면 뺀다"""
-    v = lambda reqs, status="확인": {"entry_years": [2025, 2025], "credits": {"single": 48, "parallel": 39, "status": status, "src": ["s1"]}, "requirements": reqs}
-    prog = {"id": "x", "depts": ["가"], "versions": [v([]), v([], "부분"), v([{"id": "s", "sum": {"of": "major", "by_role": {"single": 60}}}])]}
-    assert rl.add_major_totals(prog) == 1
-    row = prog["versions"][0]["requirements"][0]
-    assert row["name"] == "전공 학점" and row["sum"] == {"of": "major", "by_role": {"single": 48, "parallel": 39}} and row["applies_to"] == ["single", "parallel"]
-    assert row["text"] == "전공 48학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상" and row["status"] == "확인"
+    """판에 주전공 학점이 있는데 그 학점을 세는 줄이 없으면 '전공 학점' 줄. 이 학번의 자료로 확인되지 않은 학점은 '확인 필요'인 줄로 나누고, 자료끼리 다른 학점('충돌')은 더하지 않는다(update234).
+    옛 학번 판의 2025학번 교양 글 줄은 교양 학점 합 줄이 서면 뺀다"""
+    v = lambda reqs, status="확인", **kw: {"entry_years": [2025, 2025], "credits": {"single": 48, "parallel": 39, "status": status, "src": ["s1"], **kw}, "requirements": reqs}
+    row = lambda rid, status, roles, text: (rid, status, roles, text, {"of": "major", "by_role": {k: {"single": 48, "parallel": 39}[k] for k in roles}}, "전공 학점")
+    seen = lambda version: [(r["id"], r["status"], r["applies_to"], r["text"], r["sum"], r["name"]) for r in version["requirements"] if r.get("auto") == "major_total"]
+    both, one, other = "전공 48학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상", "전공 48학점 이상(단일전공)", "다른 전공과 함께 이수하면 주전공 39학점 이상"
+    listed = {"id": "l", "type": "major_required", "status": "확인", "applies_to": ["single", "parallel"], "min_credits": 48, "courses": [{"code": "A"}]}
+    prog = {"id": "x", "depts": ["가"], "versions": [v([]), v([], "부분"), v([], "충돌"), v([], "부분", roles={"single": {"status": "확인", "src": ["s2"]}}),
+                                                    v([{"id": "s", "sum": {"of": "major", "by_role": {"single": 60}}}]), v([listed], parallel=48), v([listed])]}
+    assert rl.add_major_totals(prog) == 6 and rl.add_major_totals(prog) == 0  # 다시 돌려도 줄이 늘지 않는다
+    assert [seen(x) for x in prog["versions"]] == [
+        [row("major-total", "확인", ["single", "parallel"], both)], [row("major-total-unsure", "부분", ["single", "parallel"], both)], [],
+        [row("major-total", "확인", ["single"], one), row("major-total-unsure", "부분", ["parallel"], other)],
+        [row("major-total", "확인", ["parallel"], other)], [],  # 과목 목록이 곧 전체 학점인 줄(치의학과)이 있으면 되풀이하지 않는다
+        [row("major-total", "확인", ["parallel"], other)]]
+    assert [r["src"] for r in prog["versions"][3]["requirements"]] == [["s2"], ["s1"]]
     assert rl.add_major_totals({"id": "y", "depts": [], "versions": [v([])]}) == 0  # 학과를 모르면 전공 과목을 못 가린다
     old = {"entry_years": [2021, 2024], "requirements": [{"id": "ge-x", "type": "ge", "text": "교양: 학문의 토대 … 지성의 열쇠 9학점", "src": []}]}
     rl.old_ge(old, {"table": {"k": {str(y): 36 for y in range(2019, 2027)}}}, "k")
@@ -1494,7 +1505,22 @@ def test_known_total():
                 for r in v["requirements"]:
                     if (r.get("sum") or {}).get("of") == "major" and r["status"] == "확인" and "parallel" in r["applies_to"]:
                         totals.setdefault((prog["program"], v["entry_years"][0]), []).append(r["min_credits"])
-    assert totals == {**{("항공우주공학과", y): [42] for y in (2019, 2020, 2021, 2024, 2025)}, **{("건축공학전공", y): [54] for y in (2020, 2024)}, **{("건축학전공(5년제)", y): [110] for y in (2020, 2024)}}
+    assert totals == {(name, y): [n] for name, n, years in (("항공우주공학과", 42, (2019, 2020, 2021, 2024, 2025)), ("건축공학전공", 54, (2019, 2020, 2021, 2024)),
+                                                             ("건축학전공(5년제)", 110, (2019, 2020, 2021, 2024, 2025))) for y in years}
+
+
+def test_unsure_total():
+    """전공 전체 학점을 적었지만 이 학번의 자료로 확인되지 않은 줄(update234): 상태는 그대로 두고 합(sum)을 달아 지금까지 들은 학점을 보이게 한다. 확인된 역할이 섞인 줄, 과목 목록이나 다른 조건이 있는 줄은 아니다"""
+    cr = {"single": 48, "parallel": 48, "double": 48, "minor": 24, "status": "부분"}
+    row = {"id": "d", "type": "double", "applies_to": ["double"], "min_credits": 48, "min_count": None, "courses": [], "status": "부분", "src": [], "text": "복수전공 48학점(세부 기준은 전공 내규에 따름)"}
+    assert rl.unsure_total(row, cr) and rl.unsure_total({**row, "status": "충돌"}, cr) and rl.unsure_total({**row, "type": "major_elective", "applies_to": ["single", "parallel"]}, cr)
+    for other in ({"min_credits": 24}, {"status": "확인"}, {"status": "미확인"}, {"courses": [{"code": "A"}]}, {"extra": {"note": "x"}}, {"type": "major_required"}, {"applies_to": []}, {"sum": {"of": "major"}}):
+        assert not rl.unsure_total({**row, **other}, cr), other
+    assert not rl.unsure_total(row, {**cr, "roles": {"double": {"status": "확인"}}})
+    prog = {"id": "x", "college": "농업생명과학대학", "depts": ["가"], "versions": [{"entry_years": [2026, 2026], "credits": cr, "requirements": [dict(row)]}]}
+    rl.apply(prog, None)
+    [got] = prog["versions"][0]["requirements"]
+    assert got["sum"] == {"of": "major"} and (got["status"], got["text"], got["min_credits"]) == ("부분", row["text"], 48)
 
 
 @node

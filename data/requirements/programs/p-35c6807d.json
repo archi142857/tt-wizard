@@ -50,6 +50,35 @@
    ],
    "requirements": [
     {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s1",
+      "s2",
+      "s13",
+      "s12",
+      "s15"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "edu-pe-practical-core",
      "type": "major_required",
      "applies_to": [
@@ -1131,7 +1160,11 @@
      "src": [
       "s13",
       "s14"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점"
     },
     {
      "id": "edu-pe-minor",
@@ -1147,7 +1180,11 @@
      "src": [
       "s13",
       "s14"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점"
     },
     {
      "id": "edu-pe-thesis-unknown",
@@ -2511,7 +2548,37 @@
      "s19",
      "s16",
      "s24"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s13",
+       "s26"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s13",
+       "s26"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s13",
+       "s26"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s13",
+       "s26"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -2521,6 +2588,32 @@
     "s24"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s13",
+      "s26"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-pe-practical-core",
      "type": "major_required",
@@ -3243,7 +3336,29 @@
      "src": [
       "s13",
       "s14"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 52학점 이상",
+     "min_count": null,
+     "min_credits": 52,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s13",
+      "s26"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-pe-minor",
@@ -3259,7 +3374,29 @@
      "src": [
       "s13",
       "s14"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s13",
+      "s26"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "edu-pe-thesis-unknown",

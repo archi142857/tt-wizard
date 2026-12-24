@@ -28,7 +28,7 @@
  "versions": [
   {
    "entry_years": [
-    2025,
+    2026,
     2026
    ],
    "basis": "입학 연도",
@@ -788,7 +788,10 @@
       "s6"
      ],
      "note": "나머지 8학점에 공대 공통과목 3학점과 학부장 승인 공대·자연대 전공과목(전선 인정)이 들어간다고 학부 표가 적는다. 정확한 셈은 학부 확인.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "cee-major-total-parallel",
@@ -806,7 +809,53 @@
       "s6"
      ],
      "note": "48학점 안의 필수 구성은 학부 표에 없다.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.003",
+       "400.013",
+       "400.015",
+       "400.019A",
+       "400.020",
+       "400.023",
+       "400.024",
+       "400.212",
+       "400.307",
+       "400.310",
+       "400.316",
+       "400.320",
+       "400.420",
+       "M2177.002300",
+       "M2177.002600",
+       "M2177.003700",
+       "M2177.004300",
+       "M2177.004700",
+       "M2177.005800",
+       "M2177.005900",
+       "M2177.006100",
+       "M2177.006400",
+       "M2177.006500",
+       "M2177.006600",
+       "M2177.006700",
+       "M2177.007800",
+       "M2177.007900",
+       "M2177.008000",
+       "M2177.008100",
+       "M2177.008400",
+       "M2177.008500",
+       "M2177.008600",
+       "M2177.008700",
+       "M2177.008800",
+       "M2177.010400",
+       "M2177.010500",
+       "M2177.010600",
+       "M2177.010700",
+       "M2177.010800",
+       "M2177.011400",
+       "M2177.011500"
+      ]
+     }
     },
     {
      "id": "cee-thesis",
@@ -1953,7 +2002,1995 @@
      ]
     }
    ],
-   "note": "1차(2025학번) 요건 그대로. 2026학번 '최소 학점 이수 규정'·'표준(필수)이수형태' 표가 2025학번과 같다(권장 학기표만 바뀜: 1-1 '건설환경도시공학 개론(1)', 건설환경통계학 2-1). 2026학번 교과목 현황 표는 전공소양에 M1586.005500 건설환경도시공학 개론(1), 지반 분야에 M1586.005700 지반시험 및 모델링(편람에 아직 없음)을 적는다. 2026 길잡이 교양 50 도 같다."
+   "note": "1차(2025학번) 요건 그대로. 2026학번 '최소 학점 이수 규정'·'표준(필수)이수형태' 표가 2025학번과 같다(권장 학기표만 바뀜: 1-1 '건설환경도시공학 개론(1)', 건설환경통계학 2-1). 2026학번 교과목 현황 표는 전공소양에 M1586.005500 건설환경도시공학 개론(1), 지반 분야에 M1586.005700 지반시험 및 모델링(편람에 아직 없음)을 적는다. 2026 길잡이 교양 50 도 같다.",
+   "split": "전공 학점을 확인한 학번이 달라 나눔(update234)"
+  },
+  {
+   "entry_years": [
+    2025,
+    2025
+   ],
+   "basis": "입학 연도",
+   "credits": {
+    "grad": 130,
+    "ge": 50,
+    "single": 62,
+    "parallel": 48,
+    "double": 40,
+    "minor": 21,
+    "status": "부분",
+    "src": [
+     "s13",
+     "s14",
+     "s15"
+    ],
+    "roles": {
+     "double": {
+      "status": "확인",
+      "src": [
+       "s64",
+       "s65"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s64",
+       "s65"
+      ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s66"
+      ]
+     }
+    }
+   },
+   "status": "확인",
+   "src": [
+    "s16",
+    "s17",
+    "s18"
+   ],
+   "requirements": [
+    {
+     "id": "cee-soyang",
+     "type": "major_required",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공소양(필수) 13학점",
+     "min_count": 5,
+     "min_credits": 13,
+     "courses": [
+      {
+       "code": "M1586.003400",
+       "name": "건설환경 디지털 공학설계",
+       "credits": 3
+      },
+      {
+       "code": "M1586.003300",
+       "name": "건설환경공학 입문",
+       "credits": 1
+      },
+      {
+       "code": "457.201",
+       "name": "재료역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "457.204",
+       "name": "기초유체역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "457.212",
+       "name": "건설환경통계학",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s2",
+      "s3"
+     ],
+     "note": "다른 전공 병행(48) 때 어떤 과목이 필수인지는 학부 표에 없다."
+    },
+    {
+     "id": "cee-core-choose",
+     "type": "major_choose",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공핵심(선택적 필수) 21학점: 아래 8과목(각 3학점) 중 21학점 = 7과목",
+     "min_count": 7,
+     "min_credits": 21,
+     "courses": [
+      {
+       "code": "457.203",
+       "name": "도시계획",
+       "credits": 3
+      },
+      {
+       "code": "457.205",
+       "name": "공간정보공학",
+       "credits": 3
+      },
+      {
+       "code": "457.206",
+       "name": "토질역학",
+       "credits": 3
+      },
+      {
+       "code": "457.208",
+       "name": "교통공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "457.207A",
+       "name": "수문학",
+       "credits": 3
+      },
+      {
+       "code": "457.210A",
+       "name": "환경공학",
+       "credits": 3
+      },
+      {
+       "code": "M1586.002000",
+       "name": "구조해석 1",
+       "credits": 3
+      },
+      {
+       "code": "457.307",
+       "name": "건설계획 및 관리",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s4"
+     ],
+     "note": "'7과목'은 21 ÷ 3 으로 계산한 값. 2024 본부 목록은 이 8과목에도 * 를 달고 '* 필수 또는 선택적필수 교과목'이라 적는다."
+    },
+    {
+     "id": "cee-capstone",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "double"
+     ],
+     "text": "전공심화 필수: 건설시스템종합설계 3학점",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "457.408",
+       "name": "건설시스템종합설계",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s2",
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-advanced-distribution",
+     "type": "distribution",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공심화(선택) 15학점: 5과목 이상, 8개 분야 중 4개 분야 이상, 그중 1개 분야는 2과목 이상",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s1",
+      "s2"
+     ],
+     "note": "분야표는 학부 '교과목' 쪽 2025학번 표(전공핵심 8과목은 빼고 적음). 전공핵심을 7과목보다 더 들었을 때 그 과목을 전공심화·분야로 셀 수 있는지는 문서에 없다.",
+     "extra": {
+      "groups": [
+       {
+        "field": "구조공학",
+        "courses": [
+         {
+          "code": "M1586.001800",
+          "name": "건설환경재료학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.002100",
+          "name": "구조해석 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.004700",
+          "name": "철근콘크리트공학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.004800",
+          "name": "철근콘크리트공학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.002500",
+          "name": "건설환경정보공학",
+          "credits": 3,
+          "credits_from": "학부 교과목 표",
+          "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+         },
+         {
+          "code": "M1586.002400",
+          "name": "구조시스템계획",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.001900",
+          "name": "건설시스템동역학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       },
+       {
+        "field": "수공학",
+        "courses": [
+         {
+          "code": "457.320A",
+          "name": "수자원 공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.309",
+          "name": "수리학 및 실험",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.409",
+          "name": "해안 및 항만공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.001100",
+          "name": "기후변화 적응과 건설환경계획",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.002900",
+          "name": "하천 및 댐공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       },
+       {
+        "field": "지반공학",
+        "courses": [
+         {
+          "code": "457.318",
+          "name": "토질공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.315",
+          "name": "지반조사 및 토질시험",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.322",
+          "name": "토목지질암반공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.411",
+          "name": "지반환경복원공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.407",
+          "name": "포장공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       },
+       {
+        "field": "건설관리",
+        "courses": [
+         {
+          "code": "457.308",
+          "name": "건설시공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.004900",
+          "name": "건설 공정관리",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       },
+       {
+        "field": "교통공학",
+        "courses": [
+         {
+          "code": "457.301",
+          "name": "교통계획 및 실험",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.316A",
+          "name": "지속가능교통체계",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.403",
+          "name": "도로공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.005100",
+          "name": "인공지능 응용 교통시스템",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.412",
+          "name": "교통시스템설계",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       },
+       {
+        "field": "환경공학",
+        "courses": [
+         {
+          "code": "457.311",
+          "name": "상수도공학 및 실험",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.000100",
+          "name": "토양환경생태공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.001600",
+          "name": "도시의 물질과 에너지 순환",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.004400",
+          "name": "건설환경시스템 지속가능공학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "M1586.003100",
+          "name": "수질오염의 공학적 해결",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.410",
+          "name": "환경공학실험 및 설계",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       },
+       {
+        "field": "공간정보공학",
+        "courses": [
+         {
+          "code": "457.313",
+          "name": "공간정보시스템",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.402",
+          "name": "원격탐사",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       },
+       {
+        "field": "도시계획 및 설계(도시공학)",
+        "courses": [
+         {
+          "code": "457.319",
+          "name": "도시 및 지역경제론",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.302",
+          "name": "도시설계",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.401",
+          "name": "단지계획",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "457.404",
+          "name": "국토 및 지역계획",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       }
+      ],
+      "min_groups": 4,
+      "min_in_one_group": 2
+     }
+    },
+    {
+     "id": "cee-major-54",
+     "type": "major_elective",
+     "applies_to": [
+      "single"
+     ],
+     "text": "학부 전공 54학점: 전공소양 13 + 전공핵심 21 + 전공심화 15 + 전공심화 필수 3 = 52, 그리고 전공핵심 또는 전공심화 2학점 더",
+     "min_count": null,
+     "min_credits": 54,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "note": "학부 표의 '62학점(54학점)' 중 54.",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.003",
+       "400.013",
+       "400.015",
+       "400.019A",
+       "400.020",
+       "400.023",
+       "400.024",
+       "400.212",
+       "400.307",
+       "400.310",
+       "400.316",
+       "400.320",
+       "400.420",
+       "M2177.002300",
+       "M2177.002600",
+       "M2177.003700",
+       "M2177.004300",
+       "M2177.004700",
+       "M2177.005800",
+       "M2177.005900",
+       "M2177.006100",
+       "M2177.006400",
+       "M2177.006500",
+       "M2177.006600",
+       "M2177.006700",
+       "M2177.007800",
+       "M2177.007900",
+       "M2177.008000",
+       "M2177.008100",
+       "M2177.008400",
+       "M2177.008500",
+       "M2177.008600",
+       "M2177.008700",
+       "M2177.008800",
+       "M2177.010400",
+       "M2177.010500",
+       "M2177.010600",
+       "M2177.010700",
+       "M2177.010800",
+       "M2177.011400",
+       "M2177.011500"
+      ]
+     },
+     "auto": "rule_major_sum"
+    },
+    {
+     "id": "cee-eng-common",
+     "type": "major_choose",
+     "applies_to": [
+      "single"
+     ],
+     "text": "공과대학 공통과목 3학점(건설환경공학개론 제외, 공학기타 영역 제외)",
+     "min_count": null,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "400.013",
+       "name": "기계공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.015",
+       "name": "산업공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.019A",
+       "name": "전기.정보공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.020",
+       "name": "재료공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.023",
+       "name": "화학생물공학개론",
+       "credits": 3
+      },
+      {
+       "code": "400.024",
+       "name": "에너지자원공학개론",
+       "credits": 3
+      },
+      {
+       "code": "M2177.007800",
+       "name": "VR/AR의 개론 및 실습",
+       "credits": 3
+      },
+      {
+       "code": "M2177.008100",
+       "name": "공학 전공 탐색",
+       "credits": 3
+      },
+      {
+       "code": "M2177.008600",
+       "name": "인공지능 개론",
+       "credits": 3
+      },
+      {
+       "code": "M2177.008700",
+       "name": "정보 보호 및 블록체인 개론",
+       "credits": 3
+      },
+      {
+       "code": "400.212",
+       "name": "기술과 창업",
+       "credits": 3
+      },
+      {
+       "code": "400.310",
+       "name": "공학기술과사회",
+       "credits": 3
+      },
+      {
+       "code": "400.316",
+       "name": "공학경제",
+       "credits": 3
+      },
+      {
+       "code": "M2177.004700",
+       "name": "동적 사업 관리와 컨트롤",
+       "credits": 3
+      },
+      {
+       "code": "M2177.007900",
+       "name": "대학 스타트업 콜로키엄",
+       "credits": 1
+      },
+      {
+       "code": "400.003",
+       "name": "공학수학 3",
+       "credits": 3
+      },
+      {
+       "code": "400.307",
+       "name": "양자역학의 기초",
+       "credits": 3
+      },
+      {
+       "code": "M2177.004300",
+       "name": "딥러닝의 기초",
+       "credits": 3
+      },
+      {
+       "code": "M2177.005800",
+       "name": "머신러닝을 위한 기초 수학 및 프로그래밍 실습",
+       "credits": 3
+      },
+      {
+       "code": "M2177.008000",
+       "name": "융합공학도를 위한 전기전자회로",
+       "credits": 3
+      },
+      {
+       "code": "400.018",
+       "name": "창의공학설계",
+       "credits": 3
+      },
+      {
+       "code": "M2177.002300",
+       "name": "다학제 창의적 제품개발",
+       "credits": 3
+      },
+      {
+       "code": "M2177.002600",
+       "name": "로봇인공지능만들기",
+       "credits": 3
+      },
+      {
+       "code": "M2177.005900",
+       "name": "제품개발을 위한 디지털 설계 및 제조 1",
+       "credits": 3
+      },
+      {
+       "code": "M2177.006100",
+       "name": "제품개발을 위한 디지털 설계 및 제조 2",
+       "credits": 3
+      },
+      {
+       "code": "M2177.011400",
+       "name": "글로벌 스타트업 스튜디오",
+       "credits": 3
+      },
+      {
+       "code": "M2177.011500",
+       "name": "태양광 자동차",
+       "credits": 3
+      },
+      {
+       "code": "400.313",
+       "name": "공학지식의 실무응용",
+       "credits": 3
+      },
+      {
+       "code": "400.320",
+       "name": "공학연구의 실습 1",
+       "credits": 1
+      },
+      {
+       "code": "400.420",
+       "name": "공학연구의 실습 2",
+       "credits": 1
+      },
+      {
+       "code": "M2177.003700",
+       "name": "글로벌 공학 인턴십 1",
+       "credits": 3
+      },
+      {
+       "code": "M2177.010400",
+       "name": "공학지식의 글로벌 공유가치",
+       "credits": 3
+      },
+      {
+       "code": "M2177.006400",
+       "name": "IoT·인공지능·빅데이터의 실무응용 1",
+       "credits": 2
+      },
+      {
+       "code": "M2177.006500",
+       "name": "IoT·인공지능·빅데이터의 실무응용 2",
+       "credits": 2
+      },
+      {
+       "code": "M2177.006600",
+       "name": "블록체인의 실무응용 1",
+       "credits": 2
+      },
+      {
+       "code": "M2177.006700",
+       "name": "블록체인의 실무응용 2",
+       "credits": 2
+      },
+      {
+       "code": "M2177.008400",
+       "name": "창업현장실습 1",
+       "credits": 3
+      },
+      {
+       "code": "M2177.008500",
+       "name": "창업현장실습 2",
+       "credits": 6
+      },
+      {
+       "code": "M2177.008800",
+       "name": "사물인터넷과 공학설계",
+       "credits": 3
+      },
+      {
+       "code": "M2177.010500",
+       "name": "현장실습1",
+       "credits": 1
+      },
+      {
+       "code": "M2177.010600",
+       "name": "현장실습2",
+       "credits": 2
+      },
+      {
+       "code": "M2177.010700",
+       "name": "현장실습3",
+       "credits": 3
+      },
+      {
+       "code": "M2177.010800",
+       "name": "현장실습4",
+       "credits": 12
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s5"
+     ],
+     "note": "공학개론(400.022 건설환경공학개론 제외)·공학경영·공학기초·창의공학·공학실습 영역에서 3학점(공학기타 영역 제외). 영역별 과목은 2024 전공별 교과목 '400. 공과대학 공통과목'(쪽 54) 참고. 학부 2025 표의 공학경영·공학실습 예시 과목 목록은 2024 표와 조금 다르다. 공과대학 공통과목 목록은 2026학년도 1학기 시행 47과목(조사 1차 공과대학 공통)으로 넣었다(update127).",
+     "auto": "rule_eng_common"
+    },
+    {
+     "id": "cee-major-total-single",
+     "type": "major_elective",
+     "applies_to": [
+      "single"
+     ],
+     "text": "단일전공 전공 62학점 이상(학부 전공 54 포함)",
+     "min_count": null,
+     "min_credits": 62,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s6",
+      "s66"
+     ],
+     "note": "나머지 8학점에 공대 공통과목 3학점과 학부장 승인 공대·자연대 전공과목(전선 인정)이 들어간다고 학부 표가 적는다. 정확한 셈은 학부 확인.",
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
+    },
+    {
+     "id": "cee-major-total-parallel",
+     "type": "major_elective",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공 병행(복수전공, 부전공, 연합전공, 연계전공, 학생설계전공): 전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s1",
+      "s6"
+     ],
+     "note": "48학점 안의 필수 구성은 학부 표에 없다.",
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.003",
+       "400.013",
+       "400.015",
+       "400.019A",
+       "400.020",
+       "400.023",
+       "400.024",
+       "400.212",
+       "400.307",
+       "400.310",
+       "400.316",
+       "400.320",
+       "400.420",
+       "M2177.002300",
+       "M2177.002600",
+       "M2177.003700",
+       "M2177.004300",
+       "M2177.004700",
+       "M2177.005800",
+       "M2177.005900",
+       "M2177.006100",
+       "M2177.006400",
+       "M2177.006500",
+       "M2177.006600",
+       "M2177.006700",
+       "M2177.007800",
+       "M2177.007900",
+       "M2177.008000",
+       "M2177.008100",
+       "M2177.008400",
+       "M2177.008500",
+       "M2177.008600",
+       "M2177.008700",
+       "M2177.008800",
+       "M2177.010400",
+       "M2177.010500",
+       "M2177.010600",
+       "M2177.010700",
+       "M2177.010800",
+       "M2177.011400",
+       "M2177.011500"
+      ]
+     }
+    },
+    {
+     "id": "cee-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "졸업예정자는 마지막 학기 졸업논문 발표회에서 학사논문 발표",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s64"
+     ],
+     "note": "과목이 아니라 앱은 '확인 필요'로 보여 준다."
+    },
+    {
+     "id": "cee-advising",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "매 학기 지도교수 정기면담 1회 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "note": "안내만."
+    },
+    {
+     "id": "cee-ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 50학점 이상(2025학번)",
+     "min_count": null,
+     "min_credits": 50,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s8"
+     ],
+     "note": "영역 합이 총합과 같아 '전체 교양 교과목' 자유 선택분은 0학점이다(영역별 최저를 채우면 총합도 찬다).",
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "rule_total"
+    },
+    {
+     "id": "cee-ge-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "글쓰기와 말하기 4학점: [1-1] 대학 글쓰기 1, [1-2] 대학 글쓰기 2: 과학기술글쓰기",
+     "min_count": 2,
+     "min_credits": 4,
+     "courses": [
+      {
+       "code": "F11.101",
+       "name": "대학 글쓰기 1",
+       "credits": 2
+      },
+      {
+       "code": "F11.203",
+       "name": "대학 글쓰기 2: 과학기술글쓰기",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s8"
+     ],
+     "note": "대학 글쓰기 1을 먼저 들어야 대학 글쓰기 2를 들을 수 있다(학부대학 공통)."
+    },
+    {
+     "id": "cee-ge-foreign",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 2과목 6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하면 영어 1과목 필수",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s8"
+     ],
+     "note": "TEPS 점수는 앱이 모르므로 영어 조건은 '확인 필요'로 둔다.",
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "F21.",
+         "F22.",
+         "F23.",
+         "F24.",
+         "F25.",
+         "F26.",
+         "F27.",
+         "F28.",
+         "F29."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "prefixes": [
+         "F21."
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "F21.100",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "L0441.000400"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "cee-ge-math",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "수학 12학점: 수학 1과 수학연습 1(또는 고급수학 1과 연습 1), 수학 2와 수학연습 2(또는 고급수학 2와 연습 2), 공학수학 1, 공학수학 2",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "F31.104",
+       "name": "수학 1",
+       "credits": 2
+      },
+      {
+       "code": "F31.104L",
+       "name": "수학연습 1",
+       "credits": 1
+      },
+      {
+       "code": "F31.106",
+       "name": "고급수학 1",
+       "credits": 2
+      },
+      {
+       "code": "F31.106L",
+       "name": "고급수학연습 1",
+       "credits": 1
+      },
+      {
+       "code": "F31.105",
+       "name": "수학 2",
+       "credits": 2
+      },
+      {
+       "code": "F31.105L",
+       "name": "수학연습 2",
+       "credits": 1
+      },
+      {
+       "code": "F31.107",
+       "name": "고급수학 2",
+       "credits": 2
+      },
+      {
+       "code": "F31.107L",
+       "name": "고급수학연습 2",
+       "credits": 1
+      },
+      {
+       "code": "F31.201",
+       "name": "공학수학 1",
+       "credits": 3
+      },
+      {
+       "code": "F31.202",
+       "name": "공학수학 2",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s8"
+     ],
+     "note": "연습 과목은 이론 과목과 같은 학기에 듣는 것이 원칙."
+    },
+    {
+     "id": "cee-ge-science",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학 12학점: 물리와 화학 분야 각각 1과목 이상(실험 포함 4학점씩), 그리고 생물학 1·2, 생물학, 지구과학과 각 실험 중 4학점",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s1"
+     ],
+     "note": "통년 이수 가능, 이론·실험은 같은 학기. 학부 표는 MSC 30(수학 12, 기초과학 12, 컴퓨터 3, 건설환경통계학 3: 전공소양과 겹쳐 인정)으로도 적는다.",
+     "extra_research": {
+      "groups": [
+       {
+        "field": "물리(4학점)",
+        "courses": [
+         {
+          "code": "F33.106",
+          "name": "물리학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "고교 물리Ⅱ를 안 들었으면 물리의 기본 1이 원칙(물리학성취도평가로 물리학 1 가능), 고급물리학 1로 대체 가능"
+         },
+         {
+          "code": "F33.106L",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F33.103",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 1 대체"
+         },
+         {
+          "code": "F33.108",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 1 대체"
+         },
+         {
+          "code": "F33.107",
+          "name": "물리학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리의 기본 2 또는 고급물리학 2로 대체 가능"
+         },
+         {
+          "code": "F33.107L",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F33.104",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 2 대체"
+         },
+         {
+          "code": "F33.109",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 2 대체"
+         },
+         {
+          "code": "F33.105",
+          "name": "물리학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F33.105L",
+          "name": "물리학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       },
+       {
+        "field": "화학(4학점)",
+        "courses": [
+         {
+          "code": "F34.104",
+          "name": "화학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.104L",
+          "name": "화학실험 1",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.105",
+          "name": "화학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.105L",
+          "name": "화학실험 2",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.103",
+          "name": "화학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.106",
+          "name": "고급화학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "화학 대체"
+         },
+         {
+          "code": "F34.103L",
+          "name": "화학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       },
+       {
+        "field": "생물·지구(4학점)",
+        "courses": [
+         {
+          "code": "F35.104",
+          "name": "생물학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.104L",
+          "name": "생물학실험 1",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.105",
+          "name": "생물학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.105L",
+          "name": "생물학실험 2",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.103",
+          "name": "생물학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.103L",
+          "name": "생물학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F36.102",
+          "name": "지구과학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F36.102L",
+          "name": "지구과학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ]
+       }
+      ]
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "물리학",
+        "courses": [
+         {
+          "code": "F33.106",
+          "name": "물리학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "고교 물리Ⅱ를 안 들었으면 물리의 기본 1이 원칙(물리학성취도평가로 물리학 1 가능), 고급물리학 1로 대체 가능"
+         },
+         {
+          "code": "F33.106L",
+          "name": "물리학실험 1",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F33.103",
+          "name": "물리의 기본 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 1 대체"
+         },
+         {
+          "code": "F33.108",
+          "name": "고급물리학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 1 대체"
+         },
+         {
+          "code": "F33.107",
+          "name": "물리학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리의 기본 2 또는 고급물리학 2로 대체 가능"
+         },
+         {
+          "code": "F33.107L",
+          "name": "물리학실험 2",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F33.104",
+          "name": "물리의 기본 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 2 대체"
+         },
+         {
+          "code": "F33.109",
+          "name": "고급물리학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "물리학 2 대체"
+         },
+         {
+          "code": "F33.105",
+          "name": "물리학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F33.105L",
+          "name": "물리학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ],
+        "min_credits": 4
+       },
+       {
+        "name": "화학",
+        "courses": [
+         {
+          "code": "F34.104",
+          "name": "화학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.104L",
+          "name": "화학실험 1",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.105",
+          "name": "화학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.105L",
+          "name": "화학실험 2",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.103",
+          "name": "화학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F34.106",
+          "name": "고급화학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)",
+          "note": "화학 대체"
+         },
+         {
+          "code": "F34.103L",
+          "name": "화학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ],
+        "min_credits": 4
+       },
+       {
+        "name": "생물학, 지구과학",
+        "courses": [
+         {
+          "code": "F35.104",
+          "name": "생물학 1",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.104L",
+          "name": "생물학실험 1",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.105",
+          "name": "생물학 2",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.105L",
+          "name": "생물학실험 2",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.103",
+          "name": "생물학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F35.103L",
+          "name": "생물학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F36.102",
+          "name": "지구과학",
+          "credits": 3,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         },
+         {
+          "code": "F36.102L",
+          "name": "지구과학실험",
+          "credits": 1,
+          "credits_from": "편람 2021-1~2026-2 (data/history)"
+         }
+        ],
+        "min_credits": 4
+       }
+      ]
+     },
+     "auto": "shape"
+    },
+    {
+     "id": "cee-ge-computing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "컴퓨팅 3학점: [2-1] 컴퓨터의 개념 및 실습",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "F37.202",
+       "name": "컴퓨터의 개념 및 실습",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s1"
+     ]
+    },
+    {
+     "id": "cee-ge-keys",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "지성의 열쇠 9학점: 문화 해석과 상상 3, 역사적 탐구와 철학적 사유 3, 인간의 이해와 사회 분석 3 (과학적 사고와 응용은 요건 없음)",
+     "min_count": null,
+     "min_credits": 9,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s8"
+     ],
+     "note": "길잡이 표가 세 영역에 3학점씩 따로 적고 '과학적 사고와 응용' 칸은 비어 있다(쪽 그림으로 확인).",
+     "extra_research": {
+      "areas": [
+       {
+        "area": "문화 해석과 상상",
+        "min_credits": 3
+       },
+       {
+        "area": "역사적 탐구와 철학적 사유",
+        "min_credits": 3
+       },
+       {
+        "area": "인간의 이해와 사회 분석",
+        "min_credits": 3
+       }
+      ]
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "문화 해석과 상상",
+        "prefixes": [
+         "C10."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "역사적 탐구와 철학적 사유",
+        "prefixes": [
+         "C20."
+        ],
+        "area": true,
+        "min_credits": 3
+       },
+       {
+        "name": "인간의 이해와 사회 분석",
+        "prefixes": [
+         "C30."
+        ],
+        "area": true,
+        "min_credits": 3
+       }
+      ]
+     },
+     "name": "지성의 열쇠",
+     "auto": "rule_keys"
+    },
+    {
+     "id": "cee-ge-veritas",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "베리타스 3학점 이상(베리타스 강좌 1·2, 베리타스 실천 중)",
+     "min_count": null,
+     "min_credits": 3,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s8"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "베리타스",
+        "prefixes": [
+         "V10.",
+         "V20.",
+         "V30."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "name": "베리타스",
+     "auto": "rule_veritas"
+    },
+    {
+     "id": "cee-ge-service",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "지성의 확장(공감과 공존): 사회봉사 1, 1학점(학부 필수)",
+     "min_count": 1,
+     "min_credits": 1,
+     "courses": [
+      {
+       "code": "E20.103",
+       "name": "사회봉사 1",
+       "credits": 1
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s1",
+      "s9"
+     ]
+    },
+    {
+     "id": "cee-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 졸업 신청 때 이수증 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s10"
+     ],
+     "note": "과목이 아니라서 앱은 '확인 필요'로만 보여 준다."
+    },
+    {
+     "id": "cee-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어와 고급영어 제외)",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "충돌",
+     "src": [
+      "s1",
+      "s10"
+     ],
+     "note": "학부 2025학번 표는 '추가 규칙'으로 적지만, 공과대학 수업 편성 지침(기계·항공 2025 규정 인용)은 2024학번부터 '권장'이다. 학부 확인 전까지 '확인 필요'.",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어",
+       "고급영어"
+      ]
+     }
+    },
+    {
+     "id": "cee-gpa",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "전체 평점 2.0 이상, 전공(복수전공, 부전공, 연합전공 등 포함) 평점 2.0 이상(학칙 제83조)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1"
+     ],
+     "note": "앱은 성적을 받지 않으므로 안내만 한다.",
+     "same_as": "grad-gpa",
+     "auto": "rule_gpa"
+    },
+    {
+     "id": "cee-double",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 40학점 이상: 전공소양 4과목 10(2027년 1학기부터 진입하면 3과목 7학점), 전공핵심 4과목 12, 건설시스템종합설계 3, 전공심화 5과목 15(2027년 1학기부터 진입하면 6과목 18학점)",
+     "min_count": null,
+     "min_credits": 40,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s64",
+      "s65"
+     ],
+     "name": "복수전공 전체 학점",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.003",
+       "400.013",
+       "400.015",
+       "400.019A",
+       "400.020",
+       "400.023",
+       "400.024",
+       "400.212",
+       "400.307",
+       "400.310",
+       "400.316",
+       "400.320",
+       "400.420",
+       "M2177.002300",
+       "M2177.002600",
+       "M2177.003700",
+       "M2177.004300",
+       "M2177.004700",
+       "M2177.005800",
+       "M2177.005900",
+       "M2177.006100",
+       "M2177.006400",
+       "M2177.006500",
+       "M2177.006600",
+       "M2177.006700",
+       "M2177.007800",
+       "M2177.007900",
+       "M2177.008000",
+       "M2177.008100",
+       "M2177.008400",
+       "M2177.008500",
+       "M2177.008600",
+       "M2177.008700",
+       "M2177.008800",
+       "M2177.010400",
+       "M2177.010500",
+       "M2177.010600",
+       "M2177.010700",
+       "M2177.010800",
+       "M2177.011400",
+       "M2177.011500"
+      ]
+     }
+    },
+    {
+     "id": "cee-double-soyang",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공소양 3과목: 건설환경도시공학 개론, 재료역학 및 실험, 기초유체역학 및 실험. 재료역학과 유체역학은 학부가 인정한 대체 과목도 가능",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1586.005500",
+       "name": "건설환경도시공학 개론",
+       "credits": 1,
+       "alt_codes": [
+        "M1586.003300",
+        "457.104"
+       ]
+      },
+      {
+       "code": "457.201",
+       "name": "재료역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "457.204",
+       "name": "기초유체역학 및 실험",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-design",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1586.003400",
+       "name": "건설환경 디지털 공학설계",
+       "credits": 3,
+       "alt_codes": [
+        "457.102A"
+       ]
+      }
+     ],
+     "status": "확인",
+     "name": "디지털 공학설계",
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-core",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공핵심 12학점: 8과목 중 4과목",
+     "min_count": 4,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "457.203",
+       "name": "도시계획",
+       "credits": 3
+      },
+      {
+       "code": "457.205",
+       "name": "공간정보공학",
+       "credits": 3
+      },
+      {
+       "code": "457.206",
+       "name": "토질역학",
+       "credits": 3
+      },
+      {
+       "code": "457.208",
+       "name": "교통공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "457.207A",
+       "name": "수문학",
+       "credits": 3
+      },
+      {
+       "code": "457.210A",
+       "name": "환경공학",
+       "credits": 3
+      },
+      {
+       "code": "M1586.002000",
+       "name": "구조해석 1",
+       "credits": 3
+      },
+      {
+       "code": "457.307",
+       "name": "건설계획 및 관리",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-advanced",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 15학점(5과목, 건설시스템종합설계 제외). 2027년 1학기부터 진입하면 18학점(6과목). 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상: 전공핵심 12학점(4과목), 전공심화 9학점(3과목)",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s65"
+     ],
+     "name": "부전공 전체 학점",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.003",
+       "400.013",
+       "400.015",
+       "400.019A",
+       "400.020",
+       "400.023",
+       "400.024",
+       "400.212",
+       "400.307",
+       "400.310",
+       "400.316",
+       "400.320",
+       "400.420",
+       "M2177.002300",
+       "M2177.002600",
+       "M2177.003700",
+       "M2177.004300",
+       "M2177.004700",
+       "M2177.005800",
+       "M2177.005900",
+       "M2177.006100",
+       "M2177.006400",
+       "M2177.006500",
+       "M2177.006600",
+       "M2177.006700",
+       "M2177.007800",
+       "M2177.007900",
+       "M2177.008000",
+       "M2177.008100",
+       "M2177.008400",
+       "M2177.008500",
+       "M2177.008600",
+       "M2177.008700",
+       "M2177.008800",
+       "M2177.010400",
+       "M2177.010500",
+       "M2177.010600",
+       "M2177.010700",
+       "M2177.010800",
+       "M2177.011400",
+       "M2177.011500"
+      ]
+     }
+    },
+    {
+     "id": "cee-minor-core",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "전공핵심 12학점: 8과목 중 4과목",
+     "min_count": 4,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "457.203",
+       "name": "도시계획",
+       "credits": 3
+      },
+      {
+       "code": "457.205",
+       "name": "공간정보공학",
+       "credits": 3
+      },
+      {
+       "code": "457.206",
+       "name": "토질역학",
+       "credits": 3
+      },
+      {
+       "code": "457.208",
+       "name": "교통공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "457.207A",
+       "name": "수문학",
+       "credits": 3
+      },
+      {
+       "code": "457.210A",
+       "name": "환경공학",
+       "credits": 3
+      },
+      {
+       "code": "M1586.002000",
+       "name": "구조해석 1",
+       "credits": 3
+      },
+      {
+       "code": "457.307",
+       "name": "건설계획 및 관리",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s65"
+     ]
+    },
+    {
+     "id": "cee-minor-advanced",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "전공심화 9학점(3과목)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s65"
+     ]
+    },
+    {
+     "id": "cee-overlap",
+     "type": "rule",
+     "applies_to": [
+      "double",
+      "minor"
+     ],
+     "text": "다전공 중복 인정(학교 공통): 주전공, 복수전공, 연합전공이 함께 인정하는 과목은 3과목까지(2026년 3월 시행). 그 전부터 복수전공이나 연합전공을 이수하던 학생은 종전 기준(함께 인정하는 과목 9학점, 함께 인정하는 타 학과 과목 3학점)을 선택할 수 있음. 부전공, 연계전공, 학생설계전공은 중복 인정 없음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s12"
+     ]
+    }
+   ],
+   "note": "1차(2025학번) 요건 그대로. 2026학번 '최소 학점 이수 규정'·'표준(필수)이수형태' 표가 2025학번과 같다(권장 학기표만 바뀜: 1-1 '건설환경도시공학 개론(1)', 건설환경통계학 2-1). 2026학번 교과목 현황 표는 전공소양에 M1586.005500 건설환경도시공학 개론(1), 지반 분야에 M1586.005700 지반시험 및 모델링(편람에 아직 없음)을 적는다. 2026 길잡이 교양 50 도 같다.",
+   "split": "전공 학점을 확인한 학번이 달라 나눔(update234)"
   },
   {
    "entry_years": [
@@ -1986,6 +4023,18 @@
       "src": [
        "s64",
        "s65"
+      ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s6"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s6"
       ]
      }
     }
@@ -2715,13 +4764,17 @@
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
       "s6"
      ],
      "note": "나머지 8학점에 공대 공통과목 3학점과 학부장 승인 공대·자연대 전공과목(전선 인정)이 들어간다고 학부 표가 적는다. 정확한 셈은 학부 확인.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cee-major-total-parallel",
@@ -2733,13 +4786,60 @@
      "min_count": null,
      "min_credits": 48,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
       "s6"
      ],
      "note": "48학점 안의 필수 구성은 학부 표에 없다.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.003",
+       "400.013",
+       "400.015",
+       "400.019A",
+       "400.020",
+       "400.023",
+       "400.024",
+       "400.212",
+       "400.307",
+       "400.310",
+       "400.316",
+       "400.320",
+       "400.420",
+       "M2177.002300",
+       "M2177.002600",
+       "M2177.003700",
+       "M2177.004300",
+       "M2177.004700",
+       "M2177.005800",
+       "M2177.005900",
+       "M2177.006100",
+       "M2177.006400",
+       "M2177.006500",
+       "M2177.006600",
+       "M2177.006700",
+       "M2177.007800",
+       "M2177.007900",
+       "M2177.008000",
+       "M2177.008100",
+       "M2177.008400",
+       "M2177.008500",
+       "M2177.008600",
+       "M2177.008700",
+       "M2177.008800",
+       "M2177.010400",
+       "M2177.010500",
+       "M2177.010600",
+       "M2177.010700",
+       "M2177.010800",
+       "M2177.011400",
+       "M2177.011500"
+      ]
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cee-thesis",
@@ -3792,6 +5892,20 @@
        "s64",
        "s65"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s6",
+       "s33"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s6",
+       "s33"
+      ]
      }
     }
    },
@@ -4541,13 +6655,18 @@
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s6"
+      "s6",
+      "s33"
      ],
      "note": "나머지 8학점에 공대 공통과목 3학점과 학부장 승인 공대·자연대 전공과목(전선 인정)이 들어간다고 학부 표가 적는다. 정확한 셈은 학부 확인.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cee-major-total-parallel",
@@ -4559,13 +6678,61 @@
      "min_count": null,
      "min_credits": 48,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s6"
+      "s6",
+      "s33"
      ],
      "note": "48학점 안의 필수 구성은 학부 표에 없다.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.003",
+       "400.013",
+       "400.015",
+       "400.019A",
+       "400.020",
+       "400.023",
+       "400.024",
+       "400.212",
+       "400.307",
+       "400.310",
+       "400.316",
+       "400.320",
+       "400.420",
+       "M2177.002300",
+       "M2177.002600",
+       "M2177.003700",
+       "M2177.004300",
+       "M2177.004700",
+       "M2177.005800",
+       "M2177.005900",
+       "M2177.006100",
+       "M2177.006400",
+       "M2177.006500",
+       "M2177.006600",
+       "M2177.006700",
+       "M2177.007800",
+       "M2177.007900",
+       "M2177.008000",
+       "M2177.008100",
+       "M2177.008400",
+       "M2177.008500",
+       "M2177.008600",
+       "M2177.008700",
+       "M2177.008800",
+       "M2177.010400",
+       "M2177.010500",
+       "M2177.010600",
+       "M2177.010700",
+       "M2177.010800",
+       "M2177.011400",
+       "M2177.011500"
+      ]
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cee-thesis",
@@ -5617,6 +7784,20 @@
        "s64",
        "s65"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s33",
+       "s43"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s33",
+       "s43"
+      ]
      }
     }
    },
@@ -6381,13 +8562,19 @@
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s6"
+      "s6",
+      "s33",
+      "s43"
      ],
      "note": "나머지 8학점에 공대 공통과목 3학점과 학부장 승인 공대·자연대 전공과목(전선 인정)이 들어간다고 학부 표가 적는다. 정확한 셈은 학부 확인.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cee-major-total-parallel",
@@ -6399,13 +8586,62 @@
      "min_count": null,
      "min_credits": 48,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s6"
+      "s6",
+      "s33",
+      "s43"
      ],
      "note": "48학점 안의 필수 구성은 학부 표에 없다.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.003",
+       "400.013",
+       "400.015",
+       "400.019A",
+       "400.020",
+       "400.023",
+       "400.024",
+       "400.212",
+       "400.307",
+       "400.310",
+       "400.316",
+       "400.320",
+       "400.420",
+       "M2177.002300",
+       "M2177.002600",
+       "M2177.003700",
+       "M2177.004300",
+       "M2177.004700",
+       "M2177.005800",
+       "M2177.005900",
+       "M2177.006100",
+       "M2177.006400",
+       "M2177.006500",
+       "M2177.006600",
+       "M2177.006700",
+       "M2177.007800",
+       "M2177.007900",
+       "M2177.008000",
+       "M2177.008100",
+       "M2177.008400",
+       "M2177.008500",
+       "M2177.008600",
+       "M2177.008700",
+       "M2177.008800",
+       "M2177.010400",
+       "M2177.010500",
+       "M2177.010600",
+       "M2177.010700",
+       "M2177.010800",
+       "M2177.011400",
+       "M2177.011500"
+      ]
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cee-thesis",
@@ -7464,6 +9700,18 @@
        "s64",
        "s65"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s43"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s43"
+      ]
      }
     }
    },
@@ -8228,13 +10476,18 @@
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s6"
+      "s6",
+      "s43"
      ],
      "note": "나머지 8학점에 공대 공통과목 3학점과 학부장 승인 공대·자연대 전공과목(전선 인정)이 들어간다고 학부 표가 적는다. 정확한 셈은 학부 확인.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cee-major-total-parallel",
@@ -8246,13 +10499,61 @@
      "min_count": null,
      "min_credits": 48,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s6"
+      "s6",
+      "s43"
      ],
      "note": "48학점 안의 필수 구성은 학부 표에 없다.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.003",
+       "400.013",
+       "400.015",
+       "400.019A",
+       "400.020",
+       "400.023",
+       "400.024",
+       "400.212",
+       "400.307",
+       "400.310",
+       "400.316",
+       "400.320",
+       "400.420",
+       "M2177.002300",
+       "M2177.002600",
+       "M2177.003700",
+       "M2177.004300",
+       "M2177.004700",
+       "M2177.005800",
+       "M2177.005900",
+       "M2177.006100",
+       "M2177.006400",
+       "M2177.006500",
+       "M2177.006600",
+       "M2177.006700",
+       "M2177.007800",
+       "M2177.007900",
+       "M2177.008000",
+       "M2177.008100",
+       "M2177.008400",
+       "M2177.008500",
+       "M2177.008600",
+       "M2177.008700",
+       "M2177.008800",
+       "M2177.010400",
+       "M2177.010500",
+       "M2177.010600",
+       "M2177.010700",
+       "M2177.010800",
+       "M2177.011400",
+       "M2177.011500"
+      ]
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cee-thesis",
@@ -9465,6 +11766,13 @@
        "s64",
        "s65"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s43",
+       "s57"
+      ]
      }
     }
    },
@@ -10040,13 +12348,19 @@
      "min_count": null,
      "min_credits": 62,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s6"
+      "s6",
+      "s43",
+      "s57"
      ],
      "note": "나머지 8학점에 공대 공통과목 3학점과 학부장 승인 공대·자연대 전공과목(전선 인정)이 들어간다고 학부 표가 적는다. 정확한 셈은 학부 확인.",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cee-major-total-parallel",
@@ -11802,6 +14116,12 @@
    "url": "https://cuee.snu.ac.kr/bbs/board.php?bo_table=sub5_1&wr_id=4372",
    "locator": "이수방법 칸",
    "accessed": "2026-12-23"
+  },
+  "s66": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
+   "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   }
  },
  "checked_on": "2026-11-12"

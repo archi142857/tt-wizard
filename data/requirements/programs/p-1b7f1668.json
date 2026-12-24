@@ -63,6 +63,36 @@
    ],
    "requirements": [
     {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 48학점 이상(다른 전공과 함께 이수해도 48학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s7",
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "crop-core",
      "type": "major_required",
      "applies_to": [
@@ -188,6 +218,31 @@
      "src": [
       "s1"
      ]
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s7",
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-cals-natural",
@@ -759,6 +814,31 @@
       "min_count": 3,
       "major_count": 1
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s7",
+      "s8",
+      "s9",
+      "s10",
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학번별 규정은 1개(2013학년도 입학생부터)다. 2022 목록과 2024 목록의 작물 쪽은 전필·문구가 같다. 바뀐 것은 과목 쪽(교과 개편 학기)뿐이다: 실험 및 실습 1·2 학점, 공예·사료작물학 → 특용 및 사료작물학. 2026학번: 새 규정 문서 없음, 2025학번과 같게 둔다.",
@@ -785,7 +865,45 @@
      "s10",
      "s11",
      "s12"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s10",
+       "s9",
+       "s8",
+       "s7"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s10",
+       "s9",
+       "s8",
+       "s7"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s10",
+       "s9",
+       "s8",
+       "s7"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s10",
+       "s9",
+       "s8",
+       "s7"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -794,6 +912,34 @@
     "s14"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 48학점 이상(다른 전공과 함께 이수해도 48학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s9",
+      "s8",
+      "s7"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "crop-core",
      "type": "major_required",
@@ -922,6 +1068,29 @@
      ]
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s9",
+      "s8",
+      "s7"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "ge-cals-natural-old-total",
      "type": "ge",
      "applies_to": [
@@ -966,6 +1135,29 @@
       "min_count": 3,
       "major_count": 1
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10",
+      "s9",
+      "s8",
+      "s7"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학번별 규정은 1개(2013학년도 입학생부터)다. 2022 목록과 2024 목록의 작물 쪽은 전필·문구가 같다. 바뀐 것은 과목 쪽(교과 개편 학기)뿐이다: 실험 및 실습 1·2 학점, 공예·사료작물학 → 특용 및 사료작물학. 2026학번: 새 규정 문서 없음, 2025학번과 같게 둔다.",

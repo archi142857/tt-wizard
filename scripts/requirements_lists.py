@@ -1086,9 +1086,19 @@ def ge_area(r: dict) -> bool:
 def known_total(r: dict, cr: dict) -> bool:
     """학점은 분명한데 그 안의 구성(병행 때의 전공필수, 전공선택 인정 범위)을 못 밝혀 '부분'으로 남은 전공 학점 줄인가(update233): 줄의 학점이 그 역할의 판 학점('확인')과 같다.
     확인 필요로 두면 단일전공은 학점을 세 주는데 병행은 안 세 주거나(항공우주공학과, 조선해양공학과), '전공 학점' 줄이 둘이 된다(건축학과)"""
+    return bool(r.get("type") == "major_elective" and r.get("status") == "부분" and total_of(r, cr) and all(credit_sure(cr, k) for k in r["applies_to"]))
+
+
+def total_of(r: dict, cr: dict) -> bool:
+    """과목 목록 없이 그 역할의 전공 전체 학점만 적은 줄인가(줄의 학점이 판 학점과 같다)"""
     roles = r.get("applies_to") or []
-    return bool(r.get("type") == "major_elective" and r.get("status") == "부분" and roles and r.get("min_credits") and not r.get("courses") and not r.get("extra")
-                and all(cr.get(k) == r["min_credits"] and credit_sure(cr, k) for k in roles))
+    return bool(roles and r.get("min_credits") and not r.get("courses") and not r.get("extra") and all(cr.get(k) == r["min_credits"] for k in roles))
+
+
+def unsure_total(r: dict, cr: dict) -> bool:
+    """전공 전체 학점을 적었지만 이 학번의 자료로 확인되지 않은 줄인가(update234). '확인 필요'인 채로 합(sum)을 달아 지금까지 들은 학점은 보이게 한다(requirements.js evaluateProgram)"""
+    return bool(r.get("type") in ("major_elective", "double", "minor") and r.get("status") in ("부분", "충돌") and not r.get("sum") and total_of(r, cr)
+                and not any(credit_sure(cr, k) for k in r["applies_to"]))
 
 
 def apply(prog: dict, tables: Tables, star: list[dict] | None = None) -> dict:
@@ -1101,6 +1111,8 @@ def apply(prog: dict, tables: Tables, star: list[dict] | None = None) -> dict:
         for r in v.get("requirements") or []:
             if known_total(r, cr) and rule_major_sum(r, prog):
                 r = {**r, "status": "확인", "src": list(dict.fromkeys([*(r.get("src") or []), *credit_src(cr, *r["applies_to"])]))}
+            elif unsure_total(r, cr) and (specs := rule_major_sum(r, prog)):  # update234
+                r = {**r, "sum": specs[0]["sum"]}
             if r.get("auto") or r.get("status") != "확인" or countable(r) or r.get("type") == "rule":
                 reqs.append(r)
                 continue
@@ -1137,18 +1149,28 @@ def apply(prog: dict, tables: Tables, star: list[dict] | None = None) -> dict:
 
 # ---------------------------------------------------------------- 전공 학점 줄(update135)
 
-def _major_total(r: dict) -> bool:
-    """이미 전공 전체 학점을 세는 줄인가(교과구분을 가리지 않는 전공 합, 단일전공에 걸린 것)"""
-    s = r.get("sum")
-    if not isinstance(s, dict) or s.get("of") != "major" or s.get("cls"):
+def counts_total(r: dict, role: str) -> bool:
+    """이 줄이 그 역할의 전공 전체 학점을 세는가(교과구분을 가린 합은 아니다)"""
+    x = r.get("sum")
+    if not isinstance(x, dict) or x.get("of") != "major" or x.get("cls") or role not in (r.get("applies_to") or [role]):
         return False
-    roles = s.get("by_role") or {}
-    return "single" in roles or (r.get("min_credits") is not None and "single" in (r.get("applies_to") or ["single"]))
+    return role in (x.get("by_role") or {}) or r.get("min_credits") is not None
+
+
+def lists_total(r: dict, role: str, need: float) -> bool:
+    """이 줄이 과목 목록으로 그 역할의 전공 전체 학점을 세는가(치의학과 '전공 49학점 이상': 학과의 과목이 모두 목록에 있다). '전공 학점' 줄까지 두면 같은 말이 두 번 나온다(update234)"""
+    return bool(r.get("type") in ("major_required", "major_elective") and r.get("status") == "확인" and r.get("courses") and r.get("min_credits") == need
+                and role in (r.get("applies_to") or [role]))
+
+
+def credit_status(cr: dict, role: str) -> str | None:
+    """이 역할의 전공 학점의 상태. 역할마다 따로 적은 것(credits.roles, update230. 복수전공 학점만 학과 자료로 확인한 과정이 많다)이 먼저, 없으면 판 학점의 상태"""
+    return ((cr.get("roles") or {}).get(role) or cr).get("status")
 
 
 def credit_sure(cr: dict, role: str) -> bool:
-    """이 역할의 전공 학점이 '확인'인가. 역할마다 따로 적은 상태(credits.roles, update230. 복수전공 학점만 학과 자료로 확인한 과정이 많다)가 먼저, 없으면 판 학점의 상태"""
-    return ((cr.get("roles") or {}).get(role) or cr).get("status") == "확인"
+    """이 역할의 전공 학점이 '확인'인가"""
+    return credit_status(cr, role) == "확인"
 
 
 def credit_src(cr: dict, *roles: str) -> list[str]:
@@ -1156,32 +1178,44 @@ def credit_src(cr: dict, *roles: str) -> list[str]:
     return list(dict.fromkeys(k for role in roles for k in ((cr.get("roles") or {}).get(role) or cr).get("src") or []))
 
 
+def _total_text(cr: dict, roles: dict) -> str:
+    """'전공 학점' 줄의 글: 단일과 병행의 학점이 같으면 하나로, 한쪽 역할만의 줄이면 그쪽 문장만"""
+    one, par = roles.get("single"), roles.get("parallel")
+    if one is None:
+        return f"다른 전공과 함께 이수하면 주전공 {par}학점 이상"
+    if par is None:
+        return f"전공 {one}학점 이상" + ("(단일전공)" if cr.get("parallel") else "")
+    return f"전공 {one}학점 이상" + (f"(다른 전공과 함께 이수해도 {par}학점)" if one == par else f"(단일전공). 다른 전공과 함께 이수하면 주전공 {par}학점 이상")
+
+
 def add_major_totals(prog: dict) -> int:
-    """판 학점(credits)이 '확인'이고 단일전공 학점이 있는데 전공 전체 학점을 세는 줄이 없으면 '전공 학점' 줄을 맨 앞에 더한다
-    (사용자 11/17 '졸업 요건 모르는 건 … 알아내라': 동물생명공학 '단일전공 이수 48'이 요건 목록에 없었다). 단일·병행만(복수·부전공은 그 줄이 따로 있다).
+    """판에 주전공 학점(단일전공, 다른 전공 병행)이 있는데 그 학점을 세는 줄이 없으면 '전공 학점' 줄을 맨 앞에 더한다
+    (사용자 11/17 '졸업 요건 모르는 건 … 알아내라': 동물생명공학 '단일전공 이수 48'이 요건 목록에 없었다). 복수·부전공은 requirements_counts.add_role_totals.
     전공 과목은 학과(depts)·번호 앞자리로 가리니(requirements.js isMajorCourse) 학과를 못 정한 과정은 뺀다.
-    음악대학의 합은 앱이 셀 수 없어(sums_major) 학생이 '이 요건을 채웠어요'로 표시하는 줄로 둔다. 전공 학점이 모두 전공필수면(작곡과) 같은 것을 두 번 표시하게 되어 더하지 않는다(update230). 더한 줄 수"""
+    학점이 이 학번의 자료로 확인되지 않았으면('부분') 마지막으로 나온 학점을 '확인 필요'로 보인다(update234): 전에는 줄이 아예 없어서 전공을 몇 학점 들어야 하는지 앱에 안 나왔다
+    (2026학번은 과정 107개 가운데 53개). 확인된 역할과 아닌 역할은 줄을 나눈다. 자료끼리 다른 학점('충돌')은 어느 쪽인지 몰라 더하지 않는다.
+    음악대학의 합은 앱이 셀 수 없어(sums_major) 학생이 '이 요건을 채웠어요'로 표시하는 줄로, 확인된 것만 둔다. 전공 학점이 모두 전공필수면(작곡과) 같은 것을 두 번 표시하게 되어
+    더하지 않는다(update230). 더한 줄 수"""
     music = prog.get("college") == MUSIC
     if not prog.get("depts") and not music:
         return 0
     n = 0
     for v in prog.get("versions") or []:
-        cr = v.get("credits") or {}
-        roles = {k: cr[k] for k in ("single", "parallel") if cr.get(k) and credit_sure(cr, k)}
-        if "single" not in roles or any(_major_total(r) or r["id"] == "major-total" for r in v.get("requirements") or []):
-            continue
-        if music and any(r["type"] == "major_required" and r["status"] == "확인" and (r.get("min_credits") or 0) >= max(roles.values()) for r in v["requirements"]):
-            continue
-        par = roles.get("parallel")
-        text = (f"전공 {roles['single']}학점 이상" + ("" if par is None else f"(다른 전공과 함께 이수해도 {par}학점)" if par == roles["single"]
-                                                      else f"(단일전공). 다른 전공과 함께 이수하면 주전공 {par}학점 이상"))
-        row = {"id": "major-total", "type": "other", "applies_to": list(roles), "text": text, "min_count": None, "min_credits": None,
-               "courses": [], "status": "확인", "src": credit_src(cr, *roles), "sum": {"of": "major", "by_role": roles},
-               "name": "전공 학점", "auto": "major_total"}
-        if music:
-            del row["sum"]
-            row["text"] += MUSIC_WHY
-        v["requirements"] = [row] + list(v.get("requirements") or [])
-        n += 1
+        cr, rows = v.get("credits") or {}, v.get("requirements") or []
+        for status, rid in (("부분", "major-total-unsure"), ("확인", "major-total")):
+            roles = {k: cr[k] for k in ("single", "parallel") if cr.get(k) and credit_status(cr, k) == status
+                     and not any(counts_total(r, k) or lists_total(r, k, cr[k]) for r in rows)}
+            if not roles or any(r["id"] == rid for r in rows) or (music and status != "확인"):
+                continue
+            if music and any(r["type"] == "major_required" and r["status"] == "확인" and (r.get("min_credits") or 0) >= max(roles.values()) for r in rows):
+                continue
+            row = {"id": rid, "type": "other", "applies_to": list(roles), "text": _total_text(cr, roles), "min_count": None, "min_credits": None,
+                   "courses": [], "status": status, "src": credit_src(cr, *roles), "sum": {"of": "major", "by_role": roles},
+                   "name": "전공 학점", "auto": "major_total"}
+            if music:
+                del row["sum"]
+                row["text"] += MUSIC_WHY
+            rows = [row, *rows]
+            n += 1
+        v["requirements"] = rows
     return n
-

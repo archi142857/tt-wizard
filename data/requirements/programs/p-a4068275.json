@@ -63,7 +63,21 @@
      "s7",
      "s8",
      "s9"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s26"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s26"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -608,13 +622,18 @@
      "min_count": null,
      "min_credits": 110,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s26"
      ],
      "note": "전선 8은 산술 계산(문서에 전선 최소 문장 없음). 전선 인정 범위(타학과) 공개 문장 못 찾음",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "arch5-internship",
@@ -703,7 +722,10 @@
       "s5",
       "s2"
      ],
-     "note": "2021-2 다전공 선발자(2020학번)부터"
+     "note": "2021-2 다전공 선발자(2020학번)부터",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "arch5-minor",
@@ -719,7 +741,10 @@
      "src": [
       "s5",
       "s2"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "arch5-kaab",
@@ -1552,7 +1577,41 @@
     "src": [
      "s15",
      "s16"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s4",
+       "s15",
+       "s19"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s4",
+       "s15",
+       "s19"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s15",
+       "s19"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s15",
+       "s19"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -2082,13 +2141,19 @@
      "min_count": null,
      "min_credits": 110,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s15",
+      "s19"
      ],
      "note": "전선 8은 산술 계산(문서에 전선 최소 문장 없음). 전선 인정 범위(타학과) 공개 문장 못 찾음",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "arch5-internship",
@@ -2177,7 +2242,30 @@
       "s5",
       "s2"
      ],
-     "note": "2021-2 다전공 선발자(2020학번)부터"
+     "note": "2021-2 다전공 선발자(2020학번)부터",
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 110학점 이상",
+     "min_count": null,
+     "min_credits": 110,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s15",
+      "s19"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "arch5-minor",
@@ -2193,7 +2281,30 @@
      "src": [
       "s5",
       "s2"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 66학점 이상",
+     "min_count": null,
+     "min_credits": 66,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s15",
+      "s19"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "arch5-kaab",
@@ -2996,7 +3107,37 @@
     "src": [
      "s24",
      "s19"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s19",
+       "s24"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s19",
+       "s24"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s19",
+       "s24"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s19",
+       "s24"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -3446,13 +3587,19 @@
      "min_count": null,
      "min_credits": 110,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s19",
+      "s24"
      ],
      "note": "전선 8은 산술 계산(문서에 전선 최소 문장 없음). 전선 인정 범위(타학과) 공개 문장 못 찾음",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "arch5-internship",
@@ -3541,7 +3688,29 @@
       "s5",
       "s2"
      ],
-     "note": "2021-2 다전공 선발자(2020학번)부터"
+     "note": "2021-2 다전공 선발자(2020학번)부터",
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 110학점 이상",
+     "min_count": null,
+     "min_credits": 110,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19",
+      "s24"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "arch5-minor",
@@ -3557,7 +3726,29 @@
      "src": [
       "s5",
       "s2"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 66학점 이상",
+     "min_count": null,
+     "min_credits": 66,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19",
+      "s24"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "arch5-kaab",

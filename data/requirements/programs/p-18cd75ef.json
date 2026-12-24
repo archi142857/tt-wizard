@@ -2861,7 +2861,41 @@
      "s16",
      "s26",
      "s28"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s28",
+       "s34"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s28",
+       "s34"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s48",
+       "s49",
+       "s50"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s48",
+       "s49",
+       "s50"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -5733,7 +5767,36 @@
      "s37",
      "s41",
      "s42"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s34",
+       "s41"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s51"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s50",
+       "s52"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s50",
+       "s52"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -6517,12 +6580,18 @@
      "min_count": null,
      "min_credits": 63,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s36"
+      "s36",
+      "s34",
+      "s41"
      ],
      "note": "전선 인정 범위 문장(공대 공통 9학점 한도 등)은 '2020학번 이후 주전공' 기준이라 2019학번은 미확인",
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "auto": "rule_major_sum"
     },
     {
      "id": "cse-parallel",
@@ -7229,6 +7298,36 @@
    "url": "https://cse.snu.ac.kr/ko/community/notice/22544",
    "locator": "둘째 그림(2024-01-05)",
    "accessed": "2026-12-15"
+  },
+  "s48": {
+   "title": "서울대학교 2024 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2025/04/Explanation_kor_2024.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
+  },
+  "s49": {
+   "title": "서울대학교 2022 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2023/02/Explanation_kor_2022.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
+  },
+  "s50": {
+   "title": "서울대학교 2020 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/12/Explanation_kor_2020.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
+  },
+  "s51": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
+   "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s52": {
+   "title": "서울대학교 2018 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

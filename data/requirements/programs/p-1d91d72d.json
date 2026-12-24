@@ -51,6 +51,18 @@
       "src": [
        "s18"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s20"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s20"
+      ]
      }
     }
    },
@@ -59,6 +71,31 @@
     "s12"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "fre-core-2026",
      "type": "major_required",
@@ -673,6 +710,18 @@
       "src": [
        "s18"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s21"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s21"
+      ]
      }
     }
    },
@@ -682,6 +731,31 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s21"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "fre-minor",
      "type": "minor",
@@ -1300,6 +1374,18 @@
       "src": [
        "s18"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s11"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s11"
+      ]
      }
     }
    },
@@ -1309,6 +1395,31 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "fre-minor",
      "type": "minor",
@@ -1667,7 +1778,7 @@
      "src": [
       "s6",
       "s7",
-      "s20"
+      "s22"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2113,6 +2224,22 @@
       "src": [
        "s18"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s11",
+       "s10",
+       "s9"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s11",
+       "s10",
+       "s9"
+      ]
      }
     }
    },
@@ -2122,6 +2249,33 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11",
+      "s10",
+      "s9"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "fre-minor",
      "type": "minor",
@@ -2480,7 +2634,7 @@
      "src": [
       "s6",
       "s7",
-      "s20"
+      "s22"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2926,6 +3080,20 @@
       "src": [
        "s18"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s9",
+       "s8"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s9",
+       "s8"
+      ]
      }
     }
    },
@@ -2935,6 +3103,32 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s8"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 42
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "fre-minor",
      "type": "minor",
@@ -3293,7 +3487,7 @@
      "src": [
       "s6",
       "s7",
-      "s20"
+      "s22"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3719,7 +3913,6 @@
  "ask_department": [
   "2026 전필 개편이 26학번부터인지 개편 학기부터인지",
   "2025학번 이전 학생이 104.228A·104.316A 대신 들을 과목",
-  "병행 42학점",
   "2025학번 전공필수 목록(옛 104.228A·104.316A 와 새 M1239.000900·M1239.001000·M1239.001300 의 관계)",
   "졸업논문 외 어학 요건(시험 등) 유무",
   "외국어진행 3과목에 전공 과목 포함 여부"
@@ -3840,6 +4033,18 @@
    "accessed": "2026-12-23"
   },
   "s20": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2026학년도, 2026-11-17 확인)",
+   "locator": "2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s21": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
+   "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s22": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

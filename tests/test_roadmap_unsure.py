@@ -1,4 +1,4 @@
-"""자료가 '부분'이나 '충돌'인 전공 줄의 과목을 로드맵에 넣는 것과 전공 학점을 채운 전선 바꾸기(web/js/requirements.js planRoadmap, update231) 시험. 손으로 만든 과정은 tests/roadmap_unsure_runner.mjs 에 있다."""
+"""자료가 '부분'이나 '충돌'인 전공 줄의 과목을 로드맵에 넣는 것과 전공 학점을 채운 전선 바꾸기(web/js/requirements.js planRoadmap, update231), 확인되지 않은 전공 학점 채우기(update234) 시험. 손으로 만든 과정은 tests/roadmap_unsure_runner.mjs 에 있다."""
 
 import json
 import shutil
@@ -73,9 +73,35 @@ def test_swapping_one_elective_leaves_the_others(out):
     assert out["fillMoved"]["at"]["X2"] == "2029-1" and moved(out["fillOne"], out["fillMoved"], ["X2"]) == []
 
 
+def test_unsure_major_credits_are_filled_with_a_tag(out):
+    """이 학번의 자료로 확인되지 않은 전공 학점(update234). 전에는 그런 과정의 로드맵에 전공선택이 하나도 없었다"""
+    fill, loose = out["fill"], out["loose"]
+    assert loose["at"] == fill["at"] and loose["kind"] == fill["kind"] and loose["ok"] and loose["notes"] == []  # 확실한 줄일 때와 같은 과목, 같은 자리
+    electives = sorted(c for c, k in loose["kind"].items() if k == "elective")
+    assert loose["check"] == loose["tagged"] == electives and fill["check"] == []  # 전공필수(A, S)와 고르는 과목(D)은 확실한 줄이 부른 것이라 달지 않는다
+    assert loose["alts"] == {c: [row.replace("major-total", "loose"), xs] for c, (row, xs) in fill["alts"].items()}  # 바꾸는 것도 같다
+    swap = out["looseSwap"]
+    assert swap["swapped"] == [{"code": "X2", "from": "X5"}] and "X2" in swap["check"] and moved(loose, swap, ("X2", "X5")) == []
+    # 확실한 학점 줄이 먼저 고른다: 16학점까지 고른 것은 확실하고, 24학점까지 더 넣은 것에만 단다
+    both = out["looseBoth"]
+    sure = {c for c, k in both["kind"].items() if k == "elective"} - set(both["check"])
+    assert both["at"] == fill["at"] and len(sure) >= 2 and both["check"] and set(both["check"]) | sure == set(electives)
+    # 고를 전선이 모자라면 자리로 두고 거기에도 표시가 있다. 확실한 줄의 자리에는 없다
+    many = out["looseMany"]
+    assert many["slots"] and all(row == "loose" and check for row, _, check in many["slots"]) and loose["slots"] == fill["slots"] == []
+    # 들은 만큼 빼고 넣는다. 다 들었어도 기준이 맞는지는 몰라 따로 확인할 요건으로 남긴다
+    credit = lambda got: sum(1 if c in ("X3", "X4") else 3 for c in got["at"])
+    assert 15 <= credit(out["looseSome"]) <= 17 and out["looseSome"]["notes"] == [] and "X5" not in out["looseSome"]["at"]
+    assert out["looseDone"]["at"] == {} and out["looseDone"]["notes"] == [["loose", "자료 부분"]]
+
+
 def test_every_required_major_course_on_repo_data(out):
     r = out["repo"]
     assert r["missing"] == [] and r["untagged"] == [] and len(r["closed"]) <= 3
     assert r["programs"] >= 30 and r["rows"] >= 40
+    # 2026학번의 전공 학점이 확인되지 않은 과정: 전선이나 자리로 채우고 모두 표시가 있다. 다른 줄이 이미 다 채우면(동물생명공학전공) 넣을 것이 없다
+    totals = r["totals"]
+    assert len(totals) >= 15 and all(untagged == 0 and not note for _, _, untagged, note in totals.values()), totals
+    assert sum(1 for _, n, _, _ in totals.values() if n >= 3) >= 12 and totals["사회복지학과"][:2] == [60, 19] and totals["동물생명공학전공"][:2] == [48, 0]
     # 경제학부: 전공필수 다섯과, 모두 바꿀 수 있는 전선
     assert r["core"] == 5 and r["electives"] >= 10 and r["fixed"] == 0 and r["swaps"] >= 5 and r["bad"] == []

@@ -38,7 +38,21 @@
      "s8",
      "s9",
      "s10"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s41"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s41"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1147,7 +1161,33 @@
     "src": [
      "s14",
      "s15"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s5"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s5"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s6"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s6"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -2353,7 +2393,41 @@
      "s24",
      "s25",
      "s26"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s26",
+       "s30"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s26",
+       "s30"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s6",
+       "s26",
+       "s42"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s6",
+       "s26",
+       "s42"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -6289,6 +6363,18 @@
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
    "locator": "<표 1> 전기·정보공학부 44/63/42(2018학번 판)",
    "accessed": "2026-11-12"
+  },
+  "s41": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s42": {
+   "title": "서울대학교 2020 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/12/Explanation_kor_2020.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

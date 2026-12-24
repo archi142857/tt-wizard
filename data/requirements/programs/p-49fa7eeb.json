@@ -5823,7 +5823,30 @@
      "s8",
      "s26",
      "s27"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s27",
+       "s24"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s30",
+       "s31"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s30",
+       "s31"
+      ]
+     }
+    }
    },
    "status": "확인",
    "src": [
@@ -6615,7 +6638,13 @@
       "s8",
       "s24"
      ],
-     "name": "전공 학점"
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "not": [
+       "400.015"
+      ]
+     }
     },
     {
      "id": "ie-grad-seminar",
@@ -7124,6 +7153,18 @@
    "title": "산업공학과, 산업공학과 학부생을 위한 교과목 이수 및 졸업에 관한 학과 내규(2008∼2021 이후 학번 통합본, 최종 개정 2026-04-09)",
    "url": "https://ie.snu.ac.kr/wp-content/uploads/sites/307/2026/04/산업공학과-학부생을-위한-교과목-이수-및-졸업에-관한-학과-내규2026.04.pdf",
    "locator": "가.(1)㈐ 학과 전선 학점, ㈒ 산업공학개론",
+   "accessed": "2026-12-24"
+  },
+  "s30": {
+   "title": "서울대학교 2020 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/12/Explanation_kor_2020.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
+  },
+  "s31": {
+   "title": "서울대학교 2018 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
    "accessed": "2026-12-24"
   }
  },

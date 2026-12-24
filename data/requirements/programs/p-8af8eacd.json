@@ -67,6 +67,34 @@
    ],
    "requirements": [
     {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s13",
+      "s14",
+      "s15",
+      "s16",
+      "s17"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 39
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "asia-core",
      "type": "major_required",
      "applies_to": [
@@ -827,6 +855,34 @@
     "s19"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s13",
+      "s14",
+      "s15",
+      "s16",
+      "s17"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 39
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "asia-core",
      "type": "major_required",
@@ -1770,6 +1826,29 @@
    ],
    "requirements": [
     {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 39
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "asia-core",
      "type": "major_required",
      "applies_to": [
@@ -2695,6 +2774,29 @@
     "s22"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 39
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "asia-core",
      "type": "major_required",

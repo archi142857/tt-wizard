@@ -77,6 +77,17 @@ def test_labs_of_a_needed_course_stay(out):
     assert out["tied"] == [{"고급수학연습 1": True}, {"고급수학 1": False, "고급수학연습 1": False, "고급수학 2": True}]
 
 
+def test_swapping_a_course_taught_in_a_foreign_language(out):
+    """외국어 진행 강좌의 전공 조건을 채우던 과목(update234): 바꾸면 그 조건은 다른 전공 과목이 채우고 옛 과목은 돌아오지 않는다. 채울 전공 과목이 하나뿐이면 바꿔도 도로 들어와서 바꿀 수 없다"""
+    two, swap, only = (out["foreign"][k] for k in ("two", "swap", "only"))
+    assert two["foreign"] == ["J"] and "Q2" not in two["at"] and "P2" in two["alts"]["J"][3]
+    assert swap["swapped"] == [{"code": "P2", "from": "J"}] and "J" not in swap["at"] and swap["foreign"] == ["Q2"] and swap["kinds"]["Q2"] == "foreign"
+    assert only["foreign"] == ["J"] and only["at"] == two["at"] and "J" not in only["alts"] and only["alts"]["F"] == two["alts"]["F"]
+    assert two["lack"] == swap["lack"] == only["lack"] == 0
+    repo = out["foreign"]["repo"]
+    assert repo["산업교육교재론"] == [True, False] and sum(swappable for foreign, swappable in repo.values() if not foreign) >= 8
+
+
 def test_swaps_that_chain_fail_or_are_done(out):
     base = out["base"]
     # F 를 G 대신, J 를 F 대신 = J 를 G 대신

@@ -39,15 +39,15 @@
  "versions": [
   {
    "entry_years": [
-    2025,
+    2026,
     2026
    ],
    "basis": "입학 연도",
    "credits": {
     "grad": 72,
     "ge": 42,
-    "single": 23,
-    "parallel": 23,
+    "single": 26,
+    "parallel": 26,
     "double": null,
     "minor": null,
     "status": "충돌",
@@ -58,7 +58,21 @@
      "s13",
      "s14",
      "s15"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "부분",
+      "src": [
+       "s45"
+      ]
+     },
+     "parallel": {
+      "status": "부분",
+      "src": [
+       "s45"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -67,6 +81,31 @@
     "s16"
    ],
    "requirements": [
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 26학점 이상(다른 전공과 함께 이수해도 26학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s45"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 26,
+       "parallel": 26
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "vetpre-major-required",
      "type": "major_required",
@@ -228,8 +267,8 @@
      "status": "확인",
      "src": [
       "s7",
-      "s46",
-      "s47"
+      "s49",
+      "s50"
      ],
      "note": "입학 때 TEPS 801(New TEPS 453) 이상이면 '고급영어: 발표'를 반드시 들어야 한다(조건부 과목). 영어 과목 판정은 편람 영역으로.",
      "extra_research": {
@@ -593,7 +632,582 @@
      "auto": "rule_total"
     }
    ],
-   "note": "2026학번 교양은 2026 길잡이 p.155·2026 이수규정 p.88 모두 '2025학년도 입학생부터 적용'이라 2025학번과 같다. 전공 과목표는 학과 그림(2025-05)이 지금도 게시돼 있다. 다만 수의대가 2026-08-18 '수의예과 공통교육과정 이수기준 정정 안내(2025, 2026학번)'를 올렸는데 글이 스크립트로만 열려 내용을 보지 못했다(교양 세부가 정정됐을 수 있음)."
+   "note": "2026학번 교양은 2026 길잡이 p.155·2026 이수규정 p.88 모두 '2025학년도 입학생부터 적용'이라 2025학번과 같다. 전공 과목표는 학과 그림(2025-05)이 지금도 게시돼 있다. 다만 수의대가 2026-08-18 '수의예과 공통교육과정 이수기준 정정 안내(2025, 2026학번)'를 올렸는데 글이 스크립트로만 열려 내용을 보지 못했다(교양 세부가 정정됐을 수 있음).",
+   "split": "학과 요건이 학번마다 달라 나눔(update230)"
+  },
+  {
+   "entry_years": [
+    2025,
+    2025
+   ],
+   "basis": "입학 연도",
+   "credits": {
+    "grad": 72,
+    "ge": 42,
+    "single": 26,
+    "parallel": 26,
+    "double": null,
+    "minor": null,
+    "status": "충돌",
+    "src": [
+     "s10",
+     "s11",
+     "s12",
+     "s13",
+     "s14",
+     "s15"
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s45"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s45"
+      ]
+     }
+    }
+   },
+   "status": "부분",
+   "src": [
+    "s14",
+    "s15",
+    "s16"
+   ],
+   "requirements": [
+    {
+     "id": "vetpre-major-required",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "예과 전공필수 11과목 26학점(2025년 5월에 게시된 교과과정 기준: 예과 1학년 12학점, 2학년 14학점)",
+     "min_count": 11,
+     "min_credits": 26,
+     "courses": [
+      {
+       "code": "M2180.002300",
+       "name": "수의생명의학 1 (생물학개론)",
+       "credits": 3
+      },
+      {
+       "code": "M2180.002800",
+       "name": "수의전문직업성 1 (수의역사와 직업정체성)",
+       "credits": 2
+      },
+      {
+       "code": "M2180.002400",
+       "name": "수의생명의학 2 (생명현상의 이해)",
+       "credits": 3
+      },
+      {
+       "code": "M2180.002900",
+       "name": "수의전문직업성 2 (동물 돌봄과 동물복지)",
+       "credits": 1
+      },
+      {
+       "code": "886.031",
+       "name": "기초유기화학",
+       "credits": 3
+      },
+      {
+       "code": "M2180.002500",
+       "name": "수의생명의학 3 (수의분자세포생물학)",
+       "credits": 3
+      },
+      {
+       "code": "M2180.003000",
+       "name": "수의전문직업성 3 (인간동물관계와 원헬스)",
+       "credits": 1
+      },
+      {
+       "code": "M2606.000300",
+       "name": "수의통계학",
+       "credits": 3
+      },
+      {
+       "code": "M2180.002600",
+       "name": "수의생명의학 4 (수의유전(체)학)",
+       "credits": 3
+      },
+      {
+       "code": "M2180.002700",
+       "name": "수의생명의학실습",
+       "credits": 2
+      },
+      {
+       "code": "M2180.003100",
+       "name": "수의전문직업성 4 (진로탐구와 동물병원 실습)",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s45"
+     ],
+     "note": "학과 글의 전공필수 26학점과 11과목의 합이 같다. 수의통계학은 편람에 전공선택으로 적혀 있다(update234)."
+    },
+    {
+     "id": "vetpre-other-elective",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "기타 선택(전공선택 또는 교양) 4학점. 전공선택은 수의예과 개설 과목 중 학과장이나 수의예과장이 인정하는 과목",
+     "min_count": null,
+     "min_credits": 4,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s6",
+      "s45"
+     ]
+    },
+    {
+     "id": "vetpre-ge-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "글쓰기와 말하기 4학점: 대학 글쓰기 1(1학년) + 대학 글쓰기 2: 과학기술글쓰기",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "extra_research": {
+      "ge_area": "글쓰기와 말하기"
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "F11.101",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "L0440.000600"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "F11.203",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "L0440.000900"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "name": "글쓰기와 말하기",
+     "auto": "rule_writing"
+    },
+    {
+     "id": "vetpre-ge-foreign",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 6학점: 영어 1개 교과목 및 외국어 1개 교과목",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s49",
+      "s50"
+     ],
+     "note": "입학 때 TEPS 801(New TEPS 453) 이상이면 '고급영어: 발표'를 반드시 들어야 한다(조건부 과목). 영어 과목 판정은 편람 영역으로.",
+     "extra_research": {
+      "ge_area": "외국어"
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "F21.",
+         "F22.",
+         "F23.",
+         "F24.",
+         "F25.",
+         "F26.",
+         "F27.",
+         "F28.",
+         "F29."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "prefixes": [
+         "F21."
+        ],
+        "area": true,
+        "min_count": 1,
+        "also": true,
+        "english": true
+       },
+       {
+        "name": "고급영어: 발표",
+        "courses": [
+         {
+          "code": "F21.303",
+          "name": "고급영어: 발표",
+          "credits": 3,
+          "alt_codes": [
+           "L0441.001400"
+          ]
+         }
+        ],
+        "min_count": 1,
+        "cond": "입학 때 TEPS 801점(New TEPS 453점) 이상이었다면 '고급영어: 발표'를 수강해야 해요.",
+        "teps_min": 453,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "F21.100",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "L0441.000400"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "vetpre-ge-math",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "수학 3학점: 생명과학을 위한 수학 1 또는 2 중 1과목",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "F31.111",
+       "name": "생명과학을 위한 수학 1",
+       "credits": 3
+      },
+      {
+       "code": "F31.112",
+       "name": "생명과학을 위한 수학 2",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "extra_research": {
+      "ge_area": "수학·과학·컴퓨팅"
+     },
+     "auto": "rule_one_of"
+    },
+    {
+     "id": "vetpre-ge-science",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "과학 4학점: 물리학, 화학(또는 고급화학) 중 1개 이상 + 해당 실험(같은 학기)",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "extra_research": {
+      "ge_area": "수학·과학·컴퓨팅",
+      "rule": "이론 1과목 + 그 실험을 같은 학기에"
+     },
+     "extra": {
+      "paths": [
+       {
+        "name": "물리학 + 물리학실험",
+        "codes": [
+         "F33.105",
+         "F33.105L"
+        ],
+        "courses": [
+         {
+          "code": "F33.105",
+          "name": "물리학",
+          "credits": 3
+         },
+         {
+          "code": "F33.105L",
+          "name": "물리학실험",
+          "credits": 1
+         }
+        ]
+       },
+       {
+        "name": "화학 + 화학실험",
+        "codes": [
+         "F34.103",
+         "F34.103L"
+        ],
+        "courses": [
+         {
+          "code": "F34.103",
+          "name": "화학",
+          "credits": 3
+         },
+         {
+          "code": "F34.103L",
+          "name": "화학실험",
+          "credits": 1
+         }
+        ]
+       },
+       {
+        "name": "고급화학 + 화학실험",
+        "codes": [
+         "F34.106",
+         "F34.103L"
+        ],
+        "courses": [
+         {
+          "code": "F34.106",
+          "name": "고급화학",
+          "credits": 3
+         },
+         {
+          "code": "F34.103L",
+          "name": "화학실험",
+          "credits": 1
+         }
+        ]
+       }
+      ]
+     },
+     "auto": "shape"
+    },
+    {
+     "id": "vetpre-ge-keys",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "지성의 열쇠: 4개 영역 중 3개 영역에서 9학점 이상",
+     "min_count": null,
+     "min_credits": 9,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "extra_research": {
+      "ge_area": "지성의 열쇠",
+      "areas": [
+       "문화 해석과 상상",
+       "역사적 탐구와 철학적 사유",
+       "인간의 이해와 사회 분석",
+       "과학적 사고와 응용"
+      ],
+      "min_areas": 3
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "문화 해석과 상상",
+        "prefixes": [
+         "C10."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사적 탐구와 철학적 사유",
+        "prefixes": [
+         "C20."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간의 이해와 사회 분석",
+        "prefixes": [
+         "C30."
+        ],
+        "area": true
+       },
+       {
+        "name": "과학적 사고와 응용",
+        "prefixes": [
+         "C40."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 3
+     },
+     "name": "지성의 열쇠",
+     "auto": "rule_keys"
+    },
+    {
+     "id": "vetpre-ge-veritas",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "베리타스 3학점: 베리타스 강좌 1(V10으로 시작하는 과목) 또는 베리타스 실천(V30으로 시작하는 과목). 강좌 2는 3~4학년 대상이라 이수 대상에서 제외",
+     "min_count": null,
+     "min_credits": 3,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "extra_research": {
+      "ge_area": "베리타스"
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "베리타스",
+        "prefixes": [
+         "V10.",
+         "V30."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "name": "베리타스",
+     "auto": "rule_veritas"
+    },
+    {
+     "id": "vetpre-ge-expansion",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "지성의 확장 7학점(공감과 공존, 자율과 창의, 예술과 체육, 학부생 세미나). 체육 1·2, 사회봉사 1 권장",
+     "min_count": null,
+     "min_credits": 7,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "extra_research": {
+      "ge_area": "지성의 확장"
+     },
+     "extra": {
+      "groups": [
+       {
+        "name": "지성의 확장",
+        "prefixes": [
+         "E11.",
+         "E12.",
+         "E20.",
+         "E31.",
+         "E32.",
+         "E41.",
+         "E42.",
+         "E43.",
+         "E51.",
+         "E52."
+        ],
+        "area": true
+       }
+      ]
+     },
+     "name": "지성의 확장",
+     "auto": "shape"
+    },
+    {
+     "id": "vetpre-ge-free",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 6학점(자유 선택)",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "extra_research": {
+      "ge_area": "전체 교양"
+     },
+     "sum": {
+      "of": "ge",
+      "after": 36
+     },
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
+    },
+    {
+     "id": "vetpre-ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 합계 42학점 이상",
+     "min_count": null,
+     "min_credits": 42,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s8",
+      "s9"
+     ],
+     "note": "학과 그림의 교양: 예과1 26 + 예과2 16(그림 '교양 20' 칸에 '기타 선택(전공선택/교양) 4'가 같이 들어 있음) = 42.",
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "rule_total"
+    }
+   ],
+   "note": "2026학번 교양은 2026 길잡이 p.155·2026 이수규정 p.88 모두 '2025학년도 입학생부터 적용'이라 2025학번과 같다. 전공 과목표는 학과 그림(2025-05)이 지금도 게시돼 있다. 다만 수의대가 2026-08-18 '수의예과 공통교육과정 이수기준 정정 안내(2025, 2026학번)'를 올렸는데 글이 스크립트로만 열려 내용을 보지 못했다(교양 세부가 정정됐을 수 있음).",
+   "split": "학과 요건이 학번마다 달라 나눔(update230)"
   },
   {
    "entry_years": [
@@ -604,8 +1218,8 @@
    "credits": {
     "grad": 72,
     "ge": 42,
-    "single": 23,
-    "parallel": 23,
+    "single": 26,
+    "parallel": 26,
     "double": null,
     "minor": null,
     "status": "충돌",
@@ -614,7 +1228,21 @@
      "s18",
      "s21",
      "s22"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s46"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s46"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -692,14 +1320,15 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
       "s2",
       "s3",
-      "s4"
+      "s4",
+      "s46"
      ],
-     "note": "M2180 9과목(편람 교과구분 전필) + 기초유기화학(화학부 개설, 편람은 화학부 기준 전선) = 23학점은 학과 그림과 2024 이수표준형태가 같다. 수의통계학만 분류가 엇갈린다. 2024 목록의 * 표(552P.*, M1744.000500 등)는 옛 과목(편람상 주로 2022~2023 개설)이라 2025학번에는 쓰지 않는다."
+     "note": "학과 글의 전공필수 26학점과 11과목의 합이 같다. 수의통계학은 편람에 전공선택으로 적혀 있다(update234)."
     },
     {
      "id": "vetpre-other-elective",
@@ -712,12 +1341,12 @@
      "min_count": null,
      "min_credits": 4,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s5",
-      "s6"
-     ],
-     "note": "앱에서는 72 에서 전공·교양을 뺀 나머지로 계산하고, 인정 여부는 '확인 필요'."
+      "s6",
+      "s46"
+     ]
     },
     {
      "id": "vetpre-ge-writing",
@@ -789,7 +1418,7 @@
      "src": [
       "s17",
       "s18",
-      "s46"
+      "s49"
      ],
      "extra_research": {
       "ge_area": "외국어"
@@ -1255,7 +1884,23 @@
      "s27",
      "s30",
      "s31"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s31",
+       "s35"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s31",
+       "s35"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1266,6 +1911,32 @@
     "s32"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 23학점 이상(다른 전공과 함께 이수해도 23학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31",
+      "s35"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 23,
+       "parallel": 23
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "vetpre-major-required",
      "type": "major_required",
@@ -1412,7 +2083,7 @@
      "src": [
       "s17",
       "s18",
-      "s46"
+      "s49"
      ],
      "extra_research": {
       "ge_area": "외국어"
@@ -1965,7 +2636,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 8과목 18학점으로 보임(2021~2022학번과 같은 과목)",
+     "text": "전공필수 8과목 18학점(옛 552P 교육과정)",
      "min_count": 8,
      "min_credits": 18,
      "courses": [
@@ -2013,9 +2684,8 @@
      "status": "확인",
      "src": [
       "s36",
-      "s45"
-     ],
-     "note": "2020 판 학과 규정 원문을 못 봐서 2022 판 과목표로 대신함."
+      "s47"
+     ]
     },
     {
      "id": "vetpre-other-elective",
@@ -2028,11 +2698,11 @@
      "min_count": null,
      "min_credits": 7,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s35"
-     ],
-     "note": "표 1 숫자에서 뺀 값. 학과 규정 원문(2020 판)은 못 봄."
+      "s35",
+      "s47"
+     ]
     },
     {
      "id": "vetpre-ge-writing",
@@ -2104,7 +2774,7 @@
      "src": [
       "s33",
       "s34",
-      "s46"
+      "s49"
      ],
      "extra_research": {
       "ge_area": "외국어"
@@ -2575,15 +3245,29 @@
    "credits": {
     "grad": 72,
     "ge": 45,
-    "single": null,
-    "parallel": null,
+    "single": 20,
+    "parallel": 20,
     "double": null,
     "minor": null,
     "status": "부분",
     "src": [
      "s41",
      "s43"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s48"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s48"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -2592,6 +3276,31 @@
     "s42"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 20학점 이상(다른 전공과 함께 이수해도 20학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s48"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 20,
+       "parallel": 20
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "vetpre-major-required",
      "type": "major_required",
@@ -2616,13 +3325,14 @@
       "single",
       "parallel"
      ],
-     "text": "기타 선택: 공개된 자료에서 확인되지 않음(전공이 20학점이면 7학점)",
+     "text": "기타 선택 7학점(예과 72학점에서 교양 45학점과 전공 20학점을 뺀 학점)",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 7,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s42"
+      "s42",
+      "s48"
      ]
     },
     {
@@ -2695,7 +3405,7 @@
      "src": [
       "s33",
       "s34",
-      "s46"
+      "s49"
      ],
      "extra_research": {
       "ge_area": "외국어"
@@ -3176,8 +3886,8 @@
   {
    "entry_year": 2020,
    "basis": "입학 연도",
-   "what": "교양 45→42(과학 8→4: 생물학 빠짐, 선택교양 7→6~8, 전체 6→6~8), 전공 20→23(2018 판 표 1 → 2020 판 표 1; 2019학번 전공은 미확인)",
-   "status": "부분"
+   "what": "교양 45→42(과학 8→4: 생물학 빠짐, 선택교양 7→6~8, 전체 6→6~8), 전공 20→23",
+   "status": "확인"
   },
   {
    "entry_year": 2021,
@@ -3200,8 +3910,8 @@
   {
    "entry_year": 2023,
    "basis": "교과 개편 학기(2023-1, 학번과 맞물림)",
-   "what": "예과 전공 과목 개편: 552P·수의생물학 → M2180 수의생명의학 1~4·수의생명의학실습·수의전문직업성 1~4. 이수표준형태 '전공필수' 칸에 기초유기화학·수의통계학이 들어가 필수 26학점(규정 문장은 전공 23 그대로)",
-   "status": "부분"
+   "what": "예과 전공 과목 개편: 552P·수의생물학 → M2180 수의생명의학 1~4·수의생명의학실습·수의전문직업성 1~4. 기초유기화학과 수의통계학도 전공필수가 되어 전공 23→26(모두 필수), 기타 선택 4",
+   "status": "확인"
   },
   {
    "entry_year": 2025,
@@ -3217,15 +3927,13 @@
   }
  ],
  "ask_department": [
-  "2019학번 수의예과 전공·기타 학점(교양 45 는 확인; 2018 판처럼 전공 20·기타 7 인지)",
   "2020학번 전공선택 인정 과목(2022 판의 M2606.* 과목은 2022-2 부터 개설)",
   "2023학번에 적용된 학과 이수표준형태(2023 판 공개 자료 없음)",
-  "수의통계학(M2606.000300)이 2023~2026학번 전공필수인지(규정 전공 23 vs 이수표준형태·학과 그림 필수 26), 학과 규정 ①의 '교양 43·기타 6'을 교양 42 에 맞춰 고쳤는지",
   "'수의예과 공통교육과정 이수기준 정정 안내(2025, 2026학번)'(2026-08-18) 내용",
-  "수의통계학(M2606.000300)이 2025학번 전공필수인지(학과 그림은 필수, 편람 교과구분은 전선), 예과 전공 이수 학점이 23인지 26인지",
   "'기타 선택(전공선택/교양) 4학점'에 인정되는 전공선택 과목 범위",
   "예과 수료 72학점 외에 본과(수의학과) 진입 조건(평점, 서울대학교 유급규정 적용 방식)이 있는지",
-  "수의예과 학생이 다른 전공을 복수·부전공으로 신청할 수 있는지(표 1 '다른 전공 병행 이수' 칸은 23 으로 있음), 본과 진입 뒤 어떻게 되는지"
+  "수의예과 학생이 다른 전공을 복수·부전공으로 신청할 수 있는지(표 1 '다른 전공 병행 이수' 칸은 23 으로 있음), 본과 진입 뒤 어떻게 되는지",
+  "2026학번의 예과 전공 학점(2023~2025학번은 26)"
  ],
  "sources": {
   "s1": {
@@ -3493,18 +4201,36 @@
    "accessed": "2026-11-12"
   },
   "s45": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
-   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
+   "url": "https://snugenie.snu.ac.kr",
+   "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17"
   },
   "s46": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023~2024학년도, 2026-11-17 확인)",
+   "url": "https://snugenie.snu.ac.kr",
+   "locator": "2023~2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17"
+  },
+  "s47": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
+   "url": "https://snugenie.snu.ac.kr",
+   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17"
+  },
+  "s48": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
+   "url": "https://snugenie.snu.ac.kr",
+   "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17"
+  },
+  "s49": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s47": {
+  "s50": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

@@ -1,4 +1,4 @@
-// tests/test_roadmap_unsure.py 가 부른다: 자료가 '부분'이나 '충돌'인 전공 줄의 과목을 로드맵에 넣는 것과 전공 학점을 채운 전선을 바꾸는 것(web/js/requirements.js planRoadmap, update231)을
+// tests/test_roadmap_unsure.py 가 부른다: 자료가 '부분'이나 '충돌'인 전공 줄의 과목을 로드맵에 넣는 것과 전공 학점을 채운 전선을 바꾸는 것(web/js/requirements.js planRoadmap, update231), 확인되지 않은 전공 학점(update234)을
 // 손으로 만든 과정과 레포 자료로 돌려 JSON 으로 낸다. QA 12/24: 경제학부 로드맵에 미시경제이론 같은 전공필수 다섯이 하나도 없고, 전공 21과목을 하나도 못 바꿨다.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -27,10 +27,11 @@ const major = { id: "major-total", type: "other", text: "전공 학점", name: "
 const version = (...rows) => ({ entry_years: [2021, 2026], credits: { grad: 130 }, requirements: rows });
 const prereqs = new Map([["B", [{ code: "K", kind: "required" }]], ["X7", [{ code: "X1", kind: "required" }]]]);
 const plan = (v, o = {}, had = []) => {
-  const rows = R.evaluateProgram(program, v, had.map((code) => ({ code, key: code, name: name(code), credits: credit(code), earned: credit(code), term: "2026-2", cls: COURSES[code][0], grade: "A0" })), { role: "single", entryYear: 2025 });
+  const rows = R.evaluateProgram(program, v, had.map((code) => ({ code, key: code, name: name(code), credits: credit(code), earned: credit(code), term: "2026-2", cls: COURSES[code][0], dept: "가학과", grade: "A0" })), { role: "single", entryYear: 2025 });
   return R.planRoadmap([{ program, version: v, role: "single", rows }], { from: "2027-1", to: "2029-2", entryYear: 2025, offers, basis, fits, cap: 18, earned: 70 + 3 * had.length, taken: had, prereqs, ...o });
 };
 const got = (p) => ({ at: Object.fromEntries(flat(p).map((c) => [c.code, c.term])), kind: Object.fromEntries(flat(p).map((c) => [c.code, c.kind])), check: flat(p).filter((c) => c.check).map((c) => c.code).sort(), tagged: flat(p).filter((c) => c.tags.at(-1) === "확인 필요").map((c) => c.code).sort(),
+  slots: flat({ terms: p.terms.map((t) => ({ courses: t.slots })) }).filter((s) => s.kind === "major").map((s) => [s.row, s.credits, Boolean(s.check)]),
   notes: p.notes.map((n) => [n.row, n.reason]), left: p.left.map((x) => [x.code, x.reason, Boolean(x.check)]), ok: p.ok, swapped: p.swapped, not: p.notSwapped.map((x) => [x.code, x.from, x.reason]),
   alts: Object.fromEntries(flat(p).filter((c) => c.alts).map((c) => [c.code, [c.alts.row, c.alts.list.map((x) => x.code)]])) });
 
@@ -47,12 +48,17 @@ const one = row("pick", "major_choose", "확인", 1, ["D", "E", "F"]), must = ro
 Object.assign(out, { fill: got(plan(fillV)), fillOne: run({ X2: "X5" }), fillMore: run({ X2: "X4" }), fillLess: run({ X3: "X5" }), fillListed: run({ E: "X5" }), fillBoth: run({ X2: "X5", F: "D" }), fillChain: run({ X2: "X5", E: "X2" }),
   fillMoved: run({ X2: "X5" }, { moves: { X2: "2029-1" } }), fillFew: got(plan(version(must, one, { ...major, min_credits: 20 }))) });
 
+// 이 학번의 자료로 확인되지 않은 전공 학점(update234): 확실한 줄일 때와 같은 전선을 넣되 표시를 단다. 확실한 학점 줄이 함께 있으면 그 줄이 고른 것에는 달지 않는다
+const loose = { ...major, id: "loose", status: "부분" }, looseV = version(must, one, loose);
+Object.assign(out, { loose: got(plan(looseV)), looseSwap: got(plan(looseV, { swaps: { X2: "X5" } })), looseMany: got(plan(version(must, one, { ...loose, min_credits: 40 }))),
+  looseBoth: got(plan(version(must, one, loose, { ...major, min_credits: 16 }))), looseSome: got(plan(looseV, {}, ["A", "S", "X5"])), looseDone: got(plan(looseV, {}, ["A", "S", "D", "X1", "X2", "X5", "X6", "X8"])) });
+
 // 2. 레포 자료: 전공마다 1학년이 아무것도 듣지 않았을 때, 다 들어야 하는 전공 줄은 자료가 부분이나 충돌이어도 남은 학기에 열리는 과목이 모두 로드맵에 있다(못 넣은 과목이면 그 까닭과 함께)
 {
   const W = (p) => read(join("web", "data", p)), D = (p) => read(join("data", "requirements", p)), b = (x) => parseCourses(W(`semesters/${x}.json`));
   const courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), common = D("common.json"), lectureLang = D("lecture_lang.json");
   const real = { offers: R.offerTable(D("offers.json")), basis: { 1: b("2026-1"), 2: b("2026-2"), S: b("2026-S"), W: b("2025-W") }, tracks: D("tracks.json"), fits, lectureLang, seasonal: true };
-  const r = out.repo = { programs: 0, rows: 0, missing: [], closed: [], untagged: [], electives: 0, fixed: 0, swaps: 0, bad: [] };
+  const r = out.repo = { programs: 0, rows: 0, missing: [], closed: [], untagged: [], electives: 0, fixed: 0, swaps: 0, bad: [], totals: {} };
   for (const f of readdirSync(join(root, "web", "data", "requirements", "programs"))) for (const year of [2024, 2026]) {
     const p = W(`requirements/programs/${f}`);
     if (p.kind !== "major" || (p.exists_for && (year < p.exists_for[0] || year > p.exists_for[1]))) continue;
@@ -62,7 +68,8 @@ Object.assign(out, { fill: got(plan(fillV)), fillOne: run({ X2: "X5" }), fillMor
     const defs = new Map(ver.requirements.map((x) => [x.id, x])), mine = view.plan[0].rows.filter((x) => x.state === "check" && ["major_required", "major_choose", "major_elective", "thesis"].includes(x.type) && ["부분", "충돌"].includes(x.status)
       && (x.left || []).length && x.need.count === x.left.length && Object.keys((defs.get(x.id) || {}).extra || {}).every((k) => k === "group"));
     const econ = p.id === "p-26c40934" && year === 2024; // 경제학부: 전선 바꾸기도 여기서
-    if (!mine.length && !econ) continue;
+    const total = year === 2026 && view.plan[0].rows.find((x) => x.id === "major-total-unsure"); // 2026학번의 전공 학점이 확인되지 않은 과정
+    if (!mine.length && !econ && !total) continue;
     const from = "2027-1", to = R.defaultRoadmapTarget(year, from, { grade: 1, gradeYear: 2027, years: R.roadmapYears(p, common).years });
     const go = (o = {}) => R.planRoadmap(view.plan, { ...real, cap: 21, from, to, entryYear: year, gradeAt: { year: 2027, grade: 1 }, earned: view.total, total: (ver.credits && ver.credits.grad) || 130, taken: view.taken, sameCourse: as, ...o });
     const first = go(), all = flat(first), has = new Map([...all, ...first.left].map((c) => [as(c.code), c])), group = as.group || (() => []);
@@ -74,6 +81,10 @@ Object.assign(out, { fill: got(plan(fillV)), fillOne: run({ X2: "X5" }), fillMor
         if (!hit) r[first.notes.some((n) => n.row === x.id) ? "closed" : "missing"].push([p.program, year, x.id, c.name]); // closed: 이제 안 열리는 과목이라 알림으로 남긴 줄
         else if (hit.why.every((w) => mine.some((y) => y.id === w.row)) && !(hit.check && (!hit.tags || hit.tags.includes("확인 필요")))) r.untagged.push([p.program, c.name]);
       }
+    }
+    if (total) { // 전공 학점까지 채웠나: 넣은 전공 과목과 자리의 학점, 그 줄이 넣은 과목 가운데 표시가 없는 것
+      const own = [...all.filter((c) => c.why.some((w) => w.row === total.id)), ...first.terms.flatMap((t) => t.slots).filter((s) => s.row === total.id)];
+      r.totals[p.program] = [total.need.credits, own.length, own.filter((x) => !x.check).length, first.notes.some((n) => n.row === total.id)];
     }
     if (!econ) continue;
     const was = new Map(all.map((c) => [c.code, c.term])), picks = all.filter((c) => c.kind === "elective");

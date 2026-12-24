@@ -1661,7 +1661,28 @@
     "src": [
      "s24",
      "s25"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s23"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s23"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s19",
+       "s23"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1669,6 +1690,31 @@
     "s23"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 48학점 이상(다른 전공과 함께 이수해도 48학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "ab-core",
      "type": "major_required",
@@ -1812,15 +1858,21 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 48학점",
+     "text": "복수전공 48학점 이상",
      "min_count": null,
      "min_credits": 48,
      "courses": [],
      "status": "부분",
      "src": [
-      "s23"
+      "s23",
+      "s24",
+      "s25"
      ],
-     "note": "표 2 는 52."
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ab-minor",

@@ -64,6 +64,34 @@
    ],
    "requirements": [
     {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s1",
+      "s13",
+      "s12",
+      "s14"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "edu-geo-core",
      "type": "major_required",
      "applies_to": [
@@ -2155,6 +2183,20 @@
        "s26",
        "s27"
       ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s13",
+       "s23"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s13",
+       "s23"
+      ]
      }
     }
    },
@@ -2165,6 +2207,32 @@
     "s15"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 52학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s13",
+      "s23"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 52
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "edu-geo-core",
      "type": "major_required",

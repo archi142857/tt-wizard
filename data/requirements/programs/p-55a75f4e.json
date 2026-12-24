@@ -49,7 +49,21 @@
      "s11",
      "s12",
      "s13"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s19"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s19"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -59,6 +73,31 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 48학점 이상(다른 전공과 함께 이수해도 48학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "forestenv-core",
      "type": "major_required",
@@ -176,6 +215,30 @@
      "src": [
       "s3"
      ]
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-cals-natural",
@@ -747,6 +810,30 @@
       "min_count": 3,
       "major_count": 1
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s12",
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "공개 규정의 학번 경계는 '2016학년도 입학자까지 종전'뿐이라 2019~2026학번은 같다. 전필 3과목은 2022·2024 목록에서 같고, 산림자원경영학 및 실습이 산림경영학 및 실습으로 번호·이름만 바뀌었다(교과 개편). 2026학번: 같게 둔다.",
@@ -772,7 +859,45 @@
      "s11",
      "s12",
      "s13"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11",
+       "s10",
+       "s9"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11",
+       "s10",
+       "s9"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11",
+       "s10",
+       "s9"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s11",
+       "s10",
+       "s9"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -782,6 +907,34 @@
     "s17"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 48학점 이상(다른 전공과 함께 이수해도 48학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s11",
+      "s10",
+      "s9"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "forestenv-core",
      "type": "major_required",
@@ -901,6 +1054,29 @@
      ]
     },
     {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s11",
+      "s10",
+      "s9"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
      "id": "ge-cals-natural-old-total",
      "type": "ge",
      "applies_to": [
@@ -945,6 +1121,29 @@
       "min_count": 3,
       "major_count": 1
      }
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s11",
+      "s10",
+      "s9"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "공개 규정의 학번 경계는 '2016학년도 입학자까지 종전'뿐이라 2019~2026학번은 같다. 전필 3과목은 2022·2024 목록에서 같고, 산림자원경영학 및 실습이 산림경영학 및 실습으로 번호·이름만 바뀌었다(교과 개편). 2026학번: 같게 둔다.",

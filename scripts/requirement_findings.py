@@ -4,7 +4,7 @@
 찾은 값, 주소, 자리는 공유 폴더 졸업_요건/조사_부전공_복수전공_20261216 과 조사_충돌_미확인_20261224 의 결과.csv 에 있다.
 FINDINGS: 과정 id → {
   split:   이 학번부터 요건이 달라지는 해. 그 해를 걸친 판을 둘로 나눈다(두 판의 내용은 같고, 아래에서 학번마다 다르게 적는다)
-  credits: [(학번들, 바꿀 학점, {역할: 상태}, 출처)]. 판 학점의 상태와 다른 역할만 credits.roles 에 따로 적는다(복수전공만 확인된 과정이 많다)
+  credits: [(학번들, 바꿀 학점, {역할: 상태}, 출처)]. 판 학점의 상태와 다른 역할만 credits.roles 에 따로 적는다(복수전공만 확인된 과정이 많다). 출처가 비었으면 판 학점의 출처
   rows:    줄 id → 바꿀 값, 또는 학번마다 다른 값의 목록(years 가 없으면 모든 판). 쓰는 말은 requirement_rules._set_fact
   drop:    줄 id → 학번들. 다른 줄이 똑같이 세어서 그 판에서 빼는 줄
   new:     조사 자료에 없던 줄. 꼴은 requirement_rules.NEW_ROWS
@@ -23,6 +23,7 @@ import copy
 import re
 
 import requirement_rules as rules
+import snugenie
 
 FOUND = "2026-12-23"
 ALL = (2019, 2026)
@@ -287,6 +288,7 @@ ENGLISH = {
 ED_DOC = _doc("교육학과, 학부 > 다전공", "https://learning.snu.ac.kr/다전공/", "복수전공, 부전공 항목")
 EDU_ED = {
     "credits": [(ALL, {}, {"double": "확인", "minor": "확인"}, (ED_DOC,))],
+    "asked": {"다른 전공 병행 시에도 62학점인지": None, "다른 전공 병행 시 전공 학점": None},  # 학과 글 '복수전공 여부와 무관함'(official_credits.TEXTS)
     "rows": {
         "edu-ed-core": {"also": ("double", "minor"), "sources": (ED_DOC,)},
         "edu-ed-subjedu": {"also": ("double",), "sources": (ED_DOC,)},
@@ -378,7 +380,7 @@ FRENCH = {
         "fre-double-other", "double", "double",
         "복수전공의 그 밖의 요건: 소그룹 고전원전읽기 1과목, 외국어 진행 강좌 3과목(프랑스어 연습 1, 2 중 1과목 이상 포함), 졸업논문작성법 세미나 참석, 졸업논문 발표와 제출, "
         "프랑스어 자격(SNULT 60점 이상 또는 DELF B1 이상, 2019학번부터). 다른 단과대학 학생은 프랑스어가 아닌 제2외국어 1과목도 이수(C- 이상)")}],
-    "asked": {"병행 42·복수전공 학점": "병행 42학점", "병행 42학점·복수전공 학점(39?)·부전공 필수": None},
+    "asked": {"병행 42·복수전공 학점": None, "병행 42학점·복수전공 학점(39?)·부전공 필수": None},
     "notes": [((2026, 2026), "전공필수 세 과목은 학과 홈페이지로 확인했다(update230). 몇 학번부터인지는 적혀 있지 않아, 새 과목이 열린 2026학번부터로 둔다.")],
     "changes": [("전필 개편(새 전필 M1239.000900", {"what": "전공필수가 프랑스어의 구조와 의미(M1239.000900), 프랑스텍스트분석 입문(M1239.001000), 프랑스텍스트분석 심화(M1239.001300) "
                                                 "세 과목으로 바뀜. 104.305 는 빠졌다. 몇 학번부터인지는 학과 홈페이지에 없다", "status": "부분"})],
@@ -562,7 +564,7 @@ WORKFORCE = {
         "vewd-minor", "minor", "minor", "부전공 전공필수 12학점: 6과목 중 4과목. 더 이수한 전공필수 과목은 전공선택으로 인정",
         "M1671.001500 디지털 전환 시대의 삶, 진로, 직업 3; 500.E304 농업교육학개론 3; M1671.000800 산업인력개발 통계분석 및 실습 3; 5173.302A 산업인력개발교수학습방법론 3; "
         "5173.304 산업인력양성프로그램개발 3; M1671.001000 산업인력조직개발론 3", 4, 12, name="부전공 필수")}],
-    "asked": {"부전공 '전필 6과목 중 4과목(12학점) 선택'(2017 공지)이 지금도 유효한지": None, "복수·부전공 필수 과목": "복수전공 필수 과목"},
+    "asked": {"부전공 '전필 6과목 중 4과목(12학점) 선택'(2017 공지)이 지금도 유효한지": None, "복수·부전공 필수 과목": "복수전공 필수 과목", "2025학번 주전공 학점이 50인지": None},
 }
 
 EMS_RULE = _doc("환경재료과학전공, 규정 게시판('[전공내규]환경재료과학전공 학사내규')", "https://snuems.snu.ac.kr/category/board-267-GN-yMFeoNWW-20240104150141/", "규정 게시판 글 4610의 첨부, 4쪽 14번과 15번(2021-04-01 시행)")
@@ -873,6 +875,81 @@ ECON_RULE = _doc("경제학부, 경제학부 졸업신청 및 졸업사정 요�
 ECON = {"rows": {"econ-core": {"status": "확인", "note": None, "sources": (ECON_RULE,)}}}
 
 
+# ---------------------------------------------------------------- 학과가 스누지니에 올린 그 학년도의 졸업이수규정 글로 고친 전공 학점(update234)
+
+# 학점을 '확인'으로 올리는 것은 official_credits 가 한다(같은 글을 가져올 때마다 다시 읽는다). 여기서는 조사한 값이 그 글과 다른 것만 고친다
+def _genie(first: int, last: int | None = None) -> dict:
+    """그 학년도의 학과 글(snugenie._source 와 같은 출처)"""
+    span = f"{first}학년도" if last is None else f"{first}~{last}학년도"
+    return _doc(f"{snugenie.TITLE}({span}, {snugenie.CHECKED} 확인)", "https://snugenie.snu.ac.kr", f"{span} 졸업이수규정, 전공 교과목(전필) 목록", snugenie.CHECKED)
+
+
+_LAST = {"single": "부분", "parallel": "부분"}  # 2026학년도 글이 없다. 2025학번의 학점을 확인 필요로 보인다
+
+ORIENTAL = {  # 2019, 2020학년도 글도 단일전공 70, 다전공 62학점이다(학년마다 들을 과목까지 적혀 있다). 2020년 판 해설까지는 60, 52
+    "credits": [((2019, 2021), {"single": 70, "parallel": 62}, {}, ())],
+    "asked": {"2021학번 단일·병행 학점이": None},
+    "changes": [("단일 60→70", {"entry_year": 2019, "what": "주전공은 단일전공 70, 다른 전공 병행 62(학과 글은 2019학년도부터 같다. 2020년 판 해설까지는 60, 52로 적혀 있었다)", "status": "확인"})],
+}
+
+WESTERN = {"asked": {"전공 학점 71/61": None}}
+
+SCULPTURE = {  # 2025학년도 글: 주전공 70학점 이상(2024년 판 해설과 2024학년도 글은 68)
+    "split": (2026,),
+    "credits": [((2025, 2026), {"single": 70, "parallel": 70}, {}, ()), ((2026, 2026), {}, _LAST, (_genie(2025),))],
+    "asked": {"2026-1 교과 개편 뒤 새 이수규정": "2026-1 교과 개편 뒤 새 이수규정의 전필, 2026학번의 전공 학점(2025학번은 70)"},
+    "changes": [(None, {"entry_year": 2025, "basis": "입학 연도", "what": "주전공 68→70학점(2025학년도 졸업이수규정)", "status": "확인"})],
+}
+
+# 학과 글의 수료 72학점: 2019학년도 전공 20 + 교양 45 + 기타선택 7, 2020학년도 23 + 42 + 7, 2023~2025학년도 26 + 42 + 4. 2024년 판 해설에는 23 이 그대로 남아 있었다.
+# 26 은 전공필수 11과목의 합이라 편람에 전공선택으로 적힌 수의통계학도 필수다
+_VET_NOTE = "학과 글의 전공필수 26학점과 11과목의 합이 같다. 수의통계학은 편람에 전공선택으로 적혀 있다(update234)."
+VET = {
+    "split": (2026,),
+    "credits": [((2019, 2019), {"single": 20, "parallel": 20}, {}, ()), ((2023, 2026), {"single": 26, "parallel": 26}, {}, ()),
+                ((2026, 2026), {}, _LAST, (_genie(2025),))],
+    "rows": {
+        "vetpre-major-required": [{"years": (2020, 2020), "text": "전공필수 8과목 18학점(옛 552P 교육과정)", "note": None},
+                                  {"years": (2023, 2024), "status": "확인", "note": _VET_NOTE, "sources": (_genie(2023, 2024),)},
+                                  {"years": (2025, 2025), "status": "확인", "note": _VET_NOTE, "sources": (_genie(2025),)}],
+        "vetpre-other-elective": [{"years": (2019, 2019), "status": "확인", "note": None, "min_credits": 7, "sources": (_genie(2019),),
+                                   "text": "기타 선택 7학점(예과 72학점에서 교양 45학점과 전공 20학점을 뺀 학점)"},
+                                  {"years": (2020, 2020), "status": "확인", "note": None, "sources": (_genie(2020),)},
+                                  {"years": (2023, 2024), "status": "확인", "note": None, "sources": (_genie(2023, 2024),)},
+                                  {"years": (2025, 2025), "status": "확인", "note": None, "sources": (_genie(2025),)}],
+    },
+    "asked": {"수의통계학(M2606.000300)이": None, "2019학번 수의예과 전공·기타 학점": None},
+    "ask": ["2026학번의 예과 전공 학점(2023~2025학번은 26)"],
+    "changes": [("전공 20→23(2018 판 표 1", {"what": "교양 45→42(과학 8→4: 생물학 빠짐, 선택교양 7→6~8, 전체 6→6~8), 전공 20→23", "status": "확인"}),
+                ("예과 전공 과목 개편", {"what": "예과 전공 과목 개편: 552P·수의생물학 → M2180 수의생명의학 1~4·수의생명의학실습·수의전문직업성 1~4. 기초유기화학과 수의통계학도 "
+                                          "전공필수가 되어 전공 23→26(모두 필수), 기타 선택 4", "status": "확인"})],
+}
+
+# 2019~2022학년도 글과 해설 모두 부전공 21학점. 24 는 2022년 전공별 교과목 목록에만 있다. 그 줄의 나머지('전공필수 3과목 포함')는 전공필수 줄과 전체 학점 줄이 센다
+ASIAN_HISTORY = {
+    "credits": [((2019, 2022), {"minor": 21}, {}, ())],
+    "drop": {"ah22-double-minor": (2019, 2022)},
+    "asked": {"부전공 학점 24": None},
+}
+
+LEARNING_SCIENCE = {  # 2026학년도에 새로 생긴 전공(전입만). 2026학년도 글: 전공 최저 이수학점 60
+    "credits": [(ALL, {"single": 60}, {"single": "확인"}, (_genie(2026),))],
+    "asked": {"졸업·전공 학점": "졸업 학점, 전공선택 구성, 교직 과정 여부"},
+}
+
+# 자료끼리 다른 것은 복수전공(학과 42, 해설 39)뿐인데 판의 학점이 통째로 '충돌'이라, 2025학번부터는 단일전공과 부전공의 학점도 보여 주지 못했다
+RUSSIAN = {"credits": [((2025, 2026), {}, {"single": "부분", "minor": "부분"}, ())]}
+
+CRAFT = {  # 해설 2022, 2024년 판 비고: 복수전공 57 은 2017학년도 1학기 이수자부터. 2020년 판까지의 48 은 고치기 전 값이다(official_credits.SINCE)
+    "asked": {"공예 복수전공 57의 적용": None}, "changes": [("복수전공 57", {"status": "확인"})],
+}
+
+# 2019학번까지의 전공 96학점은 2023년 8월 졸업까지다. 2024년 2월 졸업부터는 전공 85학점(전공필수 76~85)
+NURSING = {"credits": [((2019, 2019), {}, {"single": "확인", "parallel": "확인"}, (_doc(
+    "서울대학교, 2024 전공별 교과목(학사과정)", "https://www.snu.ac.kr/webdata/uploads/kor/file/2025/04/Undergraduate_Course_List_2024.pdf",
+    "간호대학 811. 간호학과 pp.50–51(이수규정 ②, [경과조치] ①②)", "2026-11-12"),))]}
+
+
 FINDINGS: dict[str, dict] = {
     "p-56afea81": ETHICS,
     "p-41637bd4": KOREAN,
@@ -918,6 +995,16 @@ FINDINGS: dict[str, dict] = {
     "p-f3e53a1e": K_COMPOSE,
     "p-4ccd7012": K_CONDUCT,
     "p-26c40934": ECON,
+    "p-5c8ee76e": ORIENTAL,
+    "p-6a67f329": WESTERN,
+    "p-1f9e8c1b": SCULPTURE,
+    "p-79fbff13": VET,
+    "p-89f20073": ASIAN_HISTORY,
+    "p-2249d85e": LEARNING_SCIENCE,
+    "p-2408e57e": RUSSIAN,
+    "p-b4a82d66": CRAFT,
+    "p-278a95e3": CRAFT,
+    "p-234741e0": NURSING,
 }
 
 
@@ -951,7 +1038,7 @@ def _credits(prog: dict, table: list) -> int:
             cr.update(values)
             keys = [rules.add_source(prog, s) for s in sources]
             for role, status in roles.items():
-                cr.setdefault("roles", {})[role] = {"status": status, "src": list(keys)}
+                cr.setdefault("roles", {})[role] = {"status": status, "src": list(keys or cr.get("src") or [])}
             n += 1
     return n
 

@@ -288,7 +288,10 @@
       "s2",
       "s4",
       "s22"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "rse-minor",
@@ -304,7 +307,10 @@
      "src": [
       "s2",
       "s4"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "ge-cals-natural",
@@ -1150,7 +1156,10 @@
       "s2",
       "s4",
       "s22"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "rse-minor",
@@ -1166,7 +1175,10 @@
      "src": [
       "s2",
       "s4"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "ge-cals-natural",
@@ -2012,7 +2024,10 @@
       "s2",
       "s4",
       "s22"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "rse-minor",
@@ -2028,7 +2043,10 @@
      "src": [
       "s2",
       "s4"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "ge-cals-natural-old-total",
@@ -2343,7 +2361,10 @@
       "s2",
       "s4",
       "s22"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "rse-minor",
@@ -2359,7 +2380,10 @@
      "src": [
       "s2",
       "s4"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "ge-cals-natural-old-total",
@@ -2440,6 +2464,35 @@
     "s19"
    ],
    "requirements": [
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 48학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s18",
+      "s10",
+      "s11",
+      "s12",
+      "s13"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "rse-core",
      "type": "major_required",
@@ -2602,7 +2655,10 @@
      "src": [
       "s2",
       "s4"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "rse-minor",
@@ -2618,7 +2674,10 @@
      "src": [
       "s2",
       "s4"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "ge-cals-natural-old-total",

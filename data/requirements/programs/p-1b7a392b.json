@@ -57,6 +57,33 @@
    ],
    "requirements": [
     {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 48학점 이상(다른 전공과 함께 이수해도 48학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s10",
+      "s11",
+      "s12"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "hort-core",
      "type": "major_required",
      "applies_to": [
@@ -190,7 +217,10 @@
      "status": "부분",
      "src": [
       "s2"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "hort-double",
@@ -206,7 +236,10 @@
      "src": [
       "s2",
       "s5"
-     ]
+     ],
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "ge-cals-natural",
@@ -801,7 +834,37 @@
      "s10",
      "s11",
      "s12"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s15"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s12",
+       "s15"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s15"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s15"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -809,6 +872,32 @@
     "s11"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 48학점 이상(다른 전공과 함께 이수해도 48학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s12",
+      "s15"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "hort-core",
      "type": "major_required",
@@ -943,7 +1032,29 @@
      "status": "부분",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s15"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "hort-double",
@@ -959,7 +1070,29 @@
      "src": [
       "s2",
       "s5"
-     ]
+     ],
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s15"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-cals-natural-old-total",
@@ -1032,7 +1165,41 @@
      "s19",
      "s15",
      "s12"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s15",
+       "s19",
+       "s18"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s15",
+       "s19",
+       "s18"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s15",
+       "s19",
+       "s18"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s15",
+       "s19",
+       "s18"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1040,6 +1207,33 @@
     "s11"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 48학점 이상(다른 전공과 함께 이수해도 48학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s19",
+      "s18"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "hort-core",
      "type": "major_required",
@@ -1176,7 +1370,30 @@
       "s16",
       "s15"
      ],
-     "note": "2023 규정은 '전필 9학점 포함 이수표준형태 전공 24학점'."
+     "note": "2023 규정은 '전필 9학점 포함 이수표준형태 전공 24학점'.",
+     "name": "부전공 필수"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 24학점 이상",
+     "min_count": null,
+     "min_credits": 24,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s19",
+      "s18"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "hort-double",
@@ -1193,7 +1410,30 @@
       "s14",
       "s15"
      ],
-     "note": "2023학년도 입학생 규정의 '주전공 이수규정과 동일'을 고를 수도 있다."
+     "note": "2023학년도 입학생 규정의 '주전공 이수규정과 동일'을 고를 수도 있다.",
+     "name": "복수전공 필수"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s19",
+      "s18"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "ge-cals-natural-old-total",

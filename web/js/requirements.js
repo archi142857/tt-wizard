@@ -599,10 +599,15 @@ function tepsInfo(r, band) {
 }
 export const SAME_GPA = "졸업 평점과 같은 조건";
 
-/** 분야(extra.groups)·갈래(extra.paths)로 셀 수 있는 줄인가: 자료가 '확인'이고 extra 에 그 둘과 셈에 쓰는 값만 있다(다른 문장형 조건이 섞이면 그대로 '확인 필요') */
+/** 전공 학점이 적혀 있지만 이 학번의 자료로 확인되지 않은 줄인가(update234. 2025, 2026학번은 절반 가까운 과정이 그렇다). 전에는 줄이 아예 없어서 전공을 몇 학점 들어야 하는지 앱에 안 나왔다.
+ *  들은 학점은 세어 보이지만 기준이 맞는지 몰라 충족이나 남음이라고 하지 않는다: 늘 '확인 필요'이고 학생이 '이 요건을 채웠어요'를 켤 수 있다 */
+const unsureTotal = (r) => Boolean(r.sum && r.sum.of === "major" && PLAN_UNSURE.has(r.status));
+
+/** 분야(extra.groups)·갈래(extra.paths)로 셀 수 있는 줄인가: 자료가 '확인'이고 extra 에 그 둘과 셈에 쓰는 값만 있다(다른 문장형 조건이 섞이면 그대로 '확인 필요'). 확인되지 않은 줄은 전공 학점 줄(unsureTotal)만 */
 function structuredKind(r) {
-  if (r.status !== "확인") return null;
-  if (r.sum && typeof r.sum === "object" && (r.min_credits != null || Object.keys(r.sum.by_role || {}).length)) return "sum"; // 학점 합 줄(update127)
+  const sum = r.sum && typeof r.sum === "object" && (r.min_credits != null || Object.keys(r.sum.by_role || {}).length);
+  if (r.status !== "확인") return sum && unsureTotal(r) ? "sum" : null;
+  if (sum) return "sum"; // 학점 합 줄(update127)
   if (r.foreign && typeof r.foreign === "object" && (r.foreign.min_count != null || r.foreign.min_credits != null)) return "foreign"; // 외국어진행강좌(update135)
   const e = r.extra;
   if (!e) return null;
@@ -946,7 +951,7 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null, inel = nu
  * partner: 함께 이수하는 과정의 종류마다 주전공 학점이 다른 줄(복수·연합 45, 부·연계 48. update190). 종류를 알면(partners) 그 가운데 적은 학점 하나로 세고
  * (복수전공에 부전공을 더해도 복수전공의 기준), 모르거나 자료에 없는 종류면 min_credits·floor·cond 대로 센다.
  * not: 전공 과목이어도 그 합에 안 세는 과목 번호(컴퓨터공학부 복수전공 39학점의 '공대 공통 제외', update196).
- * 과목 목록은 없다(row.all·taken 빈 목록). 센 값은 학점
+ * 과목 목록은 없다(row.all·taken 빈 목록). 센 값은 학점. 확인되지 않은 전공 학점 줄(unsureTotal)은 센 값을 두고 '확인 필요'(row.ask: 학생이 채웠다고 할 수 있다, update234)
  */
 function evaluateSum(r, row, courses, { program, version, role, partners, sameCourse }) {
   const s = r.sum;
@@ -976,7 +981,8 @@ function evaluateSum(r, row, courses, { program, version, role, partners, sameCo
     return;
   }
   row.progress = { have, need, unit: "학점" };
-  if (have >= need) row.state = "met";
+  if (r.status !== "확인") Object.assign(row, { state: "check", reason: autoReason(r), ask: true });
+  else if (have >= need) row.state = "met";
   else if (known == null && s.floor != null && have >= s.floor) Object.assign(row, { state: "check", reason: COND, because: s.cond || null });
   else Object.assign(row, { state: "remaining", short: { unit: "학점", left: need - have } });
 }
@@ -1627,10 +1633,11 @@ function groupPicks(r, d, list, same) {
  *  - 새 과목을 못 넣으면 그 짝은 없는 것으로 보고 다시 짠다(옛 과목이 보통 차례로 돌아온다. 까닭은 notSwapped). 바꾼 옛 과목은 전공 학점을 채우는 전선으로도 돌아오지 않는다. 새 과목을 이미 수강했으면 옛 과목만 뒤로 미룬다(한 학기가 지나도 로드맵이 그대로이게)
  *  - 이어 바꾼 것(B 를 A 대신, C 를 B 대신)은 C 를 A 대신 넣은 것으로 본다. moves 와 같이 쓴다(바꾼 뒤에 옮긴다)
  *  - 전공 학점을 채운 전선도 바꾼다(update231). 새 과목의 학점이 달라도 그 줄이 고른 나머지 과목은 빼지 않고, 모자라면 하나를 더 넣는다
- * 확인 필요 줄(update231, QA 12/24): 자료가 부분이나 충돌이어도 무엇을 몇 과목 들을지 적혀 있는 전공 줄은 과목을 넣고, 그런 줄만 부른 과목은 check: true 와 태그 '확인 필요'(unsureRow). 나머지 확인 필요 줄은 notes 로만
+ * 확인 필요 줄(update231, QA 12/24): 자료가 부분이나 충돌이어도 무엇을 몇 과목 들을지 적혀 있는 전공 줄은 과목을 넣고, 그런 줄만 부른 과목은 check: true 와 태그 '확인 필요'(unsureRow). 확인되지 않은
+ *  전공 학점도 그만큼 전선을 넣는다(update234). 나머지 확인 필요 줄은 notes 로만
  * 돌려주는 것:
  *  { terms: [{ term, nth, grade, half(1, 2, 계절학기는 'S', 'W'), seasonal(계절학기면 true), courses: [{ code, name, credits, cls, why: [{ program, row, name }], label, tags, kind, only, biennial, timeUnknown, after, must, check(확인 필요 줄 때문에 넣은 과목이면 true) }],
- *              slots: [{ kind: "ge" | "major" | "free", program, row, name, credits, count, options }], credits }],
+ *              slots: [{ kind: "ge" | "major" | "free", program, row, name, credits, count, options, check(확인되지 않은 전공 학점을 채울 자리면 true, update234) }], credits }],
  *    left: [{ code, name, credits, why: [...], label, kind, check, reason: "not_offered" | "no_term" | "prereq" | "full" | "clash", reasonText, with }],
  *    (kind: required 다 들어야 하는 줄, choice 몇 중 몇 줄에서 고름, elective 전공 학점을 채우려 고른 전선. 화면은 elective 를 '전선 n학점'처럼 묶어도 된다)
  *    slotsLeft: { ge, major, free } 넣지 못한 자리 학점, notes: [{ program, row, name, reason }], target: 학기 목표 학점, counts: { total, placed } (과목 줄 수),
@@ -1723,8 +1730,10 @@ function swapPairs(swaps, opts) {
 const PLAN_UNSURE = new Set(["부분", "충돌"]);
 /** 로드맵이 과목을 넣는 '확인 필요' 줄이면 남은 줄의 꼴로, 아니면 null(update231, QA 12/24: 경제학부 로드맵에 미시경제이론 같은 전공필수 다섯이 하나도 없었다).
  *  자료가 부분(학번 적용이나 세부가 남음)이거나 충돌(공식 자료끼리 다름)이어도 무엇을 몇 과목이나 몇 학점 들을지는 적혀 있는 전공 줄이다. 넣은 과목에는 '확인 필요'를 단다(tags).
- *  필수인지부터 모르는 줄(미확인), 교양과 기타 조건, 문장형 조건이 붙은 줄, 목록을 다 들어도 기준에 안 닿는 줄, 이미 기준만큼 들은 줄은 전처럼 알림(notes)으로만 */
+ *  필수인지부터 모르는 줄(미확인), 교양과 기타 조건, 문장형 조건이 붙은 줄, 목록을 다 들어도 기준에 안 닿는 줄, 이미 기준만큼 들은 줄은 전처럼 알림(notes)으로만.
+ *  확인되지 않은 전공 학점 줄(unsureTotal, update234)은 아직 모자란 학점만큼 전선을 고르게 한다 */
 function unsureRow(r, d) {
+  if (unsureTotal(d)) return r.reason === `자료 ${d.status}` && r.leftAll > 0 ? { ...r, state: "remaining" } : null;
   const n = r.need || {}, h = r.have || {}, left = r.left || [], more = left.reduce((s, m) => s + (Number(m.credits) || RM_SLOT), 0);
   if (!PLAN_UNSURE.has(d.status) || r.reason !== `자료 ${d.status}` || !left.length || ["ge", "other", "rule"].includes(r.type)) return null;
   if (d.sum || d.foreign || Object.keys(d.extra || {}).some((k) => k !== "group")) return null; // group: '교직' 같은 묶음 이름
@@ -1887,7 +1896,7 @@ function planOnce(picks, opts) {
       // 확인 필요 줄의 과목 가운데 남은 학기에 안 열리는 것(없어진 금속공예사)은 못 넣은 과목으로 치지 않고, 그 줄을 알림으로도 남긴다(update231)
       const left = unsure ? listed.filter((m) => within(m.code) || upcomingOf({ code: m.code, why: [why] })) : listed;
       if (unsure && !unsureRow({ ...r0, left }, d)) notes.push({ ...why, reason: r0.reason || null });
-      if (unsure && !left.length) continue;
+      if (unsure && !left.length && !unsureTotal(d)) continue;
       const majorOf = major && !generalRow(d) ? program.id : null; // majorOf: 넣은 과목의 학점이 전공 학점이 되는 과정(generalRow 는 아님)
       // 교양 학점 합. '자유 선택 N학점'(after) 줄만 있는 과정은 영역 몫까지 더한 만큼이다(update186. 전에는 N학점만 봐서 나머지 교양이 일반선택 자리가 됐다)
       if (d.sum && d.sum.of === "ge") {
@@ -1900,7 +1909,7 @@ function planOnce(picks, opts) {
         continue;
       }
       if ((d.sum && d.sum.of === "major") || ((r.type === "double" || r.type === "minor") && !left.length && r.need && r.need.credits != null)) {
-        fills.push({ ...why, pick: picks.find((p) => p.program === program), cls: (d.sum && d.sum.cls) || null, not: new Set(((d.sum && d.sum.not) || []).map(same)),
+        fills.push({ ...why, unsure: Boolean(unsure), pick: picks.find((p) => p.program === program), cls: (d.sum && d.sum.cls) || null, not: new Set(((d.sum && d.sum.not) || []).map(same)),
           need: Math.max(0, r.need.credits - ((r.have && r.have.credits) || 0)) });
         continue;
       }
@@ -2012,7 +2021,7 @@ function planOnce(picks, opts) {
   // 남은 교양 줄에 드는 과목이면 그 줄을 채우는 과목으로(갈래로 고르는 줄이면 그 과목이 든 갈래를 다, 아니면 그 과목과 실험·연습), 아니면 이름이 '필수 선이수로 넣은 과목'인 과목으로.
   // 넣은 과목의 선이수도 따라간다(items 를 도는 동안 더한 과목도 돈다)
   const listedNames = new Map((picks || []).flatMap((x) => (x.version && x.version.requirements) || []).flatMap(rowCourses).map((c) => [same(c.code), c]));
-  const tied = new Set(); // 필수 선이수와 그때 같이 넣은 연습, 실험, 갈래의 과목: 다른 과목으로 바꿔도 도로 들어온다(update233)
+  const tied = new Set(); // 필수 선이수와 그때 같이 넣은 연습, 실험, 갈래의 과목(update233), 외국어 진행 강좌의 전공 조건을 채울 하나뿐인 과목(update234): 다른 과목으로 바꿔도 도로 들어온다
   const addNeeds = () => {
     for (const it of items.values()) for (const g of lacking(it.code)) {
       if (g[0].any != null && g.length === 1) continue; // '이에 준하는 과목'도 되는 것이라 없다고 넣지는 않는다
@@ -2036,8 +2045,8 @@ function planOnce(picks, opts) {
     }
   };
   addNeeds();
-  // 전공 학점 채우기: 그 과정 학과의 전선(작년 편람 두 학기)을 권장 학년 차례로(사용자 12/2 '전선은 과목')
-  for (const f of fills) {
+  // 전공 학점 채우기: 그 과정 학과의 전선(작년 편람 두 학기)을 권장 학년 차례로(사용자 12/2 '전선은 과목'). 확실한 줄이 먼저다: 그 줄이 고른 과목에는 '확인 필요'를 달지 않는다(update234)
+  for (const f of [...fills].sort((a, b) => Number(a.unsure) - Number(b.unsure))) {
     // 전선만 세는 줄(전공선택 30학점)은 넣은 전선만 뺀다(update190. 전에는 전필까지 빼서 전선이 거의 안 들어갔다)
     const planned = [...items.entries()].filter(([k, it]) => it.major.has(f.program) && !f.not.has(k) && (!f.cls || f.cls.includes(it.cls))).map(([, it]) => it).reduce((s, it) => s + it.credits, 0);
     let need = f.need - planned;
@@ -2062,7 +2071,7 @@ function planOnce(picks, opts) {
     // 대신 넣을 수 있는 과목은 이 줄을 채울 수 있는 전선 모두다(update231, QA 12/24: 경제학부는 전공 21과목을 하나도 못 바꿨다)
     const src = { program: f.program, row: f.row, group: null, cands: ranked.map(({ c }) => ({ code: c.id, name: c.name, credits: c.credit, cls: c.cls })) }, id = `${f.program}|${f.row}`;
     const take = (c) => {
-      add(c.id, { program: f.program, row: f.row, name: f.name }, { name: c.name, credits: c.credit, cls: c.cls }, f.program, 2);
+      add(c.id, { program: f.program, row: f.row, name: f.name }, { name: c.name, credits: c.credit, cls: c.cls }, f.program, 2, f.unsure);
       if (!altSrc.has(same(c.id))) altSrc.set(same(c.id), src);
       need -= Number(c.credit) || 0;
     };
@@ -2083,7 +2092,7 @@ function planOnce(picks, opts) {
       for (let i = 0; need > 0 && i < wait.length; i++) if (!lacking(wait[i].id).length) { take(wait.splice(i, 1)[0]); i = -1; }
     }
     for (const c of [...wait, ...rest.filter((x) => !within(x.c.id)).map((x) => x.c)]) if (need > 0) take(c); // 맨 뒤는 남은 학기에 안 열리는 과목
-    if (need > 0) for (let c = need; c > 0; c -= RM_SLOT) slots.push({ kind: "major", program: f.program, row: f.row, name: f.name, credits: Math.min(RM_SLOT, c), options: null });
+    if (need > 0) for (let c = need; c > 0; c -= RM_SLOT) slots.push({ kind: "major", program: f.program, row: f.row, name: f.name, credits: Math.min(RM_SLOT, c), options: null, ...(f.unsure ? { check: true } : {}) });
   }
   addNeeds(); // 고른 전선의 필수 선이수
   for (const { why, cls, left } of sums) if ([...items.values()].filter((it) => cls.includes(it.cls)).reduce((s, it) => s + it.credits, 0) < left) notes.push({ ...why, reason: null });
@@ -2712,13 +2721,13 @@ function planOnce(picks, opts) {
       addCourse(t, c, f, secs, why2, kind);
     };
     // (가) 전공 조건: 그 과정 전공 과목 가운데 외국어 분반이 있는 것으로 전공 자리나 일반선택 자리를 바꾼다(자리가 없으면 학기 상한 안에서 더한다).
-    // 그 과정 학과 → 편람 학년이 그 학기 학년 안 → 번호 차례
-    const newMajor = (f) => {
+    // 그 과정 학과 → 편람 학년이 그 학기 학년 안 → 번호 차례. 바꿔서 뺀 과목(olds)은 다른 과목으로 안 될 때만(back, update234)
+    const newMajor = (f, back = false) => {
       const own = new Set((f.pick && f.pick.program.depts) || []);
       for (const t of termsInOrder()) {
         if (f.majorLeft <= 0) return;
         const have = plannedKeys();
-        const cand = [...bookOf(t).values()].filter((c) => fresh(t, c, f, have) && majorOf(f, { code: c.id, cls: c.cls }))
+        const cand = [...bookOf(t).values()].filter((c) => fresh(t, c, f, have) && (back || !olds.has(same(c.id))) && majorOf(f, { code: c.id, cls: c.cls }))
           .sort((a, b) => Number(!own.has(a.dept)) - Number(!own.has(b.dept)) || Math.abs(((offerOf(a.id) || {}).grade || 9) - (t.grade || 4))
             - Math.abs(((offerOf(b.id) || {}).grade || 9) - (t.grade || 4)) || String(a.id).localeCompare(String(b.id)));
         for (const c of cand) {
@@ -2766,6 +2775,19 @@ function planOnce(picks, opts) {
         }
       }
     };
+    /** 전공 조건을 채울 과목이 꼭 그만큼뿐이면(산업인력개발학전공은 산업교육교재론 하나) 다른 과목으로 바꿔도 이 줄 때문에 도로 들어온다: 바꿀 수 없는 과목으로 둔다(tied, update234) */
+    const tieOnly = (f) => {
+      const able = new Set(), none = new Set();
+      let sum = 0;
+      for (const t of termsInOrder()) for (const c of bookOf(t).values()) {
+        if (able.has(same(c.id)) || !secsOf(c.id, t, f).length || !fresh(t, c, f, none) || !majorOf(f, { code: c.id, cls: c.cls })) continue;
+        able.add(same(c.id));
+        sum += f.majorUnit === "학점" ? Number(c.credit) || 0 : 1;
+        if (sum > f.majorLeft) return;
+      }
+      for (const k of able) tied.add(k);
+    };
+    for (const f of foreignRows) if (f.majorLeft > 0) tieOnly(f);
     // 과목을 옮겨 다시 짤 때(update193)는 옮기지 않은 로드맵에서 채운 차례 그대로 먼저 채운다. 처음부터 다시 고르면 옮기지 않은 과목이 다른 과목으로 바뀐다(프론트엔드 12/15).
     // 옮긴 과목은 새 학기에 그 언어로 진행하는 분반이 있을 때만 센다. 안 열리는 학기로 옮긴 것은 학기가 문제라 전처럼 센다. 그러고도 모자란 것만 아래에서 새로 찾는다
     for (const r of redo ? trace.foreign : []) {
@@ -2785,6 +2807,7 @@ function planOnce(picks, opts) {
     for (const f of foreignRows) { // 전공 조건 먼저(넣은 과목, 그다음 새 과목), 그다음 남은 수(넣은 과목, 교양 자리, 일반선택 자리)
       tryPlaced(f, true);
       if (f.majorLeft > 0) newMajor(f);
+      if (f.majorLeft > 0 && olds.size) newMajor(f, true);
       tryPlaced(f, false);
       if (!enough(f)) newFromGe(f);
       if (!enough(f)) markFree(f);
@@ -3232,7 +3255,7 @@ export function rowView(row, { program, title = null, label = null, entryYear = 
     ...(row.byChecks ? { byChecks: true } : {}),
     sheet: { title: row.name || rowName(row), meta: [title || (program && program.program), label].filter(Boolean).join(" · "),
       summary, strong, courses, groups: row.groups || null, paths: row.paths || null,
-      because: value.kind === "check" ? reasonText(row, { entryYear }) : null, ...(ASKED.has(row.reason) ? { cond: true } : {}), ...(row.teps ? { teps: row.teps } : {}),
+      because: value.kind === "check" ? reasonText(row, { entryYear }) : null, ...(ASKED.has(row.reason) || row.ask ? { cond: true } : {}), ...(row.teps ? { teps: row.teps } : {}),
       link: deptLink(program), sources: sourceTexts(program, row.src), checked, detail: row.text || null },
   };
 }

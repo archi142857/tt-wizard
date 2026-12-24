@@ -74,6 +74,34 @@
    ],
    "requirements": [
     {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s4",
+      "s5",
+      "s6",
+      "s7"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 39
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "arth-core",
      "type": "major_required",
      "applies_to": [
@@ -574,6 +602,52 @@
        }
       ]
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s4",
+      "s5",
+      "s6",
+      "s7"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s4",
+      "s5",
+      "s6",
+      "s7"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학과 누리집은 robots 로 막혀 내규를 못 봄. 2022·2024 목록의 * 과목과 '전공내규에 의함' 문구가 같다.",
@@ -598,7 +672,33 @@
      "s5",
      "s6",
      "s7"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s7"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s7"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s7"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s7"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -608,6 +708,31 @@
     "s11"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 39
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "arth-core",
      "type": "major_required",
@@ -1295,6 +1420,46 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학과 누리집은 robots 로 막혀 내규를 못 봄. 2022·2024 목록의 * 과목과 '전공내규에 의함' 문구가 같다.",
@@ -1319,7 +1484,41 @@
      "s5",
      "s6",
      "s7"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s6",
+       "s5"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s6",
+       "s5"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s6",
+       "s5"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s7",
+       "s6",
+       "s5"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -1329,6 +1528,33 @@
     "s11"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s6",
+      "s5"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 39
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "arth-core",
      "type": "major_required",
@@ -2016,6 +2242,50 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s6",
+      "s5"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7",
+      "s6",
+      "s5"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학과 누리집은 robots 로 막혀 내규를 못 봄. 2022·2024 목록의 * 과목과 '전공내규에 의함' 문구가 같다.",
@@ -2040,7 +2310,37 @@
      "s5",
      "s6",
      "s7"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s4"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s4"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s4"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s5",
+       "s4"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -2050,6 +2350,32 @@
     "s11"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s4"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 39
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "arth-core",
      "type": "major_required",
@@ -2737,6 +3063,48 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s4"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s4"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "학과 누리집은 robots 로 막혀 내규를 못 봄. 2022·2024 목록의 * 과목과 '전공내규에 의함' 문구가 같다.",
