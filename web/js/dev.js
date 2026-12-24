@@ -7,17 +7,17 @@
 //   이동시간: 경사 반영 · 평지(이 탭만. 11/16 사용자: 동선 탐색 조건에서 빼고 평지는 내부 시험으로만: app.js pickDevMode)
 //   시간표 이미지: 지금 보는 시간표를 저장할 때와 같은 그림으로 그려 카드에 보인다(1080×1920, 화면 테마·칸 색 그대로). 누르면 새 탭에서 크게
 //   시험 열둘: 누르면 대시보드가 숨고 앱 화면에 진짜로 뜬다. 닫으면 여기로 돌아온다(admin.js trial). 로그인, 신고 보내기, 새로 고침은 하지 않고 모양만 본다(학과와 학번에 넣은 값은 이 기기에 남는다)
-//     처음 설치한 사람처럼·다시 설치한 사람처럼은 새 탭에서 빈 저장소·기록 사본으로 켠다(app.js SIM. 내 기록과 로그인은 그대로). 테마 기억 지우기는 묻는 팝업을 처음부터 다시 보려고 쓴다
+//     처음 설치한 사람처럼·다시 설치한 사람처럼은 새 탭에서 빈 저장소·기록 사본으로 켠다(app.js SIM. 내 기록과 로그인은 그대로). 테마 기억 지우기는 '돌아갈까요?' 카드를 켤 때 다시 보려고 쓴다. 켤 때 알림 카드는 아홉 장을 차례대로 보인다(app.js tryAsks)
 //   이 기기: 버전·실행 환경·화면·글자 크기·기기 설정·기기 날짜·편람·서비스 워커·저장한 기록, 기록 모두 지우기(두 번 눌러야 지운다)
 
 const SHELL_NAME = { web: "브라우저", pwa: "설치한 웹 앱", android: "안드로이드 앱", ios: "iOS 앱" };
 const MODES = [["slope", "경사 반영"], ["flat", "평지"]];
 // 시험: [이름, 글, 오른쪽 아이콘]. next 는 앱 화면에 뜨는 것, ext 는 새 탭으로 여는 것, 없으면 이 자리에서 끝나는 것
-const TESTS = [["ask", "묻는 팝업", "next"], ["update", "새 버전 알림", "next"], ["appupdate", "앱 업데이트 팝업", "next"], ["policy", "처리방침 바뀜 알림", "next"], ["school", "학교 계정 표시 알림", "next"],
+const TESTS = [["ask", "켤 때 알림 카드", "next"], ["update", "새 버전 알림", "next"], ["appupdate", "앱 업데이트 팝업", "next"], ["policy", "처리방침 바뀜 알림", "next"], ["school", "학교 계정 표시 알림", "next"],
   ["report", "닉네임 신고 시트", "next"], ["dept", "학과와 학번", "next"], ["account", "로그인", "next"], ["tour", "처음 안내", "next"],
   ["fresh", "처음 설치한 사람처럼", "ext"], ["again", "다시 설치한 사람처럼", "ext"], ["forget", "테마 기억 지우기", ""]];
-// 묻는 팝업 넷은 이 이름의 api 가 dialog 로 띄운다: 닫힌 것은 그 dialog 로 안다. 나머지 다섯(update, report, dept, account, tour)은 app.js 가 done 으로 알려 준다
-const POPUP = { ask: "ask", appupdate: "appUpdateAsk", policy: "policyNotice", school: "schoolNotice" };
+// 켤 때 알림 셋은 이 이름의 api 가 dialog 로 띄운다: 닫힌 것은 그 dialog 로 안다. 나머지 여섯(ask, update, report, dept, account, tour)은 app.js 가 done 으로 알려 준다
+const POPUP = { appupdate: "appUpdateAsk", policy: "policyNotice", school: "schoolNotice" };
 
 /** 탭의 안을 그린다. kit: admin.js 의 조각과 움직임(card, btn, lines, svg, note, fail, tell, wipe, trial).
  *  measure(): 고른 테마와 이동시간, '이 기기'의 값을 다시 잰다(탭을 열 때마다, 시험에서 돌아왔을 때, 창 크기가 바뀔 때). image(버튼): 시간표 이미지를 그린다. drop(): 판을 걷을 때 */

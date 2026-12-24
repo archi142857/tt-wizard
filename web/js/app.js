@@ -6756,9 +6756,35 @@ function pickDevTheme(v) {
   else setScheme(v);
   renderThemes();
 }
+/** 개발자 메뉴의 '켤 때 알림 카드': 카드 아홉(여덟 가지, 이용 제한은 둘)을 뜨는 차례대로 모양만 보인다(238판). 하나를 닫으면 다음 것이 뜨고, 다 보면 done.
+ *  보는 동안은 버튼이 닫기만 하고 닫을 때 하는 일(본 것으로 적기, 다음 켤 때 알림)도 하지 않는다: 두 이벤트를 그 카드보다 먼저 받아 막는다.
+ *  이벤트 테마 카드는 그 테마에서 뜨니, 꺼져 있으면 그 카드만 시험으로 켠 채 보이고 되돌린다 */
+function tryAsks(done) {
+  const was = themeOn() ? "" : scheme, plain = (id) => () => openSheet($(id));
+  const limit = (r) => () => { rsFill(r); openSheet($("rs-pop")); };
+  const cards = [plain("cut-ask"), () => showAppUpdateAsk(null, true), limit({ hold: true, why: 5, until: new Date(Date.now() + 7 * 864e5).toISOString() }), limit({ rename: true, why: 2 }),
+    () => showPolicyNotice(), plain("grad-ask"), () => showSchoolNotice(true), () => { if (was) pickDevTheme(THEMES[0][0]); showAsk(); }, () => { if (was) pickDevTheme(was); plain("nt-ask")(); }];
+  let d = null;
+  const press = (e) => {
+    if (!d.contains(e.target) || !e.target.closest("button")) return;
+    e.stopPropagation();
+    closeSheet(d);
+  };
+  const next = (e) => {
+    if (e) { if (e.target !== d) return; e.stopPropagation(); }
+    const show = cards.shift();
+    if (show) { show(); d = topSheet(); return; }
+    document.removeEventListener("click", press, true);
+    document.removeEventListener("close", next, true);
+    done();
+  };
+  document.addEventListener("click", press, true);
+  document.addEventListener("close", next, true);
+  next();
+}
 /** 개발자 메뉴가 쓰는 것: 그리기·시트·스낵바와 화면이 가진 값·동작 몇 가지(js/dev.js 는 이것만 본다).
- *  시험 가운데 account, dept, report, update, tour 는 done(없어도 된다)을 받아, 띄운 것이 사라지고 보던 화면으로 돌아온 뒤에 한 번 부른다: 시험하는 동안 숨은 관리자 대시보드가 이때
- *  돌아온다(디자인 207판). 묻는 팝업을 여는 나머지는 열린 dialog 의 close 로 안다 */
+ *  시험 가운데 ask, account, dept, report, update, tour 는 done(ask 말고는 없어도 된다)을 받아, 띄운 것이 사라지고 보던 화면으로 돌아온 뒤에 한 번 부른다: 시험하는 동안 숨은 관리자
+ *  대시보드가 이때 돌아온다(디자인 207판). 켤 때 알림 하나를 여는 나머지는 열린 dialog 의 close 로 안다 */
 const devApi = () => ({
   h, icon, I, store, openSheet, closeSheet, wireSheet, showSnackbar,
   themes: [...SCHEMES.map(([id, name]) => [id, name]), ...THEMES.map(([id, name]) => [id, name])],
@@ -6766,11 +6792,8 @@ const devApi = () => ({
   pickTheme: pickDevTheme,
   mode: () => (devFlat ? "flat" : "slope"), // 이동시간(내부 시험, 이 탭만): 경사 반영 · 평지(pickDevMode)
   pickMode: pickDevMode,
-  ask(opener) { // 묻는 팝업(이벤트 테마가 꺼져 있으면 시험으로 켠 뒤)
-    if (!themeOn()) pickDevTheme(THEMES[0][0]);
-    showAsk(opener);
-  },
-  forgetTheme() { store.del("themeOff"); store.del("themeAsked"); }, // 끈 테마·물어본 테마를 잊는다(묻는 팝업을 처음부터)
+  ask(done) { tryAsks(done); }, // 켤 때 알림 카드 아홉을 차례대로
+  forgetTheme() { store.del("themeOff"); store.del("themeAsked"); }, // 끈 테마·물어본 테마를 잊는다('돌아갈까요?' 카드가 켤 때 다시 뜬다)
   account(done) { tryFirst("login", done); }, // 로그인 처음 화면의 모양만: Google 버튼도 건너뛰기도 돌아가기만 하고, 로그인하거나 저장하지 않는다
   dept(done) { // 학과와 학번(시행일 전 미리 보기, 이 세션만): 정보 줄을 켜고 처음 화면을 띄운다. 넣은 값은 그대로 이 기기에 남는다
     devDept = true;
@@ -8059,6 +8082,7 @@ function applyTheme(on) {
   // 크리스마스가 켜지고 꺼지면 칸 색을 정하는 법이 바뀐다(트리 자리, 157판): 내 시간표·친구 시간표를 다시 그린다(켜는 중에는 다음 차례에)
   if (wasXmas !== (root.dataset.theme === "xmas")) setTimeout(treeRedraw, 0);
   root.dataset.scheme = dark ? "dark" : "light";
+  $("ta-to").setAttribute("class", dark ? "look-dark" : "look-light"); // '돌아갈까요?' 카드의 그림(#theme-ask): 앞의 폰은 돌아갈 테마의 색(238판)
   // 상태 바 색: 이벤트 테마는 그 색, 라이트·다크를 골랐으면 그 색(meta 의 media 와 상관없이 둘 다), 기본이면 meta 의 media(기기 설정)대로
   const metas = document.querySelectorAll('meta[name="theme-color"]');
   const bar = t ? t.bar : forced ? BASE_BAR[dark ? 1 : 0] : null;
@@ -8115,7 +8139,7 @@ function setTheme(on) {
   store.set("themeAsked", season.event); // 스스로 골랐으면 다시 묻지 않는다
   applyTheme(on);
 }
-/** 이벤트 테마가 저절로 켜진 뒤 처음 들어왔을 때 한 번 묻는다: '기본 테마로 돌아갈까요?' [닫기] [돌아가기]. 첫 화면(켤 때 연 탭의 첫 화면: 입력 화면이나
+/** 이벤트 테마가 저절로 켜진 뒤 처음 들어왔을 때 한 번 묻는다: '기본 테마로 돌아갈까요?' [돌아가기] [닫기]. 첫 화면(켤 때 연 탭의 첫 화면: 입력 화면이나
  *  내 시간표) 위 가운데 팝업이다(10/23 사용자: "팝업". 디자인 75판). 시간표를 만들어 본 적이 없는 사람에게는 묻지 않는다(돌아갈 '원래'를 본 적이 없다).
  *  닫기·바깥 누르기·뒤로 가기는 그대로 둔다는 뜻이다. 테마 탭에 있으면 묻지 않는다(거기서 고른다).
  *  돌아갈 곳은 테마 탭에서 고른 것이라 제목도 그 이름이다(10/23 밤: '라이트 테마로 돌아갈까요?', '다크 테마로 돌아갈까요?') */
@@ -13323,7 +13347,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rsCh
 function rsWords(r) {
   const two = (a, b) => [h("span", {}, a), " ", h("span", {}, b)];
   if (!r.hold) return [two("닉네임이", "임시 닉네임으로 바뀌었어요"), ""];
-  const d = new Date(r.until), cant = "친구 추가, 요청 수락, 닉네임 변경과 신고를 할 수 없어요";
+  const d = new Date(r.until), cant = "친구 추가, 요청 수락, 닉네임\u00a0변경과 신고를 할 수 없어요"; // '닉네임 변경과'는 한 줄에(238판)
   return [two(`${d.getMonth() + 1}월 ${d.getDate()}일 ${hm(d.getHours() * 60 + d.getMinutes())}까지`, "친구 기능 일부가 정지됐어요"),
     r.rename ? `${cant}. 닉네임도 임시 닉네임으로 바뀌었고, 정지가 끝나면 새로 정할 수 있어요.` : cant];
 }
@@ -13344,18 +13368,25 @@ function rsCard(id, attrs) {
   return h("section", { class: "card rs-card", "aria-labelledby": id }, h("h2", { class: "rs-title", id }, title), body ? h("p", { class: "rs-body" }, body) : null, rsList(r),
     r.hold ? null : h("button", { type: "button", class: "btn-secondary", "aria-haspopup": "dialog", ...attrs }, "새 닉네임 정하기"));
 }
-/** 알림의 팝업: 정지된 동안 안 되는 것을 눌렀을 때, 켤 때와 앱으로 돌아왔을 때. 열린 시트와 메뉴는 닫는다. 닫으면 초점은 opener, 없으면 화면 제목.
- *  정지됐으면 [확인] 하나, 임시 닉네임만이면(켤 때만 뜬다) [닫기] [새 닉네임 정하기] */
-function rsShow(opener) {
-  const r = rsNow(), below = topSheet();
-  if (!r) return;
-  const [title, body] = rsWords(r);
+/** 팝업의 그림과 글, 버튼(켤 때 알림 카드, 238판): 정지됐으면 [확인] 하나, 임시 닉네임만이면(켤 때만 뜬다) [새 닉네임 정하기] 아래에 글자 버튼 [닫기] */
+function rsFill(r) {
+  const [title, body] = rsWords(r), hold = !!r.hold, close = $("rs-close");
+  $("rs-art-stop").hidden = !hold;
+  $("rs-art-nick").hidden = hold;
   $("rs-title").replaceChildren(...title);
   $("rs-text").textContent = body;
   $("rs-text").hidden = !body;
   $("rs-body").replaceChildren($("rs-text"), rsList(r));
-  $("rs-close").textContent = r.hold ? "확인" : "닫기";
-  $("rs-rename").hidden = !!r.hold;
+  $("rs-rename").hidden = hold;
+  close.textContent = hold ? "확인" : "닫기";
+  close.className = hold ? "btn-primary" : "btn-text";
+  close.parentElement.classList.toggle("is-one", hold);
+}
+/** 알림의 팝업: 정지된 동안 안 되는 것을 눌렀을 때, 켤 때와 앱으로 돌아왔을 때. 열린 시트와 메뉴는 닫는다. 닫으면 초점은 opener, 없으면 화면 제목 */
+function rsShow(opener) {
+  const r = rsNow(), below = topSheet();
+  if (!r) return;
+  rsFill(r);
   rsShown = rsNote(r);
   if (below) below.returnTo = null;
   openSheet($("rs-pop"), opener || $(screen === "account" ? "account-title" : "friends-title"));
@@ -13830,7 +13861,7 @@ $("rp-send").addEventListener("click", async () => {
 // ---- 켤 때 한 번 뜨는 알림 둘(디자인 160판)과 앱 업데이트 묻는 팝업. 탭의 첫 화면이 보이고 시트·팝업이 없을 때 ① 다음 ② 다음 ③. 처음 안내·로그인·학과와 학번 처음 화면, 링크로 연 시트,
 // 테마 묻는 팝업이 먼저 떴으면 그 뒤다(아직이면 조금 뒤 다시 본다)
 // ① 처리방침·이용 규칙 바뀜 알림(법무 11/23 ②: 이용 규칙이 '바꾸면 앱 안과 이 페이지에 알립니다'): 로그인과 상관없이 기기마다 한 번, 새 판을 사이트에 올린 날부터
-//    시행일 전날까지(POLICY_POSTED~POLICY_NEXT). 묻는 팝업에 제목만, [닫기] [보기](정보 화면의 처리방침 줄과 같은 페이지를 앱 밖으로 열고 닫는다).
+//    시행일 전날까지(POLICY_POSTED~POLICY_NEXT). 글은 제목만, [보기](정보 화면의 처리방침 줄과 같은 페이지를 앱 밖으로 열고 닫는다) [닫기].
 //    어느 쪽으로 닫든 본 것으로 이 기기에 둔다(ttw.policySeen = 시행일)
 // ② 학교 계정 표시 알림(154·155판, 법무 11/18): 133~152판에 '학교 계정 보이기'를 끈 학교 계정(profile().showSchool === false, 백엔드 update141)에만.
 //    끈 사람은 [확인]을 누를 때까지 숨긴 채로 두고(시행일이 지나도) 켤 때마다 한 번 알린다. [확인]이면 setNick(nick, { showSchool: true })로 바로 켠다.
@@ -13890,6 +13921,7 @@ const launchAhead = () => cutDue() || cutWait() || updateDue() || rsWait() || !!
 /** 켤 때 알림(디자인 177판 켤 때 차례, 사용자 12/2 '앱 처음 깔고 맨 처음에 들어오면 제일 먼저 뜨는게 기본 테마로 돌아갈까요 인 것 같은데, 이것도 맨 처음에 튜토리얼이라던가
  *  그런 게 먼저 있고 나서'): 처음 화면들(처음 안내 → 로그인 → 학과와 학번)이 끝나 탭 첫 화면이 시트·팝업 없이 보일 때, 앞의 것을 닫은 뒤 하나씩
  *  Apple 로그인 연결 해제(아이폰 앱, 206판) → 새 버전(앱 업데이트 묻는 팝업) → 이용 제한(212판) → 처리방침 바뀜 알림 → 졸업 요건 정보 동기화 묻기(178판) → 학교 계정 표시 알림 → 이벤트 테마 → 폰 알림 권한.
+ *  여덟은 한 꼴이고 그림만 다르다(238판 켤 때 알림 카드, style.css .has-art). 한 번에 다 보려면 개발자 메뉴의 '켤 때 알림 카드'(tryAsks).
  *  링크로 켰으면 그 시트를 닫은 뒤. 켜고 0.9초 뒤, 처음 화면을 떠날 때(showView), 하나를 닫을 때마다 다시 부른다.
  *  이용 제한은 앱을 켜 둔 사이에도 생기고, 앱으로 돌아왔을 때 알게 되면(rsCheck) 탭의 첫 화면이 아니어도 바로 띄운다 */
 function launchNotices() {
@@ -13929,7 +13961,7 @@ function showSchoolNotice(preview = false, opener = null) {
   if (!preview) schoolShown = true;
   const d = $("school-ask");
   d.dataset.preview = preview ? "1" : "";
-  $("sa-text").textContent = `${kstToday() < POLICY_NEXT ? `${monthDay(POLICY_NEXT)}부터` : "이제"} 친구에게 학교 계정(snu.ac.kr)이 늘 보여요. 원하지 않으면 다른 Google 계정으로 로그인하거나 계정을 삭제할 수 있어요.`;
+  $("sa-text").textContent = `${kstToday() < POLICY_NEXT ? `${monthDay(POLICY_NEXT)}부터` : "이제"} 친구에게 학교 계정(snu.ac.kr)\u2060이 늘 보여요. 원하지 않으면 다른 Google 계정으로 로그인하거나 계정을 삭제할 수 있어요.`;
   openSheet(d, opener);
 }
 $("sa-ok").addEventListener("click", async () => {
@@ -13943,7 +13975,7 @@ $("sa-ok").addEventListener("click", async () => {
   } catch { /* 못 켰으면 숨긴 채로 두고 다음에 켤 때 다시 알린다 */ }
 });
 $("school-ask").addEventListener("close", () => setTimeout(launchNotices, 400));
-// ③ 앱 업데이트 묻는 팝업: Play 의 업데이트 창 대신 우리 묻는 팝업 '새 버전이 있어요' [닫기] [업데이트]. [업데이트]는 Play 스토어의 이 앱 페이지를 연다
+// ③ 앱 업데이트 묻는 팝업: Play 의 업데이트 창 대신 우리 묻는 팝업 '새 버전이 있어요' [업데이트] [닫기]. [업데이트]는 Play 스토어의 이 앱 페이지를 연다
 // (쿠키런처럼. Play 창은 뜨지 않는다). 언제 물을지는 네이티브가 정한다(상태의 ask: 같은 판은 하루 한 번, 닫기 뒤 3일 쉼, UpdatePolicy). 보이면 shown(),
 // [업데이트]는 openStore(), 닫기와 뒤로 가기는 later(). openStore 가 없는 옛 네이티브에서는 지금처럼 Play 가 스스로 묻는다. 웹·iOS 에는 appUpdate 가 없다.
 // preview: 웹 개발자 메뉴의 미리 보기([업데이트]도 닫기만)
