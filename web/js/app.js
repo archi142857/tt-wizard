@@ -9794,12 +9794,17 @@ function rmMapOf(plan) {
     return { term, name, past: was, gap: was && !(c && c.items.length) ? (term === cur ? "이번 학기" : "지난 학기") : "", credits: c ? c.credits : 0, items: c ? c.items : [],
       season: s && s.items.length ? { term: sea, name: half, when: `${y} ${half}`, credits: s.credits, items: s.items } : null };
   });
-  const items = [], ties = [], slim = (x) => (x.ring ? rmShortOf(x.name).replace(/ \d*과목$/, "") : rmShortOf(x.name)); // 자리는 뒤에 '두 과목'이 붙는다('과학 과목' → '과학 두 과목')
+  // 칸에는 짧은 이름(부제와 끝 괄호를 뗀 것)을 적는다. 그러면 다른 과목과 똑같아지는 이름은 괄호를 떼지 않고('병리학(심화)'), 쌍점이 있으면 뒤의 부제만 적는다('약물치료학 및 실습: 감염과 종양 질환' → '감염과 종양 질환').
+  // 학기가 달라도 견준다(231판, QA 12/24: 한 학기 안에서만 봐서 같은 과목을 또 들으라는 것처럼 보였다). 판에는 없고 그림 아래에 적는 과목도 같이 본다
+  const items = [], ties = [], full = new Map(), nameOf = (name) => { const s = rmShortOf(name); return full.has(s) && full.get(s).size > 1 ? name.replace(/^.*?:\s*/, "") : s; };
+  for (const name of [...cols.flatMap((c) => [...c.items, ...(c.season ? c.season.items : [])]).filter((x) => !x.ring).map((x) => x.name), ...plan.left.map((x) => x.name), ...rmNoTerm()]) {
+    const s = rmShortOf(name);
+    full.set(s, (full.get(s) || new Set()).add(name));
+  }
   for (const c of cols) [c, c.season].forEach((q, t) => {
-    const short = q ? q.items.map(slim) : []; // 부제(쌍점 뒤, 끝 괄호)를 뗀 이름. 한 학기에 같아지면 부제만(원래 이름은 앞이 같아 칸에서 잘리면 둘이 똑같아 보인다). 그림은 칸이 넓어 원래 이름(long)
-    for (const [i, x] of (q ? q.items : []).entries()) {
-      const twin = !x.ring && short.filter((s) => s === short[i]).length > 1;
-      items.push(Object.assign(x, { id: items.length, term: q.term, when: q.when || q.name, at: R.termOrder(c.term) + t, short: twin ? x.name.replace(/^.*?:\s*/, "") : short[i], long: twin ? x.name : "" }));
+    for (const x of q ? q.items : []) {
+      const short = x.ring ? rmShortOf(x.name).replace(/ \d*과목$/, "") : nameOf(x.name); // 자리는 뒤에 '두 과목'이 붙는다('과학 과목' → '과학 두 과목')
+      items.push(Object.assign(x, { id: items.length, term: q.term, when: q.when || q.name, at: R.termOrder(c.term) + t, short }));
     }
   });
   for (const x of items) for (const k of x.after || []) { // 앞 과목이 둘이면(재수강) 뒤 과목보다 앞인 것 가운데 가장 뒤 것
@@ -9809,10 +9814,12 @@ function rmMapOf(plan) {
   const links = ties.filter((l) => items[l.s].at < items[l.z].at);
   const key = JSON.stringify([cols.map((c) => [c, c.season].map((q) => (q ? q.items.map((x) => !!x.ring) : null))), links]); // 번호는 차례대로라 칸마다의 수와 자리 여부, 선이 배치를 정한다
   if (rmLaid.key !== key) rmLaid = { key, lay: rmLay(cols, links) };
-  return (rm.map = { cols, items, ties, links, lay: rmLaid.lay });
+  return (rm.map = { cols, items, ties, links, lay: rmLaid.lay, nameOf });
 }
 let rmLaid = { key: "", lay: null }; // 마지막 줄 배치. 탭을 오가며 다시 짜도 과목과 선이 그대로면 다시 셈하지 않는다(과목이 많은 과정은 느린 폰에서 0.3초쯤 걸린다)
 const rmShortOf = (name) => shortName(String(name).replace(/\s*:.*$/, "")) || name;
+/** 졸업 요건에서 체크만 해서 수강한 학기를 모르는 과목의 이름들 */
+const rmNoTerm = () => Object.entries(gradStore().checks).filter(([code]) => !gradNow.fixed.has(gradNow.same(code))).map(([code, c]) => c.name || code);
 /** 그 과목의 선이수(앞)나 이어지는 과목(뒤)의 이름들 */
 const rmNames = (d, ls, end) => ls.map((l) => d.items[l[end]].short);
 /** 그 과목의 선이수 선을 읽고 적는 차례로: 필수부터, 앞 학기부터, 같은 학기면 이름 차례(전에는 '연구실습 1, 3, 2'로 읽었다, QA 12/15) */
@@ -10168,9 +10175,9 @@ const rmWarns = (plan) => new Map((plan.moved || []).filter((m) => m.reasons.len
 /** 과목 x 를 그 학기(w: moveTo 의 하나)에 놓으면 달릴 까닭들. 경고는 옮긴 과목에만 달려서, 지금 학기는 지금 달린 것 그대로이고 원래 학기는 늘 없다 */
 const rmWhy = (x, w) => (w.here ? x.warn : w.home ? null : w.reasons) || [];
 const rmBarShort = (w) => RM_BAR[w.reason] || RM_BAR.not_offered;
-/** 온 문장의 까닭 */
+/** 온 문장의 까닭. 과목은 칸에 적힌 이름으로 부른다 */
 function rmBarText(w) {
-  const name = w.with ? rmShortOf(w.with) : "";
+  const name = w.with ? rmMapOf(gradNow.rm.plan).nameOf(w.with) : "";
   return w.reason === "prereq" ? `${name}보다 나중에 수강해야 해요` : w.reason === "next" ? `${name}보다 먼저 수강해야 해요` : w.reason === "full" ? `학기당 최대 ${rmCaps().cap}학점을 넘어요`
     : w.reason === "clash" ? (name ? `${name} 수업과 시간이 겹쳐요` : "다른 과목과 시간이 겹쳐요") : "이 학기에는 열리지 않아요";
 }
@@ -10621,12 +10628,10 @@ const RX = { w: 1920, h: 1440, px: 1.5, pad: 36, head: 114 }; // 그림 px. pad:
 const RX_MUST = [4, 15, 17], RX_REC = [2.5, 12, 13]; // 선 [굵기, 화살촉 길이, 화살촉 폭]. 권장은 점선 9·7
 /** 판(.rm-export). 과목 칸의 자리와 글자 크기는 rxFit 이 놓는다 */
 function rxRoot(plan) {
-  const { v, picks, fixed, same, rm } = gradNow, d = rmMapOf(plan), { cols, items, lay } = d, { to, cap } = rm.opts;
+  const { v, picks, rm } = gradNow, d = rmMapOf(plan), { cols, items, lay } = d, { to, cap } = rm.opts;
   const rings = items.some((x) => x.ring), cls = CLS_GROUPS.filter(([, k]) => items.some((x) => rmIsCls(x, k))), has = (must) => lay.links.some((l) => l.show && l.must === must);
   const names = (title, xs) => (xs.length ? h("p", { class: "rx-left" }, h("b", {}, `${title} ${xs.length}`), xs.join(", ")) : null);
-  const out = [...plan.left.map((x) => rmShortOf(x.name)), ...rmRest(plan).map(([, name, n]) => `${name} ${fmtCredit(n)}`)];
-  // 졸업 요건에서 체크한 과목은 수강한 학기를 모른다
-  const unsure = Object.entries(gradStore().checks).filter(([code]) => !fixed.has(same(code))).map(([code, c]) => rmShortOf(c.name || code));
+  const out = [...plan.left.map((x) => d.nameOf(x.name)), ...rmRest(plan).map(([, name, n]) => `${name} ${fmtCredit(n)}`)], unsure = rmNoTerm().map(d.nameOf);
   const years = [];
   cols.forEach((c, i) => { // 학년 머리: 이어진 학기끼리
     const [a, b] = c.name.split(" "), y = years[years.length - 1], at = c.gap || a === `${c.term.slice(0, 4)}년` ? [] : [`${c.term.slice(0, 4)}년`]; // 빈 지난 학기의 해는 적지 않는다(휴학)
@@ -10634,7 +10639,7 @@ function rxRoot(plan) {
     c.half = b || c.name;
   });
   const box = (x) => h("div", { class: `rx-box${x.ring ? " is-slot" : x.taken ? " is-taken" : x.warn ? " is-warn" : ""}`, style: x.ring ? { "--ring": `var(--cls-${x.ring})` } : x.taken ? {} : { background: clsFill(x.cls), ...clsInk(x.cls) } },
-    x.taken ? h("span", { class: "d", style: { background: clsColor(x.cls) } }) : null, h("span", { class: "t" }, x.long || x.short, x.ring ? ` ${x.count}` : ""), x.warn ? h("span", { class: "rx-tag" }, rmBarShort(x.warn[0])) : null);
+    x.taken ? h("span", { class: "d", style: { background: clsColor(x.cls) } }) : null, h("span", { class: "t" }, x.short, x.ring ? ` ${x.count}` : ""), x.warn ? h("span", { class: "rx-tag" }, rmBarShort(x.warn[0])) : null);
   return h("div", { class: "rm-export", "aria-hidden": "true", inert: true },
     h("div", { class: "rx-top" }, h("div", {}, h("p", { class: "rx-title" }, "내 로드맵"), h("p", { class: "rx-meta" }, [v.name, ...picks.slice(1).map((p) => p.title), `졸업 목표 ${rmTermName(to)}`, `학기당 최대 ${cap}학점`].join(" · "))),
       h("div", { class: "rx-key" }, h("div", {}, cls.map(([name, k]) => h("span", {}, h("span", { class: "sw", style: { background: `var(--cls-${k}-bg)`, "border-color": `var(--cls-${k})` } }), name)),
@@ -10677,9 +10682,9 @@ function rxFit(root, plan) {
   // 학년 이름은 모두 한 크기(30)로 쓰되, 학기가 하나뿐인 학년의 '6학년 2027년'이 칸보다 넓으면 들 때까지 다 같이 줄인다(QA 12/15, 건축학전공)
   for (let q = 29; q >= 16 && years.some((t) => t.scrollWidth > t.clientWidth); q--) for (const t of years) t.style.fontSize = `${q}px`;
   // 글자: 칸 열에 아홉이 드는 가장 큰 크기(16~30, 폭의 0.135배까지)를 다 같이 쓰고, 안 드는 칸만 그 아래 14까지 줄인다. 줄 수는 칸 높이가 되는 만큼(셋까지).
-  // 낱말 가운데를 끊는 것은 14로도 안 들 때만, 그래도 안 들면 말줄임
+  // 낱말 가운데를 끊는 것은 14로도 안 들 때만. 그래도 안 들면 12까지 줄여 보고(좁은 칸에서 괄호가 잘리면 '약학미생물학(핵심)'과 '(심화)'가 도로 똑같아 보인다), 끝까지 안 들면 14로 두고 말줄임
   const boxes = all(".rx-box"), pad = Math.max(5, Math.round(o.w * 0.05)), cs = boxes.length ? getComputedStyle(boxes[0].querySelector(".t")) : null, fit = (x, size, half) => {
-    const lh = Math.round(size * 1.26), n = Math.min(3, Math.floor((o.h - 8) / lh)), width = o.w - pad * 2 - 2 - (x.taken ? 26 : x.ring ? 4 : x.warn ? 6 : 0), widthOf = canvasWidth(`${cs.fontWeight} ${size}px ${cs.fontFamily}`), text = rmWrap(x.long || x.short, width, widthOf, half);
+    const lh = Math.round(size * 1.26), n = Math.min(3, Math.floor((o.h - 8) / lh)), width = o.w - pad * 2 - 2 - (x.taken ? 26 : x.ring ? 4 : x.warn ? 6 : 0), widthOf = canvasWidth(`${cs.fontWeight} ${size}px ${cs.fontFamily}`), text = rmWrap(x.short, width, widthOf, half);
     if (text === null) return null;
     let lines = 1, at = 0; // 앞에서부터 채운 줄 수(글을 고르게 나눠도 같다)
     for (const w of `${text}${x.ring ? ` ${x.count.replace(" ", NBSP)}` : ""}`.split(" ").flatMap((q) => q.split(ZWSP).map((v, i) => (i ? v : ` ${v}`)))) { const q = widthOf(at ? w : w.trim()); if (at && at + q > width) { lines++; at = widthOf(w.trim()); } else at += q; }
@@ -10696,7 +10701,7 @@ function rxFit(root, plan) {
     const x = items[i], p = G.box(x.id), t = el.querySelector(".t");
     put(el, p.x, head + p.y, p.w, p.h);
     el.style.padding = `0 ${pad}px`;
-    for (const half of [false, true]) for (let s = base; s >= 14; s--) { const q = fit(x, s, half); if (q && q.ok && set(t, x, q)) return; }
+    for (const [most, least] of [[base, 14], [13, 12]]) for (const half of [false, true]) for (let s = most; s >= least; s--) { const q = fit(x, s, half); if (q && q.ok && set(t, x, q)) return; }
     set(t, x, fit(x, 14, true));
   });
   return { paths: G.paths, tip, head };
