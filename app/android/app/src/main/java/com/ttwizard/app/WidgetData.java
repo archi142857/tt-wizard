@@ -581,7 +581,7 @@ final class WidgetData {
 
     /**
      * 오늘 수업 행의 아래 줄에 쓸 조각들: 강의실, '10:18 출발', '걷기 12분'(update78, 디자인 106판: 수가 든 덩이가 말줄임으로 잘리지 않게).
-     * GAP 으로 이은 글이 한 줄 폭에 안 들면(fits 가 false) '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남기고 그래도 넘치면 끝이 줄어든다(TextView).
+     * GAP 으로 이은 글이 한 줄 폭에 안 들면(fits 가 false) '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남긴다(그래도 넘치면 cellPlace).
      * 강의실이 없는데 '10:18 출발'도 안 들면 빈 목록: 줄이 없다
      */
     static List<String> rowParts(String place, String leave, String walk, Predicate<String> fits) {
@@ -598,7 +598,7 @@ final class WidgetData {
         return texts[texts.length - 1];
     }
 
-    /** 격자 칸에 쓰는 강의실: 글과 글자 배율 */
+    /** 한 줄에 쓰는 강의실: 글과 글자 배율 */
     static final class CellPlace {
         final String text;
         final float scale;
@@ -610,7 +610,7 @@ final class WidgetData {
     }
 
     /**
-     * 격자 칸의 강의실(update210, 디자인 207판. 아이폰 위젯의 WeekCell 과 같다): 폭에 넘치면 글자를 0.85배까지 줄이고, 그래도 넘치면 '26동' 처럼 건물만 쓴다(buildings).
+     * 한 줄에 쓰는 강의실(주간 격자의 칸 update210, 디자인 207판. 다음 수업과 오늘 수업 update239. 아이폰 위젯의 WeekCell, PlaceLine 과 같다): 폭에 넘치면 글자를 0.85배까지 줄이고, 그래도 넘치면 '26동' 처럼 건물만 쓴다(buildings).
      * 호가 … 로 잘리면 다른 호로 읽힌다. 건물도 안 들면(띄어쓰기 없이 긴 장소) 그대로 돌려주고 그리는 쪽이 끝을 줄인다.
      * fits(글, 배율) = 그 배율로 쓴 글이 폭에 드는지(글자 폭은 크기에 꼭 비례하지 않아 배율마다 잰다)
      */

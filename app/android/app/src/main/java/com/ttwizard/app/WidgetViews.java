@@ -228,8 +228,9 @@ final class WidgetViews {
         v.setTextViewText(R.id.w_name, twoLines ? WidgetData.glueTail(l.name, titleFits(c, wh[0] - 24)) : l.name);
         if (time) v.setTextViewText(R.id.w_time, WidgetData.hm(l.start) + "~" + WidgetData.hm(l.end));
         else v.setViewVisibility(R.id.w_time, View.GONE);
+        Measure me = new Measure(c);
         if (l.place.isEmpty() || !place) v.setViewVisibility(R.id.w_place, View.GONE);
-        else v.setTextViewText(R.id.w_place, l.place);
+        else placeLine(v, R.id.w_place, me, l.place, 13, me.px(wh[0] - 24 - 1));
         WidgetData.Hero hero = WidgetData.hero(t, n);
         String big, number, small = "";
         switch (hero.kind) {
@@ -255,7 +256,6 @@ final class WidgetViews {
         // 블록 가운데 큰 줄: 시각·분은 32(낮으면 26), '출발'·'걷기'·'분' 같은 낱말은 그 반(update77, 사용자 11/2 "시간을 좀 더 가운데에 큼지막하게").
         // 말줄임하지 않고 블록 안 폭(위젯 폭 − 몸 좌우 24 − 블록 안 16)에 맞춰 줄인다(update78, 디자인 106판: '10:1…' 처럼 잘린 시각은 틀린 시각으로 읽힌다).
         // 작은 블록은 높이에도 맞춘다(update79, 디자인 108판: 블록 아래가 좌우와 같은 12 로 남는 데까지 26 에서 줄인다. 옛 런처 2×2 의 110dp 에서 7~8 이던 것)
-        Measure me = new Measure(c);
         float room = me.px(wh[0] - 24 - 16 - 2); // 2: 잰 폭과 그린 폭의 작은 차이
         float maxSp = Float.POSITIVE_INFINITY;
         if (compact) { // 띠, 과목명 한 줄(그 위 4), 블록 위 띄움 4, 블록 안 위아래 5씩, 아래 여백 12 를 빼고 남는 높이가 큰 줄 한 줄
@@ -382,6 +382,17 @@ final class WidgetViews {
         return Math.max(1, (int) (room / rowH));
     }
 
+    /**
+     * 강의실만 있는 한 줄(다음 수업, 오늘 수업의 행. update239): 폭 room(px)에 넘치면 주간 격자의 칸처럼 글자를 줄이고, 그래도 넘치면 건물만 쓴다(WidgetData.cellPlace).
+     * 런처가 전에 줄인 크기 위에 다시 얹을 수 있어 크기를 늘 적는다. 스크린리더는 건물만 보여도 강의실까지 읽는다
+     */
+    private static void placeLine(RemoteViews v, int id, Measure me, String place, float sp, float room) {
+        WidgetData.CellPlace p = WidgetData.cellPlace(place, (x, scale) -> me.width(x, sp * scale, false) <= room);
+        v.setTextViewText(id, p.text);
+        v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);
+        v.setContentDescription(id, place);
+    }
+
     /** 행 하나. widthDp = 위젯 폭(아래 줄이 넘치면 덩이째 뺀다) */
     private static RemoteViews row(Context c, WidgetData d, WidgetData.Term t, WidgetData.Lesson l, int min, int theme, Measure me, int widthDp) {
         boolean past = l.end <= min, current = l.start <= min && min < l.end;
@@ -408,6 +419,8 @@ final class WidgetViews {
         List<String> sub = WidgetData.rowParts(l.place, leave, walk, s -> me.width(s, 12, false) <= room);
         if (sub.isEmpty()) {
             r.setViewVisibility(R.id.r_sub, View.GONE);
+        } else if (sub.size() == 1 && !l.place.isEmpty()) {
+            placeLine(r, R.id.r_sub, me, l.place, 12, room);
         } else {
             r.setTextViewText(R.id.r_sub, String.join(WidgetData.GAP, sub));
             r.setContentDescription(R.id.r_sub, String.join(", ", sub)); // 스크린리더는 띄운 자리에서 쉬지 않는다

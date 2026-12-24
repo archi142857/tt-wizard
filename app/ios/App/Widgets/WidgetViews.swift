@@ -161,6 +161,27 @@ struct Blank: View {
     }
 }
 
+/// 강의실만 있는 한 줄(다음 수업, 오늘 수업의 행): 폭에 넘치면 주간 시간표의 칸처럼 줄이고, 그래도 넘치면 건물만(WidgetText.places). VoiceOver 는 건물만 보여도 강의실까지 읽는다
+struct PlaceLine: View {
+    let look: Look
+    let place: String
+    let points: CGFloat
+    let color: Color
+
+    var body: some View {
+        let places = WidgetText.places(place)
+        ViewThatFits(in: .horizontal) {
+            ForEach(places.indices, id: \.self) { i in
+                Text(places[i].text)
+                    .font(look.font(points * CGFloat(places[i].scale)))
+                    .foregroundStyle(color)
+                    .lineLimit(1)
+                    .accessibilityLabel(place)
+            }
+        }
+    }
+}
+
 // MARK: 다음 수업
 
 struct NextView: View {
@@ -248,15 +269,19 @@ struct NextBody: View {
         } else if apart {
             VStack(alignment: .leading, spacing: 1) {
                 line(WidgetText.range(lesson))
-                line(lesson.place)
+                place
             }
         } else {
             ViewThatFits(in: .horizontal) {
                 line("\(WidgetText.range(lesson)) \(lesson.place)")
                 line("\(WidgetData.hm(lesson.start)) \(lesson.place)")
-                line(lesson.place)
+                place
             }
         }
+    }
+
+    private var place: some View {
+        PlaceLine(look: look, place: lesson.place, points: 13, color: look.ink.text2)
     }
 
     private func line(_ text: String) -> some View {
@@ -449,7 +474,11 @@ struct TodayRow: View {
                 ViewThatFits(in: .horizontal) {
                     line(parts[0])
                     line(parts[1])
-                    line(parts[2])
+                    if lesson.place.isEmpty {
+                        line(parts[2])
+                    } else {
+                        PlaceLine(look: look, place: lesson.place, points: 12, color: look.ink.text3)
+                    }
                 }
             }
         }

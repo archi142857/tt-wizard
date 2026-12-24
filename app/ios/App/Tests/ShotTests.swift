@@ -22,6 +22,7 @@ final class ShotTests: XCTestCase {
     ]
 
     private let fonts: [CGFloat] = [0.85, 1.3]
+    private let rooms = "2동 104-1호, 3동 107호" // 반을 두 건물로 나눈 수업(update237)
 
     private enum Tone: String, CaseIterable {
         case light, dark, xmas, plain
@@ -41,13 +42,13 @@ final class ShotTests: XCTestCase {
     }
 
     /// 이름이 긴 수업들: 같은 자료에서 과목명과 강의실만 바꾼다
-    private func long(_ d: WidgetData) -> WidgetData {
+    private func long(_ d: WidgetData, _ place: String = "301동 102-1호") -> WidgetData {
         var out = d
         for t in out.terms.indices {
             for day in out.terms[t].days.indices {
                 for i in out.terms[t].days[day].indices {
                     out.terms[t].days[day][i].name = "인공지능을 위한 선형대수학 2"
-                    out.terms[t].days[day][i].place = "301동 102-1호"
+                    out.terms[t].days[day][i].place = place
                 }
             }
         }
@@ -77,6 +78,31 @@ final class ShotTests: XCTestCase {
         try png.write(to: URL(fileURLWithPath: place, isDirectory: true).appendingPathComponent(name + ".png"))
     }
 
+    /// 강의실 한 줄: 폭이 모자라면 줄인 것이, 그래도 모자라면 건물만 쓴 것이 그려진다(update239)
+    func testPlaceLine() throws {
+        let look = Look(ink: Ink.light, f: 1, size: CGSize(width: 158, height: 158))
+        func width<Content: View>(_ content: Content, _ room: CGFloat?) throws -> CGFloat {
+            let renderer = ImageRenderer(content: content)
+            renderer.proposedSize = ProposedViewSize(width: room, height: nil)
+            renderer.scale = 3
+            return try XCTUnwrap(renderer.uiImage).size.width
+        }
+        func text(_ text: String, _ points: CGFloat) throws -> CGFloat {
+            return try width(Text(text).font(look.font(points)).lineLimit(1), nil)
+        }
+        func line(_ room: CGFloat) throws -> CGFloat {
+            return try width(PlaceLine(look: look, place: rooms, points: 13, color: look.ink.text2), room)
+        }
+        let full = try text(rooms, 13)
+        let small = try text(rooms, 13 * 0.9)
+        let least = try text(rooms, 13 * 0.85)
+        let short = try text("2동, 3동", 13)
+        XCTAssertGreaterThan(least, short + 10)
+        XCTAssertEqual(try line(full + 1), full, accuracy: 1)
+        XCTAssertEqual(try line(small + 1), small, accuracy: 1)
+        XCTAssertEqual(try line(least - 5), short, accuracy: 1)
+    }
+
     // MARK: 다음 수업
 
     func testNext() throws {
@@ -98,6 +124,7 @@ final class ShotTests: XCTestCase {
             }
             try shoot("next-\(phone.name)-early-font130", .light, phone.small, font: 1.3) { NextView(data: fall, now: Golden.moment("2026-08-20 09:00"), look: $0) }
             try shoot("next-\(phone.name)-long", .light, phone.small) { NextView(data: long(fall), now: Golden.moment("2026-09-07 11:10"), look: $0) }
+            try shoot("next-\(phone.name)-rooms", .light, phone.small) { NextView(data: long(fall, rooms), now: Golden.moment("2026-09-07 11:10"), look: $0) }
             try shoot("next-\(phone.name)-none", .light, phone.small) { NextView(data: nil, now: WidgetSample.now, look: $0) }
         }
     }
@@ -118,6 +145,7 @@ final class ShotTests: XCTestCase {
             try shoot("today-\(phone.name)-busy", .light, phone.medium) { TodayView(data: fall, now: busy, look: $0) }
             try shoot("today-\(phone.name)-large", .light, phone.large) { TodayView(data: fall, now: busy, look: $0) }
             try shoot("today-\(phone.name)-long", .light, phone.medium) { TodayView(data: long(fall), now: busy, look: $0) }
+            try shoot("today-\(phone.name)-rooms", .light, phone.medium) { TodayView(data: long(fall, rooms), now: busy, look: $0) }
             try shoot("today-\(phone.name)-holiday", .light, phone.medium) { TodayView(data: fall, now: Golden.moment("2026-09-24 10:00"), look: $0) }
             try shoot("today-\(phone.name)-early", .light, phone.medium) { TodayView(data: fall, now: Golden.moment("2026-08-20 09:00"), look: $0) }
             try shoot("today-\(phone.name)-none", .light, phone.medium) { TodayView(data: nil, now: WidgetSample.now, look: $0) }

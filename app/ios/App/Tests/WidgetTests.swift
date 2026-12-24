@@ -296,6 +296,16 @@ final class WidgetTests: XCTestCase {
         XCTAssertNil(WidgetText.problem(d, t))
     }
 
+    /// 다음 수업과 오늘 수업의 강의실 한 줄: 0.85배까지 줄여 보고, 그래도 넘치면 건물만(update239)
+    func testPlaces() {
+        let full = "2동 104-1호, 3동 107호"
+        let short = "2동, 3동"
+        let two = WidgetText.places(full)
+        XCTAssertEqual(two.map { $0.text }, [full, full, full, full, short, short, short, short, full])
+        XCTAssertEqual(two.map { $0.scale }, [1, 0.95, 0.9, 0.85, 1, 0.95, 0.9, 0.85, 1])
+        XCTAssertEqual(WidgetText.places("26동 104호")[4], WidgetText.Place(text: "26동", scale: 1))
+    }
+
     /// 위젯을 고르는 화면의 보기
     func testSample() throws {
         let d = try XCTUnwrap(WidgetSample.data)

@@ -216,7 +216,7 @@ def test_app_reads_widget_data(made, tmp_path):
     assert r["wordScale"] == [0.5, 0.5, 0.75]
     # 블록 아래 줄 {아래 글, 지각}: 둘이 들면 둘 다, 넘치면 '25동에서'를 빼고 '5분 지각'만, 그것도 넘치면 줄째
     assert r["heroLine"] == ["11", "01", "00", "10", "00", "01", "00"]
-    # 오늘 수업 행 아래 줄의 조각들: 넘치면 '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남기고(넘치면 끝이 줄어든다), 강의실이 없으면 줄이 없다
+    # 오늘 수업 행 아래 줄의 조각들: 넘치면 '걷기 n분' → '10:18 출발' 차례로 덩이째 뺀다. 강의실은 남기고(그래도 넘치면 cellPlace), 강의실이 없으면 줄이 없다
     assert r["rowParts"] == ["26동 104호|10:18 출발|걷기 12분", "26동 104호|10:18 출발", "26동 104호", "26동 104호", "10:18 출발", "", "1동 303호", ""]
     # 개강 전의 머리(update210, 디자인 207판): 폭이 모자라면 (요일), 앞 낱말 차례로 빼고 … 로 자르지 않는다
     assert r["firstFit"] == ["첫 수업 9월 1일 (화)", "첫 수업 9월 1일", "9월 1일", "9월 1일"]
@@ -504,6 +504,24 @@ def test_widget_header_band_and_ripples():
     for name, vid in (("widget_today_row", "r_root"), ("widget_today_row_past", "r_root"), ("widget_week_hit", "w_hit")):
         el = [_attrs(t) for t in ET.parse(RES / "layout" / f"{name}.xml").getroot().iter() if _attrs(t).get("id") == f"@+id/{vid}"][0]
         assert el["background"] == "?android:attr/selectableItemBackground", name
+
+
+def test_places_shrink_before_they_are_cut():
+    """다음 수업과 오늘 수업의 강의실도 주간 격자의 칸처럼 넘치면 0.85배까지 줄이고, 그래도 넘치면 건물만 쓴다(update239, 디자인. `2동 104-1호, 3동 10…` 은 다른 호로 읽힌다).
+    크기는 레이아웃의 글자 크기에서 줄이고 늘 적는다(런처는 전에 줄인 줄 위에 다시 얹는다). 스크린리더는 강의실까지 읽는다. 줄이는 셈은 WidgetCheck 의 cellPlace 가 본다"""
+    import xml.etree.ElementTree as ET
+    views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
+    styles = (RES / "values" / "widget_styles.xml").read_text(encoding="utf-8")
+    calls = re.findall(r"placeLine\((\w+), R\.id\.(\w+), me, l\.place, (\d+), ", views)
+    assert calls == [("v", "w_place", "13"), ("r", "r_sub", "12")]
+    for (_, vid, sp), layout, style in zip(calls, ("widget_next", "widget_today_row"), ("Body", "RowSub"), strict=True):
+        el = [t for t in ET.parse(RES / "layout" / f"{layout}.xml").getroot().iter() if _attrs(t).get("id") == f"@+id/{vid}"][0]
+        assert el.attrib["style"] == f"@style/TTWWidget.{style}"
+        assert f">{sp}sp<" in re.search(rf'<style name="TTWWidget.{style}">(.*?)</style>', styles, re.S).group(1)
+    body = views[views.index("private static void placeLine("):]
+    body = body[:body.index("\n    }\n")]
+    assert "WidgetData.cellPlace(place, " in body and "v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);" in body and "v.setContentDescription(id, place);" in body
+    assert "setTextViewText(R.id.w_place" not in views
 
 
 def test_no_middle_dots_in_widgets_and_alerts():

@@ -111,6 +111,19 @@ enum WidgetText {
         return [[l.place, leave, walking], [l.place, leave], [l.place]].map { $0.filter { !$0.isEmpty } }
     }
 
+    /// 한 줄에 놓아 보는 강의실: 글과 글자 배율
+    struct Place: Equatable {
+        let text: String
+        let scale: Double
+    }
+
+    /// 한 줄에 놓아 볼 강의실들, 앞의 것부터(update239, 안드로이드의 WidgetData.cellPlace). 폭에 드는 첫째를 쓴다: 넘치면 0.85배까지 줄이고, 그래도 넘치면 '2동, 3동' 처럼 건물만.
+    /// 호가 … 로 잘리면 다른 호로 읽힌다. 건물도 안 들면 맨 끝의 것이고, 끝이 줄어든다
+    static func places(_ place: String) -> [Place] {
+        let steps: [Place] = [place, WidgetData.buildings(place)].flatMap { text in [1, 0.95, 0.9, 0.85].map { Place(text: text, scale: $0) } }
+        return steps + [Place(text: place, scale: 1)]
+    }
+
     /// 오늘 수업이 없을 때의 글과 그 아래 줄. 남은 수업이 없으면(종강 뒤) 다른 위젯과 같은 글
     static func noClass(_ t: WidgetData.Term, _ now: Moment) -> String {
         if now.ymd < t.start { return "아직 개강 전이에요" }
