@@ -9874,11 +9874,11 @@ const rmNames = (d, ls, end) => ls.map((l) => d.items[l[end]].short);
 /** 그 과목의 선이수 선을 읽고 적는 차례로: 필수부터, 앞 학기부터, 같은 학기면 이름 차례(전에는 '연구실습 1, 3, 2'로 읽었다, QA 12/15) */
 const rmIns = ({ items, ties }, id) => ties.filter((l) => l.z === id).sort((a, b) => b.must - a.must || items[a.s].at - items[b.s].at || items[a.s].short.localeCompare(items[b.s].short, "ko", { numeric: true }));
 // 한 줄보다 긴 낱말을 나눌 자리: 여는 괄호 앞('대위법' '(이론) 3'), 없으면 뜻이 나뉘는 끝말 앞('생명과학' '학위논문연구'), 없으면 가운뎃점이나 빗금, 이음표 뒤, 분야 이름 앞, 그것도 없으면 가운데.
-// 끝말과 분야 이름은 왼쪽부터 통째로 찾아 '미생물학', '열역학', '교수학습' 안에서는 나누지 않는다('식품' '미생물학', '수의' '면역학', 232판).
+// 끝말과 분야 이름은 왼쪽부터 통째로 찾아 '미생물학', '열역학', '교수학습' 안에서는 나누지 않는다('식품' '미생물학', '수의' '면역학', 232판. '컴퓨터' '프로그래밍', 233판).
 // 끝 번호만 다음 줄로 떨어질 이름은 앞 낱말을 뜻이 나뉘는 자리에서 나눠 번호를 붙인다('생명과학' '연구실습 1'. 그런 자리가 없으면 번호 혼자 둔다, 84판).
 // by 0: 뜻이 나뉘는 자리 한 곳에서만, 1: 한 곳으로 안 들면 그런 자리 모두에서('약학' '미생물학' '(심화)'), 2: 낱말 가운데라도. 0 과 1 은 안 들면 null 이다(글자를 줄여 보고 다음 것으로)
-const RM_TAIL = /학위논문|논문연구|연구실습|병원실습|전공실험|기초실험|특수연구|심화연구|연구방법|종합설계|방법론|교육론|세미나|프로젝트|디자인|시스템|특강|특론|개론|연습|실습|실험|연구|설계|분석|이론|입문|강독/g;
-const RM_FIELD = /(?:운동|[열면동정지])?역학|미?생물학|생?화학|강화학습|대?수학|교수학습|물리학|통계학|경제학|심리학|간호학|공학|의약품|사이언스/g;
+const RM_TAIL = /학위논문|졸업논문|논문연구|연구실습|병원실습|전공실험|기초실험|특수연구|심화연구|연구방법|종합설계|방법론|교육론|지도법|세미나|프로젝트|디자인|시스템|특강|특론|개론|연습|현장|실습|실험|연구|설계|분석|이론|입문|강독/g;
+const RM_FIELD = /(?:운동|[열면동정지])?역학|미?생물학|생?화학|강화학습|대?수학|교수학습|물리학|통계학|경제학|심리학|간호학|외과학|기생충학|소재학|공학|정치(?!료)|사?회화|미술사|의약품|사이언스|프로그래밍|커뮤니케이션/g;
 function rmWrap(name, width, widthOf, by = 2) {
   const words = glueTail(name.replace(/ (?=\d+:)/, NBSP), width, widthOf).split(" "), n = words.length, fits = (w) => widthOf(w) <= width - 1; // 쌍점 앞 번호는 앞 낱말에('미래 2:')
   const cut = (w, to, by) => { // to: 나눌 수 있는 끝
@@ -9890,7 +9890,8 @@ function rmWrap(name, width, widthOf, by = 2) {
   };
   if (n > 1 && TAIL_NO.test(name) && !words[n - 1].includes(NBSP)) { const w = `${words[n - 2]}${NBSP}${words[n - 1]}`, q = cut(w, words[n - 2].length - 2, by % 2); if (q !== w) words.splice(n - 2, 2, q); } // 번호 때문에 가운데를 끊지는 않는다
   const out = words.map((w) => (w.includes(ZWSP) || fits(w) ? w : cut(w, w.length - 2, by)));
-  return by === 2 || out.every((w) => w.includes(ZWSP) || fits(w)) ? out.join(" ") : null;
+  // 가운뎃점은 앞 글자에 붙인다(U+2060): 브라우저는 두 줄의 길이를 맞추느라 가운뎃점 앞에서도 줄을 바꾼다('인간·사회' '·의료 1', 233판)
+  return by === 2 || out.every((w) => w.includes(ZWSP) || fits(w)) ? out.join(" ").replace(/(?=[·ㆍ])/g, "\u2060") : null;
 }
 // 선: 필수는 진한 실선과 큰 화살촉, 권장은 옅은 점선과 작은 화살촉(색은 style.css .rm-ln). [굵기, 화살촉 길이, 화살촉 폭]
 const RM_MUST = [2.5, 9, 10], RM_REC = [1.5, 7, 8];
