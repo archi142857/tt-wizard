@@ -432,6 +432,8 @@ function buildingOptions() {
   return buildingOpts;
 }
 
+/** 시트와 팝업 안 선택칸의 안 보이는 이름표. aria-label 로 이름을 주면 톡백이 시트를 열며 읽을 때 고른 값 말고 보기를 모두 읽는다(시각의 09, 06, 07, 08…. QA 12/24) */
+const srLabel = (id, text) => h("label", { class: "sr-only", for: id }, text);
 function buildingSelect(value, attrs) {
   const opts = buildingOptions();
   // 전에 넣어 둔 건물이 목록에서 빠졌어도(기숙사 동) 고른 값은 그대로 보인다
@@ -1579,12 +1581,12 @@ function timeEditor(st, id) {
   const sel = (key, from, to, step, label) => {
     const values = range(from, to, step);
     if (!values.includes(st[key])) values.push(st[key]); // 눈금 밖의 편람 값도 그대로 보인다
-    const el = h("select", { class: "select", "data-edit": key, "aria-label": label }, values.sort((a, b) => a - b).map((v) => h("option", { value: String(v) }, pad2(v))));
+    const el = h("select", { class: "select", id: `${id}-${key}`, "data-edit": key }, values.sort((a, b) => a - b).map((v) => h("option", { value: String(v) }, pad2(v))));
     el.value = String(st[key]);
     if (st.error === "time" && (key === "eh" || key === "em")) { el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", errId); }
-    return el;
+    return [srLabel(el.id, label), el];
   };
-  const picker = buildingSelect(st.b, { class: "select", "data-edit": "b", "aria-label": "건물" });
+  const picker = buildingSelect(st.b, { class: "select", id: `${id}-b`, "data-edit": "b" });
   const room = st.b ? h("input", { class: "text-input room-input", type: "text", "data-edit": "room", value: st.room || "", maxlength: "12", autocomplete: "off",
     autocapitalize: "off", spellcheck: "false", enterkeyhint: "done", placeholder: "호실", "aria-label": "호실" }) : null;
   const error = (kind, text) => (st.error === kind ? h("p", { class: "error-line", id: errId }, text) : null);
@@ -1598,7 +1600,7 @@ function timeEditor(st, id) {
       h("span", { class: "time-part" }, sel("sh", 6, 23, 1, "시작 시"), colon(), sel("sm", 0, 55, 5, "시작 분"), h("span", { "aria-hidden": "true" }, "~")),
       h("span", { class: "time-part" }, sel("eh", 6, 23, 1, "끝 시"), colon(), sel("em", 0, 55, 5, "끝 분"))),
     error("time", "끝 시각이 시작보다 빨라요"),
-    h("div", { class: "place-row" }, picker, room));
+    h("div", { class: "place-row" }, srLabel(picker.id, "건물"), picker, room));
 }
 /**
  * 입력 줄에서 바꾼 칸을 상태에 넣고, 반영할 수업 목록을 돌려준다(아직 반영할 수 없으면 null: 시각이 거꾸로이거나 더하는 중에 요일을 아직 안 골랐다).
@@ -1866,6 +1868,7 @@ const sheetHeads = new ResizeObserver((entries) => {
 });
 /** 시트 하나에 닫기·바깥 누르기·닫힐 때 초점 돌리기·붙은 머리 선·끌어 닫기를 붙인다(index.html 의 시트들과, 나중에 만드는 개발자 메뉴 시트) */
 function wireSheet(d) {
+  d.addEventListener("click", (e) => { if (d.closing) e.stopImmediatePropagation(); }, true); // 닫히는 0.2초 동안의 누름은 세지 않는다: 추가를 빨리 두 번 누르면 둘이 들어갔다
   d.addEventListener("click", (e) => {
     if (e.target.closest("[data-close]")) { closeSheet(d); return; }
     if (e.target === d && d !== addSheet && d.getAttribute("closedby") !== "none") { // 바깥(::backdrop) 누르기. 폰의 과목 추가 시트는 바깥이 시간표를 보는 자리라 닫지 않는다
@@ -2054,8 +2057,8 @@ function renderRulesSheet() {
         h("input", { type: "radio", name: "lunch", value: String(v), checked: v === mins, "data-rule": "lunch" }), v ? `${v}분` : "없음"))),
       // 시간대 줄: 없음일 때도 자리는 남긴다(아래에서 올라온 시트라 줄이 생기면 누르던 세그먼트가 손가락 밑에서 밀린다). 좁으면 시작과 끝 사이에서만 줄을 바꾼다
       h("div", { class: "time-row lunch-win", id: "lunch-win" },
-        h("span", { class: "time-part" }, h("select", { class: "select", id: "lunch-start", "data-rule": "start", "aria-label": "점심시간대 시작" }, opts(LUNCH_FROM, LUNCH_TO - 60)), h("span", { "aria-hidden": "true" }, "~")),
-        h("span", { class: "time-part" }, h("select", { class: "select", id: "lunch-end", "data-rule": "end", "aria-label": "점심시간대 끝" }, opts(LUNCH_FROM + 60, LUNCH_TO)), h("span", {}, "사이")))));
+        h("span", { class: "time-part" }, srLabel("lunch-start", "점심시간대 시작"), h("select", { class: "select", id: "lunch-start", "data-rule": "start" }, opts(LUNCH_FROM, LUNCH_TO - 60)), h("span", { "aria-hidden": "true" }, "~")),
+        h("span", { class: "time-part" }, srLabel("lunch-end", "점심시간대 끝"), h("select", { class: "select", id: "lunch-end", "data-rule": "end" }, opts(LUNCH_FROM + 60, LUNCH_TO)), h("span", {}, "사이")))));
   syncRules();
 }
 
@@ -7020,9 +7023,9 @@ function placeSelect(value, attrs) {
 function renderCustom() {
   const c = custom, err = (k, text) => h("p", { class: "error-line", id: `cu-err-${k}`, hidden: true }, text);
   const sel = (key, from, to, step, label) => {
-    const el = h("select", { class: "select", "data-cu": key, "aria-label": label }, range(from, to, step).map((v) => h("option", { value: String(v) }, pad2(v))));
+    const el = h("select", { class: "select", id: `cu-${key}`, "data-cu": key }, range(from, to, step).map((v) => h("option", { value: String(v) }, pad2(v))));
     el.value = String(c[key]);
-    return el;
+    return [srLabel(el.id, label), el];
   };
   const colon = () => h("span", { "aria-hidden": "true" }, ":");
   $("cu-body").replaceChildren(...[
@@ -10094,6 +10097,7 @@ function rmPick(sel, focus = false, still = false) {
   for (const id of keep) box.get(id).classList.add("is-keep");
   up.innerHTML = rmLines(rmGeo(lay, d.cols.length, lines, o).paths);
   if (typeof sel !== "number" || still) return;
+  hideSnackbar(); // 아래 판은 스낵바가 뜨는 자리에 열린다. 떠 있으면 판의 단추를 가려 자리를 잇달아 채울 수 없었다(QA 12/24). 되돌릴 길은 시트의 '원래 과목'과 카드의 '원래대로'에 남는다
   paintRmInfo(items[sel]);
   info.open = true; // show() 는 초점을 옮긴다
   if (focus) info.querySelector("h3").focus({ preventScroll: true });
@@ -11435,8 +11439,10 @@ $("gm-ok").addEventListener("click", () => {
   const g = gradStore(), id = `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   setGrad({ manual: [...g.manual, { id, name, credits: Number($("gm-credit").value) || 3, cls: $("gm-cls").value, term: $("gm-term").value }] });
   gmSheet.returnTo = null;
+  const gone = new Promise((done) => gmSheet.addEventListener("close", done, { once: true }));
   closeSheet(gmSheet);
-  renderGrad().then(() => { focusTo($("grad-body").querySelector('[data-gk="gm"]')); announce(`${name} 넣었어요`); });
+  // 시트가 닫힌 뒤에 초점을 준다. 닫히는 0.2초 안에 요건을 다 그리면 단추가 아직 시트 뒤에 막혀 있어 초점을 받지 못하고 화면 맨 위로 간다(QA 12/24)
+  Promise.all([renderGrad(), gone]).then(() => { focusTo($("grad-body").querySelector('[data-gk="gm"]')); announce(`${name} 넣었어요`); });
 });
 
 // 탭 안의 누름과 바꿈(다시 그려도 그대로인 바깥 요소에 한 번)
@@ -14708,14 +14714,15 @@ window.addEventListener("popstate", (e) => {
 // 한 번에 하나, 5초. 초점이 들어가 있거나 누르고 있는 동안에는 사라지지 않는다
 
 let snackTimer = null, snackFn = null, snackEnd = null;
-// 폰의 과목 추가 시트·시간표 목록 시트가 열려 있는 동안 스낵바는 그 시트 안에 둔다(모달 밖은 inert 라 되돌리기를 누를 수 없고, 시트가 위에 덮인다). 닫히면 제자리(뷰들 뒤)로
+// 폰의 과목 추가 시트·시간표 목록 시트가 열려 있는 동안 스낵바는 그 시트 안에 둔다(모달 밖은 inert 라 되돌리기를 누를 수 없고, 시트가 위에 덮인다). 닫히면 제자리(뷰들 뒤)로.
+// 위에 뜬 팝업이 닫히면서 뜨는 것(목록에서 지우기, 출처 보내기)은 시트의 맨 앞에 넣는다: 톡백은 팝업이 닫히면 시트를 처음부터 다시 읽어서, 맨 뒤에 두면 26초 뒤에야 읽었다(QA 12/24). 보이는 자리는 같다
 const snackSpot = [$("snackbar").parentNode, $("snackbar").nextSibling];
 function snackHome() {
   const bar = $("snackbar"), list = $("tt-list-sheet");
   if (addSheet.open) { if (bar.parentNode !== addSheet) addSheet.append(bar); }
-  else if (list.open) { if (bar.parentNode !== list) list.append(bar); } // 시간표 목록에서 지웠다(11/16): 목록에 남아 되돌리기를 누른다
+  else if (list.open) { if (bar.parentNode !== list) list.prepend(bar); } // 시간표 목록에서 지웠다(11/16): 목록에 남아 되돌리기를 누른다
   else if ($("fr-menu").open) { if (bar.parentNode !== $("fr-menu")) $("fr-menu").append(bar); } // 친구 이름을 바꾸지 못했다(177판 친구 메뉴 위)
-  else if ($("rq-sheet").open) { if (bar.parentNode !== $("rq-sheet")) $("rq-sheet").append(bar); } // 출처를 보냈다(192판 보던 요건 시트 위)
+  else if ($("rq-sheet").open) { if (bar.parentNode !== $("rq-sheet")) $("rq-sheet").prepend(bar); } // 출처를 보냈다(192판 보던 요건 시트 위)
   else if (bar.parentNode !== snackSpot[0]) snackSpot[0].insertBefore(bar, snackSpot[1]);
 }
 for (const id of ["tt-list-sheet", "rq-sheet"]) $(id).addEventListener("close", () => snackHome()); // 시트 안에 옮겨 둔 스낵바를 제자리로(보이던 것은 그대로 보인다)

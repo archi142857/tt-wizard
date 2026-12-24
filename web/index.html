@@ -927,8 +927,8 @@
     <div class="tn-field" role="group" aria-labelledby="tn-sem-label">
       <span class="field-label" id="tn-sem-label">학기</span>
       <div class="term-left">
-        <select id="tn-year" class="term-select" aria-label="연도"></select>
-        <select id="tn-term" class="term-select" aria-label="학기"></select>
+        <label class="sr-only" for="tn-year">연도</label><select id="tn-year" class="term-select"></select>
+        <label class="sr-only" for="tn-term">학기</label><select id="tn-term" class="term-select"></select>
       </div>
     </div>
     <div class="tn-field">
@@ -1320,10 +1320,10 @@
       <div class="browse" id="add-browse" hidden>
         <div class="list-head browse-head" id="add-browse-head">
           <span id="add-req-count" hidden></span>
-          <select id="add-browse-select" class="browse-select" aria-label="과목 목록"></select>
+          <label class="sr-only" for="add-browse-select">과목 목록</label><select id="add-browse-select" class="browse-select"></select>
           <!-- 차례(128판): 기본 순(지금 차례) | 덜 걷는 순(빈 자리 줄). 검색 결과의 차례와 한 값. 남은 요건 과목이면 기본 순(요건 순) | 덜 걷는 순(따로).
                아이콘 하나로 보인다(11/17 사용자 시안 '다', style.css .order-select). 학기 학점 줄(124판 .lim-line)은 같은 날 '학점 상한은 그냥 빼버려'로 없앴다 -->
-          <select id="add-browse-order" class="browse-select order-select" aria-label="차례"><option value="rel">기본 순</option><option value="walk">덜 걷는 순</option></select>
+          <label class="sr-only" for="add-browse-order">차례</label><select id="add-browse-order" class="browse-select order-select"><option value="rel">기본 순</option><option value="walk">덜 걷는 순</option></select>
         </div>
         <ul class="list" id="add-browse-list" aria-label="과목 목록"></ul>
       </div>
@@ -1331,7 +1331,7 @@
            넓은 화면은 카드 위에 붙는 .browse-head(app.js placeAdd 가 옮기고 꼴을 바꾼다) -->
       <div class="list-head add-head" id="add-head" hidden>
         <span id="add-count"></span>
-        <select id="add-order" class="browse-select order-select" aria-label="차례"><option value="rel">관련도 순</option><option value="walk">덜 걷는 순</option></select>
+        <label class="sr-only" for="add-order">차례</label><select id="add-order" class="browse-select order-select"><option value="rel">관련도 순</option><option value="walk">덜 걷는 순</option></select>
       </div>
       <ul class="list" id="add-list"></ul>
       <p class="empty" id="add-empty" hidden>검색 결과가 없어요</p>
