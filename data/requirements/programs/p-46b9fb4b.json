@@ -51,12 +51,20 @@
     "text": {
      "parallel": "소속 학과(부)의 다른 전공 병행 학점(최소 39)"
     },
-    "status": "부분",
+    "status": "확인",
     "src": [
      "s2",
      "s3",
      "s4"
-    ]
+    ],
+    "roles": {
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s8"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -71,9 +79,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "필수: 미시경제이론, 거시경제이론, 계량경제학",
+     "text": "전공필수 3과목 9학점. 주전공의 필수 과목과 겹치면 필수 요건은 채운 것으로 인정하지만, 학점은 주전공에만 인정하므로 이 전공의 다른 과목을 더 이수해야 함",
      "min_count": 3,
-     "min_credits": null,
+     "min_credits": 9,
      "courses": [
       {
        "code": "212.201",
@@ -91,9 +99,9 @@
        "credits": 3.0
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s8"
      ]
     },
     {
@@ -102,7 +110,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "선택필수: '주식, 채권, 파생금융상품 1: 이론' 또는 재무관리 중 1과목(둘 다 수강해도 1과목만 인정)",
+     "text": "선택필수: '주식, 채권, 파생금융상품 1: 이론'과 재무관리 중 1과목. 둘 다 수강하면 1과목은 전공선택으로 인정",
      "min_count": 1,
      "min_credits": null,
      "courses": [
@@ -117,24 +125,160 @@
        "credits": 3.0
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s2"
-     ]
+      "s8"
+     ],
+     "name": "선택필수"
     },
     {
      "id": "fe-total",
-     "type": "major_elective",
+     "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "구성 교과목 중 7과목(21학점), 평점 2.0, 금융윤리 특강(무학점 워크숍) 필참",
-     "min_count": 7,
+     "text": "구성 교과목에서 7과목 21학점 이상. 파생금융상품론 대신 파생금융상품론연구를 수강해도 인정",
+     "min_count": null,
      "min_credits": 21,
-     "courses": [],
-     "status": "부분",
+     "courses": [
+      {
+       "code": "212.201",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "212.202",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "212.301",
+       "name": "계량경제학",
+       "credits": 3
+      },
+      {
+       "code": "212.338A",
+       "name": "주식, 채권, 파생금융상품 1: 이론",
+       "credits": 3
+      },
+      {
+       "code": "212.337A",
+       "name": "주식,채권, 파생금융상품 2: 제도",
+       "credits": 3
+      },
+      {
+       "code": "M1314.002500",
+       "name": "주식, 채권, 파생금융상품 3: 실증",
+       "credits": 3
+      },
+      {
+       "code": "212.303",
+       "name": "화폐금융론",
+       "credits": 3
+      },
+      {
+       "code": "212.302",
+       "name": "수리경제학",
+       "credits": 3
+      },
+      {
+       "code": "212.309",
+       "name": "국제금융론",
+       "credits": 3
+      },
+      {
+       "code": "212.474",
+       "name": "경제예측 및 시계열분석",
+       "credits": 3
+      },
+      {
+       "code": "212.478",
+       "name": "금융 중개와 규제",
+       "credits": 3
+      },
+      {
+       "code": "251.301",
+       "name": "재무관리",
+       "credits": 3
+      },
+      {
+       "code": "251.317",
+       "name": "금융기관경영론",
+       "credits": 3
+      },
+      {
+       "code": "251.323",
+       "name": "기업재무론",
+       "credits": 3
+      },
+      {
+       "code": "251.326",
+       "name": "경영정보론",
+       "credits": 3
+      },
+      {
+       "code": "251.420",
+       "name": "파생금융상품론",
+       "credits": 3
+      },
+      {
+       "code": "252.615",
+       "name": "파생금융상품론연구",
+       "credits": 3
+      },
+      {
+       "code": "251.422",
+       "name": "투자론",
+       "credits": 3
+      },
+      {
+       "code": "3341.451",
+       "name": "금융수학 1",
+       "credits": 3
+      },
+      {
+       "code": "326.311",
+       "name": "수리통계 1",
+       "credits": 3
+      },
+      {
+       "code": "326.312",
+       "name": "수리통계 2",
+       "credits": 3
+      },
+      {
+       "code": "326.211",
+       "name": "확률의 개념 및 응용",
+       "credits": 3
+      },
+      {
+       "code": "M0000.000500",
+       "name": "확률과정론",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
      "src": [
-      "s2"
+      "s8"
+     ],
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     }
+    },
+    {
+     "id": "fe-ethics",
+     "type": "other",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "금융윤리 특강: 졸업 전에 참석(무학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8"
      ]
     }
    ],
@@ -142,9 +286,7 @@
   }
  ],
  "change_points": [],
- "ask_department": [
-  "현행 이수규정"
- ],
+ "ask_department": [],
  "sources": {
   "s1": {
    "title": "서울대학교 2024 전공별 교과목(학사과정)",
@@ -187,6 +329,12 @@
    "url": "https://snuc.snu.ac.kr/연계전공/",
    "locator": "신청자격·과정이수 학점·교과목 중복인정",
    "accessed": "2026-11-12"
+  },
+  "s8": {
+   "title": "연계전공 금융경제, 이수 요건",
+   "url": "https://finecon.snu.ac.kr/이수-요건/",
+   "locator": "교과과정 표, 이수요건, 주의사항(2026-12-18)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

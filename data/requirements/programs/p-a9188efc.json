@@ -211,7 +211,8 @@
       "lang": "any",
       "min_count": 3,
       "major_count": 1
-     }
+     },
+     "name": "외국어 진행 강좌(학과)"
     },
     {
      "id": "spa-2ndlang",
@@ -269,34 +270,6 @@
      ]
     },
     {
-     "id": "spa-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점: 전공필수 6학점(스페인소설, 중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성과 발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어 진행 3과목(서어서문학과 전공 1과목 포함)",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "107.328A",
-       "name": "스페인소설",
-       "credits": 3
-      },
-      {
-       "code": "107.327A",
-       "name": "중남미소설",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "spa-double-total",
      "type": "double",
      "applies_to": [
@@ -315,34 +288,6 @@
      "sum": {
       "of": "major"
      }
-    },
-    {
-     "id": "spa-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점: 전공필수 6학점(스페인소설, 중남미소설. 2022학년도까지 이수한 스페인어문법 2도 인정). 외국어시험과 논문 없음",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "107.328A",
-       "name": "스페인소설",
-       "credits": 3
-      },
-      {
-       "code": "107.327A",
-       "name": "중남미소설",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2"
-     ],
-     "name": "부전공 필수",
-     "auto": "whole"
     },
     {
      "id": "spa-minor-total",
@@ -604,7 +549,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -1018,7 +964,8 @@
       "lang": "any",
       "min_count": 3,
       "major_count": 1
-     }
+     },
+     "name": "외국어 진행 강좌(학과)"
     },
     {
      "id": "spa-2ndlang",
@@ -1076,34 +1023,6 @@
      ]
     },
     {
-     "id": "spa-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점: 전공필수 6학점(스페인소설, 중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성과 발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어 진행 3과목(서어서문학과 전공 1과목 포함)",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "107.328A",
-       "name": "스페인소설",
-       "credits": 3
-      },
-      {
-       "code": "107.327A",
-       "name": "중남미소설",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "spa-double-total",
      "type": "double",
      "applies_to": [
@@ -1122,34 +1041,6 @@
      "sum": {
       "of": "major"
      }
-    },
-    {
-     "id": "spa-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점: 전공필수 6학점(스페인소설, 중남미소설. 2022학년도까지 이수한 스페인어문법 2도 인정). 외국어시험과 논문 없음",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "107.328A",
-       "name": "스페인소설",
-       "credits": 3
-      },
-      {
-       "code": "107.327A",
-       "name": "중남미소설",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2"
-     ],
-     "name": "부전공 필수",
-     "auto": "whole"
     },
     {
      "id": "spa-minor-total",
@@ -1809,7 +1700,7 @@
       "s7",
       "s8"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -2011,7 +1902,8 @@
       "lang": "any",
       "min_count": 3,
       "major_count": 1
-     }
+     },
+     "name": "외국어 진행 강좌(학과)"
     },
     {
      "id": "spa-2ndlang",
@@ -2069,34 +1961,6 @@
      ]
     },
     {
-     "id": "spa-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점: 전공필수 6학점(스페인소설, 중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성과 발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어 진행 3과목(서어서문학과 전공 1과목 포함)",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "107.328A",
-       "name": "스페인소설",
-       "credits": 3
-      },
-      {
-       "code": "107.327A",
-       "name": "중남미소설",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "spa-double-total",
      "type": "double",
      "applies_to": [
@@ -2115,34 +1979,6 @@
      "sum": {
       "of": "major"
      }
-    },
-    {
-     "id": "spa-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점: 전공필수 6학점(스페인소설, 중남미소설. 2022학년도까지 이수한 스페인어문법 2도 인정). 외국어시험과 논문 없음",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "107.328A",
-       "name": "스페인소설",
-       "credits": 3
-      },
-      {
-       "code": "107.327A",
-       "name": "중남미소설",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2"
-     ],
-     "name": "부전공 필수",
-     "auto": "whole"
     },
     {
      "id": "spa-minor-total",
@@ -2802,7 +2638,7 @@
       "s7",
       "s8"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -3004,7 +2840,8 @@
       "lang": "any",
       "min_count": 3,
       "major_count": 1
-     }
+     },
+     "name": "외국어 진행 강좌(학과)"
     },
     {
      "id": "spa-2ndlang",
@@ -3062,34 +2899,6 @@
      ]
     },
     {
-     "id": "spa-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점: 전공필수 6학점(스페인소설, 중남미소설), 외국어시험(학번별 전공생 기준), 논문 작성과 발표, 소그룹고전원전읽기, 스페인어 외 제2외국어 1과목, 외국어 진행 3과목(서어서문학과 전공 1과목 포함)",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "107.328A",
-       "name": "스페인소설",
-       "credits": 3
-      },
-      {
-       "code": "107.327A",
-       "name": "중남미소설",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "spa-double-total",
      "type": "double",
      "applies_to": [
@@ -3108,34 +2917,6 @@
      "sum": {
       "of": "major"
      }
-    },
-    {
-     "id": "spa-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공 21학점: 전공필수 6학점(스페인소설, 중남미소설. 2022학년도까지 이수한 스페인어문법 2도 인정). 외국어시험과 논문 없음",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "107.328A",
-       "name": "스페인소설",
-       "credits": 3
-      },
-      {
-       "code": "107.327A",
-       "name": "중남미소설",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2"
-     ],
-     "name": "부전공 필수",
-     "auto": "whole"
     },
     {
      "id": "spa-minor-total",
@@ -3795,7 +3576,7 @@
       "s7",
       "s8"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3

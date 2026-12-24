@@ -171,6 +171,22 @@
      "note": "학점은 2024 목록·편람으로 채움(합 30 이 규정과 맞음)."
     },
     {
+     "id": "alc-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문(학사학위논문) 심사 합격. 심사는 학칙과 농업생명과학대학 학사학위논문심사 시행 지침을 따름",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ]
+    },
+    {
      "id": "alc-elective-scope",
      "type": "rule",
      "applies_to": [
@@ -900,6 +916,12 @@
        "s20",
        "s19"
       ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s14"
+      ]
      }
     }
    },
@@ -1039,6 +1061,22 @@
       "s13"
      ],
      "note": "학점은 2022 목록. 생화학 1·2·분자생물학은 자연대 번호(300.312·300.313·300.319)로 적혀 있다. 21~23 진입생 중간 개정 여부 미확인."
+    },
+    {
+     "id": "alc-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문(학사학위논문) 심사 합격. 심사는 학칙과 농업생명과학대학 학사학위논문심사 시행 지침을 따름",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ]
     },
     {
      "id": "alc-elective-scope",
@@ -1351,6 +1389,12 @@
    "url": "https://abc.snu.ac.kr/응용생명화학전공-교과과정/",
    "locator": "복수전공 이수규정(2024학년도 1학기 진입생부터)",
    "accessed": "2026-12-23"
+  },
+  "s24": {
+   "title": "바이오시스템공학전공 홈페이지 — 학사내규(2022)",
+   "url": "https://bse.snu.ac.kr/%ED%95%99%EC%82%AC%EB%82%B4%EA%B7%9C2022/",
+   "locator": "졸업논문 근거: 학칙 제88조, 농업생명과학대학 「학사학위논문심사에 관한 시행 지침」(2011.6.9.)",
+   "accessed": "2026-11-17"
   }
  },
  "checked_on": "2026-11-12"

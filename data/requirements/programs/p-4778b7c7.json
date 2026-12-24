@@ -51,12 +51,20 @@
     "text": {
      "parallel": "소속 학과(부)의 다른 전공 병행 학점(최소 39)"
     },
-    "status": "부분",
+    "status": "확인",
     "src": [
      "s2",
      "s3",
      "s4"
-    ]
+    ],
+    "roles": {
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s8"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -66,28 +74,27 @@
    ],
    "requirements": [
     {
-     "id": "perf-rule",
-     "type": "other",
+     "id": "perf-total",
+     "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "이수 요건: 공개된 자료에서 확인되지 않음",
+     "text": "전공 21학점 이상: 전공필수 6학점(연극사, 연극미학, 연극제작실습 중), 전공선택 15학점 이상. 연극사와 연극제작실습은 아직 열리지 않은 신설 예정 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s1"
-     ]
+      "s8"
+     ],
+     "name": "전공 학점"
     }
    ],
    "note": "선발 연도 2025~2026 기준(1차 조사). 그 전에 선발된 학생의 이 과정 규정은 조사하지 않았다. 유형 규칙(2019~2026 같음): 2개 정규학기·33학점 뒤 신청, 연계전공 21 + 소속 학과 39, 평점 2.0, 같은 과목 중복 인정 없음 — 2018~2024 해설과 지금 안내가 같다. 전공별 세부 규정은 선발 시기 기준(multi_major_roster)."
   }
  ],
  "change_points": [],
- "ask_department": [
-  "현행 이수규정"
- ],
+ "ask_department": [],
  "sources": {
   "s1": {
    "title": "학부대학 연계전공 공연예술학",
@@ -130,6 +137,12 @@
    "url": "https://snuc.snu.ac.kr/연계전공/",
    "locator": "신청자격·과정이수 학점·교과목 중복인정",
    "accessed": "2026-11-12"
+  },
+  "s8": {
+   "title": "연계전공 공연예술학, 연계전공 소개",
+   "url": "https://performingarts.snu.ac.kr/공연예술학-연계전공-소개/",
+   "locator": "커리큘럼 표, 이수학점(2026-04-28)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

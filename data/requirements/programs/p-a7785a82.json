@@ -176,6 +176,22 @@
      "note": "학과 표엔 학점이 없어 편람으로 채움."
     },
     {
+     "id": "bm-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 공개 발표와 심사를 거쳐 합격해야 함. 심사는 학칙과 농업생명과학대학 학사학위논문심사 시행 지침을 따름",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19"
+     ]
+    },
+    {
      "id": "bm-prereq",
      "type": "rule",
      "applies_to": [
@@ -854,13 +870,13 @@
      "single": {
       "status": "확인",
       "src": [
-       "s19"
+       "s20"
       ]
      },
      "parallel": {
       "status": "확인",
       "src": [
-       "s19"
+       "s20"
       ]
      }
     }
@@ -883,7 +899,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s19"
+      "s20"
      ],
      "sum": {
       "of": "major",
@@ -989,6 +1005,22 @@
       "s16"
      ],
      "note": "학과 표엔 학점이 없어 편람으로 채움."
+    },
+    {
+     "id": "bm-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 공개 발표와 심사를 거쳐 합격해야 함. 심사는 학칙과 농업생명과학대학 학사학위논문심사 시행 지침을 따름",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19"
+     ]
     },
     {
      "id": "bm-prereq",
@@ -1801,6 +1833,22 @@
      "note": "학과 표엔 학점이 없어 편람으로 채움."
     },
     {
+     "id": "bm-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 공개 발표와 심사를 거쳐 합격해야 함. 심사는 학칙과 농업생명과학대학 학사학위논문심사 시행 지침을 따름",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19"
+     ]
+    },
+    {
      "id": "bm-prereq",
      "type": "rule",
      "applies_to": [
@@ -2088,6 +2136,22 @@
      "note": "학과 표엔 학점이 없어 편람으로 채움."
     },
     {
+     "id": "bm-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 공개 발표와 심사를 거쳐 합격해야 함. 심사는 학칙과 농업생명과학대학 학사학위논문심사 시행 지침을 따름",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19"
+     ]
+    },
+    {
      "id": "bm-prereq",
      "type": "rule",
      "applies_to": [
@@ -2237,8 +2301,7 @@
  "ask_department": [
   "단일·병행·복수·부전공 학점과 학부 학사운영 내규(1차 질문 그대로)",
   "단일·병행·복수·부전공 학점",
-  "학부 학사운영 내규 공개본",
-  "졸업논문 여부"
+  "학부 학사운영 내규 공개본"
  ],
  "sources": {
   "s1": {
@@ -2350,6 +2413,12 @@
    "url": "https://snugenie.snu.ac.kr"
   },
   "s19": {
+   "title": "바이오시스템공학전공 홈페이지 — 학사내규(2022)",
+   "url": "https://bse.snu.ac.kr/%ED%95%99%EC%82%AC%EB%82%B4%EA%B7%9C2022/",
+   "locator": "졸업논문 근거: 학칙 제88조, 농업생명과학대학 「학사학위논문심사에 관한 시행 지침」(2011.6.9.)",
+   "accessed": "2026-11-17"
+  },
+  "s20": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
    "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",

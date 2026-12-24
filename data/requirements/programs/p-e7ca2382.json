@@ -846,15 +846,31 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문 심사 합격",
+     "text": "졸업논문: 5학년 2학기 말에 지도교수를 신청하고, 졸업 예정일 3개월 전에 지도교수의 추천을 받아 제출. 학석사 연계과정 평가에 합격하면 제출 면제",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s8"
+      "s8",
+      "s35"
+     ]
+    },
+    {
+     "id": "pharm-practice",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "심사 방식·시기와 연결 과목(심화약학실습 등)은 공개 자료에 없다 → 앱은 '안내만'."
+     "text": "실무실습 1,340시간: 제약산업 140시간, 지역약국 200시간, 병원약국 400시간, 심화약학실습 600시간. 전공필수인 실무실습 1~4와 심화약학실습 1, 2로 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35"
+     ]
     },
     {
      "id": "pharm-other-gpa",
@@ -959,8 +975,8 @@
      "src": [
       "s10",
       "s11",
-      "s35",
-      "s36"
+      "s39",
+      "s40"
      ],
      "note": "입학 때 TEPS 900(New TEPS 525) 이하이면 영어 1과목 필수.",
      "extra_research": {
@@ -2025,15 +2041,31 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문 심사 합격",
+     "text": "졸업논문: 5학년 2학기 말에 지도교수를 신청하고, 졸업 예정일 3개월 전에 지도교수의 추천을 받아 제출. 학석사 연계과정 평가에 합격하면 제출 면제",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s8"
+      "s8",
+      "s36"
+     ]
+    },
+    {
+     "id": "pharm-practice",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "심사 방식·시기와 연결 과목(심화약학실습 등)은 공개 자료에 없다 → 앱은 '안내만'."
+     "text": "실무실습 1,340시간: 제약산업 140시간, 지역약국 200시간, 병원약국 400시간, 심화약학실습 600시간. 전공필수인 실무실습 1~4와 심화약학실습 1, 2로 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s36"
+     ]
     },
     {
      "id": "pharm-other-gpa",
@@ -3294,15 +3326,31 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문 심사 합격",
+     "text": "졸업논문: 5학년 2학기 말에 지도교수를 신청하고, 졸업 예정일 3개월 전에 지도교수의 추천을 받아 제출. 학석사 연계과정 평가에 합격하면 제출 면제",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s8"
+      "s8",
+      "s37"
+     ]
+    },
+    {
+     "id": "pharm-practice",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "심사 방식·시기와 연결 과목(심화약학실습 등)은 공개 자료에 없다 → 앱은 '안내만'."
+     "text": "실무실습 1,340시간: 제약산업 140시간, 지역약국 200시간, 병원약국 400시간, 심화약학실습 600시간. 전공필수인 실무실습 1~4와 심화약학실습 1, 2로 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s37"
+     ]
     },
     {
      "id": "pharm-other-gpa",
@@ -4607,15 +4655,31 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문 심사 합격",
+     "text": "졸업논문: 5학년 2학기 말에 지도교수를 신청하고, 졸업 예정일 3개월 전에 지도교수의 추천을 받아 제출. 학석사 연계과정 평가에 합격하면 제출 면제",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s8"
+      "s8",
+      "s38"
+     ]
+    },
+    {
+     "id": "pharm-practice",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "심사 방식·시기와 연결 과목(심화약학실습 등)은 공개 자료에 없다 → 앱은 '안내만'."
+     "text": "실무실습 1,340시간: 제약산업 140시간, 지역약국 200시간, 병원약국 400시간, 심화약학실습 600시간. 전공필수인 실무실습 1~4와 심화약학실습 1, 2로 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s38"
+     ]
     },
     {
      "id": "pharm-other-gpa",
@@ -5438,12 +5502,36 @@
    "accessed": "2026-11-12"
   },
   "s35": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
+   "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s36": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s37": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
+   "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s38": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2022학년도, 2026-11-17 확인)",
+   "locator": "2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s39": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s36": {
+  "s40": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

@@ -238,6 +238,22 @@
      ]
     },
     {
+     "id": "edu-chem-linked",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학석사 연계과정 학생은 졸업논문이 면제되고, 화학연구 1이나 2 대신 과학교육포럼 1이나 2를 1학점 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
      "id": "edu-chem-subjedu",
      "type": "major_choose",
      "applies_to": [

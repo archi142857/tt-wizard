@@ -141,8 +141,8 @@
      "status": "확인",
      "src": [
       "s1",
-      "s22",
-      "s23"
+      "s24",
+      "s25"
      ],
      "note": "입학 시 TEPS 900점(New TEPS 525점) 이하인 학생은 영어 1과목 필수. TEPS 점수는 앱이 모르므로 '확인 필요'로 둔다.",
      "extra": {
@@ -424,13 +424,13 @@
     },
     {
      "id": "econ-recog",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "타 학과 개설 전공선택 인정 과목(인정 한도는 공개된 자료에서 확인되지 않음)",
+     "text": "전공선택으로 인정되는 다른 학과 과목: 주전공, 복수전공, 연합전공에서 12학점까지. 부전공에서는 인정되지 않음. 과목 목록은 2024년 전공별 교과목 기준",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -675,30 +675,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s2"
-     ],
-     "note": "목록은 2024 전공별 교과목 목록의 '전공선택 인정과목' 칸. 이름·학점은 편람에서 채움(273.·406.·209.232·251.320 은 편람에 없음). 몇 학점까지 인정하는지는 공개 자료에서 못 봄."
-    },
-    {
-     "id": "econ-own-dept",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel",
-      "double"
-     ],
-     "text": "주전공 중 경제학부 개설 과목 최소 학점(또는 비율)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s5"
-     ],
-     "note": "학부 내규·졸업요건 파일을 열지 못해 있는지조차 확인 못 함."
+      "s2",
+      "s9"
+     ]
     },
     {
      "id": "econ-thesis",
@@ -708,79 +690,38 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출(졸업 학기): 경제학부 주전공생, 자유전공학부 학생, 복수전공생. 부전공생은 해당 없음",
+     "text": "졸업논문: 졸업하는 학기에 제출해 형식 심사와 내용 심사에 합격해야 함. 복수전공도 제출하고, 부전공은 해당 없음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s6"
-     ],
-     "note": "공지: '졸업논문 제출: 11.16.~11.20. 예정', '자유전공학부 및 복수전공생만 해당되며, 제출관련 사항은 경제학부 주전공생들과 동일함'. 학점·합격 기준·대체 수단은 첨부(작성방식 안내)에 있으나 못 열었음."
+      "s6",
+      "s22",
+      "s23"
+     ]
     },
     {
-     "id": "econ-double",
+     "id": "econ-double-total",
      "type": "double",
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 학사과정 전공교과목(주전공) 이수규정과 동일, 39학점, 학부의 내규에 따름",
-     "min_count": 5,
-     "min_credits": 39,
-     "courses": [
-      {
-       "code": "212.201",
-       "name": "미시경제이론",
-       "credits": 3
-      },
-      {
-       "code": "212.202",
-       "name": "거시경제이론",
-       "credits": 3
-      },
-      {
-       "code": "212.203",
-       "name": "경제사",
-       "credits": 3
-      },
-      {
-       "code": "212.204",
-       "name": "경제통계학",
-       "credits": 3
-      },
-      {
-       "code": "212.214",
-       "name": "경제수학",
-       "credits": 3
-      }
-     ],
-     "status": "부분",
-     "src": [
-      "s3",
-      "s7"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공: 전공필수 5과목 15학점을 포함해 39학점 이상. 복수전공 평점 2.0 이상",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s9",
-      "s10"
+      "s3",
+      "s7",
+      "s22"
      ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "econ-minor",
@@ -788,9 +729,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 전공필수과목을 포함하여 21학점 이상을 경제학부 개설과목 중에서 이수(학부의 내규에 따름)",
-     "min_count": null,
-     "min_credits": 21,
+     "text": "부전공: 전공필수 5과목 15학점을 포함해 21학점 이상. 경제학부에서 개설한 과목만 인정하고, 주전공에서 인정받은 과목은 중복해 인정되지 않음. 부전공 평점 2.0 이상",
+     "min_count": 5,
+     "min_credits": null,
      "courses": [
       {
        "code": "212.201",
@@ -818,31 +759,36 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s7"
+      "s7",
+      "s22"
      ],
-     "note": "'전공필수과목을 포함하여'가 5과목 전부인지 불분명 → min_count 비움. 타학과 인정과목은 부전공에 못 씀(경제학부 개설과목만).",
-     "name": "부전공 필수"
+     "name": "부전공 필수",
+     "auto": "whole"
     },
     {
-     "id": "minor-total",
+     "id": "econ-minor-total",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공: 전공필수 5과목 15학점을 포함해 21학점 이상. 경제학부에서 개설한 과목만 인정하고, 주전공에서 인정받은 과목은 중복해 인정되지 않음. 부전공 평점 2.0 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
-      "s9",
-      "s10"
+      "s3",
+      "s7",
+      "s22"
      ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
      "sum": {
       "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요.",
       "not": [
        "206.331",
        "208.205",
@@ -879,20 +825,18 @@
        "881.425",
        "M2908.000200"
       ]
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "econ-principles",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double",
       "minor"
      ],
-     "text": "경제원론 1·2(200.105/200.106, 전공탐색과목, 수강편람에서는 전공선택)는 필수가 아님. 2027년 1학기부터 역수강 제한",
+     "text": "경제원론 1, 2는 전공필수가 아님. 2027년 1학기부터 미시경제이론을 수강한 뒤에는 경제원론 1을, 거시경제이론을 수강한 뒤에는 경제원론 2를 수강할 수 없고, 같은 학기에 함께 수강할 수도 없음",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -1071,13 +1015,13 @@
     },
     {
      "id": "econ-recog",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "타 학과 개설 전공선택 인정 과목(인정 한도는 공개된 자료에서 확인되지 않음)",
+     "text": "전공선택으로 인정되는 다른 학과 과목: 주전공, 복수전공, 연합전공에서 12학점까지. 부전공에서는 인정되지 않음. 과목 목록은 2024년 전공별 교과목 기준",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -1322,30 +1266,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s2"
-     ],
-     "note": "목록은 2024 전공별 교과목 목록의 '전공선택 인정과목' 칸. 이름·학점은 편람에서 채움(273.·406.·209.232·251.320 은 편람에 없음). 몇 학점까지 인정하는지는 공개 자료에서 못 봄."
-    },
-    {
-     "id": "econ-own-dept",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel",
-      "double"
-     ],
-     "text": "주전공 중 경제학부 개설 과목 최소 학점(또는 비율)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s5"
-     ],
-     "note": "학부 내규·졸업요건 파일을 열지 못해 있는지조차 확인 못 함."
+      "s2",
+      "s9"
+     ]
     },
     {
      "id": "econ-thesis",
@@ -1355,82 +1281,38 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출(졸업 학기): 경제학부 주전공생, 자유전공학부 학생, 복수전공생. 부전공생은 해당 없음",
+     "text": "졸업논문: 졸업하는 학기에 제출해 형식 심사와 내용 심사에 합격해야 함. 복수전공도 제출하고, 부전공은 해당 없음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s6"
-     ],
-     "note": "공지: '졸업논문 제출: 11.16.~11.20. 예정', '자유전공학부 및 복수전공생만 해당되며, 제출관련 사항은 경제학부 주전공생들과 동일함'. 학점·합격 기준·대체 수단은 첨부(작성방식 안내)에 있으나 못 열었음."
+      "s6",
+      "s22",
+      "s23"
+     ]
     },
     {
-     "id": "econ-double",
+     "id": "econ-double-total",
      "type": "double",
      "applies_to": [
       "double"
      ],
-     "text": "복수전공: 학사과정 전공교과목(주전공) 이수규정과 동일, 39학점, 학부의 내규에 따름",
-     "min_count": 5,
-     "min_credits": 39,
-     "courses": [
-      {
-       "code": "212.201",
-       "name": "미시경제이론",
-       "credits": 3
-      },
-      {
-       "code": "212.202",
-       "name": "거시경제이론",
-       "credits": 3
-      },
-      {
-       "code": "212.203",
-       "name": "경제사",
-       "credits": 3
-      },
-      {
-       "code": "212.204",
-       "name": "경제통계학",
-       "credits": 3
-      },
-      {
-       "code": "212.214",
-       "name": "경제수학",
-       "credits": 3
-      }
-     ],
-     "status": "부분",
-     "src": [
-      "s3",
-      "s7"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
+     "text": "복수전공: 전공필수 5과목 15학점을 포함해 39학점 이상. 복수전공 평점 2.0 이상",
      "min_count": null,
      "min_credits": 39,
      "courses": [],
      "status": "확인",
      "src": [
-      "s17",
-      "s18",
-      "s19",
-      "s10",
-      "s9"
+      "s3",
+      "s7",
+      "s22"
      ],
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
      "sum": {
       "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "econ-minor",
@@ -1438,9 +1320,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 전공필수과목을 포함하여 21학점 이상을 경제학부 개설과목 중에서 이수(학부의 내규에 따름)",
-     "min_count": null,
-     "min_credits": 21,
+     "text": "부전공: 전공필수 5과목 15학점을 포함해 21학점 이상. 경제학부에서 개설한 과목만 인정하고, 주전공에서 인정받은 과목은 중복해 인정되지 않음. 부전공 평점 2.0 이상",
+     "min_count": 5,
+     "min_credits": null,
      "courses": [
       {
        "code": "212.201",
@@ -1468,34 +1350,36 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s7"
+      "s7",
+      "s22"
      ],
-     "note": "'전공필수과목을 포함하여'가 5과목 전부인지 불분명 → min_count 비움. 타학과 인정과목은 부전공에 못 씀(경제학부 개설과목만).",
-     "name": "부전공 필수"
+     "name": "부전공 필수",
+     "auto": "whole"
     },
     {
-     "id": "minor-total",
+     "id": "econ-minor-total",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공: 전공필수 5과목 15학점을 포함해 21학점 이상. 경제학부에서 개설한 과목만 인정하고, 주전공에서 인정받은 과목은 중복해 인정되지 않음. 부전공 평점 2.0 이상",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
      "status": "확인",
      "src": [
-      "s17",
-      "s18",
-      "s19",
-      "s10",
-      "s9"
+      "s3",
+      "s7",
+      "s22"
      ],
+     "name": "부전공 전체 학점",
+     "auto": "whole",
      "sum": {
       "of": "major",
+      "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요.",
       "not": [
        "206.331",
        "208.205",
@@ -1532,20 +1416,18 @@
        "881.425",
        "M2908.000200"
       ]
-     },
-     "name": "부전공 전체 학점",
-     "auto": "role_total"
+     }
     },
     {
      "id": "econ-principles",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double",
       "minor"
      ],
-     "text": "경제원론 1·2(200.105/200.106, 전공탐색과목, 수강편람에서는 전공선택)는 필수가 아님. 2027년 1학기부터 역수강 제한",
+     "text": "경제원론 1, 2는 전공필수가 아님. 2027년 1학기부터 미시경제이론을 수강한 뒤에는 경제원론 1을, 거시경제이론을 수강한 뒤에는 경제원론 2를 수강할 수 없고, 같은 학기에 함께 수강할 수도 없음",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -1734,12 +1616,24 @@
    "accessed": "2026-11-12"
   },
   "s22": {
+   "title": "경제학부, 경제학부 졸업신청 및 졸업사정 요령 안내(2026-2 졸업신청 공지 첨부 1)",
+   "url": "https://econ.snu.ac.kr/announcement/notice?bm=a&act=DOWN&bbsidx=11409&fileidx=17616",
+   "locator": "II.8 제2전공과 중복 인정, PDF 8쪽. III. 경제학 복수전공과 부전공 이수 규정, PDF 9쪽",
+   "accessed": "2026-11-12"
+  },
+  "s23": {
+   "title": "경제학부, 학사과정 졸업논문 작성방식 안내(2020-11-20)",
+   "url": "https://econ.snu.ac.kr/download?ac=065z843zbe7z596ze0fz6ecz223zbf9z75az2c3z80",
+   "locator": "1~3쪽",
+   "accessed": "2026-11-12"
+  },
+  "s24": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s23": {
+  "s25": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

@@ -300,7 +300,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "name": "기초 4과목 중 2과목"
     },
     {
      "id": "dent-choose-project",
@@ -332,7 +333,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "name": "프로젝트 3과목 중 2과목"
     },
     {
      "id": "dent-prereq",
@@ -1219,7 +1221,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "name": "기초 4과목 중 2과목"
     },
     {
      "id": "dent-choose-project",
@@ -1251,7 +1254,8 @@
      "status": "확인",
      "src": [
       "s1"
-     ]
+     ],
+     "name": "프로젝트 3과목 중 2과목"
     },
     {
      "id": "dent-prereq",
@@ -2068,7 +2072,8 @@
      "status": "미확인",
      "src": [
       "s19"
-     ]
+     ],
+     "name": "기초 4과목 중 2과목"
     },
     {
      "id": "dent-choose-project",
@@ -2084,7 +2089,8 @@
      "status": "미확인",
      "src": [
       "s20"
-     ]
+     ],
+     "name": "프로젝트 3과목 중 2과목"
     },
     {
      "id": "dent-prereq",

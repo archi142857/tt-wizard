@@ -72,7 +72,7 @@
      "single": {
       "status": "확인",
       "src": [
-       "s32"
+       "s28"
       ]
      }
     }
@@ -494,10 +494,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s2",
-      "s3"
+      "s3",
+      "s28"
      ]
     },
     {
@@ -552,18 +553,21 @@
        "credits": 3
       },
       {
-       "code": "4013.315",
-       "name": "건축공학시스템설계",
-       "credits": 3
+       "code": "M1498.004300",
+       "name": "건축공학캡스톤설계",
+       "credits": 3,
+       "alt_codes": [
+        "4013.315"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s2",
       "s3",
-      "s4"
-     ],
-     "note": "2024 목록은 4013.203A 건축환경시스템에도 * 를 붙였으나 이수표준형태·학과 기준·편람(전선)에선 전선 → 뺌. 건물설비시스템이 옛 4013.207 건물유체시스템을 대체"
+      "s4",
+      "s28"
+     ]
     },
     {
      "id": "archae-major-total",
@@ -579,7 +583,7 @@
      "src": [
       "s3",
       "s2",
-      "s32"
+      "s28"
      ],
      "name": "전공 학점",
      "sum": {
@@ -610,20 +614,15 @@
     },
     {
      "id": "archae-capstone",
-     "type": "thesis",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "건축전: '건축공학시스템설계'와 건축환경설계, 구조설계, 건설경영 중 1과목을 같은 학기에 수강하고 결과물(A0 2장) 전시. 졸업논문 제출",
-     "min_count": null,
-     "min_credits": null,
+     "text": "건축전 참가: 건축공학시스템설계(2026학년도부터 건축공학캡스톤설계)를 수강하는 학기에 건축환경설계, 구조설계, 건설경영 중 1과목도 함께 수강하고 결과물을 전시",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
-      {
-       "code": "4013.315",
-       "name": "건축공학시스템설계",
-       "credits": 3
-      },
       {
        "code": "4013.402",
        "name": "건축환경설계",
@@ -640,10 +639,60 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s28"
+     ],
+     "name": "건축전"
+    },
+    {
+     "id": "archae-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 지도교수의 심사를 통과한 논문을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
+     ]
+    },
+    {
+     "id": "archae-teps",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "공인영어성적: TEPS 601점(2급) 이상 성적표를 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
+     ]
+    },
+    {
+     "id": "archae-grades",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 평점 2.3 이상, 전공필수는 과목마다 C- 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
      ]
     },
     {
@@ -653,16 +702,17 @@
       "single",
       "parallel"
      ],
-     "text": "ABEEK 공학인증(프로그램 단위): 2020학번부터 전문교양 17, 공학주제 45(설계/실습 12), 전공 평균 C+(2.3) 이상, 전공필수 과목별 C- 이상, TEPS 601점 이상 등, 포트폴리오, 졸업설문, 졸업인터뷰",
+     "text": "ABEEK 공학교육인증 조건 충족: 인증 교과목 이수 기준, 학생 포트폴리오, 마지막 학기가 끝나기 전 졸업 인터뷰, 졸업 설문. 교과목별 이수 학점은 학과의 인증 이수기준에서 확인",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s4",
-      "s3"
+      "s3",
+      "s28"
      ],
-     "note": "'프로그램이 인증을 받았다고 모든 학생이 인증을 받는 것은 아님' — 학과 졸업에 필수인지 인증 이수자만인지 공개 문장으로 못 정함. 타과 복수전공생은 신청 때만 적용(2016학번 이후)"
+     "name": "ABEEK 공학교육인증"
     },
     {
      "id": "archae-internship",
@@ -675,9 +725,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s28"
      ]
     },
     {
@@ -687,13 +738,45 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육, 안전환경교육(신입생 2시간, 매 학기 6시간), 외국어 진행 강좌 3과목(전공 1과목 포함)",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "부분",
      "src": [
       "s3"
+     ]
+    },
+    {
+     "id": "archae-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
+     ]
+    },
+    {
+     "id": "archae-foreign-lang-lectures",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외): 2024학번부터는 '권장'(필수 아님)",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
      ]
     },
     {
@@ -1162,7 +1245,7 @@
      "src": [
       "s2",
       "s3",
-      "s28"
+      "s29"
      ]
     },
     {
@@ -1219,7 +1302,10 @@
       {
        "code": "4013.315",
        "name": "건축공학시스템설계",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1498.004300"
+       ]
       }
      ],
      "status": "확인",
@@ -1227,7 +1313,7 @@
       "s2",
       "s3",
       "s4",
-      "s28"
+      "s29"
      ],
      "note": "2024 목록은 4013.203A 건축환경시스템에도 * 를 붙였으나 이수표준형태·학과 기준·편람(전선)에선 전선 → 뺌. 건물설비시스템이 옛 4013.207 건물유체시스템을 대체"
     },
@@ -1280,20 +1366,15 @@
     },
     {
      "id": "archae-capstone",
-     "type": "thesis",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "건축전: '건축공학시스템설계'와 건축환경설계, 구조설계, 건설경영 중 1과목을 같은 학기에 수강하고 결과물(A0 2장) 전시. 졸업논문 제출",
-     "min_count": null,
-     "min_credits": null,
+     "text": "건축전 참가: 건축공학시스템설계(2026학년도부터 건축공학캡스톤설계)를 수강하는 학기에 건축환경설계, 구조설계, 건설경영 중 1과목도 함께 수강하고 결과물을 전시",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
-      {
-       "code": "4013.315",
-       "name": "건축공학시스템설계",
-       "credits": 3
-      },
       {
        "code": "4013.402",
        "name": "건축환경설계",
@@ -1310,10 +1391,60 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s29"
+     ],
+     "name": "건축전"
+    },
+    {
+     "id": "archae-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 지도교수의 심사를 통과한 논문을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ]
+    },
+    {
+     "id": "archae-teps",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "공인영어성적: TEPS 601점(2급) 이상 성적표를 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ]
+    },
+    {
+     "id": "archae-grades",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 평점 2.3 이상, 전공필수는 과목마다 C- 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
      ]
     },
     {
@@ -1323,16 +1454,17 @@
       "single",
       "parallel"
      ],
-     "text": "ABEEK 공학인증(프로그램 단위): 2020학번부터 전문교양 17, 공학주제 45(설계/실습 12), 전공 평균 C+(2.3) 이상, 전공필수 과목별 C- 이상, TEPS 601점 이상 등, 포트폴리오, 졸업설문, 졸업인터뷰",
+     "text": "ABEEK 공학교육인증 조건 충족: 인증 교과목 이수 기준, 학생 포트폴리오, 마지막 학기가 끝나기 전 졸업 인터뷰, 졸업 설문. 교과목별 이수 학점은 학과의 인증 이수기준에서 확인",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s4",
-      "s3"
+      "s3",
+      "s29"
      ],
-     "note": "'프로그램이 인증을 받았다고 모든 학생이 인증을 받는 것은 아님' — 학과 졸업에 필수인지 인증 이수자만인지 공개 문장으로 못 정함. 타과 복수전공생은 신청 때만 적용(2016학번 이후)"
+     "name": "ABEEK 공학교육인증"
     },
     {
      "id": "archae-internship",
@@ -1345,9 +1477,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s29"
      ]
     },
     {
@@ -1357,13 +1490,45 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육, 안전환경교육(신입생 2시간, 매 학기 6시간), 외국어 진행 강좌 3과목(전공 1과목 포함)",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "부분",
      "src": [
       "s3"
+     ]
+    },
+    {
+     "id": "archae-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ]
+    },
+    {
+     "id": "archae-foreign-lang-lectures",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외): 2024학번부터는 '권장'(필수 아님)",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
      ]
     },
     {
@@ -1968,7 +2133,7 @@
      "src": [
       "s2",
       "s3",
-      "s29"
+      "s30"
      ]
     },
     {
@@ -2025,7 +2190,10 @@
       {
        "code": "4013.315",
        "name": "건축공학시스템설계",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1498.004300"
+       ]
       }
      ],
      "status": "확인",
@@ -2033,7 +2201,7 @@
       "s2",
       "s3",
       "s4",
-      "s29"
+      "s30"
      ],
      "note": "2024 목록은 4013.203A 건축환경시스템에도 * 를 붙였으나 이수표준형태·학과 기준·편람(전선)에선 전선 → 뺌. 건물설비시스템이 옛 4013.207 건물유체시스템을 대체"
     },
@@ -2087,20 +2255,15 @@
     },
     {
      "id": "archae-capstone",
-     "type": "thesis",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "건축전: '건축공학시스템설계'와 건축환경설계, 구조설계, 건설경영 중 1과목을 같은 학기에 수강하고 결과물(A0 2장) 전시. 졸업논문 제출",
-     "min_count": null,
-     "min_credits": null,
+     "text": "건축전 참가: 건축공학시스템설계(2026학년도부터 건축공학캡스톤설계)를 수강하는 학기에 건축환경설계, 구조설계, 건설경영 중 1과목도 함께 수강하고 결과물을 전시",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
-      {
-       "code": "4013.315",
-       "name": "건축공학시스템설계",
-       "credits": 3
-      },
       {
        "code": "4013.402",
        "name": "건축환경설계",
@@ -2117,10 +2280,60 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s30"
+     ],
+     "name": "건축전"
+    },
+    {
+     "id": "archae-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 지도교수의 심사를 통과한 논문을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "archae-teps",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "공인영어성적: TEPS 601점(2급) 이상 성적표를 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "archae-grades",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 평점 2.3 이상, 전공필수는 과목마다 C- 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
      ]
     },
     {
@@ -2130,16 +2343,17 @@
       "single",
       "parallel"
      ],
-     "text": "ABEEK 공학인증(프로그램 단위): 2020학번부터 전문교양 17, 공학주제 45(설계/실습 12), 전공 평균 C+(2.3) 이상, 전공필수 과목별 C- 이상, TEPS 601점 이상 등, 포트폴리오, 졸업설문, 졸업인터뷰",
+     "text": "ABEEK 공학교육인증 조건 충족: 인증 교과목 이수 기준, 학생 포트폴리오, 마지막 학기가 끝나기 전 졸업 인터뷰, 졸업 설문. 교과목별 이수 학점은 학과의 인증 이수기준에서 확인",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s4",
-      "s3"
+      "s3",
+      "s30"
      ],
-     "note": "'프로그램이 인증을 받았다고 모든 학생이 인증을 받는 것은 아님' — 학과 졸업에 필수인지 인증 이수자만인지 공개 문장으로 못 정함. 타과 복수전공생은 신청 때만 적용(2016학번 이후)"
+     "name": "ABEEK 공학교육인증"
     },
     {
      "id": "archae-internship",
@@ -2152,9 +2366,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s30"
      ]
     },
     {
@@ -2164,13 +2379,53 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육, 안전환경교육(신입생 2시간, 매 학기 6시간), 외국어 진행 강좌 3과목(전공 1과목 포함)",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "부분",
      "src": [
       "s3"
+     ]
+    },
+    {
+     "id": "archae-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "archae-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s30"
      ]
     },
     {
@@ -2696,7 +2951,7 @@
      "src": [
       "s2",
       "s3",
-      "s30"
+      "s31"
      ]
     },
     {
@@ -2753,7 +3008,10 @@
       {
        "code": "4013.315",
        "name": "건축공학시스템설계",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1498.004300"
+       ]
       }
      ],
      "status": "확인",
@@ -2761,7 +3019,7 @@
       "s2",
       "s3",
       "s4",
-      "s30"
+      "s31"
      ],
      "note": "2024 목록은 4013.203A 건축환경시스템에도 * 를 붙였으나 이수표준형태·학과 기준·편람(전선)에선 전선 → 뺌. 건물설비시스템이 옛 4013.207 건물유체시스템을 대체"
     },
@@ -2814,20 +3072,15 @@
     },
     {
      "id": "archae-capstone",
-     "type": "thesis",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "건축전: '건축공학시스템설계'와 건축환경설계, 구조설계, 건설경영 중 1과목을 같은 학기에 수강하고 결과물(A0 2장) 전시. 졸업논문 제출",
-     "min_count": null,
-     "min_credits": null,
+     "text": "건축전 참가: 건축공학시스템설계(2026학년도부터 건축공학캡스톤설계)를 수강하는 학기에 건축환경설계, 구조설계, 건설경영 중 1과목도 함께 수강하고 결과물을 전시",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
-      {
-       "code": "4013.315",
-       "name": "건축공학시스템설계",
-       "credits": 3
-      },
       {
        "code": "4013.402",
        "name": "건축환경설계",
@@ -2844,10 +3097,60 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s31"
+     ],
+     "name": "건축전"
+    },
+    {
+     "id": "archae-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 지도교수의 심사를 통과한 논문을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
+     ]
+    },
+    {
+     "id": "archae-teps",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "공인영어성적: TEPS 601점(2급) 이상 성적표를 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
+     ]
+    },
+    {
+     "id": "archae-grades",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 평점 2.3 이상, 전공필수는 과목마다 C- 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
      ]
     },
     {
@@ -2857,16 +3160,17 @@
       "single",
       "parallel"
      ],
-     "text": "ABEEK 공학인증(프로그램 단위): 2020학번부터 전문교양 17, 공학주제 45(설계/실습 12), 전공 평균 C+(2.3) 이상, 전공필수 과목별 C- 이상, TEPS 601점 이상 등, 포트폴리오, 졸업설문, 졸업인터뷰",
+     "text": "ABEEK 공학교육인증 조건 충족: 인증 교과목 이수 기준, 학생 포트폴리오, 마지막 학기가 끝나기 전 졸업 인터뷰, 졸업 설문. 교과목별 이수 학점은 학과의 인증 이수기준에서 확인",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s4",
-      "s3"
+      "s3",
+      "s31"
      ],
-     "note": "'프로그램이 인증을 받았다고 모든 학생이 인증을 받는 것은 아님' — 학과 졸업에 필수인지 인증 이수자만인지 공개 문장으로 못 정함. 타과 복수전공생은 신청 때만 적용(2016학번 이후)"
+     "name": "ABEEK 공학교육인증"
     },
     {
      "id": "archae-internship",
@@ -2879,9 +3183,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s31"
      ]
     },
     {
@@ -2891,13 +3196,53 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육, 안전환경교육(신입생 2시간, 매 학기 6시간), 외국어 진행 강좌 3과목(전공 1과목 포함)",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "부분",
      "src": [
       "s3"
+     ]
+    },
+    {
+     "id": "archae-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
+     ]
+    },
+    {
+     "id": "archae-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s31"
      ]
     },
     {
@@ -3364,7 +3709,7 @@
      "src": [
       "s2",
       "s3",
-      "s31"
+      "s32"
      ]
     },
     {
@@ -3421,7 +3766,10 @@
       {
        "code": "4013.315",
        "name": "건축공학시스템설계",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1498.004300"
+       ]
       }
      ],
      "status": "확인",
@@ -3429,7 +3777,7 @@
       "s2",
       "s3",
       "s4",
-      "s31"
+      "s32"
      ],
      "note": "2024 목록은 4013.203A 건축환경시스템에도 * 를 붙였으나 이수표준형태·학과 기준·편람(전선)에선 전선 → 뺌. 건물설비시스템이 옛 4013.207 건물유체시스템을 대체"
     },
@@ -3482,20 +3830,15 @@
     },
     {
      "id": "archae-capstone",
-     "type": "thesis",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "건축전: '건축공학시스템설계'와 건축환경설계, 구조설계, 건설경영 중 1과목을 같은 학기에 수강하고 결과물(A0 2장) 전시. 졸업논문 제출",
-     "min_count": null,
-     "min_credits": null,
+     "text": "건축전 참가: 건축공학시스템설계(2026학년도부터 건축공학캡스톤설계)를 수강하는 학기에 건축환경설계, 구조설계, 건설경영 중 1과목도 함께 수강하고 결과물을 전시",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
-      {
-       "code": "4013.315",
-       "name": "건축공학시스템설계",
-       "credits": 3
-      },
       {
        "code": "4013.402",
        "name": "건축환경설계",
@@ -3512,10 +3855,60 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s32"
+     ],
+     "name": "건축전"
+    },
+    {
+     "id": "archae-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 지도교수의 심사를 통과한 논문을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s32"
+     ]
+    },
+    {
+     "id": "archae-teps",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "공인영어성적: TEPS 601점(2급) 이상 성적표를 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s32"
+     ]
+    },
+    {
+     "id": "archae-grades",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 평점 2.3 이상, 전공필수는 과목마다 C- 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s32"
      ]
     },
     {
@@ -3525,14 +3918,16 @@
       "single",
       "parallel"
      ],
-     "text": "ABEEK 공학인증 기준: 2019학번 기준은 공개된 자료에서 확인되지 않음. 2020학번 이후의 기준(2024년 3월 1일 통합 이수기준)과 다를 수 있음",
+     "text": "ABEEK 공학교육인증 조건 충족: 인증 교과목 이수 기준, 학생 포트폴리오, 마지막 학기가 끝나기 전 졸업 인터뷰, 졸업 설문. 교과목별 이수 학점은 학과의 인증 이수기준에서 확인",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s25"
-     ]
+      "s25",
+      "s32"
+     ],
+     "name": "ABEEK 공학교육인증"
     },
     {
      "id": "archae-internship",
@@ -3545,9 +3940,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s32"
      ]
     },
     {
@@ -3557,13 +3953,53 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육, 안전환경교육(신입생 2시간, 매 학기 6시간), 외국어 진행 강좌 3과목(전공 1과목 포함)",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "부분",
      "src": [
       "s3"
+     ]
+    },
+    {
+     "id": "archae-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s32"
+     ]
+    },
+    {
+     "id": "archae-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s32"
      ]
     },
     {
@@ -3690,8 +4126,6 @@
   "2019~2024학번 학과 이수기준표(공개본은 2020~2022 판뿐, 누리집은 robots 로 열지 않음)",
   "ABEEK 2019학번 이전 열의 기준",
   "건축공학캡스톤설계가 건축공학시스템설계를 모든 학번에서 대체하는지",
-  "2025학번 건축공학전공 이수기준표(전필 목록, 건축공학캡스톤설계가 건축공학시스템설계를 대체하는지)",
-  "ABEEK 인증 요건이 졸업 필수인지",
   "병행 54학점일 때 전필 60 전부가 필요한지",
   "복수전공 39·부전공 21 의 필수 과목"
  ],
@@ -3860,32 +4294,32 @@
    "accessed": "2026-11-12"
   },
   "s28": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s29": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
    "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s29": {
+  "s30": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2023학년도, 2026-11-17 확인)",
    "locator": "2021~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s30": {
+  "s31": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
    "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s31": {
+  "s32": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
    "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
-  },
-  "s32": {
-   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
-   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   }

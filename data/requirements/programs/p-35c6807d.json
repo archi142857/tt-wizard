@@ -39,7 +39,21 @@
      "s13",
      "s12",
      "s15"
-    ]
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s31"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s31"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -50,7 +64,7 @@
    ],
    "requirements": [
     {
-     "id": "major-total-unsure",
+     "id": "major-total",
      "type": "other",
      "applies_to": [
       "single",
@@ -60,13 +74,9 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1",
-      "s2",
-      "s13",
-      "s12",
-      "s15"
+      "s31"
      ],
      "sum": {
       "of": "major",
@@ -320,7 +330,8 @@
       "s31"
      ],
      "note": "2026-2부터 스포츠심리학(M1886.004100)으로 바뀜. 스포츠심리학과 운동학습 및 제어를 둘 다 들으면 하나만 인정(2021~ 내규 요약).",
-     "auto": "shape"
+     "auto": "shape",
+     "name": "이론 4과목 중 3과목"
     },
     {
      "id": "edu-pe-theory-b",
@@ -368,7 +379,24 @@
       "s2",
       "s31"
      ],
-     "note": "2026-2부터 운동학습 및 제어(M1886.004200)."
+     "note": "2026-2부터 운동학습 및 제어(M1886.004200).",
+     "name": "이론 5과목 중 4과목"
+    },
+    {
+     "id": "edu-pe-outside",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "다른 학과의 과목은 전공으로 인정하지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s33"
+     ]
     },
     {
      "id": "edu-pe-theory-one",
@@ -460,19 +488,92 @@
       "single",
       "parallel"
      ],
-     "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
+     "text": "기본이수 7과목 21학점: 체육사·철학 등 4과목 중 3과목, 운동생리학 등 5과목 중 4과목",
      "min_count": 7,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4",
-      "s5"
+      "s31"
      ],
-     "note": "학과 내규의 '4과목 중 택3'·'5과목 중 택4' 이론 묶음이 기본이수에 해당(2020 내규 요약). 분야 대응표는 못 봄.",
      "extra": {
-      "group": "교직"
-     }
+      "group": "교직",
+      "groups": [
+       {
+        "name": "체육사·철학, 스포츠사회학, 체육측정평가, 스포츠심리학",
+        "min_count": 3,
+        "courses": [
+         {
+          "code": "722.205A",
+          "name": "체육사·철학",
+          "credits": 3
+         },
+         {
+          "code": "722.329A",
+          "name": "스포츠사회학",
+          "credits": 3
+         },
+         {
+          "code": "722.230B",
+          "name": "체육측정평가",
+          "credits": 3
+         },
+         {
+          "code": "M1886.002300",
+          "name": "운동학습및심리-스포츠심리",
+          "credits": 3,
+          "alt_codes": [
+           "M1886.004100"
+          ],
+          "or_codes": [
+           "M1886.004100"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "운동생리학, 운동역학, 특수체육, 건강교육, 운동학습 및 제어",
+        "min_count": 4,
+        "courses": [
+         {
+          "code": "722.301",
+          "name": "운동생리학",
+          "credits": 3
+         },
+         {
+          "code": "722.341",
+          "name": "운동역학",
+          "credits": 3
+         },
+         {
+          "code": "722.400",
+          "name": "특수체육",
+          "credits": 3
+         },
+         {
+          "code": "722.244A",
+          "name": "건강교육",
+          "credits": 3
+         },
+         {
+          "code": "M1886.002400",
+          "name": "운동학습및심리-운동학습",
+          "credits": 3,
+          "alt_codes": [
+           "M1886.004200"
+          ],
+          "or_codes": [
+           "M1886.004200"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "shares": [
+      "edu-pe-theory-a",
+      "edu-pe-theory-b"
+     ]
     },
     {
      "id": "edu-pe-subjedu",
@@ -888,8 +989,8 @@
      "status": "확인",
      "src": [
       "s12",
-      "s35",
-      "s36"
+      "s38",
+      "s39"
      ],
      "note": "courses 는 영어 필수 대상 과목(대학영어·고급영어). 영어 필수 여부는 입학 성적이라 앱이 모름 → 확인 필요. 외국어 2과목은 영어가 아닌 외국어로도 채운다. 영어 목록(courses)은 extra_research 로 옮기고 외국어 2과목 + 조건부 영어로 센다(update162).",
      "extra_research": {
@@ -1172,7 +1273,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점. 학과가 낸 이수규정에는 부전공이 '해당사항 없음'으로 적혀 있음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -1193,7 +1294,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문: 2024학번부터의 이수 내규와 졸업내규에는 졸업논문 요건이 적혀 있지 않음",
+     "text": "졸업논문: 학과의 이수 내규에는 졸업논문 요건이 적혀 있지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1506,7 +1607,8 @@
       "s31"
      ],
      "note": "2026-2부터 스포츠심리학(M1886.004100)으로 바뀜. 스포츠심리학과 운동학습 및 제어를 둘 다 들으면 하나만 인정(2021~ 내규 요약).",
-     "auto": "shape"
+     "auto": "shape",
+     "name": "이론 4과목 중 3과목"
     },
     {
      "id": "edu-pe-theory-b",
@@ -1554,7 +1656,24 @@
       "s2",
       "s31"
      ],
-     "note": "2026-2부터 운동학습 및 제어(M1886.004200)."
+     "note": "2026-2부터 운동학습 및 제어(M1886.004200).",
+     "name": "이론 5과목 중 4과목"
+    },
+    {
+     "id": "edu-pe-outside",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "다른 학과의 과목은 전공으로 인정하지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s34"
+     ]
     },
     {
      "id": "edu-pe-theory-one",
@@ -1646,19 +1765,92 @@
       "single",
       "parallel"
      ],
-     "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
+     "text": "기본이수 7과목 21학점: 체육사·철학 등 4과목 중 3과목, 운동생리학 등 5과목 중 4과목",
      "min_count": 7,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4",
-      "s5"
+      "s31"
      ],
-     "note": "학과 내규의 '4과목 중 택3'·'5과목 중 택4' 이론 묶음이 기본이수에 해당(2020 내규 요약). 분야 대응표는 못 봄.",
      "extra": {
-      "group": "교직"
-     }
+      "group": "교직",
+      "groups": [
+       {
+        "name": "체육사·철학, 스포츠사회학, 체육측정평가, 스포츠심리학",
+        "min_count": 3,
+        "courses": [
+         {
+          "code": "722.205A",
+          "name": "체육사·철학",
+          "credits": 3
+         },
+         {
+          "code": "722.329A",
+          "name": "스포츠사회학",
+          "credits": 3
+         },
+         {
+          "code": "722.230B",
+          "name": "체육측정평가",
+          "credits": 3
+         },
+         {
+          "code": "M1886.002300",
+          "name": "운동학습및심리-스포츠심리",
+          "credits": 3,
+          "alt_codes": [
+           "M1886.004100"
+          ],
+          "or_codes": [
+           "M1886.004100"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "운동생리학, 운동역학, 특수체육, 건강교육, 운동학습 및 제어",
+        "min_count": 4,
+        "courses": [
+         {
+          "code": "722.301",
+          "name": "운동생리학",
+          "credits": 3
+         },
+         {
+          "code": "722.341",
+          "name": "운동역학",
+          "credits": 3
+         },
+         {
+          "code": "722.400",
+          "name": "특수체육",
+          "credits": 3
+         },
+         {
+          "code": "722.244A",
+          "name": "건강교육",
+          "credits": 3
+         },
+         {
+          "code": "M1886.002400",
+          "name": "운동학습및심리-운동학습",
+          "credits": 3,
+          "alt_codes": [
+           "M1886.004200"
+          ],
+          "or_codes": [
+           "M1886.004200"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "shares": [
+      "edu-pe-theory-a",
+      "edu-pe-theory-b"
+     ]
     },
     {
      "id": "edu-pe-subjedu",
@@ -2021,7 +2213,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점. 학과가 낸 이수규정에는 부전공이 '해당사항 없음'으로 적혀 있음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -2061,7 +2253,7 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문: 2024학번부터의 이수 내규와 졸업내규에는 졸업논문 요건이 적혀 있지 않음",
+     "text": "졸업논문: 학과의 이수 내규에는 졸업논문 요건이 적혀 있지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2656,7 +2848,7 @@
       "s1",
       "s2",
       "s3",
-      "s33"
+      "s31"
      ],
      "note": "편람에서 기계체조 2(722.207B)는 교과구분 전선."
     },
@@ -2677,10 +2869,11 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2020학번 이전 내규는 본문 5회·표 3회로 엇갈림.",
      "extra": {
@@ -2698,10 +2891,11 @@
      "min_count": 2,
      "min_credits": 2,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "extra": {
       "groups": [
@@ -2755,14 +2949,15 @@
       "single",
       "parallel"
      ],
-     "text": "전공 실기 21(학점) 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)",
+     "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "실기 과목을 따로 표시한 목록이 필요(대부분 1학점 실기, 722.xxx)."
     },
@@ -2807,7 +3002,7 @@
      "src": [
       "s1",
       "s2",
-      "s33"
+      "s31"
      ],
      "note": "편람에서 스포츠학입문은 교과구분 전선."
     },
@@ -2824,7 +3019,7 @@
      "courses": [
       {
        "code": "722.205A",
-       "name": "체육사.철학",
+       "name": "체육사·철학",
        "credits": 3
       },
       {
@@ -2840,26 +3035,21 @@
       {
        "code": "M1886.002300",
        "name": "운동학습및심리-스포츠심리",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1886.004100"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2026-2부터 스포츠심리학(M1886.004100)으로 바뀜. 스포츠심리학과 운동학습 및 제어를 둘 다 들으면 하나만 인정(2021~ 내규 요약).",
-     "extra": {
-      "alt_new": [
-       {
-        "code": "M1886.004100",
-        "name": "스포츠심리학",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (체육교육과, 2026-2)"
-       }
-      ]
-     }
+     "auto": "shape",
+     "name": "이론 4과목 중 3과목"
     },
     {
      "id": "edu-pe-theory-b",
@@ -2895,26 +3085,36 @@
       {
        "code": "M1886.002400",
        "name": "운동학습및심리-운동학습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1886.004200"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2026-2부터 운동학습 및 제어(M1886.004200).",
-     "extra": {
-      "alt_new": [
-       {
-        "code": "M1886.004200",
-        "name": "운동학습 및 제어",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (체육교육과, 2026-2)"
-       }
-      ]
-     }
+     "name": "이론 5과목 중 4과목"
+    },
+    {
+     "id": "edu-pe-outside",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "다른 학과의 과목은 전공으로 인정하지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s35"
+     ]
     },
     {
      "id": "edu-pe-theory-one",
@@ -2943,10 +3143,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "성적으로 면제되므로 앱은 '확인 필요'.",
      "extra": {
@@ -2964,10 +3165,11 @@
      "min_count": null,
      "min_credits": 10,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "extra": {
       "app_checkable": false
@@ -3003,19 +3205,92 @@
       "single",
       "parallel"
      ],
-     "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
+     "text": "기본이수 7과목 21학점: 체육사·철학 등 4과목 중 3과목, 운동생리학 등 5과목 중 4과목",
      "min_count": 7,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4",
-      "s5"
+      "s31"
      ],
-     "note": "학과 내규의 '4과목 중 택3'·'5과목 중 택4' 이론 묶음이 기본이수에 해당(2020 내규 요약). 분야 대응표는 못 봄.",
      "extra": {
-      "group": "교직"
-     }
+      "group": "교직",
+      "groups": [
+       {
+        "name": "체육사·철학, 스포츠사회학, 체육측정평가, 스포츠심리학",
+        "min_count": 3,
+        "courses": [
+         {
+          "code": "722.205A",
+          "name": "체육사·철학",
+          "credits": 3
+         },
+         {
+          "code": "722.329A",
+          "name": "스포츠사회학",
+          "credits": 3
+         },
+         {
+          "code": "722.230B",
+          "name": "체육측정평가",
+          "credits": 3
+         },
+         {
+          "code": "M1886.002300",
+          "name": "운동학습및심리-스포츠심리",
+          "credits": 3,
+          "alt_codes": [
+           "M1886.004100"
+          ],
+          "or_codes": [
+           "M1886.004100"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "운동생리학, 운동역학, 특수체육, 건강교육, 운동학습 및 제어",
+        "min_count": 4,
+        "courses": [
+         {
+          "code": "722.301",
+          "name": "운동생리학",
+          "credits": 3
+         },
+         {
+          "code": "722.341",
+          "name": "운동역학",
+          "credits": 3
+         },
+         {
+          "code": "722.400",
+          "name": "특수체육",
+          "credits": 3
+         },
+         {
+          "code": "722.244A",
+          "name": "건강교육",
+          "credits": 3
+         },
+         {
+          "code": "M1886.002400",
+          "name": "운동학습및심리-운동학습",
+          "credits": 3,
+          "alt_codes": [
+           "M1886.004200"
+          ],
+          "or_codes": [
+           "M1886.004200"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "shares": [
+      "edu-pe-theory-a",
+      "edu-pe-theory-b"
+     ]
     },
     {
      "id": "edu-pe-subjedu",
@@ -3366,7 +3641,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점. 학과가 낸 이수규정에는 부전공이 '해당사항 없음'으로 적혀 있음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -3400,21 +3675,20 @@
     },
     {
      "id": "edu-pe-thesis-unknown",
-     "type": "thesis",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 학과의 이수 내규에는 졸업논문 요건이 적혀 있지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s1",
-      "s2"
+      "s31",
+      "s32"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -3977,7 +4251,7 @@
       "s1",
       "s2",
       "s3",
-      "s34"
+      "s31"
      ],
      "note": "편람에서 기계체조 2(722.207B)는 교과구분 전선."
     },
@@ -3998,10 +4272,11 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2020학번 이전 내규는 본문 5회·표 3회로 엇갈림.",
      "extra": {
@@ -4019,10 +4294,11 @@
      "min_count": 2,
      "min_credits": 2,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "extra": {
       "groups": [
@@ -4076,14 +4352,15 @@
       "single",
       "parallel"
      ],
-     "text": "전공 실기 21(학점) 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)",
+     "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "실기 과목을 따로 표시한 목록이 필요(대부분 1학점 실기, 722.xxx)."
     },
@@ -4128,7 +4405,7 @@
      "src": [
       "s1",
       "s2",
-      "s34"
+      "s31"
      ],
      "note": "편람에서 스포츠학입문은 교과구분 전선."
     },
@@ -4145,7 +4422,7 @@
      "courses": [
       {
        "code": "722.205A",
-       "name": "체육사.철학",
+       "name": "체육사·철학",
        "credits": 3
       },
       {
@@ -4161,26 +4438,21 @@
       {
        "code": "M1886.002300",
        "name": "운동학습및심리-스포츠심리",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1886.004100"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2026-2부터 스포츠심리학(M1886.004100)으로 바뀜. 스포츠심리학과 운동학습 및 제어를 둘 다 들으면 하나만 인정(2021~ 내규 요약).",
-     "extra": {
-      "alt_new": [
-       {
-        "code": "M1886.004100",
-        "name": "스포츠심리학",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (체육교육과, 2026-2)"
-       }
-      ]
-     }
+     "auto": "shape",
+     "name": "이론 4과목 중 3과목"
     },
     {
      "id": "edu-pe-theory-b",
@@ -4216,26 +4488,36 @@
       {
        "code": "M1886.002400",
        "name": "운동학습및심리-운동학습",
-       "credits": 3
+       "credits": 3,
+       "alt_codes": [
+        "M1886.004200"
+       ]
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "2026-2부터 운동학습 및 제어(M1886.004200).",
-     "extra": {
-      "alt_new": [
-       {
-        "code": "M1886.004200",
-        "name": "운동학습 및 제어",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (체육교육과, 2026-2)"
-       }
-      ]
-     }
+     "name": "이론 5과목 중 4과목"
+    },
+    {
+     "id": "edu-pe-outside",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "다른 학과의 과목은 전공으로 인정하지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s36"
+     ]
     },
     {
      "id": "edu-pe-theory-one",
@@ -4264,10 +4546,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "note": "성적으로 면제되므로 앱은 '확인 필요'.",
      "extra": {
@@ -4285,10 +4568,11 @@
      "min_count": null,
      "min_credits": 10,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
      ],
      "extra": {
       "app_checkable": false
@@ -4324,19 +4608,92 @@
       "single",
       "parallel"
      ],
-     "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
+     "text": "기본이수 7과목 21학점: 체육사·철학 등 4과목 중 3과목, 운동생리학 등 5과목 중 4과목",
      "min_count": 7,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4",
-      "s5"
+      "s31"
      ],
-     "note": "학과 내규의 '4과목 중 택3'·'5과목 중 택4' 이론 묶음이 기본이수에 해당(2020 내규 요약). 분야 대응표는 못 봄.",
      "extra": {
-      "group": "교직"
-     }
+      "group": "교직",
+      "groups": [
+       {
+        "name": "체육사·철학, 스포츠사회학, 체육측정평가, 스포츠심리학",
+        "min_count": 3,
+        "courses": [
+         {
+          "code": "722.205A",
+          "name": "체육사·철학",
+          "credits": 3
+         },
+         {
+          "code": "722.329A",
+          "name": "스포츠사회학",
+          "credits": 3
+         },
+         {
+          "code": "722.230B",
+          "name": "체육측정평가",
+          "credits": 3
+         },
+         {
+          "code": "M1886.002300",
+          "name": "운동학습및심리-스포츠심리",
+          "credits": 3,
+          "alt_codes": [
+           "M1886.004100"
+          ],
+          "or_codes": [
+           "M1886.004100"
+          ]
+         }
+        ]
+       },
+       {
+        "name": "운동생리학, 운동역학, 특수체육, 건강교육, 운동학습 및 제어",
+        "min_count": 4,
+        "courses": [
+         {
+          "code": "722.301",
+          "name": "운동생리학",
+          "credits": 3
+         },
+         {
+          "code": "722.341",
+          "name": "운동역학",
+          "credits": 3
+         },
+         {
+          "code": "722.400",
+          "name": "특수체육",
+          "credits": 3
+         },
+         {
+          "code": "722.244A",
+          "name": "건강교육",
+          "credits": 3
+         },
+         {
+          "code": "M1886.002400",
+          "name": "운동학습및심리-운동학습",
+          "credits": 3,
+          "alt_codes": [
+           "M1886.004200"
+          ],
+          "or_codes": [
+           "M1886.004200"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "shares": [
+      "edu-pe-theory-a",
+      "edu-pe-theory-b"
+     ]
     },
     {
      "id": "edu-pe-subjedu",
@@ -4690,7 +5047,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점. 학과가 낸 이수규정에는 부전공이 '해당사항 없음'으로 적혀 있음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -4727,21 +5084,20 @@
     },
     {
      "id": "edu-pe-thesis-unknown",
-     "type": "thesis",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 학과의 이수 내규에는 졸업논문 요건이 적혀 있지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s1",
-      "s2"
+      "s31",
+      "s32"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -5254,7 +5610,7 @@
       "single",
       "parallel"
      ],
-     "text": "특별활동 5회 이상(교양 체육 1·2 포함)",
+     "text": "특별활동 5회 이상(교양 체육 1, 2 포함)",
      "min_count": 5,
      "min_credits": 5,
      "courses": [
@@ -5274,12 +5630,12 @@
        "credits": 1
       }
      ],
-     "status": "충돌",
+     "status": "확인",
      "src": [
       "s27",
-      "s16"
+      "s16",
+      "s37"
      ],
-     "note": "2020학번 졸업내규 PDF·학과 페이지 본문: '체육 1, 2를 포함해 특별활동 5번 이상'. 같은 페이지의 '~2020 내규' 표는 '특별활동 3번 이상' → PDF·본문(5회)을 적음.",
      "extra": {
       "repeat_count": 3
      }
@@ -5295,10 +5651,11 @@
      "min_count": 2,
      "min_credits": 2,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s37"
      ],
      "extra": {
       "groups": [
@@ -5352,16 +5709,16 @@
       "single",
       "parallel"
      ],
-     "text": "전공 실기 21(학점) 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)",
+     "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠, 교양 체육 1, 2 포함)",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ],
-     "note": "실기 과목을 따로 표시한 목록이 필요(대부분 1학점 실기, 722.xxx)."
+      "s2",
+      "s37"
+     ]
     },
     {
      "id": "edu-pe-theory-core",
@@ -5451,7 +5808,8 @@
        }
       ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "name": "이론 4과목 중 3과목"
     },
     {
      "id": "edu-pe-theory-b",
@@ -5460,7 +5818,7 @@
       "single",
       "parallel"
      ],
-     "text": "6과목 중 5과목: 운동생리학, 운동역학, 건강교육, 체육측정평가, 운동학습및심리(운동학습/스포츠심리), 특수체육",
+     "text": "6과목 중 5과목: 운동생리학, 운동역학, 건강교육, 체육측정평가, 운동학습및심리, 특수체육",
      "min_count": 5,
      "min_credits": 15,
      "courses": [
@@ -5486,13 +5844,18 @@
       },
       {
        "code": "M1886.002400",
-       "name": "운동학습및심리-운동학습",
-       "credits": 3
-      },
-      {
-       "code": "M1886.002300",
-       "name": "운동학습및심리-스포츠심리",
-       "credits": 3
+       "name": "운동학습및심리",
+       "credits": 3,
+       "alt_codes": [
+        "M1886.002300",
+        "M1886.004100",
+        "M1886.004200"
+       ],
+       "or_codes": [
+        "M1886.002300",
+        "M1886.004100",
+        "M1886.004200"
+       ]
       },
       {
        "code": "722.400",
@@ -5500,23 +5863,29 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s27",
-      "s16"
+      "s16",
+      "s37"
      ],
-     "note": "'운동학습및심리-운동학습/스포츠심리'를 한 과목 자리로 적음 → 둘 다 들었을 때 몇 과목으로 셀지 학과 확인.",
-     "extra": {
-      "alt_new": [
-       {
-        "code": "M1886.004200",
-        "name": "운동학습 및 제어",
-        "credits": 3,
-        "credits_from": "편람 2026-2",
-        "catalog_class": "전선 (체육교육과, 2026-2)"
-       }
-      ]
-     }
+     "name": "이론 6과목 중 5과목"
+    },
+    {
+     "id": "edu-pe-outside",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "다른 학과의 과목은 전공으로 인정하지 않음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s37"
+     ]
     },
     {
      "id": "edu-pe-grad-practical",
@@ -5549,12 +5918,12 @@
      "min_count": null,
      "min_credits": 10,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
       "s27",
-      "s16"
+      "s16",
+      "s37"
      ],
-     "note": "2020학번 내규 PDF·본문은 전공 2학점, 학과 페이지 표는 3학점 → PDF를 따름.",
      "extra": {
       "app_checkable": false
      },
@@ -5589,19 +5958,119 @@
       "single",
       "parallel"
      ],
-     "text": "기본이수과목(분야) 7과목 21학점 이상(교원자격, 교육부 고시 분야)",
-     "min_count": 7,
-     "min_credits": 21,
+     "text": "기본이수: 이론 4과목 중 3과목, 이론 6과목 중 5과목, 실기 3과목",
+     "min_count": 11,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s4",
-      "s5"
+      "s5",
+      "s37"
      ],
-     "note": "학과 내규의 '4과목 중 택3'·'5과목 중 택4' 이론 묶음이 기본이수에 해당(2020 내규 요약). 분야 대응표는 못 봄.",
      "extra": {
-      "group": "교직"
-     }
+      "group": "교직",
+      "groups": [
+       {
+        "name": "체육사·철학, 스포츠사회학, 무용교육, 여가레크리에이션",
+        "min_count": 3,
+        "courses": [
+         {
+          "code": "722.205A",
+          "name": "체육사·철학",
+          "credits": 3
+         },
+         {
+          "code": "722.329A",
+          "name": "스포츠사회학",
+          "credits": 3
+         },
+         {
+          "code": "722.247A",
+          "name": "무용교육",
+          "credits": 3
+         },
+         {
+          "code": "722.210A",
+          "name": "여가레크리에이션",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "운동생리학, 운동역학, 건강교육, 체육측정평가, 운동학습및심리, 특수체육",
+        "min_count": 5,
+        "courses": [
+         {
+          "code": "722.301",
+          "name": "운동생리학",
+          "credits": 3
+         },
+         {
+          "code": "722.341",
+          "name": "운동역학",
+          "credits": 3
+         },
+         {
+          "code": "722.244A",
+          "name": "건강교육",
+          "credits": 3
+         },
+         {
+          "code": "722.230B",
+          "name": "체육측정평가",
+          "credits": 3
+         },
+         {
+          "code": "M1886.002400",
+          "name": "운동학습및심리",
+          "credits": 3,
+          "alt_codes": [
+           "M1886.002300",
+           "M1886.004100",
+           "M1886.004200"
+          ],
+          "or_codes": [
+           "M1886.002300",
+           "M1886.004100",
+           "M1886.004200"
+          ]
+         },
+         {
+          "code": "722.400",
+          "name": "특수체육",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "실기",
+        "min_count": 3,
+        "courses": [
+         {
+          "code": "722.202A",
+          "name": "육상 1(트랙)",
+          "credits": 1
+         },
+         {
+          "code": "722.203B",
+          "name": "기계체조 1(마루운동)",
+          "credits": 1
+         },
+         {
+          "code": "722.204",
+          "name": "수영 1",
+          "credits": 1
+         }
+        ]
+       }
+      ]
+     },
+     "shares": [
+      "edu-pe-practical-core",
+      "edu-pe-theory-a",
+      "edu-pe-theory-b"
+     ]
     },
     {
      "id": "edu-pe-subjedu",
@@ -5972,7 +6441,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점(세부 기준은 학과 내규에 따름)",
+     "text": "부전공 21학점. 학과가 낸 이수규정에는 부전공이 '해당사항 없음'으로 적혀 있음",
      "min_count": null,
      "min_credits": 21,
      "courses": [],
@@ -6009,21 +6478,20 @@
     },
     {
      "id": "edu-pe-thesis-unknown",
-     "type": "thesis",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "졸업논문과 졸업시험 요건: 공개된 자료에서 확인되지 않음",
+     "text": "졸업논문: 학과의 이수 내규에는 졸업논문 요건이 적혀 있지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "부분",
      "src": [
-      "s1",
-      "s2"
+      "s31",
+      "s32"
      ],
-     "note": "학과 문의 목록에 넣음.",
      "extra": {
       "app_checkable": false
      }
@@ -6489,9 +6957,7 @@
   }
  ],
  "ask_department": [
-  "2025 교양 체계에서 '교양 체육 졸업학점 미포함'·창의와 융합 체육 처리",
-  "2020학번 이전 '운동학습및심리' 두 과목을 다 들었을 때 택5에서 몇 과목으로 세는지",
-  "2020학번 이전 특별활동 횟수(내규 PDF 5회 vs 학과 페이지 표 3회)"
+  "2025 교양 체계에서 '교양 체육 졸업학점 미포함'·창의와 융합 체육 처리"
  ],
  "sources": {
   "s1": {
@@ -6669,8 +7135,8 @@
   "s31": {
    "title": "체육교육과, 학부 > 교과과정(학번별 졸업 내규 요약)",
    "url": "https://sports.snu.ac.kr/교과과정/",
-   "locator": "'2024~ 체육교육과 학사과정 이수 내규(2024.1. 기준)' 표, '2021학번 이후' 항목",
-   "accessed": "2026-12-23"
+   "locator": "'2021~ 2023', '2024~' 체육교육과 학사과정 이수 내규 표, '2021학번 이후' 항목, 전공 이수 학점",
+   "accessed": "2026-12-24"
   },
   "s32": {
    "title": "체육교육과, 2024학번 졸업내규(졸업사정 자가진단표, ‘체육교육과 졸업 내규(2021학번-)’)",
@@ -6679,24 +7145,42 @@
    "accessed": "2026-12-23"
   },
   "s33": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s34": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s35": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
    "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s34": {
+  "s36": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2022학년도, 2026-11-17 확인)",
    "locator": "2021~2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s35": {
+  "s37": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2020학년도, 2026-11-17 확인)",
+   "locator": "2019~2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s38": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
    "accessed": "2026-12-01"
   },
-  "s36": {
+  "s39": {
    "title": "2026학년도 시행 공통교육과정 대학별 이수규정",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/2026학년도-시행-공통교육과정-대학별-이수규정.pdf",
    "locator": "단과대학별 교양 이수표 외국어 칸·비고",

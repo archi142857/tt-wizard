@@ -12,7 +12,7 @@
  ],
  "ge_key": "음악대학",
  "exists_for": [
-  2023,
+  2019,
   2026
  ],
  "version_key": "entry",
@@ -55,7 +55,7 @@
     ],
     "roles": {
      "single": {
-      "status": "부분",
+      "status": "확인",
       "src": [
        "s27"
       ]
@@ -75,6 +75,23 @@
     "s12"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 72학점 이상(단일전공). 여러 학기 반복해 이수하는 과목은 학기마다 학점을 합산",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s27"
+     ],
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "string-core",
      "type": "major_required",
@@ -261,7 +278,7 @@
     },
     {
      "id": "string-viola",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -284,7 +301,7 @@
     },
     {
      "id": "string-rules",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -305,15 +322,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업연주 조건",
+     "text": "졸업연주: 학과 졸업 규정에 곡목이나 시간 같은 조건이 나오지 않아 학과에 확인 필요",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
       "s1"
-     ],
-     "note": "현악 학부 졸업 규정 PDF에 졸업연주 조항이 없다."
+     ]
     },
     {
      "id": "string-double",
@@ -348,7 +364,7 @@
     },
     {
      "id": "music-practice-substitute",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -366,12 +382,12 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -694,7 +710,38 @@
      "auto": "rule_free"
     }
    ],
-   "note": "1차 2025학번 요건 그대로. 2026학번도 같다고 본다(기준연도 2024.03. 규정이 최신)."
+   "note": "1차 2025학번 요건 그대로. 2026학번도 같다고 본다(기준연도 2024.03. 규정이 최신).",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -718,7 +765,7 @@
     ],
     "roles": {
      "single": {
-      "status": "부분",
+      "status": "확인",
       "src": [
        "s27"
       ]
@@ -736,6 +783,23 @@
     "s10"
    ],
    "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 72학점 이상(단일전공). 여러 학기 반복해 이수하는 과목은 학기마다 학점을 합산",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s27"
+     ],
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
     {
      "id": "string-core",
      "type": "major_required",
@@ -922,7 +986,7 @@
     },
     {
      "id": "string-viola",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -945,7 +1009,7 @@
     },
     {
      "id": "string-rules",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -966,15 +1030,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업연주 조건",
+     "text": "졸업연주: 학과 졸업 규정에 곡목이나 시간 같은 조건이 나오지 않아 학과에 확인 필요",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
       "s1"
-     ],
-     "note": "현악 학부 졸업 규정 PDF에 졸업연주 조항이 없다."
+     ]
     },
     {
      "id": "string-double",
@@ -1009,7 +1072,7 @@
     },
     {
      "id": "music-practice-substitute",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1027,12 +1090,12 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1326,7 +1389,38 @@
     }
    ],
    "changed": "교양만 옛 체계. 전공 요건 같음.",
-   "note": "관현악과 첫 학번(2023). 교양은 college_common.ge_by_cohort(학번별)를 따른다."
+   "note": "관현악과 첫 학번(2023). 교양은 college_common.ge_by_cohort(학번별)를 따른다.",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -1521,7 +1615,7 @@
     },
     {
      "id": "string-instrument",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1552,31 +1646,8 @@
      }
     },
     {
-     "id": "string-viola",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "바이올린 전공은 2학년 1학기와 2학기에 선택실기 중 비올라 필수",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M2183.000100",
-       "name": "선택실기",
-       "credits": 1
-      }
-     ],
-     "status": "부분",
-     "src": [
-      "s2"
-     ],
-     "note": "2024 목록 ①. 현악 내규 2023학번 표에는 이 문장이 없다."
-    },
-    {
      "id": "string-rules",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1597,15 +1668,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업연주 조건",
+     "text": "졸업연주: 학과 졸업 규정에 곡목이나 시간 같은 조건이 나오지 않아 학과에 확인 필요",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
       "s1"
-     ],
-     "note": "현악 학부 졸업 규정 PDF에 졸업연주 조항이 없다."
+     ]
     },
     {
      "id": "string-double",
@@ -1641,7 +1711,7 @@
     },
     {
      "id": "music-practice-substitute",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1659,12 +1729,12 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1958,7 +2028,38 @@
     }
    ],
    "changed": "전필 72(연주 5학기, 실내악 3학기), 악기별 감면 방식이 다름(바이올린·비올라·첼로 추가 전선 없음).",
-   "note": "이 학번은 기악과 현악전공으로 입학. 교양은 college_common.ge_by_cohort(학번별)를 따른다."
+   "note": "이 학번은 기악과 현악전공으로 입학. 교양은 college_common.ge_by_cohort(학번별)를 따른다.",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -2155,7 +2256,7 @@
     },
     {
      "id": "string-instrument",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2186,31 +2287,8 @@
      }
     },
     {
-     "id": "string-viola",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "바이올린 전공은 2학년 1학기와 2학기에 선택실기 중 비올라 필수",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M2183.000100",
-       "name": "선택실기",
-       "credits": 1
-      }
-     ],
-     "status": "부분",
-     "src": [
-      "s2"
-     ],
-     "note": "2024 목록 ①. 현악 내규 2023학번 표에는 이 문장이 없다."
-    },
-    {
      "id": "string-rules",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2231,15 +2309,14 @@
       "single",
       "parallel"
      ],
-     "text": "졸업연주 조건",
+     "text": "졸업연주: 학과 졸업 규정에 곡목이나 시간 같은 조건이 나오지 않아 학과에 확인 필요",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
       "s1"
-     ],
-     "note": "현악 학부 졸업 규정 PDF에 졸업연주 조항이 없다."
+     ]
     },
     {
      "id": "string-double",
@@ -2276,7 +2353,7 @@
     },
     {
      "id": "music-practice-substitute",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2294,12 +2371,12 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2597,7 +2674,38 @@
      "auto": "rule_world"
     }
    ],
-   "changed": "다른 학과 학생의 현악 복수전공만 74."
+   "changed": "다른 학과 학생의 현악 복수전공만 74.",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   }
  ],
  "change_points": [
@@ -2629,7 +2737,6 @@
  "ask_department": [
   "다른 전공 병행 때 주전공 학점이 내규 값(72)인지 해설 값(74)인지",
   "현악 복수전공 필수 과목과 2022학번 기준(72 또는 74)",
-  "졸업연주 조건(규정 PDF에 없음)",
   "현악 복수전공 72의 필수 과목과 부전공 30의 필수 과목",
   "졸업연주 조건"
  ],

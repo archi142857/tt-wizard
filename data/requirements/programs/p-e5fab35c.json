@@ -1209,13 +1209,13 @@
     },
     {
      "id": "sees-elective",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정: 자연과학대학 전공탐색과목 8과목(바다의 탐구, 기초유체역학, 환경해양학 및 실험, 지구시스템진화, 판구조론 및 실험, 기후학개론, 대기열역학, 지구과학계산과프로그래밍)은 전공선택 인정, 자연계 교과목 15학점 범위 안에서 인정",
+     "text": "전공선택 인정 과목: 자연과학대학의 전공탐색 과목과, 학부장이 인정하는 자연과학대학 과목 15학점까지",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -1260,11 +1260,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s11"
-     ],
-     "note": "2025 학부 페이지에는 인정 규정 문장이 없다(2024 목록 기준)."
+      "s11",
+      "s59"
+     ]
     },
     {
      "id": "sees-double",
@@ -1276,332 +1276,35 @@
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
      "status": "확인",
      "src": [
-      "s15",
-      "s16",
-      "s17"
+      "s12",
+      "s13",
+      "s59"
      ],
      "sum": {
       "of": "major"
      },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "auto": "rule_major_sum"
     },
     {
-     "id": "sees-minor",
-     "type": "minor",
+     "id": "sees-ge-exempt",
+     "type": "rule",
      "applies_to": [
-      "minor"
+      "single",
+      "parallel"
      ],
-     "text": "부전공: 전공과목 이수표준형태에 제시된 전공과목 중 21학점",
+     "text": "2026학년도 입학생부터: 「자연과학대학 기초수학과학 학습역량 진단 평가」에서 과목별 기준 성적 이상이면 학문의 토대 수학·과학·컴퓨팅 교과목의 수강 의무 면제. 면제되는 과목: 수학(유형 1: 화학부, 생명과학부, 지구환경과학부 신입생)은 수학 1/2(고급수학 1/2), 수학(유형 2: 수리과학부, 통계학과, 물리·천문학부 신입생)은 미적분학 1/2, 물리는 물리학 1·2, 화학은 화학 1·2, 생물은 생물학 1(연습과 실험 과목도 함께 면제). 면제 학점은 기준 학점에서 빼되 수학·과학·컴퓨팅은 최소 8학점, 공통교육과정 전체는 최소 36학점 이수. 면제받은 과목은 수강할 수 없음. 다른 영역의 학점은 그대로",
      "min_count": null,
-     "min_credits": 21,
-     "courses": [
-      {
-       "code": "300.229",
-       "name": "바다의 탐구",
-       "credits": 3
-      },
-      {
-       "code": "300.230",
-       "name": "기초유체역학",
-       "credits": 3
-      },
-      {
-       "code": "300.236A",
-       "name": "판구조론 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "300.253",
-       "name": "기후학개론",
-       "credits": 3
-      },
-      {
-       "code": "300.254",
-       "name": "대기열역학",
-       "credits": 3
-      },
-      {
-       "code": "300.402",
-       "name": "지구과학계산과 프로그래밍",
-       "credits": 3
-      },
-      {
-       "code": "3345.301",
-       "name": "대기역학 1",
-       "credits": 3
-      },
-      {
-       "code": "3345.302",
-       "name": "대기역학 2",
-       "credits": 3
-      },
-      {
-       "code": "3345.306",
-       "name": "대기분석 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.308",
-       "name": "화석 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.309",
-       "name": "구조지질학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.310",
-       "name": "지구물리",
-       "credits": 3
-      },
-      {
-       "code": "3345.311",
-       "name": "환경지구학",
-       "credits": 3
-      },
-      {
-       "code": "3345.312",
-       "name": "지구화학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.313",
-       "name": "물리해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.314",
-       "name": "조석과 파랑",
-       "credits": 3
-      },
-      {
-       "code": "3345.315",
-       "name": "생물해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.316",
-       "name": "화학해양학개론 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.317",
-       "name": "퇴적학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.401",
-       "name": "예보학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.406",
-       "name": "암석학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.408",
-       "name": "지진·지구동력학",
-       "credits": 3
-      },
-      {
-       "code": "3345.409A",
-       "name": "자원지질학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.410",
-       "name": "수리지구환경 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.413A",
-       "name": "연안해양역학",
-       "credits": 3
-      },
-      {
-       "code": "3345.414A",
-       "name": "미생물 해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.416A",
-       "name": "해양유기화학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.417A",
-       "name": "지질해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.423",
-       "name": "해양선상실습",
-       "credits": 3
-      },
-      {
-       "code": "3345.424",
-       "name": "야외지질실습",
-       "credits": 3
-      },
-      {
-       "code": "3345.426A",
-       "name": "위성기상기후학",
-       "credits": 3
-      },
-      {
-       "code": "3345.427",
-       "name": "인공위성지구물리 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "3345.428",
-       "name": "지질도학 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.000100",
-       "name": "표영환경생태학",
-       "credits": 3
-      },
-      {
-       "code": "M1411.000400",
-       "name": "해양오염 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.001000",
-       "name": "대기화학개론 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "M1411.001200",
-       "name": "지구생물학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.001800",
-       "name": "퇴적지질학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.002100",
-       "name": "미기상학 개론 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "M1411.002200",
-       "name": "행성지질학",
-       "credits": 3
-      },
-      {
-       "code": "M1411.002500",
-       "name": "대기관측 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.002600",
-       "name": "지구환경과학논문연구",
-       "credits": 3
-      },
-      {
-       "code": "M1411.002700",
-       "name": "지구환경과학연구실습",
-       "credits": 3
-      },
-      {
-       "code": "M1411.003200",
-       "name": "지구환경과학현장답사",
-       "credits": 3
-      },
-      {
-       "code": "M1411.003300",
-       "name": "지구환경 데이터과학",
-       "credits": 3
-      },
-      {
-       "code": "M1411.003400",
-       "name": "기후역학 개론",
-       "credits": 3
-      },
-      {
-       "code": "M1411.003500",
-       "name": "대기환경 개론",
-       "credits": 3
-      },
-      {
-       "code": "M1411.003600",
-       "name": "기상기후모델링 개론 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "M1411.003700",
-       "name": "해양암석지구화학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.004800",
-       "name": "광물학: 지구행성물질과학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.004900",
-       "name": "지구환경과학 기초수학",
-       "credits": 3
-      },
-      {
-       "code": "M1411.005400",
-       "name": "대기복사에너지",
-       "credits": 3
-      },
-      {
-       "code": "M1411.006000",
-       "name": "대기물리",
-       "credits": 3
-      },
-      {
-       "code": "M2173.002300",
-       "name": "해양천연물 신약 개론 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M2173.002400",
-       "name": "환경해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M2173.005600",
-       "name": "지구 행성 시스템 진화",
-       "credits": 3
-      }
-     ],
-     "status": "부분",
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
      "src": [
-      "s9",
-      "s14"
+      "s1",
+      "s2",
+      "s3"
      ],
-     "name": "부전공 필수"
+     "note": "이 학과는 수학 유형 1 대상. 앱은 진단평가 결과를 모르므로 면제 여부는 '확인 필요'로 보여야 한다(면제된 과목은 성적표에 학점 없이 남지 않는다)."
     },
     {
      "id": "minor-total",
@@ -1624,25 +1327,6 @@
      },
      "name": "부전공 전체 학점",
      "auto": "role_total"
-    },
-    {
-     "id": "sees-ge-exempt",
-     "type": "rule",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "2026학년도 입학생부터: 「자연과학대학 기초수학과학 학습역량 진단 평가」에서 과목별 기준 성적 이상이면 학문의 토대 수학·과학·컴퓨팅 교과목의 수강 의무 면제. 면제되는 과목: 수학(유형 1: 화학부, 생명과학부, 지구환경과학부 신입생)은 수학 1/2(고급수학 1/2), 수학(유형 2: 수리과학부, 통계학과, 물리·천문학부 신입생)은 미적분학 1/2, 물리는 물리학 1·2, 화학은 화학 1·2, 생물은 생물학 1(연습과 실험 과목도 함께 면제). 면제 학점은 기준 학점에서 빼되 수학·과학·컴퓨팅은 최소 8학점, 공통교육과정 전체는 최소 36학점 이수. 면제받은 과목은 수강할 수 없음. 다른 영역의 학점은 그대로",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "확인",
-     "src": [
-      "s1",
-      "s2",
-      "s3"
-     ],
-     "note": "이 학과는 수학 유형 1 대상. 앱은 진단평가 결과를 모르므로 면제 여부는 '확인 필요'로 보여야 한다(면제된 과목은 성적표에 학점 없이 남지 않는다)."
     }
    ],
    "note": "표준형태가 개편됐다(지구환경과학 기초수학·지구환경 데이터과학·대기환경 개론·대기복사에너지·광물학·대기물리·기후역학 개론 등). 논문연구 필수 유지."
@@ -2805,13 +2489,13 @@
     },
     {
      "id": "sees-elective",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정: 자연과학대학 전공탐색과목 8과목(바다의 탐구, 기초유체역학, 환경해양학 및 실험, 지구시스템진화, 판구조론 및 실험, 기후학개론, 대기열역학, 지구과학계산과프로그래밍)은 전공선택 인정, 자연계 교과목 15학점 범위 안에서 인정",
+     "text": "전공선택 인정 과목: 자연과학대학의 전공탐색 과목과, 학부장이 인정하는 자연과학대학 과목 15학점까지",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -2856,11 +2540,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s11"
-     ],
-     "note": "2025 학부 페이지에는 인정 규정 문장이 없다(2024 목록 기준)."
+      "s11",
+      "s60"
+     ]
     },
     {
      "id": "sees-double",
@@ -2872,321 +2556,16 @@
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
      "status": "확인",
      "src": [
-      "s26",
-      "s27"
+      "s12",
+      "s13",
+      "s60"
      ],
      "sum": {
       "of": "major"
      },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
-    },
-    {
-     "id": "sees-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공: 전공과목 이수표준형태에 제시된 전공과목 중 21학점",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [
-      {
-       "code": "M1411.003200",
-       "name": "지구환경과학현장답사",
-       "credits": 3
-      },
-      {
-       "code": "300.229",
-       "name": "바다의 탐구",
-       "credits": 3
-      },
-      {
-       "code": "300.235",
-       "name": "지구시스템진화",
-       "credits": 3
-      },
-      {
-       "code": "300.253",
-       "name": "기후학개론",
-       "credits": 3
-      },
-      {
-       "code": "300.230",
-       "name": "기초유체역학",
-       "credits": 3
-      },
-      {
-       "code": "300.236A",
-       "name": "판구조론 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "300.254",
-       "name": "대기열역학",
-       "credits": 3
-      },
-      {
-       "code": "M2173.002400",
-       "name": "환경해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.301",
-       "name": "대기역학 1",
-       "credits": 3
-      },
-      {
-       "code": "3345.303",
-       "name": "대기물리 1",
-       "credits": 3
-      },
-      {
-       "code": "3345.307",
-       "name": "광물과 암석 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.309",
-       "name": "구조지질학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.310",
-       "name": "지구물리",
-       "credits": 3
-      },
-      {
-       "code": "3345.311",
-       "name": "환경지구학",
-       "credits": 3
-      },
-      {
-       "code": "3345.313",
-       "name": "물리해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.315",
-       "name": "생물해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.316",
-       "name": "화학해양학개론 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.317",
-       "name": "퇴적학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.428",
-       "name": "지질도학 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.002500",
-       "name": "대기관측 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.302",
-       "name": "대기역학 2",
-       "credits": 3
-      },
-      {
-       "code": "3345.304",
-       "name": "대기물리 2",
-       "credits": 3
-      },
-      {
-       "code": "3345.306",
-       "name": "대기분석 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.308",
-       "name": "화석 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.312",
-       "name": "지구화학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.314",
-       "name": "조석과 파랑",
-       "credits": 3
-      },
-      {
-       "code": "3345.416A",
-       "name": "해양유기화학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.417A",
-       "name": "지질해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.000100",
-       "name": "표영환경생태학",
-       "credits": 3
-      },
-      {
-       "code": "M1411.002100",
-       "name": "미기상학 개론 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "M1411.003100",
-       "name": "지구환경과학연구실습",
-       "credits": 3
-      },
-      {
-       "code": "300.402",
-       "name": "지구과학계산과 프로그래밍",
-       "credits": 3
-      },
-      {
-       "code": "3345.401",
-       "name": "예보학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.403",
-       "name": "기후역학",
-       "credits": 3
-      },
-      {
-       "code": "3345.406",
-       "name": "암석학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.408",
-       "name": "지진·지구동력학",
-       "credits": 3
-      },
-      {
-       "code": "3345.410",
-       "name": "수리지구환경 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.423",
-       "name": "해양선상실습",
-       "credits": 3
-      },
-      {
-       "code": "3345.424",
-       "name": "야외지질실습",
-       "credits": 3
-      },
-      {
-       "code": "3345.427",
-       "name": "인공위성지구물리 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "M1411.001000",
-       "name": "대기화학개론 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "M1411.001800",
-       "name": "퇴적지질학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M2173.002300",
-       "name": "해양천연물 신약 개론 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.002600",
-       "name": "지구환경과학논문연구",
-       "credits": 3
-      },
-      {
-       "code": "3345.405",
-       "name": "중층대기",
-       "credits": 3
-      },
-      {
-       "code": "3345.409A",
-       "name": "자원지질학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.413A",
-       "name": "연안해양역학",
-       "credits": 3
-      },
-      {
-       "code": "3345.414A",
-       "name": "미생물 해양학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "3345.426A",
-       "name": "위성기상기후학",
-       "credits": 3
-      },
-      {
-       "code": "M1411.000400",
-       "name": "해양오염 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.000600",
-       "name": "심해저 지구화학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.001200",
-       "name": "지구생물학 및 실험",
-       "credits": 3
-      },
-      {
-       "code": "M1411.001400",
-       "name": "대기수치모델링 개론 및 실습",
-       "credits": 3
-      },
-      {
-       "code": "M1411.002200",
-       "name": "행성지질학",
-       "credits": 3
-      }
-     ],
-     "status": "부분",
-     "src": [
-      "s22",
-      "s23"
-     ],
-     "name": "부전공 필수"
+     "auto": "rule_major_sum"
     },
     {
      "id": "minor-total",
@@ -3658,22 +3037,21 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s20",
       "s21"
-     ],
-     "note": "문장은 2024 전공별 교과목 목록에만 있다. 2025 학부 자료엔 표만 있어 2025학번 적용·뜻(어느 5과목) 미확정. 목록은 2025 표준형태 54과목(모두 3학점, 편람 확인)."
+     ]
     },
     {
      "id": "sees-elective",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정: 자연과학대학 전공탐색과목 8과목(바다의 탐구, 기초유체역학, 환경해양학 및 실험, 지구시스템진화, 판구조론 및 실험, 기후학개론, 대기열역학, 지구과학계산과프로그래밍)은 전공선택 인정, 자연계 교과목 15학점 범위 안에서 인정",
+     "text": "전공선택 인정 과목: 자연과학대학의 전공탐색 과목과, 학부장이 인정하는 자연과학대학 과목 15학점까지",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -3718,12 +3096,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s32",
-      "s33"
-     ],
-     "note": "2025 학부 페이지에는 인정 규정 문장이 없다(2024 목록 기준)."
+      "s33",
+      "s61"
+     ]
     },
     {
      "id": "sees-double",
@@ -3735,33 +3113,16 @@
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
      "status": "확인",
      "src": [
-      "s26",
-      "s39"
+      "s12",
+      "s13",
+      "s61"
      ],
      "sum": {
       "of": "major"
      },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "auto": "rule_major_sum"
     },
     {
      "id": "sees-minor",
@@ -5269,23 +4630,22 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s41",
       "s42",
       "s43"
-     ],
-     "note": "2022 전공별 교과목 목록에 '전공과목 이수표준형태에 열거된 교과목 중 5과목을 반드시 이수' 문장이 있다. 목록은 2022·2023 표준형태 합집합(지구환경과학논문연구·현장답사 없음)."
+     ]
     },
     {
      "id": "sees-elective",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정: 자연과학대학 전공탐색과목 8과목(바다의 탐구, 기초유체역학, 환경해양학 및 실험, 지구시스템진화, 판구조론 및 실험, 기후학개론, 대기열역학, 지구과학계산과프로그래밍)은 전공선택 인정, 자연계 교과목 15학점 범위 안에서 인정",
+     "text": "전공선택 인정 과목: 자연과학대학의 전공탐색 과목과, 학부장이 인정하는 자연과학대학 과목 15학점까지",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -5330,12 +4690,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s32",
-      "s33"
-     ],
-     "note": "2025 학부 페이지에는 인정 규정 문장이 없다(2024 목록 기준)."
+      "s33",
+      "s62"
+     ]
     },
     {
      "id": "sees-double",
@@ -5347,33 +4707,16 @@
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
      "status": "확인",
      "src": [
-      "s26",
-      "s45"
+      "s12",
+      "s13",
+      "s62"
      ],
      "sum": {
       "of": "major"
      },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "auto": "rule_major_sum"
     },
     {
      "id": "sees-minor",
@@ -6786,13 +6129,13 @@
     },
     {
      "id": "sees-elective",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정: 자연과학대학 전공탐색과목 8과목(바다의 탐구, 기초유체역학, 환경해양학 및 실험, 지구시스템진화, 판구조론 및 실험, 기후학개론, 대기열역학, 지구과학계산과프로그래밍)은 전공선택 인정, 자연계 교과목 15학점 범위 안에서 인정",
+     "text": "전공선택 인정 과목: 자연과학대학의 전공탐색 과목과, 학부장이 인정하는 자연과학대학 과목 15학점까지",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -6837,12 +6180,28 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s32",
-      "s33"
+      "s33",
+      "s63"
+     ]
+    },
+    {
+     "id": "sees-thesis-report",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "2025 학부 페이지에는 인정 규정 문장이 없다(2024 목록 기준)."
+     "text": "졸업논문: 계획 발표와 최종 발표를 하고, 최종 발표를 한 학기의 종강 후 10일 안에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s63"
+     ]
     },
     {
      "id": "sees-double",
@@ -6854,32 +6213,16 @@
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
      "status": "확인",
      "src": [
-      "s50"
+      "s12",
+      "s13",
+      "s63"
      ],
      "sum": {
       "of": "major"
      },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "auto": "rule_major_sum"
     },
     {
      "id": "sees-minor",
@@ -8285,13 +7628,13 @@
     },
     {
      "id": "sees-elective",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정: 자연과학대학 전공탐색과목 8과목(바다의 탐구, 기초유체역학, 환경해양학 및 실험, 지구시스템진화, 판구조론 및 실험, 기후학개론, 대기열역학, 지구과학계산과프로그래밍)은 전공선택 인정, 자연계 교과목 15학점 범위 안에서 인정",
+     "text": "전공선택 인정 과목: 자연과학대학의 전공탐색 과목과, 학부장이 인정하는 자연과학대학 과목 15학점까지",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -8336,12 +7679,28 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s32",
-      "s33"
+      "s33",
+      "s64"
+     ]
+    },
+    {
+     "id": "sees-thesis-report",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "2025 학부 페이지에는 인정 규정 문장이 없다(2024 목록 기준)."
+     "text": "졸업논문: 계획 발표와 최종 발표를 하고, 최종 발표를 한 학기의 종강 후 10일 안에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s64"
+     ]
     },
     {
      "id": "sees-double",
@@ -8353,33 +7712,16 @@
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "부분",
-     "src": [
-      "s12",
-      "s13"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
      "status": "확인",
      "src": [
-      "s55",
-      "s56"
+      "s12",
+      "s13",
+      "s64"
      ],
      "sum": {
       "of": "major"
      },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     "auto": "rule_major_sum"
     },
     {
      "id": "sees-minor",
@@ -9848,6 +9190,42 @@
    "url": "https://sees.snu.ac.kr/academics/undergraduate/curriculum?mode=download&seqidx=16",
    "locator": "교양",
    "accessed": "2026-11-12"
+  },
+  "s59": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2026학년도, 2026-11-17 확인)",
+   "locator": "2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s60": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
+   "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s61": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s62": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2022~2023학년도, 2026-11-17 확인)",
+   "locator": "2022~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s63": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021학년도, 2026-11-17 확인)",
+   "locator": "2021학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s64": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2020학년도, 2026-11-17 확인)",
+   "locator": "2019~2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   }
  },
  "checked_on": "2026-11-12"

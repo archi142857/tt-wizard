@@ -1103,9 +1103,10 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s31"
      ]
     },
     {
@@ -1125,6 +1126,38 @@
       "s3"
      ],
      "note": "대상: 소속 학생, 복수전공 이수 타학과 학생, 자유전공학부 주전공 학생"
+    },
+    {
+     "id": "ie-foreign-lang-lectures",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외): 2024학번부터는 '권장'(필수 아님)",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "ie-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 졸업 신청 때 이수증 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "ie-double",
@@ -2512,9 +2545,10 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s32"
      ]
     },
     {
@@ -2534,6 +2568,38 @@
       "s3"
      ],
      "note": "대상: 소속 학생, 복수전공 이수 타학과 학생, 자유전공학부 주전공 학생"
+    },
+    {
+     "id": "ie-foreign-lang-lectures",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외): 2024학번부터는 '권장'(필수 아님)",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "ie-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 졸업 신청 때 이수증 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "ie-double",
@@ -3986,9 +4052,10 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s33"
      ]
     },
     {
@@ -4008,6 +4075,46 @@
       "s3"
      ],
      "note": "대상: 소속 학생, 복수전공 이수 타학과 학생, 자유전공학부 주전공 학생"
+    },
+    {
+     "id": "ie-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s33"
+     ]
+    },
+    {
+     "id": "ie-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 졸업 신청 때 이수증 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "ie-double",
@@ -5459,9 +5566,10 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s34"
      ]
     },
     {
@@ -5481,6 +5589,46 @@
       "s3"
      ],
      "note": "대상: 소속 학생, 복수전공 이수 타학과 학생, 자유전공학부 주전공 학생"
+    },
+    {
+     "id": "ie-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s34"
+     ]
+    },
+    {
+     "id": "ie-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 졸업 신청 때 이수증 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "ie-double",
@@ -5835,15 +5983,15 @@
      "double": {
       "status": "확인",
       "src": [
-       "s30",
-       "s31"
+       "s36",
+       "s37"
       ]
      },
      "minor": {
       "status": "확인",
       "src": [
-       "s30",
-       "s31"
+       "s36",
+       "s37"
       ]
      }
     }
@@ -6663,9 +6811,10 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s35"
      ]
     },
     {
@@ -6685,6 +6834,46 @@
       "s3"
      ],
      "note": "대상: 소속 학생, 복수전공 이수 타학과 학생, 자유전공학부 주전공 학생"
+    },
+    {
+     "id": "ie-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s35"
+     ]
+    },
+    {
+     "id": "ie-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 졸업 신청 때 이수증 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
     },
     {
      "id": "ie-double",
@@ -7156,12 +7345,48 @@
    "accessed": "2026-12-24"
   },
   "s30": {
+   "title": "공과대학 수업 편성 운영에 관한 지침 제2조·제3조(기계공학부·항공우주공학과 2025학번 규정 쪽 2에 인용)",
+   "url": "https://me.snu.ac.kr/%ED%95%99%EB%B6%80-%EC%A1%B8%EC%97%85%EA%B7%9C%EC%A0%95/?mod=document&uid=20488",
+   "locator": "Ⅱ 졸업이수규정 ※ 공과대학 지침 ①②",
+   "accessed": "2026-11-12"
+  },
+  "s31": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s32": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s33": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2023학년도, 2026-11-17 확인)",
+   "locator": "2021~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s34": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
+   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s35": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
+   "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s36": {
    "title": "서울대학교 2020 교과과정 해설",
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/12/Explanation_kor_2020.pdf",
    "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
    "accessed": "2026-12-24"
   },
-  "s31": {
+  "s37": {
    "title": "서울대학교 2018 교과과정 해설",
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
    "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",

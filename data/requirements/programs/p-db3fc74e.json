@@ -51,14 +51,41 @@
     "single": 60,
     "parallel": 39,
     "double": 39,
-    "minor": 21,
+    "minor": 24,
     "status": "부분",
     "src": [
      "s6",
      "s7",
      "s8",
      "s9"
-    ]
+    ],
+    "roles": {
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s14"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s14"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s14"
+      ]
+     },
+     "single": {
+      "status": "확인",
+      "src": [
+       "s15",
+       "s14"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -69,7 +96,7 @@
    ],
    "requirements": [
     {
-     "id": "major-total-unsure",
+     "id": "major-total",
      "type": "other",
      "applies_to": [
       "single",
@@ -79,12 +106,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s6",
-      "s7",
-      "s8",
-      "s9"
+      "s15",
+      "s14"
      ],
      "sum": {
       "of": "major",
@@ -102,9 +127,10 @@
      "applies_to": [
       "single",
       "parallel",
-      "double"
+      "double",
+      "minor"
      ],
-     "text": "전공필수: 고고학연구의 기초, 고고학사, 고고학방법론",
+     "text": "전공필수 3과목 9학점: 고고학 연구의 기초, 고고학사, 고고학 방법론",
      "min_count": 3,
      "min_credits": 9,
      "courses": [
@@ -124,36 +150,13 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s14"
      ],
      "note": "고고학 칸에는 * 범례가 없고 '전공내규에 의함'. 편람은 116.204·116.430A 만 전필."
-    },
-    {
-     "id": "arch-summer",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel",
-      "double"
-     ],
-     "text": "고고학 조사방법론(116.221, 3학점): 여름학기 과목으로 이수표준형태에 따로 표시되어 있으나 필수 여부는 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "116.221",
-       "name": "고고학 조사방법론",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
-     "src": [
-      "s3"
-     ],
-     "note": "필수 여부 미확인."
     },
     {
      "id": "arch-thesis",
@@ -163,12 +166,32 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문(형식은 공개된 자료에서 확인되지 않음)",
+     "text": "졸업논문: 고고학연습을 수강한 뒤 졸업논문 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
-     "src": []
+     "status": "확인",
+     "src": [
+      "s14"
+     ]
+    },
+    {
+     "id": "arch-other-dept",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "다른 학과 전공 과목의 전공선택 인정: 주전공과 복수전공은 4과목 12학점, 단일전공은 5과목 15학점, 부전공은 2과목 6학점까지",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s14"
+     ]
     },
     {
      "id": "hum-ge-total",
@@ -409,7 +432,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -637,12 +661,9 @@
      "min_count": null,
      "min_credits": 39,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s6",
-      "s7",
-      "s8",
-      "s9"
+      "s14"
      ],
      "sum": {
       "of": "major"
@@ -656,16 +677,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 24학점 이상",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": 24,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s6",
-      "s7",
-      "s8",
-      "s9"
+      "s14"
      ],
      "sum": {
       "of": "major"
@@ -689,7 +707,7 @@
     "single": 60,
     "parallel": 39,
     "double": 39,
-    "minor": 21,
+    "minor": 24,
     "status": "부분",
     "src": [
      "s6",
@@ -719,7 +737,7 @@
      "minor": {
       "status": "확인",
       "src": [
-       "s9"
+       "s16"
       ]
      }
     }
@@ -763,9 +781,10 @@
      "applies_to": [
       "single",
       "parallel",
-      "double"
+      "double",
+      "minor"
      ],
-     "text": "전공필수: 고고학연구의 기초, 고고학사, 고고학방법론",
+     "text": "전공필수 3과목 9학점: 고고학 연구의 기초, 고고학사, 고고학 방법론",
      "min_count": 3,
      "min_credits": 9,
      "courses": [
@@ -785,36 +804,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ],
-     "note": "고고학 칸에는 * 범례가 없고 '전공내규에 의함'. 편람은 116.204·116.430A 만 전필."
-    },
-    {
-     "id": "arch-summer",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel",
-      "double"
-     ],
-     "text": "고고학 조사방법론(116.221, 3학점): 여름학기 과목으로 이수표준형태에 따로 표시되어 있으나 필수 여부는 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "116.221",
-       "name": "고고학 조사방법론",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
-     "src": [
-      "s3"
-     ],
-     "note": "필수 여부 미확인."
+      "s2",
+      "s16"
+     ]
     },
     {
      "id": "arch-thesis",
@@ -824,12 +819,32 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문(형식은 공개된 자료에서 확인되지 않음)",
+     "text": "졸업논문: 고고학연습을 수강한 뒤 졸업논문 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
-     "src": []
+     "status": "확인",
+     "src": [
+      "s16"
+     ]
+    },
+    {
+     "id": "arch-other-dept",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "다른 학과 전공 과목의 전공선택 인정: 주전공과 복수전공은 4과목 12학점, 단일전공은 5과목 15학점, 부전공은 2과목 6학점까지",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s16"
+     ]
     },
     {
      "id": "hum-ge-total",
@@ -1102,7 +1117,7 @@
      "src": [
       "s4",
       "s5",
-      "s14"
+      "s19"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -1468,7 +1483,7 @@
       "s4",
       "s5"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -1500,13 +1515,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 24학점 이상",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": 24,
      "courses": [],
      "status": "확인",
      "src": [
-      "s9"
+      "s16"
      ],
      "sum": {
       "of": "major"
@@ -1530,7 +1545,7 @@
     "single": 60,
     "parallel": 39,
     "double": 39,
-    "minor": 21,
+    "minor": 24,
     "status": "부분",
     "src": [
      "s6",
@@ -1566,9 +1581,7 @@
      "minor": {
       "status": "확인",
       "src": [
-       "s9",
-       "s8",
-       "s7"
+       "s17"
       ]
      }
     }
@@ -1614,9 +1627,10 @@
      "applies_to": [
       "single",
       "parallel",
-      "double"
+      "double",
+      "minor"
      ],
-     "text": "전공필수: 고고학연구의 기초, 고고학사, 고고학방법론",
+     "text": "전공필수 3과목 9학점: 고고학 연구의 기초, 고고학사, 고고학 방법론",
      "min_count": 3,
      "min_credits": 9,
      "courses": [
@@ -1636,36 +1650,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ],
-     "note": "고고학 칸에는 * 범례가 없고 '전공내규에 의함'. 편람은 116.204·116.430A 만 전필."
-    },
-    {
-     "id": "arch-summer",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel",
-      "double"
-     ],
-     "text": "고고학 조사방법론(116.221, 3학점): 여름학기 과목으로 이수표준형태에 따로 표시되어 있으나 필수 여부는 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "116.221",
-       "name": "고고학 조사방법론",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
-     "src": [
-      "s3"
-     ],
-     "note": "필수 여부 미확인."
+      "s2",
+      "s17"
+     ]
     },
     {
      "id": "arch-thesis",
@@ -1675,12 +1665,32 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문(형식은 공개된 자료에서 확인되지 않음)",
+     "text": "졸업논문: 고고학연습을 수강한 뒤 졸업논문 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
-     "src": []
+     "status": "확인",
+     "src": [
+      "s17"
+     ]
+    },
+    {
+     "id": "arch-other-dept",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "다른 학과 전공 과목의 전공선택 인정: 주전공과 복수전공은 4과목 12학점, 단일전공은 5과목 15학점, 부전공은 2과목 6학점까지",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s17"
+     ]
     },
     {
      "id": "hum-ge-total",
@@ -1953,7 +1963,7 @@
      "src": [
       "s4",
       "s5",
-      "s14"
+      "s19"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2319,7 +2329,7 @@
       "s4",
       "s5"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -2353,15 +2363,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 24학점 이상",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": 24,
      "courses": [],
      "status": "확인",
      "src": [
-      "s9",
-      "s8",
-      "s7"
+      "s17"
      ],
      "sum": {
       "of": "major"
@@ -2385,7 +2393,7 @@
     "single": 60,
     "parallel": 39,
     "double": 39,
-    "minor": 21,
+    "minor": 24,
     "status": "부분",
     "src": [
      "s6",
@@ -2418,8 +2426,7 @@
      "minor": {
       "status": "확인",
       "src": [
-       "s7",
-       "s6"
+       "s18"
       ]
      }
     }
@@ -2464,9 +2471,10 @@
      "applies_to": [
       "single",
       "parallel",
-      "double"
+      "double",
+      "minor"
      ],
-     "text": "전공필수: 고고학연구의 기초, 고고학사, 고고학방법론",
+     "text": "전공필수 3과목 9학점: 고고학 연구의 기초, 고고학사, 고고학 방법론",
      "min_count": 3,
      "min_credits": 9,
      "courses": [
@@ -2486,36 +2494,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ],
-     "note": "고고학 칸에는 * 범례가 없고 '전공내규에 의함'. 편람은 116.204·116.430A 만 전필."
-    },
-    {
-     "id": "arch-summer",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel",
-      "double"
-     ],
-     "text": "고고학 조사방법론(116.221, 3학점): 여름학기 과목으로 이수표준형태에 따로 표시되어 있으나 필수 여부는 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "116.221",
-       "name": "고고학 조사방법론",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
-     "src": [
-      "s3"
-     ],
-     "note": "필수 여부 미확인."
+      "s2",
+      "s18"
+     ]
     },
     {
      "id": "arch-thesis",
@@ -2525,12 +2509,32 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문(형식은 공개된 자료에서 확인되지 않음)",
+     "text": "졸업논문: 고고학연습을 수강한 뒤 졸업논문 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
-     "src": []
+     "status": "확인",
+     "src": [
+      "s18"
+     ]
+    },
+    {
+     "id": "arch-other-dept",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double",
+      "minor"
+     ],
+     "text": "다른 학과 전공 과목의 전공선택 인정: 주전공과 복수전공은 4과목 12학점, 단일전공은 5과목 15학점, 부전공은 2과목 6학점까지",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s18"
+     ]
     },
     {
      "id": "hum-ge-total",
@@ -2803,7 +2807,7 @@
      "src": [
       "s4",
       "s5",
-      "s14"
+      "s19"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3169,7 +3173,7 @@
       "s4",
       "s5"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -3202,14 +3206,13 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점 이상",
+     "text": "부전공 24학점 이상",
      "min_count": null,
-     "min_credits": 21,
+     "min_credits": 24,
      "courses": [],
      "status": "확인",
      "src": [
-      "s7",
-      "s6"
+      "s18"
      ],
      "sum": {
       "of": "major"
@@ -3309,6 +3312,36 @@
    "accessed": "2026-11-12"
   },
   "s14": {
+   "title": "고고미술사학과, 학부 입학/전공/졸업",
+   "url": "https://archart.snu.ac.kr/undergrad/undergrad-apply/",
+   "locator": "05 졸업이수규정: 전공진입생, 복수전공생, 부전공생",
+   "accessed": "2026-12-24"
+  },
+  "s15": {
+   "title": "독어독문학과, 공지('졸업규정')",
+   "url": "https://german.snu.ac.kr/공지사항/list/?category1=졸업&mod=document&uid=1186",
+   "locator": "인문대학 졸업이수 의무사항 표의 학사과정 이수학점 칸(2011학번부터)",
+   "accessed": "2026-12-24"
+  },
+  "s16": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s17": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2023학년도, 2026-11-17 확인)",
+   "locator": "2021~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s18": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2020학년도, 2026-11-17 확인)",
+   "locator": "2019~2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s19": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

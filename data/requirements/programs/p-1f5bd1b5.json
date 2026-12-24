@@ -132,18 +132,19 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출과 승인(논문 관련 과목 수강 권장)",
+     "text": "졸업논문: 졸업을 신청하는 학기의 3주 차까지 지도교수를 정하고, 12주 차까지 논문을 제출해 13주 차에 발표한 뒤 지도교수의 승인을 받아야 함",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s20"
      ]
     },
     {
      "id": "ling-other-dept",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -154,10 +155,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s5"
+      "s5",
+      "s20"
      ]
     },
     {
@@ -418,7 +420,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -778,18 +781,19 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출과 승인(논문 관련 과목 수강 권장)",
+     "text": "졸업논문: 졸업을 신청하는 학기의 3주 차까지 지도교수를 정하고, 12주 차까지 논문을 제출해 13주 차에 발표한 뒤 지도교수의 승인을 받아야 함",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s21"
      ]
     },
     {
      "id": "ling-other-dept",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -800,10 +804,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s5"
+      "s5",
+      "s21"
      ]
     },
     {
@@ -1096,7 +1101,7 @@
      "src": [
       "s7",
       "s8",
-      "s20"
+      "s24"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -1462,7 +1467,7 @@
       "s7",
       "s8"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -1610,18 +1615,19 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출과 승인(논문 관련 과목 수강 권장)",
+     "text": "졸업논문: 졸업을 신청하는 학기의 3주 차까지 지도교수를 정하고, 12주 차까지 논문을 제출해 13주 차에 발표한 뒤 지도교수의 승인을 받아야 함",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s22"
      ]
     },
     {
      "id": "ling-other-dept",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -1632,10 +1638,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s5"
+      "s5",
+      "s22"
      ]
     },
     {
@@ -1928,7 +1935,7 @@
      "src": [
       "s7",
       "s8",
-      "s20"
+      "s24"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2294,7 +2301,7 @@
       "s7",
       "s8"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -2442,18 +2449,19 @@
       "parallel",
       "double"
      ],
-     "text": "졸업논문 제출과 승인(논문 관련 과목 수강 권장)",
+     "text": "졸업논문: 졸업을 신청하는 학기의 3주 차까지 지도교수를 정하고, 12주 차까지 논문을 제출해 13주 차에 발표한 뒤 지도교수의 승인을 받아야 함",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s23"
      ]
     },
     {
      "id": "ling-other-dept",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -2464,10 +2472,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s5"
+      "s5",
+      "s23"
      ]
     },
     {
@@ -2760,7 +2769,7 @@
      "src": [
       "s7",
       "s8",
-      "s20"
+      "s24"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3126,7 +3135,7 @@
       "s7",
       "s8"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -3283,6 +3292,30 @@
    "accessed": "2026-12-23"
   },
   "s20": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
+   "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s21": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
+   "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s22": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2023학년도, 2026-11-17 확인)",
+   "locator": "2021~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s23": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2020학년도, 2026-11-17 확인)",
+   "locator": "2019~2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s24": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

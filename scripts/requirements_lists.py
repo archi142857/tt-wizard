@@ -655,7 +655,7 @@ def rule_major_sum(r, prog):
         return None
     if r.get("courses") or re.search(r"악기|트랙|필수전선|실기|영어 전공강좌|각론|영역마다|S/U|합:|합 \d|\(합|지정 전공교과목|지정 전공교과목 중", t):
         return None
-    cls = ["전선"] if re.match(r"^(?:학과 개설 )?전공선택\s*[:\d]|^전선\s*(?:학점)?\s*:|^나머지 전공선택", t) and "학과 전공 과목으로" not in t else None
+    cls = ["전선"] if re.match(r"^(?:학과 개설 )?전공선택\s*[:\d]|^학부 [가-힣·]+ 전공선택 중 \d|^전선\s*(?:학점)?\s*:|^나머지 전공선택", t) and "학과 전공 과목으로" not in t else None
     if re.match(r"^나머지 전공선택|^그 밖에 지정 전공필수 없음", t):
         cls = None  # '단일 60·병행 48 을 채운다'는 전공 합
     roles = {}
@@ -1149,12 +1149,12 @@ def apply(prog: dict, tables: Tables, star: list[dict] | None = None) -> dict:
 
 # ---------------------------------------------------------------- 전공 학점 줄(update135)
 
-def counts_total(r: dict, role: str) -> bool:
-    """이 줄이 그 역할의 전공 전체 학점을 세는가(교과구분을 가린 합은 아니다)"""
+def counts_total(r: dict, role: str, need: float) -> bool:
+    """이 줄이 그 역할의 전공 전체 학점(need)을 세는가. 교과구분을 가린 합이나 기준이 더 작은 합('인류학과 개설 전공 51학점 이상')은 전체가 아니다"""
     x = r.get("sum")
     if not isinstance(x, dict) or x.get("of") != "major" or x.get("cls") or role not in (r.get("applies_to") or [role]):
         return False
-    return role in (x.get("by_role") or {}) or r.get("min_credits") is not None
+    return ((x.get("by_role") or {}).get(role) or r.get("min_credits") or 0) >= need
 
 
 def lists_total(r: dict, role: str, need: float) -> bool:
@@ -1204,7 +1204,7 @@ def add_major_totals(prog: dict) -> int:
         cr, rows = v.get("credits") or {}, v.get("requirements") or []
         for status, rid in (("부분", "major-total-unsure"), ("확인", "major-total")):
             roles = {k: cr[k] for k in ("single", "parallel") if cr.get(k) and credit_status(cr, k) == status
-                     and not any(counts_total(r, k) or lists_total(r, k, cr[k]) for r in rows)}
+                     and not any(counts_total(r, k, cr[k]) or lists_total(r, k, cr[k]) for r in rows)}
             if not roles or any(r["id"] == rid for r in rows) or (music and status != "확인"):
                 continue
             if music and any(r["type"] == "major_required" and r["status"] == "확인" and (r.get("min_credits") or 0) >= max(roles.values()) for r in rows):

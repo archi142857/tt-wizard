@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 import requirement_findings as rf  # noqa: E402
+import requirement_readings as rr  # noqa: E402
 import requirement_rules as rules  # noqa: E402
 import requirements_counts as rc  # noqa: E402
 import requirements_lists as rl  # noqa: E402
@@ -32,16 +33,30 @@ def facts_of(value):
     return value if isinstance(value, list) else [value]
 
 
+def row_or_total(version, rid):
+    """적은 줄. 다른 줄이 같은 과목을 이미 요구해서 필수 과목 줄을 뺀 복수전공, 부전공(requirements_counts.drop_covered)은 글과 학점이 있는 전체 학점 줄"""
+    rows = rows_of(version)
+    return rows.get(rid) or rows.get(f"{rid}-total")
+
+
+def reread(pid, rid, version):
+    """학과의 졸업이수규정 글을 읽고 다시 적은 칸(requirement_readings, update235). 뒤에 넣는 표라 그쪽이 맞다"""
+    facts = facts_of((rr.READINGS.get(pid, {}).get("rows") or {}).get(rid) or [])
+    return next((set(f) for f in facts if rules._covers(f.get("years") or rf.ALL, version)), set())
+
+
 def test_findings_are_in_the_data():
     """적은 줄, 새 줄, 역할마다의 학점 상태, 전공으로 인정하는 번호, 나눈 학번이 과정 파일에 있고, 뺀 줄과 답을 찾은 물음은 없다"""
     for pid, table in rf.FINDINGS.items():
         prog = PROGS[pid]
         for rid, value in (table.get("rows") or {}).items():
             for fact in facts_of(value):
-                hits = [rows_of(v)[rid] for v in covered(prog, fact.get("years")) if rid in rows_of(v)]
+                hits = [(v, r) for v in covered(prog, fact.get("years")) if (r := row_or_total(v, rid))]
                 assert hits, (pid, rid, fact.get("years"))
-                for r in (r for r in hits if not r.get("auto")):  # 셈 규칙이 꼴을 바꾼 줄(교양 영역 등)은 글과 기준도 바뀐다
-                    want = {k: fact[k] for k in ("text", "status", "min_credits", "min_count") if fact.get(k) is not None}
+                for v, r in ((v, r) for v, r in hits if not r.get("auto")):  # 셈 규칙이 꼴을 바꾼 줄(교양 영역 등)은 글과 기준도 바뀐다
+                    want = {k: fact[k] for k in {"text", "status", "min_credits", "min_count"} - reread(pid, rid, v) if fact.get(k) is not None}
+                    if want.get("status") == "부분" and r["status"] == "확인" and r["src"]:
+                        del want["status"]  # 뒤의 단계가 그 학번의 글이나 편람으로 확인한 줄(snugenie, requirement_readings 의 says 와 book)
                     assert {k: r.get(k) for k in want} == want, (pid, rid)
         for new in table.get("new") or []:
             want = new["row"]
@@ -51,15 +66,16 @@ def test_findings_are_in_the_data():
         for years, values, roles, _ in table.get("credits") or []:
             for v in covered(prog, years):
                 assert {k: v["credits"][k] for k in values} == values and set(roles) <= set(v["credits"]["roles"]), (pid, years)
-        accept = [(years, list(prefixes)) for years, prefixes in table.get("accept") or []]
-        for v in prog["versions"]:
-            assert v.get("accept_prefixes") == next((x for years, x in accept if rules._covers(years, v)), None), (pid, v["entry_years"])
+        for years, prefixes, *roles in table.get("accept") or []:  # 셋째는 그 역할에만
+            for v in covered(prog, years):
+                assert (v["accept_prefixes"], v.get("accept_roles")) == (list(prefixes), list(roles[0]) if roles else None), (pid, v["entry_years"])
         for year in table.get("split") or ():
             assert year in {v["entry_years"][0] for v in prog["versions"]}, (pid, year)
         for rid, years in (table.get("drop") or {}).items():
             assert not any(rid in rows_of(v) for v in covered(prog, years)), (pid, rid)
+        answered = {w for w, a in (rr.READINGS.get(pid, {}).get("asked") or {}).items() if a is None}  # 새로 고친 물음의 답을 학과 글에서 찾은 것
         for word, ask in (table.get("asked") or {}).items():
-            assert ask in prog["ask_department"] if ask else not any(word in q for q in prog["ask_department"]), (pid, word)
+            assert (ask in prog["ask_department"]) != any(w in ask for w in answered) if ask else not any(word in q for q in prog["ask_department"]), (pid, word)
 
 
 def test_findings_rows_are_well_formed():

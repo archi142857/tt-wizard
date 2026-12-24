@@ -17,7 +17,7 @@
  },
  "ge_key": "공과대학 기계공학부(2019~2020 기계항공공학부 기계공학전공)",
  "exists_for": [
-  2021,
+  2019,
   2026
  ],
  "version_key": "entry",
@@ -996,66 +996,6 @@
      "auto": "rule_gpa"
     },
     {
-     "id": "me-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "다른 학과 학생의 기계공학부 복수전공(2023~2026학번): 전공필수 18 + 논문 3(기계시스템설계 1·2) + 전공선택 18 이상 = 39학점 이상",
-     "min_count": 8,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3228.001300",
-       "name": "기계시스템 설계와 로봇 프로그래밍의 기초",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001000",
-       "name": "고체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001100",
-       "name": "열역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001200",
-       "name": "동역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001300",
-       "name": "유체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013200",
-       "name": "기계공학실험",
-       "credits": 3
-      },
-      {
-       "code": "M2794.004200",
-       "name": "기계시스템설계 1",
-       "credits": 1
-      },
-      {
-       "code": "M2794.004300",
-       "name": "기계시스템설계 2",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2",
-      "s10"
-     ],
-     "note": "복수전공은 학칙에 따라 두 학과가 같이 인정하는 타 학과 과목을 3학점까지 겹쳐 인정할 수 있다고 함께 적는다.",
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "me-double-total",
      "type": "double",
      "applies_to": [
@@ -1978,66 +1918,6 @@
      "note": "앱은 성적을 받지 않으므로 안내만 한다.",
      "same_as": "grad-gpa",
      "auto": "rule_gpa"
-    },
-    {
-     "id": "me-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "다른 학과 학생의 기계공학부 복수전공(2023~2026학번): 전공필수 18 + 논문 3(기계시스템설계 1·2) + 전공선택 18 이상 = 39학점 이상",
-     "min_count": 8,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3228.001300",
-       "name": "기계시스템 설계와 로봇 프로그래밍의 기초",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001000",
-       "name": "고체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001100",
-       "name": "열역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001200",
-       "name": "동역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001300",
-       "name": "유체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013200",
-       "name": "기계공학실험",
-       "credits": 3
-      },
-      {
-       "code": "M2794.004200",
-       "name": "기계시스템설계 1",
-       "credits": 1
-      },
-      {
-       "code": "M2794.004300",
-       "name": "기계시스템설계 2",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2",
-      "s10"
-     ],
-     "note": "복수전공은 학칙에 따라 두 학과가 같이 인정하는 타 학과 과목을 3학점까지 겹쳐 인정할 수 있다고 함께 적는다.",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "me-double-total",
@@ -3033,66 +2913,6 @@
      "note": "앱은 성적을 받지 않으므로 안내만 한다.",
      "same_as": "grad-gpa",
      "auto": "rule_gpa"
-    },
-    {
-     "id": "me-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "다른 학과 학생의 기계공학부 복수전공(2023~2026학번): 전공필수 18 + 논문 3(기계시스템설계 1·2) + 전공선택 18 이상 = 39학점 이상",
-     "min_count": 8,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3228.001300",
-       "name": "기계시스템 설계와 로봇 프로그래밍의 기초",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001000",
-       "name": "고체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001100",
-       "name": "열역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001200",
-       "name": "동역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001300",
-       "name": "유체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013200",
-       "name": "기계공학실험",
-       "credits": 3
-      },
-      {
-       "code": "M2794.004200",
-       "name": "기계시스템설계 1",
-       "credits": 1
-      },
-      {
-       "code": "M2794.004300",
-       "name": "기계시스템설계 2",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2",
-      "s10"
-     ],
-     "note": "복수전공은 학칙에 따라 두 학과가 같이 인정하는 타 학과 과목을 3학점까지 겹쳐 인정할 수 있다고 함께 적는다.",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "me-double-total",
@@ -4118,89 +3938,6 @@
      "auto": "rule_gpa"
     },
     {
-     "id": "me-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "다른 학과 학생의 기계공학부 복수전공(2020~2022학번): 전공필수 33 + 논문 3(기계시스템설계 1·2) + 전공 3 이상 = 39학점 이상",
-     "min_count": 13,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "400.018",
-       "name": "창의공학설계",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001000",
-       "name": "고체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001100",
-       "name": "열역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001200",
-       "name": "동역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001300",
-       "name": "유체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001700",
-       "name": "기계제품설계",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001800",
-       "name": "재료와 제조공정",
-       "credits": 3
-      },
-      {
-       "code": "M2794.002600",
-       "name": "열전달",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013200",
-       "name": "기계공학실험",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013400",
-       "name": "메카트로닉스",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013500",
-       "name": "기계시스템 모델링 및 제어",
-       "credits": 3
-      },
-      {
-       "code": "M2794.004200",
-       "name": "기계시스템설계 1",
-       "credits": 1
-      },
-      {
-       "code": "M2794.004300",
-       "name": "기계시스템설계 2",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s35"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "me-double-total",
      "type": "double",
      "applies_to": [
@@ -5220,89 +4957,6 @@
      "auto": "rule_gpa"
     },
     {
-     "id": "me-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "다른 학과 학생의 기계공학부 복수전공(2020~2022학번): 전공필수 33 + 논문 3(기계시스템설계 1·2) + 전공 3 이상 = 39학점 이상",
-     "min_count": 13,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "400.018",
-       "name": "창의공학설계",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001000",
-       "name": "고체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001100",
-       "name": "열역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001200",
-       "name": "동역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001300",
-       "name": "유체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001700",
-       "name": "기계제품설계",
-       "credits": 3
-      },
-      {
-       "code": "M2794.001800",
-       "name": "재료와 제조공정",
-       "credits": 3
-      },
-      {
-       "code": "M2794.002600",
-       "name": "열전달",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013200",
-       "name": "기계공학실험",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013400",
-       "name": "메카트로닉스",
-       "credits": 3
-      },
-      {
-       "code": "M2794.013500",
-       "name": "기계시스템 모델링 및 제어",
-       "credits": 3
-      },
-      {
-       "code": "M2794.004200",
-       "name": "기계시스템설계 1",
-       "credits": 1
-      },
-      {
-       "code": "M2794.004300",
-       "name": "기계시스템설계 2",
-       "credits": 2
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s35"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "me-double-total",
      "type": "double",
      "applies_to": [
@@ -5542,6 +5196,12 @@
       "src": [
        "s49",
        "s63"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s56"
       ]
      }
     }
@@ -6572,12 +6232,6 @@
           "name": "소리의 과학과 악기제작 체험",
           "credits": 3,
           "credits_from": "편람 2021-1~2024-2 (data/history)"
-         },
-         {
-          "code": "400.018",
-          "name": "창의공학설계",
-          "credits": 3,
-          "credits_from": "편람 2021-2~2026-2 (data/history)"
          },
          {
           "code": "400.318",

@@ -799,7 +799,7 @@
      ],
      "when": null,
      "exists_for": [
-      2021,
+      2019,
       2026
      ]
     },
@@ -816,7 +816,7 @@
      ],
      "when": null,
      "exists_for": [
-      2021,
+      2019,
       2026
      ]
     }
@@ -1510,7 +1510,7 @@
      ],
      "when": null,
      "exists_for": [
-      2023,
+      2019,
       2026
      ]
     },
@@ -1527,7 +1527,7 @@
      ],
      "when": null,
      "exists_for": [
-      2023,
+      2019,
       2026
      ]
     },
@@ -1545,7 +1545,7 @@
      ],
      "when": "입학 때",
      "exists_for": [
-      2023,
+      2019,
       2026
      ]
     },
@@ -2095,7 +2095,7 @@
     2026
    ],
    "double": 39,
-   "minor": 21,
+   "minor": 24,
    "data": true,
    "newer": null
   },
@@ -2112,7 +2112,7 @@
     2026
    ],
    "double": 39,
-   "minor": 21,
+   "minor": 24,
    "data": true,
    "newer": null
   },
@@ -2721,13 +2721,20 @@
    "version_key": "entry",
    "major_entry": false,
    "exists_for": [
-    2021,
+    2019,
     2026
    ],
    "double": 39,
    "minor": 21,
    "data": true,
-   "newer": null
+   "newer": null,
+   "was": {
+    "name": "기계항공공학부 기계공학전공",
+    "entry_years": [
+     2019,
+     2020
+    ]
+   }
   },
   "p-84fb4524": {
    "name": "항공우주공학과",
@@ -2738,13 +2745,20 @@
    "version_key": "entry",
    "major_entry": false,
    "exists_for": [
-    2021,
+    2019,
     2026
    ],
    "double": 39,
    "minor": 21,
    "data": true,
-   "newer": null
+   "newer": null,
+   "was": {
+    "name": "기계항공공학부 우주항공공학전공",
+    "entry_years": [
+     2019,
+     2020
+    ]
+   }
   },
   "p-1b7f1668": {
    "name": "작물생명과학전공",
@@ -3021,8 +3035,8 @@
     2025,
     2026
    ],
-   "double": null,
-   "minor": null,
+   "double": 48,
+   "minor": 24,
    "data": true,
    "newer": null
   },
@@ -3205,13 +3219,20 @@
    "version_key": "entry",
    "major_entry": false,
    "exists_for": [
-    2023,
+    2019,
     2026
    ],
    "double": 39,
    "minor": 21,
    "data": true,
-   "newer": null
+   "newer": null,
+   "was": {
+    "name": "작곡과 이론전공",
+    "entry_years": [
+     2019,
+     2022
+    ]
+   }
   },
   "p-085d9249": {
    "name": "피아노과",
@@ -3222,13 +3243,20 @@
    "version_key": "entry",
    "major_entry": false,
    "exists_for": [
-    2023,
+    2019,
     2026
    ],
    "double": 45,
    "minor": 26,
    "data": true,
-   "newer": null
+   "newer": null,
+   "was": {
+    "name": "기악과 피아노전공",
+    "entry_years": [
+     2019,
+     2022
+    ]
+   }
   },
   "p-3948b64e": {
    "name": "관악전공",
@@ -3239,13 +3267,20 @@
    "version_key": "entry",
    "major_entry": false,
    "exists_for": [
-    2023,
+    2019,
     2026
    ],
    "double": 72,
    "minor": 30,
    "data": true,
-   "newer": null
+   "newer": null,
+   "was": {
+    "name": "기악과 관악전공",
+    "entry_years": [
+     2019,
+     2022
+    ]
+   }
   },
   "p-63dea661": {
    "name": "현악전공",
@@ -3256,13 +3291,20 @@
    "version_key": "entry",
    "major_entry": false,
    "exists_for": [
-    2023,
+    2019,
     2026
    ],
    "double": 72,
    "minor": 30,
    "data": true,
-   "newer": null
+   "newer": null,
+   "was": {
+    "name": "기악과 현악전공",
+    "entry_years": [
+     2019,
+     2022
+    ]
+   }
   },
   "p-923b6f9e": {
    "name": "기악전공",
@@ -3379,7 +3421,7 @@
     2026
    ],
    "double": 52,
-   "minor": 21,
+   "minor": 34,
    "data": true,
    "newer": null
   },
@@ -3896,7 +3938,7 @@
    "version_key": "selection",
    "major_entry": false,
    "exists_for": null,
-   "double": 40,
+   "double": 39,
    "minor": null,
    "data": true,
    "newer": null

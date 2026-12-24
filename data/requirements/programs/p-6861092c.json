@@ -51,12 +51,20 @@
     "text": {
      "parallel": "소속 학과(부)의 다른 전공 병행 학점(최소 39)"
     },
-    "status": "미확인",
+    "status": "확인",
     "src": [
      "s1",
      "s2",
      "s3"
-    ]
+    ],
+    "roles": {
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s7"
+      ]
+     }
+    }
    },
    "status": "미확인",
    "src": [
@@ -66,28 +74,417 @@
    ],
    "requirements": [
     {
-     "id": "ppe-l-rule",
-     "type": "other",
+     "id": "ppe-l-core",
+     "type": "distribution",
      "applies_to": [
       "minor"
      ],
-     "text": "연계전공 이수 요건: 전공 내규에 따름. 2024년 전공별 교과목 목록에는 핵심 과목이 표시되어 있으나, 2024년 교과과정 해설과 학부대학의 연계전공 목록에는 이 전공이 없음",
+     "text": "핵심 교과목 3과목 9학점 이상: 정치외교학부, 경제학부, 철학과에서 1과목 이상씩",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s7"
+     ],
+     "name": "핵심 교과목",
+     "extra": {
+      "groups": [
+       {
+        "name": "정치외교학부",
+        "courses": [
+         {
+          "code": "216B.223",
+          "name": "국제정치경제론",
+          "credits": 3
+         },
+         {
+          "code": "216A.405",
+          "name": "정치철학",
+          "credits": 3
+         },
+         {
+          "code": "216A.325",
+          "name": "공공선택이론",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "경제학부",
+        "courses": [
+         {
+          "code": "200.105",
+          "name": "경제원론 1",
+          "credits": 3
+         },
+         {
+          "code": "200.106",
+          "name": "경제원론 2",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "철학과",
+        "courses": [
+         {
+          "code": "113.343",
+          "name": "윤리학",
+          "credits": 3
+         },
+         {
+          "code": "113.345",
+          "name": "사회철학",
+          "credits": 3
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": "ppe-l-new",
+     "type": "major_choose",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "신설 교과목 1과목 3학점 이상",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M3659.000100",
+       "name": "정치경제철학 개론",
+       "credits": 3,
+       "alt_codes": [
+        "M2908.000100"
+       ]
+      },
+      {
+       "code": "M3659.000200",
+       "name": "시장과 윤리",
+       "credits": 3
+      },
+      {
+       "code": "M3659.000300",
+       "name": "정치·경제·철학을 위한 경제적 분석",
+       "credits": 3
+      },
+      {
+       "code": "M3659.000400",
+       "name": "자유주의 리더십",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "신설 교과목",
+     "src": [
+      "s7"
+     ]
+    },
+    {
+     "id": "ppe-l-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "전공 7과목 21학점 이상: 핵심 9학점, 신설 3학점, 기타 9학점. 기타는 전공선택 인정 교과목에서도 채울 수 있음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [
+      {
+       "code": "216B.223",
+       "name": "국제정치경제론",
+       "credits": 3
+      },
+      {
+       "code": "216A.405",
+       "name": "정치철학",
+       "credits": 3
+      },
+      {
+       "code": "216A.325",
+       "name": "공공선택이론",
+       "credits": 3
+      },
+      {
+       "code": "200.105",
+       "name": "경제원론 1",
+       "credits": 3
+      },
+      {
+       "code": "200.106",
+       "name": "경제원론 2",
+       "credits": 3
+      },
+      {
+       "code": "113.343",
+       "name": "윤리학",
+       "credits": 3
+      },
+      {
+       "code": "113.345",
+       "name": "사회철학",
+       "credits": 3
+      },
+      {
+       "code": "M3659.000100",
+       "name": "정치경제철학 개론",
+       "credits": 3,
+       "alt_codes": [
+        "M2908.000100"
+       ]
+      },
+      {
+       "code": "M3659.000200",
+       "name": "시장과 윤리",
+       "credits": 3
+      },
+      {
+       "code": "M3659.000300",
+       "name": "정치·경제·철학을 위한 경제적 분석",
+       "credits": 3
+      },
+      {
+       "code": "M3659.000400",
+       "name": "자유주의 리더십",
+       "credits": 3
+      },
+      {
+       "code": "113.352",
+       "name": "인식론",
+       "credits": 3
+      },
+      {
+       "code": "100.177",
+       "name": "서양고대철학",
+       "credits": 3
+      },
+      {
+       "code": "113.360",
+       "name": "서양근대철학",
+       "credits": 3
+      },
+      {
+       "code": "100.178",
+       "name": "중국고대철학",
+       "credits": 3
+      },
+      {
+       "code": "113.454",
+       "name": "중국근현대철학",
+       "credits": 3
+      },
+      {
+       "code": "113.467A",
+       "name": "윤리학특강",
+       "credits": 3
+      },
+      {
+       "code": "113.465",
+       "name": "사회철학특강",
+       "credits": 3
+      },
+      {
+       "code": "113.227",
+       "name": "기호논리학",
+       "credits": 3
+      },
+      {
+       "code": "200.103",
+       "name": "정치학원론",
+       "credits": 3
+      },
+      {
+       "code": "216A.203",
+       "name": "서양정치사상1",
+       "credits": 3
+      },
+      {
+       "code": "216A.310A",
+       "name": "동아시아정치사상",
+       "credits": 3
+      },
+      {
+       "code": "216A.414",
+       "name": "현대정치사상",
+       "credits": 3
+      },
+      {
+       "code": "216A.202",
+       "name": "비교정치론",
+       "credits": 3
+      },
+      {
+       "code": "216A.209A",
+       "name": "현대 민주주의의 쟁점",
+       "credits": 3
+      },
+      {
+       "code": "216A.304",
+       "name": "한국정치론",
+       "credits": 3
+      },
+      {
+       "code": "200.104",
+       "name": "국제정치학개론",
+       "credits": 3
+      },
+      {
+       "code": "216B.221",
+       "name": "국제정치사상",
+       "credits": 3
+      },
+      {
+       "code": "216B.211",
+       "name": "국제관계사개설",
+       "credits": 3
+      },
+      {
+       "code": "216B.219A",
+       "name": "세계지역연구개론",
+       "credits": 3
+      },
+      {
+       "code": "216B.302",
+       "name": "국제정치이론",
+       "credits": 3
+      },
+      {
+       "code": "216B.336",
+       "name": "한국외교정책론",
+       "credits": 3
+      },
+      {
+       "code": "216B.340",
+       "name": "외교론",
+       "credits": 3
+      },
+      {
+       "code": "216A.301",
+       "name": "정치학연구방법론",
+       "credits": 3
+      },
+      {
+       "code": "212.201",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "212.202",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "212.204",
+       "name": "경제통계학",
+       "credits": 3
+      },
+      {
+       "code": "212.214",
+       "name": "경제수학",
+       "credits": 3
+      },
+      {
+       "code": "212.203",
+       "name": "경제사",
+       "credits": 3
+      },
+      {
+       "code": "212.206",
+       "name": "노동경제학",
+       "credits": 3
+      },
+      {
+       "code": "212.213",
+       "name": "국제경제론",
+       "credits": 3
+      },
+      {
+       "code": "212.215",
+       "name": "정치경제학입문",
+       "credits": 3
+      },
+      {
+       "code": "212.301",
+       "name": "계량경제학",
+       "credits": 3
+      },
+      {
+       "code": "212.305",
+       "name": "재정학",
+       "credits": 3
+      },
+      {
+       "code": "212.303",
+       "name": "화폐금융론",
+       "credits": 3
+      },
+      {
+       "code": "212.316",
+       "name": "경제학사",
+       "credits": 3
+      },
+      {
+       "code": "212.350",
+       "name": "정치경제의 이해",
+       "credits": 3
+      },
+      {
+       "code": "212.339",
+       "name": "게임이론 및 응용",
+       "credits": 3
+      },
+      {
+       "code": "M1314.001100",
+       "name": "행태경제학",
+       "credits": 3
+      },
+      {
+       "code": "M2170.004500",
+       "name": "불평등과 사회정의",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "src": [
+      "s7",
+      "s8"
+     ]
+    },
+    {
+     "id": "ppe-l-until",
+     "type": "rule",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "2024년 1학기까지 이 연계전공에 진입한 학생에게만 적용. 2024년 2학기부터는 연합전공 정치경제철학으로만 선발",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s1"
+      "s7"
      ]
     }
    ],
-   "note": "선발 연도 2025~2026 기준(1차 조사). 그 전에 선발된 학생의 이 과정 규정은 조사하지 않았다. 유형 규칙(2019~2026 같음): 2개 정규학기·33학점 뒤 신청, 연계전공 21 + 소속 학과 39, 평점 2.0, 같은 과목 중복 인정 없음 — 2018~2024 해설과 지금 안내가 같다. 전공별 세부 규정은 선발 시기 기준(multi_major_roster)."
+   "note": "선발 연도 2025~2026 기준(1차 조사). 그 전에 선발된 학생의 이 과정 규정은 조사하지 않았다. 유형 규칙(2019~2026 같음): 2개 정규학기·33학점 뒤 신청, 연계전공 21 + 소속 학과 39, 평점 2.0, 같은 과목 중복 인정 없음 — 2018~2024 해설과 지금 안내가 같다. 전공별 세부 규정은 선발 시기 기준(multi_major_roster).",
+   "accept_prefixes": [
+    "M3659.",
+    "M2908."
+   ]
   }
  ],
  "change_points": [],
- "ask_department": [
-  "현행 이수규정"
- ],
+ "ask_department": [],
  "sources": {
   "s1": {
    "title": "서울대학교 2024 전공별 교과목(학사과정)",
@@ -124,6 +521,18 @@
    "url": "https://snuc.snu.ac.kr/연계전공/",
    "locator": "신청자격·과정이수 학점·교과목 중복인정",
    "accessed": "2026-11-12"
+  },
+  "s7": {
+   "title": "연합전공 정치경제철학, 교육과정",
+   "url": "https://ppe.snu.ac.kr/curriculum/",
+   "locator": "연계전공(2024년 1학기까지 진입)(2026-12-17)",
+   "accessed": "2026-12-24"
+  },
+  "s8": {
+   "title": "서울대학교, 2024 전공별 교과목(학사과정)",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2025/04/Undergraduate_Course_List_2024.pdf",
+   "locator": "1134. 연계전공 정치－경제－철학 p.162(전공선택 인정과목)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

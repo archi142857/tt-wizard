@@ -125,10 +125,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s20"
      ]
     },
     {
@@ -148,15 +149,57 @@
      "note": "병행(39) 때 전선 학점은 규정에 없다."
     },
     {
+     "id": "are-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 졸업을 신청한 학기에 논문 심사를 받아야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19"
+     ]
+    },
+    {
      "id": "are-double-minor",
      "type": "double",
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
+     "text": "복수전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M2649.001600",
+       "name": "경제수학",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001300",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001400",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "5201.201",
+       "name": "농업경제학",
+       "credits": 3
+      },
+      {
+       "code": "5201.301",
+       "name": "농경제계량분석",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s1",
@@ -190,20 +233,43 @@
      "auto": "role_total"
     },
     {
-     "id": "are-double-minor-minor",
+     "id": "are-minor",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s1",
-      "s3"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M2649.001600",
+       "name": "경제수학",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001300",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001400",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "5201.201",
+       "name": "농업경제학",
+       "credits": 3
+      },
+      {
+       "code": "5201.301",
+       "name": "농경제계량분석",
+       "credits": 3
+      }
      ],
+     "status": "부분",
+     "src": [],
      "name": "부전공 필수"
     },
     {
@@ -495,7 +561,7 @@
     }
    ],
    "note": "2022·2024 목록의 전필(*)·이수규정(60 = 전필 15 + 전선 45)이 같고 학번 경계 문구가 없다. 학부·전공 누리집은 robots 로 막혀 학번별 글을 못 봤다. 경제원론 1·2·미시경제이론·거시경제이론·경제수학은 2022학년도부터 학부 자체 번호(M2649)로 열렸고, 그 전(2019~2021학번의 1·2학년 때)은 경제학부 과목(212.201·212.202·212.214, 200.105·200.106)을 들은 것으로 보이나 인정 규정은 못 봤다. 2026학번: 같게 둔다.",
-   "split": "전공 학점을 확인한 학번이 달라 나눔(update234)"
+   "split": "확인된 요건이 학번마다 달라 나눔(update235)"
   },
   {
    "entry_years": [
@@ -523,25 +589,25 @@
      "single": {
       "status": "확인",
       "src": [
-       "s19"
+       "s21"
       ]
      },
      "parallel": {
       "status": "확인",
       "src": [
-       "s19"
+       "s21"
       ]
      },
      "double": {
       "status": "확인",
       "src": [
-       "s19"
+       "s21"
       ]
      },
      "minor": {
       "status": "확인",
       "src": [
-       "s19"
+       "s21"
       ]
      }
     }
@@ -566,7 +632,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s19"
+      "s21"
      ],
      "sum": {
       "of": "major",
@@ -615,10 +681,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s20"
      ]
     },
     {
@@ -631,11 +698,34 @@
      "min_count": null,
      "min_credits": 45,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s21"
      ],
-     "note": "병행(39) 때 전선 학점은 규정에 없다."
+     "sum": {
+      "of": "major",
+      "cls": [
+       "전선"
+      ]
+     },
+     "auto": "rule_major_sum"
+    },
+    {
+     "id": "are-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 졸업을 신청한 학기에 논문 심사를 받아야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19"
+     ]
     },
     {
      "id": "are-double-minor",
@@ -643,16 +733,42 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
+     "text": "복수전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M2649.001600",
+       "name": "경제수학",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001300",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001400",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "5201.201",
+       "name": "농업경제학",
+       "credits": 3
+      },
+      {
+       "code": "5201.301",
+       "name": "농경제계량분석",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
      "src": [
       "s1",
-      "s3"
-     ],
-     "name": "복수전공 필수"
+      "s3",
+      "s21"
+     ]
     },
     {
      "id": "double-total",
@@ -666,7 +782,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s19"
+      "s21"
      ],
      "sum": {
       "of": "major"
@@ -675,21 +791,45 @@
      "auto": "role_total"
     },
     {
-     "id": "are-double-minor-minor",
+     "id": "are-minor",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s1",
-      "s3"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M2649.001600",
+       "name": "경제수학",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001300",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001400",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "5201.201",
+       "name": "농업경제학",
+       "credits": 3
+      },
+      {
+       "code": "5201.301",
+       "name": "농경제계량분석",
+       "credits": 3
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s21"
+     ]
     },
     {
      "id": "minor-total",
@@ -703,7 +843,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s19"
+      "s21"
      ],
      "sum": {
       "of": "major"
@@ -975,7 +1115,7 @@
     }
    ],
    "note": "2022·2024 목록의 전필(*)·이수규정(60 = 전필 15 + 전선 45)이 같고 학번 경계 문구가 없다. 학부·전공 누리집은 robots 로 막혀 학번별 글을 못 봤다. 경제원론 1·2·미시경제이론·거시경제이론·경제수학은 2022학년도부터 학부 자체 번호(M2649)로 열렸고, 그 전(2019~2021학번의 1·2학년 때)은 경제학부 과목(212.201·212.202·212.214, 200.105·200.106)을 들은 것으로 보이나 인정 규정은 못 봤다. 2026학번: 같게 둔다.",
-   "split": "전공 학점을 확인한 학번이 달라 나눔(update234)"
+   "split": "확인된 요건이 학번마다 달라 나눔(update235)"
   },
   {
    "entry_years": [
@@ -1127,11 +1267,34 @@
      "min_count": null,
      "min_credits": 45,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s18"
      ],
-     "note": "병행(39) 때 전선 학점은 규정에 없다."
+     "sum": {
+      "of": "major",
+      "cls": [
+       "전선"
+      ]
+     },
+     "auto": "rule_major_sum"
+    },
+    {
+     "id": "are-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 졸업을 신청한 학기에 논문 심사를 받아야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19"
+     ]
     },
     {
      "id": "are-double-minor",
@@ -1139,16 +1302,42 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
+     "text": "복수전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M2649.001600",
+       "name": "경제수학",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001300",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001400",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "5201.201",
+       "name": "농업경제학",
+       "credits": 3
+      },
+      {
+       "code": "5201.301",
+       "name": "농경제계량분석",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
      "src": [
       "s1",
-      "s3"
-     ],
-     "name": "복수전공 필수"
+      "s3",
+      "s18"
+     ]
     },
     {
      "id": "double-total",
@@ -1174,21 +1363,45 @@
      "auto": "role_total"
     },
     {
-     "id": "are-double-minor-minor",
+     "id": "are-minor",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s1",
-      "s3"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M2649.001600",
+       "name": "경제수학",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001300",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001400",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "5201.201",
+       "name": "농업경제학",
+       "credits": 3
+      },
+      {
+       "code": "5201.301",
+       "name": "농경제계량분석",
+       "credits": 3
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s18"
+     ]
     },
     {
      "id": "minor-total",
@@ -1381,10 +1594,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s22"
      ]
     },
     {
@@ -1397,11 +1611,34 @@
      "min_count": null,
      "min_credits": 45,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s22"
      ],
-     "note": "병행(39) 때 전선 학점은 규정에 없다."
+     "sum": {
+      "of": "major",
+      "cls": [
+       "전선"
+      ]
+     },
+     "auto": "rule_major_sum"
+    },
+    {
+     "id": "are-thesis",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업논문: 졸업을 신청한 학기에 논문 심사를 받아야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s19"
+     ]
     },
     {
      "id": "are-double-minor",
@@ -1409,16 +1646,42 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
+     "text": "복수전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M2649.001600",
+       "name": "경제수학",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001300",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001400",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "5201.201",
+       "name": "농업경제학",
+       "credits": 3
+      },
+      {
+       "code": "5201.301",
+       "name": "농경제계량분석",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
      "src": [
       "s1",
-      "s3"
-     ],
-     "name": "복수전공 필수"
+      "s3",
+      "s22"
+     ]
     },
     {
      "id": "double-total",
@@ -1441,21 +1704,45 @@
      "auto": "role_total"
     },
     {
-     "id": "are-double-minor-minor",
+     "id": "are-minor",
      "type": "minor",
      "applies_to": [
       "minor"
      ],
-     "text": "복수전공 39학점, 부전공 21학점(세부 기준은 전공 내규에 따름)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s1",
-      "s3"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M2649.001600",
+       "name": "경제수학",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001300",
+       "name": "미시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "M2649.001400",
+       "name": "거시경제이론",
+       "credits": 3
+      },
+      {
+       "code": "5201.201",
+       "name": "농업경제학",
+       "credits": 3
+      },
+      {
+       "code": "5201.301",
+       "name": "농경제계량분석",
+       "credits": 3
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s22"
+     ]
     },
     {
      "id": "minor-total",
@@ -1536,10 +1823,7 @@
   }
  ],
  "ask_department": [
-  "2019~2021학번이 들은 경제학부 미시·거시·경제수학(212.201·212.202·212.214)의 전필 인정",
-  "1차 질문(병행·복수·부전공 필수 과목)",
-  "병행(39) 때 전필·전선 배분",
-  "복수·부전공 필수 과목"
+  "2019~2021학번이 들은 경제학부 미시·거시·경제수학(212.201·212.202·212.214)의 전필 인정"
  ],
  "sources": {
   "s1": {
@@ -1651,8 +1935,26 @@
    "url": "https://snugenie.snu.ac.kr"
   },
   "s19": {
+   "title": "바이오시스템공학전공 홈페이지 — 학사내규(2022)",
+   "url": "https://bse.snu.ac.kr/%ED%95%99%EC%82%AC%EB%82%B4%EA%B7%9C2022/",
+   "locator": "졸업논문 근거: 학칙 제88조, 농업생명과학대학 「학사학위논문심사에 관한 시행 지침」(2011.6.9.)",
+   "accessed": "2026-11-17"
+  },
+  "s20": {
+   "title": "서울대학교 수강편람",
+   "locator": "2025-1·2025-2·2026-1·2026-2 학기, 교과구분·학점",
+   "accessed": "2026-11-12",
+   "repo": "data/history/"
+  },
+  "s21": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
    "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s22": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   }

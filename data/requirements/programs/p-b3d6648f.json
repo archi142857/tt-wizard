@@ -51,12 +51,20 @@
     "text": {
      "parallel": "소속 학과(부)의 다른 전공 병행 학점(최소 39)"
     },
-    "status": "부분",
+    "status": "확인",
     "src": [
      "s2",
      "s3",
      "s4"
-    ]
+    ],
+    "roles": {
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s8"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -66,28 +74,347 @@
    ],
    "requirements": [
     {
-     "id": "kor-rule",
-     "type": "other",
+     "id": "kos-core",
+     "type": "major_choose",
      "applies_to": [
       "minor"
      ],
-     "text": "이수 요건: 공개된 자료에서 확인되지 않음",
+     "text": "핵심교과목 6과목 중 3과목 9학점 이상",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1232.002300",
+       "name": "K서사의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1232.002200",
+       "name": "한국과 문화번역",
+       "credits": 3
+      },
+      {
+       "code": "M3755.000100",
+       "name": "한국대중문화사",
+       "credits": 3
+      },
+      {
+       "code": "M1232.002100",
+       "name": "한국학으로서의 한국문학",
+       "credits": 3
+      },
+      {
+       "code": "M3544.002200",
+       "name": "20세기 한국사",
+       "credits": 3
+      },
+      {
+       "code": "114.322",
+       "name": "한국종교",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s8",
+      "s9"
+     ],
+     "name": "핵심교과목"
+    },
+    {
+     "id": "kos-general",
+     "type": "major_choose",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "일반교과목 12학점 이상",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "100.100",
+       "name": "한국어연구입문",
+       "credits": 3
+      },
+      {
+       "code": "100.102",
+       "name": "한국문학연구입문",
+       "credits": 3
+      },
+      {
+       "code": "101.428",
+       "name": "한국영상문학론",
+       "credits": 3
+      },
+      {
+       "code": "M1232.000200",
+       "name": "세계 속의 한국문학",
+       "credits": 3
+      },
+      {
+       "code": "M3544.002100",
+       "name": "한국사를 보는 관점과 자료",
+       "credits": 3
+      },
+      {
+       "code": "M3544.000100",
+       "name": "한국사를 이끈 사상가들",
+       "credits": 3
+      },
+      {
+       "code": "M3544.002300",
+       "name": "한국사와 생활문화",
+       "credits": 3
+      },
+      {
+       "code": "M3544.001400",
+       "name": "동아시아 문헌과 규장각",
+       "credits": 3
+      },
+      {
+       "code": "113.226",
+       "name": "한국철학사",
+       "credits": 3
+      },
+      {
+       "code": "113.357",
+       "name": "한국불교철학",
+       "credits": 3
+      },
+      {
+       "code": "114.323",
+       "name": "한국불교",
+       "credits": 3
+      },
+      {
+       "code": "114.319",
+       "name": "한국유교",
+       "credits": 3
+      },
+      {
+       "code": "M1264.000800",
+       "name": "한국고고학 1(구석기시대·신석기시대·청동기시대Ⅰ)",
+       "credits": 3
+      },
+      {
+       "code": "M1264.000900",
+       "name": "한국고고학 2(청동기시대Ⅱ·초기철기시대·원삼국시대)",
+       "credits": 3
+      },
+      {
+       "code": "100.159",
+       "name": "한국의 미술문화",
+       "credits": 3
+      },
+      {
+       "code": "116.405A",
+       "name": "한국의 회화",
+       "credits": 3
+      },
+      {
+       "code": "M1803.001200",
+       "name": "민속음악의이해",
+       "credits": 2
+      },
+      {
+       "code": "M2183.008400",
+       "name": "국악문헌의 이해",
+       "credits": 2
+      },
+      {
+       "code": "600.230",
+       "name": "한국미술사",
+       "credits": 3
+      },
+      {
+       "code": "601.418",
+       "name": "한국회화사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "일반교과목",
+     "src": [
+      "s8",
+      "s10"
+     ]
+    },
+    {
+     "id": "kos-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "전공 21학점 이상: 핵심교과목 9학점, 일반교과목 12학점",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [
+      {
+       "code": "M1232.002300",
+       "name": "K서사의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1232.002200",
+       "name": "한국과 문화번역",
+       "credits": 3
+      },
+      {
+       "code": "M3755.000100",
+       "name": "한국대중문화사",
+       "credits": 3
+      },
+      {
+       "code": "M1232.002100",
+       "name": "한국학으로서의 한국문학",
+       "credits": 3
+      },
+      {
+       "code": "M3544.002200",
+       "name": "20세기 한국사",
+       "credits": 3
+      },
+      {
+       "code": "114.322",
+       "name": "한국종교",
+       "credits": 3
+      },
+      {
+       "code": "100.100",
+       "name": "한국어연구입문",
+       "credits": 3
+      },
+      {
+       "code": "100.102",
+       "name": "한국문학연구입문",
+       "credits": 3
+      },
+      {
+       "code": "101.428",
+       "name": "한국영상문학론",
+       "credits": 3
+      },
+      {
+       "code": "M1232.000200",
+       "name": "세계 속의 한국문학",
+       "credits": 3
+      },
+      {
+       "code": "M3544.002100",
+       "name": "한국사를 보는 관점과 자료",
+       "credits": 3
+      },
+      {
+       "code": "M3544.000100",
+       "name": "한국사를 이끈 사상가들",
+       "credits": 3
+      },
+      {
+       "code": "M3544.002300",
+       "name": "한국사와 생활문화",
+       "credits": 3
+      },
+      {
+       "code": "M3544.001400",
+       "name": "동아시아 문헌과 규장각",
+       "credits": 3
+      },
+      {
+       "code": "113.226",
+       "name": "한국철학사",
+       "credits": 3
+      },
+      {
+       "code": "113.357",
+       "name": "한국불교철학",
+       "credits": 3
+      },
+      {
+       "code": "114.323",
+       "name": "한국불교",
+       "credits": 3
+      },
+      {
+       "code": "114.319",
+       "name": "한국유교",
+       "credits": 3
+      },
+      {
+       "code": "M1264.000800",
+       "name": "한국고고학 1(구석기시대·신석기시대·청동기시대Ⅰ)",
+       "credits": 3
+      },
+      {
+       "code": "M1264.000900",
+       "name": "한국고고학 2(청동기시대Ⅱ·초기철기시대·원삼국시대)",
+       "credits": 3
+      },
+      {
+       "code": "100.159",
+       "name": "한국의 미술문화",
+       "credits": 3
+      },
+      {
+       "code": "116.405A",
+       "name": "한국의 회화",
+       "credits": 3
+      },
+      {
+       "code": "M1803.001200",
+       "name": "민속음악의이해",
+       "credits": 2
+      },
+      {
+       "code": "M2183.008400",
+       "name": "국악문헌의 이해",
+       "credits": 2
+      },
+      {
+       "code": "600.230",
+       "name": "한국미술사",
+       "credits": 3
+      },
+      {
+       "code": "601.418",
+       "name": "한국회화사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "src": [
+      "s8",
+      "s9",
+      "s10"
+     ]
+    },
+    {
+     "id": "kos-depts",
+     "type": "rule",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "세 곳 이상의 학과(연계전공 포함)에서 개설한 과목을 이수해야 함. 이수 기준은 입학 연도 이후의 기준 중에서 선택할 수 있음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s1"
+      "s8"
      ]
     }
    ],
-   "note": "선발 연도 2025~2026 기준(1차 조사). 그 전에 선발된 학생의 이 과정 규정은 조사하지 않았다. 유형 규칙(2019~2026 같음): 2개 정규학기·33학점 뒤 신청, 연계전공 21 + 소속 학과 39, 평점 2.0, 같은 과목 중복 인정 없음 — 2018~2024 해설과 지금 안내가 같다. 전공별 세부 규정은 선발 시기 기준(multi_major_roster)."
+   "note": "선발 연도 2025~2026 기준(1차 조사). 그 전에 선발된 학생의 이 과정 규정은 조사하지 않았다. 유형 규칙(2019~2026 같음): 2개 정규학기·33학점 뒤 신청, 연계전공 21 + 소속 학과 39, 평점 2.0, 같은 과목 중복 인정 없음 — 2018~2024 해설과 지금 안내가 같다. 전공별 세부 규정은 선발 시기 기준(multi_major_roster).",
+   "accept_prefixes": [
+    "M3755."
+   ]
   }
  ],
  "change_points": [],
- "ask_department": [
-  "현행 이수규정"
- ],
+ "ask_department": [],
  "sources": {
   "s1": {
    "title": "학부대학 연계전공 한국학",
@@ -130,6 +457,24 @@
    "url": "https://snuc.snu.ac.kr/연계전공/",
    "locator": "신청자격·과정이수 학점·교과목 중복인정",
    "accessed": "2026-11-12"
+  },
+  "s8": {
+   "title": "연계전공 한국학, 이수요건",
+   "url": "https://koreanstudies.snu.ac.kr/이수요건/",
+   "locator": "이수요건(2026-03-04)",
+   "accessed": "2026-12-24"
+  },
+  "s9": {
+   "title": "연계전공 한국학, 핵심교과목",
+   "url": "https://koreanstudies.snu.ac.kr/핵심교과목/",
+   "locator": "교과목 표(2026-03-04)",
+   "accessed": "2026-12-24"
+  },
+  "s10": {
+   "title": "연계전공 한국학, 일반교과목",
+   "url": "https://koreanstudies.snu.ac.kr/일반교과목/",
+   "locator": "교과목 표(2026-03-04)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

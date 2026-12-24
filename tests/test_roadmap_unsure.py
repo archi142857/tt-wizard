@@ -98,10 +98,10 @@ def test_unsure_major_credits_are_filled_with_a_tag(out):
 def test_every_required_major_course_on_repo_data(out):
     r = out["repo"]
     assert r["missing"] == [] and r["untagged"] == [] and len(r["closed"]) <= 3
-    assert r["programs"] >= 30 and r["rows"] >= 40
+    assert r["programs"] >= 15 and r["rows"] >= 5  # 줄이 확인될 때마다 준다(update231 때 55 과정 57 줄, update235 에서 18 과정 8 줄)
     # 2026학번의 전공 학점이 확인되지 않은 과정: 전선이나 자리로 채우고 모두 표시가 있다. 다른 줄이 이미 다 채우면(동물생명공학전공) 넣을 것이 없다
     totals = r["totals"]
-    assert len(totals) >= 15 and all(untagged == 0 and not note for _, _, untagged, note in totals.values()), totals
-    assert sum(1 for _, n, _, _ in totals.values() if n >= 3) >= 12 and totals["사회복지학과"][:2] == [60, 19] and totals["동물생명공학전공"][:2] == [48, 0]
+    assert len(totals) >= 10 and all(untagged == 0 and not note for _, _, untagged, note in totals.values()), totals
+    assert sum(1 for _, n, _, _ in totals.values() if n >= 3) >= 8 and totals["사회복지학과"][:2] == [60, 19] and totals["동물생명공학전공"][:2] == [48, 0]
     # 경제학부: 전공필수 다섯과, 모두 바꿀 수 있는 전선
     assert r["core"] == 5 and r["electives"] >= 10 and r["fixed"] == 0 and r["swaps"] >= 5 and r["bad"] == []

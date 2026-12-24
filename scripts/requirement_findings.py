@@ -10,7 +10,7 @@ FINDINGS: 과정 id → {
   new:     조사 자료에 없던 줄. 꼴은 requirement_rules.NEW_ROWS
   asked:   {학과에 물을 것에 든 말: 바꿀 물음, 또는 None(답을 찾아서 뺀다)}
   ask:     새로 물을 것
-  accept:  [(학번들, 번호 앞자리들)]. 학과가 승인 없이 모두 전공으로 인정하는 다른 학과 과목. 판의 accept_prefixes 가 되어 앱이 전공 학점으로 센다
+  accept:  [(학번들, 번호 앞자리들)]. 학과가 승인 없이 모두 전공으로 인정하는 다른 학과 과목. 판의 accept_prefixes 가 되어 앱이 전공 학점으로 센다. 셋째 칸에 역할들을 적으면(accept_roles) 그 역할에서만
   notes:   [(학번들, 판 쪽지)]. 틀린 말이 남은 쪽지를 바꾼다
   changes: [(바뀐 점에 든 말 또는 None(새로 더한다), 바꿀 값)]
 }
@@ -107,7 +107,7 @@ KOR_PLAN = _doc("국어교육과, 복수전공과 부전공 선발 계획(PDF)",
 KOR_GRAD = _doc("국어교육과, 2026학번 졸업 정보", KOR + "wp-content/uploads/sites/204/2026/02/2026학번-졸업-정보.pdf", "1쪽 부전공")
 KOR_THESIS = _doc("국어교육과, 졸업 정보(학번별 PDF 목록)", KOR + "졸업-정보/", "학부 졸업논문의 인공지능 활용 지침 안내")
 KOREAN = {
-    "credits": [(ALL, {}, {"double": "확인", "minor": "충돌"}, (KOR_PLAN,))],
+    "credits": [(ALL, {"minor": 34}, {"double": "확인", "minor": "확인"}, (KOR_PLAN,))],  # 본부 해설의 부전공 21은 대학 공통 최저 학점이다. 2026년 9월 공지도 이 선발 계획을 보라고 한다
     "rows": {
         # 2026년 1학기 교과 개편 전의 안내라 세지 않고 글로만 보인다
         "edu-kor-double": {"min_count": 9, "min_credits": 27, "name": "복수전공 필수", "note": None, "sources": (KOR_PLAN,), "courses": courses(
@@ -116,9 +116,10 @@ KOREAN = {
             "text": "복수전공 필수 9과목 27학점: 전공필수 8과목(국어교육학개론, 문학교육원론, 국어학교육론, 국어사고와 논술교육론, 국어문법교육론, 국어사교육론, 국어교수학습론, "
                     "한국고전문학사교육론 또는 한국현대문학사교육론)과 선택 1과목(화법교육론, 작문교육론, 독서교육론 중). 이 밖에 전공선택 25학점 이상. 2023년 안내 기준이며, "
                     "문학교육원론은 2026년부터 문학교육론으로 열림"},
-        "edu-kor-minor": {"status": "충돌", "min_credits": None, "sources": (KOR_PLAN, KOR_GRAD),
-                          "text": "부전공: 학과 선발 계획에는 34학점(필수 4과목 12학점과 학과 과목 22학점), 2024년 교과과정 해설에는 21학점으로 적혀 있음. 필수 4과목은 국어교육학개론, "
-                                  "국어교수학습론, 국어학교육론, 한국문학교육론. 사범대학 학생은 이수할 수 없고, 교원자격증은 발급되지 않음"},
+        "edu-kor-minor": {"status": "확인", "min_count": 4, "min_credits": 12, "name": "부전공 필수", "note": None, "sources": (KOR_PLAN,), "courses": courses(
+            "705.151 국어교육학개론 3; 705.313 국어교수학습론 3; 705.209A 국어학교육론 3; 705.210A 한국문학교육론 3"),
+            "text": "부전공 필수 4과목 12학점: 국어교육학개론, 국어교수학습론, 국어학교육론, 한국문학교육론. 이 밖에 국어교육과에서 개설한 과목 22학점 이상. 사범대학 학생은 이수할 수 없고, "
+                    "교원자격증은 발급되지 않음"},
         "edu-kor-thesis-unknown": {"status": "부분", "note": None, "src": (KOR_THESIS,), "text": "졸업논문 제출. 분량과 제출 시기, 심사 기준은 공개된 자료에서 확인되지 않음"},
     },
     "asked": {"사범대 내 불허": None, "국어교육 복수·부전공 필수 과목": "부전공 학점(학과 선발 계획 34, 2024 해설 21)과 2026년 교과 개편 뒤의 복수전공 필수 과목"},
@@ -313,18 +314,17 @@ GEO_EDU = {
 }
 
 PE = "https://sports.snu.ac.kr/"
-PE_RULE = _doc("체육교육과, 학부 > 교과과정(학번별 졸업 내규 요약)", PE + "교과과정/", "'2024~ 체육교육과 학사과정 이수 내규(2024.1. 기준)' 표, '2021학번 이후' 항목")
+PE_RULE = _doc("체육교육과, 학부 > 교과과정(학번별 졸업 내규 요약)", PE + "교과과정/", "'2021~ 2023', '2024~' 체육교육과 학사과정 이수 내규 표, '2021학번 이후' 항목, 전공 이수 학점", "2026-12-24")
 PE_GRAD = _doc("체육교육과, 2024학번 졸업내규(졸업사정 자가진단표, ‘체육교육과 졸업 내규(2021학번-)’)", PE + "wp-content/uploads/sites/185/2026/04/2024학번-졸업내규.pdf", "외국어 진행강좌 칸, 졸업실기 칸")
-_PE = {"years": (2024, 2026), "status": "확인", "sources": (PE_RULE,)}  # 값은 같고, 2024학번부터의 내규로 확인했다
+_PE = {"years": (2021, 2026), "status": "확인", "sources": (PE_RULE,)}  # 2021학번부터 값이 같다(2024학번부터의 표는 교직만 다름)
 PE_EDU = {
     "rows": {
         **{rid: _PE for rid in ("edu-pe-practical-core", "edu-pe-activity", "edu-pe-season", "edu-pe-theory-core", "edu-pe-grad-practical")},
         "edu-pe-practical-total": {**_PE, "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)"},
         "edu-pe-theory-a": {**_PE, "extra": None, "courses": courses("722.205A 체육사·철학 3; 722.329A 스포츠사회학 3; 722.230B 체육측정평가 3; M1886.002300 운동학습및심리-스포츠심리 3 ~ M1886.004100")},
         "edu-pe-theory-b": {**_PE, "extra": None, "courses": courses("722.301 운동생리학 3; 722.341 운동역학 3; 722.400 특수체육 3; 722.244A 건강교육 3; M1886.002400 운동학습및심리-운동학습 3 ~ M1886.004200")},
-        "edu-pe-foreign": {**_PE, "sources": (PE_RULE, PE_GRAD)},
-        "edu-pe-thesis-unknown": {"years": (2024, 2026), "type": "rule", "status": "부분", "note": None, "src": (PE_RULE, PE_GRAD),
-                                  "text": "졸업논문: 2024학번부터의 이수 내규와 졸업내규에는 졸업논문 요건이 적혀 있지 않음"},
+        "edu-pe-foreign": [{**_PE, "years": (2021, 2023)}, {**_PE, "years": (2024, 2026), "sources": (PE_RULE, PE_GRAD)}],
+        "edu-pe-thesis-unknown": {"type": "rule", "status": "부분", "note": None, "src": (PE_RULE, PE_GRAD), "text": "졸업논문: 학과의 이수 내규에는 졸업논문 요건이 적혀 있지 않음"},
     },
     "new": [{"after": "edu-pe-theory-b", "years": (2021, 2026), "sources": (PE_RULE,), "row": row(
         "edu-pe-theory-one", "rule", "single parallel", "운동학습 및 제어, 스포츠심리학은 모두 이수해도 1과목만 인정(2021학번부터)")}],
@@ -387,9 +387,11 @@ FRENCH = {
 }
 
 
+NO_CAP = "몇 학점까지 인정되는지는 공개된 자료에서 확인되지 않음"  # 채울 것이 없는 인정 과목 줄(이수 규칙으로 보인다)
 KORLIT_DOC = _doc("국어국문학과 졸업요건(국문판, 수정 2026-02-19)", "https://korean.snu.ac.kr/졸업요건/", "주전공 학생, 복수전공 학생, 부전공 학생 항목")
 KORLIT = {
     "rows": {
+        "kor-elective-credit": {"type": "rule", "text": f"전공선택으로 인정되는 다른 학과 과목: 고전문헌번역연습 1. {NO_CAP}"},
         "kor-minor-core": sure("부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상", src=(KORLIT_DOC,)),
         "kor-double-extra": whole("double", 39, "복수전공 39학점 이상(전공필수 4과목 12학점 포함)", src=(KORLIT_DOC,)),
         # 영문판(2023년)과 논문 일정이 달라 한국어판을 따른다. 주전공의 전공 평점 2.0 은 공통 '졸업 평점' 줄이 보인다
@@ -404,6 +406,7 @@ KORLIT = {
 }
 
 GER_RULE = _doc("독어독문학과, 공지('졸업규정')", "https://german.snu.ac.kr/공지사항/list/?category1=졸업&mod=document&uid=1186", "졸업요건 2)와 3), 전필과목, 독일어 자격증, 독어독문학특강")
+HUM_DUTY = _doc("독어독문학과, 공지('졸업규정')", "https://german.snu.ac.kr/공지사항/list/?category1=졸업&mod=document&uid=1186", "인문대학 졸업이수 의무사항 표의 학사과정 이수학점 칸(2011학번부터)", "2026-12-24")
 GER_MULTI = _doc("독어독문학과, 공지('다전공 선발 관련 안내')", "https://german.snu.ac.kr/공지사항/list/?category1=학사&mod=document&uid=2433", "4번 복수전공, 부전공 이수")
 _GER_CERT = "독일어 자격증 B2 이상 제출: SNULT 65점 이상, FLEX 652점 이상, 괴테 시험, TestDaF 중 하나. "
 _GER_WHEN = "졸업하려는 학기의 앞 학기까지 제출해야 졸업을 신청할 수 있음. C1 미만은 입학한 뒤에 취득한 것만 인정"
@@ -414,7 +417,7 @@ def _ger_cert(years: tuple, text: str) -> dict:
 
 
 GERMAN = {
-    "credits": [(ALL, {}, {"single": "확인", "double": "확인", "minor": "확인"}, (GER_RULE, GER_MULTI))],
+    "credits": [(ALL, {}, {"single": "확인", "double": "확인", "minor": "확인"}, (GER_RULE, GER_MULTI)), ((2025, 2026), {}, {"parallel": "확인"}, (HUM_DUTY,))],
     "rows": {
         "ger-core": {"also": ("minor",), "sources": (GER_RULE,)},
         "ger-core-2026": {"also": ("minor",), "sources": (GER_RULE,)},
@@ -662,7 +665,7 @@ CIVIL = {
             "M1586.005500 건설환경도시공학 개론 1 ~ M1586.003300 457.104; 457.201 재료역학 및 실험 3; 457.204 기초유체역학 및 실험 3", 3)},
         {"after": "cee-double", "years": ALL, "sources": (CEE_CHANGE,), "row": row(
             "cee-double-design", "double", "double", "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
-            "M1586.003400 건설환경 디지털 공학설계 3 ~ 457.102A", name="디지털 공학설계")},
+            "M1586.003400 건설환경 디지털 공학설계 3 ~ 457.102A", name="디지털 공학설계", selected=[None, "2026-2"])},
         {"after": "cee-double", "years": ALL, "sources": (CEE_CHANGE,), "row": row(
             "cee-double-core", "double", "double", "전공핵심 12학점: 8과목 중 4과목", count=4, credits=12, courses_of="cee-core-choose")},
         {"after": "cee-double", "years": ALL, "sources": (CEE_CHANGE,), "row": row(
@@ -762,6 +765,10 @@ IE_RULE = _doc("산업공학과, 산업공학과 학부생을 위한 교과목 �
                "https://ie.snu.ac.kr/wp-content/uploads/sites/307/2026/04/산업공학과-학부생을-위한-교과목-이수-및-졸업에-관한-학과-내규2026.04.pdf",
                "가.(1)㈐ 학과 전선 학점, ㈒ 산업공학개론", "2026-12-24")
 # 산업공학개론은 산업공학과 학생의 주전공으로 인정하지 않는데 공과대학 공통 과목 목록에 들어 있었다. 글에 적으면 목록에서 빠진다(requirements_lists.rule_eng_common)
+# 2026학년도 1학기부터 건축공학시스템설계 대신 건축공학캡스톤설계가 전공필수로 열린다(편람). 스누지니의 2025~2026학년도 전필 목록도 이 과목을 적는다(update235)
+ARCH_ENGINEERING = {"rows": {"archae-core-major": [
+    {"years": (2025, 2026), "without": ("4013.315",), "more": courses("M1498.004300 건축공학캡스톤설계 3 ~ 4013.315"), "note": None},
+    {"without": ("4013.315",), "more": courses("4013.315 건축공학시스템설계 3 ~ M1498.004300")}]}}
 INDUSTRIAL = {"rows": {"ie-eng-common": {"years": (2020, 2026), "sources": (IE_RULE,), "text": "공과대학 공통 과목 3학점('공학기타' 영역과 산업공학개론 제외)"}}}
 
 
@@ -811,7 +818,7 @@ CONDUCTING = {"credits": [((2023, 2026), {}, {"single": "확인", "parallel": "�
 STRING_DOC = _doc("서울대학교 음악대학 관현악과(현악전공) 학부과정(학사) 졸업 규정(기준연도 2024.03.)", "https://music.snu.ac.kr/rule/9", "4~6쪽 학번별 전공 교과목 이수 규정")
 STRING = {
     # 병행 74는 해설의 값이고, 내규에서 74는 2018학번까지의 값이다
-    "credits": [(ALL, {"parallel": 72}, {"single": "부분", "parallel": "부분"}, (STRING_DOC,))],
+    "credits": [(ALL, {"parallel": 72}, {"single": "부분", "parallel": "부분"}, (STRING_DOC,)), ((2023, 2026), {}, {"single": "확인"}, (STRING_DOC,))],
     "new": [{"after": "string-core", "years": ALL, "sources": (STRING_DOC,), "row": row(
         "string-parallel", "rule", "parallel", "다른 전공 병행: 현악전공 내규에는 72학점, 2024년 교과과정 해설에는 74학점으로 적혀 있음", status="부분")}],
     "asked": {"2019~2022학번 단일 72": "다른 전공 병행 때 주전공 학점이 내규 값(72)인지 해설 값(74)인지", "단일전공 학점이 72": None, "병행 학점 74가": None},
@@ -872,7 +879,24 @@ K_CONDUCT = {
 # 조사할 때 내규 원문을 못 봐서 '부분'이던 전공필수 줄. 같은 자료의 학번별 표에 '전필 2010학번부터 15학점 5과목'이 있어(판 쪽지) 확인으로 올린다
 ECON_RULE = _doc("경제학부, 경제학부 졸업신청 및 졸업사정 요령 안내(2026-2 졸업신청 공지 첨부 1)", "https://econ.snu.ac.kr/announcement/notice?bm=a&act=DOWN&bbsidx=11409&fileidx=17616",
                  "II. 졸업사정요령 — 졸업 최저 이수학점 표·3. 전공학점(학번별 전필, 타학과 전선 인정 학번별), PDF 2쪽", "2026-11-12")
-ECON = {"rows": {"econ-core": {"status": "확인", "note": None, "sources": (ECON_RULE,)}}}
+ECON_MULTI = {**ECON_RULE, "locator": "II.8 제2전공과 중복 인정, PDF 8쪽. III. 경제학 복수전공과 부전공 이수 규정, PDF 9쪽"}
+ECON_PAPER = _doc("경제학부, 학사과정 졸업논문 작성방식 안내(2020-11-20)", "https://econ.snu.ac.kr/download?ac=065z843zbe7z596ze0fz6ecz223zbf9z75az2c3z80", "1~3쪽", "2026-11-12")
+ECON = {
+    "rows": {
+        "econ-core": {"status": "확인", "note": None, "sources": (ECON_RULE,)},
+        "econ-recog": {"type": "rule", "status": "확인", "note": None, "sources": (ECON_RULE,),
+                       "text": "전공선택으로 인정되는 다른 학과 과목: 주전공, 복수전공, 연합전공에서 12학점까지. 부전공에서는 인정되지 않음. 과목 목록은 2024년 전공별 교과목 기준"},
+        "econ-thesis": {"status": "확인", "note": None, "sources": (ECON_MULTI, ECON_PAPER),
+                        "text": "졸업논문: 졸업하는 학기에 제출해 형식 심사와 내용 심사에 합격해야 함. 복수전공도 제출하고, 부전공은 해당 없음"},
+        "econ-double": {"status": "확인", "min_credits": 39, "sources": (ECON_MULTI,),
+                        "text": "복수전공: 전공필수 5과목 15학점을 포함해 39학점 이상. 복수전공 평점 2.0 이상"},
+        "econ-minor": {"status": "확인", "note": None, "min_count": 5, "min_credits": 21, "sources": (ECON_MULTI,),
+                       "text": "부전공: 전공필수 5과목 15학점을 포함해 21학점 이상. 경제학부에서 개설한 과목만 인정하고, 주전공에서 인정받은 과목은 중복해 인정되지 않음. 부전공 평점 2.0 이상"},
+        "econ-principles": {"type": "rule", "text": "경제원론 1, 2는 전공필수가 아님. 2027년 1학기부터 미시경제이론을 수강한 뒤에는 경제원론 1을, 거시경제이론을 수강한 뒤에는 경제원론 2를 수강할 수 없고, "
+                                                    "같은 학기에 함께 수강할 수도 없음"},
+    },
+    "drop": {"econ-own-dept": ALL},  # 요건이 아니라 물음이었다. 졸업사정 요령에 이런 조항이 없다
+}
 
 
 # ---------------------------------------------------------------- 학과가 스누지니에 올린 그 학년도의 졸업이수규정 글로 고친 전공 학점(update234)
@@ -938,10 +962,38 @@ LEARNING_SCIENCE = {  # 2026학년도에 새로 생긴 전공(전입만). 2026�
 }
 
 # 자료끼리 다른 것은 복수전공(학과 42, 해설 39)뿐인데 판의 학점이 통째로 '충돌'이라, 2025학번부터는 단일전공과 부전공의 학점도 보여 주지 못했다
-RUSSIAN = {"credits": [((2025, 2026), {}, {"single": "부분", "minor": "부분"}, ())]}
+RUSSIAN = {"credits": [((2025, 2026), {}, {"single": "확인", "double": "확인", "minor": "확인"}, (
+    _doc("노어노문학과, 졸업이수규정", "https://russian.snu.ac.kr/졸업이수규정/", "① 학사과정 이수학점", "2026-12-24"),
+    _doc("노어노문학과, 제2전공 및 교직", "https://russian.snu.ac.kr/제2전공-및-교직/", "복수전공(18학번부터 42학점), 부전공", "2026-12-24")))]}
 
 CRAFT = {  # 해설 2022, 2024년 판 비고: 복수전공 57 은 2017학년도 1학기 이수자부터. 2020년 판까지의 48 은 고치기 전 값이다(official_credits.SINCE)
     "asked": {"공예 복수전공 57의 적용": None}, "changes": [("복수전공 57", {"status": "확인"})],
+}
+
+# 전공필수가 학번마다 다르다: 2024학번까지 26학점(공예·사료작물학 포함, 실험 및 실습 1, 2 는 2학점), 2025학번은 실험이 3학점이 되고 공예·사료작물학이 빠져 25학점(학과내규),
+# 2026학번은 특용 및 사료작물학이 새로 들어 28학점(스누지니 전필 목록, 편람 2026-1). 스누지니 목록에는 앞 학번의 공예·사료작물학이 없지만 전공별 교과목(2022, 2024)과 편람은 전공필수로 적는다
+_CROP = "5171.201 작물유전학 3; 5171.202 재배학 3; 5171.205 작물생리학 3; 5171.208 작물생명공학개론 3; 5171.209 식량작물학 3; 5171.307 작물육종학 3; {}" \
+        "5171.312 작물생명과학실험 및 실습 1 {n}; 5171.313 작물생명과학실험 및 실습 2 {n}; 5171.405 작물생명과학연습 1"
+CROP = {
+    "split": (2026,),
+    "rows": {"crop-core": [
+        {"years": (2026, 2026), "note": None, **core(10, 28, "전공필수 10과목 28학점", _CROP.format("M1672.000200 특용 및 사료작물학 3; ", n=3)), "status": "부분"},
+        {"years": (2025, 2025), "note": None, **core(9, 25, "전공필수 9과목 25학점", _CROP.format("", n=3)), "status": "부분"},
+        {"years": (2019, 2024), **core(10, 26, "전공필수 10과목 26학점", _CROP.format("5171.310 공예·사료작물학 3; ", n=2))},
+    ]},
+    "asked": {"공예·사료작물학 미이수자가": None, "'전필 26학점' 문구를": None, "2025학번 전필 학점(26 또는 28)": None},
+}
+
+# 경관생태학은 2022학번까지만 전공필수다(스누지니 전필 목록 2019~2022학년도 14과목, 2023~2025학년도 13과목. 2024년 전공별 교과목도 13과목). 학부 홈페이지의 14과목 표는 앞 학번의 것이다
+LANDSCAPE = {
+    "split": (2022, 2023, 2026),
+    "rows": {"la-core": [
+        {"years": (2019, 2022), "note": None, "status": "부분", "text": "전공필수 14과목 42학점"},
+        {"years": (2023, 2025), "note": None, "status": "부분", "text": "전공필수 13과목 39학점", "min_count": 13, "min_credits": 39, "without": ("5271.225",)},
+        {"years": (2026, 2026), "note": None, "status": "확인", "text": "전공필수 13과목 39학점. 공원녹지계획은 2026학년도 수강편람에 전공선택으로 나오지만 전공 홈페이지에는 전공필수로 적혀 있음",
+         "sources": (_doc("조경학전공 홈페이지, 학부", "https://landsnu.wixsite.com/pilot/blank-9", "학년별 교과목 표의 * 표시(2026년 2학기 편람 링크가 있는 판)", "2026-12-24"),),
+         "min_count": 13, "min_credits": 39, "without": ("5271.225",)},
+    ]},
 }
 
 # 2019학번까지의 전공 96학점은 2023년 8월 졸업까지다. 2024년 2월 졸업부터는 전공 85학점(전공필수 76~85)
@@ -968,9 +1020,12 @@ FINDINGS: dict[str, dict] = {
     "p-d2e2af8f": RURAL,
     "p-ff402de1": WORKFORCE,
     "p-ee20a5ca": MATERIALS,
+    "p-1b7f1668": CROP,
+    "p-3d1bae16": LANDSCAPE,
     "p-1ff44350": CIVIL,
     "p-5754ebe4": ENERGY,
     "p-49fa7eeb": INDUSTRIAL,
+    "p-90504114": ARCH_ENGINEERING,
     "p-2c21b927": CLOTHING,
     "p-67f0f7cb": NUTRITION,
     "p-3948b64e": WIND,
@@ -1046,10 +1101,12 @@ def _credits(prog: dict, table: list) -> int:
 def _accept(prog: dict, table: list) -> int:
     """학과가 모두 전공으로 인정하는 번호 앞자리를 판에 적는다(requirements.js isMajorCourse). 고친 판 수"""
     n = 0
-    for years, prefixes in table:
+    for years, prefixes, *roles in table:
         for v in prog.get("versions") or []:
             if rules._covers(years, v):
                 v["accept_prefixes"] = list(prefixes)
+                if roles:
+                    v["accept_roles"] = list(roles[0])
                 n += 1
     return n
 
@@ -1078,11 +1135,25 @@ def _changes(prog: dict, table: list) -> int:
     return len(table)
 
 
-def apply(prog: dict) -> dict[str, int]:
-    """과정 하나에 FINDINGS 를 넣는다. 고친 것 수(종류별)"""
-    f = FINDINGS.get(prog["id"])
+MISSED: list[str] = []  # 표에 적었지만 맞는 줄이나 판이 없어 넣지 못한 것(가져오기가 끝에 알린다): 판이 적은 해보다 넓으면 split 이 있어야 한다
+
+
+def _missed(prog: dict, f: dict, used: set) -> list[str]:
+    """표에 적은 것 가운데 어느 판에도 들어가지 않은 것"""
+    versions = prog.get("versions") or []
+    out = [f"{rid} {x.get('years') or ''}" for rid, facts in (f.get("rows") or {}).items() for x in (facts if isinstance(facts, list) else [facts]) if (rid, id(x)) not in used]
+    out += [f"빼는 줄 {rid}" for rid in f.get("drop") or {} if ("drop", rid) not in used]
+    out += [f"{k} {row[0]}" for k in ("credits", "accept", "notes") for row in f.get(k) or [] if not any(rules._covers(row[0], v) for v in versions)]
+    return out + [f"새 줄 {n['row']['id']} {n['years']}" for n in f.get("new") or []
+                  if not any(rules._covers(n["years"], v) and any(r["id"] == n["row"]["id"] for r in v.get("requirements") or []) for v in versions)]
+
+
+def apply(prog: dict, table: dict | None = None) -> dict[str, int]:
+    """과정 하나에 FINDINGS(또는 같은 꼴의 table)를 넣는다. 고친 것 수(종류별)"""
+    f = FINDINGS.get(prog["id"]) if table is None else table
     if not f:
         return {}
+    used = set()  # 쓴 것(_missed)
     done = {"판 나눔": _split(prog, f.get("split") or ()), "학점": _credits(prog, f.get("credits") or []), "인정 번호": _accept(prog, f.get("accept") or []), "줄": 0}
     for v in prog.get("versions") or []:
         rows = v.get("requirements") or []
@@ -1090,15 +1161,18 @@ def apply(prog: dict) -> dict[str, int]:
             facts = (f.get("rows") or {}).get(r["id"]) or []
             fact = next((x for x in (facts if isinstance(facts, list) else [facts]) if "years" not in x or rules._covers(x["years"], v)), None)
             if fact:
+                used.add((r["id"], id(fact)))
                 rules._set_fact(prog, r, fact, rows)
                 done["줄"] += 1
         for years, note in f.get("notes") or []:
             if rules._covers(years, v) and v.get("note"):
                 v["note"] = note
         kept = [r for r in rows if not (r["id"] in (f.get("drop") or {}) and rules._covers(f["drop"][r["id"]], v))]
+        used |= {("drop", r["id"]) for r in rows if r not in kept}
         done["뺀 줄"] = done.get("뺀 줄", 0) + len(rows) - len(kept)
         v["requirements"] = kept
     done["새 줄"] = rules.add_rows(prog, f.get("new") or [])
     done["물음"] = _asks(prog, f.get("asked") or {}, f.get("ask") or [])
     done["바뀐 점"] = _changes(prog, f.get("changes") or [])
+    MISSED.extend(f"{prog.get('program')} {prog['id']}: {x}" for x in _missed(prog, f, used))
     return {k: n for k, n in done.items() if n}

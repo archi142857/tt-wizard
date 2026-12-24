@@ -787,15 +787,57 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "복수전공 전공필수 7과목 19학점",
+     "min_count": 7,
+     "min_credits": 19,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "M1594.003900",
+       "name": "에너지자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "465.302"
+       ]
+      },
+      {
+       "code": "M1594.004100",
+       "name": "에너지자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.001200"
+       ]
+      }
      ],
-     "name": "복수전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s58"
+     ]
     },
     {
      "id": "double-total",
@@ -823,15 +865,44 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "M1594.003900",
+       "name": "에너지자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "465.302"
+       ]
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s58"
+     ]
     },
     {
      "id": "minor-total",
@@ -898,9 +969,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12"
+      "s12",
+      "s57"
      ]
     }
    ],
@@ -1686,15 +1758,57 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "복수전공 전공필수 7과목 19학점",
+     "min_count": 7,
+     "min_credits": 19,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
      ],
-     "name": "복수전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s59"
+     ]
     },
     {
      "id": "double-total",
@@ -1722,15 +1836,44 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s59"
+     ]
     },
     {
      "id": "minor-total",
@@ -1797,9 +1940,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12"
+      "s12",
+      "s57"
      ]
     },
     {
@@ -2631,15 +2775,57 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "복수전공 전공필수 7과목 19학점",
+     "min_count": 7,
+     "min_credits": 19,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
      ],
-     "name": "복수전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s60"
+     ]
     },
     {
      "id": "double-total",
@@ -2667,15 +2853,44 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s60"
+     ]
     },
     {
      "id": "minor-total",
@@ -2742,9 +2957,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12"
+      "s12",
+      "s57"
      ]
     },
     {
@@ -3554,15 +3770,57 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "복수전공 전공필수 7과목 19학점",
+     "min_count": 7,
+     "min_credits": 19,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
      ],
-     "name": "복수전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s61"
+     ]
     },
     {
      "id": "double-total",
@@ -3590,15 +3848,44 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s61"
+     ]
     },
     {
      "id": "minor-total",
@@ -3665,9 +3952,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12"
+      "s12",
+      "s57"
      ]
     },
     {
@@ -4478,15 +4766,57 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "복수전공 전공필수 7과목 19학점",
+     "min_count": 7,
+     "min_credits": 19,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
      ],
-     "name": "복수전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s62"
+     ]
     },
     {
      "id": "double-total",
@@ -4514,15 +4844,44 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s62"
+     ]
     },
     {
      "id": "minor-total",
@@ -4589,9 +4948,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12"
+      "s12",
+      "s57"
      ]
     },
     {
@@ -5382,15 +5742,57 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "복수전공 전공필수 7과목 19학점",
+     "min_count": 7,
+     "min_credits": 19,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001300",
+       "name": "에너지자원재료역학",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
      ],
-     "name": "복수전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s63"
+     ]
     },
     {
      "id": "double-total",
@@ -5418,15 +5820,44 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "M1594.001800",
+       "name": "탄성파탐사",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s63"
+     ]
     },
     {
      "id": "minor-total",
@@ -5493,9 +5924,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12"
+      "s12",
+      "s57"
      ]
     },
     {
@@ -6269,15 +6701,57 @@
      "applies_to": [
       "double"
      ],
-     "text": "복수전공 39학점: 전공필수 19학점, 전공선택 20학점. 전공필수 19학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "복수전공 전공필수 7과목 19학점",
+     "min_count": 7,
+     "min_credits": 19,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "465.211",
+       "name": "에너지자원역학",
+       "credits": 3
+      },
+      {
+       "code": "465.204",
+       "name": "지구물리공학",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      },
+      {
+       "code": "M1594.001200",
+       "name": "자원공학설계",
+       "credits": 1,
+       "alt_codes": [
+        "M1594.004100"
+       ]
+      }
      ],
-     "name": "복수전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s64"
+     ]
     },
     {
      "id": "double-total",
@@ -6308,15 +6782,44 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공 21학점: 전공필수 15학점, 전공선택 6학점. 전공필수 15학점에 해당하는 과목은 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": 21,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s51"
+     "text": "부전공 전공필수 5과목 15학점",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "465.202",
+       "name": "에너지환경기술경영",
+       "credits": 3
+      },
+      {
+       "code": "465.204",
+       "name": "지구물리공학",
+       "credits": 3
+      },
+      {
+       "code": "465.311",
+       "name": "암석역학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.313",
+       "name": "석유가스공학 및 실험",
+       "credits": 3
+      },
+      {
+       "code": "465.302",
+       "name": "자원처리공학",
+       "credits": 3,
+       "alt_codes": [
+        "M1594.003900"
+       ]
+      }
      ],
-     "name": "부전공 필수"
+     "status": "확인",
+     "src": [
+      "s51",
+      "s64"
+     ]
     },
     {
      "id": "minor-total",
@@ -6386,9 +6889,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s12"
+      "s12",
+      "s57"
      ]
     },
     {
@@ -6655,8 +7159,7 @@
   }
  ],
  "ask_department": [
-  "에너지자원열역학(M1594.001400, 2023-1 마지막 개설)이 전필인 2020~2022학번의 대체 과목",
-  "다른 학과 학생의 복수전공 전필 19학점과 부전공 전필 15학점에 드는 과목"
+  "에너지자원열역학(M1594.001400, 2023-1 마지막 개설)이 전필인 2020~2022학번의 대체 과목"
  ],
  "sources": {
   "s1": {
@@ -6995,6 +7498,54 @@
    "url": "https://ere.snu.ac.kr/bbs/board.php?bo_table=sub5_1&wr_id=2029",
    "locator": "제출서류 3번, 4번, 7번(2026-08-21)",
    "accessed": "2026-12-23"
+  },
+  "s57": {
+   "title": "컴퓨터공학부, 학사 안내(학교 규칙 인용)",
+   "url": "https://cse.snu.ac.kr/ko/academics/undergraduate/guide",
+   "locator": "전공과목의 중복 인정",
+   "accessed": "2026-11-12"
+  },
+  "s58": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s59": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s60": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
+   "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s61": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2022학년도, 2026-11-17 확인)",
+   "locator": "2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s62": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021학년도, 2026-11-17 확인)",
+   "locator": "2021학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s63": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
+   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s64": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
+   "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   }
  },
  "checked_on": "2026-11-12"

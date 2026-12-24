@@ -1366,7 +1366,7 @@
     },
     {
      "id": "cls-substitute",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2041,7 +2041,7 @@
     },
     {
      "id": "cls-substitute",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"

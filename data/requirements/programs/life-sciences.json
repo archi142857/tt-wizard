@@ -1571,11 +1571,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s7"
+      "s7",
+      "s60"
      ],
-     "note": "영어 진행 여부는 편람 자료에 없음 → 확인 필요.",
      "foreign": {
       "lang": "영어",
       "min_count": 3,
@@ -3170,11 +3170,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s7"
+      "s7",
+      "s61"
      ],
-     "note": "영어 진행 여부는 편람 자료에 없음 → 확인 필요.",
      "foreign": {
       "lang": "영어",
       "min_count": 3,
@@ -3831,11 +3831,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s7"
+      "s7",
+      "s62"
      ],
-     "note": "영어 진행 여부는 편람 자료에 없음 → 확인 필요.",
      "foreign": {
       "lang": "영어",
       "min_count": 3,
@@ -5329,11 +5329,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s7"
+      "s7",
+      "s63"
      ],
-     "note": "영어 진행 여부는 편람 자료에 없음 → 확인 필요.",
      "foreign": {
       "lang": "영어",
       "min_count": 3,
@@ -5361,60 +5361,6 @@
       "of": "major"
      },
      "auto": "rule_major_sum"
-    },
-    {
-     "id": "bio-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공: 전공필수 18학점(6과목 모두) + 전공선택 3학점 이상. 모든 학점을 생명과학부 개설과목으로 이수",
-     "min_count": 6,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "300.310",
-       "name": "유전학",
-       "credits": 3
-      },
-      {
-       "code": "300.312",
-       "name": "생화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "M2173.004600"
-       ]
-      },
-      {
-       "code": "300.313",
-       "name": "생화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "M2173.004700"
-       ]
-      },
-      {
-       "code": "3346.205",
-       "name": "세포생물학",
-       "credits": 3
-      },
-      {
-       "code": "300.319",
-       "name": "분자생물학",
-       "credits": 3
-      },
-      {
-       "code": "3346.415",
-       "name": "생태학",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s44"
-     ],
-     "name": "부전공 필수",
-     "auto": "whole"
     },
     {
      "id": "bio-minor-total",
@@ -6897,11 +6843,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s7"
+      "s7",
+      "s64"
      ],
-     "note": "영어 진행 여부는 편람 자료에 없음 → 확인 필요.",
      "foreign": {
       "lang": "영어",
       "min_count": 3,
@@ -6929,60 +6875,6 @@
       "of": "major"
      },
      "auto": "rule_major_sum"
-    },
-    {
-     "id": "bio-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공: 전공필수 18학점(6과목 모두) + 전공선택 3학점 이상. 모든 학점을 생명과학부 개설과목으로 이수",
-     "min_count": 6,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "300.310",
-       "name": "유전학",
-       "credits": 3
-      },
-      {
-       "code": "300.312",
-       "name": "생화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "M2173.004600"
-       ]
-      },
-      {
-       "code": "300.313",
-       "name": "생화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "M2173.004700"
-       ]
-      },
-      {
-       "code": "3346.205",
-       "name": "세포생물학",
-       "credits": 3
-      },
-      {
-       "code": "300.319",
-       "name": "분자생물학",
-       "credits": 3
-      },
-      {
-       "code": "3346.204",
-       "name": "생물다양성과 환경",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s49"
-     ],
-     "name": "부전공 필수",
-     "auto": "whole"
     },
     {
      "id": "bio-minor-total",
@@ -8464,11 +8356,11 @@
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s7"
+      "s7",
+      "s65"
      ],
-     "note": "영어 진행 여부는 편람 자료에 없음 → 확인 필요.",
      "foreign": {
       "lang": "영어",
       "min_count": 3,
@@ -8496,60 +8388,6 @@
       "of": "major"
      },
      "auto": "rule_major_sum"
-    },
-    {
-     "id": "bio-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공: 전공필수 18학점(6과목 모두) + 전공선택 3학점 이상. 모든 학점을 생명과학부 개설과목으로 이수",
-     "min_count": 6,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "300.310",
-       "name": "유전학",
-       "credits": 3
-      },
-      {
-       "code": "300.312",
-       "name": "생화학 1",
-       "credits": 3,
-       "alt_codes": [
-        "M2173.004600"
-       ]
-      },
-      {
-       "code": "300.313",
-       "name": "생화학 2",
-       "credits": 3,
-       "alt_codes": [
-        "M2173.004700"
-       ]
-      },
-      {
-       "code": "3346.205",
-       "name": "세포생물학",
-       "credits": 3
-      },
-      {
-       "code": "300.319",
-       "name": "분자생물학",
-       "credits": 3
-      },
-      {
-       "code": "3346.204",
-       "name": "생물다양성과 환경",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s49"
-     ],
-     "name": "부전공 필수",
-     "auto": "whole"
     },
     {
      "id": "bio-minor-total",
@@ -9924,6 +9762,42 @@
    "url": "https://biosci.snu.ac.kr/academics/curriculum/undergraduate",
    "locator": "'2019학번 ~ 2022학번' 절 학점표·* 교양 44학점(2019학번)",
    "accessed": "2026-11-12"
+  },
+  "s60": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2026학년도, 2026-11-17 확인)",
+   "locator": "2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s61": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
+   "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s62": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s63": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
+   "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s64": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2022학년도, 2026-11-17 확인)",
+   "locator": "2021~2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s65": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2020학년도, 2026-11-17 확인)",
+   "locator": "2019~2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   }
  },
  "checked_on": "2026-11-12"

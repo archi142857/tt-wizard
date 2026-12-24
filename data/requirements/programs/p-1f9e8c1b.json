@@ -107,11 +107,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "2024 목록의 교과목 이수규정 ①. 2025 학과 내규는 못 봄(미술대학 누리집 접근 실패)."
+      "s1",
+      "s33"
+     ]
     },
     {
      "id": "art-common-y1-elective",
@@ -179,7 +179,8 @@
      "src": [
       "s1"
      ],
-     "note": "학기당 2과목 조건이라 학기별 확인이 필요하다. 2024 목록 공통과목 칸의 기초시각디자인 번호 M2182.000600 은 편람상 기초공업디자인(2021-1 뒤 폐강)이라 M2182.000500 으로 적었다."
+     "note": "학기당 2과목 조건이라 학기별 확인이 필요하다. 2024 목록 공통과목 칸의 기초시각디자인 번호 M2182.000600 은 편람상 기초공업디자인(2021-1 뒤 폐강)이라 M2182.000500 으로 적었다.",
+     "name": "미술대학 공통 전공선택"
     },
     {
      "id": "jo-y1-core",
@@ -203,52 +204,24 @@
        "credits": 2
       }
      ],
-     "status": "부분",
-     "src": [
-      "s1",
-      "s2"
-     ]
-    },
-    {
-     "id": "jo-y34-theory",
-     "type": "major_required",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "3~4학년은 현대조각론 1·2 필히 이수",
-     "min_count": 2,
-     "min_credits": 6,
-     "courses": [
-      {
-       "code": "603.413",
-       "name": "현대조각론 1",
-       "credits": 3
-      },
-      {
-       "code": "603.414",
-       "name": "현대조각론 2",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
       "s1",
       "s2",
-      "s3"
+      "s33"
      ],
-     "note": "현대조각론 2(603.414)는 2026-2 편람에서 전선으로 바뀌었다. 새 체계에서 현대조각론 1·2가 계속 필수인지 미확인."
+     "name": "1학년 전공필수"
     },
     {
-     "id": "jo-new-core-candidates",
+     "id": "jo-core-2025",
      "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공필수(2026년 1학기 개편 후): 수강편람에서 전공필수로 열린 과목은 소조 1: 인체와 재현(2학년), 소조 2: 형상과 표현(2학년), 근현대조각사, 조소 졸업작품 연구(5학점), 조소 졸업작품 발표(1학점). 작품연구는 새 과목(M1767.000800~001200, 3학점)으로 바뀜. 목조, 석조, 금속조는 각각 '1: 형태와 기법'과 '2: 재료와 맥락'(M1767.001300~001800, 전공선택)으로 바뀜",
-     "min_count": null,
-     "min_credits": null,
+     "text": "2~3학년 전공필수 4과목(10학점): 소조 1, 소조 2, 근현대조각사, 현대조각론 1",
+     "min_count": 4,
+     "min_credits": 10,
      "courses": [
       {
        "code": "M1767.001900",
@@ -266,6 +239,238 @@
        "credits": 3
       },
       {
+       "code": "603.413",
+       "name": "현대조각론 1",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s33"
+     ],
+     "name": "2~3학년 전공필수"
+    },
+    {
+     "id": "jo-materials-2025",
+     "type": "distribution",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "목조, 석조, 금속조에서 각 1과목 이상(6학점). 같은 분야의 과목은 한 학기에 함께 수강할 수 없음",
+     "min_count": 3,
+     "min_credits": 6,
+     "courses": [],
+     "status": "부분",
+     "extra": {
+      "groups": [
+       {
+        "name": "목조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "M1767.001500",
+          "name": "목조 1: 형태와 기법",
+          "credits": 2
+         },
+         {
+          "code": "M1767.001600",
+          "name": "목조 2: 재료와 맥락",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "석조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "M1767.001300",
+          "name": "석조 1: 형태와 기법",
+          "credits": 2
+         },
+         {
+          "code": "M1767.001400",
+          "name": "석조 2: 재료와 맥락",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "금속조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "M1767.001700",
+          "name": "금속조 1: 형태와 기법",
+          "credits": 2
+         },
+         {
+          "code": "M1767.001800",
+          "name": "금속조 2: 재료와 맥락",
+          "credits": 2
+         }
+        ]
+       }
+      ]
+     },
+     "src": [],
+     "name": "목조, 석조, 금속조"
+    },
+    {
+     "id": "jo-elective-2025",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "2~3학년 전공선택 9과목 중 3과목 이상(6학점)",
+     "min_count": 3,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "603.417",
+       "name": "점토조각연구",
+       "credits": 2
+      },
+      {
+       "code": "603.218C",
+       "name": "주형기법",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002100",
+       "name": "디지털조각 1: 키네틱 아트",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002200",
+       "name": "3D 미디어 워크숍 1",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002900",
+       "name": "영상: 시간과 공간",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002600",
+       "name": "디지털조각 2: 피지컬 컴퓨팅",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002700",
+       "name": "3D 미디어 워크숍 2",
+       "credits": 2
+      },
+      {
+       "code": "M1767.003000",
+       "name": "퍼포먼스: 몸과 사물",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002800",
+       "name": "예술과 사회적 실천",
+       "credits": 2
+      }
+     ],
+     "status": "부분",
+     "src": [],
+     "name": "2~3학년 전공선택"
+    },
+    {
+     "id": "jo-studio-2025",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "작품연구 4회 이상(12학점)",
+     "min_count": 4,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "M1767.001100",
+       "name": "작품연구: 대상과 표상",
+       "credits": 3
+      },
+      {
+       "code": "M1767.000800",
+       "name": "작품연구: 자연·역사·문화",
+       "credits": 3
+      },
+      {
+       "code": "M1767.001200",
+       "name": "작품연구: 예술과 기술",
+       "credits": 3
+      },
+      {
+       "code": "M1767.001000",
+       "name": "작품연구: 창작과 해석",
+       "credits": 3
+      },
+      {
+       "code": "M1767.000900",
+       "name": "작품연구: 물질과 경험",
+       "credits": 3
+      },
+      {
+       "code": "603.428",
+       "name": "작품연구: 시간·조형",
+       "credits": 3
+      }
+     ],
+     "status": "부분",
+     "src": []
+    },
+    {
+     "id": "jo-theory-2025",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "2~4학년 이론 6과목 중 4과목 이상(12학점): 전공필수인 근현대조각사와 현대조각론 1 외에 2과목(6학점) 이상을 더 이수",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1767.002400",
+       "name": "한국조각의 이해",
+       "credits": 3
+      },
+      {
+       "code": "603.414",
+       "name": "현대조각론 2",
+       "credits": 3
+      },
+      {
+       "code": "M1767.000100",
+       "name": "공간예술의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1767.002500",
+       "name": "작가와 전시",
+       "credits": 3
+      }
+     ],
+     "status": "부분",
+     "src": [],
+     "name": "2~4학년 이론"
+    },
+    {
+     "id": "jo-graduation-work",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "4학년 때 조소 졸업작품 연구와 조소 졸업작품 발표를 두 학기 연속으로 수강(학기마다 6학점, 모두 12학점)",
+     "min_count": 2,
+     "min_credits": 12,
+     "courses": [
+      {
        "code": "M1767.003100",
        "name": "조소 졸업작품 연구",
        "credits": 5
@@ -276,20 +481,53 @@
        "credits": 1
       }
      ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s4"
+      "s33"
      ],
-     "note": "새 이수규정은 공개본이 없다. 2025학번은 2학년(2026년)부터 새 과목만 열린다."
+     "name": "졸업작품 연구와 발표"
     },
     {
-     "id": "jo-elective-scope",
+     "id": "jo-exhibit",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업미전 통과. 복수전공이나 연합전공을 이수하면 그 전공의 학사 논문도 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [],
+     "name": "졸업미전"
+    },
+    {
+     "id": "art-english",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 미술대학 각 학과의 모든 개설 과목과 지정된 타 학과 과목(115.303 예술심리학, 115.313 미술사론, 115.412 미술비평론). 이 밖에 지정된 4과목은 수강편람에 없음",
+     "text": "영어 진행 강좌 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "부분",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 6
+     },
+     "src": []
+    },
+    {
+     "id": "jo-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공선택 인정: 미술대학 각 학과에서 개설하는 모든 과목과 지정된 다른 학과 과목(예술심리학 115.303, 미술사론 115.313, 미술비평론 115.412)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -691,7 +929,38 @@
     }
    ],
    "note": "2025학번은 2학년(2026년)부터 새 과목만 열린다. 1차의 옛 2학년·3·4학년 조항(jo-y2-core-2024, jo-y2-practice-2024, jo-y34-studio-2024, 모두 \"충돌\")은 이 학번에 해당하지 않아 뺐다(그래서 1차와 다름). 2026학번도 같다고 본다. 미대 누리집(art.snu.ac.kr)은 robots 차단으로 열지 않았다(1차와 같음). 학과 내규·경과조치는 공개본이 없어 본부 목록·해설·편람으로만 정했다.",
-   "split": "학과 요건이 학번마다 달라 나눔(update230)"
+   "split": "학과 요건이 학번마다 달라 나눔(update230)",
+   "accept_prefixes": [
+    "600.",
+    "601.",
+    "602.",
+    "603.",
+    "611.",
+    "613.",
+    "6121.",
+    "6123.",
+    "6124.",
+    "6125.",
+    "M1765.",
+    "M1766.",
+    "M1767.",
+    "M1774.",
+    "M1775.",
+    "M1782.",
+    "M1783.",
+    "M1788.",
+    "M2182.",
+    "M3388.",
+    "M3389.",
+    "M3411.",
+    "M3412.",
+    "M0000.011300",
+    "M0000.031800"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -781,11 +1050,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "2024 목록의 교과목 이수규정 ①. 2025 학과 내규는 못 봄(미술대학 누리집 접근 실패)."
+      "s1",
+      "s31"
+     ]
     },
     {
      "id": "art-common-y1-elective",
@@ -849,11 +1118,12 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s31"
      ],
-     "note": "학기당 2과목 조건이라 학기별 확인이 필요하다. 2024 목록 공통과목 칸의 기초시각디자인 번호 M2182.000600 은 편람상 기초공업디자인(2021-1 뒤 폐강)이라 M2182.000500 으로 적었다."
+     "name": "미술대학 공통 전공선택"
     },
     {
      "id": "jo-y1-core",
@@ -877,52 +1147,24 @@
        "credits": 2
       }
      ],
-     "status": "부분",
-     "src": [
-      "s1",
-      "s2"
-     ]
-    },
-    {
-     "id": "jo-y34-theory",
-     "type": "major_required",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "3~4학년은 현대조각론 1·2 필히 이수",
-     "min_count": 2,
-     "min_credits": 6,
-     "courses": [
-      {
-       "code": "603.413",
-       "name": "현대조각론 1",
-       "credits": 3
-      },
-      {
-       "code": "603.414",
-       "name": "현대조각론 2",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
       "s1",
       "s2",
-      "s3"
+      "s31"
      ],
-     "note": "현대조각론 2(603.414)는 2026-2 편람에서 전선으로 바뀌었다. 새 체계에서 현대조각론 1·2가 계속 필수인지 미확인."
+     "name": "1학년 전공필수"
     },
     {
-     "id": "jo-new-core-candidates",
+     "id": "jo-core-2025",
      "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공필수(2026년 1학기 개편 후): 수강편람에서 전공필수로 열린 과목은 소조 1: 인체와 재현(2학년), 소조 2: 형상과 표현(2학년), 근현대조각사, 조소 졸업작품 연구(5학점), 조소 졸업작품 발표(1학점). 작품연구는 새 과목(M1767.000800~001200, 3학점)으로 바뀜. 목조, 석조, 금속조는 각각 '1: 형태와 기법'과 '2: 재료와 맥락'(M1767.001300~001800, 전공선택)으로 바뀜",
-     "min_count": null,
-     "min_credits": null,
+     "text": "2~3학년 전공필수 4과목(10학점): 소조 1, 소조 2, 근현대조각사, 현대조각론 1",
+     "min_count": 4,
+     "min_credits": 10,
      "courses": [
       {
        "code": "M1767.001900",
@@ -940,6 +1182,246 @@
        "credits": 3
       },
       {
+       "code": "603.413",
+       "name": "현대조각론 1",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "2~3학년 전공필수"
+    },
+    {
+     "id": "jo-materials-2025",
+     "type": "distribution",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "목조, 석조, 금속조에서 각 1과목 이상(6학점). 같은 분야의 과목은 한 학기에 함께 수강할 수 없음",
+     "min_count": 3,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "extra": {
+      "groups": [
+       {
+        "name": "목조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "M1767.001500",
+          "name": "목조 1: 형태와 기법",
+          "credits": 2
+         },
+         {
+          "code": "M1767.001600",
+          "name": "목조 2: 재료와 맥락",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "석조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "M1767.001300",
+          "name": "석조 1: 형태와 기법",
+          "credits": 2
+         },
+         {
+          "code": "M1767.001400",
+          "name": "석조 2: 재료와 맥락",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "금속조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "M1767.001700",
+          "name": "금속조 1: 형태와 기법",
+          "credits": 2
+         },
+         {
+          "code": "M1767.001800",
+          "name": "금속조 2: 재료와 맥락",
+          "credits": 2
+         }
+        ]
+       }
+      ]
+     },
+     "src": [
+      "s31"
+     ],
+     "name": "목조, 석조, 금속조"
+    },
+    {
+     "id": "jo-elective-2025",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "2~3학년 전공선택 9과목 중 3과목 이상(6학점)",
+     "min_count": 3,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "603.417",
+       "name": "점토조각연구",
+       "credits": 2
+      },
+      {
+       "code": "603.218C",
+       "name": "주형기법",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002100",
+       "name": "디지털조각 1: 키네틱 아트",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002200",
+       "name": "3D 미디어 워크숍 1",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002900",
+       "name": "영상: 시간과 공간",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002600",
+       "name": "디지털조각 2: 피지컬 컴퓨팅",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002700",
+       "name": "3D 미디어 워크숍 2",
+       "credits": 2
+      },
+      {
+       "code": "M1767.003000",
+       "name": "퍼포먼스: 몸과 사물",
+       "credits": 2
+      },
+      {
+       "code": "M1767.002800",
+       "name": "예술과 사회적 실천",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "2~3학년 전공선택"
+    },
+    {
+     "id": "jo-studio-2025",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "작품연구 4회 이상(12학점)",
+     "min_count": 4,
+     "min_credits": 12,
+     "courses": [
+      {
+       "code": "M1767.001100",
+       "name": "작품연구: 대상과 표상",
+       "credits": 3
+      },
+      {
+       "code": "M1767.000800",
+       "name": "작품연구: 자연·역사·문화",
+       "credits": 3
+      },
+      {
+       "code": "M1767.001200",
+       "name": "작품연구: 예술과 기술",
+       "credits": 3
+      },
+      {
+       "code": "M1767.001000",
+       "name": "작품연구: 창작과 해석",
+       "credits": 3
+      },
+      {
+       "code": "M1767.000900",
+       "name": "작품연구: 물질과 경험",
+       "credits": 3
+      },
+      {
+       "code": "603.428",
+       "name": "작품연구: 시간·조형",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ]
+    },
+    {
+     "id": "jo-theory-2025",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "2~4학년 이론 6과목 중 4과목 이상(12학점): 전공필수인 근현대조각사와 현대조각론 1 외에 2과목(6학점) 이상을 더 이수",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1767.002400",
+       "name": "한국조각의 이해",
+       "credits": 3
+      },
+      {
+       "code": "603.414",
+       "name": "현대조각론 2",
+       "credits": 3
+      },
+      {
+       "code": "M1767.000100",
+       "name": "공간예술의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M1767.002500",
+       "name": "작가와 전시",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "2~4학년 이론"
+    },
+    {
+     "id": "jo-graduation-work",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "4학년 때 조소 졸업작품 연구와 조소 졸업작품 발표를 두 학기 연속으로 수강(학기마다 6학점, 모두 12학점)",
+     "min_count": 2,
+     "min_credits": 12,
+     "courses": [
+      {
        "code": "M1767.003100",
        "name": "조소 졸업작품 연구",
        "credits": 5
@@ -950,20 +1432,57 @@
        "credits": 1
       }
      ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s4"
+      "s31"
      ],
-     "note": "새 이수규정은 공개본이 없다. 2025학번은 2학년(2026년)부터 새 과목만 열린다."
+     "name": "졸업작품 연구와 발표"
     },
     {
-     "id": "jo-elective-scope",
+     "id": "jo-exhibit",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업미전 통과. 복수전공이나 연합전공을 이수하면 그 전공의 학사 논문도 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "졸업미전"
+    },
+    {
+     "id": "art-english",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 미술대학 각 학과의 모든 개설 과목과 지정된 타 학과 과목(115.303 예술심리학, 115.313 미술사론, 115.412 미술비평론). 이 밖에 지정된 4과목은 수강편람에 없음",
+     "text": "영어 진행 강좌 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 6
+     },
+     "src": [
+      "s31"
+     ]
+    },
+    {
+     "id": "jo-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공선택 인정: 미술대학 각 학과에서 개설하는 모든 과목과 지정된 다른 학과 과목(예술심리학 115.303, 미술사론 115.313, 미술비평론 115.412)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1365,7 +1884,38 @@
     }
    ],
    "note": "2025학번은 2학년(2026년)부터 새 과목만 열린다. 1차의 옛 2학년·3·4학년 조항(jo-y2-core-2024, jo-y2-practice-2024, jo-y34-studio-2024, 모두 \"충돌\")은 이 학번에 해당하지 않아 뺐다(그래서 1차와 다름). 2026학번도 같다고 본다. 미대 누리집(art.snu.ac.kr)은 robots 차단으로 열지 않았다(1차와 같음). 학과 내규·경과조치는 공개본이 없어 본부 목록·해설·편람으로만 정했다.",
-   "split": "학과 요건이 학번마다 달라 나눔(update230)"
+   "split": "학과 요건이 학번마다 달라 나눔(update230)",
+   "accept_prefixes": [
+    "600.",
+    "601.",
+    "602.",
+    "603.",
+    "611.",
+    "613.",
+    "6121.",
+    "6123.",
+    "6124.",
+    "6125.",
+    "M1765.",
+    "M1766.",
+    "M1767.",
+    "M1774.",
+    "M1775.",
+    "M1782.",
+    "M1783.",
+    "M1788.",
+    "M2182.",
+    "M3388.",
+    "M3389.",
+    "M3411.",
+    "M3412.",
+    "M0000.011300",
+    "M0000.031800"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -1466,11 +2016,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "2024 목록의 교과목 이수규정 ①. 2025 학과 내규는 못 봄(미술대학 누리집 접근 실패)."
+      "s1",
+      "s34"
+     ]
     },
     {
      "id": "art-common-y1-elective",
@@ -1534,11 +2084,12 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s34"
      ],
-     "note": "학기당 2과목 조건이라 학기별 확인이 필요하다. 2024 목록 공통과목 칸의 기초시각디자인 번호 M2182.000600 은 편람상 기초공업디자인(2021-1 뒤 폐강)이라 M2182.000500 으로 적었다."
+     "name": "미술대학 공통 전공선택"
     },
     {
      "id": "jo-y1-core",
@@ -1562,10 +2113,115 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s34"
+     ],
+     "name": "1학년 전공필수"
+    },
+    {
+     "id": "jo-studio-choose",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "2~3학년 선택 실기 4과목 중 3과목 이상(6학점): 주형기법, 점토조각연구, 디지털조각, 3D 미디어 구현기법",
+     "min_count": 3,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "603.218C",
+       "name": "주형기법",
+       "credits": 2
+      },
+      {
+       "code": "603.417",
+       "name": "점토조각연구",
+       "credits": 2
+      },
+      {
+       "code": "603.331A",
+       "name": "디지털조각",
+       "credits": 2
+      },
+      {
+       "code": "603.420",
+       "name": "3D 미디어 구현기법",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "name": "2~3학년 선택 실기"
+    },
+    {
+     "id": "jo-y34-lecture",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "3~4학년 이론 2과목(6학점) 모두 이수: 공간예술의 이해, 조각가 연구 세미나",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1767.000100",
+       "name": "공간예술의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M0000.011300",
+       "name": "조각가 연구 세미나",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "name": "3~4학년 이론"
+    },
+    {
+     "id": "jo-exhibit",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업미전 통과. 복수전공이나 연합전공을 이수하면 그 전공의 학사 논문도 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "name": "졸업미전"
+    },
+    {
+     "id": "art-english",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "영어 진행 강좌 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 6
+     },
+     "src": [
+      "s34"
      ]
     },
     {
@@ -1575,7 +2231,7 @@
       "single",
       "parallel"
      ],
-     "text": "3~4학년은 현대조각론 1·2 필히 이수",
+     "text": "3학년 필수 이론 2과목(6학점): 현대조각론 1, 현대조각론 2",
      "min_count": 2,
      "min_credits": 6,
      "courses": [
@@ -1590,22 +2246,23 @@
        "credits": 3
       }
      ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
       "s1",
       "s2",
-      "s3"
+      "s3",
+      "s34"
      ],
-     "note": "현대조각론 2(603.414)는 2026-2 편람에서 전선으로 바뀌었다. 새 체계에서 현대조각론 1·2가 계속 필수인지 미확인."
+     "name": "3학년 필수 이론"
     },
     {
      "id": "jo-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 미술대학 각 학과의 모든 개설 과목과 지정된 타 학과 과목(115.303 예술심리학, 115.313 미술사론, 115.412 미술비평론). 이 밖에 지정된 4과목은 수강편람에 없음",
+     "text": "전공선택 인정: 미술대학 각 학과에서 개설하는 모든 과목과 지정된 다른 학과 과목(예술심리학 115.303, 미술사론 115.313, 미술비평론 115.412)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1929,75 +2586,80 @@
       "s10",
       "s19"
      ],
-     "note": "2019학년도 입학생부터 적용(2022·2024 목록). 옛 2학년 과목은 2025-2까지 열려 2024학번까지 마칠 수 있었다."
+     "note": "2019학년도 입학생부터 적용(2022·2024 목록). 옛 2학년 과목은 2025-2까지 열려 2024학번까지 마칠 수 있었다.",
+     "name": "2학년 전공필수"
     },
     {
      "id": "jo-y2-practice-2024",
-     "type": "rule",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "2학년은 전공선택 실기 6과목(목조 1·2, 석조 1·2, 금속조 1·2) 중 한 학기에 2과목 이상 이수. 같은 분야의 과목은 한 학기에 함께 수강할 수 없음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "603.203",
-       "name": "목조 1",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001500"
-       ]
-      },
-      {
-       "code": "603.204",
-       "name": "목조 2",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001600"
-       ]
-      },
-      {
-       "code": "603.205",
-       "name": "석조 1",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001300"
-       ]
-      },
-      {
-       "code": "603.206",
-       "name": "석조 2",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001400"
-       ]
-      },
-      {
-       "code": "603.207",
-       "name": "금속조 1",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001700"
-       ]
-      },
-      {
-       "code": "603.208",
-       "name": "금속조 2",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001800"
-       ]
-      }
-     ],
+     "text": "2학년 전공선택 실기: 목조, 석조, 금속조에서 학기마다 2과목 이상, 모두 4과목(8학점) 이상. 분야마다 1과목 이상 이수하고, 같은 분야의 과목은 한 학기에 함께 수강할 수 없음",
+     "min_count": 4,
+     "min_credits": 8,
+     "courses": [],
      "status": "확인",
      "src": [
       "s18",
       "s10",
-      "s20"
+      "s20",
+      "s34"
      ],
-     "note": "목조·석조·금속조 1·2 옛 번호는 2025-2가 마지막."
+     "extra": {
+      "groups": [
+       {
+        "name": "목조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "603.203",
+          "name": "목조 1",
+          "credits": 2
+         },
+         {
+          "code": "603.204",
+          "name": "목조 2",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "석조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "603.205",
+          "name": "석조 1",
+          "credits": 2
+         },
+         {
+          "code": "603.206",
+          "name": "석조 2",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "금속조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "603.207",
+          "name": "금속조 1",
+          "credits": 2
+         },
+         {
+          "code": "603.208",
+          "name": "금속조 2",
+          "credits": 2
+         }
+        ]
+       }
+      ]
+     },
+     "name": "목조, 석조, 금속조"
     },
     {
      "id": "jo-y34-studio-2024",
@@ -2066,13 +2728,13 @@
        "credits": 3
       }
      ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
       "s18",
       "s10",
-      "s21"
-     ],
-     "note": "2026년에 3·4학년인 학번은 옛 작품연구로 \"영역별 1회·총 8회\"를 채울 수 없다. 새 작품연구(3학점)로 어떻게 세는지 미확인."
+      "s21",
+      "s34"
+     ]
     },
     {
      "id": "jo-transition-34",
@@ -2185,7 +2847,38 @@
     }
    ],
    "changed": "2학년 옛 전필(조소 1·2, 조각입문세미나 1·2, 실기 학기당 2과목), 3·4학년은 새 과목(작품연구 8회 조항의 대체 미확인). 교양 옛 체계.",
-   "note": "2학년(2025년)은 옛 전필, 3·4학년(2026~2027년)은 새 과목. 경과조치 공개본 없음. 교양은 college_common.ge_by_cohort(학번별)를 따른다."
+   "note": "2학년(2025년)은 옛 전필, 3·4학년(2026~2027년)은 새 과목. 경과조치 공개본 없음. 교양은 college_common.ge_by_cohort(학번별)를 따른다.",
+   "accept_prefixes": [
+    "600.",
+    "601.",
+    "602.",
+    "603.",
+    "611.",
+    "613.",
+    "6121.",
+    "6123.",
+    "6124.",
+    "6125.",
+    "M1765.",
+    "M1766.",
+    "M1767.",
+    "M1774.",
+    "M1775.",
+    "M1782.",
+    "M1783.",
+    "M1788.",
+    "M2182.",
+    "M3388.",
+    "M3389.",
+    "M3411.",
+    "M3412.",
+    "M0000.011300",
+    "M0000.031800"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -2283,11 +2976,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "2024 목록의 교과목 이수규정 ①. 2025 학과 내규는 못 봄(미술대학 누리집 접근 실패)."
+      "s1",
+      "s34"
+     ]
     },
     {
      "id": "art-common-y1-elective",
@@ -2351,11 +3044,12 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s34"
      ],
-     "note": "학기당 2과목 조건이라 학기별 확인이 필요하다. 2024 목록 공통과목 칸의 기초시각디자인 번호 M2182.000600 은 편람상 기초공업디자인(2021-1 뒤 폐강)이라 M2182.000500 으로 적었다."
+     "name": "미술대학 공통 전공선택"
     },
     {
      "id": "jo-y1-core",
@@ -2379,10 +3073,115 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s34"
+     ],
+     "name": "1학년 전공필수"
+    },
+    {
+     "id": "jo-studio-choose",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "2~3학년 선택 실기 4과목 중 3과목 이상(6학점): 주형기법, 점토조각연구, 디지털조각, 3D 미디어 구현기법",
+     "min_count": 3,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "603.218C",
+       "name": "주형기법",
+       "credits": 2
+      },
+      {
+       "code": "603.417",
+       "name": "점토조각연구",
+       "credits": 2
+      },
+      {
+       "code": "603.331A",
+       "name": "디지털조각",
+       "credits": 2
+      },
+      {
+       "code": "603.420",
+       "name": "3D 미디어 구현기법",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "name": "2~3학년 선택 실기"
+    },
+    {
+     "id": "jo-y34-lecture",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "3~4학년 이론 2과목(6학점) 모두 이수: 공간예술의 이해, 조각가 연구 세미나",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1767.000100",
+       "name": "공간예술의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M0000.011300",
+       "name": "조각가 연구 세미나",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "name": "3~4학년 이론"
+    },
+    {
+     "id": "jo-exhibit",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업미전 통과. 복수전공이나 연합전공을 이수하면 그 전공의 학사 논문도 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "name": "졸업미전"
+    },
+    {
+     "id": "art-english",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "영어 진행 강좌 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 6
+     },
+     "src": [
+      "s34"
      ]
     },
     {
@@ -2392,7 +3191,7 @@
       "single",
       "parallel"
      ],
-     "text": "3~4학년은 현대조각론 1·2 필히 이수",
+     "text": "3학년 필수 이론 2과목(6학점): 현대조각론 1, 현대조각론 2",
      "min_count": 2,
      "min_credits": 6,
      "courses": [
@@ -2407,22 +3206,23 @@
        "credits": 3
       }
      ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
       "s1",
       "s2",
-      "s3"
+      "s3",
+      "s34"
      ],
-     "note": "현대조각론 2(603.414)는 2026-2 편람에서 전선으로 바뀌었다. 새 체계에서 현대조각론 1·2가 계속 필수인지 미확인."
+     "name": "3학년 필수 이론"
     },
     {
      "id": "jo-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 미술대학 각 학과의 모든 개설 과목과 지정된 타 학과 과목(115.303 예술심리학, 115.313 미술사론, 115.412 미술비평론). 이 밖에 지정된 4과목은 수강편람에 없음",
+     "text": "전공선택 인정: 미술대학 각 학과에서 개설하는 모든 과목과 지정된 다른 학과 과목(예술심리학 115.303, 미술사론 115.313, 미술비평론 115.412)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2717,75 +3517,80 @@
       "s10",
       "s19"
      ],
-     "note": "2019학년도 입학생부터 적용(2022·2024 목록). 옛 2학년 과목은 2025-2까지 열려 2024학번까지 마칠 수 있었다."
+     "note": "2019학년도 입학생부터 적용(2022·2024 목록). 옛 2학년 과목은 2025-2까지 열려 2024학번까지 마칠 수 있었다.",
+     "name": "2학년 전공필수"
     },
     {
      "id": "jo-y2-practice-2024",
-     "type": "rule",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "2학년은 전공선택 실기 6과목(목조 1·2, 석조 1·2, 금속조 1·2) 중 한 학기에 2과목 이상 이수. 같은 분야의 과목은 한 학기에 함께 수강할 수 없음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "603.203",
-       "name": "목조 1",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001500"
-       ]
-      },
-      {
-       "code": "603.204",
-       "name": "목조 2",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001600"
-       ]
-      },
-      {
-       "code": "603.205",
-       "name": "석조 1",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001300"
-       ]
-      },
-      {
-       "code": "603.206",
-       "name": "석조 2",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001400"
-       ]
-      },
-      {
-       "code": "603.207",
-       "name": "금속조 1",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001700"
-       ]
-      },
-      {
-       "code": "603.208",
-       "name": "금속조 2",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001800"
-       ]
-      }
-     ],
+     "text": "2학년 전공선택 실기: 목조, 석조, 금속조에서 학기마다 2과목 이상, 모두 4과목(8학점) 이상. 분야마다 1과목 이상 이수하고, 같은 분야의 과목은 한 학기에 함께 수강할 수 없음",
+     "min_count": 4,
+     "min_credits": 8,
+     "courses": [],
      "status": "확인",
      "src": [
       "s18",
       "s10",
-      "s20"
+      "s20",
+      "s34"
      ],
-     "note": "목조·석조·금속조 1·2 옛 번호는 2025-2가 마지막."
+     "extra": {
+      "groups": [
+       {
+        "name": "목조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "603.203",
+          "name": "목조 1",
+          "credits": 2
+         },
+         {
+          "code": "603.204",
+          "name": "목조 2",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "석조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "603.205",
+          "name": "석조 1",
+          "credits": 2
+         },
+         {
+          "code": "603.206",
+          "name": "석조 2",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "금속조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "603.207",
+          "name": "금속조 1",
+          "credits": 2
+         },
+         {
+          "code": "603.208",
+          "name": "금속조 2",
+          "credits": 2
+         }
+        ]
+       }
+      ]
+     },
+     "name": "목조, 석조, 금속조"
     },
     {
      "id": "jo-y34-studio-2024",
@@ -2854,13 +3659,13 @@
        "credits": 3
       }
      ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
       "s18",
       "s10",
-      "s21"
-     ],
-     "note": "2026년에 3·4학년인 학번은 옛 작품연구로 \"영역별 1회·총 8회\"를 채울 수 없다. 새 작품연구(3학점)로 어떻게 세는지 미확인."
+      "s21",
+      "s34"
+     ]
     },
     {
      "id": "jo-transition-34",
@@ -2973,7 +3778,38 @@
     }
    ],
    "changed": "요건은 2024학번과 같다(3학년은 옛 작품연구를 들을 수 있었음). 다른 학과 학생의 복수전공 학점만 미확인(48 또는 68).",
-   "note": "3학년(2025년)은 옛 작품연구, 4학년(2026년)은 새 과목."
+   "note": "3학년(2025년)은 옛 작품연구, 4학년(2026년)은 새 과목.",
+   "accept_prefixes": [
+    "600.",
+    "601.",
+    "602.",
+    "603.",
+    "611.",
+    "613.",
+    "6121.",
+    "6123.",
+    "6124.",
+    "6125.",
+    "M1765.",
+    "M1766.",
+    "M1767.",
+    "M1774.",
+    "M1775.",
+    "M1782.",
+    "M1783.",
+    "M1788.",
+    "M2182.",
+    "M3388.",
+    "M3389.",
+    "M3411.",
+    "M3412.",
+    "M0000.011300",
+    "M0000.031800"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -3157,11 +3993,12 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s34"
      ],
-     "note": "학기당 2과목 조건이라 학기별 확인이 필요하다. 2024 목록 공통과목 칸의 기초시각디자인 번호 M2182.000600 은 편람상 기초공업디자인(2021-1 뒤 폐강)이라 M2182.000500 으로 적었다."
+     "name": "미술대학 공통 전공선택"
     },
     {
      "id": "jo-y1-core",
@@ -3190,6 +4027,110 @@
       "s1",
       "s2",
       "s32"
+     ],
+     "name": "1학년 전공필수"
+    },
+    {
+     "id": "jo-studio-choose",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "2~3학년 선택 실기 4과목 중 3과목 이상(6학점): 주형기법, 점토조각연구, 디지털조각, 3D 미디어 구현기법",
+     "min_count": 3,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "603.218C",
+       "name": "주형기법",
+       "credits": 2
+      },
+      {
+       "code": "603.417",
+       "name": "점토조각연구",
+       "credits": 2
+      },
+      {
+       "code": "603.331A",
+       "name": "디지털조각",
+       "credits": 2
+      },
+      {
+       "code": "603.420",
+       "name": "3D 미디어 구현기법",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "name": "2~3학년 선택 실기"
+    },
+    {
+     "id": "jo-y34-lecture",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "3~4학년 이론 2과목(6학점) 모두 이수: 공간예술의 이해, 조각가 연구 세미나",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1767.000100",
+       "name": "공간예술의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M0000.011300",
+       "name": "조각가 연구 세미나",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "name": "3~4학년 이론"
+    },
+    {
+     "id": "jo-exhibit",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업미전 통과. 복수전공이나 연합전공을 이수하면 그 전공의 학사 논문도 통과해야 함",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s34"
+     ],
+     "name": "졸업미전"
+    },
+    {
+     "id": "art-english",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "영어 진행 강좌 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 6
+     },
+     "src": [
+      "s34"
      ]
     },
     {
@@ -3199,7 +4140,7 @@
       "single",
       "parallel"
      ],
-     "text": "3~4학년은 현대조각론 1·2 필히 이수",
+     "text": "3학년 필수 이론 2과목(6학점): 현대조각론 1, 현대조각론 2",
      "min_count": 2,
      "min_credits": 6,
      "courses": [
@@ -3214,22 +4155,23 @@
        "credits": 3
       }
      ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
       "s1",
       "s2",
-      "s3"
+      "s3",
+      "s34"
      ],
-     "note": "현대조각론 2(603.414)는 2026-2 편람에서 전선으로 바뀌었다. 새 체계에서 현대조각론 1·2가 계속 필수인지 미확인."
+     "name": "3학년 필수 이론"
     },
     {
      "id": "jo-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 미술대학 각 학과의 모든 개설 과목과 지정된 타 학과 과목(115.303 예술심리학, 115.313 미술사론, 115.412 미술비평론). 이 밖에 지정된 4과목은 수강편람에 없음",
+     "text": "전공선택 인정: 미술대학 각 학과에서 개설하는 모든 과목과 지정된 다른 학과 과목(예술심리학 115.303, 미술사론 115.313, 미술비평론 115.412)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -3562,75 +4504,80 @@
       "s10",
       "s19"
      ],
-     "note": "2019학년도 입학생부터 적용(2022·2024 목록). 옛 2학년 과목은 2025-2까지 열려 2024학번까지 마칠 수 있었다."
+     "note": "2019학년도 입학생부터 적용(2022·2024 목록). 옛 2학년 과목은 2025-2까지 열려 2024학번까지 마칠 수 있었다.",
+     "name": "2학년 전공필수"
     },
     {
      "id": "jo-y2-practice-2024",
-     "type": "rule",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "2학년은 전공선택 실기 6과목(목조 1·2, 석조 1·2, 금속조 1·2) 중 한 학기에 2과목 이상 이수. 같은 분야의 과목은 한 학기에 함께 수강할 수 없음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "603.203",
-       "name": "목조 1",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001500"
-       ]
-      },
-      {
-       "code": "603.204",
-       "name": "목조 2",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001600"
-       ]
-      },
-      {
-       "code": "603.205",
-       "name": "석조 1",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001300"
-       ]
-      },
-      {
-       "code": "603.206",
-       "name": "석조 2",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001400"
-       ]
-      },
-      {
-       "code": "603.207",
-       "name": "금속조 1",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001700"
-       ]
-      },
-      {
-       "code": "603.208",
-       "name": "금속조 2",
-       "credits": 2,
-       "alt_codes": [
-        "M1767.001800"
-       ]
-      }
-     ],
+     "text": "2학년 전공선택 실기: 목조, 석조, 금속조에서 학기마다 2과목 이상, 모두 4과목(8학점) 이상. 분야마다 1과목 이상 이수하고, 같은 분야의 과목은 한 학기에 함께 수강할 수 없음",
+     "min_count": 4,
+     "min_credits": 8,
+     "courses": [],
      "status": "확인",
      "src": [
       "s18",
       "s10",
-      "s20"
+      "s20",
+      "s34"
      ],
-     "note": "목조·석조·금속조 1·2 옛 번호는 2025-2가 마지막."
+     "extra": {
+      "groups": [
+       {
+        "name": "목조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "603.203",
+          "name": "목조 1",
+          "credits": 2
+         },
+         {
+          "code": "603.204",
+          "name": "목조 2",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "석조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "603.205",
+          "name": "석조 1",
+          "credits": 2
+         },
+         {
+          "code": "603.206",
+          "name": "석조 2",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "금속조",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "603.207",
+          "name": "금속조 1",
+          "credits": 2
+         },
+         {
+          "code": "603.208",
+          "name": "금속조 2",
+          "credits": 2
+         }
+        ]
+       }
+      ]
+     },
+     "name": "목조, 석조, 금속조"
     },
     {
      "id": "jo-y34-studio-2024",
@@ -3790,7 +4737,38 @@
     }
    ],
    "changed": "옛 체계 그대로(작품연구 8회 조항 확인). 새 3·4학년 조항 없음. 복수전공 48.",
-   "note": "\"위의 변경된 이수규정은 2019학년도 입학생부터 적용\"(2022·2024 목록). 정상 진행이면 옛 과목으로 마친다. 휴학 등으로 2026년 뒤 3·4학년 과목을 듣는 학생은 새 과목 대체(학과 확인)."
+   "note": "\"위의 변경된 이수규정은 2019학년도 입학생부터 적용\"(2022·2024 목록). 정상 진행이면 옛 과목으로 마친다. 휴학 등으로 2026년 뒤 3·4학년 과목을 듣는 학생은 새 과목 대체(학과 확인).",
+   "accept_prefixes": [
+    "600.",
+    "601.",
+    "602.",
+    "603.",
+    "611.",
+    "613.",
+    "6121.",
+    "6123.",
+    "6124.",
+    "6125.",
+    "M1765.",
+    "M1766.",
+    "M1767.",
+    "M1774.",
+    "M1775.",
+    "M1782.",
+    "M1783.",
+    "M1788.",
+    "M2182.",
+    "M3388.",
+    "M3389.",
+    "M3411.",
+    "M3412.",
+    "M0000.011300",
+    "M0000.031800"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   }
  ],
  "change_points": [
@@ -4017,6 +4995,18 @@
   "s32": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2022학년도, 2026-11-17 확인)",
    "locator": "2019~2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s33": {
+   "title": "서울대학교 수강편람",
+   "locator": "2025-1·2025-2·2026-1·2026-2 학기, 교과구분·학점",
+   "accessed": "2026-11-12",
+   "repo": "data/history/"
+  },
+  "s34": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   }

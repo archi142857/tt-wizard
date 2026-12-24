@@ -303,6 +303,7 @@ def test_prereq_order_in_plan(out):
     assert missing == [[["P2", "P4"], ["P1 <P4 선이수 피과목라"]], []] and hinted == closed == [[["P1"], ["P2"]], []]
     assert u["cycle"] == [[["P1", "P2"]], []]
     assert u["repo"]["arrows"] == [True, True]
+    assert all(12 <= n <= 14 for n in u["repo"]["history"]), u["repo"]["history"]  # 한국사학, 동양사학, 서양사학 복수전공의 과목군 줄(update235)
 
 
 def test_required_prereqs_apart(out):
@@ -587,8 +588,8 @@ def test_plan_completes_every_major_row(out):
     w = out["u190"]
     assert w["still"] == []
     assert {reason for *_, reason in w["asked"]} == {"목록을 다 들어도 모자란 조건"}
-    assert {rid for _, _, rid, _ in w["asked"]} <= {"vocal-core", "comp-core", "cond-core", "musicology-core", "piano-core", "wind-core", "string-core", "korean-core",
-                                                     "korean-req-elective", "edu-his-extra", "premed-major-elective", "sdm-core"}
+    assert {rid for _, _, rid, _ in w["asked"]} <= {"vocal-core", "comp-core", "cond-core", "musicology-core", "musicology-basic", "piano-core", "wind-core", "string-core", "korean-core",
+                                                     "korean-req-elective", "edu-his-extra", "premed-major-elective", "sdm-core", "seo-graduation-work", "jo-graduation-work"}
 
 
 def test_moving_courses(out):

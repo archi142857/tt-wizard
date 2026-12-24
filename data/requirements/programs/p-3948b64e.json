@@ -8,7 +8,7 @@
  "code_prefixes": [],
  "ge_key": "음악대학",
  "exists_for": [
-  2023,
+  2019,
   2026
  ],
  "version_key": "entry",
@@ -229,7 +229,7 @@
     },
     {
      "id": "wind-sax",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -291,7 +291,7 @@
     },
     {
      "id": "music-practice-substitute",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -309,12 +309,12 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -637,7 +637,38 @@
      "auto": "rule_free"
     }
    ],
-   "note": "1차 2025학번 요건 그대로. 2026학번도 같다고 본다(2024.1.30 판 내규가 최신, \"2023학번 이후\")."
+   "note": "1차 2025학번 요건 그대로. 2026학번도 같다고 본다(2024.1.30 판 내규가 최신, \"2023학번 이후\").",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -837,7 +868,7 @@
     },
     {
      "id": "wind-sax",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -899,7 +930,7 @@
     },
     {
      "id": "music-practice-substitute",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -917,12 +948,12 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1216,7 +1247,38 @@
     }
    ],
    "changed": "교양만 옛 체계. 전공 요건 같음(68).",
-   "note": "관현악과 첫 학번(2023). 교양은 college_common.ge_by_cohort(학번별)를 따른다."
+   "note": "관현악과 첫 학번(2023). 교양은 college_common.ge_by_cohort(학번별)를 따른다.",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -1423,7 +1485,7 @@
     },
     {
      "id": "wind-sax",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1485,7 +1547,7 @@
     },
     {
      "id": "music-practice-substitute",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1503,12 +1565,12 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1807,7 +1869,7 @@
     },
     {
      "id": "wind-flute-piccolo",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -1829,7 +1891,38 @@
     }
    ],
    "changed": "전필 72(관악합주 2 4학기 전필), 색소폰 56+16, 플루트 피콜로 2회, 다른 학과 학생 복수 72.",
-   "note": "이 학번은 기악과 관악전공으로 입학했고 지금은 관현악과(구 기악과) 내규의 \"2019~2022학번\" 표를 따른다."
+   "note": "이 학번은 기악과 관악전공으로 입학했고 지금은 관현악과(구 기악과) 내규의 \"2019~2022학번\" 표를 따른다.",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -2035,7 +2128,7 @@
     },
     {
      "id": "wind-sax",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2097,7 +2190,7 @@
     },
     {
      "id": "music-practice-substitute",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
@@ -2115,12 +2208,12 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2413,7 +2506,38 @@
      "auto": "rule_world"
     }
    ],
-   "changed": "플루트 피콜로 조항(20~22학번)만 없다."
+   "changed": "플루트 피콜로 조항(20~22학번)만 없다.",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   }
  ],
  "change_points": [

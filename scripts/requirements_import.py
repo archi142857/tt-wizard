@@ -36,6 +36,9 @@ import requirement_findings  # noqa: E402  (update230: 학과 홈페이지에서
 import sti_rules  # noqa: E402  (update178: 첨단융합학부 다섯 전공)
 import english_rules  # noqa: E402  (update162: 단과대학·학번별 영어 이수 규정으로 외국어·영어 줄 맞추기)
 import official_credits  # noqa: E402  (update234: 본부 교과과정 해설과 학과 이수규정 글로 전공 학점 확인)
+import requirement_readings  # noqa: E402  (update235: 학과의 졸업이수규정 글을 읽고 맞춘 줄)
+import requirement_joint  # noqa: E402  (update235: 연합전공과 연계전공의 이수규정을 읽고 맞춘 줄)
+import requirement_names  # noqa: E402  (update235: 한 목록에서 이름이 겹치던 줄의 이름)
 import snugenie  # noqa: E402  (update135: 스누지니 전공 탐색 조사 자료로 확인)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -265,10 +268,25 @@ COURSEBOOK_TITLES = {
 }
 
 
+# 같은 문서인데 제목이 둘이던 출처: 옛 제목 → 다시 읽으며 붙인 제목(라이팅 12/24, update235). 옛 제목은 아래 다듬기를 거친 꼴
+ONE_TITLE = {
+    "원예생명공학전공 홈페이지 — 학부교과과정": "원예생명공학전공, 학부교과과정",
+    "원예생명공학전공 홈페이지 — 학사 졸업": "원예생명공학전공, 학사 졸업",
+    "노어노문학과 졸업이수규정(수정 2026-09-18)": "노어노문학과, 졸업이수규정",
+    "노어노문학과 졸업이수규정(수정 2026-09-18, 본문 '2026.1월 기준 수정중')": "노어노문학과, 졸업이수규정",
+    "노어노문학과 제2전공 및 교직(수정 2026-09-18)": "노어노문학과, 제2전공 및 교직",
+    "수의과대학, 학사과정 예과 1년 교과과정(그림, 2025-05 게시)": "수의과대학, 예과 1년 교과과정",
+    "수의과대학, 학사과정 예과 2년 교과과정(그림, 2025-05 게시)": "수의과대학, 예과 2년 교과과정",
+    "아시아언어문명학부 외국어 및 주이수 언어 이수에 대한 내규(2020.09.23 개정)": "아시아언어문명학부, 외국어 및 주이수 언어 이수에 대한 내규(2020-09-23 개정)",
+    "작곡과, 내규(PDF)": "작곡과 작곡·전자음악·지휘전공(대학원 포함) 학사내규(2025.09.03. 개정)",
+}
+
+
 def clean_title(title: str) -> str:
-    """출처 제목 하나 다듬기: 수강편람 제목(COURSEBOOK_TITLES), 누리집 → 홈페이지, 스누지니 '졸업이수규정·전공 교과목' → 쉼표(정보 화면 F51 과 같게, 라이팅 11/24 ③)"""
+    """출처 제목 하나 다듬기: 수강편람 제목(COURSEBOOK_TITLES), 누리집 → 홈페이지, 스누지니 '졸업이수규정·전공 교과목' → 쉼표(정보 화면 F51 과 같게, 라이팅 11/24 ③), 한 문서에 제목 하나(ONE_TITLE)"""
     title = COURSEBOOK_TITLES.get(title, title).replace("누리집", "홈페이지")
-    return title.replace("졸업이수규정·전공 교과목", "졸업이수규정, 전공 교과목")
+    title = title.replace("졸업이수규정·전공 교과목", "졸업이수규정, 전공 교과목")
+    return ONE_TITLE.get(title, title)
 
 
 def clean_sources(prog: dict) -> int:
@@ -369,6 +387,16 @@ def history_courses(history: Path) -> dict[str, tuple[str, float, str]]:
     for f in history_files(history):
         for c in json.loads(f.read_text(encoding="utf-8")).get("courses", []):
             out[c[0]] = (c[1], c[3], f.stem)
+    return out
+
+
+def history_classes(history: Path, since: int) -> dict[int, dict[str, set[str]]]:
+    """지난 편람 → 해마다 교과목번호의 교과구분들(since 해부터). requirement_readings 의 book"""
+    out: dict[int, dict[str, set[str]]] = {}
+    for f in history_files(history):
+        if int(f.stem[:4]) >= since:
+            for c in json.loads(f.read_text(encoding="utf-8")).get("courses", []):
+                out.setdefault(int(f.stem[:4]), {}).setdefault(c[0], set()).add(c[4])
     return out
 
 
@@ -797,11 +825,19 @@ def program_years(name: str | None) -> dict:
     return {"years": int(m.group(2)), **({"max_years": 4} if m.group(1) == "예과 " else {})}
 
 
+def with_old_name(ex: list | None, versions: list[dict], old: dict | None) -> list | None:
+    """고를 수 있는 학번(exists_for)에 이름이 바뀌기 전의 학번을 넣는다(update235). 기계공학부는 2021학번부터지만 기계항공공학부 기계공학전공으로 들어온
+    2019~2020학번의 판도 이 과정에 있다. 2021부터라고만 두어서 그 학번에서는 학과를 고를 수 없었다. 옛 이름이 따로 과정으로 있으면(국사학과) 판이 없어 그대로다"""
+    was, lo = (old or {}).get("entry_years"), min((v["entry_years"][0] for v in versions), default=LO)
+    return [lo, ex[1]] if ex and was and was[0] <= lo < ex[0] else ex
+
+
 def build_program(p1: dict, p2: dict, meta: dict, checked: str) -> tuple[dict, list[str]]:
     warn: list[str] = []
     src = Sources()
     versions = expand(p2, p1.get("requirements") or [], src, warn)
     ex = p2.get("exists_for") if isinstance(p2.get("exists_for"), list) else None if p2.get("exists_unknown") else [LO, HI]
+    ex = with_old_name(ex, versions, p2.get("predecessor"))
     cover = ex or [min(v["entry_years"][0] for v in versions), max(v["entry_years"][1] for v in versions)]
     check_cover(versions, cover, p2.get("program"), warn)
     key = "selection" if versions and all(v["basis"] == SELECTION for v in versions) else "entry"
@@ -1022,6 +1058,7 @@ def main(argv: list[str] | None = None) -> int:
     depts_of = course_depts(Path(args.history))
     general = always_ge(Path(args.history))
     hist = history_courses(Path(args.history))
+    book = history_classes(Path(args.history), snugenie.HI - 1)
     course_map = read_course_map(Path(args.course_map))
     tables = requirements_lists.Tables(course_map, hist)
     star = requirements_lists.star_list(r2, tables)
@@ -1029,6 +1066,7 @@ def main(argv: list[str] | None = None) -> int:
     requirements_lists.ENG_COMMON.update(requirements_lists.eng_common_from(r1))
     ge_table = read_ge_table(Path(args.ge_table))
     counted: dict[str, int] = {}
+    named: set[str] = set()
     old_codes = survey_old_codes(r1, r2)
     sg = snugenie.load(args.snugenie)
     if args.snugenie and not sg:
@@ -1053,6 +1091,9 @@ def main(argv: list[str] | None = None) -> int:
             counted[f"다시 찾은 {k}"] = counted.get(f"다시 찾은 {k}", 0) + n
         for k, n in snugenie.apply(prog, sg, same, owner(prog, depts_of), shared_majors.REQUIRED).items():  # update135
             counted[f"스누지니 {k}"] = counted.get(f"스누지니 {k}", 0) + n
+        for table in (None, requirement_joint.JOINT):  # update235: 본부 해설로 학점을 확인하기 앞에(학과 글이 해설과 다르면 학과 글)
+            for k, n in requirement_readings.apply(prog, sg, hist, book, table).items():
+                counted[f"읽은 {k}"] = counted.get(f"읽은 {k}", 0) + n
         for k, n in official_credits.apply(prog, sg).items():  # update234
             counted[f"공식 {k}"] = counted.get(f"공식 {k}", 0) + n
         counted["줄마다 적은 꼴"] = counted.get("줄마다 적은 꼴", 0) + requirements_shapes.reshape(prog)  # update190
@@ -1073,12 +1114,15 @@ def main(argv: list[str] | None = None) -> int:
         counted["글 다듬기"] = counted.get("글 다듬기", 0) + plain_texts(prog)  # update178: 화면 글에 남은 줄 id 와 조사 메모
         counted["화면 글"] = counted.get("화면 글", 0) + screen_texts(prog, own_words)  # update184: 조사 글 → 화면 글
         counted["역할마다 한 줄"] = counted.get("역할마다 한 줄", 0) + requirements_counts.one_role_each(prog)  # update233
+        counted["줄로 확인한 학점"] = counted.get("줄로 확인한 학점", 0) + requirements_counts.prove_credits(prog)  # update235
         counted["복수·부전공 전체 학점 줄"] = counted.get("복수·부전공 전체 학점 줄", 0) + requirements_counts.add_role_totals(prog)  # update190: 글이 이미 화면 글이다
         counted["교양 학점 줄"] = counted.get("교양 학점 줄", 0) + requirements_counts.add_ge_totals(prog, ge_table, requirements_lists.by_entry)  # update190
         counted["역할 맞춤"] = counted.get("역할 맞춤", 0) + requirements_counts.fit_roles(prog)  # update190
+        counted["되풀이된 필수 줄 뺌"] = counted.get("되풀이된 필수 줄 뺌", 0) + requirements_counts.drop_covered(prog)  # update235
         counted["함께 세는 줄"] = counted.get("함께 세는 줄", 0) + requirements_counts.add_shares(prog)  # update190
         counted["합에서 뺀 다른 학과 과목"] = counted.get("합에서 뺀 다른 학과 과목", 0) + requirements_counts.leave_out(prog, depts_of, general)  # update230
         counted["교양 줄 이름"] = counted.get("교양 줄 이름", 0) + ge_names(prog)  # update189
+        counted["줄 이름"] = counted.get("줄 이름", 0) + requirement_names.apply(prog, named)  # update235
         counted["출처 제목"] = counted.get("출처 제목", 0) + clean_sources(prog)  # update150: 누리집 → 홈페이지, 조사 메모는 memo 로. update152: 수강편람·스누지니 제목
         (out / "programs" / f"{prog['id']}.json").write_text(json.dumps(prog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     index = [index_entry(one.get(k), two.get(k), k[0], built) for k in keys]
@@ -1099,6 +1143,10 @@ def main(argv: list[str] | None = None) -> int:
     for k, w in warns.items():
         for x in w:
             print(f"  ! {k}: {x}")
+    for x in dict.fromkeys(requirement_findings.MISSED):
+        print(f"  ! 표에 적었지만 맞는 줄이나 판이 없다: {x}")
+    for x in sorted(set(requirement_names.NAMES) - named):
+        print(f"  ! 이름을 적었지만 그런 줄이 없다: {x}")
     for x in silent_depts(list(built.values()), Path(args.history)):
         print(f"  ! 최근 편람에 학과 이름이 없다: {x}")
     for x in unplaced(list(built.values()), Path(args.history)):

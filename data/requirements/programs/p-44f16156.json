@@ -283,7 +283,8 @@
       "lang": "any",
       "min_count": 3,
       "major_count": 1
-     }
+     },
+     "name": "외국어 진행 강좌(학과)"
     },
     {
      "id": "kh22-elective",
@@ -1011,7 +1012,7 @@
       "s4",
       "s5"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -1306,7 +1307,8 @@
       "lang": "any",
       "min_count": 3,
       "major_count": 1
-     }
+     },
+     "name": "외국어 진행 강좌(학과)"
     },
     {
      "id": "kh22-elective",
@@ -2034,7 +2036,7 @@
       "s4",
       "s5"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3

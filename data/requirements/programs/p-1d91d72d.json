@@ -187,18 +187,19 @@
     },
     {
      "id": "fre-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 불어교육과 전공교과목 전체, 통산 6학점까지",
+     "text": "전공선택 인정 과목: 불어교육과의 모든 전공 과목(합해서 6학점까지)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
+      "s4",
+      "s20"
      ]
     },
     {
@@ -209,13 +210,69 @@
       "parallel",
       "double"
      ],
-     "text": "4학년 졸업논문(학과 소개: '그간의 학습 결과를 논문으로 완성')",
+     "text": "졸업논문: 졸업논문 발표회에서 발표하고, 지도교수가 승인한 최종본을 제출. 발표회는 4월(1학기)과 10월(2학기)에 열리고, 5학기 이상 수료해야 발표할 수 있음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s5",
+      "s20"
+     ]
+    },
+    {
+     "id": "fre-foreign-major",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "외국어 진행 강좌인 전공 1과목: 시청각프랑스어연습이나 고급프랑스어회화(2025학년도까지), 프랑스어 연습 1이나 프랑스어 연습 2(2026학년도부터)",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1239.000800",
+       "name": "프랑스어 연습 1",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001100",
+       "name": "프랑스어 연습 2",
+       "credits": 3
+      },
+      {
+       "code": "104.219B",
+       "name": "시청각프랑스어연습",
+       "credits": 3
+      },
+      {
+       "code": "104.418A",
+       "name": "고급프랑스어회화",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s20"
+     ],
+     "name": "외국어 진행 전공"
+    },
+    {
+     "id": "fre-lang-test",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "프랑스어 자격: SNULT 프랑스어 60점 이상 또는 DELF B1 이상(2019학번부터)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s20"
      ]
     },
     {
@@ -457,7 +514,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -812,18 +870,19 @@
     },
     {
      "id": "fre-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 불어교육과 전공교과목 전체, 통산 6학점까지",
+     "text": "전공선택 인정 과목: 불어교육과의 모든 전공 과목(합해서 6학점까지)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
+      "s4",
+      "s21"
      ]
     },
     {
@@ -834,13 +893,69 @@
       "parallel",
       "double"
      ],
-     "text": "4학년 졸업논문(학과 소개: '그간의 학습 결과를 논문으로 완성')",
+     "text": "졸업논문: 졸업논문 발표회에서 발표하고, 지도교수가 승인한 최종본을 제출. 발표회는 4월(1학기)과 10월(2학기)에 열리고, 5학기 이상 수료해야 발표할 수 있음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s5",
+      "s21"
+     ]
+    },
+    {
+     "id": "fre-foreign-major",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "외국어 진행 강좌인 전공 1과목: 시청각프랑스어연습이나 고급프랑스어회화(2025학년도까지), 프랑스어 연습 1이나 프랑스어 연습 2(2026학년도부터)",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1239.000800",
+       "name": "프랑스어 연습 1",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001100",
+       "name": "프랑스어 연습 2",
+       "credits": 3
+      },
+      {
+       "code": "104.219B",
+       "name": "시청각프랑스어연습",
+       "credits": 3
+      },
+      {
+       "code": "104.418A",
+       "name": "고급프랑스어회화",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s21"
+     ],
+     "name": "외국어 진행 전공"
+    },
+    {
+     "id": "fre-lang-test",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "프랑스어 자격: SNULT 프랑스어 60점 이상 또는 DELF B1 이상(2019학번부터)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s21"
      ]
     },
     {
@@ -1082,7 +1197,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -1309,7 +1425,7 @@
       "double",
       "minor"
      ],
-     "text": "전공필수 3과목(2019~2025학번): 프랑스어문법과 작문, 프랑스문학개론 1, 프랑스어학개론 2. 학과 홈페이지의 현재 전공필수는 프랑스어의 구조와 의미, 프랑스텍스트분석 입문, 프랑스텍스트분석 심화이며, 이전 학번에 적용되는 기준은 적혀 있지 않음",
+     "text": "전공필수 3과목 9학점. 2025학년도까지는 프랑스어문법과 작문, 프랑스문학개론 1, 프랑스어학개론 2를, 2026학년도부터는 프랑스어의 구조와 의미, 프랑스텍스트분석 입문, 프랑스텍스트분석 심화를 수강",
      "min_count": 3,
      "min_credits": 9,
      "courses": [
@@ -1327,16 +1443,32 @@
        "code": "104.305",
        "name": "프랑스어학개론 2",
        "credits": 3
+      },
+      {
+       "code": "M1239.000900",
+       "name": "프랑스어의 구조와 의미",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001000",
+       "name": "프랑스텍스트분석 입문",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001300",
+       "name": "프랑스텍스트분석 심화",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s13",
       "s14",
       "s15",
-      "s18"
-     ],
-     "note": "104.228A·104.316A 가 2025년에 마지막 개설돼 2026년 이후 이 학번들이 무엇으로 채우는지(대체 과목) 미확인."
+      "s18",
+      "s20",
+      "s21"
+     ]
     }
    ],
    "changed": "2022·2024 목록 전필 3과목(프랑스어문법과 작문·프랑스문학개론 1·프랑스어학개론 2).",
@@ -1476,18 +1608,19 @@
     },
     {
      "id": "fre-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 불어교육과 전공교과목 전체, 통산 6학점까지",
+     "text": "전공선택 인정 과목: 불어교육과의 모든 전공 과목(합해서 6학점까지)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
+      "s4",
+      "s22"
      ]
     },
     {
@@ -1498,13 +1631,69 @@
       "parallel",
       "double"
      ],
-     "text": "4학년 졸업논문(학과 소개: '그간의 학습 결과를 논문으로 완성')",
+     "text": "졸업논문: 졸업논문 발표회에서 발표하고, 지도교수가 승인한 최종본을 제출. 발표회는 4월(1학기)과 10월(2학기)에 열리고, 5학기 이상 수료해야 발표할 수 있음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s5",
+      "s22"
+     ]
+    },
+    {
+     "id": "fre-foreign-major",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "외국어 진행 강좌인 전공 1과목: 시청각프랑스어연습이나 고급프랑스어회화(2025학년도까지), 프랑스어 연습 1이나 프랑스어 연습 2(2026학년도부터)",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1239.000800",
+       "name": "프랑스어 연습 1",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001100",
+       "name": "프랑스어 연습 2",
+       "credits": 3
+      },
+      {
+       "code": "104.219B",
+       "name": "시청각프랑스어연습",
+       "credits": 3
+      },
+      {
+       "code": "104.418A",
+       "name": "고급프랑스어회화",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s22"
+     ],
+     "name": "외국어 진행 전공"
+    },
+    {
+     "id": "fre-lang-test",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "프랑스어 자격: SNULT 프랑스어 60점 이상 또는 DELF B1 이상(2019학번부터)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s22"
      ]
     },
     {
@@ -1778,7 +1967,7 @@
      "src": [
       "s6",
       "s7",
-      "s22"
+      "s25"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2144,7 +2333,7 @@
       "s6",
       "s7"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -2159,7 +2348,7 @@
       "double",
       "minor"
      ],
-     "text": "전공필수 3과목(2019~2025학번): 프랑스어문법과 작문, 프랑스문학개론 1, 프랑스어학개론 2. 학과 홈페이지의 현재 전공필수는 프랑스어의 구조와 의미, 프랑스텍스트분석 입문, 프랑스텍스트분석 심화이며, 이전 학번에 적용되는 기준은 적혀 있지 않음",
+     "text": "전공필수 3과목 9학점. 2025학년도까지는 프랑스어문법과 작문, 프랑스문학개론 1, 프랑스어학개론 2를, 2026학년도부터는 프랑스어의 구조와 의미, 프랑스텍스트분석 입문, 프랑스텍스트분석 심화를 수강",
      "min_count": 3,
      "min_credits": 9,
      "courses": [
@@ -2177,16 +2366,32 @@
        "code": "104.305",
        "name": "프랑스어학개론 2",
        "credits": 3
+      },
+      {
+       "code": "M1239.000900",
+       "name": "프랑스어의 구조와 의미",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001000",
+       "name": "프랑스텍스트분석 입문",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001300",
+       "name": "프랑스텍스트분석 심화",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s13",
       "s14",
       "s15",
-      "s18"
-     ],
-     "note": "104.228A·104.316A 가 2025년에 마지막 개설돼 2026년 이후 이 학번들이 무엇으로 채우는지(대체 과목) 미확인."
+      "s18",
+      "s20",
+      "s22"
+     ]
     }
    ],
    "changed": "2022·2024 목록 전필 3과목(프랑스어문법과 작문·프랑스문학개론 1·프랑스어학개론 2).",
@@ -2332,18 +2537,19 @@
     },
     {
      "id": "fre-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 불어교육과 전공교과목 전체, 통산 6학점까지",
+     "text": "전공선택 인정 과목: 불어교육과의 모든 전공 과목(합해서 6학점까지)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
+      "s4",
+      "s23"
      ]
     },
     {
@@ -2354,13 +2560,69 @@
       "parallel",
       "double"
      ],
-     "text": "4학년 졸업논문(학과 소개: '그간의 학습 결과를 논문으로 완성')",
+     "text": "졸업논문: 졸업을 신청한 뒤 논문 주제와 지도교수를 정하고, 졸업하기 전에 졸업논문 발표회에서 발표",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s5",
+      "s23"
+     ]
+    },
+    {
+     "id": "fre-foreign-major",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "외국어 진행 강좌인 전공 1과목: 시청각프랑스어연습이나 고급프랑스어회화(2025학년도까지), 프랑스어 연습 1이나 프랑스어 연습 2(2026학년도부터)",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1239.000800",
+       "name": "프랑스어 연습 1",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001100",
+       "name": "프랑스어 연습 2",
+       "credits": 3
+      },
+      {
+       "code": "104.219B",
+       "name": "시청각프랑스어연습",
+       "credits": 3
+      },
+      {
+       "code": "104.418A",
+       "name": "고급프랑스어회화",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s23"
+     ],
+     "name": "외국어 진행 전공"
+    },
+    {
+     "id": "fre-lang-test",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "프랑스어 자격: SNULT 프랑스어 60점 이상 또는 DELF B1 이상(2019학번부터)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s23"
      ]
     },
     {
@@ -2634,7 +2896,7 @@
      "src": [
       "s6",
       "s7",
-      "s22"
+      "s25"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3000,7 +3262,7 @@
       "s6",
       "s7"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -3015,7 +3277,7 @@
       "double",
       "minor"
      ],
-     "text": "전공필수 3과목(2019~2025학번): 프랑스어문법과 작문, 프랑스문학개론 1, 프랑스어학개론 2. 학과 홈페이지의 현재 전공필수는 프랑스어의 구조와 의미, 프랑스텍스트분석 입문, 프랑스텍스트분석 심화이며, 이전 학번에 적용되는 기준은 적혀 있지 않음",
+     "text": "전공필수 3과목 9학점. 2025학년도까지는 프랑스어문법과 작문, 프랑스문학개론 1, 프랑스어학개론 2를, 2026학년도부터는 프랑스어의 구조와 의미, 프랑스텍스트분석 입문, 프랑스텍스트분석 심화를 수강",
      "min_count": 3,
      "min_credits": 9,
      "courses": [
@@ -3033,16 +3295,32 @@
        "code": "104.305",
        "name": "프랑스어학개론 2",
        "credits": 3
+      },
+      {
+       "code": "M1239.000900",
+       "name": "프랑스어의 구조와 의미",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001000",
+       "name": "프랑스텍스트분석 입문",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001300",
+       "name": "프랑스텍스트분석 심화",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s13",
       "s14",
       "s15",
-      "s18"
-     ],
-     "note": "104.228A·104.316A 가 2025년에 마지막 개설돼 2026년 이후 이 학번들이 무엇으로 채우는지(대체 과목) 미확인."
+      "s18",
+      "s20",
+      "s23"
+     ]
     }
    ],
    "changed": "2022·2024 목록 전필 3과목(프랑스어문법과 작문·프랑스문학개론 1·프랑스어학개론 2).",
@@ -3185,18 +3463,19 @@
     },
     {
      "id": "fre-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 불어교육과 전공교과목 전체, 통산 6학점까지",
+     "text": "전공선택 인정 과목: 불어교육과의 모든 전공 과목(합해서 6학점까지)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s4"
+      "s4",
+      "s24"
      ]
     },
     {
@@ -3207,13 +3486,69 @@
       "parallel",
       "double"
      ],
-     "text": "4학년 졸업논문(학과 소개: '그간의 학습 결과를 논문으로 완성')",
+     "text": "졸업논문: 졸업을 신청한 뒤 논문 주제와 지도교수를 정하고, 졸업하기 전에 졸업논문 발표회에서 발표",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s5"
+      "s5",
+      "s24"
+     ]
+    },
+    {
+     "id": "fre-foreign-major",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "외국어 진행 강좌인 전공 1과목: 시청각프랑스어연습이나 고급프랑스어회화(2025학년도까지), 프랑스어 연습 1이나 프랑스어 연습 2(2026학년도부터)",
+     "min_count": 1,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M1239.000800",
+       "name": "프랑스어 연습 1",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001100",
+       "name": "프랑스어 연습 2",
+       "credits": 3
+      },
+      {
+       "code": "104.219B",
+       "name": "시청각프랑스어연습",
+       "credits": 3
+      },
+      {
+       "code": "104.418A",
+       "name": "고급프랑스어회화",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "name": "외국어 진행 전공"
+    },
+    {
+     "id": "fre-lang-test",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "프랑스어 자격: SNULT 프랑스어 60점 이상 또는 DELF B1 이상(2019학번부터)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
      ]
     },
     {
@@ -3487,7 +3822,7 @@
      "src": [
       "s6",
       "s7",
-      "s22"
+      "s25"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3853,7 +4188,7 @@
       "s6",
       "s7"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -3868,7 +4203,7 @@
       "double",
       "minor"
      ],
-     "text": "전공필수 3과목(2019~2025학번): 프랑스어문법과 작문, 프랑스문학개론 1, 프랑스어학개론 2. 학과 홈페이지의 현재 전공필수는 프랑스어의 구조와 의미, 프랑스텍스트분석 입문, 프랑스텍스트분석 심화이며, 이전 학번에 적용되는 기준은 적혀 있지 않음",
+     "text": "전공필수 3과목 9학점. 2025학년도까지는 프랑스어문법과 작문, 프랑스문학개론 1, 프랑스어학개론 2를, 2026학년도부터는 프랑스어의 구조와 의미, 프랑스텍스트분석 입문, 프랑스텍스트분석 심화를 수강",
      "min_count": 3,
      "min_credits": 9,
      "courses": [
@@ -3886,16 +4221,32 @@
        "code": "104.305",
        "name": "프랑스어학개론 2",
        "credits": 3
+      },
+      {
+       "code": "M1239.000900",
+       "name": "프랑스어의 구조와 의미",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001000",
+       "name": "프랑스텍스트분석 입문",
+       "credits": 3
+      },
+      {
+       "code": "M1239.001300",
+       "name": "프랑스텍스트분석 심화",
+       "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s13",
       "s14",
       "s15",
-      "s18"
-     ],
-     "note": "104.228A·104.316A 가 2025년에 마지막 개설돼 2026년 이후 이 학번들이 무엇으로 채우는지(대체 과목) 미확인."
+      "s18",
+      "s20",
+      "s24"
+     ]
     }
    ],
    "changed": "2022·2024 목록 전필 3과목(프랑스어문법과 작문·프랑스문학개론 1·프랑스어학개론 2).",
@@ -4034,9 +4385,9 @@
   },
   "s20": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2026학년도, 2026-11-17 확인)",
+   "url": "https://snugenie.snu.ac.kr",
    "locator": "2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
-   "accessed": "2026-11-17",
-   "url": "https://snugenie.snu.ac.kr"
+   "accessed": "2026-11-17"
   },
   "s21": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
@@ -4045,6 +4396,24 @@
    "url": "https://snugenie.snu.ac.kr"
   },
   "s22": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s23": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2023학년도, 2026-11-17 확인)",
+   "locator": "2021~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s24": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2020학년도, 2026-11-17 확인)",
+   "locator": "2019~2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s25": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

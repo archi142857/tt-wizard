@@ -363,6 +363,9 @@ out.u175.foreign = {
   const ab26 = repo("chem-bio-eng", 2025, "single"), where = new Map(ab26.terms.flatMap((t, i) => t.courses.map((c) => [c.code, i])));
   const arrows = ab26.terms.flatMap((t, i) => t.courses.flatMap((c) => c.after.map((x) => [x, c.code, where.get(x) < i])));
   u.repo.arrows = [arrows.length > 5, arrows.every((x) => x[2])];
+  // 역사학부의 과목군 줄: '한국사학이 아닌 과목군'은 다른 과목군들을 품는다. 과목군마다의 기준을 채운 것도 세고 모자란 만큼만 넣는다(update235. 전에는 13과목이면 되는데 17과목을 넣었다)
+  const idOf = (name) => read(W("requirements/index.json")).programs.find((x) => x.program === name).id;
+  u.repo.history = ["한국사학전공", "동양사학전공", "서양사학전공"].map((name) => repo(idOf(name), 2026, "double").terms.flatMap((t) => t.courses).filter((c) => c.why.some((w) => w.row === "hist-groups")).length);
   // 9-8. 과목 수와 학점을 같이 적은 교양 줄(6과목 20학점): 자리 학점은 정수이고 합은 줄의 학점. 다 못 넣어도 남은 자리 학점에 소수가 없다
   const mixed = (count, credits, left, o = {}) => {
     const p = R.planRoadmap([{ program, version: { credits: { grad: 130 }, requirements: [{ id: "mix", type: "ge" }] }, role: "single",

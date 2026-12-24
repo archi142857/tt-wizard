@@ -646,9 +646,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s26"
      ]
     },
     {
@@ -658,13 +659,14 @@
       "single",
       "parallel"
      ],
-     "text": "건축전 참가, 졸업작품 전시, 졸업설계논문 제출",
+     "text": "졸업작품과 논문: 5학년 때 건축전에 참가해 졸업작품을 전시하고, 졸업설계논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s26"
      ]
     },
     {
@@ -674,7 +676,7 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육 1학년 중 이수, 안전환경교육(신입생 2시간, 정기 교육 매 학기 6시간) 이수. 16학번부터 적용",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -684,19 +686,36 @@
      ]
     },
     {
+     "id": "arch5-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s26"
+     ]
+    },
+    {
      "id": "arch5-eng-lect",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외)",
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무. 공과대학 지침에는 2024학번부터 권장으로, 학과 규정에는 의무로 적혀 있음",
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s26"
      ],
      "foreign": {
       "lang": "any",
@@ -745,23 +764,6 @@
      "sum": {
       "of": "major"
      }
-    },
-    {
-     "id": "arch5-kaab",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "건축학교육 인증(KAAB) 관련 졸업 요건: 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s3"
-     ],
-     "note": "공개 이수기준 문서에 인증 문장 없음"
     }
    ],
    "note": "2025 표부터 대학 글쓰기 2 대체 문장이 없어짐(2020~2024 표엔 있음). 전공 학점·전필은 1차(2025) 요건과 같다고 봄: 해설 표 1의 전공 학점은 2018·2020·2022·2024 판이 같고(2016학년도 입학자부터), 학과 이수기준은 2020~2022 판(1차 WebFetch 요약)만 봄. 건축학과 누리집은 robots(Disallow: /)라 이번엔 열지 않음"
@@ -1338,9 +1340,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s27"
      ]
     },
     {
@@ -1350,13 +1353,14 @@
       "single",
       "parallel"
      ],
-     "text": "건축전 참가, 졸업작품 전시, 졸업설계논문 제출",
+     "text": "졸업작품과 논문: 5학년 때 건축전에 참가해 졸업작품을 전시하고, 졸업설계논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s27"
      ]
     },
     {
@@ -1366,7 +1370,7 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육 1학년 중 이수, 안전환경교육(신입생 2시간, 정기 교육 매 학기 6시간) 이수. 16학번부터 적용",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -1376,28 +1380,37 @@
      ]
     },
     {
-     "id": "arch5-eng-lect",
+     "id": "arch5-life-respect",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외)",
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s27"
+     ]
+    },
+    {
+     "id": "arch5-eng-lect",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외): 2024학번부터는 '권장'(필수 아님)",
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
-     ],
-     "foreign": {
-      "lang": "any",
-      "min_count": 3,
-      "major_count": 1,
-      "exclude": [
-       "대학영어"
-      ]
-     }
+      "s3",
+      "s27"
+     ]
     },
     {
      "id": "arch5-double",
@@ -1475,23 +1488,6 @@
      },
      "name": "부전공 전체 학점",
      "auto": "role_total"
-    },
-    {
-     "id": "arch5-kaab",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "건축학교육 인증(KAAB) 관련 졸업 요건: 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s3"
-     ],
-     "note": "공개 이수기준 문서에 인증 문장 없음"
     },
     {
      "id": "arch5-ge-world",
@@ -2166,9 +2162,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s28"
      ]
     },
     {
@@ -2178,13 +2175,14 @@
       "single",
       "parallel"
      ],
-     "text": "건축전 참가, 졸업작품 전시, 졸업설계논문 제출",
+     "text": "졸업작품과 논문: 5학년 때 건축전에 참가해 졸업작품을 전시하고, 졸업설계논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s28"
      ]
     },
     {
@@ -2194,7 +2192,7 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육 1학년 중 이수, 안전환경교육(신입생 2시간, 정기 교육 매 학기 6시간) 이수. 16학번부터 적용",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2204,19 +2202,36 @@
      ]
     },
     {
+     "id": "arch5-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
+     ]
+    },
+    {
      "id": "arch5-eng-lect",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외)",
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s28"
      ],
      "foreign": {
       "lang": "any",
@@ -2305,23 +2320,6 @@
      },
      "name": "부전공 전체 학점",
      "auto": "role_total"
-    },
-    {
-     "id": "arch5-kaab",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "건축학교육 인증(KAAB) 관련 졸업 요건: 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s3"
-     ],
-     "note": "공개 이수기준 문서에 인증 문장 없음"
     },
     {
      "id": "arch5-ge-world",
@@ -2915,9 +2913,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s29"
      ]
     },
     {
@@ -2927,13 +2926,14 @@
       "single",
       "parallel"
      ],
-     "text": "건축전 참가, 졸업작품 전시, 졸업설계논문 제출",
+     "text": "졸업작품과 논문: 5학년 때 건축전에 참가해 졸업작품을 전시하고, 졸업설계논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s29"
      ]
     },
     {
@@ -2943,7 +2943,7 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육 1학년 중 이수, 안전환경교육(신입생 2시간, 정기 교육 매 학기 6시간) 이수. 16학번부터 적용",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2953,19 +2953,36 @@
      ]
     },
     {
+     "id": "arch5-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ]
+    },
+    {
      "id": "arch5-eng-lect",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외)",
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s29"
      ],
      "foreign": {
       "lang": "any",
@@ -3052,23 +3069,6 @@
      },
      "name": "부전공 전체 학점",
      "auto": "role_total"
-    },
-    {
-     "id": "arch5-kaab",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "건축학교육 인증(KAAB) 관련 졸업 요건: 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s3"
-     ],
-     "note": "공개 이수기준 문서에 인증 문장 없음"
     },
     {
      "id": "arch5-ge-world",
@@ -3612,9 +3612,10 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s30"
      ]
     },
     {
@@ -3624,13 +3625,14 @@
       "single",
       "parallel"
      ],
-     "text": "건축전 참가, 졸업작품 전시, 졸업설계논문 제출",
+     "text": "졸업작품과 논문: 5학년 때 건축전에 참가해 졸업작품을 전시하고, 졸업설계논문을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s30"
      ]
     },
     {
@@ -3640,7 +3642,7 @@
       "single",
       "parallel"
      ],
-     "text": "생명존중(자살예방) 교육 1학년 중 이수, 안전환경교육(신입생 2시간, 정기 교육 매 학기 6시간) 이수. 16학번부터 적용",
+     "text": "안전환경교육: 신입생 교육 2시간, 정기 교육 학기마다 6시간",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -3650,19 +3652,36 @@
      ]
     },
     {
+     "id": "arch5-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공), 이수증을 학과에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
+     ]
+    },
+    {
      "id": "arch5-eng-lect",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외)",
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s30"
      ],
      "foreign": {
       "lang": "any",
@@ -3751,23 +3770,6 @@
      "auto": "role_total"
     },
     {
-     "id": "arch5-kaab",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "건축학교육 인증(KAAB) 관련 졸업 요건: 공개된 자료에서 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s3"
-     ],
-     "note": "공개 이수기준 문서에 인증 문장 없음"
-    },
-    {
      "id": "arch5-ge-world",
      "type": "distribution",
      "applies_to": [
@@ -3822,8 +3824,7 @@
   "2019~2024학번 학과 이수기준표(공개본은 2020~2022 판뿐, 누리집은 robots 로 열지 않음)",
   "2025학번 건축학전공(5년제) 이수기준표(전필 102 유지 여부, 전선 범위)",
   "복수전공 110·부전공 66 의 필수 과목과 타과생 전공배정 방식",
-  "전공배정 신청 조건(2017 지침의 교양 5과목: 수학 1·2, 공학수학 1, 물리학 1+실험 1)이 2025학번에도 같은지 — 2025 교양 표엔 수학 2가 없음",
-  "KAAB(건축학교육인증) 관련 졸업 요건이 별도로 있는지(공개 자료에서 못 찾음)"
+  "전공배정 신청 조건(2017 지침의 교양 5과목: 수학 1·2, 공학수학 1, 물리학 1+실험 1)이 2025학번에도 같은지 — 2025 교양 표엔 수학 2가 없음"
  ],
  "sources": {
   "s1": {

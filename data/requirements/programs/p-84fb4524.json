@@ -16,7 +16,7 @@
  },
  "ge_key": "공과대학 항공우주공학과(2019~2020 기계항공공학부 우주항공공학전공)",
  "exists_for": [
-  2021,
+  2019,
   2026
  ],
  "version_key": "entry",
@@ -995,117 +995,6 @@
      "auto": "rule_gpa"
     },
     {
-     "id": "ae-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "다른 학과 학생의 항공우주공학과 복수전공(2021학번 이후, 2025년 1학기 선발자부터): 지정 전공필수 37학점(14과목) + 전공선택 2학점 이상 = 39학점 이상",
-     "min_count": 14,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3229.002900",
-       "name": "항공우주공학입문",
-       "credits": 3
-      },
-      {
-       "code": "M3229.001900",
-       "name": "항공우주 고체역학 1",
-       "credits": 3
-      },
-      {
-       "code": "M3229.002600",
-       "name": "항공우주열역학",
-       "credits": 3
-      },
-      {
-       "code": "M3229.003000",
-       "name": "항공우주혁신설계입문",
-       "credits": 3
-      },
-      {
-       "code": "M2795.001800",
-       "name": "항공역학",
-       "credits": 3,
-       "alt_codes": [
-        "446.323A"
-       ]
-      },
-      {
-       "code": "M2795.002100",
-       "name": "운동체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2795.002300",
-       "name": "압축성유체역학",
-       "credits": 3,
-       "alt_codes": [
-        "446.321"
-       ]
-      },
-      {
-       "code": "M2795.002600",
-       "name": "비행체 제어원리",
-       "credits": 3,
-       "alt_codes": [
-        "446.341"
-       ]
-      },
-      {
-       "code": "M3229.002700",
-       "name": "항공우주공학실험 1",
-       "credits": 2
-      },
-      {
-       "code": "M2795.002500",
-       "name": "제트추진",
-       "credits": 3,
-       "alt_codes": [
-        "446.340"
-       ]
-      },
-      {
-       "code": "M2795.002400",
-       "name": "항공기구조역학",
-       "credits": 3,
-       "alt_codes": [
-        "446.322"
-       ]
-      },
-      {
-       "code": "M3229.002800",
-       "name": "항공우주공학실험 2",
-       "credits": 2
-      },
-      {
-       "code": "M3229.002100",
-       "name": "항공우주 통합 시스템 설계 및 제작 1",
-       "credits": 1,
-       "alt_codes": [
-        "446.473A"
-       ]
-      },
-      {
-       "code": "M3229.002200",
-       "name": "항공우주 통합 시스템 설계 및 제작 2",
-       "credits": 2,
-       "alt_codes": [
-        "446.474A"
-       ]
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2",
-      "s8"
-     ],
-     "note": "2025-1 이전 선발자는 다른 파일.",
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "ae-double-total",
      "type": "double",
      "applies_to": [
@@ -1235,15 +1124,37 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문 요건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s1"
+     "text": "졸업논문: 전공필수인 항공우주 통합 시스템 설계 및 제작 1, 2에서 작성",
+     "min_count": 2,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M3229.002100",
+       "name": "항공우주 통합 시스템 설계 및 제작 1",
+       "credits": 1,
+       "alt_codes": [
+        "M2795.004900",
+        "446.473A"
+       ]
+      },
+      {
+       "code": "M3229.002200",
+       "name": "항공우주 통합 시스템 설계 및 제작 2",
+       "credits": 2,
+       "alt_codes": [
+        "M2795.005000",
+        "446.474A"
+       ]
+      }
      ],
-     "note": "학과 규정에 졸업논문 문장이 없다. 항공우주 통합 시스템 설계 및 제작 1·2(전필)가 그 역할인지 학과 확인."
+     "status": "확인",
+     "src": [
+      "s1",
+      "s53"
+     ],
+     "shares": [
+      "ae-major-required"
+     ]
     },
     {
      "id": "ae-overlap",
@@ -1256,11 +1167,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s9"
-     ],
-     "note": "기계공학부 다전공 때 유사 교과목 인정은 기계공학부 항목(me-aero-equiv)."
+      "s9",
+      "s52"
+     ]
     }
    ],
    "note": "1차(2025학번) 요건 그대로. 2026학번 규정은 전필 14과목·학점·교양이 2025와 같고 전선 과목(항공드론융합콜로키움 M3229.004100, 드론 비행 및 운용 M3229.004400)만 더해졌다."
@@ -2090,117 +2001,6 @@
      "auto": "rule_gpa"
     },
     {
-     "id": "ae-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "다른 학과 학생의 항공우주공학과 복수전공(2021학번 이후, 2025년 1학기 선발자부터): 지정 전공필수 37학점(14과목) + 전공선택 2학점 이상 = 39학점 이상",
-     "min_count": 14,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3229.002900",
-       "name": "항공우주공학입문",
-       "credits": 3
-      },
-      {
-       "code": "M3229.001900",
-       "name": "항공우주 고체역학 1",
-       "credits": 3
-      },
-      {
-       "code": "M3229.002600",
-       "name": "항공우주열역학",
-       "credits": 3
-      },
-      {
-       "code": "M3229.003000",
-       "name": "항공우주혁신설계입문",
-       "credits": 3
-      },
-      {
-       "code": "M2795.001800",
-       "name": "항공역학",
-       "credits": 3,
-       "alt_codes": [
-        "446.323A"
-       ]
-      },
-      {
-       "code": "M2795.002100",
-       "name": "운동체역학",
-       "credits": 3
-      },
-      {
-       "code": "M2795.002300",
-       "name": "압축성유체역학",
-       "credits": 3,
-       "alt_codes": [
-        "446.321"
-       ]
-      },
-      {
-       "code": "M2795.002600",
-       "name": "비행체 제어원리",
-       "credits": 3,
-       "alt_codes": [
-        "446.341"
-       ]
-      },
-      {
-       "code": "M3229.002700",
-       "name": "항공우주공학실험 1",
-       "credits": 2
-      },
-      {
-       "code": "M2795.002500",
-       "name": "제트추진",
-       "credits": 3,
-       "alt_codes": [
-        "446.340"
-       ]
-      },
-      {
-       "code": "M2795.002400",
-       "name": "항공기구조역학",
-       "credits": 3,
-       "alt_codes": [
-        "446.322"
-       ]
-      },
-      {
-       "code": "M3229.002800",
-       "name": "항공우주공학실험 2",
-       "credits": 2
-      },
-      {
-       "code": "M3229.002100",
-       "name": "항공우주 통합 시스템 설계 및 제작 1",
-       "credits": 1,
-       "alt_codes": [
-        "446.473A"
-       ]
-      },
-      {
-       "code": "M3229.002200",
-       "name": "항공우주 통합 시스템 설계 및 제작 2",
-       "credits": 2,
-       "alt_codes": [
-        "446.474A"
-       ]
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s2",
-      "s8"
-     ],
-     "note": "2025-1 이전 선발자는 다른 파일.",
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "ae-double-total",
      "type": "double",
      "applies_to": [
@@ -2330,15 +2130,37 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문 요건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s1"
+     "text": "졸업논문: 전공필수인 항공우주 통합 시스템 설계 및 제작 1, 2에서 작성",
+     "min_count": 2,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M3229.002100",
+       "name": "항공우주 통합 시스템 설계 및 제작 1",
+       "credits": 1,
+       "alt_codes": [
+        "M2795.004900",
+        "446.473A"
+       ]
+      },
+      {
+       "code": "M3229.002200",
+       "name": "항공우주 통합 시스템 설계 및 제작 2",
+       "credits": 2,
+       "alt_codes": [
+        "M2795.005000",
+        "446.474A"
+       ]
+      }
      ],
-     "note": "학과 규정에 졸업논문 문장이 없다. 항공우주 통합 시스템 설계 및 제작 1·2(전필)가 그 역할인지 학과 확인."
+     "status": "확인",
+     "src": [
+      "s1",
+      "s54"
+     ],
+     "shares": [
+      "ae-major-required"
+     ]
     },
     {
      "id": "ae-overlap",
@@ -2351,11 +2173,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s9"
-     ],
-     "note": "기계공학부 다전공 때 유사 교과목 인정은 기계공학부 항목(me-aero-equiv)."
+      "s9",
+      "s52"
+     ]
     },
     {
      "id": "ae-ge-world",
@@ -2455,8 +2277,7 @@
      "id": "ae-major-required",
      "type": "major_required",
      "applies_to": [
-      "single",
-      "double"
+      "single"
      ],
      "text": "전공필수 12과목 34학점 + 항공우주 통합 시스템 설계 및 제작 1·2 필수(3) = 37학점",
      "min_count": 14,
@@ -3342,6 +3163,10 @@
       "s8"
      ],
      "note": "2025-1 이전 선발자는 다른 파일.",
+     "selected": [
+      "2025-1",
+      null
+     ],
      "name": "복수전공 필수",
      "auto": "whole"
     },
@@ -3359,6 +3184,10 @@
      "src": [
       "s2",
       "s8"
+     ],
+     "selected": [
+      "2025-1",
+      null
      ],
      "name": "복수전공 전체 학점",
      "auto": "whole",
@@ -3420,6 +3249,10 @@
       "s2",
       "s8"
      ],
+     "selected": [
+      "2025-1",
+      null
+     ],
      "name": "부전공 필수",
      "auto": "whole"
     },
@@ -3438,6 +3271,10 @@
       "s2",
       "s8"
      ],
+     "selected": [
+      "2025-1",
+      null
+     ],
      "name": "부전공 전체 학점",
      "auto": "whole",
      "sum": {
@@ -3451,15 +3288,37 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문 요건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s1"
+     "text": "졸업논문: 전공필수인 항공우주 통합 시스템 설계 및 제작 1, 2에서 작성",
+     "min_count": 2,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M3229.002100",
+       "name": "항공우주 통합 시스템 설계 및 제작 1",
+       "credits": 1,
+       "alt_codes": [
+        "M2795.004900",
+        "446.473A"
+       ]
+      },
+      {
+       "code": "M3229.002200",
+       "name": "항공우주 통합 시스템 설계 및 제작 2",
+       "credits": 2,
+       "alt_codes": [
+        "M2795.005000",
+        "446.474A"
+       ]
+      }
      ],
-     "note": "학과 규정에 졸업논문 문장이 없다. 항공우주 통합 시스템 설계 및 제작 1·2(전필)가 그 역할인지 학과 확인."
+     "status": "확인",
+     "src": [
+      "s1",
+      "s55"
+     ],
+     "shares": [
+      "ae-major-required"
+     ]
     },
     {
      "id": "ae-overlap",
@@ -3472,11 +3331,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s9"
-     ],
-     "note": "기계공학부 다전공 때 유사 교과목 인정은 기계공학부 항목(me-aero-equiv)."
+      "s9",
+      "s52"
+     ]
     },
     {
      "id": "ae-ge-world",
@@ -3557,6 +3416,10 @@
       "s30"
      ],
      "note": "공대 공통 5과목 중 1과목(3학점)이 필수. 다전공 선발 시기 기준.",
+     "selected": [
+      null,
+      "2024-2"
+     ],
      "extra": {
       "groups": [
        {
@@ -3694,7 +3557,7 @@
        }
       ]
      },
-     "name": "복수전공 필수",
+     "name": "복수전공 필수(이전 선발)",
      "auto": "shape"
     },
     {
@@ -3711,7 +3574,11 @@
      "src": [
       "s30"
      ],
-     "name": "복수전공 전체 학점",
+     "selected": [
+      null,
+      "2024-2"
+     ],
+     "name": "복수전공 전체 학점(이전 선발)",
      "sum": {
       "of": "major"
      },
@@ -3732,6 +3599,10 @@
       "s30"
      ],
      "note": "앞 5과목 전필 + 공대 공통 5과목 중 1과목.",
+     "selected": [
+      null,
+      "2024-2"
+     ],
      "extra": {
       "groups": [
        {
@@ -3813,7 +3684,7 @@
        }
       ]
      },
-     "name": "부전공 필수",
+     "name": "부전공 필수(이전 선발)",
      "auto": "shape"
     },
     {
@@ -3830,7 +3701,11 @@
      "src": [
       "s30"
      ],
-     "name": "부전공 전체 학점",
+     "selected": [
+      null,
+      "2024-2"
+     ],
+     "name": "부전공 전체 학점(이전 선발)",
      "sum": {
       "of": "major"
      },
@@ -3868,8 +3743,7 @@
      "id": "ae-major-required",
      "type": "major_required",
      "applies_to": [
-      "single",
-      "double"
+      "single"
      ],
      "text": "전공필수 12과목 34학점 + 항공우주 통합 시스템 설계 및 제작 1·2 필수(3) = 37학점",
      "min_count": 14,
@@ -4753,6 +4627,10 @@
       "s38"
      ],
      "note": "2026-1 이전 선발자는 ae-double-old 와 같은 방식(기계항공공학부(우주항공공학전공) 이름).",
+     "selected": [
+      "2026-1",
+      null
+     ],
      "name": "복수전공 필수",
      "auto": "whole"
     },
@@ -4769,6 +4647,10 @@
      "status": "확인",
      "src": [
       "s38"
+     ],
+     "selected": [
+      "2026-1",
+      null
      ],
      "name": "복수전공 전체 학점",
      "auto": "whole",
@@ -4829,6 +4711,10 @@
      "src": [
       "s38"
      ],
+     "selected": [
+      "2026-1",
+      null
+     ],
      "name": "부전공 필수",
      "auto": "whole"
     },
@@ -4846,6 +4732,10 @@
      "src": [
       "s38"
      ],
+     "selected": [
+      "2026-1",
+      null
+     ],
      "name": "부전공 전체 학점",
      "auto": "whole",
      "sum": {
@@ -4859,15 +4749,37 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문 요건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s1"
+     "text": "졸업논문: 전공필수인 항공우주 통합 시스템 설계 및 제작 1, 2에서 작성",
+     "min_count": 2,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M3229.002100",
+       "name": "항공우주 통합 시스템 설계 및 제작 1",
+       "credits": 1,
+       "alt_codes": [
+        "M2795.004900",
+        "446.473A"
+       ]
+      },
+      {
+       "code": "M3229.002200",
+       "name": "항공우주 통합 시스템 설계 및 제작 2",
+       "credits": 2,
+       "alt_codes": [
+        "M2795.005000",
+        "446.474A"
+       ]
+      }
      ],
-     "note": "학과 규정에 졸업논문 문장이 없다. 항공우주 통합 시스템 설계 및 제작 1·2(전필)가 그 역할인지 학과 확인."
+     "status": "확인",
+     "src": [
+      "s1",
+      "s56"
+     ],
+     "shares": [
+      "ae-major-required"
+     ]
     },
     {
      "id": "ae-overlap",
@@ -4880,11 +4792,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s9"
-     ],
-     "note": "기계공학부 다전공 때 유사 교과목 인정은 기계공학부 항목(me-aero-equiv)."
+      "s9",
+      "s52"
+     ]
     },
     {
      "id": "ae-ge-world",
@@ -4965,6 +4877,10 @@
       "s39"
      ],
      "note": "공대 공통 5과목 중 1과목(3학점)이 필수. 다전공 선발 시기 기준.",
+     "selected": [
+      null,
+      "2025-2"
+     ],
      "extra": {
       "groups": [
        {
@@ -5102,7 +5018,7 @@
        }
       ]
      },
-     "name": "복수전공 필수",
+     "name": "복수전공 필수(이전 선발)",
      "auto": "shape"
     },
     {
@@ -5119,7 +5035,11 @@
      "src": [
       "s39"
      ],
-     "name": "복수전공 전체 학점",
+     "selected": [
+      null,
+      "2025-2"
+     ],
+     "name": "복수전공 전체 학점(이전 선발)",
      "sum": {
       "of": "major"
      },
@@ -5140,6 +5060,10 @@
       "s39"
      ],
      "note": "앞 5과목 전필 + 공대 공통 5과목 중 1과목.",
+     "selected": [
+      null,
+      "2025-2"
+     ],
      "extra": {
       "groups": [
        {
@@ -5221,7 +5145,7 @@
        }
       ]
      },
-     "name": "부전공 필수",
+     "name": "부전공 필수(이전 선발)",
      "auto": "shape"
     },
     {
@@ -5238,7 +5162,11 @@
      "src": [
       "s39"
      ],
-     "name": "부전공 전체 학점",
+     "selected": [
+      null,
+      "2025-2"
+     ],
+     "name": "부전공 전체 학점(이전 선발)",
      "sum": {
       "of": "major"
      },
@@ -6431,15 +6359,37 @@
       "single",
       "parallel"
      ],
-     "text": "졸업논문 요건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s1"
+     "text": "졸업논문: 전공필수인 항공우주 통합 시스템 설계 및 제작 1, 2에서 작성",
+     "min_count": 2,
+     "min_credits": 3,
+     "courses": [
+      {
+       "code": "M3229.002100",
+       "name": "항공우주 통합 시스템 설계 및 제작 1",
+       "credits": 1,
+       "alt_codes": [
+        "M2795.004900",
+        "446.473A"
+       ]
+      },
+      {
+       "code": "M3229.002200",
+       "name": "항공우주 통합 시스템 설계 및 제작 2",
+       "credits": 2,
+       "alt_codes": [
+        "M2795.005000",
+        "446.474A"
+       ]
+      }
      ],
-     "note": "학과 규정에 졸업논문 문장이 없다. 항공우주 통합 시스템 설계 및 제작 1·2(전필)가 그 역할인지 학과 확인."
+     "status": "확인",
+     "src": [
+      "s1",
+      "s57"
+     ],
+     "shares": [
+      "ae-major-required"
+     ]
     },
     {
      "id": "ae-overlap",
@@ -6452,11 +6402,11 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s9"
-     ],
-     "note": "기계공학부 다전공 때 유사 교과목 인정은 기계공학부 항목(me-aero-equiv)."
+      "s9",
+      "s52"
+     ]
     },
     {
      "id": "ae-ge-world",
@@ -6727,8 +6677,7 @@
  "ask_department": [
   "2019·2020학번(기계항공공학부 우주항공공학전공)이 지금 항공우주공학과 이름으로 졸업하는지와 그 때 적용 규정",
   "2018-2019학번 타학과 복수전공 파일 제목(39)과 본문(42) 중 무엇이 맞는지",
-  "다른 전공 병행(42) 때 전필 14과목(37) 모두 필수인지",
-  "졸업논문 요건(통합 시스템 설계 및 제작 1·2 로 갈음하는지)"
+  "다른 전공 병행(42) 때 전필 14과목(37) 모두 필수인지"
  ],
  "sources": {
   "s1": {
@@ -7036,6 +6985,42 @@
    "url": "https://aerospace.snu.ac.kr/undergraduate/requirements",
    "locator": "SNU_MAE_학부졸업이수규정_2019(우주항공공학전공, HWP 파일)",
    "accessed": "2026-11-12"
+  },
+  "s52": {
+   "title": "컴퓨터공학부, 학사 안내(학교 규칙 인용)",
+   "url": "https://cse.snu.ac.kr/ko/academics/undergraduate/guide",
+   "locator": "전공과목의 중복 인정",
+   "accessed": "2026-11-12"
+  },
+  "s53": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s54": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s55": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2023학년도, 2026-11-17 확인)",
+   "locator": "2021~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s56": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
+   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s57": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
+   "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   }
  },
  "checked_on": "2026-11-12"

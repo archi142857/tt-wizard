@@ -18,7 +18,9 @@ NAMES = {p["program"]: p for p in PROGS.values()}
 DIFFERENT = {
     ("건설환경공학부", "double"): {2022: 40, 2024: 40},
     ("공예과 금속공예전공", "double"): {2020: 57}, ("공예과 도자공예전공", "double"): {2020: 57},  # 해설 2022년 판 비고: 2017학년도 1학기 이수자부터
+    ("고고학전공", "minor"): {2020: 24, 2022: 24, 2024: 24}, ("미술사학전공", "minor"): {2020: 24, 2022: 24, 2024: 24},  # 학과 졸업이수규정
     ("교육학과", "single"): {2020: 62}, ("교육학과", "parallel"): {2020: 62},
+    ("국어교육과", "minor"): {2020: 34, 2022: 34, 2024: 34},  # 학과 선발 계획(2023-09): 필수 12학점에 학과 과목 22학점
     ("노어노문학과", "double"): {2020: 42, 2022: 42, 2024: 42},  # 자료끼리 다르다('충돌')
     ("동양화과", "single"): {2020: 70}, ("동양화과", "parallel"): {2020: 62},
     ("바이오시스템공학전공", "double"): {2022: 41, 2024: 41}, ("바이오시스템공학전공", "minor"): {2022: 22, 2024: 22},
@@ -151,4 +153,4 @@ def test_credits_match_the_guide():
                     elif n and told:
                         unsure.append((prog["program"], role, year))
     assert differ == DIFFERENT
-    assert sure > 1050 and {(name, role) for name, role, _ in unsure} == {("국어교육과", "minor"), ("응용생명화학전공", "minor"), ("지역시스템공학전공", "double"), ("지역시스템공학전공", "minor")}, unsure
+    assert sure > 1050 and {(name, role) for name, role, _ in unsure} == {("지역시스템공학전공", "double"), ("지역시스템공학전공", "minor")}, unsure

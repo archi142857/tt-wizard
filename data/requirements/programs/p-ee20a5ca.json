@@ -236,15 +236,21 @@
     },
     {
      "id": "ems-elective-scope",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공 인정 과목: 농업생명과학대학(농경제사회학부, 농산업교육 제외), 자연과학대학, 공과대학 전공 과목 3학점까지, 응용공학수학 1(5272.201)",
+     "text": "전공으로 인정되는 다른 학과 과목: 농업생명과학대학(농경제사회학부와 농산업교육 제외), 자연과학대학, 공과대학의 전공 과목은 3학점까지. 응용공학수학 1도 인정",
      "min_count": null,
      "min_credits": null,
-     "courses": [],
+     "courses": [
+      {
+       "code": "5272.201",
+       "name": "응용공학수학 1",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s1",
@@ -267,7 +273,10 @@
      ],
      "name": "복수전공 전체 학점",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "5272.201"
+      ]
      }
     },
     {
@@ -1142,15 +1151,21 @@
     },
     {
      "id": "ems-elective-scope",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공 인정 과목: 농업생명과학대학(농경제사회학부, 농산업교육 제외), 자연과학대학, 공과대학 전공 과목 3학점까지, 응용공학수학 1(5272.201)",
+     "text": "전공으로 인정되는 다른 학과 과목: 농업생명과학대학(농경제사회학부와 농산업교육 제외), 자연과학대학, 공과대학의 전공 과목은 3학점까지. 응용공학수학 1도 인정",
      "min_count": null,
      "min_credits": null,
-     "courses": [],
+     "courses": [
+      {
+       "code": "5272.201",
+       "name": "응용공학수학 1",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s1",
@@ -1173,7 +1188,10 @@
      ],
      "name": "복수전공 전체 학점",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "5272.201"
+      ]
      }
     },
     {
@@ -2051,15 +2069,21 @@
     },
     {
      "id": "ems-elective-scope",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공 인정 과목: 농업생명과학대학(농경제사회학부, 농산업교육 제외), 자연과학대학, 공과대학 전공 과목 3학점까지, 응용공학수학 1(5272.201)",
+     "text": "전공으로 인정되는 다른 학과 과목: 농업생명과학대학(농경제사회학부와 농산업교육 제외), 자연과학대학, 공과대학의 전공 과목은 3학점까지. 응용공학수학 1도 인정",
      "min_count": null,
      "min_credits": null,
-     "courses": [],
+     "courses": [
+      {
+       "code": "5272.201",
+       "name": "응용공학수학 1",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s1",
@@ -2082,7 +2106,10 @@
      ],
      "name": "복수전공 전체 학점",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "5272.201"
+      ]
      }
     },
     {
@@ -2422,15 +2449,21 @@
     },
     {
      "id": "ems-elective-scope",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공 인정 과목: 농업생명과학대학(농경제사회학부, 농산업교육 제외), 자연과학대학, 공과대학 전공 과목 3학점까지, 응용공학수학 1(5272.201)",
+     "text": "전공으로 인정되는 다른 학과 과목: 농업생명과학대학(농경제사회학부와 농산업교육 제외), 자연과학대학, 공과대학의 전공 과목은 3학점까지. 응용공학수학 1도 인정",
      "min_count": null,
      "min_credits": null,
-     "courses": [],
+     "courses": [
+      {
+       "code": "5272.201",
+       "name": "응용공학수학 1",
+       "credits": 3
+      }
+     ],
      "status": "부분",
      "src": [
       "s1",
@@ -2453,7 +2486,10 @@
      ],
      "name": "복수전공 전체 학점",
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "5272.201"
+      ]
      }
     },
     {

@@ -43,31 +43,30 @@
     ],
     "roles": {
      "single": {
-      "status": "부분",
+      "status": "확인",
       "src": [
-       "s11",
-       "s12",
-       "s13",
-       "s14",
-       "s15",
-       "s16"
+       "s27",
+       "s28"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s27",
+       "s28"
       ]
      },
      "minor": {
-      "status": "부분",
+      "status": "확인",
       "src": [
-       "s11",
-       "s12",
-       "s13",
-       "s14",
-       "s15",
-       "s16"
+       "s27",
+       "s28"
       ]
      },
      "parallel": {
       "status": "확인",
       "src": [
-       "s27"
+       "s29"
       ]
      }
     }
@@ -82,48 +81,24 @@
      "id": "major-total",
      "type": "other",
      "applies_to": [
+      "single",
       "parallel"
      ],
-     "text": "다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
-      "s27"
+      "s27",
+      "s28",
+      "s29"
      ],
      "sum": {
       "of": "major",
       "by_role": {
+       "single": 60,
        "parallel": 42
-      }
-     },
-     "name": "전공 학점",
-     "auto": "major_total"
-    },
-    {
-     "id": "major-total-unsure",
-     "type": "other",
-     "applies_to": [
-      "single"
-     ],
-     "text": "전공 60학점 이상(단일전공)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15",
-      "s16"
-     ],
-     "sum": {
-      "of": "major",
-      "by_role": {
-       "single": 60
       }
      },
      "name": "전공 학점",
@@ -300,15 +275,15 @@
     },
     {
      "id": "rus-foreign-taught",
-     "type": "other",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "외국어 진행 3과목 이상, 그중 1과목은 기초러시아어회화, 중급러시아어회화, 고급러시아어 중 하나",
-     "min_count": 3,
-     "min_credits": null,
+     "text": "외국어 진행 강좌 3과목 가운데 1과목은 기초러시아어회화, 중급러시아어회화, 고급 러시아어 중 하나",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
       {
        "code": "106.240",
@@ -329,8 +304,10 @@
      "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ]
+      "s2",
+      "s29"
+     ],
+     "name": "러시아어 회화"
     },
     {
      "id": "rus-native",
@@ -362,7 +339,29 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "타 단과대학 복수전공"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 42학점 이상",
+     "min_count": null,
+     "min_credits": 42,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s27",
+      "s28"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "hum-ge-total",
@@ -603,7 +602,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -831,14 +831,10 @@
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15",
-      "s16"
+      "s27",
+      "s28"
      ],
      "sum": {
       "of": "major"
@@ -873,31 +869,30 @@
     ],
     "roles": {
      "single": {
-      "status": "부분",
+      "status": "확인",
       "src": [
-       "s11",
-       "s12",
-       "s13",
-       "s14",
-       "s21",
-       "s22"
+       "s27",
+       "s28"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s27",
+       "s28"
       ]
      },
      "minor": {
-      "status": "부분",
+      "status": "확인",
       "src": [
-       "s11",
-       "s12",
-       "s13",
-       "s14",
-       "s21",
-       "s22"
+       "s27",
+       "s28"
       ]
      },
      "parallel": {
       "status": "확인",
       "src": [
-       "s28"
+       "s30"
       ]
      }
     }
@@ -911,48 +906,24 @@
      "id": "major-total",
      "type": "other",
      "applies_to": [
+      "single",
       "parallel"
      ],
-     "text": "다른 전공과 함께 이수하면 주전공 42학점 이상",
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 42학점 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
-      "s28"
+      "s27",
+      "s28",
+      "s30"
      ],
      "sum": {
       "of": "major",
       "by_role": {
+       "single": 60,
        "parallel": 42
-      }
-     },
-     "name": "전공 학점",
-     "auto": "major_total"
-    },
-    {
-     "id": "major-total-unsure",
-     "type": "other",
-     "applies_to": [
-      "single"
-     ],
-     "text": "전공 60학점 이상(단일전공)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s21",
-      "s22"
-     ],
-     "sum": {
-      "of": "major",
-      "by_role": {
-       "single": 60
       }
      },
      "name": "전공 학점",
@@ -1112,15 +1083,15 @@
     },
     {
      "id": "rus-foreign-taught",
-     "type": "other",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "외국어 진행 3과목 이상, 그중 1과목은 기초러시아어회화, 중급러시아어회화, 고급러시아어 중 하나",
-     "min_count": 3,
-     "min_credits": null,
+     "text": "외국어 진행 강좌 3과목 가운데 1과목은 기초러시아어회화, 맥락 속의 러시아어, 러시아어발음 및 회화연습 중 하나. 2026학년도부터는 중급러시아어회화나 고급 러시아어로도 채울 수 있음. 러시아어권 재외국민은 해당 없음",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
       {
        "code": "106.240",
@@ -1136,13 +1107,25 @@
        "code": "M1242.000600",
        "name": "고급 러시아어",
        "credits": 3
+      },
+      {
+       "code": "106.322B",
+       "name": "맥락 속의 러시아어",
+       "credits": 3
+      },
+      {
+       "code": "106.323B",
+       "name": "러시아어발음 및 회화연습",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ]
+      "s2",
+      "s30"
+     ],
+     "name": "러시아어 회화"
     },
     {
      "id": "rus-native",
@@ -1174,7 +1157,29 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "타 단과대학 복수전공"
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 42학점 이상",
+     "min_count": null,
+     "min_credits": 42,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s27",
+      "s28"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     },
     {
      "id": "hum-ge-total",
@@ -1415,7 +1420,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -1643,14 +1649,10 @@
      "min_count": null,
      "min_credits": 21,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s21",
-      "s22"
+      "s27",
+      "s28"
      ],
      "sum": {
       "of": "major"
@@ -1889,15 +1891,15 @@
     },
     {
      "id": "rus-foreign-taught",
-     "type": "other",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "외국어 진행 3과목 이상, 그중 1과목은 기초러시아어회화, 중급러시아어회화, 고급러시아어 중 하나",
-     "min_count": 3,
-     "min_credits": null,
+     "text": "외국어 진행 강좌 3과목 가운데 1과목은 기초러시아어회화, 맥락 속의 러시아어, 러시아어발음 및 회화연습 중 하나. 2026학년도부터는 중급러시아어회화나 고급 러시아어로도 채울 수 있음. 러시아어권 재외국민은 해당 없음",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
       {
        "code": "106.240",
@@ -1913,13 +1915,25 @@
        "code": "M1242.000600",
        "name": "고급 러시아어",
        "credits": 3
+      },
+      {
+       "code": "106.322B",
+       "name": "맥락 속의 러시아어",
+       "credits": 3
+      },
+      {
+       "code": "106.323B",
+       "name": "러시아어발음 및 회화연습",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ]
+      "s2",
+      "s31"
+     ],
+     "name": "러시아어 회화"
     },
     {
      "id": "rus-native",
@@ -1951,7 +1965,8 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "타 단과대학 복수전공"
     },
     {
      "id": "hum-ge-total",
@@ -2224,7 +2239,7 @@
      "src": [
       "s9",
       "s10",
-      "s29"
+      "s35"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2590,7 +2605,7 @@
       "s9",
       "s10"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -2855,15 +2870,15 @@
     },
     {
      "id": "rus-foreign-taught",
-     "type": "other",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "외국어 진행 3과목 이상, 그중 1과목은 기초러시아어회화, 중급러시아어회화, 고급러시아어 중 하나",
-     "min_count": 3,
-     "min_credits": null,
+     "text": "외국어 진행 강좌 3과목 가운데 1과목은 기초러시아어회화, 맥락 속의 러시아어, 러시아어발음 및 회화연습 중 하나. 2026학년도부터는 중급러시아어회화나 고급 러시아어로도 채울 수 있음. 러시아어권 재외국민은 해당 없음",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
       {
        "code": "106.240",
@@ -2879,13 +2894,25 @@
        "code": "M1242.000600",
        "name": "고급 러시아어",
        "credits": 3
+      },
+      {
+       "code": "106.322B",
+       "name": "맥락 속의 러시아어",
+       "credits": 3
+      },
+      {
+       "code": "106.323B",
+       "name": "러시아어발음 및 회화연습",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ]
+      "s2",
+      "s32"
+     ],
+     "name": "러시아어 회화"
     },
     {
      "id": "rus-native",
@@ -2917,7 +2944,8 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "타 단과대학 복수전공"
     },
     {
      "id": "hum-ge-total",
@@ -3190,7 +3218,7 @@
      "src": [
       "s9",
       "s10",
-      "s29"
+      "s35"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3556,7 +3584,7 @@
       "s9",
       "s10"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -3815,15 +3843,15 @@
     },
     {
      "id": "rus-foreign-taught",
-     "type": "other",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "외국어 진행 3과목 이상, 그중 1과목은 기초러시아어회화, 중급러시아어회화, 고급러시아어 중 하나",
-     "min_count": 3,
-     "min_credits": null,
+     "text": "외국어 진행 강좌 3과목 가운데 1과목은 기초러시아어회화, 맥락 속의 러시아어, 러시아어발음 및 회화연습 중 하나. 2026학년도부터는 중급러시아어회화나 고급 러시아어로도 채울 수 있음. 러시아어권 재외국민은 해당 없음",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
       {
        "code": "106.240",
@@ -3839,13 +3867,25 @@
        "code": "M1242.000600",
        "name": "고급 러시아어",
        "credits": 3
+      },
+      {
+       "code": "106.322B",
+       "name": "맥락 속의 러시아어",
+       "credits": 3
+      },
+      {
+       "code": "106.323B",
+       "name": "러시아어발음 및 회화연습",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ]
+      "s2",
+      "s33"
+     ],
+     "name": "러시아어 회화"
     },
     {
      "id": "rus-native",
@@ -3877,7 +3917,8 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "타 단과대학 복수전공"
     },
     {
      "id": "hum-ge-total",
@@ -4150,7 +4191,7 @@
      "src": [
       "s9",
       "s10",
-      "s29"
+      "s35"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -4516,7 +4557,7 @@
       "s9",
       "s10"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -4773,15 +4814,15 @@
     },
     {
      "id": "rus-foreign-taught",
-     "type": "other",
+     "type": "major_choose",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "외국어 진행 3과목 이상, 그중 1과목은 기초러시아어회화, 중급러시아어회화, 고급러시아어 중 하나",
-     "min_count": 3,
-     "min_credits": null,
+     "text": "외국어 진행 강좌 3과목 가운데 1과목은 기초러시아어회화, 맥락 속의 러시아어, 러시아어발음 및 회화연습 중 하나. 2026학년도부터는 중급러시아어회화나 고급 러시아어로도 채울 수 있음. 러시아어권 재외국민은 해당 없음",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
       {
        "code": "106.240",
@@ -4797,13 +4838,25 @@
        "code": "M1242.000600",
        "name": "고급 러시아어",
        "credits": 3
+      },
+      {
+       "code": "106.322B",
+       "name": "맥락 속의 러시아어",
+       "credits": 3
+      },
+      {
+       "code": "106.323B",
+       "name": "러시아어발음 및 회화연습",
+       "credits": 3
       }
      ],
      "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ]
+      "s2",
+      "s34"
+     ],
+     "name": "러시아어 회화"
     },
     {
      "id": "rus-native",
@@ -4835,7 +4888,8 @@
      "status": "확인",
      "src": [
       "s2"
-     ]
+     ],
+     "name": "타 단과대학 복수전공"
     },
     {
      "id": "hum-ge-total",
@@ -5108,7 +5162,7 @@
      "src": [
       "s9",
       "s10",
-      "s29"
+      "s35"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -5474,7 +5528,7 @@
       "s9",
       "s10"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -5537,13 +5591,13 @@
  ],
  "sources": {
   "s1": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18, 본문 '2026.1월 기준 수정중')",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "학점·전필·선수·SNULT·러시아어 프로그램·논문·인문대 요건",
    "accessed": "2026-11-12"
   },
   "s2": {
-   "title": "노어노문학과 제2전공 및 교직(수정 2026-09-18)",
+   "title": "노어노문학과, 제2전공 및 교직",
    "url": "https://russian.snu.ac.kr/%EC%A0%9C2%EC%A0%84%EA%B3%B5-%EB%B0%8F-%EA%B5%90%EC%A7%81/",
    "locator": "복수전공 42(18학번~)·부전공 21, 타 단과대 요건",
    "accessed": "2026-11-12"
@@ -5561,13 +5615,13 @@
    "repo": "data/history/2025-1.json"
   },
   "s5": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18)",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "인문대학 졸업규정 ④ '노어노문학과 학생은 초급폴란드어 반드시 포함_26학년도 입학생부터'",
    "accessed": "2026-11-12"
   },
   "s6": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18)",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "노어노문학과 졸업 이수 규정 ② 선수과목",
    "accessed": "2026-11-12"
@@ -5621,31 +5675,31 @@
    "accessed": "2026-11-12"
   },
   "s15": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18)",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "타전공병행 42(18학번~)",
    "accessed": "2026-11-12"
   },
   "s16": {
-   "title": "노어노문학과 제2전공 및 교직(수정 2026-09-18)",
+   "title": "노어노문학과, 제2전공 및 교직",
    "url": "https://russian.snu.ac.kr/%EC%A0%9C2%EC%A0%84%EA%B3%B5-%EB%B0%8F-%EA%B5%90%EC%A7%81/",
    "locator": "복수전공 42(18학번부터)",
    "accessed": "2026-11-12"
   },
   "s17": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18)",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "전체(본문 '2026.1월 기준 수정중')",
    "accessed": "2026-11-12"
   },
   "s18": {
-   "title": "노어노문학과 제2전공 및 교직(수정 2026-09-18)",
+   "title": "노어노문학과, 제2전공 및 교직",
    "url": "https://russian.snu.ac.kr/%EC%A0%9C2%EC%A0%84%EA%B3%B5-%EB%B0%8F-%EA%B5%90%EC%A7%81/",
    "locator": "복수·부전공",
    "accessed": "2026-11-12"
   },
   "s19": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18)",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "② 선수과목",
    "accessed": "2026-11-12"
@@ -5657,25 +5711,25 @@
    "accessed": "2026-11-12"
   },
   "s21": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18)",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "타전공병행 42",
    "accessed": "2026-11-12"
   },
   "s22": {
-   "title": "노어노문학과 제2전공 및 교직(수정 2026-09-18)",
+   "title": "노어노문학과, 제2전공 및 교직",
    "url": "https://russian.snu.ac.kr/%EC%A0%9C2%EC%A0%84%EA%B3%B5-%EB%B0%8F-%EA%B5%90%EC%A7%81/",
    "locator": "복수전공 42",
    "accessed": "2026-11-12"
   },
   "s23": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18)",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "② ④",
    "accessed": "2026-11-12"
   },
   "s24": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18)",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "④ 1) 'SNULT 55점 이상 점수 취득 (2012년 입학생 ~ 2019년 입학생까지 적용)'",
    "accessed": "2026-11-12"
@@ -5687,24 +5741,60 @@
    "accessed": "2026-11-12"
   },
   "s26": {
-   "title": "노어노문학과 졸업이수규정(수정 2026-09-18)",
+   "title": "노어노문학과, 졸업이수규정",
    "url": "https://russian.snu.ac.kr/%EC%A1%B8%EC%97%85%EC%9D%B4%EC%88%98%EA%B7%9C%EC%A0%95/",
    "locator": "④ 1)·2)",
    "accessed": "2026-11-12"
   },
   "s27": {
+   "title": "노어노문학과, 졸업이수규정",
+   "url": "https://russian.snu.ac.kr/졸업이수규정/",
+   "locator": "① 학사과정 이수학점",
+   "accessed": "2026-12-24"
+  },
+  "s28": {
+   "title": "노어노문학과, 제2전공 및 교직",
+   "url": "https://russian.snu.ac.kr/제2전공-및-교직/",
+   "locator": "복수전공(18학번부터 42학점), 부전공",
+   "accessed": "2026-12-24"
+  },
+  "s29": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2026학년도, 2026-11-17 확인)",
    "locator": "2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s28": {
+  "s30": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025학년도, 2026-11-17 확인)",
    "locator": "2025학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s29": {
+  "s31": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s32": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2023학년도, 2026-11-17 확인)",
+   "locator": "2021~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s33": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
+   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s34": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
+   "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s35": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

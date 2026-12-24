@@ -252,12 +252,12 @@
     },
     {
      "id": "kor-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: M2910.000400 고전문헌번역연습 1",
+     "text": "전공선택으로 인정되는 다른 학과 과목: 고전문헌번역연습 1. 몇 학점까지 인정되는지는 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -512,7 +512,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -967,12 +968,12 @@
     },
     {
      "id": "kor-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: M2910.000400 고전문헌번역연습 1",
+     "text": "전공선택으로 인정되는 다른 학과 과목: 고전문헌번역연습 1. 몇 학점까지 인정되는지는 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -1625,7 +1626,7 @@
       "s8",
       "s9"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -1868,12 +1869,12 @@
     },
     {
      "id": "kor-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: M2910.000400 고전문헌번역연습 1",
+     "text": "전공선택으로 인정되는 다른 학과 과목: 고전문헌번역연습 1. 몇 학점까지 인정되는지는 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -2526,7 +2527,7 @@
       "s8",
       "s9"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -2769,12 +2770,12 @@
     },
     {
      "id": "kor-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: M2910.000400 고전문헌번역연습 1",
+     "text": "전공선택으로 인정되는 다른 학과 과목: 고전문헌번역연습 1. 몇 학점까지 인정되는지는 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [
@@ -3427,7 +3428,7 @@
       "s8",
       "s9"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3

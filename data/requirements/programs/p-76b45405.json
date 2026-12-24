@@ -1233,46 +1233,6 @@
      "auto": "shape"
     },
     {
-     "id": "iss-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공 39학점 이상, 차세대지능형반도체전공 전공필수 모두, 졸업논문 제출",
-     "min_count": 4,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3637.000400",
-       "name": "논리설계 및 실험",
-       "credits": 4
-      },
-      {
-       "code": "M3637.002400",
-       "name": "기초전자회로 및 실습",
-       "credits": 4
-      },
-      {
-       "code": "M3637.002500",
-       "name": "프로그래밍 개발 방법론",
-       "credits": 4
-      },
-      {
-       "code": "M3637.002600",
-       "name": "반도체 전자 소자",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s34",
-      "s35"
-     ],
-     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "iss-double-total",
      "type": "double",
      "applies_to": [
@@ -2463,46 +2423,6 @@
       ]
      },
      "auto": "shape"
-    },
-    {
-     "id": "iss-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공 39학점 이상, 차세대지능형반도체전공 전공필수 모두, 졸업논문 제출",
-     "min_count": 4,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3637.000400",
-       "name": "논리설계 및 실험",
-       "credits": 4
-      },
-      {
-       "code": "M3637.002400",
-       "name": "기초전자회로 및 실습",
-       "credits": 4
-      },
-      {
-       "code": "M3637.002500",
-       "name": "프로그래밍 개발 방법론",
-       "credits": 4
-      },
-      {
-       "code": "M3637.002600",
-       "name": "반도체 전자 소자",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s34",
-      "s35"
-     ],
-     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "iss-double-total",
@@ -3866,46 +3786,6 @@
       ]
      },
      "auto": "shape"
-    },
-    {
-     "id": "iss-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공 39학점 이상, 차세대지능형반도체전공 전공필수 모두, 졸업논문 제출",
-     "min_count": 4,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3637.000400",
-       "name": "논리설계 및 실험",
-       "credits": 4
-      },
-      {
-       "code": "M3637.002400",
-       "name": "기초전자회로 및 실습",
-       "credits": 4
-      },
-      {
-       "code": "M3637.002500",
-       "name": "프로그래밍 개발 방법론",
-       "credits": 4
-      },
-      {
-       "code": "M3637.002600",
-       "name": "반도체 전자 소자",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s34",
-      "s35"
-     ],
-     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "iss-double-total",

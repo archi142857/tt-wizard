@@ -167,16 +167,129 @@
       "parallel",
       "double"
      ],
-     "text": "주이수 언어 3과목(교양과 전공 합산, 필수이수 교과목 1개 이상): 아랍어, 페르시아어, 터키어 중 하나",
+     "text": "주이수 언어: 아랍어, 페르시아어, 터키어 중 한 언어로 3과목 이상(교양과 전공 합산)",
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s8",
-      "s2"
+      "s2",
+      "s23"
      ],
-     "note": "필수이수·인정 교과목 목록은 첨부 xlsx(못 엶). 2015학번~."
+     "name": "주이수 언어",
+     "extra": {
+      "groups": [
+       {
+        "name": "아랍어",
+        "courses": [
+         {
+          "code": "F29.114",
+          "name": "아랍어 1",
+          "credits": 3,
+          "alt_codes": [
+           "032.067"
+          ]
+         },
+         {
+          "code": "F29.115",
+          "name": "아랍어 2",
+          "credits": 3,
+          "alt_codes": [
+           "032.068"
+          ]
+         },
+         {
+          "code": "M2169.007700",
+          "name": "중급 아랍어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.001400",
+          "name": "중급 아랍어 2",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000600",
+          "name": "고급 아랍어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000700",
+          "name": "고급 아랍어 2",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "페르시아어",
+        "courses": [
+         {
+          "code": "1003.234",
+          "name": "집중페르시아어 1",
+          "credits": 3
+         },
+         {
+          "code": "1003.235",
+          "name": "집중페르시아어 2",
+          "credits": 3
+         },
+         {
+          "code": "1003.433",
+          "name": "페르시아어강독 1",
+          "credits": 3
+         },
+         {
+          "code": "1003.434",
+          "name": "페르시아어강독 2",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "터키어",
+        "courses": [
+         {
+          "code": "F29.120",
+          "name": "터키어 1",
+          "credits": 3,
+          "alt_codes": [
+           "032.073"
+          ]
+         },
+         {
+          "code": "F29.121",
+          "name": "터키어 2",
+          "credits": 3,
+          "alt_codes": [
+           "032.074"
+          ]
+         },
+         {
+          "code": "M2752.001500",
+          "name": "중급 터키어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.001600",
+          "name": "중급 터키어 2",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000800",
+          "name": "고급 터키어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000900",
+          "name": "고급 터키어 2",
+          "credits": 3
+         }
+        ]
+       }
+      ],
+      "min_in_one_group": 3
+     }
     },
     {
      "id": "asia-2ndlang",
@@ -197,10 +310,11 @@
     },
     {
      "id": "asia-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "parallel",
-      "double"
+      "double",
+      "minor"
      ],
      "text": "전공선택 인정교과목: 지정 5과목 중 3과목 이내",
      "min_count": null,
@@ -232,14 +346,15 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s24"
      ]
     },
     {
      "id": "asia-external-cap",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "parallel",
       "double",
@@ -249,12 +364,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ],
-     "note": "이수규정은 부전공 10, 졸업요건 상세본 요약은 11."
+      "s2",
+      "s24"
+     ]
     },
     {
      "id": "asia-foreign-taught",
@@ -275,7 +390,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(학부)"
     },
     {
      "id": "asia-thesis",
@@ -293,34 +409,6 @@
       "s2",
       "s9"
      ]
-    },
-    {
-     "id": "asia-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공필수 2과목 포함 39학점(진입 연도 기준)",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "1003.221",
-       "name": "아시아문명론입문",
-       "credits": 3
-      },
-      {
-       "code": "M2641.000300",
-       "name": "아시아연구지도",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s1"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "asia-double-total",
@@ -357,13 +445,7 @@
       "s1"
      ],
      "sum": {
-      "of": "major",
-      "not": [
-       "114.214",
-       "114.412",
-       "216B.345",
-       "M3545.001800"
-      ]
+      "of": "major"
      },
      "auto": "rule_major_sum"
     },
@@ -606,7 +688,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -958,16 +1041,129 @@
       "parallel",
       "double"
      ],
-     "text": "주이수 언어 3과목(교양과 전공 합산, 필수이수 교과목 1개 이상): 아랍어, 페르시아어, 터키어 중 하나",
+     "text": "주이수 언어: 아랍어, 페르시아어, 터키어 중 한 언어로 3과목 이상(교양과 전공 합산)",
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s8",
-      "s2"
+      "s2",
+      "s23"
      ],
-     "note": "필수이수·인정 교과목 목록은 첨부 xlsx(못 엶). 2015학번~."
+     "name": "주이수 언어",
+     "extra": {
+      "groups": [
+       {
+        "name": "아랍어",
+        "courses": [
+         {
+          "code": "F29.114",
+          "name": "아랍어 1",
+          "credits": 3,
+          "alt_codes": [
+           "032.067"
+          ]
+         },
+         {
+          "code": "F29.115",
+          "name": "아랍어 2",
+          "credits": 3,
+          "alt_codes": [
+           "032.068"
+          ]
+         },
+         {
+          "code": "M2169.007700",
+          "name": "중급 아랍어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.001400",
+          "name": "중급 아랍어 2",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000600",
+          "name": "고급 아랍어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000700",
+          "name": "고급 아랍어 2",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "페르시아어",
+        "courses": [
+         {
+          "code": "1003.234",
+          "name": "집중페르시아어 1",
+          "credits": 3
+         },
+         {
+          "code": "1003.235",
+          "name": "집중페르시아어 2",
+          "credits": 3
+         },
+         {
+          "code": "1003.433",
+          "name": "페르시아어강독 1",
+          "credits": 3
+         },
+         {
+          "code": "1003.434",
+          "name": "페르시아어강독 2",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "터키어",
+        "courses": [
+         {
+          "code": "F29.120",
+          "name": "터키어 1",
+          "credits": 3,
+          "alt_codes": [
+           "032.073"
+          ]
+         },
+         {
+          "code": "F29.121",
+          "name": "터키어 2",
+          "credits": 3,
+          "alt_codes": [
+           "032.074"
+          ]
+         },
+         {
+          "code": "M2752.001500",
+          "name": "중급 터키어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.001600",
+          "name": "중급 터키어 2",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000800",
+          "name": "고급 터키어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000900",
+          "name": "고급 터키어 2",
+          "credits": 3
+         }
+        ]
+       }
+      ],
+      "min_in_one_group": 3
+     }
     },
     {
      "id": "asia-2ndlang",
@@ -988,10 +1184,11 @@
     },
     {
      "id": "asia-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "parallel",
-      "double"
+      "double",
+      "minor"
      ],
      "text": "전공선택 인정교과목: 지정 5과목 중 3과목 이내",
      "min_count": null,
@@ -1023,14 +1220,15 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s25"
      ]
     },
     {
      "id": "asia-external-cap",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "parallel",
       "double",
@@ -1040,12 +1238,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ],
-     "note": "이수규정은 부전공 10, 졸업요건 상세본 요약은 11."
+      "s2",
+      "s25"
+     ]
     },
     {
      "id": "asia-foreign-taught",
@@ -1066,7 +1264,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(학부)"
     },
     {
      "id": "asia-thesis",
@@ -1084,34 +1283,6 @@
       "s2",
       "s9"
      ]
-    },
-    {
-     "id": "asia-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공필수 2과목 포함 39학점(진입 연도 기준)",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "1003.221",
-       "name": "아시아문명론입문",
-       "credits": 3
-      },
-      {
-       "code": "M2641.000300",
-       "name": "아시아연구지도",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s1"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "asia-double-total",
@@ -1148,13 +1319,7 @@
       "s1"
      ],
      "sum": {
-      "of": "major",
-      "not": [
-       "114.214",
-       "114.412",
-       "216B.345",
-       "M3545.001800"
-      ]
+      "of": "major"
      },
      "auto": "rule_major_sum"
     },
@@ -1429,7 +1594,7 @@
      "src": [
       "s10",
       "s11",
-      "s23"
+      "s26"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -1795,7 +1960,7 @@
       "s10",
       "s11"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -1908,16 +2073,129 @@
       "parallel",
       "double"
      ],
-     "text": "주이수 언어 3과목(교양과 전공 합산, 필수이수 교과목 1개 이상): 아랍어, 페르시아어, 터키어 중 하나",
+     "text": "주이수 언어: 아랍어, 페르시아어, 터키어 중 한 언어로 3과목 이상(교양과 전공 합산)",
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s8",
-      "s2"
+      "s2",
+      "s23"
      ],
-     "note": "필수이수·인정 교과목 목록은 첨부 xlsx(못 엶). 2015학번~."
+     "name": "주이수 언어",
+     "extra": {
+      "groups": [
+       {
+        "name": "아랍어",
+        "courses": [
+         {
+          "code": "F29.114",
+          "name": "아랍어 1",
+          "credits": 3,
+          "alt_codes": [
+           "032.067"
+          ]
+         },
+         {
+          "code": "F29.115",
+          "name": "아랍어 2",
+          "credits": 3,
+          "alt_codes": [
+           "032.068"
+          ]
+         },
+         {
+          "code": "M2169.007700",
+          "name": "중급 아랍어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.001400",
+          "name": "중급 아랍어 2",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000600",
+          "name": "고급 아랍어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000700",
+          "name": "고급 아랍어 2",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "페르시아어",
+        "courses": [
+         {
+          "code": "1003.234",
+          "name": "집중페르시아어 1",
+          "credits": 3
+         },
+         {
+          "code": "1003.235",
+          "name": "집중페르시아어 2",
+          "credits": 3
+         },
+         {
+          "code": "1003.433",
+          "name": "페르시아어강독 1",
+          "credits": 3
+         },
+         {
+          "code": "1003.434",
+          "name": "페르시아어강독 2",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "터키어",
+        "courses": [
+         {
+          "code": "F29.120",
+          "name": "터키어 1",
+          "credits": 3,
+          "alt_codes": [
+           "032.073"
+          ]
+         },
+         {
+          "code": "F29.121",
+          "name": "터키어 2",
+          "credits": 3,
+          "alt_codes": [
+           "032.074"
+          ]
+         },
+         {
+          "code": "M2752.001500",
+          "name": "중급 터키어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.001600",
+          "name": "중급 터키어 2",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000800",
+          "name": "고급 터키어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000900",
+          "name": "고급 터키어 2",
+          "credits": 3
+         }
+        ]
+       }
+      ],
+      "min_in_one_group": 3
+     }
     },
     {
      "id": "asia-2ndlang",
@@ -1938,10 +2216,11 @@
     },
     {
      "id": "asia-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "parallel",
-      "double"
+      "double",
+      "minor"
      ],
      "text": "전공선택 인정교과목: 지정 5과목 중 3과목 이내",
      "min_count": null,
@@ -1973,14 +2252,15 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s25"
      ]
     },
     {
      "id": "asia-external-cap",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "parallel",
       "double",
@@ -1990,12 +2270,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ],
-     "note": "이수규정은 부전공 10, 졸업요건 상세본 요약은 11."
+      "s2",
+      "s25"
+     ]
     },
     {
      "id": "asia-foreign-taught",
@@ -2016,7 +2296,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(학부)"
     },
     {
      "id": "asia-thesis",
@@ -2034,34 +2315,6 @@
       "s2",
       "s9"
      ]
-    },
-    {
-     "id": "asia-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공필수 2과목 포함 39학점(진입 연도 기준)",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "1003.221",
-       "name": "아시아문명론입문",
-       "credits": 3
-      },
-      {
-       "code": "M2641.000300",
-       "name": "아시아연구지도",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s1"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "asia-double-total",
@@ -2098,13 +2351,7 @@
       "s1"
      ],
      "sum": {
-      "of": "major",
-      "not": [
-       "114.214",
-       "114.412",
-       "216B.345",
-       "M3545.001800"
-      ]
+      "of": "major"
      },
      "auto": "rule_major_sum"
     },
@@ -2379,7 +2626,7 @@
      "src": [
       "s10",
       "s11",
-      "s23"
+      "s26"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2745,7 +2992,7 @@
       "s10",
       "s11"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -2859,16 +3106,129 @@
       "parallel",
       "double"
      ],
-     "text": "주이수 언어 3과목(교양과 전공 합산, 필수이수 교과목 1개 이상): 아랍어, 페르시아어, 터키어 중 하나",
+     "text": "주이수 언어: 아랍어, 페르시아어, 터키어 중 한 언어로 3과목 이상(교양과 전공 합산)",
      "min_count": 3,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s8",
-      "s2"
+      "s2",
+      "s23"
      ],
-     "note": "필수이수·인정 교과목 목록은 첨부 xlsx(못 엶). 2015학번~."
+     "name": "주이수 언어",
+     "extra": {
+      "groups": [
+       {
+        "name": "아랍어",
+        "courses": [
+         {
+          "code": "F29.114",
+          "name": "아랍어 1",
+          "credits": 3,
+          "alt_codes": [
+           "032.067"
+          ]
+         },
+         {
+          "code": "F29.115",
+          "name": "아랍어 2",
+          "credits": 3,
+          "alt_codes": [
+           "032.068"
+          ]
+         },
+         {
+          "code": "M2169.007700",
+          "name": "중급 아랍어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.001400",
+          "name": "중급 아랍어 2",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000600",
+          "name": "고급 아랍어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000700",
+          "name": "고급 아랍어 2",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "페르시아어",
+        "courses": [
+         {
+          "code": "1003.234",
+          "name": "집중페르시아어 1",
+          "credits": 3
+         },
+         {
+          "code": "1003.235",
+          "name": "집중페르시아어 2",
+          "credits": 3
+         },
+         {
+          "code": "1003.433",
+          "name": "페르시아어강독 1",
+          "credits": 3
+         },
+         {
+          "code": "1003.434",
+          "name": "페르시아어강독 2",
+          "credits": 3
+         }
+        ]
+       },
+       {
+        "name": "터키어",
+        "courses": [
+         {
+          "code": "F29.120",
+          "name": "터키어 1",
+          "credits": 3,
+          "alt_codes": [
+           "032.073"
+          ]
+         },
+         {
+          "code": "F29.121",
+          "name": "터키어 2",
+          "credits": 3,
+          "alt_codes": [
+           "032.074"
+          ]
+         },
+         {
+          "code": "M2752.001500",
+          "name": "중급 터키어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.001600",
+          "name": "중급 터키어 2",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000800",
+          "name": "고급 터키어 1",
+          "credits": 3
+         },
+         {
+          "code": "M2752.000900",
+          "name": "고급 터키어 2",
+          "credits": 3
+         }
+        ]
+       }
+      ],
+      "min_in_one_group": 3
+     }
     },
     {
      "id": "asia-2ndlang",
@@ -2889,10 +3249,11 @@
     },
     {
      "id": "asia-elective-credit",
-     "type": "major_elective",
+     "type": "rule",
      "applies_to": [
       "parallel",
-      "double"
+      "double",
+      "minor"
      ],
      "text": "전공선택 인정교과목: 지정 5과목 중 3과목 이내",
      "min_count": null,
@@ -2924,14 +3285,15 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s25"
      ]
     },
     {
      "id": "asia-external-cap",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "parallel",
       "double",
@@ -2941,12 +3303,12 @@
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "충돌",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ],
-     "note": "이수규정은 부전공 10, 졸업요건 상세본 요약은 11."
+      "s2",
+      "s25"
+     ]
     },
     {
      "id": "asia-foreign-taught",
@@ -2967,7 +3329,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(학부)"
     },
     {
      "id": "asia-thesis",
@@ -2985,34 +3348,6 @@
       "s2",
       "s9"
      ]
-    },
-    {
-     "id": "asia-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공필수 2과목 포함 39학점(진입 연도 기준)",
-     "min_count": 2,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "1003.221",
-       "name": "아시아문명론입문",
-       "credits": 3
-      },
-      {
-       "code": "M2641.000300",
-       "name": "아시아연구지도",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s1"
-     ],
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "asia-double-total",
@@ -3049,13 +3384,7 @@
       "s1"
      ],
      "sum": {
-      "of": "major",
-      "not": [
-       "114.214",
-       "114.412",
-       "216B.345",
-       "M3545.001800"
-      ]
+      "of": "major"
      },
      "auto": "rule_major_sum"
     },
@@ -3330,7 +3659,7 @@
      "src": [
       "s10",
       "s11",
-      "s23"
+      "s26"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3696,7 +4025,7 @@
       "s10",
       "s11"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -3776,7 +4105,7 @@
    "accessed": "2026-11-12"
   },
   "s8": {
-   "title": "아시아언어문명학부 외국어 및 주이수 언어 이수에 대한 내규(2020.09.23 개정)",
+   "title": "아시아언어문명학부, 외국어 및 주이수 언어 이수에 대한 내규(2020-09-23 개정)",
    "url": "https://asia.snu.ac.kr/%ed%95%99%eb%b6%80%ea%b7%9c%ec%a0%95/document/59/?mod=document&uid=70",
    "locator": "제1조(주이수 언어)·제2조(제2외국어)·제3조",
    "accessed": "2026-11-12"
@@ -3866,6 +4195,24 @@
    "accessed": "2026-11-12"
   },
   "s23": {
+   "title": "아시아언어문명학부, 외국어 및 주이수 언어 이수에 대한 내규(2020-09-23 개정)",
+   "url": "https://asia.snu.ac.kr/%ed%95%99%eb%b6%80%ea%b7%9c%ec%a0%95/?mod=document&uid=70",
+   "locator": "제1조(2015학번부터)와 첨부 '주이수언어 이수규정 인정 교과목목록'",
+   "accessed": "2026-11-12"
+  },
+  "s24": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s25": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s26": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",

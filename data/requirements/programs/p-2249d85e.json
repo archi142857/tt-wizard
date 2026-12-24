@@ -570,12 +570,29 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
+      "s4",
+      "s6"
+     ]
+    },
+    {
+     "id": "edu-lsci-intern",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "전공 이수 학점·졸업 요건 문서는 공개 페이지에서 못 봄(게시판 회원 전용)."
+     "text": "전공필수: 융합학습과학 인턴십 3학점. 아직 개설된 적이 없음",
+     "min_count": null,
+     "min_credits": 3,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s6"
+     ],
+     "name": "융합학습과학 인턴십"
     },
     {
      "id": "edu-lsci-credits-unknown",
@@ -584,14 +601,15 @@
       "single",
       "parallel"
      ],
-     "text": "졸업 학점과 전공 학점(단일전공, 복수전공, 부전공): 공개된 자료에서 확인되지 않음",
+     "text": "졸업 학점과 복수전공, 부전공 학점: 공개된 자료에서 확인되지 않음",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "미확인",
      "src": [
       "s5"
-     ]
+     ],
+     "name": "졸업과 다전공 학점"
     }
    ],
    "note": "2026학년도 신설. 교양 규정 비고: '2026학년도 전입생부터 적용', '입학년도와 관계없이 2026학년도 기준 2, 3, 4학년 학생에 적용' → 학번이 아니라 전공 진입(전입) 시점 기준."

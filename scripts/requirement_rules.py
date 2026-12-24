@@ -33,7 +33,6 @@ RULE_ROWS = {
     "p-1643f5b3": ["sti-elective-cap", "sti-ge-major-credit", "sti-track-ilseon"],
     "p-18cd75ef": ["cse-parallel-courses", "cse-similar"],
     "p-1bcbd6fe": ["asia-must-pair"],
-    "p-1f9e8c1b": ["jo-y2-practice-2024"],
     "p-21e29be7": ["ai-kjc", "ai-other-dept"],
     "p-234741e0": ["nur-double-minor", "nur-free", "nur-ge-world"],
     "p-2408e57e": ["rus-native", "rus-prereq"],
@@ -52,7 +51,6 @@ RULE_ROWS = {
     "p-4ccd7012": ["korean-parallel", "korean-practice-rules"],
     "p-509f9c7c": ["cs-ge-world"],
     "p-526889bd": ["hst-overlap"],
-    "p-558e07aa": ["cs-elective"],
     "p-56afea81": ["edu-eth-overlap", "edu-eth-teach-literacy"],
     "p-58922b29": ["math-ge-calc", "math-ge-exempt"],
     "p-5e5648a7": ["hist-classification", "hist-no-overlap", "wh-type-map"],
@@ -70,11 +68,12 @@ RULE_ROWS = {
     "p-8af8eacd": ["asia-must-pair"],
     "p-8bc02fbf": ["musicology-y1-elective"],
     "p-923b6f9e": ["korean-parallel", "korean-practice-rules"],
+    "p-8246d1cf": ["ics-course-credit"],
     "p-97f3ee92": ["gw-after-transfer", "gw-freshman-seminar"],
     "p-9baede1b": ["edu-phy-elective", "edu-phy-teach-literacy"],
     "p-a0bdc6e6": ["comp-grad-courses", "comp-sequence"],
     "p-a346f2bb": ["dent-ge-math", "dent-load", "dent-prereq", "dent-year3-only"],
-    "p-a758e356": ["sdm-apply", "sdm-cls-courses", "sdm-limits"],
+    "p-a758e356": ["cls-substitute", "sdm-apply", "sdm-cls-courses", "sdm-limits"],
     "p-a9188efc": ["spa-explore"],
     "p-b13fbed6": ["socio-overlap", "socio-recog"],
     "p-b148f5f4": ["sw-recog"],
@@ -207,7 +206,7 @@ CSE_COMMON_NOTICE = {"title": "컴퓨터공학부, 공지('(20학번 이후~) �
                      "locator": "본문 끝 괄호(2022-09-07)", "accessed": _CSE_READ}
 
 # (과정 id, 줄 id) → 바꿀 값. 학번마다 다르면 값의 목록(years: 첫 학번과 끝 학번. 그 안에 다 드는 판에만).
-#   sources: 과정 sources 에 더하고 src 에 잇는다, src: src 를 이 출처들로 바꾼다, without: 목록에서 뺄 과목 번호, also: 이 역할에도 건다,
+#   sources: 과정 sources 에 더하고 src 에 잇는다, src: src 를 이 출처들로 바꾼다, without: 목록(묶음마다의 목록도)에서 뺄 과목 번호, also: 이 역할에도 건다,
 #   courses_of: 같은 판의 이 줄에 적힌 과목을 목록으로, more: 목록에 더할 과목(이미 있는 번호는 그대로). 값이 None 인 note, extra, name, foreign, sum 은 지운다
 FACTS = {
     ("animal-biotech", "animal-thesis"): _thesis("4학년 동물생명공학논문연구(M1702.000400, 3학점)", (ANIBIO_BOARD,)),
@@ -344,7 +343,9 @@ def _set_fact(prog: dict, r: dict, fact: dict, rows: list[dict] = ()) -> None:
         elif k == "src":
             r["src"] = [add_source(prog, s) for s in val]
         elif k == "without":
-            r["courses"] = [c for c in r.get("courses") or [] if c["code"] not in val]
+            for box in (r, *((r.get("extra") or {}).get("groups") or [])):
+                if box.get("courses"):
+                    box["courses"] = [c for c in box["courses"] if c["code"] not in val]
         elif k == "also":
             r["applies_to"] = [x for x in ROLES if x in {*(r.get("applies_to") or []), *val}]
         elif k == "courses_of":

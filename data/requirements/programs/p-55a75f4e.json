@@ -159,14 +159,39 @@
      "auto": "shape"
     },
     {
+     "id": "forestenv-accepted",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "다른 전공 과목은 통계 인공지능 개론 및 실습(2025학년도까지는 통계학개론 및 실습)만 전공선택으로 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M2179.007700",
+       "name": "통계 인공지능 개론 및 실습",
+       "credits": 3,
+       "alt_codes": [
+        "500.301A"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s19"
+     ]
+    },
+    {
      "id": "forestenv-thesis",
      "type": "thesis",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "졸업논문 제출 전 5241.417 산림환경학연구(1학점, 전공선택) 이수, 졸업학기 한 학기 전에 논문 발표, 지도교수와 참석 교수 과반 합격",
-     "min_count": null,
+     "text": "졸업논문: 산림환경학연구(1학점, 전공선택)를 이수하고, 졸업하는 학기의 직전 학기에 논문을 발표해 지도교수와 참석 교수 과반의 합격을 받아야 함",
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -175,27 +200,27 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
       "s2",
       "s3",
-      "s4"
-     ],
-     "note": "학점은 2024 목록 1－0－2 와 편람."
+      "s4",
+      "s19"
+     ]
     },
     {
      "id": "forestenv-grad-course",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "대학원 과목: 3학년 이상, 전공주임 승인 시 수강(학사, 석사 학점 중 택일 인정)",
+     "text": "대학원 과목은 3학년부터 전공주임 승인을 받아 수강할 수 있고, 학사 학점이나 석사 학점 중 한쪽으로만 인정",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s2"
      ]
@@ -235,7 +260,11 @@
       "s13"
      ],
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "500.301A",
+       "M2179.007700"
+      ]
      },
      "name": "복수전공 전체 학점",
      "auto": "role_total"
@@ -830,7 +859,11 @@
       "s13"
      ],
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "500.301A",
+       "M2179.007700"
+      ]
      },
      "name": "부전공 전체 학점",
      "auto": "role_total"
@@ -996,14 +1029,39 @@
      "auto": "shape"
     },
     {
+     "id": "forestenv-accepted",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "다른 전공 과목은 통계 인공지능 개론 및 실습(2025학년도까지는 통계학개론 및 실습)만 전공선택으로 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M2179.007700",
+       "name": "통계 인공지능 개론 및 실습",
+       "credits": 3,
+       "alt_codes": [
+        "500.301A"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s20"
+     ]
+    },
+    {
      "id": "forestenv-thesis",
      "type": "thesis",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "졸업논문 제출 전 5241.417 산림환경학연구(1학점, 전공선택) 이수, 졸업학기 한 학기 전에 논문 발표, 지도교수와 참석 교수 과반 합격",
-     "min_count": null,
+     "text": "졸업논문: 산림환경학연구(1학점, 전공선택)를 이수하고, 졸업하는 학기의 직전 학기에 논문을 발표해 지도교수와 참석 교수 과반의 합격을 받아야 함",
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -1012,27 +1070,27 @@
        "credits": 1
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
       "s2",
       "s3",
-      "s4"
-     ],
-     "note": "학점은 2024 목록 1－0－2 와 편람."
+      "s4",
+      "s20"
+     ]
     },
     {
      "id": "forestenv-grad-course",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "대학원 과목: 3학년 이상, 전공주임 승인 시 수강(학사, 석사 학점 중 택일 인정)",
+     "text": "대학원 과목은 3학년부터 전공주임 승인을 받아 수강할 수 있고, 학사 학점이나 석사 학점 중 한쪽으로만 인정",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s2"
      ]
@@ -1071,7 +1129,11 @@
       "s9"
      ],
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "500.301A",
+       "M2179.007700"
+      ]
      },
      "name": "복수전공 전체 학점",
      "auto": "role_total"
@@ -1140,7 +1202,11 @@
       "s9"
      ],
      "sum": {
-      "of": "major"
+      "of": "major",
+      "not": [
+       "500.301A",
+       "M2179.007700"
+      ]
      },
      "name": "부전공 전체 학점",
      "auto": "role_total"

@@ -110,11 +110,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "2024 목록의 교과목 이수규정 ①. 2025 학과 내규는 못 봄(미술대학 누리집 접근 실패)."
+      "s1",
+      "s28"
+     ]
     },
     {
      "id": "art-common-y1-elective",
@@ -178,11 +178,12 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s28"
      ],
-     "note": "학기당 2과목 조건이라 학기별 확인이 필요하다. 2024 목록 공통과목 칸의 기초시각디자인 번호 M2182.000600 은 편람상 기초공업디자인(2021-1 뒤 폐강)이라 M2182.000500 으로 적었다."
+     "name": "미술대학 공통 전공선택"
     },
     {
      "id": "seo-y1-core",
@@ -206,22 +207,24 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
-     ]
+      "s2",
+      "s28"
+     ],
+     "name": "1학년 전공필수"
     },
     {
-     "id": "seo-new-core-candidates",
+     "id": "seo-history",
      "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공필수(2025년 2학기~2026년 1학기 개편 후): 수강편람에서 전공필수로 열린 과목은 서양근현대미술사와 한국근현대미술사(개편 전부터 전공필수), 동시대 미술의 역사(2026년 1학기부터), 서양화 졸업작품 연구와 서양화 졸업작품 발표(2026년 1학기와 2학기). 새 2학년 실기(회화: 확장된 매체성, 드로잉: 언어와 이미지 등)는 수강편람에서 전공선택",
-     "min_count": null,
-     "min_credits": null,
+     "text": "전공필수 이론 3과목(9학점): 서양근현대미술사, 한국근현대미술사, 동시대 미술의 역사",
+     "min_count": 3,
+     "min_credits": 9,
      "courses": [
       {
        "code": "M1766.000100",
@@ -237,7 +240,381 @@
        "code": "M1766.003500",
        "name": "동시대 미술의 역사",
        "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s28"
+     ]
+    },
+    {
+     "id": "seo-y2-practice",
+     "type": "distribution",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "2학년 전공선택 실기 4과목(8학점) 이상: 회화에서 2과목, 드로잉과 색에서 2과목",
+     "min_count": 4,
+     "min_credits": 8,
+     "courses": [],
+     "status": "확인",
+     "extra": {
+      "groups": [
+       {
+        "name": "회화",
+        "min_count": 2,
+        "courses": [
+         {
+          "code": "M1766.001900",
+          "name": "회화: 물질과 몸",
+          "credits": 2
+         },
+         {
+          "code": "M1766.001500",
+          "name": "회화: 서사와 형상화",
+          "credits": 2
+         },
+         {
+          "code": "M1766.001600",
+          "name": "회화: 확장된 매체성",
+          "credits": 2
+         },
+         {
+          "code": "M1766.002000",
+          "name": "회화: 평면과 공간",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "드로잉과 색",
+        "min_count": 2,
+        "courses": [
+         {
+          "code": "M1766.002100",
+          "name": "드로잉: 조건과 규칙",
+          "credits": 2
+         },
+         {
+          "code": "M1766.001700",
+          "name": "색 이론과 실천",
+          "credits": 2
+         },
+         {
+          "code": "M1766.002200",
+          "name": "드로잉: 긋기와 그리기",
+          "credits": 2
+         },
+         {
+          "code": "M1766.001800",
+          "name": "드로잉: 언어와 이미지",
+          "credits": 2
+         }
+        ]
+       }
+      ]
+     },
+     "src": [
+      "s28"
+     ],
+     "name": "2학년 실기"
+    },
+    {
+     "id": "seo-theory",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "서양화과에서 개설한 전공선택 이론 3과목 이상(9학점)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1766.003600",
+       "name": "연구와 해석 1: 회화·판화",
+       "credits": 3
       },
+      {
+       "code": "M1766.003700",
+       "name": "연구와 해석 2: 사진·영화·무빙이미지",
+       "credits": 3
+      },
+      {
+       "code": "M1766.003800",
+       "name": "연구와 해석 3: 설치·개념·퍼포먼스",
+       "credits": 3
+      },
+      {
+       "code": "M1766.003900",
+       "name": "동시대 미술의 쟁점 1",
+       "credits": 3
+      },
+      {
+       "code": "M1766.004000",
+       "name": "동시대 미술의 쟁점 2",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s28"
+     ],
+     "name": "전공선택 이론"
+    },
+    {
+     "id": "seo-practice",
+     "type": "major_choose",
+     "applies_to": [
+      "single"
+     ],
+     "text": "영상, 사진, 설치, 판화 실기 6과목 이상(2~4학년)",
+     "min_count": 6,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1766.002300",
+       "name": "영상: 시간과 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002400",
+       "name": "영상: 데이터와 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002500",
+       "name": "사진: 빛과 프레임",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002600",
+       "name": "사진: 픽셀과 플랫폼",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002700",
+       "name": "설치: 관계와 참여",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002800",
+       "name": "설치: 상황과 실천",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002900",
+       "name": "퍼포먼스: 되기와 하기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003000",
+       "name": "사운드: 귀로 보기 그리고 눈으로 듣기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003100",
+       "name": "공판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003200",
+       "name": "볼록판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003300",
+       "name": "오목판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003400",
+       "name": "평판화",
+       "credits": 2
+      },
+      {
+       "code": "602.342",
+       "name": "영상 3",
+       "credits": 2
+      },
+      {
+       "code": "602.435",
+       "name": "영상 4",
+       "credits": 2
+      },
+      {
+       "code": "602.343",
+       "name": "사진 3",
+       "credits": 2
+      },
+      {
+       "code": "602.436",
+       "name": "사진 4",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s28"
+     ],
+     "name": "영상, 사진, 설치, 판화"
+    },
+    {
+     "id": "seo-practice-parallel",
+     "type": "major_choose",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "영상, 사진, 설치, 판화 실기 4과목 이상(2~4학년)",
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1766.002300",
+       "name": "영상: 시간과 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002400",
+       "name": "영상: 데이터와 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002500",
+       "name": "사진: 빛과 프레임",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002600",
+       "name": "사진: 픽셀과 플랫폼",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002700",
+       "name": "설치: 관계와 참여",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002800",
+       "name": "설치: 상황과 실천",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002900",
+       "name": "퍼포먼스: 되기와 하기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003000",
+       "name": "사운드: 귀로 보기 그리고 눈으로 듣기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003100",
+       "name": "공판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003200",
+       "name": "볼록판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003300",
+       "name": "오목판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003400",
+       "name": "평판화",
+       "credits": 2
+      },
+      {
+       "code": "602.342",
+       "name": "영상 3",
+       "credits": 2
+      },
+      {
+       "code": "602.435",
+       "name": "영상 4",
+       "credits": 2
+      },
+      {
+       "code": "602.343",
+       "name": "사진 3",
+       "credits": 2
+      },
+      {
+       "code": "602.436",
+       "name": "사진 4",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s28"
+     ],
+     "name": "영상, 사진, 설치, 판화"
+    },
+    {
+     "id": "seo-deep",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "심화 연구 2과목 이상(4학점)",
+     "min_count": 2,
+     "min_credits": 4,
+     "courses": [
+      {
+       "code": "M1766.004200",
+       "name": "심화 연구: 회화 1",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004300",
+       "name": "심화 연구: 이미지 실험 1",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004400",
+       "name": "심화 연구: 개념과 리서치 1",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004500",
+       "name": "심화 연구: 회화 2",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004600",
+       "name": "심화 연구: 이미지 실험 2",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004700",
+       "name": "심화 연구: 개념과 리서치 2",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s28"
+     ]
+    },
+    {
+     "id": "seo-graduation-work",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시 예비심사 학기와 본심사 학기에 서양화 졸업작품 연구와 서양화 졸업작품 발표를 함께 수강(2회씩, 6학점)",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
       {
        "code": "M1766.004900",
        "name": "서양화 졸업작품 연구",
@@ -249,29 +626,64 @@
        "credits": 1
       }
      ],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s3",
-      "s4"
+      "s28"
      ],
-     "note": "새 이수규정(전필 목록·학점·학년 배치)은 공개본이 없다. 편람의 \"전필\" 표시는 과목 단위라 학번별 필수 여부는 학과 확인이 필요하다."
+     "name": "졸업작품 연구와 발표"
     },
     {
-     "id": "seo-elective-scope",
+     "id": "seo-exhibit",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시: 작품심사 2회(예비심사, 본심사). 심사는 서양화 졸업작품 발표 수업에서 진행",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s28"
+     ]
+    },
+    {
+     "id": "art-english",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 미술대학 각 학과의 모든 개설 과목과 지정된 타 학과 과목(115.303 예술심리학, 115.309 예술사회학, 115.412 미술비평론, 116.218 서양고대 및 중세미술). 이 밖에 지정된 7과목은 수강편람에 없음",
+     "text": "영어 진행 강좌 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 6
+     },
+     "src": [
+      "s28"
+     ]
+    },
+    {
+     "id": "seo-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 학점 인정: 전공필수 외에는 서양화과에서 개설한 전공과목만 인정(교직 과목인 미술교육론, 미술교재연구 및 지도법은 제외)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "번호만 적힌 과목 가운데 편람 2021~2026에 없는 번호가 많다."
+      "s1",
+      "s28"
+     ]
     },
     {
      "id": "seo-double",
@@ -674,8 +1086,1073 @@
   },
   {
    "entry_years": [
-    2023,
+    2024,
     2024
+   ],
+   "basis": "교과 개편 학기",
+   "credits": {
+    "grad": 130,
+    "ge": 36,
+    "single": 71,
+    "parallel": 61,
+    "double": 48,
+    "minor": 21,
+    "status": "부분",
+    "src": [
+     "s7",
+     "s8",
+     "s9",
+     "s10",
+     "s11"
+    ],
+    "roles": {
+     "single": {
+      "status": "확인",
+      "src": [
+       "s10"
+      ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s10"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s11"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s11"
+      ]
+     }
+    }
+   },
+   "status": "부분",
+   "src": [
+    "s20",
+    "s4",
+    "s23"
+   ],
+   "requirements": [
+    {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 71학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 61학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s10"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 71,
+       "parallel": 61
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "art-common-core",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "미술대학 공통 전공필수 2과목(6학점): 한국미술과 문화, 서양미술사",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "600.228A",
+       "name": "한국미술과 문화",
+       "credits": 3
+      },
+      {
+       "code": "M2182.000100",
+       "name": "서양미술사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s29"
+     ]
+    },
+    {
+     "id": "art-common-y1-elective",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "1학년은 미술대학 공통 전공선택 10과목 중 학기당 2과목(4학점)씩 이수(2018학번부터)",
+     "min_count": 4,
+     "min_credits": 8,
+     "courses": [
+      {
+       "code": "M2182.000900",
+       "name": "평면조형1",
+       "credits": 2
+      },
+      {
+       "code": "M2182.001000",
+       "name": "평면조형2",
+       "credits": 2
+      },
+      {
+       "code": "M2182.000700",
+       "name": "평면조형3",
+       "credits": 2
+      },
+      {
+       "code": "M2182.000800",
+       "name": "평면조형4",
+       "credits": 2
+      },
+      {
+       "code": "M2182.001300",
+       "name": "입체조형1",
+       "credits": 2
+      },
+      {
+       "code": "M2182.001400",
+       "name": "입체조형2",
+       "credits": 2
+      },
+      {
+       "code": "M2182.001100",
+       "name": "기초 도예",
+       "credits": 2
+      },
+      {
+       "code": "M2182.001200",
+       "name": "기초 금속공예",
+       "credits": 2
+      },
+      {
+       "code": "M2182.000500",
+       "name": "기초시각디자인",
+       "credits": 2
+      },
+      {
+       "code": "M3412.000100",
+       "name": "기초산업디자인",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s29"
+     ],
+     "name": "미술대학 공통 전공선택"
+    },
+    {
+     "id": "seo-y1-core",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "1학년 전공필수 2과목(4학점): 서양화 기초 1·2",
+     "min_count": 2,
+     "min_credits": 4,
+     "courses": [
+      {
+       "code": "M1766.000700",
+       "name": "서양화 기초 1",
+       "credits": 2
+      },
+      {
+       "code": "M1766.000800",
+       "name": "서양화 기초 2",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s2",
+      "s29"
+     ],
+     "name": "1학년 전공필수"
+    },
+    {
+     "id": "seo-history",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공필수 이론 3과목(9학점): 서양근현대미술사, 한국근현대미술사, 동시대 미술의 역사",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1766.000100",
+       "name": "서양근현대미술사",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000400",
+       "name": "한국근현대미술사",
+       "credits": 3
+      },
+      {
+       "code": "M1766.003500",
+       "name": "동시대 미술의 역사",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s29"
+     ]
+    },
+    {
+     "id": "seo-y2-practice",
+     "type": "distribution",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "2학년 전공선택 실기 4과목(8학점) 이상: 회화에서 2과목, 드로잉과 색에서 2과목",
+     "min_count": 4,
+     "min_credits": 8,
+     "courses": [],
+     "status": "확인",
+     "extra": {
+      "groups": [
+       {
+        "name": "회화",
+        "min_count": 2,
+        "courses": [
+         {
+          "code": "M1766.001900",
+          "name": "회화: 물질과 몸",
+          "credits": 2
+         },
+         {
+          "code": "M1766.001500",
+          "name": "회화: 서사와 형상화",
+          "credits": 2
+         },
+         {
+          "code": "M1766.001600",
+          "name": "회화: 확장된 매체성",
+          "credits": 2
+         },
+         {
+          "code": "M1766.002000",
+          "name": "회화: 평면과 공간",
+          "credits": 2
+         },
+         {
+          "code": "602.201A",
+          "name": "회화 1",
+          "credits": 2
+         },
+         {
+          "code": "602.202A",
+          "name": "회화 2",
+          "credits": 2
+         }
+        ]
+       },
+       {
+        "name": "드로잉과 색",
+        "min_count": 2,
+        "courses": [
+         {
+          "code": "M1766.002100",
+          "name": "드로잉: 조건과 규칙",
+          "credits": 2
+         },
+         {
+          "code": "M1766.001700",
+          "name": "색 이론과 실천",
+          "credits": 2
+         },
+         {
+          "code": "M1766.002200",
+          "name": "드로잉: 긋기와 그리기",
+          "credits": 2
+         },
+         {
+          "code": "M1766.001800",
+          "name": "드로잉: 언어와 이미지",
+          "credits": 2
+         },
+         {
+          "code": "602.215",
+          "name": "드로잉 1",
+          "credits": 2
+         },
+         {
+          "code": "602.216",
+          "name": "드로잉 2",
+          "credits": 2
+         }
+        ]
+       }
+      ]
+     },
+     "src": [
+      "s29"
+     ],
+     "name": "2학년 실기"
+    },
+    {
+     "id": "seo-theory",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "서양화과에서 개설한 전공선택 이론 3과목 이상(9학점)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1766.000200",
+       "name": "미술과 문화이론",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000500",
+       "name": "미술과 대중매체",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000300",
+       "name": "현대미술의 쟁점 1",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000600",
+       "name": "현대미술의 쟁점 2",
+       "credits": 3
+      },
+      {
+       "code": "602.334",
+       "name": "작가와 작품론 1",
+       "credits": 3
+      },
+      {
+       "code": "602.335",
+       "name": "작가와 작품론 2",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "name": "전공선택 이론"
+    },
+    {
+     "id": "seo-practice",
+     "type": "major_choose",
+     "applies_to": [
+      "single"
+     ],
+     "text": "영상, 사진, 설치, 판화 실기 6과목 이상(2~4학년)",
+     "min_count": 6,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1766.002300",
+       "name": "영상: 시간과 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002400",
+       "name": "영상: 데이터와 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002500",
+       "name": "사진: 빛과 프레임",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002600",
+       "name": "사진: 픽셀과 플랫폼",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002700",
+       "name": "설치: 관계와 참여",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002800",
+       "name": "설치: 상황과 실천",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002900",
+       "name": "퍼포먼스: 되기와 하기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003000",
+       "name": "사운드: 귀로 보기 그리고 눈으로 듣기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003100",
+       "name": "공판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003200",
+       "name": "볼록판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003300",
+       "name": "오목판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003400",
+       "name": "평판화",
+       "credits": 2
+      },
+      {
+       "code": "602.342",
+       "name": "영상 3",
+       "credits": 2
+      },
+      {
+       "code": "602.435",
+       "name": "영상 4",
+       "credits": 2
+      },
+      {
+       "code": "602.343",
+       "name": "사진 3",
+       "credits": 2
+      },
+      {
+       "code": "602.436",
+       "name": "사진 4",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "name": "영상, 사진, 설치, 판화"
+    },
+    {
+     "id": "seo-practice-parallel",
+     "type": "major_choose",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "영상, 사진, 설치, 판화 실기 4과목 이상(2~4학년)",
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1766.002300",
+       "name": "영상: 시간과 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002400",
+       "name": "영상: 데이터와 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002500",
+       "name": "사진: 빛과 프레임",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002600",
+       "name": "사진: 픽셀과 플랫폼",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002700",
+       "name": "설치: 관계와 참여",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002800",
+       "name": "설치: 상황과 실천",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002900",
+       "name": "퍼포먼스: 되기와 하기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003000",
+       "name": "사운드: 귀로 보기 그리고 눈으로 듣기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003100",
+       "name": "공판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003200",
+       "name": "볼록판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003300",
+       "name": "오목판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003400",
+       "name": "평판화",
+       "credits": 2
+      },
+      {
+       "code": "602.342",
+       "name": "영상 3",
+       "credits": 2
+      },
+      {
+       "code": "602.435",
+       "name": "영상 4",
+       "credits": 2
+      },
+      {
+       "code": "602.343",
+       "name": "사진 3",
+       "credits": 2
+      },
+      {
+       "code": "602.436",
+       "name": "사진 4",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "name": "영상, 사진, 설치, 판화"
+    },
+    {
+     "id": "seo-deep",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "심화 연구 2과목 이상(4학점)",
+     "min_count": 2,
+     "min_credits": 4,
+     "courses": [
+      {
+       "code": "M1766.004200",
+       "name": "심화 연구: 회화 1",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004300",
+       "name": "심화 연구: 이미지 실험 1",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004400",
+       "name": "심화 연구: 개념과 리서치 1",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004500",
+       "name": "심화 연구: 회화 2",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004600",
+       "name": "심화 연구: 이미지 실험 2",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004700",
+       "name": "심화 연구: 개념과 리서치 2",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s29"
+     ]
+    },
+    {
+     "id": "seo-graduation-work",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시 예비심사 학기와 본심사 학기에 서양화 졸업작품 연구와 서양화 졸업작품 발표를 함께 수강(2회씩, 6학점)",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1766.004900",
+       "name": "서양화 졸업작품 연구",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004800",
+       "name": "서양화 졸업작품 발표",
+       "credits": 1
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s29"
+     ],
+     "name": "졸업작품 연구와 발표"
+    },
+    {
+     "id": "seo-exhibit",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시: 작품심사 2회(예비심사, 본심사). 심사는 서양화 졸업작품 발표 수업에서 진행",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s29"
+     ]
+    },
+    {
+     "id": "art-english",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "영어 진행 강좌 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 6
+     },
+     "src": [
+      "s29"
+     ]
+    },
+    {
+     "id": "seo-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 학점 인정: 전공필수 외에는 서양화과에서 개설한 전공과목만 인정(교직 과목인 미술교육론, 미술교재연구 및 지도법은 제외)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s1",
+      "s29"
+     ]
+    },
+    {
+     "id": "seo-double",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 이수규정: 학과 내규에 따름",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "미확인",
+     "src": [
+      "s1",
+      "s5"
+     ]
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 48학점 이상",
+     "min_count": null,
+     "min_credits": 48,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2182.000500",
+       "M2182.000900",
+       "M2182.001000",
+       "M2182.001100",
+       "M2182.001200",
+       "M2182.001300",
+       "M2182.001400",
+       "M3412.000100"
+      ]
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "seo-minor",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 이수규정: 학과 내규에 따름",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "미확인",
+     "src": [
+      "s1",
+      "s5"
+     ]
+    },
+    {
+     "id": "minor-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "부전공 21학점 이상",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s11"
+     ],
+     "sum": {
+      "of": "major",
+      "not": [
+       "M2182.000500",
+       "M2182.000900",
+       "M2182.001000",
+       "M2182.001100",
+       "M2182.001200",
+       "M2182.001300",
+       "M2182.001400",
+       "M3412.000100"
+      ]
+     },
+     "name": "부전공 전체 학점",
+     "auto": "role_total"
+    },
+    {
+     "id": "ge-total",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "교양 36학점 이상(학문의 기초와 학문의 세계 체계, 2019~2024학번)",
+     "min_count": null,
+     "min_credits": 36,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s16",
+      "s17",
+      "s18"
+     ],
+     "sum": {
+      "of": "ge"
+     },
+     "name": "교양 학점",
+     "auto": "rule_total"
+    },
+    {
+     "id": "ge-writing",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "사고와 표현 4학점: 대학 글쓰기 1 필수 + 대학 글쓰기 2(인문학, 사회과학, 과학기술글쓰기) 중 1과목",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s16",
+      "s17",
+      "s18",
+      "s19"
+     ],
+     "note": "2025-1부터 같은 과목이 F11 번호로 열린다(옛 학번이 지금 들으면 F11 번호).",
+     "extra": {
+      "groups": [
+       {
+        "name": "대학 글쓰기 1",
+        "courses": [
+         {
+          "code": "L0440.000600",
+          "name": "대학 글쓰기 1",
+          "credits": 2,
+          "alt_codes": [
+           "F11.101"
+          ]
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "대학 글쓰기 2",
+        "courses": [
+         {
+          "code": "L0440.000700",
+          "name": "대학 글쓰기 2: 인문학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.201"
+          ]
+         },
+         {
+          "code": "L0440.000800",
+          "name": "대학 글쓰기 2: 사회과학글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.202"
+          ]
+         },
+         {
+          "code": "L0440.000900",
+          "name": "대학 글쓰기 2: 과학기술글쓰기",
+          "credits": 2,
+          "alt_codes": [
+           "F11.203"
+          ]
+         }
+        ],
+        "min_count": 1
+       }
+      ]
+     },
+     "auto": "shape"
+    },
+    {
+     "id": "ge-foreign",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "외국어 2개 교과목: 2021~2024학번 6학점, 2019~2020학번 4~6학점. 입학 때 TEPS 900점(New TEPS 525점) 이하이면 영어 1과목 필수",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s16",
+      "s17",
+      "s18"
+     ],
+     "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
+     "extra": {
+      "groups": [
+       {
+        "name": "외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 2
+       },
+       {
+        "name": "영어",
+        "codes": [
+         "L0441.000600",
+         "L0441.000700",
+         "L0441.000800",
+         "L0441.000900",
+         "L0441.001000",
+         "L0441.001100",
+         "L0441.001200",
+         "L0441.001300",
+         "L0441.001400",
+         "L0441.001500"
+        ],
+        "area": true,
+        "min_count": 1,
+        "cond": "입학 때 TEPS 900점(New TEPS 525점) 이하였다면 영어 1과목이 더 필요해요.",
+        "teps_max": 525,
+        "english": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "name": "외국어",
+     "auto": "rule_foreign"
+    },
+    {
+     "id": "ge-free",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전체 교양 교과목 중 자유 선택: 2021~2024학번 14학점, 2019~2020학번 14~16학점(외국어 학점에 따라)",
+     "min_count": null,
+     "min_credits": 14,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s16",
+      "s17",
+      "s18"
+     ],
+     "sum": {
+      "of": "ge",
+      "after": 22
+     },
+     "name": "자유 선택 교양",
+     "auto": "rule_free"
+    },
+    {
+     "id": "ge-world",
+     "type": "ge",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "학문의 세계 12학점: 언어와 문학, 문화와 예술, 역사와 철학, 정치와 경제, 인간과 사회, 자연과 기술, 생명과 환경 중 4개 영역 이상에서 12학점 이상",
+     "min_count": null,
+     "min_credits": 12,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s15",
+      "s16",
+      "s17",
+      "s18"
+     ],
+     "extra": {
+      "groups": [
+       {
+        "name": "언어와 문학",
+        "prefixes": [
+         "041.",
+         "L0545."
+        ],
+        "area": true
+       },
+       {
+        "name": "문화와 예술",
+        "prefixes": [
+         "042.",
+         "L0546."
+        ],
+        "area": true
+       },
+       {
+        "name": "역사와 철학",
+        "prefixes": [
+         "043.",
+         "L0547."
+        ],
+        "area": true
+       },
+       {
+        "name": "정치와 경제",
+        "prefixes": [
+         "044.",
+         "L0548."
+        ],
+        "area": true
+       },
+       {
+        "name": "인간과 사회",
+        "prefixes": [
+         "045.",
+         "L0549."
+        ],
+        "area": true
+       },
+       {
+        "name": "자연과 기술",
+        "prefixes": [
+         "046.",
+         "L0550."
+        ],
+        "area": true
+       },
+       {
+        "name": "생명과 환경",
+        "prefixes": [
+         "047.",
+         "L0551."
+        ],
+        "area": true
+       }
+      ],
+      "min_areas": 4
+     },
+     "name": "학문의 세계",
+     "auto": "rule_world"
+    }
+   ],
+   "changed": "2학년은 옛 전필(회화 1·2, 드로잉 1·2, 서양근현대미술사, 한국근현대미술사), 3·4학년은 2026-1부터 새 과목. 교양 옛 체계.",
+   "note": "옛 2학년 전필 + 새 3·4학년 과목이 섞이는 학번. 경과조치 공개본 없음. 교양은 college_common.ge_by_cohort(학번별)를 따른다.",
+   "split": "학과 요건이 학번마다 달라 나눔(update230)"
+  },
+  {
+   "entry_years": [
+    2023,
+    2023
    ],
    "basis": "교과 개편 학기",
    "credits": {
@@ -779,11 +2256,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "2024 목록의 교과목 이수규정 ①. 2025 학과 내규는 못 봄(미술대학 누리집 접근 실패)."
+      "s1",
+      "s30"
+     ]
     },
     {
      "id": "art-common-y1-elective",
@@ -847,11 +2324,12 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s30"
      ],
-     "note": "학기당 2과목 조건이라 학기별 확인이 필요하다. 2024 목록 공통과목 칸의 기초시각디자인 번호 M2182.000600 은 편람상 기초공업디자인(2021-1 뒤 폐강)이라 M2182.000500 으로 적었다."
+     "name": "미술대학 공통 전공선택"
     },
     {
      "id": "seo-y1-core",
@@ -875,28 +2353,397 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s30"
+     ],
+     "name": "1학년 전공필수"
+    },
+    {
+     "id": "seo-theory",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "서양화과에서 개설한 전공선택 이론 3과목 이상(9학점)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1766.000200",
+       "name": "미술과 문화이론",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000500",
+       "name": "미술과 대중매체",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000300",
+       "name": "현대미술의 쟁점 1",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000600",
+       "name": "현대미술의 쟁점 2",
+       "credits": 3
+      },
+      {
+       "code": "602.334",
+       "name": "작가와 작품론 1",
+       "credits": 3
+      },
+      {
+       "code": "602.335",
+       "name": "작가와 작품론 2",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ],
+     "name": "전공선택 이론"
+    },
+    {
+     "id": "seo-practice",
+     "type": "major_choose",
+     "applies_to": [
+      "single"
+     ],
+     "text": "영상, 사진, 설치, 판화 실기 6과목 이상(2~4학년)",
+     "min_count": 6,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1766.002300",
+       "name": "영상: 시간과 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002400",
+       "name": "영상: 데이터와 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002500",
+       "name": "사진: 빛과 프레임",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002600",
+       "name": "사진: 픽셀과 플랫폼",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002700",
+       "name": "설치: 관계와 참여",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002800",
+       "name": "설치: 상황과 실천",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002900",
+       "name": "퍼포먼스: 되기와 하기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003000",
+       "name": "사운드: 귀로 보기 그리고 눈으로 듣기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003100",
+       "name": "공판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003200",
+       "name": "볼록판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003300",
+       "name": "오목판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003400",
+       "name": "평판화",
+       "credits": 2
+      },
+      {
+       "code": "602.342",
+       "name": "영상 3",
+       "credits": 2
+      },
+      {
+       "code": "602.435",
+       "name": "영상 4",
+       "credits": 2
+      },
+      {
+       "code": "602.343",
+       "name": "사진 3",
+       "credits": 2
+      },
+      {
+       "code": "602.436",
+       "name": "사진 4",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ],
+     "name": "영상, 사진, 설치, 판화"
+    },
+    {
+     "id": "seo-practice-parallel",
+     "type": "major_choose",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "영상, 사진, 설치, 판화 실기 4과목 이상(2~4학년)",
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1766.002300",
+       "name": "영상: 시간과 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002400",
+       "name": "영상: 데이터와 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002500",
+       "name": "사진: 빛과 프레임",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002600",
+       "name": "사진: 픽셀과 플랫폼",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002700",
+       "name": "설치: 관계와 참여",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002800",
+       "name": "설치: 상황과 실천",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002900",
+       "name": "퍼포먼스: 되기와 하기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003000",
+       "name": "사운드: 귀로 보기 그리고 눈으로 듣기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003100",
+       "name": "공판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003200",
+       "name": "볼록판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003300",
+       "name": "오목판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003400",
+       "name": "평판화",
+       "credits": 2
+      },
+      {
+       "code": "602.342",
+       "name": "영상 3",
+       "credits": 2
+      },
+      {
+       "code": "602.435",
+       "name": "영상 4",
+       "credits": 2
+      },
+      {
+       "code": "602.343",
+       "name": "사진 3",
+       "credits": 2
+      },
+      {
+       "code": "602.436",
+       "name": "사진 4",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ],
+     "name": "영상, 사진, 설치, 판화"
+    },
+    {
+     "id": "seo-deep",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시 심사 학기까지 작품연구, 심화 연구, 서양화 졸업작품 연구를 합해 4과목 이상",
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "602.341A",
+       "name": "작품연구: 매체와 표현",
+       "credits": 3
+      },
+      {
+       "code": "602.339",
+       "name": "작품연구: 개념의 시각화",
+       "credits": 3
+      },
+      {
+       "code": "602.337A",
+       "name": "작품연구: 개념과 과정",
+       "credits": 3
+      },
+      {
+       "code": "M2182.001800",
+       "name": "작품연구: 회화",
+       "credits": 3
+      },
+      {
+       "code": "602.336A",
+       "name": "작품연구: 형상과 표현",
+       "credits": 3
+      },
+      {
+       "code": "602.338",
+       "name": "작품연구: 창작의 구조",
+       "credits": 3
+      },
+      {
+       "code": "602.340",
+       "name": "작품연구: 의미와 문맥",
+       "credits": 3
+      },
+      {
+       "code": "M1766.004900",
+       "name": "서양화 졸업작품 연구",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ],
+     "shares": [
+      "seo-graduation-work"
+     ],
+     "name": "작품연구, 심화 연구"
+    },
+    {
+     "id": "seo-graduation-work",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시 예비심사 학기와 본심사 학기에 서양화 졸업작품 연구와 서양화 졸업작품 발표를 함께 수강(2회씩, 6학점). 두 과목은 2026학년도 1학기에 신설",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1766.004900",
+       "name": "서양화 졸업작품 연구",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004800",
+       "name": "서양화 졸업작품 발표",
+       "credits": 1
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s30"
+     ],
+     "name": "졸업작품 연구와 발표"
+    },
+    {
+     "id": "seo-exhibit",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시: 작품심사 2회(예비심사, 본심사). 심사는 서양화 졸업작품 발표 수업에서 진행",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s30"
      ]
     },
     {
-     "id": "seo-elective-scope",
+     "id": "art-english",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 미술대학 각 학과의 모든 개설 과목과 지정된 타 학과 과목(115.303 예술심리학, 115.309 예술사회학, 115.412 미술비평론, 116.218 서양고대 및 중세미술). 이 밖에 지정된 7과목은 수강편람에 없음",
+     "text": "영어 진행 강좌 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 6
+     },
+     "src": [
+      "s30"
+     ]
+    },
+    {
+     "id": "seo-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 학점 인정: 전공필수 외에는 서양화과에서 개설한 전공과목만 인정(교직 과목인 미술교육론, 미술교재연구 및 지도법은 제외)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "번호만 적힌 과목 가운데 편람 2021~2026에 없는 번호가 많다."
+      "s1",
+      "s30"
+     ]
     },
     {
      "id": "seo-double",
@@ -1183,29 +3030,61 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수(2학년): 회화 1·2, 드로잉 1·2, 서양근현대미술사, 한국근현대미술사",
+     "text": "2학년 전공필수 6과목(14학점): 회화 1, 회화 2, 드로잉 1, 드로잉 2, 서양근현대미술사, 한국근현대미술사. 회화와 드로잉은 2025학년도 2학기에 폐지되어 새 과목으로 대체",
      "min_count": 6,
      "min_credits": 14,
      "courses": [
       {
        "code": "602.201A",
        "name": "회화 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "M1766.001900",
+        "M1766.001500"
+       ],
+       "or_codes": [
+        "M1766.001900",
+        "M1766.001500"
+       ]
       },
       {
        "code": "602.202A",
        "name": "회화 2",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "M1766.001600",
+        "M1766.002000"
+       ],
+       "or_codes": [
+        "M1766.001600",
+        "M1766.002000"
+       ]
       },
       {
        "code": "602.215",
        "name": "드로잉 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "M1766.002100",
+        "M1766.001700"
+       ],
+       "or_codes": [
+        "M1766.002100",
+        "M1766.001700"
+       ]
       },
       {
        "code": "602.216",
        "name": "드로잉 2",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "M1766.002200",
+        "M1766.001800"
+       ],
+       "or_codes": [
+        "M1766.002200",
+        "M1766.001800"
+       ]
       },
       {
        "code": "M1766.000100",
@@ -1218,45 +3097,14 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s20",
       "s4",
-      "s21"
+      "s21",
+      "s30"
      ],
-     "note": "2023학번은 2학년(2024년)에 마쳤다. 2024학번은 2025-1에 회화 1·드로잉 1을 들을 수 있었으나 회화 2·드로잉 2가 2025-2에 열리지 않아 새 과목으로 대체해야 한다(대체 방법 미확인)."
-    },
-    {
-     "id": "seo-transition-34",
-     "type": "other",
-     "applies_to": [
-      "single",
-      "parallel"
-     ],
-     "text": "교과과정 개편: 2026년 1학기부터 3~4학년 과목이 새 교과과정(심화 연구: 회화 1·2, 심화 연구: 이미지 실험 1·2, 심화 연구: 개념과 리서치 1·2, 연구와 해석 1~3, 동시대 미술의 쟁점 1·2, 서양화 졸업작품 연구와 발표는 전공필수)으로 바뀌어, 2026년에 3~4학년이면 새 과목을 이수. 이전 작품연구(602.336A~602.341A)는 2025년 2학기에 마지막으로 열림. 졸업작품 연구와 발표, 동시대 미술의 역사가 이 학번에도 필수인지는 확인되지 않음",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M1766.004900",
-       "name": "서양화 졸업작품 연구",
-       "credits": 2
-      },
-      {
-       "code": "M1766.004800",
-       "name": "서양화 졸업작품 발표",
-       "credits": 1
-      },
-      {
-       "code": "M1766.003500",
-       "name": "동시대 미술의 역사",
-       "credits": 3
-      }
-     ],
-     "status": "미확인",
-     "src": [
-      "s22"
-     ]
+     "name": "2학년 전공필수"
     },
     {
      "id": "ge-world",
@@ -1342,7 +3190,8 @@
     }
    ],
    "changed": "2학년은 옛 전필(회화 1·2, 드로잉 1·2, 서양근현대미술사, 한국근현대미술사), 3·4학년은 2026-1부터 새 과목. 교양 옛 체계.",
-   "note": "옛 2학년 전필 + 새 3·4학년 과목이 섞이는 학번. 경과조치 공개본 없음. 교양은 college_common.ge_by_cohort(학번별)를 따른다."
+   "note": "옛 2학년 전필 + 새 3·4학년 과목이 섞이는 학번. 경과조치 공개본 없음. 교양은 college_common.ge_by_cohort(학번별)를 따른다.",
+   "split": "학과 요건이 학번마다 달라 나눔(update230)"
   },
   {
    "entry_years": [
@@ -1426,11 +3275,11 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "2024 목록의 교과목 이수규정 ①. 2025 학과 내규는 못 봄(미술대학 누리집 접근 실패)."
+      "s1",
+      "s31"
+     ]
     },
     {
      "id": "art-common-y1-elective",
@@ -1494,11 +3343,12 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
+      "s1",
+      "s31"
      ],
-     "note": "학기당 2과목 조건이라 학기별 확인이 필요하다. 2024 목록 공통과목 칸의 기초시각디자인 번호 M2182.000600 은 편람상 기초공업디자인(2021-1 뒤 폐강)이라 M2182.000500 으로 적었다."
+     "name": "미술대학 공통 전공선택"
     },
     {
      "id": "seo-y1-core",
@@ -1522,28 +3372,397 @@
        "credits": 2
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s1",
-      "s2"
+      "s2",
+      "s31"
+     ],
+     "name": "1학년 전공필수"
+    },
+    {
+     "id": "seo-theory",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "서양화과에서 개설한 전공선택 이론 3과목 이상(9학점)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1766.000200",
+       "name": "미술과 문화이론",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000500",
+       "name": "미술과 대중매체",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000300",
+       "name": "현대미술의 쟁점 1",
+       "credits": 3
+      },
+      {
+       "code": "M1766.000600",
+       "name": "현대미술의 쟁점 2",
+       "credits": 3
+      },
+      {
+       "code": "602.334",
+       "name": "작가와 작품론 1",
+       "credits": 3
+      },
+      {
+       "code": "602.335",
+       "name": "작가와 작품론 2",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "전공선택 이론"
+    },
+    {
+     "id": "seo-practice",
+     "type": "major_choose",
+     "applies_to": [
+      "single"
+     ],
+     "text": "영상, 사진, 설치, 판화 실기 6과목 이상(2~4학년)",
+     "min_count": 6,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1766.002300",
+       "name": "영상: 시간과 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002400",
+       "name": "영상: 데이터와 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002500",
+       "name": "사진: 빛과 프레임",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002600",
+       "name": "사진: 픽셀과 플랫폼",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002700",
+       "name": "설치: 관계와 참여",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002800",
+       "name": "설치: 상황과 실천",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002900",
+       "name": "퍼포먼스: 되기와 하기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003000",
+       "name": "사운드: 귀로 보기 그리고 눈으로 듣기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003100",
+       "name": "공판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003200",
+       "name": "볼록판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003300",
+       "name": "오목판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003400",
+       "name": "평판화",
+       "credits": 2
+      },
+      {
+       "code": "602.342",
+       "name": "영상 3",
+       "credits": 2
+      },
+      {
+       "code": "602.435",
+       "name": "영상 4",
+       "credits": 2
+      },
+      {
+       "code": "602.343",
+       "name": "사진 3",
+       "credits": 2
+      },
+      {
+       "code": "602.436",
+       "name": "사진 4",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "영상, 사진, 설치, 판화"
+    },
+    {
+     "id": "seo-practice-parallel",
+     "type": "major_choose",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "영상, 사진, 설치, 판화 실기 4과목 이상(2~4학년)",
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M1766.002300",
+       "name": "영상: 시간과 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002400",
+       "name": "영상: 데이터와 이미지",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002500",
+       "name": "사진: 빛과 프레임",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002600",
+       "name": "사진: 픽셀과 플랫폼",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002700",
+       "name": "설치: 관계와 참여",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002800",
+       "name": "설치: 상황과 실천",
+       "credits": 2
+      },
+      {
+       "code": "M1766.002900",
+       "name": "퍼포먼스: 되기와 하기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003000",
+       "name": "사운드: 귀로 보기 그리고 눈으로 듣기",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003100",
+       "name": "공판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003200",
+       "name": "볼록판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003300",
+       "name": "오목판화",
+       "credits": 2
+      },
+      {
+       "code": "M1766.003400",
+       "name": "평판화",
+       "credits": 2
+      },
+      {
+       "code": "602.342",
+       "name": "영상 3",
+       "credits": 2
+      },
+      {
+       "code": "602.435",
+       "name": "영상 4",
+       "credits": 2
+      },
+      {
+       "code": "602.343",
+       "name": "사진 3",
+       "credits": 2
+      },
+      {
+       "code": "602.436",
+       "name": "사진 4",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "영상, 사진, 설치, 판화"
+    },
+    {
+     "id": "seo-deep",
+     "type": "major_choose",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시 심사 학기까지 작품연구, 심화 연구, 서양화 졸업작품 연구를 합해 4과목 이상",
+     "min_count": 4,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "602.341A",
+       "name": "작품연구: 매체와 표현",
+       "credits": 3
+      },
+      {
+       "code": "602.339",
+       "name": "작품연구: 개념의 시각화",
+       "credits": 3
+      },
+      {
+       "code": "602.337A",
+       "name": "작품연구: 개념과 과정",
+       "credits": 3
+      },
+      {
+       "code": "M2182.001800",
+       "name": "작품연구: 회화",
+       "credits": 3
+      },
+      {
+       "code": "602.336A",
+       "name": "작품연구: 형상과 표현",
+       "credits": 3
+      },
+      {
+       "code": "602.338",
+       "name": "작품연구: 창작의 구조",
+       "credits": 3
+      },
+      {
+       "code": "602.340",
+       "name": "작품연구: 의미와 문맥",
+       "credits": 3
+      },
+      {
+       "code": "M1766.004900",
+       "name": "서양화 졸업작품 연구",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "shares": [
+      "seo-graduation-work"
+     ],
+     "name": "작품연구, 심화 연구"
+    },
+    {
+     "id": "seo-graduation-work",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시 예비심사 학기와 본심사 학기에 서양화 졸업작품 연구와 서양화 졸업작품 발표를 함께 수강(2회씩, 6학점). 두 과목은 2026학년도 1학기에 신설",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M1766.004900",
+       "name": "서양화 졸업작품 연구",
+       "credits": 2
+      },
+      {
+       "code": "M1766.004800",
+       "name": "서양화 졸업작품 발표",
+       "credits": 1
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s31"
+     ],
+     "name": "졸업작품 연구와 발표"
+    },
+    {
+     "id": "seo-exhibit",
+     "type": "thesis",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "졸업전시: 작품심사 2회(예비심사, 본심사). 심사는 서양화 졸업작품 발표 수업에서 진행",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
      ]
     },
     {
-     "id": "seo-elective-scope",
+     "id": "art-english",
      "type": "other",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정: 미술대학 각 학과의 모든 개설 과목과 지정된 타 학과 과목(115.303 예술심리학, 115.309 예술사회학, 115.412 미술비평론, 116.218 서양고대 및 중세미술). 이 밖에 지정된 7과목은 수강편람에 없음",
+     "text": "영어 진행 강좌 6학점 이상",
+     "min_count": null,
+     "min_credits": 6,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 6
+     },
+     "src": [
+      "s31"
+     ]
+    },
+    {
+     "id": "seo-elective-scope",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 학점 인정: 전공필수 외에는 서양화과에서 개설한 전공과목만 인정(교직 과목인 미술교육론, 미술교재연구 및 지도법은 제외)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s1"
-     ],
-     "note": "번호만 적힌 과목 가운데 편람 2021~2026에 없는 번호가 많다."
+      "s1",
+      "s31"
+     ]
     },
     {
      "id": "seo-double",
@@ -1843,29 +4062,61 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수(2학년): 회화 1·2, 드로잉 1·2, 서양근현대미술사, 한국근현대미술사",
+     "text": "2학년 전공필수 6과목(14학점): 회화 1, 회화 2, 드로잉 1, 드로잉 2, 서양근현대미술사, 한국근현대미술사. 회화와 드로잉은 2025학년도 2학기에 폐지되어 새 과목으로 대체",
      "min_count": 6,
      "min_credits": 14,
      "courses": [
       {
        "code": "602.201A",
        "name": "회화 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "M1766.001900",
+        "M1766.001500"
+       ],
+       "or_codes": [
+        "M1766.001900",
+        "M1766.001500"
+       ]
       },
       {
        "code": "602.202A",
        "name": "회화 2",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "M1766.001600",
+        "M1766.002000"
+       ],
+       "or_codes": [
+        "M1766.001600",
+        "M1766.002000"
+       ]
       },
       {
        "code": "602.215",
        "name": "드로잉 1",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "M1766.002100",
+        "M1766.001700"
+       ],
+       "or_codes": [
+        "M1766.002100",
+        "M1766.001700"
+       ]
       },
       {
        "code": "602.216",
        "name": "드로잉 2",
-       "credits": 2
+       "credits": 2,
+       "alt_codes": [
+        "M1766.002200",
+        "M1766.001800"
+       ],
+       "or_codes": [
+        "M1766.002200",
+        "M1766.001800"
+       ]
       },
       {
        "code": "M1766.000100",
@@ -1881,9 +4132,10 @@
      "status": "확인",
      "src": [
       "s20",
-      "s4"
+      "s4",
+      "s31"
      ],
-     "note": "2022·2024 목록이 같다. 옛 과목은 2025-1(회화 1·드로잉 1)·2024-2(회화 2·드로잉 2)까지 열렸다."
+     "name": "2학년 전공필수"
     },
     {
      "id": "ge-world",
@@ -2159,6 +4411,24 @@
   "s28": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
    "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s29": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s30": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
+   "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s31": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019~2022학년도, 2026-11-17 확인)",
+   "locator": "2019~2022학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   }

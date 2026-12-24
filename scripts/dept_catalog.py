@@ -114,7 +114,7 @@ def build(req: Path = REQ, history: Path = HISTORY) -> dict:
                 "kind": p["kind"], "version_key": p["version_key"], "major_entry": p["id"] in by_major_entry,
                 "exists_for": p["exists_for"],
                 "double": cr.get("double"), "minor": cr.get("minor"), "data": p["data"],
-                "newer": NEWER.get((p["college"], p["unit"], p["program"]))}
+                "newer": NEWER.get((p["college"], p["unit"], p["program"])), **old_name(p)}
             by = f.get("dept_prefixes") or {}
             for i, d in enumerate(f.get("depts") or []):
                 if i:
@@ -144,6 +144,15 @@ def build(req: Path = REQ, history: Path = HISTORY) -> dict:
         "note": "보이는 이름은 괄호 설명을 뺀 것. exists_for 는 과정이 있던 학번(null 은 모름). double·minor 는 복수·부전공 학점(null 은 자료에 없음: "
                 "받지 않거나 모름). 혁신공유학부(교과인증과정)는 넣지 않았다. docs/requirements.md '학과 목록'",
     }
+
+
+def old_name(p: dict) -> dict:
+    """이름이 바뀌기 전 학번의 판도 이 과정에 있으면 그때 이름과 학번: {"was": {"name": "기계항공공학부 기계공학전공", "entry_years": [2019, 2020]}}(update235)"""
+    old, vs = p.get("predecessor") or {}, p.get("versions") or []
+    years = old.get("entry_years")
+    if not years or not vs or min(y[0] for y in vs) > years[1]:
+        return {}
+    return {"was": {"name": old.get("name") or f"{old['unit']} {old['program']}", "entry_years": years}}
 
 
 def span(spans: list) -> list | None:

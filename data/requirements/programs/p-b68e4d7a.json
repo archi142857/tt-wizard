@@ -51,12 +51,20 @@
     "text": {
      "parallel": "소속 학과(부)의 다른 전공 병행 학점(최소 39)"
     },
-    "status": "부분",
+    "status": "확인",
     "src": [
      "s2",
      "s3",
      "s4"
-    ]
+    ],
+    "roles": {
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s8"
+      ]
+     }
+    }
    },
    "status": "부분",
    "src": [
@@ -66,28 +74,187 @@
    ],
    "requirements": [
     {
-     "id": "film-rule",
-     "type": "other",
+     "id": "film-core",
+     "type": "major_choose",
      "applies_to": [
       "minor"
      ],
-     "text": "이수 요건: 공개된 자료에서 확인되지 않음(학부대학 안내에도 학점과 필수 과목이 적혀 있지 않음)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
+     "text": "전공필수 3과목 중 2과목 6학점 이상",
+     "min_count": 2,
+     "min_credits": 6,
+     "courses": [
+      {
+       "code": "M3699.000100",
+       "name": "영화 언어의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M3699.000200",
+       "name": "영화의 역사",
+       "credits": 3
+      },
+      {
+       "code": "115.402",
+       "name": "영상미학",
+       "credits": 3
+      }
+     ],
+     "status": "확인",
      "src": [
-      "s1"
+      "s8",
+      "s9"
+     ]
+    },
+    {
+     "id": "film-total",
+     "type": "minor",
+     "applies_to": [
+      "minor"
+     ],
+     "text": "전공 21학점 이상: 전공필수 6학점 이상, 나머지는 전공선택과 전공선택 인정 교과목. 졸업논문은 없음",
+     "min_count": null,
+     "min_credits": 21,
+     "courses": [
+      {
+       "code": "M3699.000100",
+       "name": "영화 언어의 이해",
+       "credits": 3
+      },
+      {
+       "code": "M3699.000200",
+       "name": "영화의 역사",
+       "credits": 3
+      },
+      {
+       "code": "115.402",
+       "name": "영상미학",
+       "credits": 3
+      },
+      {
+       "code": "M3699.000300",
+       "name": "영화 비평 세미나",
+       "credits": 3
+      },
+      {
+       "code": "M3699.000400",
+       "name": "영화 제작론 특강",
+       "credits": 3
+      },
+      {
+       "code": "M3699.000500",
+       "name": "현대 영화의 쟁점",
+       "credits": 3
+      },
+      {
+       "code": "101.428",
+       "name": "한국영상문학론",
+       "credits": 3
+      },
+      {
+       "code": "M1234.000600",
+       "name": "현대중국의 영화와 사회",
+       "credits": 3
+      },
+      {
+       "code": "105.400",
+       "name": "영화로 보는 독일문화",
+       "credits": 3
+      },
+      {
+       "code": "M1242.000200",
+       "name": "러시아 영화와 현대사회",
+       "credits": 3
+      },
+      {
+       "code": "100.126A",
+       "name": "스페인 영화의 이해",
+       "credits": 3
+      },
+      {
+       "code": "107.437A",
+       "name": "라틴아메리카 영화와 현대사회",
+       "credits": 3
+      },
+      {
+       "code": "M2753.000200",
+       "name": "전후 일본사회와 영화",
+       "credits": 3
+      },
+      {
+       "code": "M1312.001000",
+       "name": "영상 문화 입문",
+       "credits": 3
+      },
+      {
+       "code": "M1312.001100",
+       "name": "영화론",
+       "credits": 3
+      },
+      {
+       "code": "205.218B",
+       "name": "영상사회학",
+       "credits": 3
+      },
+      {
+       "code": "6522.3461",
+       "name": "영화음악의 이론과 실제",
+       "credits": 3
+      },
+      {
+       "code": "2114.403A",
+       "name": "인터랙티브 스토리텔링",
+       "credits": 3
+      },
+      {
+       "code": "M1239.000700",
+       "name": "프랑스 영화와 예술",
+       "credits": 3
+      },
+      {
+       "code": "M1262.000600",
+       "name": "사진미학",
+       "credits": 3
+      },
+      {
+       "code": "M1262.000500",
+       "name": "매체미학",
+       "credits": 3
+      },
+      {
+       "code": "M1236.002500",
+       "name": "현대영미드라마",
+       "credits": 3
+      },
+      {
+       "code": "M1236.001200",
+       "name": "영문학과 대중문화",
+       "credits": 3
+      },
+      {
+       "code": "M3500.000700",
+       "name": "(공유)디지털 스토리텔링과 게임",
+       "credits": 1
+      }
+     ],
+     "status": "확인",
+     "name": "전공 학점",
+     "sum": {
+      "of": "major"
+     },
+     "src": [
+      "s8",
+      "s9"
      ]
     }
    ],
-   "note": "선발 연도 2025~2026 기준(1차 조사). 그 전에 선발된 학생의 이 과정 규정은 조사하지 않았다. 유형 규칙(2019~2026 같음): 2개 정규학기·33학점 뒤 신청, 연계전공 21 + 소속 학과 39, 평점 2.0, 같은 과목 중복 인정 없음 — 2018~2024 해설과 지금 안내가 같다. 전공별 세부 규정은 선발 시기 기준(multi_major_roster)."
+   "note": "선발 연도 2025~2026 기준(1차 조사). 그 전에 선발된 학생의 이 과정 규정은 조사하지 않았다. 유형 규칙(2019~2026 같음): 2개 정규학기·33학점 뒤 신청, 연계전공 21 + 소속 학과 39, 평점 2.0, 같은 과목 중복 인정 없음 — 2018~2024 해설과 지금 안내가 같다. 전공별 세부 규정은 선발 시기 기준(multi_major_roster).",
+   "accept_prefixes": [
+    "M3699."
+   ]
   }
  ],
  "change_points": [],
- "ask_department": [
-  "현행 이수규정"
- ],
+ "ask_department": [],
  "sources": {
   "s1": {
    "title": "학부대학 연계전공 영화영상학",
@@ -130,6 +297,18 @@
    "url": "https://snuc.snu.ac.kr/연계전공/",
    "locator": "신청자격·과정이수 학점·교과목 중복인정",
    "accessed": "2026-11-12"
+  },
+  "s8": {
+   "title": "연계전공 영화영상학, 전공 이수 요건",
+   "url": "https://filmstudies.snu.ac.kr/major_requirements/",
+   "locator": "이수 요건(2025-04-20)",
+   "accessed": "2026-12-24"
+  },
+  "s9": {
+   "title": "연계전공 영화영상학, 전공 교과목",
+   "url": "https://filmstudies.snu.ac.kr/major_courses/",
+   "locator": "전공필수, 전공선택, 전공선택인정 표(2025-07-24)",
+   "accessed": "2026-12-24"
   }
  },
  "checked_on": "2026-11-12"

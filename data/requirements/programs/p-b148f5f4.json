@@ -43,6 +43,19 @@
       "src": [
        "s18"
       ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s4",
+       "s3"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s4"
+      ]
      }
     }
    },
@@ -428,7 +441,7 @@
     },
     {
      "id": "sw-practicum",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -458,31 +471,6 @@
      "note": "졸업 요건이 아니라 수강 조건. 사회복지사 자격 요건은 공개 페이지에서 못 봄."
     },
     {
-     "id": "sw-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 39학점 이상(전공인정교과목 최대 9학점 포함) + 전공필수(24학번 이후 인간행동과 사회환경)",
-     "min_count": 1,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "209.219",
-       "name": "인간행동과 사회환경",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s4",
-      "s3"
-     ],
-     "note": "신청: 2학기·33학점·평점 2.7 이상. 커리큘럼 페이지의 '사회대 내 타 학과(부) 전공 교과목 9학점까지 복수전공 학점으로 중복 인정' 문장은 학교 새 규정(공통 인정 전공교과목 최대 3개, 2026.3.1)과 다를 수 있음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "sw-double-total",
      "type": "double",
      "applies_to": [
@@ -503,30 +491,6 @@
       "of": "major",
       "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
      }
-    },
-    {
-     "id": "sw-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공: 21학점 이상 + 전공필수(24학번 이후 인간행동과 사회환경)",
-     "min_count": 1,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "209.219",
-       "name": "인간행동과 사회환경",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s4"
-     ],
-     "note": "신청: 2학기·33학점·평점 2.7 이상. 부전공은 과목 중복 인정 없음.",
-     "name": "부전공 필수",
-     "auto": "whole"
     },
     {
      "id": "sw-minor-total",
@@ -669,7 +633,7 @@
     },
     {
      "id": "sw-practicum",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -699,31 +663,6 @@
      "note": "졸업 요건이 아니라 수강 조건. 사회복지사 자격 요건은 공개 페이지에서 못 봄."
     },
     {
-     "id": "sw-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 39학점 이상(전공인정교과목 최대 9학점 포함) + 전공필수(24학번 이후 인간행동과 사회환경)",
-     "min_count": 1,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "209.219",
-       "name": "인간행동과 사회환경",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s4",
-      "s3"
-     ],
-     "note": "신청: 2학기·33학점·평점 2.7 이상. 커리큘럼 페이지의 '사회대 내 타 학과(부) 전공 교과목 9학점까지 복수전공 학점으로 중복 인정' 문장은 학교 새 규정(공통 인정 전공교과목 최대 3개, 2026.3.1)과 다를 수 있음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "sw-double-total",
      "type": "double",
      "applies_to": [
@@ -744,30 +683,6 @@
       "of": "major",
       "note": "다른 학과 인정 과목·대학원 과목은 학과 승인이 필요해 세지 않았어요."
      }
-    },
-    {
-     "id": "sw-minor",
-     "type": "minor",
-     "applies_to": [
-      "minor"
-     ],
-     "text": "부전공: 21학점 이상 + 전공필수(24학번 이후 인간행동과 사회환경)",
-     "min_count": 1,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "209.219",
-       "name": "인간행동과 사회환경",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s4"
-     ],
-     "note": "신청: 2학기·33학점·평점 2.7 이상. 부전공은 과목 중복 인정 없음.",
-     "name": "부전공 필수",
-     "auto": "whole"
     },
     {
      "id": "sw-minor-total",
@@ -943,7 +858,7 @@
     },
     {
      "id": "sw-practicum",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel",
@@ -971,56 +886,6 @@
       "s2"
      ],
      "note": "수강 조건(선이수·특강)은 1차 학과 실습 페이지 내용으로 학번 구분 없음."
-    },
-    {
-     "id": "sw-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공(2023학년도 이전 입학 기준): 39학점 이상(전공인정교과목 최대 9학점 포함) + 전공필수 여섯 과목",
-     "min_count": 6,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "209.112",
-       "name": "사회복지개론",
-       "credits": 3
-      },
-      {
-       "code": "209.213",
-       "name": "사회복지조사",
-       "credits": 3
-      },
-      {
-       "code": "209.219",
-       "name": "인간행동과 사회환경",
-       "credits": 3
-      },
-      {
-       "code": "209.304",
-       "name": "사회복지정책",
-       "credits": 3
-      },
-      {
-       "code": "209.319",
-       "name": "사회복지현장실습",
-       "credits": 3
-      },
-      {
-       "code": "209.320",
-       "name": "사회복지실천론",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s14",
-      "s9"
-     ],
-     "note": "2022 목록 복수전공 이수규정(여섯 과목 필수, 기타 학과내규).",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "sw-double-total",

@@ -10,6 +10,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import requirement_joint as rj  # noqa: E402
+import requirement_readings as rr  # noqa: E402
 import requirements_counts as rc  # noqa: E402
 import requirements_import as ri  # noqa: E402
 import requirements_lists as rl  # noqa: E402
@@ -21,6 +23,14 @@ MAP = load("course_map.json")
 PAIRS = load("same_courses.json")["pairs"]
 NAMES = {p["program"]: pid for pid, p in PROGS.items()}
 DEPTS, ALWAYS_GE = ri.course_depts(ri.HISTORY), ri.always_ge(ri.HISTORY)
+
+
+def courses_in(x):
+    """표에 적은 과목들(번호가 있는 것)"""
+    if isinstance(x, dict) and "code" in x:
+        yield x
+    for y in x.values() if isinstance(x, dict) else x if isinstance(x, (list, tuple)) else ():
+        yield from courses_in(y)
 
 
 def every_row():
@@ -90,9 +100,11 @@ def test_one_row_lists_a_course_once():
 
 def test_other_courses_are_marked():
     """대체 번호 가운데 그 자리에 인정될 뿐 다른 과목인 것은 or_codes 에도 있고(같은 과목으로 잇지 않는다), 잘못 읽혔던 번호와 둘로 나뉜 과목은 바로 적혀 있다"""
-    marked, accepted = set(), {}
+    marked, accepted, read = set(), {}, {}
     for rid, _, code, codes in rc.ACCEPTED:
         accepted.setdefault((rid, code), set()).update(codes)
+    for c in courses_in((rr.READINGS, rj.JOINT)):  # 학과 규정을 읽고 적은 것(update235)
+        read.setdefault(c["code"], set()).update(c.get("or_codes") or [])
     for pid, _, _, r in every_row():
         for box, key in rc._lists(r):
             for c in box.get(key) or []:
@@ -100,7 +112,7 @@ def test_other_courses_are_marked():
                 assert set(others) <= set(alts), (pid, r["id"], c["code"])
                 assert not any("~" in a or " " in a for a in alts), (pid, r["id"], c["code"])  # '652.275~652.278' 처럼 범위로 적힌 것
                 if not rc.TEACH_WRITING.fullmatch(r["id"]):
-                    assert set(others) <= set(rc.OTHER_COURSES.get(c["code"], [])) | accepted.get((r["id"], c["code"]), set()), (pid, r["id"], c["code"])
+                    assert set(others) <= set(rc.OTHER_COURSES.get(c["code"], [])) | accepted.get((r["id"], c["code"]), set()) | read.get(c["code"], set()), (pid, r["id"], c["code"])
                 assert set(rc.OTHER_COURSES.get(c["code"], [])) & set(alts) <= set(others), (pid, r["id"], c["code"])
                 marked |= {(c["code"], a) for a in others}
                 if (pid, c["code"]) in rc.WRONG_ALTS:
@@ -184,7 +196,8 @@ def test_courses_of_other_departments():
         assert k in rc.OWN_ONLY or not (no - extra) & needed, (k, v["entry_years"])  # 그 역할의 줄이나 전공필수 줄에 있는 과목은 센다
         if no:
             seen.setdefault(k, set()).update(no)
-    assert set(rc.OWN_ONLY) | set(refused) | set(told) <= set(seen) and not rc.ANY_LIST & set(seen) and len(seen) > 50
+    assert set(rc.OWN_ONLY) - set(seen) == {(NAMES["인류학과"], "anth-own-dept")}  # 학과가 연 과목만 세는 줄인데, 목록에 다른 학과 과목이 아직 없다
+    assert set(refused) | set(told) <= set(seen) and not rc.ANY_LIST & set(seen) and len(seen) > 50
     assert all(codes <= seen[k] for k, codes in {**refused, **told}.items())
     ids = {(pid, r["id"]) for pid, _, _, r in every_row() if (r.get("sum") or {}).get("of") == "major"}
     assert rc.ANY_LIST <= ids
@@ -214,9 +227,9 @@ def test_one_row_for_each_role():
     assert rc.one_role_each(prog) == 1 and names(prog) == [("함께-minor", "minor", ["minor"], "부전공 필수"), ("복수", "double", ["double"], "복수")]
     shared = {(p["program"], r["text"].split(":")[0]) for p in PROGS.values() for v in p["versions"] for r in v["requirements"] if r["type"] == "double" and "minor" in r["applies_to"]}
     assert {text for _, text in shared} <= {"복수전공과 부전공 이수규정", "복수전공과 부전공 이수규정(전공선택 인정 포함)"}, shared
-    ids = {name: {r["id"] for v in PROGS[NAMES[name]]["versions"] for r in v["requirements"]} for name in ("원자핵공학과", "농업·자원경제학전공")}
+    ids = {name: {r["id"] for v in PROGS[NAMES[name]]["versions"] for r in v["requirements"]} for name in ("원자핵공학과", "서양사학과")}
     assert {"nuc-double", "nuc-minor"} <= ids["원자핵공학과"] and not any(i.startswith("nuc-dm-courses") for i in ids["원자핵공학과"])
-    assert {"are-double-minor", "are-double-minor-minor"} <= ids["농업·자원경제학전공"]
+    assert {"wh22-double-minor", "wh22-double-minor-minor"} <= ids["서양사학과"]
 
 
 def test_courses_of_a_shared_name():
@@ -251,7 +264,7 @@ def test_every_role_has_its_total():
                 need = v["credits"][role]
                 if rl.credit_status(v["credits"], role) != status or not need or not prog["depts"] or prog["college"] == rl.MUSIC:
                     continue
-                rows = [r for r in v["requirements"] if rl.counts_total(r, role) or rl.lists_total(r, role, need) or (role in rc.WHOLE and rc._lists_enough(r, role, need))]
+                rows = [r for r in v["requirements"] if rl.counts_total(r, role, need) or rl.lists_total(r, role, need) or (role in rc.WHOLE and rc._lists_enough(r, role, need))]
                 rows = [r for r in rows if (((r.get("sum") or {}).get("by_role") or {}).get(role) or r["min_credits"]) >= need]  # '학부 전공 54학점'은 62학점의 일부다
                 assert rows and (status == "부분" or any(r["status"] == "확인" for r in rows)), (pid, v["entry_years"], role)
                 assert all(r["status"] == status for r in rows if r.get("auto") in ("major_total", "role_total")), (pid, v["entry_years"], role)  # 더한 줄은 학점의 상태대로
@@ -262,7 +275,7 @@ def test_every_role_has_its_total():
                 by = (r.get("sum") or {}).get("by_role")
                 if by and r["min_credits"] is None:  # 역할마다 기준이 다른 줄은 기준이 있는 역할에만
                     assert set(r["applies_to"]) <= set(by), (pid, r["id"])
-    assert all(counted[role, "확인"] > 330 and counted[role, "부분"] >= 20 for role in ("single", "parallel", "double", "minor")), counted
+    assert all(counted[role, "확인"] > 380 and counted[role, "부분"] >= 10 for role in ("single", "parallel", "double", "minor")), counted  # 확인될 때마다 '부분'이 준다
     alc = [r["id"] for r in version_of(PROGS[NAMES["응용생명화학전공"]], 2024)["requirements"] if r["type"] == "minor"]
     assert alc == ["alc-minor"]  # '전필 30학점 모두'가 곧 전체 30학점이다
 
@@ -390,13 +403,14 @@ def test_teaching_rows():
 
 
 def test_shapes_all_match_rows():
-    """줄마다 적은 꼴(SHAPES)이 다 쓰이고, 그렇게 바꾼 줄에는 표시(auto: shape)가 있다. 학교 이수규정으로 정해진 줄(SETTLED)은 '확인'이다"""
+    """줄마다 적은 꼴(SHAPES)이 다 쓰이고, 그렇게 바꾼 줄에는 표시(auto: shape)가 있다. 필수 과목 줄이 빠지고 전체 학점 줄만 남아도 된다(drop_covered). 학교
+    이수규정으로 정해진 줄(SETTLED)은 '확인'이다"""
     used = {}
     for pid, _, _, r in every_row():
         used.setdefault(r["id"], set()).add((pid, r.get("auto")))
     for key in rs.SHAPES:
         pid, rid = key if isinstance(key, tuple) else (None, key)
-        assert any(auto == "shape" and pid in (None, p) for p, auto in used.get(rid, ())), key
+        assert any(auto == "shape" and pid in (None, p) for i in (rid, f"{rid}-total") for p, auto in used.get(i, ())), key
     for rid in rs.SETTLED:
         assert all(r["status"] == "확인" and r["sum"]["partner"] for _, _, v, r in every_row() if r["id"] == rid and v["entry_years"][0] >= 2020)
 

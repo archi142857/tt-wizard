@@ -357,7 +357,8 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공필수: 인류학사, 인류학연구방법실습(2006학번부터 적용, 2008학년도 시행)",
      "min_count": 2,
@@ -384,48 +385,60 @@
     },
     {
      "id": "anth-own-dept",
-     "type": "other",
-     "applies_to": [
-      "parallel"
-     ],
-     "text": "인류학과 개설 과목: 전공 39학점 중 30학점 이상",
-     "min_count": null,
-     "min_credits": 30,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s3"
-     ],
-     "note": "2024 목록 ①. 단일전공(60)일 때 기준은 적혀 있지 않다. 사실상 타학과 인정은 39 중 9학점까지."
-    },
-    {
-     "id": "anth-recog",
      "type": "major_elective",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정과목: 학과장이 인정하는 전 과목",
+     "text": "인류학과 개설 전공: 단일전공은 60학점 중 51학점 이상, 다른 전공과 함께 이수하거나 복수전공이면 39학점 중 30학점 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s13"
      ],
-     "note": "목록이 없으므로 앱은 '확인 필요'로 둔다."
+     "name": "학과 개설 과목",
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 51,
+       "parallel": 30,
+       "double": 30
+      }
+     }
+    },
+    {
+     "id": "anth-recog",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "전공선택 인정 과목: 다른 학과의 모든 전공 과목. 인류학과 개설 전공을 기준만큼 이수한 뒤 나머지 9학점까지 채울 수 있음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s3",
+      "s13"
+     ]
     },
     {
      "id": "anth-premajor",
-     "type": "other",
+     "type": "major_choose",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "'인류학의 이해'(200.108)를 1학년 전공탐색과목으로 정함",
-     "min_count": null,
-     "min_credits": null,
+     "text": "전공탐색 과목 1과목: 인류학의 이해",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
       {
        "code": "200.108",
@@ -433,49 +446,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
-     "src": [
-      "s3",
-      "s2"
-     ],
-     "note": "필수인지는 문장에 없음(편람 교과구분 전선)."
-    },
-    {
-     "id": "anth-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s3",
-      "s4"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
      "status": "확인",
      "src": [
+      "s3",
+      "s2",
       "s13"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+     ]
     },
     {
      "id": "anth-minor",
@@ -483,9 +459,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 인류학연구방법실습(206.322A)을 부전공 필수로 함, 21학점",
+     "text": "부전공 필수 1과목: 인류학연구방법실습",
      "min_count": 1,
-     "min_credits": 21,
+     "min_credits": 3,
      "courses": [
       {
        "code": "206.322A",
@@ -493,12 +469,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
-     ],
-     "name": "부전공 필수"
+      "s4",
+      "s13"
+     ]
     },
     {
      "id": "minor-total",
@@ -525,17 +501,38 @@
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "졸업논문과 졸업시험 요건",
+     "text": "졸업논문: 졸업을 신청하는 학기의 직전 학기가 시작한 뒤 2주 안에 주제를 제출하고, 지도교수의 심사를 통과한 뒤 졸업하는 학기가 끝나기 2주 전까지 완성본을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s13"
+     ]
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
      ],
-     "note": "2024 목록에 언급 없음, 누리집 접근 실패."
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s13"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "note": "1차 요건 그대로. 학과 누리집(anthropology.or.kr)이 robots 금지라 2025·2026학번 내규 변경 여부를 못 봤다 — 편람에서 전필 두 과목(인류학사·인류학연구방법실습)은 2026-1·2026-2 까지 전필로 열려 바뀐 흔적은 없다."
@@ -602,7 +599,8 @@
      "type": "major_required",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공필수: 인류학사, 인류학연구방법실습(2006학번부터 적용, 2008학년도 시행)",
      "min_count": 2,
@@ -629,48 +627,60 @@
     },
     {
      "id": "anth-own-dept",
-     "type": "other",
-     "applies_to": [
-      "parallel"
-     ],
-     "text": "인류학과 개설 과목: 전공 39학점 중 30학점 이상",
-     "min_count": null,
-     "min_credits": 30,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s3"
-     ],
-     "note": "2024 목록 ①. 단일전공(60)일 때 기준은 적혀 있지 않다. 사실상 타학과 인정은 39 중 9학점까지."
-    },
-    {
-     "id": "anth-recog",
      "type": "major_elective",
      "applies_to": [
       "single",
       "parallel",
       "double"
      ],
-     "text": "전공선택 인정과목: 학과장이 인정하는 전 과목",
+     "text": "인류학과 개설 전공: 단일전공은 60학점 중 51학점 이상, 다른 전공과 함께 이수하거나 복수전공이면 39학점 중 30학점 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s14"
      ],
-     "note": "목록이 없으므로 앱은 '확인 필요'로 둔다."
+     "name": "학과 개설 과목",
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 51,
+       "parallel": 30,
+       "double": 30
+      }
+     }
+    },
+    {
+     "id": "anth-recog",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "전공선택 인정 과목: 다른 학과의 모든 전공 과목. 인류학과 개설 전공을 기준만큼 이수한 뒤 나머지 9학점까지 채울 수 있음",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s3",
+      "s14"
+     ]
     },
     {
      "id": "anth-premajor",
-     "type": "other",
+     "type": "major_choose",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "'인류학의 이해'(200.108)를 1학년 전공탐색과목으로 정함",
-     "min_count": null,
-     "min_credits": null,
+     "text": "전공탐색 과목 1과목: 인류학의 이해",
+     "min_count": 1,
+     "min_credits": 3,
      "courses": [
       {
        "code": "200.108",
@@ -678,52 +688,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
-     "src": [
-      "s3",
-      "s2"
-     ],
-     "note": "필수인지는 문장에 없음(편람 교과구분 전선)."
-    },
-    {
-     "id": "anth-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점(세부 기준은 학과 내규에 따름)",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s3",
-      "s4"
-     ],
-     "name": "복수전공 필수"
-    },
-    {
-     "id": "double-total",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공 39학점 이상",
-     "min_count": null,
-     "min_credits": 39,
-     "courses": [],
      "status": "확인",
      "src": [
-      "s9",
-      "s10",
-      "s11",
-      "s5"
-     ],
-     "sum": {
-      "of": "major"
-     },
-     "name": "복수전공 전체 학점",
-     "auto": "role_total"
+      "s3",
+      "s2",
+      "s14"
+     ]
     },
     {
      "id": "anth-minor",
@@ -731,9 +701,9 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 인류학연구방법실습(206.322A)을 부전공 필수로 함, 21학점",
+     "text": "부전공 필수 1과목: 인류학연구방법실습",
      "min_count": 1,
-     "min_credits": 21,
+     "min_credits": 3,
      "courses": [
       {
        "code": "206.322A",
@@ -741,12 +711,12 @@
        "credits": 3
       }
      ],
-     "status": "부분",
+     "status": "확인",
      "src": [
       "s3",
-      "s4"
-     ],
-     "name": "부전공 필수"
+      "s4",
+      "s14"
+     ]
     },
     {
      "id": "minor-total",
@@ -776,17 +746,41 @@
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
-     "text": "졸업논문과 졸업시험 요건",
+     "text": "졸업논문: 졸업을 신청하는 학기의 직전 학기가 시작한 뒤 2주 안에 주제를 제출하고, 지도교수의 심사를 통과한 뒤 졸업하는 학기가 끝나기 2주 전까지 완성본을 제출",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s14"
+     ]
+    },
+    {
+     "id": "double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
      ],
-     "note": "2024 목록에 언급 없음, 누리집 접근 실패."
+     "text": "복수전공 39학점 이상",
+     "min_count": null,
+     "min_credits": 39,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s9",
+      "s10",
+      "s11",
+      "s5"
+     ],
+     "sum": {
+      "of": "major"
+     },
+     "name": "복수전공 전체 학점",
+     "auto": "role_total"
     }
    ],
    "changed": "교양만 옛 체계(college_common.ge_by_cohort). 전공 요건 같음.",
@@ -807,14 +801,7 @@
   }
  ],
  "ask_department": [
-  "2025·2026학번 내규 변경 여부(누리집 접근 불가).",
-  "복수전공 학과내규(학번별 차이 포함).",
-  "2026-1 학기에 복수·연합전공을 시작한(2025년 말~2026년 초 선발) 학생이 '시행 전 이수 중'으로 종전 겹쳐 인정(9+3학점)을 고를 수 있는지.",
-  "2025학번 전필·'인류학과 개설 30학점' 규정이 그대로인지",
-  "단일전공(60)에서 타학과 과목 인정 한도",
-  "복수전공 내규(필수 과목)",
-  "졸업논문 요건",
-  "'학과장이 인정하는 전 과목'의 실제 목록"
+  "2026-1 학기에 복수·연합전공을 시작한(2025년 말~2026년 초 선발) 학생이 '시행 전 이수 중'으로 종전 겹쳐 인정(9+3학점)을 고를 수 있는지."
  ],
  "sources": {
   "s1": {

@@ -10,7 +10,7 @@
  "code_prefixes": [],
  "ge_key": "음악대학",
  "exists_for": [
-  2023,
+  2019,
   2026
  ],
  "version_key": "entry",
@@ -241,6 +241,47 @@
      "note": "화성법·대위법·시창청음은 음악학과 개설 강좌를 들어야 한다(졸업연도에 지도교수 승인 \"타전공 기초이론 교과목 인정서\" 내면 예외, 음대 타전공 소속 다전공생은 본인 주전공 개설분 인정). 강좌(분반) 단위 조건이라 앱에서는 확인 필요로 둔다."
     },
     {
+     "id": "musicology-english",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "영어 진행 강좌 4학점 이상(전공 과목 2학점 포함). 대학영어도 인정하며, 외국인 교원의 전공실기와 부전공악기는 인정하지 않음",
+     "min_count": null,
+     "min_credits": 4,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 4,
+      "major_credits": 2,
+      "exclude": [
+       "실기",
+       "부전공악기"
+      ]
+     },
+     "src": [
+      "s31"
+     ]
+    },
+    {
+     "id": "musicology-courses-rule",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "화성법, 대위법, 시창청음, 건반화성은 음악학과에서 개설한 강좌로 이수(졸업하는 해에는 지도교수의 인정서를 내면 다른 전공의 강좌도 전공필수로 인정). 부전공악기는 4개 학기까지만 학점 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s31"
+     ]
+    },
+    {
      "id": "musicology-y1-elective",
      "type": "rule",
      "applies_to": [
@@ -306,18 +347,19 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s31"
      ]
     },
     {
@@ -835,7 +877,38 @@
      "auto": "rule_free"
     }
    ],
-   "note": "1차 2025학번 요건 그대로. 2026학번도 같다(2026.11.11 개정 내규가 \"25학번부터~\")."
+   "note": "1차 2025학번 요건 그대로. 2026학번도 같다(2026.11.11 개정 내규가 \"25학번부터~\").",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -1047,6 +1120,47 @@
      "note": "화성법·대위법·시창청음은 음악학과 개설 강좌를 들어야 한다(졸업연도에 지도교수 승인 \"타전공 기초이론 교과목 인정서\" 내면 예외, 음대 타전공 소속 다전공생은 본인 주전공 개설분 인정). 강좌(분반) 단위 조건이라 앱에서는 확인 필요로 둔다."
     },
     {
+     "id": "musicology-english",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "영어 진행 강좌 4학점 이상(전공 과목 2학점 포함). 대학영어도 인정하며, 외국인 교원의 전공실기와 부전공악기는 인정하지 않음",
+     "min_count": null,
+     "min_credits": 4,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 4,
+      "major_credits": 2,
+      "exclude": [
+       "실기",
+       "부전공악기"
+      ]
+     },
+     "src": [
+      "s32"
+     ]
+    },
+    {
+     "id": "musicology-courses-rule",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "화성법, 대위법, 시창청음, 건반화성은 음악학과에서 개설한 강좌로 이수(졸업하는 해에는 지도교수의 인정서를 내면 다른 전공의 강좌도 전공필수로 인정). 부전공악기는 4개 학기까지만 학점 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s32"
+     ]
+    },
+    {
      "id": "musicology-y1-elective",
      "type": "rule",
      "applies_to": [
@@ -1112,18 +1226,19 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s32"
      ]
     },
     {
@@ -1612,7 +1727,38 @@
     }
    ],
    "changed": "과목 같음(음악이론사 1을 2학년에 듣는 표). 교양 옛 체계.",
-   "note": "25학번 표는 \"24학번 다전공 시 필수\"라 다전공하는 24학번은 25학번 표(음악이론사 1을 4학년)를 따른다. 과목 구성은 같다. 교양은 college_common.ge_by_cohort(학번별)를 따른다."
+   "note": "25학번 표는 \"24학번 다전공 시 필수\"라 다전공하는 24학번은 25학번 표(음악이론사 1을 4학년)를 따른다. 과목 구성은 같다. 교양은 college_common.ge_by_cohort(학번별)를 따른다.",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -1856,6 +2002,47 @@
      "note": "화성법·대위법·시창청음은 작곡과 이론전공 또는 음악학과 개설 강좌(23학번까지 문구)."
     },
     {
+     "id": "musicology-english",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "영어 진행 강좌 4학점 이상(전공 과목 2학점 포함). 대학영어도 인정하며, 외국인 교원의 전공실기와 부전공악기는 인정하지 않음",
+     "min_count": null,
+     "min_credits": 4,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 4,
+      "major_credits": 2,
+      "exclude": [
+       "실기",
+       "부전공악기"
+      ]
+     },
+     "src": [
+      "s33"
+     ]
+    },
+    {
+     "id": "musicology-courses-rule",
+     "type": "rule",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "화성법, 대위법, 시창청음, 건반화성은 음악학과에서 개설한 강좌로 이수(졸업하는 해에는 지도교수의 인정서를 내면 다른 전공의 강좌도 전공필수로 인정). 부전공악기는 4개 학기까지만 학점 인정",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s33"
+     ]
+    },
+    {
      "id": "musicology-thesis",
      "type": "thesis",
      "applies_to": [
@@ -1874,18 +2061,19 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "확인",
      "src": [
-      "s3"
+      "s3",
+      "s33"
      ]
     },
     {
@@ -2375,7 +2563,38 @@
     }
    ],
    "changed": "기초공통 28(화성법·대위법·시창청음 1·2도 전필). 필름 스코어링 등 졸업 결과물 조항 없음.",
-   "note": "음악학과 첫 학번."
+   "note": "음악학과 첫 학번.",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   },
   {
    "entry_years": [
@@ -2643,6 +2862,31 @@
      "note": "화성법·대위법·시창청음은 작곡과 이론전공 또는 음악학과 개설 강좌(23학번까지 문구)."
     },
     {
+     "id": "musicology-english",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "영어 진행 강좌 4학점 이상(전공 과목 2학점 포함). 대학영어도 인정하며, 외국인 교원의 전공실기와 부전공악기는 인정하지 않음",
+     "min_count": null,
+     "min_credits": 4,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "영어",
+      "min_credits": 4,
+      "major_credits": 2,
+      "exclude": [
+       "실기",
+       "부전공악기"
+      ]
+     },
+     "src": [
+      "s33"
+     ]
+    },
+    {
      "id": "musicology-thesis",
      "type": "thesis",
      "applies_to": [
@@ -2661,12 +2905,12 @@
     },
     {
      "id": "music-elective-scope",
-     "type": "other",
+     "type": "rule",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공선택 인정과목: 음악대학 전 과목",
+     "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -3192,7 +3436,38 @@
     }
    ],
    "changed": "작곡과 이론전공 시절 표: 음악학 30(음악이론사 2·음악심리학 포함), 기초공통 32(건반화성 4학기 포함). 다른 학과 학생 복수 46·부전공 30.",
-   "note": "이 학번은 작곡과 이론전공으로 입학했고 지금은 음악학과 내규의 \"~22학번까지\" 표를 따른다(2022 목록 작곡과 이론전공 이수표준형태와 같음)."
+   "note": "이 학번은 작곡과 이론전공으로 입학했고 지금은 음악학과 내규의 \"~22학번까지\" 표를 따른다(2022 목록 작곡과 이론전공 이수표준형태와 같음).",
+   "accept_prefixes": [
+    "650.",
+    "651.",
+    "652.",
+    "6521.",
+    "6522.",
+    "6531.",
+    "6532.",
+    "6533.",
+    "654.",
+    "6541.",
+    "6542.",
+    "6543.",
+    "6544.",
+    "6545.",
+    "M1795.",
+    "M1796.",
+    "M1797.",
+    "M1800.",
+    "M1803.",
+    "M1804.",
+    "M2183.",
+    "M3535.",
+    "M3537.",
+    "T2183.",
+    "M0000.016900"
+   ],
+   "accept_roles": [
+    "single",
+    "parallel"
+   ]
   }
  ],
  "change_points": [
@@ -3404,6 +3679,24 @@
    "url": "https://music.snu.ac.kr/rule/6",
    "locator": "17~20쪽 복수전공 표(2026-11-11)",
    "accessed": "2026-12-23"
+  },
+  "s31": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s32": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s33": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2023학년도, 2026-11-17 확인)",
+   "locator": "2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   }
  },
  "checked_on": "2026-11-12"

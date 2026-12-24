@@ -30,6 +30,20 @@ const out = read(casesPath).map((c) => {
       const p = program(c.program);
       return rowsForEntry(p.versions[c.version], c.entryYear ?? null).requirements.map((r) => r.id);
     }
+    case "names": {
+      // 한 묶음에서 이름이 같은 줄(update235): 학번과 역할마다. 복수전공과 부전공은 선발 학기를 모를 때와 옛 학기, 새 학기에
+      const p = program(c.program), same = buildSameCourse(courseMap, [p]), twice = [];
+      for (const entryYear of c.years) for (const role of p.kind === "multi" ? ["double", "minor"] : ["single", "parallel", "double", "minor"]) {
+        for (const selectionTerm of role === "double" || role === "minor" ? c.terms : [null]) {
+          const v = gradView({ picks: [{ program: p, role, entryYear, selectionTerm }], common, sameCourse: same, areas: geAreas });
+          for (const b of v.bundles) {
+            const names = b.rows.map((r) => r.name), again = names.filter((n, i) => names.indexOf(n) !== i);
+            if (again.length) twice.push([entryYear, role, selectionTerm, b.kind, again]);
+          }
+        }
+      }
+      return twice;
+    }
     case "pickfor": {
       const { version, reason } = pickVersionFor(program(c.program), c.who);
       return version ? version.entry_years : reason;
@@ -168,7 +182,7 @@ const out = read(casesPath).map((c) => {
       return { total: v.total, missing: v.missing, ge: v.credits.ge, general: v.credits.general, byChecks: v.bundles[0].rows.find((r) => r.id === "grad-gpa").byChecks,
         ineligible: (v.ineligible || []).map((x) => `${x.code}:${x.why}:${x.term}`),
         bundles: v.bundles.map((b) => ({ kind: b.kind, id: b.id, title: b.title, label: b.label, choices: b.choices.map((x) => x.label),
-          rules: (b.rules || []).map((x) => [x.id, x.name, x.sources.map((y) => y.text)]),
+          rules: (b.rules || []).map((x) => [x.id, x.name, x.sources.map((y) => y.text), x.text]),
           rows: Object.fromEntries(b.rows.map((r) => [r.id, { name: r.name, value: r.value.text, aria: r.aria, summary: r.sheet.summary, progress: r.progress,
             byChecks: Boolean(r.byChecks), groups: r.sheet.groups ? r.sheet.groups.map((g) => [g.name, g.value.text]) : null, cond: Boolean(r.sheet.cond),
             teps: r.sheet.teps || null, tepsGroups: r.sheet.groups ? r.sheet.groups.map((g) => [g.name, g.teps || null, g.need]) : null,

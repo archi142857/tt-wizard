@@ -923,46 +923,56 @@
      "id": "cse-naegyu",
      "type": "major_required",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공선택 내규필수 5학점: 소프트웨어 개발의 원리와 실습(4) + 컴퓨터공학세미나(1) 또는 컴퓨팅 살펴보기(1) 중 1과목",
-     "min_count": null,
-     "min_credits": 5,
-     "courses": [
-      {
-       "code": "M1522.002400",
-       "name": "소프트웨어 개발의 원리와 실습",
-       "credits": 4
-      },
-      {
-       "code": "4190.209",
-       "name": "컴퓨터공학세미나",
-       "credits": 1
-      },
-      {
-       "code": "M1522.007600",
-       "name": "컴퓨팅 살펴보기",
-       "credits": 1
-      }
-     ],
-     "status": "부분",
+     "text": "전공선택 내규필수 5학점: 소프트웨어 개발의 원리와 실습(4) + 컴퓨터공학세미나 또는 컴퓨팅 살펴보기(1, 1과목만)",
+     "min_count": 2,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
      "src": [
       "s2",
-      "s5"
+      "s5",
+      "s49"
      ],
-     "note": "2025학번 세미나: 컴퓨터공학세미나 또는 컴퓨팅 살펴보기(이미 IT-리더십세미나(4190.422)를 들었으면 인정). 병행 때도 내규필수가 같은지는 다전공 병행 PDF를 못 봐 미확인",
      "extra": {
-      "options": [
-       [
-        "M1522.002400",
-        "4190.209"
-       ],
-       [
-        "M1522.002400",
-        "M1522.007600"
-       ]
+      "groups": [
+       {
+        "name": "소프트웨어 개발의 원리와 실습",
+        "courses": [
+         {
+          "code": "M1522.002400",
+          "name": "소프트웨어 개발의 원리와 실습",
+          "credits": 4
+         }
+        ],
+        "min_count": 1
+       },
+       {
+        "name": "컴퓨터공학세미나 또는 컴퓨팅 살펴보기",
+        "min_count": 1,
+        "courses": [
+         {
+          "code": "4190.209",
+          "name": "컴퓨터공학세미나",
+          "credits": 1
+         },
+         {
+          "code": "M1522.007600",
+          "name": "컴퓨팅 살펴보기",
+          "credits": 1
+         },
+         {
+          "code": "4190.422",
+          "name": "IT-리더십세미나",
+          "credits": 1
+         }
+        ]
+       }
       ]
-     }
+     },
+     "auto": "shape"
     },
     {
      "id": "cse-major-total",
@@ -1022,13 +1032,14 @@
      "applies_to": [
       "parallel"
      ],
-     "text": "병행 시 과목 구성: 전공필수, 공과대학 공통, 전공선택 중 내규로 정한 필수 과목이 단일전공과 같은지는 공개된 자료에서 확인되지 않음",
+     "text": "다른 전공 병행: 전공필수 24학점과 전공선택 내규필수 5학점은 단일전공과 같음",
      "min_count": null,
-     "min_credits": null,
+     "min_credits": 29,
      "courses": [],
-     "status": "미확인",
+     "status": "확인",
      "src": [
-      "s8"
+      "s8",
+      "s49"
      ]
     },
     {
@@ -1080,18 +1091,73 @@
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel",
+      "parallel"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출. 지도교수가 허락하면 프로젝트 결과물, 오픈소스나 앱 등록, 인턴, 논문 게재, 창업으로 대신할 수 있으며, 이때도 논문 형식의 보고서를 제출. 2027학년도 1학기부터는 컴퓨터공학 학사논문연구(3학점, S/U)를 필수로 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s48",
+      "s49"
+     ]
+    },
+    {
+     "id": "cse-thesis-double",
+     "type": "thesis",
+     "applies_to": [
       "double"
      ],
-     "text": "졸업논문 필수. 2027학년도 1학기부터 '컴퓨터공학 학사논문연구'(3학점, S/U) 개설, 필수 이수. 지도교수 허락 시 프로젝트 결과물(프로젝트1·2 모두 이수자), 오픈소스, 앱 등록, 인턴, 논문 게재, 창업 기여로 작성 가능",
+     "text": "졸업논문(복수전공): 제출해야 하는지 공개된 자료에서 확인되지 않음",
      "min_count": null,
-     "min_credits": 3,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "미확인",
      "src": [
-      "s5"
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "과목 번호 미공개(2027-1 개설 예정). 복수전공생 적용 여부 명시 없음"
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무. 공과대학 지침에는 2024학번부터 권장으로, 학부 규정에는 의무로 적혀 있음",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공). 입학한 첫 학기에 이수하고 이수증 사본을 학부 행정실에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s48"
+     ]
     },
     {
      "id": "cse-similar",
@@ -2495,18 +2561,73 @@
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel",
+      "parallel"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출. 지도교수가 허락하면 프로젝트 결과물, 오픈소스나 앱 등록, 인턴, 논문 게재, 창업으로 대신할 수 있으며, 이때도 논문 형식의 보고서를 제출. 2027학년도 1학기부터는 컴퓨터공학 학사논문연구(3학점, S/U)를 필수로 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s48",
+      "s50"
+     ]
+    },
+    {
+     "id": "cse-thesis-double",
+     "type": "thesis",
+     "applies_to": [
       "double"
      ],
-     "text": "졸업논문 필수. 2027학년도 1학기부터 '컴퓨터공학 학사논문연구'(3학점, S/U) 개설, 필수 이수. 지도교수 허락 시 프로젝트 결과물(프로젝트1·2 모두 이수자), 오픈소스, 앱 등록, 인턴, 논문 게재, 창업 기여로 작성 가능",
+     "text": "졸업논문(복수전공): 제출해야 하는지 공개된 자료에서 확인되지 않음",
      "min_count": null,
-     "min_credits": 3,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "미확인",
      "src": [
-      "s5"
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "과목 번호 미공개(2027-1 개설 예정). 복수전공생 적용 여부 명시 없음"
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무. 공과대학 지침에는 2024학번부터 권장으로, 학부 규정에는 의무로 적혀 있음",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공). 입학한 첫 학기에 이수하고 이수증 사본을 학부 행정실에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s48"
+     ]
     },
     {
      "id": "cse-similar",
@@ -2882,17 +3003,17 @@
      "double": {
       "status": "확인",
       "src": [
-       "s48",
-       "s49",
-       "s50"
+       "s54",
+       "s55",
+       "s56"
       ]
      },
      "minor": {
       "status": "확인",
       "src": [
-       "s48",
-       "s49",
-       "s50"
+       "s54",
+       "s55",
+       "s56"
       ]
      }
     }
@@ -4013,18 +4134,73 @@
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel",
+      "parallel"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출. 지도교수가 허락하면 프로젝트 결과물, 오픈소스나 앱 등록, 인턴, 논문 게재, 창업으로 대신할 수 있으며, 이때도 논문 형식의 보고서를 제출. 2027학년도 1학기부터는 컴퓨터공학 학사논문연구(3학점, S/U)를 필수로 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s48",
+      "s51"
+     ]
+    },
+    {
+     "id": "cse-thesis-double",
+     "type": "thesis",
+     "applies_to": [
       "double"
      ],
-     "text": "졸업논문 필수. 2027학년도 1학기부터 '컴퓨터공학 학사논문연구'(3학점, S/U) 개설, 필수 이수. 지도교수 허락 시 프로젝트 결과물(프로젝트1·2 모두 이수자), 오픈소스, 앱 등록, 인턴, 논문 게재, 창업 기여로 작성 가능",
+     "text": "졸업논문(복수전공): 제출해야 하는지 공개된 자료에서 확인되지 않음",
      "min_count": null,
-     "min_credits": 3,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "미확인",
      "src": [
-      "s5"
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "과목 번호 미공개(2027-1 개설 예정). 복수전공생 적용 여부 명시 없음"
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공). 입학한 첫 학기에 이수하고 이수증 사본을 학부 행정실에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s48"
+     ]
     },
     {
      "id": "cse-similar",
@@ -5448,18 +5624,73 @@
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel",
+      "parallel"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출. 지도교수가 허락하면 프로젝트 결과물, 오픈소스나 앱 등록, 인턴, 논문 게재, 창업으로 대신할 수 있으며, 이때도 논문 형식의 보고서를 제출. 2027학년도 1학기부터는 컴퓨터공학 학사논문연구(3학점, S/U)를 필수로 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s48",
+      "s52"
+     ]
+    },
+    {
+     "id": "cse-thesis-double",
+     "type": "thesis",
+     "applies_to": [
       "double"
      ],
-     "text": "졸업논문 필수. 2027학년도 1학기부터 '컴퓨터공학 학사논문연구'(3학점, S/U) 개설, 필수 이수. 지도교수 허락 시 프로젝트 결과물(프로젝트1·2 모두 이수자), 오픈소스, 앱 등록, 인턴, 논문 게재, 창업 기여로 작성 가능",
+     "text": "졸업논문(복수전공): 제출해야 하는지 공개된 자료에서 확인되지 않음",
      "min_count": null,
-     "min_credits": 3,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "미확인",
      "src": [
-      "s5"
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "과목 번호 미공개(2027-1 개설 예정). 복수전공생 적용 여부 명시 없음"
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공). 입학한 첫 학기에 이수하고 이수증 사본을 학부 행정실에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s48"
+     ]
     },
     {
      "id": "cse-similar",
@@ -5779,21 +6010,21 @@
      "parallel": {
       "status": "확인",
       "src": [
-       "s51"
+       "s53"
       ]
      },
      "double": {
       "status": "확인",
       "src": [
-       "s50",
-       "s52"
+       "s56",
+       "s57"
       ]
      },
      "minor": {
       "status": "확인",
       "src": [
-       "s50",
-       "s52"
+       "s56",
+       "s57"
       ]
      }
     }
@@ -6649,18 +6880,73 @@
      "type": "thesis",
      "applies_to": [
       "single",
-      "parallel",
+      "parallel"
+     ],
+     "text": "졸업논문: 졸업하는 학기에 제출. 지도교수가 허락하면 프로젝트 결과물, 오픈소스나 앱 등록, 인턴, 논문 게재, 창업으로 대신할 수 있으며, 이때도 논문 형식의 보고서를 제출. 2027학년도 1학기부터는 컴퓨터공학 학사논문연구(3학점, S/U)를 필수로 이수",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s5",
+      "s48",
+      "s53"
+     ]
+    },
+    {
+     "id": "cse-thesis-double",
+     "type": "thesis",
+     "applies_to": [
       "double"
      ],
-     "text": "졸업논문 필수. 2027학년도 1학기부터 '컴퓨터공학 학사논문연구'(3학점, S/U) 개설, 필수 이수. 지도교수 허락 시 프로젝트 결과물(프로젝트1·2 모두 이수자), 오픈소스, 앱 등록, 인턴, 논문 게재, 창업 기여로 작성 가능",
+     "text": "졸업논문(복수전공): 제출해야 하는지 공개된 자료에서 확인되지 않음",
      "min_count": null,
-     "min_credits": 3,
+     "min_credits": null,
      "courses": [],
-     "status": "부분",
+     "status": "미확인",
      "src": [
-      "s5"
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-foreign-lang-lectures",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
      ],
-     "note": "과목 번호 미공개(2027-1 개설 예정). 복수전공생 적용 여부 명시 없음"
+     "text": "외국어 진행 강좌 3과목 이상(전공 1과목 이상 포함, 대학영어 제외) 의무",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3,
+      "major_count": 1,
+      "exclude": [
+       "대학영어"
+      ]
+     },
+     "src": [
+      "s48"
+     ]
+    },
+    {
+     "id": "cse-life-respect",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "생명존중(자살예방) 교육 이수(2016학번부터, 공과대학 제공). 입학한 첫 학기에 이수하고 이수증 사본을 학부 행정실에 제출",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s48"
+     ]
     },
     {
      "id": "cse-similar",
@@ -7012,7 +7298,6 @@
   "학사논문연구(2027-1~) 필수가 어느 학번·복수전공생까지 걸리는지",
   "2021~2024학번이 2025-1 뒤 3학점으로 들은 논리설계·컴퓨터프로그래밍·시스템프로그래밍의 전필 학점 처리",
   "학생설계전공 병행 학점(45/48)",
-  "주전공(다전공 병행) 2025학번 기준표(병행 45/48의 전필·내규필수 구성)",
   "컴퓨터공학 학사논문연구가 2025학번 복수전공생에게도 필수인지"
  ],
  "sources": {
@@ -7300,30 +7585,60 @@
    "accessed": "2026-12-15"
   },
   "s48": {
-   "title": "서울대학교 2024 교과과정 해설",
-   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2025/04/Explanation_kor_2024.pdf",
-   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "title": "컴퓨터공학부, 학부 졸업 규정",
+   "url": "https://cse.snu.ac.kr/ko/academics/undergraduate/degree-requirements",
+   "locator": "'외국어진행강좌 수강 의무', 졸업논문, 생명존중(자살예방) 교육 항목",
    "accessed": "2026-12-24"
   },
   "s49": {
-   "title": "서울대학교 2022 교과과정 해설",
-   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2023/02/Explanation_kor_2022.pdf",
-   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
-   "accessed": "2026-12-24"
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2025~2026학년도, 2026-11-17 확인)",
+   "locator": "2025~2026학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   },
   "s50": {
-   "title": "서울대학교 2020 교과과정 해설",
-   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/12/Explanation_kor_2020.pdf",
-   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
-   "accessed": "2026-12-24"
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2024학년도, 2026-11-17 확인)",
+   "locator": "2024학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
   },
   "s51": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2021~2023학년도, 2026-11-17 확인)",
+   "locator": "2021~2023학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s52": {
+   "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2020학년도, 2026-11-17 확인)",
+   "locator": "2020학년도 졸업이수규정, 전공 교과목(전필) 목록",
+   "accessed": "2026-11-17",
+   "url": "https://snugenie.snu.ac.kr"
+  },
+  "s53": {
    "title": "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목(2019학년도, 2026-11-17 확인)",
    "locator": "2019학년도 졸업이수규정, 전공 교과목(전필) 목록",
    "accessed": "2026-11-17",
    "url": "https://snugenie.snu.ac.kr"
   },
-  "s52": {
+  "s54": {
+   "title": "서울대학교 2024 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2025/04/Explanation_kor_2024.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
+  },
+  "s55": {
+   "title": "서울대학교 2022 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2023/02/Explanation_kor_2022.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
+  },
+  "s56": {
+   "title": "서울대학교 2020 교과과정 해설",
+   "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/12/Explanation_kor_2020.pdf",
+   "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",
+   "accessed": "2026-12-24"
+  },
+  "s57": {
    "title": "서울대학교 2018 교과과정 해설",
    "url": "https://www.snu.ac.kr/webdata/uploads/kor/file/2020/01/Explanation_kor_2018.pdf",
    "locator": "<표 2> 학사과정 복수·부전공 이수학점 기준(10, 11쪽)",

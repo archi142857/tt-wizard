@@ -49,6 +49,18 @@
       "src": [
        "s18"
       ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s3"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s3"
+      ]
      }
     }
    },
@@ -639,24 +651,6 @@
      }
     },
     {
-     "id": "socio-groups",
-     "type": "distribution",
-     "applies_to": [
-      "single",
-      "parallel",
-      "double"
-     ],
-     "text": "전공선택 분야(방법론, 가군, 나군, 다군, 비영역) 배분 요건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s4"
-     ],
-     "note": "교과과정 표는 과목을 분야로 나누지만 학점 배분 규정은 어디에도 없다."
-    },
-    {
      "id": "socio-thesis",
      "type": "thesis",
      "applies_to": [
@@ -672,50 +666,6 @@
       "s3"
      ],
      "note": "학위취득 요건 문장. 복수전공생 적용 여부는 페이지에 없음. 전공·전체 평점 2.0 이상, 등록 6~16회도 같은 곳."
-    },
-    {
-     "id": "socio-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공(25학번 이후): 사회학과 주전공생과 같은 전공필수 5과목 + 전공선택 24학점(= 39)",
-     "min_count": 5,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "205.203",
-       "name": "사회조사방법",
-       "credits": 3
-      },
-      {
-       "code": "205.201",
-       "name": "사회학사",
-       "credits": 3
-      },
-      {
-       "code": "M1304.002600",
-       "name": "사회연구를 위한 데이터과학",
-       "credits": 3
-      },
-      {
-       "code": "205.301",
-       "name": "현대사회학이론",
-       "credits": 3
-      },
-      {
-       "code": "205.302",
-       "name": "사회학연구실습",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s3"
-     ],
-     "note": "신청: 2학기·33학점 이상, 선발 인원 학과 입학정원 30% 이내. 페이지의 '과목연계성 확인 시 전공선택 9학점까지 중복인정' 문장은 학교 새 규정(아래 socio-overlap)과 다름.",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "socio-double-total",
@@ -1250,24 +1200,6 @@
      }
     },
     {
-     "id": "socio-groups",
-     "type": "distribution",
-     "applies_to": [
-      "single",
-      "parallel",
-      "double"
-     ],
-     "text": "전공선택 분야(방법론, 가군, 나군, 다군, 비영역) 배분 요건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s4"
-     ],
-     "note": "교과과정 표는 과목을 분야로 나누지만 학점 배분 규정은 어디에도 없다."
-    },
-    {
      "id": "socio-thesis",
      "type": "thesis",
      "applies_to": [
@@ -1283,45 +1215,6 @@
       "s3"
      ],
      "note": "학위취득 요건 문장. 복수전공생 적용 여부는 페이지에 없음. 전공·전체 평점 2.0 이상, 등록 6~16회도 같은 곳."
-    },
-    {
-     "id": "socio-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공(24학번까지): 사회학과 주전공생과 같은 전공필수 4과목 + 전공선택 27학점(= 39)",
-     "min_count": 4,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "205.203",
-       "name": "사회조사방법",
-       "credits": 3
-      },
-      {
-       "code": "205.201",
-       "name": "사회학사",
-       "credits": 3
-      },
-      {
-       "code": "M1304.002600",
-       "name": "사회연구를 위한 데이터과학",
-       "credits": 3
-      },
-      {
-       "code": "205.301",
-       "name": "현대사회학이론",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s9"
-     ],
-     "note": "학사안내 복수전공 이수학점 '~18학번/~24학번: 전공필수 4과목 + 전공선택 27학점'. 다른 학과 학생의 학번 기준으로 읽음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "socio-double-total",
@@ -2015,24 +1908,6 @@
      }
     },
     {
-     "id": "socio-groups",
-     "type": "distribution",
-     "applies_to": [
-      "single",
-      "parallel",
-      "double"
-     ],
-     "text": "전공선택 분야(방법론, 가군, 나군, 다군, 비영역) 배분 요건",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "미확인",
-     "src": [
-      "s4"
-     ],
-     "note": "교과과정 표는 과목을 분야로 나누지만 학점 배분 규정은 어디에도 없다."
-    },
-    {
      "id": "socio-thesis",
      "type": "thesis",
      "applies_to": [
@@ -2048,45 +1923,6 @@
       "s3"
      ],
      "note": "학위취득 요건 문장. 복수전공생 적용 여부는 페이지에 없음. 전공·전체 평점 2.0 이상, 등록 6~16회도 같은 곳."
-    },
-    {
-     "id": "socio-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공(24학번까지): 사회학과 주전공생과 같은 전공필수 4과목 + 전공선택 27학점(= 39)",
-     "min_count": 4,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "205.203",
-       "name": "사회조사방법",
-       "credits": 3
-      },
-      {
-       "code": "205.201",
-       "name": "사회학사",
-       "credits": 3
-      },
-      {
-       "code": "M1304.002600",
-       "name": "사회연구를 위한 데이터과학",
-       "credits": 3
-      },
-      {
-       "code": "205.301",
-       "name": "현대사회학이론",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s9"
-     ],
-     "note": "학사안내 복수전공 이수학점 '~18학번/~24학번: 전공필수 4과목 + 전공선택 27학점'. 다른 학과 학생의 학번 기준으로 읽음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "socio-double-total",

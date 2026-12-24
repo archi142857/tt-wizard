@@ -42,6 +42,7 @@ OTHER_COURSES = {
     "M1312.002900": ["200.113A"],
     "6521.2220": ["6521.2240"],  # 작곡실기: 전자음악 전공은 전자음악실기
     "M2183.003200": ["M2183.000100"],  # 지휘자를 위한 피아노: 2021년 1학기까지 선택실기(피아노)
+    "M1858.001200": ["M1858.000300"],  # 동아시아고중세사: 2019~2022학년도에 역사교육과 복수전공, 부전공에 진입했으면 동아시아근대사
 }
 
 # 한 과목이 둘로 나뉜 것(국악과 합주, 2022년부터 1과 2): 옛 번호 → 나뉜 두 과목. 목록에서는 두 과목으로 적는다
@@ -113,13 +114,14 @@ ACCEPTED = [
     ("eng-survey-19", None, "M1236.000900", ["M1236.005700"]),  # 미국문학개관 ← 미국문학 주제탐구
     ("chem-ge-chem", None, "034.024", ["034.022"]),  # 화학실험 ← 화학실험 1(화학실험은 2025년부터 열리지 않는다)
     # 커뮤니케이션학 입문 ← 커뮤니케이션의 이해(2025년까지 열렸다)
-    ("comm-core", 2025, "M1312.002900", ["200.113A"]), ("comm-double", 2025, "M1312.002900", ["200.113A"]), ("comm-minor", 2025, "M1312.002900", ["200.113A"]),
+    ("comm-core", 2025, "M1312.002900", ["200.113A"]), ("comm-minor", 2025, "M1312.002900", ["200.113A"]),
     ("bio-dist", 2022, "M1410.003000", ["3346.217", "3346.215", "3346.216"]),  # 계통분류학 및 실험 ← 옛 계통학 실험 과목
     # 응용생물학전공: 다른 학과의 유기화학 1과 생화학 1
     ("ab-core", 2023, "M1678.000400", ["3343.205"]), ("ab-core", 2023, "519.204", ["300.312"]), ("ab-core", 2021, "300.312", ["519.204"]),
 ]
 # 사범대학: 대학 글쓰기 2 는 학과의 '교과 논리 및 논술' 과목으로 대신할 수 있다(교양 학점은 그만큼 더 채워야 한다)
 TEACH_WRITING = re.compile(r"edu-\w+-(?:ge|geold)-writing")
+TEACH_WRITING_OWN = {"p-f61bbb8f": "700.401A"}  # 논술 과목이 전공 줄의 목록에 없는 학과: 지구과학교육과의 과학논리 및 논술은 전공선택으로 인정될 뿐이다
 
 
 def _accept(course: dict, codes: list[str]) -> bool:
@@ -146,6 +148,7 @@ def add_accepted(prog: dict) -> int:
             if not TEACH_WRITING.fullmatch(r["id"]) or "대체 가능" not in (r.get("note") or ""):
                 continue
             own = {c["code"] for x in rows if x["type"] not in ("ge", "rule") for box, key in _lists(x) for c in box.get(key) or [] if "논술" in (c.get("name") or "")}
+            own = own or {TEACH_WRITING_OWN[prog["id"]]} if prog["id"] in TEACH_WRITING_OWN else own
             second = [next((c for c in box.get(key) or [] if (c.get("name") or "").startswith("대학 글쓰기 2")), None) for box, key in _lists(r)]
             if len(own) != 1 or not any(second):
                 raise ValueError(f"{prog['id']} {r['id']}: 대학 글쓰기 2 를 대신할 과목이 {len(own)}개")
@@ -362,15 +365,43 @@ def split_whole(prog: dict) -> int:
     return n
 
 
+def _needs_all(r: dict) -> bool:
+    """목록의 과목을 모두 들어야 하는 줄인가"""
+    cs = r.get("courses") or []
+    return bool(cs) and ((r.get("min_count") or 0) >= len(cs) or (r.get("min_credits") or 0) >= sum(float(c.get("credits") or 99) for c in cs))
+
+
+def drop_covered(prog: dict) -> int:
+    """split_whole 이 나눈 '복수전공 필수'와 '부전공 필수' 가운데, 그 역할의 다른 줄이 같은 과목을 이미 요구하는 것을 뺀다(update235).
+    경제학부 복수전공 학생에게 '전공필수'와 '복수전공 필수'가 같은 다섯 과목으로 두 번 나왔다. 글은 '전체 학점' 줄에 그대로 남는다.
+    선발 학기로 가른 줄(selected)은 같은 학기의 줄끼리만 본다. 뺀 줄 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        rows = v.get("requirements") or []
+        out = []
+        for r in rows:
+            role = r.get("type")
+            if role in WHOLE and r.get("courses") and r.get("min_credits") is None and any(q["id"] == f"{r['id']}-total" for q in rows):
+                mine = {c["code"] for c in r["courses"]}
+                others = [q for q in rows if q is not r and q.get("type") not in ("ge", "rule", *WHOLE) and q.get("status") == "확인" and q.get("courses") and not q.get("extra") and not q.get("sum")
+                          and role in (q.get("applies_to") or [role]) and q.get("selected") in (None, r.get("selected"))]
+                once = any({c["code"] for c in q["courses"]} == mine and (_needs_all(q) or (q.get("min_count") or 0) >= (r.get("min_count") or 0) > 0) for q in others)
+                if once or mine <= {c["code"] for q in others if _needs_all(q) for c in q["courses"]}:
+                    n += 1
+                    continue
+            out.append(r)
+        v["requirements"] = out
+    return n
+
+
 def _lists_enough(r: dict, role: str, need: float) -> bool:
-    """이 줄이 그 역할의 전체 학점을 이미 세는가: 전공 학점 합(교과구분을 가린 것은 그것만으로 전체 학점 이상일 때)이거나, 기준 학점이 전체 학점 이상인 과목 목록"""
+    """이 줄이 그 역할의 전체 학점을 이미 세는가: 기준이 전체 학점 이상인 전공 학점 합이나 과목 목록"""
     if role not in (r.get("applies_to") or [role]):
         return False
     s = r.get("sum")
     if isinstance(s, dict):
-        if s.get("cls"):  # 응용생명화학전공의 부전공은 '전필 30학점 모두'가 곧 전체 30학점이다
-            return s.get("of") == "major" and (r.get("min_credits") or 0) >= need
-        return s.get("of") == "major" and (role in (s.get("by_role") or {}) or r.get("min_credits") is not None)
+        # 교과구분을 가린 합도 기준이 전체 이상이면 전체다(응용생명화학전공의 부전공은 '전필 30학점 모두'가 곧 전체 30학점이다)
+        return s.get("of") == "major" and ((s.get("by_role") or {}).get(role) or r.get("min_credits") or 0) >= need
     return r.get("type") == role and r.get("status") == "확인" and (r.get("min_credits") or 0) >= need and not (set(r.get("extra") or {}) - {"groups", "not_counted", "min_groups", "min_areas"})
 
 
@@ -403,6 +434,22 @@ def one_role_each(prog: dict) -> int:
                                 **({"id": f"{r['id']}-minor", "min_count": None, "min_credits": None} if role == "minor" else {})})
             n += 1
         v["requirements"] = out
+    return n
+
+
+def prove_credits(prog: dict) -> int:
+    """역할의 전공 학점을 세는 '확인' 줄이 이미 있는데 판의 학점은 아직 '확인'이 아니면 그 줄의 출처로 '확인'으로 적는다. 고친 칸 수"""
+    n = 0
+    for v in prog.get("versions") or []:
+        cr = v.get("credits") or {}
+        for role in ("single", "parallel", "double", "minor"):
+            if not cr.get(role) or requirements_lists.credit_status(cr, role) == "확인":
+                continue
+            row = next((r for r in v["requirements"] if r.get("status") == "확인" and role in (r.get("applies_to") or []) and (r.get("sum") or {}).get("of") == "major"
+                        and not r["sum"].get("cls") and not r["sum"].get("not") and (r["sum"].get("by_role") or {}).get(role, r.get("min_credits")) == cr[role]), None)
+            if row:
+                cr.setdefault("roles", {})[role] = {"status": "확인", "src": list(row.get("src") or [])}
+                n += 1
     return n
 
 
@@ -478,9 +525,13 @@ def add_ge_totals(prog: dict, ge_table: dict | None, by_entry) -> int:
 
 # 한 과목을 두 줄에 함께 세는 줄 짝(줄 id 꼴 둘). 앱은 목록이 일부만 겹치는 두 줄에 한 과목이 걸리면 어느 줄에 셀지 몰라 '확인 필요'로 두는데, 아래는 함께 세는 것이 규정이다
 SHARES = [
-    (r"edu-\w+-(?:basic|subjedu)", r"edu-.+"),  # 사범대 기본이수와 교과교육: 전공으로 들은 과목 가운데 정해진 것이 있는지 보는 조건(교원자격)이라 전공필수·전공선택으로 쓴 과목을 다시 센다
+    (r"edu-\w+-(?:moe-)?(?:basic|subjedu)", r"edu-.+"),  # 사범대 기본이수와 교과교육: 전공으로 들은 과목 가운데 정해진 것이 있는지 보는 조건(교원자격)이라 전공필수·전공선택으로 쓴 과목을 다시 센다
+    (r"ae-thesis", r"ae-major-required"),  # 항공우주공학과 졸업논문: 전공필수인 통합 시스템 설계 및 제작 1, 2에서 쓴다
     (r"nuc-lab", r"nuc-core"),  # 원자핵공학과 실험 3과목: '핵공학기초실험 포함'이고 그 과목은 전공필수다
     (r"(?:archae|arch5)-ge-writing", r"(?:archae|arch5)-core-major"),  # 건축학과 2020~2024학번: 전공필수 과목이 대학 글쓰기 2 를 대신한다
+    (r"gem-core|gem-intern", r"gem-dist"),  # 글로벌환경경영학: 전공필수 과목도 소속 밖 계열 과목으로 센다
+    (r"hist-thesis|kh-view|ah-intro|wh-euro", r"hist-groups(?:-single|-minor)?"),  # 역사학부: 요건마다 공통과목군, 전공과목군의 과목이라고 적혀 있고, 과목군별 과목 수에 든다
+    (r"seo-deep", r"seo-graduation-work"),  # 서양화과 2023학번까지: 작품연구, 심화 연구와 졸업작품 연구를 합해 4과목
     (TEACH_WRITING.pattern, r"edu-\w+-(?!ge-|geold-).+"),  # 사범대 대학 글쓰기 2: 학과의 논술 과목으로 대신하면 그 과목은 전공으로도 센다
 ]
 
@@ -528,6 +579,7 @@ OWN_ONLY = {
     ("p-1ff44350", "cee-major-54"): r"학부 전공 54학점",
     ("p-463194e6", "mse-major-total-parallel"): r"재료공학부 개설 전공교과목",
     ("p-49fa7eeb", "ie-dept-elective"): r"산업공학과 개설 과목만",
+    ("p-58032f4f", "anth-own-dept"): r"인류학과 개설 전공",
     ("p-638ed6b5", "stat-minor-total"): r"통계학과 개설 전공과목",
     ("p-825e63cf", "nuc-dept-48"): r"학과 개설 교과목 48학점",
 }
@@ -546,7 +598,7 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
     """전공 학점 합(sum.of major)에 들지 않는 과목의 번호를 sum.not 에 적는다. 앱은 어느 줄의 목록에든 적힌 과목을 그 과정의 전공 과목으로 보아서(isMajorCourse),
     주전공만 인정하는 다른 학과 과목(공과대학 공통 공학개론, 타 학과 인정 과목)이 복수전공과 부전공의 학점에도 들어갔다.
     다른 학과 과목은 그 합과 역할이 겹치는 줄이나 전공필수 줄의 목록에 있을 때만 센다(전공필수는 주전공의 줄에만 적힌 과정이 많다).
-    판의 accept_prefixes 로 시작하는 과목은 역할을 가리지 않고 전공이라 그대로 둔다. 일반선택인 줄(GENERAL)에는 credit 을 적는다.
+    판의 accept_prefixes 로 시작하는 과목은 역할을 가리지 않으면(accept_roles 가 없으면) 전공이라 그대로 둔다. 일반선택인 줄(GENERAL)에는 credit 을 적는다.
     depts_of: 지난 편람의 번호 → 연 학과들, always_ge: 늘 교양이던 번호(앱이 어차피 전공으로 안 세어 적지 않는다). 고친 줄 수"""
     own, by, n = set(prog.get("depts") or []), prog.get("dept_prefixes") or {}, 0
     if own and prog.get("college") == "사범대학":
@@ -569,7 +621,7 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
                         at.setdefault(code, []).append(r)
         if not own:
             continue
-        free = tuple(v.get("accept_prefixes") or [])
+        free = () if v.get("accept_roles") else tuple(v.get("accept_prefixes") or [])
         others = {code: rs for code, rs in at.items() if (code in depts_of or code.startswith(COMMON)) and code not in always_ge
                   and not ours(code) and not code.startswith(free)}
         said = "\n".join(f"{r['text']}\n{r.get('note') or ''}" for r in rows)

@@ -1190,51 +1190,6 @@
      }
     },
     {
-     "id": "ids-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공 39학점 이상, 융합데이터과학전공 전공필수 모두, 졸업논문 제출",
-     "min_count": 5,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3635.000100",
-       "name": "확률론 개론",
-       "credits": 3
-      },
-      {
-       "code": "M3639.001700",
-       "name": "자료구조와 알고리즘",
-       "credits": 3
-      },
-      {
-       "code": "M3635.000300",
-       "name": "수리통계",
-       "credits": 3
-      },
-      {
-       "code": "M3635.000600",
-       "name": "데이터엔지니어링",
-       "credits": 3
-      },
-      {
-       "code": "M3635.001000",
-       "name": "캡스톤 프로젝트",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s35",
-      "s36"
-     ],
-     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
-    },
-    {
      "id": "ids-double-total",
      "type": "double",
      "applies_to": [
@@ -2365,51 +2320,6 @@
        "881.007"
       ]
      }
-    },
-    {
-     "id": "ids-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공 39학점 이상, 융합데이터과학전공 전공필수 모두, 졸업논문 제출",
-     "min_count": 5,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3635.000100",
-       "name": "확률론 개론",
-       "credits": 3
-      },
-      {
-       "code": "M3639.001700",
-       "name": "자료구조와 알고리즘",
-       "credits": 3
-      },
-      {
-       "code": "M3635.000300",
-       "name": "수리통계",
-       "credits": 3
-      },
-      {
-       "code": "M3635.000600",
-       "name": "데이터엔지니어링",
-       "credits": 3
-      },
-      {
-       "code": "M3635.001000",
-       "name": "캡스톤 프로젝트",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s35",
-      "s36"
-     ],
-     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "ids-double-total",
@@ -3713,51 +3623,6 @@
        "881.007"
       ]
      }
-    },
-    {
-     "id": "ids-double",
-     "type": "double",
-     "applies_to": [
-      "double"
-     ],
-     "text": "복수전공: 전공 39학점 이상, 융합데이터과학전공 전공필수 모두, 졸업논문 제출",
-     "min_count": 5,
-     "min_credits": null,
-     "courses": [
-      {
-       "code": "M3635.000100",
-       "name": "확률론 개론",
-       "credits": 3
-      },
-      {
-       "code": "M3639.001700",
-       "name": "자료구조와 알고리즘",
-       "credits": 3
-      },
-      {
-       "code": "M3635.000300",
-       "name": "수리통계",
-       "credits": 3
-      },
-      {
-       "code": "M3635.000600",
-       "name": "데이터엔지니어링",
-       "credits": 3
-      },
-      {
-       "code": "M3635.001000",
-       "name": "캡스톤 프로젝트",
-       "credits": 3
-      }
-     ],
-     "status": "확인",
-     "src": [
-      "s35",
-      "s36"
-     ],
-     "note": "선발제(학부 공지 '복수전공 선발 결과'). [표3] 공통 전필은 필요 없음.",
-     "name": "복수전공 필수",
-     "auto": "whole"
     },
     {
      "id": "ids-double-total",

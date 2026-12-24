@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parent.parent
 REQ = ROOT / "data" / "requirements"
 sys.path.insert(0, str(ROOT / "scripts"))
 import export_web as ew  # noqa: E402
+import requirement_findings  # noqa: E402
+import requirement_joint  # noqa: E402
+import requirement_readings  # noqa: E402
 import requirements_import as ri  # noqa: E402
 import same_courses as sc  # noqa: E402
 import shared_majors as sm  # noqa: E402
@@ -54,6 +57,8 @@ def test_index_lists_every_program_once():
 def test_programs_cover_cohorts_and_reference_sources():
     for pid, p in programs().items():
         span = p["exists_for"] or [min(v["entry_years"][0] for v in p["versions"]), max(v["entry_years"][1] for v in p["versions"])]
+        # 고를 수 없는 판은 없다(update235). 기계항공공학부 2019~2020학번과 음대 기악과 2019~2022학번은 판이 있는데 학과를 고를 수 없었다
+        assert all(span[0] <= v["entry_years"][0] and v["entry_years"][1] <= span[1] for v in p["versions"]), pid
         lo, hi = max(2019, span[0]), min(2026, span[1])
         seen = {}
         for v in p["versions"]:
@@ -293,14 +298,16 @@ def test_evaluate_chem_bio(tmp_path):
         {"kind": "evaluate", "program": "chem-bio-eng", "entryYear": 2025, "role": "single",
          "records": records + [_rec(core[0], term="2025-2", status="retake")]},
         {"kind": "evaluate", "program": "animal-biotech", "entryYear": 2025, "role": "single", "records": []},
+        {"kind": "evaluate", "program": "p-c91f696e", "entryYear": 2025, "role": "single", "records": []},
     ])
-    one, two, animal = got
+    one, two, animal, naval = got
     assert one["cbe-core12"]["state"] == "remaining" and one["cbe-core12"]["missing"] == [core[0]["code"]]
     assert two["cbe-core12"]["state"] == "met" and two["cbe-core12"]["have"] == 12
     assert one["cbe-sel1"]["state"] == "remaining" and len(one["cbe-sel1"]["missing"]) == 3
     assert one["cbe-sel2"]["state"] == "met" and one["cbe-ge-writing"]["state"] == "met"
     assert one["cbe-eng-intro"]["state"] == "remaining"
-    assert one["cbe-life-respect"]["state"] == "check" and one["cbe-life-respect"]["reason"] == "자료 부분"
+    assert one["cbe-life-respect"]["state"] == "check" and one["cbe-life-respect"]["reason"] == "과목 목록이 없는 조건"
+    assert naval["naoe-thesis"]["state"] == "check" and naval["naoe-thesis"]["reason"] == "자료 부분"  # 조선해양공학과의 졸업논문 규정은 아직 못 찾았다
     assert "cbe-core46-sum" not in one  # 다른 줄을 더해 설명한 줄은 이수 규칙으로(update190)
     assert one["cbe-ge-total"] == {"state": "remaining", "reason": None, "have": 2, "missing": []}  # 교양 학점 합(update127): 글쓰기 두 과목
     assert "cbe-double" not in one and "cbe-minor" not in one  # 단일전공에는 복수·부전공 줄이 없다
@@ -360,9 +367,9 @@ def test_major_course_by_book_name(tmp_path):
         ("p-44f16156", 2021, [(c("M3544.000600", hist), True), (c("M3545.000900", hist), False), (c("M3533.000900", hist), False), (c("109.311", "국사학과"), True)]),
         ("p-89f20073", 2021, [(c("M3545.000900", hist), True), (c("M3533.001100", hist), True), (c("M3533.000900", hist), False), (c("M3544.000600", hist), False)]),
         ("p-3f49cad7", 2021, [(c("M3546.000200", hist), True), (c("M3545.000900", hist), False)]),
-        # 역사학부의 세 전공은 공통과목군을 모두 센다
-        ("p-5e5648a7", 2025, [(c("M3546.000200", hist), True), (c("M3533.000900", hist), True), (c("M3544.000600", hist), False)]),
-        ("p-b1cc35e9", 2025, [(c("M3544.000600", hist), True), (c("M3533.000900", hist), True), (c("M3546.000200", hist), False)]),
+        # 역사학부의 세 전공은 공통과목군과, 과목군별 이수 표에 있는 다른 두 전공의 과목도 센다(update235)
+        ("p-5e5648a7", 2025, [(c("M3546.000200", hist), True), (c("M3533.000900", hist), True), (c("M3544.000600", hist), True), (c("109.311", "국사학과"), False)]),
+        ("p-b1cc35e9", 2025, [(c("M3544.000600", hist), True), (c("M3533.000900", hist), True), (c("M3546.000200", hist), True), (c("111.215", "서양사학과"), False)]),
     ]
     got = _run(tmp_path, [{"kind": "major", "program": pid, "entryYear": year, "courses": [x for x, _ in cs]} for pid, year, cs in want])
     for (pid, _, cs), row in zip(want, got):
@@ -383,8 +390,8 @@ def test_major_course_by_official_list(tmp_path):
         "소비자학전공": (2024, [(c("357.424", home), False)]),
         "항공우주공학과": (2020, [(c("M2795.003700", mech), True), (c("M2794.004200", mech), False)]),  # 소음공학, 기계시스템설계 1
         "기계공학부": (2020, [(c("M2795.003700", mech), False), (c("M2794.004200", mech), True)]),
-        "디자인과 시각디자인전공": (2019, [(c("6125.4108", design), True), (c("M1774.004700", design), False)]),  # 시각디자인프로젝트 1, 도자공예
-        "공예과 도자공예전공": (2019, [(c("6125.4108", design), False), (c("M1774.004700", design), True)]),
+        # 미술대학은 어느 학과의 과목이든 전공선택으로 인정한다(update235): 시각디자인프로젝트 1, 도자공예. 음악대학 과목은 아니다
+        **{name: (2019, [(c("6125.4108", design), True), (c("M1774.004700", design), True), (c("651.215", "음악학과"), False)]) for name in ("디자인과 시각디자인전공", "공예과 도자공예전공")},
     }
     ids = {p["program"]: pid for pid, p in programs().items()}
     got = _run(tmp_path, [{"kind": "major", "program": ids[name], "entryYear": year, "courses": [x for x, _ in cs]} for name, (year, cs) in want.items()])
@@ -426,7 +433,9 @@ def test_accepted_common_courses_are_major(tmp_path):
     records = [_rec(x, cls=x["cls"], dept=x["dept"]) for x in [*common, other[1]]]
     rows = _run(tmp_path, [{"kind": "evaluate", "program": "p-5754ebe4", "entryYear": 2026, "role": role, "records": records} for role in ("single", "parallel")])
     assert [r[f"ere-major-total-{role}"]["have"] for r, role in zip(rows, ("single", "parallel"))] == [3, 3]
-    assert {p["program"] for p in programs().values() if any(v.get("accept_prefixes") for v in p["versions"])} == {"에너지자원공학과"}
+    # 번호로 인정하는 과정은 규정을 읽고 적은 것뿐이다
+    said = {pid for table in (requirement_findings.FINDINGS, requirement_readings.READINGS, requirement_joint.JOINT) for pid, x in table.items() if x.get("accept")}
+    assert {pid for pid, p in programs().items() if any(v.get("accept_prefixes") for v in p["versions"])} == said and "p-5754ebe4" in said
 
 
 @node
@@ -595,6 +604,11 @@ def test_dept_catalog():
     assert units["자유전공학부"]["multi_major"] and units["공과대학 광역"]["wide"]
     assert units["융합학습과학전공"]["ask_entry"]  # 판이 전공 진입 연도로 갈린다
     assert units["국사학과"]["exists_for"] == [2019, 2022]
+    # 이름이 바뀐 학과(update235): 바뀌기 전 학번도 고를 수 있고, 그때 이름과 학번이 was 에 있다
+    assert units["기계공학부"]["exists_for"] == units["관현악과"]["exists_for"] == [2019, 2026] and "was" not in cat["programs"]["animal-biotech"]
+    assert {p["name"]: (p["was"]["name"], *p["was"]["entry_years"]) for p in cat["programs"].values() if "was" in p} == {
+        "기계공학부": ("기계항공공학부 기계공학전공", 2019, 2020), "항공우주공학과": ("기계항공공학부 우주항공공학전공", 2019, 2020), "음악학과": ("작곡과 이론전공", 2019, 2022),
+        "피아노과": ("기악과 피아노전공", 2019, 2022), "관악전공": ("기악과 관악전공", 2019, 2022), "현악전공": ("기악과 현악전공", 2019, 2022)}
     assert cat["programs"]["animal-biotech"]["short"] == "동물생명공학전공" and cat["programs"]["life-sciences"]["short"] == "생명과학부"
     assert [g["name"] for g in cat["others"]] == ["연합전공", "연계전공", "학생설계전공"]
     ai = next(p for p in cat["programs"].values() if p["short"] == "연합전공 인공지능")
@@ -715,8 +729,9 @@ def test_grad_view(tmp_path):
             {"program": "animal-biotech", "role": "parallel", "entryYear": 2025, "title": "동물생명공학전공"},
             {"program": "life-sciences", "role": "double", "entryYear": 2025, "selectionTerm": "2026-1", "title": "생명과학부"}]},
         {"kind": "view", "records": [], "picks": [{"program": "animal-biotech", "role": "single", "entryYear": 2018}]},
+        {"kind": "view", "records": [], "picks": [{"program": "p-c91f696e", "role": "single", "entryYear": 2025}]},
     ])
-    cbe, two, old = got
+    cbe, two, old, naval = got
     common, main = cbe["bundles"]
     assert cbe["total"] == sum(c["credits"] for c in core[:4]) and common["kind"] == "common" and common["title"] == "공통"
     credits = common["rows"]["grad-credits"]
@@ -736,7 +751,9 @@ def test_grad_view(tmp_path):
     assert [x[1] for x in row["courses"]].count(True) == 4 and row["courses"][0][2] == f"{core[0]['credits']}학점 · 2025년 1학기"
     assert row["checked"] == "11월 12일 기준" and row["sources"]
     check = main["rows"]["cbe-life-respect"]
-    assert check["value"] == "확인 필요" and check["because"] == "2025학번 세부 규정이 공개 자료에 다 나오지 않았어요."
+    assert check["value"] == "확인 필요" and check["because"] == "정해진 과목 목록이 없는 요건이라 계산하지 않았어요."
+    unsure = naval["bundles"][1]["rows"]["naoe-thesis"]  # 학과 규정을 아직 못 찾은 줄
+    assert unsure["value"] == "확인 필요" and unsure["because"] == "2025학번 세부 규정이 공개 자료에 다 나오지 않았어요."
     assert check["progress"] is None  # 과목 목록이 없는 확인 필요 줄은 센 값이 없다
     _, animal, bio = two["bundles"]
     assert animal["title"] == "동물생명공학전공" and bio["label"] == "2026년 1학기 선발" and bio["title"] == "생명과학부"
@@ -1557,7 +1574,7 @@ def test_foreign_taught_and_rule_rows(tmp_path):
     assert no_major["rows"]["fl"]["value"] == "전공 1과목 남음" and no_major["rows"]["fl"]["summary"] == "3과목 중 3과목 · 전공 1과목 남음"  # 3과목이지만 전공 외국어 강좌가 없다
     assert two["rows"]["fl"]["summary"] == "3과목 중 2과목 · 1과목 남음" and two["rows"]["fl"]["name"] == "외국어 진행 강좌"
     assert no_data["rows"]["fl"]["value"] == "확인 필요"  # 강의 언어 자료가 없으면
-    assert "rule1" not in two["rows"] and two["rules"] == [["rule1", "다전공 겹쳐 인정", ["출처: 학과 내규 · 1쪽"]]]
+    assert "rule1" not in two["rows"] and two["rules"] == [["rule1", "다전공 겹쳐 인정", ["출처: 학과 내규 · 1쪽"], "다전공 겹쳐 인정: 복수 9학점"]]
 
 
 

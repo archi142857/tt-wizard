@@ -61,6 +61,12 @@
        "s24",
        "s25"
       ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s26"
+      ]
      }
     }
    },
@@ -73,47 +79,23 @@
      "id": "major-total",
      "type": "other",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공 60학점 이상(단일전공)",
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
       "s24",
-      "s25"
+      "s25",
+      "s26"
      ],
      "sum": {
       "of": "major",
       "by_role": {
-       "single": 60
-      }
-     },
-     "name": "전공 학점",
-     "auto": "major_total"
-    },
-    {
-     "id": "major-total-unsure",
-     "type": "other",
-     "applies_to": [
-      "parallel"
-     ],
-     "text": "다른 전공과 함께 이수하면 주전공 39학점 이상",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
-     ],
-     "sum": {
-      "of": "major",
-      "by_role": {
+       "single": 60,
        "parallel": 39
       }
      },
@@ -542,7 +524,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -804,6 +787,12 @@
        "s24",
        "s25"
       ]
+     },
+     "parallel": {
+      "status": "확인",
+      "src": [
+       "s26"
+      ]
      }
     }
    },
@@ -818,47 +807,23 @@
      "id": "major-total",
      "type": "other",
      "applies_to": [
-      "single"
+      "single",
+      "parallel"
      ],
-     "text": "전공 60학점 이상(단일전공)",
+     "text": "전공 60학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 39학점 이상",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
       "s24",
-      "s25"
+      "s25",
+      "s26"
      ],
      "sum": {
       "of": "major",
       "by_role": {
-       "single": 60
-      }
-     },
-     "name": "전공 학점",
-     "auto": "major_total"
-    },
-    {
-     "id": "major-total-unsure",
-     "type": "other",
-     "applies_to": [
-      "parallel"
-     ],
-     "text": "다른 전공과 함께 이수하면 주전공 39학점 이상",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
-     "status": "부분",
-     "src": [
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15"
-     ],
-     "sum": {
-      "of": "major",
-      "by_role": {
+       "single": 60,
        "parallel": 39
       }
      },
@@ -1251,7 +1216,8 @@
      "foreign": {
       "lang": "any",
       "min_count": 3
-     }
+     },
+     "name": "외국어 진행 강좌(인문대학)"
     },
     {
      "id": "hum-life-seminar",
@@ -2015,7 +1981,7 @@
      "src": [
       "s9",
       "s10",
-      "s26"
+      "s27"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -2381,7 +2347,7 @@
       "s9",
       "s10"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -2937,7 +2903,7 @@
      "src": [
       "s9",
       "s10",
-      "s26"
+      "s27"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -3303,7 +3269,7 @@
       "s9",
       "s10"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -3857,7 +3823,7 @@
      "src": [
       "s9",
       "s10",
-      "s26"
+      "s27"
      ],
      "name": "영어",
      "auto": "humanities",
@@ -4223,7 +4189,7 @@
       "s9",
       "s10"
      ],
-     "name": "외국어진행강좌",
+     "name": "외국어 진행 강좌(인문대학)",
      "foreign": {
       "lang": "any",
       "min_count": 3
@@ -4440,6 +4406,12 @@
    "accessed": "2026-12-23"
   },
   "s26": {
+   "title": "독어독문학과, 공지('졸업규정')",
+   "url": "https://german.snu.ac.kr/공지사항/list/?category1=졸업&mod=document&uid=1186",
+   "locator": "인문대학 졸업이수 의무사항 표의 학사과정 이수학점 칸(2011학번부터)",
+   "accessed": "2026-12-24"
+  },
+  "s27": {
    "title": "2026학년도 1학기 기초교양 수강편람",
    "url": "https://snuc.snu.ac.kr/wp-content/uploads/sites/305/2026/01/★2026학년도-1학기-기초교양-수강편람배포4_20260123.pdf",
    "locator": "TEPS 성적에 따른 영어 교과목 수강 기준(105~107쪽)",
