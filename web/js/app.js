@@ -4426,7 +4426,7 @@ const courseName = (e) => (e.item.custom ? e.item.title : (state.loaded && state
 const colorNo = (it) => (Number.isInteger(it.color) ? it.color : 0) % COLOR_NAMES.length;
 /** 칸 색과 점 색: 과목별이면 item-N, 교과구분별이면 탐색과 같은 교과구분 색(일정은 기타). 칸 색은 테마마다 따로다(디자인 80판) */
 const itemFill = (it, mode = ttColor) => (mode === "cls" ? clsFill(it.custom ? "" : it.cls) : `var(--item-${colorNo(it)})`);
-const itemDot = (it) => (ttColor === "cls" ? clsColor(it.custom ? "" : it.cls) : `var(--item-${colorNo(it)}-dot)`);
+const itemDot = (it, mode = ttColor) => (mode === "cls" ? clsColor(it.custom ? "" : it.cls) : `var(--item-${colorNo(it)}-dot)`);
 /** 칸 위 글자색: 그 칸 색의 글자색(--block-fg 과목명·--block-fg2 강의실. 내 시간표·공유받은 시간표 격자·시간표 이미지. 크리스마스의 짙은 칸은 흰 과목명과 옅은 같은 색 강의실) */
 const itemInk = (it, mode = ttColor) => {
   const k = mode === "cls" ? `cls-${clsKey(it.custom ? "" : it.cls)}` : `item-${colorNo(it)}`;
@@ -4478,7 +4478,7 @@ function renderMine() {
   const clash = clashKeys(entries);
   if (itemsErrFor && itemsErrFor !== `${mine.sem}|${t.id}`) itemsError(null); // 이미지로 추가 오류 줄은 다른 시간표·학기로 바뀌면 거둔다
   renderMineHead(t);
-  renderItems(entries, clash); // 격자보다 먼저: 격자 높이가 색 풀이(wkFillHour)와 빈 시간표의 추가 줄(wkEmptyHour) 자리를 잰다
+  renderItems(entries, clash); // 격자보다 먼저: 격자 높이가 색 풀이(wkFillHour)와 빈 시간표의 추가 줄(wkPhoneHour) 자리를 잰다
   renderWeek(t, entries, clash);
   $("route-run").disabled = !canRoute(t); // 동선 탐색에 보낼 과목이 없으면 꺼진다(비었으면 빈 격자가 까닭을 보인다)
   if (addActive()) markAddRows(); // 과목 추가: 격자·목록에서 빼거나 되돌리거나 다른 시간표로 바꾸면 결과 행의 넣음 표시도
@@ -4515,9 +4515,10 @@ function renderMineHead(t) {
 
 /**
  * 주간 격자: 월–금(토·일 항목이 있으면 그 요일까지), 9~18시(항목이 더 이르거나 늦으면 정시로 넓힌다). 한 시간 = max(mine-hour-min, 30rem ÷ 시간 수),
- * 두 칸 화면(태블릿과 컴퓨터)은 창에 맞춘 높이(아래 wkFillHour, mine-hour-fit 3rem ~ mine-hour-max 8rem), 폰의 빈 시간표는 추가 줄이 다 보이는 높이(wkEmptyHour).
+ * 두 칸 화면(태블릿과 컴퓨터)은 창에 맞춘 높이(아래 wkFillHour, mine-hour-fit 3rem ~ mine-hour-max 8rem), 폰의 빈 시간표는 추가 줄이 다 보이는 높이(wkPhoneHour).
  * 칸은 요일·시각 순 <ol> 이고 자리만 절대 배치다. 칸 글자는 t-label: 강의실은 늘 보이고(좁으면 건물과 호 사이에서 줄을 바꾼다) 과목명은 남는 줄만큼,
- * 칸이 낮아 과목명 한 줄도 못 두면 강의실을 건물만('43-1동'). 시간이 겹치는 칸은 반씩 나란히. 시간이 미정인 항목은 격자에 없다(목록에 '미정')
+ * 칸이 낮아 과목명 한 줄도 못 두면 강의실을 건물만('43-1동'). 시간이 겹치는 칸은 반씩 나란히.
+ * 시간이 없는 강의는 표 바로 아래에 한 줄씩 둔다(.wk-untimed, 234판. 12/24 사용자: "시간이나 장소 정보 없는 저런 강의들은 시간표 밑에 뜨도록 해줘. 친구가 보는 시간표에도")
  */
 let wkWidth = 0, wkFill = 0, wkGeom = null; // 내 시간표 격자의 첫 시각·한 시간 높이(폰 과목 추가 시트의 넣은 자리로 스크롤이 시각 → 자리로 쓴다)
 // 두 칸 화면(태블릿과 컴퓨터, 680px부터)은 격자 카드가 화면 아래 끝(space-6 위, 색 풀이가 있으면 그 아래 끝)까지 오게 한 시간 높이를 늘린다(10/23 사용자: "뭔가 균형이 안 맞음.
@@ -4566,27 +4567,36 @@ function frFillHour(box, body, hours, rem) {
 // 빈 내 시간표(항목이 하나도 없다)는 한 칸 화면(폰)에서 격자를 낮춘다(디자인 188판. 12/14 사용자가 QA 에 전한 의견 "처음 들어왔을 때 기능이 많아서 어디부터 손대야
 // 할지 살짝 막막하고"): 추가 줄(과목 추가 | 직접 추가 | 이미지로 추가)의 아래 끝이 동선 확인하기 12px(space-3) 위에 온다. 그전에는 390×844 까지의 폰에서 그 줄이 꺼진
 // 동선 확인하기에 가리거나 화면 밖이라 누를 것이 보이지 않았다. 한 시간은 FR_HOUR_MIN(1.5rem)부터 mine-hour-min 까지이고 그래도 안 들어가면 페이지가 스크롤한다.
+// 시간이 없는 강의의 줄이 있을 때도 같다(234판): 격자 카드(색 풀이가 있으면 색 풀이)의 아래 끝이 그 자리에 오게, 한 시간은 mine-hour-fit 까지.
 // 두 칸 화면이거나 아직 그려지지 않았으면 0(보통 높이)
-function wkEmptyHour(body, hours, rem) {
-  if (twoPane.matches || !mineShown()) return 0;
-  const row = $("items").querySelector(".add-trio"), r = row && row.getBoundingClientRect(), cta = $("route-run").getBoundingClientRect();
-  if (!r || !r.height) return 0;
-  if (!cta.height) return wkFill; // 화상 키보드가 떠서 하단 바를 숨겼다(is-typing): 지난 높이 그대로
-  const room = cta.top - 12 - (r.bottom + window.scrollY - body.getBoundingClientRect().height);
-  return Math.max(FR_HOUR_MIN * rem, Math.min(MINE_HOUR_MIN * rem, Math.floor((room / hours) * 10) / 10));
+let wkAgain = false;
+function wkPhoneHour(el, least) {
+  if (twoPane.matches || !mineShown() || !el || !el.getBoundingClientRect().height) return 0;
+  const cta = $("route-run").getBoundingClientRect();
+  if (!cta.height) { wkAgain = true; return wkFill; } // 화상 키보드가 떠서 하단 바를 숨겼다(is-typing): 지난 높이 그대로 두고 키보드가 내려가면 다시 맞춘다(updateTyping)
+  return wkHourTo($("wk"), el, cta.top - 12 - window.scrollY, least);
 }
-// 창 높이가 바뀌면(두 칸 화면, 폰의 빈 시간표) 격자를 다시 채운다
+/** 격자 box 아래에 있는 el 의 아래 끝이 end 에 오는 한 시간 높이: least(rem)부터 mine-hour-min 까지. 거기까지 낮춰도 시간이 없는 강의의 첫 줄이
+ *  end 위에 다 못 들어오면(밤 수업, 낮은 폰, 큰 글자) 0: 낮추지 않고 스크롤해서 본다(234판) */
+function wkHourTo(box, el, end, least) {
+  const rem = remPx(), hours = Number(box.style.getPropertyValue("--hours")), bodyH = box.querySelector(".wk-body").getBoundingClientRect().height;
+  const px = Math.max(least * rem, Math.min(MINE_HOUR_MIN * rem, Math.floor(((end - el.getBoundingClientRect().bottom + bodyH) / hours) * 10) / 10));
+  const row = box.querySelector(".wk-untimed > li");
+  return row && row.getBoundingClientRect().bottom - bodyH + hours * px > end + 0.5 ? 0 : px;
+}
+// 창 높이가 바뀌면(두 칸 화면, 폰의 빈 시간표와 시간이 없는 강의가 있는 시간표) 격자를 다시 채운다. 폰의 브라우저는 스크롤하면 주소창이 접혀 창이 높아진다:
+// 그때 고치면 보던 목록이 밀리니 맨 위에 있을 때만
 let wkFillRaf = 0;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(wkFillRaf);
   wkFillRaf = requestAnimationFrame(() => {
     if (!mineShown()) return;
-    const want = wkFillWide.matches; // 채우는 폭이거나, 채우던 것을 풀어야 할 때만
-    if (want || wkFill > 0) renderWeekNow();
+    const late = !twoPane.matches && !!$("wk").querySelector(".wk-untimed");
+    if (late ? window.scrollY < 1 : wkFillWide.matches || wkFill > 0) renderWeekNow(); // 채우는 폭이거나, 채우던 것을 풀어야 할 때만
   });
 });
 /** opts.box: 그릴 상자(내보내는 그림의 격자 카드. 없으면 내 시간표의 #wk), opts.hourPx: 한 시간 높이를 정해 그린다(미리 보기·화면 채우기 없음),
- *  opts.blank: 요일과 시각의 줄만 그린다(항목은 그 폭을 정하는 데만 쓴다. 친구 시간표를 받는 동안과 글만 있을 때) */
+ *  opts.blank: 요일과 시각의 줄만 그린다(항목은 그 폭을 정하는 데만 쓴다. 친구 시간표를 받는 동안과 글만 있을 때), opts.gap: 그때 시간이 없는 강의의 줄이 있던 자리를 비워 둘 높이(px) */
 function renderWeek(t, entries, clash, opts = {}) {
   const own = !opts.box, box = opts.box || $("wk");
   const blocks = [];
@@ -4607,9 +4617,19 @@ function renderWeek(t, entries, clash, opts = {}) {
   box.style.setProperty("--days", String(days.length));
   box.style.setProperty("--hours", String(hours));
   const body = h("div", { class: "wk-body" });
-  box.replaceChildren(h("div", { class: "wk-head", "aria-hidden": "true" }, h("span"), days.map((d) => h("span", {}, DAY_KO[d]))), body);
+  // 크리스마스(그 격자의 테마: 친구 격자는 친구 테마 .look-*, 그 밖은 화면 테마)의 과목별은 트리 자리로 칠한다(157판)
+  const xmasGrid = box.classList.contains("look-xmas") || (!box.classList.contains("look-light") && !box.classList.contains("look-dark") && xmasShown());
+  const colors = opts.colors || ttColor, treed = colors === "item" && xmasGrid;
+  const presses = (e) => !opts.still || (opts.tapCourses && !e.item.custom); // 누르나: 공유받은 시간표와 미리 보기는 글이고 스크린리더도 그 글로 읽는다. 친구 시간표는 과목만(과목 정보 팝업, 173판)
+  const markOf = (e) => (pv && pv.out.has(e.key) ? " is-out" : pv && pv.own === e.key ? " is-hl" : ""); // 과목 추가의 미리 보기: 빠질 항목은 흐리게, 이미 넣은 분반은 테두리
+  const late = opts.blank ? [] : entries.filter((e) => !e.meetings.length); // 시간이 없는 강의: 표 아래에 넣은 차례로 한 줄씩
+  const lateRow = (e) => h("li", {}, h(presses(e) ? "button" : "span", { class: `wk-un${markOf(e)}`, ...(presses(e) ? { type: "button", "data-key": e.key, "aria-haspopup": "dialog" } : {}) },
+    h("span", { class: "dot", "aria-hidden": "true", style: { background: treed ? treeDot() : itemDot(e.item, colors) } }), h("span", { class: "sr-only" }, "시간 미정 "), h("span", { class: "u-name" }, courseName(e))));
+  const under = late.length ? [h("ul", { class: "wk-untimed" }, late.map(lateRow))] : opts.gap ? [h("div", { class: "wk-untimed", style: { height: `${opts.gap}px` } })] : [];
+  box.replaceChildren(h("div", { class: "wk-head", "aria-hidden": "true" }, h("span"), days.map((d) => h("span", {}, DAY_KO[d]))), body, ...under); // 격자 높이를 재기 전에 넣는다(줄까지 창에 들어오게)
   const fill = opts.fit ? frFillHour(box, body, hours, rem) : opts.hourPx ? 0 : wkFillHour(box, body, hours, rem);
-  const low = own && !t.items.length ? wkEmptyHour(body, hours, rem) : 0; // 폰의 빈 시간표
+  const low = !own ? 0 : !t.items.length ? wkPhoneHour($("items").querySelector(".add-trio"), FR_HOUR_MIN) // 폰의 빈 시간표
+    : late.length ? wkPhoneHour($("tt-legend").hidden ? box : $("tt-legend"), MINE_HOUR_FIT) : 0;
   const hourPx = opts.fit ? fill || MINE_HOUR_MIN * rem
     : opts.hourPx || low || (fill ? Math.max(MINE_HOUR_FIT * rem, fill) : Math.max(MINE_HOUR_MIN * rem, (30 * rem) / hours));
   box.style.setProperty("--hour-h", `${hourPx}px`);
@@ -4645,9 +4665,7 @@ function renderWeek(t, entries, clash, opts = {}) {
   const list = h("ol", { class: "wk-blocks" });
   body.append(list);
   const colW = (list.clientWidth + 2) / n - 2;
-  // 크리스마스(그 격자의 테마: 친구 격자는 친구 테마 .look-*, 그 밖은 화면 테마)의 과목별은 트리 자리로 칠한다(157판). 친구가 숨긴 회색 칸은 세지 않는다
-  const xmasGrid = box.classList.contains("look-xmas") || (!box.classList.contains("look-light") && !box.classList.contains("look-dark") && xmasShown());
-  const tree = (opts.colors || ttColor) === "item" && xmasGrid ? T.treeSlots(entries.filter((e) => !(opts.grayHidden && e.item.hidden))) : null;
+  const tree = treed ? T.treeSlots(entries.filter((e) => !(opts.grayHidden && e.item.hidden))) : null; // 친구가 숨긴 회색 칸은 세지 않는다
   for (const { e, m, half } of blocks) {
     const top = ((m.start - h0 * 60) / 60) * hourPx, height = ((m.end - m.start) / 60) * hourPx - 2;
     const textW = (half ? (colW - 2) / 2 : colW) - padX;
@@ -4688,17 +4706,15 @@ function renderWeek(t, entries, clash, opts = {}) {
         h("span", { class: "sr-only" }, `숨긴 항목, ${DAY_KO[m.day]} ${hm(m.start)}~${hm(m.end)}`))));
       continue;
     }
-    const mark = pv && pv.out.has(e.key) ? " is-out" : pv && pv.own === e.key ? " is-hl" : ""; // 미리 보기: 빠질 항목은 흐리게, 이미 넣은 분반은 테두리
     const slot = tree && tree.get(e.key);
-    const cls = `wk-block${half ? ` ${half}` : ""}${short ? " short" : ""}${mark}`;
-    const style = { background: slot ? treeFill(slot) : itemFill(e.item, opts.colors), ...(slot ? treeInk(slot) : itemInk(e.item, opts.colors)), "--lines": String(short ? 1 : lines) };
+    const cls = `wk-block${half ? ` ${half}` : ""}${short ? " short" : ""}${markOf(e)}`;
+    const style = { background: slot ? treeFill(slot) : itemFill(e.item, colors), ...(slot ? treeInk(slot) : itemInk(e.item, colors)), "--lines": String(short ? 1 : lines) };
     const clip = free && !short; // 장소 글은 남는 줄(roomLines)까지 그리고 끝을 말줄임(.b-place)
     const parts = bare ? [] : [h("span", { class: "b-title", "aria-hidden": "true" }, short ? oneLine : name),
       room ? h("span", { class: clip ? "b-room b-place" : "b-room", "aria-hidden": "true", style: clip ? { "--place-lines": String(roomLines) } : null }, ...roomKids) : null];
     list.append(h("li", { style: place },
-      // 누르지 않는 격자(공유받은 시간표 미리 보기): 칸은 글이고 스크린리더는 목록의 글로 읽는다. 친구 시간표는 과목 칸만 누른다(tapCourses: 과목 정보 팝업, 173판)
-      opts.still && !(opts.tapCourses && !e.item.custom) ? h("span", { class: cls, style }, ...parts, h("span", { class: "sr-only" }, said))
-        : h("button", { type: "button", class: cls, "data-key": e.key, "aria-haspopup": "dialog", "aria-label": said, style }, ...parts)));
+      presses(e) ? h("button", { type: "button", class: cls, "data-key": e.key, "aria-haspopup": "dialog", "aria-label": said, style }, ...parts)
+        : h("span", { class: cls, style }, ...parts, h("span", { class: "sr-only" }, said))));
   }
   addGhosts();
 }
@@ -5108,9 +5124,9 @@ ttOpts.addEventListener("close", () => {
 // 그 자리·색·글자를 캔버스로 옮겨 그린다(paintExport). 브라우저가 줄을 바꾼 그대로라 판과 같다.
 // DOM 을 그림으로 바꾸는 SVG foreignObject 는 사파리에서 캔버스를 막아(내보낼 수 없게 된다) 쓰지 않는다
 const EXPORT_W = 1080, EXPORT_H = 1920;
-// 판의 수치(그림 px, 디자인 79판 '시간표 이미지'): 판 여백 위·좌우·아래, 학기 줄, 이름(두 줄까지), 격자 카드 안 여백, 요일 줄, 시간 축, 칸 사이, 아래 줄(색 풀이·시간 미정), 워드마크
+// 판의 수치(그림 px, 디자인 79판 '시간표 이미지'): 판 여백 위·좌우·아래, 학기 줄, 이름(두 줄까지), 격자 카드 안 여백, 요일 줄, 시간 축, 칸 사이, 시간이 없는 강의의 줄(234판: 위, 줄, 아래, 많아야 열 줄), 색 풀이, 워드마크
 const EX = { top: 60, side: 44, bottom: 44, semLh: 46, semGap: 4, nameLh: 80, nameGap: 32, padT: 22, padR: 14, padB: 28, padL: 6,
-  dayH: 36, dayGap: 10, axis: 44, gap: 4, noteGap: 18, noteLh: 38, markGap: 40, mark: 60 };
+  dayH: 36, dayGap: 10, axis: 44, gap: 4, unT: 12, unLh: 56, unB: 20, unMax: 10, noteGap: 18, noteLh: 38, markGap: 40, mark: 60 };
 // 칸 글자 단계 [과목명, 강의실, 칸 안 여백](줄 높이는 과목명 × 1.27, 강의실 × 1.3 을 반올림: 38·33, 34·30, 30·27, 28·25). 큰 것부터 맞는 단계 하나를 그림 전체에 쓴다
 const EX_LEVELS = [[30, 25, 9], [27, 23, 9], [24, 21, 8], [22, 19, 6]];
 const IMAGE_ICON = '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.8" r="1.6"/><path d="M20.5 15.5l-4.6-4.6-9.4 8.6"/>';
@@ -5157,22 +5173,24 @@ function exportWordmark() {
   if (document.documentElement.dataset.theme) return "icons/wordmark-white.svg";
   return darkNow() ? "icons/wordmark-dark.svg" : "icons/wordmark.svg";
 }
-/** 시간표 하나 → 자료를 넣은 PNG 바이트(Uint8Array). 1080×1920: 학기·학점 줄, 이름(두 줄까지), 격자 카드(남는 높이를 채운다), 교과구분별이면 색 풀이, 시간 미정 줄, 워드마크 */
+/** 시간표 하나 → 자료를 넣은 PNG 바이트(Uint8Array). 1080×1920: 학기·학점 줄, 이름(두 줄까지), 격자 카드(남는 높이를 채운다. 시간이 없는 강의는 표 아래에 한 줄씩), 교과구분별이면 색 풀이, 워드마크 */
 async function timetablePng(t) {
-  const entries = ttEntries(t), untimed = entries.filter((e) => !e.meetings.length);
+  const entries = ttEntries(t), untimed = entries.filter((e) => !e.meetings.length), treed = ttColor === "item" && xmasShown();
   const sum = Math.round(T.credits(t) * 10) / 10, sem = semesterLabel(t.sem);
   const legend = ttColor === "cls" && entries.length
     ? h("div", { class: "ex-legend" }, CLS_GROUPS.map(([name, key]) => h("span", {}, h("span", { class: "dot", style: { background: `var(--cls-${key})` } }), name))) : null;
-  const late = untimed.length ? h("p", { class: "ex-untimed" }, `시간 미정 · ${untimed.map((e) => courseName(e)).join(", ")}`) : null;
+  const rows = untimed.length > EX.unMax ? untimed.slice(0, EX.unMax - 1) : untimed, more = untimed.length - rows.length; // 열 줄을 넘으면 아홉 줄과 '외 3개'
+  const late = rows.length ? h("ul", { class: "ex-un" }, rows.map((e) => h("li", {}, h("span", { class: "dot", style: { background: treed ? treeDot() : itemDot(e.item) } }), h("span", { class: "nm" }, courseName(e)))),
+    more ? h("li", { class: "more" }, `외 ${more}개`) : null) : null;
   const name = h("p", { class: "ex-name" }, t.title), card = h("div", { class: "ex-card" });
   const mark = h("img", { class: "ex-mark", alt: "", src: exportWordmark() });
   const art = document.documentElement.dataset.theme === "xmas" && !lowArt.matches ? h("img", { alt: "", src: SLEIGH_SRC }) : null; // 크리스마스 썰매 그림
   const root = h("div", { class: "tt-export", "aria-hidden": "true", inert: true },
-    h("p", { class: "ex-sem" }, sum ? `${sem} · ${sum}학점` : sem), name, card, legend || late ? h("div", { class: "ex-notes" }, legend, late) : null, mark);
+    h("p", { class: "ex-sem" }, sum ? `${sem} · ${sum}학점` : sem), name, card, legend ? h("div", { class: "ex-notes" }, legend) : null, mark);
   document.body.append(root);
   try {
     await Promise.all([document.fonts ? document.fonts.ready : null, ...[mark, art].map((im) => (im && im.decode ? im.decode().catch(() => null) : null))]);
-    layoutExport(root, entries, { name, card, legend: !!legend, late: !!late });
+    layoutExport(root, entries, { name, card, legend: !!legend, late });
     root.dataset.level = String(fitExport(root));
     const pic = paintExport(root, art && art.complete && art.naturalWidth && exportSleighFits(root) ? art : null);
     const blob = await new Promise((res) => pic.toBlob(res, "image/png"));
@@ -5181,14 +5199,14 @@ async function timetablePng(t) {
     root.remove();
   }
 }
-/** 판 짜기(디자인 79판): 이름 줄 수에 따라 카드 위 끝, 아래 줄 수에 따라 카드 아래 끝이 정해지고 격자가 카드를 채운다(한 시간 = 격자 높이 ÷ 시간 수. 9~18시·이름 한 줄이면 162).
+/** 판 짜기(디자인 79판): 이름 줄 수에 따라 카드 위 끝, 색 풀이가 있는지에 따라 카드 아래 끝이 정해지고 격자가 카드를 채운다(표 아래의 줄은 빼고.한 시간 = 격자 높이 ÷ 시간 수. 9~18시·이름 한 줄이면 162).
  *  요일과 시간 범위는 내 시간표와 같다(월–금, 토·일 항목이 있으면 그 요일. 9~18시, 더 이르거나 늦으면 정시로). 칸은 요일 칸 안에 위아래 2씩 띄우고, 겹치는 칸은 반씩 */
 function layoutExport(root, entries, { name, card, legend, late }) {
   const lines = Math.min(2, Math.max(1, Math.round(name.getBoundingClientRect().height / EX.nameLh)));
   const head = EX.top + EX.semLh + EX.semGap + EX.nameLh * lines + EX.nameGap;
-  const notes = (legend ? EX.noteGap + EX.noteLh : 0) + (late ? (legend ? EX.noteLh : EX.noteGap + EX.noteLh) : 0);
+  const notes = legend ? EX.noteGap + EX.noteLh : 0;
   const cardH = EXPORT_H - head - (EX.markGap + EX.mark + EX.bottom) - notes;
-  const bodyH = cardH - EX.padT - EX.dayH - EX.dayGap - EX.padB;
+  const bodyH = cardH - EX.padT - EX.dayH - EX.dayGap - (late ? EX.unT + EX.unLh * late.childElementCount + EX.unB : EX.padB); // 시간이 없는 강의의 줄은 카드 안 맨 아래(.ex-un)
   const blocks = [];
   for (const e of entries) for (const m of e.meetings) blocks.push({ e, m, half: "" });
   const days = [0, 1, 2, 3, 4];
@@ -5203,7 +5221,7 @@ function layoutExport(root, entries, { name, card, legend, late }) {
   const notesEl = root.querySelector(".ex-notes");
   if (notesEl) notesEl.style.top = `${head + cardH}px`;
   const body = h("div", { class: "ex-body", style: { height: `${bodyH}px` } });
-  card.replaceChildren(h("div", { class: "ex-days", style: { "--days": String(n) } }, days.map((d) => h("span", {}, DAY_KO[d]))), body);
+  card.replaceChildren(h("div", { class: "ex-days", style: { "--days": String(n) } }, days.map((d) => h("span", {}, DAY_KO[d]))), body, ...(late ? [late] : []));
   for (let i = 0; i <= hours; i++) {
     body.append(h("div", { class: "ex-line", style: { top: `${i * hp - 1}px` } }));
     if (i < hours) body.append(h("span", { class: "ex-hour", style: { top: `${i * hp}px` } }, String(h0 + i)));
@@ -6501,7 +6519,7 @@ async function routeDay(day, want = null) {
 }
 /** 주소 → '#t=' 뒤 글(없으면 null). 메신저가 링크 끝에 붙여 넘긴 문장부호(')' '.' 등)는 글자 모양 밖이라 떼어 낸다 */
 const linkCodeOf = (url) => { const m = /#(?:.*&)?t=([A-Za-z0-9_-]+)/.exec(String(url || "")); return m ? m[1] : null; };
-/** 공유받은 시간표 시트(웹·앱): 학기·이름·학점, 격자(누르지 않는다), 시간 미정 줄, '내 시간표에 넣기'(디자인 118판, 11/4 사용자: 앱도 미리 보기).
+/** 공유받은 시간표 시트(웹·앱): 학기·이름·학점, 격자(누르지 않는다), '내 시간표에 넣기'(디자인 118판, 11/4 사용자: 앱도 미리 보기).
  *  보던 화면 위에 띄우고 닫으면 그 화면 그대로다(탭·화면을 옮기지 않는다). 다른 시트·팝업이 열려 있으면 닫지 않고 그 위에 띄운다(닫으면 그리로 돌아간다: 쓰던 글을
  *  잃지 않게). 켤 때 알림(LAUNCH_ASKS)이 떠 있으면 그것을 닫은 뒤에 띄운다(12/14 제보: 이 시트가 처리방침 알림의 [닫기]를 덮었다). 맨 위 시트(topSheet·안드로이드
  *  뒤로 가기)는 index.html 차례로 보니 이 시트를 맨 뒤로 옮겨 띄운다. 떠 있을 때 새 링크가 오면 내용만 바꾸고(50개 오류 줄은 지운다) 초점은 다시 제목 */
@@ -6511,7 +6529,7 @@ function openShared(payload) {
   const d = $("shared-sheet"), first = d.closing ? d : document.querySelector(LAUNCH_ASKS);
   if (first) { first.addEventListener("close", () => openShared(payload), { once: true }); return; } // 닫히는 중인 이 시트, 켤 때 알림: 닫힌 뒤에 다시 띄운다
   shared = { payload, t };
-  const entries = ttEntries(t), untimed = entries.filter((e) => !e.meetings.length);
+  const entries = ttEntries(t);
   const sum = Math.round(T.credits(t) * 10) / 10;
   $("sd-meta").textContent = [semesterLabel(t.sem), t.title, sum ? `${sum}학점` : ""].filter(Boolean).join(" · ");
   $("sd-error").hidden = true;
@@ -6522,10 +6540,14 @@ function openShared(payload) {
     document.body.append(d);
     openSheet(d, null, { over: below });
   }
-  renderWeek(t, entries, clashKeys(entries), { box: $("sd-wk"), hourPx: MINE_HOUR_MIN * remPx(), still: true }); // 시트가 열린 뒤 그린다(칸 폭을 잰다)
-  $("sd-legend").hidden = ttColor !== "cls" || !entries.length;
-  $("sd-untimed").hidden = !untimed.length;
-  $("sd-untimed").textContent = untimed.length ? `시간 미정 · ${untimed.map((e) => courseName(e)).join(", ")}` : "";
+  const box = $("sd-wk"), legend = $("sd-legend"), tall = MINE_HOUR_MIN * remPx();
+  const draw = (hourPx) => renderWeek(t, entries, clashKeys(entries), { box, hourPx, still: true });
+  legend.hidden = ttColor !== "cls" || !entries.length;
+  draw(tall); // 시트가 열린 뒤 그린다(칸 폭을 잰다)
+  // 시간이 없는 강의의 줄이 있으면 폰의 내 시간표처럼 그 줄까지(색 풀이가 있으면 색 풀이까지) 버튼 띠 위에 보이게 한 시간을 낮춘다(234판)
+  const end = d.querySelector(".sheet-cta").getBoundingClientRect().top - parseFloat(getComputedStyle(box.parentElement).paddingBottom);
+  const low = box.querySelector(".wk-untimed") ? wkHourTo(box, legend.hidden ? box : legend, end, MINE_HOUR_FIT) : 0;
+  if (low && low < tall) draw(low);
 }
 $("sd-add").addEventListener("click", () => {
   if (!shared) return;
@@ -7761,20 +7783,24 @@ function revealAdded(key, removed) {
   if (addSheet.open && addSheet.classList.contains("is-kb")) { addReveal = { key, removed }; return; }
   if (!addSheet.open || !wkGeom) return;
   const wk = $("wk"), body = wk.querySelector(".wk-body");
-  const rects = [...wk.querySelectorAll(".wk-block")].filter((b) => b.dataset.key === key).map((b) => b.getBoundingClientRect());
-  if (!body || !rects.length) return; // 시간이 미정인 분반은 격자에 없다
+  const cells = [...wk.querySelectorAll("[data-key]")].filter((b) => b.dataset.key === key), rects = cells.map((b) => b.getBoundingClientRect());
+  if (!body || !rects.length) return;
   const first = rects.reduce((a, b) => (b.top < a.top ? b : a));
   const need = Math.min(first.height, wkGeom.hourPx);
   const lo = Math.max(0, $("view-mine").querySelector(".topbar").getBoundingClientRect().bottom) + 8;
   const hi = addSheet.getBoundingClientRect().top - 8;
   if (hi - lo < need) return;
+  const go = (by) => window.scrollTo({ top: Math.max(0, Math.round(window.scrollY + by)), behavior: reduceMotion.matches ? "auto" : "smooth" });
+  if (cells[0].classList.contains("wk-un")) { // 시간이 없는 분반은 표 아래의 줄이다: 그 줄의 아래 끝을 시트 바로 위에(234판)
+    if (first.top < lo || first.bottom > hi) go(first.bottom - hi);
+    return;
+  }
   if (first.top >= lo && first.top + need <= hi) return;
   const b = body.getBoundingClientRect();
   const yOf = (min) => Math.min(b.bottom, b.top + ((min - wkGeom.h0 * 60) / 60) * wkGeom.hourPx);
   const gone = removed.flatMap((it) => (it.custom ? it.meetings : it.own || it.base || []).map((m) => yOf(m[1])));
   const from = Math.min(first.top, ...gone), to = Math.max(first.top, ...gone) + need;
-  const at = to - from <= hi - lo ? from : first.top;
-  window.scrollTo({ top: Math.max(0, Math.round(window.scrollY + at - lo)), behavior: reduceMotion.matches ? "auto" : "smooth" });
+  go((to - from <= hi - lo ? from : first.top) - lo);
 }
 
 /**
@@ -13277,7 +13303,7 @@ let frView = { uid: "", terms: null, sem: "", failed: "" }; // late: 받기 시�
 const FR_FRESH = 60e3;
 const frKept = new Map(); // uid → { terms, at }
 const frAsked = new Map(); // uid → 받는 중인 약속(같은 친구를 겹쳐 받지 않는다)
-let frSpan = [], frSem = ""; // 앞에 그린 친구 격자의 요일과 시각(renderWeek 의 항목 꼴), 학기 칸에 보이는 학기. 받는 동안과 글만 있을 때도 그대로 둔다(205판)
+let frSpan = [], frGap = 0, frSem = ""; // 앞에 그린 친구 격자의 요일과 시각(renderWeek 의 항목 꼴), 시간이 없는 강의의 줄이 쓴 높이, 학기 칸에 보이는 학기. 받는 동안과 글만 있을 때도 그대로 둔다(205판)
 /** 들고 있던 친구 시간표를 버린다. uid 가 없으면 다(받는 중이던 것도 다음에 로그인한 사람이 이어받지 않게 잊는다) */
 function frForget(uid = "") {
   if (uid) frKept.delete(uid); else { frKept.clear(); frAsked.clear(); }
@@ -13287,6 +13313,7 @@ function frForget(uid = "") {
 function frBare() {
   setFriendLook($("friend-wk"), "");
   frSpan = [];
+  frGap = 0;
   frSem = "";
 }
 function frAsk(uid) {
@@ -13436,14 +13463,14 @@ function frTerms(terms) {
 }
 /** 친구 시간표의 제목(넓은 화면은 오른쪽 칸의 머리): 초점이 있던 것이 사라졌을 때 갈 곳 */
 const frTitle = () => (frSplit() ? frPaneT : $("friend-title"));
-/** 격자 자리에 오는 글은 모두 격자의 가운데에 얹는다: 요일과 시각의 줄, 학기 칸은 그대로라 친구를 바꿔도 카드 높이가 바뀌지 않는다(205판).
+/** 격자 자리에 오는 글은 모두 격자의 가운데에 얹는다: 요일과 시각의 줄, 학기 칸은 그대로라 친구를 바꿔도 카드 높이가 바뀌지 않는다(205판). 시간이 없는 강의의 줄은 자리만 둔다(234판).
  *  그 친구의 학기를 아직 모르면 앞에 보이던 학기를 둔다. 보이던 것이 없으면(frBare) 받는 동안은 자리만 두고(앱의 학기를 넣으면 겨울에는 겨울학기였다가 2학기로 바뀐다),
  *  시간표가 없거나 받지 못했으면 앱의 학기 */
 function paintFriendTt() {
   const box = $("friend-wk"), sel = $("friend-sem"), { terms, failed } = frView;
   frSem = frView.sem || frSem || (terms || failed ? state.semester : "");
   const copy = terms && terms.find((x) => x.sem === frSem), had = box.contains(document.activeElement) ? document.activeElement : null;
-  const cell = (key) => key && box.querySelector(`button.wk-block[data-key="${CSS.escape(key)}"]`);
+  const cell = (key) => key && box.querySelector(`button[data-key="${CSS.escape(key)}"]`);
   frSemSelect(sel, terms && terms.length ? terms.map((x) => x.sem) : [frSem || state.semester], frSem || state.semester);
   sel.style.visibility = $("friend-semrow").style.visibility = frSem ? "" : "hidden"; // 자리만 둘 때도 같은 크기다
   frView.tt = copy && copy.items ? friendTt(copy) : null;
@@ -13451,10 +13478,11 @@ function paintFriendTt() {
   if (frView.tt) {
     frGrid(box, frView.tt, "", true, true);
     frSpan = [{ meetings: ttEntries(frView.tt).flatMap((e) => e.meetings) }];
+    frGap = box.querySelector(".wk-untimed")?.offsetHeight || 0;
   } else {
     const line = terms ? h("p", { class: "fr-wk-empty" }, "이 학기 시간표가 없어요") : failed === "FAILED" ? failLine("시간표를 불러오지 못했어요", { "data-fr-retry": "1" })
       : failed ? loadLine("연결되면 불러와요", false) : frView.late ? loadLine("불러오는 중", true) : "";
-    renderWeek({ items: [] }, frSpan, new Set(), { box, fit: true, blank: true });
+    renderWeek({ items: [] }, frSpan, new Set(), { box, fit: true, blank: true, gap: frGap });
     box.querySelector(".wk-body").append(line);
   }
   if (had) (cell(had.dataset.key) || box.querySelector("[data-fr-retry]") || frTitle()).focus({ preventScroll: true }); // 다시 그려도 초점은 그 칸에
@@ -13472,7 +13500,7 @@ window.addEventListener("resize", () => {
 });
 $("friend-sem").addEventListener("change", (e) => { frView.sem = e.target.value; paintFriendTt(); });
 $("friend-wk").addEventListener("click", (e) => {
-  const cell = e.target.closest("button.wk-block[data-key]");
+  const cell = e.target.closest("button[data-key]");
   if (cell) { openFriendCourse(cell.dataset.key, cell); return; }
   if (!e.target.closest("[data-fr-retry]")) return;
   frView = { uid: frView.uid, terms: null, sem: "", failed: "" };
@@ -14624,7 +14652,7 @@ let tabFit = () => {};
     const grow = cell ? Math.max(0, ul.getBoundingClientRect().height - parseFloat(getComputedStyle(cell).minHeight)) : 0;
     const root = document.documentElement, was = root.style.getPropertyValue("--tabbar-grow"), px = `${Math.round(grow)}px`;
     root.style.setProperty("--tabbar-grow", px);
-    if (was !== px && wkFill > 0) renderWeekNow(); // 막대 위 끝에 맞춘 격자(wkFillHour, wkEmptyHour)를 다시 맞춘다. 켤 때 내 시간표를 그린 뒤에 막대가 높아진다
+    if (was !== px && wkFill > 0) renderWeekNow(); // 막대 위 끝에 맞춘 격자(wkFillHour, wkPhoneHour)를 다시 맞춘다. 켤 때 내 시간표를 그린 뒤에 막대가 높아진다
   };
   new ResizeObserver(update).observe(ul);
   document.fonts?.ready.then(update); // 글꼴이 들어오면 낱말 폭이 달라진다
@@ -15138,6 +15166,7 @@ function updateTyping() {
   const up = fullH - cur > 120, body = document.body.classList, now = performance.now(); // up: 키보드가 떠 있다
   const typing = coarsePointer.matches && (typingField(document.activeElement) ? up || now < typingGrace : up && body.contains("is-typing") && now < typingLeave);
   body.toggle("is-typing", typing);
+  if (!typing && wkAgain) { wkAgain = false; renderWeekNow(); } // 키보드가 떠 있는 동안 넣은 것까지 표 높이를 맞춘다
   if (typing && performance.now() < seeUntil) seeSoon();
   fitKbSheets(); // 검색창이 있는 시트는 키보드 위의 보이는 높이를 다 쓴다
 }

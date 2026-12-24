@@ -1449,11 +1449,29 @@ button.wk-block:active { filter: brightness(0.96); } /* 공유받은 시간표 �
 .wk-block.is-hl { box-shadow: inset 0 0 0 2px var(--accent); }
 .wk-empty { position: absolute; top: 0; bottom: 0; left: var(--wk-hours); right: 0; display: flex; align-items: center; justify-content: center; margin: 0;
   font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
+/* 시간이 없는 강의(디자인 234판, 12/24 사용자: "시간이나 장소 정보 없는 저런 강의들은 시간표 밑에 뜨도록 해줘. 친구가 보는 시간표에도"): 격자 카드 안 맨 아래에 강의마다 한 줄,
+   색 점과 과목명. 줄 사이에 선을 긋지 않는다(18시, 19시 줄로 읽힌다). 점의 오른쪽 끝은 시각 숫자의 오른쪽 끝, 이름의 왼쪽 끝은 첫 요일 칸 글자의 왼쪽 끝에 맞춘다.
+   줄 높이 36, 첫 줄은 위로 4, 끝 줄은 아래로 8을 더한다(한 줄뿐이면 48). 이름은 자르지 않고 줄을 바꾼다. 끝 줄의 아래 모서리는 카드 모서리를 따른다 */
+.wk:has(> .wk-untimed) { padding-bottom: 0; }
+.wk-untimed { margin: 0; padding: 0; list-style: none; }
+.wk-un { display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 36px; padding: 2px var(--space-1) 2px calc(var(--wk-hours) - 0.25rem - 8px); border: 0;
+  border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: left; font: inherit; font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+.wk-un .dot { margin: 0 calc(0.25rem + 6px) 0 0; }
+.wk-un .u-name { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.wk-untimed > li:first-child .wk-un { min-height: 40px; padding-top: 6px; }
+.wk-untimed > li:last-child .wk-un { min-height: 44px; padding-bottom: 10px; border-bottom-left-radius: calc(var(--radius-lg) - var(--space-1)); border-bottom-right-radius: calc(var(--radius-lg) - var(--space-1)); }
+.wk-untimed > li:only-child .wk-un { min-height: 48px; }
+button.wk-un:active { background: var(--surface-hover); }
+@media (hover: hover) { button.wk-un:hover { background: var(--surface-hover); } }
+button.wk-un:focus-visible { position: relative; outline-offset: -2px; } /* 표의 마지막 시각 줄이 테두리 위로 지나지 않게 올려 그린다. 아래 .is-hl 도 같다 */
+.wk-un.is-out { opacity: 0.35; } /* 과목 추가의 미리 보기: 칸과 같다 */
+.wk-un.is-hl { position: relative; box-shadow: inset 0 0 0 2px var(--accent); }
 /* 칸이 좁은 격자(폰: 카드 폭 ÷ 요일 수가 84px 아래면 app.js renderWeek 가 .is-dense): 11/15 16:41 사용자가 기본 글자 크기에서 SNUTT 와 견줘 '개선해줘'
    ('기능해부/학'처럼 낱말 끝 한 글자가 꺾이고 강의실이 두 줄). 칸 글자 11/14(자간 -0.01em), 칸 안 여백 3, 시각 칸 18px, 카드 오른쪽 여백 4.
    강의실은 '200-4213'(수강편람 표기, app.js roomShort), 줄보다 긴 낱말만 글자 사이에서 줄을 바꾼다(app.js breakLong) */
 .wk.is-dense { --wk-hours: 1.125rem; padding-right: var(--space-1); }
 .wk.is-dense .wk-block { padding: 3px; }
+.wk.is-dense .wk-un .dot { margin-right: calc(0.25rem + 5px); }
 .wk.is-dense .b-title, .wk.is-dense .b-room { font-size: 0.6875rem; line-height: 0.875rem; letter-spacing: -0.01em; }
 /* 강의실은 건물 '200-'과 호 '4213' 덩이(.r-part, app.js denseRoom) 사이에서만 줄을 바꾼다(디자인 140판: 크롬은 붙임표 뒤마다 끊을 수 있어 겹친 반 칸에서
    '200-' / '421' / '3'이 됐다). 덩이가 줄보다 길면 칸 안 여백까지 쓰고 칸 끝(.wk-block 의 overflow)에서 잘린다 */
@@ -1526,8 +1544,12 @@ button.wk-block:active { filter: brightness(0.96); } /* 공유받은 시간표 �
 .tt-export .ex-legend { display: flex; gap: 28px; width: fit-content; margin-top: 18px; font-size: 27px; line-height: 38px; color: var(--on-bg-text3); }
 .tt-export .ex-legend > span { display: inline-flex; align-items: center; gap: 10px; }
 .tt-export .ex-legend .dot { width: 18px; height: 18px; border-radius: 50%; }
-.tt-export .ex-untimed { margin-top: 18px; font-size: 27px; line-height: 38px; color: var(--on-bg-text3); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
-.tt-export .ex-legend + .ex-untimed { margin-top: 0; }
+/* 시간이 없는 강의(234판): 카드 안 맨 아래에 줄 56, 글 27/36 한 줄(넘치면 말줄임). 점의 오른쪽 끝은 시각 숫자와 같은 32, 이름은 첫 요일 칸 글자의 왼쪽 끝(44 + 칸 안 여백) */
+.tt-export .ex-un { position: absolute; left: 6px; right: 14px; bottom: 20px; margin: 0; padding: 0; list-style: none; }
+.tt-export .ex-un li { position: relative; box-sizing: border-box; height: 56px; padding: 10px 9px 10px calc(44px + var(--bp, 9px)); font-size: 27px; line-height: 36px; font-weight: 500; }
+.tt-export .ex-un .dot { position: absolute; left: 14px; top: 19px; width: 18px; height: 18px; margin: 0; }
+.tt-export .ex-un .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.tt-export .ex-un .more { color: var(--text3); }
 .tt-export .ex-mark { position: absolute; left: 50%; bottom: 44px; width: auto; height: 60px; transform: translateX(-50%); }
 
 /* ---------------------------------------------------------------- 로드맵 이미지(디자인 194판, 컴포넌트 RoadmapImage): 늘 4:3 한 장(1920×1440 으로 짜서 1.5배로 그린다).
@@ -1714,13 +1736,13 @@ dialog.sheet.ask.qr-pop { max-width: min(23.5rem, calc(100% - var(--space-5) * 2
 .qr-box svg { display: block; width: min(100%, 18rem); height: auto; border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--line); forced-color-adjust: none; }
 .qr-box .qr-none { margin: 0; text-align: center; font-size: 0.875rem; line-height: 1.25rem; color: var(--danger); } /* '링크가 길어 QR 코드를 만들지 못했어요'(152판 실패 글 꼴) */
 @media (min-width: 37.5em) { dialog.sheet.ask.qr-pop { max-width: 27.5rem; } .qr-box svg { width: min(100%, 22.5rem); } } /* 넓은 화면은 360 까지(폰으로 화면을 찍는다) */
-/* 공유받은 시간표(웹에서 연 시간표 링크): 시간표 이미지처럼 격자(카드 바탕 없이 시트 바탕 위), 교과구분별이면 색 풀이, 시간 미정 줄.
+/* 공유받은 시간표(웹에서 연 시간표 링크): 시간표 이미지처럼 격자(카드 바탕 없이 시트 바탕 위), 교과구분별이면 색 풀이.
    '내 시간표에 넣기'는 시트 아래 끝에 붙여 격자가 길어도 늘 보인다(안전 영역은 그 줄이 맡는다) */
 dialog.sheet.shared-sheet { padding-bottom: 0; }
 .shared-sheet .sheet-title:focus { outline: none; } /* 켤 때 뜨는 시트라 처음 초점은 제목(묻는 팝업과 같다) */
 .shared-sheet .sheet-body { padding-bottom: var(--space-4); }
 .shared-sheet .wk { padding-left: 0; padding-right: 0; }
-.sd-untimed { margin: var(--space-2) var(--space-1) 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
+.shared-sheet .sheet-body:has(> .wk > .wk-untimed):has(> .tt-legend[hidden]) { padding-bottom: 0; } /* 시간이 없는 강의의 끝 줄이 제 아래 8을 가졌다(234판) */
 .sheet-cta { position: sticky; bottom: 0; z-index: 1; padding: var(--space-3) var(--space-5) calc(var(--space-4) + var(--safe-bottom)); background: var(--raised);
   box-shadow: 0 -1px 0 var(--line); }
 .sheet-cta .error-line { margin: 0 0 var(--space-2); }
