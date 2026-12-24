@@ -2726,7 +2726,7 @@ function renderTimetable(ev, day, gridPx) {
     // 지각 알약은 오른쪽 위. 과목명 첫 줄 옆에 들어가거나(넓은 칸) 가운데 놓인 글이 알약 아래에서 시작하면(높은 칸) 그대로 두고,
     // 둘 다 아니면 과목명 위에 알약 줄을 따로 둔다(과목명이 한 줄 밀린다). 낮은 칸은 한 줄의 오른쪽 끝(글은 알약 앞에서 끝난다)
     let lateRow = 0, pillW = 0;
-    if (late) pillW = widthOf(`${late}분 지각`, pillFont) + 12;
+    if (late) pillW = widthOf(`${late}분 지각`.replace(/\d/g, "0"), pillFont) + 12; // 알약의 숫자는 폭이 모두 0 과 같다(tabular-nums). 캔버스는 그 꼴로 재지 못한다
     if (late && !short) {
       const beside = firstLineWidth(title, titleFont, textW) + pillW + 4 <= textW;
       const below = (px - 6 - fit(px - 6).used) / 2 >= 16 * k + 2;
@@ -2734,22 +2734,30 @@ function renderTimetable(ev, day, gridPx) {
     }
     // 글 자리(10/2 디자인 '시간표'의 순서). 한 줄에 나란히 둘 때는 캔버스로 잰 폭에 1px 여유를 둔다: 강의실은 줄이지 않으므로(flex: none)
     // 0.1px 만 모자라도 과목명 끝 글자가 … 로 바뀐다
-    let room = rooms[0], kids = null, roomTop = false, pillRow = false, roomOnly = false, lines = 1;
+    let room = rooms[0], kids = null, roomTop = false, pillRow = false, low = false, noTitle = false, lines = 1, lateW = pillW + 6; // lateW: 알약과 같은 줄의 글이 비우는 폭
     const gap = 8 * k + 1, tW = widthOf(raw, titleFont); // 한 줄로 둘 때의 폭은 붙이기 전 글로(낮은 칸은 줄을 바꾸지 않는다)
     const cutTo = (n) => {
       let head = "", count = 0;
       for (const ch of raw) { head += ch; if (ch.trim() && ++count >= n) break; }
       return Math.min(tW, widthOf(`${head}…`, titleFont));
     };
-    // 과목명은 세 글자 + … 까지만 줄인다(그 아래로 자르면 읽히지 않는다). 건물이 둘인 수업만 두 글자까지: 폭 360 폰의 50분 칸에 '2동, 3동'이 남게
-    const minT = cutTo(3), least = manySpots(bld) ? [tW, minT, cutTo(2)] : [tW, minT];
-    const roomBeside = (rowW) => least.reduce((found, w) => found || rooms.find((r) => w + gap + widthOf(r) <= rowW) || "", "");
+    // 과목명은 세 글자 + … 까지 줄인다(그 아래로 자르면 읽기 어렵다). 그래도 건물까지 안 들어갈 때만 두 글자까지(240판): 폭 360 폰의 50분 칸에 '2동, 3동'이나 '43-2동'이 남게
+    const minT = cutTo(3), cuts = [tW, minT, cutTo(2)];
+    const roomBeside = (rowW, names = cuts) => names.reduce((found, w) => found || rooms.find((r) => w + gap + widthOf(r) <= rowW) || "", "");
     if (short) {
-      // 낮은 칸: 과목명(14px 그대로) 옆에 강의실, 늦으면 줄 끝에 알약(글은 알약 앞에서 끝난다).
-      // 알약 옆에 과목명 세 글자와 강의실이 안 들어가면 과목명만, 과목명 세 글자도 안 들어가면 과목명 대신 강의실
-      const rowW = textW - (late ? pillW + 6 : 0);
-      room = roomBeside(rowW);
-      if (!room && minT > rowW) { room = rooms.find((r) => widthOf(r) + 1 <= rowW) || ""; roomOnly = !!room; }
+      // 낮은 칸: 과목명(14px 그대로) 옆에 강의실, 늦으면 줄 끝에 알약(글은 알약 앞에서 끝난다). 과목명 세 글자와 강의실과 알약이 한 줄에 다 안 들어가면(240판)
+      // 34px 이상인 칸은 알약을 위 줄로 올리고 아래 줄에 과목명과 강의실을 나란히(늦지 않는 칸처럼). 더 낮은 칸은 과목명만, 과목명 세 글자도 안 들어가면
+      // 강의실만(이때만 알약 앞 사이를 10px 에서 4px 까지 줄인다: 폭 360 에서 '302동'이 '8분 지각' 옆에 남는다), 그것도 안 들어가면 알약만
+      const rowW = textW - (late ? lateW : 0), twoRows = !!late && px - 2 >= 34 * k;
+      room = roomBeside(rowW, twoRows ? [tW, minT] : cuts);
+      if (!room && twoRows) {
+        pillRow = low = true;
+        room = roomBeside(textW);
+      } else if (!room && minT > rowW) {
+        if (late) lateW = Math.floor(pillW);
+        room = rooms.find((r) => widthOf(r) <= textW - pillW) || ""; // 말줄임이 될 글이 없으니 1px 여유는 두지 않는다
+        noTitle = !!room || !!late;
+      }
     } else if (lateRow && px - 4 - lateRow < 34 * k) {
       // 알약 줄 밑에 과목명과 강의실 줄이 다 안 들어가는 75분 칸: 강의실을 알약 줄 왼쪽에(비어 있던 자리), 과목명은 그 아래
       room = rooms.find((r) => widthOf(r) + 1 <= textW - pillW - 6) || "";
@@ -2771,15 +2779,15 @@ function renderTimetable(ev, day, gridPx) {
     }
     const said = [`${n}. ${hm(m.start)}~${hm(m.end)} ${m.section.name}`, place, late ? `${late}분 지각(${lateWhy(l)})` : "", next].filter(Boolean).join(", ");
     grid.append(h("li", {
-      class: `tt-block${short ? " short" : ""}${roomTop ? " room-top" : pillRow ? " is-late pill-row" : lateRow ? " is-late" : ""}`,
+      class: `tt-block${low ? " is-low" : short ? " short" : ""}${roomTop ? " room-top" : pillRow ? " is-late pill-row" : lateRow ? " is-late" : ""}`,
       style: { top: top(m.start), height: `calc(${heightPct}% - 2px)`, background: fill, ...clsInk(kind), "--lines": String(lines),
-        ...(late && (short || roomTop) ? { "--late-w": `${Math.ceil(pillW + 6)}px` } : {}) }, // 알약과 같은 줄의 글은 알약 앞에서 끝난다
+        ...(late && (short || roomTop) ? { "--late-w": `${Math.ceil(lateW)}px` } : {}) }, // 알약과 같은 줄의 글은 알약 앞에서 끝난다
       title: `${m.section.name} ${hm(m.start)}~${hm(m.end)}${place ? ` ${place}` : ""}`,
     },
     h("span", { class: "sr-only" }, said),
     late ? h("span", { class: "tt-late", "aria-hidden": "true", title: lateWhy(l) }, `${late}분 지각`) : null,
     ...(pillRow ? [h("span", { class: "b-line", "aria-hidden": "true" }, h("span", { class: "b-title" }, title), room ? h("span", { class: "b-room" }, room) : null)]
-      : [roomOnly ? null : h("span", { class: "b-title", "aria-hidden": "true" }, title), room ? h("span", { class: kids ? "b-room is-spots" : "b-room", "aria-hidden": "true" }, ...(kids || [room])) : null])));
+      : [noTitle ? null : h("span", { class: "b-title", "aria-hidden": "true" }, title), room ? h("span", { class: kids ? "b-room is-spots" : "b-room", "aria-hidden": "true" }, ...(kids || [room])) : null])));
   });
 }
 

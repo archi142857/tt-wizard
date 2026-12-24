@@ -913,7 +913,8 @@ html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-
    1) 과목명 첫 줄 옆에 들어가거나 가운데 놓인 글이 알약 아래에서 시작하면 그대로 겹쳐 둔다 2) 칸에 여유가 있으면 .is-late: 과목명 위에 알약 줄
    3) 알약 줄 + 과목명 + 강의실이 안 들어가는 75분 칸은 .room-top: 강의실을 알약 줄 왼쪽(비어 있던 자리)에, 과목명은 그 아래
    4) 알약 옆에 건물 이름도 안 들어가는 좁은 칸(폰 360)은 .is-late.pill-row: 알약 줄은 알약만, 그 아래 .b-line 에 과목명과 강의실을 나란히
-   5) 낮은 칸은 한 줄 끝(세로 가운데)에 알약, 글은 알약 앞에서 끝난다 */
+   5) 낮은 칸은 한 줄 끝(세로 가운데)에 알약, 글은 알약 앞에서 끝난다. 과목명을 줄이고 건물만 적어도 한 줄에 안 들어가면 34px 이상인 칸은
+      .is-late.pill-row.is-low: 알약 줄 아래 .b-line 에 과목명과 강의실을 나란히. 더 낮은 칸은 과목명만, 강의실만, 알약만의 차례(240판) */
 .tt-late { position: absolute; top: 3px; right: 4px; z-index: 1; padding: 0 6px; border-radius: var(--radius-full); background: var(--danger); color: var(--on-danger);
   font-size: 0.75rem; line-height: 1rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tt-block.is-late .tt-late { position: static; align-self: flex-end; margin-bottom: 2px; }
@@ -922,6 +923,9 @@ html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-
 .tt-block.pill-row { padding-top: 2px; padding-bottom: 2px; }
 .tt-block.pill-row .tt-late { margin-bottom: 0; } /* .is-late 의 margin-bottom 뒤에 와야 한다 */
 .tt-block .b-line { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.tt-block.pill-row.is-low { padding-top: 0; padding-bottom: 0; } /* 위아래 여백 없이 16px 두 줄 */
+.tt-block.pill-row.is-low .tt-late, .tt-block.pill-row.is-low .b-line { flex: none; }
+.tt-block.pill-row.is-low .b-title { line-height: 1rem; }
 .tt-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
 .mapcard { display: flex; flex-direction: column; gap: var(--space-2); }
 .map-box { position: relative; display: flex; flex: 1; min-height: 0; container-type: inline-size; }
