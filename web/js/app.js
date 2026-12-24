@@ -432,8 +432,9 @@ function buildingOptions() {
   return buildingOpts;
 }
 
-/** 시트와 팝업 안 선택칸의 안 보이는 이름표. aria-label 로 이름을 주면 톡백이 시트를 열며 읽을 때 고른 값 말고 보기를 모두 읽는다(시각의 09, 06, 07, 08…. QA 12/24) */
-const srLabel = (id, text) => h("label", { class: "sr-only", for: id }, text);
+/** 시트와 팝업 안 선택칸의 이름: 숨긴 글을 앞에 두고 그것을 가리킨다. aria-label 로 이름을 주면 톡백이 시트를 열며 읽을 때 고른 값 말고 보기를 모두 읽고(시각의 09, 06, 07, 08…),
+ *  안 보이는 label 로 주면 하나씩 넘길 때 이름표와 칸에서 두 번 멈춘다(QA 12/24) */
+const srName = (text, el) => { el.setAttribute("aria-labelledby", `${el.id}-l`); return [h("span", { hidden: true, id: `${el.id}-l` }, text), el]; };
 function buildingSelect(value, attrs) {
   const opts = buildingOptions();
   // 전에 넣어 둔 건물이 목록에서 빠졌어도(기숙사 동) 고른 값은 그대로 보인다
@@ -1523,10 +1524,8 @@ function fillSec(li, p, s) {
       if (g.building) manual = true;
       rows.push(h("div", { class: "sec-when" }, h("span", {}, when(g)), dot(),
         h("span", { class: "sec-value" }, g.building ? buildingLabel(g.building) : "강의실 미정", icon(I.down, 16),
-          buildingSelect(g.building, {
-            "data-act": "room", "data-idx": unknown(g).join(","),
-            "aria-label": pending.length > 1 ? `${s.no} ${daysLabel(g.days)} 강의실` : `${s.no} 강의실`,
-          }))));
+          srName(pending.length > 1 ? `${s.no} ${daysLabel(g.days)} 강의실` : `${s.no} 강의실`,
+            buildingSelect(g.building, { id: `sv-${uid(s.key)}-${unknown(g)[0]}`, "data-act": "room", "data-idx": unknown(g).join(",") })))));
     }
     if (!groups.length) rows.push(h("div", { class: "sec-when" }, h("span", {}, "시간 미정"))); // 수업을 다 뺐다
     if (manual) tags.push(["", "직접 입력"]);
@@ -1584,7 +1583,7 @@ function timeEditor(st, id) {
     const el = h("select", { class: "select", id: `${id}-${key}`, "data-edit": key }, values.sort((a, b) => a - b).map((v) => h("option", { value: String(v) }, pad2(v))));
     el.value = String(st[key]);
     if (st.error === "time" && (key === "eh" || key === "em")) { el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", errId); }
-    return [srLabel(el.id, label), el];
+    return srName(label, el);
   };
   const picker = buildingSelect(st.b, { class: "select", id: `${id}-b`, "data-edit": "b" });
   const room = st.b ? h("input", { class: "text-input room-input", type: "text", "data-edit": "room", value: st.room || "", maxlength: "12", autocomplete: "off",
@@ -1600,7 +1599,7 @@ function timeEditor(st, id) {
       h("span", { class: "time-part" }, sel("sh", 6, 23, 1, "시작 시"), colon(), sel("sm", 0, 55, 5, "시작 분"), h("span", { "aria-hidden": "true" }, "~")),
       h("span", { class: "time-part" }, sel("eh", 6, 23, 1, "끝 시"), colon(), sel("em", 0, 55, 5, "끝 분"))),
     error("time", "끝 시각이 시작보다 빨라요"),
-    h("div", { class: "place-row" }, srLabel(picker.id, "건물"), picker, room));
+    h("div", { class: "place-row" }, srName("건물", picker), room));
 }
 /**
  * 입력 줄에서 바꾼 칸을 상태에 넣고, 반영할 수업 목록을 돌려준다(아직 반영할 수 없으면 null: 시각이 거꾸로이거나 더하는 중에 요일을 아직 안 골랐다).
@@ -2057,8 +2056,8 @@ function renderRulesSheet() {
         h("input", { type: "radio", name: "lunch", value: String(v), checked: v === mins, "data-rule": "lunch" }), v ? `${v}분` : "없음"))),
       // 시간대 줄: 없음일 때도 자리는 남긴다(아래에서 올라온 시트라 줄이 생기면 누르던 세그먼트가 손가락 밑에서 밀린다). 좁으면 시작과 끝 사이에서만 줄을 바꾼다
       h("div", { class: "time-row lunch-win", id: "lunch-win" },
-        h("span", { class: "time-part" }, srLabel("lunch-start", "점심시간대 시작"), h("select", { class: "select", id: "lunch-start", "data-rule": "start" }, opts(LUNCH_FROM, LUNCH_TO - 60)), h("span", { "aria-hidden": "true" }, "~")),
-        h("span", { class: "time-part" }, srLabel("lunch-end", "점심시간대 끝"), h("select", { class: "select", id: "lunch-end", "data-rule": "end" }, opts(LUNCH_FROM + 60, LUNCH_TO)), h("span", {}, "사이")))));
+        h("span", { class: "time-part" }, srName("점심시간대 시작", h("select", { class: "select", id: "lunch-start", "data-rule": "start" }, opts(LUNCH_FROM, LUNCH_TO - 60))), h("span", { "aria-hidden": "true" }, "~")),
+        h("span", { class: "time-part" }, srName("점심시간대 끝", h("select", { class: "select", id: "lunch-end", "data-rule": "end" }, opts(LUNCH_FROM + 60, LUNCH_TO))), h("span", {}, "사이")))));
   syncRules();
 }
 
@@ -7025,7 +7024,7 @@ function renderCustom() {
   const sel = (key, from, to, step, label) => {
     const el = h("select", { class: "select", id: `cu-${key}`, "data-cu": key }, range(from, to, step).map((v) => h("option", { value: String(v) }, pad2(v))));
     el.value = String(c[key]);
-    return [srLabel(el.id, label), el];
+    return srName(label, el);
   };
   const colon = () => h("span", { "aria-hidden": "true" }, ":");
   $("cu-body").replaceChildren(...[
@@ -11073,8 +11072,9 @@ function paintRq(key) {
   $("rq-title").textContent = s.title;
   $("rq-meta").textContent = s.meta || "";
   $("rq-meta").hidden = !s.meta;
-  const ext = (href, text, label, system) => h("div", { class: "rq-acts" }, h("a", { class: "btn-text small cs-review", href, target: "_blank", rel: "noopener",
-    "data-browser": system ? "system" : null, "aria-label": label }, text, icon(I.out, 16)));
+  // more 는 보이지 않고 읽히기만 하는 말. aria-label 로 이름을 주면 톡백이 시트를 열며 읽을 때 이름 대신 주소를 한 글자씩 읽는다(QA 12/24. index.html 의 강의평과 수강편람도 같다)
+  const ext = (href, text, more, system) => h("div", { class: "rq-acts" }, h("a", { class: "btn-text small cs-review", href, target: "_blank", rel: "noopener",
+    "data-browser": system ? "system" : null }, text, h("span", { class: "sr-only" }, more), icon(I.out, 16)));
   const detail = s.detail || (gpa ? `전체 평점과 전공 평점이 모두 ${gpaMin().toFixed(1)} 이상` : null);
   const parts = rqParts(detail), names = new Set((ex.groups || []).map((g) => String(g.name || g.field || "")));
   // 교양 전체 합 줄(교양 학점)의 항목은 졸업 요건 보기에서 '교양 36학점 이상' 목록의 줄들이라 틀이 겹친다(11/17 사용자 '두 번째 사진이 첫 번째 내용을 풀어쓴 거 아닌가',
@@ -11166,7 +11166,7 @@ function paintRq(key) {
       h("span", { class: "t" }, "이 요건을 채웠어요", r.byChecks ? h("small", {}, "직접 체크") : null)))));
   }
   if (k === "check" && !gpa) {
-    const dept = s.link ? ext(s.link, "학과 졸업요건", "학과 졸업요건 페이지", true) : null;
+    const dept = s.link ? ext(s.link, "학과 졸업요건", " 페이지", true) : null;
     // 미리 채우는 것은 과정(catalog short)·줄 이름과 앱 정보뿐(학과·학번·판 이름·성적·들은 과목은 넣지 않는다. 법무 11/14, 백엔드 update107). 의견 보내기를 거치지 않는다
     const prog = b.kind === "program" ? (cat.programs[b.id] || {}).short || progShort(b.id) : b.title;
     if (fbInApp()) { // 앱 안에서 보내기(192판): 고지는 팝업(openSrc)으로 옮기고 단추 둘이 한 줄에 선다. GitHub 로 나가지 않으니 ↗ 도 없다
@@ -11179,7 +11179,7 @@ function paintRq(key) {
       body.push(h("p", { class: "rq-note" }, "공개된 학교 문서 주소만 적어 주세요. 이름, 학번, 성적, 이수 내역은 적지 마세요. 누구나 볼 수 있어요."));
       const q = { template: "source.yml", title: `[출처] ${prog} · ${r.name}`, program: prog, row: r.name, app: appInfo() };
       body.push(ext(`${FEEDBACK_URL}?${Object.entries(q).map(([k2, x]) => `${k2}=${encodeURIComponent(x.toWellFormed ? x.toWellFormed() : x)}`).join("&")}`,
-        "출처 알려 주기", "출처 알려 주기, GitHub 양식", false));
+        "출처 알려 주기", ", GitHub 양식", false));
     }
   } else {
     for (const src of s.sources || []) body.push(h("p", { class: "rq-src" }, src.text));

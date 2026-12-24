@@ -873,7 +873,7 @@
     <div class="h"><h2 class="sheet-title" id="cs-title"></h2><p class="sheet-meta" id="cs-meta"></p></div>
     <button type="button" class="btn-text" data-close>완료</button>
   </div>
-  <p class="sheet-links"><a class="btn-text small cs-review" id="cs-review" target="_blank" rel="noopener" data-browser="system" aria-label="에브리타임 강의평">강의평<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a><a class="btn-text small cs-catalog" id="cs-catalog" target="_blank" rel="noopener" data-browser="system" aria-label="서울대학교 수강편람" hidden>수강편람<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a></p>
+  <p class="sheet-links"><a class="btn-text small cs-review" id="cs-review" target="_blank" rel="noopener" data-browser="system"><span class="sr-only">에브리타임 </span>강의평<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a><a class="btn-text small cs-catalog" id="cs-catalog" target="_blank" rel="noopener" data-browser="system" hidden><span class="sr-only">서울대학교 </span>수강편람<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a></p>
   <div class="sheet-body" id="cs-body"></div>
   <div class="sr-only" role="alert" data-live="alert"></div>
 </dialog>
@@ -927,8 +927,8 @@
     <div class="tn-field" role="group" aria-labelledby="tn-sem-label">
       <span class="field-label" id="tn-sem-label">학기</span>
       <div class="term-left">
-        <label class="sr-only" for="tn-year">연도</label><select id="tn-year" class="term-select"></select>
-        <label class="sr-only" for="tn-term">학기</label><select id="tn-term" class="term-select"></select>
+        <span id="tn-year-l" hidden>연도</span><select id="tn-year" aria-labelledby="tn-year-l" class="term-select"></select>
+        <span id="tn-term-l" hidden>학기</span><select id="tn-term" aria-labelledby="tn-term-l" class="term-select"></select>
       </div>
     </div>
     <div class="tn-field">
@@ -1188,7 +1188,7 @@
      색, 다른 분반, 펼침, 태그, 삭제, 내 시간표에 담기는 두지 않는다. app.js openFriendCourse -->
 <dialog class="sheet ask frc-pop" id="frc-pop" aria-labelledby="frc-title">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="frc-title" tabindex="-1" autofocus></h2><p class="sheet-meta" id="frc-meta" hidden></p></div></div>
-  <p class="sheet-links"><a class="btn-text small cs-review" id="frc-review" target="_blank" rel="noopener" data-browser="system" aria-label="에브리타임 강의평">강의평<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a><a class="btn-text small cs-catalog" id="frc-catalog" target="_blank" rel="noopener" data-browser="system" aria-label="서울대학교 수강편람" hidden>수강편람<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a></p>
+  <p class="sheet-links"><a class="btn-text small cs-review" id="frc-review" target="_blank" rel="noopener" data-browser="system"><span class="sr-only">에브리타임 </span>강의평<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a><a class="btn-text small cs-catalog" id="frc-catalog" target="_blank" rel="noopener" data-browser="system" hidden><span class="sr-only">서울대학교 </span>수강편람<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a></p>
   <div class="sheet-body" id="frc-body"></div>
   <div class="sheet-actions">
     <button type="button" class="btn-text" data-close>닫기</button>
@@ -1286,7 +1286,7 @@
       <p class="sheet-note" id="is-note" hidden><span role="status" id="is-note-text"></span><button type="button" class="btn-text small" id="is-undo">되돌리기</button></p></div>
     <button type="button" class="btn-text" data-close>완료</button>
   </div>
-  <p class="sheet-links"><a class="btn-text small cs-review" id="is-review" target="_blank" rel="noopener" data-browser="system" aria-label="에브리타임 강의평">강의평<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a><a class="btn-text small cs-catalog" id="is-catalog" target="_blank" rel="noopener" data-browser="system" aria-label="서울대학교 수강편람" hidden>수강편람<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a></p>
+  <p class="sheet-links"><a class="btn-text small cs-review" id="is-review" target="_blank" rel="noopener" data-browser="system"><span class="sr-only">에브리타임 </span>강의평<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a><a class="btn-text small cs-catalog" id="is-catalog" target="_blank" rel="noopener" data-browser="system" hidden><span class="sr-only">서울대학교 </span>수강편람<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a></p>
   <div class="sheet-body" id="is-body"></div>
   <div class="sr-only" role="alert" data-live="alert"></div>
 </dialog>
@@ -1320,10 +1320,10 @@
       <div class="browse" id="add-browse" hidden>
         <div class="list-head browse-head" id="add-browse-head">
           <span id="add-req-count" hidden></span>
-          <label class="sr-only" for="add-browse-select">과목 목록</label><select id="add-browse-select" class="browse-select"></select>
+          <span id="add-browse-select-l" hidden>과목 목록</span><select id="add-browse-select" aria-labelledby="add-browse-select-l" class="browse-select"></select>
           <!-- 차례(128판): 기본 순(지금 차례) | 덜 걷는 순(빈 자리 줄). 검색 결과의 차례와 한 값. 남은 요건 과목이면 기본 순(요건 순) | 덜 걷는 순(따로).
                아이콘 하나로 보인다(11/17 사용자 시안 '다', style.css .order-select). 학기 학점 줄(124판 .lim-line)은 같은 날 '학점 상한은 그냥 빼버려'로 없앴다 -->
-          <label class="sr-only" for="add-browse-order">차례</label><select id="add-browse-order" class="browse-select order-select"><option value="rel">기본 순</option><option value="walk">덜 걷는 순</option></select>
+          <span id="add-browse-order-l" hidden>차례</span><select id="add-browse-order" aria-labelledby="add-browse-order-l" class="browse-select order-select"><option value="rel">기본 순</option><option value="walk">덜 걷는 순</option></select>
         </div>
         <ul class="list" id="add-browse-list" aria-label="과목 목록"></ul>
       </div>
@@ -1331,7 +1331,7 @@
            넓은 화면은 카드 위에 붙는 .browse-head(app.js placeAdd 가 옮기고 꼴을 바꾼다) -->
       <div class="list-head add-head" id="add-head" hidden>
         <span id="add-count"></span>
-        <label class="sr-only" for="add-order">차례</label><select id="add-order" class="browse-select order-select"><option value="rel">관련도 순</option><option value="walk">덜 걷는 순</option></select>
+        <span id="add-order-l" hidden>차례</span><select id="add-order" aria-labelledby="add-order-l" class="browse-select order-select"><option value="rel">관련도 순</option><option value="walk">덜 걷는 순</option></select>
       </div>
       <ul class="list" id="add-list"></ul>
       <p class="empty" id="add-empty" hidden>검색 결과가 없어요</p>
