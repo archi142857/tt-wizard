@@ -3844,42 +3844,39 @@ const mapTextW = (() => {
     return v.w;
   };
 })();
-/** 핀 옆 번호 상자(화면 좌표). p: 핀 가운데, t: pinTag. 구간 라벨과 다른 건물 이름이 피한다. */
-const tagBox = (p, pin, t) => {
-  const hw = pin.w / 2;
-  return t.side === "below" ? [p.x + t.dx - t.lw / 2 - 2, p.y + 12, p.x + t.dx + t.lw / 2 + 2, p.y + 16 + 2 * t.hh]
-    : t.side === "left" ? [p.x - hw - 5 - t.lw, p.y - t.hh, p.x - hw, p.y + t.hh] : [p.x + hw, p.y - t.hh, p.x + hw + 5 + t.lw, p.y + t.hh];
-};
-
-/** 지도 버튼(오른쪽 위의 크게 보기, 마우스·전체 화면 지도의 확대·축소, 돌렸을 때의 북쪽 맞추기, 아래쪽의 원래 위치로)의 상자, 지도 칸 좌표 [x0, y0, x1, y1]. */
-function mapButtonBoxes(mp) {
+/** 지도 위에 떠 있는 것(오른쪽 위의 크게 보기, 마우스·전체 화면 지도의 확대·축소, 돌렸을 때의 북쪽 맞추기, 아래쪽의 원래 위치로와 저작권 표기)의 상자, 지도 칸 좌표 [x0, y0, x1, y1]. */
+function mapOverBoxes(mp) {
   const host = mp.el.getBoundingClientRect(), out = [];
-  for (const el of mp.el.parentElement.querySelectorAll(".map-expand > span, .leaflet-control-zoom, .map-north:not([hidden]) > span, .map-back:not([hidden]):not(.is-out)")) {
+  for (const el of mp.el.parentElement.querySelectorAll(".map-expand > span, .leaflet-control-zoom, .map-north:not([hidden]) > span, .map-back:not([hidden]):not(.is-out), .map-attr")) {
     const r = el.getBoundingClientRect();
     if (r.width) out.push([r.left - host.left - 2, r.top - host.top - 2, r.right - host.left + 2, r.bottom - host.top + 2]);
   }
   return out;
 }
 
-/** 수업이 있는 날 핀 옆 건물 번호: 글, (많이 확대하면) 이름, 폭, 자리. 핀 오른쪽이 기본이고 오른쪽 가장자리나 오른쪽 위 버튼에 걸리면 왼쪽,
- *  왼쪽도 가장자리에 걸리거나(폰의 좁은 지도에서 넓게 묶인 핀 2·3·4·5·6) 다른 핀을 덮으면 핀 아래에 둔다(dx: 가장자리에 걸리지 않게 옆으로 민 만큼). */
-function pinTag(mp, pin, withName, btns = mapButtonBoxes(mp)) {
-  const { map } = mp;
-  const text = pin.bs.map((b) => hubName(b) || b).join("·");
-  const lines = withName ? tagLines(pin.bs) : [];
-  const pt = map.latLngToContainerPoint(pin.at), x = pt.x, W = map.getSize().x, hw = pin.w / 2;
-  const lw = Math.max(mapTextW(700, text), ...lines.map((s) => mapTextW(500, s))) + 4, hh = lines.length ? 7 * (1 + lines.length) + 1 : 9;
-  const right = [x + hw + 3, pt.y - hh, x + hw + 3 + lw, pt.y + hh], left = [x - hw - 3 - lw, pt.y - hh, x - hw - 3, pt.y + hh];
-  let side = right[2] > W - 4 || btns.some((b) => boxHit(right, b)) ? "left" : "right", dx = 0;
-  if (side === "left" && x - hw >= 0 && x + hw <= W) { // 핀이 화면 안에 있을 때만(지도를 끌어 핀이 나가면 번호도 따라 나간다)
-    const others = (mp.pins || []).filter((q) => q !== pin).map((q) => [map.latLngToContainerPoint(q.at), q.w / 2]);
-    if (mp.data && mp.data.homeAt) others.push([map.latLngToContainerPoint(mp.data.homeAt), 12]);
-    if (left[0] < 4 || others.some(([q, w]) => boxHit(left, [q.x - w - 1, q.y - 13, q.x + w + 1, q.y + 13]))) {
-      side = "below";
-      dx = Math.max(4 + lw / 2 - x, Math.min(0, W - 4 - lw / 2 - x));
+/** 수업이 있는 날 핀 옆 건물 번호 [{ pin, text, lines(많이 확대하면 이름), side, dx, box }]. 핀 오른쪽, 왼쪽, 아래, 위 가운데 걸리는 것이 없는 첫 자리에 두고, 다 걸리면
+ *  적지 않는다(지도 아래 번호표에 같은 동이 있다). 걸리는 것: 지도 끝, 떠 있는 버튼과 저작권 표기, 다른 핀(⌂ 도), 먼저 놓은 번호. 전에는 오른쪽에 다른 핀이 있는지 보지 않아서
+ *  번호가 그 핀 밑에 깔렸다(QA 12/25, 디자인 241판). dx: 위아래에 둔 번호가 끝에 걸리지 않게 옆으로 민 만큼. box: 구간 라벨과 다른 건물 이름이 비킬 상자(화면 좌표) */
+function pinTags(mp, withName) {
+  const { map, data } = mp, { x: W, y: H } = map.getSize(), spots = mp.pins || [], out = [];
+  const dot = (at, w) => { const p = map.latLngToContainerPoint(at); return [p.x - w / 2 - 1, p.y - 12, p.x + w / 2 + 1, p.y + 12]; };
+  const pins = spots.map((pin) => dot(pin.at, pin.w)), over = mapOverBoxes(mp).concat(data.homeAt ? [dot(data.homeAt, 24)] : []);
+  spots.forEach((pin, i) => {
+    const { x, y } = map.latLngToContainerPoint(pin.at), hw = pin.w / 2;
+    const text = pin.bs.map((b) => hubName(b) || b).join("·"), lines = withName ? tagLines(pin.bs) : [];
+    const w = Math.max(mapTextW(700, text), ...lines.map((s) => mapTextW(500, s))) + 4, h = 14 * (1 + lines.length); // 줄 높이 14
+    const dx = Math.max(4 + w / 2 - x, Math.min(0, W - 4 - w / 2 - x));
+    const wall = [...over, ...pins.filter((_, k) => k !== i), ...out.map((t) => t.box)];
+    const free = (b) => b[0] >= 4 && b[1] >= 4 && b[2] <= W - 4 && b[3] <= H - 4 && !wall.some((q) => boxHit(b, q));
+    const at = { right: [x + hw + 3, y - h / 2, x + hw + 3 + w, y + h / 2], left: [x - hw - 3 - w, y - h / 2, x - hw - 3, y + h / 2] };
+    if (x >= hw && x <= W - hw && y >= 12 && y <= H - 12) { // 위아래는 핀이 다 보일 때만(지도를 끌거나 키워서 핀이 나가면 번호도 따라 나간다)
+      at.below = [x + dx - w / 2, y + 14, x + dx + w / 2, y + 14 + h];
+      at.above = [x + dx - w / 2, y - 14 - h, x + dx + w / 2, y - 14];
     }
-  }
-  return { text, lines, lw, hh, side, dx };
+    const side = Object.keys(at).find((k) => free(at[k]));
+    if (side) out.push({ pin, text, lines, side, dx, box: at[side].map((v, k) => (k < 2 ? v - 2 : v + 2)) });
+  });
+  return out;
 }
 
 // ---- 구간 라벨 자리
@@ -3914,17 +3911,19 @@ function placeLegLabels(mp) {
   const { map, data } = mp;
   mp.legLabels.clearLayers();
   mp.boxes = [];
+  mp.tags = [];
   if (!data) return;
   const size = map.getSize(), at = (ll) => map.latLngToContainerPoint(ll); // 화면 좌표(지도 칸 왼쪽 위가 0, 0. 돌린 지도도 화면 기준으로 피한다, 167판)
   const withName = map.getZoom() >= 17.25;
   // 피할 상자(화면 좌표): 핀과 핀 옆 건물 번호, 지도 위 버튼(크게 보기, 확대·축소, 북쪽 맞추기, 원래 위치로)과 저작권 표기
-  const pins = [], avoid = [], btns = mapButtonBoxes(mp); // 버튼 상자는 한 번만 잰다(핀마다 재면 그때마다 레이아웃을 다시 셈한다)
+  const pins = [];
   if (data.homeAt) { const p = at(data.homeAt); pins.push([p.x - 14, p.y - 14, p.x + 14, p.y + 14]); }
   for (const pin of mp.pins || []) {
     const p = at(pin.at), hw = pin.w / 2;
     pins.push([p.x - hw - 2, p.y - 14, p.x + hw + 2, p.y + 14]);
-    avoid.push(tagBox(p, pin, pinTag(mp, pin, withName, btns)));
   }
+  mp.tags = pinTags(mp, withName); // 뒤이어 부르는 placeLabels 가 이 자리에 적는다
+  const avoid = mp.tags.map((t) => t.box);
   const ui = [];
   const host = mp.el.getBoundingClientRect();
   for (const el of mp.el.parentElement.querySelectorAll(".map-expand, .leaflet-control-zoom, .map-attr, .map-north:not([hidden]), .map-back:not([hidden]):not(.is-out)")) {
@@ -4042,7 +4041,7 @@ function placeLegLabels(mp) {
 
 /**
  * 지도 건물 번호·이름(10/1 사용자 결정, 117판). 꾸밈이라 스크린리더는 읽지 않는다(핀 이름과 아래 번호표가 같은 것을 말한다).
- * 수업이 있는 날: 그날 수업 건물 번호를 핀 옆에(배율 17.25 이상이면 이름도). 확대해서 핀이 칸 밖으로 나가 가장자리에 걸리면 숨긴다(이름 끝만 걸려 보였다).
+ * 수업이 있는 날: 그날 수업 건물 번호를 핀 옆에(자리는 pinTags. 배율 17.25 이상이면 이름도). 확대해서 핀이 칸 밖으로 나가 가장자리에 걸리면 숨긴다(이름 끝만 걸려 보였다).
  *   배율 17.25 이상이면 그날 가지 않는 건물의 이름도 번호 없이 둔다(11/3 사용자 "글씨가 보일정도로 화면을 확대하는 경우 건물 이름 다 뜨게").
  *   핀·핀 옆 번호·구간 라벨·지도 버튼·저작권 표기와 서로를 비키고, 경로선(선 끝 점선 포함)이 가까이 지나거나 가장자리에 걸리면 숨긴다.
  *   강의 건물이 먼저, 그다음 짧은 이름부터. 이름끼리는 위아래 10px·옆 12px 를 띄운다(붙으면 두 이름이 한 이름의 두 줄로 읽혔다).
@@ -4059,15 +4058,11 @@ function placeLabels(mp) {
   const inView = (box) => !(box[0] < 2 || box[1] < 2 || box[2] > size.x - 2 || box[3] > size.y - 2);
   const spans = (lines) => lines.map((s) => `<span>${esc(s)}</span>`).join("");
   if (data.stops.length) {
-    const placed = (mp.boxes || []).slice(), dayB = new Set(), btns = mapButtonBoxes(mp); // 번호를 붙이기 전에 한 번만 잰다
-    for (const pin of mp.pins || []) {
-      pin.bs.forEach((b) => dayB.add(b));
-      const t = pinTag(mp, pin, withName, btns); // 오른쪽 가장자리·버튼에 걸리면 핀 왼쪽, 왼쪽도 걸리면 핀 아래
-      const box = tagBox(at(pin.at), pin, t);
-      if (!inView(box)) continue;
+    const placed = (mp.boxes || []).slice(), dayB = new Set((mp.pins || []).flatMap((pin) => pin.bs));
+    for (const { pin, text, lines, side, dx, box } of mp.tags) { // 자리는 바로 앞의 placeLegLabels 가 골라 두었다(pinTags)
       placed.push(box);
       L.marker(pin.at, { interactive: false, keyboard: false, zIndexOffset: 50,
-        icon: labelIcon(`<div class="blabel day${t.side === "right" ? "" : " " + t.side}" style="--pin-half:${pin.w / 2}px;--dx:${t.dx}px" aria-hidden="true"><b>${esc(t.text)}</b>${spans(t.lines)}</div>`) }).addTo(names);
+        icon: labelIcon(`<div class="blabel day${side === "right" ? "" : " " + side}" style="--pin-half:${pin.w / 2}px;--dx:${dx}px" aria-hidden="true"><b>${esc(text)}</b>${spans(lines)}</div>`) }).addTo(names);
     }
     if (!withName) return;
     const segs = routeSegs(mp);
