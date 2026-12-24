@@ -2744,6 +2744,8 @@ function breakLong(text, width, widthOf) {
 /** 줄을 바꿀 수 있는 낱말들(띄어쓰기에서 나눈다. glueTail 이 붙인 끝 번호(U+00A0)는 앞 낱말과 한 덩이) */
 const lineWords = (text) => String(text).split(/[^\S\u00a0]+/).filter(Boolean);
 const canvasWidth = (font) => (s) => { canvas.font = font; return canvas.measureText(s).width; };
+/** 잰 폭을 기억하는 canvasWidth. 로드맵은 같은 낱말을 자리와 크기마다 여러 번 잰다. 글꼴이 들어오면 폭이 달라지니 한 번 맞추는 동안만 쓴다 */
+const canvasRuler = (font) => { const widthOf = canvasWidth(font), seen = new Map(); return (s) => { if (!seen.has(s)) seen.set(s, widthOf(s)); return seen.get(s); }; };
 
 /** 첫 줄의 폭 어림(textLines 와 같은 방식으로 줄을 바꾼다). */
 function firstLineWidth(text, font, width) {
@@ -9869,22 +9871,24 @@ const rmNoTerm = () => Object.entries(gradStore().checks).filter(([code]) => !gr
 const rmNames = (d, ls, end) => ls.map((l) => d.items[l[end]].short);
 /** 그 과목의 선이수 선을 읽고 적는 차례로: 필수부터, 앞 학기부터, 같은 학기면 이름 차례(전에는 '연구실습 1, 3, 2'로 읽었다, QA 12/15) */
 const rmIns = ({ items, ties }, id) => ties.filter((l) => l.z === id).sort((a, b) => b.must - a.must || items[a.s].at - items[b.s].at || items[a.s].short.localeCompare(items[b.s].short, "ko", { numeric: true }));
-// 한 줄보다 긴 낱말을 나눌 자리: 여는 괄호 앞('대위법' '(이론) 3'), 없으면 뜻이 나뉘는 끝말 앞('생명과학' '학위논문연구'), 없으면 가운뎃점 뒤, 분야 이름 앞, 그것도 없으면 가운데.
+// 한 줄보다 긴 낱말을 나눌 자리: 여는 괄호 앞('대위법' '(이론) 3'), 없으면 뜻이 나뉘는 끝말 앞('생명과학' '학위논문연구'), 없으면 가운뎃점이나 빗금, 이음표 뒤, 분야 이름 앞, 그것도 없으면 가운데.
+// 끝말과 분야 이름은 왼쪽부터 통째로 찾아 '미생물학', '열역학', '교수학습' 안에서는 나누지 않는다('식품' '미생물학', '수의' '면역학', 232판).
 // 끝 번호만 다음 줄로 떨어질 이름은 앞 낱말을 뜻이 나뉘는 자리에서 나눠 번호를 붙인다('생명과학' '연구실습 1'. 그런 자리가 없으면 번호 혼자 둔다, 84판).
-// half 가 false 면 낱말 가운데를 끊지 않고, 그래야만 들 때 null(그림은 글자를 줄여 본다)
-const RM_TAIL = /^(?:학위논문|논문연구|연구실습|전공실험|기초실험|특수연구|심화연구|연구방법|방법론|교육론|세미나|프로젝트|디자인|시스템|특강|특론|개론|연습|실습|실험|연구|설계|분석|이론|입문|강독)/;
-const RM_FIELD = /^(?:생화학|생물학|물리학|화학|수학|통계학|경제학|심리학|역학|공학)/;
-function rmWrap(name, width, widthOf, half = true) {
-  const words = glueTail(name.replace(/ (?=\d+:)/, NBSP), width, widthOf).split(" "), n = words.length; // 쌍점 앞 번호는 앞 낱말에('미래 2:')
-  const cut = (w, to, half) => { // to: 나눌 수 있는 끝
-    const at = range(2, to).filter((i) => w[i - 1] !== "("), long = (i) => Math.max(widthOf(w.slice(0, i)), widthOf(w.slice(i)));
-    const ways = [(i) => w[i] === "(", (i) => RM_TAIL.test(w.slice(i)), (i) => w[i - 1] === "·", (i) => RM_FIELD.test(w.slice(i))].map((f) => at.filter((i) => f(i) && long(i) <= width - 1)).find((xs) => xs.length) || (half ? [Math.ceil(w.length / 2)] : []);
-    const i = ways.length && ways.reduce((a, b) => (long(b) < long(a) - 0.5 ? b : a));
-    return i ? `${w.slice(0, i)}${ZWSP}${w.slice(i)}` : w;
+// by 0: 뜻이 나뉘는 자리 한 곳에서만, 1: 한 곳으로 안 들면 그런 자리 모두에서('약학' '미생물학' '(심화)'), 2: 낱말 가운데라도. 0 과 1 은 안 들면 null 이다(글자를 줄여 보고 다음 것으로)
+const RM_TAIL = /학위논문|논문연구|연구실습|병원실습|전공실험|기초실험|특수연구|심화연구|연구방법|종합설계|방법론|교육론|세미나|프로젝트|디자인|시스템|특강|특론|개론|연습|실습|실험|연구|설계|분석|이론|입문|강독/g;
+const RM_FIELD = /(?:운동|[열면동정지])?역학|미?생물학|생?화학|강화학습|대?수학|교수학습|물리학|통계학|경제학|심리학|간호학|공학|의약품|사이언스/g;
+function rmWrap(name, width, widthOf, by = 2) {
+  const words = glueTail(name.replace(/ (?=\d+:)/, NBSP), width, widthOf).split(" "), n = words.length, fits = (w) => widthOf(w) <= width - 1; // 쌍점 앞 번호는 앞 낱말에('미래 2:')
+  const cut = (w, to, by) => { // to: 나눌 수 있는 끝
+    const at = range(2, to).filter((i) => w[i - 1] !== "("), long = (i) => Math.max(widthOf(w.slice(0, i)), widthOf(w.slice(i))), heads = (re) => { const xs = [...w.matchAll(re)].map((m) => m.index); return (i) => xs.includes(i); };
+    const kinds = [(i) => w[i] === "(", heads(RM_TAIL), (i) => "·ㆍ/-–".includes(w[i - 1]), heads(RM_FIELD)].map((f) => at.filter(f)), one = kinds.map((xs) => xs.filter((i) => long(i) <= width - 1)).find((xs) => xs.length);
+    const xs = one ? [one.reduce((a, b) => (long(b) < long(a) - 0.5 ? b : a))] : by === 2 ? [Math.ceil(w.length / 2)] : by ? [...new Set(kinds.flat())].sort((a, b) => a - b) : [];
+    const parts = [0, ...xs].map((i, j) => w.slice(i, xs[j]));
+    return by === 2 || parts.every(fits) ? parts.join(ZWSP) : w;
   };
-  if (n > 1 && TAIL_NO.test(name) && !words[n - 1].includes(NBSP)) { const w = `${words[n - 2]}${NBSP}${words[n - 1]}`, q = cut(w, words[n - 2].length - 2, false); if (q !== w) words.splice(n - 2, 2, q); }
-  const out = words.map((w) => (w.includes(ZWSP) || widthOf(w) <= width - 1 ? w : cut(w, w.length - 2, half)));
-  return half || out.every((w) => w.includes(ZWSP) || widthOf(w) <= width - 1) ? out.join(" ") : null;
+  if (n > 1 && TAIL_NO.test(name) && !words[n - 1].includes(NBSP)) { const w = `${words[n - 2]}${NBSP}${words[n - 1]}`, q = cut(w, words[n - 2].length - 2, by % 2); if (q !== w) words.splice(n - 2, 2, q); } // 번호 때문에 가운데를 끊지는 않는다
+  const out = words.map((w) => (w.includes(ZWSP) || fits(w) ? w : cut(w, w.length - 2, by)));
+  return by === 2 || out.every((w) => w.includes(ZWSP) || fits(w)) ? out.join(" ") : null;
 }
 // 선: 필수는 진한 실선과 큰 화살촉, 권장은 옅은 점선과 작은 화살촉(색은 style.css .rm-ln). [굵기, 화살촉 길이, 화살촉 폭]
 const RM_MUST = [2.5, 9, 10], RM_REC = [1.5, 7, 8];
@@ -10096,17 +10100,23 @@ function rmMapPaint() {
   rmEnds();
   if (typeof rmm.sel === "number") rmSee(rmm.sel, "auto"); // 폰을 눕히거나 창 폭을 바꿔도 고른 칸이 보이게
 }
-/** 칸에 이름을 넣는다. 두 줄에 안 드는 이름만 작은 글자로 세 줄까지 쓴다(.is-long, 디자인 12/15: 두 줄에서 자르면 끝만 다른 두 과목이 똑같아 보인다). 그래도 넘치면 말줄임이고 온 이름은 아래 판에 나온다 */
+/** 칸에 이름을 넣는다. 두 줄에 안 드는 이름만 작은 글자로 세 줄까지 쓴다(.is-long, 디자인 12/15: 두 줄에서 자르면 끝만 다른 두 과목이 똑같아 보인다).
+ *  낱말을 뜻이 나뉘는 자리에서 나눠 두 크기를 먼저 해 보고, 다 안 될 때만 가운데를 끊는다. 그래도 넘치면 말줄임이고 온 이름은 아래 판에 나온다 */
 function rmFit() {
-  const { d, box, o } = rmm, k = remPx() / 16, all = d.items.map((x) => [x, box.get(x.id)]);
-  const fill = (xs, long) => {
-    if (!xs.length) return;
-    for (const [, b] of xs) b.classList.toggle("is-long", long);
-    const { fontSize, fontFamily } = getComputedStyle(xs[0][1]), widthOf = canvasWidth(`700 ${fontSize} ${fontFamily}`); // 고르면 굵어지니 굵은 폭으로 나눈다
-    for (const [x, b] of xs) b.firstChild.replaceChildren(rmWrap(x.short, o.w - 14 * k - (x.taken ? 14 * k : 0), widthOf), ...(x.ring ? [" ", h("i", {}, x.count.replace(" ", NBSP))] : []));
-  };
-  fill(all, false);
-  fill(all.filter(([, b]) => b.firstChild.scrollHeight > b.firstChild.clientHeight + 6 * k), true);
+  const { d, box, o } = rmm, k = remPx() / 16, first = d.items.length && box.get(d.items[0].id);
+  if (!first) return;
+  const rulers = [false, true].map((long) => { first.classList.toggle("is-long", long); const { fontSize, fontFamily } = getComputedStyle(first); return canvasRuler(`700 ${fontSize} ${fontFamily}`); }); // 고르면 굵어지니 굵은 폭으로 나눈다
+  const wrap = (x, long, by) => { const width = o.w - 14 * k - (x.taken ? 14 * k : 0), widthOf = rulers[+long]; return rmWrap(x.short, width, widthOf, widthOf(x.short) <= width ? 2 : by); }; // 온 이름이 한 줄에 들면 끊기지 않으니 바로 넣는다(여유 1px 안이면 나눌 자리만 품는다)
+  const tries = function* (x) { const was = [new Set([null]), new Set([null])]; for (const by of [0, 1, 2]) for (const long of [false, true]) { const t = wrap(x, long, by); if (!was[+long].has(t)) { was[+long].add(t); yield [t, long]; } } }; // 넣어 본 글은 다시 넣지 않는다
+  let todo = d.items.map((x) => ({ x, b: box.get(x.id), next: tries(x) }));
+  while (todo.length) { // 다 넣고 한꺼번에 잰다(칸마다 재면 그때마다 화면을 다시 놓는다)
+    for (const q of todo) {
+      const [t, long] = (q.at = q.next.next().value) || [wrap(q.x, true, 2), true];
+      q.b.classList.toggle("is-long", long);
+      q.b.firstChild.replaceChildren(t, ...(q.x.ring ? [" ", h("i", {}, q.x.count.replace(" ", NBSP))] : []));
+    }
+    todo = todo.filter(({ at, b }) => at && b.firstChild.scrollHeight > b.firstChild.clientHeight + 6 * k);
+  }
 }
 // 글꼴은 쓰는 글자의 묶음만 나중에 와서(동적 서브셋) 처음에는 대신 쓰는 글꼴로 잰다: 들어오면 다시 잰다
 if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (rmm && rmm.o && rmm.root.offsetParent) rmFit(); });
@@ -10727,28 +10737,31 @@ function rxFit(root, plan) {
   // 학년 이름은 모두 한 크기(30)로 쓰되, 학기가 하나뿐인 학년의 '6학년 2027년'이 칸보다 넓으면 들 때까지 다 같이 줄인다(QA 12/15, 건축학전공)
   for (let q = 29; q >= 16 && years.some((t) => t.scrollWidth > t.clientWidth); q--) for (const t of years) t.style.fontSize = `${q}px`;
   // 글자: 칸 열에 아홉이 드는 가장 큰 크기(16~30, 폭의 0.135배까지)를 다 같이 쓰고, 안 드는 칸만 그 아래 14까지 줄인다. 줄 수는 칸 높이가 되는 만큼(셋까지).
-  // 낱말 가운데를 끊는 것은 14로도 안 들 때만. 그래도 안 들면 12까지 줄여 보고(좁은 칸에서 괄호가 잘리면 '약학미생물학(핵심)'과 '(심화)'가 도로 똑같아 보인다), 끝까지 안 들면 14로 두고 말줄임
-  const boxes = all(".rx-box"), pad = Math.max(5, Math.round(o.w * 0.05)), cs = boxes.length ? getComputedStyle(boxes[0].querySelector(".t")) : null, fit = (x, size, half) => {
-    const lh = Math.round(size * 1.26), n = Math.min(3, Math.floor((o.h - 8) / lh)), width = o.w - pad * 2 - 2 - (x.taken ? 26 : x.ring ? 4 : x.warn ? 6 : 0), widthOf = canvasWidth(`${cs.fontWeight} ${size}px ${cs.fontFamily}`), text = rmWrap(x.short, width, widthOf, half);
+  // 낱말은 뜻이 나뉘는 자리 한 곳, 그런 자리 모두, 가운데의 차례로 나눠 14까지 줄여 본다(rmWrap 의 by). 그래도 안 들면 12까지 줄여 보고(좁은 칸에서 괄호가 잘리면 '약학미생물학(핵심)'과 '(심화)'가 도로 똑같아 보인다), 끝까지 안 들면 14로 두고 말줄임
+  const boxes = all(".rx-box"), pad = Math.max(5, Math.round(o.w * 0.05)), cs = boxes.length ? getComputedStyle(boxes[0].querySelector(".t")) : null, rulers = {}, fit = (x, size, by) => {
+    const lh = Math.round(size * 1.26), n = Math.min(3, Math.floor((o.h - 8) / lh)), width = o.w - pad * 2 - 2 - (x.taken ? 26 : x.ring ? 4 : x.warn ? 6 : 0), widthOf = (rulers[size] ??= canvasRuler(`${cs.fontWeight} ${size}px ${cs.fontFamily}`)), text = rmWrap(x.short, width, widthOf, by);
     if (text === null) return null;
     let lines = 1, at = 0; // 앞에서부터 채운 줄 수(글을 고르게 나눠도 같다)
     for (const w of `${text}${x.ring ? ` ${x.count.replace(" ", NBSP)}` : ""}`.split(" ").flatMap((q) => q.split(ZWSP).map((v, i) => (i ? v : ` ${v}`)))) { const q = widthOf(at ? w : w.trim()); if (at && at + q > width) { lines++; at = widthOf(w.trim()); } else at += q; }
     return { size, lh, n, text, ok: lines <= n };
   };
-  const top = Math.max(16, Math.min(30, Math.round(o.w * 0.135))), base = range(16, top).reverse().find((s) => items.filter((x) => fit(x, s, false)?.ok).length >= items.length * 0.9) || 16;
+  const top = Math.max(16, Math.min(30, Math.round(o.w * 0.135))), base = range(16, top).reverse().find((s) => items.filter((x) => fit(x, s, 0)?.ok).length >= items.length * 0.9) || 16;
   const set = (t, x, q) => {
     Object.assign(t.style, { "font-size": `${q.size}px`, "line-height": `${q.lh}px`, "max-height": `${q.lh * q.n}px` });
     t.style.setProperty("-webkit-line-clamp", String(q.n));
     t.replaceChildren(q.text, ...(x.ring ? [" ", h("i", {}, x.count.replace(" ", NBSP))] : []));
-    return t.scrollHeight <= q.lh * q.n + 2 && t.scrollWidth <= t.clientWidth + 1; // 어림과 실제 줄바꿈이 다르면 한 단계 더 줄인다
   };
-  boxes.forEach((el, i) => {
-    const x = items[i], p = G.box(x.id), t = el.querySelector(".t");
+  const tries = function* (x) { for (const [most, least] of [[base, 14], [13, 12]]) for (const by of [0, 1, 2]) for (let s = most; s >= least; s--) { const q = fit(x, s, by); if (q && q.ok) yield q; } };
+  let todo = boxes.map((el, i) => {
+    const x = items[i], p = G.box(x.id);
     put(el, p.x, head + p.y, p.w, p.h);
     el.style.padding = `0 ${pad}px`;
-    for (const [most, least] of [[base, 14], [13, 12]]) for (const half of [false, true]) for (let s = most; s >= least; s--) { const q = fit(x, s, half); if (q && q.ok && set(t, x, q)) return; }
-    set(t, x, fit(x, 14, true));
+    return { x, t: el.querySelector(".t"), next: tries(x) };
   });
+  while (todo.length) { // 다 넣고 한꺼번에 잰다. 칸마다 재면 그때마다 화면을 다시 놓아서, 여든 칸이면 그것만 1초다
+    for (const b of todo) { b.q = b.next.next().value; set(b.t, b.x, b.q || fit(b.x, 14, 2)); }
+    todo = todo.filter(({ t, q }) => q && (t.scrollHeight > q.lh * q.n + 2 || t.scrollWidth > t.clientWidth + 1)); // 어림과 실제 줄바꿈이 다르면 다음 것으로
+  }
   return { paths: G.paths, tip, head };
 }
 /** 선이수 선을 캔버스에. 필수 밑에는 카드 색 테두리(엇갈리는 곳이 끊겨 보인다) */
