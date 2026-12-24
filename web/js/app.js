@@ -8941,7 +8941,7 @@ async function renderGrad() {
   gradRefresh(cur, cachedOnly);
   const counted = picks.filter((p) => p.version);
   const same = R.buildSameCourse(base.courseMap, counted.map((p) => p.program));
-  const majorOf = (p) => (c) => R.isMajorCourse(c, p.program, p.version, same);
+  const majorOf = (p) => (c) => R.isMajorCourse(c, p.program, p.version, same, p.role); // 역할: 다른 학과 학생을 위해 연 과목은 부전공에서만 전공이다
   // 체크한 과목(학기·성적 모름)은 요건과 들은 학점에만 센다: 평점·학기 목록은 시간표와 직접 넣은 과목으로(recs)
   const recs = records.filter((r) => !r.checked);
   const anyGrade = recs.some((r) => r.grade);
@@ -9612,7 +9612,8 @@ function rmRow(c) {
       c.label || why || tags.length ? h("span", { class: "rm-m" }, c.label ? h("span", {}, c.label) : null, why ? h("span", { class: "tag warning" }, why) : null, tags.map((x) => h("span", { class: "tag" }, x))) : null),
     h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(c.credits)));
 }
-/** 한 장의 자리: 같은 요건(종류, 과정, 요건)의 자리는 하나로 합친다(학점 합, 수는 엔진 count 가 있으면 그것, 고를 과목 alts 도 합친다). 차례는 엔진이 준 차례(교양, 전공, 일반선택). keyOf: 무엇이 같으면 합치나 */
+/** 한 장의 자리: 같은 요건(종류, 과정, 요건)의 자리는 하나로 합친다(학점 합, 수는 엔진 count 가 있으면 그것, 고를 과목 alts 도 합친다. 하나라도 확인 필요면 확인 필요). 차례는 엔진이 준 차례(교양, 전공, 일반선택).
+ *  keyOf: 무엇이 같으면 합치나 */
 function rmSlotGroups(slots, keyOf = (s) => [s.kind, s.program, s.row, s.name].join("|")) {
   const groups = new Map();
   for (const s of slots) {
@@ -9620,6 +9621,7 @@ function rmSlotGroups(slots, keyOf = (s) => [s.kind, s.program, s.row, s.name].j
     if (!g) { groups.set(k, { ...s, credits: Number(s.credits) || 0, count: Number(s.count) || 1 }); continue; }
     g.credits += Number(s.credits) || 0;
     g.count += Number(s.count) || 1;
+    if (s.check) g.check = true;
     if (s.alts) g.alts = g.alts ? { ...g.alts, list: [...g.alts.list, ...s.alts.list.filter((c) => !g.alts.list.some((x) => x.code === c.code))] } : s.alts;
   }
   return [...groups.values()];
@@ -9644,15 +9646,16 @@ function rmSlotSub(s) {
 }
 /** 자리 줄(li.is-slot, 아직 고르지 않은 과목): 점선 동그라미(교양 자리 교양 색, .is-major 전선 색, .is-free 기타 색), 이름(text2), 아래 줄, 학점.
  *  읽기는 '지성의 열쇠 자리, 3학점, 교양 영역에서 한 과목'. 일반선택 자리를 외국어 진행 강좌 줄의 자리로 쓴 것(엔진 slot.foreign 'any' | '영어', 백엔드 update175)은
- *  일반선택 색 그대로 이름은 그 줄('외국어 진행 강좌'), 아래 줄 '외국어로 진행하는 한 과목'(영어만이면 '영어로', 라이팅 12/3 안) */
+ *  일반선택 색 그대로 이름은 그 줄('외국어 진행 강좌'), 아래 줄 '외국어로 진행하는 한 과목'(영어만이면 '영어로', 라이팅 12/3 안). 확인 필요인 전공 자리는 과목처럼 아래 줄 뒤에 그 태그 */
 function rmSlotRow(s) {
-  const kind = RM_SLOTS.find(([k]) => k === s.kind) || RM_SLOTS[0], name = rmSlotName(s), sub = rmSlotSub(s);
+  const kind = RM_SLOTS.find(([k]) => k === s.kind) || RM_SLOTS[0], name = rmSlotName(s), sub = rmSlotSub(s), tags = rmSlotTags(s);
   return h("li", { class: `is-slot${s.kind === "ge" ? "" : ` is-${kind[0]}`}` }, h("span", { class: "dot", "aria-hidden": "true" }),
-    h("span", { class: "sr-only" }, `${name} 자리, ${fmtCredit(s.credits)}, ${sub}`),
-    h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, name), h("span", { class: "rm-m" }, h("span", {}, sub))),
+    h("span", { class: "sr-only" }, [`${name} 자리`, fmtCredit(s.credits), sub, ...tags].join(", ")),
+    h("span", { class: "rm-b", "aria-hidden": "true" }, h("span", { class: "rm-n" }, name), h("span", { class: "rm-m" }, h("span", {}, sub), tags.map((x) => h("span", { class: "tag" }, x)))),
     h("span", { class: "rm-cr", "aria-hidden": "true" }, fmtCredit(s.credits)));
 }
-const RM_CHECK = "확인 필요"; // 자료가 모자라거나 서로 다른 요건 줄의 과목에 엔진이 다는 태그(update231)
+const RM_CHECK = "확인 필요"; // 자료가 모자라거나 서로 다른 요건 줄의 과목에 엔진이 다는 태그(update231). 아직 확인되지 않은 전공 학점을 채울 자리에는 엔진이 check 만 준다(update234)
+const rmSlotTags = (s) => (s.check ? [RM_CHECK] : []);
 /** 넣지 못한 과목 줄: 점, 이름, 학점과 아래 줄 까닭(엔진 reasonText. 겹친 과목을 하나로 못 집으면 '다른 과목과 시간이 겹쳐요'). 확인 필요인 과목은 까닭 뒤에 그 태그만 단다(227판) */
 function rmOutRow(x) {
   const check = x.check ? RM_CHECK : "";
@@ -9772,7 +9775,7 @@ function rmMapOf(plan) {
     for (const x of t.courses) c.items.push({ cls: x.cls || "", code: x.code, name: x.name, credits: x.credits, label: x.label || "", tags: x.tags || [], alts: x.alts, key: same(x.code), warn: warns.get(same(x.code)) || null,
       after: [...new Set((x.after || []).map((a) => same(a)))], must: new Set((x.must || []).map((a) => same(a))) });
     // 요건이 달라도 이름이 같은 자리(교양 둘)는 한 칸으로: 똑같은 칸이 둘로 보인다
-    for (const s of rmSlotGroups(t.slots, (x) => `${x.kind}|${rmSlotName(x)}`)) c.items.push({ ring: RM_RING[s.kind] || "etc", name: rmSlotName(s), credits: s.credits, count: rmCount(s.count), label: rmSlotSub(s), alts: s.alts, rq: rowOf(s) });
+    for (const s of rmSlotGroups(t.slots, (x) => `${x.kind}|${rmSlotName(x)}`)) c.items.push({ ring: RM_RING[s.kind] || "etc", name: rmSlotName(s), credits: s.credits, count: rmCount(s.count), label: rmSlotSub(s), tags: rmSlotTags(s), alts: s.alts, rq: rowOf(s) });
     c.credits += t.credits;
   }
   // 지난 학기(195판, 사용자 12/15 '1, 2, 3, 4(혹은 졸업 예정 학년까지)학년까지 해야하는 거 아니냐', 그림을 보고 '지난 학기는 비워 두기'): 칸의 수는 학과와 학번에 넣은 학년으로 센다(휴학한 해는 칸이 되지 않는다).
