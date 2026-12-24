@@ -111,15 +111,16 @@ const out = read(casesPath).map((c) => {
       return c.courses.map((x) => isMajorCourse(x, p, version));
     }
     case "accepted": {
-      // 전공으로 인정하는 다른 학과 과목(update238): 과정마다 전공 학점, 인정 규칙이 센 과목과 세지 않은 과목, 줄의 값, 줄이 '인정'으로 센 과목, 전공 평점에 드는 과목
+      // 전공으로 인정하는 다른 학과 과목(update238): 과정마다 전공 학점, 인정 규칙이 센 과목과 세지 않은 과목(까닭은 why, update241), 줄의 값, 줄이 '인정'으로 센 과목, 전공 평점에 드는 과목과 전공 평점
       const picks = c.picks.map((x) => { const p = program(x.program); return { role: "single", ...x, program: p, version: pickVersionFor(p, x).version }; });
       const same = buildSameCourse(courseMap, picks.map((x) => x.program)), v = gradView({ picks, records: c.records, common, sameCourse: same, areas: geAreas });
       const tests = majorTests(c.records, picks, { sameCourse: same, rules: common });
       return v.bundles.filter((b) => b.kind === "program").map((b, i) => ({ credits: v.credits.majors[b.id],
         rules: Object.fromEntries(b.rules.filter((r) => r.accepted).map((r) => [r.id, { max: r.accepted.max, count: r.accepted.count, credits: r.accepted.credits,
           taken: r.accepted.taken.map((x) => x.code), over: r.accepted.over.map((x) => x.code) }])),
+        why: Object.assign({}, ...b.rules.filter((r) => r.accepted).flatMap((r) => r.accepted.over.map((x) => ({ [x.code]: x.why })))),
         rows: Object.fromEntries(b.rows.map((r) => [r.id, r.value.text])), marked: Object.fromEntries(b.rows.map((r) => [r.id, r.sheet.courses.filter((x) => x.accepted).map((x) => x.code)]).filter(([, xs]) => xs.length)),
-        gpa: c.records.filter(tests[i]).map((x) => x.code) }));
+        gpa: c.records.filter(tests[i]).map((x) => x.code), average: gpa(c.records, { sameCourse: same, isMajor: tests[i], finalTerms: true }).major.gpa }));
     }
     case "gpa": {
       const g = gpa(c.records, { ...(c.majorCodes ? { isMajor: (x) => c.majorCodes.includes(x.code) } : {}), finalTerms: Boolean(c.finalTerms) });

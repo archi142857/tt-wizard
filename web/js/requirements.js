@@ -158,6 +158,9 @@ export function josaRo(word) {
 
 // ---------------------------------------------------------------- 들은 과목 정리
 
+/** 학점을 못 받은 기록인가(F·U) */
+const noCredit = (r) => r.status === "failed" || NO_CREDIT.has(r.grade);
+
 /**
  * 들은 과목 기록 → 셀 과목. 디자인 124판(사용자 11/13 "드랍 여부만 받을 수 있으면 되고"): 학생은 드랍만 고른다.
  * 기록: { code, name, credits, cls, dept, level, term, dropped?, grade?, source?, toBachelor?, manual? }
@@ -191,7 +194,7 @@ export function tidyRecords(records, sameCourse = (c) => c) {
     const codes = [...new Set(list.map((x) => x.code))];
     if (earlier.length) replaced.push(...earlier.map((x) => ({ ...x, by: last.term, byCode: last.code })));
     if (codes.length > 1) substituted.push({ key, codes });
-    const failed = last.status === "failed" || NO_CREDIT.has(last.grade);
+    const failed = noCredit(last);
     courses.push({ ...last, earned: failed ? 0 : Number(last.credits) || 0, failed, substituted: codes.length > 1 });
   }
   return { courses, replaced, substituted, dropped, duplicates: [] };
@@ -372,7 +375,8 @@ const sharesNone = (p) => p.role === "minor" || ["linked", "designed"].includes(
 
 /**
  * 과정마다 전공으로 세는 과목(update238): [{ own: Set(대표 번호), accepted: Map(대표 번호 → 규칙 줄 id), rules: Map(규칙 줄 id → {max, count, credits, taken, over}) }](picks 와 같은 차례).
- * own 은 그 과정이 연 전공 과목과 요건 줄에 적힌 과목, accepted 는 인정 규칙(accept)의 한도 안에서 고른 다른 학과 과목(전공선택으로 센다). over 는 규칙에는 맞지만 한도나 겹침 때문에 세지 않은 것.
+ * own 은 그 과정이 연 전공 과목과 요건 줄에 적힌 과목, accepted 는 인정 규칙(accept)의 한도 안에서 고른 다른 학과 과목(전공선택으로 센다). over 는 규칙에는 맞지만 세지 않은 것이고
+ * 까닭(why, update241)이 붙는다: limit 학점이나 과목 수 한도, shared 다른 전공에 이미 셈, twin 내용이 같은 제 학과 과목을 들음, letter S/U 로 들음.
  * 다른 전공에 이미 센 과목은 겹쳐 셀 수 있는 과목 수(common.json multi_overlap, 3과목)가 남은 만큼만, 주전공부터 인정한다. 부전공, 연계전공, 학생설계전공과는 겹쳐 세지 않는다
  */
 export function majorCourses(courses, picks, { sameCourse = (c) => c, rules = null } = {}) {
@@ -391,26 +395,36 @@ export function majorCourses(courses, picks, { sameCourse = (c) => c, rules = nu
         const key = keyOf(c);
         if (out[i].own.has(key) || out[i].accepted.has(key) || forGuests(c, p.program, p.role)) continue; // 다른 학과 학생을 위해 연 제 학과 과목은 '자연과학대학 전공 과목'에도 들지 않는다
         const part = a.parts.find((x) => x.has(c, key) && (x.main == null || x.main === Boolean(mainDepts && (mainDepts.has(c.dept) || out[picks.indexOf(main)].own.has(key)))));
-        if (!part || (a.letter && c.grade === "S" && (a.letter === true || termOrder(c.term) >= termOrder(a.letter)))) continue;
+        if (!part) continue;
         const others = holders(key), x = { c, key, part, credits: Number(c.earned) || 0, dup: others.length > 0 };
-        if ((x.dup && (a.alone || sharesNone(p) || others.some(sharesNone))) || (a.twins.get(key) || []).some((k) => taken.has(k))) out1.push(x);
+        const why = a.letter && c.grade === "S" && (a.letter === true || termOrder(c.term) >= termOrder(a.letter)) ? "letter"
+          : (a.twins.get(key) || []).some((k) => taken.has(k)) ? "twin" : x.dup && (a.alone || sharesNone(p) || others.some(sharesNone)) ? "shared" : null;
+        if (why) out1.push({ ...x, why });
         else fits.push(x);
       }
       const got = fitAccepted(fits, { max: a.max, count: a.count, dups: Math.max(0, lim - shared) });
+      const past = (max, count, l, x) => (max != null && l.reduce((s, y) => s + y.credits, x.credits) > max) || (count != null && l.length >= count);
+      for (const x of fits) { // 고르지 못한 것의 까닭. 한도에 걸리지 않으면 전공끼리 겹쳐 셀 수 있는 과목 수가 다 찬 것이다
+        if (!got.includes(x)) out1.push({ ...x, why: !x.dup || past(a.max, a.count, got, x) || past(x.part.max, x.part.count, got.filter((y) => y.part === x.part), x) ? "limit" : "shared" });
+      }
       for (const x of got) out[i].accepted.set(x.key, a.id);
       shared += got.filter((x) => x.dup).length;
       const show = (x) => ({ code: x.c.code, name: x.c.name || x.c.code, credits: x.credits, term: x.c.term ?? null, key: x.key, checked: Boolean(x.c.checked), part: a.parts.indexOf(x.part) });
-      out[i].rules.set(a.id, { max: a.max, count: a.count, credits: got.reduce((s, x) => s + x.credits, 0), taken: got.map(show), over: [...fits.filter((x) => !got.includes(x)), ...out1].map(show) });
+      out[i].rules.set(a.id, { max: a.max, count: a.count, credits: got.reduce((s, x) => s + x.credits, 0), taken: got.map(show), over: out1.map((x) => ({ ...show(x), why: x.why })) });
     }
   });
   return out;
 }
 
 /** 들은 과목 기록(tidyRecords 앞의 것)과 고른 과정들 → 과정마다 '이 과목은 전공인가'(인정 한도와 겹침까지 본 답). 전공 평점(gpa 의 isMajor)에 쓴다.
- *  picks: [{program, version, role, entryYear?, selectionTerm?}](첫째가 주전공) */
+ *  picks: [{program, version, role, entryYear?, selectionTerm?}](첫째가 주전공).
+ *  학점을 못 받은 과목은 majorCourses 가 세지 않지만 F 는 평점에 들어가서, 제 학과 과목인지로 답한다(update241, 프론트엔드 12/25). 다른 학과의 인정 과목은 학점을 받아야 전공이 된다 */
 export function majorTests(records, picks, { sameCourse = (c) => c, rules = null } = {}) {
-  const got = majorCourses(tidyRecords(records, sameCourse).courses, picks.map(seenPick), { sameCourse, rules });
-  return got.map((m) => (c) => { const k = c.key || sameCourse(c.code); return m.own.has(k) || m.accepted.has(k); });
+  const seen = picks.map(seenPick), got = majorCourses(tidyRecords(records, sameCourse).courses, seen, { sameCourse, rules });
+  return got.map((m, i) => (c) => {
+    const key = c.key || sameCourse(c.code), p = seen[i];
+    return noCredit(c) ? ownCourse(c, p.program, p.version, sameCourse, p.role) : m.own.has(key) || m.accepted.has(key);
+  });
 }
 const seenPick = (p) => ({ program: p.program, version: rowsForTerm(rowsForEntry(p.version, p.entryYear), p.selectionTerm), role: roleIn(p.version, p.role || "single") });
 

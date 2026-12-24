@@ -177,6 +177,7 @@ def test_caps(tmp_path):
         ([parts], took("a:3:다", "b:3:다", "c", "d", "e")), ([p()], four))
     assert x["credits"] == 11 and x["rules"]["인정"] == {"max": 12, "count": None, "credits": 11, "taken": ["a", "b", "c"], "over": ["d"]}
     assert y["credits"] == 8 and y["rules"]["인정"]["taken"] == ["a", "b"] and z["credits"] == 0 and z["rules"]["인정"]["over"] == ["a"]
+    assert x["why"] == {"d": "limit"} and y["why"] == {"c": "limit", "d": "limit"} and w["why"] == {"b": "limit", "e": "limit"} and not free["why"]  # 부분의 한도(b)도 한도다
     assert [r["credits"] for [r] in by_role] == [6, 3, 9, 9]  # 역할의 숫자가 없으면 한도가 없다
     assert w["credits"] == 9 and w["rules"]["인정"]["taken"] == ["a", "c", "d"] and free["credits"] == 14
     assert x["marked"] == {"합": ["a", "b", "c"]} and x["gpa"] == ["a", "b", "c"]  # 줄의 시트에 '인정'으로, 전공 평점에는 센 과목만
@@ -198,6 +199,7 @@ def test_which_courses_match(tmp_path):
                 ([p({"courses": [course("G.1")], "depts": ["나"]})], graduate), ([seminar], took("Q.1", "Q.2")))
     taken = [r["rules"]["인정"]["taken"] for [r] in got]
     assert taken == [["L.1", "P.1", "Q.1"], ["P.1", "Q.1", "Z.1", "X.1"], ["Q.1", "Q.2", "X.1"], ["Q.2", "Q.3"], ["Q.1", "Q.2"], ["Q.3"], ["Q.1", "Q.3"], ["G.1"], ["Q.2"]]
+    assert [r["why"] for [r] in got] == [{}, {}, {}, {}, {}, {"Q.1": "letter", "Q.2": "letter"}, {"Q.2": "letter"}, {}, {}]  # S/U 때문에 빠진 것은 까닭을 알린다(update241)
 
 
 @node
@@ -215,6 +217,7 @@ def test_own_courses_come_first(tmp_path):
     assert credits == [9, 9, 3, 6, 9, 12]
     assert got[0][0]["rules"]["인정"]["over"] and got[0][0]["rows"]["공통"] and not got[1][0]["rules"]["인정"]["taken"] and got[2][0]["rules"]["인정"]["over"] == ["T.1"]
     assert got[4][0]["rules"]["인정"] == {"max": 3, "count": None, "credits": 3, "taken": ["J.2"], "over": ["J.3"]}  # 다른 학과 학생을 위한 G.1 은 넘친 것에도 없다
+    assert got[2][0]["why"] == {"T.1": "twin"} and got[4][0]["why"] == {"J.3": "limit"}
 
 
 @node
@@ -228,7 +231,8 @@ def test_courses_of_two_majors(tmp_path):
                 ([(a, "parallel"), (b(alone=["double"]), "double")], five), ([(a, "parallel"), (b(alone=["minor"]), "double")], five), ([(a, "parallel"), (main, "double")], six), ([(b(), "single")], five))
     assert [r[-1]["credits"] for r in got] == [12, 3, 3, 3, 12, 9, 15]
     assert got[0][1]["rules"]["인정"]["taken"] == ["a", "b", "c", "e"] and got[0][1]["rules"]["인정"]["over"] == ["d"]
-    assert got[5][1]["rules"]["인정"]["taken"] == ["a", "b", "d"]
+    assert got[5][1]["rules"]["인정"]["taken"] == ["a", "b", "d"] and got[5][1]["why"] == {"c": "limit", "e": "limit"}
+    assert got[0][1]["why"] == {"d": "shared"} and got[1][1]["why"] == got[2][1]["why"] == dict.fromkeys("abcd", "shared")  # 겹쳐 셀 수 있는 3과목이 다 찬 것도 한도가 아니라 겹침이다
 
 
 @node
@@ -239,6 +243,17 @@ def test_sums_with_accepted_courses(tmp_path):
     [[got]] = count(tmp_path, ([p], took("a::::2025-1:전필", "b", "c", "O.1:3:가::2025-1:전필", "O.2:3:가")))
     assert got["credits"] == 12 and got["rows"] == {"합": "27학점 남음", "전선": "21학점 남음", "전필": "6학점 남음", "학과": "24학점 남음"}
     assert set(got["marked"]) == {"합", "전선"} and got["gpa"] == ["a", "b", "O.1", "O.2"]
+
+
+@node
+def test_failed_courses_in_the_major_average(tmp_path):
+    """F 는 학점이 되지 않지만 평점에는 들어간다: 제 학과 과목의 F 는 전공 평점에 세고, 다른 학과 과목은 학점을 받아야 전공이 되므로 F 를 세지 않는다. 한도를 넘은 과목도 세지 않는다(update241)"""
+    p = made({"max": 3, "parts": [{"depts": ["나"]}]}, total(), row("필수", "major_required", min_count=1, courses=[course("R.1")]))
+    mine = took("O.1:3:가:F", "O.2:3:가", "R.1:3:다:F::일선", "a:3:나:F", "b", "c:3:나:C0:2025-2")
+    cse = took("4190.308:3:컴퓨터공학부:F", "4190.407:3:컴퓨터공학부", "400.310:3:공과대학", "M2177.008900:3:공과대학", "400.313:3:공과대학", "400.320:3:공과대학:C0:2025-2")
+    [[x], [y]] = count(tmp_path, ([p], mine), (["p-18cd75ef"], cse))  # 둘째는 컴퓨터공학부의 실제 자료
+    assert x["gpa"] == ["O.1", "O.2", "R.1", "b"] and x["average"] == 2.0 and x["why"] == {"c": "limit"}  # (0 + 4.0 + 0 + 4.0) / 4
+    assert y["gpa"] == [r["code"] for r in cse[:-1]] and y["average"] == 3.2
 
 
 # ---------------------------------------------------------------- 셈: 실제 과정
