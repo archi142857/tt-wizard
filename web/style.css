@@ -931,6 +931,21 @@ html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-
   width: var(--touch); height: var(--touch); }
 .view-map .map-north span { width: var(--touch); height: var(--touch); }
 .view-map .map-north .needle { width: 24px; height: 24px; }
+/* 원래 위치로(231판): 그날 핀과 선이 지도에서 모두 사라졌을 때만(app.js dayGone) 뜨는 글 버튼. 지도 칸 가로 가운데, 출처 위 8(--attr-h 는 출처의 위 끝까지, app.js backCheck 가 잰다).
+   작은 지도는 높이 32에 누르는 영역을 둘레로 8, 전체 화면 지도는 40에 4씩 넓혀 48. 마우스면 보이는 만큼만 */
+.map-back { position: absolute; left: 50%; bottom: calc(var(--attr-h, 1.125rem) + var(--space-2)); z-index: 2; transform: translateX(-50%); max-width: calc(100% - 2 * var(--space-2));
+  padding: 6px var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--card); color: var(--accent-text); box-shadow: var(--shadow-sm);
+  font: inherit; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; white-space: nowrap; transition: opacity var(--dur-fade) var(--ease-standard); }
+.map-back[hidden] { display: none; }
+.map-back.is-out { opacity: 0; pointer-events: none; }
+.map-back:active { background: var(--surface-hover); }
+.map-back::before { content: ""; position: absolute; inset: calc(-1 * var(--space-2)); }
+.view-map .map-back { padding: 10px var(--space-4); }
+.view-map .map-back::before { inset: calc(-1 * var(--space-1)); }
+@media (hover: hover) and (pointer: fine) {
+  .map-back::before { content: none; }
+  .map-back:hover { background: var(--surface-hover); }
+}
 #map .leaflet-top.leaflet-right { top: var(--touch); right: 0; }
 #map .leaflet-right .leaflet-control { margin: 0 var(--space-2) 0 0; }
 #map .leaflet-bar a, #map .leaflet-bar a:hover { width: 32px; height: 32px; font: 500 1.125rem/32px var(--font-sans); }
