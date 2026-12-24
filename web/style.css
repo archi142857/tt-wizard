@@ -54,6 +54,7 @@
   --danger: #d8152f;
   --on-danger: var(--tt-white);
   --danger-weak: #ffedec;
+  --danger-fill: var(--danger); /* 이용 제한 알림 카드의 그림 띠와 채운 버튼(디자인 239판). 위의 글은 on-color */
   --warning: #a25c04;
   --warning-weak: #fff1e5;
   --success: #18794e; /* 충족(졸업 요건, 디자인 141판): 상태 동그라미 채움, 값 '충족', 칸 띠, 다 채운 요약 제목. card 5.4:1 */
@@ -221,6 +222,7 @@
   --danger: #f2908d;
   --on-danger: var(--bg);
   --danger-weak: #3c2221;
+  --danger-fill: #cc3d3f; /* danger 는 글자용이라 밝아서 넓게 채우지 않는다 */
   --warning: #e6b463;
   --warning-weak: #382c19;
   --success: #7bd7a1;
@@ -714,27 +716,39 @@ dialog.sheet.is-scrolled .sheet-head { box-shadow: 0 1px 0 var(--line); }
 /* 묻는 팝업(확인 대화상자): 제목은 질문 하나, 그 아래 오른쪽에 텍스트 버튼 둘(왼쪽 닫기, 오른쪽 동사). 어느 폭에서나 폭 360 의 가운데 팝업이다
    (좁으면 좌우 20 을 남긴다. 10/23 사용자: "팝업". 그전에는 폰에서 아래 시트였다). 손잡이와 아래로 끌기는 없다(app.js enableSheetDrag) */
 .sheet.ask .sheet-head { padding-right: var(--space-5); padding-bottom: var(--space-1); }
-.sheet.ask .sheet-title:focus { outline: none; }  /* 사용자가 누르지 않았는데 뜨는 시트라 처음 초점은 제목에 둔다(버튼에 초점 테두리가 먼저 보이지 않게). Tab 을 누르면 닫기부터 */
+.sheet.ask .sheet-title:focus { outline: none; }  /* 사용자가 누르지 않았는데 뜨는 시트라 처음 초점은 제목에 둔다(버튼에 초점 테두리가 먼저 보이지 않게). Tab 을 누르면 첫 버튼부터 */
 /* 두 줄이 되는 제목은 줄 길이를 고르게(디자인 169판: 한 문서만 바뀌는 처리방침 알림 제목이 폭 320~375 에서 '바뀌어요'만 둘째 줄에 남지 않게. 한 줄에 드는 제목은 그대로) */
 .sheet.ask .sheet-title { text-wrap: balance; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-3); }  /* 위 4px: 초점 테두리가 머리 밑에 가리지 않게 */
 dialog.sheet.ask { max-width: min(22.5rem, calc(100% - var(--space-5) * 2)); margin: auto; padding-bottom: 0; border-radius: var(--radius-xl); }
 .sheet.ask .sheet-head::before { display: none; }
-/* 새 버전 묻는 창(#update-ask, 디자인 193판. 사용자 12/15 '훨씬 업데이트가 더 강조되도록'): 묻는 팝업의 자리와 폭에 위에서부터 그림 띠, 가운데 제목, 채운 버튼, 그 아래 닫기.
-   그림의 색은 토큰이라 테마를 따른다. 눕힌 폰(높이 480 이하)에서는 그림을 뺀다. 열 때 한 번 시간표가 올라오고 화살표가 나타난다 */
+/* 켤 때 알림 카드(디자인 193판의 새 버전 묻는 창. 238판부터 켤 때 뜨는 알림 여덟이 모두 이 꼴이다: 사용자 12/24 '형식은 업데이트 알림 카드랑 똑같이, 안에 들어가는 그림만 다르게'):
+   묻는 팝업의 자리와 폭에 위에서부터 그림 띠, 가운데 제목과 글, 폭을 채운 버튼, 그 아래 글자 버튼. 버튼이 하나면 아래 여백 20(.is-one). 그림의 색은 토큰이라 테마를 따른다.
+   눕힌 폰(높이 480 이하)에서는 그림을 뺀다. 열 때 한 번 앞의 종이가 올라오고 배지가 나타난다 */
 .ua-art { overflow: hidden; background: var(--accent); }
 .ua-art svg { display: block; width: 100%; height: auto; }
-.sheet.update-ask .sheet-head { position: static; padding: var(--space-5) var(--space-5) 0; text-align: center; touch-action: auto; }
-.sheet.update-ask .sheet-title { font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; }
+dialog.sheet.has-art .sheet-head { position: static; box-shadow: none; padding: var(--space-5) var(--space-5) 0; text-align: center; touch-action: auto; }
+.sheet.has-art .sheet-title { font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; word-break: keep-all; }
+dialog.sheet.has-art .sheet-body { padding: var(--space-2) var(--space-5) 0; }
+.sheet.has-art .sheet-body > p { margin: 0; text-align: center; text-wrap: balance; }
+.sheet.has-art .rs-list { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-top: 0; border-radius: var(--radius-md); background: var(--inset); }
+.sheet.has-art .sheet-body > .rs-list:first-child, .sheet.has-art .sheet-body > [hidden] + .rs-list { margin-top: var(--space-2); }
+/* 이용 제한만 빨간색 계열(디자인 239판, 사용자 12/24 '제재는 빨간색 계열로 하는 게 좋을듯?', '알림 칸'). 토큰을 이 창 안에서만 바꾼다: 띠, 배지, 그림 속 강조, 채운 버튼은 danger-fill, [닫기]는 text2 */
+.rs-pop.has-art { --accent: var(--danger-fill); --accent-weak: var(--danger-weak); --accent-text: var(--text2); --cta: var(--danger-fill); --on-cta: var(--on-color); }
+.sheet.rs-pop.has-art .rs-list { background: var(--danger-weak); }
+/* 글자를 크게 해 창이 넘치면 버튼 줄은 아래에 붙고 위의 글만 스크롤된다: 고를 것이 늘 다 보이게(법무 12/24, 졸업 요건의 [이 기기에만]) */
+.sheet.has-art { scroll-padding-bottom: 8.5rem; }
+.has-art .ua-acts { position: sticky; bottom: 0; background: linear-gradient(to top, var(--raised) calc(100% - var(--space-4)), transparent); }
 .ua-acts { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-5) var(--space-5) var(--space-2); }
+.ua-acts.is-one { padding-bottom: var(--space-5); }
 .ua-acts .btn-primary { max-width: none; }
 .ua-acts .btn-text { justify-content: center; min-width: 6rem; }
 @media (max-height: 30em) { .ua-art { display: none; } }
 @keyframes ua-tt { from { transform: translateY(40px); } }
 @keyframes ua-up { from { transform: scale(0.5); opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .update-ask[open] .ua-tt { animation: ua-tt var(--dur-reveal) var(--ease-enter) backwards; }
-  .update-ask[open] .ua-up { transform-box: fill-box; transform-origin: center; animation: ua-up var(--dur-enter) var(--ease-enter) 0.2s backwards; }
+  .has-art[open] .ua-tt { animation: ua-tt var(--dur-reveal) var(--ease-enter) backwards; }
+  .has-art[open] .ua-up { transform-box: fill-box; transform-origin: center; animation: ua-up var(--dur-enter) var(--ease-enter) 0.2s backwards; }
 }
 /* 폰의 과목 추가 시트(디자인 규칙 '과목 추가'. 10/23 사용자: "핸드폰에서는 시간표 탭에서 과목 추가할 때 기존 시간표가 안 보이는 문제", 안 나 "시간표 위에 반 시트"):
    처음 화면 높이의 55%(시트 위로 시간표 윗부분이 보인다), 손잡이를 끌어 올리면 90%(.is-full, 다른 시트의 최대). 폭 600~679px 에서도 가운데 대화상자가 아니라 아래 시트다.
@@ -1867,7 +1881,7 @@ html[data-theme] .view-map .legend { background: var(--card); }
 html[data-theme] .cls-legend .dot { box-shadow: 0 0 0 2px var(--bg); }
 
 /* 크리스마스(12월 한 달): 짙은 솔잎 초록 바탕에 같은 크기 점을 육각 격자로 깐 땡땡이(점 5px, 간격 16px), 흰 카드,
-   빨강은 주요 버튼과 고른 요일 탭, 고른 아래 탭(12/1 사용자)에만. 넓은 초록은 어둡고 탁하게, 좁은 빨강은 선명하게(면적 하양 5 : 초록 4 : 빨강 0.5).
+   빨강은 주요 버튼과 고른 요일 탭, 고른 아래 탭(12/1 사용자), 이용 제한 알림(12/24 사용자)에만. 넓은 초록은 어둡고 탁하게, 좁은 빨강은 선명하게(면적 하양 5 : 초록 4 : 빨강 0.5).
    무늬와 바탕의 밝기 차는 1.36배이고 바탕 위 글자는 두 색 모두에서 4.5:1 을 넘는다. 워드마크는 흰 단색 */
 html[data-theme="xmas"], .mini.is-xmas, .look-xmas {
   --bg: #103924; --bg-tone: #165032; --bg-hover: #165032; --card: #ffffff; --raised: #ffffff; --surface-hover: #f1f9f4; --inset: #e5f2ea;
@@ -1875,7 +1889,7 @@ html[data-theme="xmas"], .mini.is-xmas, .look-xmas {
   --on-bg-heading: #ffffff; --on-bg-text: #ffffff; --on-bg-text2: #deece3; --on-bg-text3: #bbd1c3; --on-bg-link: #f8d788; --on-bg-danger: #ffc3c1;
   --line: #d7e6dc; --line-strong: #728679; --fill: #dbebe0; --accent: #0d6f44; --accent-press: #005d36; --accent-text: #0d6f44; --accent-weak: #def8e7;
   --accent-line: #14a968; --cta: #df2932; --on-cta: #ffffff; --on-color: #ffffff; --on-disabled: #a2b7aa; --focus: #14a968; --disabled: #355542;
-  --danger: #d8152f; --on-danger: #ffffff; --danger-weak: #ffedec; --inverse: #1f6441; --on-inverse: #ffffff; --inverse-accent: #f8d788;
+  --danger: #d8152f; --on-danger: #ffffff; --danger-weak: #ffedec; --danger-fill: var(--cta); --inverse: #1f6441; --on-inverse: #ffffff; --inverse-accent: #f8d788;
   --tab-pill: #ffedec; --on-tab-pill: #d8152f; /* 고른 탭(아래 막대 알약, 컴퓨터 사이드바 행): 연한 빨강에 빨간 글과 아이콘 4.57:1(12/1 사용자 '크리스마스 테마에서는 탭도 연한 빨간색으로').
      오류 색(danger, danger-weak)이 바뀌어도 따라가지 않게 값으로(디자인 175판) */
   --success: var(--accent); --success-weak: var(--accent-weak); --on-success: #ffffff; /* 충족은 accent(디자인 141판) */
@@ -2078,6 +2092,7 @@ html[data-scheme="dark"]:not([data-theme]) dialog.sheet::backdrop { background: 
   .card, dialog.sheet { border: 1px solid CanvasText; }
   /* 하단 띠: 그라데이션 바탕이 사라져 아래 내용이 주요 버튼 둘레로 비친다. 바탕색으로 덮고 윗선을 긋는다(이벤트 테마가 켜져 있어도: 그 띠는 위쪽이 흐려서 선 아래로 비친다) */
   .bottom-bar, html[data-theme] .bottom-bar { background: Canvas; border-top: 1px solid CanvasText; }
+  .has-art .ua-acts { background: Canvas; } /* 켤 때 알림 카드: 글자를 키워 글이 버튼 줄 밑으로 지나갈 때 비치지 않게 */
   /* 시트의 붙은 머리 밑 선(.is-scrolled 의 box-shadow)은 사라지므로 아래 테두리로 긋는다. 자리는 늘 잡아 두고 색만 바꾼다(선이 생길 때 내용이 밀리지 않게) */
   .sheet-head { border-bottom: 1px solid Canvas; }
   dialog.sheet.is-scrolled .sheet-head { border-bottom-color: CanvasText; }
@@ -3015,12 +3030,12 @@ button.fr-row:active { background: var(--surface-hover); }
 .fr-empty { margin: 0; padding: var(--space-4); font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
 /* 이용 제한 알림(디자인 210판, bundle.css 그대로): 닉네임이 임시 닉네임으로 바뀌었거나 이용이 정지된 본인에게만 보인다. 친구 화면과 계정 화면의 첫 카드가 .rs-card 이고, 정지된 동안 안 되는 것을
    눌렀을 때의 팝업이 .rs-pop 이다. 글은 둘이 같다: 제목, 안 되는 것(.rs-body), 사유와 이의 제기(.rs-list). 제목은 두 덩이(span)라 좁으면 '까지' 뒤에서 줄을 바꾼다 */
-.rs-card { padding: var(--space-4); }
+.rs-card { padding: var(--space-4); background: var(--danger-weak); } /* 팝업처럼 빨간색 계열(239판): 연한 빨강 바탕, 빨간 제목, 옅은 빨간 선 */
+.rs-card .rs-list { border-top-color: color-mix(in srgb, var(--danger) 18%, transparent); }
 .fr-head + .rs-card { margin-bottom: var(--space-5); }
-.rs-title { margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--heading); word-break: keep-all; }
+.rs-title { margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--danger); word-break: keep-all; }
 .rs-title > span, .rs-pop .sheet-title > span { display: inline-block; }
 .rs-body { margin: var(--space-1) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; text-wrap: pretty; }
-.rs-pop .sheet-body > p { text-wrap: pretty; }
 .rs-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--line);
   font-size: 0.875rem; line-height: 1.25rem; }
 .rs-list dt { color: var(--text3); }

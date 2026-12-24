@@ -1270,13 +1270,27 @@
   </div>
 </dialog>
 <!-- 이용 제한 알림의 팝업(디자인 210·212판): 정지된 동안 안 되는 것(친구 추가, 요청 수락, 닉네임 바꾸기, 닉네임 신고)을 눌렀을 때, 앱을 켰거나 돌아왔을 때 제한마다 한 번. 친구 화면 첫 카드(.rs-card)와
-     같은 글이고 [확인] 하나, 임시 닉네임만이면 [닫기] [새 닉네임 정하기]. 글과 단추는 app.js rsShow 가 채운다 -->
-<dialog class="sheet ask rs-pop" id="rs-pop" aria-labelledby="rs-title" aria-describedby="rs-text">
+     같은 글이고 [확인] 하나, 임시 닉네임만이면 [새 닉네임 정하기] [닫기]. 꼴은 켤 때 알림 카드(238판, 아래 #cut-ask 부터의 여덟과 같다)이고 색만 빨간색 계열이다(239판). 그림 둘 가운데 하나와 글, 버튼은 app.js rsFill 이 채운다 -->
+<dialog class="sheet ask rs-pop has-art" id="rs-pop" aria-labelledby="rs-title" aria-describedby="rs-text">
+  <div class="ua-art" id="rs-art-stop">
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <path d="M64 144V80a14 14 0 0 1 14-14h204a14 14 0 0 1 14 14v64z" fill="var(--raised)" opacity="0.3"/>
+      <g class="ua-tt"><rect x="109" y="30" width="142" height="160" rx="16" fill="var(--raised)"/><path d="M125 50h34" fill="none" stroke="var(--line-strong)" stroke-width="6" stroke-linecap="round" opacity="0.55"/><g transform="translate(137 80) scale(0.722)"><circle r="18" fill="var(--item-7)"/><circle cy="-4.5" r="6" fill="var(--item-7-dot)"/><path d="M-11 11.5a11 9 0 0 1 22 0a18 18 0 0 1-22 0z" fill="var(--item-7-dot)"/></g><path d="M160 76h32" fill="none" stroke="var(--line-strong)" stroke-width="5" stroke-linecap="round" opacity="0.55"/><path d="M160 86h22" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/><rect x="210" y="72" width="29" height="16" rx="8" fill="var(--line-strong)" opacity="0.3"/><path d="M121 101h118" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/><g transform="translate(137 122) scale(0.722)"><circle r="18" fill="var(--item-7)"/><circle cy="-4.5" r="6" fill="var(--item-7-dot)"/><path d="M-11 11.5a11 9 0 0 1 22 0a18 18 0 0 1-22 0z" fill="var(--item-7-dot)"/></g><path d="M160 118h32" fill="none" stroke="var(--line-strong)" stroke-width="5" stroke-linecap="round" opacity="0.55"/><path d="M160 128h22" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/><rect x="210" y="114" width="29" height="16" rx="8" fill="var(--line-strong)" opacity="0.3"/></g>
+      <g class="ua-up"><circle cx="248" cy="42" r="27" fill="var(--accent)"/><circle cx="248" cy="42" r="22" fill="var(--on-color)"/><g transform="translate(236 30)" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></g></g>
+    </svg>
+  </div>
+  <div class="ua-art" id="rs-art-nick" hidden>
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <path d="M64 144V80a14 14 0 0 1 14-14h204a14 14 0 0 1 14 14v64z" fill="var(--raised)" opacity="0.3"/>
+      <g class="ua-tt"><rect x="109" y="30" width="142" height="160" rx="16" fill="var(--raised)"/><g transform="translate(180 70) scale(1.056)"><circle r="18" fill="var(--accent-weak)"/><circle cy="-4.5" r="6" fill="var(--accent)"/><path d="M-11 11.5a11 9 0 0 1 22 0a18 18 0 0 1-22 0z" fill="var(--accent)"/></g><rect x="125" y="101" width="110" height="30" rx="9" fill="var(--raised)" stroke="var(--accent)" stroke-width="2"/><path d="M137 109.5v13" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/><path d="M146 116h44" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/></g>
+      <g class="ua-up"><circle cx="248" cy="42" r="27" fill="var(--accent)"/><circle cx="248" cy="42" r="22" fill="var(--on-color)"/><g transform="translate(236 30)" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></g></g>
+    </svg>
+  </div>
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="rs-title" tabindex="-1" autofocus></h2></div></div>
   <div class="sheet-body" id="rs-body"><p id="rs-text"></p></div>
-  <div class="sheet-actions">
-    <button type="button" class="btn-text" id="rs-close" data-close>확인</button>
-    <button type="button" class="btn-text" id="rs-rename" aria-haspopup="dialog" hidden>새 닉네임 정하기</button>
+  <div class="ua-acts is-one">
+    <button type="button" class="btn-primary" id="rs-rename" aria-haspopup="dialog" hidden>새 닉네임 정하기</button>
+    <button type="button" class="btn-primary" id="rs-close" data-close>확인</button>
   </div>
 </dialog>
 
@@ -1401,24 +1415,39 @@
     <button type="button" class="btn-text danger" id="acct-del-ok">삭제</button>
   </div>
 </dialog>
+<!-- 켤 때 알림 카드(디자인 238판, 사용자 12/24 '형식은 업데이트 알림 카드랑 똑같이, 안에 들어가는 그림만 다르게'): 켤 때 차례로 뜨는 알림 여덟은 모두 한 꼴(.has-art)이다. 위에서부터 그림(읽지 않는다,
+     색은 테마 토큰), 가운데 제목(처음 초점)과 글, 폭을 채운 버튼, 그 아래 글자 버튼. 답이 하나면 채운 버튼만(.is-one). 그림에 Apple 과 서울대 로고, 폰의 허용 창은 넣지 않는다(법무 12/24) -->
 <!-- Apple 로그인 연결 해제 알림(아이폰 앱만, 디자인 206판, 글은 라이팅과 법무 12/17): 아이폰 설정에서 이 앱과의 연결을 해제하면 로그아웃되고, 그 까닭을 한 번 알린다(app.js cutShow) -->
-<dialog class="sheet ask" id="cut-ask" aria-labelledby="ct-title" aria-describedby="ct-text">
+<dialog class="sheet ask has-art" id="cut-ask" aria-labelledby="ct-title" aria-describedby="ct-text">
+  <div class="ua-art">
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <path d="M64 144V80a14 14 0 0 1 14-14h204a14 14 0 0 1 14 14v64z" fill="var(--raised)" opacity="0.3"/>
+      <g class="ua-tt"><rect x="109" y="30" width="142" height="160" rx="16" fill="var(--raised)"/><g transform="translate(180 78) scale(1.333)"><circle r="18" fill="var(--item-7)"/><circle cy="-4.5" r="6" fill="var(--item-7-dot)"/><path d="M-11 11.5a11 9 0 0 1 22 0a18 18 0 0 1-22 0z" fill="var(--item-7-dot)"/></g><path d="M156 118h48" fill="none" stroke="var(--line-strong)" stroke-width="6" stroke-linecap="round" opacity="0.55"/><path d="M146 134h68" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/></g>
+      <g class="ua-up"><circle cx="248" cy="42" r="27" fill="var(--accent)"/><circle cx="248" cy="42" r="22" fill="var(--on-color)"/><g transform="translate(236 30)" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 6.6l1.6-1.6a5 5 0 0 1 7.1 7.1l-1.7 1.6M14.2 17.4l-1.6 1.6a5 5 0 0 1-7.1-7.1l1.7-1.6M7.6 3v2.4M3 7.6h2.4M16.4 21v-2.4M21 16.4h-2.4"/></g></g>
+    </svg>
+  </div>
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="ct-title" tabindex="-1" autofocus>Apple 로그인 연결이 해제됐어요</h2></div></div>
   <div class="sheet-body"><p id="ct-text">이 앱에서 로그아웃됐지만 시간표와 친구 등은 서버에 남아 있어요. 모두 삭제하려면 Apple로 다시 로그인한 뒤 계정 삭제를 눌러 주세요.</p></div>
-  <div class="sheet-actions">
+  <div class="ua-acts">
+    <button type="button" class="btn-primary" id="cut-login">로그인</button>
     <button type="button" class="btn-text" data-close>닫기</button>
-    <button type="button" class="btn-text" id="cut-login">로그인</button>
   </div>
 </dialog>
 <!-- 졸업 요건 정보 동기화(디자인 178·181판, 글은 라이팅 12/3·법무 12/3. 처리방침 그다음 판 시행일부터, app.js 졸업 요건 정보 동기화):
-     묻기는 이 기기에 정보가 있고 아직 고르지 않았을 때 처음 올리기 전에 한 번(두 갈래가 같은 무게라 텍스트 버튼 둘, 처음 초점은 제목. 고르지 않고 닫으면 다음에 켤 때 다시).
+     묻기는 이 기기에 정보가 있고 아직 고르지 않았을 때 처음 올리기 전에 한 번(고르기 전에는 올리지 않고, 고르지 않고 닫으면 다음에 켤 때 다시. [이 기기에만]은 글자를 키워도 스크롤 없이 보이게 버튼 줄이 아래에 붙는다: 법무 12/24).
      끌 때는 [남겨 두기](이 기기만) [삭제](계정 정보를 지우고 다른 기기의 동기화도 꺼진다). 고르지 않고 닫으면 스위치는 켜진 채, 초점은 스위치 -->
-<dialog class="sheet ask" id="grad-ask" aria-labelledby="ga-title" aria-describedby="ga-text">
+<dialog class="sheet ask has-art" id="grad-ask" aria-labelledby="ga-title" aria-describedby="ga-text">
+  <div class="ua-art">
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <g class="ua-tt"><rect x="72" y="34" width="150" height="160" rx="16" fill="var(--raised)"/><path d="M92 54h46" fill="none" stroke="var(--line-strong)" stroke-width="6" stroke-linecap="round" opacity="0.55"/><circle cx="98.5" cy="78" r="8.5" fill="var(--success)"/><path d="M94.7 78.4l2.7 2.9 5.1-5.8" fill="none" stroke="var(--raised)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M115 78h67" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/><circle cx="98.5" cy="103" r="8.5" fill="var(--success)"/><path d="M94.7 103.4l2.7 2.9 5.1-5.8" fill="none" stroke="var(--raised)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M115 103h52" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/><circle cx="98.5" cy="128" r="7.5" fill="none" stroke="var(--line-strong)" stroke-width="2" opacity="0.55"/><path d="M115 128h67" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/><rect x="203" y="55" width="92" height="150" rx="19" fill="var(--accent)"/><rect x="208" y="60" width="82" height="150" rx="15" fill="var(--raised)"/><circle cx="225" cy="98" r="6" fill="var(--success)"/><path d="M222.3 98.3l1.9 2 3.6-4.1" fill="none" stroke="var(--raised)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M239 98h38" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/><circle cx="225" cy="117" r="6" fill="var(--success)"/><path d="M222.3 117.3l1.9 2 3.6-4.1" fill="none" stroke="var(--raised)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M239 117h29" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/><circle cx="225" cy="136" r="5" fill="none" stroke="var(--line-strong)" stroke-width="2" opacity="0.55"/><path d="M239 136h38" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/></g>
+      <g class="ua-up"><circle cx="249" cy="48" r="27" fill="var(--accent)"/><circle cx="249" cy="48" r="22" fill="var(--on-color)"/><g transform="translate(237 36)" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 9.5A8 8 0 0 0 5.6 7.2L3.5 9.5M3.5 4.5v5h5M4.5 14.5a8 8 0 0 0 13.9 2.3l2.1-2.3M20.5 19.5v-5h-5"/></g></g>
+    </svg>
+  </div>
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="ga-title" tabindex="-1" autofocus>졸업 요건 정보도 동기화할까요?</h2></div></div>
   <div class="sheet-body"><p id="ga-text">성적과 TEPS 점수, 학과와 학번 등을 계정에 두고 다른 기기에서도 이어서 봐요. 계정 화면에서 언제든 바꿀 수 있어요.</p></div>
-  <div class="sheet-actions">
+  <div class="ua-acts">
+    <button type="button" class="btn-primary" id="ga-sync">동기화</button>
     <button type="button" class="btn-text" id="ga-local">이 기기에만</button>
-    <button type="button" class="btn-text" id="ga-sync">동기화</button>
   </div>
 </dialog>
 <dialog class="sheet ask" id="grad-off" aria-labelledby="go-title" aria-describedby="go-text">
@@ -1430,27 +1459,41 @@
   </div>
 </dialog>
 
-<!-- 켤 때 한 번 뜨는 알림 둘(디자인 160판, app.js launchNotices). 처리방침·이용 규칙 바뀜 알림(법무 11/23 ②): 제목만, [닫기] [보기](처리방침 페이지를 앱 밖으로).
+<!-- 켤 때 한 번 뜨는 알림 둘(디자인 160판, app.js launchNotices). 처리방침·이용 규칙 바뀜 알림(법무 11/23 ②): 글은 제목만, [보기](처리방침 페이지를 앱 밖으로) [닫기].
      날짜 앞뒤는 줄바꿈 없는 공백(어느 폭에서나 '…이용 규칙이' / '11월 30일부터 바뀌어요' 두 줄). 글은 app.js 가 시행일(POLICY_NEXT)로 채운다 -->
-<dialog class="sheet ask" id="policy-ask" aria-labelledby="pa-title">
+<dialog class="sheet ask has-art" id="policy-ask" aria-labelledby="pa-title">
+  <div class="ua-art">
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <path d="M64 144V80a14 14 0 0 1 14-14h204a14 14 0 0 1 14 14v64z" fill="var(--raised)" opacity="0.3"/>
+      <g class="ua-tt"><rect x="109" y="30" width="142" height="160" rx="16" fill="var(--raised)"/><path d="M127 50h52" fill="none" stroke="var(--line-strong)" stroke-width="6" stroke-linecap="round" opacity="0.55"/><path d="M127 66h86M127 78h104" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/><rect x="119" y="88" width="122" height="34" rx="7" fill="var(--accent-weak)"/><path d="M127 99h104M127 111h70" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/><path d="M127 134h104" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/></g>
+      <g class="ua-up"><circle cx="248" cy="42" r="27" fill="var(--accent)"/><circle cx="248" cy="42" r="22" fill="var(--on-color)"/><g transform="translate(236 30)" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10.5h17M8 2.8v4M16 2.8v4"/></g></g>
+    </svg>
+  </div>
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="pa-title" tabindex="-1" autofocus>개인정보 처리방침과 이용약관이 11월&nbsp;30일부터 바뀌어요</h2></div></div>
-  <div class="sheet-actions">
+  <div class="ua-acts">
+    <button type="button" class="btn-primary" id="pa-view">보기</button>
     <button type="button" class="btn-text" data-close>닫기</button>
-    <button type="button" class="btn-text" id="pa-view">보기</button>
   </div>
 </dialog>
 <!-- 학교 계정 표시 알림(디자인 154·155판 ①, 법무 11/18): 133~152판에 '학교 계정 보이기'를 끈 계정에만, 처리방침 바뀜 알림 뒤. [확인]이면 학교 계정 표시를 켠다.
-     글은 app.js 가 채운다(시행일 전 'M월 D일부터', 지나면 '이제'). 계정을 지울까요? 팝업 꼴(이름은 제목, 글은 설명) -->
-<dialog class="sheet ask" id="school-ask" aria-labelledby="sa-title" aria-describedby="sa-text">
+     글은 app.js 가 채운다(시행일 전 'M월 D일부터', 지나면 '이제'). 이름은 제목, 글은 설명 -->
+<dialog class="sheet ask has-art" id="school-ask" aria-labelledby="sa-title" aria-describedby="sa-text">
+  <div class="ua-art">
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <path d="M64 144V80a14 14 0 0 1 14-14h204a14 14 0 0 1 14 14v64z" fill="var(--raised)" opacity="0.3"/>
+      <g class="ua-tt"><rect x="109" y="30" width="142" height="160" rx="16" fill="var(--raised)"/><path d="M125 50h34" fill="none" stroke="var(--line-strong)" stroke-width="6" stroke-linecap="round" opacity="0.55"/><g transform="translate(137 79) scale(0.722)"><circle r="18" fill="var(--accent-weak)"/><circle cy="-4.5" r="6" fill="var(--accent)"/><path d="M-11 11.5a11 9 0 0 1 22 0a18 18 0 0 1-22 0z" fill="var(--accent)"/></g><path d="M160 71h34" fill="none" stroke="var(--line-strong)" stroke-width="5" stroke-linecap="round" opacity="0.55"/><rect x="157" y="78" width="66" height="15" rx="7.5" fill="var(--accent-weak)"/><path d="M166 85.5h48" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/><path d="M121 101h118" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/><g transform="translate(137 122) scale(0.722)"><circle r="18" fill="var(--item-1)"/><circle cy="-4.5" r="6" fill="var(--item-1-dot)"/><path d="M-11 11.5a11 9 0 0 1 22 0a18 18 0 0 1-22 0z" fill="var(--item-1-dot)"/></g><path d="M160 114h34" fill="none" stroke="var(--line-strong)" stroke-width="5" stroke-linecap="round" opacity="0.55"/><rect x="157" y="121" width="66" height="15" rx="7.5" fill="var(--accent-weak)"/><path d="M166 128.5h48" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/></g>
+      <g class="ua-up"><circle cx="248" cy="42" r="27" fill="var(--accent)"/><circle cx="248" cy="42" r="22" fill="var(--on-color)"/><g transform="translate(236 30)" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></g>
+    </svg>
+  </div>
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="sa-title" tabindex="-1" autofocus>학교 계정 표시가 바뀌어요</h2></div></div>
   <div class="sheet-body"><p id="sa-text"></p></div>
-  <div class="sheet-actions">
-    <button type="button" class="btn-text" id="sa-ok">확인</button>
+  <div class="ua-acts is-one">
+    <button type="button" class="btn-primary" id="sa-ok">확인</button>
   </div>
 </dialog>
 <!-- 앱 업데이트 묻는 창(안드로이드 앱, 디자인 193판. 사용자 12/15 '새 버전 업데이트 알림 너무 심심해. 훨씬 업데이트가 더 강조되도록'): Play 의 업데이트 창 대신. 네이티브가 물어도 된다고 할 때
      (TTW_APP.appUpdate 상태의 ask) 켤 때 알림 가운데 맨 먼저. 그림(색은 테마 토큰), 제목(바뀐 것은 적지 않는다: 사용자 12/15 '대신에 업데이트된 사항은 적지 마'), [업데이트](Play 스토어의 이 앱 페이지: openStore), [닫기]. app.js showAppUpdateAsk -->
-<dialog class="sheet ask update-ask" id="update-ask" aria-labelledby="ua-title">
+<dialog class="sheet ask has-art" id="update-ask" aria-labelledby="ua-title">
   <div class="ua-art">
     <svg viewBox="0 0 360 144" aria-hidden="true">
       <path d="M64 144V80a14 14 0 0 1 14-14h204a14 14 0 0 1 14 14v64z" fill="var(--raised)" opacity="0.3"/>
@@ -1470,20 +1513,33 @@
   </div>
 </dialog>
 
-<!-- 폰 알림 권한을 폰이 묻기 바로 앞(134판, 법무 11/15): [계속]이면 폰이 묻고, 뒤로 가기로 닫으면 묻지 않는다 -->
-<dialog class="sheet ask" id="nt-ask" aria-labelledby="nt-ask-title">
+<!-- 폰 알림 권한을 폰이 묻기 바로 앞(134판, 법무 11/15): [계속]이면 폰이 묻고, 뒤로 가기로 닫으면 묻지 않는다. [닫기]는 두지 않는다(법무 12/24) -->
+<dialog class="sheet ask has-art" id="nt-ask" aria-labelledby="nt-ask-title">
+  <div class="ua-art">
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <g class="ua-tt"><rect x="109" y="30" width="142" height="180" rx="22" fill="var(--raised)" opacity="0.3"/><rect x="82" y="58" width="196" height="54" rx="15" fill="var(--raised)"/><rect x="95" y="71" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M101.5 78.5h15v14h-15zM101.5 83h15M106.5 83v9.5M111.5 83v9.5" fill="none" stroke="var(--on-color)" stroke-width="2" stroke-linejoin="round"/><path d="M135 79h66" fill="none" stroke="var(--line-strong)" stroke-width="6" stroke-linecap="round" opacity="0.55"/><path d="M135 92h112" fill="none" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" opacity="0.3"/></g>
+      <g class="ua-up"><circle cx="270" cy="56" r="27" fill="var(--accent)"/><circle cx="270" cy="56" r="22" fill="var(--on-color)"/><g transform="translate(258 44)" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15zM10 21.2h4M12 5V3.2"/></g></g>
+    </svg>
+  </div>
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="nt-ask-title" tabindex="-1" autofocus>폰 알림</h2></div></div>
   <div class="sheet-body"><p>새 학기 수강편람이 나오거나 담은 과목의 시간이나 강의실이 바뀌면 알려요. 알림은 정보 화면에서 끌 수 있어요.</p></div>
-  <div class="sheet-actions">
-    <button type="button" class="btn-text" id="nt-ask-ok">계속</button>
+  <div class="ua-acts is-one">
+    <button type="button" class="btn-primary" id="nt-ask-ok">계속</button>
   </div>
 </dialog>
 
-<dialog class="sheet ask" id="theme-ask" aria-labelledby="theme-ask-title">
+<!-- 이벤트 테마(디자인 75판, app.js askTheme): 저절로 켜진 뒤 한 번 묻는다. 그림은 뒤에 지금 테마의 폰, 앞에 돌아갈 테마의 폰(#ta-to, 색은 app.js applyTheme 이 넣는다) -->
+<dialog class="sheet ask has-art" id="theme-ask" aria-labelledby="theme-ask-title">
+  <div class="ua-art">
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <g class="ua-tt"><g><rect x="88" y="48" width="96" height="150" rx="14" fill="var(--bg)" stroke="var(--raised)" stroke-width="3"/><rect x="97" y="72" width="78" height="96" rx="7" fill="var(--card)"/><rect x="103.8" y="78" width="11.6" height="28" rx="2.4" fill="var(--item-0)"/><rect x="130.2" y="78" width="11.6" height="28" rx="2.4" fill="var(--item-0)"/><rect x="117" y="96.7" width="11.6" height="31.7" rx="2.4" fill="var(--item-1)"/><rect x="143.4" y="96.7" width="11.6" height="31.7" rx="2.4" fill="var(--item-1)"/><rect x="156.6" y="111.6" width="11.6" height="46.7" rx="2.4" fill="var(--item-4)"/><rect x="103.8" y="124.7" width="11.6" height="33.6" rx="2.4" fill="var(--item-2)"/><rect x="130.2" y="119.1" width="11.6" height="35.5" rx="2.4" fill="var(--item-3)"/></g><rect x="157" y="25" width="118" height="180" rx="19" fill="var(--accent)"/><g class="look-light" id="ta-to"><rect x="162" y="30" width="108" height="170" rx="14" fill="var(--bg)" stroke="var(--raised)" stroke-width="3"/><rect x="171" y="54" width="90" height="96" rx="7" fill="var(--card)"/><rect x="177.8" y="60" width="14" height="28" rx="2.4" fill="var(--item-0)"/><rect x="209" y="60" width="14" height="28" rx="2.4" fill="var(--item-0)"/><rect x="193.4" y="78.7" width="14" height="31.7" rx="2.4" fill="var(--item-1)"/><rect x="224.6" y="78.7" width="14" height="31.7" rx="2.4" fill="var(--item-1)"/><rect x="240.2" y="93.6" width="14" height="46.7" rx="2.4" fill="var(--item-4)"/><rect x="177.8" y="106.7" width="14" height="33.6" rx="2.4" fill="var(--item-2)"/><rect x="209" y="101.1" width="14" height="35.5" rx="2.4" fill="var(--item-3)"/></g></g>
+      <g class="ua-up"><circle cx="268" cy="44" r="27" fill="var(--accent)"/><circle cx="268" cy="44" r="22" fill="var(--on-color)"/><g transform="translate(256 32)" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/></g></g>
+    </svg>
+  </div>
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="theme-ask-title" tabindex="-1" autofocus>기본 테마로 돌아갈까요?</h2></div></div>
-  <div class="sheet-actions">
+  <div class="ua-acts">
+    <button type="button" class="btn-primary" id="theme-ask-yes">돌아가기</button>
     <button type="button" class="btn-text" data-close>닫기</button>
-    <button type="button" class="btn-text" id="theme-ask-yes">돌아가기</button>
   </div>
 </dialog>
 
