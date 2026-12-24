@@ -898,6 +898,7 @@ html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-
    강의실 t-label(늘 보인다). 칸 높이에 맞춰 과목명 줄 수(--lines)를 정한다 */
 .tt-block { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; justify-content: center; padding: 3px var(--space-2); overflow: hidden;
   border-radius: var(--radius-xs); background: var(--cls-etc-bg); }
+.tt-block .b-tip { position: absolute; inset: 0; } /* 마우스를 올리면 뜨는 말(title)의 자리. 지각 알약은 이 위에 있어 늦는 까닭이 뜬다 */
 .tt-block .b-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); overflow: hidden; font-size: 0.875rem; line-height: 1.125rem;
   font-weight: 500; color: var(--fill-fg, var(--text)); word-break: keep-all; overflow-wrap: anywhere; }
 .tt-block .b-room { overflow: hidden; font-size: 0.75rem; line-height: 1rem; font-weight: 500; color: var(--fill-fg2, var(--text2)); white-space: nowrap; text-overflow: ellipsis; }
@@ -914,10 +915,11 @@ html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-
    3) 알약 줄 + 과목명 + 강의실이 안 들어가는 75분 칸은 .room-top: 강의실을 알약 줄 왼쪽(비어 있던 자리)에, 과목명은 그 아래
    4) 알약 옆에 건물 이름도 안 들어가는 좁은 칸(폰 360)은 .is-late.pill-row: 알약 줄은 알약만, 그 아래 .b-line 에 과목명과 강의실을 나란히
    5) 낮은 칸은 한 줄 끝(세로 가운데)에 알약, 글은 알약 앞에서 끝난다. 과목명을 줄이고 건물만 적어도 한 줄에 안 들어가면 34px 이상인 칸은
-      .is-late.pill-row.is-low: 알약 줄 아래 .b-line 에 과목명과 강의실을 나란히. 더 낮은 칸은 과목명만, 강의실만, 알약만의 차례(240판) */
+      .is-late.pill-row.is-low: 알약 줄 아래 .b-line 에 과목명과 강의실을 나란히. 더 낮은 칸은 강의실만, 여백을 줄인
+      .is-tight 에 건물만, 과목명만, 알약만의 차례(243판) */
 .tt-late { position: absolute; top: 3px; right: 4px; z-index: 1; padding: 0 6px; border-radius: var(--radius-full); background: var(--danger); color: var(--on-danger);
   font-size: 0.75rem; line-height: 1rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tt-block.is-late .tt-late { position: static; align-self: flex-end; margin-bottom: 2px; }
+.tt-block.is-late .tt-late { position: relative; top: 0; right: 0; align-self: flex-end; margin-bottom: 2px; }
 .tt-block.room-top { justify-content: flex-start; }
 .tt-block.room-top .b-room { order: -1; margin-bottom: 2px; padding-right: var(--late-w, 0px); }
 .tt-block.pill-row { padding-top: 2px; padding-bottom: 2px; }
@@ -926,6 +928,8 @@ html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-
 .tt-block.pill-row.is-low { padding-top: 0; padding-bottom: 0; } /* 위아래 여백 없이 16px 두 줄 */
 .tt-block.pill-row.is-low .tt-late, .tt-block.pill-row.is-low .b-line { flex: none; }
 .tt-block.pill-row.is-low .b-title { line-height: 1rem; }
+.tt-block.short.is-tight { padding-left: var(--space-1); }
+.tt-block.short.is-tight .tt-late { right: 2px; padding: 0 var(--space-1); }
 .tt-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
 .mapcard { display: flex; flex-direction: column; gap: var(--space-2); }
 .map-box { position: relative; display: flex; flex: 1; min-height: 0; container-type: inline-size; }
@@ -968,16 +972,17 @@ html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-
 #map .leaflet-top.leaflet-right { top: var(--touch); right: 0; }
 #map .leaflet-right .leaflet-control { margin: 0 var(--space-2) 0 0; }
 #map .leaflet-bar a, #map .leaflet-bar a:hover { width: 32px; height: 32px; font: 500 1.125rem/32px var(--font-sans); }
-/* 지도 번호표: 수업 순서 번호와 건물, 출발·도착 */
-.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-2); margin: 0; padding: 0; list-style: none; }
+/* 지도 번호표: 수업 순서 번호와 건물, 출발·도착. 한 줄에 둘이고, 글이 반 칸보다 길면 그 칸이 넓어지고 둘이 한 줄에 안 들어가면 한 줄을 다 쓴다
+   (QA 12/25: 폭 360 폰에서 43-1동이 '43-…' 로 잘려 어느 동인지 알 수 없었다) */
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .legend:empty { display: none; }
-.legend li { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 1.25rem; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text2); }
+.legend li { flex: 1 1 40%; display: flex; align-items: center; gap: var(--space-1); max-width: 100%; box-sizing: border-box; min-height: 1.25rem; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text2); }
 .legend li > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .num { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 1.125rem; height: 1.125rem; padding: 0 3px; border-radius: var(--radius-full);
   background: var(--accent); color: var(--on-color); font-size: 0.75rem; line-height: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .num.home { padding: 0; background: var(--home); color: var(--on-home); }
 /* 파선 견본 '기숙사 가는 길': 좁은 두 칸 번호표에서는 한 줄을 다 쓴다 */
-.legend li.line { grid-column: 1 / -1; }
+.legend li.line { flex-basis: 100%; }
 .line-key { flex-shrink: 0; color: var(--route-home); }
 /* 출처 '© 국토지리정보원 · © OpenStreetMap'(10/2 디자인). 이름(.u) 안에서는 줄을 바꾸지 않고, 지도 칸이 22rem 보다 좁으면(폰 결과 화면의
    작은 지도) 가운뎃점(.sep) 없이 오른쪽 맞춤 두 줄. 예전에는 '© 국토지리정보원 · ©' / 'OpenStreetMap' 으로 끊겼다.
@@ -1032,8 +1037,7 @@ html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-
 @media (min-width: 52.5em) {
   :root { --tt-h: 26.25rem; }
   .panes { height: calc(var(--pane-h-wide) + var(--tt-extra, 0px)); }
-  .panes .legend { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
-  .panes .legend li.line { grid-column: auto; }
+  .panes .legend:not(:empty) { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
 }
 /* 쌓기(10/3 디자인): 본문 폭이 19.9375rem(글자 100%에서 화면 폭 359px) 아래면 위아래로. 미디어 쿼리 em 은 브라우저 기본 글자 크기만 따라오고
    루트 글자 크기(iOS 앱의 -apple-system-body, 글자 크기 시험)는 못 따라와서 컨테이너 쿼리 rem 으로 쓴다: 폰 390 은 글자 110%부터 쌓인다
@@ -1062,7 +1066,7 @@ html[data-jump] .view, html[data-jump] .tabbar, html[data-jump] .sidebar, html[d
 .view-map .map { border-radius: 0; }
 .view-map .map-box > .map-attr { right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px)); border-bottom-right-radius: 0; }
 .view-map .legend { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); padding: var(--space-3) var(--gutter-right) calc(var(--space-3) + var(--safe-bottom)) var(--gutter-left); }
-.view-map .legend li.line { grid-column: auto; }
+.view-map .legend:not(:empty) { display: grid; }
 .view-map .map-box:has(+ .legend:empty) > .map-attr { bottom: var(--safe-bottom); }
 
 /* 바탕 지도 건물 번호: 수업이 있는 날은 그날 수업 건물 번호만 핀 옆에(자리는 pinTags), 없는 날은 모든 건물을 겹치지 않게(app.js placeLabels).

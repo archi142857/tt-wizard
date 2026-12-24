@@ -2728,13 +2728,14 @@ function renderTimetable(ev, day, gridPx) {
     let lateRow = 0, pillW = 0;
     if (late) pillW = widthOf(`${late}분 지각`.replace(/\d/g, "0"), pillFont) + 12; // 알약의 숫자는 폭이 모두 0 과 같다(tabular-nums). 캔버스는 그 꼴로 재지 못한다
     if (late && !short) {
-      const beside = firstLineWidth(title, titleFont, textW) + pillW + 4 <= textW;
-      const below = (px - 6 - fit(px - 6).used) / 2 >= 16 * k + 2;
+      const at = fit(px - 6), dots = at.lines < 2 && need > 1 ? widthOf("…", titleFont) : 0; // 과목명이 한 줄로 잘리는 칸은 첫 줄 끝에 말줄임이 붙는다
+      const beside = firstLineWidth(title, titleFont, textW) + dots + pillW + 4 <= textW;
+      const below = (px - 6 - at.used) / 2 >= 16 * k + 2;
       if (!beside && !below) lateRow = 18 * k;
     }
     // 글 자리(10/2 디자인 '시간표'의 순서). 한 줄에 나란히 둘 때는 캔버스로 잰 폭에 1px 여유를 둔다: 강의실은 줄이지 않으므로(flex: none)
     // 0.1px 만 모자라도 과목명 끝 글자가 … 로 바뀐다
-    let room = rooms[0], kids = null, roomTop = false, pillRow = false, low = false, noTitle = false, lines = 1, lateW = pillW + 6; // lateW: 알약과 같은 줄의 글이 비우는 폭
+    let room = rooms[0], kids = null, roomTop = false, pillRow = false, low = false, tight = false, noTitle = false, lines = 1, lateW = pillW + 6; // lateW: 알약과 같은 줄의 글이 비우는 폭
     const gap = 8 * k + 1, tW = widthOf(raw, titleFont); // 한 줄로 둘 때의 폭은 붙이기 전 글로(낮은 칸은 줄을 바꾸지 않는다)
     const cutTo = (n) => {
       let head = "", count = 0;
@@ -2746,17 +2747,22 @@ function renderTimetable(ev, day, gridPx) {
     const roomBeside = (rowW, names = cuts) => names.reduce((found, w) => found || rooms.find((r) => w + gap + widthOf(r) <= rowW) || "", "");
     if (short) {
       // 낮은 칸: 과목명(14px 그대로) 옆에 강의실, 늦으면 줄 끝에 알약(글은 알약 앞에서 끝난다). 과목명 세 글자와 강의실과 알약이 한 줄에 다 안 들어가면(240판)
-      // 34px 이상인 칸은 알약을 위 줄로 올리고 아래 줄에 과목명과 강의실을 나란히(늦지 않는 칸처럼). 더 낮은 칸은 과목명만, 과목명 세 글자도 안 들어가면
-      // 강의실만(이때만 알약 앞 사이를 10px 에서 4px 까지 줄인다: 폭 360 에서 '302동'이 '8분 지각' 옆에 남는다), 그것도 안 들어가면 알약만
+      // 34px 이상인 칸은 알약을 위 줄로 올리고 아래 줄에 과목명과 강의실을 나란히(늦지 않는 칸처럼). 더 낮은 칸은 강의실만(이때만 알약 앞 사이를 10px 에서 4px 까지
+      // 줄인다: 폭 360 에서 '302동'이 '8분 지각' 옆에 남는다) → 여백을 줄인 칸(.is-tight, 좌우로 10px 가 더 난다)에 건물만('43-2동'이 '16분 지각' 옆에) →
+      // 과목명만(세 글자까지) → 알약만(디자인 243판)
       const rowW = textW - (late ? lateW : 0), twoRows = !!late && px - 2 >= 34 * k;
       room = roomBeside(rowW, twoRows ? [tW, minT] : cuts);
       if (!room && twoRows) {
         pillRow = low = true;
         room = roomBeside(textW);
-      } else if (!room && minT > rowW) {
-        if (late) lateW = Math.floor(pillW);
+      } else if (!room) {
         room = rooms.find((r) => widthOf(r) <= textW - pillW) || ""; // 말줄임이 될 글이 없으니 1px 여유는 두지 않는다
-        noTitle = !!room || !!late;
+        tight = !room && !!late && !!bld && widthOf(bld) <= textW - pillW + 10;
+        if (tight) room = bld;
+        if (room || minT > rowW) {
+          if (late) lateW = Math.floor(pillW) - (tight ? 6 : 0);
+          noTitle = !!room || !!late;
+        }
       }
     } else if (lateRow && px - 4 - lateRow < 34 * k) {
       // 알약 줄 밑에 과목명과 강의실 줄이 다 안 들어가는 75분 칸: 강의실을 알약 줄 왼쪽에(비어 있던 자리), 과목명은 그 아래
@@ -2779,12 +2785,13 @@ function renderTimetable(ev, day, gridPx) {
     }
     const said = [`${n}. ${hm(m.start)}~${hm(m.end)} ${m.section.name}`, place, late ? `${late}분 지각(${lateWhy(l)})` : "", next].filter(Boolean).join(", ");
     grid.append(h("li", {
-      class: `tt-block${low ? " is-low" : short ? " short" : ""}${roomTop ? " room-top" : pillRow ? " is-late pill-row" : lateRow ? " is-late" : ""}`,
+      class: `tt-block${low ? " is-low" : short ? " short" : ""}${tight ? " is-tight" : ""}${roomTop ? " room-top" : pillRow ? " is-late pill-row" : lateRow ? " is-late" : ""}`,
       style: { top: top(m.start), height: `calc(${heightPct}% - 2px)`, background: fill, ...clsInk(kind), "--lines": String(lines),
         ...(late && (short || roomTop) ? { "--late-w": `${Math.ceil(lateW)}px` } : {}) }, // 알약과 같은 줄의 글은 알약 앞에서 끝난다
-      title: `${m.section.name} ${hm(m.start)}~${hm(m.end)}${place ? ` ${place}` : ""}`,
     },
     h("span", { class: "sr-only" }, said),
+    // 마우스를 올리면 뜨는 말. 칸(li)에 title 을 두면 톡백이 그 글만 읽고 위의 숨긴 글(지각, 다음 수업까지 걷기)을 건너뛴다(QA 12/25). 칸을 덮는 빈 자리에 둔다
+    h("span", { class: "b-tip", "aria-hidden": "true", title: `${m.section.name} ${hm(m.start)}~${hm(m.end)}${place ? ` ${place}` : ""}` }),
     late ? h("span", { class: "tt-late", "aria-hidden": "true", title: lateWhy(l) }, `${late}분 지각`) : null,
     ...(pillRow ? [h("span", { class: "b-line", "aria-hidden": "true" }, h("span", { class: "b-title" }, title), room ? h("span", { class: "b-room" }, room) : null)]
       : [noTitle ? null : h("span", { class: "b-title", "aria-hidden": "true" }, title), room ? h("span", { class: kids ? "b-room is-spots" : "b-room", "aria-hidden": "true" }, ...(kids || [room])) : null])));
