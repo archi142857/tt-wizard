@@ -855,11 +855,11 @@ async function useIndex(index) {
   rmRenew(old);
   limP = null;
   loadLimits(); // 수강 제한도 편람을 따라 바뀐다
-  renderTerm();
+  inPlace(renderTerm); // 열린 시간표 목록 시트도 같이 그린다
   if (added) bookNews(state.semester);
   return moved;
 }
-let feedKeep = false; // 보던 목록을 새 편람으로 다시 그리는 중: 이어 붙인 행 수를 지키고(feedList) 결과 수를 다시 읽지 않는다
+let feedKeep = null; // 보던 목록을 새 편람으로 다시 그리는 중(inPlace)이면 Map: 이어 붙인 행 수를 지키고(feedList), 결과 수를 다시 읽지 않고, 있던 요소를 고쳐 쓴다(setKids). 담긴 것은 drawIn 의 뒷일
 /** 보는 학기의 편람이 바뀌었다: 새로 받아 그 자리에서 갈아 끼운다. 학기, 시간표, 화면, 스크롤, 초점, 치던 글은 그대로다. 시간표를 만드는 중이면 끝난 뒤에 */
 async function renewBook() {
   const sem = state.semester, seq = loadSeq, here = () => seq === loadSeq && state.loaded, cj = await bookJson(sem);
@@ -880,13 +880,65 @@ async function renewBook() {
   if (!state.result || picked() === was) return;
   if (tab === "explore" && screen !== "input") redoResult(); else dropExplore(); // 담은 과목이 바뀌었다
 }
-/** 다시 그리는 것(fn)을 보던 자리에서: 목록은 보이던 만큼 그리고, 스크롤을 두고(그리는 사이에 쪽이 짧아지면 브라우저가 위로 당긴다), 초점은 같은 차례의 같은 요소에 둔다 */
+/** 다시 그리는 것(fn)을 보던 자리에서: 목록은 보이던 만큼 그리고, 있던 요소를 고쳐 쓰고(setKids), 스크롤을 두고(그리는 사이에 쪽이 짧아지면 브라우저가 위로 당긴다), 초점은 그 요소나 같은 차례의 같은 요소에 둔다 */
 function inPlace(fn) {
   const a = document.activeElement, box = a && a.closest("dialog, .view"), all = () => [...box.querySelectorAll(a.localName)], at = box ? all().indexOf(a) : -1, y = window.scrollY;
-  feedKeep = true;
-  try { fn(); } finally { feedKeep = false; }
+  const jobs = (feedKeep = new Map());
+  try { fn(); } finally {
+    feedKeep = null;
+    for (const done of jobs.values()) done();
+  }
   if (window.scrollY < y) window.scrollTo(0, y);
-  if (at >= 0 && !a.isConnected && document.activeElement === document.body) focusTo(all()[at]);
+  if (at >= 0 && document.activeElement === document.body) focusTo(a.isConnected ? a : all()[at]);
+}
+/** el 의 속을 kids 로 바꾼다. 보던 자리에서 다시 그릴 때(inPlace)는 있던 요소를 떼지 않고 달라진 글과 속성만 고친다: 톡백은 짚고 있던 줄이 없어지면 듣던 자리를 잃는데(QA 12/26),
+ *  어디를 짚고 있는지는 여기서 알 수 없어 나중에 돌려주지도 못한다 */
+function setKids(el, kids) {
+  if (feedKeep) mergeKids(el, kids); else el.replaceChildren(...kids);
+}
+/** setKids 와 같되, 넣은 뒤에 크기를 재며 이어 그리는 칸(시간표 격자)에: 다 그릴 때까지 새것을 앞에 두고 있던 것은 자리를 차지하지 않게 감춰 두었다가 inPlace 끝에서 맞춘다 */
+function drawIn(box, kids) {
+  feedKeep?.get(box)?.();
+  if (!feedKeep) { box.replaceChildren(...kids); return; }
+  const kinds = new Set(kids.map(kindOf));
+  for (const x of [...box.children]) if (kinds.has(kindOf(x))) x.style.cssText += "; position: absolute; visibility: hidden"; else x.remove();
+  box.prepend(...kids);
+  feedKeep.set(box, () => { for (const x of kids) x.remove(); mergeKids(box, kids); });
+}
+/** el 의 자식을 kids 와 같게. 고쳐 쓰는 것은 같은 과목이나 분반의 것, 없으면 같은 꼴의 다음 것이다(kindOf). 떼었다 붙이면 그것도 없어진 것이라 차례가 바뀐 것만 옮긴다 */
+function mergeKids(el, kids) {
+  const old = [...el.childNodes].map((o) => [kindOf(o), o]);
+  const next = kids.map((k) => {
+    const n = k.nodeType ? k : document.createTextNode(k), kind = kindOf(n), same = old.findIndex(([x, o]) => x === kind && o.isEqualNode(n));
+    const i = same < 0 ? old.findIndex(([x]) => x === kind) : same;
+    if (i < 0) return n;
+    const [[, o]] = old.splice(i, 1);
+    mergeInto(o, n);
+    return o;
+  });
+  for (const [, o] of old) o.remove();
+  next.forEach((n, i) => {
+    const at = el.childNodes[i];
+    if (at === n) return;
+    if (at && at.nextSibling === n) el.insertBefore(at, next.slice(next.indexOf(at) + 1).find((x) => x.parentNode === el) || null); // 하나가 뒤로 갔다: 다른 것은 두고 그것만 옮긴다
+    else el.insertBefore(n, at || null);
+  });
+}
+/** 고쳐 쓸 짝을 찾는 말: 요소의 이름과 첫 클래스, 과목이나 분반(행은 그 안의 버튼에 적힌 것도) */
+function kindOf(n) {
+  if (n.nodeType !== 1) return "";
+  const keyed = "[data-key], [data-id]", k = n.matches(keyed) ? n : n.localName === "li" ? n.querySelector(keyed) : null;
+  return `${n.localName}.${n.classList[0] || ""} ${k ? k.dataset.key || k.dataset.id : ""}`;
+}
+/** 있던 a 를 새로 만든 b 와 같게(글, 속성, 고른 값) */
+function mergeInto(a, b) {
+  if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+  for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  const { checked, value } = b; // 선택칸의 값은 속을 옮기기 전에 읽는다
+  mergeKids(a, [...b.childNodes]);
+  if (a.checked !== checked) a.checked = checked;
+  if (a.value !== value) a.value = value;
 }
 
 // ---------------------------------------------------------------- 켤 때 여는 학기, 새 수강편람 알리기
@@ -1313,12 +1365,11 @@ function feedList(list, items, row) {
   feeds.set(list, io);
   const more = () => {
     io.disconnect();
-    const next = items.slice(shown, Math.max(keep, shown + FEED_STEP));
+    const next = items.slice(shown, Math.max(keep, shown + FEED_STEP)).map(row);
+    if (shown) list.append(...next); else setKids(list, next);
     shown += next.length;
-    list.append(...next.map(row));
     if (shown < items.length) for (const el of [...list.children].slice(-FEED_LEAD)) io.observe(el);
   };
-  list.replaceChildren();
   more();
 }
 function stopFeed(list) {
@@ -1447,7 +1498,7 @@ function renderResults({ more = false } = {}) {
   } else {
     const before = more ? list.children.length : 0;
     stopFeed(list);
-    list.replaceChildren(...found.hits.slice(0, resultsShown).map((hit) => resultRow(hit)));
+    setKids(list, found.hits.slice(0, resultsShown).map((hit) => resultRow(hit)));
     $("results-more").hidden = found.hits.length <= resultsShown;
     if (more) { list.children[before]?.querySelector("button")?.focus(); return; }
   }
@@ -1635,7 +1686,7 @@ function renderPicked({ added = "" } = {}) {
   renderPickedHead();
   $("picked-empty").hidden = n > 0;
   $("picked-legend").hidden = n === 0; // 점 색 풀이는 담은 과목이 있을 때만
-  $("picked-list").replaceChildren(...state.picks.map((p) => courseRow(p, p.id === added)));
+  setKids($("picked-list"), state.picks.map((p) => courseRow(p, p.id === added)));
   renderPickedError();
   syncAddButtons(); // 검색 결과 행의 '시간 겹침'도 같이
   updateRun();
@@ -1720,11 +1771,11 @@ function renderCourseSheet() {
     body.replaceChildren(h("p", {}, "이번 학기 수강편람에 없는 과목이에요"));
     return;
   }
-  body.replaceChildren(...[
+  setKids(body, [
     // 수강 제한 안내(123판): 분반 목록 머리 위, 보이는 분반 행에 태그나 비고 원문이 있을 때만
     limitNote(c.sections.map((s) => secLimit(s.courseId, s.no, state.semester))),
     h("div", { class: "list-head" },
-      h("span", { id: "cs-count" }),
+      h("span", { id: "cs-count" }, secsOn(p, c)[1]),
       h("label", { class: "check" }, h("input", { type: "checkbox", id: "cs-all", "data-act": "all" }), "전체 선택")),
     h("ul", { class: "list secs" }, c.sections.map((s) => { const li = h("li", { class: "sec", "data-key": s.key }); fillSec(li, p, s); return li; })),
   ].filter(Boolean));
@@ -1738,17 +1789,21 @@ function refillCourseSecs() {
     const s = c.sections.find((x) => x.key === li.dataset.key);
     if (s) fillSec(li, p, s);
   }
-  body.querySelector(".limit-note")?.remove();
-  const note = limitNote(c.sections.map((s) => secLimit(s.courseId, s.no, state.semester)));
-  if (note) body.querySelector(".list-head").before(note);
+  const had = body.querySelector(".limit-note"), note = limitNote(c.sections.map((s) => secLimit(s.courseId, s.no, state.semester)));
+  if (had && note) mergeInto(had, note); else if (had) had.remove(); else if (note) body.querySelector(".list-head").before(note);
 }
 
+/** 켠 분반 수와 목록 머리의 글 '분반 2/4' */
+function secsOn(p, c) {
+  const on = c.sections.filter((s) => !p.excluded.has(s.key)).length;
+  return [on, srSlash(`분반 ${on}/${c.sections.length}`, `분반 ${c.sections.length}개 중 ${on}개`)];
+}
 function refreshSheetHead() {
   const p = sheetPick();
   const c = p && state.byId.get(p.id);
   if (!c || !$("cs-count")) return;
-  const on = c.sections.filter((s) => !p.excluded.has(s.key)).length;
-  $("cs-count").replaceChildren(...srSlash(`분반 ${on}/${c.sections.length}`, `분반 ${c.sections.length}개 중 ${on}개`));
+  const [on, count] = secsOn(p, c);
+  setKids($("cs-count"), count);
   const all = $("cs-all");
   all.checked = on === c.sections.length;
   all.indeterminate = on > 0 && on < c.sections.length;
@@ -1840,7 +1895,7 @@ function fillSec(li, p, s) {
   if (lp.tag && !lp.tag[0]) tags.push(lp.tag);
   const shown = tags.slice(0, 2), note = lp.note && (!lp.tag || shown.includes(lp.tag)) ? lp.note : null;
   const noteId = note ? `st-${uid(s.key)}` : null; // 태그 옆 글은 체크 칸의 설명으로 잇는다
-  li.replaceChildren(...[
+  setKids(li, [
     h("label", { class: "sec-pick" },
       srName(srLine(sectionLabel(s), said, shown.map(([, t]) => t)), h("input", { type: "checkbox", id: tick, checked: on, "data-act": "toggle", "aria-describedby": noteId })),
       h("span", { class: "sec-title", "aria-hidden": "true" }, s.no, h("span", { class: "prof" }, `(${instructorOf(s)})`))),
@@ -2851,13 +2906,13 @@ function weekSum(ev, days) {
 function renderResult() {
   const R = state.result;
   if (!R) return;
-  $("rank-count").replaceChildren(...rankTitle(R));
-  $("rank-cond").replaceChildren(...condText(R));
+  setKids($("rank-count"), rankTitle(R));
+  setKids($("rank-cond"), condText(R));
   // 추정 고지(디자인 142판): 결과를 만든 켠 분반에 시간이나 강의실이 미정인 수업이 있으면(동선 확인하기는 그 시간표 과목) 둘째 문장
   const tba = R.courses.some((c) => c.sections.some((s) => !(s.meetings || []).length || s.meetings.some((m) => !m.building)));
   $("result-est").textContent = tba ? "추정값이라 실제로 걸리는 시간과 다를 수 있어요. 시간이나 강의실이 미정인 수업은 걷는 시간 계산에서 빠져요."
     : "추정값이라 실제로 걸리는 시간과 다를 수 있어요";
-  $("daytabs").replaceChildren(...R.days.map((d) => h("button", { type: "button", role: "tab", id: `tab-${d}`, "data-day": String(d), "aria-controls": "day-panel" }, DAY_KO[d])));
+  setKids($("daytabs"), R.days.map((d) => h("button", { type: "button", role: "tab", id: `tab-${d}`, "data-day": String(d), "aria-controls": "day-panel" }, DAY_KO[d])));
   updateTabs();
   renderDay({ reveal: state.reveal });
   state.reveal = false;
@@ -2947,7 +3002,7 @@ function lateWhy(l) {
 /** 칸 하나: 교과구분 연한 색 바탕에 과목명(부제 괄호 뺀 것)과 강의실, 늦으면 빨간 'N분 지각'. */
 function renderTimetable(ev, day, gridPx) {
   const box = $("tt");
-  if (!(ev.days[day] || []).length) { box.replaceChildren(h("p", { class: "tt-empty" }, "수업 없음")); return; }
+  if (!(ev.days[day] || []).length) { drawIn(box, [h("p", { class: "tt-empty" }, "수업 없음")]); return; }
   const [h0, h1] = state.result.axis;
   const span = (h1 - h0) * 60;
   const k = remPx() / 16; // 글자 크기 설정만큼 줄 높이도 커진다
@@ -2959,7 +3014,7 @@ function renderTimetable(ev, day, gridPx) {
     grid.append(h("li", { class: "tt-line", "aria-hidden": "true", style: { top: top(x * 60) } }));
     if ((x - h0) % step === 0) hours.append(h("span", { style: { top: top(x * 60) } }, String(x)));
   }
-  box.replaceChildren(hours, grid);
+  drawIn(box, [hours, grid]);
   const fullW = grid.clientWidth - 16; // 칸 안 글자 폭(좌우 여백 8)
   const family = getComputedStyle(grid).fontFamily;
   const titleFont = `500 ${14 * k}px ${family}`, labelFont = `500 ${12 * k}px ${family}`, pillFont = `700 ${12 * k}px ${family}`; // t-block, t-label, 지각 알약
@@ -3136,7 +3191,7 @@ function renderSummary(ev, day) {
   const walk = Math.round(legs.reduce((s, l) => s + l.minutes, 0));
   const late = lateText(legs, false); // '2분 지각', 그날 둘이면 '2분과 5분 지각'(더한 값은 쓰지 않는다)
   const tag = (text) => h("span", { class: "tag danger" }, h("span", { class: "sr-only" }, ", "), text);
-  box.replaceChildren(...[h("span", {}, "걷기 ", h("b", {}, `${walk}분`)), late ? tag(late) : null].filter(Boolean));
+  setKids(box, [h("span", {}, "걷기 ", h("b", {}, `${walk}분`)), late ? tag(late) : null].filter(Boolean));
 }
 
 // ---------------------------------------------------------------- 지도
@@ -3970,7 +4025,7 @@ function renderLegend(mp, legs, hasReturn) {
   }
   if (items.length) items.push(h("li", {}, h("span", { class: "num home", "aria-hidden": "true" }, svg(HOME_PIN.replace('width="12" height="12"', 'width="10" height="10"'))), h("span", {}, placeLabel(state.result.home))));
   if (items.length && hasReturn) items.push(h("li", { class: "line" }, svg(RETURN_KEY), h("span", {}, `${placeLabel(state.result.home)} 가는 길`)));
-  mp.legend.replaceChildren(...items);
+  setKids(mp.legend, items);
 }
 
 function renderMap(mp, ev, day, { reveal = false, fade = false } = {}) {
@@ -4466,7 +4521,7 @@ function rankPicks(ev) {
 }
 
 function renderRanks() {
-  $("ranks").replaceChildren(...state.result.ranked.map((ev, i) => rankItem(ev, i)));
+  setKids($("ranks"), state.result.ranked.map((ev, i) => rankItem(ev, i)));
   renderMore();
 }
 
@@ -4982,7 +5037,7 @@ function renderWeek(t, entries, clash, opts = {}) {
       h("span", { class: "dot", "aria-hidden": "true", style: { background: treed ? treeDot() : itemDot(e.item, colors) } }), press ? null : h("span", { class: "sr-only" }, said), h("span", { class: "u-name", "aria-hidden": "true" }, name)));
   };
   const under = late.length ? [h("ul", { class: "wk-untimed" }, late.map(lateRow))] : opts.gap ? [h("div", { class: "wk-untimed", style: { height: `${opts.gap}px` } })] : [];
-  box.replaceChildren(h("div", { class: "wk-head", "aria-hidden": "true" }, h("span"), days.map((d) => h("span", {}, DAY_KO[d]))), body, ...under); // 격자 높이를 재기 전에 넣는다(줄까지 창에 들어오게)
+  drawIn(box, [h("div", { class: "wk-head", "aria-hidden": "true" }, h("span"), days.map((d) => h("span", {}, DAY_KO[d]))), body, ...under]); // 격자 높이를 재기 전에 넣는다(줄까지 창에 들어오게)
   const fill = opts.fit ? frFillHour(box, body, hours, rem) : opts.hourPx ? 0 : wkFillHour(box, body, hours, rem);
   const low = !own ? 0 : !t.items.length ? wkPhoneHour($("items").querySelector(".add-trio"), FR_HOUR_MIN) // 폰의 빈 시간표
     : late.length ? wkPhoneHour($("tt-legend").hidden ? box : $("tt-legend"), wkLateLeast(box, blocks.length > 0)) : 0;
@@ -5095,8 +5150,8 @@ function renderItems(entries, clash) {
   const add = (kind, paths, text) => h("button", { type: "button", class: "add-row", "data-add": kind,
     "aria-describedby": kind === "image" && !$("items-error").hidden ? "items-error" : null }, icon(paths, 20), h("span", {}, text));
   const tree = ttColor === "item" && xmasShown() ? T.treeSlots(entries) : null; // 크리스마스의 점은 격자 칸과 같은 트리 자리(157판, 칸이 없으면 leaf-6)
-  $("items").replaceChildren(...sorted.map((e) => itemRow(e, clash, tree)),
-    h("li", { class: "add-trio" }, add("course", I.plus, "과목 추가"), add("custom", I.plus, "직접 추가"), add("image", IMAGE_ICON, "이미지로 추가")));
+  setKids($("items"), [...sorted.map((e) => itemRow(e, clash, tree)),
+    h("li", { class: "add-trio" }, add("course", I.plus, "과목 추가"), add("custom", I.plus, "직접 추가"), add("image", IMAGE_ICON, "이미지로 추가"))]);
   $("tt-legend").hidden = ttColor !== "cls" || !entries.length;
 }
 
@@ -5263,7 +5318,7 @@ function renderTtList() {
   // 목록 맨 아래 + 새 시간표 하나(10/23 저녁 사용자가 옆의 '이미지 불러오기'를 항목 목록의 '이미지로 추가'로 옮겼다: "그 시간표 거기서는 빼버리고"):
   // 학기와 이름을 고르는 팝업(아래 openNewTt)
   groups.push(h("li", { class: "tl-new" }, h("button", { type: "button", class: "menu-row add", "data-tt-new": "", "aria-haspopup": "dialog" }, icon(I.plus, 20), "새 시간표")));
-  $("tl-rows").replaceChildren(...groups);
+  setKids($("tl-rows"), groups);
   for (const r of document.querySelectorAll('input[name="tt-color"]')) r.checked = r.value === ttColor;
 }
 /** 목록을 다시 그린 뒤 초점을 같은 자리에(selector 는 #tl-rows 안. 주지 않으면 그리기 전에 초점이 있던 것과 같은 일을 하는 요소) */
@@ -7244,7 +7299,7 @@ function renderItemSheet() {
   fillCurSec(cur, e);
   // 수강 제한 안내(123판): 분반 목록(넣은 분반·다른 분반) 위, 보이는 분반 행에 태그나 비고 원문이 있을 때만
   const note = limitNote([secLimit(it.course, it.no, mine.sem), ...others.map((s) => secLimit(s.courseId, s.no, mine.sem))]);
-  $("is-body").replaceChildren(...[
+  setKids($("is-body"), [
     colorPickable() ? colorField("is-color", colorNo(it), "sheet-field") : null, // 색: 과목별일 때만(colorPickable)
     note,
     h("div", { class: "sheet-field item-secs" }, h("span", { class: "field-label" }, "넣은 분반"), cur,
@@ -7265,7 +7320,7 @@ function refreshItemSheet() {
     sel = own && sec ? `.sec[data-key="${CSS.escape(sec.dataset.key)}"] ${own}` : own;
   }
   renderItemSheet();
-  if (inside) ((sel && body.querySelector(sel)) || $("item-sheet").querySelector("[data-close]")).focus({ preventScroll: true });
+  if (inside && !a.isConnected) ((sel && body.querySelector(sel)) || $("item-sheet").querySelector("[data-close]")).focus({ preventScroll: true });
 }
 
 /** 다른 분반 행: 번호(교수), 둘째 줄 시각·강의실, 태그(이 시간표의 다른 항목과 겹치면 '시간 겹침'), 오른쪽 '바꾸기' */
@@ -7344,7 +7399,7 @@ function fillCurSec(li, e) {
   const shown = tags.slice(0, 2), note = lp.note && (!lp.tag || shown.includes(lp.tag)) ? lp.note : null;
   // 태그 줄도 읽는 글이 덮는다. 글에 눌러야 할 주소가 있으면 덮지 않게 밖에 둔다(그 글은 따로 읽힌다)
   const link = !!note && noteLink(note), tagRow = secTags(shown, note);
-  li.replaceChildren(...[
+  setKids(li, [
     secRead(it.no, `(${instructorOf(s)})`, when, { more: [...shown.map(([, t]) => t), !link && note], tags: link ? null : tagRow, add }),
     hasCat ? h("button", { type: "button", class: "icon-btn sec-more", "data-act": "more", "aria-expanded": String(wide), "aria-label": `${sectionLabel(s)} 시간과 장소 바꾸기` }, icon(I.down, 20)) : null,
     link ? tagRow : null, ...extra].filter(Boolean));
@@ -7964,7 +8019,7 @@ function renderAdd({ more = false } = {}) {
   } else {
     const before = more ? list.children.length : 0;
     stopFeed(list);
-    list.replaceChildren(...rows.slice(0, addShown).map(addRow));
+    setKids(list, rows.slice(0, addShown).map(addRow));
     $("add-more").hidden = rows.length <= addShown;
     if (more) { list.children[before]?.querySelector("button")?.focus(); return; }
   }
@@ -9403,8 +9458,8 @@ function gradSources(base) {
     gpa: `서울대학교 학사 안내(성적·학점)${book ? `와 ${book}` : ""}(${monthDay(base.common.checked_on)} 기준)`, // 괄호 안은 실제로 본 페이지 이름(134판, 법무 11/15)
   };
 }
-/** 졸업 요건 탭을 그린다. 고칠 때마다 다시 부른다(초점은 같은 data-gk 의 새 요소로, 스크롤 자리는 그대로) */
-async function renderGrad() {
+/** 졸업 요건 탭을 그린다. 고칠 때마다 다시 부른다(초점은 같은 data-gk 의 새 요소로, 스크롤 자리는 그대로). renewed: 켜 둔 채 편람이 바뀌어서 부르면(rmRenew) 그 학기들 */
+async function renderGrad({ renewed = null } = {}) {
   const seq = ++gradSeq, body = $("grad-body");
   askOsHint(); // 출처 알려 주기의 앱 정보(운영체제 판)
   const retried = body.contains(document.activeElement) && document.activeElement.dataset.gk === "retry"; // 다시 시도로 왔다(또 못 받으면 그 단추로 초점)
@@ -9448,7 +9503,7 @@ async function renderGrad() {
   };
   // 한꺼번에 받기 시작한다: 요건 기본 자료·학과 목록·고른 과정 파일과, 학사일정 → 들은 과목의 학기 편람(전에는 하나씩 차례로 기다렸다, 사용자 11/17)
   gradWarm(v);
-  const recP = calendarData().catch(() => null).then((cal) => { const cur = termNow(cal); return gradRecords(cur).then((x) => ({ cal, cur, ...x })); });
+  const recP = calendarData().catch(() => null).then((cal) => { const cur = termNow(cal); return gradRecords(cur, { refresh: renewed && new Set(renewed) }).then((x) => ({ cal, cur, ...x })); });
   recP.catch(() => null); // 아래에서 기다린다(그 전에 끝나 실패해도 처리되지 않은 거부로 남지 않게)
   let base, picks;
   try {
@@ -9497,6 +9552,8 @@ async function renderGrad() {
   // 엔진이 계산한 것을 쓴다(백엔드 update244. currentTerm 과 꼭 같이 쓴다)
   const fixed = view.fixed;
   const g = gradStore(), now = { v, base, picks: counted, records: recs, all: records, view, taken, grades, others, cur, cal, prim, same, fixed }; // cal: 학기 자료(못 받았으면 null)
+  // 편람은 바뀌었어도 요건과 수강한 과목이 그대로면 그려 둔 것을 둔다(새로 만들면 톡백이 듣던 자리를 잃는다, setKids). 로드맵은 새 편람으로 다시 짜야 한다
+  if (renewed && gradNow && g.view !== "next" && rmInputs(now) === rmInputs(gradNow)) return;
   // 담은 과목이 바뀌어 로드맵을 새로 짜야 하면 앞서 그린 것을 둔 채 탭부터 바꿔 보이고 짠다(짜는 동안 화면이 멈춰 누른 탭이 늦게 바뀌었다)
   if (g.view === "next" && gradNow && rmKept && rmKept.inputs !== rmInputs(now)) {
     await nextPaint();
@@ -9939,14 +9996,14 @@ const rmNeeds = () => { const bt = rmBasisTerms(); return [...new Set([bt[1], bt
  *  보고 있지 않거나 받지 못했으면 옛 편람만 버린다. 다음에 그릴 때 받는다 */
 async function rmRenew(old) {
   const shown = () => !!gradNow && (screen === "grad" || screen === "rmap");
-  if (shown()) inPlace(() => $("grad-body").querySelector(".gr-next")?.replaceWith(rmNextCard()));
+  if (shown()) inPlace(() => { const card = $("grad-body").querySelector(".gr-next"); if (card) mergeInto(card, rmNextCard()); });
   const need = shown() && rmBook.size ? rmNeeds().filter((sem) => old.includes(sem) || !rmBook.has(sem)) : [];
   const got = await Promise.all(need.map(async (sem) => [sem, parseCourses(await bookJson(sem))])).catch(() => null);
   for (const sem of old) rmBook.delete(sem);
   for (const [sem, list] of got || []) rmBook.set(sem, list);
   while (got && shown() && document.querySelector("dialog[open]")) await sleep(300); // 아래 판이나 시트로 보던 과목은 닫을 때까지 둔다
   rmKept = null; // 어느 학기로 짰는지만 견주므로(rmPlan 의 key) 같은 학기의 편람이 바뀌면 버려야 다시 짠다
-  if (got && shown()) renderGrad();
+  if (got && shown()) renderGrad({ renewed: old });
 }
 /** 과정 파일의 요건 줄(교양 줄은 학번으로 고른 자기 판에서도 찾는다) */
 function rmDef(pid, rid) {
