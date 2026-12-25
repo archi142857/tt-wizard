@@ -471,6 +471,28 @@ def test_policy_export(tmp_path):
     assert ew.check_policy(SAME_DAY) is None and ew.check_policy({**GOOD_POLICY, "past": [PAST_POLICY, SAME_DAY]}) is None  # 올린 날 시행한 판(제17조① 단서)
 
 
+def test_policy_export_stops_on_other_days(tmp_path):
+    """배포는 문서마다 마지막 시행일이 페이지와 다르면 멈춘다(update258, 법무 12/26). 처리방침만 바뀐 판을 올리며 앞 판을 past 에 옮기지 않으면 이용약관의 날짜가 옛 판으로 돌아가서,
+    그 뒤에 가입한 사람의 동의 기록에 그때 보인 약관의 날짜가 남지 않는다"""
+    import json
+
+    src, out = tmp_path / "policy.json", tmp_path / "out.json"
+    last = {"next": "2026-12-15", "posted": "2026-12-08", "markTo": "2026-12-22", "docs": ["privacy", "terms"]}
+    new = {"next": "2027-01-12", "posted": "2027-01-04", "markTo": "2027-01-19", "docs": ["privacy"]}
+    pages = {"privacy": "2027-01-12", "terms": "2026-12-15"}
+    moved, forgot = {**new, "past": [PAST_POLICY, last]}, {**new, "past": [PAST_POLICY]}
+    assert ew.policy_days(moved) == pages and ew.policy_days(forgot) == {**pages, "terms": "2026-12-10"} and ew.policy_days(new) == {"privacy": "2027-01-12"}
+    src.write_text(json.dumps(moved), encoding="utf-8")
+    assert ew.export_policy(src, out, pages) == moved
+    out.unlink()
+    for bad, days in ((forgot, pages), (new, pages), (moved, {**pages, "privacy": "2027-01-13"})):  # 옮기지 않음, past 없음, 페이지의 날짜만 다름
+        src.write_text(json.dumps(bad), encoding="utf-8")
+        with pytest.raises(SystemExit, match="시행일이 페이지와 다르다"):
+            ew.export_policy(src, out, days)
+        assert not out.exists()
+    assert 'export_policy(data / "policy.json", out / "policy.json", legal_pages.days())' in (ROOT / "scripts" / "export_web.py").read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("bad", [
     [],
     {**GOOD_POLICY, "markto": "2026-12-27"},  # 모르는 열쇠(오타)
@@ -517,6 +539,7 @@ def test_policy_matches_pages():
     data = json.loads(path.read_text(encoding="utf-8"))
     assert ew.check_policy(data) is None
     revised = {"privacy": _iso(lp.REVISED), "terms": _iso(lp.TERMS_REVISED)}
+    assert lp.days() == revised
     for doc in data.get("docs", ew.POLICY_DOCS):
         assert data["next"] == revised[doc], doc
     for doc in ew.POLICY_DOCS:

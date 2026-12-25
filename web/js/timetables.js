@@ -295,8 +295,8 @@ export function updateItem(t, key, patch, now = new Date()) {
   };
 }
 
-/** 학점 합(직접 넣은 일정은 0) */
-export const credits = (t) => t.items.reduce((sum, it) => sum + (it.custom ? 0 : Number(it.credit) || 0), 0);
+/** 학점 합(직접 넣은 일정은 0). byId: 교과목번호 → 과목(그 학기의 지금 편람). 주면 편람에서 바뀐 학점으로 더하고, 편람에 없는 과목은 넣을 때의 학점(update258) */
+export const credits = (t, byId = null) => t.items.reduce((sum, it) => sum + (it.custom ? 0 : Number(byId?.get(it.course)?.credit ?? it.credit) || 0), 0);
 
 // ---------------------------------------------------------------- 탐색 결과에서
 

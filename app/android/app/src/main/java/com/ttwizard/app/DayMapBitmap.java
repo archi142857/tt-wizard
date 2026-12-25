@@ -123,7 +123,8 @@ final class DayMapBitmap {
         return false;
     }
 
-    static Bitmap draw(Context c, RouteMap m, List<WidgetData.Lesson> day, String home, float widthDp, float heightDp, int[] ink) {
+    /** source = 오른쪽 아래의 출처 글이 덮는 크기 { 폭, 높이 }(dp, WidgetViews.source) */
+    static Bitmap draw(Context c, RouteMap m, List<WidgetData.Lesson> day, String home, float widthDp, float heightDp, float[] source, int[] ink) {
         android.util.DisplayMetrics screen = c.getResources().getDisplayMetrics();
         float dp = Math.min(screen.density, MAX_DENSITY);
         // 위젯 갱신의 그림 한도(화면 넓이 × 4바이트 × 1.5) 안에 두 장이 들게 한 장을 화면 넓이의 0.6 배까지로(WeekBitmap 과 같다)
@@ -135,8 +136,7 @@ final class DayMapBitmap {
         canvas.drawColor(ink[LAND]);
 
         // 그날 구간과 핀(앱 화면과 같은 차례·번호), 맞춘 배율: RouteMap.plan(화면 코드 없이 시험한다)
-        String source = c.getString(R.string.w_map_attr); // 레이아웃의 출처 글(TTWWidget.MapAttr): 12sp, 좌우 6, 위아래 1
-        RouteMap.Plan plan = m.plan(day, home, w, h, dp, (WidgetViews.widthDp(c, source, 12) + 12) * dp, (WidgetViews.lineDp(c, source, 12, false, false) + 2) * dp);
+        RouteMap.Plan plan = m.plan(day, home, w, h, dp, source[0] * dp, source[1] * dp);
         if (plan == null) return bmp; // 그릴 것이 없다(부르는 쪽이 drawable 로 먼저 본다)
         List<Boolean> back = plan.back;
         double[] homeAt = plan.home;

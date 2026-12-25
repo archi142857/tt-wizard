@@ -44,6 +44,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
+import legal_pages
 from common import console_safe, read_rows
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -591,6 +592,11 @@ def check_policy(data) -> str | None:
     return None
 
 
+def policy_days(data) -> dict:
+    """문서마다 마지막으로 바뀐 판의 시행일. 어느 판에도 없으면 빠진다"""
+    return {doc: note["next"] for note in (*data.get("past", []), data) for doc in note.get("docs", POLICY_DOCS)}
+
+
 def _check_policy_note(data) -> str | None:
     """판 하나의 꼴이 틀린 곳(맞으면 None)"""
     from datetime import date, timedelta
@@ -622,14 +628,18 @@ def _check_policy_note(data) -> str | None:
     return None
 
 
-def export_policy(src: Path, out: Path) -> dict | None:
+def export_policy(src: Path, out: Path, pages: dict | None = None) -> dict | None:
     """처리방침·이용약관 바뀜 알림 판(data/policy.json) → web/data/policy.json(줄 바꿈 없이). 앱이 켤 때 한 번 받아 알림 제목·[보기]·
     정보 두 줄 값을 이 판으로 한다(프론트엔드 ui163). 자료가 없으면 만들지 않는다(받는 쪽은 404 면 앱에 적힌 11/30 판을 쓴다).
-    꼴이 틀리면 배포를 멈춘다: 받는 쪽은 틀린 파일을 버리고 적힌 판을 써서, 새 판 알림이 소리 없이 안 나가기 때문"""
+    꼴이 틀리면 배포를 멈춘다: 받는 쪽은 틀린 파일을 버리고 적힌 판을 써서, 새 판 알림이 소리 없이 안 나가기 때문.
+    pages(페이지의 시행일, legal_pages.days())를 주면 문서마다 마지막 시행일도 견준다(update258, 법무 12/26): 이 판에서 바뀌지 않은 문서를 past 에 옮기지 않으면
+    정보 화면의 날짜와 그 뒤에 가입한 사람의 동의 기록이 앞 판으로 돌아간다"""
     if not src.exists():
         return None
     data = json.loads(src.read_text(encoding="utf-8"))
     problem = check_policy(data)
+    if not problem and pages and policy_days(data) != pages:
+        problem = f"문서의 시행일이 페이지와 다르다. 이 판에서 바뀌지 않은 문서는 past 의 마지막 판에 있어야 한다: 여기는 {policy_days(data)}, 페이지는 {pages}"
     if problem:
         raise SystemExit(f"{src}: {problem}")
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -716,7 +726,7 @@ def main(argv: list[str] | None = None) -> int:
     terms = export_calendar(Path(args.calendar), out / "calendar.json")
     limits = export_limits(data, out / "limits.json", campus["meta"]["semester"], Path(args.calendar))
     notify = export_notify(data, out / "notify.json", semesters)
-    policy = export_policy(data / "policy.json", out / "policy.json")
+    policy = export_policy(data / "policy.json", out / "policy.json", legal_pages.days())
     testers, skipped = export_credits(os.environ.get("TESTER_NICKNAMES"), out / "credits.json")
     raw_config = os.environ.get("FIREBASE_WEB_CONFIG") or os.environ.get("FIREBASE_WEB_CONFIG_SECRET")  # 변수(Variables)가 먼저, 비밀값(Secrets)에 넣었어도(update113)
     firebase = write_firebase_config(raw_config, WEB / "js" / "firebase-config.js")

@@ -71,7 +71,7 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 | `addItem(t, item, {force, byId})` | 넣기 → `{t, overlaps, removed}`. 시간이 겹치는 항목이 있으면 넣지 않고 받은 `t` 그대로, `overlaps: [열쇠]`. `force` 면 겹친 것을 빼고 넣는다(SNUTT 와 같다). 같은 과목의 다른 분반은 바꿔 넣고 색은 그대로. 색은 `item.color`(시트에서 고른 색)가 있으면 그 색, 바꿔 넣는 분반이면 앞 분반의 색, 아니면 `nextColor` 와 같은 셈(겹쳐서 뺀 항목의 색은 빈 색으로 본다). `removed` 는 이번에 빠진 항목들(겹쳐서 뺀 것 + 바꿔 넣느라 뺀 것). 받은 `t` 는 고치지 않으니 되돌리기는 그것을 다시 쓰면 된다. `byId`(지금 편람)를 주면 겹침을 지금 편람 기준으로 본다 |
 | `overlapsWith(t, meetings, {except, course, byId})` | 이 수업들과 겹치는 항목 열쇠들(항목의 시간을 바꾸기 전에 물을 때) |
 | `removeItem(t, key)`, `updateItem(t, key, patch)` | 빼기, 고치기(`undefined` 인 칸은 지운다) |
-| `credits(t)` | 학점 합 |
+| `credits(t, byId)` | 학점 합. 그 학기 편람(`byId`)을 주면 편람에서 바뀐 학점으로 더한다(update258). 없는 과목과 `byId` 없이 부른 것은 항목에 적힌, 넣을 때의 학점 |
 | `itemsFromRanked(ev, byId)` | 탐색 결과 하나(`search().ranked[i]`) → 항목들. 저장하기는 `createTimetable(list, sem, {source: "search", from, items})` |
 | `findSaved(list, ev, byId)` | 이 탐색 결과와 같은 시간표가 이미 있으면 그 시간표(`저장됨`) |
 | `reconcile(t, byId)` | 지금 편람과 견준 항목들 `[{key, item, meetings, state, live, missing}]`(아래) |

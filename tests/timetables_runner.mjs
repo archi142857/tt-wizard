@@ -82,6 +82,8 @@ const later = (c, mins) => ({ ...c, sections: c.sections.map((x) => ({ ...x, mee
     customTitle: custom.title, customMeetings: custom.meetings,
     clashCustom: clashCustom.overlaps,
     credits: T.credits(withCustom),
+    // 편람에서 A 의 학점이 바뀌고 C 가 없어졌다: 지금 편람을 주면 바뀐 학점, 없는 과목과 학점이 빈 과목은 넣을 때의 학점
+    creditsNow: [[["A", 1]], [["A", 1.5], ["C", 9]], [["A", undefined]], []].map((book) => T.credits(withCustom, new Map(book.map(([id, credit]) => [id, course(id, credit, [])])))),
     removed: keys(T.removeItem(withCustom, custom.custom, NOW)),
     updated: T.updateItem(withCustom, custom.custom, { memo: "메모", title: "동아리 방" }, NOW).items.find((it) => it.custom),
     cleared: "memo" in T.updateItem(T.updateItem(withCustom, custom.custom, { memo: "메모" }, NOW), custom.custom, { memo: undefined }, NOW).items.find((it) => it.custom),

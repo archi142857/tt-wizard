@@ -234,6 +234,9 @@ def test_app_reads_widget_data(made, tmp_path):
     # 격자 칸의 강의실(update210): 0.85배까지 줄여 통째로, 안 되면 건물만(호가 … 로 잘리면 다른 호로 읽힌다), 건물도 안 들면 그대로
     assert r["cellPlace"] == ["26동 104호@1.0", "26동 104호@0.95", "26동 104호@0.85", "26동@1.0", "301동@1.0", "301동@0.85", "301동 102-1호@1.0", "글로벌공학교육센터 5층@1.0", "중앙도서관@0.9",
                               "2동, 3동@1.0", "2동 104-1호, 3동 107호@1.0", "61동@1.0"]  # 두 건물로 나뉜 수업은 두 건물을 다(update237)
+    # 동선 지도의 출처 글(update260): 드는 크기까지 줄여 한 줄에, 글자 크기 1 의 크기로도 안 들면 두 줄로. 어느 쪽도 빠지거나 잘리지 않는다
+    one, two = "© 국토지리정보원\u2002 © OpenStreetMap", "© 국토지리정보원 / © OpenStreetMap"
+    assert r["mapSource"] == [one + "@100", two + "@100", one + "@100", one + "@95", one + "@80", one + "@50", two + "@50"]
     # 위젯 테마(update78, 0 기본·1 라이트·2 다크·3 크리스마스): 11/30 23:59, 12/1 0:00, 12/31 23:59, 1/1 0:00, 이듬해 12/15.
     # 크리스마스 기간(12월 한 달, 기기 날짜)이면 고른 라이트·다크보다 앞서고, 그 해에 끈 것(xmas-2026)은 그 해에만 꺼진다. 모르는 고르기는 기본
     assert r["theme"] == ["system:03303", "light:13313", "dark:22223", "system:03303"]
@@ -529,15 +532,15 @@ def test_places_shrink_before_they_are_cut():
     views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
     styles = (RES / "values" / "widget_styles.xml").read_text(encoding="utf-8")
     calls = re.findall(r"\bwrite\((\w+), R\.id\.(\w+), (\d+), ", views)
-    assert calls == [("v", "w_time", "13"), ("v", "w_place", "13"), ("r", "r_sub", "12")]
-    for (_, vid, sp), layout, style in zip(calls, ("widget_next", "widget_next", "widget_today_row"), ("Body", "Body", "RowSub"), strict=True):
+    assert calls == [("v", "w_time", "13"), ("v", "w_place", "13"), ("r", "r_sub", "12"), ("v", "w_attr", "12")]  # 마지막은 동선 지도의 출처 글(update260)
+    for (_, vid, sp), layout, style in zip(calls, ("widget_next", "widget_next", "widget_today_row", "widget_map"), ("Body", "Body", "RowSub", "MapAttr"), strict=True):
         el = [t for t in ET.parse(RES / "layout" / f"{layout}.xml").getroot().iter() if _attrs(t).get("id") == f"@+id/{vid}"][0]
         assert el.attrib["style"] == f"@style/TTWWidget.{style}"
         assert f">{sp}sp<" in re.search(rf'<style name="TTWWidget.{style}">(.*?)</style>', styles, re.S).group(1)
     body = views[views.index("private static void write("):]
     body = body[:body.index("\n    }\n")]
     assert "v.setTextViewText(id, p.text);" in body and "v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * p.scale);" in body
-    assert not re.search(r"setTextViewText\(R\.id\.(w_place|w_time|r_sub)\b", views)
+    assert not re.search(r"setTextViewText\(R\.id\.(w_place|w_time|r_sub|w_attr)\b", views)
     assert [f"{views.count(x)}" for x in ("WidgetData.cellPlace(l.place, me.fits(13, line))", "WidgetData.cellPlace(l.place, me.fits(12, room))",
                                           "WidgetData.timePlace(start, end, l.place, me.fits(13, line))")] == ["1", "1", "1"]
 
@@ -654,9 +657,16 @@ def test_week_layouts_pick_light_or_dark_picture():
         strip = lambda xml: re.sub(r"<!--.*?-->|android:visibility=\"\w+\"", "", xml, flags=re.S)  # noqa: E731
         assert strip(day) == strip(night), layout
         assert not re.search(rf"setViewVisibility\(R\.id\.{pic}_(light|dark)", views)
-    # 동선 지도에는 출처(수치지형도·OpenStreetMap)를 지도 위에 늘 둔다(법무: 지도에 출처 표기)
+    # 동선 지도에는 출처(수치지형도·OpenStreetMap)를 지도 위에 늘 둔다(법무: 지도에 출처 표기). 코드는 글과 크기만 맞추고 감추지 않는다
     day = (RES / "layout" / "widget_map.xml").read_text(encoding="utf-8")
-    assert 'android:id="@+id/w_attr"' in day and "@string/w_map_attr" in day and "w_attr" not in re.sub(r"(?s).*static RemoteViews map\(", "", views).split("\n    }\n")[0]
+    assert 'android:id="@+id/w_attr"' in day and "@string/w_map_attr" in day
+    assert views.count("R.id.w_attr") == 1 and "write(v, R.id.w_attr, 12, p);" in views
+    # 지도보다 길어도 잘리지 않게(update260, QA 12/26): 폭에 맞추고, 런처가 잰 폭이 달라도 다음 줄로 넘어간다. 지도 그림은 그 글이 덮는 크기를 비우고 짠다
+    body = views.split("static RemoteViews map(", 1)[1].split("\n    }\n")[0]
+    assert "float[] source = source(c, v, mapW);" in body and body.count("mapW, mapH, source, DayMapBitmap.") == 3
+    assert "m.plan(day, home, w, h, dp, source[0] * dp, source[1] * dp)" in (JAVA / "DayMapBitmap.java").read_text(encoding="utf-8")
+    style = (RES / "values" / "widget_styles.xml").read_text(encoding="utf-8").split('<style name="TTWWidget.MapAttr">', 1)[1].split("</style>", 1)[0]
+    assert '<item name="android:maxLines">2</item>' in style and '<item name="android:gravity">end</item>' in style
     strings = (RES / "values" / "strings.xml").read_text(encoding="utf-8")
     assert '<string name="w_map_attr">© 국토지리정보원\\u2002\\u0020© OpenStreetMap</string>' in strings
 

@@ -364,6 +364,14 @@ public final class WidgetCheck {
             WidgetData.CellPlace x = WidgetData.cellPlace((String) cellAt[i][0], (s, scale) -> s.length() * 10 * scale <= room + 0.01);
             out.append(i == 0 ? "" : ",").append(q(x.text + "@" + x.scale));
         }
+        // 동선 지도의 출처 글(update260): 글자 하나를 10 으로 보고 { 폭, 더 줄이지 않을 배율 }에 맞춘다
+        float[][] sourceAt = { { 260, 1 }, { 259, 1 }, { 260, 0.5f }, { 247, 0.5f }, { 208, 0.5f }, { 130, 0.5f }, { 129, 0.5f } };
+        out.append("],\"mapSource\":[");
+        for (int i = 0; i < sourceAt.length; i++) {
+            float room = sourceAt[i][0];
+            WidgetData.CellPlace x = WidgetData.mapSource("© 국토지리정보원\u2002 © OpenStreetMap", sourceAt[i][1], (s, scale) -> s.length() * 10 * scale <= room + 0.01);
+            out.append(i == 0 ? "" : ",").append(q(x.text.replace("\n", " / ") + "@" + Math.round(x.scale * 100)));
+        }
         out.append("]");
         // 위젯 테마(update78): 이벤트 테마 기간(기기 날짜, 그 해에 끄지 않았으면) → 고른 라이트·다크 → 기본(기기 설정). 0 기본, 1 라이트, 2 다크, 3 크리스마스
         String[] themeData = { "", "\"scheme\":\"light\",", "\"scheme\":\"dark\",\"themeOff\":\"xmas-2026\",", "\"scheme\":\"auto\",\"themeOff\":\"xmas-2025\"," };

@@ -569,7 +569,11 @@ def test_launcher_aliases_for_season_icon():
     assert "return new int[] { OFF, ON };" in states and "return new int[] { BACK, sdk >= Build.VERSION_CODES.R ? OFF : BACK };" in states
     assert icon.count("states(Build.VERSION.SDK_INT, month)") == 2 and "int firstState = want[xmas ? 1 : 0];" in icon and "int secondState = want[xmas ? 0 : 1];" in icon
     assert icon.count("PackageManager.DONT_KILL_APP") == 4 and "AppActivity.visible() || mayComeBack(c)" in icon
-    assert "isInteractive()" in icon and "isKeyguardLocked()" in icon and "getAppTasks()" in icon
+    assert "isInteractive()" in icon and "isKeyguardLocked()" in icon and icon.count("getAppTasks()") == 2
+    # 끈 별칭으로 연 작업은 앱이 바로 치운다(update260, QA 12/26): 시스템은 1초 뒤에 치워서 그 사이에 돌아온 사람 앞에서 앱이 닫혔다. 이름이 같은 작업만
+    change = icon.split("static void sync(Context c, int month) {", 1)[1].split("\n    }\n")[0]
+    assert change.rindex("setComponentEnabledSetting(second, secondState,") < change.index("clearOld(c, second);") < change.index("Log.i(TAG, xmas")
+    assert "if (off.equals(task.getTaskInfo().baseIntent.getComponent())) task.finishAndRemoveTask();" in icon and icon.count("finishAndRemoveTask()") == 1
     # 문자처럼 따로 열리는 앱에 공유한 동안에는 바꾸지 않는다(update194, QA 12/15: 바꾸면 돌아올 앱이 없어진다). 연 창에서 돌아올 때까지, 길어도 30분
     assert icon.split("static boolean mayComeBack(Context c) {", 1)[1].lstrip().startswith("if (AppActivity.leftForOwnWindow()) return true;")
     # 바꾸는 때: 앱 화면이 안 보이게 됐을 때와 위젯 받는 곳(0시 알람·시각 바뀜·앱 업데이트)

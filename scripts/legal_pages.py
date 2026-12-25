@@ -229,6 +229,11 @@ section:target > h2, p:target { border-radius: 4px; animation: here 1.6s cubic-b
 """
 
 
+def days() -> dict:
+    """페이지에 적은 시행일. 배포할 때 data/policy.json 과 견준다(export_web.export_policy)"""
+    return {doc: "{:04d}-{:02d}-{:02d}".format(*map(int, re.findall(r"\d+", day))) for doc, day in (("privacy", REVISED), ("terms", TERMS_REVISED))}
+
+
 def later_on(text: str) -> bool:
     """【앱에 들어간 뒤에 넣음】이 붙은 글의 기능이 앱에 들어갔는지(그 글에 든 LATER_FEATURES 낱말로 찾는다)"""
     hits = [flag for word, flag in LATER_FEATURES.items() if word in text]

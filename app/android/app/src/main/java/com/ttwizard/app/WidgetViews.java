@@ -439,7 +439,7 @@ final class WidgetViews {
 
     /**
      * 강의실이 든 한 줄(다음 수업, 오늘 수업의 행. update239): 폭에 넘치면 주간 격자의 칸처럼 글자를 줄이고, 그래도 넘치면 건물만 쓴다(WidgetData.cellPlace, timePlace).
-     * 런처가 전에 줄인 크기 위에 다시 얹을 수 있어 크기를 늘 적는다. 스크린리더가 읽는 글은 그 둘레(수업 줄, 행)에 강의실까지 다 있다
+     * 동선 지도의 출처 글도 이리로 쓴다(source). 런처가 전에 줄인 크기 위에 다시 얹을 수 있어 크기를 늘 적는다. 스크린리더가 읽는 글은 그 둘레(수업 줄, 행)에 강의실까지 다 있다
      */
     private static void write(RemoteViews v, int id, float sp, WidgetData.CellPlace p) {
         v.setTextViewText(id, p.text);
@@ -626,11 +626,12 @@ final class WidgetViews {
             return v;
         }
         float mapW = wh[0] - 20, mapH = wh[1] - bandH - 6 - 10; // 몸 좌우 10씩, 머리 띠와 그 아래 6, 아래 10
+        float[] source = source(c, v, mapW);
         if (theme == WidgetData.DEVICE) { // 기기 설정: 두 장(layout(-night) 이 한 장을 보인다)
-            v.setImageViewBitmap(R.id.w_map_light, DayMapBitmap.draw(c, m, day, d.home, mapW, mapH, DayMapBitmap.LIGHT));
-            v.setImageViewBitmap(R.id.w_map_dark, DayMapBitmap.draw(c, m, day, d.home, mapW, mapH, DayMapBitmap.DARK));
+            v.setImageViewBitmap(R.id.w_map_light, DayMapBitmap.draw(c, m, day, d.home, mapW, mapH, source, DayMapBitmap.LIGHT));
+            v.setImageViewBitmap(R.id.w_map_dark, DayMapBitmap.draw(c, m, day, d.home, mapW, mapH, source, DayMapBitmap.DARK));
         } else { // 고른 한 벌: 그 레이아웃(widget_map_light 등)은 w_map_light 만 보인다
-            v.setImageViewBitmap(R.id.w_map_light, DayMapBitmap.draw(c, m, day, d.home, mapW, mapH, DayMapBitmap.ink(theme)));
+            v.setImageViewBitmap(R.id.w_map_light, DayMapBitmap.draw(c, m, day, d.home, mapW, mapH, source, DayMapBitmap.ink(theme)));
         }
         // 스크린리더: '오늘 10월 30일 (금) 동선 지도. 1 생명과학 1 26동 104호, 2 …'
         StringBuilder said = new StringBuilder();
@@ -643,6 +644,23 @@ final class WidgetViews {
         v.setContentDescription(R.id.w_map_light, text);
         if (theme == WidgetData.DEVICE) v.setContentDescription(R.id.w_map_dark, text);
         return v;
+    }
+
+    /**
+     * 지도 오른쪽 아래의 출처 글(TTWWidget.MapAttr: 12sp, 좌우 6, 위아래 1)을 지도 폭 mapW(dp)에 맞춰 쓰고(WidgetData.mapSource), 그 글이 지도를 덮는 크기 { 폭, 높이 }(dp)를
+     * 돌려준다. 런처가 전에 맞춘 글 위에 다시 얹을 수 있어 늘 적는다(write)
+     */
+    private static float[] source(Context c, RemoteViews v, float mapW) {
+        Measure me = new Measure(c);
+        float least = Math.min(1, 12 / me.dp(me.paint(12, false).getTextSize())); // 이 배율이면 12dp(글자 크기 1 의 크기)
+        WidgetData.CellPlace p = WidgetData.mapSource(c.getString(R.string.w_map_attr), least, me.fits(12, me.px(mapW - SLACK - 12 - 1)));
+        write(v, R.id.w_attr, 12, p);
+        float wide = 0, high = 0;
+        for (String line : p.text.split("\n")) {
+            wide = Math.max(wide, widthDp(c, line, 12 * p.scale));
+            high += lineDp(c, line, 12 * p.scale, false, false);
+        }
+        return new float[] { wide + 12, high + 2 };
     }
 
     /**

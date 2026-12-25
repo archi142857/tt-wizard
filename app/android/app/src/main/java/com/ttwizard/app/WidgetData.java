@@ -647,6 +647,15 @@ final class WidgetData {
         return null;
     }
 
+    /**
+     * 동선 지도 위젯의 출처 글(update260, QA 12/26). 뒤쪽 '© OpenStreetMap' 이 잘리면 안 된다(지도에는 출처를 늘 다 쓴다, 법무): 두 출처를 한 줄에 쓰되 글자를 키운 폰에서는
+     * 폭에 드는 크기까지 줄인다. 글자 크기 1 의 크기(배율 least) 아래로는 안 줄이고, 그래도 넘치면 앱의 좁은 지도처럼 그 크기로 두 줄에 나눠 쓴다. fits 는 cellPlace 와 같다
+     */
+    static CellPlace mapSource(String text, float least, BiPredicate<String, Float> fits) {
+        for (float s = 1; s > least; s -= 0.05f) if (fits.test(text, s)) return new CellPlace(text, s);
+        return new CellPlace(fits.test(text, least) ? text : text.replace("\u2002 ", "\n"), least);
+    }
+
     /** 큰 줄 글에서 크게 쓸 수(시각 '10:18' 이나 걷는 분 '8')의 [처음, 끝). 없으면 null: 글 전체를 크게 */
     static int[] bigPart(String text, String number) {
         if (text == null || number == null || number.isEmpty()) return null;

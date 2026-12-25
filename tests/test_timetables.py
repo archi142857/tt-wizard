@@ -64,6 +64,7 @@ def test_add_items(out):
     assert i["colors"] == [0, 1, 2] and i["clashCustom"] == ["C-001"]  # 직접 넣은 일정도 겹침을 본다
     assert i["customTitle"] == "동아리" and i["customMeetings"] == [[5, 600, 720, "", ""]]  # 요일이 어긋난 수업은 버린다
     assert i["credits"] == 4 and i["removed"] == ["A-001", "C-001"]
+    assert i["creditsNow"] == [2, 10.5, 4, 4]  # 지금 편람의 학점이 먼저(update258)
     assert i["updated"]["title"] == "동아리 방" and i["updated"]["memo"] == "메모" and i["cleared"] is False
     assert i["updatedAt"] == "2026-10-22T10:00:00.000Z"
     assert i["colorsMany"] == [0, 1, 2, 3, 4, 5, 6, 7, 0, 1]  # 여덟 가지를 다 쓰면 가장 적게 쓰인 색

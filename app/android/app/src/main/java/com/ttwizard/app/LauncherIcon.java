@@ -19,7 +19,7 @@ import java.util.List;
  *   XMAS(꺼짐). 둘 다 AppActivity 를 연다. 12월에는 XMAS 를 켜고 DEFAULT 를 끄고, 그 밖에는 DEFAULT 를 매니페스트 값(켜짐)으로 되돌리고 XMAS 를 끈다(states).
  *   켜는 쪽을 먼저(안드로이드 13 이상은 한 번에) 바꿔 런처 아이콘이 없는 때가 없게 한다.
  *   바꾸는 때는 앱이 안 보일 때만: AppActivity.onStop, WidgetUpdater(위젯 0시 알람, 기기 시각·시간대 바뀜, 앱 업데이트, 폰을 켰을 때. 앱이 열리는 중일 수 있어 조금 있다가 본다).
- *   별칭을 끄면 그 별칭으로 연 작업이 최근 앱에서 지워진다(다음에 누르면 새로 켜진다). 그래서 사용자가 곧 이 작업으로 돌아올 수 있을 때는
+ *   별칭을 끄면 그 별칭으로 연 작업이 최근 앱에서 지워진다(다음에 누르면 새로 켜진다. clearOld). 그래서 사용자가 곧 이 작업으로 돌아올 수 있을 때는
  *   바꾸지 않고 다음 때를 기다린다: 앱이 보일 때, 우리 작업 맨 위에 다른 앱 화면(앱 안 브라우저·사진 고르기·공유 창)이 있을 때,
  *   이 앱이 연 창에서 아직 안 돌아왔을 때(문자처럼 제 작업으로 따로 열리는 앱에 공유한 때. 바꾸면 돌아올 앱이 없어진다, update194),
  *   화면이 꺼졌거나 잠겼을 때(켜고 풀면 앱이 그대로 있어야 한다).
@@ -97,9 +97,27 @@ final class LauncherIcon {
                 pm.setComponentEnabledSetting(first, firstState, PackageManager.DONT_KILL_APP);
                 pm.setComponentEnabledSetting(second, secondState, PackageManager.DONT_KILL_APP);
             }
+            clearOld(c, second);
             Log.i(TAG, xmas ? "launcher icon: xmas" : "launcher icon: default");
         } catch (RuntimeException e) {
             Log.w(TAG, "launcher icon not changed", e); // 다음 때 다시 본다
+        }
+    }
+
+    /**
+     * 방금 끈 별칭(off)으로 연 작업을 바로 치운다(update260, QA 12/26). 시스템도 같은 작업을 치우지만 1초쯤 뒤라, 그 사이에 돌아와 앱을 보고 있어도 닫힌다.
+     * 먼저 치워 두면 새 작업으로 열려서 남는다. 고르는 잣대는 시스템과 같다(작업을 연 인텐트의 이름, 안드로이드 11~16 의 RecentTasks.cleanupDisabledPackageTasksLocked).
+     * 이름이 다른 작업은 두어야 한다: 12월이 아닐 때 새로 깐 폰은 켜 둔 별칭으로 연 멀쩡한 작업뿐이다
+     */
+    private static void clearOld(Context c, ComponentName off) {
+        ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am == null) return;
+        for (ActivityManager.AppTask task : am.getAppTasks()) {
+            try {
+                if (off.equals(task.getTaskInfo().baseIntent.getComponent())) task.finishAndRemoveTask();
+            } catch (IllegalArgumentException e) {
+                Log.i(TAG, "task already gone"); // 그 사이 없어진 작업
+            }
         }
     }
 
