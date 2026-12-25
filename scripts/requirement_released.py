@@ -3,6 +3,7 @@
 스토어 앱은 요건 자료를 웹에서 새로 받고(app/src/native.js fetchData) 계산은 앱에 든 코드로 한다. 그래서 새 코드라야 맞게 읽는 자료를 웹에 올리면 나간 앱이 틀린 말을 한다.
 나간 코드가 모르는 것: 여러 학기 수강하는 과목(times), 한도를 두고 인정하는 다른 학과 과목(accept), 주전공에서만 전공인 번호(accept_roles), 조건에 따라 수강하지 않아도 되는 과목(spare). 1.0.3 은 전공으로 인정하는 번호(accept_prefixes)도 모른다.
 그 줄을 1.0.4 의 자료가 하던 대로 되돌려 적고, 바꾼 칸의 지금 값은 줄의 latest 에 넣는다. 새 코드는 판을 고를 때 latest 를 덮어 읽으니(web/js/requirements.js perSemester) 레포의 자료와 똑같다.
+'학과 졸업요건' 버튼이 여는 쪽도 여기서 옛 코드에게 알려 준다(with_page, update253).
 1.0.4 까지의 앱을 쓰는 사람이 없어지면 이 파일, export_web 이 부르는 줄, requirements.js 의 latest 를 지운다. 표준 라이브러리만 쓴다.
 """
 
@@ -65,9 +66,14 @@ def spared(r: dict) -> bool:
     return bool(courses) and all(c["code"] in codes for c in courses)
 
 
+def with_page(prog: dict) -> dict:
+    """옛 코드는 출처 가운데 제목에 졸업, 내규, 이수규정, 요건이 든 첫 문서를 연다. 과정마다 고른 쪽(dept_pages.py)을 그 제목으로 맨 앞에 넣는다. 가리키는 줄이 없어서 출처 글에는 나오지 않는다"""
+    return {**prog, "sources": {"page": {"title": "학과 졸업요건", "url": prog["page"]}, **prog["sources"]}} if prog.get("page") else prog
+
+
 def for_old_apps(prog: dict) -> dict:
     """웹으로 옮길 과정. 합은 옛 앱에서 학생이 '이 요건을 채웠어요'로 표시하는 줄이 되고, 과목 목록이 있는 합(연합전공)은 '확인 필요'가 된다"""
-    hidden, all_ = totals(prog["id"]), prog.get("college") in COLLEGES
+    prog, hidden, all_ = with_page(prog), totals(prog["id"]), prog.get("college") in COLLEGES
 
     def row(r: dict, lo: int, hi: int) -> dict:
         if spared(r):

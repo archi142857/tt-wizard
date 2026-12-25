@@ -20,7 +20,17 @@
   "M3639.002700",
   "M3639.002900",
   "M3639.003000",
+  "M3639.003500",
+  "M3639.003600",
+  "M3639.003700",
   "M3639.003800",
+  "M3639.003900",
+  "M3639.004000",
+  "M3639.004100",
+  "M3639.004200",
+  "M3639.004300",
+  "M3639.004400",
+  "M3639.004500",
   "M3636.000100",
   "M3636.000500",
   "M3637.002100"
@@ -108,8 +118,8 @@
       "double"
      ],
      "text": "융합데이터과학전공 전공필수 모두",
-     "min_count": 5,
-     "min_credits": 15,
+     "min_count": 4,
+     "min_credits": 12,
      "courses": [
       {
        "code": "M3635.000100",
@@ -130,11 +140,6 @@
        "code": "M3635.000600",
        "name": "데이터엔지니어링",
        "credits": 3
-      },
-      {
-       "code": "M3635.001000",
-       "name": "캡스톤 프로젝트",
-       "credits": 3
       }
      ],
      "status": "확인",
@@ -144,6 +149,31 @@
       "s3"
      ],
      "note": "타 학과(부)의 유사 과목은 전공주임의 수강 전 승인으로 전필 이수 인정."
+    },
+    {
+     "id": "ids-capstone",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "캡스톤 프로젝트: 졸업 규정(2026년 3월)에는 전공필수로, 전공 교과과정(2026년 12월)에는 전공선택으로 적혀 있음",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M3635.001000",
+       "name": "캡스톤 프로젝트",
+       "credits": 3
+      }
+     ],
+     "status": "충돌",
+     "src": [
+      "s1",
+      "s57",
+      "s58"
+     ]
     },
     {
      "id": "ids-applied",
@@ -171,7 +201,7 @@
       "single",
       "parallel"
      ],
-     "text": "학부 공통 전공필수 「첨단융합전공과 나의 미래 1: 탐색 및 개척」(3학점)",
+     "text": "학부 공통 전공필수 「첨단융합전공과 나의 미래 1: 탐색 및 개척」",
      "min_count": 1,
      "min_credits": null,
      "courses": [
@@ -1285,8 +1315,8 @@
       "double"
      ],
      "text": "융합데이터과학전공 전공필수 모두",
-     "min_count": 5,
-     "min_credits": 15,
+     "min_count": 4,
+     "min_credits": 12,
      "courses": [
       {
        "code": "M3635.000100",
@@ -1307,11 +1337,6 @@
        "code": "M3635.000600",
        "name": "데이터엔지니어링",
        "credits": 3
-      },
-      {
-       "code": "M3635.001000",
-       "name": "캡스톤 프로젝트",
-       "credits": 3
       }
      ],
      "status": "확인",
@@ -1321,6 +1346,31 @@
       "s3"
      ],
      "note": "타 학과(부)의 유사 과목은 전공주임의 수강 전 승인으로 전필 이수 인정."
+    },
+    {
+     "id": "ids-capstone",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "캡스톤 프로젝트: 졸업 규정(2026년 3월)에는 전공필수로, 전공 교과과정(2026년 12월)에는 전공선택으로 적혀 있음",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M3635.001000",
+       "name": "캡스톤 프로젝트",
+       "credits": 3
+      }
+     ],
+     "status": "충돌",
+     "src": [
+      "s1",
+      "s57",
+      "s58"
+     ]
     },
     {
      "id": "ids-applied",
@@ -2489,8 +2539,8 @@
       "double"
      ],
      "text": "융합데이터과학전공 전공필수 모두",
-     "min_count": 5,
-     "min_credits": 15,
+     "min_count": 4,
+     "min_credits": 12,
      "courses": [
       {
        "code": "M3635.000100",
@@ -2511,11 +2561,6 @@
        "code": "M3635.000600",
        "name": "데이터엔지니어링",
        "credits": 3
-      },
-      {
-       "code": "M3635.001000",
-       "name": "캡스톤 프로젝트",
-       "credits": 3
       }
      ],
      "status": "확인",
@@ -2525,6 +2570,31 @@
       "s3"
      ],
      "note": "타 학과(부)의 유사 과목은 전공주임의 수강 전 승인으로 전필 이수 인정."
+    },
+    {
+     "id": "ids-capstone",
+     "type": "major_required",
+     "applies_to": [
+      "single",
+      "parallel",
+      "double"
+     ],
+     "text": "캡스톤 프로젝트: 졸업 규정(2026년 3월)에는 전공필수로, 전공 교과과정(2026년 12월)에는 전공선택으로 적혀 있음",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "M3635.001000",
+       "name": "캡스톤 프로젝트",
+       "credits": 3
+      }
+     ],
+     "status": "충돌",
+     "src": [
+      "s1",
+      "s57",
+      "s58"
+     ]
     },
     {
      "id": "ids-applied",
@@ -4083,7 +4153,20 @@
    "url": "https://snuti.snu.ac.kr/category/board-215-GN-IWAuloKV-20230830171309/?board_mode=VIEW&bid=15695",
    "locator": "본문",
    "accessed": "2026-12-14"
+  },
+  "s57": {
+   "title": "첨단융합학부 교과목",
+   "url": "https://snuti.snu.ac.kr/교과목/",
+   "locator": "전공별 전공필수, 전공선택 교과목",
+   "accessed": "2026-12-25"
+  },
+  "s58": {
+   "title": "첨단융합학부 전공 교과과정(2026.12. 기준)",
+   "url": "https://snuti.snu.ac.kr/wp-content/uploads/sites/215/2026/12/첨단융합학부-전공-교과과정2026.12.기준.pdf",
+   "locator": "전공마다 * 표시",
+   "accessed": "2026-12-25"
   }
  },
- "checked_on": "2026-12-14"
+ "checked_on": "2026-12-14",
+ "page": "https://snuti.snu.ac.kr/2026%ED%95%99%EB%B2%88-%EC%A1%B8%EC%97%85%EC%9A%94%EA%B1%B4/"
 }

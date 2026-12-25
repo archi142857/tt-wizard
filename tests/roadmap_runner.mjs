@@ -21,8 +21,14 @@ out.offer = [R.offeredIn(offers("A"), 2027, 1), R.offeredIn(offers("A"), 2027, 2
   R.offeredIn(offers("J"), 2027, 1), R.offeredIn(offers("J"), 2028, 1), offers("B").years, offers("A").cls, offers("nope")];
 // 새 해에는 1학기 편람만 먼저 들어온다(update250): years 는 2학기까지 든 해(2026)이고 1학기 비트는 2027 까지. 1학기는 2025~2027, 2학기는 2024~2026 으로 본다
 const offersN = R.offerTable({ years: [2021, 2026], terms: ["2021-1", "2021-2", "2026-1", "2026-2", "2026-W", "2027-1"], courses: {
-  O: [1, "0001000", "0001000", "전선"], N: [1, "0000001", "0000000", "전선"], G: [1, "0000101", "0000000", "전선"], L: [1, "0000010", "0000000", "전선"] } });
+  O: [1, "0001000", "0001000", "전선"], N: [1, "0000001", "0000000", "전선"], G: [1, "0000101", "0000000", "전선"], L: [1, "0000010", "0000000", "전선"],
+  P: [1, "0000010", "0000010", "전선"] } });
 out.newYear = { spring: ["O", "N", "G"].map((c) => R.offeredIn(offersN(c), 2028, 1)), fall: R.offeredIn(offersN("O"), 2028, 2), odd: R.offeredIn(offersN("G"), 2029, 1), years: offersN.years,
+  // 학과가 새 번호로 바꾼 과목(update254): 옛 번호 P 가 지난 학기까지 열렸어도 now 가 있으면 새 번호 N 으로, 새 번호가 아직 안 열렸으면(U) 옛 번호로
+  replaced: ["N", "U", null].map((to) => R.planRoadmap([{ program: { id: "p", depts: ["가학과"] }, version: { requirements: [{ id: "core", type: "major_required", courses: [{ code: "P" }] }] }, role: "single",
+    rows: [{ id: "core", type: "major_required", kind: "all", state: "remaining", missing: [{ code: "P", name: "옛 이름", credits: 3 }] }] }],
+  { from: "2028-1", to: "2028-2", entryYear: 2025, offers: offersN, basis: {}, fits: () => true, cap: 18, earned: 120,
+    sameCourse: to && R.buildSameCourse({ rows: [], same: [{ codes: ["P", to] }], now: { P: { code: to, name: "새 이름" } } }, []) }).terms.flatMap((t) => t.courses.map((c) => c.code))),
   // 번호가 2027-1 에 바뀐 과목(L → N)은 요건에 옛 번호가 적혀 있어도 새 번호로 놓는다
   moved: R.planRoadmap([{ program: { id: "p", depts: ["가학과"] }, version: { requirements: [{ id: "core", type: "major_required", courses: [{ code: "L", alt_codes: ["N"] }] }] }, role: "single",
     rows: [{ id: "core", type: "major_required", kind: "all", state: "remaining", missing: [{ code: "L", name: "바뀐 과목", credits: 3 }] }] }],
@@ -526,6 +532,8 @@ if (part === "0") {
   // 12-7. 번호 차례가 아닌 짝: 학년도 열리는 학기도 같은 실습 1, 2 와 apart 에 적힌 과목은 한 학기에 두어도 된다. 나머지는 앞 번호 다음 학기
   const SET = (h1, h2, g2 = 3) => [["L1", "실습 1", 3, h1, 0], ["L2", "실습 2", g2, h2, 1]];
   u.series = [at(run(SET("1", "1"), core("L1", "L2"))), at(run(SET("1", "1", 4), core("L1", "L2"))), at(run(SET("12", "12"), core("L1", "L2"))), at(run(SET("12", "12"), core("L1", "L2"), { pre: { apart: [["L1", "L2"]] } }))];
+  // (핵심)과 (심화)로 나뉜 과목(약학대학, update254)도 핵심 다음 학기에 심화. 번호가 같이 적혀 있어도 같다
+  u.deeper = [["생약학(심화)", "생약학(핵심)"], ["의약화학 2 (심화)", "의약화학 1 (핵심)"], ["생약학(심화)", "약물학(핵심)"]].map(([a, b]) => at(run([["L1", a, 3, "12", 0], ["L2", b, 3, "12", 1]], core("L1", "L2"))));
   // 12-8. 시간이 겹치면: 막은 과목을 다른 학기로 옮겨 넣고(N 은 격년이라 2-1 뿐, M 은 늘 열린다), 옮길 수 없으면 고른 과목을 다른 것으로 바꾼다. 고를 때는 남은 학기에 열리는 과목부터
   const short = { from: "2026-1", to: "2026-2" }, one = (...cs) => ({ id: "택일", type: "major_elective", min_count: 1, courses: cs });
   const CL = [["M", "엠", 2, "12", 0], ["R", "알", 2, "1", 0], ["N", "엔", 2, "1", 0], ["O", "오", 3, "2", 1], ["Q", "큐", 2, "1", 2]];

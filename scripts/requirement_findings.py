@@ -676,7 +676,8 @@ CIVIL = {
             "cee-minor-core", "minor", "minor", "전공핵심 12학점: 8과목 중 4과목", count=4, credits=12, courses_of="cee-core-choose")},
         {"after": "cee-minor", "years": ALL, "sources": (CEE_SELECT,), "row": row("cee-minor-advanced", "minor", "minor", "전공심화 9학점(3과목)")}],
     "asked": {"다른 학과 학생의 복수전공(39)·부전공(21) 필수 과목": None},
-    "changes": [("타학과 복수전공 54→39", {"entry_year": 2022, "basis": "입학 연도", "status": "확인",
+    "changes": [("학부 이름 건설환경공학부 → 건설환경도시공학부", {"what": "학부 이름이 건설환경공학부에서 건설환경도시공학부로 바뀜(학부 공지 2025-12-10, 2026학년도부터). 요건은 그대로", "status": "확인"}),
+                ("타학과 복수전공 54→39", {"entry_year": 2022, "basis": "입학 연도", "status": "확인",
                                     "what": "타학과 복수전공 39 → 40(건설환경 디지털 공학설계가 3학점이 됨). 학부 공지에는 2021학번까지 모두 39다(2018 해설은 54)"}),
                 (None, {"basis": "다전공 진입 시기", "status": "확인",
                         "what": "2027학년도 1학기 복수전공 진입자부터 전공소양에서 건설환경 디지털 공학설계가 빠지고 전공심화가 5과목에서 6과목으로 늘어남"})],
@@ -1052,6 +1053,21 @@ NURSING = {"credits": [((2019, 2019), {}, {"single": "확인", "parallel": "확�
     "간호대학 811. 간호학과 pp.50–51(이수규정 ②, [경과조치] ①②)", "2026-11-12"),))]}
 
 
+# 본과 교과과정 안내(2026-12-24)의 전필 목록 79과목 142학점은 앱의 목록과 번호와 학점이 모두 같다(update254. 앱 글에는 78과목으로 적혀 있었다).
+# 2027년 1학기부터 이름과 번호가 바뀌는 두 과목은 같은 과목 짝(same_courses.json)으로 잇는다
+VET_MAIN = {"rows": {id_: {"years": (2020, 2026), "sources": (_doc("수의과대학, 2022~2026학년도 본과 진입생 교과과정 및 졸업이수요건 안내(2026-12-24)", "https://vet.snu.ac.kr/34124", place, "2026-12-26"),)}
+                     for id_, place in (("vet-main-required", "첨부 전공교과목 이수목록(전공필수 79과목 142학점)"), ("vet-main-elective", "본문(본과 1~3학년 학기당 1학점 이상, 모두 6학점)"))}}
+
+# 6년제 이수표준형태(2026년 12월 기준, update254): 신약개발의 원리는 한 번도 열리지 않고 폐지됐고, 5학년과 6학년 전공선택에 일곱 과목이 더 있다. 나머지 95과목은 조사 자료와 번호, 학점, 교과구분이 같다
+_PHARMACY_2026 = _doc("약학대학, [6년제] 2026년 12월 기준 전공과목 이수표준형태 안내(폐지 교과목 반영)", "https://snupharm.snu.ac.kr/공지사항/?mod=document&uid=9148",
+                      "첨부 PDF 1~2쪽 6년제 전공과목 이수표준형태", "2026-12-26")
+PHARMACY = {"rows": {
+    "pharm-major-required": {"sources": (_PHARMACY_2026,)},
+    "pharm-major-elective": {"without": ("M2175.011700",), "sources": (_PHARMACY_2026,), "more": courses(
+        "M2175.016700 응용 제제학 2; M2175.016800 약물역학 2; M2175.016900 약학 바이러스학 3; M2175.017000 의약품 규제와 규제과학 3; "
+        "M2175.017100 화학생물약학 2; M2175.017200 환자안전과 보건의료 전문직 간 교육 1; M2175.017300 신약개발 캡스톤디자인 2")}}}
+
+
 FINDINGS: dict[str, dict] = {
     "p-56afea81": ETHICS,
     "p-41637bd4": KOREAN,
@@ -1104,6 +1120,9 @@ FINDINGS: dict[str, dict] = {
     "p-6a67f329": WESTERN,
     "p-1f9e8c1b": SCULPTURE,
     "p-79fbff13": VET,
+    "p-ad49affe": VET_MAIN,
+    "p-11daf6a5": PHARMACY,
+    "p-e7ca2382": PHARMACY,
     "p-89f20073": ASIAN_HISTORY,
     "p-2249d85e": LEARNING_SCIENCE,
     "p-2408e57e": RUSSIAN,

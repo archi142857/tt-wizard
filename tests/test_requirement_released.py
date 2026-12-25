@@ -54,6 +54,7 @@ def test_only_those_rows_change(web):
     changed = set()
     for pid, prog in PROGS.items():
         out = json.loads((web / "programs" / f"{pid}.json").read_text(encoding="utf-8"))
+        assert out["sources"].pop("page") == {"title": "학과 졸업요건", "url": prog["page"]}  # 아래 test_the_button_opens_the_department_page
         assert {k: x for k, x in out.items() if k != "versions"} == {k: x for k, x in prog.items() if k != "versions"}
         for v, w in zip(prog["versions"], out["versions"], strict=True):
             assert {k: x for k, x in w.items() if k != "requirements"} == {k: x for k, x in v.items() if k != "requirements"}
@@ -74,6 +75,20 @@ def test_only_those_rows_change(web):
                     assert "sum" not in s and not s.get("courses")
     assert {("피아노과", "major-total"), ("서양화과", "major-total"), ("경제학부", "econ-recog"), ("인공지능", "ai-total"),
             ("생명과학부", "bio-research"), ("아동가족학전공", "cf-thesis")} <= changed and ("컴퓨터공학부", "major-total") not in changed
+
+
+@node
+def test_the_button_opens_the_department_page(web):
+    """'학과 졸업요건' 버튼(update253): 지금 코드와 이미 나간 앱(1.0.3~1.0.5)이 웹의 자료로 같은 쪽을 연다. 나간 앱의 고르는 법을 아래에 그대로 옮겨 적었다"""
+    out = [json.loads((web / "programs" / f"{pid}.json").read_text(encoding="utf-8")) for pid in PROGS]
+    run = subprocess.run(["node", "--input-type=module", "-e", """
+import { readFileSync } from "node:fs"; import { deptLink } from "./web/js/requirements.js";
+const CENTRAL = /^https?:\\/\\/(?:www\\.)?snu\\.ac\\.kr\\/|^https?:\\/\\/sugang\\.snu\\.ac\\.kr/;
+const old = (p) => { const all = Object.values(p.sources || {}).filter((s) => s.url && !CENTRAL.test(s.url)); return (all.find((s) => /졸업|내규|이수규정|요건/.test(s.title)) || {}).url; };
+console.log(JSON.stringify(JSON.parse(readFileSync(0, "utf8")).map((p) => [deptLink(p), old(p)])));
+"""], input=json.dumps(out), cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    assert run.returncode == 0, run.stderr[-1500:]
+    assert json.loads(run.stdout) == [[p["page"], p["page"]] for p in PROGS.values()]
 
 
 def test_rows_met_without_a_course_are_the_only_spared_ones():

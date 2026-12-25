@@ -21,6 +21,7 @@ import requirements_lists
 import snugenie
 
 ROLES = ("single", "parallel", "double", "minor")
+WAS = {"건설환경도시공학부": "건설환경공학부"}  # 해설 2024년 판까지의 이름(update254. 자료의 이름은 지금 것이다: requirements_import.rename)
 EDITIONS = (2018, 2020, 2022, 2024)
 READ = "2026-12-24"
 SPLIT_WHY = "전공 학점을 확인한 학번이 달라 나눔(update234)"
@@ -192,7 +193,7 @@ def _cell(table: dict, prog: dict, edition: int, at: int) -> int | None:
     """해설의 그 판, 그 과정의 학점(at: 0 이나 1). 이름이 적힌 줄이 먼저, 없으면 '아래 이외의 학과'"""
     names = table.get("첨단융합학부" if prog.get("unit") == "첨단융합학부" else prog.get("college")) or {}
     program = re.sub(r"\(.*", "", prog.get("program") or "").strip()
-    mine = {program, prog.get("unit"), re.sub(r"\(.*", "", prog.get("unit") or "").strip()}
+    mine = {WAS.get(x, x) for x in (program, prog.get("unit"), re.sub(r"\(.*", "", prog.get("unit") or "").strip())}
     rows = next((rows for key, rows in names.items() if key and mine & set(key.split())), names.get("")) or []
     return next((row[2 + at] for row in rows if row[0] <= edition <= row[1]), None)
 

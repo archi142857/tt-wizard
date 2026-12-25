@@ -351,13 +351,14 @@
       "single",
       "parallel"
      ],
-     "text": "과학 4학점: 물리학, 화학(또는 고급화학) 중 1개 이상 + 해당 실험(같은 학기)",
+     "text": "과학 4학점: 물리학, 화학(또는 고급화학) 중 1개 이상 + 해당 실험(같은 학기). 2027년 1학기부터 열리는 합친 과목(물리학 및 실험, 화학 및 실험, 고급화학 및 실험)도 인정",
      "min_count": 1,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
-      "s7"
+      "s7",
+      "s51"
      ],
      "extra_research": {
       "ge_area": "수학·과학·컴퓨팅",
@@ -424,7 +425,8 @@
        }
       ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "joined": true
     },
     {
      "id": "vetpre-ge-keys",
@@ -933,13 +935,14 @@
       "single",
       "parallel"
      ],
-     "text": "과학 4학점: 물리학, 화학(또는 고급화학) 중 1개 이상 + 해당 실험(같은 학기)",
+     "text": "과학 4학점: 물리학, 화학(또는 고급화학) 중 1개 이상 + 해당 실험(같은 학기). 2027년 1학기부터 열리는 합친 과목(물리학 및 실험, 화학 및 실험, 고급화학 및 실험)도 인정",
      "min_count": 1,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
-      "s7"
+      "s7",
+      "s51"
      ],
      "extra_research": {
       "ge_area": "수학·과학·컴퓨팅",
@@ -1006,7 +1009,8 @@
        }
       ]
      },
-     "auto": "shape"
+     "auto": "shape",
+     "joined": true
     },
     {
      "id": "vetpre-ge-keys",
@@ -4223,10 +4227,10 @@
    "accessed": "2026-12-24"
   },
   "s51": {
-   "title": "수의과대학, 공지 '수의예과 공통교육과정 이수기준 정정 안내(2025, 2026학번)'",
-   "url": "https://vet.snu.ac.kr/category/board-3-BL-8Piv9u51-20211029154329/",
-   "locator": "지성의 확장 7학점(2026-08-18)",
-   "accessed": "2026-12-24"
+   "title": "수의과대학, 수의예과 공통교육과정 이수기준 정정 안내(2025, 2026학번)",
+   "url": "https://vet.snu.ac.kr/33385",
+   "locator": "공지 본문(2026-08-18)",
+   "accessed": "2026-12-26"
   },
   "s52": {
    "title": "2026학년도 1학기 기초교양 수강편람",
@@ -4241,5 +4245,6 @@
    "accessed": "2026-12-01"
   }
  },
- "checked_on": "2026-11-12"
+ "checked_on": "2026-11-12",
+ "page": "https://vet.snu.ac.kr/prevet1/"
 }

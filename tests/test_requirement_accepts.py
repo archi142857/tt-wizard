@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import merged_courses  # noqa: E402
 import requirement_accepts as ra  # noqa: E402
 import requirement_joint as rj  # noqa: E402
 import requirements_import as ri  # noqa: E402
@@ -18,6 +19,7 @@ from test_requirements import _run, node, programs  # noqa: E402
 PROGS = programs()
 NAMES = {p["program"]: pid for pid, p in PROGS.items()}
 HIST, DEPTS = ri.history_courses(ri.HISTORY), ri.course_depts(ri.HISTORY)
+MERGED = {code for code, *_ in merged_courses.MERGED}  # 2027년 1학기부터 열리는 번호(update254)
 BOOK = {}  # 번호 → 편람이 그 과목을 연 (이름, 학점)들
 for _path in ri.history_files(ri.HISTORY):
     for _c in json.loads(_path.read_text(encoding="utf-8"))["courses"]:
@@ -373,7 +375,7 @@ def test_uncounted_courses_are_in_the_data():
         u = r["uncounted"]
         assert set(u) <= {"courses", "prefixes", "depts", "not"} and (u.get("courses") or u.get("prefixes")), where
         assert all(re.sub(r" \d$", "", c["name"]) in r["text"] for c in u.get("courses") or []), (where, r["text"])
-        assert {c["code"] for c in u.get("courses") or []} | {a for c in u.get("courses") or [] for a in c.get("alt_codes") or []} | set(u.get("not") or []) <= set(HIST), where
+        assert {c["code"] for c in u.get("courses") or []} | {a for c in u.get("courses") or [] for a in c.get("alt_codes") or []} | set(u.get("not") or []) <= set(HIST) | MERGED, where
         assert all(opened(x) for x in u.get("prefixes") or []) and set(u.get("depts") or []) <= {d for ds in DEPTS.values() for d in ds}, where
 
 

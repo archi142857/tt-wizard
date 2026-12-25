@@ -42,13 +42,17 @@ import requirement_ge  # noqa: E402  (update236: 해마다의 대학별 교양 �
 import requirement_accepts  # noqa: E402  (update238: 전공으로 인정하는 다른 학과 과목과 그 한도)
 import requirement_repeats  # noqa: E402  (update244: 여러 학기 수강하는 과목을 줄마다 몇 학기까지 인정하는지)
 import requirement_names  # noqa: E402  (update235: 한 목록에서 이름이 겹치던 줄의 이름)
+import merged_courses  # noqa: E402  (update254: 2027년 1학기부터 이론과 연습(실험)이 합쳐진 교양)
+import dept_pages  # noqa: E402  (update253: '학과 졸업요건' 버튼이 여는 쪽)
 import same_courses  # noqa: E402
 import snugenie  # noqa: E402  (update135: 스누지니 전공 탐색 조사 자료로 확인)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "requirements"
 LO, HI = 2019, 2026
-DATA_YEAR = 2025  # 졸업 요건 탭 맨 아래 '2025학년도 자료'(1차 조사가 2025학년도 교과과정, 디자인 124판). 학년도마다 다시 조사하면 올린다
+# 졸업 요건 탭 맨 아래 '2026학년도 자료 · 12월 25일 기준'(디자인 124판)과 정보 탭 출처 줄의 해와 날. 1차 조사(2026-11-12)는 2025학년도 교과과정이었고,
+# 12월에 모든 과정의 줄을 2026학번 규정까지 출처와 다시 맞췄다(update230, 234~236). 다 다시 보거나 학년도마다 다시 조사하면 둘 다 올린다
+DATA_YEAR, CHECKED = 2026, "2026-12-25"
 STATUS = ("확인", "부분", "미확인", "충돌")
 CORE = ("id", "type", "applies_to", "text", "min_count", "min_credits", "courses", "status", "note")
 
@@ -844,6 +848,22 @@ def with_old_name(ex: list | None, versions: list[dict], old: dict | None) -> li
     return [lo, ex[1]] if ex and was and was[0] <= lo < ex[0] else ex
 
 
+# 이름이 바뀌었는데 조사 자료에는 옛 이름인 학과(부)(update254): {(대학, 옛 이름): (새 이름, 옛 이름이던 학번)}. 과정과 학과(부)의 id 는 옛 이름으로 만든 그대로 둔다:
+# 학과를 골라 둔 사람이 이어진다(dept_catalog.FIRST_NAMES). 건설환경도시공학부: 학부 공지(2025-12-10, 2026-12-07)와 2026학년도 모집단위
+RENAMED = {("공과대학", "건설환경공학부"): ("건설환경도시공학부", [2019, 2025])}
+
+
+def rename(p: dict) -> dict:
+    """과정 파일이나 index.json 의 과정을 지금 이름으로. 옛 이름은 predecessor 에 남아 학과를 찾을 때 옛 이름으로도 나온다. 다른 표는 다 옛 이름으로 찾으니 파일을 적기 바로 앞에 바꾼다"""
+    old = p.get("unit")
+    if (p.get("college"), old) in RENAMED:
+        new, years = RENAMED[(p["college"], old)]
+        p.update(unit=new, program=p["program"].replace(old, new), predecessor={"unit": old, "program": p["program"], "name": old, "entry_years": years})
+        if new in (p.get("depts") or []):  # 편람의 학과 이름도 새 이름이 앞에
+            p["depts"] = [new, *(d for d in p["depts"] if d != new)]
+    return p
+
+
 def build_program(p1: dict, p2: dict, meta: dict, checked: str) -> tuple[dict, list[str]]:
     warn: list[str] = []
     src = Sources()
@@ -1144,10 +1164,13 @@ def main(argv: list[str] | None = None) -> int:
         counted["교양 줄 이름"] = counted.get("교양 줄 이름", 0) + ge_names(prog)  # update189
         counted["줄 이름"] = counted.get("줄 이름", 0) + requirement_names.apply(prog, named)  # update235
         counted["출처 제목"] = counted.get("출처 제목", 0) + clean_sources(prog)  # update150: 누리집 → 홈페이지, 조사 메모는 memo 로. update152: 수강편람·스누지니 제목
+        counted["합친 과목도 인정하는 줄"] = counted.get("합친 과목도 인정하는 줄", 0) + merged_courses.accept(prog)  # update254
+        rename(prog)  # update254
+        prog["page"] = dept_pages.page(prog["id"])  # update253
         (out / "programs" / f"{prog['id']}.json").write_text(json.dumps(prog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    index = [index_entry(one.get(k), two.get(k), k[0], built) for k in keys]
-    # snugenie_checked_on: 스누지니로 확인한 날(문서 11/23: 정보 탭 출처 줄 '스누지니 … (2025학년도, 11월 17일 확인)'의 날짜를 화면이 박지 않고 채운다). 조사 자료 없이 돌리면 없다
-    head = {"checked_on": checked, "data_year": DATA_YEAR, **({"snugenie_checked_on": snugenie.CHECKED} if sg else {})}
+    index = [rename(index_entry(one.get(k), two.get(k), k[0], built)) for k in keys]
+    # snugenie_checked_on, snugenie_year: 스누지니로 확인한 날과 그 글의 학년도(문서 11/23: 정보 탭 출처 줄 '스누지니 … (2025학년도, 11월 17일 확인)'의 날짜를 화면이 박지 않고 채운다). 조사 자료 없이 돌리면 없다
+    head = {"checked_on": CHECKED, "data_year": DATA_YEAR, **({"snugenie_checked_on": snugenie.CHECKED, "snugenie_year": snugenie.YEAR} if sg else {})}
     (out / "index.json").write_text(json.dumps({**head, "cohorts": [LO, HI], "programs": index},
                                                ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (out / "ge_credits.json").write_text(json.dumps(ge_table, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -1167,6 +1190,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  ! 표에 적었지만 맞는 줄이나 판이 없다: {x}")
     for x in sorted(set(requirement_names.NAMES) - named):
         print(f"  ! 이름을 적었지만 그런 줄이 없다: {x}")
+    for x in sorted({p["id"] for p in built.values()} ^ set(dept_pages.PAGES)):
+        print(f"  ! '학과 졸업요건' 버튼이 여는 쪽이 없거나, 쪽을 적었지만 그런 과정이 없다: {x}")
     for x in silent_depts(list(built.values()), Path(args.history)):
         print(f"  ! 최근 편람에 학과 이름이 없다: {x}")
     for x in unplaced(list(built.values()), Path(args.history)):

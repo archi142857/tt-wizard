@@ -62,7 +62,7 @@ def test_new_year_has_only_its_first_term(out):
     shut, opened = {"open": False, "biennial": False}, {"open": True, "biennial": False}
     assert n["years"] == [2021, 2026] and n["spring"] == [shut, opened, {"open": False, "biennial": True}]  # 2024 에만 열린 과목, 2027 에 새로 열린 과목, 2025 와 2027
     assert n["fall"] == opened and n["odd"] == {"open": True, "biennial": True}
-    assert n["moved"] == [["N"], []]
+    assert n["moved"] == [["N"], []] and n["replaced"] == [["N"], ["P"], ["P"]]
 
 
 def test_plan_places_by_half_grade_and_prereq(out):
@@ -470,7 +470,7 @@ def test_required_courses_not_offered_yet(out):
     assert f["old"][1] == ["OLD1 not_offered"] and f["gone"][1] == ["H not_offered", "NEW1 not_offered"]  # 옛 판에만 있는 번호, 없어진 과정
     assert f["actual"][0] == [["NEW1", "2030-2", ["시간 미정"]]]  # 그 학기 편람이 나왔는데 없으면 다음 학기로
     health, data, pharm, arch = u["newMajors"]
-    assert health[:2] == [[], ["디지털헬스케어 설계 및 실습 4-2 시간 미정"]] and data[:2] == [[], ["캡스톤 프로젝트 4-1 시간 미정"]]
+    assert health[:2] == [[], ["디지털헬스케어 설계 및 실습 4-2 시간 미정"]] and data[:2] == [[], ["캡스톤 프로젝트 4-2 시간 미정,확인 필요"]]
     assert pharm[0] == [] and len(pharm[1]) == 4 and all(" 6-" in x for x in pharm[1]) and arch[:2] == [[], []]
     assert u["opens"] == ["F"]  # 몇 중 몇 줄은 요즘 열리는 과목부터
 
@@ -480,6 +480,7 @@ def test_target_is_last_year_of_program(out):
     y = out["u186"]["years"]
     assert y["target"] == ["2029-2", "2030-2", "2031-2", "2027-2", "2028-2", "2030-2"]  # 4, 5, 6, 2, 3년. 끝은 2026년에 2학년인 6년제
     assert y["of"] == [{"years": 4, "max": 8}, {"years": 6, "max": 8}, {"years": 2, "max": 4}, {"years": 4, "max": 8}]
+    y["data"].pop("의학과(6년제)", None)  # 2027학번부터 있는 과정이라 2027-1 편람이 열린 뒤에만 나온다(next_entry.ADDED)
     assert y["data"] == {"건축학전공(5년제)": [5, None], "약학과(6년제)": [6, None], "제약학과(6년제)": [6, None], "의예과(예과 2년)": [2, 4], "수의예과(예과 2년)": [2, 4],
                          "치의학과 학사과정(통합과정 3년)": [3, None]}
 
@@ -506,6 +507,11 @@ def test_read_department_tables(tmp_path):
     assert cut == {"번호 모름": 1, "개편안": 1, "같은 학기 칸": 1}
     data = rt.with_more({"programs": {}, "prereqs": [{"source": "옛", "programs": {"p": {}}}, {"source": "남", "programs": {"q": {}}}]}, {"source": "새", "programs": {"p": {}}}, "prereqs")
     assert [x["source"] for x in data["prereqs"]] == ["남", "새"]  # 같은 과정의 옛 안내만 바뀐다
+    # 뒤에 붙이는 안내(beside, update254): 앞 안내에만 있는 과목이 남는다. 같은 출처를 다시 읽으면 제 것만 바뀐다
+    more = {"more": [{"source": "이수체계도", "programs": {"p": {"A": ["1-1"]}}}, {"id": "손으로", "source": "규칙", "programs": {"p": {}}}]}
+    for cells in ({"A": ["1-2"]}, {"A": ["2-1"]}):
+        more = rt.with_more(more, {"source": "교과과정", "programs": {"p": cells}}, beside=True)
+        assert [(x["source"], x["programs"]["p"]) for x in more["more"]] == [("이수체계도", {"A": ["1-1"]}), ("규칙", {}), ("교과과정", cells)]
 
 
 def test_booklet_numbers_and_misprints():
@@ -576,6 +582,11 @@ def test_course_rules_in_tracks_file():
         for before, afters, cond in links:
             for b in afters:
                 assert {p["code"] for p in have[b]} >= set(before) and all(p["kind"] == "required" for p in have[b] if p["code"] in before)
+    for pid, (row, source, pairs) in rt.ROW_ORDERS.items():  # 거꾸로 금지는 과목에 걸려 모든 과정에 쓴다(update254)
+        prog = json.loads((ROOT / "data" / "requirements" / "programs" / f"{pid}.json").read_text(encoding="utf-8"))
+        texts = [r["text"] for v in prog["versions"] for r in v["requirements"] if r["id"] == row]
+        assert texts and all("수강한 뒤에는" in x and "같은 학기에 함께 수강할 수도 없음" in x for x in texts), (pid, row)
+        assert rules[source]["links"] == {b: [{"code": a, "kind": "order"}] for a, b in pairs} and rules[source]["programs"] == {}
 
 
 def test_read_course_rules(tmp_path):
@@ -640,6 +651,8 @@ def test_number_series_is_only_a_hint(out):
     both, by_grade, apart_term, unordered = out["u187"]["series"]
     assert both == {"L1": "3-1", "L2": "3-1"} and unordered == both  # 학년도 열리는 학기도 같은 실습 1, 2 와 차례가 없다고 적힌 과목은 한 학기에
     assert by_grade == {"L1": "3-1", "L2": "4-1"} and apart_term == {"L1": "3-1", "L2": "3-2"}
+    pair, numbered, strangers = out["u187"]["deeper"]
+    assert pair == numbered == {"L1": "3-2", "L2": "3-1"} and strangers == {"L1": "3-1", "L2": "3-1"}  # 약학대학의 (핵심) 다음에 (심화)
 
 
 def test_plan_tries_again_for_left_courses(out):

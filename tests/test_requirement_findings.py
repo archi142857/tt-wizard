@@ -107,7 +107,9 @@ def test_findings_courses_are_in_the_coursebooks():
 
     walk(rf.FINDINGS)
     assert len(seen) > 150
-    for (code, name), c in seen.items():
+    # 약학대학 2026년 12월 이수표준형태의 새 전공선택(update254). 편람에 나오면 다른 과목처럼 견준다
+    coming = {code for code in (f"M2175.0{n}00" for n in range(167, 174)) if code not in book}
+    for (code, name), c in ((k, c) for k, c in seen.items() if k[0] not in coming):
         assert (re.sub(r"[\s·.,:/()]", "", name), c["credits"]) in book.get(code, ()), (code, name, c["credits"], book.get(code))
         assert {a for a in c.get("alt_codes", []) if a not in book} <= {"650.1241"}, (code, name)  # 옛 시창청음 2: 모은 편람(2021-1부터)보다 앞선 번호
 

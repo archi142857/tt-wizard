@@ -105,7 +105,7 @@ def test_rows_by_selection_term(tmp_path):
     # 2020학번은 2026년 1학기부터
     got = _run(tmp_path, [{"kind": "view", "picks": [main, {**pick, "entryYear": 2020, "role": "minor", "selectionTerm": t}], "records": []} for t in ("2025-2", "2026-1")])
     assert [[i for i in g["bundles"][2]["rows"] if i.startswith("ae-minor")] for g in got] == [["ae-minor-old", "ae-minor-old-total"], ["ae-minor", "ae-minor-total"]]
-    # 건설환경공학부 복수전공의 설계 과목은 2026년 2학기 선발까지
+    # 건설환경도시공학부 복수전공의 설계 과목은 2026년 2학기 선발까지
     got = _run(tmp_path, [{"kind": "view", "picks": [main, {"program": "p-1ff44350", "entryYear": 2025, "role": "double", "selectionTerm": t}], "records": []} for t in ("2026-2", "2027-1", None)])
     assert ["cee-double-design" in g["bundles"][2]["rows"] for g in got] == [True, False, True]
 

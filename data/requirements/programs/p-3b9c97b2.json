@@ -979,7 +979,7 @@
       "single",
       "parallel"
      ],
-     "text": "수학 1+연습 1(또는 고급), 수학 2+연습 2(또는 고급), 컴퓨팅 기초, 컴퓨팅 핵심, 컴퓨팅 응용, 컴퓨터 개념 및 실습 중 2가지(6학점)",
+     "text": "수학 1+연습 1(또는 고급), 수학 2+연습 2(또는 고급), 컴퓨팅 기초, 컴퓨팅 핵심, 컴퓨팅 응용, 컴퓨터의 개념 및 실습 중 2가지(6학점)",
      "min_count": 2,
      "min_credits": 6,
      "courses": [
@@ -1062,7 +1062,8 @@
      "status": "확인",
      "src": [
       "s12"
-     ]
+     ],
+     "name": "수학 또는 컴퓨팅"
     },
     {
      "id": "edu-bio-double",
@@ -6164,5 +6165,6 @@
    "accessed": "2026-12-01"
   }
  },
- "checked_on": "2026-11-12"
+ "checked_on": "2026-11-12",
+ "page": "https://biologyedu.snu.ac.kr/%EC%83%9D%EB%AC%BC%EA%B5%90%EC%9C%A1%EA%B3%BC-%EA%B5%90%EC%9C%A1%EA%B3%BC%EC%A0%95-%EC%9A%B4%EC%98%81-%EA%B7%9C%EC%A0%95/"
 }

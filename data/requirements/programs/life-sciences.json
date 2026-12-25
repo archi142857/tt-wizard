@@ -208,7 +208,7 @@
       "single",
       "parallel"
      ],
-     "text": "수학 짝 (1), (2), (3) 중 하나(연습 과목은 같은 학기에 함께)",
+     "text": "수학 (1)~(4) 중 하나(연습 과목은 같은 학기에 함께)",
      "min_count": 1,
      "min_credits": null,
      "courses": [],
@@ -1852,7 +1852,7 @@
       "single",
       "parallel"
      ],
-     "text": "수학 짝 (1), (2), (3) 중 하나(연습 과목은 같은 학기에 함께)",
+     "text": "수학 (1)~(4) 중 하나(연습 과목은 같은 학기에 함께)",
      "min_count": 1,
      "min_credits": null,
      "courses": [],
@@ -10031,5 +10031,6 @@
    "accessed": "2026-12-24"
   }
  },
- "checked_on": "2026-11-12"
+ "checked_on": "2026-11-12",
+ "page": "https://biosci.snu.ac.kr/academics/curriculum/undergraduate"
 }

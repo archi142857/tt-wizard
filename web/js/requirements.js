@@ -205,7 +205,7 @@ class NowMap extends CodeMap {
 /** 이름 맞대기(띄어쓰기·가운뎃점·쌍점·괄호는 빼고) */
 const plainName = (s) => String(s || "").replace(/[\s·:()\-]/g, "");
 /** 목록 과목 c 를 다른 이름의 과목(hit, 이름·번호가 바뀐 과목·대체 번호)으로 들었으면 그 이름 */
-const tookName = (c, hit) => (hit && hit.code !== c.code && hit.name && plainName(hit.name) !== plainName(c.name) ? hit.name : null);
+const tookName = (c, hit) => (hit && (hit.code !== c.code || hit.joined) && hit.name && plainName(hit.name) !== plainName(c.name) ? hit.name : null);
 /** '…으로'·'…로': 끝 글자 받침(ㄹ 받침과 받침 없음은 '로'). 숫자는 읽는 소리로(0·3·6 '으로') */
 export function josaRo(word) {
   const s = String(word || "").replace(/[\s)\]>」』"'.]+$/u, "");
@@ -600,6 +600,7 @@ function autoReason(r) {
 
 export const SUBSTITUTED = "대체 과목을 둘 다 들음";
 export const SHARED_COURSE = "여러 요건에 걸린 과목";
+export const MERGED_COURSE = "이론과 실험을 합친 과목을 들음"; // 이 학번에도 인정되는지 학과가 밝히지 않았다(update254)
 const TYPE_NAME = { major_required: "전공필수", major_elective: "전공선택", major_choose: "지정 과목", double: "복수전공", minor: "부전공",
   thesis: "졸업논문", distribution: "분배 이수", ge: "교양", other: "기타 조건", rule: "이수 규칙" };
 
@@ -653,9 +654,52 @@ const roleIn = (version, role) => {
  * partners: 함께 이수하는 다른 과정의 종류들(partnerKind, gradView 가 넣는다. 없으면 모르는 것). sum.partner 가 있는 줄의 기준을 정한다
  * counted: 이 과정의 전공으로 세는 과목(majorCourses 의 답 하나, gradView 가 넣는다. 없으면 이 과정만 이수하는 것으로 보고 구한다, update238)
  * claimed: 전공이나 교양으로 센 과목(claimsOf 의 답, gradView 가 넣는다). 교과인증과정 트랙 줄이 그 과목을 다시 세지 않는다(update246)
+ * 합친 과목(물리학 및 실험 1)을 이론과 실험으로 풀어서 계산한 줄에는 halves 가 붙는다: 그 이론과 실험의 기록들(update254)
  */
-export function evaluateProgram(program, version, courses, { role = "single", partners = null, sameCourse = (c) => c, areas = null, entryYear = null, selectionTerm = null, lectureLang = null, teps = null, counted = null, claimed = null } = {}) {
+export function evaluateProgram(program, version, courses, opts = {}) {
+  const rows = evaluateRows(program, version, courses, opts), { areas, sameCourse = (c) => c, entryYear, selectionTerm } = opts, whole = wholeCourses(courses, areas, entryYear);
+  if (!whole.size) return rows;
+  const defs = new Map(rowsForTerm(rowsForEntry(perSemester(version), entryYear), selectionTerm).requirements.map((d) => [d.id, d]));
+  return rows.map((row) => {
+    // 합친 과목이 이론과 실험으로 인정되면 이 줄이 어떻게 되나(update254). 이론이 이 줄에 드는 것만 본다: 물리학 1 과 물리학실험 1 을 들어야 하는 줄을 '물리의 기본 및 실험 1'로 채우지 않는다
+    const d = defs.get(row.id), keys = rowKeys(d, sameCourse), areaOf = ((d.extra && d.extra.groups) || []).flatMap((g) => g.prefixes || []);
+    for (const c of areaList(areasFor(areas, entryYear), areaOf)) keys.add(sameCourse(c.code)); // 영역은 과목 표로도 센다: 2024학번까지의 과학 영역에는 번호가 다른 과목(010.137 지구시스템과학)이 있다
+    const mine = new Map([...whole].filter(([, { of: [th] }]) => keys.has(sameCourse(th)) || areaOf.some((p) => th.startsWith(p) || String(sameCourse(th)).startsWith(p))));
+    if (!mine.size) return row;
+    const split = inHalves(courses, mine, areas, sameCourse), halves = split.filter((c) => c.joined), r = { ...evaluateRows(program, { ...version, requirements: [d] }, split, opts)[0], halves };
+    // both: 이론과 연습(실험)을 하나도 수강하지 않은 학생에게만 인정하는 학과(재료공학부). F 를 받은 것도 수강한 것이다
+    const sure = d.joined === "both" ? halves.length === 2 * mine.size && split.length === courses.length + mine.size : d.joined;
+    if (sure || (row.state === "check" && r.state === "check")) return r; // 인정한다고 밝힌 학과의 줄. 다른 까닭으로 이미 확인 필요인 줄은 까닭은 그대로고 합친 과목도 수강한 과목에 보인다
+    if (row.state !== "remaining" || lackText(r) === lackText(row)) return asWhole(row, r.halves, sameCourse); // 번호 앞자리로 세는 영역은 합친 과목도 벌써 셌다
+    const { missing, left, ...rest } = r;
+    return { ...rest, state: "check", reason: MERGED_COURSE, left: missing || left || [], open: r.state === "remaining" }; // open: 인정되어도 더 들어야 한다(로드맵이 그만큼 넣는다)
+  });
+}
+/** 합친 과목이 제 이름으로 보이는 영역 목록에서 그 이론과 실험을 뺀 줄: 다른 줄이 둘로 인정하면 시트에 같은 과목이 세 줄이 된다 */
+const asWhole = (row, halves, sameCourse) => (!row.groups ? row : { ...row, groups: row.groups.map((g) => {
+  const own = new Set((g.courses || []).map((c) => c.code)), cut = new Set(halves.filter((c) => own.has(c.joined)).map((c) => c.key));
+  return cut.size ? { ...g, courses: g.courses.filter((c) => !cut.has(sameCourse(c.code))) } : g;
+}) });
+/** 채우는 데 남은 것: 줄의 값과 기준이 있는 분야, 갈래의 값 */
+const lackText = (r) => JSON.stringify([rowValue(r), [...(r.groups || []), ...(r.paths || [])].map((g) => (g.value.kind === "count" ? null : g.value))]);
+
+/** 합친 과목(물리학 및 실험 1)을 들은 2026학번까지의 학생의 그 과목들: Map(과목 → { of: [이론, 연습이나 실험] }). 영역 표(ge_areas.json, scripts/merged_courses.py)의 합친 과목에 since(첫 학번)와 of 가 있다 */
+const wholeCourses = (courses, areas, entryYear) => new Map(!(areas && areas.areas) || !(Number(entryYear) > 0) ? [] : courses.map((c) => [c, areaCourse(areas, c.code)]).filter(([c, a]) => a && a.of && a.since > Number(entryYear) && !c.failed));
+/** 합친 과목을 옛 이론과 실험을 하나씩 들은 것으로 풀어 놓은 과목들. 푼 것에는 joined(합친 과목의 번호)를 단다. 이미 학점을 받은 쪽은 더하지 않고, F 를 받은 쪽은 합친 과목으로 다시 들은 것이라 그 기록을 뺀다 */
+function inHalves(courses, whole, areas, sameCourse) {
+  const keyOf = (c) => c.key || sameCourse(c.code), had = new Set(courses.filter((c) => !whole.has(c) && !c.failed).map(keyOf));
+  const out = courses.flatMap((c) => {
+    if (!whole.has(c)) return [c];
+    const [theory, lab] = whole.get(c).of, earned = Number(c.earned) || 0, main = Math.min(earned, Number((areaCourse(areas, theory) || {}).credits) || earned);
+    return [[theory, main], [lab, earned - main]].map(([code, n]) => ({ ...c, code, credits: n, earned: n, key: sameCourse(code), joined: c.code })).filter((x) => !had.has(x.key));
+  });
+  const again = new Set(out.filter((c) => c.joined).map((c) => c.key));
+  return out.filter((c) => c.joined || !again.has(keyOf(c)));
+}
+
+function evaluateRows(program, version, courses, { role = "single", partners = null, sameCourse = (c) => c, areas = null, entryYear = null, selectionTerm = null, lectureLang = null, teps = null, counted = null, claimed = null } = {}) {
   version = rowsForTerm(rowsForEntry(perSemester(version), entryYear), selectionTerm); // 입학 연도로 나눈 교양 줄(update128), 선발 학기로 나눈 다전공 줄(update235)
+  areas = areasFor(areas, entryYear);
   role = roleIn(version, role);
   if (!counted && trackRow(version, role)) {
     const all = countMajors(courses, [{ program, version, role }], { sameCourse });
@@ -989,6 +1033,17 @@ export function areaList(areas, prefixes) {
   }
   return out;
 }
+/** 이 학번이 보는 영역 과목 표(update254): 2027학번부터는 이론과 연습(실험)을 합친 과목(since: 첫 학번)이 옛 과목(until: 마지막 학번) 자리에 온다.
+ *  세는 것은 번호 앞자리라 그대로고, 시트에 보이는 목록만 다르다. 학번을 모르거나 그런 과목이 없으면 표 그대로 */
+const areaYears = new WeakMap(); // 표 → 학번 → 그 학번의 표
+function areasFor(areas, entryYear) {
+  const y = Number(entryYear), all = areas && areas.areas;
+  if (!all || !(y > 0)) return areas;
+  if (!areaYears.has(areas)) areaYears.set(areas, new Map());
+  const made = areaYears.get(areas), mine = (c) => (c.since == null || c.since <= y) && (c.until == null || y <= c.until);
+  if (!made.has(y)) made.set(y, { ...areas, areas: Object.fromEntries(Object.entries(all).map(([k, a]) => [k, (a.courses || []).every(mine) ? a : { ...a, courses: a.courses.filter(mine) }])) });
+  return made.get(y);
+}
 function areaCourse(areas, code) {
   const a = areas && areas.areas && areas.areas[`${String(code).split(".")[0]}.`];
   return (a && (a.courses || []).find((c) => c.code === code)) || null;
@@ -1184,7 +1239,10 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null, inel = nu
     const badExtra = badHere.filter(([k]) => !inList(k)).map(([, v]) => ({ code: v.code, name: v.name, credits: v.credits }));
     const badList = badHere.map(([, v]) => v);
     const mark = (c) => { const b = inel && inel.get(sameCourse(c.code)); return b ? { ...c, ineligible: b.why } : c; };
-    const head = list.filter((c) => rank(c) === 2), bad = list.filter((c) => rank(c) === 1), rest = list.filter((c) => rank(c) === 0);
+    // 이름이 바뀐 과목(천문학, 천문학 1)이 영역 목록에 둘 다 있으면 수강한 번호의 줄 하나만
+    const one = new Map();
+    for (const c of list) { const k = sameCourse(c.code); if (took.has(k) && (!one.has(k) || c.code === got.get(k)?.code)) one.set(k, c); }
+    const head = list.filter((c) => one.get(sameCourse(c.code)) === c), bad = list.filter((c) => rank(c) === 1), rest = list.filter((c) => rank(c) === 0);
     const teps = G.g.off ? "off" : G.g.teps ? "on" : tepsGroup(G.g) ? "ask" : null; // TEPS 칸을 둘 분야(update151)
     return { name: G.g.name || G.g.field || "", need: G.g.off ? "필수 아님" : needText(G.g), value, codes: G.taken.map((x) => x.code),
       courses: [...extra, ...head, ...badExtra, ...bad, ...rest].map(mark),
@@ -1999,8 +2057,11 @@ const RM_SLOT = 3; // 교양 자리, 일반선택 자리 한 칸 학점
 const RM_OVER = 2; // 권장 학기에 놓는 과목은 학기 목표 학점을 이만큼 넘겨도 된다
 /** 연습·실험 과목과 그 이론 과목을 묶는 이름: '물리학실험 2', '물리학 2' → '물리학2' */
 const theoryOf = (name) => String(name || "").replace(/\s/g, "").replace(/연습|실험/, "");
-/** 이름 끝 번호: '유기화학 2', '대학 글쓰기 2: 인문학글쓰기' → ['유기화학', 2], ['대학 글쓰기', 2] */
-const series = (name) => { const m = /^(.*?\S)\s*(\d)(?:\s*:.*)?$/.exec(String(name || "").trim()); return m ? [m[1], Number(m[2])] : null; };
+/** 이름 끝 번호: '유기화학 2', '대학 글쓰기 2: 인문학글쓰기' → ['유기화학', 2], ['대학 글쓰기', 2]. 약학대학의 '생약학(핵심)'과 '생약학(심화)', '의약화학 2 (심화)'도 이렇게 이어진다(update254) */
+const series = (name) => {
+  const t = String(name || "").trim(), step = /^(.*?)\s*\d?\s*\((핵심|심화)\)$/.exec(t), m = step || /^(.*?\S)\s*(\d)(?:\s*:.*)?$/.exec(t);
+  return m ? [m[1], step ? (m[2] === "핵심" ? 1 : 2) : Number(m[2])] : null;
+};
 
 /**
  * 남은 교양 줄 하나에 둘 자리들의 학점(update186, QA 12/15 '교양 자리를 요건보다 많이 잡아'). 합이 줄에서 모자란 학점과 같게 한다.
@@ -2256,8 +2317,10 @@ const PLAN_UNSURE = new Set(["부분", "충돌"]);
  *  자료가 부분(학번 적용이나 세부가 남음)이거나 충돌(공식 자료끼리 다름)이어도 무엇을 몇 과목이나 몇 학점 들을지는 적혀 있는 전공 줄이다. 넣은 과목에는 '확인 필요'를 단다(tags).
  *  필수인지부터 모르는 줄(미확인), 교양과 기타 조건, 문장형 조건이 붙은 줄, 목록을 다 들어도 기준에 안 닿는 줄, 이미 기준만큼 들은 줄은 전처럼 알림(notes)으로만.
  *  확인되지 않은 전공 학점 줄(unsureTotal, update234)은 아직 모자란 학점만큼 전선을 고르게 한다.
- *  조건에 따라 듣지 않아도 되는 과목(spare)만 남은 줄은 그 과목을 넣는다(update244): 대부분의 학생에게는 필수다 */
+ *  조건에 따라 듣지 않아도 되는 과목(spare)만 남은 줄은 그 과목을 넣는다(update244): 대부분의 학생에게는 필수다.
+ *  합친 과목이 이 학번에도 인정되는지 모르는 줄(update254)은 인정되어도 남는 만큼 넣는다 */
 function unsureRow(r, d) {
+  if (r.reason === MERGED_COURSE) return r.open ? { ...r, state: "remaining", missing: r.left } : null;
   if (unsureTotal(d)) return r.reason === `자료 ${d.status}` && r.leftAll > 0 ? { ...r, state: "remaining" } : null;
   if (d.spare && r.reason === COND) return { ...r, state: "remaining", missing: r.left || [] };
   const n = r.need || {}, h = r.have || {}, left = r.left || [], more = left.reduce((s, m) => s + (Number(m.credits) || RM_SLOT), 0);
@@ -2356,14 +2419,16 @@ function planOnce(picks, opts) {
   };
 
   // 요건에 적힌 번호 → 지금 열리는 번호(update178). 적힌 번호가 편람 자료의 끝 해에 안 열렸으면 그 줄의 대체 번호(alt_codes), 그다음 번호가 바뀐 짝에서 찾는다.
-  // 옛 번호로 보면 안 열리는 과목이 되거나(역학 1, 양자물리 1: 2024년에 번호가 바뀜) 옛 과목의 학기에 놓인다(물질 및 에너지 수지는 1학기, 대신 듣는 화학생물공학의 이해는 2학기)
+  // 옛 번호로 보면 안 열리는 과목이 되거나(역학 1, 양자물리 1: 2024년에 번호가 바뀜) 옛 과목의 학기에 놓인다(물질 및 에너지 수지는 1학기, 대신 듣는 화학생물공학의 이해는 2학기).
+  // 학과가 새 번호로 바꾼 과목(course_map 의 now)은 옛 번호가 지난 학기까지 열렸어도 새 번호로 본다(update254)
   const opens = (o) => [1, 2, ...(opts.seasonal ? ["S", "W"] : [])].some((h) => recentYears(o, h).length); // 요즘(자료 끝 해까지 3해) 열린 적이 있나
   const openIn = (code, t) => (t.book ? t.book.has(same(code)) : offeredIn(offerOf(code), t.year, t.half).open); // 그 학기에 열리나
   const within = (code) => terms.some((t) => openIn(code, t)); // 남은 학기에 열리나(update187)
   const alive = (code) => { const o = offerOf(code); return Boolean(o) && [1, 2, "S", "W"].some((h) => (o.years[h] || []).includes(lastYearOf(o, h))); };
   const liveCode = (code, row) => {
-    if (alive(code)) return code;
-    const own = (rowCourses(row).find((c) => c.code === code) || {}).alt_codes || [], now = same.now && same.now.get(code), group = same.group || (() => []);
+    const now = same.now && same.now.get(code);
+    if (alive(code)) return now && alive(now.code) ? now.code : code;
+    const own = (rowCourses(row).find((c) => c.code === code) || {}).alt_codes || [], group = same.group || (() => []);
     return [...own, ...own.flatMap((c) => group(c)), now && now.code, ...group(code)].find((c) => c && alive(c)) || code;
   };
 
@@ -2426,8 +2491,9 @@ function planOnce(picks, opts) {
       const major = r.type !== "ge", listed = ((major && r.nearest) || r.missing || []).map((m) => ({ ...m, code: liveCode(m.code, d) })); // 전공 갈래 줄은 가장 가까운 갈래의 과목을 넣는다
       // 확인 필요 줄의 과목 가운데 남은 학기에 안 열리는 것(없어진 금속공예사)은 못 넣은 과목으로 치지 않고, 그 줄을 알림으로도 남긴다(update231)
       const left = unsure ? listed.filter((m) => within(m.code) || upcomingOf({ code: m.code, why: [why] })) : listed;
-      if (unsure && !unsureRow({ ...r0, left }, d)) notes.push({ ...why, reason: r0.reason || null });
-      if (unsure && !left.length && !unsureTotal(d)) continue;
+      const merged = r0.reason === MERGED_COURSE; // 인정되는지는 넣은 과목과 상관없이 확인해야 한다(교양 자리에는 '확인 필요'가 붙지 않는다)
+      if (unsure && (merged || !unsureRow({ ...r0, left }, d))) notes.push({ ...why, reason: r0.reason || null });
+      if (unsure && !merged && !left.length && !unsureTotal(d)) continue;
       const majorOf = major && !generalRow(d) ? program.id : null; // majorOf: 넣은 과목의 학점이 전공 학점이 되는 과정(generalRow 는 아님)
       // 교양 학점 합. '자유 선택 N학점'(after) 줄만 있는 과정은 영역 몫까지 더한 만큼이다(update186. 전에는 N학점만 봐서 나머지 교양이 일반선택 자리가 됐다)
       if (d.sum && d.sum.of === "ge") {
@@ -3780,6 +3846,7 @@ export function reasonText(row, { entryYear = null } = {}) {
     case "여러 갈래·문장형 조건": return "채우는 방법이 여러 가지인 조건이라 계산하지 않았어요.";
     case SUBSTITUTED: return "대체 관계인 과목을 둘 다 수강했어요. 어느 과목으로 인정되는지 학과에 확인해 주세요.";
     case SHARED_COURSE: return "수강한 과목 하나가 여러 요건에 해당해요. 어느 요건으로 인정되는지 학과에 확인해 주세요.";
+    case MERGED_COURSE: return `이론과 연습(실험)을 합친 새 과목을 수강했어요. ${entryYear ? `${entryYear}학번` : "이 학번"}에도 인정되는지 학과에 확인해 주세요.`;
     case COND: return (row && row.because) || "조건에 따라 더 수강해야 할 수 있어요.";
     case FOREIGN_DATA: return "강의 언어 정보를 불러오지 못해 외국어 진행 강좌를 계산하지 못했어요.";
     case FOREIGN_UNKNOWN: return (row && row.because) || "외국어로 진행됐는지 모르는 과목이 있어요.";
@@ -3851,12 +3918,9 @@ export function sourceTexts(program, src = []) {
   return out;
 }
 
-const CENTRAL = /^https?:\/\/(?:www\.)?snu\.ac\.kr\/|^https?:\/\/sugang\.snu\.ac\.kr/;
-/** '학과 졸업요건' 링크: 과정 출처 가운데 학과 누리집의 졸업요건·내규 페이지(없으면 교과과정 페이지, 그것도 없으면 null) */
+/** '학과 졸업요건' 링크: 과정마다 손으로 고른 학과 쪽(scripts/dept_pages.py, update253). 아직 요건이 없는 새 학과는 null */
 export function deptLink(program) {
-  const all = Object.values((program && program.sources) || {}).filter((s) => s.url && !CENTRAL.test(s.url));
-  const best = all.find((s) => /졸업|내규|이수규정|요건/.test(s.title)) || all.find((s) => /교과과정|교육과정|커리큘럼/.test(s.title)) || all[0];
-  return best ? best.url : null;
+  return (program && program.page) || null;
 }
 
 function rowValue(row) {
@@ -3966,7 +4030,8 @@ export function rowView(row, { program, title = null, label = null, entryYear = 
  * → {total(졸업 학점으로 인정되는 학점), bundles: [{kind: "common"|"program", id, title, label, choices, rows: [rowView]}], missing: [자료가 없는 과정 id], credits: creditSummary,
  *    plan: [{program, version, role, rows, accepted}](로드맵 planRoadmap 의 picks. 시트와 같은 셈: 체크한 교양 과목, 자기 판 교양 줄, '이 요건을 채웠어요', 졸업 평점 같은 줄.
  *    update172), taken: 센 과목 번호(planRoadmap 의 taken), ineligible: 수강부적격 영어 과목 [{code, name, credits, term, why}](줄마다의 것을 모은 것. 수강한 과목 보기의 표시),
- *    fixed: Map(과목이나 칸의 대표 번호 → 시간표나 직접 넣은 과목으로 학점을 받은 기록). 시트에서 체크로 바꿀 수 없는 과목이다(update244),
+ *    fixed: Map(과목이나 칸의 대표 번호 → 시간표나 직접 넣은 과목으로 학점을 받은 기록). 시트에서 체크로 바꿀 수 없는 과목이다(update244).
+ *    합친 과목을 이론과 실험으로 인정한 줄이 있으면 그 이론과 실험의 번호로도 나온다(기록의 번호와 이름은 합친 과목의 것이고 학점은 나눈 것이다, update254),
  *    ticked: 직접 체크한 과목 가운데 계산한 것 [{code: 체크한 번호, name, credits}](시간표에도 있는 과목과 시간표의 학기로 바뀐 칸은 없다. 화면의 '체크한 과목', update248),
  *    elapsed: 입학한 뒤 지난 정규 학기 수(semesterLines 와 tickSemesters 가 쓴다, update248)}.
  * 공통: 졸업 학점 · 졸업 평점 · 주전공 판의 교양 줄. 주전공 묶음에는 교양 줄을 다시 넣지 않는다.
@@ -4023,6 +4088,7 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
   commonRows.push(gv);
   const bundles = [{ kind: "common", id: "common", title: "공통", label: null, choices: [], rows: commonRows }];
   const plan = []; // 로드맵에 넘길 과정마다 센 줄(update172, 프론트엔드 12/3 ①): planRoadmap(view.plan, …)
+  const halved = new Map(); // 합친 과목을 이론과 실험으로 인정한 줄의 그 기록(update254)
   const ineligible = new Map(); // 수강부적격 영어 과목(update172): 수강한 과목 보기에도 '(수강부적격)'(디자인 180판)
   counted.forEach((p, i) => {
     const role = roleIn(p.version, p.role || "single");
@@ -4071,10 +4137,12 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
     plan.push({ program: p.program, version: ownGe.length ? { ...version, requirements: [...(version.requirements || []), ...ownGe] } : version, role,
       rows: rows.filter((r) => !r.notice && (!p.geOnly || r.type === "ge")), ...(major[i].rules.size ? { accepted: major[i].rules } : {}), ...(geNeed ? { geLeft: Math.max(0, geNeed - sums.ge) } : {}) });
     for (const r of rows) for (const x of r.ineligible || []) if (!ineligible.has(x.code)) ineligible.set(x.code, x);
+    for (const r of rows) for (const c of r.halves || []) halved.set(c.key, { ...c, code: c.joined });
   });
   // 학점을 못 받은 과목(F, U)은 다시 들어야 해서 taken 에 없다(update244. 전에는 F 를 받은 전공필수가 로드맵에서 빠졌다)
-  return { total, bundles, missing, credits: sums, plan, taken: tidy.courses.filter((c) => !c.failed).map((c) => turnCode(c, c.key)), ineligible: [...ineligible.values()],
-    fixed: new Map(tidy.courses.filter((c) => !c.failed && !c.checked).map((c) => [c.key, c])), ticked: tidy.courses.filter((c) => c.checked).map(({ code, name, credits }) => ({ code, name, credits })), elapsed: elapsedTerms(picks[0] && picks[0].entryYear, currentTerm) };
+  const halves = inHalves(tidy.courses, wholeCourses(tidy.courses, areas, picks[0] && picks[0].entryYear), areas, sameCourse).filter((c) => c.joined); // 합친 과목을 들었으면 물리학 2 의 선이수 물리학 1 도 들은 것이다(update254)
+  return { total, bundles, missing, credits: sums, plan, taken: [...tidy.courses, ...halves].filter((c) => !c.failed).map((c) => turnCode(c, c.key)), ineligible: [...ineligible.values()],
+    fixed: new Map([...tidy.courses, ...halved.values()].filter((c) => !c.failed && !c.checked).map((c) => [c.key, c])), ticked: tidy.courses.filter((c) => c.checked).map(({ code, name, credits }) => ({ code, name, credits })), elapsed: elapsedTerms(picks[0] && picks[0].entryYear, currentTerm) };
 }
 
 // ---------------------------------------------------------------- 여러 학기 수강하는 과목의 줄(디자인 247판, update248)
@@ -4143,7 +4211,7 @@ export function tickSemesters(checks, line, n, { view, same }) {
   return out;
 }
 
-/** 졸업 요건 탭 맨 아래 기준 줄: '2025학년도 자료 · 11월 12일 기준'(index.json 의 data_year·checked_on) */
+/** 졸업 요건 탭 맨 아래 기준 줄: '2026학년도 자료 · 12월 25일 기준'(index.json 의 data_year·checked_on) */
 export function basisText(index) {
   if (!index) return null;
   const day = monthDay(index.checked_on);

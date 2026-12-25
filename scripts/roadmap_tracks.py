@@ -5,6 +5,7 @@ Undergraduate_Course_List_2024.pdf)의 '학사과정 전공과목 이수표준�
   python scripts/roadmap_tracks.py <PDF> --out <폴더>          # 조사 자료(이수표준형태_2024.json, 이수표준형태_2024.md)
   python scripts/roadmap_tracks.py <PDF> --repo                # data/requirements/tracks.json(앱 과정 id 로. 법무 12/3 됨, update172)
   python scripts/roadmap_tracks.py --csv <학기표.csv> --source "<출처>" --repo   # 책자에 없거나 책자보다 새로운 학과 안내를 tracks.json 의 more 에(update178)
+  python scripts/roadmap_tracks.py --csv <학기표.csv> --source "<출처>" --beside --repo   # 앞 안내를 두고 그 위에(같은 과목은 새 안내 값, update254)
   python scripts/roadmap_tracks.py --prereqs <선이수.csv> --source "<출처>" [--only <과정 id>] --repo   # 학과 이수체계도의 선이수 화살표를 prereqs 에(update178)
   python scripts/roadmap_tracks.py --rules <조사_교양_기초_선이수_20261215 폴더> --repo   # 과목에 걸린 선이수와 거꾸로 들으면 안 되는 짝을 prereqs 에(update187)
 
@@ -22,7 +23,7 @@ Undergraduate_Course_List_2024.pdf)의 '학사과정 전공과목 이수표준�
   권장 학기가 같은 칸인 두 과목(한 학기에 듣게 짠 것이라 뒤로 미루면 안 된다). 표에 없는 것은 OFFICIAL 에 근거와 함께 적는다. 그림은 레포에 두지 않는다(법무 12/2)
 - --rules 는 과목에 걸린 조건이다(update187, 사용자 12/15 '필수 선이수랑 권장 선이수는 꼭!!! 구분해야 함. 필수가 훨씬 중요해'). 학과와 상관없이 그 과목을 들으려면
   지켜야 해서 links 에 두고(모든 과정에 쓴다), 그 학부 강좌에만 걸린 조건과 권장은 programs 에 둔다. 폴더의 선이수.csv, 선이수_전공.csv, 역수강_금지.csv 와
-  요건 줄 글에 이미 있는 선이수(ROW_LINKS)를 읽는다. 다시 돌리면 이 자료(id: "rules")만 바뀌고 학과 안내는 그대로다
+  요건 줄 글에 이미 있는 선이수(ROW_LINKS)와 거꾸로 금지(ROW_ORDERS)를 읽는다. 다시 돌리면 이 자료(id: "rules")만 바뀌고 학과 안내는 그대로다
 PDF 를 읽을 때만 pdfplumber 가 있어야 한다(pip install pdfplumber)
 """
 
@@ -220,9 +221,10 @@ def read_csv(path: Path) -> dict[str, dict[str, list[str]]]:
     return {pid: {c: sorted(ks) for c, ks in sorted(v.items())} for pid, v in sorted(out.items())}
 
 
-def with_more(data: dict, extra: dict, key: str = "more") -> dict:
-    """tracks.json 에 학과 안내 하나(source, programs)를 더한다(key: 권장 학기는 more, 선이수는 prereqs). 같은 과정이 든 옛 안내는 바꾼다"""
-    keep = [m for m in data.get(key) or [] if m.get("id") or not set(m["programs"]) & set(extra["programs"])]
+def with_more(data: dict, extra: dict, key: str = "more", beside: bool = False) -> dict:
+    """tracks.json 에 학과 안내 하나(source, programs)를 더한다(key: 권장 학기는 more, 선이수는 prereqs). 같은 과정이 든 옛 안내는 바꾼다.
+    beside 면 출처가 다른 앞 안내는 두고 뒤에 붙인다: 앱은 뒤의 것을 위에 얹으니 새 안내에 없는 과목은 앞 안내 값이 남는다"""
+    keep = [m for m in data.get(key) or [] if m.get("id") or not set(m["programs"]) & set(extra["programs"]) or (beside and m["source"] != extra["source"])]
     return {**data, key: keep + [extra]}
 
 
@@ -309,6 +311,12 @@ ROW_LINKS = {
         *(([c], ["T2184.001200"], {}) for c in ("712.202", "M1858.000200", "712.201", "712.301")),
         *(([c], ["T2184.001200"], {"with": True}) for c in ("712.401", "712.402"))]),
 }
+# 요건 줄 글에 적힌 거꾸로 금지(뒤 과목을 들었거나 같이 들으면 앞 과목을 못 듣는다. 필수 선이수는 아니다). 과목에 걸린 제한이라 모든 과정에 쓴다(update254):
+# 과정 id → (줄 id, 출처, [(앞 과목, 뒤 과목)])
+ROW_ORDERS = {
+    "p-26c40934": ("econ-principles", "서울대학교 경제학부 홈페이지 경제원론 1, 2 역수강 제한 공지(2026)", [  # 2027년 1학기부터
+        ("200.105", "212.201"), ("200.106", "212.202")]),  # 경제원론 1 → 미시경제이론, 경제원론 2 → 거시경제이론
+}
 
 
 def put_link(table: dict, b: str, row: dict) -> None:
@@ -355,6 +363,9 @@ def read_rules(folder: Path, checked_on: str) -> list[dict]:
             for b in afters:
                 for a in before:
                     put_link(book(source)["programs"].setdefault(pid, {}), b, {"code": a, "kind": "required", **({"any": 1} if len(before) > 1 else {}), **cond})
+    for _, source, pairs in ROW_ORDERS.values():
+        for a, b in pairs:
+            put_link(book(source)["links"], b, {"code": a, "kind": "order"})
     out = []
     for x in books.values():  # 앞 과목은 표의 차례 그대로 둔다(여럿 중 하나일 때 흔한 것이 앞이다)
         x["programs"], x["links"] = {pid: dict(sorted(v.items())) for pid, v in sorted(x["programs"].items())}, dict(sorted(x["links"].items()))
@@ -375,7 +386,9 @@ def programs_index(root: Path = ROOT) -> list[dict]:
     out = []
     for f in sorted((root / "data" / "requirements" / "programs").glob("*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
-        out.append({"id": d["id"], "unit": d.get("unit"), "program": d.get("program"), "college": d.get("college")})
+        # 학과 이름만 바뀐 과정은 책자의 옛 이름으로도 찾는다(건설환경공학부 → 건설환경도시공학부, update254)
+        was = (d.get("predecessor") or {}).get("name") if d.get("unit") == d.get("program") else None
+        out.append({"id": d["id"], "unit": d.get("unit"), "program": d.get("program"), "college": d.get("college"), "was": was})
     return out
 
 
@@ -388,7 +401,7 @@ def match(tables: list[dict], progs: list[dict]) -> dict[str, dict[str, list[str
             hits = [p for p in progs if norm(short_name(p)) == norm(major)]
             hits = [p for p in hits if norm(p["unit"]) == dn] or hits
         else:  # 학과 전체 표와 연합전공·연계전공(책자의 머리가 '연합전공 정보문화학')
-            hits = [p for p in progs if dn in (norm(p["unit"]), norm((p["unit"] or "") + short_name(p)))]
+            hits = [p for p in progs if dn in (norm(p["unit"]), norm((p["unit"] or "") + short_name(p)), norm(p.get("was")) or None)]
         hits = [p for p in hits if p["unit"] not in NEWER]
         for p in hits:
             for year, halves in t["rows"].items():
@@ -420,6 +433,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--prereqs", help="자료 조사의 선이수 화살표 표")
     ap.add_argument("--rules", help="자료 조사의 선이수 폴더(선이수.csv, 선이수_전공.csv, 역수강_금지.csv)")
     ap.add_argument("--only", action="append", help="--csv, --prereqs 에서 이 과정 id 만(여러 번)")
+    ap.add_argument("--beside", action="store_true", help="--csv 에서 같은 과정의 앞 안내를 두고 그 위에 얹는다")
     ap.add_argument("--source", help="--csv, --prereqs 의 출처 글(화면은 앞에 '권장 이수 학기: ', '선이수: ')")
     ap.add_argument("--checked-on", default=date.today().isoformat(), help="자료를 본 날(기본은 오늘)")
     a = ap.parse_args(argv)
@@ -449,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
             key, (programs, cut) = "prereqs", read_prereqs(Path(a.prereqs), cells_of(old), a.only)
         extra = {"checked_on": a.checked_on, "source": a.source, "programs": programs}
         if a.repo:
-            path.write_text(json.dumps(with_more(old, extra, key), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            path.write_text(json.dumps(with_more(old, extra, key, a.beside), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         count = (lambda v: f"과목 {len(v)}개") if a.csv else (lambda v: f"화살표 {sum(map(len, v.values()))}개")
         print(", ".join(f"{pid} {count(v)}" for pid, v in programs.items()) + (f" · 뺀 것 {cut}" if cut else ""))
         return 0

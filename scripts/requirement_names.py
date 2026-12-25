@@ -15,6 +15,8 @@ NAMES: dict[str, str | list] = {
     "archae-abeek": "ABEEK 공학교육인증",
     "ae-double-old": "복수전공 필수(이전 선발)", "ae-double-old-total": "복수전공 전체 학점(이전 선발)",
     "ae-minor-old": "부전공 필수(이전 선발)", "ae-minor-old-total": "부전공 전체 학점(이전 선발)",
+    # 사범대학: 수학 과목으로도 컴퓨팅 과목으로도 채우는 줄(라이팅 12/26)
+    "edu-bio-ge-mathcomp": "수학 또는 컴퓨팅", "edu-chem-ge-mathcomp": "수학 또는 컴퓨팅",
     # 미술대학
     "art-common-y1-elective": "미술대학 공통 전공선택",
     **{f"{x}-y1-core": "1학년 전공필수" for x in ("craft", "dong", "seo", "jo", "design")},

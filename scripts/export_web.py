@@ -293,7 +293,9 @@ def export_requirements(src: Path, out: Path, now: tuple[str, list] | None = Non
     course_map.json 에는 이름·번호가 바뀐 과목(same)·지금 이름(now)·더 안 열리는 과목(ended)을 지난 편람(src 옆 history/)과 지금 학기 편람(now: (학기, courses.json 의 과목 줄들))으로 그때그때 붙인다
     (update131, 250 same_courses.py). ge_areas.json 에는 표를 만든 뒤 처음 열린 교양 과목을 더한다(update250).
     과정 파일은 이미 나간 앱도 받아 읽으니 옛 계산 코드가 틀리게 셀 줄을 바꿔 적는다(update244 requirement_released.py).
-    지금 학기의 해가 자료의 끝 학번보다 새로우면(새 해 1학기 편람이 열리고 그해 이수규정은 아직일 때) 새 학번도 가장 새 판으로 보게 한다(update252 next_entry.py)"""
+    지금 학기의 해가 자료의 끝 학번보다 새로우면(새 해 1학기 편람이 열리고 그해 이수규정은 아직일 때) 새 학번도 가장 새 판으로 보게 한다(update252 next_entry.py).
+    2027학번이 보이면 이론과 연습(실험)이 합쳐진 교양을 로드맵 자료와 영역 표에도 더한다(update254 merged_courses.py)"""
+    import merged_courses  # 표준 라이브러리만
     import next_entry  # 표준 라이브러리만
     import requirement_released  # 표준 라이브러리만
     import same_courses  # 표준 라이브러리만
@@ -305,6 +307,7 @@ def export_requirements(src: Path, out: Path, now: tuple[str, list] | None = Non
     past = same_courses.read_history(src.parent / "history", now)
     index = json.loads((src / "index.json").read_text(encoding="utf-8"))
     ahead = next_entry.gap(index["cohorts"], now and now[0])
+    merged = (ahead or index["cohorts"])[1] >= merged_courses.FROM
     for name in ("index.json", "catalog.json", "common.json", "course_map.json", "ge_credits.json", "ge_areas.json", "lecture_lang.json", "offers.json",
                  "tracks.json"):
         if (src / name).exists():
@@ -313,8 +316,14 @@ def export_requirements(src: Path, out: Path, now: tuple[str, list] | None = Non
                 data = same_courses.enrich(data, src, past)
             if name == "ge_areas.json":
                 data = same_courses.grow_areas(data, past[0])
+            if merged and name == "ge_areas.json":
+                data = merged_courses.areas(data)
+            if merged and name == "offers.json":
+                data = merged_courses.offers(data)
+            if merged and name == "tracks.json":
+                data = merged_courses.tracks(data, json.loads((src / "course_map.json").read_text(encoding="utf-8"))["rows"])
             if ahead and name in ("index.json", "catalog.json"):
-                data = next_entry.opened(data, *ahead)
+                data = (next_entry.index_of if name == "index.json" else next_entry.catalog_of)(data, *ahead)
             (out / name).write_text(json.dumps(data, **compact), encoding="utf-8")
     files = sorted((src / "programs").glob("*.json"))
     for f in files:
@@ -322,7 +331,10 @@ def export_requirements(src: Path, out: Path, now: tuple[str, list] | None = Non
         if ahead:
             data = next_entry.with_next(data, *ahead)
         (out / "programs" / f.name).write_text(json.dumps(data, **compact), encoding="utf-8")
-    return len(index["programs"]), len(files)
+    new = next_entry.files_of(ahead[1], index["checked_on"]) if ahead else {}  # 새로 생겨 요건이 아직 없는 학과(의학과 6년제)
+    for pid, data in new.items():
+        (out / "programs" / f"{pid}.json").write_text(json.dumps(data, **compact), encoding="utf-8")
+    return len(index["programs"]) + len(new), len(files) + len(new)
 
 
 def export_limits(data: Path, out: Path, term: str, calendar: Path | None = None) -> dict | None:

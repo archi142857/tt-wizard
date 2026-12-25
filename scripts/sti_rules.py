@@ -20,7 +20,9 @@
   8. 줄 이름(NAMES): 나의 미래 셋이 모두 '지정 과목'으로 보여 무슨 줄인지 알 수 없었다.
   9. 트랙 세 줄을 한 줄로(one_track, update246): 셋 중 하나만 채우면 되는데 세 줄이 따로 '확인 필요'였다. 분야(extra.groups)마다 목록과 학점, 꼭 듣는 과목(needs)을
      적고 extra.track 을 달면 앱이 하나를 채웠는지 계산한다(web/js/requirements.js evaluateTracks).
-그대로 둔 것(공식 자료끼리 다르거나 적용 학번을 모름): 캡스톤 프로젝트와 기기분석의 전필 여부, 미래 1 의 학점, 편입생 면제, 학점이 바뀐 과목, 교과인증 9학점(2027년 1월
+  10. 2026년 12월 교과과정(update254): 전공 번호대에 있던 과목들이 학부 공통 번호(M3639.)로 옮겨 와 COMMON 에 더했다(옛 번호와 새 번호의 짝은 same_courses.json).
+     '캡스톤 프로젝트'와 '기기분석'은 졸업 규정에는 전공필수, 학부 교과목 쪽과 12월 교과과정에는 전공선택이라 전공필수 줄에서 떼어 '충돌' 줄로 둔다(doubted).
+그대로 둔 것(공식 자료끼리 다르거나 적용 학번을 모름): 미래 1 의 학점(규정 3, 교과목 쪽과 12월 교과과정 1), 편입생 면제, 학점이 바뀐 과목, 교과인증 9학점(2027년 1월
 본부 심의 뒤). 표준 라이브러리만.
 """
 
@@ -40,9 +42,10 @@ CHECKED = "2026-12-14"
 DIGITAL, DATA, SUSTAIN, SEMI, DRUG = "p-7fccc8d9", "p-8a8be90a", "p-1643f5b3", "p-76b45405", "p-c1c26b61"
 PROGRAMS = (DIGITAL, DATA, SUSTAIN, SEMI, DRUG)
 
-# 학부 공통 전공선택(6월 교과과정과 교과목 쪽, 2024-1~2026-2 편람에서 번호 확인). 번호를 모르는 과목(딥러닝의 원리와 확장, 생화학 등)은 새 편람이 나오면 더한다
+# 학부 공통 전공선택(6월과 12월 교과과정, 교과목 쪽, 2024-1~2026-2 편람에서 번호 확인). M3639.003500 부터는 12월 교과과정에서 새로 나온 번호다
 COMMON = ["M3639.001500", "M3639.001700", "M3639.001800", "M3639.001900", "M3639.002000", "M3639.002200", "M3639.002300", "M3639.002700",
-          "M3639.002900", "M3639.003000", "M3639.003800", "M3636.000100", "M3636.000500", "M3637.002100"]
+          "M3639.002900", "M3639.003000", "M3639.003500", "M3639.003600", "M3639.003700", "M3639.003800", "M3639.003900", "M3639.004000",
+          "M3639.004100", "M3639.004200", "M3639.004300", "M3639.004400", "M3639.004500", "M3636.000100", "M3636.000500", "M3637.002100"]
 # 전공마다 제 과목: 전공 번호대와 학부 번호대(M3632.) 가운데 그 전공 것
 OWN = {
     DIGITAL: ["M3634.", "M3632.000500", "M3632.000700", "M3632.000800", "M3632.001000", "M3632.001100"],
@@ -73,7 +76,14 @@ SEMI_NOTICE = {"title": "첨단융합학부 공지 '차세대지능형반도체�
 SEMI_CHART = {"title": "첨단융합학부 전공교과목 이수체계도(차세대지능형반도체전공)", "url": SITE + "12/반도체전공_261214.png", "locator": "선이수 화살표와 주석",
               "accessed": CHECKED}
 
+COURSE_PAGE = {"title": "첨단융합학부 교과목", "url": "https://snuti.snu.ac.kr/교과목/", "locator": "전공별 전공필수, 전공선택 교과목", "accessed": "2026-12-25"}
+CURRICULUM = {"title": "첨단융합학부 전공 교과과정(2026.12. 기준)", "url": SITE + "12/첨단융합학부-전공-교과과정2026.12.기준.pdf", "locator": "전공마다 * 표시",
+              "accessed": "2026-12-25"}
+
 RULE, SURE = "rule", "확인"
+# 졸업 규정(2026-03-06, 2024학번부터 적용) [표4]에는 전공필수인데 교과목 쪽과 12월 교과과정에는 전공선택인 과목: 과정 → (전공필수 줄, 새 줄, 과목 번호)
+DOUBTED = {DATA: ("ids-core", "ids-capstone", "M3635.001000"), SUSTAIN: ("st-core", "st-instrument", "M3632.001500")}
+DOUBT_TEXT = "{}: 졸업 규정(2026년 3월)에는 전공필수로, 전공 교과과정(2026년 12월)에는 전공선택으로 적혀 있음"
 NAMES = {"sti-future1": "나의 미래 1", "sti-future2": "나의 미래 2", "sti-future3": "나의 미래 3", "sti-track": "교과인증과정 트랙"}
 # 교과인증과정의 트랙(가져온 자료의 줄 → 이름, 둘 중 하나를 꼭 듣는 과목, 목록 위에 보이는 조건). 9학점으로 줄이고 둘 중 하나 조건을 없애는 안이 2027년 1월 본부 심의에 올라 있다:
 # 확정되면 TRACK_CREDITS 와 이 표를 고친다
@@ -218,6 +228,28 @@ def scope_rules(prog: dict) -> None:
             cite(prog, r, SEMI_CHART)
 
 
+def doubted(prog: dict) -> None:
+    """전공필수인지 공식 자료끼리 다른 과목(DOUBTED)을 전공필수 줄에서 떼어 바로 아래 '충돌' 줄로"""
+    if prog["id"] not in DOUBTED:
+        return
+    core_id, new_id, code = DOUBTED[prog["id"]]
+    for v in prog["versions"]:
+        reqs = v["requirements"]
+        if any(r["id"] == new_id for r in reqs):
+            continue
+        at = next(i for i, r in enumerate(reqs) if r["id"] == core_id)
+        core = reqs[at]
+        course = next(c for c in core["courses"] if c["code"] == code)
+        for r in [core, *(r for r in reqs if r["type"] == "double" and any(c["code"] == code for c in r["courses"]))]:  # 복수전공의 '전공필수 모두'도
+            r["courses"] = [c for c in r["courses"] if c["code"] != code]
+            r["min_count"] -= 1
+        core["min_credits"] -= course["credits"]
+        row = {"id": new_id, "type": "major_required", "applies_to": list(core["applies_to"]), "text": DOUBT_TEXT.format(course["name"]), "min_count": 1,
+               "min_credits": None, "courses": [course], "status": "충돌", "src": core["src"][:1]}
+        cite(prog, row, COURSE_PAGE, CURRICULUM)
+        reqs.insert(at + 1, row)
+
+
 def semiconductor(prog: dict) -> None:
     """반도체 선이수: 시행 학기와 새 줄 둘(기초회로, 2024·2025학번 대체 인정)"""
     if prog["id"] != SEMI:
@@ -258,6 +290,7 @@ def apply(prog: dict) -> bool:
     general_credit(prog)
     liberal_arts(prog)
     scope_rules(prog)
+    doubted(prog)
     semiconductor(prog)
     prog["ask_department"] = [q for q in prog.get("ask_department") or [] if not any(w in q for w in ASKED)]
     prog["checked_on"] = CHECKED

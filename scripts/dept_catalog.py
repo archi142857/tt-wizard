@@ -47,6 +47,10 @@ NEWER = {
 }
 
 
+# 이름이 바뀐 학과(부)의 id 는 처음 이름으로 만든 그대로 둔다(고른 학과가 기기에 id 로 있다, update254): {(대학, 지금 이름): 처음 이름}
+FIRST_NAMES = {("공과대학", "건설환경도시공학부"): "건설환경공학부"}
+
+
 def plain(name: str | None) -> str:
     """괄호 설명을 뺀 이름('국사학과(2022학번까지; …)' → '국사학과', '건축학전공(5년제)' → '건축학전공')"""
     out, depth = [], 0
@@ -59,7 +63,7 @@ def plain(name: str | None) -> str:
 
 
 def unit_id(college: str, unit: str) -> str:
-    return "u-" + hashlib.sha1(f"{college}|{unit}".encode("utf-8")).hexdigest()[:8]
+    return "u-" + hashlib.sha1(f"{college}|{FIRST_NAMES.get((college, unit), unit)}".encode("utf-8")).hexdigest()[:8]
 
 
 def program_name(p: dict) -> str:

@@ -271,9 +271,11 @@ def _premed_math(r, ctx):
 
 
 def _bio_math(r, ctx):
-    """생명과학부 수학: '생명과학을 위한 수학 1·2로 대체 가능'(bio-ge-alt)을 갈래로 더한다. alt 는 학생이 듣기 시작했을 때만 남은 과목으로 권한다는 표시"""
+    """생명과학부 수학: '생명과학을 위한 수학 1·2로 대체 가능'(bio-ge-alt)을 갈래로 더한다. alt 는 학생이 듣기 시작했을 때만 남은 과목으로 권한다는 표시.
+    갈래를 번호로 부르는 2025학번부터의 글은 더한 갈래까지 적는다(라이팅 12/26)"""
     alt = ctx["rows"]["bio-ge-alt"]["extra"]["paths"]
-    return [{"extra": {"paths": [*copy.deepcopy(r["extra"]["paths"]), *[{**copy.deepcopy(p), "alt": True} for p in alt]]}}]
+    text = {"text": "수학 (1)~(4) 중 하나(연습 과목은 같은 학기에 함께)"} if r["id"] == "bio-ge-math" else {}
+    return [{"extra": {"paths": [*copy.deepcopy(r["extra"]["paths"]), *[{**copy.deepcopy(p), "alt": True} for p in alt]]}, **text}]
 
 
 def _physics(r, ctx):

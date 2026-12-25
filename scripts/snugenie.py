@@ -23,7 +23,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-CHECKED = "2026-11-17"
+CHECKED, YEAR = "2026-11-17", 2025  # 본 날, 글이 있는 가장 새 학년도
 TITLE = "서울대학교 스누지니 전공 탐색 졸업이수규정, 전공 교과목"  # 쉼표는 정보 화면 F51 과 같게(라이팅 11/24, update152)
 NONE = "졸업이수규정 정보가 없습니다."
 LO, HI = 2019, 2026

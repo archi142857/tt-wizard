@@ -632,5 +632,6 @@
    "repo": "data/history/<학기>.json"
   }
  },
- "checked_on": "2026-11-12"
+ "checked_on": "2026-11-12",
+ "page": "https://medicine.snu.ac.kr/fnt/bbm/bbs/selectBoardArticleView.do?nttId=24355"
 }

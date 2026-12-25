@@ -1,7 +1,8 @@
 {
- "checked_on": "2026-11-12",
- "data_year": 2025,
+ "checked_on": "2026-12-25",
+ "data_year": 2026,
  "snugenie_checked_on": "2026-11-17",
+ "snugenie_year": 2025,
  "cohorts": [
   2019,
   2026
@@ -1974,8 +1975,8 @@
   {
    "id": "p-1ff44350",
    "college": "공과대학",
-   "unit": "건설환경공학부",
-   "program": "건설환경공학부",
+   "unit": "건설환경도시공학부",
+   "program": "건설환경도시공학부",
    "unit_kind": "학부",
    "kind": "major",
    "exists_for": [
@@ -1983,7 +1984,15 @@
     2026
    ],
    "version_key": "entry",
-   "predecessor": null,
+   "predecessor": {
+    "unit": "건설환경공학부",
+    "program": "건설환경공학부",
+    "name": "건설환경공학부",
+    "entry_years": [
+     2019,
+     2025
+    ]
+   },
    "splits_into": [],
    "splits_when": null,
    "versions": [

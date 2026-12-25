@@ -2,6 +2,7 @@
 
 import itertools
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REQ = ROOT / "data" / "requirements"
 sys.path.insert(0, str(ROOT / "scripts"))
 import export_web as ew  # noqa: E402
+import merged_courses  # noqa: E402
 import requirement_findings  # noqa: E402
 import requirement_joint  # noqa: E402
 import requirement_readings  # noqa: E402
@@ -41,8 +43,8 @@ def test_index_lists_every_program_once():
     assert idx["cohorts"] == [2019, 2026]
     # 정보 탭 출처 줄의 날짜(문서 11/23, update145): 교과과정 해설·학과 누리집 기준일, 학년도, 스누지니 확인일(snugenie.CHECKED 와 같다)
     import snugenie
-    assert idx["checked_on"] == "2026-11-12" and idx["data_year"] == 2025 and idx["snugenie_checked_on"] == snugenie.CHECKED == "2026-11-17"
-    assert list(idx)[:4] == ["checked_on", "data_year", "snugenie_checked_on", "cohorts"]
+    assert idx["checked_on"] == "2026-12-25" and idx["data_year"] == 2026 and idx["snugenie_checked_on"] == snugenie.CHECKED == "2026-11-17" and idx["snugenie_year"] == 2025
+    assert list(idx)[:5] == ["checked_on", "data_year", "snugenie_checked_on", "snugenie_year", "cohorts"]
     have = {p["id"] for p in idx["programs"] if p["data"]}
     assert have == set(programs()) == set(ids) and set(PILOTS) <= have  # update101: 모든 과정
     for p in idx["programs"]:
@@ -52,6 +54,22 @@ def test_index_lists_every_program_once():
     # 학부 안에서 나뉘는 구조가 목록에 있다(예: 식품·동물생명공학부 → 두 전공)
     split = next(p for p in idx["programs"] if p["program"] == "동물생명공학전공")
     assert "동물생명공학" in "·".join(split["splits_into"]) and split["data"]
+
+
+def test_department_pages():
+    """'학과 졸업요건' 버튼이 여는 쪽(scripts/dept_pages.py, update253): 과정마다 하나씩 있고, 다른 학과나 대학 공통 자료로 가지 않는다"""
+    import dept_pages
+
+    assert set(dept_pages.PAGES) == set(programs())
+    where: dict[str, set] = {}
+    for pid, p in programs().items():
+        assert p["page"] == dept_pages.page(pid) and p["page"].isascii(), pid
+        host = re.fullmatch(r"https?://([a-z.]+)/\S*", p["page"]).group(1)
+        assert host.endswith(".snu.ac.kr") and host not in ("www.snu.ac.kr", "sugang.snu.ac.kr", "snugenie.snu.ac.kr") or host in ("www.snufrance.com", "anthropology.or.kr"), pid
+        where.setdefault(host, set()).add(p["college"])
+    # 한 홈페이지로 가는 과정은 한 단과대학이다. 학부대학 홈페이지는 광역과 의예과, 경영대학 홈페이지는 벤처경영학, 노문과 서문은 연계전공도 맡는다
+    assert {h for h, c in where.items() if len(c) > 1} == {"snuc.snu.ac.kr", "cba.snu.ac.kr", "russian.snu.ac.kr", "spanish.snu.ac.kr"}
+    assert "대학원" not in " ".join(dept_pages.PAGES.values())
 
 
 def test_programs_cover_cohorts_and_reference_sources():
@@ -152,10 +170,17 @@ def test_derived_depts_match_pilots():
     assert sum(bool(p["depts"]) for p in ps.values() if p["kind"] == "major") >= 100
 
 
+def by_table_name():
+    """전공 이름 → 과정. 표들은 조사 자료의 이름으로 적혀 있어서 이름이 바뀐 학과(ri.RENAMED, update254)는 바뀌기 전 모습으로"""
+    was = {new: old for (_, old), (new, _) in ri.RENAMED.items()}
+    back = lambda p: {**p, "program": was[p["program"]], "depts": sorted(p["depts"], key=lambda d: d in was)} if p["program"] in was else p  # noqa: E731
+    return {ri.plain(p["program"]): p for p in map(back, programs().values()) if p["kind"] != "multi"}
+
+
 def test_book_names(tmp_path):
     """편람이 과정과 다른 이름으로 열거나(update232, 프론트엔드 12/24 '전공으로 안 세어지고') 열던(update233) 학과: 그 이름이 depts 에 있고, 나눠 쓰는 이름에는 번호 앞자리가 따로 있다.
     지금 쓰는 이름을 빼면 가져올 때 찍는 점검(silent_depts)에 모두 걸린다"""
-    ps = {ri.plain(p["program"]): p for p in programs().values() if p["kind"] != "multi"}
+    ps = by_table_name()
     names = {n: {**ri.BOOK_NAMES.get(n, {}), **ri.OLD_NAMES.get(n, {})} for n in (*ri.BOOK_NAMES, *ri.OLD_NAMES)}
     for name, more in names.items():
         assert ps[name]["depts"][1:] == list(more) and ps[name].get("dept_prefixes") == ({d: pre for d, pre in more.items() if pre} or None), name
@@ -171,7 +196,7 @@ def test_book_names(tmp_path):
 def test_shared_majors(tmp_path):
     """학과(부) 하나를 나눠 쓰는 전공(update233): 공식 '전공별 교과목' 목록에서 옮긴 번호(scripts/shared_majors.py)가 자료에 그대로 있고, 과목 하나는 전공 하나의 것이다.
     함께 세는 것은 학과(부) 공통(COMMON), 어느 전공의 것인지 모르는 나머지(REST), 두 판이 두 전공에 모두 적은 공예작가론뿐이다"""
-    ps = {ri.plain(p["program"]): p for p in programs().values() if p["kind"] != "multi"}
+    ps = by_table_name()
     users = {}
     own_codes = {**sm.OWN, **sm.MUSIC}
     for name, (dept, own) in own_codes.items():
@@ -608,6 +633,7 @@ def test_dept_catalog():
     # 이름이 바뀐 학과(update235): 바뀌기 전 학번도 고를 수 있고, 그때 이름과 학번이 was 에 있다
     assert units["기계공학부"]["exists_for"] == units["관현악과"]["exists_for"] == [2019, 2026] and "was" not in cat["programs"]["animal-biotech"]
     assert {p["name"]: (p["was"]["name"], *p["was"]["entry_years"]) for p in cat["programs"].values() if "was" in p} == {
+        "건설환경도시공학부": ("건설환경공학부", 2019, 2025),
         "기계공학부": ("기계항공공학부 기계공학전공", 2019, 2020), "항공우주공학과": ("기계항공공학부 우주항공공학전공", 2019, 2020), "음악학과": ("작곡과 이론전공", 2019, 2022),
         "피아노과": ("기악과 피아노전공", 2019, 2022), "관악전공": ("기악과 관악전공", 2019, 2022), "현악전공": ("기악과 현악전공", 2019, 2022)}
     assert cat["programs"]["animal-biotech"]["short"] == "동물생명공학전공" and cat["programs"]["life-sciences"]["short"] == "생명과학부"
@@ -618,7 +644,8 @@ def test_dept_catalog():
     assert len(m["units"]) == 1 and next(x for x in m["programs"] if x["id"] == "animal-biotech")["prefixes"] == ["5252.", "M1702."]
     assert cat["depts"]["생명과학부"]["programs"] == [{"id": "life-sciences", "prefixes": []}]
     # 편람이 다른 이름으로 여는 학과(update232): 그 이름을 한 학과(부)만 쓸 때. 예과와 본과가 같이 쓰는 수의과대학은 화면이 고를 수 없고, 역사학부는 제 학과(부)만
-    assert [cat["depts"][d]["units"] for d in ("건설환경도시공학부", "간호대학", "약학대학")] == [[units[u]["id"]] for u in ("건설환경공학부", "간호학과", "약학계열")]
+    assert [cat["depts"][d]["units"] for d in ("건설환경도시공학부", "간호대학", "약학대학")] == [[units[u]["id"]] for u in ("건설환경도시공학부", "간호학과", "약학계열")]
+    assert cat["depts"]["건설환경공학부"] == cat["depts"]["건설환경도시공학부"]  # 2026년 1학기 편람까지의 이름(update254)
     assert "수의과대학" not in cat["depts"] and cat["depts"]["역사학부"]["units"] == [units["역사학부"]["id"]]
     # 옛 이름(update233): 외교학과는 정치외교학부. 두 학과가 같이 쓰던 디자인학부와 기계항공공학부는 넣지 않는다
     assert cat["depts"]["외교학과"]["units"] == [units["정치외교학부"]["id"]] and not {"디자인학부", "기계항공공학부"} & set(cat["depts"])
@@ -710,7 +737,7 @@ def test_taken_terms_and_labels(tmp_path):
     assert animal["terms"] == [["2026년 2학기", "2027-1", 4], ["2026년 여름학기", "2026-2", 3], ["2026년 겨울학기", "2027-1", 4],
                                ["2027년 1학기", "2027-2", 5]]
     assert animal["version"] == "2025학번 규정" and animal["choices"] == ["2025학번 규정"]  # 교양 개편(update127)·스누지니 목록(update135)으로 나뉜 판
-    assert animal["link"].startswith("https://anibiotech.snu.ac.kr/")
+    assert animal["link"] == "https://anibiotech.snu.ac.kr/index.php?hCode=EDU_03_03_08"
     assert animal["sources"] == ["출처: 동물생명공학전공 졸업요건 학부과정(2022년도)",  # 쪽·표를 모르면 문서 이름만(디자인 127판)
                                  "출처: 서울대학교 2024 전공별 교과목(학사과정) · 79–80쪽"]
     assert animal["basis"] == "2025학년도 자료 · 11월 12일 기준" and animal["coursebook"] == [True, False]
@@ -1226,8 +1253,9 @@ def test_area_lists_undecided_and_nearest(tmp_path):
         {"kind": "view", "picks": [{**picks[0], "geOnly": True}], "records": []},
         {"kind": "pickfor", "program": ai, "who": {"entryYear": 2021, "selectionYear": 2023}},
         {"kind": "labels", "program": ai, "entryYear": 2025, "opts": {"role": "double", "selectionTerm": "2023-1"}},
+        {"kind": "view", "picks": [{**picks[0], "program": "p-638ed6b5"}], "records": [g("F33.113"), g("C40.142")]},
     ])
-    view, ge_only, near, label = got
+    view, ge_only, near, label, renamed = got
     keys = view["bundles"][0]["rows"]["ge-cals-natural-keys"]
     names = [x[0] for x in keys["groups"]]
     assert names == ["문화 해석과 상상", "역사적 탐구와 철학적 사유", "인간의 이해와 사회 분석", "과학적 사고와 응용"]
@@ -1238,6 +1266,9 @@ def test_area_lists_undecided_and_nearest(tmp_path):
     assert [b["id"] for b in ge_only["bundles"]] == ["common"] and "ge-cals-natural" in ge_only["bundles"][0]["rows"]
     assert near == [2025, 2026]
     assert label["version"] == "2023년 1학기 선발 · 2025~2026년 선발 규정"
+    # 이름이 바뀐 과목(천문학 → 천문학 1)이 영역 목록에 둘 다 있으면 수강한 번호의 줄 하나만
+    science = [x for r in renamed["bundles"][0]["rows"].values() for x in r.get("groupCourses") or [] if "F33.113" in x]
+    assert {"F33.111", "F33.113"} <= {c["code"] for c in areas["F33."]["courses"]} and science and all("F33.111" not in x for x in science)
 
 
 def test_ge_rows_split_by_entry_in_other_basis_versions():
@@ -1333,6 +1364,27 @@ def test_same_course_pairs_are_one_to_one():
     assert "033.019" not in got["now"]
 
 
+def test_a_replaced_course_shows_its_new_name_at_once():
+    """update254: 학과가 새 과목을 정해 알린 옛 과목은 새 과목이 열리는 학기부터 바로 '지금은 …'이다. 전에는 옛 과목이 몇 해 안 열려야 바뀌었다.
+    그 학기(from) 전에는 옛 이름 그대로고, 옛 과목이 그 뒤에도 열리면 옛 과목이 있는 것이다"""
+    hist, _ = sc.read_history()
+    past = {code: {**h, "terms": terms} for code, h in hist.items() if (terms := [t for t in h["terms"] if sc.tord(t) <= sc.tord("2026-2")])}
+    hand = load("same_courses.json")["pairs"]
+    dated = {x["old"]: x["new"] for x in hand if x.get("from") == "2027-1"}
+    assert dated["552.452"] == "M1744.010800" and dated["M1234.000400"] == "M1234.002000"
+    assert not sc.replaced(hand, past, "2026-2") & set(dated) and sc.replaced(hand, past, "2027-1") >= set(dated)
+    again = {**past, "552.452": {**past["552.452"], "terms": [*past["552.452"]["terms"], "2027-1"]}}
+    assert set(dated) - sc.replaced(hand, again, "2027-1") == {"552.452"}
+    before, after = sc.build(REQ, (past, "2026-2")), sc.build(REQ, (past, "2027-1"))
+    assert "552.452" not in before["now"] and "552.452" not in before["ended"]
+    # 학기를 안 적은 짝도 옛 과목이 끝난 뒤에 새 과목이 열렸으면 바로 바뀐 것이다(작품연구: 매체와 표현, 2025년 2학기까지 → 심화 연구: 회화 1)
+    assert past["602.341A"]["terms"][-1] == "2025-2" and before["now"]["602.341A"]["code"] == "M1766.004200"
+    assert after["now"]["552.452"] == {"code": "M1744.010800", "name": "수의영양학 및 치과학 병원실습"} and after["now"]["552.439"]["code"] == "M2180.005900"
+    # 이름은 그대로고 번호만 바뀌는 2학기 과목(생화학): 새 번호가 아직 안 열렸어도 '마지막 개설'이라고 하지 않는다
+    assert dated["M3638.002700"] == "M3639.004400" and not {"M3638.002700", "552.439"} & (set(after["ended"]) | set(before["ended"]))
+    assert before["now"].items() <= after["now"].items()
+
+
 def test_import_cleans_alt_codes():
     """조사 자료의 alt_codes '번호(설명)'·'번호 이름(학기~)'은 번호만, alias·note 의 옛 번호('구 …')는 alt_codes 로(11/17)"""
     import re
@@ -1376,7 +1428,8 @@ def test_the_new_coursebook_counts_at_once(tmp_path):
     now, areas = read("b/course_map.json"), read("b/ge_areas.json")["areas"]
     assert back not in now["ended"] and now["same_basis"] == "2099-1"
     assert {"code": "C10.999", "name": "새 교양", "credits": 3} in areas["C10."]["courses"]
-    assert sum(len(a["courses"]) for a in areas.values()) == sum(len(a["courses"]) for a in old["areas"].values()) + 1
+    known = {c["code"] for a in old["areas"].values() for c in a["courses"]} | {code for code, *_ in merged_courses.MERGED}  # 합쳐진 과목은 새 학번의 자료에 같이 들어간다(update254)
+    assert {c["code"] for a in areas.values() for c in a["courses"]} - known == {"C10.999"}
     # 이름은 그대로고 번호만 바뀐 과목: 새 번호가 열린 날부터 짝이 된다
     book = lambda *rows: {"courses": list(rows)}
     for t, rows in {"2025-1": [row("A.1", "가과목")], "2025-2": [row("B.1", "나과목")], "2026-1": [row("A.1", "가과목")], "2026-2": [row("B.1", "나과목")]}.items():
@@ -1904,7 +1957,7 @@ def test_screen_texts_from_table():
     table = json.loads(ri.SCREEN_TEXTS.read_text(encoding="utf-8"))
     old, new = [x["old"] for x in table], {x["new"] for x in table}
     assert len(set(old)) == len(old) >= 200 and not set(old) & new
-    texts = {r["text"] for prog in programs().values() for v in prog["versions"] for r in v["requirements"]}
+    texts = {merged_courses.own(r)["text"] for prog in programs().values() for v in prog["versions"] for r in v["requirements"]}
     assert not set(old) & texts and new <= texts
     memo = re.compile(r"미확인|본문 못|못 엶|접근 실패|조사 ?(?:자료|메모)|WebFetch|robots|누리집|[12]차 (?:조사|열람)|칸이? ?비어|백엔드|스누지니")
     assert not [x for x in texts if memo.search(x)]

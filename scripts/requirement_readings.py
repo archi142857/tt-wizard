@@ -1178,7 +1178,7 @@ PREMED = {
 
 _VET_1 = findings._doc("수의과대학, 예과 1년 교과과정", "https://vet.snu.ac.kr/prevet1/", "이수학점 표(전공 12, 교양 26)", "2026-12-24")
 _VET_2 = findings._doc("수의과대학, 예과 2년 교과과정", "https://vet.snu.ac.kr/prevet2/", "이수학점 표(전공 14, 교양 20, 그 가운데 기타 선택 4)", "2026-12-24")
-_VET_GE = findings._doc("수의과대학, 공지 '수의예과 공통교육과정 이수기준 정정 안내(2025, 2026학번)'", "https://vet.snu.ac.kr/category/board-3-BL-8Piv9u51-20211029154329/", "지성의 확장 7학점(2026-08-18)", "2026-12-24")
+_VET_GE = findings._doc("수의과대학, 수의예과 공통교육과정 이수기준 정정 안내(2025, 2026학번)", "https://vet.snu.ac.kr/33385", "공지 본문(2026-08-18)", "2026-12-26")
 VETERINARY = {
     "credits": [((2026, 2026), {}, {"single": "확인", "parallel": "확인"}, (_VET_1, _VET_2)), ((2025, 2026), {}, {"grad": "확인"}, (_VET_1, _VET_2))],
     "rows": {

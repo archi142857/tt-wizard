@@ -9,6 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import export_web  # noqa: E402
 import requirements_lists  # noqa: E402
 import sti_rules as sti  # noqa: E402
 from test_requirements import _run, node  # noqa: E402
@@ -86,6 +87,19 @@ def test_major_numbers():
         assert len(prog["code_prefixes"]) == len(set(prog["code_prefixes"]))
         assert major("M3639.001500") and major("M3636.000100") and not major("M3639.002800") and not major("M3639.000800")
         assert major("M3632.001300") == (pid == sti.SUSTAIN) and major("M3632.000500") == (pid == sti.DIGITAL)
+        assert all(major(f"M3639.00{n}00") for n in range(35, 46)) and not any(major(f"M3639.00{n}00") for n in (31, 33, 34, 47, 48, 49))  # 12월 교과과정의 새 번호
+
+
+def test_course_whose_kind_the_documents_disagree_on():
+    """캡스톤 프로젝트와 기기분석(update254): 졸업 규정에는 전공필수, 교과목 쪽과 12월 교과과정에는 전공선택이라 전공필수 목록에서 떼어 따로 확인하게 한다"""
+    for pid, (core, own, code) in sti.DOUBTED.items():
+        for year in (2026, 2025, 2024):
+            _, rows = rows_of(PROGS[pid], year)
+            r, c = rows[own], rows[core]
+            assert r["status"] == "충돌" and [x["code"] for x in r["courses"]] == [code] and r["min_count"] == 1 and len(r["src"]) == 3
+            assert c["status"] == "확인" and len(c["courses"]) == c["min_count"] == c["min_credits"] / 3 and code not in [x["code"] for x in c["courses"]]
+            assert r["applies_to"] == c["applies_to"] and not any(x["type"] == "double" and x["courses"] for x in rows.values())  # 복수전공도 이 두 줄로
+    assert set(sti.DOUBTED) == {sti.DATA, sti.SUSTAIN}
 
 
 @node
@@ -100,3 +114,18 @@ def test_one_course_meets_both_rows(tmp_path):
         assert rows["major-total"]["progress"] == {"have": 3, "need": 60, "unit": "학점"}
     old = {k: v for b in got[0]["bundles"] for k, v in b["rows"].items()}
     assert old["sti-future3"]["value"] == "충족"
+
+
+@node
+def test_new_numbers_fill_the_old_rows(tmp_path):
+    """2027학년도에 학부 공통 번호로 바뀐 과목(same_courses.json, update254): 새 번호로 수강해도 옛 번호로 적힌 전공필수 줄이 찬다"""
+    pairs = {p["old"]: p for p in json.loads((ROOT / "data" / "requirements" / "same_courses.json").read_text(encoding="utf-8"))["pairs"] if p["new"].startswith("M3639.")}
+    assert len(pairs) == 8 and all(p["from"] == "2027-1" for p in pairs.values())
+    want = {sti.SEMI: ("iss-core", 2, ["M3637.002400", "M3637.002500"]), sti.DRUG: ("ips-core", 1, ["M3638.002700"]), sti.SUSTAIN: ("st-instrument", 1, ["M3632.001500"])}
+    cases = [{"kind": "view", "picks": [{"program": pid, "role": "single", "entryYear": 2025}],
+              "records": [{"code": pairs[c]["new"], "name": pairs[c]["names"][1], "credits": 3, "cls": "전필", "dept": "첨단융합학부", "term": "2027-1", "grade": "A0"} for c in codes]}
+             for pid, (_, _, codes) in want.items()]
+    export_web.export_requirements(ROOT / "data" / "requirements", tmp_path / "requirements")  # 짝은 내보낼 때 course_map.json 에 붙는다
+    for view, (row, n, _) in zip(_run(tmp_path, cases, data=tmp_path / "requirements"), want.values()):
+        courses = {k: v for b in view["bundles"] for k, v in b["rows"].items()}[row]["courses"]
+        assert sum(bool(taken) for _, taken, _ in courses) == n, (row, courses)

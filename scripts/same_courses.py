@@ -9,7 +9,8 @@
          - 학과·학교 자료에 같은 과목·이름 변경·대체 지정으로 적혔거나 학과 목록에서 자리를 이어받은 짝(data/requirements/same_courses.json, 손으로 모음)
          - 지난 편람에서 이름이 그대로인 채 번호만 바뀐 과목(자동): 앞 번호가 닫힌 뒤 1년 반 안에 새 번호가 열리고, 함께 열린 학기가 없고,
            학점·과정(학사 등)이 같고, 개설 학과나 교수가 같으며, 서로 하나씩만 짝이 되는 것. 요건 목록에 걸린 번호만
-  now    {번호: {code, name}}  요건 목록의 과목이 지금은 다른 이름으로 열리면 그 번호와 이름(이어진 번호 가운데 지금 열리는 것, 가장 늦게 생긴 것)
+  now    {번호: {code, name}}  요건 목록의 과목이 지금은 다른 이름으로 열리면 그 번호와 이름(이어진 번호 가운데 지금 열리는 것, 가장 늦게 생긴 것).
+         손으로 모은 짝의 옛 번호는 새 번호가 열리거나 학과가 적은 학기(from)의 편람이 열리면 바로 옮긴다(replaced)
   ended  {번호: 마지막 개설 학기}  요건 목록의 과목 가운데 그 과목이 열리던 간격(최근 세 번, 1년~2년으로 자름)보다 오래 안 열렸고,
          이어진 번호도 그 줄의 alt_codes 도 안 열리는 것(해마다 가을에 열리던 과목은 이번 가을에 없어도 1년이 지나야 '안 열림')
   repeat {번호: 학점을 얻는 가장 많은 학기 수}  같은 과목을 학기마다 다시 수강해 학점을 또 얻는 과목(전공실기, 연주, 합창 등. data/requirements/repeat_courses.json, 손으로 모음, update244).
@@ -128,6 +129,20 @@ def renumbered(hist: dict, codes: set[str]) -> list[dict]:
     return sorted(rows, key=lambda r: r["codes"])
 
 
+def replaced(pairs: list[dict], hist: dict, latest: str | None) -> set[str]:
+    """새 번호로 바뀐 옛 번호(update254). 열리던 간격만 보면 바뀐 뒤 1년은 아직 열리는 과목으로 보인다.
+    옛 번호가 닫힌 뒤 새 번호가 열렸거나, 학과가 적은 바꾸는 학기(from)가 됐는데 그때부터 옛 번호가 안 열린 것"""
+    now, out = tord(latest) if latest else 0, set()
+    for p in pairs:
+        if p["old"] not in hist:
+            continue
+        last = tord(hist[p["old"]]["terms"][-1])
+        opened = p["new"] in hist and tord(hist[p["new"]]["terms"][0]) > last
+        if opened or (p.get("from") and last < tord(p["from"]) <= now):
+            out.add(p["old"])
+    return out
+
+
 def build(req: Path = REQ, past: tuple[dict, str | None] | None = None, course_map: dict | None = None) -> dict:
     """course_map.json 에 붙일 {same, now, ended}. past 는 read_history 의 결과(없으면 지난 편람만)"""
     hist, latest = past or read_history()
@@ -168,11 +183,11 @@ def build(req: Path = REQ, past: tuple[dict, str | None] | None = None, course_m
     alt_of: dict[str, set] = defaultdict(set)
     for a, b in alts:
         alt_of[a].add(b)
-    newest = tord(latest) if latest else 0
+    newest, gone = tord(latest) if latest else 0, replaced(hand.get("pairs") or [], hist, latest)
 
     def alive(c):
         """지금 열리는 과목: 마지막 개설 뒤 지난 학기 수가 열리던 간격(최근 세 번의 간격 중 가장 긴 것, 4~8 학기) 안"""
-        if c not in hist:
+        if c not in hist or c in gone:
             return False
         t = [tord(x) for x in hist[c]["terms"]]
         gaps = [b - a for a, b in zip(t, t[1:])][-3:]
@@ -194,7 +209,7 @@ def build(req: Path = REQ, past: tuple[dict, str | None] | None = None, course_m
         old = hist[c]["name"] if c in hist else names.get(c)
         if cur and name and norm(name) != norm(old or ""):
             now[c] = {"code": cur, "name": name}
-        if not live and c in hist:
+        if not live and c in hist and not cur:  # 새 번호로 이어지는데 그 학기가 아직이면 끝난 과목이 아니다(생화학: 2027년 1학기부터 새 번호, 여는 학기는 2학기)
             ended[c] = hist[c]["terms"][-1]
     return {"same": same, "now": now, "ended": ended, "latest": latest}
 
