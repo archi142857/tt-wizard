@@ -556,7 +556,7 @@ async function startApp() {
     state.mode = campus.slope && !devFlat ? "slope" : "flat";
     store.del("mode");
     renderSettings();
-    const sem = semAtLaunch((id) => state.semesters.some(([x]) => x === id), state.current);
+    const sem = semAtLaunch(semListed, state.current);
     if (index) bookNews(sem);
     if (!(await loadSemester(sem))) return;
   } catch {
@@ -800,14 +800,27 @@ function semKept() {
   if (v) store.set("semester", v); else store.del("semester");
   return v;
 }
+/** 과목이나 일정이 든 시간표가 있는 학기. 넣었다가 모두 빼면 남는 빈 '시간표 1'은 치지 않는다(258판: 그것만 있는 겨울학기가 켤 때마다 열렸다) */
+const semMade = (sem) => T.parseList(store.get(semKey(T.STORE_KEYS.list, sem), []), sem).some((t) => t.items.length > 0);
+/** 비어 있지 않은 학기: 시간표가 있거나 동선 탐색에 담은 과목이 있다 */
+const semUsed = (sem) => semMade(sem) || readPicks(sem).length > 0;
+const semListed = (sem) => state.semesters.some(([x]) => x === sem);
 /** 켤 때 여는 학기: ① 고른 학기가 안 끝났으면 그 학기 ② 지금 수업 기간이고 시간표가 있는 계절학기 ③ 편람이 나온 가장 새 1학기나 2학기(top).
  *  이미 끝난 학기를 고른 것은 다음 1학기나 2학기 편람이 나올 때까지 둔다(지난 시간표를 채우는 사람이 켤 때마다 다른 학기로 가지 않게).
- *  시간표도 담은 과목도 없는 계절학기는 골랐던 것이라도 열지 않는다(궁금해서 눌러 본 사람). listed: 그 학기를 열 수 있나 */
+ *  빈 계절학기는 골랐던 것이라도 열지 않는다(궁금해서 눌러 본 사람). ③이 비어 있으면 아직 안 끝난 계절학기 가운데 시간표가 있는 것을 연다(258판: 겨울학기 시간표만 있는 사람이
+ *  11월이나 보강 기간에 빈 2학기를 보지 않게). listed: 그 학기를 열 수 있나 */
 function semAtLaunch(listed, top) {
-  const made = (id) => T.hasTimetables(store.get(semKey(T.STORE_KEYS.list, id), []));
-  const kept = semKept(), now = termNow(calNow);
-  if (kept && listed(kept.id) && (R.isRegularTerm(kept.id) || made(kept.id) || readPicks(kept.id).length) && (!semEnded(kept.id) || (kept.past && kept.top === top))) return kept.id;
-  return !R.isRegularTerm(now) && !semEnded(now) && listed(now) && made(now) ? now : top;
+  const kept = semKept();
+  if (kept && listed(kept.id) && (R.isRegularTerm(kept.id) || semUsed(kept.id)) && (!semEnded(kept.id) || (kept.past && kept.top === top))) return kept.id;
+  const season = storedSems().filter((id) => !R.isRegularTerm(id) && !semEnded(id) && listed(id) && semMade(id)).sort((a, b) => R.termOrder(a) - R.termOrder(b))[0];
+  return season && (season === termNow(calNow) || !semUsed(top)) ? season : top;
+}
+/** 빈 기기: 어느 학기에도 시간표나 담은 과목이 없고 학기를 고른 적도 없다 */
+const semBlank = () => !semKept() && !syncStore.keys().some((k) => k.includes("@") && semUsed(k.split("@")[1]));
+/** 빈 기기에서 로그인해 계정의 시간표를 처음 받은 뒤에 열 학기(258판): 켤 때의 차례로 한 번 더 정한다. 받는 동안 학기를 고르거나, 과목을 담거나 넣거나, 과목 추가를 열었으면 보던
+ *  학기 그대로다. 위젯이나 폰 알림이 연 학기도 그대로 둔다(navSem). 학기 목록을 아직 못 받았으면 켤 때 정한다(startApp) */
+function semArrived() {
+  return !state.semesters.length || semKept() || state.semester === navSem || addActive() || state.picks.length || curTt().items.length ? state.semester : semAtLaunch(semListed, state.current);
 }
 /** 자료를 받기 전에 첫 화면을 그릴 학기: 지난번에 켰을 때의 편람과 학기 기간으로 같은 셈을 한다(다른 학기가 번쩍 보였다 바뀌지 않게). 그 기록이 없으면 마지막에 연 학기 */
 function semFirst() {
@@ -6681,6 +6694,7 @@ function navOf(url) {
 /** 바로가기를 연다: 학기 목록을 받은 뒤 그 학기(편람이 있는 학기면. 앱 전체의 학기)로 바꾸고, 요일(route)이 있으면 그 요일 동선 지도(아래 routeDay),
  *  못 열면 그 탭으로(이미 그 탭이면 그 탭의 첫 화면) */
 let lastNav = null; // 앱: 켤 때 같은 위젯 주소가 launchUrl 과 'ttw:open-url' 로 거의 같이 두 번 온다. 동선 지도는 한 번만 연다
+let navSem = null; // 위젯, 폰 알림, 바로가기 주소가 연 학기(semArrived)
 /** 가는 동안 켤 때 알림은 기다린다: 지도와 항목 시트를 열면서 열린 팝업을 닫아서, 먼저 뜬 알림이 읽기 전에 닫히고 본 것이 된다 */
 function goNav(nav) {
   linkBusy += 1;
@@ -6690,6 +6704,7 @@ async function openNav(nav) {
   await semReady;
   if (firstScreen(screen)) showView(ROOT[tab], "init"); // 위젯·바로가기로 켰다: 그 화면이 먼저(처음 화면은 다음에 켤 때)
   if (bookTell && nav.sem === bookTell.id) bookTold(); // 폰의 새 편람 알림을 눌러 그 학기로 들어왔다
+  if (nav.sem) navSem = nav.sem;
   if (nav.sem && nav.sem !== state.semester && state.semesters.some(([x]) => x === nav.sem)) switchSemester(nav.sem);
   if (nav.item) { // 위젯에서 수업을 눌렀다: 그 수업의 항목 시트(아래 itemNav). 못 열면 그 탭으로
     const sig = `item|${nav.sem}|${nav.tt}|${nav.item}`;
@@ -12364,10 +12379,12 @@ async function syncNow() {
   paintAccountSync();
   let ask = false, joining = null;
   try {
-    const r = await acct.sync(syncStore);
+    const blank = semBlank(), r = await acct.sync(syncStore);
     acctSync.at = Date.now();
     acctSync.failed = "";
-    if (r.changed.includes(mine.sem)) { // 다른 기기에서 고친 것이 왔다
+    const sem = blank && r.changed.length ? semArrived() : state.semester;
+    if (sem !== state.semester) switchSemester(sem); // 빈 기기: 받은 것을 그리기 전에 옮긴다(보던 학기의 것이 먼저 보였다 바뀌지 않게)
+    else if (r.changed.includes(mine.sem)) { // 다른 기기에서 고친 것이 왔다
       rereadMine();
       if (mineShown()) renderMine();
       if (addActive()) renderAdd();
