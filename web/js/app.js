@@ -12281,38 +12281,40 @@ function paintNotifyValue() {
 }
 /** 알림 화면: 권한이 꺼졌으면 맨 위 '폰 알림 권한 꺼짐 ↗'(폰 설정)과 막힌 스위치 둘, 아니면 수업 알림(켜면 알림 시각 줄)·편람 알림 카드와 아래 한 줄.
  *  안드로이드 12 이상(백엔드 update212)은 state 의 exact 로 폰 설정의 '알람 및 리마인더'가 켜졌는지도 준다. 꺼져 있으면 앱을 며칠 안 연 폰에서 수업 알림이 빠질 수 있어서, 켜러 가는 줄
- *  '제때 알리기 꺼짐 ↗'과 그 카드 바로 아래 글을 둔다(디자인 208판). 켜져 있으면 제때 온다. 그래서 exact 가 있으면 맨 아래 한 줄은 없다 */
+ *  '제때 알리기 꺼짐 ↗'과 그 카드 바로 아래 글을 둔다(디자인 208판). 켜져 있으면 제때 온다. 그래서 exact 가 있으면 맨 아래 한 줄은 없다.
+ *  갤럭시(백엔드 update255)는 state 의 sleep 이 true 다: 16일쯤 안 연 앱은 갤럭시가 재워서 다시 열 때까지 알림이 안 온다. 배터리 설정의 '절전 예외 앱' 목록을 여는 줄 '절전 예외 앱에 넣기 ↗'를
+ *  그 카드 맨 아래에 둔다(디자인 219판). 목록에 넣었는지는 앱이 알 수 없어서 값이 없고, 넣은 뒤에도 남는다. 이 화면의 설명은 하나다(why): 카드 아래에 글이 있으면 맨 아래 한 줄은 없다 */
 function renderNotify() {
   paintNotify();
   ntRefresh().then(() => { if (screen === "notify") paintNotify(); });
 }
 function paintNotify() {
   const st = ntState, box = $("notify-list");
-  $("notify-foot").hidden = !st || st.permission === "denied" || typeof st.exact === "boolean";
-  if (!st) { box.replaceChildren(); return; }
-  const denied = st.permission === "denied";
+  if (!st) { $("notify-foot").hidden = true; box.replaceChildren(); return; }
+  const denied = st.permission === "denied", classOn = ntOn(st, "class"), bookOn = ntOn(st, "book"), exactOff = classOn && st.exact === false, sleep = classOn && st.sleep === true;
+  const why = exactOff && sleep ? "둘 다 해 두어야 앱을 오래 안 열어도 제때 와요" : exactOff ? "제때 알리기를 켜야 앱을 며칠 안 열어도 제때 와요" : sleep ? "절전 예외 앱에 넣어야 앱을 오래 안 열어도 와요" : "";
+  $("notify-foot").hidden = denied || !!why || typeof st.exact === "boolean";
   const had = box.contains(document.activeElement) ? document.activeElement.dataset.nt : null, ring = !!had && document.activeElement.matches(":focus-visible");
   const card = (...rows) => h("div", { class: "card info-list" }, h("ul", { class: "list" }, rows.filter(Boolean).map((r) => h("li", {}, r)))); // 없는 줄(알림 시각)은 구분선도 남기지 않는다
   const sw = (k, title, meta, on) => h("label", { class: "info-row switch-row" },
     h("span", { class: "sw-body", "aria-hidden": "true" }, h("span", { class: "sw-t", id: `nt-t-${k}` }, title), h("span", { class: "sw-m", id: `nt-m-${k}` }, meta)),
     h("input", { type: "checkbox", role: "switch", class: "switch", "aria-labelledby": `nt-t-${k}`, "aria-describedby": `nt-m-${k}`, checked: on, disabled: denied, "data-nt": k }));
-  const off = (k, title, more) => h("a", { class: "info-row", href: `#notify-${k}`, "data-nt": k, "aria-label": `${title} 꺼짐, 폰 설정 열기`, ...more }, // 폰 설정에서 켜는 것
-    h("span", {}, title), h("span", { class: "v" }, "꺼짐"), icon(I.out, 20));
-  const classOn = ntOn(st, "class"), bookOn = ntOn(st, "book"), exactOff = classOn && st.exact === false;
+  const out = (k, title, v, more) => h("a", { class: "info-row", href: `#notify-${k}`, "data-nt": k, "aria-label": `${v ? `${title} ${v}` : title}, 폰 설정 열기`, ...more }, // 폰 설정에서 하는 것
+    h("span", {}, title), v ? h("span", { class: "v" }, v) : null, icon(I.out, 20));
   const lead = NT_LEADS.find(([m]) => m === st.lead) || NT_LEADS[2];
-  const cards = [];
-  if (denied) cards.push(card(off("settings", "폰 알림 권한")));
+  const cards = [], said = { "aria-describedby": "nt-why" };
+  if (denied) cards.push(card(out("settings", "폰 알림 권한", "꺼짐")));
   cards.push(card(sw("class", "수업 알림", "대표 시간표의 수업", classOn),
     classOn ? h("div", { class: "info-row pick-row" }, h("span", { id: "nt-t-lead", "aria-hidden": "true" }, "알림 시각"), h("span", { class: "info-pick" }, h("span", { "aria-hidden": "true" }, lead[1]), icon(I.down, 20),
       h("select", { "aria-labelledby": "nt-t-lead", "data-nt": "lead" }, NT_LEADS.map(([m, t]) => h("option", { value: String(m), selected: m === lead[0] }, t))))) : null,
-    exactOff ? off("exact", "제때 알리기", { "aria-describedby": "nt-exact" }) : null));
-  if (exactOff) cards.push(h("p", { class: "info-foot", id: "nt-exact" }, "제때 알리기를 켜야 앱을 며칠 안 열어도 제때 와요"));
+    exactOff ? out("exact", "제때 알리기", "꺼짐", said) : null, sleep ? out("sleep", "절전 예외 앱에 넣기", "", said) : null));
+  if (why) cards.push(h("p", { class: "info-foot", id: "nt-why" }, why));
   cards.push(card(sw("book", "편람 알림", "담은 과목 바뀜, 새 학기 수강편람", bookOn)));
   box.replaceChildren(...cards);
   if (!had) return;
   // 초점은 있던 줄로. 폰 설정에서 켜거나 꺼서 그 줄이 없어졌으면 같은 카드의 윗줄로, 켜다가 두 번째로 거절해서 스위치가 막혔으면 맨 위 줄로.
   // 테두리는 있었을 때만 그린다: 크롬은 선택칸(알림 시각)이면 손가락으로 왔어도 그린다
-  const rows = ["exact", "lead", "class"], at = rows.indexOf(had);
+  const rows = ["sleep", "exact", "lead", "class"], at = rows.indexOf(had);
   [...(at < 0 ? [had] : rows.slice(at)), "settings"].map((k) => box.querySelector(`[data-nt="${k}"]:not(:disabled)`)).find(Boolean)?.focus({ preventScroll: true, focusVisible: ring });
 }
 /** 바꾼 값을 앱 연결에 넘기고 그 답으로 다시 그린다. 켜는데 폰이 물을 수 있으면(prompt) 먼저 폰이 묻는다(거절하면 꺼진 모양으로 돌아가고 고른 값은 둔다: 권한을 켜면 전에 켠 대로) */
@@ -12338,11 +12340,11 @@ $("notify-list").addEventListener("change", (e) => {
   ntSet(k === "class" ? { classOn: el.checked } : { bookOn: el.checked }, el.checked);
 });
 $("notify-list").addEventListener("click", (e) => {
-  const a = e.target.closest("a[data-nt]"); // 폰 알림 권한, 제때 알리기
+  const a = e.target.closest("a[data-nt]"); // 폰 알림 권한, 제때 알리기, 절전 예외 앱에 넣기
   if (!a) return;
   e.preventDefault();
-  const api = notifyApi();
-  if (api) api.settings(a.dataset.nt === "exact" ? "exact" : undefined);
+  const api = notifyApi(), k = a.dataset.nt;
+  if (api) api.settings(k === "exact" || k === "sleep" ? k : undefined);
 });
 // 폰 설정에서 돌아오면(권한·채널을 바꿨을 수 있다) 다시 읽는다
 document.addEventListener("visibilitychange", () => {
