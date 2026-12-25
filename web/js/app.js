@@ -484,14 +484,15 @@ function buildingOptions() {
   return buildingOpts;
 }
 
-/** 시트와 팝업 안 선택칸의 이름: 숨긴 글을 앞에 두고 그것을 가리킨다. aria-label 로 이름을 주면 톡백이 시트를 열며 읽을 때 고른 값 말고 보기를 모두 읽고(시각의 09, 06, 07, 08…),
- *  안 보이는 label 로 주면 하나씩 넘길 때 이름표와 칸에서 두 번 멈춘다(QA 12/24) */
+/** 선택칸의 이름: 숨긴 글을 앞에 두고 그것을 가리킨다. aria-label 로 이름을 주면 톡백이 시트를 열며 읽을 때 고른 값 말고 보기를 모두 읽고(시각의 09, 06, 07, 08…. QA 12/24), 어느 화면에서나
+ *  칸을 읽은 뒤 '선택됨. 성적. 17개 중 1번째'에서 한 번 더 멈춘다(QA 12/25). 안 보이는 label 로 주면 하나씩 넘길 때 이름표와 칸에서 두 번 멈춘다 */
 const srName = (text, el) => { el.setAttribute("aria-labelledby", `${el.id}-l`); return [h("span", { hidden: true, id: `${el.id}-l` }, text), el]; };
 /** 목록의 한 줄을 읽는 글(디자인 245판): 줄마다 하나이고 보이는 글은 aria-hidden 으로 숨긴다. 그대로 두면 톡백이 이름, 작은 글, 값에서 따로 멈추고 굵은 글자에서도 갈린다(QA 12/25).
  *  보이는 글을 보이는 차례대로 쉼표로 잇고, 버튼의 말('담기', '추가', '바꾸기')만 맨 끝에 둔다(srLine. 라이팅 12/25). 버튼 하나인 줄은 버튼 이름(aria-label)이, 체크 칸이 있는 줄은 그 칸의 이름(srName. label 로 주면 칸에서 읽은 글을 옆에서 또 읽는다)이
- *  읽는 글이고, 누르지 않는 줄과 선택칸이나 펼침 버튼이 따로 있는 줄은 글 자리를 덮는 글 하나(srRow)를 둔다 */
+ *  읽는 글이고, 누르지 않는 줄과 선택칸이나 펼침 버튼이 따로 있는 줄은 글 자리를 덮는 글 하나(srRow)를 둔다. srRow 는 문단이어야 한다: span 그대로면 톡백이 그 자리를 줄이 아니라
+ *  글자 크기로 잡아서, 다른 버튼이 있는 줄에서는 둘째 줄이나 글 오른쪽을 짚어도 조용하다(QA 12/25) */
 const srLine = (...x) => x.flat().filter(Boolean).join(", ").replace(/ · /g, ", ");
-const srRow = (...x) => h("span", { class: "sr-row" }, srLine(...x));
+const srRow = (...x) => h("span", { class: "sr-row", role: "paragraph" }, srLine(...x));
 /** 빗금으로 적은 수는 말로 읽는다(디자인 246판. '2/4'는 분수나 날짜로 들린다): 보이는 글과 그것을 덮는 읽는 글 */
 const srSlash = (shown, read) => [h("span", { "aria-hidden": "true" }, shown), srRow(read)];
 /** 칸의 글자 수 '83/500'('500자 중 83자'). maxlength 와 같은 UTF-16 단위. 사파리는 maxlength 를 글자 묶음(이모지 하나 = 1)으로 세어 조금 넘게 들어올 수 있어 한도에서 멈춰 보인다 */
@@ -1994,7 +1995,7 @@ function syncHomeSelect() {
   const kind = seg === "dorm" ? (dormOptions().length > 1 ? "dorm" : "") : seg === "other" ? "other" : "";
   if (kind && sel.dataset.kind !== kind) {
     sel.replaceChildren(...(kind === "dorm" ? dormOptions() : otherOptions()).map(([b, text]) => h("option", { value: b }, text)));
-    sel.setAttribute("aria-label", kind === "dorm" ? "기숙사 동" : "건물");
+    $("home-select-l").textContent = kind === "dorm" ? "기숙사 동" : "건물";
     sel.dataset.kind = kind;
   }
   sel.hidden = !kind;
@@ -5132,7 +5133,8 @@ function renderTtOpts(focusSel) {
   const t = ttById(toId);
   if (!t) return;
   $("to-title").textContent = `${t.title} 메뉴`;
-  $("to-meta").replaceChildren(...(t.primary ? [h("span", { class: "tag" }, "대표")] : []), h("span", {}, `${semesterLabel(mine.sem)} · ${ttMeta(t)}`));
+  $("to-meta").replaceChildren(srRow(t.primary && "대표", semesterLabel(mine.sem), ttMeta(t, "개")), // 태그와 글이 '대표2026년'으로 붙어 읽혔다(QA 12/25)
+    ...(t.primary ? [h("span", { class: "tag", "aria-hidden": "true" }, "대표")] : []), h("span", { "aria-hidden": "true" }, `${semesterLabel(mine.sem)} · ${ttMeta(t)}`));
   if (document.activeElement !== $("to-name")) $("to-name").value = t.title;
   const acts = TT_ACTS.filter(([k]) => !t.virtual && (k !== "primary" || !t.primary) && (k !== "save-image" || (t.items.length && canSaveImage())));
   if (acts.some(([k]) => k === "save-image")) preparedImage(t).catch(() => null); // 열 때 미리 그려 둔다(누르면 바로 저장한다)
@@ -9433,8 +9435,8 @@ function gradReqView() {
     const p = b.kind === "program" ? picks.find((x) => x.program.id === b.id) : null;
     const label = b.kind === "common" ? mainLabel : b.label;
     const ver = p && p.choices.length > 1
-      ? h("select", { class: "browse-select gr-ver", "aria-label": `${b.title} 규정`, "data-ver": b.id, "data-gk": `ver:${b.id}` },
-        p.choices.map((c) => h("option", { value: c.key, selected: c.key === p.choice }, c.label)))
+      ? srName(`${b.title} 규정`, h("select", { class: "browse-select gr-ver", id: `gr-ver-${b.id}`, "data-ver": b.id, "data-gk": `ver:${b.id}` },
+        p.choices.map((c) => h("option", { value: c.key, selected: c.key === p.choice }, c.label))))
       : label ? h("span", { class: "count" }, label) : null;
     // 오른쪽 '1/5'(채운 수/요건 수, 읽기는 '요건 5개 중 1개 충족'), 다 채우면 '✓ 모두 충족'(시안 가)
     const n = b.rows.filter((r) => grKind(r) === "met").length, full = b.rows.length > 0 && n === b.rows.length;
@@ -9545,9 +9547,9 @@ function gradTakenView(g) {
       return h("li", { class: "tk" }, text(r.name, [again && `${R.termName(again)} 재수강`, bad.has(key) && "수강부적격", lostMark(key)], meta),
         rec.manual
           ? h("button", { type: "button", class: "icon-btn remove", "aria-label": `${r.name} 빼기`, "data-del": rec.mid, "data-gk": `del:${rec.mid}` }, icon(I.x, 20))
-          : h("select", { class: "browse-select", "aria-label": `${r.name} 성적`, "data-mark": rec.rk, "data-gk": `mark:${rec.rk}` },
+          : srName(`${r.name} 성적`, h("select", { class: "browse-select", id: `gr-mark-${r.index}`, "data-mark": rec.rk, "data-gk": `mark:${rec.rk}` },
             h("option", { value: "", selected: !rec.dropped && !rec.grade }, "성적"), GRADE_OPTS.map((x) => h("option", { value: x, selected: !rec.dropped && rec.grade === x }, x)),
-            h("option", { value: "drop", selected: !!rec.dropped }, "드랍")));
+            h("option", { value: "drop", selected: !!rec.dropped }, "드랍"))));
     }))));
     return page;
   });
@@ -11126,12 +11128,10 @@ function gpaCard(g) {
   const target = steps.find((x) => Math.abs(x - g.target) < 1e-9) ?? (all && all.gpa != null ? steps.find((x) => x > all.gpa + 1e-9) ?? 4.3 : 3.5);
   const gradCredits = (main.version.credits && main.version.credits.grad) || (base.common.graduation && base.common.graduation.credits_min) || 130;
   const left = Math.max(0, gradCredits - gradNow.view.total); // 체크한 과목까지 센 들은 학점
-  let need = null; // 읽는 글(srRow)이 목표 평점 선택칸의 설명이기도 하다. 보이는 글은 굵은 수에서 셋으로 갈려 읽힌다
+  let need = null; // 목표 평점 선택칸의 설명
   if (left > 0) {
     const r = R.gradeNeeded(all || { credits: 0, points: 0 }, left, target), n = Math.max(0, r.need ?? 0).toFixed(2);
-    const text = r.reachable ? [`남은 ${left}학점에서 평균 `, n, `${josaGa(n)} 필요해요`] : ["남은 학점으로는 달성할 수 없어요"], said = srRow(text.join(""));
-    said.id = "gr-need";
-    need = h("span", { class: "need" }, said, h("span", { "aria-hidden": "true" }, text.map((x, i) => (i === 1 ? h("b", {}, x) : x))));
+    need = h("span", { class: "need", id: "gr-need", "aria-hidden": "true" }, r.reachable ? [`남은 ${left}학점에서 평균 `, h("b", {}, n), `${josaGa(n)} 필요해요`] : "남은 학점으로는 달성할 수 없어요");
   }
   const more = others.filter((o) => o.gpa && o.gpa.gpa != null).map((o) => `${o.short} ${o.gpa.gpa.toFixed(2)}`);
   // 줄마다 읽는 글 하나(srRow): '직전 두 학기, 3.55, 다음 학기 18학점까지'. 평점이 없어 '–'인 자리는 '없음'으로 읽는다
@@ -11141,8 +11141,9 @@ function gpaCard(g) {
     line("전체 평점", all),
     line("전공 평점", grades && grades.major, more.length ? `${main.title}. ${more.join(" · ")}` : main.title),
     line("직전 두 학기", last, limText, why && "학점 상한 기준이라 재수강 전 성적도 반영했어요"),
-    h("li", {}, h("label", { class: "k", for: "gr-target" }, "목표 평점"),
-      h("select", { class: "browse-select", id: "gr-target", "data-target": "1", "data-gk": "target", "aria-describedby": need ? "gr-need" : null },
+    // 목표 평점: 선택칸 하나가 이름, 고른 값, 아래 글(설명)을 한 번에 읽는다. 읽히는 것이 줄에 그 칸뿐이라 줄 어디를 짚어도 톡백이 칸을 읽는다(QA 12/25: 이름, 칸, 아래 글에서 따로 멈췄다)
+    h("li", {}, h("label", { class: "k", id: "gr-target-l", for: "gr-target", ...hid }, "목표 평점"),
+      h("select", { class: "browse-select", id: "gr-target", "data-target": "1", "data-gk": "target", "aria-labelledby": "gr-target-l", "aria-describedby": need ? "gr-need" : null },
         steps.map((x) => h("option", { value: x.toFixed(2), selected: Math.abs(x - target) < 1e-9 }, x.toFixed(2)))), need)));
 }
 
@@ -11325,7 +11326,7 @@ function tepsField(v) {
     h("div", { class: "teps-row" },
       h("input", { class: "text-input", id: "rq-teps", type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "3", autocomplete: "off", enterkeyhint: "done",
         value: t.score, disabled: t.unk, "data-teps": "score", "aria-label": scale === "new" ? "New TEPS 점수" : "구 TEPS 점수",
-        "aria-invalid": err ? "true" : null, "aria-describedby": desc }),
+        "aria-invalid": err ? "true" : null, "aria-describedby": desc, "aria-errormessage": err ? "rq-teps-err" : null }),
       h("span", { "aria-hidden": "true" }, "점"),
       // 몰라요(177판, 사용자 12/2): 학과와 학번의 TEPS 카드와 한 값. 켜면 점수를 비우고 칸을 끈다. 고지는 점수 칸에만 잇는다(여기에도 이으면 톡백이 '몰라요'보다 먼저 읽는다. QA 12/25)
       h("label", { class: "check teps-unk" }, h("input", { type: "checkbox", checked: t.unk, "data-teps": "unk" }), "몰라요")),
@@ -11947,8 +11948,8 @@ function paintNotify() {
   const cards = [];
   if (denied) cards.push(card(off("settings", "폰 알림 권한")));
   cards.push(card(sw("class", "수업 알림", "대표 시간표의 수업", classOn),
-    classOn ? h("div", { class: "info-row pick-row" }, h("span", { "aria-hidden": "true" }, "알림 시각"), h("span", { class: "info-pick" }, h("span", { "aria-hidden": "true" }, lead[1]), icon(I.down, 20),
-      h("select", { "aria-label": "알림 시각", "data-nt": "lead" }, NT_LEADS.map(([m, t]) => h("option", { value: String(m), selected: m === lead[0] }, t))))) : null,
+    classOn ? h("div", { class: "info-row pick-row" }, h("span", { id: "nt-t-lead", "aria-hidden": "true" }, "알림 시각"), h("span", { class: "info-pick" }, h("span", { "aria-hidden": "true" }, lead[1]), icon(I.down, 20),
+      h("select", { "aria-labelledby": "nt-t-lead", "data-nt": "lead" }, NT_LEADS.map(([m, t]) => h("option", { value: String(m), selected: m === lead[0] }, t))))) : null,
     exactOff ? off("exact", "제때 알리기", { "aria-describedby": "nt-exact" }) : null));
   if (exactOff) cards.push(h("p", { class: "info-foot", id: "nt-exact" }, "제때 알리기를 켜야 앱을 며칠 안 열어도 제때 와요"));
   cards.push(card(sw("book", "편람 알림", "담은 과목 바뀜, 새 학기 수강편람", bookOn)));
@@ -13139,7 +13140,7 @@ function paintFriends(fresh = false) {
         h("label", { class: "fr-nick-head", for: "fr-nick" }, "내 닉네임"),
         h("p", { class: "fr-nick-desc", id: "fr-nick-desc" }, "친구가 나를 추가할 때 쓰는 이름이에요"),
         h("input", { class: "text-input", id: "fr-nick", type: "text", maxlength: String(NICK_MAX), autocomplete: "off", enterkeyhint: "done", value: keep,
-          "aria-describedby": "fr-nick-desc fr-nick-help" }), // 오류 줄은 보일 때만(nickErrLine)
+          "aria-describedby": "fr-nick-desc fr-nick-help", "aria-errormessage": "fr-nick-err" }), // 설명에는 오류 줄을 보일 때만(nickErrLine)
         h("p", { class: "nick-help", id: "fr-nick-help" }, h("span", {}, "뒤에 #번호가 자동으로 붙어요"), h("span", { id: "fr-nick-count" }, charCount(keep, NICK_MAX))),
         h("p", { class: "error-line", id: "fr-nick-err", hidden: true }, "사용할 수 없는 닉네임이에요")),
       h("div", { class: "card fr-vis-card" }, h("p", { class: "vis-head" }, "친구에게 보이는 것"),
@@ -13195,7 +13196,8 @@ function nickError(input, err) {
   nickErrLine(input, err, true);
   input.focus({ preventScroll: true });
 }
-/** 오류 줄은 보일 때만 칸의 설명에 잇는다: 숨긴 글도 설명으로 가리키면 읽혀서, 톡백이 멀쩡한 닉네임에도 '사용할 수 없는 닉네임이에요'를 읽었다 */
+/** 오류 줄은 보일 때만 칸의 설명에 잇는다: 숨긴 글도 설명으로 가리키면 읽혀서, 톡백이 멀쩡한 닉네임에도 '사용할 수 없는 닉네임이에요'를 읽었다. 글자를 치는 칸은 aria-errormessage 로도
+ *  잇는다(aria-invalid 일 때만 쓰인다): 톡백은 글이 들어 있는 칸의 설명을 읽지 않아서, 까닭 없이 'Invalid entry'만 들렸다(QA 12/25) */
 function nickErrLine(input, err, on) {
   err.hidden = !on;
   if (on) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
@@ -13336,7 +13338,7 @@ function openNickPop(opener) {
   $("frn-body").replaceChildren(
     h("div", { class: "tn-field" }, h("label", { class: "field-label", for: "frn-nick" }, "닉네임"),
       h("input", { class: "text-input", id: "frn-nick", type: "text", maxlength: String(NICK_MAX), autocomplete: "off", enterkeyhint: "done", value: nick,
-        "aria-describedby": "frn-help" }),
+        "aria-describedby": "frn-help", "aria-errormessage": "frn-err" }),
       h("p", { class: "nick-help", id: "frn-help" }, h("span", { id: "frn-count" }, charCount(nick, NICK_MAX))),
       h("p", { class: "error-line", id: "frn-err", hidden: true }, "사용할 수 없는 닉네임이에요")));
   $("frn-save").disabled = !nick;

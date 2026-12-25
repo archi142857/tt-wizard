@@ -371,8 +371,8 @@
     <div class="input-left">
     <div class="term-row">
       <div class="term-left">
-        <select id="year" class="term-select" aria-label="연도" hidden></select>
-        <select id="term" class="term-select" aria-label="학기" hidden></select>
+        <span id="year-l" hidden>연도</span><select id="year" class="term-select" aria-labelledby="year-l" hidden></select>
+        <span id="term-l" hidden>학기</span><select id="term" class="term-select" aria-labelledby="term-l" hidden></select>
         <span class="tag" id="past-tag" hidden>지난 학기</span>
       </div>
       <span class="asof" id="asof"></span>
@@ -397,7 +397,7 @@
       </div>
       <div class="browse" id="browse" hidden>
         <div class="list-head browse-head">
-          <select id="browse-select" class="browse-select" aria-label="과목 목록"></select>
+          <span id="browse-select-l" hidden>과목 목록</span><select id="browse-select" class="browse-select" aria-labelledby="browse-select-l"></select>
         </div>
         <ul class="list" id="browse-list" aria-label="과목 목록"></ul>
       </div>
@@ -425,7 +425,7 @@
       <fieldset>
         <legend class="field-label">출발과 도착</legend>
         <div class="seg" id="home-seg" hidden></div>
-        <select id="home-select" class="select" aria-label="건물" hidden></select>
+        <span id="home-select-l" hidden>건물</span><select id="home-select" class="select" aria-labelledby="home-select-l" hidden></select>
       </fieldset>
       <button type="button" class="rules-row" id="open-rules" hidden><span class="kv"><span>추가 설정</span><span class="rules-hint" id="rules-hint">공강 · 점심시간</span> <span class="v" id="rules-sum"></span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
     </div>
@@ -607,12 +607,12 @@
       <div class="fb-src" id="fb-src" hidden>
         <div class="fb-field">
           <label class="field-label" for="fb-unit" id="fb-unit-l">학과</label>
-          <div class="combo"><input class="term-select combo-input" id="fb-unit" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fb-unit-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="고르기" aria-invalid="false" aria-describedby="fb-unit-err" disabled><ul class="combo-list" id="fb-unit-list" role="listbox" aria-labelledby="fb-unit-l" hidden></ul></div>
+          <div class="combo"><input class="term-select combo-input" id="fb-unit" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fb-unit-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="고르기" aria-invalid="false" aria-describedby="fb-unit-err" aria-errormessage="fb-unit-err" disabled><ul class="combo-list" id="fb-unit-list" role="listbox" aria-labelledby="fb-unit-l" hidden></ul></div>
           <p class="error-line" id="fb-unit-err" hidden></p>
         </div>
         <div class="fb-field">
           <label class="field-label" for="fb-url">학교나 학과 홈페이지의 문서 주소</label>
-          <input class="text-input" id="fb-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-invalid="false" aria-describedby="fb-url-err">
+          <input class="text-input" id="fb-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-invalid="false" aria-describedby="fb-url-err" aria-errormessage="fb-url-err">
           <p class="error-line" id="fb-url-err" hidden></p>
         </div>
         <div class="fb-field">
@@ -667,7 +667,7 @@
       <section class="card setup-card" id="dp-teps-card">
         <fieldset class="gr-teps"><legend class="setup-legend">입학 때 TEPS 점수</legend>
           <div class="seg"><label><input type="radio" name="dp-teps-scale" value="new">New TEPS</label><label><input type="radio" name="dp-teps-scale" value="old">구 TEPS</label></div>
-          <div class="teps-row"><input class="text-input" id="dp-teps" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" aria-label="New TEPS 점수" aria-describedby="dp-teps-note"><span aria-hidden="true">점</span><label class="check teps-unk"><input type="checkbox" id="dp-teps-unk" aria-describedby="dp-teps-note">몰라요</label></div>
+          <div class="teps-row"><input class="text-input" id="dp-teps" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" aria-label="New TEPS 점수" aria-describedby="dp-teps-note" aria-errormessage="dp-teps-err"><span aria-hidden="true">점</span><label class="check teps-unk"><input type="checkbox" id="dp-teps-unk" aria-describedby="dp-teps-note">몰라요</label></div>
           <p class="error-line" id="dp-teps-err" hidden></p>
           <p class="teps-note" id="dp-teps-note">점수는 이 기기에만 저장돼요</p>
         </fieldset>
@@ -800,7 +800,7 @@
     <button type="button" class="icon-btn fr-more" id="friend-more" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"></path></svg></button>
   </header>
   <main hidden>
-    <div class="fr-sem" id="friend-semrow"><select class="term-select" id="friend-sem" aria-label="학기"></select><span class="m">대표 시간표</span></div>
+    <div class="fr-sem" id="friend-semrow"><span id="friend-sem-l" hidden>학기</span><select class="term-select" id="friend-sem" aria-labelledby="friend-sem-l"></select><span class="m">대표 시간표</span></div>
     <div class="card wk" id="friend-wk"></div>
   </main>
 </div>
@@ -815,7 +815,7 @@
     <h1 class="title" id="frpv-title" tabindex="-1">친구에게 보이는 내 시간표</h1>
   </header>
   <main hidden>
-    <div class="fr-sem"><select class="term-select" id="frpv-sem" aria-label="학기"></select><span class="m" id="frpv-meta"></span></div>
+    <div class="fr-sem"><span id="frpv-sem-l" hidden>학기</span><select class="term-select" id="frpv-sem" aria-labelledby="frpv-sem-l"></select><span class="m" id="frpv-meta"></span></div>
     <div class="pv-share" id="frpv-share"></div>
     <p class="pv-note" id="frpv-note">친구에게 이렇게 보여요. 회색 칸은 숨긴 과목과 일정이에요.</p>
     <div class="card wk" id="frpv-wk"></div>
@@ -980,7 +980,7 @@
   <div class="tn-body">
     <div class="tn-field">
       <label class="field-label" for="sa-url">학교나 학과 홈페이지의 문서 주소</label>
-      <input class="text-input" id="sa-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-invalid="false" aria-describedby="sa-url-err">
+      <input class="text-input" id="sa-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-invalid="false" aria-describedby="sa-url-err" aria-errormessage="sa-url-err">
       <p class="error-line" id="sa-url-err" hidden></p>
     </div>
     <div class="tn-field">
@@ -1238,7 +1238,7 @@
   <div class="tn-body">
     <div class="tn-field">
       <label class="field-label" for="fra-handle">친구의 닉네임#번호</label>
-      <input class="text-input" id="fra-handle" type="text" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+      <input class="text-input" id="fra-handle" type="text" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-errormessage="fra-err">
       <p class="error-line" id="fra-err" hidden></p>
     </div>
     <div class="fra-links">

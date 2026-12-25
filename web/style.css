@@ -324,7 +324,7 @@ a { color: var(--accent-text); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sr-row { position: absolute; inset: 0; overflow: hidden; opacity: 0; } /* 목록의 한 줄을 덮는 읽는 글(app.js srRow): 글 어디를 짚어도 읽히고 톡백의 초점 테두리가 줄을 두른다. 아래는 그것이 덮는 자리 */
-.gr-sstat, .gr-fh, .gr-ck, .tk .b, .gpa li, .gpa .need, .sec-read, .fr-row .b { position: relative; }
+.gr-sstat, .gr-fh, .gr-ck, .tk .b, .gpa li, .sec-read, .fr-row .b, #to-meta { position: relative; }
 #cs-count, .fb-count, .rp-count, #fr-nick-count, #frn-count { position: relative; } /* 빗금으로 적은 수('분반 2/4', '83/500')도 말로 읽는 글이 덮는다(app.js srSlash) */
 .sec-read:is(:hover, :active) > .sr-row { pointer-events: none; } /* 분반의 교수와 강의실은 길게 누르거나 끌어 고를 수 있다(아래 '글자 선택'): 손가락이나 마우스가 오면 덮은 글을 비킨다. 화면 낭독기로 짚을 때는 :hover 가 아니다 */
 [hidden] { display: none !important; }
@@ -589,7 +589,7 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
    선택칸 아래 줄은 머리 쪽에 그어서 머리가 카드 위에 붙어 있을 때도 행과 갈린다 */
 .browse-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-2) 0; border-bottom: 1px solid var(--line); }
 /* 과목 추가의 차례 선택칸(128판): 넓은 화면 검색 결과 머리는 왼쪽에 '분반 23'(.head-count, 글자가 행 글자 줄 16 에 선다), 둘러보기 머리는 목록 선택칸 오른쪽.
-   차례 선택칸은 줄지 않고 왼쪽이 준다. 꺾쇠를 행 버튼의 오른쪽 끝(카드 끝에서 12)에 맞춘다(폰 시트의 .list-head 는 그대로 맞는다) */
+   차례 선택칸은 줄지 않고 왼쪽이 준다. 아이콘을 행 버튼의 오른쪽 끝에 맞춘다(폰의 과목 추가 시트에서는 검색칸의 끝이기도 하다) */
 .browse-head > .head-count { padding-left: var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); }
 .browse-select.order-select { flex: none; }
 /* 차례 칸(11/17 사용자 '조건들도 너무 난잡함' → 시안 '다'의 ⇅, 같은 날 '저거 그냥 위아래 순서 바꾸는 버튼인 줄 알았는데 … 저 버튼 옆에 현재 무슨 순인지 써두자'):
@@ -597,7 +597,7 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
 .browse-select.order-select { padding-right: calc(var(--space-2) + 24px); background-position: right var(--space-2) center;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238a92a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4'/%3E%3C/svg%3E"); }
 @media (forced-colors: active) { .browse-select.order-select { padding-right: var(--space-2); background-image: none; } }
-.browse-head > .order-select { margin-right: calc(var(--space-2) * -1); }
+.browse-head > .order-select, .add-sheet .order-select { margin-right: calc(var(--space-2) * -1); }
 /* 과목 추가 분반 행의 넷째 줄(.r-fit): 남은 요건 과목의 요건 이름과 빈 자리('전공필수 · 걷기 주 +4분', 124판과 246판). t-caption text2 */
 .result .r-fit { color: var(--text2); }
 .browse-select { appearance: none; -webkit-appearance: none; min-width: 0; max-width: 100%; min-height: var(--touch); padding: 0 30px 0 var(--space-2);
@@ -608,7 +608,9 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
 .recent:not([hidden]) ~ .browse { border-top: 1px solid var(--line); }
 /* 폰의 과목 추가 시트(198판. QA 12/15: 줄의 글은 36, 머리글과 선은 20 에서 시작했다): 결과는 시간표 목록 시트처럼 시트 폭을 다 쓴다. 누르는 면과 선은 시트 끝까지, 글과 단추는 좌우 space-5 로 머리글과 같은 선 */
 .add-sheet .results { margin-left: calc(var(--space-5) * -1); margin-right: calc(var(--space-5) * -1); border-radius: 0; }
-.add-sheet .result, .add-sheet .results .list-head, .add-sheet .recent { padding-left: var(--space-5); padding-right: var(--space-5); }
+.add-sheet .result, .add-sheet .browse > .list-head, .add-sheet .recent, .add-sheet .results .empty { padding-left: var(--space-5); padding-right: var(--space-5); }
+/* 검색 결과의 머리는 카드 밖이라 카드의 위 여백이 그 아래에 온다. 같은 만큼을 위에 두어, 첫 글자를 쳐도 머리가 검색 전의 머리(카드 안)와 같은 자리에 있게 한다(QA 12/25: 8px 위로 튀었다) */
+.add-sheet #add-head { padding: var(--space-2) 0 0; }
 
 /* ---------------------------------------------------------------- 담은 과목 */
 .picked { overflow: hidden; container-type: inline-size; }
