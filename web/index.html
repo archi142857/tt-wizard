@@ -872,7 +872,7 @@
 <!-- 시트 -->
 <dialog class="sheet" id="course-sheet" aria-labelledby="cs-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="cs-title"></h2><p class="sheet-meta" id="cs-meta"></p></div>
+    <div class="h"><h2 class="sheet-title" id="cs-title" tabindex="-1" autofocus></h2><p class="sheet-meta" id="cs-meta"></p></div>
     <button type="button" class="btn-text" data-close>완료</button>
   </div>
   <p class="sheet-links"><a class="btn-text small cs-review" id="cs-review" target="_blank" rel="noopener" data-browser="system"><span class="sr-only">에브리타임 </span>강의평<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a><a class="btn-text small cs-catalog" id="cs-catalog" target="_blank" rel="noopener" data-browser="system" hidden><span class="sr-only">서울대학교 </span>수강편람<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"></path></svg></a></p>
@@ -882,7 +882,7 @@
 
 <dialog class="sheet" id="rules-sheet" aria-labelledby="rules-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="rules-title">추가 설정</h2><p class="error-line" id="rules-error" hidden></p></div>
+    <div class="h"><h2 class="sheet-title" id="rules-title" tabindex="-1" autofocus>추가 설정</h2><p class="error-line" id="rules-error" hidden></p></div>
     <button type="button" class="btn-text" data-close>완료</button>
   </div>
   <div class="sheet-body rules-body" id="rules-body"></div>
@@ -891,7 +891,7 @@
 
 <dialog class="sheet" id="a2hs-sheet" aria-labelledby="a2hs-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="a2hs-title">홈 화면에 추가</h2></div>
+    <div class="h"><h2 class="sheet-title" id="a2hs-title" tabindex="-1" autofocus>홈 화면에 추가</h2></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="sheet-body">
@@ -903,7 +903,7 @@
      학기마다 새 시간표, 칸 색) -->
 <dialog class="sheet" id="tt-list-sheet" aria-labelledby="tl-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="tl-title">내 시간표</h2></div>
+    <div class="h"><h2 class="sheet-title" id="tl-title" tabindex="-1" autofocus>내 시간표</h2></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="sheet-body">
@@ -966,7 +966,7 @@
 <!-- 요건 시트(디자인 124·127판 GradReq): 졸업 요건 탭의 요건 줄을 누르면. 제목은 줄 이름, 메타 '동물생명공학전공 · 2021~2026학번 규정', 본문은 app.js(openRq) -->
 <dialog class="sheet" id="rq-sheet" aria-labelledby="rq-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="rq-title"></h2><p class="sheet-meta" id="rq-meta"></p></div>
+    <div class="h"><h2 class="sheet-title" id="rq-title" tabindex="-1" autofocus></h2><p class="sheet-meta" id="rq-meta"></p></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="sheet-body" id="rq-body"></div>
@@ -1041,7 +1041,7 @@
      단추 줄은 Tachyon(그쪽 처리방침이 생기기 전에는 없다, 법무 11/13) · 캘린더 앱(안드로이드 앱, 셋까지) · 더 보기 -->
 <dialog class="sheet" id="share-sheet" aria-labelledby="sh-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="sh-title">공유</h2><p class="sheet-meta" id="sh-meta"></p></div>
+    <div class="h"><h2 class="sheet-title" id="sh-title" tabindex="-1" autofocus>공유</h2><p class="sheet-meta" id="sh-meta"></p></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="sheet-body">
@@ -1083,7 +1083,7 @@
      다시 시도는 누르는 것이라 그림 자리(role=img) 밖에 겹쳐 둔다(안에 두면 스크린리더에 없다) -->
 <dialog class="sheet rm-share" id="rm-image" aria-labelledby="rv-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="rv-title" tabindex="-1">공유</h2><p class="sheet-meta" id="rv-meta"></p></div>
+    <div class="h"><h2 class="sheet-title" id="rv-title" tabindex="-1" autofocus>공유</h2><p class="sheet-meta" id="rv-meta"></p></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="sheet-body">
@@ -1104,7 +1104,7 @@
 <!-- 학기 시트(디자인 194판 RoadmapMap): 로드맵 판의 학기 이름이나 계절학기 이름을 누르면 그 학기의 과목 줄(학점, 채우는 요건, 태그). 줄은 app.js openRmSem 이 넣는다 -->
 <dialog class="sheet" id="rm-sem" aria-labelledby="rms-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="rms-title"></h2><p class="sheet-meta" id="rms-meta"></p></div>
+    <div class="h"><h2 class="sheet-title" id="rms-title" tabindex="-1" autofocus></h2><p class="sheet-meta" id="rms-meta"></p></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="rm-sem-body" id="rms-body"></div>
@@ -1113,7 +1113,7 @@
 <!-- 학기 옮기기(195판, 사용자 12/15 '로드맵에서 과목 꾹 눌러서 옮길 수 있도록'): 끌지 않고 옮기는 길. 로드맵에서 누른 과목의 아래 판 '옮기기'가 연다 -->
 <dialog class="sheet" id="rm-move" aria-labelledby="rmv-title" aria-describedby="rmv-meta">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="rmv-title">학기 옮기기</h2><p class="sheet-meta" id="rmv-meta"></p></div>
+    <div class="h"><h2 class="sheet-title" id="rmv-title" tabindex="-1" autofocus>학기 옮기기</h2><p class="sheet-meta" id="rmv-meta"></p></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="rm-sem-body">
@@ -1127,7 +1127,7 @@
      검색칸은 13줄부터(227판): 전공 학점을 채운 과목은 바꿀 과목이 마흔 개가 넘기도 한다 -->
 <dialog class="sheet" id="rm-swap" aria-labelledby="rmw-title" aria-describedby="rmw-meta">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="rmw-title"></h2><p class="sheet-meta" id="rmw-meta"></p></div>
+    <div class="h"><h2 class="sheet-title" id="rmw-title" tabindex="-1" autofocus></h2><p class="sheet-meta" id="rmw-meta"></p></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="rm-sem-body">
@@ -1297,7 +1297,7 @@
 <!-- 내 시간표: 항목(과목) 시트. 과목 시트와 같은 모양 -->
 <dialog class="sheet" id="item-sheet" aria-labelledby="is-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="is-title"></h2><p class="sheet-meta" id="is-meta"></p>
+    <div class="h"><h2 class="sheet-title" id="is-title" tabindex="-1" autofocus></h2><p class="sheet-meta" id="is-meta"></p>
       <p class="sheet-note" id="is-note" hidden><span role="status" id="is-note-text"></span><button type="button" class="btn-text small" id="is-undo">되돌리기</button></p></div>
     <button type="button" class="btn-text" data-close>완료</button>
   </div>
@@ -1360,7 +1360,7 @@
 <!-- 내 시간표: 직접 추가(일정), 넣은 일정의 시트 -->
 <dialog class="sheet" id="custom-sheet" aria-labelledby="cu-title">
   <div class="sheet-head">
-    <div class="h"><h2 class="sheet-title" id="cu-title">직접 추가</h2></div>
+    <div class="h"><h2 class="sheet-title" id="cu-title" tabindex="-1" autofocus>직접 추가</h2></div>
     <button type="button" class="btn-text" id="cu-done">추가</button>
   </div>
   <div class="sheet-body" id="cu-body"></div>
