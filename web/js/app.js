@@ -7878,13 +7878,13 @@ async function reqCompute(sig) {
   const counted = picks.filter((p) => p.version);
   const same = R.buildSameCourse(base.courseMap, counted.map((p) => p.program));
   const tidy = R.tidyRecords(own, same, { entryYear: v.year, currentTerm: cur });
-  const evald = counted.map((p) => ({ program: p.program, rows: R.evaluateProgram(p.program, p.version, tidy.courses, { role: p.role, sameCourse: same, entryYear: p.entryYear, selectionTerm: p.selectionTerm || null }) }));
+  const evald = counted.map((p) => ({ program: p.program, rows: R.evaluateProgram(p.program, p.version, tidy.courses, { role: p.role, sameCourse: same, areas: base.geAreas, entryYear: p.entryYear, selectionTerm: p.selectionTerm || null }) }));
   const sugg = R.suggestCourses(evald, courses.filter((c) => c.program === "학사" && c.sections.length), { sameCourse: same });
   const grades = own.some((r) => r.grade) ? R.gpa(own, { sameCourse: same, finalTerms: true }) : null; // 직전 두 학기는 학사 규정대로 재수강 전 성적도(update121)
   const main = counted[0];
   const who = { college: cat.programs[main.id].college || "", unit: main.program.unit || "", program: main.program.program || "", entryYear: v.year,
     gpaLastTwo: grades && grades.lastTwoRegular ? grades.lastTwoRegular.gpa : null };
-  return { sig, sem, sugg, evald, common: base.common, who }; // evald: 줄 계산(작년 편람으로 짜기 previewPicks 가 줄마다 남은 양을 본다)
+  return { sig, sem, sugg, evald, common: base.common, who }; // evald: 줄 계산(작년 편람으로 짜기 previewPicks 가 줄마다 남은 양을 본다). areas 는 졸업 요건 화면(gradView)에 주는 것과 같은 표다: 이론과 실험을 합친 과목을 수강한 것도 이 표로 안다
 }
 /** 남은 요건 과목 행: 차례는 rankSuggestions(기본 순(요건 순) | 덜 걷는 순, 이 시간표의 빈 자리 gapFit). 과목마다 이 시간표에 넣은 분반, 없으면 가장 덜 느는 분반, 없으면 첫 분반 */
 function reqRows(req, t = curTt()) {
