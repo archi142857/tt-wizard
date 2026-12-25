@@ -9306,6 +9306,9 @@ async function renderGrad() {
     const drop = sameAs.get(b.kind === "common" ? counted[0].program.id : b.id);
     if (drop && drop.size) b.rows = b.rows.filter((r) => !drop.has(String(r.id)));
   }
+  // 규정이 아직 없는 학번(256판, 백엔드 update252): 가장 새 규정으로 계산한다는 줄이 공통 묶음에 온다(notice). 요건이 아니라서 빼고(요건 수, 띠, 확인 필요에도 안 센다) 머리 아래에 한 번 적는다
+  const notes = view.bundles.flatMap((b) => b.rows.filter((r) => r.notice)).map((r) => r.sheet.detail);
+  if (notes.length) for (const b of view.bundles) b.rows = b.rows.filter((r) => !r.notice);
   // 과정 묶음의 줄 차례(11/17 사용자 '전공마다 학점, 전공필수, … 이런 순서가 통일되도록'): 자료 차례 대신 종류 차례 rqRank, 같은 차례 안에서는 자료 차례
   for (const b of view.bundles) {
     const p = b.kind === "program" && counted.find((x) => x.program.id === b.id);
@@ -9331,6 +9334,7 @@ async function renderGrad() {
   const earned = view.total + gradLost(view).reduce((n, x) => n + (Number(x.credits) || 0), 0); // 졸업 학점에서 빠진 과목의 학점까지: 빼면 아래 학기 학점의 합과 맞지 않는다(라이팅 12/25)
   body.replaceChildren(
     h("div", { class: "gr-head" }, h("div", { class: "t" }, h("span", { class: "sem" }, deptLabel(v)), h("span", { class: "nm" }, `이수 학점 ${earned}`))),
+    ...notes.map((t) => h("p", { class: "gr-note" }, t)), // 로드맵의 공유 버튼이 밀리지 않게 .gr-head 밖에
     h("fieldset", { class: "gr-seg" }, h("legend", { class: "sr-only" }, "졸업 요건 보기"),
       h("div", { class: "seg" }, GRAD_VIEWS.map(([k, t]) => h("label", {},
         h("input", { type: "radio", name: "gr-view", value: k, checked: g.view === k, "data-gk": `seg:${k}` }), t)))),

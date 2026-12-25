@@ -2300,6 +2300,8 @@ html[data-scheme="dark"]:not([data-theme]) dialog.sheet::backdrop { background: 
 .gr-head.has-share > .t { flex: 1; min-width: 0; }
 .gr-share { margin-right: calc(var(--space-3) * -1); color: var(--on-bg-text2); }
 .gr-share:active { background: var(--bg-hover); }
+/* 규정이 아직 없는 학번: 머리 바로 다음 한 줄(256판). 로드맵에서도 .gr-head.has-share 밖이라 공유 버튼이 밀리지 않는다 */
+.gr-note { margin: var(--space-1) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-bg-text3); word-break: keep-all; }
 .gr-seg { margin: var(--space-4) 0 0; padding: 0; border: 0; min-width: 0; }
 /* 폭 380 아래는 칸을 글 길이대로 나눈다(같은 폭이면 360에서 '수강한 과목'이 꺾인다. 320까지 한 줄) */
 @media (max-width: 380px) { .gr-seg .seg label { flex: 1 1 auto; padding: 0 var(--space-1); } }
@@ -2349,12 +2351,13 @@ html[data-scheme="dark"]:not([data-theme]) dialog.sheet::backdrop { background: 
 .gr-key i { width: 8px; height: 8px; border-radius: 2px; background: var(--fill); }
 .gr-key i.ok { background: var(--success); }
 .gr-key i.left { background: var(--warning); }
-.info-row.gr-row { min-height: 64px; padding-top: var(--space-2); padding-bottom: var(--space-2); }
+/* 값은 자르지 않는다(256판. 255판까지는 말줄임이라 글자를 키우면 '130학점 …'처럼 얼마나 남았는지가 잘렸다): 이름 자리가 5em 보다 좁아지면 값이 아래 줄로 내려가 오른쪽 끝에 선다.
+   꺾쇠는 줄 전체의 가운데라 흐름에서 뺀다(오른쪽 여백 12 + 꺾쇠 20 + 사이 12) */
+.info-row.gr-row { position: relative; flex-wrap: wrap; row-gap: 2px; min-height: 64px; padding-top: var(--space-2); padding-right: calc(var(--space-3) * 2 + 20px); padding-bottom: var(--space-2); }
 .gr-name { min-width: 0; word-break: keep-all; }
-/* 값이 아주 길면(update135 '2과목 남음(전공 1과목 포함)') 이름이 한 글자씩 세로로 서지 않게: 이름은 5em 까지만 줄고(두 줄이 되는 건 그대로),
-   그래도 모자라면 값이 말줄임(136판 긴 값과 같다. 다 쓴 값은 시트 상태 칸과 줄 이름표에). 보통 값은 이름이 먼저 줄어 그대로 */
-.info-row.gr-row .gr-name { min-width: 5em; flex-shrink: 1000; }
-.info-row.gr-row .v { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.info-row.gr-row > .gr-name { flex: 1 1 5em; }
+.info-row.gr-row > .v { flex: none; max-width: 100%; white-space: normal; text-align: right; }
+.info-row.gr-row > svg:last-child { position: absolute; top: calc(50% - 10px); right: var(--space-3); }
 .gr-name small { display: block; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 .info-row svg.gr-st, svg.gr-st { flex: none; width: 22px; height: 22px; margin-left: 0; color: inherit; } /* 줄 앞이라 .info-row svg 의 margin-left: auto 를 지운다 */
 /* 동그라미의 색(앱이 그리는 svg 의 클래스): 충족 채움 success·체크 on-success, 남음 둘레 fill·호 warning, 확인 필요 점선 muted */
@@ -3139,7 +3142,7 @@ button.fr-row:active { background: var(--surface-hover); }
 .fra-links { display: flex; flex-wrap: wrap; column-gap: var(--space-2); margin: var(--space-3) 0 0 calc(var(--space-3) * -1); } /* 초대 링크 보내기 · QR 코드(11/17), 아이콘이 칸 왼쪽 선(152판: .btn-text 안 여백 12) */
 .fr-wk-empty { margin: 0; padding: var(--space-8) var(--space-4); text-align: center; font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
 /* 바탕 위 글자·버튼(졸업 요건 탭·친구): 크리스마스 눈 위에서 둘레(위 '바탕 위 글자'와 같은 까닭), 바탕 위 텍스트 버튼을 누르거나 올리면 bg-hover 면(카드 위 버튼의 surface-hover 가 아니라)이고 그동안 둘레를 뺀다 */
-.gr-head, .gr-foot, .gr-lead, .gr-sub, .gr-rules, .gr-empty p, .gr-empty .btn-text, .fr-me, .fr-ttl, .fr-sem .m, .pv-note, .fr-head .btn-text { text-shadow: var(--on-bg-halo, none); }
+.gr-head, .gr-note, .gr-foot, .gr-lead, .gr-sub, .gr-rules, .gr-empty p, .gr-empty .btn-text, .fr-me, .fr-ttl, .fr-sem .m, .pv-note, .fr-head .btn-text { text-shadow: var(--on-bg-halo, none); }
 .gr-empty svg, .gr-rules svg { filter: var(--on-bg-halo-icon, none); }
 .gr-empty .btn-text:active, .fr-head .btn-text:active { background: var(--bg-hover); text-shadow: none; }
 @media (hover: hover) { .gr-empty .btn-text:hover, .fr-head .btn-text:hover { background: var(--bg-hover); text-shadow: none; } }
