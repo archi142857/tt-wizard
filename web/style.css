@@ -325,6 +325,7 @@ a { color: var(--accent-text); }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sr-row { position: absolute; inset: 0; overflow: hidden; opacity: 0; } /* 목록의 한 줄을 덮는 읽는 글(app.js srRow): 글 어디를 짚어도 읽히고 톡백의 초점 테두리가 줄을 두른다. 아래는 그것이 덮는 자리 */
 .gr-sstat, .gr-fh, .gr-ck, .tk .b, .gpa li, .gpa .need, .sec-read, .fr-row .b { position: relative; }
+#cs-count, .fb-count, .rp-count, #fr-nick-count, #frn-count { position: relative; } /* 빗금으로 적은 수('분반 2/4', '83/500')도 말로 읽는 글이 덮는다(app.js srSlash) */
 .sec-read:is(:hover, :active) > .sr-row { pointer-events: none; } /* 분반의 교수와 강의실은 길게 누르거나 끌어 고를 수 있다(아래 '글자 선택'): 손가락이나 마우스가 오면 덮은 글을 비킨다. 화면 낭독기로 짚을 때는 :hover 가 아니다 */
 [hidden] { display: none !important; }
 .pin, .tt-hours, .leg-label, .sec-when, .day-summary, .r-meta, .c-meta, .rank-sum, .asof, .chip, .time-row { font-variant-numeric: tabular-nums; }
@@ -545,6 +546,10 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
   .result:has(.r-clash, .r-limit) { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-1); }
   .result :is(.r-clash, .r-limit) { grid-area: 2 / 1; justify-self: start; margin-right: 0; }
 }
+@container (max-width: 24em) { /* 과목 추가의 분반 행은 시각과 강의실까지 있어 글이 길다: 폭 360 폰과 넓은 화면의 칸(360)에서도 태그를 글 아래로(246판) */
+  .add-sec:has(.r-clash, .r-limit) { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-1); }
+  .add-sec :is(.r-clash, .r-limit) { grid-area: 2 / 1; justify-self: start; margin-right: 0; }
+}
 .result .btn-add::before { top: 0; left: 0; width: 100%; height: 100%; transform: none; }
 .result .btn-add:focus-visible { outline: none; }
 .result:has(.btn-add:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -557,7 +562,8 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
 .r-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1rem; line-height: 1.5rem; font-weight: 500;
   color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
 .r-title b, .r-meta b { font-weight: 700; }
-.r-meta { display: block; overflow: hidden; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); white-space: nowrap; text-overflow: ellipsis; }
+.r-meta { display: block; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); } /* 자르지 않는다(246판). 줄은 덩이 사이에서만 바꾼다: 가운뎃점 앞, 수업과 수업 사이 */
+.r-meta .nw { display: inline-block; max-width: 100%; }
 .results .more { display: flex; justify-content: center; border-top: 1px solid var(--line); padding: var(--space-1) 0; }
 .results .empty { padding: var(--space-4); }
 /* 검색 전: 최근 검색어(담기로 이어졌거나 Enter 로 낸 검색어, 최대 10개). 넓은 화면은 있으면 늘(없으면 두지 않는다), 폰은 빈 검색창에
@@ -592,7 +598,7 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238a92a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4'/%3E%3C/svg%3E"); }
 @media (forced-colors: active) { .browse-select.order-select { padding-right: var(--space-2); background-image: none; } }
 .browse-head > .order-select { margin-right: calc(var(--space-2) * -1); }
-/* 과목 추가 분반 행의 넷째 줄 빈 자리(124판 .r-fit, '들어감 · 걷기 주 +4분'): t-caption text2 */
+/* 과목 추가 분반 행의 넷째 줄(.r-fit): 남은 요건 과목의 요건 이름과 빈 자리('전공필수 · 걷기 주 +4분', 124판과 246판). t-caption text2 */
 .result .r-fit { color: var(--text2); }
 .browse-select { appearance: none; -webkit-appearance: none; min-width: 0; max-width: 100%; min-height: var(--touch); padding: 0 30px 0 var(--space-2);
   border: 0; border-radius: var(--radius-sm);
@@ -1840,7 +1846,7 @@ fieldset.cu-field { min-width: 0; margin: 0; border: 0; } /* 요일 칸 묶음: 
 .cu-field .select { margin-top: 0; }
 .sheet-body .cu-field .text-input.cu-place-text { margin-top: var(--space-2); } /* 장소 글 칸(162판): 건물 선택칸 바로 아래. 보이는 라벨 없이 자리표시가 이름(장소 이름, 자세한 위치) */
 /* 과목 추가의 결과 행(10/23 사용자: SNUTT 처럼 분반마다): 탐색의 결과 행과 같은 모양(행 어디를 눌러도 오른쪽 버튼). 과목명 / 001(교수) · 학과 · 교과구분 · 학점 /
-   요일·시각 · 강의실. 버튼은 추가·✓ 넣음(row-picked)·바꾸기(같은 과목의 다른 분반이 들어 있다), 다른 항목과 시간이 겹치면 그 앞에 '시간 겹침' */
+   요일·시각 · 강의실. 버튼은 추가·✓ 넣음(row-picked)·바꾸기(같은 과목의 다른 분반이 들어 있다), 다른 항목과 시간이 겹치면 그 앞(좁은 카드는 글 아래)에 '시간 겹침' */
 .add-sec .r-sec { color: var(--text); }
 .add-sec .r-when { display: block; margin-top: 2px; color: var(--text2); }
 

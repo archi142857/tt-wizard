@@ -492,6 +492,10 @@ const srName = (text, el) => { el.setAttribute("aria-labelledby", `${el.id}-l`);
  *  읽는 글이고, 누르지 않는 줄과 선택칸이나 펼침 버튼이 따로 있는 줄은 글 자리를 덮는 글 하나(srRow)를 둔다 */
 const srLine = (...x) => x.flat().filter(Boolean).join(", ").replace(/ · /g, ", ");
 const srRow = (...x) => h("span", { class: "sr-row" }, srLine(...x));
+/** 빗금으로 적은 수는 말로 읽는다(디자인 246판. '2/4'는 분수나 날짜로 들린다): 보이는 글과 그것을 덮는 읽는 글 */
+const srSlash = (shown, read) => [h("span", { "aria-hidden": "true" }, shown), srRow(read)];
+/** 칸의 글자 수 '83/500'('500자 중 83자'). maxlength 와 같은 UTF-16 단위. 사파리는 maxlength 를 글자 묶음(이모지 하나 = 1)으로 세어 조금 넘게 들어올 수 있어 한도에서 멈춰 보인다 */
+const charCount = (text, max) => { const n = Math.min(text.length, max); return srSlash(`${n}/${max}`, `${max}자 중 ${n}자`); };
 function buildingSelect(value, attrs) {
   const opts = buildingOptions();
   // 전에 넣어 둔 건물이 목록에서 빠졌어도(기숙사 동) 고른 값은 그대로 보인다
@@ -1053,12 +1057,11 @@ function setAddButton(b, picked) {
 
 function resultRow({ c, marks }) {
   const title = marked(c.name, marks.name);
-  // 메타: 학과 · 교과구분 · 학점. 교수·교과목번호로 찾았으면 학과 자리에 그것을 보인다
+  // 메타: 학과 · 교과구분 · 학점. 교수·교과목번호로 찾았으면 학과 자리에 그것을 보인다. 길면 자르지 않고 가운뎃점 앞에서 줄을 바꾼다(디자인 246판)
   const first = marks.prof ? marked(marks.prof.name, marks.prof.ranges) : marks.id ? marked(c.id, marks.id) : c.dept ? marked(c.dept, marks.dept) : null;
-  const rest = [c.cls, fmtCredit(c.credit)].filter(Boolean).join(" · ");
   const btn = h("button", { type: "button", class: "btn-add", "data-id": c.id });
   const row = h("li", { class: "result" },
-    h("div", { class: "r-body", "aria-hidden": "true" }, h("span", { class: "r-title" }, title), h("span", { class: "r-meta" }, first ? [first, rest ? ` · ${rest}` : ""] : rest)),
+    h("div", { class: "r-body", "aria-hidden": "true" }, h("span", { class: "r-title" }, title), h("span", { class: "r-meta" }, dotted([first, c.cls, fmtCredit(c.credit)].filter(Boolean)))),
     btn);
   setAddButton(btn, isPicked(c.id));
   return row;
@@ -1515,7 +1518,7 @@ function refreshSheetHead() {
   const c = p && state.byId.get(p.id);
   if (!c || !$("cs-count")) return;
   const on = c.sections.filter((s) => !p.excluded.has(s.key)).length;
-  $("cs-count").textContent = `분반 ${on}/${c.sections.length}`;
+  $("cs-count").replaceChildren(...srSlash(`분반 ${on}/${c.sections.length}`, `분반 ${c.sections.length}개 중 ${on}개`));
   const all = $("cs-all");
   all.checked = on === c.sections.length;
   all.indeterminate = on > 0 && on < c.sections.length;
@@ -1626,8 +1629,8 @@ function meetingChips(list, st, editId) {
     const text = chipText(m), editing = st.open && st.at === i;
     return h("span", { class: editing ? "chip is-editing" : "chip" },
       h("button", { type: "button", class: "chip-q", "data-act": "edit-chip", "data-i": String(i), "aria-expanded": String(editing), "aria-controls": editing ? editId : null,
-        "aria-label": `${text} 바꾸기` }, h("span", {}, text)),
-      h("button", { type: "button", class: "chip-x", "data-act": "del-chip", "data-i": String(i), "aria-label": `${text} 빼기` }, icon(I.x, 16)));
+        "aria-label": srLine(text, "바꾸기") }, h("span", {}, text)),
+      h("button", { type: "button", class: "chip-x", "data-act": "del-chip", "data-i": String(i), "aria-label": srLine(text, "빼기") }, icon(I.x, 16)));
   }));
 }
 
@@ -1759,8 +1762,8 @@ function relabelChip(li, i, m) {
   if (!b || !m) return;
   const text = chipText(m);
   b.firstElementChild.textContent = text;
-  b.setAttribute("aria-label", `${text} 바꾸기`);
-  x?.setAttribute("aria-label", `${text} 빼기`);
+  b.setAttribute("aria-label", srLine(text, "바꾸기"));
+  x?.setAttribute("aria-label", srLine(text, "빼기"));
 }
 $("cs-body").addEventListener("input", (e) => {
   const t = e.target;
@@ -2085,8 +2088,8 @@ function rulesParts(rules) {
   return out;
 }
 
-/** 덩이를 ' · '로 잇되 줄은 덩이 사이, 가운뎃점 앞에서만 바꾼다(줄 끝에 점이 남지 않게 점을 뒤 덩이에 붙인다. 덩이 하나가 줄보다 길 때만 그 안에서 바뀐다: style.css 의 .nw). */
-const dotted = (parts) => parts.flatMap((t, i) => (i ? [" ", h("span", { class: "nw" }, `· ${t}`)] : [h("span", { class: "nw" }, t)]));
+/** 덩이(글이나, 굵은 글자가 섞인 것)를 ' · '로 잇되 줄은 덩이 사이, 가운뎃점 앞에서만 바꾼다(줄 끝에 점이 남지 않게 점을 뒤 덩이에 붙인다. 덩이 하나가 줄보다 길 때만 그 안에서 바뀐다: style.css 의 .nw). */
+const dotted = (parts) => parts.flatMap((t, i) => (i ? [" ", h("span", { class: "nw" }, typeof t === "string" ? `· ${t}` : ["· ", t])] : [h("span", { class: "nw" }, t)]));
 
 /** 고를 수 있는 공강 요일: 월–금, 그리고 켠 분반에 토·일 수업이 있거나 이미 골라 둔 요일(결과 화면 요일 탭과 같은 기준). */
 function ruleDays() {
@@ -2129,6 +2132,7 @@ function syncRules() {
   const ruleParts = rulesParts(activeRules());
   $("rules-sum").replaceChildren(...dotted(ruleParts));
   $("rules-hint").hidden = ruleParts.length > 0; // 정한 것이 없을 때만 '공강 · 점심시간'(무엇을 정하는 곳인지)
+  $("open-rules").setAttribute("aria-label", srLine("추가 설정", ruleParts.length ? ruleParts : $("rules-hint").textContent)); // 버튼 이름에는 가운뎃점을 두지 않는다(디자인 247판)
   // 조합이 없는 까닭이 추가 설정이면 시트 머리(제목 아래)에도 같은 오류 줄을 두고 까닭인 칸에 잇는다. 머리에 두면 줄이 생겨도 그 아래의 칸은 제자리다.
   // 시간이 겹쳐서 없을 때는 두지 않는다(까닭이 이 시트에 없다)
   const cause = rulesCause(), err = $("rules-error");
@@ -7428,11 +7432,12 @@ function addState({ c, s }, t = curTt()) {
   const clash = kind !== "on" && T.overlapsWith(t, s.meetings, { course: c.id, byId: state.byId }).length > 0;
   return { kind, clash, it };
 }
-const addWhen = (s) => (s.meetings.length ? meetingGroups(s.meetings).map(groupText).join(", ") : "시간 미정");
+/** '화·목 12:30~13:45 · 12동 502호'. 수업이 둘이면 쉼표로 잇고 줄은 그 사이에서만 바꾼다(디자인 246판. 전에는 한 줄에서 잘라 폭 360에서 강의실이 안 보였다) */
+const addWhen = (s) => (s.meetings.length ? meetingGroups(s.meetings).flatMap((g, i, all) => [i ? " " : null, h("span", { class: "nw" }, groupText(g) + (i < all.length - 1 ? "," : ""))]) : "시간 미정");
 const ADD_WORD = { add: "추가", on: "넣음", swap: "바꾸기" };
 
 // 빈 자리 줄(디자인 124·128판, 백엔드 update101 gapFit·update106 fitLabel): '추가' 행(겹치지 않고 아직 넣지 않은 과목, 시간이 있는 분반)의 넷째 줄에
-// 이 시간표에 넣었을 때 '걷기 주 +4분'(늦는 수업 포함)·'등교 +1일'·'강의실 미정'(백엔드 update150, 라이팅 B11). gapFit 은 과목마다 가장 덜 느는 분반 하나라서 분반 하나짜리 과목으로 묶어
+// 이 시간표에 넣었을 때 '걷기 주 +4분'(늦는 수업 포함)·'등교 +1일'(라이팅 B11. '강의실 미정'은 셋째 줄에 있어서 적지 않는다, 246판). gapFit 은 과목마다 가장 덜 느는 분반 하나라서 분반 하나짜리 과목으로 묶어
 // 분반마다 잰다. 걷기는 탐색의 이동 방식(state.mode)과 출발지(state.home). 동선 탐색의 검색·둘러보기에는 없다(넣을 시간표가 없다)
 const fitMemo = new Map(); // 분반 열쇠 → gapFit 의 fits 한 칸 또는 null
 let fitSig = "";
@@ -7451,7 +7456,7 @@ function rowFits(rows, t = curTt()) {
   for (const f of res.fits) fitMemo.set(f.course.id, f);
   return fitMemo;
 }
-/** 덜 걷는 순(128판): 걷기 주 +n분이 적은 행 → 등교 +n일이 적은 행 → 강의실 미정 → 줄이 없는 행(넣음·바꾸기·시간 겹침·시간 미정). 같은 값끼리는 원래 차례(engine byWalk) */
+/** 덜 걷는 순(128판): 걷기 주 +n분이 적은 행 → 등교 +n일이 적은 행 → 강의실 미정 → 나머지(넣음·바꾸기·시간 겹침·시간 미정). 같은 값끼리는 원래 차례(engine byWalk) */
 function byFit(rows, t = curTt()) {
   const fits = rowFits(rows, t), fit = (d) => fits.get(d.s.key) || null;
   return [...byWalk(rows.filter((d) => d.top), fit), ...byWalk(rows.filter((d) => !d.top), fit)]; // 찾은 교수의 분반(addSections top)은 덜 걷는 순에서도 앞에
@@ -7463,11 +7468,10 @@ function addRow(d) {
   const { c, s, marks } = d;
   const prof = marks.prof && marks.prof.name === instructorOf(s) ? marked(marks.prof.name, marks.prof.ranges) : instructorOf(s);
   const where = marks.id ? marked(c.id, marks.id) : c.dept ? marked(c.dept, marks.dept) : null;
-  const rest = [c.cls, fmtCredit(c.credit)].filter(Boolean).join(" · ");
   const li = h("li", { class: "result add-sec", "data-key": s.key },
     h("div", { class: "r-body", "aria-hidden": "true" },
       h("span", { class: "r-title" }, marked(c.name, marks.name)),
-      h("span", { class: "r-meta" }, h("span", { class: "r-sec" }, String(s.no), "(", prof, ")"), where ? [" · ", where] : null, rest ? ` · ${rest}` : ""),
+      h("span", { class: "r-meta" }, dotted([h("span", { class: "r-sec" }, String(s.no), "(", prof, ")"), where, c.cls, fmtCredit(c.credit)].filter(Boolean))),
       h("span", { class: "r-meta r-when" }, addWhen(s))),
     h("button", { type: "button", class: "btn-add", "data-sec": s.key }));
   paintAddRow(li, d);
@@ -7477,20 +7481,22 @@ function paintAddRow(li, d, t = curTt()) {
   const { kind, clash } = addState(d, t), b = li.querySelector(".btn-add");
   // 버튼 앞 까닭 태그 하나: 시간 겹침이 먼저, 아니면 그 분반의 수강 제한·학번 제한·날짜 태그(디자인 121판)
   const lt = clash ? null : rowLimit(secLimit(d.s.courseId, d.s.no, mine.sem));
-  const rq = !clash && !lt && d.sugg ? R.suggestionTag(d.sugg) : null; // 남은 요건 과목의 요건 이름·'확인 필요'(124판, 중립 태그, 라이팅 B5)
-  const why = clash ? ["danger r-clash", "시간 겹침"] : lt ? [`${lt[0]} r-limit`, lt[1]] : rq ? ["r-limit", rq] : null;
+  const why = clash ? ["danger r-clash", "시간 겹침"] : lt ? [`${lt[0]} r-limit`, lt[1]] : null;
   li.classList.toggle("is-picked", kind === "on");
   b.classList.toggle("is-on", kind === "on");
   b.replaceChildren(...(kind === "on" ? [icon(I.check, 16), "넣음"] : [ADD_WORD[kind]]));
-  // 넷째 줄 빈 자리: '추가' 행만(넣음·바꾸기, 시간 겹침, 시간 미정 분반에는 없다)
-  const fit = kind === "add" && !clash ? rowFits([d], t).get(d.s.key) : null, fitText = fit ? fitLabel(fit) : "";
-  const line = li.querySelector(".r-fit");
-  if (fitText && !line) li.querySelector(".r-body").append(h("span", { class: "r-meta r-fit" }, fitText));
-  else if (fitText) line.textContent = fitText;
-  else if (line) line.remove();
-  // 이름이 행의 글 전부다: '생화학 1, 001(교수), 응용생물화학부, 전필, 3학점, 화·목 15:30~16:45, 201동 101호, 등교 +2일, 추가'(빈 자리의 '강의실 미정'은 시각 뒤에서 읽었으면 뺀다)
-  const text = (q) => li.querySelector(q).textContent, when = text(".r-when");
-  b.setAttribute("aria-label", srLine(text(".r-title"), text(".r-meta"), when, !when.includes(fitText) && fitText, why && why[1], ADD_WORD[kind]));
+  // 넷째 줄(디자인 246판) '전공필수 · 걷기 주 +4분': 남은 요건 과목은 요건 이름을 모든 행에(버튼 앞 태그이던 때는 이름이 길면 강의실이 잘렸다). 엔진의 '확인 필요'는 '요건 확인 필요'로 적는다:
+  // '시간 미정' 아래에 오면 시간을 확인하라는 말로 읽힌다(라이팅 12/25). 빈 자리는 '추가' 행만
+  // (넣음·바꾸기, 시간 겹침, 시간 미정 분반에는 없고, 강의실이 미정이면 셋째 줄에 이미 있어서 적지 않는다)
+  const fit = kind === "add" && !clash ? rowFits([d], t).get(d.s.key) : null;
+  const need = d.sugg && (d.sugg.strength === "maybe" ? "요건 확인 필요" : R.suggestionTag(d.sugg));
+  const notes = [need, fit && !fit.unknownRoom && fitLabel(fit)].filter(Boolean);
+  let line = li.querySelector(".r-fit");
+  if (notes.length && !line) li.querySelector(".r-body").append(line = h("span", { class: "r-meta r-fit" }));
+  if (notes.length) line.replaceChildren(...dotted(notes)); else if (line) line.remove();
+  // 이름이 행의 글 전부다: '생화학 1, 001(교수), 응용생물화학부, 전필, 3학점, 화·목 15:30~16:45, 201동 101호, 전공필수, 등교 +2일, 추가'
+  const text = (q) => li.querySelector(q).textContent;
+  b.setAttribute("aria-label", srLine(text(".r-title"), text(".r-meta"), text(".r-when"), notes, why && why[1], ADD_WORD[kind]));
   const tag = li.querySelector(".r-clash, .r-limit");
   if (why && !tag) b.before(h("span", { class: `tag ${why[0]}`, "aria-hidden": "true" }, why[1]));
   else if (why) { tag.className = `tag ${why[0]}`; tag.textContent = why[1]; }
@@ -7561,8 +7567,8 @@ function renderAddBrowse(show) {
 }
 
 // 남은 요건 과목(디자인 124판 ⑦, 11/13 사용자 "그림대로". 백엔드 update101·106 suggestCourses·rankSuggestions·suggestionTag·limitLine): 학과·학번과 요건 자료가 있으면
-// 과목 추가의 검색 전 자리에 이 학기 편람에서 남은 요건을 채우는 과목을 과목마다 한 행(이 시간표에 가장 덜 느는 분반, 이미 넣었으면 그 분반). 행의 태그 자리에 채우는
-// 요건 이름(확인 필요 요건의 과목이면 '확인 필요', 목록 아래쪽). 시간 겹침·수강 제한 태그가 먼저다. 계산은 졸업 요건 탭과 같은 기록이되 고치는 학기의 시간표는 계획이라
+// 과목 추가의 검색 전 자리에 이 학기 편람에서 남은 요건을 채우는 과목을 과목마다 한 행(이 시간표에 가장 덜 느는 분반, 이미 넣었으면 그 분반). 행의 넷째 줄에 채우는
+// 요건 이름(확인 필요 요건의 과목이면 '요건 확인 필요', 목록 아래쪽. 245판까지는 버튼 앞 태그였다). 계산은 졸업 요건 탭과 같은 기록이되 고치는 학기의 시간표는 계획이라
 // 들은 과목에서 뺀다(넣어도 행이 그대로 남아 넣음이 된다). 학기 학점 줄(limitLine '18학점까지 ▾ · 12학점 남음')은 11/17 사용자 '학점 상한은 그냥 빼버려'로 없앴다. 학과·학번과 같이 켠다(deptOn)
 let reqMemo = { sig: "", data: null }, reqBusy = "";
 let rmFirst = null; // 로드맵 첫 학기({ term, keys: 같은 과목 열쇠 → 차례, same }, rmPlan): 그 학기 과목 추가의 남은 요건 과목(기본 순)은 이 과목부터(179판)
@@ -8346,7 +8352,7 @@ function renderInfo() {
     card([accountOn() ? h("button", { type: "button", class: "info-row", "data-info": "account" }, h("span", {}, "계정"),
       h("span", { class: "v v-dept" }, acctValue()), icon(I.right, 20)) : null,
     accountOn() && acctUser ? h("button", { type: "button", class: "info-row danger", "data-info": "acct-delete", "aria-haspopup": "dialog" }, h("span", {}, "계정 삭제")) : null]),
-    card([deptOn() ? h("button", { type: "button", class: "info-row", "data-info": "dept" }, h("span", {}, "내 학과와 학번"),
+    card([deptOn() ? h("button", { type: "button", class: "info-row", "data-info": "dept", "aria-label": dv ? srLine("내 학과와 학번", deptLabel(dv)) : null }, h("span", {}, "내 학과와 학번"),
       dv ? h("span", { class: "v v-dept" }, deptLabel(dv)) : null, icon(I.right, 20)) : null,
     // 알림(129판, 스토어 앱): 값은 켠 것(앱 연결에 물어 채운다)
     notifyOn() ? h("button", { type: "button", class: "info-row", "data-info": "notify" }, h("span", {}, "알림"), h("span", { class: "v" }, ntValue(ntState)), icon(I.right, 20)) : null]),
@@ -10130,13 +10136,13 @@ function rmMapView(plan) {
     x.warn ? h("span", { class: "rm-tag is-warn", "aria-hidden": "true" }, rmBarShort(x.warn[0])) : null);
   const order = (xs) => [...xs].sort((a, b) => lay.at.get(a.id).r - lay.at.get(b.id).r); // 읽는 차례는 보이는 차례(위에서 아래로)
   const sub = (q) => [q.name === R.termName(q.term) ? "" : `${q.term.slice(0, 4)}년`, fmtCredit(q.credits)].filter(Boolean).join(" · ");
-  const heads = h("div", { class: "rm-heads" }, h("div", {}, cols.map((c) => h("button", { type: "button", "data-rmterm": c.term, "data-gk": `rmt:${c.term}`, "aria-haspopup": "dialog" }, h("b", {}, c.name), h("span", {}, c.gap || sub(c))))));
+  const heads = h("div", { class: "rm-heads" }, h("div", {}, cols.map((c) => h("button", { type: "button", "data-rmterm": c.term, "data-gk": `rmt:${c.term}`, "aria-haspopup": "dialog", "aria-label": srLine(c.name, c.gap || sub(c)) }, h("b", {}, c.name), h("span", {}, c.gap || sub(c))))));
   const low = svg('<svg class="rm-ln" aria-hidden="true"></svg>'), up = svg('<svg class="rm-ln is-up" aria-hidden="true"></svg>');
   const near = cols.filter((c) => c.gap).pop(); // 수강한 과목을 넣는 단추는 지금에 가장 가까운 빈 칸 하나에만(폰에서 처음 보이는 칸이다). 다른 빈 칸은 학기 이름을 누르면 시트에 있다
   const gapOf = (c) => h("div", { class: "rm-gap" }, c === near ? h("button", { type: "button", "data-rmfill": c.term, "data-gk": "rmfill" }, h("span", {}, "수강한 과목 넣기")) : h("p", { class: "sr-only" }, "수강한 과목을 아직 넣지 않았어요"));
   // 학기 칸은 region: group 이면 톡백이 옆 학기로 넘어가도 학기 이름을 말하지 않는다(QA 12/15)
   const grid = h("div", { class: "rm-grid" }, low, cols.map((c) => h("div", { role: "region", "aria-label": c.name }, c.items.length ? order(c.items).map(boxOf) : c.gap ? gapOf(c) : h("p", { class: "rm-void" }, "넣은 과목이 없어요"),
-    c.season ? [h("button", { type: "button", class: "rm-sea", "data-rmterm": c.season.term, "data-gk": `rmt:${c.season.term}`, "aria-haspopup": "dialog" }, `${c.season.name} · ${fmtCredit(c.season.credits)}`), order(c.season.items).map(boxOf)] : null)), h("div", { class: "rm-veil" }), up);
+    c.season ? [h("button", { type: "button", class: "rm-sea", "data-rmterm": c.season.term, "data-gk": `rmt:${c.season.term}`, "aria-haspopup": "dialog", "aria-label": srLine(c.season.name, fmtCredit(c.season.credits)) }, `${c.season.name} · ${fmtCredit(c.season.credits)}`), order(c.season.items).map(boxOf)] : null)), h("div", { class: "rm-veil" }), up);
   const sc = h("div", { class: "rm-scroll" }, grid), info = h("dialog", { class: "rm-info", "aria-labelledby": "rm-info-t" });
   const bar = h("div", { class: "rm-bar" }, key, h("button", { type: "button", class: "btn-text rm-big", "aria-label": "로드맵 크게 보기", "data-rmbig": "1", "data-gk": "rm-big" }, icon(I.big, 18), "크게 보기"));
   // 양 끝 단추(198판): 마우스이고 판이 다 들지 않을 때만 보인다(style.css). 키보드는 Tab 으로 칸을 옮기면 판이 따라와서 Tab 차례에는 넣지 않는다
@@ -10671,7 +10677,7 @@ function openRmMove(x, opener) {
   $("rmv-meta").textContent = `${x.name} · ${fmtCredit(x.credits)}`;
   $("rmv-list").replaceChildren(...ways.map((w) => {
     const name = rmTermName(w.term), m = [name === R.termName(w.term) ? "" : R.termName(w.term), w.home && !w.here ? "원래 학기" : ""].filter(Boolean).join(" · ");
-    return h("li", {}, h("button", { type: "button", class: "rm-to", "data-rmto": w.term, "aria-current": w.here ? "true" : null },
+    return h("li", {}, h("button", { type: "button", class: "rm-to", "data-rmto": w.term, "aria-current": w.here ? "true" : null, "aria-label": srLine(name, w.why.length ? w.why : m) },
       h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, name), w.why.length ? w.why.map((t) => h("span", { class: "rm-m is-warn" }, t)) : m ? h("span", { class: "rm-m" }, m) : null), w.here ? icon(I.check, 20) : null));
   }));
   $("rm-move").rmItem = x;
@@ -11680,7 +11686,7 @@ function openSrc(opener) {
 /** 글자 수(의견 보내기와 같은 셈), 보내기(주소가 비면 꺼진다), 보내는 중(두 칸은 고칠 수 없고 0.5초가 넘으면 스피너) */
 function syncSrc() {
   const m = srcDraft(srcAt.key), wait = m.shown > 0;
-  $("sa-count").textContent = countOf(saWhat);
+  $("sa-count").replaceChildren(...charCount(saWhat.value, saWhat.maxLength));
   saUrl.readOnly = saWhat.readOnly = m.busy;
   saSend.disabled = !m.busy && !saUrl.value.trim();
   if (m.busy) saSend.setAttribute("aria-busy", "true"); else saSend.removeAttribute("aria-busy");
@@ -13126,8 +13132,8 @@ function paintFriends(fresh = false) {
         h("label", { class: "fr-nick-head", for: "fr-nick" }, "내 닉네임"),
         h("p", { class: "fr-nick-desc", id: "fr-nick-desc" }, "친구가 나를 추가할 때 쓰는 이름이에요"),
         h("input", { class: "text-input", id: "fr-nick", type: "text", maxlength: String(NICK_MAX), autocomplete: "off", enterkeyhint: "done", value: keep,
-          "aria-describedby": "fr-nick-desc fr-nick-help fr-nick-err" }),
-        h("p", { class: "nick-help", id: "fr-nick-help" }, h("span", {}, "뒤에 #번호가 자동으로 붙어요"), h("span", { id: "fr-nick-count" }, `${keep.length}/${NICK_MAX}`)),
+          "aria-describedby": "fr-nick-desc fr-nick-help" }), // 오류 줄은 보일 때만(nickErrLine)
+        h("p", { class: "nick-help", id: "fr-nick-help" }, h("span", {}, "뒤에 #번호가 자동으로 붙어요"), h("span", { id: "fr-nick-count" }, charCount(keep, NICK_MAX))),
         h("p", { class: "error-line", id: "fr-nick-err", hidden: true }, "사용할 수 없는 닉네임이에요")),
       h("div", { class: "card fr-vis-card" }, h("p", { class: "vis-head" }, "친구에게 보이는 것"),
         h("ul", { class: "vis" }, ok("학기마다 대표 시간표의 과목명, 분반, 시간, 강의실"), ok("직접 넣은 일정의 이름과 시간"), ok("숨긴 과목과 일정은 시간만(회색 칸)"),
@@ -13174,15 +13180,20 @@ const COPY_ICON = '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d=
 /** 닉네임 칸(처음 화면·내 닉네임 팝업): 글자 수, 2자 이상이면 버튼 켜짐, 오류 줄은 고치면 거둔다 */
 function nickInput(input, count, err, btn) {
   const v = input.value;
-  count.textContent = `${v.length}/${NICK_MAX}`;
-  err.hidden = true;
-  input.removeAttribute("aria-invalid");
+  count.replaceChildren(...charCount(v, NICK_MAX));
+  nickErrLine(input, err, false);
   btn.disabled = v.trim().length < 2;
 }
 function nickError(input, err) {
-  err.hidden = false;
-  input.setAttribute("aria-invalid", "true");
+  nickErrLine(input, err, true);
   input.focus({ preventScroll: true });
+}
+/** 오류 줄은 보일 때만 칸의 설명에 잇는다: 숨긴 글도 설명으로 가리키면 읽혀서, 톡백이 멀쩡한 닉네임에도 '사용할 수 없는 닉네임이에요'를 읽었다 */
+function nickErrLine(input, err, on) {
+  err.hidden = !on;
+  if (on) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+  const ids = input.getAttribute("aria-describedby").split(" ").filter((id) => id !== err.id);
+  input.setAttribute("aria-describedby", (on ? [...ids, err.id] : ids).join(" "));
 }
 $("friends-body").addEventListener("input", (e) => { if (e.target.id === "fr-nick") nickInput(e.target, $("fr-nick-count"), $("fr-nick-err"), $("fr-start")); });
 $("friends-body").addEventListener("keydown", (e) => {
@@ -13318,8 +13329,8 @@ function openNickPop(opener) {
   $("frn-body").replaceChildren(
     h("div", { class: "tn-field" }, h("label", { class: "field-label", for: "frn-nick" }, "닉네임"),
       h("input", { class: "text-input", id: "frn-nick", type: "text", maxlength: String(NICK_MAX), autocomplete: "off", enterkeyhint: "done", value: nick,
-        "aria-describedby": "frn-help frn-err" }),
-      h("p", { class: "nick-help", id: "frn-help" }, h("span", { id: "frn-count" }, `${nick.length}/${NICK_MAX}`)),
+        "aria-describedby": "frn-help" }),
+      h("p", { class: "nick-help", id: "frn-help" }, h("span", { id: "frn-count" }, charCount(nick, NICK_MAX))),
       h("p", { class: "error-line", id: "frn-err", hidden: true }, "사용할 수 없는 닉네임이에요")));
   $("frn-save").disabled = !nick;
   openSheet($("fr-nick-pop"), opener);
@@ -13883,10 +13894,10 @@ $("fa-ask-ok").addEventListener("click", () => {
 const reportOn = () => kstToday() >= POLICY_NEXT;
 let rpFor = null; // 신고할 사람 { uid, nick, tag, preview(개발자 메뉴의 시험: [신고하기]도 닫기만) }
 const rpWhy = () => document.querySelector('input[name="rp-why"]:checked');
-/** 글자 수(maxlength 와 같은 UTF-16 단위, 의견 보내기와 같다)와 '신고하기'(까닭을 골랐고 보내는 중이 아니면 켜짐) */
+/** 글자 수와 '신고하기'(까닭을 골랐고 보내는 중이 아니면 켜짐) */
 function rpSync() {
   const t = $("rp-text"), b = $("rp-send");
-  $("rp-count").textContent = `${Math.min(t.value.length, t.maxLength)}/${t.maxLength}`;
+  $("rp-count").replaceChildren(...charCount(t.value, t.maxLength));
   b.disabled = !rpWhy() || b.getAttribute("aria-busy") === "true";
 }
 function openReport(p) {
@@ -14405,8 +14416,6 @@ function paintFbMode() {
     : app ? [h("span", { class: "sn" }, "보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요."), " ",
       h("span", { class: "sn" }, "글에 개인정보를 작성하면 그대로 저장되니 조심하세요", ...(PRIVACY_URL ? [" · ", ...privacyLink()] : []))] : [FB_NOTE_GH]));
 }
-/** 글자 수 '83/500'. maxlength 와 같은 UTF-16 단위. Safari 는 maxlength 를 글자 묶음(이모지 하나 = 1)으로 세어 조금 넘게 들어올 수 있어 한도에서 멈춰 보인다 */
-const countOf = (el) => `${Math.min(el.value.length, el.maxLength)}/${el.maxLength}`;
 /** 종류에 맞는 칸과 내용 칸 이름, 글자 수, 버튼(내용이, 출처는 주소가 비었거나 빈칸뿐이면 꺼진다. 제목만으로는 켜지지 않는다). 글자 수는 알림 영역이 아니라 내용 칸의 설명이다 */
 function syncFeedback() {
   paintFbMode();
@@ -14414,8 +14423,8 @@ function syncFeedback() {
   $("fb-text").hidden = src;
   $("fb-src").hidden = !src;
   if (!src) $("fb-what-label").textContent = FEEDBACK_KIND[fbKind()].what;
-  $("fb-count").textContent = countOf(fbWhat);
-  $("fb-doc-count").textContent = countOf(fbDoc);
+  $("fb-count").replaceChildren(...charCount(fbWhat.value, fbWhat.maxLength));
+  $("fb-doc-count").replaceChildren(...charCount(fbDoc.value, fbDoc.maxLength));
   fbSend.disabled = !(src ? fbUrl : fbWhat).value.trim();
   fitFeedback();
 }
