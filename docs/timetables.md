@@ -128,6 +128,7 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 - 앱에서 내보내기: `TTW_APP.shareImage({bytes, name, title})`(공유 시트)·`TTW_APP.saveImage({bytes, name})`(사진에 저장, 10/30 부터 모든 기기).
   `docs/app.md` '시간표 이미지'. 웹은 화면이 내려받기(`<a download>`)나 `navigator.share` 로.
 - 불러오기의 파일 고르기는 `<input type="file" accept="image/png">`(`capture` 를 붙이지 않는다: 붙이면 앱이 카메라 권한을 묻는다).
+  아이폰 앱에서는 앱이 고르기를 맡는다(update257, `docs/app.md` '시간표 이미지'의 고르기).
   화면에서는 항목 목록 맨 아래의 `이미지로 추가`, 내보내기는 머리 줄 공유 버튼의 `이미지로 공유`와 목록 시트의 `이미지로 저장`(10/23 저녁부터).
 
 ## 링크에 담기 (10/23 저녁, 프론트엔드)

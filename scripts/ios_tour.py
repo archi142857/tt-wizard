@@ -1151,6 +1151,66 @@ def share_out(t: Tour) -> None:
     t.js("return await T.close();")
 
 
+TABLES = "Object.keys(localStorage).filter((k) => k.startsWith('ttw.timetables@')).reduce((n, k) => n + [].concat(JSON.parse(localStorage[k])).length, 0)"  # 저장된 시간표의 수
+
+
+def pick(t: Tour) -> None:
+    """이미지로 추가(update257): 앱이 띄우는 고르는 창 → 파일 선택은 열었다 닫고, 사진 보관함에서는 앞의 '공유 창'이 저장한 시간표 이미지를 골라 시간표가 하나 더 생기는지.
+    시뮬레이터에는 카메라가 없어서, 예전 길(웹뷰의 고르기)의 카메라는 여기서 보이지 않는다"""
+    t.open()
+    t.tab("mine")
+    if not t.js("await window.TTW_APP.imageInfo; return window.TTW_APP.canPickImages === true;"):
+        raise Failed("앱이 이미지 고르기를 맡지 않는다")
+
+    def choose(slug: str, name: str) -> None:
+        t.click("#items [data-add=image]", pause=1.6)
+        t.shot(f"pick-{slug}", "이미지로 추가를 누른 뒤", look=False)
+        if not t.tap([name], place="app", kind="", wait=8).get("ok"):
+            raise Failed(f"고르는 창에 {name} 이 없다")
+        rest(4.0)
+        t.shot(f"pick-{slug}-open", name, look=False)
+        t.tree(f"pick-{slug}-open", "app")
+
+    choose("files", "파일 선택")
+    if not t.tap(["Cancel", "취소"], place="app", kind="", wait=5).get("ok"):
+        t.hand.do("swipe", text="down", **{"in": "app"})
+    rest(1.5)
+    had = t.js(f"return {TABLES};")
+    choose("photos", "사진 보관함")
+    now = datetime.now()
+    today = [f"{now:%B} {now.day}", f"{now.month}월 {now.day}일"]  # 사진의 이름에는 찍은 날이 들어 있다. 오늘 것은 저장한 시간표 이미지뿐이다
+    if not t.tap([*today, "Photo", "사진"], place="app", kind="image", wait=10, part=True).get("ok"):
+        raise Failed("고를 사진이 없다")
+    wrong = "((e) => e && !e.hidden ? e.innerText.trim() : '')(document.querySelector('#items-error'))"
+    now, told = t.js(f"await T.until(() => {TABLES} > {had} || {wrong}, 15000, '고른 뒤').catch(() => 0); return [{TABLES}, {wrong}];", 25)
+    t.shot("pick-done", "사진을 고른 뒤")
+    t.say(f"      시간표 {had}개에서 {now}개로 {told}")
+    if now <= had:
+        raise Failed(f"시간표가 들어오지 않았다: {told or '아무 말도 없음'}")
+
+
+def pick_many(t: Tour) -> None:
+    """여러 장 고르기(update257): 의견 보내기의 이미지 칸(update256)은 2027-01-12 부터 보여서, 같은 칸을 잠깐 만들어 두 장을 고른다. 줄인 JPEG 둘이 그 칸에 들어와야 한다"""
+    t.open()
+    t.js("await window.TTW_APP.imageInfo; const i = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true, hidden: true });"
+         " i.dataset.limit = '2'; document.body.append(i);"
+         " window.tourPicked = new Promise((r) => i.addEventListener('change', async () => {"
+         " const seen = []; for (const f of i.files) { const b = await createImageBitmap(f).catch(() => ({})); seen.push([f.name, f.type, f.size, b.width, b.height]); } r(seen); }));"
+         " i.click(); return true;")
+    rest(4.0)
+    t.shot("pick-many", "여러 장을 고르는 창", look=False)
+    for n in (0, 1):
+        t.tap(["Photo", "사진"], place="app", kind="image", wait=8, part=True, index=n)
+        rest(0.8)
+    t.shot("pick-many-on", "두 장에 표시한 뒤", look=False)
+    t.tree("pick-many-on", "app")
+    t.tap(["Add", "추가", "Done", "완료"], place="app", wait=5)
+    got = t.js("return await Promise.race([window.tourPicked, new Promise((r) => setTimeout(() => r(null), 20000))]);", 30) or []
+    t.say("      고른 것 " + json.dumps(got))
+    if len(got) != 2 or any(kind != "image/jpeg" or not wide or wide * high > 4_010_000 for _, kind, _, wide, high in got):
+        raise Failed(f"줄인 두 장이 들어오지 않았다: {got}")
+
+
 ADD = ["Add All", "모두 추가"]  # 넣는 창의 단추
 
 
@@ -1268,9 +1328,9 @@ def hosts(block: bool) -> None:
 
 
 INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark))
-OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("꺼진 앱을 알림으로 열기", cold), ("공유 창", share_out), ("눕히기와 뒤로 밀기", turned),
-           ("캘린더에 넣는 길", calendar))
-KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("캘린더에 넣는 길", calendar))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글
+OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("꺼진 앱을 알림으로 열기", cold), ("공유 창", share_out), ("이미지로 추가", pick),
+           ("여러 장 고르기", pick_many), ("눕히기와 뒤로 밀기", turned), ("캘린더에 넣는 길", calendar))
+KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("이미지로 추가", pick), ("캘린더에 넣는 길", calendar))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글
 
 
 def crashes(out: Path, short: str, since: float) -> list[str]:

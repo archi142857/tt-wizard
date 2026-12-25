@@ -15,7 +15,7 @@
 // 4) 안드로이드 상태 바 글자색: 앱을 켜 둔 채 기기가 라이트·다크로 바뀌면 다시 맞춘다(아래 '상태 바 글자색').
 // 5) 로그인해 둔 브라우저에서 열려야 하는 바깥 링크(에브리타임 강의평)는 앱 안 브라우저가 아니라 기기의 기본 브라우저로 보낸다(아래 '기기 브라우저로 여는 링크').
 // 6) 시간표 이미지 공유·저장: TTW_APP.shareImage·saveImage(앱 안 플러그인 TTWImage. 아래 '시간표 이미지'),
-//    캘린더 파일 공유: TTW_APP.shareFile(같은 플러그인, update102)
+//    캘린더 파일 공유: TTW_APP.shareFile(같은 플러그인, update102), 아이폰의 이미지 고르기(같은 플러그인, update257. 아래 '이미지 고르기')
 // 7) 시간표 링크로 앱 열기: TTW_APP.launchUrl·'ttw:open-url' 이벤트(아래 '앱으로 연 주소').
 // 8) 링크 공유·앱 설정 열기: TTW_APP.shareLink·openSettings(앱 안 플러그인 TTWShell. 아래 '링크 공유·앱 설정').
 //    설치 뒤 첫 실행: TTW_APP.firstRun(같은 플러그인, update167)
@@ -338,6 +338,7 @@
     canSaveImage: false,
     canShareImage: false,
     canSaveFile: false,
+    canPickImages: false, // 이미지 고르기를 앱이 맡나(아이폰, 아래 '이미지 고르기'). account.js 의 feedbackImagesOn 이 본다
   };
   app.imageInfo = (function () {
     var p = (cap.Plugins || {}).TTWImage;
@@ -346,11 +347,38 @@
       app.canSaveImage = !!(r && r.save);
       app.canShareImage = true;
       app.canSaveFile = !!(r && r.saveFile);
+      app.canPickImages = !!(r && r.pick);
       return { save: app.canSaveImage, share: true };
     }, function () {
       return { save: false, share: false };
     });
   })();
+
+  // ------------------------------------------------------------ 이미지 고르기 (아이폰, update257)
+
+  // 화면은 웹과 같은 <input type="file" accept="image/…"> 을 누른다(문서 안에 있는 칸이어야 한다). 아이폰 웹뷰의 고르기에는 카메라가 있는데 앱에 카메라 권한 글이 없어서,
+  // 그것을 누르면 앱이 꺼진다. 그래서 누르는 것을 여기서 받아 앱이 고르기를 띄우고(ImagePlugin.swift 의 pick. 사진 접근 권한을 묻지 않는다), 고른 것을 그 칸에 넣어 change 를 보낸다.
+  //   accept="image/png"  시간표 이미지. PNG 안의 시간표 자료를 읽으니 파일 그대로 하나. 사진 보관함과 파일 가운데 고른다
+  //   그 밖의 image/…      의견 보내기의 이미지. 사진 보관함에서 줄인 JPEG 로(위치와 찍은 때가 없다), multiple 이면 data-limit(없으면 3)장까지. 읽지 못한 것은 빈 파일이다
+  // 안드로이드 웹뷰의 고르기는 capture 가 없으면 카메라를 보이지 않아서 그대로 쓴다.
+  if (platform === "ios") document.addEventListener("click", function (e) {
+    var input = e.target;
+    if (!app.canPickImages || !input || input.tagName !== "INPUT" || input.type !== "file" || !/^image\//.test(input.accept || "")) return;
+    e.preventDefault();
+    var original = input.accept === "image/png";
+    pluginCall("TTWImage", "pick", { original: original, limit: input.multiple ? Number(input.getAttribute("data-limit")) || 3 : 1 }).then(function (r) {
+      var images = (r && r.images) || [];
+      if (!images.length) return; // 그냥 닫았다
+      var chosen = new DataTransfer();
+      images.forEach(function (text, n) {
+        var raw = atob(text), b = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+        chosen.items.add(new File([b], "image-" + (n + 1) + (original ? ".png" : ".jpg"), { type: original ? "image/png" : "image/jpeg" }));
+      });
+      input.files = chosen.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }).catch(function () {}); // 창을 못 띄웠다: 다시 누르면 된다
+  }, true);
 
   // ------------------------------------------------------------ 앱으로 연 주소 (시간표 링크)
 

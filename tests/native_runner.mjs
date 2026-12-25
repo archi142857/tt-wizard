@@ -43,7 +43,7 @@ function fakeIndexedDB() {
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
-  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB(), calendar = false, notify = null } = {}) {
+  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB(), calendar = false, notify = null, pick = null } = {}) {
   const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], marks: [], workers: [], update: [], notify: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
@@ -76,6 +76,7 @@ function setup({ native = true, http = null, online = true, platform = "android"
           share: (opts) => { calls.image.push(["share", opts]); return Promise.resolve(); },
           save: (opts) => { calls.image.push(["save", opts]); return saveError ? reject(saveError) : Promise.resolve({ uri: "content://media/1" }); },
           info: () => Promise.resolve(imageInfo || { save: true, sdk }),
+          ...(pick ? { pick: (opts) => { calls.image.push(["pick", opts]); return Array.isArray(pick) ? Promise.resolve({ images: pick }) : reject(pick); } } : {}), // 아이폰 판
           ...(calendar ? { openCalendar: (opts) => { calls.image.push(["openCalendar", opts]); return saveError ? reject(saveError) : Promise.resolve(); } } : {}), // 아이폰 판
           ...(oldImage ? {} : { shareFile: (opts) => { calls.image.push(["shareFile", opts]); return Promise.resolve(); },
             saveFile: (opts) => { calls.image.push(["saveFile", opts]); return Promise.resolve({ uri: "content://media/downloads/1" }); } }),
@@ -153,7 +154,8 @@ function setup({ native = true, http = null, online = true, platform = "android"
       }
       terminate() { this.row[1] += 1; }
     } } : {}),
-    Event, CustomEvent, Response, URL, JSON, Promise, setTimeout, clearTimeout, setInterval: () => 0, String, structuredClone, Uint8Array, ArrayBuffer, Blob, btoa,
+    Event, CustomEvent, Response, URL, JSON, Promise, setTimeout, clearTimeout, setInterval: () => 0, String, structuredClone, Uint8Array, ArrayBuffer, Blob, File, btoa, atob,
+    DataTransfer: class { constructor() { this.files = []; this.items = { add: (f) => this.files.push(f) }; } },
   };
   vm.createContext(context);
   (mapInside ? SCRIPT : NO_MAP).runInContext(context);
@@ -395,6 +397,32 @@ const out = {};
   // 저장 거절: 플러그인의 code 를 그대로(DENIED: 사진 접근 거절, FAILED: 그 밖), 그 메서드가 없는 옛 플러그인(UNIMPLEMENTED)은 UNSUPPORTED
   const codeOf = (opts) => setup(opts).win.TTW_APP.saveImage({ bytes: new Uint8Array([1]), name: "a" }).then(() => "ok", (e) => e.code);
   out.saveCodes = [await codeOf({ saveError: "DENIED" }), await codeOf({ saveError: "FAILED" }), await codeOf({ saveError: "UNIMPLEMENTED" }), await codeOf({})];
+}
+
+// 아이폰의 이미지 고르기(update257): 이미지를 받는 <input type="file"> 을 누르면 웹뷰의 고르기를 막고 앱의 것을 부른다. 고른 것은 그 칸에 넣고 change 를 보낸다
+{
+  const tap = async (opts, field) => {
+    const s = setup({ platform: "ios", imageInfo: { save: true, share: true, pick: true }, ...opts });
+    await s.win.TTW_APP.imageInfo;
+    const { limit = null, ...more } = field;
+    const input = { tagName: "INPUT", type: "file", accept: "image/*", multiple: true, files: [], changed: 0, getAttribute: (k) => (k === "data-limit" ? limit : null),
+      dispatchEvent(e) { if (e.type === "change" && e.bubbles) this.changed += 1; }, ...more };
+    let stopped = false;
+    for (const c of s.clicks) if (c.capture) c.fn({ target: input, preventDefault: () => { stopped = true; }, stopImmediatePropagation() {} });
+    await new Promise((r) => setTimeout(r, 5));
+    const files = await Promise.all(input.files.map(async (f) => [f.name, f.type, Buffer.from(await f.arrayBuffer()).toString("latin1")]));
+    return { can: s.win.TTW_APP.canPickImages, stopped, asked: s.calls.image.map(([m, o]) => [m, o.original, o.limit]), files, changed: input.changed };
+  };
+  const two = [btoa("\xff\xd8"), ""]; // 둘째는 앱이 읽지 못한 사진
+  out.pick = {
+    photos: await tap({ pick: two }, {}),
+    left: (await tap({ pick: two }, { limit: "2" })).asked,
+    table: await tap({ pick: [btoa("\x89PNG")] }, { accept: "image/png", multiple: false }),
+    closed: await tap({ pick: [] }, {}),
+    failed: await tap({ pick: "FAILED" }, {}),
+    old: await tap({ pick: two, imageInfo: { save: true, share: true } }, {}), // 앱이 맡지 않는 판
+    others: [await tap({ pick: two }, { accept: "text/calendar" }), await tap({ pick: two }, { type: "checkbox" }), await tap({ pick: two, platform: "android" }, {})].map((x) => [x.stopped, x.asked.length]),
+  };
 }
 
 // 앱으로 연 주소: 켤 때 연 주소는 launchUrl(Promise, 없으면 null), 켜 둔 동안 열린 주소는 window 의 'ttw:open-url'(detail.url)
