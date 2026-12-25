@@ -234,6 +234,67 @@ def test_ticked_semesters_and_timetables(tmp_path):
 
 
 @node
+def test_one_line_for_each_repeated_course(tmp_path):
+    """요건 시트의 줄(디자인 247판): 학기마다인 칸을 과목마다 한 줄로 묶는다. 모두 수강해야 하는지, 시간표에 있는 학기와 체크한 학기, 고를 수 있는 학기 수, 줄의 글이 함께 간다"""
+    choice = made({"id": "선택", "type": "major_choose", "min_credits": 4, "courses": [c("N", 2), c("Q", 2), c("P", 2, times=4)]})
+    now = {"now": "2026-2", "year": 2025}
+    empty, some, full, few, chosen = ask(
+        tmp_path, (SOLO, [], now), (SOLO, took("P:2026-1", "P:2026-2", "P:체크", "E:체크::1", "T:2025-1::3"), now), (SOLO, took("P:2025-1", "P:2025-2", "P:2026-1", "P:2026-2"), now),
+        (SOLO, took("P:2026-1", "P:2026-2"), {"now": "2026-2", "year": 2026}), (choice, took("P:2025-1"), now))
+    line = lambda code, of, every, text, **kw: {"code": code, "of": of, "every": every, "taken": [], "ticked": 0, "count": 0, "most": of, "text": text, "when": None, **kw}
+    assert empty["elapsed"] == 4 and empty["lines"]["필수"] == [line("P", 4, True, "2학점씩 4개 학기"), line("E", 2, True, "1학점씩 2개 학기"), "T"] and empty["lines"]["합"] == []
+    assert some["lines"]["필수"] == [line("P", 4, True, "2학점씩 4개 학기", taken=["2026-1", "2026-2"], ticked=1, count=3, when={"text": "2026년 1~2학기, 직접 체크 1개 학기", "said": "2026년 1학기와 2학기, 직접 체크 1개 학기"}),
+                                   line("E", 2, True, "1학점씩 2개 학기", ticked=1, count=1), "T"]
+    # 수강한 과목만 모은 시트: 기준이 없는 목록(every 가 null)이고 한 학기만 수강한 과목은 보통 줄이다
+    assert some["ticks"] == ["P", "E"] and empty["ticks"] == []  # '체크한 과목': 시간표에 있는 T 는 없다
+    assert some["lines"]["합"] == [line("P", 3, None, "2학점씩 3개 학기", taken=["2026-1", "2026-2"], ticked=1, count=3, most=3, when=some["lines"]["필수"][0]["when"]), "E", "T"]
+    assert full["lines"]["필수"][0]["when"]["text"] == "2025년 1~2학기, 2026년 1~2학기" and full["lines"]["필수"][0]["count"] == 4
+    assert few["elapsed"] == 2 and few["lines"]["필수"][0]["most"] == 2  # 지난 학기가 모두 시간표에 있으면 더 골라도 학점이 되지 않는다
+    assert chosen["lines"]["선택"] == ["N", "Q", line("P", 4, False, "2학점씩 4개 학기까지", taken=["2025-1"], count=1, when={"text": "2025년 1학기", "said": "2025년 1학기"})]
+
+
+@node
+def test_choosing_how_many_semesters(tmp_path):
+    """줄에서 학기 수를 고르면 시간표에 있는 학기를 뺀 만큼 앞 칸부터 체크하고, 그 과목의 다른 체크는 푼다. 어느 칸인지는 엔진이 정한다"""
+    now = {"now": "2026-2", "year": 2025}
+    first, fewer, none, more, holes = ask(
+        tmp_path, (SOLO, [], {**now, "tick": ["필수", "P", 3]}), (SOLO, took("P:체크", "P.n2:체크", "P.n3:체크", "T:체크::3"), {**now, "tick": ["필수", "P", 2]}),
+        (SOLO, took("P:체크", "P.n2:체크", "T:체크::3"), {**now, "tick": ["필수", "P", 0]}), (SOLO, took("P:2026-1", "P:2026-2", "P:체크"), {**now, "tick": ["필수", "P", 4]}),
+        (SOLO, took("P.n4:체크"), {**now, "tick": ["필수", "P", 2]}))
+    assert first["ticked"]["checks"] == ["P", "P.n2", "P.n3"] and first["ticked"]["line"]["count"] == 3
+    assert fewer["ticked"]["checks"] == ["T", "P", "P.n2"] and none["ticked"]["checks"] == ["T"] and none["ticked"]["line"]["count"] == 0
+    assert more["ticked"]["checks"] == ["P", "P.n2"] and more["ticked"]["line"]["count"] == 4 and more["ticked"]["line"]["when"]["text"] == "2026년 1~2학기, 직접 체크 2개 학기"
+    assert holes["lines"]["필수"][0]["count"] == 1 and holes["ticked"]["checks"] == ["P", "P.n2"]
+
+
+@node
+def test_timetables_fill_the_front_semesters(tmp_path):
+    """뒤 칸만 체크해 둔 학생의 시간표가 다 들어오면 시간표의 학기가 앞 칸부터 찬다(전에는 바꾼 체크의 뒤 칸에 들어가 두 학기를 세는 줄이 하나 모자랐다)"""
+    prog = made({"id": "필수", "min_credits": 4, "courses": [c("P", 2, times=2)]})
+    [x] = ask(tmp_path, (prog, took("P:2025-1", "P:2025-2", "P.n4:체크"), {"now": "2025-2", "year": 2025}))
+    assert x["fixed"] == ["P", "P.n2"] and x["ticks"] == [] and x["rows"]["필수"]["value"] == "충족"
+
+
+@node
+def test_lines_of_real_programs(tmp_path):
+    """여러 학기 수강하는 과목이 있는 과정에서: 묶은 줄의 학기 수를 더하면 줄이 계산한 과목 수이고, 고를 수 있는 학기 수는 어느 것을 골라도 그 수로 계산된다"""
+    asks = []
+    for pid, prog in PROGS.items():
+        years = range(*(lambda lo, hi: (lo, hi + 1))(*(prog.get("exists_for") or [2019, 2026])))
+        for year in sorted({y for y in (2021, 2024, 2025) if y in years}):
+            v = next((v for v in prog["versions"] if v["entry_years"][0] <= year <= v["entry_years"][1]), None)
+            many = [x for r in (v or {"requirements": []})["requirements"] for x in r.get("courses") or [] if x.get("times")]
+            if not many:
+                continue
+            records = [r for i, x in enumerate({x["code"]: x for x in many}.values()) for r in took(*[f"{x['code']}:{t}" for t in ("2025-2", "2026-1", "2026-2")[:i % 4]], *([f"{x['code']}:체크"] if i % 3 == 0 else []))]
+            role = "double" if prog["kind"] == "multi" else "single"
+            asks.append((pid, year, ([(pid, role)], records, {"now": "2026-2", "repeat": None, "offers": None, "year": year, "every": True})))
+    got = [x["every"] for x in ask(tmp_path, *(a for _, _, a in asks))]
+    assert [(pid, year, x["wrong"]) for (pid, year, _), x in zip(asks, got) if x["wrong"]] == []
+    assert len(asks) >= 40 and sum(x["lines"] for x in got) >= 150 and sum(x["picks"] for x in got) >= 600
+
+
+@node
 def test_courses_left_out_by_a_condition(tmp_path):
     """학생이 아는 조건에 따라 듣지 않아도 되는 과목(spare)만 남으면 확인 필요다. 함께 이수하는 전공으로 정해지면(partner) 앱이 빼거나 남긴다"""
     courses = [c("P", 2, times=4), c("T")]

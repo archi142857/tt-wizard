@@ -45,7 +45,7 @@ ROWS: dict[tuple[str, str], list[tuple[tuple[int, int], dict[str, int]]]] = {
     ("p-1f9e8c1b", "jo-graduation-work"): [(ALL, {"M1767.003100": 2, "M1767.003300": 2})],
     ("p-1f9e8c1b", "jo-y34-studio-2024"): [(ALL, {c: 3 for c in ("603.421", "603.422", "603.305B", "603.426", "603.427", "603.428")})],
     ("p-1f9e8c1b", "jo-studio-2025"): [(ALL, {"603.428": 1})],  # 여섯 과목 가운데 4회: 되풀이해도 되는지는 글에 없다
-    ("p-499f3ab6", "ma-studio"): [(ALL, {"613.401A": 2, "613.402A": 2, "613.451": 2, "613.452": 2})],
+    **{("p-499f3ab6", rid): [(ALL, {"613.401A": 2, "613.402A": 2, "613.451": 2, "613.452": 2})] for rid in ("ma-studio", "ma-total")},  # 전공 학점의 목록에도 있다
     ("p-35c6807d", "edu-pe-activity"): [(ALL, {"722.225A": 3})],
 }
 # 학점 × 학기 수를 다 더해도 줄의 학점과 다른 줄: 까닭
@@ -101,6 +101,11 @@ def semesters(spec: str) -> list[str]:
     return out
 
 
+def _no_list(prog: dict, r: dict) -> bool:
+    """학기 수를 적지 않는 줄: 규칙 설명과, 목록이 아니라 전공 학점을 모두 더하는 줄(목록이 함께 있는 연합전공의 합은 ROWS 에 적는다)"""
+    return r.get("type") == "rule" or bool(r.get("sum")) and (prog["id"], r["id"]) not in ROWS
+
+
 def apply(prog: dict, most: dict[str, int]) -> int:
     """줄의 과목마다 times 를 적는다(2 이상일 때만). 과목 수가 목록과 같던 줄은 과목 수를 비운다: 앱이 남은 것을 학점으로 말한다. SPARE 와 SECOND 도 여기서. 적은 과목 수"""
     n = 0
@@ -108,7 +113,7 @@ def apply(prog: dict, most: dict[str, int]) -> int:
         lo, hi = v["entry_years"]
         for r in v.get("requirements") or []:
             list_ = [c for c in r.get("courses") or [] if any(x in most for x in codes(c))]
-            if not list_ or r.get("type") == "rule" or r.get("sum"):
+            if not list_ or _no_list(prog, r):
                 continue
             here = {x for c in list_ for x in codes(c)}
             for c in r["courses"]:
@@ -159,7 +164,7 @@ def problems(progs: list[dict], most: dict[str, int]) -> list[str]:
             lo, hi = v["entry_years"]
             for r in v.get("requirements") or []:
                 key, where = (p["id"], r["id"]), f"{p['program']} {lo}~{hi} {r['id']}"
-                if r.get("type") == "rule" or r.get("sum"):
+                if _no_list(p, r):
                     continue
                 rows = [t for (a, b), t in ROWS.get(key, ()) if a <= lo and hi <= b]
                 used |= {(key, (a, b)) for (a, b), _ in ROWS.get(key, ()) if a <= lo and hi <= b}
@@ -178,7 +183,7 @@ def problems(progs: list[dict], most: dict[str, int]) -> list[str]:
                         out.append(f"{where}: {c['name']} {c['code']}: 글에는 {text}학기인데 {c.get('times') or 1}학기로 적었다")
                 list_codes = {x for c in list_ for x in semesters(f"{c['code']}:1-{c.get('times') or 1}")}
                 out += [f"{where}: spare 의 {x}가 목록에 없다" for x in (r.get("spare") or {}).get("codes") or [] if x not in list_codes]
-                n = total(r) if r["status"] == "확인" and r.get("min_credits") and not r.get("extra") and any(x in most for c in list_ for x in codes(c)) else None
+                n = total(r) if r["status"] == "확인" and r.get("min_credits") and not r.get("extra") and not r.get("sum") and any(x in most for c in list_ for x in codes(c)) else None
                 every = r["type"] not in ("major_choose", "major_elective") and r.get("min_count") is None and any(c.get("times") for c in list_)  # 목록을 모두 이수하는 줄
                 if n is not None and key not in LOOSE and (n < r["min_credits"] or every and n > r["min_credits"]):
                     out.append(f"{where}: 학점 × 학기 수의 합 {n:g}이 줄의 {r['min_credits']}학점과 다르다")

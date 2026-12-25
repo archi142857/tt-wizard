@@ -51,6 +51,12 @@ def test_swapping_a_chosen_course(out):
     assert "G" in was["at"] and "G" not in now["at"] and now["swapped"] == [{"code": "F", "from": "G"}] and now["sum"] == was["sum"]
 
 
+def test_other_courses_stay_when_one_is_swapped(out):
+    """바꿔 넣은 4학년 과목이 3, 4학년 학기에서 다른 과목과 시간이 겹치면(update248): 겹친 과목을 옮기지 않고 새 과목을 더 이른 학기에 둔다"""
+    before, after = out["stay"]
+    assert before == {"X": "2027-1", "W": "2029-1", "Y": "2030-1"} and after == {"W": "2029-1", "Y": "2030-1", "Z": "2028-1"}
+
+
 def test_picking_a_course_for_a_ge_slot(out):
     base, ge = out["base"], out["ge"]
     # 두 자리 가운데 하나가 그 과목이 되고 학점 합은 그대로다

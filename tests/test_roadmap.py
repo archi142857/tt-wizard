@@ -6,7 +6,9 @@ import re
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -16,6 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import roadmap_offers as ro  # noqa: E402
 
 NODE = shutil.which("node")
+PARTS = 4  # roadmap_runner.mjs 를 나누는 몫
 pytestmark = pytest.mark.skipif(NODE is None, reason="node 없음")
 
 
@@ -24,9 +27,21 @@ def out():
     need = [ROOT / "web" / "data" / "semesters" / "2026-1.json", ROOT / "web" / "data" / "requirements" / "course_map.json"]
     if not all(p.exists() for p in need):
         pytest.skip("web/data 가 없다(python scripts/export_web.py)")
-    r = subprocess.run([NODE, str(ROOT / "tests" / "roadmap_runner.mjs"), str(ROOT)], capture_output=True, text=True, cwd=ROOT, timeout=400)  # 40초쯤이지만 PC 가 바쁘면 두 배 넘게 걸린다
-    assert r.returncode == 0, r.stderr
-    return json.loads(r.stdout)
+    # 레포의 모든 과정을 도는 묶음이 오래 걸려서(혼자 돌리면 1분 반) 네 몫으로 나눠 함께 돌리고 합친다
+    def run(k):
+        r = subprocess.run([NODE, str(ROOT / "tests" / "roadmap_runner.mjs"), str(ROOT), str(k), str(PARTS)], capture_output=True, text=True, cwd=ROOT, timeout=400)
+        assert r.returncode == 0, r.stderr
+        return json.loads(r.stdout)
+
+    with ThreadPoolExecutor(PARTS) as pool:
+        first, *others = pool.map(run, range(PARTS))
+    for x in others:
+        for a, b in ((first["u186"]["ge"], x["u186"]["ge"]), (first["u187"]["repo"], x["u187"]["repo"]), *((first["u190"], {k: x["u190"][k] for k in ("still", "asked")}),)):
+            for k, v in b.items():
+                a[k] += v  # 수와 목록
+        for k, v in x.items():
+            first.setdefault(k, v)
+    return first
 
 
 def test_offer_helpers(out):
@@ -134,7 +149,7 @@ def test_offers_file_and_export():
 def test_tracks_file_sources_and_export(out):
     """update172(법무 12/3 '이수표준형태(tracks.json): 돼', 출처 줄 둘): tracks.json 을 레포에 두고 웹으로 옮긴다. 출처 글은 자료의 source 와 roadmapSources"""
     t = json.loads((ROOT / "data" / "requirements" / "tracks.json").read_text(encoding="utf-8"))
-    assert t["source"] == "서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태" and len(t["programs"]) >= 90
+    assert t["source"] == "서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태" and len(t["programs"]) >= 130  # 91 → 134개 과정(update248)
     ab = t["programs"]["animal-biotech"]
     assert ab["519.002"] == ["2-1"] and ab["5252.202A"] == ["2-2"]  # 동물생명공학전공 표: 칸 값만(과목 이름, 해설 글은 없음)
     assert all(re.fullmatch(r"[1-6]-[12]", k) for v in t["programs"].values() for ks in v.values() for k in ks)
@@ -164,6 +179,38 @@ def test_tracks_match_programs():
     assert got["ab"] == {"500.301A": ["2-2", "3-2"], "519.002": ["2-1"], "M1702.000100": ["1-2"]}  # 학과 전체 표는 그 학과 전공 모두에
     assert got["fb"] == {"M1702.000100": ["1-2"]} and got["cbe"] == {"458.201": ["2-1"]}
     assert rt.norm("물리⋅천문학부") == rt.norm("물리·천문학부") == "물리천문학부"
+
+
+def test_tracks_match_names_of_the_booklet():
+    """update248: 앱의 이름과 책자의 머리가 다르게 적힌 과정, 학과 전체의 표, 연합전공, 책자를 쓰지 않는 학부"""
+    import roadmap_tracks as rt
+
+    progs = [{"id": i, "unit": u, "program": n} for i, u, n in (
+        ("pol", "정치외교학부", "정치학전공"), ("dip", "정치외교학부", "외교학전공"), ("ceramic", "공예과", "공예과 도자공예전공"), ("arch", "건축학과", "건축학전공(5년제)"),
+        ("info", "연합전공", "정보문화학"), ("chip", "첨단융합학부", "차세대지능형반도체전공"), ("pharm", "약학계열(6년제)", "약학과(6년제)"), ("cse", "컴퓨터공학부", "컴퓨터공학부"))]
+    assert [rt.short_name(x) for x in progs] == ["정치학전공", "외교학전공", "도자공예전공", "건축학전공", "정보문화학", "차세대지능형반도체전공", "약학과", "컴퓨터공학부"]
+    table = lambda dept, major, code: {"dept": "1", "dept_name": dept, "major": major, "rows": {1: {1: [(code, "*")], 2: []}}}
+    got = rt.match([table("정치외교학부", "외교학전공", "A.1"), table("공예과", "도자공예전공", "A.2"), table("건축학과", "건축학전공", "A.3"), table("연합전공 정보문화학", None, "A.4"),
+                    table("첨단융합학부", "차세대지능형반도체전공", "A.5"), table("약학과", None, "A.6")], progs)
+    assert {i: list(v) for i, v in got.items()} == {"pol": ["A.1"], "dip": ["A.1"], "ceramic": ["A.2"], "arch": ["A.3"], "info": ["A.4"], "pharm": ["A.6"]}
+    t = json.loads((ROOT / "data" / "requirements" / "tracks.json").read_text(encoding="utf-8"))["programs"]
+    unit = {f.stem: json.loads(f.read_text(encoding="utf-8"))["unit"] for f in (ROOT / "data" / "requirements" / "programs").glob("*.json")}
+    of = lambda name: [t.get(i) for i, u in unit.items() if u == name]
+    assert of("첨단융합학부") == [None] * 5 and all(of("역사학부")) and all(of("국악과")) and len(of("국악과")) == 5
+    assert len([x for x in of("연합전공") if x]) >= 11 and len([x for x in of("연계전공") if x]) >= 12
+
+
+def test_booklet_tables_are_read_by_position():
+    """update248: 책자의 표는 칸이 놓인 자리로 읽는다. 학기는 표 머리의 칸이고, 학년 글자는 제 칸의 한가운데에 있다"""
+    import roadmap_tracks as rt
+
+    table = SimpleNamespace(rows=[SimpleNamespace(cells=[(0, 0, 40, 20), (40, 0, 200, 20), (200, 0, 360, 20)])])
+    assert rt.half_columns(table, ["학년학기", "I", "II"]) == rt.half_columns(table, ["학년\n학기", "Ⅰ", " Ⅱ"]) == {1: (40, 200), 2: (200, 360)}
+    assert rt.half_columns(table, ["과목", "I", "II"]) is None and rt.half_columns(table, ["학년학기", "I", None]) is None
+    assert rt.year_bands([(30, [1]), (50, [2])], [40, 60], 20) == [(20, 40, [1]), (40, 60, [2])]
+    assert rt.year_bands([(50, [1, 2]), (110, [3])], [40, 60, 80, 100, 140], 20) == [(20, 80, [1, 2]), (80, 140, [3])]  # 여러 줄에 걸친 학년 칸
+    assert rt.year_bands([(30, [2]), (90, [3])], [40, 60, 80, 100, 120], 20) == [(20, 80, [2]), (80, 100, [3])]  # 학년을 첫 줄에만 적은 표: 아래 줄은 앞 학년 것
+    assert rt.covers(0, 10, 4, 30) and not rt.covers(0, 10, 6, 30)  # 줄에 조금 걸친 칸은 그 학년이 아니다
 
 
 def test_grad_view_plan_feeds_roadmap(out):
@@ -581,6 +628,26 @@ def test_picked_courses_fill_the_row(out):
     # 대신 들어도 될 뿐인 과목(or_codes, 사범대의 논술 과목)이 전공필수에 있어도 글쓰기 2 자리는 둔다: 교양 학점은 그대로 채워야 한다
     assert w["ge"] == [["W1", [2]], ["", [3]], ["W1 W2", []], ["D1 W1", []], ["D1 W1", [2]]]
     assert w["teaching"] == [[], ["교직"]]
+
+
+def test_electives_start_with_its_own(out):
+    """전공 학점을 채우는 전공선택(update248): 한 학과를 나눠 쓰는 전공은 제 번호의 과목부터, 여러 학기 수강하는 과목은 다음 학기도 고른다. 교육론과 교재연구는 사범대학이 아니면 마지막에"""
+    w = out["picks"]
+    assert w["own"] == ["S.1", "S.3", "S.R", "S.R.n2", "S.R.n3", "W.1"] and w["teacher"] == ["S.1", "S.2", "S.3", "S.R", "S.R.n2", "S.R.n3"]
+    assert w["next"][0] == ["S.1"] and "S.R.n2" in w["next"][1] and not {"S.R", "S.R.n3"} & set(w["next"][1])  # 한 학기를 수강했으면 바꿀 과목에 그다음 학기가 나온다
+    # 관현악과 현악전공은 관악전공의 합주와 문헌을 고르지 않는다(QA 12/25)
+    assert w["strings"] == [[]] * 6 and w["solo"]
+
+
+def test_repeated_courses_go_on_every_semester(out):
+    """학기마다 이어서 수강하는 과목은 쉬었거나 F 를 받아 권장 학기가 지났으면 같은 반기를 기다리지 않고 다음 학기부터 넣는다(QA 12/25, 피아노과 피아노실기)"""
+    after = ["2027-1", "2027-2", "2028-1", "2028-2", "2029-1"]
+    assert out["picks"]["piano"] == [after, after, after]
+
+
+def test_courses_stay_near_their_year(out):
+    """레포 자료 모두(2022, 2026학번): 로드맵이 권장 학년보다 두 학년 넘게 이르게 놓는 전공 과목은 아는 것뿐이다. 그렇게 놓을 수밖에 없는 전공선택은 다른 과목으로 다시 고른다"""
+    assert set(out["u187"]["repo"]["early"]) <= set()
 
 
 def test_plan_completes_every_major_row(out):

@@ -155,12 +155,14 @@
       {
        "code": "613.401A",
        "name": "미디어 스튜디오 1",
-       "credits": 2
+       "credits": 2,
+       "times": 2
       },
       {
        "code": "613.402A",
        "name": "미디어 스튜디오 2",
-       "credits": 2
+       "credits": 2,
+       "times": 2
       },
       {
        "code": "613.405",
@@ -170,12 +172,14 @@
       {
        "code": "613.451",
        "name": "다차원 미디어 스튜디오 1",
-       "credits": 2
+       "credits": 2,
+       "times": 2
       },
       {
        "code": "613.452",
        "name": "다차원 미디어 스튜디오 2",
-       "credits": 2
+       "credits": 2,
+       "times": 2
       },
       {
        "code": "613.453A",
@@ -196,7 +200,8 @@
      "name": "전공 학점",
      "sum": {
       "of": "major"
-     }
+     },
+     "extra": null
     },
     {
      "id": "ma-exhibit",

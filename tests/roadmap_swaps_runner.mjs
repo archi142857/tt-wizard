@@ -58,6 +58,14 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
   out.seats = { made: [plan({}, [], v), plan({ swaps: { S1: null } }, [], v), plan({}, ["S1"], v), plan({ swaps: { L1: null } }, [], v), plan({ swaps: { S1: null } }, ["S2"], v)].map((p) => seats(p, "sci")) };
 }
 
+// 바꾼 과목이 제 학년의 학기마다 시간이 겹칠 때(update248): W(3학년), Y, Z(4학년)는 모두 월요일 9시이고 1학기에만 열린다. X(1학년)를 Z 로 바꾼다
+{
+  const grades = { X: 1, W: 3, Y: 4, Z: 4 }, codes = Object.keys(grades), books = parseCourses({ courses: codes.map((k) => [k, name(k), "가학과", 3, "전선", "학사", [["001", "", "", [[k === "X" ? 1 : 0, 540, 615, "1", ""]]]]]) });
+  const o = { from: "2027-1", to: "2030-2", entryYear: 2027, basis: { 1: books, 2: [] }, offers: R.offerTable({ years: [2021, 2026], courses: Object.fromEntries(codes.map((k) => [k, [grades[k], "111111", "000000", "전선"]])) }), earned: 100 };
+  const v = { entry_years: [2021, 2027], credits: { grad: 130 }, requirements: [{ id: "three", type: "major_choose", text: "선택필수", min_count: 3, courses: listOf(...codes), status: "확인" }] };
+  out.stay = [plan(o, [], v), plan({ ...o, swaps: { Z: "X" } }, [], v)].map((p) => got(p).at);
+}
+
 // 한도를 두고 인정하는 다른 학과 과목(update238): 나학과 K1~K5 는 6학점까지(K4 는 A 와 내용이 같다), 다학과의 81과목은 너무 많아 번호로 적은 Z7 만. 전공 27학점이라 전선 셋이 들어간다
 {
   const others = { ...Object.fromEntries([1, 2, 3, 4, 5].map((i) => [`K${i}`, ["나학과", i === 1 ? "전필" : "전선"]])), ...Object.fromEntries(Array.from({ length: 81 }, (_, i) => [`Z${i}`, ["다학과", "전선"]])) };

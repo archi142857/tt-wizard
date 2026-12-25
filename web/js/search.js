@@ -355,6 +355,8 @@ export function indexCourses(courses) {
   return list;
 }
 
+// 과목 추가 화면(app.js 의 addSections)도 점수를 읽는다: 과목명이 처음부터 맞은 과목은 1보다 작고, 교수는 이름을 다 쳤으면(초성도) 1.5, 일부면 6.8부터다.
+// 이 경계(1과 6)가 바뀌면 화면도 같이 고친다(tests/test_search.py test_scores_the_screen_reads)
 const S = { initials: 3, head: 3.2, dept: 3.4, fuzzy: 4, id: 5, prof: 7, special: 8 };
 // 과목명 안에만 이어져 맞은 것(2점)은, 그 낱말이 결과 어느 과목명에서도 낱말 머리로 이어져 맞지 않으면
 // 줄임말로 보고 3.8 로 내린다: '수연' → 수학연습(처음부터 건너뛴 줄임 3.4)이 화학특수연구(안 2 → 3.8)보다 앞. '구조' 는 구조역학이 있어 그대로

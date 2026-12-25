@@ -41,7 +41,7 @@ CASES = {
     "ticked": case(tick(FUTURE, 3), tick(INTERN, 3), tick(CAPSTONE, 3), tick(STUDY, 2)), "both": case(first, rec(INTERN), own, rec("M3635.000800", cls="전선"), picks=INSIDE),
     "old": case(rec("M3639.000700", 2, "전필"), picks=((SUSTAIN, 2024, "single"),)), "older": case(rec("M3639.000100", cls="전필"), picks=((SUSTAIN, 2024, "single"),), grade=1),
     "pick": case(swaps={INTERN: None}), "picks": case(swaps={INTERN: None, CAPSTONE: None, STUDY: None}), "mine": case(swaps={OWN: None}), "st": case(picks=((SUSTAIN, 2026, "single"),), grade=1),
-    "st-pick": case(picks=((SUSTAIN, 2026, "single"),), swaps={"M3636.001700": None}), "full": case(picks=INSIDE, seasonal=True),
+    "st-pick": case(picks=((SUSTAIN, 2026, "single"),), swaps={"M3636.001700": None}), "full": case(picks=INSIDE, seasonal=True), "second": case(grade=2, seasonal=True),
 }
 
 
@@ -115,6 +115,13 @@ def test_slots_in_the_roadmap(out):
     # 고를 과목: 이름이 정해진 과목부터. 이미 넣은 과목(나의 미래 1, 전공선택으로 넣은 심화연구)과 닫힌 옛 과목은 없다
     assert alts[0] == "M3639.001100" and not {FUTURE, "M3639.000700", "054.001"} & set(alts) and not set(alts) & (set(plan["at"]) - {FUTURE}) and {STARTUP, RESEARCH, POLICY} < set(plan["slots"][0]["tags"])
     assert out["named"]["plan"]["slots"] == [] or all(set(s["alts"]) == {INTERN, CAPSTONE} for s in out["named"]["plan"]["slots"])
+
+
+def test_slots_stand_in_regular_terms(out):
+    """계절학기로 넘칠 것이 있으면 교양과 일반선택 자리가 가고, 고를 과목이 정규 학기에 열리는 트랙 자리는 정규 학기에 둔다(update248). 아직 열린 적 없는 전공필수 과목의 교과구분은 전필이다"""
+    plan = out["second"]["plan"]
+    assert plan["ok"] and plan["slots"] and sum(s["credits"] for s in plan["slots"]) == 7 and not [s for s in plan["slots"] if s["term"][-1] in "SW"]
+    assert plan["cls"]["M3639.002600"] == "전필"
 
 
 def test_picking_in_a_slot(out):

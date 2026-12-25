@@ -91,7 +91,7 @@ def found(tmp_path_factory):
                "운체", "ㅇㅇㅊㅈ", "", "   ", "··", "대학 ", "대하", "글쓰기 나", "컴공 자",
                "교양 3학점", "3학점 교양", "교양 소설", "소설 교양", "전공 3학점", "·· 교양",
                *CLUSTERS, *CLUSTERS.values(), "ㅋㄳ", "ㅋㄱㅅ", "ㄳㅎ", "ㄱㅅㅎ", "자룍ㅈ", "자료ㄱㅈ", "공핛ㅎ", "공학ㅅㅎ", "댁쓰기", "각ㅈ", "가ㄱㅈ",
-               "각ㅈ ", "고대긄", "고대그ㄹㅅ", "구좇", "구조"]
+               "각ㅈ ", "고대긄", "고대그ㄹㅅ", "구좇", "구조", "자료구조", "나민애", "나민", "민애"]
     out = run(tmp_path_factory.mktemp("search"), COURSES, queries, top=40)
     return {r["q"]: r for r in out["results"]}, out
 
@@ -179,6 +179,16 @@ def test_qwerty_dept_prof(found):
     assert any(h["id"] == "F11.101" and h["kind"] == "prof" for h in by["ㄴㅁㅇ"]["hits"])
     # 여러 낱말이면 한 글자도 교수 이름·학과 앞부분: 치는 동안 결과가 사라졌다 다시 나오지 않게
     assert "F11.101" in ids(by["글쓰기 나"]) and ids(by["컴공 자"])[0] == "M1522.000900"
+
+
+def test_scores_the_screen_reads(found):
+    """과목 추가 화면(app.js 의 addSections)은 점수로 교수의 분반을 앞에 둘지 정한다(QA 12/25): 과목명이 처음부터 맞은 과목은 1보다 작고,
+    교수는 이름을 다 쳤으면(초성도) 6보다 작고 일부만 쳤으면 6보다 크다"""
+    by, _ = found
+    assert [h["id"] for h in by["자료구조"]["hits"] if h["kind"] == "name" and h["score"] < 1] == ["M1522.000900", "M3639.001700"]
+    assert {h["id"]: h["score"] < 1 for h in by["구조"]["hits"] if h["kind"] == "name"} == {"4013.311": True, "4190.308": False, "M1522.000900": False, "M3639.001700": False}
+    prof = {q: [h["score"] for h in by[q]["hits"] if h["kind"] == "prof"] for q in ("나민애", "ㄴㅁㅇ", "나민", "민애")}
+    assert all(len(v) == 1 for v in prof.values()) and 1 <= prof["나민애"][0] < 6 and 1 <= prof["ㄴㅁㅇ"][0] < 6 and prof["나민"][0] > 6 and prof["민애"][0] > 6
 
 
 def test_special_words(found):

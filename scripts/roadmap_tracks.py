@@ -8,13 +8,15 @@ Undergraduate_Course_List_2024.pdf)의 '학사과정 전공과목 이수표준�
   python scripts/roadmap_tracks.py --prereqs <선이수.csv> --source "<출처>" [--only <과정 id>] --repo   # 학과 이수체계도의 선이수 화살표를 prereqs 에(update178)
   python scripts/roadmap_tracks.py --rules <조사_교양_기초_선이수_20261215 폴더> --repo   # 과목에 걸린 선이수와 거꾸로 들으면 안 되는 짝을 prereqs 에(update187)
 
-- 표는 학년(1~4) 줄 × 학기(I, II) 칸이다. 칸의 과목 번호만 읽는다(과목 이름과 해설 글은 옮기지 않는다). * 는 전공필수, ** 는 선택필수 표시
-- 표 머리 바로 위 줄이 '이수표준형태'면 새 표, 쪽 맨 위에서 같은 머리로 시작하면 앞 쪽 표가 이어진 것
+- 표는 학년(1~4, 건축학과 약학은 6까지) 줄 × 학기(I, II) 칸이다. 칸의 과목 번호만 읽는다(과목 이름과 해설 글은 옮기지 않는다). * 는 전공필수, ** 는 선택필수 표시.
+  한 학년이 여러 줄이거나(정치외교학부, 역사학부) 한 칸이 두 학년이나 두 학기에 걸치기도 한다(서양화과, 의학과). 칸마다의 자리로 학년과 학기를 정한다(year_bands)
+- 표 머리 바로 위 줄이 '이수표준형태'면 새 표, 쪽 맨 위에서 같은 머리로 시작하면 앞 쪽 표가 이어진 것. 머리 없이 이어진 것도 있다(사회복지학과, 의류학과)
 - 학과 머리(번호. 이름, 큰 글씨)와 전공 머리(…전공으로 끝나는 굵은 낱말. '복수전공', '부전공' 이수규정 머리와 '타전공' 같은 것은 뺌)로 표가 어느 학과, 전공 것인지 정한다.
   학과 머리 바로 아래 전공 머리보다 앞에 있는 표(학부 1학년 전공탐색 과목 같은 것)는 학과 전체 것
-- 앱 과정과 짝: 과정 파일의 program(전공 이름) 또는 unit(학과 이름)을 띄어쓰기와 가운뎃점을 빼고 맞춘다
+- 앱 과정과 짝: 과정 파일의 program(전공 이름) 또는 unit(학과 이름)을 띄어쓰기와 가운뎃점을 빼고 맞춘다. 앱 이름에 붙은 학과 이름과 괄호는 떼고(short_name),
+  연합전공과 연계전공은 둘을 이어서 맞춘다. 마지막 전공 아래에 있어도 학과 전체 것인 표가 있다(WHOLE)
 - --csv 는 자료 조사가 학과 그림에서 옮긴 학기표다(칸: 과정 id, 과목 번호, 학년, 학기, 배치 유형). 번호를 모르는 칸, 무순서 추천, 아직 시행 전인
-  '변경 예고' 칸, 그림이 틀린 칸(CHART_ERRORS)은 뺀다. '1~2'는 두 학기 다. 첨단융합학부(2024학년도 신설)는 책자에 이수표준형태 표가 없고,
+  '변경 예고' 칸, 그림이 틀린 칸(CHART_ERRORS)은 뺀다. '1~2'는 두 학기 다. 첨단융합학부(2024학년도 신설)는 학부 그림이 책자의 표보다 새로워 책자 것을 쓰지 않고(NEWER),
   화학생물공학부는 2026학년도 이수체계도가 책자보다 새롭다(그림에 없는 과목은 책자 값이 남는다)
 - --prereqs 는 같은 조사의 화살표 표다(한 줄이 앞 과목 하나와 뒤 과목 하나). 빼는 것: 번호를 모르는 쪽이 있는 화살표(과목군 묶음), 개편안이라 아직 없는 과목,
   권장 학기가 같은 칸인 두 과목(한 학기에 듣게 짠 것이라 뒤로 미루면 안 된다). 표에 없는 것은 OFFICIAL 에 근거와 함께 적는다. 그림은 레포에 두지 않는다(법무 12/2)
@@ -45,7 +47,9 @@ TYPOS = {
     "500.E305": "500.E303", "500.E.400": "500.E400",  # 73쪽 교육봉사활동, 교직실무
     "M1788.M000": "M1788.000",  # 88쪽 도자공예사, 90쪽 금속공예사
     "M183.000900": "M1853.000900",  # 98쪽 다중언어교육의 이해
-    "M2183.03300": "M2183.003300",  # 127쪽 이론(화성, 대위, 분석) 6
+    "652.3280": "6521.2280",  # 124쪽 지휘실기
+    "6532.3240": "6532.2240", "M2183.03300": "M2183.003300",  # 127쪽 관악실기, 이론(화성, 대위, 분석) 6
+    "6543.1259": "6544.1259", "6544.1260": "6545.1260",  # 129쪽 국악작곡실기, 국악이론
     "38.301": "538.301",  # 154쪽 환경경영학
     "M0000.00500": "M0000.000500",  # 165쪽 확률과정론
 }
@@ -55,8 +59,22 @@ CHART_ERRORS = {("chem-bio-eng", "458.311A")}  # 무기 및 재료화학: 그림
 SOURCE = "서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태"  # 출처 줄 글(법무 12/3): 화면은 앞에 '권장 이수 학기: '
 
 
+# 마지막 전공 머리 아래에 있지만 학과(부) 전체 것인 표: 책자가 학과의 과목 목록 끝에 표 하나만 둔다. 국악과 표에는 다섯 전공의 실기가 다 들어 있다
+WHOLE = {"정치외교학부", "국악과"}
+# 책자의 학과 이름 → 앱의 학과 이름: '370X. 약학대학(6년제)'의 표가 옛 약학과(4년제) 과목 목록 바로 뒤에 있다. 약학과와 제약학과가 같이 쓴다
+UNITS = {"약학과": "약학계열(6년제)"}
+NEWER = {"첨단융합학부"}  # 학과 안내(more)가 책자의 표보다 새로운 학부
+HALF = {"I": 1, "Ⅰ": 1, "II": 2, "Ⅱ": 2}  # 표 머리의 학기. 전각 로마 숫자로 적은 학과도 있다
+
+
 def norm(name: str) -> str:
-    return re.sub(r"[\s·⋅ㆍ・.()]", "", str(name or ""))
+    return re.sub(r"[\s·⋅ㆍ・.()－\-]", "", str(name or ""))
+
+
+def short_name(p: dict) -> str:
+    """앱의 과정 이름을 책자의 전공 머리 꼴로: 앞에 붙은 학과 이름과 끝의 괄호를 뗀다('공예과 도자공예전공' → '도자공예전공', '건축학전공(5년제)' → '건축학전공')"""
+    name, unit = re.sub(r"\([^()]*\)$", "", p["program"] or "").strip(), p["unit"] or ""
+    return name[len(unit):].strip() if unit and name.startswith(unit + " ") else name
 
 
 def _lines(words):
@@ -84,6 +102,36 @@ def heads_of(page, pn: int) -> list[dict]:
     return out
 
 
+def half_columns(t, head: list) -> dict[int, tuple] | None:
+    """표 머리 줄 → {학기: (왼쪽, 오른쪽)}. 학기표가 아니면 None"""
+    if "학기" not in (head[0] or ""):
+        return None
+    at = {HALF[(x or "").strip()]: b for x, b in zip(head, t.rows[0].cells) if (x or "").strip() in HALF}
+    return {h: (b[0], b[2]) for h, b in at.items()} if set(at) == {1, 2} else None
+
+
+def year_bands(labels: list[tuple], cuts: list[float], start: float) -> list[tuple]:
+    """학년 칸의 자리 [(위, 아래, [학년 …])]. labels [(글자 가운데, [학년 …])]: 학년 글자는 제 칸의 한가운데에 있어서 그 칸이 끝나는 자리는 앞 칸이 끝난 자리(start)에서
+    글자까지의 두 배다. cuts(줄이 끝나는 자리들) 가운데 거기에 가까운 것. 맞는 자리가 없으면 글자가 든 줄만이고, 그 앞에 남은 줄은 앞 학년 것이다(연합전공 정보문화학은 첫 줄에만 학년을 적었다)"""
+    out = []
+    for mid, years in labels:
+        want = 2 * mid - start
+        end = min((y for y in cuts if y > mid), key=lambda y: abs(y - want), default=mid)
+        if abs(end - want) > 6:
+            start = max((y for y in cuts if y < mid), default=start)
+            end = min((y for y in cuts if y > mid), default=mid)
+            if out:
+                out[-1] = (out[-1][0], start, out[-1][2])
+        out.append((start, end, years))
+        start = end
+    return out
+
+
+def covers(a: float, b: float, c: float, d: float) -> bool:
+    """[a, b] 와 [c, d] 가 짧은 쪽의 반 넘게 겹치는가"""
+    return min(b, d) - max(a, c) > min(b - a, d - c) / 2
+
+
 def read_pdf(path: Path) -> list[dict]:
     """PDF → 표 목록 [{dept, dept_name, major, rows: {학년: {1: [(번호, 표시)], 2: [...]}}, pages}]"""
     import pdfplumber
@@ -105,33 +153,50 @@ def read_pdf(path: Path) -> list[dict]:
                     continue
                 t = obj
                 cells = t.extract()
-                if not cells or len(cells[0]) < 3 or "학기" not in (cells[0][0] or "") or (cells[0][1] or "").strip() != "I":
+                if not cells:
                     continue
                 x0, y0, x1, y1 = t.bbox
+                halves, body = half_columns(t, cells[0]), list(zip(t.rows, cells))
                 above = " ".join(w["text"] for w in words if y0 - 30 <= w["bottom"] <= y0)
-                fresh = "이수표준형태" in above
-                if not fresh and tables and y0 < 120:
-                    cur = tables[-1]  # 앞 쪽 표가 이어짐
-                elif fresh:
-                    cur = {"dept": dept and dept["code"], "dept_name": dept and dept["name"], "major": major and major["name"],
-                           "title": "1학년" if "1학년" in above else "전공", "rows": {}, "pages": []}
-                    tables.append(cur)
-                else:
-                    continue
-                cur["pages"].append(pn)
-                labels = [w for w in words if x0 - 2 <= w["x0"] and w["x1"] <= x0 + 60 and y0 <= w["top"] and w["bottom"] <= y1 + 1 and w["text"].isdigit()]
-                for r, row in zip(t.rows[1:], cells[1:]):
-                    ry0, ry1 = r.bbox[1], r.bbox[3]
-                    lab = [w["text"] for w in labels if ry0 - 1 <= (w["top"] + w["bottom"]) / 2 <= ry1 + 1]
-                    if not lab:
+                here = (dept and dept["code"], major and major["name"])
+                follows = bool(tables) and y0 < 120 and tables[-1]["pages"][-1] == pn - 1
+                if halves is None:  # 머리 없이 이어진 표: 앞 쪽 끝까지 간 표 뒤에 학기 두 칸만 있다
+                    if not (follows and tables[-1]["here"] == here and tables[-1]["bottom"] > 740 and len(cells[0]) == 2 and t.rows[0].cells[0]):
                         continue
-                    year = int(lab[0])
-                    slot = cur["rows"].setdefault(year, {1: [], 2: []})
-                    for half, text in ((1, row[1]), (2, row[2])):
-                        for m in CODE.finditer(TYPO.sub(lambda m: TYPOS[m.group(0)], text or "")):
-                            if (m.group(1), m.group(2)) not in slot[half]:
-                                slot[half].append((m.group(1), m.group(2)))
-    return tables
+                    middle = t.rows[0].cells[0][2]
+                    cur, halves, left, top = tables[-1], {1: (x0, middle), 2: (middle, x1)}, (x0 - 60, x0), y0
+                else:
+                    body, left, top = body[1:], (x0 - 2, t.rows[0].cells[0][2] + 1), t.rows[0].bbox[3]
+                    titled = "이수표준형태" in above or "표준 이수체계" in above  # 바이오시스템공학전공의 트랙 B 는 뒤의 말로 적었다
+                    if not titled and follows:
+                        cur = tables[-1]  # 앞 쪽 표가 이어짐
+                    elif titled or not any(x["here"] == here for x in tables):
+                        cur = {"dept": dept and dept["code"], "dept_name": dept and dept["name"], "major": major and major["name"],
+                               "title": "1학년" if "1학년" in above else "전공", "rows": {}, "pages": [], "here": here}
+                        tables.append(cur)
+                    else:
+                        continue
+                cur["pages"].append(pn)
+                cur["bottom"] = y1
+                labels: list[tuple] = []  # 학년 글자. '1-2'(역사학부)와 두 낱말로 나뉜 '3, 4'(동양화과)도 있다
+                for w in sorted(words, key=lambda w: (round(w["top"]), w["x0"])):
+                    if left[0] <= w["x0"] and w["x1"] <= left[1] and y0 <= w["top"] and w["bottom"] <= y1 + 1 and re.fullmatch(r"\d(?:[‧·,~\-]\d)?,?", w["text"]):
+                        mid, years = (w["top"] + w["bottom"]) / 2, [int(x) for x in re.findall(r"\d", w["text"])]
+                        if labels and abs(labels[-1][0] - mid) < 3:
+                            labels[-1][1].extend(years)
+                        else:
+                            labels.append((mid, years))
+                boxes = [(box, text) for r, row in body for box, text in zip(r.cells, row) if box and text]
+                bands = year_bands(labels, sorted({box[3] for r, _ in body for box in r.cells if box}), top)
+                for (bx0, by0, bx1, by1), text in boxes:
+                    codes = CODE.findall(TYPO.sub(lambda m: TYPOS[m.group(0)], text))
+                    for a, b, years in bands:
+                        for year in years if codes and covers(by0, by1, a, b) else ():
+                            slot = cur["rows"].setdefault(year, {1: [], 2: []})
+                            for half, (hx0, hx1) in halves.items():
+                                if covers(bx0, bx1, hx0, hx1):
+                                    slot[half] += [c for c in codes if c not in slot[half]]
+    return [{k: v for k, v in t.items() if k not in ("here", "bottom")} for t in tables]
 
 
 def spread(text: str) -> list[int]:
@@ -318,13 +383,13 @@ def match(tables: list[dict], progs: list[dict]) -> dict[str, dict[str, list[str
     """표 → 앱 과정 id → {번호: ['2-1', '2-2' …]}. 학과 전체 표(전공 머리 앞)는 그 학과 과정 모두에"""
     by_prog = defaultdict(lambda: defaultdict(list))
     for t in tables:
-        dn = norm(t["dept_name"])
-        if t["major"]:
-            hits = [p for p in progs if norm(p["program"]) == norm(t["major"]) and (norm(p["unit"]) == dn or not dn)]
-            if not hits:
-                hits = [p for p in progs if norm(p["program"]) == norm(t["major"])]
-        else:
-            hits = [p for p in progs if norm(p["unit"]) == dn and (norm(p["program"]) == dn or True)]
+        dn, major = norm(UNITS.get(t["dept_name"], t["dept_name"])), None if t["dept_name"] in WHOLE else t["major"]
+        if major:
+            hits = [p for p in progs if norm(short_name(p)) == norm(major)]
+            hits = [p for p in hits if norm(p["unit"]) == dn] or hits
+        else:  # 학과 전체 표와 연합전공·연계전공(책자의 머리가 '연합전공 정보문화학')
+            hits = [p for p in progs if dn in (norm(p["unit"]), norm((p["unit"] or "") + short_name(p)))]
+        hits = [p for p in hits if p["unit"] not in NEWER]
         for p in hits:
             for year, halves in t["rows"].items():
                 for half, codes in halves.items():
