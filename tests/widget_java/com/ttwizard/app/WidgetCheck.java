@@ -121,7 +121,44 @@ public final class WidgetCheck {
             + ",\"labels\":" + q(String.join("|", p.labels)) + ",\"spots\":" + spots + "]" + ",\"home\":[" + p.x(p.home[0]) + "," + p.y(p.home[1]) + "]"
             + ",\"zoom\":" + Math.log(p.scale / 640.0) / Math.log(2) + ",\"mpp\":" + p.metersPerPx
             + ",\"path\":[" + path.length / 2 + "," + RouteMap.lat(path[1]) + "," + (path[0] * 360 - 180) + "," + RouteMap.lat(path[path.length - 1]) + ","
-            + (path[path.length - 2] * 360 - 180) + "],\"drawn\":" + drawn + "],\"stubs\":" + stubs + "]}";
+            + (path[path.length - 2] * 360 - 180) + "],\"drawn\":" + drawn + "],\"stubs\":" + stubs + "],\"under\":" + under(m, rooms) + "}";
+    }
+
+    /**
+     * 출처 글에 가리는 핀(update255): 건물 셋을 고른 날 120개를 위젯 크기 셋(4×2 의 낮은 것과 높은 것, 4×4)과 글자 배율 셋으로 그린다. 폭 190·줄 높이 17.4(12sp, 대체 글꼴)를 배율만큼 키운 글.
+     * 반환: 크기와 배율마다 [글 밑에 번호가 가리는 날(전), (이제), 핀이 조금이라도 가리는 날(이제), 지도가 달라진 날, 가장 많이 줄인 배율]
+     */
+    private static String under(RouteMap m, List<String> rooms) {
+        StringBuilder out = new StringBuilder("{");
+        float dp = 2;
+        int[][] sizes = { { 230, 67 }, { 320, 132 }, { 320, 300 } };
+        float[] scales = { 1, 1.3f, 2 };
+        for (int[] wh : sizes) for (float k : scales) {
+            java.util.Random rnd = new java.util.Random(7);
+            int w = Math.round(wh[0] * dp), h = Math.round(wh[1] * dp), before = 0, after = 0, part = 0, moved = 0;
+            float tw = Math.min(wh[0], 190 * k + 12) * dp, th = (17.4f * k + 2) * dp;
+            double least = 1;
+            for (int n = 0; n < 120; n++) {
+                List<WidgetData.Lesson> day = new ArrayList<>();
+                for (int i = 0; i < 3; i++) day.add(new WidgetData.Lesson("x", "", "etc", 540 + i * 90, 615 + i * 90, 0, 5, i == 0, 0, rooms.get(rnd.nextInt(rooms.size())), -1));
+                RouteMap.Plan a = m.plan(day, "GATE", w, h, dp), b = m.plan(day, "GATE", w, h, dp, tw, th);
+                if (hidden(a, w - tw, h - th, 5 * dp, dp)) before++;
+                if (hidden(b, w - tw, h - th, 5 * dp, dp)) after++;
+                if (hidden(b, w - tw, h - th, 14 * dp, dp)) part++;
+                if (a.scale != b.scale || a.oy != b.oy) moved++;
+                least = Math.min(least, b.scale / a.scale);
+            }
+            out.append(out.length() == 1 ? "" : ",").append(q(wh[0] + "x" + wh[1] + "@" + k)).append(":[").append(before).append(",").append(after).append(",").append(part).append(",")
+                .append(moved).append(",").append(Math.round(least * 100) / 100.0).append("]");
+        }
+        return out.append("}").toString();
+    }
+
+    private static boolean hidden(RouteMap.Plan p, float left, float top, float below, float dp) {
+        List<float[]> pins = new ArrayList<>(p.spots);
+        if (p.home != null) pins.add(new float[] { p.x(p.home[0]), p.y(p.home[1]) });
+        for (float[] s : pins) if (s[0] + 14 * dp > left && s[1] + below > top + 0.01f) return true;
+        return false;
     }
 
     private static String floats(float[] a) {

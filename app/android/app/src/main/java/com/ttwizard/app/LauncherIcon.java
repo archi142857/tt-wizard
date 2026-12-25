@@ -16,7 +16,7 @@ import java.util.List;
  * 계절 앱 아이콘 — 백엔드 세션(update108, 디자인 125판). 12월 한 달(기기 날짜)은 크리스마스 아이콘, 그 밖에는 기본 아이콘.
  *   안드로이드 11(API 30) 이상만 바꾼다. 알림·끄기 없음(법무 11/13: 날짜로 저절로 바꿔도 되고, 우리가 그린 흔한 소재만).
  *   아이콘은 런처 별칭 둘(AndroidManifest.xml)이다: DEFAULT(켜짐. 예전 판의 런처 이름 그대로라 업데이트해도 홈 화면 아이콘이 남는다)와
- *   XMAS(꺼짐). 둘 다 AppActivity 를 연다. 12월에는 XMAS 를 켜고 DEFAULT 를 끄고, 그 밖에는 둘 다 매니페스트 값으로 되돌린다.
+ *   XMAS(꺼짐). 둘 다 AppActivity 를 연다. 12월에는 XMAS 를 켜고 DEFAULT 를 끄고, 그 밖에는 DEFAULT 를 매니페스트 값(켜짐)으로 되돌리고 XMAS 를 끈다(states).
  *   켜는 쪽을 먼저(안드로이드 13 이상은 한 번에) 바꿔 런처 아이콘이 없는 때가 없게 한다.
  *   바꾸는 때는 앱이 안 보일 때만: AppActivity.onStop, WidgetUpdater(위젯 0시 알람, 기기 시각·시간대 바뀜, 앱 업데이트, 폰을 켰을 때. 앱이 열리는 중일 수 있어 조금 있다가 본다).
  *   별칭을 끄면 그 별칭으로 연 작업이 최근 앱에서 지워진다(다음에 누르면 새로 켜진다). 그래서 사용자가 곧 이 작업으로 돌아올 수 있을 때는
@@ -60,8 +60,18 @@ final class LauncherIcon {
 
     private static boolean due(Context c, int month) {
         PackageManager pm = c.getPackageManager();
-        int def = pm.getComponentEnabledSetting(new ComponentName(c, DEFAULT)), season = pm.getComponentEnabledSetting(new ComponentName(c, XMAS));
-        return XMAS.equals(wanted(Build.VERSION.SDK_INT, month)) ? season != ON || def != OFF : season != BACK || def != BACK;
+        int[] want = states(Build.VERSION.SDK_INT, month);
+        return pm.getComponentEnabledSetting(new ComponentName(c, DEFAULT)) != want[0] || pm.getComponentEnabledSetting(new ComponentName(c, XMAS)) != want[1];
+    }
+
+    /**
+     * 이달에 두 별칭이 가질 설정 { DEFAULT, XMAS }. 12월이 아닐 때 XMAS 는 매니페스트 값이 아니라 OFF 로 적는다(update255, QA 12/26): 안드로이드는 매니페스트 값으로
+     * 되돌린 별칭을 끈 것으로 치지 않아서, 그 별칭으로 연 작업이 최근 앱에 이름 없는 로봇 아이콘으로 남고 눌러도 안 열린다. 1.0.5 까지가 그렇게 되돌린 폰의
+     * 카드도 여기서 지워지게, 매니페스트 값인 것도 한 번 OFF 로 적는다. 안드로이드 10 이하에서는 XMAS 를 켠 적이 없어 건드리지 않는다
+     */
+    static int[] states(int sdk, int month) {
+        if (XMAS.equals(wanted(sdk, month))) return new int[] { OFF, ON };
+        return new int[] { BACK, sdk >= Build.VERSION_CODES.R ? OFF : BACK };
     }
 
     /** month(1~12, 기기 날짜)의 별칭으로 */
@@ -69,14 +79,15 @@ final class LauncherIcon {
         try {
             if (!due(c, month) || AppActivity.visible() || mayComeBack(c)) return;
             boolean xmas = XMAS.equals(wanted(Build.VERSION.SDK_INT, month));
+            int[] want = states(Build.VERSION.SDK_INT, month);
             PackageManager pm = c.getPackageManager();
             ComponentName def = new ComponentName(c, DEFAULT);
             ComponentName season = new ComponentName(c, XMAS);
             // 켜는 쪽 먼저
             ComponentName first = xmas ? season : def;
             ComponentName second = xmas ? def : season;
-            int firstState = xmas ? ON : BACK;
-            int secondState = xmas ? OFF : BACK;
+            int firstState = want[xmas ? 1 : 0];
+            int secondState = want[xmas ? 0 : 1];
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 List<PackageManager.ComponentEnabledSetting> both = new ArrayList<>();
                 both.add(new PackageManager.ComponentEnabledSetting(first, firstState, PackageManager.DONT_KILL_APP));

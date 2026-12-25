@@ -116,6 +116,8 @@ def test_alerts_and_book_news(tmp_path):
                          "12|분, 25|동|에|서 83|동 201|호|까|지", "71|동 대|강|당|(지|하)|에|서\n71|동 LAB|으|로", "수|강|편|람 11|월 20|일 09:00 기|준"]
     n = (JAVA / "Notifier.java").read_text(encoding="utf-8")
     assert "setBigContentTitle(Wrap.title(title)).bigText(Wrap.text(text))" in n and n.count("Wrap.") == 2  # 접힌 글은 한 줄이라 그대로 둔다
+    # 앱을 12일 넘게 안 연 갤럭시의 펼친 글(update255): 그 전, 꼭 12일, 넘은 때, 기기 시각이 뒤로 간 때
+    assert r["reminded"] == ["12분, 83동 201호까지", "12분, 83동 201호까지", "12분, 83동 201호까지\n앱을 한 번 열면 알림이 계속 와요", "12분, 83동 201호까지"]
     assert r["dueLate"] == r["dueEarly"] == r["afterFirst"] and r["dueStale"] == r["tooEarly"] == []  # 5분 이른 알람부터 출발 뒤 7분까지 알린다
     # 수업 없는 날·종강 뒤(위젯 자료의 학사 일정, update208). 학사 일정이 없는 학기는 어림 기간(12/21 까지)
     assert r["holiday"][0]["at"] == "2026-10-28 09:08" and r["termOver"] == [] and r["rough"][0]["at"] == "2026-12-16 09:08"
@@ -191,6 +193,12 @@ def test_android_notify_wiring():
     assert 'new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + pkg))' in plugin and 'if (exact != null) ret.put("exact"' in plugin
     n = (JAVA / "Notifier.java").read_text(encoding="utf-8")
     assert 'CLASS = "class"' in n and 'BOOK = "book"' in n
+    # 갤럭시의 '절전 예외 앱'(update255): 갤럭시이고 그 화면이 있을 때만. 연 때는 앱이 보일 때마다 적고, 알림의 한 줄은 접힌 글에 넣지 않는다
+    awake = n[n.index("static Intent awake(Context c) {"):].split("\n    }\n")[0]
+    assert "if (!samsung()) return null;" in awake and "i.resolveActivity(c.getPackageManager()) == null ? null : i" in awake and 'putExtra("activity_type", 2)' in awake
+    assert 'if (Notifier.awake(getContext()) != null) ret.put("sleep", true);' in plugin and "if (list != null && open(list))" in plugin
+    assert plugin.index("Notifier.opened(getContext());") < plugin.index("public void state(") and plugin.count("Notifier.opened(") == 1
+    assert "a.line, samsung() ? ClassAlerts.reminded(a.text, now, opened) : a.text, a.url" in n and n.count("ClassAlerts.reminded(") == 1
     assert "setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP" in n and "setWindow(AlarmManager.RTC_WAKEUP" in n and "setWindow(AlarmManager.RTC," in n
     # 정확한 알람은 걸 수 있을 때만, 깊이 잠든 폰에서도 울리는 것으로. 시계 앱의 알람(setAlarmClock)은 상태 바에 알람 그림이 뜨니 쓰지 않는다
     assert "if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, w[0], idlePi);" in n and n.count("setExact") == 1 and "setAlarmClock" not in n
@@ -255,7 +263,7 @@ def test_native_bridge_notify():
     block = js[js.index("if (plugins.TTWNotify) {"):]
     for name in ("state:", "request:", "settings:", "set:"):
         assert name in block
-    assert 'kind === "class" || kind === "book" || kind === "exact" ? { kind: kind } : {}' in block  # 다른 값(누름 이벤트 같은 것)은 넘기지 않는다
+    assert '["class", "book", "exact", "sleep"].indexOf(kind) >= 0 ? { kind: kind } : {}' in block  # 다른 값(누름 이벤트 같은 것)은 넘기지 않는다
     leads = re.search(r"LEADS: \[([^\]]+)\]", block).group(1)
     java = re.search(r"LEADS = \{ ([^}]+) \}", (JAVA / "ClassAlerts.java").read_text(encoding="utf-8")).group(1)
     assert [int(x) for x in leads.split(",")] == [int(x) for x in java.split(",")]

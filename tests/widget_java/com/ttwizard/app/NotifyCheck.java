@@ -222,6 +222,12 @@ public final class NotifyCheck {
             o.append(i == 0 ? "" : ",").append(q((i < 5 ? Wrap.title(shown[i]) : Wrap.text(shown[i])).replace('\u2060', '|').replace('\u00A0', '~')));
         }
         o.append("]");
+        // 앱을 오래 안 연 갤럭시의 펼친 글(update255): 하루, 꼭 12일, 12일 1분, 기기 시각이 뒤로 간 때
+        o.append(",\"reminded\":[");
+        long day = 24 * 60 * 60_000L;
+        long[] ago = { day, 12 * day, 12 * day + 60_000L, -day };
+        for (int i = 0; i < ago.length; i++) o.append(i == 0 ? "" : ",").append(q(ClassAlerts.reminded("12분, 83동 201호까지", 100 * day, 100 * day - ago[i])));
+        o.append("]");
         // 편람 알림의 바뀐 것(update220): 제목|줄들. 그리고 조사
         String[][] changes = { { "83동 201호", "81동 101호" }, { "302동 1105호", "301동 1105호" }, { "302동 B1105호", "301동 1105호" }, { "월수 10:30~11:45", "화목 11:00~12:15" },
             { "월수 10:30~11:45 83동 201호", "화목 11:00~12:15 81동 101호" }, { "금 09:00~12:00", "금 13:00~16:00" }, { "강의실 미정", "83동 201호" }, { "83동 201호", "강의실 미정" },

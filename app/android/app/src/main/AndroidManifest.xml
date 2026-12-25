@@ -185,5 +185,7 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="text/calendar" />
         </intent>
+        <!-- 갤럭시의 '절전 예외 앱' 목록(update255, Notifier.awake) -->
+        <package android:name="com.samsung.android.lool" />
     </queries>
 </manifest>

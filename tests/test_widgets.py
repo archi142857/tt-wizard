@@ -255,6 +255,11 @@ def test_app_reads_widget_data(made, tmp_path):
     assert t["straight"] is None and t["noC"] is None  # 길도 자리도 모르면 그리지 않는다
     assert t["fit"] == pytest.approx([350, 100, 45]) and t["capped"] == pytest.approx([1000, 100, 45])  # 여백 안 가운데, 배율 한도
     _check_real_map(r["real"])
+    # 아래쪽 핀의 번호가 출처 글에 가리지 않는다(update255, QA 12/18): 크기@글자 배율 → [가린 날(전), (이제), 핀이 조금이라도 가린 날, 달라진 날, 가장 줄인 배율].
+    # 글자를 두 배로 키운 낮은 위젯만 그대로 둔다(지도를 절반 넘게 줄여야 해서)
+    for k, (before, after, part, moved, least) in r["real"]["under"].items():
+        assert (after == 0 and least >= 0.8) or k == "230x67@2.0", (k, after, least)
+        assert (part == 0 or k.startswith("230x67") or k.endswith("@2.0")) and (before > 0) == (not k.endswith("@1.0")), (k, before, part)
 
 
 def _decode(s: str, prec: int = 5) -> list:

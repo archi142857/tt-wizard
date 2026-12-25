@@ -660,14 +660,16 @@
   // 수업 알림은 위 '홈 화면 위젯'이 넘기는 위젯 자료(대표 시간표, 걷는 분)로 앱이 셈하고, 편람 알림은 앱이 하루 두 번 data/notify.json 을 받아 본다.
   // 아이폰은 앞으로의 수업 알림을 미리 예약해 두고, 편람은 시스템이 앱을 깨워 줄 때와 앱을 열 때 본다(docs/app.md '폰 알림 (iOS)', update207).
   // 켜고 끈 값은 앱 안(기기)에 있고 화면은 state 로 읽어 그린다(디자인 '폰 알림' 01, docs/app.md '폰 알림'). 처리방침 11/27 판이 시행된 뒤에 보이게 한다.
-  //   TTW_APP.notify.state()     Promise → { permission: "granted"|"denied"|"prompt", classOn, lead, bookOn, channels: { class, book }, exact? } 또는 null.
+  //   TTW_APP.notify.state()     Promise → { permission: "granted"|"denied"|"prompt", classOn, lead, bookOn, channels: { class, book }, exact?, sleep? } 또는 null.
   //                              exact(안드로이드 12 이상, update212)는 폰 설정의 '알람 및 리마인더'가 켜졌나: true 면 수업 알림이 제때 오고, false 면 몇 분 어긋나고
-  //                              앱을 며칠 안 열면 빠질 수 있다. 그런 설정이 없는 폰(안드로이드 11 이하, 아이폰)과 앞 판에는 이 값이 없다
+  //                              앱을 며칠 안 열면 빠질 수 있다. 그런 설정이 없는 폰(안드로이드 11 이하, 아이폰)과 앞 판에는 이 값이 없다.
+  //                              sleep(update255)은 '절전 예외 앱' 목록을 열 수 있는 갤럭시에서만 true 고 그 밖에는 없다. 앱이 그 목록에 들어 있는지는 알 수 없다
   //   TTW_APP.notify.request()   Promise → state. 아직 묻지 않았으면 폰이 묻는다(안드로이드는 13 이상에서만. 부르는 때는 화면이 정한다: 과목이 든 시간표가 처음 보일 때 한 번,
   //                              그 뒤에는 권한이 없는 채로 알림 화면의 스위치를 켤 때)
   //   TTW_APP.notify.settings(kind)  Promise. 폰의 이 앱 알림 설정을 연다('폰 알림 권한 꺼짐 ↗'). kind 는 "class"(수업 알림)나 "book"(편람 알림): 폰에서 그 종류만
   //                              꺼 뒀으면 그 종류의 화면을 바로 연다(update208, 안드로이드. 안 주거나 앞 판이면 늘 앱 알림 설정).
-  //                              "exact" 면 폰 설정의 '알람 및 리마인더'를 연다(update212. state 의 exact 가 있을 때만 쓴다). 켜고 돌아오면 앱이 알람을 다시 건다
+  //                              "exact" 면 폰 설정의 '알람 및 리마인더'를 연다(update212. state 의 exact 가 있을 때만 쓴다). 켜고 돌아오면 앱이 알람을 다시 건다.
+  //                              "sleep" 이면 갤럭시의 '절전 예외 앱' 목록을 연다(update255. state 의 sleep 이 true 일 때만 쓴다)
   //   TTW_APP.notify.set({ classOn, lead, bookOn })  Promise → state. 준 값만 바꾼다. lead 는 0·5·10·15·30(출발할 때·출발 n분 전, 처음 10)
   //   TTW_APP.notify.LEADS       [0, 5, 10, 15, 30]
   // 공휴일과 종강 뒤에 울리지 않게 하는 날짜(개강·종강·수업 없는 날)는 위젯 자료에 들어 있다.
@@ -685,7 +687,7 @@
       state: function () { return notifyCall("state"); },
       request: function () { return notifyCall("request"); },
       settings: function (kind) {
-        return pluginCall("TTWNotify", "settings", kind === "class" || kind === "book" || kind === "exact" ? { kind: kind } : {}).then(function () { return true; }, function () { return false; });
+        return pluginCall("TTWNotify", "settings", ["class", "book", "exact", "sleep"].indexOf(kind) >= 0 ? { kind: kind } : {}).then(function () { return true; }, function () { return false; });
       },
       set: function (v) {
         var args = {};

@@ -65,6 +65,7 @@ final class Notifier {
     private static final String KEY_CLASS_ON = "class_on";
     private static final String KEY_LEAD = "lead";
     private static final String KEY_BOOK_ON = "book_on";
+    private static final String KEY_OPENED = "opened"; // 앱을 마지막으로 연 때(ms)
     private static final String KEY_CLASS_LAST = "class_last"; // 이때까지의 수업 알림은 알렸다(ms)
     private static final String KEY_BOOK_SEEN = "book_seen"; // 마지막으로 본 바뀜 id
     private static final String KEY_BOOK_TERMS = "book_terms"; // 본 학기들(JSON 배열). 없으면 아직 처음
@@ -205,6 +206,27 @@ final class Notifier {
         return m != null && m.canScheduleExactAlarms();
     }
 
+    private static boolean samsung() {
+        return "samsung".equalsIgnoreCase(Build.MANUFACTURER);
+    }
+
+    /**
+     * 갤럭시의 '절전 예외 앱' 목록을 여는 것(update255, QA 12/18). 갤럭시는 사흘쯤 안 쓰고 배터리를 쓰는 앱을 절전 상태로(알람이 묶인다), 16일 안 쓴 앱을 초절전 상태로 보낸다
+     * (열기 전에는 알림도 못 보낸다). 막는 길은 쓰는 사람이 앱을 이 목록에 넣는 것뿐이고, 들어 있는지는 앱이 알 수 없다(https://developer.samsung.com/mobile/app-management.html).
+     * 갤럭시가 아니거나 그 화면이 없으면 null. 안드로이드 11 부터는 매니페스트 <queries> 에 적은 앱의 화면만 찾는다
+     */
+    static Intent awake(Context c) {
+        if (!samsung()) return null;
+        Intent i = new Intent("com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY").setPackage("com.samsung.android.lool")
+            .putExtra("activity_type", 2); // 0 은 절전 상태 앱, 1 은 초절전 상태 앱, 2 는 절전 예외 앱
+        return i.resolveActivity(c.getPackageManager()) == null ? null : i;
+    }
+
+    /** 앱을 열었다(NotifyPlugin 이 화면이 보일 때마다 부른다) */
+    static void opened(Context c) {
+        prefs(c).edit().putLong(KEY_OPENED, System.currentTimeMillis()).apply();
+    }
+
     /** 수업 알람과 편람 알람을 다시 건다(끄거나 알림이 막혔으면 거둔다) */
     static void rearm(Context c) {
         try {
@@ -253,8 +275,10 @@ final class Notifier {
         long now = System.currentTimeMillis();
         long last = p.getLong(KEY_CLASS_LAST, now);
         if (classOn(c) && allowed(c)) {
+            long opened = p.getLong(KEY_OPENED, 0);
+            if (opened == 0) p.edit().putLong(KEY_OPENED, opened = now).apply(); // 앱이 이 판으로 바뀐 뒤 아직 안 열었다: 지금부터 센다
             for (ClassAlerts.Alert a : ClassAlerts.due(WidgetUpdater.load(c), lead(c), Calendar.getInstance(), last)) {
-                post(c, CLASS, a.id, a.head, a.title, a.line, a.text, a.url);
+                post(c, CLASS, a.id, a.head, a.title, a.line, samsung() ? ClassAlerts.reminded(a.text, now, opened) : a.text, a.url);
             }
         }
         p.edit().putLong(KEY_CLASS_LAST, Math.max(last, now + ClassAlerts.EARLY_MIN * ClassAlerts.MINUTE)).apply();

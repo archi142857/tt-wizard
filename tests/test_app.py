@@ -442,7 +442,7 @@ def test_android_plugins_permissions_and_links():
     assert '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />' in manifest
     # 다른 앱이 보이는 범위(안드로이드 11 이상): 바로 보내기 곳의 앱(카카오톡·인스타그램)과 문자 앱만. 모든 앱(QUERY_ALL_PACKAGES)은 보지 않는다
     queries = re.search(r"<queries>(.*?)</queries>", manifest, re.S).group(1)
-    assert re.findall(r'<package android:name="([^"]+)" />', queries) == ["com.kakao.talk", "com.instagram.android"]
+    assert re.findall(r'<package android:name="([^"]+)" />', queries) == ["com.kakao.talk", "com.instagram.android", "com.samsung.android.lool"]
     assert re.findall(r'android:(?:name|scheme|mimeType)="([^"]+)"', re.sub(r"<package [^>]*/>", "", queries)) == [
         "android.intent.action.SENDTO", "smsto", "android.intent.action.VIEW", "text/calendar"]  # 캘린더 파일을 여는 앱(update104)
     assert "android.permission.QUERY_ALL_PACKAGES" not in manifest and manifest.count("<queries>") == 1
@@ -463,6 +463,9 @@ def test_android_plugins_permissions_and_links():
 def test_native_projects_match_config():
     """앱 아이디·판·시작 화면 색·아이콘·개인정보 매니페스트가 서로 맞다(네이티브 파일을 손으로 고칠 때 깨지기 쉬운 것)."""
     config = json.loads((APP / "capacitor.config.json").read_text(encoding="utf-8"))
+    # 앱을 켤 때 화면이 내려앉지 않게 페이지가 뜨기 전부터 전체 화면으로 그린다(update255, QA 12/26). 페이지의 viewport-fit 과 같은 값이어야 한다
+    assert config["plugins"]["SystemBars"]["initialViewportFitValueHint"] == "cover"
+    assert "viewport-fit=cover" in re.search(r'<meta name="viewport"[^>]*>', (ROOT / "web" / "index.html").read_text(encoding="utf-8")).group(0)
     app_id = config["appId"]
     gradle = (APP / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
     pbx = (IOS / "App.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
@@ -560,6 +563,11 @@ def test_launcher_aliases_for_season_icon():
     namespace = re.search(r'namespace = "([^"]+)"', (APP / "android" / "app" / "build.gradle").read_text(encoding="utf-8")).group(1)
     assert re.findall(r'static final String (?:DEFAULT|XMAS) = "([^"]+)"', icon) == [namespace + n for n in aliases]
     assert "sdk >= Build.VERSION_CODES.R && month == 12 ? XMAS : DEFAULT" in icon  # 12월 한 달, 안드로이드 11 이상
+    # 1월에는 크리스마스 별칭을 매니페스트 값이 아니라 꺼짐으로 적는다(update255, QA 12/26: 매니페스트 값이면 그 별칭으로 연 작업이 최근 앱에 이름 없이 남고 눌러도 안 열린다).
+    # 바꿀 때인지 보는 것과 바꾸는 것이 같은 표를 쓴다(다르면 받을 때마다 다시 바꾸려 한다)
+    states = icon.split("static int[] states(int sdk, int month) {", 1)[1].split("\n    }\n")[0]
+    assert "return new int[] { OFF, ON };" in states and "return new int[] { BACK, sdk >= Build.VERSION_CODES.R ? OFF : BACK };" in states
+    assert icon.count("states(Build.VERSION.SDK_INT, month)") == 2 and "int firstState = want[xmas ? 1 : 0];" in icon and "int secondState = want[xmas ? 0 : 1];" in icon
     assert icon.count("PackageManager.DONT_KILL_APP") == 4 and "AppActivity.visible() || mayComeBack(c)" in icon
     assert "isInteractive()" in icon and "isKeyguardLocked()" in icon and "getAppTasks()" in icon
     # 문자처럼 따로 열리는 앱에 공유한 동안에는 바꾸지 않는다(update194, QA 12/15: 바꾸면 돌아올 앱이 없어진다). 연 창에서 돌아올 때까지, 길어도 30분

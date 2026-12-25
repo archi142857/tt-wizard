@@ -218,6 +218,15 @@ final class RouteMap {
      * 겹치는 핀(가운데끼리 24 보다 가까움)은 앞 번호 자리에 묶는다(앱 화면 groupStops 처럼 '1·2')
      */
     Plan plan(List<WidgetData.Lesson> day, String home, int w, int h, float dp) {
+        return plan(day, home, w, h, dp, 0, 0);
+    }
+
+    /**
+     * 위와 같고, 아래 오른쪽을 덮는 출처 글의 크기(textW×textH, 화소)를 안다. 기기의 글자를 키우면 글이 26 보다 높아져 그 밑에 든 핀을 가린다(QA 12/18). 그런 핀이 있을 때만
+     * 핀이 글 위로 다 나오게 아래를 더 비운다. 그러느라 지도가 5분의 1 넘게 작아지면(낮은 위젯에서 위아래로 긴 길) 번호가 보이는 만큼만 비우고,
+     * 그것도 5분의 2 넘게 줄이면 그대로 둔다(핀이 서로 묶여 번호를 읽기가 더 어려워진다, update255)
+     */
+    Plan plan(List<WidgetData.Lesson> day, String home, int w, int h, float dp, float textW, float textH) {
         Plan p = new Plan();
         double x0 = 1, y0 = 1, x1 = 0, y1 = 0;
         for (WidgetData.Leg lg : WidgetData.legs(day, home)) {
@@ -248,8 +257,17 @@ final class RouteMap {
         if (x1 < x0) return null;
         double one = 256.0 * dp; // 세계 1 = 256 × 2^배율 CSS px
         boolean single = p.lines.isEmpty() && pins.size() <= 1;
-        double[] t = fit(new double[] { x0, y0, x1, y1 }, w, h, new double[] { 18 * dp, 18 * dp, 18 * dp, 26 * dp },
-            one * Math.pow(2, single ? ONE_ZOOM : MAX_ZOOM));
+        double[] bb = { x0, y0, x1, y1 };
+        double most = one * Math.pow(2, single ? ONE_ZOOM : MAX_ZOOM);
+        double[] t = fit(bb, w, h, new double[] { 18 * dp, 18 * dp, 18 * dp, 26 * dp }, most);
+        for (double[] q : pins) {
+            if (q[0] * t[0] - t[1] + 14 * dp <= w - textW || q[1] * t[0] - t[2] + 14 * dp <= h - textH) continue; // 14 는 핀(반지름 12)과 테두리
+            double[] whole = fit(bb, w, h, new double[] { 18 * dp, 18 * dp, 18 * dp, textH + 14 * dp }, most);
+            double[] number = fit(bb, w, h, new double[] { 18 * dp, 18 * dp, 18 * dp, Math.max(26 * dp, textH + 5 * dp) }, most);
+            if (whole[0] >= 0.8 * t[0]) t = whole;
+            else if (number[0] >= 0.6 * t[0]) t = number;
+            break;
+        }
         p.scale = t[0];
         p.ox = t[1];
         p.oy = t[2];

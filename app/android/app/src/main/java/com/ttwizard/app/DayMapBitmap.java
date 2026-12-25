@@ -30,7 +30,7 @@ import java.util.Map;
  *         길은 건물 문 앞에서 끝나고 핀은 건물 자리라, 선 끝에서 핀 가운데까지 그 선 색 둥근 점으로 잇는다(앱 '선 끝과 핀', update73)
  *   핀    수업은 accent 원(24px, card 2px 테두리)에 번호(12 굵게, 같은 건물은 '2·3'), 출발·도착 자리는 home 원에 집 모양
  * 그날 경로 전체가 들어오게 맞추고(배율은 17 까지, 수업이 없으면 출발 자리를 가운데에 16), 핀이 잘리지 않게 가장자리를 비운다.
- * 아래 오른쪽은 출처 글(레이아웃의 w_attr)이 덮으므로 더 비운다. 위젯이 기기 테마를 따를 때(기본)는 라이트·다크 두 장을 그리고 layout(-night)/widget_map.xml 이
+ * 아래 오른쪽은 출처 글(레이아웃의 w_attr)이 덮으므로 더 비운다(글자를 키운 폰에서는 글 높이만큼 더, RouteMap.plan). 위젯이 기기 테마를 따를 때(기본)는 라이트·다크 두 장을 그리고 layout(-night)/widget_map.xml 이
  * 한 장을 보인다. 앱에서 라이트·다크를 골랐거나 크리스마스 기간이면(update78) 그 한 벌로 한 장만(크리스마스는 앱처럼 라이트 바탕 지도에 초록 길·핀).
  * 자료는 앱에 넣은 것(public/data/*.json)을 한 번 읽어 둔다(RouteMap). 앱이 켤 때 새로 받는 자료는 화면만 쓴다.
  * 색은 웹 화면 테마 토큰과 같은 값(TOKENS 차례, tests/test_widgets.py 가 web/style.css 와 견준다).
@@ -135,7 +135,8 @@ final class DayMapBitmap {
         canvas.drawColor(ink[LAND]);
 
         // 그날 구간과 핀(앱 화면과 같은 차례·번호), 맞춘 배율: RouteMap.plan(화면 코드 없이 시험한다)
-        RouteMap.Plan plan = m.plan(day, home, w, h, dp);
+        String source = c.getString(R.string.w_map_attr); // 레이아웃의 출처 글(TTWWidget.MapAttr): 12sp, 좌우 6, 위아래 1
+        RouteMap.Plan plan = m.plan(day, home, w, h, dp, (WidgetViews.widthDp(c, source, 12) + 12) * dp, (WidgetViews.lineDp(c, source, 12, false, false) + 2) * dp);
         if (plan == null) return bmp; // 그릴 것이 없다(부르는 쪽이 drawable 로 먼저 본다)
         List<Boolean> back = plan.back;
         double[] homeAt = plan.home;

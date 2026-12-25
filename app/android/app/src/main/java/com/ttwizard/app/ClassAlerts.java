@@ -26,6 +26,8 @@ final class ClassAlerts {
     static final int EARLY_MIN = 5;
     /** 다음 알림을 찾는 날 수. 다음 학기 시간표를 미리 짜 두고 방학 동안 앱을 안 열어도 개강 첫날에 알린다(update208. 전에는 21일이라 편람 알림을 끈 폰은 안 왔다) */
     static final int HORIZON_DAYS = 60;
+    /** 갤럭시는 16일 안 쓴 앱을 열기 전까지 재워서 알림이 끊긴다(Notifier.awake). 앱을 연 지 이만큼(날) 넘으면 펼친 글 끝에 알린다(update255, 디자인 219판) */
+    static final int UNOPENED_DAYS = 12;
     /** 알림을 누르면 여는 주소의 앞(WidgetViews.OPEN_URL 과 같다) */
     static final String OPEN_URL = "https://archi142857.github.io/tt-wizard/#tab=mine";
 
@@ -101,6 +103,11 @@ final class ClassAlerts {
         WidgetData.Lesson prev = WidgetData.placedBefore(day, l);
         String from = prev == null ? "" : WidgetData.buildingPart(prev.place);
         return sentence(l, from.isEmpty() ? "" : from + "에서 ");
+    }
+
+    /** 앱을 연 때(opened, ms)가 오래됐으면 펼친 글 끝에 한 줄을 더한다. 접힌 글에는 넣지 않는다. 갤럭시에서만 부른다(Notifier.fireClass) */
+    static String reminded(String text, long now, long opened) {
+        return now - opened > UNOPENED_DAYS * DAY ? text + "\n앱을 한 번 열면 알림이 계속 와요" : text;
     }
 
     /** 걷는 분, 쉼표, (어디에서) 장소까지, 늦으면 쉼표와 지각 */

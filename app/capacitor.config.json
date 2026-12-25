@@ -11,6 +11,7 @@
   "plugins": {
     "SystemBars": {
       "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
       "style": "DEFAULT"
     }
   }

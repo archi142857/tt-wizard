@@ -181,6 +181,12 @@ final class WidgetViews {
         }
     }
 
+    /** 한 줄 글의 폭(dp, 기기 글꼴과 글자 크기로 잰다) */
+    static float widthDp(Context c, String text, float sp) {
+        Measure me = new Measure(c);
+        return me.dp(me.width(text, sp, false));
+    }
+
     /**
      * 한 줄 글이 위젯 TextView 에서 차지하는 높이(dp, 기기 글꼴로 잰다). pad = 글자 위아래 여백(includeFontPadding)을 둔 글인지.
      * 안드로이드 13 이상은 한글 같은 대체 글꼴의 줄 높이까지 따른다(TextView 의 fallbackLineSpacing 이 한 줄 글에도 걸린다). 그 아래는 기본 글꼴의 줄 높이
