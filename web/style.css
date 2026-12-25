@@ -324,7 +324,7 @@ a { color: var(--accent-text); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sr-row { position: absolute; inset: 0; overflow: hidden; opacity: 0; } /* 목록의 한 줄을 덮는 읽는 글(app.js srRow): 글 어디를 짚어도 읽히고 톡백의 초점 테두리가 줄을 두른다. 아래는 그것이 덮는 자리 */
-.gr-sstat, .gr-fh, .gr-ck, .tk .b, .gpa li, .sec-read, .fr-row .b, #to-meta { position: relative; }
+.gr-sstat, .gr-fh, .gr-ck, .tk .b, .gpa li, .sec-read, .fr-row .b, #to-meta, #fm-meta, div.info-row, .legend li, .rank-picks li, .gr-sum .t { position: relative; }
 #cs-count, .fb-count, .rp-count, #fr-nick-count, #frn-count { position: relative; } /* 빗금으로 적은 수('분반 2/4', '83/500')도 말로 읽는 글이 덮는다(app.js srSlash) */
 .sec-read:is(:hover, :active) > .sr-row { pointer-events: none; } /* 분반의 교수와 강의실은 길게 누르거나 끌어 고를 수 있다(아래 '글자 선택'): 손가락이나 마우스가 오면 덮은 글을 비킨다. 화면 낭독기로 짚을 때는 :hover 가 아니다 */
 [hidden] { display: none !important; }
@@ -587,7 +587,7 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
 /* 넓은 화면 검색 전: 과목 둘러보기(10/2 디자인). 목록 머리의 선택칸(교양 전체·학과, 이름 '과목 목록')이 곧 목록 제목이라 따로 제목이 없다.
    바탕·테두리 없이 t-body-sm-strong text, 꺾쇠 muted, 높이 48, 폭은 고른 글자에 맞춘다(app.js fitSelect). 행은 검색 결과 행과 같다.
    선택칸 아래 줄은 머리 쪽에 그어서 머리가 카드 위에 붙어 있을 때도 행과 갈린다 */
-.browse-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.browse-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-3) 0 var(--space-2); border-bottom: 1px solid var(--line); }
 /* 과목 추가의 차례 선택칸(128판): 넓은 화면 검색 결과 머리는 왼쪽에 '분반 23'(.head-count, 글자가 행 글자 줄 16 에 선다), 둘러보기 머리는 목록 선택칸 오른쪽.
    차례 선택칸은 줄지 않고 왼쪽이 준다. 아이콘을 행 버튼의 오른쪽 끝에 맞춘다(폰의 과목 추가 시트에서는 검색칸의 끝이기도 하다) */
 .browse-head > .head-count { padding-left: var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); }

@@ -493,6 +493,8 @@ const srName = (text, el) => { el.setAttribute("aria-labelledby", `${el.id}-l`);
  *  글자 크기로 잡아서, 다른 버튼이 있는 줄에서는 둘째 줄이나 글 오른쪽을 짚어도 조용하다(QA 12/25) */
 const srLine = (...x) => x.flat().filter(Boolean).join(", ").replace(/ · /g, ", ");
 const srRow = (...x) => h("span", { class: "sr-row", role: "paragraph" }, srLine(...x));
+/** 틀린 칸을 오류 줄(id)에 잇고, id 가 없으면 푼다. 설명으로만 이으면 톡백이 글이 들어 있는 칸에서 까닭을 읽지 않는다(QA 12/25). aria-errormessage 는 aria-invalid 일 때만 쓰인다 */
+const tieError = (el, id) => { for (const [k, v] of [["aria-invalid", "true"], ["aria-describedby", id], ["aria-errormessage", id]]) if (id) el.setAttribute(k, v); else el.removeAttribute(k); };
 /** 빗금으로 적은 수는 말로 읽는다(디자인 246판. '2/4'는 분수나 날짜로 들린다): 보이는 글과 그것을 덮는 읽는 글 */
 const srSlash = (shown, read) => [h("span", { "aria-hidden": "true" }, shown), srRow(read)];
 /** 칸의 글자 수 '83/500'('500자 중 83자'). maxlength 와 같은 UTF-16 단위. 사파리는 maxlength 를 글자 묶음(이모지 하나 = 1)으로 세어 조금 넘게 들어올 수 있어 한도에서 멈춰 보인다 */
@@ -1635,6 +1637,7 @@ function meetingChips(list, st, editId) {
   }));
 }
 
+const TIME_BAD = "끝 시각이 시작보다 빨라요"; // 분반의 입력 줄과 직접 추가의 오류
 /** 수업을 더하거나 고치는 입력 줄: 요일(월–토 가운데 하나), 시작·끝(시·분 선택, 24시간, 5분 단위), 건물(기본 미정)과 호실.
  *  누름 버튼 없이 고르는 대로 바로 들어간다(10/23 사용자: '바꾸기'를 눌러야 하는 줄 몰라 세 번 놓쳤다 → "걍 빼버려"). 더할 때는 요일을 고르는 순간 그 수업이 생기고
  *  그 칩을 고치는 줄이 된다. 호실은 건물을 고르면 나온다(10/23 사용자: 고른 건물의 호실이 안 보인다). type="time" 은 쓰지 않는다(AM/PM).
@@ -1646,7 +1649,7 @@ function timeEditor(st, id) {
     if (!values.includes(st[key])) values.push(st[key]); // 눈금 밖의 편람 값도 그대로 보인다
     const el = h("select", { class: "select", id: `${id}-${key}`, "data-edit": key }, values.sort((a, b) => a - b).map((v) => h("option", { value: String(v) }, pad2(v))));
     el.value = String(st[key]);
-    if (st.error === "time" && (key === "eh" || key === "em")) { el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", errId); }
+    if (st.error === "time" && (key === "eh" || key === "em")) tieError(el, errId);
     return srName(label, el);
   };
   const picker = buildingSelect(st.b, { class: "select", id: `${id}-b`, "data-edit": "b" });
@@ -1662,7 +1665,7 @@ function timeEditor(st, id) {
     h("div", { class: "time-row" },
       h("span", { class: "time-part" }, sel("sh", 6, 23, 1, "시작 시"), colon(), sel("sm", 0, 55, 5, "시작 분"), h("span", { "aria-hidden": "true" }, "~")),
       h("span", { class: "time-part" }, sel("eh", 6, 23, 1, "끝 시"), colon(), sel("em", 0, 55, 5, "끝 분"))),
-    error("time", "끝 시각이 시작보다 빨라요"),
+    error("time", TIME_BAD),
     h("div", { class: "place-row" }, srName("건물", picker), room));
 }
 /**
@@ -1675,8 +1678,9 @@ function editedList(st, list, x) {
   else if (k === "b") { st.b = x.value; st.room = st.b && st.b === st.b0 ? st.room0 : ""; }
   else if (k === "room") st.room = x.value.trim().slice(0, 12);
   else st[k] = Number(x.value);
-  const a = st.sh * 60 + st.sm, b = st.eh * 60 + st.em;
+  const a = st.sh * 60 + st.sm, b = st.eh * 60 + st.em, had = st.error;
   st.error = b <= a ? "time" : "";
+  if (st.error !== had) announce(st.error && TIME_BAD, "alert", RM_LATE); // 오류 줄은 끝 시각의 칸에만 이어져서, 시작 시각을 늦춰 생긴 오류는 이것이 읽는다. 풀리면 아직 읽지 않은 글을 거둔다
   if (st.error || !st.days.length) return null;
   const m = { day: st.days[0], start: a, end: b, building: st.b, room: st.b ? st.room || "" : "" };
   const next = list.slice();
@@ -3705,7 +3709,7 @@ function renderLegend(mp, legs, hasReturn) {
     if (!l.meeting) continue;
     n += 1;
     const where = l.meeting.building ? buildingLabel(l.meeting.building) : "미정"; // 장소 없음은 한 낱말(디자인 67판: 두 열에서 '강의실 미정'이 잘렸다)
-    items.push(h("li", {}, h("span", { class: "num" }, String(n)), h("span", {}, where)));
+    items.push(h("li", {}, srRow(String(n), where), h("span", { class: "num", "aria-hidden": "true" }, String(n)), h("span", { "aria-hidden": "true" }, where)));
   }
   if (items.length) items.push(h("li", {}, h("span", { class: "num home", "aria-hidden": "true" }, svg(HOME_PIN.replace('width="12" height="12"', 'width="10" height="10"'))), h("span", {}, placeLabel(state.result.home))));
   if (items.length && hasReturn) items.push(h("li", { class: "line" }, svg(RETURN_KEY), h("span", {}, `${placeLabel(state.result.home)} 가는 길`)));
@@ -4196,11 +4200,11 @@ function rankPicks(ev) {
     const c = state.byId.get(s.courseId);
     const [no, prof] = sectionParts(s);
     const twins = s.twins && s.twins.length ? s.twins : null;
-    return h("li", {},
+    return h("li", {}, srRow(s.name, no + prof, twins && ["같은 시간과 건물", twinText(twins)]),
       h("span", { class: "swatch", "aria-hidden": "true", style: { background: clsColor(c ? c.cls : "") } }),
-      h("span", { class: "p-name" }, s.name), " ",
-      h("span", { class: "p-sec" }, h("span", { class: "no" }, no), h("wbr"), h("span", { class: "pf" }, prof)),
-      twins ? [" ", h("span", { class: "p-twins" }, h("span", { class: "p-tl" }, "같은 시간과 건물"), " ", h("span", { class: "p-tw" }, twinText(twins)))] : null);
+      h("span", { class: "p-name", "aria-hidden": "true" }, s.name), " ",
+      h("span", { class: "p-sec", "aria-hidden": "true" }, h("span", { class: "no" }, no), h("wbr"), h("span", { class: "pf" }, prof)),
+      twins ? [" ", h("span", { class: "p-twins", "aria-hidden": "true" }, h("span", { class: "p-tl" }, "같은 시간과 건물"), " ", h("span", { class: "p-tw" }, twinText(twins)))] : null);
   }));
 }
 
@@ -7248,8 +7252,9 @@ function placeSelect(value, attrs) {
   el.value = value || "";
   return el;
 }
+const CUSTOM_ERR = { name: "이름이 없어요", day: "고른 요일이 없어요", time: TIME_BAD };
 function renderCustom() {
-  const c = custom, err = (k, text) => h("p", { class: "error-line", id: `cu-err-${k}`, hidden: true }, text);
+  const c = custom, err = (k) => h("p", { class: "error-line", id: `cu-err-${k}`, hidden: true }, CUSTOM_ERR[k]);
   const sel = (key, from, to, step, label) => {
     const el = h("select", { class: "select", id: `cu-${key}`, "data-cu": key }, range(from, to, step).map((v) => h("option", { value: String(v) }, pad2(v))));
     el.value = String(c[key]);
@@ -7259,18 +7264,18 @@ function renderCustom() {
   $("cu-body").replaceChildren(...[
     h("div", { class: "cu-field" }, h("label", { class: "field-label", for: "cu-name" }, "이름"),
       h("input", { class: "text-input", id: "cu-name", type: "text", maxlength: String(T.TITLE_MAX), autocomplete: "off", enterkeyhint: "done", value: c.title, "data-cu": "title" }),
-      err("name", "이름이 없어요")),
+      err("name")),
     // 색(162판): 이름 바로 아래(과목의 항목 시트에서 색이 머리 바로 아래 첫 칸이라서). 새 일정은 앱이 줄 색이 골라져 있고, 일정의 시트는 고르면 바로 바뀐다
     colorPickable() ? colorField("cu-color", c.color, "cu-field") : null,
     h("fieldset", { class: "cu-field", id: "cu-days" }, h("legend", { class: "field-label" }, "요일"),
       h("div", { class: "days" }, range(0, 6).map((d) => h("label", {},
         h("input", { type: "checkbox", value: String(d), checked: c.days.includes(d), "data-cu": "day", "aria-label": `${DAY_KO[d]}요일` }), DAY_KO[d]))),
-      err("day", "고른 요일이 없어요")),
+      err("day")),
     h("div", { class: "cu-field", role: "group", "aria-labelledby": "cu-time-label" }, h("span", { class: "field-label", id: "cu-time-label" }, "시각"),
       h("div", { class: "time-row" },
         h("span", { class: "time-part" }, sel("sh", 6, 23, 1, "시작 시"), colon(), sel("sm", 0, 55, 5, "시작 분"), h("span", { "aria-hidden": "true" }, "~")),
         h("span", { class: "time-part" }, sel("eh", 6, 23, 1, "끝 시"), colon(), sel("em", 0, 55, 5, "끝 분"))),
-      err("time", "끝 시각이 시작보다 빨라요")),
+      err("time")),
     // 친구에게 숨기기는 친구 탭의 '친구에게 보이는 내 시간표'에서만 한다(11/15 사용자 "친구에게 숨기고 말고 하는 건 친구 탭에서 할 수 있도록. 메인 시간표 거기서 하지 말고").
     // 새 일정은 처음에 친구에게 보이므로 만드는 시트의 시각 바로 아래에 한 줄로 알린다(134판, 법무 11/15: 만드는 화면에서 눈에 띄게. 법무 11/15 오후: 그 시간표가 친구에게 보일 때만, frNoteOn)
     frNoteOn() ? h("p", { class: "hide-note cu-fr-note" }, frNoteText()) : null,
@@ -7285,15 +7290,11 @@ function renderCustom() {
 }
 /** 오류 줄을 원인 아래에 보이거나 거두고, 원인인 칸에 잇는다 */
 function syncCustomErrors() {
-  const tie = (el, on, id) => {
-    if (!el) return;
-    if (on) { el.setAttribute("aria-describedby", id); if (el.matches("input, select")) el.setAttribute("aria-invalid", "true"); }
-    else { el.removeAttribute("aria-describedby"); el.removeAttribute("aria-invalid"); }
-  };
-  for (const k of ["name", "day", "time"]) $(`cu-err-${k}`).hidden = !custom.errors.has(k);
-  tie($("cu-name"), custom.errors.has("name"), "cu-err-name");
-  tie($("cu-days"), custom.errors.has("day"), "cu-err-day");
-  for (const el of $("cu-body").querySelectorAll('[data-cu="eh"], [data-cu="em"]')) tie(el, custom.errors.has("time"), "cu-err-time");
+  const id = (k) => (custom.errors.has(k) ? `cu-err-${k}` : null);
+  for (const k of ["name", "day", "time"]) $(`cu-err-${k}`).hidden = !id(k);
+  tieError($("cu-name"), id("name"));
+  for (const el of $("cu-body").querySelectorAll('[data-cu="eh"], [data-cu="em"]')) tieError(el, id("time"));
+  if (id("day")) $("cu-days").setAttribute("aria-describedby", id("day")); else $("cu-days").removeAttribute("aria-describedby"); // 요일은 칸이 아니라 묶음이라 설명만
 }
 /** 고칠 수 없는 칸(빈 이름, 고른 요일 없음, 끝이 시작보다 이름) */
 function customProblems() {
@@ -7304,11 +7305,13 @@ function customProblems() {
   return out;
 }
 const customMeetings = () => T.customMeetings(custom.days.map((day) => ({ day, start: custom.sh * 60 + custom.sm, end: custom.eh * 60 + custom.em, building: custom.b, room: custom.place })));
-/** 넣은 일정을 고치는 중이면 바로 저장한다(고칠 수 없는 칸은 그 칸만 두고). 오류 줄은 원인 아래에, 풀리면 사라진다 */
+/** 넣은 일정을 고치는 중이면 바로 저장한다(고칠 수 없는 칸은 그 칸만 두고). 오류 줄은 원인 아래에, 풀리면 사라진다. 새로 생기면 시트 안 알림이 한 번 읽는다 */
 function customChanged(field) {
   const bad = customProblems();
   for (const k of [...custom.errors]) if (!bad.has(k)) custom.errors.delete(k);
   if (custom.key) {
+    const fresh = [...bad].find((k) => !custom.errors.has(k));
+    if (fresh || !bad.size) announce(fresh ? CUSTOM_ERR[fresh] : "", "alert", field === "time" ? RM_LATE : 60); // 다 풀렸으면 아직 읽지 않은 글을 거둔다
     for (const k of bad) custom.errors.add(k);
     const t = curTt(), it = t.items.find((x) => T.itemKey(x) === custom.key);
     if (it) {
@@ -7366,9 +7369,9 @@ $("cu-done").addEventListener("click", () => {
   if (bad.size) {
     custom.errors = bad;
     syncCustomErrors();
-    const first = bad.has("name") ? "#cu-name" : bad.has("day") ? '[data-cu="day"]' : '[data-cu="eh"]';
-    $("cu-body").querySelector(first)?.focus();
-    announce(bad.has("name") ? "이름이 없어요" : bad.has("day") ? "고른 요일이 없어요" : "끝 시각이 시작보다 빨라요", "alert");
+    const first = [...bad][0]; // 여럿이면 맨 앞(이름, 요일, 시각)
+    $("cu-body").querySelector({ name: "#cu-name", day: '[data-cu="day"]', time: '[data-cu="eh"]' }[first])?.focus();
+    announce(CUSTOM_ERR[first], "alert", first === "day" ? RM_LATE : 60); // 요일은 묶음이라 까닭을 이을 칸이 없다: 초점이 간 칸을 읽고 난 뒤에 알린다
     return;
   }
   const made = T.customItem({ title: custom.title, meetings: customMeetings(), memo: custom.memo.trim() });
@@ -8365,7 +8368,7 @@ function renderInfo() {
       isSafariTab() ? next("a2hs", "홈 화면에 추가") : null]),
     // 법적 고지: 이용 규칙은 로그인을 열 때(로그인 카드의 '보기'와 같은 페이지, 134판)
     card([PRIVACY_URL ? out(PRIVACY_URL, "개인정보 처리방침", null, changed("privacy")) : null, TERMS_URL && accountWanted() ? out(TERMS_URL, "이용약관", null, changed("terms")) : null, next("licenses", "오픈소스 라이선스"),
-      h("div", { class: "info-row" }, h("span", {}, "버전"), h("span", { class: "v" }, APP_VERSION))]),
+      h("div", { class: "info-row" }, srRow("버전", APP_VERSION), h("span", { "aria-hidden": "true" }, "버전"), h("span", { class: "v", "aria-hidden": "true" }, APP_VERSION))]),
     testersCard(),
   ].filter(Boolean));
   if (had) (list.querySelector(`[data-info="${had}"]`) || list.querySelector('[data-info="account"]'))?.focus({ preventScroll: true }); // 다시 그려도 초점은 그 줄(지운 계정 삭제 줄이면 계정)
@@ -9424,9 +9427,10 @@ function gradReqView() {
   const met = all.filter((x) => grKind(x.r) === "met"), left = all.filter((x) => grKind(x.r) === "left"), ask = all.filter((x) => grKind(x.r) === "check");
   const done = all.length > 0 && met.length === all.length;
   const segs = h("div", { class: "gr-segs", "aria-hidden": "true" }, met.map(() => h("i", { class: "ok" })), left.map(() => h("i", { class: "left" })), ask.map(() => h("i", {})));
+  const sum = (said, big, rest) => h("p", { class: "t" }, said, h("b", { "aria-hidden": "true" }, big), h("span", { "aria-hidden": "true" }, rest)); // 그대로 읽으면 '3개 충족요건 18개 중'으로 붙는다
   const out = [done
-    ? h("div", { class: "gr-sum is-done" }, h("p", { class: "t" }, h("b", {}, "모든 요건 충족"), `요건 ${all.length}개를 다 채웠어요`), segs)
-    : h("div", { class: "gr-sum" }, h("p", { class: "t" }, h("b", {}, `${met.length}개 충족`), `요건 ${all.length}개 중`), segs,
+    ? h("div", { class: "gr-sum is-done" }, sum(srRow("모든 요건 충족", `요건 ${all.length}개를 다 채웠어요`), "모든 요건 충족", `요건 ${all.length}개를 다 채웠어요`), segs)
+    : h("div", { class: "gr-sum" }, sum(srRow(`요건 ${all.length}개 중 ${met.length}개 충족`), `${met.length}개 충족`, `요건 ${all.length}개 중`), segs,
       h("p", { class: "gr-key", "aria-hidden": "true" }, met.length ? h("span", {}, h("i", { class: "ok" }), `충족 ${met.length}`) : null,
         left.length ? h("span", {}, h("i", { class: "left" }), `남음 ${left.length}`) : null, ask.length ? h("span", {}, h("i", {}), `확인 필요 ${ask.length}`) : null))]; // 0 인 것은 뺀다(143판)
   const cols = [[], []]; // 넓은 화면에서 나란히 두는 묶음(198판): 공통 | 과정들. 폰에서는 이어진 하나로 보인다
@@ -13808,7 +13812,8 @@ const fmName = $("fm-name");
 fmName.after(icon(I.edit, 20)); // 연필(시간표 이름 칸과 같다. 입력 중에는 숨긴다)
 /** 메뉴 머리와 이름 칸. fill 이면 칸 값도 지금 이름으로(고치는 중이 아니면) */
 function paintFriendMenu(p, fill = false) {
-  $("fm-meta").replaceChildren(h("span", { class: "on" }, p.nick, h("i", {}, `#${p.tag}`)), ...(p.school ? [" ", h("span", { class: "tag" }, SCHOOL_TAG)] : []));
+  $("fm-meta").replaceChildren(srRow(handleText(p), p.school && SCHOOL_TAG), h("span", { class: "on", "aria-hidden": "true" }, p.nick, h("i", {}, `#${p.tag}`)),
+    ...(p.school ? [" ", h("span", { class: "tag", "aria-hidden": "true" }, SCHOOL_TAG)] : []));
   fmName.placeholder = p.nick;
   if (fill || document.activeElement !== fmName) fmName.value = p.alias || p.nick;
   $("fm-reset").hidden = !p.alias;
