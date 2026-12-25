@@ -4,6 +4,7 @@ import copy
 import json
 import re
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 import pytest
@@ -76,9 +77,12 @@ def test_steps_are_already_applied():
 
 
 def test_each_course_once_in_a_list():
-    """한 목록에 같은 과목이 두 번 없다. 옛 번호와 새 번호로 두 번 적힌 자리가 2,580곳이라 '대학 글쓰기 1' 하나로 두 과목이 찼다. 갈래도 같은 것이 두 번 없고 저마다 번호가 있다"""
+    """한 목록에 같은 과목이 두 번 없다. 옛 번호와 새 번호로 두 번 적힌 자리가 2,580곳이라 '대학 글쓰기 1' 하나로 두 과목이 찼다. 갈래도 같은 것이 두 번 없고 저마다 번호가 있다.
+    지난 편람에서 저절로 찾는 짝(same_courses.build)도 앱은 한 과목으로 계산하니 두 줄로 보이면 안 된다(자유전공학부의 자율연구 2, update247)"""
+    found = [{"old": old, "new": new} for old, new in (s["codes"] for s in same_courses.build()["same"])]
+    assert len(found) > len(PAIRS)
     for pid, prog in PROGS.items():
-        same = rc.SameCourse(MAP, PAIRS, prog)
+        same = rc.SameCourse(MAP, found, prog)
         for v in prog["versions"]:
             for r in v["requirements"]:
                 e = r.get("extra") or {}
@@ -87,6 +91,24 @@ def test_each_course_once_in_a_list():
                     assert len(keys) == len(set(keys)), (pid, v["entry_years"], r["id"], where.get("name"))
                 ways = [frozenset(same.find(c) for c in p["codes"]) for p in e.get("paths") or []]
                 assert all(ways) and len(ways) == len(set(ways)), (pid, v["entry_years"], r["id"])
+
+
+# 이름이 같아도 학과가 따로 여는 다른 과목. 학과의 글이 두 번호를 따로 적어 인정한다
+SAME_NAME = {("300.319", "500.402"),  # 분자생물학: 생명과학부, 농업생명과학대학
+             ("4190.101", "881.436")}  # 이산수학: 컴퓨터공학부, 수리과학부
+
+
+def test_same_name_twice_means_two_courses():
+    """한 목록에 이름이 같은 과목이 두 줄이면 다른 과목이다. 글로벌환경경영학의 '건설환경시스템 지속가능공학'은 한 강의를 두 번호로 열었는데(2025-2) 두 줄이라 따로 계산됐다(update247).
+    새로 걸리는 짝은 편람에서 교수와 시간을 보고, 같은 강의면 한 줄로 묶고 다른 과목이면 SAME_NAME 에 적는다"""
+    twice = set()
+    for _, _, _, r in every_row():
+        for box, key in rc._lists(r):
+            codes = defaultdict(set)
+            for c in box.get(key) or []:
+                codes[same_courses.norm(c.get("name"))].add(c.get("code"))
+            twice |= {tuple(sorted(cs)) for cs in codes.values() if len(cs) > 1}
+    assert twice == SAME_NAME
 
 
 def test_one_row_lists_a_course_once():
