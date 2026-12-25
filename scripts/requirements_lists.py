@@ -24,7 +24,6 @@ import copy
 import re
 
 MUSIC = "음악대학"
-MUSIC_WHY = ". 여러 학기 반복해 이수하는 과목은 학기마다 학점을 합산"  # 앱이 합을 셀 수 없는 줄(sums_major) 끝에 붙이는 말
 
 NEW_AREAS = {
     "글쓰기와 말하기": ["F11.", "F12."],
@@ -622,8 +621,9 @@ def countable(r: dict) -> bool:
 
 def sums_major(prog: dict) -> bool:
     """전공 학점 합을 앱이 셀 수 있는 과정인가. 학과 칸(depts)을 못 정한 과정(요건 목록으로만 센다)은 전공 과목을 가를 수 없다.
-    음악대학은 실기와 연주를 학기마다 반복해 이수하는데, 앱은 같은 과목을 다시 들으면 재수강으로 보고 한 번만 세서 합이 늘 모자라게 나온다(update230)"""
-    return bool(prog.get("depts")) and prog.get("college") != MUSIC
+    음악대학은 학과 칸이 없어도 된다: 음악대학에서 여는 과목은 모두 전공선택으로 인정되어 판의 accept_prefixes 로 가른다. 실기와 연주처럼 학기마다 다시 수강하는 과목은
+    앱이 학기마다 센다(update244, requirement_repeats.py. 그 앞에는 한 번만 세서 음악대학의 합을 두지 않았다)"""
+    return bool(prog.get("depts")) or prog.get("college") == MUSIC
 
 
 def rule_major_sum(r, prog):
@@ -1132,10 +1132,8 @@ def add_major_totals(prog: dict) -> int:
     전공 과목은 학과(depts)·번호 앞자리로 가리니(requirements.js isMajorCourse) 학과를 못 정한 과정은 뺀다.
     학점이 이 학번의 자료로 확인되지 않았으면('부분') 마지막으로 나온 학점을 '확인 필요'로 보인다(update234): 전에는 줄이 아예 없어서 전공을 몇 학점 들어야 하는지 앱에 안 나왔다
     (2026학번은 과정 107개 가운데 53개). 확인된 역할과 아닌 역할은 줄을 나눈다. 자료끼리 다른 학점('충돌')은 어느 쪽인지 몰라 더하지 않는다.
-    음악대학의 합은 앱이 셀 수 없어(sums_major) 학생이 '이 요건을 채웠어요'로 표시하는 줄로, 확인된 것만 둔다. 전공 학점이 모두 전공필수면(작곡과) 같은 것을 두 번 표시하게 되어
-    더하지 않는다(update230). 더한 줄 수"""
-    music = prog.get("college") == MUSIC
-    if not prog.get("depts") and not music:
+    전공 학점이 모두 전공필수면(작곡과) 같은 것을 두 번 말하게 되어 더하지 않는다(lists_total). 더한 줄 수"""
+    if not sums_major(prog):
         return 0
     n = 0
     for v in prog.get("versions") or []:
@@ -1143,16 +1141,11 @@ def add_major_totals(prog: dict) -> int:
         for status, rid in (("부분", "major-total-unsure"), ("확인", "major-total")):
             roles = {k: cr[k] for k in ("single", "parallel") if cr.get(k) and credit_status(cr, k) == status
                      and not any(counts_total(r, k, cr[k]) or lists_total(r, k, cr[k]) for r in rows)}
-            if not roles or any(r["id"] == rid for r in rows) or (music and status != "확인"):
-                continue
-            if music and any(r["type"] == "major_required" and r["status"] == "확인" and (r.get("min_credits") or 0) >= max(roles.values()) for r in rows):
+            if not roles or any(r["id"] == rid for r in rows):
                 continue
             row = {"id": rid, "type": "other", "applies_to": list(roles), "text": _total_text(cr, roles), "min_count": None, "min_credits": None,
                    "courses": [], "status": status, "src": credit_src(cr, *roles), "sum": {"of": "major", "by_role": roles},
                    "name": "전공 학점", "auto": "major_total"}
-            if music:
-                del row["sum"]
-                row["text"] += MUSIC_WHY
             rows = [row, *rows]
             n += 1
         v["requirements"] = rows

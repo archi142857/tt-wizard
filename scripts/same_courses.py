@@ -1,4 +1,4 @@
-"""이름·번호가 바뀐 과목과 더 열리지 않는 과목 → 졸업 요건 자료의 course_map.json 에 붙일 값(export_web 이 웹으로 옮길 때 붙인다).
+"""이름·번호가 바뀐 과목, 더 열리지 않는 과목, 여러 학기 수강하는 과목 → 졸업 요건 자료의 course_map.json 에 붙일 값(export_web 이 웹으로 옮길 때 붙인다).
 
   python scripts/same_courses.py            # 무엇이 붙는지 줄여 보기(파일은 쓰지 않는다)
 
@@ -10,6 +10,8 @@
   now    {번호: {code, name}}  요건 목록의 과목이 지금은 다른 이름으로 열리면 그 번호와 이름(이어진 번호 가운데 지금 열리는 것, 가장 늦게 생긴 것)
   ended  {번호: 마지막 개설 학기}  요건 목록의 과목 가운데 그 과목이 열리던 간격(최근 세 번, 1년~2년으로 자름)보다 오래 안 열렸고,
          이어진 번호도 그 줄의 alt_codes 도 안 열리는 것(해마다 가을에 열리던 과목은 이번 가을에 없어도 1년이 지나야 '안 열림')
+  repeat {번호: 학점을 얻는 가장 많은 학기 수}  같은 과목을 학기마다 다시 수강해 학점을 또 얻는 과목(전공실기, 연주, 합창 등. data/requirements/repeat_courses.json, 손으로 모음, update244).
+         여기 없는 과목을 다시 들으면 앱은 재수강으로 본다
 '이어진 번호'는 교양 대응표(rows)와 same 으로 이어진 번호다. 표준 라이브러리만 쓴다.
 """
 
@@ -190,12 +192,19 @@ def build(req: Path = REQ, history: Path = HISTORY, course_map: dict | None = No
     return {"same": same, "now": now, "ended": ended, "latest": latest}
 
 
+def repeats(req: Path = REQ) -> dict[str, int]:
+    """repeat_courses.json → 번호마다 학점을 얻는 가장 많은 학기 수"""
+    path = req / "repeat_courses.json"
+    return {code: c["times"] for c in json.loads(path.read_text(encoding="utf-8"))["courses"] for code in c["codes"]} if path.exists() else {}
+
+
 def enrich(course_map: dict, req: Path = REQ, history: Path = HISTORY) -> dict:
-    """course_map 에 same·now·ended 를 붙인 새 dict(편람이 없으면 그대로)"""
+    """course_map 에 repeat 와 same·now·ended 를 붙인 새 dict(편람이 없으면 repeat 만)"""
+    out = {**course_map, "repeat": repeats(req)}
     if not history.exists() or not any(history.glob("*.json")):
-        return course_map
+        return out
     got = build(req, history, course_map)
-    return {**course_map, "same": got["same"], "now": got["now"], "ended": got["ended"], "same_basis": got["latest"]}
+    return {**out, "same": got["same"], "now": got["now"], "ended": got["ended"], "same_basis": got["latest"]}
 
 
 def main(argv: list[str] | None = None) -> int:

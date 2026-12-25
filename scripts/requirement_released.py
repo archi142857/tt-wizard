@@ -1,0 +1,78 @@
+"""이미 나간 앱이 지금 요건 자료를 잘못 읽지 않게, 웹으로 옮길 때만 바꿔 적는다(update244). export_web 이 부른다.
+
+스토어 앱은 요건 자료를 웹에서 새로 받고(app/src/native.js fetchData) 계산은 앱에 든 코드로 한다. 그래서 새 코드라야 맞게 읽는 자료를 웹에 올리면 나간 앱이 틀린 말을 한다.
+나간 코드가 모르는 것: 여러 학기 수강하는 과목(times), 한도를 두고 인정하는 다른 학과 과목(accept), 주전공에서만 전공인 번호(accept_roles). 1.0.3 은 전공으로 인정하는 번호(accept_prefixes)도 모른다.
+그 줄을 1.0.4 의 자료가 하던 대로 되돌려 적고, 바꾼 칸의 지금 값은 줄의 latest 에 넣는다. 새 코드는 판을 고를 때 latest 를 덮어 읽으니(web/js/requirements.js perSemester) 레포의 자료와 똑같다.
+1.0.4 까지의 앱을 쓰는 사람이 없어지면 이 파일, export_web 이 부르는 줄, requirements.js 의 latest 를 지운다. 표준 라이브러리만 쓴다.
+"""
+
+from __future__ import annotations
+
+from requirements_lists import MUSIC
+
+# 옛 코드가 모든 과정의 전공 학점 합을 틀리게 계산하는 단과대학: 음악대학은 여러 학기 수강하는 과목 때문에, 미술대학은 주전공에서만 전공인 다른 학과의 미술대학 과목 때문에
+COLLEGES = (MUSIC, "미술대학")
+# 그 밖의 과정에서 1.0.4 의 자료가 계산하지 않던 합: 과정 → "줄 줄:학번 줄:첫 학번-끝 학번". 옛 코드는 인정 과목이나 둘째 학기부터를 빠뜨려 모자라다고 하거나, 전공이 아닌 과목까지 넣어 너무 일찍
+# 채웠다고 한다. 1.0.4 가 이미 계산하던 합(심리학과 2024학번까지)은 같은 까닭이 있어도 그대로 둔다
+TOTALS = {
+    "p-03aa5ef6": "major-total:2025-2026",  # 심리학과
+    "p-0ec7f3f7": "major-total double-total minor-total",  # 미술사학전공
+    "p-1bcbd6fe": "major-total asia-double-total asia-minor",  # 서아시아언어문명전공
+    "p-1d91d72d": "major-total",  # 불어불문학과
+    "p-21e29be7": "ai-total",  # 인공지능
+    "p-26c40934": "econ-double-total econ-minor-total",  # 경제학부
+    "p-2d920bdb": "major-total",  # 불어교육과
+    "p-35c6807d": "major-total:2023 major-total:2025-2026",  # 체육교육과
+    "p-3f49cad7": "major-total double-total minor-total",  # 서양사학과
+    "p-45680310": "js-total",  # 일본학
+    "p-499f3ab6": "ma-total",  # 영상매체예술
+    "p-4d92ea73": "aisc-total",  # 인공지능반도체공학
+    "p-58032f4f": "major-total:2025-2026 double-total:2025-2026",  # 인류학과
+    "p-73756aa5": "major-total asia-double-total asia-minor",  # 동남아시아언어문명전공
+    "p-85768b17": "isc-total",  # 정보문화학
+    "p-89f20073": "major-total double-total minor-total",  # 동양사학과
+    "p-8af8eacd": "major-total",  # 인도언어문명전공
+    "p-b13fbed6": "major-total minor-total",  # 사회학과
+    "p-b148f5f4": "major-total:2025-2026",  # 사회복지학과
+    "p-c91f696e": "naoe-parallel:2020-2024",  # 조선해양공학과
+    "p-d3470527": "comm-own-dept-2016",  # 언론정보학과
+    "p-d65d42a1": "major-total:2019",  # 응용생물학전공
+    "p-db3fc74e": "major-total double-total minor-total",  # 고고학전공
+    "p-ee20a5ca": "major-total:2022-2025",  # 환경재료과학전공
+    "p-ef30f28f": "major-total asia-double-total asia-minor",  # 일본언어문명전공
+    "p-ff570a3c": "major-total:2019-2022 double-total",  # 응용생명화학전공
+}
+# 1.0.4 의 자료에는 줄의 목록에 있던 인정 과목(update238 이 규칙으로 옮겼다): 과정 → 줄. 목록에 있어야 옛 코드가 전공으로 센다
+LISTED = {
+    "p-26c40934": "econ-recog", "p-b13fbed6": "socio-recog", "p-d3470527": "comm-elective",
+    **{pid: "asia-elective-credit" for pid in ("p-1bcbd6fe", "p-73756aa5", "p-8af8eacd", "p-ef30f28f")},
+}
+
+
+def totals(pid: str) -> list[tuple[str, int, int]]:
+    """TOTALS 의 한 과정 → [(줄, 첫 학번, 끝 학번)]"""
+    out = []
+    for one in TOTALS.get(pid, "").split():
+        rid, _, years = one.partition(":")
+        first, _, last = years.partition("-")
+        out.append((rid, int(first or 0), int(last or first or 9999)))
+    return out
+
+
+def for_old_apps(prog: dict) -> dict:
+    """웹으로 옮길 과정. 합은 옛 앱에서 학생이 '이 요건을 채웠어요'로 표시하는 줄이 되고, 과목 목록이 있는 합(연합전공)은 '확인 필요'가 된다"""
+    hidden, all_ = totals(prog["id"]), prog.get("college") in COLLEGES
+
+    def row(r: dict, lo: int, hi: int) -> dict:
+        if r.get("accept") and r["id"] == LISTED.get(prog["id"]):
+            listed = [c for p in r["accept"]["parts"] for c in p.get("courses") or []]
+            return {**r, "courses": [*(r.get("courses") or []), *listed], "latest": {"courses": r.get("courses") or []}}
+        if (r.get("sum") or {}).get("of") != "major" or not (all_ or any(r["id"] == rid and a <= lo and hi <= b for rid, a, b in hidden)):
+            return r
+        if r.get("courses"):
+            return {**r, "status": "부분", "latest": {"status": r["status"]}}
+        return {**{k: x for k, x in r.items() if k != "sum"}, "latest": {"sum": r["sum"]}}
+
+    if not (hidden or all_ or prog["id"] in LISTED):
+        return prog
+    return {**prog, "versions": [{**v, "requirements": [row(r, *v["entry_years"]) for r in v["requirements"]]} for v in prog["versions"]]}

@@ -380,33 +380,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s23"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -432,33 +438,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s23"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -475,28 +487,33 @@
       {
        "code": "601.317",
        "name": "작품연구: 수묵채색화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.318",
        "name": "작품연구: 수묵화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.319",
        "name": "작품연구: 창작과정탐구",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.320",
        "name": "작품연구: 창작과 비평",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s23"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "dong-exhibit",
@@ -1362,33 +1379,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s24"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -1414,33 +1437,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s24"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -1457,28 +1486,33 @@
       {
        "code": "601.317",
        "name": "작품연구: 수묵채색화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.318",
        "name": "작품연구: 수묵화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.319",
        "name": "작품연구: 창작과정탐구",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.320",
        "name": "작품연구: 창작과 비평",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s24"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "dong-exhibit",
@@ -2304,33 +2338,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s25"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -2356,33 +2396,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s25"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -2399,28 +2445,33 @@
       {
        "code": "601.317",
        "name": "작품연구: 수묵채색화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.318",
        "name": "작품연구: 수묵화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.319",
        "name": "작품연구: 창작과정탐구",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.320",
        "name": "작품연구: 창작과 비평",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s25"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "dong-exhibit",
@@ -3218,33 +3269,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s26"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -3270,33 +3327,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s26"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -3313,28 +3376,33 @@
       {
        "code": "601.317",
        "name": "작품연구: 수묵채색화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.318",
        "name": "작품연구: 수묵화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.319",
        "name": "작품연구: 창작과정탐구",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.320",
        "name": "작품연구: 창작과 비평",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s26"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "dong-exhibit",
@@ -4163,33 +4231,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s27"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -4215,33 +4289,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s27"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -4258,28 +4338,33 @@
       {
        "code": "601.317",
        "name": "작품연구: 수묵채색화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.318",
        "name": "작품연구: 수묵화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.319",
        "name": "작품연구: 창작과정탐구",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.320",
        "name": "작품연구: 창작과 비평",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s27"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "dong-exhibit",
@@ -5112,33 +5197,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s28"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -5164,33 +5255,39 @@
       {
        "code": "601.305A",
        "name": "벽화기법 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.306A",
        "name": "벽화기법 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.405A",
        "name": "통합매체 1",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "601.406A",
        "name": "통합매체 2",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M0000.031800",
        "name": "통합매체 3",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s28"
      ],
+     "extra": null,
      "name": "3~4학년 실기"
     },
     {
@@ -5207,28 +5304,33 @@
       {
        "code": "601.317",
        "name": "작품연구: 수묵채색화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.318",
        "name": "작품연구: 수묵화",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.319",
        "name": "작품연구: 창작과정탐구",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       },
       {
        "code": "601.320",
        "name": "작품연구: 창작과 비평",
-       "credits": 3
+       "credits": 3,
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
       "s28"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "dong-exhibit",

@@ -142,13 +142,14 @@
       "parallel"
      ],
      "text": "특별활동(722.225A, 1학점, 반복 이수) 3회 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 3,
      "courses": [
       {
        "code": "722.225A",
        "name": "특별활동",
-       "credits": 1
+       "credits": 1,
+       "times": 3
       }
      ],
      "status": "확인",
@@ -158,9 +159,7 @@
       "s31"
      ],
      "note": "2020학번 이전 내규는 본문 5회·표 3회로 엇갈림.",
-     "extra": {
-      "repeat_count": 3
-     }
+     "extra": null
     },
     {
      "id": "edu-pe-season",
@@ -1429,13 +1428,14 @@
       "parallel"
      ],
      "text": "특별활동(722.225A, 1학점, 반복 이수) 3회 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 3,
      "courses": [
       {
        "code": "722.225A",
        "name": "특별활동",
-       "credits": 1
+       "credits": 1,
+       "times": 3
       }
      ],
      "status": "확인",
@@ -1445,9 +1445,7 @@
       "s31"
      ],
      "note": "2020학번 이전 내규는 본문 5회·표 3회로 엇갈림.",
-     "extra": {
-      "repeat_count": 3
-     }
+     "extra": null
     },
     {
      "id": "edu-pe-season",
@@ -2880,13 +2878,14 @@
       "parallel"
      ],
      "text": "특별활동(722.225A, 1학점, 반복 이수) 3회 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 3,
      "courses": [
       {
        "code": "722.225A",
        "name": "특별활동",
-       "credits": 1
+       "credits": 1,
+       "times": 3
       }
      ],
      "status": "확인",
@@ -2896,9 +2895,7 @@
       "s31"
      ],
      "note": "2020학번 이전 내규는 본문 5회·표 3회로 엇갈림.",
-     "extra": {
-      "repeat_count": 3
-     }
+     "extra": null
     },
     {
      "id": "edu-pe-season",
@@ -4293,13 +4290,14 @@
       "parallel"
      ],
      "text": "특별활동(722.225A, 1학점, 반복 이수) 3회 이상",
-     "min_count": 3,
+     "min_count": null,
      "min_credits": 3,
      "courses": [
       {
        "code": "722.225A",
        "name": "특별활동",
-       "credits": 1
+       "credits": 1,
+       "times": 3
       }
      ],
      "status": "확인",
@@ -4309,9 +4307,7 @@
       "s31"
      ],
      "note": "2020학번 이전 내규는 본문 5회·표 3회로 엇갈림.",
-     "extra": {
-      "repeat_count": 3
-     }
+     "extra": null
     },
     {
      "id": "edu-pe-season",
@@ -5651,13 +5647,14 @@
       "parallel"
      ],
      "text": "특별활동 5회 이상(교양 체육 1, 2 포함)",
-     "min_count": 5,
+     "min_count": null,
      "min_credits": 5,
      "courses": [
       {
        "code": "722.225A",
        "name": "특별활동",
-       "credits": 1
+       "credits": 1,
+       "times": 3
       },
       {
        "code": "051.001",
@@ -5676,9 +5673,7 @@
       "s16",
       "s37"
      ],
-     "extra": {
-      "repeat_count": 3
-     }
+     "extra": null
     },
     {
      "id": "edu-pe-season",

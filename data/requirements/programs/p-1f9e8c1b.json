@@ -470,24 +470,27 @@
       "parallel"
      ],
      "text": "4학년 때 조소 졸업작품 연구와 조소 졸업작품 발표를 두 학기 연속으로 수강(학기마다 6학점, 모두 12학점)",
-     "min_count": 2,
+     "min_count": null,
      "min_credits": 12,
      "courses": [
       {
        "code": "M1767.003100",
        "name": "조소 졸업작품 연구",
-       "credits": 5
+       "credits": 5,
+       "times": 2
       },
       {
        "code": "M1767.003300",
        "name": "조소 졸업작품 발표",
-       "credits": 1
+       "credits": 1,
+       "times": 2
       }
      ],
      "status": "확인",
      "src": [
       "s33"
      ],
+     "extra": null,
      "name": "졸업작품 연구와 발표"
     },
     {
@@ -1421,24 +1424,27 @@
       "parallel"
      ],
      "text": "4학년 때 조소 졸업작품 연구와 조소 졸업작품 발표를 두 학기 연속으로 수강(학기마다 6학점, 모두 12학점)",
-     "min_count": 2,
+     "min_count": null,
      "min_credits": 12,
      "courses": [
       {
        "code": "M1767.003100",
        "name": "조소 졸업작품 연구",
-       "credits": 5
+       "credits": 5,
+       "times": 2
       },
       {
        "code": "M1767.003300",
        "name": "조소 졸업작품 발표",
-       "credits": 1
+       "credits": 1,
+       "times": 2
       }
      ],
      "status": "확인",
      "src": [
       "s31"
      ],
+     "extra": null,
      "name": "졸업작품 연구와 발표"
     },
     {
@@ -2672,32 +2678,38 @@
       {
        "code": "603.421",
        "name": "작품연구 : 소조",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.422",
        "name": "작품연구 : 조각",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.305B",
        "name": "작품연구:공간설치",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.426",
        "name": "작품연구 : 표현과 해석",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.427",
        "name": "작품연구 : 조형",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.428",
        "name": "작품연구 : 시간·조형",
-       "credits": 3
+       "credits": 3,
+       "times": 3
       },
       {
        "code": "M1767.000800",
@@ -2731,7 +2743,8 @@
       "s10",
       "s21",
       "s34"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "jo-transition-34",
@@ -3597,32 +3610,38 @@
       {
        "code": "603.421",
        "name": "작품연구 : 소조",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.422",
        "name": "작품연구 : 조각",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.305B",
        "name": "작품연구:공간설치",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.426",
        "name": "작품연구 : 표현과 해석",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.427",
        "name": "작품연구 : 조형",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.428",
        "name": "작품연구 : 시간·조형",
-       "credits": 3
+       "credits": 3,
+       "times": 3
       },
       {
        "code": "M1767.000800",
@@ -3656,7 +3675,8 @@
       "s10",
       "s21",
       "s34"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "jo-transition-34",
@@ -4673,32 +4693,38 @@
       {
        "code": "603.421",
        "name": "작품연구 : 소조",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.422",
        "name": "작품연구 : 조각",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.305B",
        "name": "작품연구:공간설치",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.426",
        "name": "작품연구 : 표현과 해석",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.427",
        "name": "작품연구 : 조형",
-       "credits": 2
+       "credits": 2,
+       "times": 3
       },
       {
        "code": "603.428",
        "name": "작품연구 : 시간·조형",
-       "credits": 3
+       "credits": 3,
+       "times": 3
       },
       {
        "code": "M1767.000800",
@@ -4731,7 +4757,8 @@
       "s18",
       "s10"
      ],
-     "note": "2019학년도 입학생부터. 옛 작품연구는 2025-2까지 열려 2022학번까지는 정상 진행으로 채울 수 있었다."
+     "note": "2019학년도 입학생부터. 옛 작품연구는 2025-2까지 열려 2022학번까지는 정상 진행으로 채울 수 있었다.",
+     "extra": null
     },
     {
      "id": "ge-world",

@@ -18,6 +18,7 @@ ACCEPTS: 과정 id → 줄 id → 규칙(학번마다 다르면 여럿)
 from __future__ import annotations
 
 import requirement_findings as findings
+import requirement_readings
 import shared_majors
 from requirements_counts import WHOLE_NOTE
 
@@ -118,6 +119,9 @@ _SAME_AS_EDU = ("109.219", "M3544.000200", "109.301", "M3544.000400", "109.220",
                 "112.322A", "M3546.000700")
 _PHARMACY = {"pharm-major-elective": {"max": 12, "parts": [part(any=True)]}}
 _INFO_CULTURE = ("2114.", "M1313.", "M1317.")  # 연합전공 정보문화학의 번호
+# 음악대학의 전공선택은 '음악대학 전과목'. 주전공은 판의 accept_prefixes 로 모두 전공이고, 복수전공은 주전공에도 인정되는 과목이면 셋까지만(update244)
+_MUSIC = part(prefixes=requirement_readings.MUSIC_CODES)
+_MUSIC_DOUBLE = {"music-elective-scope": {"roles": ["double"], "parts": [_MUSIC]}}
 _CONVERGENCE = {"sti-elective-cap": {"max": 9, "parts": [part(depts=("첨단융합학부",))]}}
 
 # 졸업사정 카드의 전공선택 인정교과목. 머신러닝을 위한 기초 수학 및 프로그래밍 실습은 졸업학점으로도 인정하지 않는다(2025학번 카드. 2019학번 카드에는 없다)
@@ -194,6 +198,8 @@ ACCEPTS: dict[str, dict[str, dict | list[dict]]] = {
         {"years": (2019, 2024), "count": 2, "parts": [part(depts=_HISTORY)]}, {"years": (2025, 2026), "count": 2, "parts": [part(depts=_HISTORY, out=_SAME_AS_EDU)]}]},
     # 약학대학, 첨단융합학부
     "p-11daf6a5": _PHARMACY, "p-e7ca2382": _PHARMACY,
+    "p-085d9249": {"piano-double-total": {"parts": [_MUSIC]}},  # '그 외 음악대학 개설 10학점'
+    **{pid: _MUSIC_DOUBLE for pid in ("p-13df6045", "p-3948b64e", "p-4ccd7012", "p-63dea661", "p-923b6f9e", "p-f3e53a1e", "p-f76a4a1c")},
     **{pid: _CONVERGENCE for pid in ("p-1643f5b3", "p-76b45405", "p-7fccc8d9", "p-8a8be90a", "p-c1c26b61")},
     # 연합전공, 연계전공
     "p-4d92ea73": {"aisc-total": {"max": 3, "count": 1, "parts": [part(CHIP)]}},

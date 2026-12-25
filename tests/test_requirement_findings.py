@@ -159,30 +159,36 @@ def test_apply_on_a_small_program(monkeypatch):
     assert rf.apply({"id": "p-none", "versions": []}) == {}
 
 
-def test_music_totals_are_left_to_the_student():
-    """음악대학은 실기를 학기마다 반복하는데 앱은 같은 과목을 한 번만 세서 전공 학점 합이 늘 모자랐다. 합으로 세는 줄이 없고, 전체 학점 줄은 학생이 확인한다"""
+def test_music_totals_are_counted():
+    """음악대학의 전공 학점도 다른 학과처럼 합으로 센다(update244). 실기를 학기마다 반복하는데 앱이 같은 과목을 한 번만 세던 때에는 학생이 직접 더해야 했다"""
     music = {pid: p for pid, p in PROGS.items() if p["college"] == rl.MUSIC}
-    assert len(music) >= 12 and not any(rl.sums_major(p) for p in music.values())
+    assert len(music) >= 12 and all(rl.sums_major(p) for p in music.values())
     autos = []
     for pid, prog in music.items():
         for v in prog["versions"]:
             for r in v["requirements"]:
-                assert (r.get("sum") or {}).get("of") != "major", (pid, r["id"])
+                assert "반복해 이수하는 과목은 학기마다" not in r["text"], (pid, r["id"])
                 if r.get("auto") in ("major_total", "role_total"):
-                    assert r["text"].endswith(rl.MUSIC_WHY) and not r["courses"], (pid, r["id"])
+                    assert r["sum"]["of"] == "major" and not r["courses"] and rl.countable(r) == (r["status"] == "확인"), (pid, r["id"])
                     autos.append(r["id"])
     assert {"major-total", "minor-total"} <= set(autos)
     # 전공 학점이 모두 전공필수인 과정에는 전공 학점 줄을 따로 두지 않는다
     base = {"id": "p-m", "college": rl.MUSIC, "depts": [], "versions": [{"credits": {"status": "확인", "src": ["s1"], "single": 65, "parallel": 65}, "requirements": [
-        {"id": "m-core", "type": "major_required", "status": "확인", "applies_to": ["single", "parallel"], "text": "전공필수 65학점", "min_credits": 65, "courses": []}]}]}
+        {"id": "m-core", "type": "major_required", "status": "확인", "applies_to": ["single", "parallel"], "text": "전공필수 65학점", "min_credits": 65,
+         "courses": [{"code": "650.3307", "name": "연주", "credits": 1, "times": 4}]}]}]}
     assert rl.add_major_totals(copy.deepcopy(base)) == 0
     more = copy.deepcopy(base)
     more["versions"][0]["credits"]["single"] = 70
     assert rl.add_major_totals(more) == 1 and rl.add_major_totals(more) == 0  # 다시 돌려도 같다
     [row] = [r for r in more["versions"][0]["requirements"] if r["id"] == "major-total"]
-    assert "sum" not in row and row["text"] == "전공 70학점 이상(단일전공). 다른 전공과 함께 이수하면 주전공 65학점 이상" + rl.MUSIC_WHY
-    # 필수 과목과 전체 학점이 한 줄인 복수전공도 나누지 않는다
+    assert row["sum"] == {"of": "major", "by_role": {"single": 70}} and row["text"] == "전공 70학점 이상(단일전공)"
+    # 필수 과목과 전체 학점이 한 줄인 복수전공은 다른 단과대학처럼 둘로 나눈다. 여러 학기 수강하는 과목이 있으면 필수는 과목 수가 아니라 학기 수까지 곱한 학점이다
     listed = {"id": "m-double", "type": "double", "status": "확인", "applies_to": ["double"], "text": "복수전공 38학점", "min_credits": 38, "courses": [{"code": "650.3307", "name": "연주", "credits": 1}]}
-    one = {"id": "p-m", "college": rl.MUSIC, "depts": ["국악과"], "versions": [{"requirements": [copy.deepcopy(listed)]}]}
-    assert rc.split_whole(one) == 0 and one["versions"][0]["requirements"] == [listed]
-    assert rc.split_whole({**copy.deepcopy(one), "college": "인문대학"}) == 1
+    for times, count, credits in ((None, 1, None), (4, None, 4)):
+        one = {"id": "p-m", "college": rl.MUSIC, "depts": ["국악과"], "versions": [{"requirements": [copy.deepcopy(listed)]}]}
+        if times:
+            one["versions"][0]["requirements"][0]["courses"][0]["times"] = times
+        assert rc.split_whole(one) == 1
+        need, whole = one["versions"][0]["requirements"]
+        assert (need["name"], need["min_count"], need["min_credits"]) == ("복수전공 필수", count, credits)
+        assert (whole["name"], whole["min_credits"], whole["sum"]["of"], whole["courses"]) == ("복수전공 전체 학점", 38, "major", [])

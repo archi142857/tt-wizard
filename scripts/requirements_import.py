@@ -40,7 +40,9 @@ import requirement_readings  # noqa: E402  (update235: 학과의 졸업이수규
 import requirement_joint  # noqa: E402  (update235: 연합전공과 연계전공의 이수규정을 읽고 맞춘 줄)
 import requirement_ge  # noqa: E402  (update236: 해마다의 대학별 교양 이수규정으로 맞춘 교양 줄)
 import requirement_accepts  # noqa: E402  (update238: 전공으로 인정하는 다른 학과 과목과 그 한도)
+import requirement_repeats  # noqa: E402  (update244: 여러 학기 수강하는 과목을 줄마다 몇 학기까지 인정하는지)
 import requirement_names  # noqa: E402  (update235: 한 목록에서 이름이 겹치던 줄의 이름)
+import same_courses  # noqa: E402
 import snugenie  # noqa: E402  (update135: 스누지니 전공 탐색 조사 자료로 확인)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -566,7 +568,7 @@ def plain(name: str | None) -> str:
 def derive_depts(progs: list[dict], depts_of: dict[str, list[str]], min_codes: int = 3) -> dict[str, tuple[list[str], list[str]]]:
     """과정마다 (depts, code_prefixes). 학과는 전공 요건 과목이 열린 학과 가운데 학과(부)·과정 이름과 같은 것,
     없으면 과목의 40% 이상이 열린 학과 하나. 같은 학과를 쓰는 과정이 여럿이면 그 과정 과목에만 나오는 번호 앞자리로 가르고,
-    가를 앞자리가 없으면 학과를 비운다(요건 목록으로만 알아본다). 공식 목록에서 옮긴 번호(shared_majors)가 있으면 그것. 다전공(연합·연계·학생설계)은
+    가를 앞자리가 없으면 학과를 비운다(요건 목록으로만 알아본다). 공식 목록에서 옮긴 번호와 음악대학의 실기(shared_majors)가 있으면 그것. 다전공(연합·연계·학생설계)은
     여러 학과 과목을 모으는 것이라 학과를 두지 않는다. 편람의 다른 이름은 book_names 가 더한다."""
     picked: dict[str, list[str]] = {}
     codes: dict[str, set[str]] = {}
@@ -607,7 +609,7 @@ def derive_depts(progs: list[dict], depts_of: dict[str, list[str]], min_codes: i
             own = sorted(mine - others)
             out[p["id"]] = (ds, own) if own else ([], [])
     for p in progs:
-        dept, own = shared_majors.OWN.get(plain(p.get("program")), (None, None))
+        dept, own = {**shared_majors.OWN, **shared_majors.MUSIC}.get(plain(p.get("program")), (None, None))
         if dept in known and p.get("kind") != "multi":
             out[p["id"]] = ([dept], list(own))
     return out
@@ -658,7 +660,7 @@ def last_books(history: Path) -> dict[str, list[list]]:
 
 def silent_depts(progs: list[dict], history: Path) -> list[str]:
     """제 학과 이름으로 연 학사 전공과목이 최근 정규 학기 둘 가운데 하나라도 없는 과정: 편람의 학과 이름이 바뀌었을 수 있으니 BOOK_NAMES 를 본다(update232).
-    실기를 학기마다 반복하는 음악대학은 뺀다"""
+    음악대학은 뺀다: 학과 이름이 아니라 음악대학이 여는 과목의 번호(판의 accept_prefixes)로 전공을 가른다"""
     books = last_books(history)
     out = []
     for p in progs:
@@ -1083,6 +1085,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  ! 스누지니 조사 자료가 없다: {args.snugenie}")
     pairs = json.loads((OUT / "same_courses.json").read_text(encoding="utf-8")).get("pairs") if (OUT / "same_courses.json").exists() else []
     same = snugenie.Same(pairs)
+    most = same_courses.repeats(OUT)  # 번호마다 학점을 얻는 가장 많은 학기 수(손으로 모은 repeat_courses.json)
     pilot_ids = {m["id"] for m in PILOTS.values()}
     own_words = {x["old"]: x["new"] for x in json.loads(SCREEN_TEXTS.read_text(encoding="utf-8"))}
     for i, (ds, pre) in derive_depts(list(built.values()), depts_of).items():
@@ -1123,9 +1126,11 @@ def main(argv: list[str] | None = None) -> int:
         counted["같은 과목 하나로"] = counted.get("같은 과목 하나로", 0) + requirements_counts.merge_same(prog, course_map, pairs)  # update190
         requirements_counts.fill_codes(prog)  # update190: 갈래마다 번호 목록
         counted["과목 한 번만 적기"] = counted.get("과목 한 번만 적기", 0) + requirements_counts.one_list(prog, course_map, pairs, requirements_lists.countable)  # update190
+        counted["여러 학기 수강하는 과목"] = counted.get("여러 학기 수강하는 과목", 0) + requirement_repeats.apply(prog, most)  # update244: 줄마다 인정하는 학기 수
         counted["복수전공과 부전공 나눔"] = counted.get("복수전공과 부전공 나눔", 0) + requirements_counts.split_whole(prog)  # update190
         counted["글 다듬기"] = counted.get("글 다듬기", 0) + plain_texts(prog)  # update178: 화면 글에 남은 줄 id 와 조사 메모
         counted["화면 글"] = counted.get("화면 글", 0) + screen_texts(prog, own_words)  # update184: 조사 글 → 화면 글
+        counted["학기 수 글"] = counted.get("학기 수 글", 0) + requirement_repeats.count_texts(prog)  # update244: 음악대학의 '연주 4학기' → '연주 4개 학기'
         counted["역할마다 한 줄"] = counted.get("역할마다 한 줄", 0) + requirements_counts.one_role_each(prog)  # update233
         counted["줄로 확인한 학점"] = counted.get("줄로 확인한 학점", 0) + requirements_counts.prove_credits(prog)  # update235
         counted["복수·부전공 전체 학점 줄"] = counted.get("복수·부전공 전체 학점 줄", 0) + requirements_counts.add_role_totals(prog)  # update190: 글이 이미 화면 글이다
@@ -1166,6 +1171,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  ! 최근 편람에 학과 이름이 없다: {x}")
     for x in unplaced(list(built.values()), Path(args.history)):
         print(f"  ! 어느 전공의 과목인지 모른다: {x}")
+    for x in requirement_repeats.problems(list(built.values()), most):
+        print(f"  ! 여러 학기 수강하는 과목: {x}")
     return 0
 
 

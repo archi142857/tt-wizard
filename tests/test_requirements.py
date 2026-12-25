@@ -173,7 +173,8 @@ def test_shared_majors(tmp_path):
     함께 세는 것은 학과(부) 공통(COMMON), 어느 전공의 것인지 모르는 나머지(REST), 두 판이 두 전공에 모두 적은 공예작가론뿐이다"""
     ps = {ri.plain(p["program"]): p for p in programs().values() if p["kind"] != "multi"}
     users = {}
-    for name, (dept, own) in sm.OWN.items():
+    own_codes = {**sm.OWN, **sm.MUSIC}
+    for name, (dept, own) in own_codes.items():
         assert (ps[name]["depts"][0], ps[name]["code_prefixes"]) == (dept, own) and len(own) == len(set(own)), name
         for d in ps[name]["depts"]:
             users.setdefault(d, []).append(name)
@@ -181,10 +182,10 @@ def test_shared_majors(tmp_path):
     assert len(users["디자인학부"]) == 4  # 디자인과와 공예과의 옛 이름
     for dept, names in users.items():
         for a, b in itertools.combinations(names, 2):
-            assert {max(x, y, key=len) for x in sm.OWN[a][1] for y in sm.OWN[b][1] if x.startswith(y) or y.startswith(x)} <= both, (dept, a, b)
+            assert {max(x, y, key=len) for x in own_codes[a][1] for y in own_codes[b][1] if x.startswith(y) or y.startswith(x)} <= both, (dept, a, b)
     assert set(sm.COMMON) | set(sm.REST) <= set(sm.LISTED) and set(sm.BY_NAME) <= set(sm.OWN)
     assert {n: p["for_others"] for n, p in ps.items() if p.get("for_others")} == {n: codes.split() for n, codes in sm.FOR_OTHERS.items()}
-    assert sum(p["kind"] == "major" and not p["depts"] for p in ps.values()) == 7  # 광역 둘, 자유전공학부 둘, 번호로 못 가르는 음악대학의 전공 셋
+    assert sum(p["kind"] == "major" and not p["depts"] for p in ps.values()) == 4  # 광역 둘, 자유전공학부 둘
     # 새 번호로 연 과목이 있으면 가져올 때 알려 준다(unplaced)
     for term in ("2026-1", "2026-2"):
         shutil.copy(ri.HISTORY / f"{term}.json", tmp_path)
@@ -1109,7 +1110,6 @@ def test_converted_rows_are_countable():
     """requirements_lists.apply 가 바꾼 줄은 모두 앱이 셀 수 있는 꼴이고(countable), 2025학번 판에서 '과목 목록이 없는 조건'인 교양 줄이 크게 줄었다."""
     import requirements_lists as rl
     # 한 줄에 같이 있던 조건을 나누고 남은 몫이라 앱이 못 센다(update190): 생명존중 교육 이수증.
-    # 음악대학의 전체 학점도 못 센다(update230): 실기를 학기마다 반복하는데 앱은 같은 과목을 한 번만 센다.
     # 이 학번의 자료로 확인되지 않은 전공 학점은 들은 만큼 세어 보이지만 '확인 필요'다(update234)
     opened = {"ece-edu", "nuc-edu", "naoe-edu-life"}
     n = 0
@@ -1120,7 +1120,7 @@ def test_converted_rows_are_countable():
                 if r.get("auto"):
                     n += 1
                     total = r["auto"] in ("major_total", "role_total")
-                    blank = r["id"] in opened or (total and (prog["college"] == rl.MUSIC or r["status"] == "부분"))
+                    blank = r["id"] in opened or (total and r["status"] == "부분")
                     assert rl.countable(r) != blank and (r["status"] == "확인" or (total and r["sum"]["of"] == "major")), (pid, r["id"])
                     for gr in (r.get("extra") or {}).get("groups") or []:
                         assert gr.get("prefixes") or gr.get("courses") or gr.get("codes") or gr.get("cond"), (pid, r["id"])
@@ -1347,10 +1347,10 @@ def test_import_cleans_alt_codes():
     assert ri.clean_alts(prog, old) == 4
     cs = prog["versions"][0]["requirements"][0]["courses"]
     assert [c.get("alt_codes") for c in cs] == [["F11.101"], ["M3389.003500"], ["251.209"], None]
-    for p in programs().values():  # 과정 파일의 alt_codes 는 모두 번호만
+    for p in programs().values():  # 과정 파일의 alt_codes 는 모두 번호만. '.n2' 는 여러 학기 수강하는 과목의 둘째 학기(update244)
         for v in p["versions"]:
             for a in re.findall(r'"alt_codes": \[([^\]]*)\]', json.dumps(v, ensure_ascii=False)):
-                assert all(re.fullmatch(CODE, x.strip().strip('"')) for x in a.split(",") if x.strip()), (p["id"], a)
+                assert all(re.fullmatch(rf"(?:{CODE})(?:\.n[2-9])?", x.strip().strip('"')) for x in a.split(",") if x.strip()), (p["id"], a)
 
 
 def test_export_adds_same_courses(tmp_path):

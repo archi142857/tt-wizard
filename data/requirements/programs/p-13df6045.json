@@ -53,25 +53,25 @@
      "double": {
       "status": "확인",
       "src": [
-       "s22"
+       "s24"
       ]
      },
      "minor": {
       "status": "확인",
       "src": [
-       "s22"
+       "s24"
       ]
      },
      "single": {
       "status": "확인",
       "src": [
-       "s23"
+       "s22"
       ]
      },
      "parallel": {
       "status": "확인",
       "src": [
-       "s23"
+       "s22"
       ]
      }
     }
@@ -91,14 +91,21 @@
       "single",
       "parallel"
      ],
-     "text": "전공 60학점 이상(다른 전공과 함께 이수해도 60학점). 여러 학기 반복해 이수하는 과목은 학기마다 학점을 합산",
+     "text": "전공 60학점 이상(다른 전공과 함께 이수해도 60학점)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
-      "s23"
+      "s22"
      ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 60
+      }
+     },
      "name": "전공 학점",
      "auto": "major_total"
     },
@@ -109,7 +116,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 47학점(25학번부터): 공통 15 + 국악성악실기 8학기 + 전통가창세미나(현 국악가창세미나) 8학기",
+     "text": "전공필수 47학점(25학번부터): 공통 15 + 국악성악실기 8개 학기 + 전통가창세미나(현 국악가창세미나) 8개 학기",
      "min_count": null,
      "min_credits": 47,
      "courses": [
@@ -154,12 +161,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 8
       },
       {
        "code": "M1803.001300",
@@ -167,7 +176,8 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 8
       }
      ],
      "status": "확인",
@@ -176,7 +186,8 @@
       "s2",
       "s3"
      ],
-     "note": "전통가창세미나(6542.2261)는 2022-1 뒤 미개설이고 2024 목록·편람상 국악가창세미나(M1803.001300, 8개 학기 반복)가 그 자리다."
+     "note": "전통가창세미나(6542.2261)는 2022-1 뒤 미개설이고 2024 목록·편람상 국악가창세미나(M1803.001300, 8개 학기 반복)가 그 자리다.",
+     "extra": null
     },
     {
      "id": "korean-req-elective",
@@ -255,7 +266,8 @@
      "type": "rule",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
@@ -264,7 +276,43 @@
      "status": "부분",
      "src": [
       "s2"
-     ]
+     ],
+     "accept": {
+      "roles": [
+       "double"
+      ],
+      "parts": [
+       {
+        "prefixes": [
+         "650.",
+         "651.",
+         "652.",
+         "6521.",
+         "6522.",
+         "6531.",
+         "6532.",
+         "6533.",
+         "654.",
+         "6541.",
+         "6542.",
+         "6543.",
+         "6544.",
+         "6545.",
+         "M1795.",
+         "M1796.",
+         "M1797.",
+         "M1800.",
+         "M1803.",
+         "M1804.",
+         "M2183.",
+         "M3535.",
+         "M3537.",
+         "T2183.",
+         "M0000.016900"
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "korean-double",
@@ -274,7 +322,7 @@
      ],
      "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
      "min_count": null,
-     "min_credits": 38,
+     "min_credits": 31,
      "courses": [
       {
        "code": "650.1207",
@@ -317,12 +365,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -330,13 +380,38 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "korean-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
+     "min_count": null,
+     "min_credits": 38,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "korean-minor",
@@ -389,12 +464,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -402,13 +479,15 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null
     },
     {
      "id": "music-double-overlap",
@@ -803,25 +882,25 @@
      "double": {
       "status": "확인",
       "src": [
-       "s22"
+       "s24"
       ]
      },
      "minor": {
       "status": "확인",
       "src": [
-       "s22"
+       "s24"
       ]
      },
      "single": {
       "status": "확인",
       "src": [
-       "s23"
+       "s22"
       ]
      },
      "parallel": {
       "status": "확인",
       "src": [
-       "s23"
+       "s22"
       ]
      }
     }
@@ -839,14 +918,21 @@
       "single",
       "parallel"
      ],
-     "text": "전공 60학점 이상(다른 전공과 함께 이수해도 60학점). 여러 학기 반복해 이수하는 과목은 학기마다 학점을 합산",
+     "text": "전공 60학점 이상(다른 전공과 함께 이수해도 60학점)",
      "min_count": null,
      "min_credits": null,
      "courses": [],
      "status": "확인",
      "src": [
-      "s23"
+      "s22"
      ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 60,
+       "parallel": 60
+      }
+     },
      "name": "전공 학점",
      "auto": "major_total"
     },
@@ -857,7 +943,7 @@
       "single",
       "parallel"
      ],
-     "text": "전공필수 47학점(25학번부터): 공통 15 + 국악성악실기 8학기 + 전통가창세미나(현 국악가창세미나) 8학기",
+     "text": "전공필수 47학점(25학번부터): 공통 15 + 국악성악실기 8개 학기 + 전통가창세미나(현 국악가창세미나) 8개 학기",
      "min_count": null,
      "min_credits": 47,
      "courses": [
@@ -902,12 +988,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 8
       },
       {
        "code": "M1803.001300",
@@ -915,7 +1003,8 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 8
       }
      ],
      "status": "확인",
@@ -924,7 +1013,8 @@
       "s2",
       "s3"
      ],
-     "note": "전통가창세미나(6542.2261)는 2022-1 뒤 미개설이고 2024 목록·편람상 국악가창세미나(M1803.001300, 8개 학기 반복)가 그 자리다."
+     "note": "전통가창세미나(6542.2261)는 2022-1 뒤 미개설이고 2024 목록·편람상 국악가창세미나(M1803.001300, 8개 학기 반복)가 그 자리다.",
+     "extra": null
     },
     {
      "id": "korean-req-elective",
@@ -1003,7 +1093,8 @@
      "type": "rule",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
@@ -1012,7 +1103,43 @@
      "status": "부분",
      "src": [
       "s2"
-     ]
+     ],
+     "accept": {
+      "roles": [
+       "double"
+      ],
+      "parts": [
+       {
+        "prefixes": [
+         "650.",
+         "651.",
+         "652.",
+         "6521.",
+         "6522.",
+         "6531.",
+         "6532.",
+         "6533.",
+         "654.",
+         "6541.",
+         "6542.",
+         "6543.",
+         "6544.",
+         "6545.",
+         "M1795.",
+         "M1796.",
+         "M1797.",
+         "M1800.",
+         "M1803.",
+         "M1804.",
+         "M2183.",
+         "M3535.",
+         "M3537.",
+         "T2183.",
+         "M0000.016900"
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "korean-double",
@@ -1022,7 +1149,7 @@
      ],
      "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
      "min_count": null,
-     "min_credits": 38,
+     "min_credits": 31,
      "courses": [
       {
        "code": "650.1207",
@@ -1065,12 +1192,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -1078,13 +1207,38 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "korean-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
+     "min_count": null,
+     "min_credits": 38,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "korean-minor",
@@ -1137,12 +1291,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -1150,13 +1306,15 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null
     },
     {
      "id": "music-double-overlap",
@@ -1527,16 +1685,28 @@
      "s20"
     ],
     "roles": {
-     "double": {
+     "single": {
       "status": "확인",
       "src": [
        "s22"
       ]
      },
-     "minor": {
+     "parallel": {
       "status": "확인",
       "src": [
        "s22"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s24"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s24"
       ]
      }
     }
@@ -1548,13 +1718,38 @@
    ],
    "requirements": [
     {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 56학점 이상(다른 전공과 함께 이수해도 56학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s22"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 56,
+       "parallel": 56
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "korean-core",
      "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공필수 43학점(23~24학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습, 국악사 1·2, 국악성악실기 8학기, 전통가창세미나(현 국악가창세미나) 8학기. 연주는 필수가 아님",
+     "text": "전공필수 43학점(23~24학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습, 국악사 1·2, 국악성악실기 8개 학기, 전통가창세미나(현 국악가창세미나) 8개 학기. 연주는 필수가 아님",
      "min_count": null,
      "min_credits": 43,
      "courses": [
@@ -1599,7 +1794,8 @@
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 8
       },
       {
        "code": "M1803.001300",
@@ -1607,14 +1803,16 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 8
       }
      ],
      "status": "확인",
      "src": [
       "s9",
       "s10"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "korean-req-elective",
@@ -1693,7 +1891,8 @@
      "type": "rule",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
@@ -1702,7 +1901,43 @@
      "status": "부분",
      "src": [
       "s2"
-     ]
+     ],
+     "accept": {
+      "roles": [
+       "double"
+      ],
+      "parts": [
+       {
+        "prefixes": [
+         "650.",
+         "651.",
+         "652.",
+         "6521.",
+         "6522.",
+         "6531.",
+         "6532.",
+         "6533.",
+         "654.",
+         "6541.",
+         "6542.",
+         "6543.",
+         "6544.",
+         "6545.",
+         "M1795.",
+         "M1796.",
+         "M1797.",
+         "M1800.",
+         "M1803.",
+         "M1804.",
+         "M2183.",
+         "M3535.",
+         "M3537.",
+         "T2183.",
+         "M0000.016900"
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "korean-double",
@@ -1712,7 +1947,7 @@
      ],
      "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
      "min_count": null,
-     "min_credits": 38,
+     "min_credits": 31,
      "courses": [
       {
        "code": "650.1207",
@@ -1755,12 +1990,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -1768,13 +2005,38 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "korean-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
+     "min_count": null,
+     "min_credits": 38,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "korean-minor",
@@ -1827,12 +2089,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -1840,13 +2104,15 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null
     },
     {
      "id": "music-double-overlap",
@@ -1972,7 +2238,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s24"
+      "s25"
      ],
      "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
      "extra": {
@@ -2034,7 +2300,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s24"
+      "s25"
      ],
      "sum": {
       "of": "ge",
@@ -2181,16 +2447,28 @@
      "s20"
     ],
     "roles": {
-     "double": {
+     "single": {
       "status": "확인",
       "src": [
        "s22"
       ]
      },
-     "minor": {
+     "parallel": {
       "status": "확인",
       "src": [
        "s22"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s24"
+      ]
+     },
+     "minor": {
+      "status": "확인",
+      "src": [
+       "s24"
       ]
      }
     }
@@ -2202,13 +2480,38 @@
    ],
    "requirements": [
     {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single",
+      "parallel"
+     ],
+     "text": "전공 61학점 이상(다른 전공과 함께 이수해도 61학점)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s22"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 61,
+       "parallel": 61
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "korean-core",
      "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공필수 49학점(22학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습, 국악사 1·2, 연주 6학기, 국악성악실기 8학기, 전통가창세미나(현 국악가창세미나) 8학기",
+     "text": "전공필수 49학점(22학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습, 국악사 1·2, 연주 6개 학기, 국악성악실기 8개 학기, 전통가창세미나(현 국악가창세미나) 8개 학기",
      "min_count": null,
      "min_credits": 49,
      "courses": [
@@ -2253,12 +2556,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 6
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 8
       },
       {
        "code": "M1803.001300",
@@ -2266,14 +2571,16 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 8
       }
      ],
      "status": "확인",
      "src": [
       "s9",
       "s10"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "korean-req-elective",
@@ -2358,7 +2665,8 @@
      "type": "rule",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
@@ -2367,7 +2675,43 @@
      "status": "부분",
      "src": [
       "s2"
-     ]
+     ],
+     "accept": {
+      "roles": [
+       "double"
+      ],
+      "parts": [
+       {
+        "prefixes": [
+         "650.",
+         "651.",
+         "652.",
+         "6521.",
+         "6522.",
+         "6531.",
+         "6532.",
+         "6533.",
+         "654.",
+         "6541.",
+         "6542.",
+         "6543.",
+         "6544.",
+         "6545.",
+         "M1795.",
+         "M1796.",
+         "M1797.",
+         "M1800.",
+         "M1803.",
+         "M1804.",
+         "M2183.",
+         "M3535.",
+         "M3537.",
+         "T2183.",
+         "M0000.016900"
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "korean-double",
@@ -2377,7 +2721,7 @@
      ],
      "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
      "min_count": null,
-     "min_credits": 38,
+     "min_credits": 31,
      "courses": [
       {
        "code": "650.1207",
@@ -2420,12 +2764,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -2433,13 +2779,38 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "korean-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
+     "min_count": null,
+     "min_credits": 38,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "korean-minor",
@@ -2492,12 +2863,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -2505,13 +2878,15 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null
     },
     {
      "id": "music-double-overlap",
@@ -2637,7 +3012,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s24"
+      "s25"
      ],
      "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
      "extra": {
@@ -2699,7 +3074,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s24"
+      "s25"
      ],
      "sum": {
       "of": "ge",
@@ -2846,16 +3221,28 @@
      "s20"
     ],
     "roles": {
-     "double": {
+     "single": {
       "status": "확인",
       "src": [
        "s22"
       ]
      },
+     "parallel": {
+      "status": "부분",
+      "src": [
+       "s23"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s24"
+      ]
+     },
      "minor": {
       "status": "확인",
       "src": [
-       "s22"
+       "s24"
       ]
      }
     }
@@ -2867,13 +3254,59 @@
    ],
    "requirements": [
     {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 63학점 이상(단일전공)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s22"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 63
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 61학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s23"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 61
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "korean-core",
      "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공필수 49학점(21학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습, 국악사 1·2, 연주 6학기, 국악성악실기 8학기, 전통가창세미나(현 국악가창세미나) 8학기",
+     "text": "전공필수 49학점(21학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습, 국악사 1·2, 연주 6개 학기, 국악성악실기 8개 학기, 전통가창세미나(현 국악가창세미나) 8개 학기",
      "min_count": null,
      "min_credits": 49,
      "courses": [
@@ -2918,12 +3351,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 6
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 8
       },
       {
        "code": "M1803.001300",
@@ -2931,21 +3366,22 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 8
       }
      ],
      "status": "확인",
      "src": [
       "s9",
       "s10"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "korean-req-elective",
      "type": "major_choose",
      "applies_to": [
-      "single",
-      "parallel"
+      "single"
      ],
      "text": "필수 전공선택 6학점(21학번): 이론(화성·대위·분석) 1·2, 국악분석(1)",
      "min_count": null,
@@ -2973,6 +3409,41 @@
      "status": "확인",
      "src": [
       "s9"
+     ]
+    },
+    {
+     "id": "korean-req-elective-parallel",
+     "type": "major_choose",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 필수 전공선택 4학점 이상: 이론(화성·대위·분석) 1·2, 국악분석 1 중 선택",
+     "min_count": null,
+     "min_credits": 4,
+     "courses": [
+      {
+       "code": "M1797.001700",
+       "name": "이론(화성·대위·분석)1",
+       "credits": 2
+      },
+      {
+       "code": "M1797.002000",
+       "name": "이론(화성·대위·분석)2",
+       "credits": 2
+      },
+      {
+       "code": "M2183.004900",
+       "name": "국악분석",
+       "credits": 2,
+       "alt_codes": [
+        "654.2313"
+       ]
+      }
+     ],
+     "status": "확인",
+     "name": "필수 전공선택",
+     "src": [
+      "s23"
      ]
     },
     {
@@ -3028,7 +3499,8 @@
      "type": "rule",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
@@ -3037,7 +3509,43 @@
      "status": "부분",
      "src": [
       "s2"
-     ]
+     ],
+     "accept": {
+      "roles": [
+       "double"
+      ],
+      "parts": [
+       {
+        "prefixes": [
+         "650.",
+         "651.",
+         "652.",
+         "6521.",
+         "6522.",
+         "6531.",
+         "6532.",
+         "6533.",
+         "654.",
+         "6541.",
+         "6542.",
+         "6543.",
+         "6544.",
+         "6545.",
+         "M1795.",
+         "M1796.",
+         "M1797.",
+         "M1800.",
+         "M1803.",
+         "M1804.",
+         "M2183.",
+         "M3535.",
+         "M3537.",
+         "T2183.",
+         "M0000.016900"
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "korean-double",
@@ -3047,7 +3555,7 @@
      ],
      "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
      "min_count": null,
-     "min_credits": 38,
+     "min_credits": 31,
      "courses": [
       {
        "code": "650.1207",
@@ -3090,12 +3598,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -3103,13 +3613,38 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "korean-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
+     "min_count": null,
+     "min_credits": 38,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "korean-minor",
@@ -3162,12 +3697,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -3175,13 +3712,15 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null
     },
     {
      "id": "music-double-overlap",
@@ -3307,7 +3846,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s24"
+      "s25"
      ],
      "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
      "extra": {
@@ -3369,7 +3908,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s24"
+      "s25"
      ],
      "sum": {
       "of": "ge",
@@ -3516,16 +4055,28 @@
      "s20"
     ],
     "roles": {
-     "double": {
+     "single": {
       "status": "확인",
       "src": [
        "s22"
       ]
      },
+     "parallel": {
+      "status": "부분",
+      "src": [
+       "s23"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s24"
+      ]
+     },
      "minor": {
       "status": "확인",
       "src": [
-       "s22"
+       "s24"
       ]
      }
     }
@@ -3537,13 +4088,59 @@
    ],
    "requirements": [
     {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 69학점 이상(단일전공)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s22"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 69
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 61학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s23"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 61
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "korean-core",
      "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공필수 49학점(20학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습 1·2, 국악사 1·2, 연주 5학기, 국악성악실기 8학기, 전통가창세미나(현 국악가창세미나) 8학기",
+     "text": "전공필수 49학점(20학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습 1·2, 국악사 1·2, 연주 5개 학기, 국악성악실기 8개 학기, 전통가창세미나(현 국악가창세미나) 8개 학기",
      "min_count": null,
      "min_credits": 49,
      "courses": [
@@ -3593,12 +4190,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 5
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 8
       },
       {
        "code": "M1803.001300",
@@ -3606,21 +4205,22 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 8
       }
      ],
      "status": "확인",
      "src": [
       "s9",
       "s10"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "korean-req-elective",
      "type": "major_choose",
      "applies_to": [
-      "single",
-      "parallel"
+      "single"
      ],
      "text": "필수 전공선택 12학점(20학번): 이론(화성·대위·분석) 1·2, 서양음악사 1·2, 국악분석 1·2",
      "min_count": null,
@@ -3663,6 +4263,56 @@
      "status": "확인",
      "src": [
       "s9"
+     ]
+    },
+    {
+     "id": "korean-req-elective-parallel",
+     "type": "major_choose",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 필수 전공선택 4학점 이상: 이론(화성·대위·분석) 1·2, 서양음악사 1·2, 국악분석 1·2 중 선택",
+     "min_count": null,
+     "min_credits": 4,
+     "courses": [
+      {
+       "code": "M1797.001700",
+       "name": "이론(화성·대위·분석)1",
+       "credits": 2
+      },
+      {
+       "code": "M1797.002000",
+       "name": "이론(화성·대위·분석)2",
+       "credits": 2
+      },
+      {
+       "code": "650.2241",
+       "name": "서양음악사 1",
+       "credits": 2
+      },
+      {
+       "code": "650.2242",
+       "name": "서양음악사 2",
+       "credits": 2
+      },
+      {
+       "code": "654.2313",
+       "name": "국악분석 1",
+       "credits": 2,
+       "alt_codes": [
+        "M2183.004900"
+       ]
+      },
+      {
+       "code": "654.2314",
+       "name": "국악분석 2",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "name": "필수 전공선택",
+     "src": [
+      "s23"
      ]
     },
     {
@@ -3718,7 +4368,8 @@
      "type": "rule",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
@@ -3727,7 +4378,43 @@
      "status": "부분",
      "src": [
       "s2"
-     ]
+     ],
+     "accept": {
+      "roles": [
+       "double"
+      ],
+      "parts": [
+       {
+        "prefixes": [
+         "650.",
+         "651.",
+         "652.",
+         "6521.",
+         "6522.",
+         "6531.",
+         "6532.",
+         "6533.",
+         "654.",
+         "6541.",
+         "6542.",
+         "6543.",
+         "6544.",
+         "6545.",
+         "M1795.",
+         "M1796.",
+         "M1797.",
+         "M1800.",
+         "M1803.",
+         "M1804.",
+         "M2183.",
+         "M3535.",
+         "M3537.",
+         "T2183.",
+         "M0000.016900"
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "korean-double",
@@ -3737,7 +4424,7 @@
      ],
      "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
      "min_count": null,
-     "min_credits": 38,
+     "min_credits": 31,
      "courses": [
       {
        "code": "650.1207",
@@ -3780,12 +4467,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -3793,13 +4482,38 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "korean-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
+     "min_count": null,
+     "min_credits": 38,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "korean-minor",
@@ -3852,12 +4566,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -3865,13 +4581,15 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null
     },
     {
      "id": "music-double-overlap",
@@ -3997,7 +4715,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s25"
+      "s26"
      ],
      "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
      "extra": {
@@ -4059,7 +4777,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s25"
+      "s26"
      ],
      "sum": {
       "of": "ge",
@@ -4206,16 +4924,28 @@
      "s20"
     ],
     "roles": {
-     "double": {
+     "single": {
       "status": "확인",
       "src": [
        "s22"
       ]
      },
+     "parallel": {
+      "status": "부분",
+      "src": [
+       "s23"
+      ]
+     },
+     "double": {
+      "status": "확인",
+      "src": [
+       "s24"
+      ]
+     },
      "minor": {
       "status": "확인",
       "src": [
-       "s22"
+       "s24"
       ]
      }
     }
@@ -4227,13 +4957,59 @@
    ],
    "requirements": [
     {
+     "id": "major-total",
+     "type": "other",
+     "applies_to": [
+      "single"
+     ],
+     "text": "전공 68학점 이상(단일전공)",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s22"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 68
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
+     "id": "major-total-unsure",
+     "type": "other",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 주전공 60학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "부분",
+     "src": [
+      "s23"
+     ],
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "parallel": 60
+      }
+     },
+     "name": "전공 학점",
+     "auto": "major_total"
+    },
+    {
      "id": "korean-core",
      "type": "major_required",
      "applies_to": [
       "single",
       "parallel"
      ],
-     "text": "전공필수 48학점(19학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습 1·2, 국악사 1·2, 연주 4학기, 국악성악실기 8학기, 전통가창세미나(현 국악가창세미나) 8학기",
+     "text": "전공필수 48학점(19학번): 국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습 1·2, 국악사 1·2, 연주 4개 학기, 국악성악실기 8개 학기, 전통가창세미나(현 국악가창세미나) 8개 학기",
      "min_count": null,
      "min_credits": 48,
      "courses": [
@@ -4283,12 +5059,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 8
       },
       {
        "code": "M1803.001300",
@@ -4296,21 +5074,22 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 8
       }
      ],
      "status": "확인",
      "src": [
       "s9",
       "s10"
-     ]
+     ],
+     "extra": null
     },
     {
      "id": "korean-req-elective",
      "type": "major_choose",
      "applies_to": [
-      "single",
-      "parallel"
+      "single"
      ],
      "text": "필수 전공선택 12학점(19학번): 이론(화성·대위·분석) 1·2, 서양음악사 1·2, 국악분석 1·2",
      "min_count": null,
@@ -4353,6 +5132,56 @@
      "status": "확인",
      "src": [
       "s9"
+     ]
+    },
+    {
+     "id": "korean-req-elective-parallel",
+     "type": "major_choose",
+     "applies_to": [
+      "parallel"
+     ],
+     "text": "다른 전공과 함께 이수하면 필수 전공선택 4학점 이상: 이론(화성·대위·분석) 1·2, 서양음악사 1·2, 국악분석 1·2 중 선택",
+     "min_count": null,
+     "min_credits": 4,
+     "courses": [
+      {
+       "code": "M1797.001700",
+       "name": "이론(화성·대위·분석)1",
+       "credits": 2
+      },
+      {
+       "code": "M1797.002000",
+       "name": "이론(화성·대위·분석)2",
+       "credits": 2
+      },
+      {
+       "code": "650.2241",
+       "name": "서양음악사 1",
+       "credits": 2
+      },
+      {
+       "code": "650.2242",
+       "name": "서양음악사 2",
+       "credits": 2
+      },
+      {
+       "code": "654.2313",
+       "name": "국악분석 1",
+       "credits": 2,
+       "alt_codes": [
+        "M2183.004900"
+       ]
+      },
+      {
+       "code": "654.2314",
+       "name": "국악분석 2",
+       "credits": 2
+      }
+     ],
+     "status": "확인",
+     "name": "필수 전공선택",
+     "src": [
+      "s23"
      ]
     },
     {
@@ -4408,7 +5237,8 @@
      "type": "rule",
      "applies_to": [
       "single",
-      "parallel"
+      "parallel",
+      "double"
      ],
      "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목",
      "min_count": null,
@@ -4417,7 +5247,43 @@
      "status": "부분",
      "src": [
       "s2"
-     ]
+     ],
+     "accept": {
+      "roles": [
+       "double"
+      ],
+      "parts": [
+       {
+        "prefixes": [
+         "650.",
+         "651.",
+         "652.",
+         "6521.",
+         "6522.",
+         "6531.",
+         "6532.",
+         "6533.",
+         "654.",
+         "6541.",
+         "6542.",
+         "6543.",
+         "6544.",
+         "6545.",
+         "M1795.",
+         "M1796.",
+         "M1797.",
+         "M1800.",
+         "M1803.",
+         "M1804.",
+         "M2183.",
+         "M3535.",
+         "M3537.",
+         "T2183.",
+         "M0000.016900"
+        ]
+       }
+      ]
+     }
     },
     {
      "id": "korean-double",
@@ -4427,7 +5293,7 @@
      ],
      "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
      "min_count": null,
-     "min_credits": 38,
+     "min_credits": 31,
      "courses": [
       {
        "code": "650.1207",
@@ -4470,12 +5336,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -4483,13 +5351,38 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 필수",
+     "auto": "whole"
+    },
+    {
+     "id": "korean-double-total",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "복수전공 38학점 이상: 필수 과목 7과목 11(국악개론 및 감상 1·2, 시창청음 1·2, 국악사 1·2, 전통가창실습), 네 학기 반복 이수 과목 20(국악성악실기, 국악가창세미나, 연주), 전공선택 7",
+     "min_count": null,
+     "min_credits": 38,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s24"
+     ],
+     "extra": null,
+     "name": "복수전공 전체 학점",
+     "auto": "whole",
+     "sum": {
+      "of": "major"
+     }
     },
     {
      "id": "korean-minor",
@@ -4542,12 +5435,14 @@
       {
        "code": "650.3307",
        "name": "연주",
-       "credits": 1
+       "credits": 1,
+       "times": 4
       },
       {
        "code": "6542.1257",
        "name": "국악성악실기",
-       "credits": 2
+       "credits": 2,
+       "times": 4
       },
       {
        "code": "M1803.001300",
@@ -4555,13 +5450,15 @@
        "credits": 2,
        "alt_codes": [
         "6542.2261"
-       ]
+       ],
+       "times": 4
       }
      ],
      "status": "확인",
      "src": [
-      "s22"
-     ]
+      "s24"
+     ],
+     "extra": null
     },
     {
      "id": "music-double-overlap",
@@ -4687,7 +5584,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s25"
+      "s26"
      ],
      "note": "학번에 따라 최소 학점이 달라 min_credits 는 비웠다. 정확한 값은 college_common.ge_by_cohort.",
      "extra": {
@@ -4749,7 +5646,7 @@
      "courses": [],
      "status": "확인",
      "src": [
-      "s25"
+      "s26"
      ],
      "sum": {
       "of": "ge",
@@ -4915,7 +5812,7 @@
   }
  ],
  "ask_department": [
-  "2024학번까지의 전공 학점이 해설 값(65)인지 내규 값(학번별 표)인지",
+  "2021학번까지 다른 전공과 함께 이수해 필수 전공선택을 4학점만 이수하면 주전공 학점의 합도 그만큼 줄어드는지",
   "23학번 이후 성악 표의 계(56·60)와 칸 합(54·58) 차이",
   "성악전공 필수전선(2 또는 4)과 계 60의 관계"
  ],
@@ -5049,22 +5946,28 @@
   "s22": {
    "title": "서울대학교 음악대학 국악과 학부과정 학사 내규(2026.03.23. 개정)",
    "url": "https://music.snu.ac.kr/rule/10",
-   "locator": "21~22쪽 복수전공과 부전공 표",
+   "locator": "인쇄 2쪽 학점 표, 인쇄 3쪽 전공필수 표",
    "accessed": "2026-12-23"
   },
   "s23": {
    "title": "서울대학교 음악대학 국악과 학부과정 학사 내규(2026.03.23. 개정)",
    "url": "https://music.snu.ac.kr/rule/10",
-   "locator": "인쇄 2쪽 학점 표, 인쇄 3쪽 전공필수 표",
+   "locator": "인쇄 2쪽 학점 표, 인쇄 4쪽 필수 전선",
    "accessed": "2026-12-23"
   },
   "s24": {
+   "title": "서울대학교 음악대학 국악과 학부과정 학사 내규(2026.03.23. 개정)",
+   "url": "https://music.snu.ac.kr/rule/10",
+   "locator": "21~22쪽 복수전공과 부전공 표",
+   "accessed": "2026-12-23"
+  },
+  "s25": {
    "title": "학부대학, 2021~2024학년도 대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/이수규정/",
    "locator": "□ 음악대학(PDF 쪽: 2021학년도 29, 2022학년도 31, 2023~2024학년도 35)",
    "accessed": "2026-12-24"
   },
-  "s25": {
+  "s26": {
    "title": "학부대학, 2019~2020학년도 단과대학별 교양 이수규정",
    "url": "https://snuc.snu.ac.kr/이수규정/",
    "locator": "□ 음악대학(PDF 쪽: 2019~2020학년도 29)",

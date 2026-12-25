@@ -1482,27 +1482,40 @@ DESIGN = {  # 산업디자인전공과 시각디자인전공의 글이 같다. 2
 
 # ---------------------------------------------------------------- 음악대학
 
-# 전공별 교과목(2024)의 전공선택 인정과목: 학과마다 '음악대학 전과목'. 미술대학처럼 주전공에만 넣는다. 대학원 과목(657., 661. 등)은 학과장 승인이 있어야 해서 뺀다
-_MUSIC_CODES = ("650.", "651.", "652.", "6521.", "6522.", "6531.", "6532.", "6533.", "654.", "6541.", "6542.", "6543.", "6544.", "6545.",
+# 전공별 교과목(2024)의 전공선택 인정과목: 학과마다 '음악대학 전과목'. 주전공은 여기서(accept), 복수전공은 주전공과 겹쳐 인정받는 과목 수를 봐야 해서
+# requirement_accepts.py 의 규칙으로 넣는다(update244). 대학원 과목(657., 661. 등)은 학과장 승인이 있어야 해서 뺀다
+MUSIC_CODES = ("650.", "651.", "652.", "6521.", "6522.", "6531.", "6532.", "6533.", "654.", "6541.", "6542.", "6543.", "6544.", "6545.",
                 "M1795.", "M1796.", "M1797.", "M1800.", "M1803.", "M1804.", "M2183.", "M3535.", "M3537.", "T2183.", "M0000.016900")
 _MUSIC_SCOPE = {"music-elective-scope": {"type": "rule", "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목"}}
+_MUSIC_SCOPE_DOUBLE = {"music-elective-scope": {**_MUSIC_SCOPE["music-elective-scope"], "applies_to": ["single", "parallel", "double"]}}  # 복수전공에도 전공선택 학점이 있는 전공
 _MUSIC_SUBSTITUTE = {"music-practice-substitute": {"type": "rule"}}
 
 
 def _music(rows: dict, **rest) -> dict:
-    return {"accept": [(findings.ALL, _MUSIC_CODES, ("single", "parallel"))], "rows": rows, **rest}
+    return {"accept": [(findings.ALL, MUSIC_CODES, ("single", "parallel"))], "rows": rows, **rest}
 
 
-PIANO = _music({**_MUSIC_SUBSTITUTE})
+def _piano_with(n: int, core: str, years: tuple) -> dict:
+    """다른 전공과 함께 이수할 때의 주전공 학점: 다른 단과대학 전공을 복수전공하면 49학점(내규의 복수전공 표)"""
+    return {"years": years, "status": "확인", "name": "전공 학점",
+            "text": f"다른 전공과 함께 이수하면 주전공 {n}학점 이상(전공필수 {core}, 전공선택 10). 다른 단과대학 전공을 복수전공하면 주전공 49학점(전공필수 39, 전공선택 10). "
+                    "이때 전공필수는 피아노실기 8개 학기, 연주 2개 학기, 실내앙상블 1개 학기, 시창청음 1·2, 서양음악사 1~4, 이론 1~4, 건반화성 2개 학기",
+            "sum": {"of": "major", "by_role": {"parallel": n}, "partner": {"double": n, "outside": 49, "minor": n, "linked": n}, "floor": 49, "cond": "다른 단과대학 전공을 복수전공하면 주전공 49학점이에요."}}
+
+
+PIANO = _music({**_MUSIC_SUBSTITUTE,
+                "piano-parallel": [_piano_with(57, "47", (2025, 2026)), _piano_with(60, "50", (2023, 2024))],
+                "piano-elective": {"sum": {"of": "major", "but": ["piano-core"]}},  # 전공필수 줄에 든 과목과 학기를 뺀 나머지
+                "piano-double": {"years": (2019, 2022), "courses_of": "piano-core"}})  # '전공필수 60학점(2019~2022학번 표)'
 _VOCAL_SURE = {"single": "확인", "parallel": "확인"}
 VOCAL = _music(  # 2019~2023학년도 글은 전필 72학점과 68학점을 오가고, 2025학년도 글이 '2024학번 이전 68학점 이상, 2025학번 부터 70학점 이상'으로 정리한다(지금 내규와 같다)
     {**_MUSIC_SCOPE, **_MUSIC_SUBSTITUTE},
     credits=[((2019, 2022), {}, _VOCAL_SURE, (findings._genie(2025, 2026),)), ((2025, 2026), {}, _VOCAL_SURE, (findings._genie(2025, 2026),))],
     asked={"2019~2022학번 전필이 68": None, "해설 표 1(68)과 내규(70)": None})
-WINDS = _music({**_MUSIC_SCOPE, **_MUSIC_SUBSTITUTE, "wind-sax": {"type": "rule"}, "wind-flute-piccolo": {"type": "rule"}})
+WINDS = _music({**_MUSIC_SCOPE_DOUBLE, **_MUSIC_SUBSTITUTE, "wind-sax": {"type": "rule"}, "wind-flute-piccolo": {"type": "rule"}})
 STRINGS = _music(
-    {**_MUSIC_SCOPE, **_MUSIC_SUBSTITUTE, "string-viola": {"type": "rule"}, "string-rules": {"type": "rule"},
-     "string-instrument": {"years": (2019, 2022), "type": "rule"},
+    {**_MUSIC_SCOPE_DOUBLE, **_MUSIC_SUBSTITUTE, "string-viola": {"type": "rule"}, "string-rules": {"type": "rule"},
+     "string-instrument": {"type": "rule", "min_credits": None},  # 악기마다 다른 전공선택은 '전공 학점' 줄이 센다
      "string-recital": {"text": "졸업연주: 학과 졸업 규정에 곡목이나 시간 같은 조건이 나오지 않아 학과에 확인 필요", "note": None}},
     drop={"string-viola": (2019, 2022)},  # 같은 말이 string-rules 에 있다
     asked={"졸업연주 조건(규정": None})
@@ -1523,30 +1536,30 @@ _COMP_ENDED = "현대음악사는 2023년 1학기가 마지막 개설이라, 이
 COMPOSITION = _music(
     {**_MUSIC_SCOPE,
      "comp-core": {"years": (2019, 2022),
-                   "text": "전공필수 69학점(2019~2022학번, 작곡, 전자음악): " + _COMP_COMMON.format(n=4) + "작곡실기(또는 전자음악실기) 8학기, 작곡 포럼 6학기, 멀티미디어음악 입문 1학기, "
+                   "text": "전공필수 69학점(2019~2022학번, 작곡, 전자음악): " + _COMP_COMMON.format(n=4) + "작곡실기(또는 전자음악실기) 8개 학기, 작곡 포럼 6개 학기, 멀티미디어음악 입문 1개 학기, "
                            "관현악법(작) 1~2, 현대음악사 1~2. " + _COMP_ENDED}},
     credits=[((2019, 2022), {}, {"single": "확인", "parallel": "확인"}, (findings._genie(2019, 2022),))],
     says={"comp-core": r"전공 필수 교과목: 69학점\(단, 지휘전공은 \d+학점\) - 내규상 전필\(현대음악사\) 포함"})
 # 학년도별 글의 지휘전공 학점(66, 86)은 내규의 학번별 표(65, 75, 77, 78)와 다르다. 과목별 학점을 더하면 표와 맞는다
 _COND_DOC = {**findings.COMP_DOC, "locator": "1~2쪽 학번별 전공필수 표(지휘전공 2019학번 65, 2020학번 75, 2021학번 77, 2022학번 78)"}
-_COND_PRACTICE = ("지휘실기 8학기, 작곡 포럼 6학기, 관현악법(작) 1~2, 보컬 스코어 문헌 연구 및 리딩 4학기, 총보독법 2학기, 지휘자를 위한 피아노 4학기, 현대음악사 1~2. "
+_COND_PRACTICE = ("지휘실기 8개 학기, 작곡 포럼 6개 학기, 관현악법(작) 1~2, 보컬 스코어 문헌 연구 및 리딩 4개 학기, 총보독법 2개 학기, 지휘자를 위한 피아노 4개 학기, 현대음악사 1~2. "
                   "보컬 스코어 과목은 2021년 2학기부터 2학점이며, 그 전에 1학점으로 이수한 학기도 학기 수로 인정. ")
 CONDUCTING = _music(
     {**_MUSIC_SCOPE,
      "cond-core": [{"years": (y, y), "status": "확인", "note": None, "sources": (_COND_DOC,),
                     "text": f"전공필수 {n}학점({y}학번, 지휘): " + _COMP_COMMON.format(n=2) + _COND_PRACTICE + _COMP_ENDED} for y, n in ((2020, 75), (2021, 77), (2022, 78))]
      + [{"years": (2019, 2019), "status": "확인", "note": None, "sources": (_COND_DOC,),
-         "text": "전공필수 65학점(2019학번, 지휘): " + _COMP_COMMON.format(n=2) + "지휘실기 8학기, 작곡 포럼 6학기, 관현악법(작) 1~2, 현대음악사 1~2, 보컬 스코어 리딩 1학기. " + _COMP_ENDED}]},
+         "text": "전공필수 65학점(2019학번, 지휘): " + _COMP_COMMON.format(n=2) + "지휘실기 8개 학기, 작곡 포럼 6개 학기, 관현악법(작) 1~2, 현대음악사 1~2, 보컬 스코어 리딩 1개 학기. " + _COMP_ENDED}]},
     credits=[((2019, 2022), {}, {"single": "확인", "parallel": "확인"}, (_COND_DOC,))])
 
 # 음악대학의 모든 과목을 전공으로 세므로(accept) 전공 1과목이 곧 음악대학 개설 1과목이다
 _KOREAN_ENGLISH = {"korean-english-course": {"text": "음악대학에서 개설하는 영어 진행 강좌 1과목 이상(2026학번부터)", "note": None,
                                              "foreign": {"lang": "영어", "min_count": 1, "major_count": 1}}}
-KOREAN_MUSIC = _music({**_MUSIC_SCOPE, **_KOREAN_ENGLISH})
+KOREAN_MUSIC = _music({**_MUSIC_SCOPE_DOUBLE, **_KOREAN_ENGLISH})
 
 
 def _korean_elective(who: str) -> dict:
-    return _music({**_MUSIC_SCOPE, **_KOREAN_ENGLISH, "korean-req-elective": {
+    return _music({**_MUSIC_SCOPE_DOUBLE, **_KOREAN_ENGLISH, "korean-req-elective": {
         "years": (2023, 2026), "text": f"필수 전공선택 4학점(2023학번부터): 국악분석, {who}",
         "courses": findings.courses("M2183.004900 국악분석 2; M2183.000100 선택실기 1"), "min_credits": 4, "note": None}})
 

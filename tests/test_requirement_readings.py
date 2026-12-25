@@ -34,7 +34,8 @@ NEW_DEPT = ("M3704.", "M3705.")
 def test_readings_are_in_the_data():
     """적은 줄과 새 줄이 과정 파일에 그대로 있고, 뺀 줄과 답을 찾은 물음은 없다. '부분'으로 적은 줄만 글(says)이나 편람(book)으로 '확인'이 된다"""
     def same(pid, want, got, total=False):  # total: 필수 과목 줄을 빼고 남은 전체 학점 줄(과목 수는 뺀 줄의 것이다)
-        keys = [k for k in ("text", "type", "min_count", "min_credits") if k in want and not (total and k == "min_count")] + [k for k in ("name", "applies_to") if want.get(k)]
+        whole = total or any(c.get("times") for c in got["courses"])  # 여러 학기 수강하는 과목이 있는 줄은 과목 수 대신 학점으로 센다(requirement_repeats)
+        keys = [k for k in ("text", "type", "min_count", "min_credits") if k in want and not (whole and k == "min_count")] + [k for k in ("name", "applies_to") if want.get(k)]
         assert {k: got.get(k) for k in keys} == {k: want[k] for k in keys}, (pid, got["id"])
         if "status" in want:
             assert got["status"] == want["status"] or (want["status"] == "부분" and got["status"] == "확인" and got["src"]), (pid, got["id"])

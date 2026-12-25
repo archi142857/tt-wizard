@@ -12,10 +12,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import requirement_joint as rj  # noqa: E402
 import requirement_readings as rr  # noqa: E402
+import requirement_repeats  # noqa: E402
 import requirements_counts as rc  # noqa: E402
 import requirements_import as ri  # noqa: E402
 import requirements_lists as rl  # noqa: E402
 import requirements_shapes as rs  # noqa: E402
+import same_courses  # noqa: E402
 from test_requirements import _run, load, node, programs  # noqa: E402
 
 PROGS = programs()
@@ -23,6 +25,7 @@ MAP = load("course_map.json")
 PAIRS = load("same_courses.json")["pairs"]
 NAMES = {p["program"]: pid for pid, p in PROGS.items()}
 DEPTS, ALWAYS_GE = ri.course_depts(ri.HISTORY), ri.always_ge(ri.HISTORY)
+MOST = same_courses.repeats(ROOT / "data" / "requirements")
 
 
 def courses_in(x):
@@ -67,6 +70,7 @@ def test_steps_are_already_applied():
         done = {"shape": rs.reshape(again), "alts": rc.fix_alts(again), "accepted": rc.add_accepted(again), "same": rc.merge_same(again, MAP, PAIRS), "codes": rc.fill_codes(again),
                 "one": rc.one_list(again, MAP, PAIRS, rl.countable), "whole": rc.split_whole(again), "each": rc.one_role_each(again), "roles": rc.add_role_totals(again), "ge": rc.add_ge_totals(again, table, rl.by_major),
                 "fit": rc.fit_roles(again), "shares": rc.add_shares(again), "outside": rc.leave_out(again, DEPTS, ALWAYS_GE)}
+        requirement_repeats.apply(again, MOST)
         assert not any(done.values()) and again == prog, (pid, done)
 
 
@@ -162,12 +166,12 @@ def test_required_and_total_rows():
     assert all(set(codes) == common | {"400.021", "M2177.003000", "M2177.004300"} and len(codes) == 53 for codes in off.values())
     assert [r["id"] for r in cse].index("cse-double-total") == [r["id"] for r in cse].index("cse-double") + 1 and need["text"] == total["text"]
     left = set()
-    for pid, prog, v, r in every_row():  # 목록을 다 들어도 전체 학점에 안 닿는 줄은 실기를 반복하는 음악대학에만 남는다(목록을 다 들은 뒤 학생이 확인한다)
+    for pid, prog, v, r in every_row():  # 목록을 다 들어도 전체 학점에 안 닿는 줄이 없다. 여러 학기 수강하는 과목은 학기 수를 곱한다(update244)
         cs = r["courses"]
         if r["type"] in rc.WHOLE and r["status"] == "확인" and cs and not r.get("extra") and not r.get("sum") and r["min_credits"] is not None \
-                and all(c["credits"] is not None for c in cs) and sum(c["credits"] for c in cs) < r["min_credits"]:
-            left.add(prog["college"])
-    assert left == {rl.MUSIC}
+                and all(c["credits"] is not None for c in cs) and requirement_repeats.total(r) < r["min_credits"]:
+            left.add((pid, r["id"]))
+    assert not left
 
 
 def test_courses_of_other_departments():
@@ -334,13 +338,19 @@ def test_one_row_for_ge_credits():
             assert names.items() <= at.items(), (program, year)
 
 
+PIANO_WITH = "다른 단과대학 전공을 복수전공하면 주전공 49학점이에요."
+
+
 def test_partner_rows():
-    """무엇과 함께 이수하는지에 따라 주전공 학점이 다른 공과대학의 다섯 과정. 옛 앱은 floor 와 cond 만 읽으니 둘도 같은 값이다"""
+    """무엇과 함께 이수하는지에 따라 주전공 학점이 다른 공과대학의 다섯 과정과 피아노과. 옛 앱은 floor 와 cond 만 읽으니 둘도 같은 값이다"""
     want = {"컴퓨터공학부": (45, 48), "전기·정보공학부": (45, 48), "기계공학부": (45, 48), "재료공학부": (48, 54), "산업공학과": (49, 59)}
-    seen = {}
+    seen, piano = {}, []
     for _, prog, v, r in every_row():
         by = (r.get("sum") or {}).get("partner")
         if not by:
+            continue
+        if prog["program"] == "피아노과":  # 다른 단과대학의 전공을 복수전공할 때만 49학점이다(update244)
+            piano.append((v["entry_years"], r["sum"]["by_role"]["parallel"], r["sum"]["floor"], by, r["sum"]["cond"]))
             continue
         low, high = want[prog["program"]]
         assert v["entry_years"][0] >= 2020 and r["status"] == "확인" and r["applies_to"] == ["parallel"]
@@ -350,6 +360,7 @@ def test_partner_rows():
         assert ("학생설계전공" in r["sum"]["cond"]) == (by.get("designed") != high)
         seen.setdefault(prog["program"], []).append((v["entry_years"][0], by.get("designed")))
     assert set(seen) == set(want)
+    assert piano == [(years, n, 49, {"double": n, "outside": 49, "minor": n, "linked": n}, PIANO_WITH) for years, n in (([2025, 2026], 57), ([2023, 2024], 60))]
     assert sorted(seen["전기·정보공학부"]) == [(2020, 48), (2021, None), (2024, 45), (2025, 45)]  # 2021~2023학번은 자료끼리 다르다
 
 

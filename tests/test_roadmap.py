@@ -585,12 +585,11 @@ def test_picked_courses_fill_the_row(out):
 
 def test_plan_completes_every_major_row(out):
     """레포 자료 모두(2022, 2026학번): 로드맵대로 다 들은 학생의 전공 쪽 줄에 남은 것이 없다. 앱이 끝까지 못 세는 줄은 '목록을 다 들어도 모자란 조건' 으로만 남는다
-    (학기마다 다시 듣는 전공실기, 학과가 인정하는 과목까지 세는 줄)"""
+    (학과가 인정하는 과목까지 세는 두 줄. 학기마다 다시 듣는 전공실기는 update244 부터 학기마다 센다)"""
     w = out["u190"]
     assert w["still"] == []
     assert {reason for *_, reason in w["asked"]} == {"목록을 다 들어도 모자란 조건"}
-    assert {rid for _, _, rid, _ in w["asked"]} <= {"vocal-core", "comp-core", "cond-core", "musicology-core", "musicology-basic", "piano-core", "wind-core", "string-core", "korean-core",
-                                                     "korean-req-elective", "edu-his-extra", "premed-major-elective", "sdm-core", "seo-graduation-work", "jo-graduation-work"}
+    assert {rid for _, _, rid, _ in w["asked"]} == {"edu-his-extra", "sdm-core"}
 
 
 def test_moving_courses(out):

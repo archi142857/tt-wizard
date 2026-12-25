@@ -286,7 +286,9 @@ def export_requirements(src: Path, out: Path) -> tuple[int, int] | None:
     """졸업 요건 자료를 줄 바꿈 없이 옮긴다: index.json, common.json, course_map.json, ge_credits.json, ge_areas.json(교양 영역 과목 표, update128),
     lecture_lang.json(학기마다 외국어로 진행된 분반: 외국어진행강좌 줄, update135), offers.json(과목마다 편람 학년과 열린 학기: 로드맵, update171),
     tracks.json(과정마다 이수표준형태의 권장 학년과 학기: 로드맵, update172), programs/<id>.json.
-    course_map.json 에는 이름·번호가 바뀐 과목(same)·지금 이름(now)·더 안 열리는 과목(ended)을 지난 편람(src 옆 history/)으로 그때그때 붙인다(update131 same_courses.py)"""
+    course_map.json 에는 이름·번호가 바뀐 과목(same)·지금 이름(now)·더 안 열리는 과목(ended)을 지난 편람(src 옆 history/)으로 그때그때 붙인다(update131 same_courses.py).
+    과정 파일은 이미 나간 앱도 받아 읽으니 옛 계산 코드가 틀리게 셀 줄을 바꿔 적는다(update244 requirement_released.py)"""
+    import requirement_released  # 표준 라이브러리만
     import same_courses  # 표준 라이브러리만
 
     if not (src / "index.json").exists():
@@ -302,7 +304,7 @@ def export_requirements(src: Path, out: Path) -> tuple[int, int] | None:
             (out / name).write_text(json.dumps(data, **compact), encoding="utf-8")
     files = sorted((src / "programs").glob("*.json"))
     for f in files:
-        data = json.loads(f.read_text(encoding="utf-8"))
+        data = requirement_released.for_old_apps(json.loads(f.read_text(encoding="utf-8")))
         (out / "programs" / f.name).write_text(json.dumps(data, **compact), encoding="utf-8")
     index = json.loads((src / "index.json").read_text(encoding="utf-8"))
     return len(index["programs"]), len(files)

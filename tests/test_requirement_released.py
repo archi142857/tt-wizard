@@ -1,0 +1,82 @@
+"""이미 나간 앱이 받아 읽는 요건 자료(update244, scripts/requirement_released.py): 옛 계산 코드가 틀리게 셀 줄만 바꿔 적고, 새 코드는 레포의 자료와 똑같이 읽는다"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import export_web as ew  # noqa: E402
+import requirement_released as rel  # noqa: E402
+from test_requirements import REQ, node, programs  # noqa: E402
+
+PROGS = programs()
+SAME = """
+import { readFileSync } from "node:fs"; import assert from "node:assert";
+import { perSemester, buildSameCourse } from "./web/js/requirements.js";
+const [repo, web, map] = JSON.parse(readFileSync(0, "utf8")), codes = (p) => new Set(p.versions.flatMap((v) => v.requirements.flatMap((r) => (r.courses || []).flatMap((c) => [c.code, ...(c.alt_codes || [])]))));
+let versions = 0;
+for (const [i, a] of repo.entries()) {
+  const b = web[i], x = buildSameCourse(map, [a]), y = buildSameCourse(map, [b]);
+  a.versions.forEach((v, k) => { versions++; assert.deepStrictEqual(perSemester(b.versions[k]), perSemester(v), `${a.program} ${v.entry_years}`); });
+  for (const c of codes(a)) assert.deepStrictEqual([y(c), y.times(c)], [x(c), x.times(c)], `${a.program} ${c}`);
+}
+console.log(versions);
+"""
+
+
+@pytest.fixture(scope="module")
+def web(tmp_path_factory):
+    """웹으로 옮긴 자료 폴더"""
+    out = tmp_path_factory.mktemp("web")
+    ew.export_requirements(REQ, out)
+    return out
+
+
+def test_the_table_points_at_real_rows():
+    """표의 줄은 모두 그 학번들에 있는 전공 학점 합이고, LISTED 의 줄은 과목을 인정 규칙으로 옮긴 줄이다"""
+    for pid in rel.TOTALS:
+        for rid, lo, hi in rel.totals(pid):
+            years = [v["entry_years"] for v in PROGS[pid]["versions"] for r in v["requirements"] if r["id"] == rid and (r.get("sum") or {}).get("of") == "major" and lo <= v["entry_years"][0] and v["entry_years"][1] <= hi]
+            assert years and (lo == 0 or (lo, hi) == (min(a for a, _ in years), max(b for _, b in years))), (PROGS[pid]["program"], rid, lo, hi, years)  # 0 은 모든 학번
+    for pid, rid in rel.LISTED.items():
+        rows = [r for v in PROGS[pid]["versions"] for r in v["requirements"] if r["id"] == rid and r.get("accept")]
+        assert rows and all(any(part.get("courses") for part in r["accept"]["parts"]) for r in rows), PROGS[pid]["program"]
+
+
+def test_only_those_rows_change(web):
+    """바뀐 줄은 옛 코드에게 과목 목록도 합도 없는 줄(연합전공처럼 목록이 있으면 '부분')이라 '확인 필요'로 남고, 학생이 '이 요건을 채웠어요'로 표시한다. 다른 줄과 칸은 레포의 자료 그대로다"""
+    changed = set()
+    for pid, prog in PROGS.items():
+        out = json.loads((web / "programs" / f"{pid}.json").read_text(encoding="utf-8"))
+        assert {k: x for k, x in out.items() if k != "versions"} == {k: x for k, x in prog.items() if k != "versions"}
+        for v, w in zip(prog["versions"], out["versions"], strict=True):
+            assert {k: x for k, x in w.items() if k != "requirements"} == {k: x for k, x in v.items() if k != "requirements"}
+            for r, s in zip(v["requirements"], w["requirements"], strict=True):
+                latest = s.pop("latest", None)
+                assert {**s, **(latest or {})} == r
+                if latest is None:
+                    assert prog["college"] not in rel.COLLEGES or (r.get("sum") or {}).get("of") != "major"
+                    continue
+                changed.add((prog["program"], r["id"]))
+                if "courses" in latest:
+                    assert len(s["courses"]) > len(r["courses"]) and r["id"] == rel.LISTED[pid]
+                elif r.get("courses"):
+                    assert s["status"] == "부분"
+                else:
+                    assert "sum" not in s and not s.get("courses")
+    assert {("피아노과", "major-total"), ("서양화과", "major-total"), ("경제학부", "econ-recog"), ("인공지능", "ai-total")} <= changed and ("컴퓨터공학부", "major-total") not in changed
+
+
+@node
+def test_new_code_reads_both_the_same(web):
+    out = [json.loads((web / "programs" / f"{pid}.json").read_text(encoding="utf-8")) for pid in PROGS]
+    course_map = json.loads((web / "course_map.json").read_text(encoding="utf-8"))
+    run = subprocess.run(["node", "--input-type=module", "-e", SAME], input=json.dumps([list(PROGS.values()), out, course_map]), cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    assert run.returncode == 0, run.stderr[-1500:]
+    assert int(run.stdout) == sum(len(p["versions"]) for p in PROGS.values())

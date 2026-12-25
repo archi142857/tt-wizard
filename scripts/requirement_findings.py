@@ -792,10 +792,12 @@ WIND = {
     "credits": [((2023, 2026), {"parallel": 68, "double": 72}, {"single": "부분", "parallel": "부분", "double": "확인", "minor": "부분"}, (WIND_DOC,)),
                 ((2019, 2022), {"parallel": 72}, {"single": "부분", "parallel": "부분", "double": "확인", "minor": "부분"}, (WIND_DOC,))],
     "rows": {
+        # 전공필수 62학점은 주전공의 전공필수에서 관현악 1과 2를 3회씩, 실내악앙상블을 2회로 줄인 값과 같다(학기 수는 requirement_repeats.ROWS)
         "wind-double": [
             {"years": (2023, 2026), **sure("복수전공 72학점(2023학번부터): 전공필수 62학점, 전공선택 10학점. 전공필수로 관현악 1과 관현악 2를 3회씩, 실내악앙상블을 2회 이수하고 관악합주 2는 전공선택",
-                                           min_credits=72, src=(WIND_DOC,))},
-            {"years": (2019, 2022), **sure("복수전공 72학점(2022학번까지): 모두 전공필수. 관현악 1과 관현악 2, 실내악앙상블을 4회씩 이수하고 관악합주 2도 전공필수", min_credits=72, src=(WIND_DOC,))}],
+                                           min_credits=72, src=(WIND_DOC,)), "courses_of": "wind-core"},
+            {"years": (2019, 2022), **sure("복수전공 72학점(2022학번까지): 모두 전공필수. 관현악 1과 관현악 2, 실내악앙상블을 4회씩 이수하고 관악합주 2도 전공필수", min_credits=72, src=(WIND_DOC,)),
+             "courses_of": "wind-core"}],
         "wind-sax": {"years": (2023, 2026), "status": "부분", "note": None, "src": (WIND_SAX,),
                      "text": "색소폰 전공: 전공필수 52학점, 전공선택(관현악) 16학점. 관현악 1과 관현악 2는 전공필수가 아님. 내규에 2023학번부터의 학점이 없어 2022학번까지의 기준으로 계산한 값"},
     },
@@ -806,7 +808,7 @@ WIND = {
 PIANO = {"rows": {"piano-minor": {"years": (2023, 2026), "note": "원문 표는 이 과목들을 모두 '전공 선택 과목 이수'로 적었다. 시창청음 1·2, 서양음악사 2개 학기, 이론 1~4, 건반화성 2개 학기를 더하면 16학점이라 전선 16과 맞고, "
                                                                 "전필 10이 무엇인지는 적혀 있지 않다(update230에 다시 봄)."}}}
 
-# 음악대학: 실기와 연주를 학기마다 반복해서 앱이 학점 합을 셀 수 없다(requirements_lists.sums_major). 목록과 기준 학점만 적어 두면 한 번씩 다 들은 뒤 학생이 확인한다
+# 음악대학: 실기와 연주처럼 학기마다 다시 수강하는 과목은 줄마다 몇 학기까지 인정하는지를 requirement_repeats.py 가 글에서 읽는다(update244)
 MUS_DOC = _doc("음악학과 및 동대학원(협동과정 서양음악학 포함) 내규(2026.11.11. 개정)", "https://music.snu.ac.kr/rule/6", "17~20쪽 복수전공 표(2026-11-11)")
 MUSICOLOGY = {
     "rows": {"musicology-double": {"years": (2023, 2026), "status": "확인", "sources": (MUS_DOC,)}},
@@ -836,11 +838,31 @@ _K_SURE = {"single": "확인", "parallel": "확인"}
 _K_61 = {"after": "korean-core", "years": (2026, 2026), "sources": (KMUSIC_MAJOR,), "row": row(
     "korean-major-credits", "other", "single parallel",
     "전공 학점: 학사 내규의 표에는 2025학번부터 61학점으로 적혀 있으나, 2026학번부터 국악관현악이 필수에서 빠져 그대로 적용되는지는 학과에 확인 필요", status="부분", name="전공 학점")}
-_K_ASKED = {"해설 표 1·2(65": "2024학번까지의 전공 학점이 해설 값(65)인지 내규 값(학번별 표)인지", "해설 표 1(단일·병행 65)": None}
+KMUSIC_WITH = {**KMUSIC_MAJOR, "locator": "인쇄 2쪽 학점 표, 인쇄 4쪽 필수 전선"}
+_K_THEORY = "이론(화성·대위·분석) 1·2, 서양음악사 1·2, 국악분석 1·2"
+_K_ENSEMBLE = "정악합주, 국악실내악, 민속악합주, 국악관악합주(관악과 타악), 국악현악합주(현악)"
+
+
+def _k_with(least: int, cut: int, lists: list) -> dict:
+    """다른 전공과 함께 이수하면 필수 전공선택은 최소 least 학점만 이수한다(내규 4쪽, update244). cut: 필수 전공선택이 그보다 많아서 줄어드는 마지막 학번. lists: (학번, 과목 글, 줄의 다른 값).
+    2024학번까지의 주전공 학점은 내규의 학번별 표에 있다(교과과정 해설의 65는 전공을 나누지 않은 값). 함께 이수할 때의 합은 표에 없고 줄어든 만큼 뺀 값이라 cut 학번까지는 '부분'이다"""
+    return {
+        "credits": [((2019, 2024), {}, {"single": "확인"}, (KMUSIC_MAJOR,)), ((cut + 1, 2024), {}, {"parallel": "확인"}, (KMUSIC_MAJOR,)), ((2019, cut), {}, {"parallel": "부분"}, (KMUSIC_WITH,))],
+        "rows": {"korean-req-elective": {"years": (2019, cut), "applies_to": ["single"]}},
+        "new": [{"after": "korean-req-elective", "years": years, "sources": (KMUSIC_WITH,), "row": row(
+            "korean-req-elective-parallel", "major_choose", "parallel", f"다른 전공과 함께 이수하면 필수 전공선택 {least}학점 이상: {names} 중 선택", credits=least, name="필수 전공선택",
+            **(kw or {"courses_of": "korean-req-elective"}))}
+            for years, names, kw in lists],
+        "asked": {"해설 표 1·2(65": f"{cut}학번까지 다른 전공과 함께 이수해 필수 전공선택을 {least}학점만 이수하면 주전공 학점의 합도 그만큼 줄어드는지", "해설 표 1(단일·병행 65)": None},
+    }
+
+
+def _k_merge(a: dict, b: dict) -> dict:
+    return {**a, "credits": [*b["credits"], *a.get("credits", [])], "rows": {**b["rows"], **a.get("rows", {})}, "new": [*b["new"], *a.get("new", [])], "asked": {**b["asked"], **a.get("asked", {})}}
 
 
 def _kmusic(practice: str, names: str, years: tuple) -> dict:
-    """국악과의 네 전공. practice: 네 학기 반복하는 과목(연주는 공통), years: 내규의 학점 표로 전공 학점을 확인한 학번"""
+    """국악과의 네 전공. practice: 네 학기 반복하는 과목(연주는 공통), years: 내규의 학점 표로 전공 학점을 확인한 학번(2024학번까지는 _k_with)"""
     list_ = courses(_K_FIXED + practice)
     # 복수전공은 '이름 수'로 늘어놓아 시트가 표로 보여 준다
     double = f"복수전공 38학점 이상: 필수 과목 7과목 11({_K_SEVEN}), 네 학기 반복 이수 과목 20({names}, 연주), 전공선택 7"
@@ -848,32 +870,58 @@ def _kmusic(practice: str, names: str, years: tuple) -> dict:
     return {
         "credits": [(ALL, {}, {"double": "확인", "minor": "확인"}, (KMUSIC_MULTI,)), (years, {}, _K_SURE, (KMUSIC_MAJOR,))],
         "rows": {"korean-double": sure(double, min_credits=38, courses=list_, src=(KMUSIC_MULTI,)), "korean-minor": sure(minor, min_credits=31, courses=list_, src=(KMUSIC_MULTI,))},
-        "asked": dict(_K_ASKED),
     }
 
 
-K_INSTRUMENT = _kmusic("6541.1248 국악기악실기 2; 6541.1233 국악관현악 2", "국악기악실기, 국악관현악", (2025, 2026))
-K_VOCAL = _kmusic("6542.1257 국악성악실기 2; M1803.001300 국악가창세미나 2 ~ 6542.2261", "국악성악실기, 국악가창세미나", (2025, 2026))
-K_THEORY = _kmusic("6545.1260 국악이론 2; 6545.1247 국악이론세미나 2", "국악이론, 국악이론세미나", (2025, 2026))
-K_COMPOSE = _kmusic("6544.1259 국악작곡실기 2; 6541.1233 국악관현악 2", "국악작곡실기, 국악관현악", (2025, 2025))
-_K_CORE = "국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습, 국악사 1·2, 연주 4학기, 국악작곡실기 8학기, "
+K_INSTRUMENT = _k_merge(_kmusic("6541.1248 국악기악실기 2; 6541.1233 국악관현악 2", "국악기악실기, 국악관현악", (2025, 2026)), _k_with(6, 2022, [
+    ((2019, 2020), f"{_K_THEORY}, {_K_ENSEMBLE}", None),
+    ((2021, 2021), f"이론(화성·대위·분석) 1·2, 국악분석 1, {_K_ENSEMBLE}", None),
+    ((2022, 2022), f"이론(화성·대위·분석) 1, 국악분석 1, {_K_ENSEMBLE}", {"list_": (  # 단일전공의 줄은 분야로 나뉘어 있어 목록을 따로 적는다
+        "M1797.001700 이론(화성·대위·분석)1 2; M2183.004900 국악분석 2 ~ 654.2313; M2183.003900 정악합주1 1; M2183.004000 정악합주2 1; M2183.004700 국악실내악1 1; M2183.004800 국악실내악2 1; "
+        "M2183.004500 민속악합주1 1; M2183.004600 민속악합주2 1; M2183.004100 국악관악합주1 1; M2183.004200 국악관악합주2 1; M2183.004300 국악현악합주1 1; M2183.004400 국악현악합주2 1")})]))
+K_VOCAL = _k_merge(_kmusic("6542.1257 국악성악실기 2; M1803.001300 국악가창세미나 2 ~ 6542.2261", "국악성악실기, 국악가창세미나", (2025, 2026)), _k_with(4, 2021, [
+    ((2019, 2020), _K_THEORY, None), ((2021, 2021), "이론(화성·대위·분석) 1·2, 국악분석 1", None)]))
+K_THEORY = _k_merge(_kmusic("6545.1260 국악이론 2; 6545.1247 국악이론세미나 2", "국악이론, 국악이론세미나", (2025, 2026)), _k_with(4, 2022, [
+    ((2019, 2020), f"{_K_THEORY}, 선택실기 3개 학기", None), ((2021, 2021), "이론(화성·대위·분석) 1·2, 국악분석 1, 선택실기 2개 학기", None),
+    ((2022, 2022), "이론(화성·대위·분석) 1, 국악분석 1, 선택실기 2개 학기", None)]))
+_K_COMPOSE_WITH = _k_with(4, 2020, [((2019, 2020), "서양음악사 1·2, 국악분석 1·2, 선택실기 3개 학기", None)])  # 작곡전공과 지휘전공은 내규의 표에서 한 칸이다
+K_COMPOSE = _k_merge(_kmusic("6544.1259 국악작곡실기 2; 6541.1233 국악관현악 2", "국악작곡실기, 국악관현악", (2025, 2025)), _K_COMPOSE_WITH)
+_K_CORE = "국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습, 국악사 1·2, 연주 4개 학기, 국악작곡실기 8개 학기, "
 K_COMPOSE["rows"]["korean-core"] = [
     {"years": (2026, 2026), "status": "부분", "min_credits": 37, "note": None, "sources": (KMUSIC_MAJOR,),
-     "text": f"전공필수(2026학번): {_K_CORE}국악작곡세미나 3학기. 과목별 학기 수로 계산하면 37학점이고, 국악관현악은 2026학번부터 필수가 아님"},
+     "text": f"전공필수(2026학번): {_K_CORE}국악작곡세미나 3개 학기. 과목별 학기 수로 계산하면 37학점이고, 국악관현악은 2026학번부터 필수가 아님"},
     {"years": (2025, 2025), "min_credits": 45, "note": None, "sources": (KMUSIC_MAJOR,),
-     "text": f"전공필수(2025학번): {_K_CORE}국악관현악 4학기, 국악작곡세미나 3학기. 과목별 학기 수로 계산하면 45학점이나 학사 내규의 학점 표에는 49학점으로 적혀 있음"}]
-K_COMPOSE["new"] = [_K_61]
+     "text": f"전공필수(2025학번): {_K_CORE}국악관현악 4개 학기, 국악작곡세미나 3개 학기. 과목별 학기 수로 계산하면 45학점이지만 학사 내규의 학점 표에는 49학점으로 적혀 있음"}]
+K_COMPOSE["new"].append(_K_61)
 K_COMPOSE["asked"].update({"25학번 전필 49와": "2025학번 전공필수가 49학점인지 45학점인지, 2026학번의 전공 학점이 61인지", "작곡전공 전필 49와": None})
 _K_NO_CELL = "지휘전공의 학점은 학사 내규의 표에 없음. 국악과의 기악, 성악, 이론, 작곡전공은 모두"
-K_CONDUCT = {
+
+
+def _k_podium(first: int, last: int, status: str, credits: int, head: str, tail: str) -> dict:
+    """국악과 지휘전공의 전공필수(update244). 내규의 표(인쇄 3쪽)는 작곡전공과 지휘전공을 한 칸에 적고 실기는 국악작곡실기만 적었다. 그 칸의 학점은 실기 8학기와 국악작곡세미나까지 더해야 맞고(23학번 47 = 11 + 16 + 12 + 8),
+    편람에서 지휘전공만 듣는 전공필수 실기는 국악지휘실기다(2020년 1학기 뒤로 열리지 않았다). 어느 실기인지는 학과가 적지 않아 둘 다 받고(requirements_counts.ACCEPTED) '부분'으로 둔다. '미확인'이면 로드맵이 전공 학점을 전공선택으로만 채운다"""
+    return {"years": (first, last), "status": status, "min_credits": credits, "note": None, "sources": (KMUSIC_MAJOR,), "more": courses("M1803.000500 국악작곡세미나 2"),
+            "text": f"{head}, 국악지휘실기(또는 국악작곡실기) 8개 학기, {tail}. 학사 내규의 전공필수 표에는 지휘전공의 실기도 국악작곡실기로 적혀 있음"}
+
+
+_K_ELEVEN = "국악개론 및 감상 1·2, 시창청음 1·2, 전통가창실습, 국악사 1·2"
+_K_TWELVE = _K_ELEVEN.replace("전통가창실습", "전통가창실습 1·2")
+K_CONDUCT = _k_merge({
     "credits": [((2025, 2025), {}, _K_SURE, (KMUSIC_MAJOR,))],
-    "rows": {"korean-double": {"status": "부분", "note": None, "sources": (KMUSIC_MULTI,),
+    "rows": {"korean-core": [
+        _k_podium(2026, 2026, "부분", 37, f"전공필수(2026학번): {_K_ELEVEN}, 연주 4개 학기", "국악작곡세미나 3개 학기. 과목별 학기 수로 계산하면 37학점이고, 국악관현악은 2026학번부터 필수가 아님"),
+        _k_podium(2025, 2025, "충돌", 45, f"전공필수(2025학번): {_K_ELEVEN}, 연주 4개 학기",
+                  "국악관현악 4개 학기, 국악작곡세미나 3개 학기. 과목별 학기 수로 계산하면 45학점이지만 학사 내규의 학점 표에는 49학점으로 적혀 있음"),
+        _k_podium(2023, 2024, "부분", 47, f"전공필수 47학점(23~24학번): {_K_ELEVEN}", "국악관현악 6개 학기, 국악작곡세미나 4개 학기. 연주는 필수가 아님"),
+        _k_podium(2021, 2022, "부분", 53, f"전공필수 53학점(21~22학번): {_K_ELEVEN}, 연주 6개 학기", "국악관현악 6개 학기, 국악작곡세미나 4개 학기"),
+        _k_podium(2020, 2020, "부분", 55, f"전공필수 55학점(20학번): {_K_TWELVE}, 연주 5개 학기", "국악관현악 7개 학기, 국악작곡세미나 4개 학기"),
+        _k_podium(2019, 2019, "부분", 56, f"전공필수 56학점(19학번): {_K_TWELVE}, 연주 4개 학기", "국악관현악 8개 학기, 국악작곡세미나 4개 학기")],
+             "korean-double": {"status": "부분", "note": None, "sources": (KMUSIC_MULTI,),
                                "text": f"복수전공: {_K_NO_CELL} 38학점(필수 7과목 11학점, 네 학기 반복 이수 과목 20학점, 전공선택 7학점)"},
              "korean-minor": {"status": "부분", "note": None, "sources": (KMUSIC_MULTI,),
                               "text": f"부전공: {_K_NO_CELL} 31학점(필수 7과목 11학점, 네 학기 반복 이수 과목 20학점)"}},
     "new": [_K_61],
-    "asked": dict(_K_ASKED),
-}
+}, _K_COMPOSE_WITH)
 
 
 # ---------------------------------------------------------------- 경제학부(update231, QA 12/24 '전공필수 다섯이 로드맵에 하나도 없다')

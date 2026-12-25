@@ -22,6 +22,7 @@ from __future__ import annotations
 import copy
 import re
 
+import requirement_repeats
 import requirements_lists
 
 # ---------------------------------------------------------------- 대체 번호
@@ -116,6 +117,7 @@ ACCEPTED = [
     # 커뮤니케이션학 입문 ← 커뮤니케이션의 이해(2025년까지 열렸다)
     ("comm-core", 2025, "M1312.002900", ["200.113A"]), ("comm-minor", 2025, "M1312.002900", ["200.113A"]),
     ("bio-dist", 2022, "M1410.003000", ["3346.217", "3346.215", "3346.216"]),  # 계통분류학 및 실험 ← 옛 계통학 실험 과목
+    ("korean-core", None, "6543.1258", ["6544.1259"]),  # 국악과 지휘전공의 국악지휘실기 ← 국악작곡실기(내규의 표에는 이것만 적혀 있다)
     # 응용생물학전공: 다른 학과의 유기화학 1과 생화학 1
     ("ab-core", 2023, "M1678.000400", ["3343.205"]), ("ab-core", 2023, "519.204", ["300.312"]), ("ab-core", 2021, "300.312", ["519.204"]),
 ]
@@ -332,17 +334,14 @@ def split_whole(prog: dict) -> int:
     """'전필 7과목 21학점 + 전선 18학점 이상 = 39학점'처럼 필수 과목과 전체 학점이 한 줄에 적힌 복수전공과 부전공 → 두 줄.
     필수 줄은 id, 글, 목록을 그대로 두고 과목 수로 센다(적힌 수, 없으면 목록 모두). 전체 학점 줄(<id>-total)은 전공 과목 학점 합으로 센다.
     학과를 못 정한 과정(depts 없음)의 전체 학점 줄은 셀 수 없어 확인 필요로 둔다.
-    음악대학은 나누지 않는다: 실기를 학기마다 반복해서 목록을 한 번씩 센 '필수'가 다 찬 것으로 나온다(update230). 목록을 한 번씩 다 들으면 학생이 확인하는 줄이 된다. 나눈 줄 수"""
-    if prog.get("college") == requirements_lists.MUSIC:
-        return 0
+    여러 학기 수강하는 과목(times, update244)이 있으면 필수 줄은 학점으로 센다: '4학기'를 과목 넷이라고 하지 않는다. 나눈 줄 수"""
     n = 0
     for v in prog.get("versions") or []:
         out = []
         for r in v.get("requirements") or []:
             cs = r.get("courses") or []
             plain = r.get("type") in WHOLE and r.get("status") == "확인" and cs and not r.get("extra") and not r.get("sum") and r.get("min_credits") is not None
-            if not plain or any(c.get("credits") is None for c in cs) \
-                    or sum(float(c["credits"]) for c in cs) >= r["min_credits"]:
+            if not plain or any(c.get("credits") is None for c in cs) or requirement_repeats.total(r) >= r["min_credits"]:
                 out.append(r)
                 continue
             whole = WHOLE[r["type"]]
@@ -356,8 +355,9 @@ def split_whole(prog: dict) -> int:
                 if re.search(r"인정|타 ?학과|대학원|까지", r["text"]):
                     total["sum"]["note"] = WHOLE_NOTE
             n += 1
-            need = copy.deepcopy(r)
-            need.update({"min_count": r["min_count"] if r.get("min_count") is not None else len(cs), "min_credits": None, "name": f"{whole} 필수", "auto": "whole"})
+            need, again = copy.deepcopy(r), any(c.get("times") for c in cs)
+            need.update({"min_count": None if again else r["min_count"] if r.get("min_count") is not None else len(cs), "min_credits": requirement_repeats.total(r) if again else None,
+                         "name": f"{whole} 필수", "auto": "whole"})
             total["id"] = f"{r['id']}-total"
             total.pop("note", None)  # 쪽지는 필수 줄에 한 번만
             out += [need, total]
@@ -368,7 +368,7 @@ def split_whole(prog: dict) -> int:
 def _needs_all(r: dict) -> bool:
     """목록의 과목을 모두 들어야 하는 줄인가"""
     cs = r.get("courses") or []
-    return bool(cs) and ((r.get("min_count") or 0) >= len(cs) or (r.get("min_credits") or 0) >= sum(float(c.get("credits") or 99) for c in cs))
+    return bool(cs) and ((r.get("min_count") or 0) >= len(cs) or (r.get("min_credits") or 0) >= sum(float(c.get("credits") or 99) * (c.get("times") or 1) for c in cs))
 
 
 def drop_covered(prog: dict) -> int:
@@ -458,8 +458,7 @@ def add_role_totals(prog: dict) -> int:
     그 역할의 줄이 하나도 없는 판이 많았다: 복수전공을 골라도 무엇을 얼마나 들어야 하는지 앱이 알려 주지 못했다. 더한 줄 수.
     같은 역할에 조사가 덜 된 줄이 있으면 이름이 겹치니 '복수전공 필수'로 적는다(글이 이수규정 안내인 줄은 그대로). 글이 학점뿐인 줄(only_credits)은 그 자리를 전체 학점 줄로 바꾼다(update234).
     학점이 이 학번의 자료로 확인되지 않았으면('부분') 마지막으로 나온 학점을 '확인 필요'로 보인다(update234, requirements_lists.add_major_totals 와 같다)"""
-    music = prog.get("college") == requirements_lists.MUSIC  # 합을 셀 수 없어 학생이 확인하는 줄로 둔다(requirements_lists.sums_major)
-    if not prog.get("depts") and not music or prog["id"] in DOUBTFUL_TOTALS:
+    if not requirements_lists.sums_major(prog) or prog["id"] in DOUBTFUL_TOTALS:
         return 0
     n = 0
     for v in prog.get("versions") or []:
@@ -470,7 +469,7 @@ def add_role_totals(prog: dict) -> int:
             for r in rows:  # '복수전공 52학점(세부 기준은 학과 내규에 따름)'이 그대로 전체 학점 줄이 된 것(requirements_lists.unsure_total)
                 if r is not own and r.get("status") != "확인" and r.get("sum") and not r.get("name") and re.match(rf"{whole} \d+학점", r.get("text") or ""):
                     r["name"] = f"{whole} 전체 학점"
-            if not need or status not in ("확인", "부분") or (music and (own or status != "확인")) or any(r is not own and _lists_enough(r, role, need) for r in rows):
+            if not need or status not in ("확인", "부분") or any(r is not own and _lists_enough(r, role, need) for r in rows):
                 continue
             mine = [i for i, r in enumerate(rows) if r.get("type") == role and r is not own]
             for i in mine:
@@ -478,9 +477,6 @@ def add_role_totals(prog: dict) -> int:
                     rows[i]["name"] = f"{whole} 필수"
             row = {"id": f"{role}-total", "type": role, "applies_to": [role], "text": f"{whole} {need}학점 이상", "min_count": None, "min_credits": need,
                    "courses": [], "status": status, "src": requirements_lists.credit_src(cr, role), "sum": {"of": "major"}, "name": f"{whole} 전체 학점", "auto": "role_total"}
-            if music:
-                del row["sum"]
-                row["text"] += requirements_lists.MUSIC_WHY
             if own:
                 rows[rows.index(own)] = {**row, "id": own["id"], "src": list(dict.fromkeys([*(own.get("src") or []), *row["src"]]))}
             else:
@@ -599,7 +595,8 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
     """전공 학점 합(sum.of major)에 들지 않는 과목의 번호를 sum.not 에 적는다. 앱은 어느 줄의 목록에든 적힌 과목을 그 과정의 전공 과목으로 보아서(isMajorCourse),
     주전공만 인정하는 다른 학과 과목(공과대학 공통 공학개론, 타 학과 인정 과목)이 복수전공과 부전공의 학점에도 들어갔다.
     다른 학과 과목은 그 합과 역할이 겹치는 줄이나 전공필수 줄의 목록에 있을 때만 센다(전공필수는 주전공의 줄에만 적힌 과정이 많다).
-    판의 accept_prefixes 로 시작하는 과목은 역할을 가리지 않으면(accept_roles 가 없으면) 전공이라 그대로 둔다. 일반선택인 줄(GENERAL)에는 credit 을 적는다.
+    판이 그 역할에 앞자리로 인정하는 과목(accept_prefixes 와 accept_roles)과 한도 없이 인정하는 규칙(accept)에 드는 과목은 전공이라 그대로 둔다(음악대학, update244).
+    일반선택인 줄(GENERAL)에는 credit 을 적는다.
     depts_of: 지난 편람의 번호 → 연 학과들, always_ge: 늘 교양이던 번호(앱이 어차피 전공으로 안 세어 적지 않는다). 고친 줄 수"""
     own, by, joint, n = set(prog.get("depts") or []), prog.get("dept_prefixes") or {}, tuple(prog.get("joint_prefixes") or []), 0
     if own and prog.get("college") == "사범대학":
@@ -622,9 +619,10 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
                         at.setdefault(code, []).append(r)
         if not own:
             continue
-        free = () if v.get("accept_roles") else tuple(v.get("accept_prefixes") or [])
-        others = {code: rs for code, rs in at.items() if (code in depts_of or code.startswith(COMMON)) and code not in always_ge
-                  and not ours(code) and not code.startswith(free)}
+        others = {code: rs for code, rs in at.items() if (code in depts_of or code.startswith(COMMON)) and code not in always_ge and not ours(code)}
+        wide = [(set(x["accept"].get("roles") or x.get("applies_to") or []), tuple(p["prefixes"]), set(p.get("not") or [])) for x in rows
+                if x.get("accept") and not {"max", "count"} & set(x["accept"]) for p in x["accept"]["parts"] if p.get("prefixes") and not {"max", "count", "from", "until"} & set(p)]
+        wide.append((set(v.get("accept_roles") or ("single", "parallel", "double", "minor")), tuple(v.get("accept_prefixes") or []), set()))
         said = "\n".join(f"{r['text']}\n{r.get('note') or ''}" for r in rows)
         for r in rows:
             s, k = r.get("sum") or {}, (prog["id"], r["id"])
@@ -638,7 +636,8 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
                     n += 1
             elif k not in ANY_LIST:
                 roles = set(r.get("applies_to") or [])
-                off |= {code for code, rs in others.items() if not any(x["type"] == "major_required" or roles & set(x.get("applies_to") or roles) for x in rs)}
+                taken = {code for code in others for who, pre, no in wide if roles <= who and code.startswith(pre) and code not in no}
+                off |= {code for code, rs in others.items() if code not in taken and not any(x["type"] == "major_required" or roles & set(x.get("applies_to") or roles) for x in rs)}
             if off != set(s.get("not") or []):
                 s["not"] = sorted(off)
                 n += 1

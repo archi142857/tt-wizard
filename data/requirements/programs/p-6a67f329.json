@@ -612,24 +612,27 @@
       "parallel"
      ],
      "text": "졸업전시 예비심사 학기와 본심사 학기에 서양화 졸업작품 연구와 서양화 졸업작품 발표를 함께 수강(2회씩, 6학점)",
-     "min_count": 2,
+     "min_count": null,
      "min_credits": 6,
      "courses": [
       {
        "code": "M1766.004900",
        "name": "서양화 졸업작품 연구",
-       "credits": 2
+       "credits": 2,
+       "times": 2
       },
       {
        "code": "M1766.004800",
        "name": "서양화 졸업작품 발표",
-       "credits": 1
+       "credits": 1,
+       "times": 2
       }
      ],
      "status": "확인",
      "src": [
       "s28"
      ],
+     "extra": null,
      "name": "졸업작품 연구와 발표"
     },
     {
@@ -1713,24 +1716,27 @@
       "parallel"
      ],
      "text": "졸업전시 예비심사 학기와 본심사 학기에 서양화 졸업작품 연구와 서양화 졸업작품 발표를 함께 수강(2회씩, 6학점)",
-     "min_count": 2,
+     "min_count": null,
      "min_credits": 6,
      "courses": [
       {
        "code": "M1766.004900",
        "name": "서양화 졸업작품 연구",
-       "credits": 2
+       "credits": 2,
+       "times": 2
       },
       {
        "code": "M1766.004800",
        "name": "서양화 졸업작품 발표",
-       "credits": 1
+       "credits": 1,
+       "times": 2
       }
      ],
      "status": "확인",
      "src": [
       "s29"
      ],
+     "extra": null,
      "name": "졸업작품 연구와 발표"
     },
     {
@@ -2666,24 +2672,27 @@
       "parallel"
      ],
      "text": "졸업전시 예비심사 학기와 본심사 학기에 서양화 졸업작품 연구와 서양화 졸업작품 발표를 함께 수강(2회씩, 6학점). 두 과목은 2026학년도 1학기에 신설",
-     "min_count": 2,
+     "min_count": null,
      "min_credits": 6,
      "courses": [
       {
        "code": "M1766.004900",
        "name": "서양화 졸업작품 연구",
-       "credits": 2
+       "credits": 2,
+       "times": 2
       },
       {
        "code": "M1766.004800",
        "name": "서양화 졸업작품 발표",
-       "credits": 1
+       "credits": 1,
+       "times": 2
       }
      ],
      "status": "확인",
      "src": [
       "s30"
      ],
+     "extra": null,
      "name": "졸업작품 연구와 발표"
     },
     {
@@ -3679,24 +3688,27 @@
       "parallel"
      ],
      "text": "졸업전시 예비심사 학기와 본심사 학기에 서양화 졸업작품 연구와 서양화 졸업작품 발표를 함께 수강(2회씩, 6학점). 두 과목은 2026학년도 1학기에 신설",
-     "min_count": 2,
+     "min_count": null,
      "min_credits": 6,
      "courses": [
       {
        "code": "M1766.004900",
        "name": "서양화 졸업작품 연구",
-       "credits": 2
+       "credits": 2,
+       "times": 2
       },
       {
        "code": "M1766.004800",
        "name": "서양화 졸업작품 발표",
-       "credits": 1
+       "credits": 1,
+       "times": 2
       }
      ],
      "status": "확인",
      "src": [
       "s31"
      ],
+     "extra": null,
      "name": "졸업작품 연구와 발표"
     },
     {
