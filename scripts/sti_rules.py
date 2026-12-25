@@ -9,13 +9,17 @@
   1. 전공 과목 번호(code_prefixes): 학부 공통 전공선택(M3639.…)과 옛 번호 M3632.… 가 전공 학점에 안 잡혔다. 번호를 하나씩 적는다(COMMON, OWN).
      지속가능기술은 M3632. 로 다른 전공의 과목까지 잡고 있었다. 트랙 과목 일곱(M3639.000800~.001400 가운데)은 학부의 공통 전공선택 목록에도 있지만 넣지
      않는다: 누구나 트랙 하나(10학점 이상)를 들어야 하고 트랙 과목은 일반선택이 되어 전공 학점과 겹치지 않으니, 넣으면 전공 학점이 실제보다 많아 보인다.
-  2. 일반선택이 되는 줄(credit: general): 트랙 셋과 트랙 필수 과목인 '나의 미래 1, 3'(GENERAL_ROWS). 요건은 채우지만 전공 학점에는 안 든다.
+  2. 일반선택이 되는 줄(credit: general): 트랙과 트랙 필수 과목인 '나의 미래 1, 3'(GENERAL_ROWS). 요건은 채우지만 전공 학점에는 안 든다.
   3. '나의 미래 1: 탐색 및 개척' 하나가 2024·2025학번의 '1'과 '3'을 함께 채운다(shares). 다시 안 열리는 옛 과목 둘에 closed.
+     옛 '1: 탐색'과 '3: 개척'이 합쳐진 과목이라 둘 다 이 과목과 같은 과목이 아니다(update246): '1: 탐색'만 수강한 학생은 2027학년도부터 합친 과목을 더 듣는데,
+     same_courses.json 에 '1: 탐색'의 짝으로 있을 때는 재수강으로 보아 3학점이 빠졌고 로드맵에도 들어가지 않았다.
   4. 2024·2025학번의 학점(교양 51, 전공 60·48)과 베리타스(2026 규정 6학점 소급), 2024학번 과학·컴퓨팅 인정 목록, 창의연구트랙 10학점을 '확인'으로.
   5. 교양 학점 줄(sti-ge-total)이 없던 것을 더한다.
   6. 다른 전공 과목을 전선으로 인정하는 범위 넷은 채울 요건이 아니라 규칙 설명(type rule)으로.
   7. 반도체 선이수의 시행 학기와 새 줄 둘.
-  8. 줄 이름(NAMES): 트랙 셋이 모두 '기타 조건', 나의 미래 셋이 모두 '지정 과목'으로 보여 무슨 줄인지 알 수 없었다.
+  8. 줄 이름(NAMES): 나의 미래 셋이 모두 '지정 과목'으로 보여 무슨 줄인지 알 수 없었다.
+  9. 트랙 세 줄을 한 줄로(one_track, update246): 셋 중 하나만 채우면 되는데 세 줄이 따로 '확인 필요'였다. 분야(extra.groups)마다 목록과 학점, 꼭 듣는 과목(needs)을
+     적고 extra.track 을 달면 앱이 하나를 채웠는지 계산한다(web/js/requirements.js evaluateTracks).
 그대로 둔 것(공식 자료끼리 다르거나 적용 학번을 모름): 캡스톤 프로젝트와 기기분석의 전필 여부, 미래 1 의 학점, 편입생 면제, 학점이 바뀐 과목, 교과인증 9학점(2027년 1월
 본부 심의 뒤). 표준 라이브러리만.
 """
@@ -48,7 +52,7 @@ OWN = {
     DRUG: ["M3638."],
 }
 
-GENERAL_ROWS = ("sti-future1", "sti-future3", "sti-track-startup", "sti-track-research", "sti-track-policy")
+GENERAL_ROWS = ("sti-future1", "sti-future3", "sti-track")
 CLOSED = ("M3639.000100", "M3639.000700")  # '나의 미래 1: 탐색'(마지막 개설 2025-1), '나의 미래 3: 개척'(2027학년도 폐지)
 
 # 2024학번의 베리타스 과목(선택교양 '창의와 융합' L0655. 안의 강좌 1, 강좌 2, 실천). 새 번호는 V10., V20., V30. 로 이어진다
@@ -56,9 +60,10 @@ VERITAS_2024 = [f"L0655.{n:06d}" for n in (3500, 3600, 3700, 3800, 3900, 4100, 4
 
 SITE = "https://snuti.snu.ac.kr/wp-content/uploads/sites/215/2026/"
 BOARD = "https://snuti.snu.ac.kr/category/board-215-GN-IWAuloKV-20230830171309/?board_mode=VIEW&bid="
+TRACK_PAGE = {"title": "첨단융합학부 교과인증과정", "url": "https://snuti.snu.ac.kr/교과인증과정/", "locator": "트랙 표와 유의사항", "accessed": "2026-12-25"}
 TRACK_APPROVAL = {"title": "2026-2학기 시행 교과인증과정 승인 내역",
                   "url": "https://advising.snu.ac.kr/wp-content/uploads/sites/212/2026/07/2026-2학기-시행-교과인증과정-승인-내역.pdf",
-                  "locator": "14쪽 번호 31: 10학점 이상", "accessed": CHECKED}
+                  "locator": "13~14쪽 번호 30~32: 10학점 이상", "accessed": CHECKED}
 DIGITAL_CHART = {"title": "첨단융합학부 전공교과목 이수체계도(디지털헬스케어전공)", "url": SITE + "10/첨단융합학부_전공교과목_이수체계도_디헬_수정261022.png",
                  "locator": "디지털헬스케어 심화영역 1~3", "accessed": CHECKED}
 DATA_NOTICE = {"title": "첨단융합학부 공지 '융합데이터과학전공 데이터과학응용영역 교과목 안내'(2026-08-03)", "url": BOARD + "15695", "locator": "본문",
@@ -69,9 +74,20 @@ SEMI_CHART = {"title": "첨단융합학부 전공교과목 이수체계도(차�
               "accessed": CHECKED}
 
 RULE, SURE = "rule", "확인"
-NAMES = {"sti-future1": "나의 미래 1", "sti-future2": "나의 미래 2", "sti-future3": "나의 미래 3",
-         "sti-track-startup": "기술창업트랙(셋 중 하나)", "sti-track-research": "창의연구트랙(셋 중 하나)",
-         "sti-track-policy": "정책리더십트랙(셋 중 하나)"}  # 목록에 세 줄이 따로 나와서 셋 다 채우는 것으로 읽혔다(라이팅 12/15)
+NAMES = {"sti-future1": "나의 미래 1", "sti-future2": "나의 미래 2", "sti-future3": "나의 미래 3", "sti-track": "교과인증과정 트랙"}
+# 교과인증과정의 트랙(가져온 자료의 줄 → 이름, 둘 중 하나를 꼭 듣는 과목, 목록 위에 보이는 조건). 9학점으로 줄이고 둘 중 하나 조건을 없애는 안이 2027년 1월 본부 심의에 올라 있다:
+# 확정되면 TRACK_CREDITS 와 이 표를 고친다
+TRACK_CREDITS = 10
+TRACKS = {
+    "sti-track-startup": ("기술창업트랙", ("M3639.001100", "M3639.000900"), "창업 인턴십 또는 창업 시뮬레이션 중 1과목 필수"),
+    "sti-track-research": ("창의연구트랙", ("M3639.001200", "M3639.001000"), "연구 인턴십 또는 캡스톤 첨단융합연구 중 1과목 필수"),
+    "sti-track-policy": ("정책리더십트랙", ("M3639.001300", "M3639.001400"), "정책 인턴십 또는 디지털 리더십 개발과 코칭 중 1과목 필수"),
+}
+FUTURE, OLD_THIRD = "M3639.002800", "M3639.000700"  # '나의 미래 1: 탐색 및 개척', 전에 있던 '3: 개척'
+# 신약연구실험 1 은 창의연구트랙의 2025-2 승인 내역에만 있었고 2026-2 에 처음 열려서, 트랙으로 들은 학생이 없다
+NOT_IN_TRACK = ("M3638.001200",)
+TRACK_TEXT = ("교과인증과정의 세 트랙 중 하나를 10학점 이상 이수. '나의 미래 1: 탐색 및 개척'(이전 '나의 미래 3: 개척')은 어느 트랙이든 필수. "
+              "트랙 과목은 교과구분을 일반선택으로 변경 신청해야 인정되고, 그만큼 전공이나 교양 학점에서 빠짐")
 TEXTS = {  # 화면의 '이수 규칙'에 나오는 글
     "dh-advanced": ("디지털헬스케어 심화영역 1, 2, 3의 과목은 영역마다 6학점까지 전공선택으로 인정하고 다른 학과 과목 9학점 제한에 넣지 않음. "
                     "영역 1: 확률론 개론, 수리통계, 최적화개론. 영역 2: 고분자재료개론, 첨단전자재료, 반도체 소재 및 공정. "
@@ -160,13 +176,30 @@ def liberal_arts(prog: dict) -> None:
                 c.update({"name": "컴퓨팅 응용: 기계학습 개념 및 실습", "credits": 3.0})
 
 
-def research_track(prog: dict) -> None:
-    for _, r in rows(prog, "sti-track-research"):
-        r["text"] = r["text"].replace("10학점 이상(본부 2025-2 승인 내역은 11학점)", "10학점 이상")
-        r["status"] = SURE
-        r["note"] = ("본부 2026-2 승인 내역과 학부 쪽이 모두 10학점(2025-2 승인 내역은 11). 연구 인턴십은 2025.7 목록 2학점, 2026.6 판 3학점. "
-                     "세 트랙의 9학점 안은 2027년 1월 본부 심의 뒤 확정된다.")
-        cite(prog, r, TRACK_APPROVAL)
+def track_courses(courses: list[dict]) -> list[dict]:
+    """트랙 하나의 과목 목록. 전에 들은 '나의 미래 3: 개척'은 '1: 탐색 및 개척' 대신 인정되는 과목으로 그 줄에 붙인다"""
+    return [{**c, **({"alt_codes": [OLD_THIRD], "or_codes": [OLD_THIRD]} if c["code"] == FUTURE else {})}
+            for c in courses if c["code"] not in (OLD_THIRD, *NOT_IN_TRACK)]
+
+
+def one_track(prog: dict) -> None:
+    """세 트랙 가운데 하나를 채우는 요건을 한 줄로(update246). 이미 한 줄이면 이름과 조건, 학점만 지금 표대로"""
+    for v in prog["versions"]:
+        reqs = v["requirements"]
+        old = {r["id"]: r for r in reqs if r["id"] in TRACKS}
+        row = next((r for r in reqs if r["id"] == "sti-track"), None)
+        lists = [old[i]["courses"] for i in TRACKS] if old else [g["courses"] for g in row["extra"]["groups"]]
+        new = {"id": "sti-track", "type": "other", "applies_to": ["single", "parallel"], "text": TRACK_TEXT, "min_count": None, "min_credits": TRACK_CREDITS,
+               "courses": [], "status": SURE, "src": [] if old else row["src"],
+               "note": "본부 2026-2 승인 내역과 학부 쪽이 모두 10학점(창의연구트랙은 2025-2 승인 내역에서 11). 연구 인턴십은 2025.7 목록 2학점, 2026.6 판 3학점.",
+               "extra": {"groups": [{"name": name, "cond": cond, "min_credits": TRACK_CREDITS, "courses": track_courses(cs), "needs": [[FUTURE], list(one)]}
+                                    for (name, one, cond), cs in zip(TRACKS.values(), lists)], "track": 1}}
+        if old:
+            cite(prog, new, TRACK_PAGE, TRACK_APPROVAL)
+            at = min(i for i, r in enumerate(reqs) if r["id"] in TRACKS)
+            v["requirements"] = [new if i == at else r for i, r in enumerate(reqs) if i == at or r["id"] not in TRACKS]
+        else:
+            row.update(new)
 
 
 def scope_rules(prog: dict) -> None:
@@ -219,11 +252,11 @@ def apply(prog: dict) -> bool:
     if prog["id"] not in PROGRAMS:
         return False
     prog["code_prefixes"] = prefixes(prog["id"])
+    one_track(prog)
     name_rows(prog)
     credit_totals(prog)
     general_credit(prog)
     liberal_arts(prog)
-    research_track(prog)
     scope_rules(prog)
     semiconductor(prog)
     prog["ask_department"] = [q for q in prog.get("ask_department") or [] if not any(w in q for w in ASKED)]

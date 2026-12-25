@@ -18,6 +18,7 @@ import requirements_import as ri  # noqa: E402
 import requirements_lists as rl  # noqa: E402
 import requirements_shapes as rs  # noqa: E402
 import same_courses  # noqa: E402
+import sti_rules  # noqa: E402
 from test_requirements import _run, load, node, programs  # noqa: E402
 
 PROGS = programs()
@@ -107,6 +108,7 @@ def test_other_courses_are_marked():
     marked, accepted, read = set(), {}, {}
     for rid, _, code, codes in rc.ACCEPTED:
         accepted.setdefault((rid, code), set()).update(codes)
+    accepted[("sti-track", sti_rules.FUTURE)] = {sti_rules.OLD_THIRD}  # 트랙에서 '나의 미래 1'의 자리에 드는 옛 '나의 미래 3: 개척'(update246)
     for c in courses_in((rr.READINGS, rj.JOINT)):  # 학과 규정을 읽고 적은 것(update235)
         read.setdefault(c["code"], set()).update(c.get("or_codes") or [])
     for pid, _, _, r in every_row():

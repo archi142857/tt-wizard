@@ -609,6 +609,8 @@ def countable(r: dict) -> bool:
     e = r.get("extra")
     if e:
         keys = set(e)
+        if e.get("groups") and keys == {"groups", "track"}:  # 분야 가운데 하나를 채우는 줄(update246 sti_rules.one_track)
+            return all(g.get("courses") and g.get("min_credits") for g in e["groups"])
         if e.get("groups") and keys <= GROUP_KEYS:
             return all(g.get("courses") is not None or g.get("codes") is not None or g.get("prefixes") or g.get("cond") for g in e["groups"])
         if e.get("paths") and keys == {"paths"} and r.get("min_count") is not None:

@@ -39,7 +39,7 @@ def test_name_of_years():
     assert rn.name_of(row, [2019, 2020]) == "이론 6과목 중 5과목" and rn.name_of(row, [2021, 2022]) == "이론 5과목 중 4과목"
     assert rn.name_of(row, [2019, 2026]) is None and rn.name_of({"id": "없는 줄", "text": "과목"}, [2019, 2026]) is None
     cert = "교과인증과정 「스마트팜」(그린바이오): 9학점"
-    assert rn.name_of({"id": "ics-cert-smartfarm", "text": cert}, [2019, 2026]) == "스마트팜" and rn.name_of({"id": "sti-track-policy", "text": cert}, [2019, 2026]) is None
+    assert rn.name_of({"id": "ics-cert-smartfarm", "text": cert}, [2019, 2026]) == "스마트팜" and rn.name_of({"id": "sti-track", "text": cert}, [2019, 2026]) is None
 
 
 @node

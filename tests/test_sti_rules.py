@@ -39,16 +39,35 @@ def test_credits_names_and_rule_rows(pid):
         v, rows = rows_of(prog, year)
         assert v["status"] == v["credits"]["status"] == "확인" and v["credits"]["ge"] == rows["sti-ge-total"]["min_credits"] == ge
         assert rows["sti-ge-total"]["type"] == "ge" and rows["sti-ge-total"]["sum"] == {"of": "ge"}
-        assert rows["sti-ge-veritas"]["min_credits"] == 6 and rows["sti-track-research"]["min_credits"] == 10
-        assert all(rows[i]["name"] == n for i, n in sti.NAMES.items() if i in rows)  # 트랙 셋과 나의 미래 셋이 이름으로 갈린다
+        assert rows["sti-ge-veritas"]["min_credits"] == 6
+        assert all(rows[i]["name"] == n for i, n in sti.NAMES.items() if i in rows)  # 나의 미래 셋이 이름으로 갈린다
         assert set(sti.NAMES) - set(rows) == ({"sti-future3"} if year == 2026 else set())
         general = {i for i, r in rows.items() if r.get("credit") == "general"}
-        assert general == {"sti-future1", "sti-future3", "sti-track-startup", "sti-track-research", "sti-track-policy"} & set(rows)
+        assert general == {"sti-future1", "sti-future3", "sti-track"} & set(rows)
         assert rows.get("sti-future3", {}).get("shares") == (["sti-future1"] if year < 2026 else None)
         closed = {c["code"] for r in rows.values() for c in r["courses"] if c.get("closed")}
         assert closed <= set(sti.CLOSED) and "M3639.002800" in {c["code"] for c in rows["sti-future1"]["courses"]}
+        if year < 2026:  # '1: 탐색 및 개척'은 '1: 탐색'과 '3: 개척'을 합친 과목이라 '1: 탐색'과 같은 과목이 아니다(둘 다 수강해도 학점을 다 얻는다). '1'은 둘 중 하나로 채운다
+            assert [(c["code"], c.get("alt_codes")) for c in rows["sti-future1"]["courses"]] == [("M3639.000100", None), ("M3639.002800", None)] and rows["sti-future1"]["min_count"] == 1
         for i in ("dh-advanced", "ids-applied", "iss-advanced", "ips-design"):
             assert i not in rows or rows[i]["type"] == "rule"  # 채울 요건이 아니라 규칙 설명
+
+
+@pytest.mark.parametrize("pid", sti.PROGRAMS)
+def test_one_track_of_three(pid):
+    """교과인증과정 트랙 셋은 한 줄이다(update246). 트랙마다 10학점, '나의 미래 1'(옛 '3: 개척'도)과 이름이 정해진 두 과목 가운데 하나. 셈은 test_requirement_tracks.py"""
+    for v in PROGS[pid]["versions"]:
+        rows = {r["id"]: r for r in v["requirements"]}
+        r = rows["sti-track"]
+        assert not [i for i in rows if i.startswith("sti-track-") and rows[i]["type"] != "rule"] and r["status"] == "확인" and r["applies_to"] == ["single", "parallel"] and r["courses"] == []
+        assert (r["credit"], r["min_count"], r["min_credits"], r["text"]) == ("general", None, sti.TRACK_CREDITS, sti.TRACK_TEXT) and requirements_lists.countable(r)
+        assert set(r["extra"]) == {"groups", "track"} and [g["name"] for g in r["extra"]["groups"]] == ["기술창업트랙", "창의연구트랙", "정책리더십트랙"]
+        for g in r["extra"]["groups"]:
+            codes = [c["code"] for c in g["courses"]]
+            assert codes[0] == sti.FUTURE and g["courses"][0]["or_codes"] == [sti.OLD_THIRD] and len(set(codes)) == len(codes) and not {sti.OLD_THIRD, "M3639.000100"} & set(codes)
+            assert g["min_credits"] == sti.TRACK_CREDITS and g["needs"][0] == [sti.FUTURE] and len(g["needs"]) == len(g["needs"][1]) == 2 and set(g["needs"][1]) <= set(codes) and g["cond"].endswith("중 1과목 필수")
+            assert all(c["credits"] for c in g["courses"]) and sum(c["credits"] for c in g["courses"]) >= 14
+        assert sum(len(g["courses"]) for g in r["extra"]["groups"]) == 22 and [s for s in r["src"]] and all(s in PROGS[pid]["sources"] for s in r["src"])
 
 
 def test_semiconductor_prerequisites():
