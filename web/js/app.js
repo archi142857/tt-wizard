@@ -14815,6 +14815,9 @@ function licenseBlocks(text) {
 // 학과(비워도 된다), 문서 주소(꼭), 문서 내용(300자, 비워도 된다)이고 고지, 주소 확인, 보낸 뒤의 글은 출처 알려 주기 팝업과 같다. 어느 요건인지는 묻지 않는다.
 // 보내는 것은 학과 이름, 두 칸의 글, 앱 정보뿐이다(학번, 규정 판, 성적, 수강한 과목은 넣지 않는다, 법무 12/14). 쓴 글은 버그 제보와 기능 제안의 글과도 팝업의 글과도
 // 따로 남고, 보내면 보낸 쪽만 비운다
+// 이미지(디자인 260판, 사용자 12/15 '나중에 의견 보내기에 이미지 추가도 가능하도록 해줘', 백엔드 update256 docs/feedback.md 2-4절): 켜는 날(account.js FEEDBACK_IMAGES_FROM)부터 버그 제보와
+// 기능 제안에 세 장까지. 고른 것은 feedbackImage 가 기기에서 작은 JPEG 로 새로 그리고(사진에 든 위치와 촬영 정보가 없어진다, 법무) 그것을 보이고 보낸다. 쓴 글처럼 앱을 닫을 때까지
+// 남고 두 종류가 같이 쓴다(기기의 저장 공간에는 두지 않는다). 카메라를 바로 여는 버튼은 두지 않는다(권한과 처리방침이 바뀐다, 법무 12/26)
 const FEEDBACK_URL = "https://github.com/Archi142857/tt-wizard/issues/new";
 const FEEDBACK_KIND = { // 종류 → 양식 파일, 제목 머리말(양식의 title 과 같다), 내용 칸 이름(12/3 사용자가 정한 말. 양식의 'what' 칸 이름은 백엔드 몫이라 따로 맞춘다)
   bug: { form: "bug.yml", head: "[버그]", what: "제보 내용" },
@@ -14825,23 +14828,29 @@ let fbSent = false; // 'GitHub에 올리기'를 누른 뒤 고치지 않았다(�
 const FB_GH = [...fbSend.childNodes].map((n) => n.cloneNode(true)), FB_NOTE_GH = $("fb-note").textContent; // GitHub 흐름의 버튼('GitHub에 올리기'와 바깥 링크 아이콘)과 고지
 /** 앱 안에서 보내나(켜는 날이 지났고 로그인 모듈에 보내기가 있다) */
 const fbInApp = () => !!acct && typeof acct.feedbackOn === "function" && typeof acct.sendFeedback === "function" && acct.feedbackOn();
+/** 지금 종류에 이미지를 추가할 수 있나 */
+const fbImagesOn = () => fbInApp() && typeof acct.feedbackImagesOn === "function" && acct.feedbackImagesOn(fbKind());
+const fbAdd = $("fb-add"), fbFile = $("fb-file"), fbImgs = $("fb-imgs"), fbPics = []; // 추가한 이미지(아래 fbPic)
 let fbBusy = null; // 보내는 중: { timer, shown }
 const fbKind = () => document.querySelector('input[name="fb-kind"]:checked')?.value || "bug";
 const setFbKind = (kind) => { document.querySelector(`input[name="fb-kind"][value="${kind}"]`).checked = true; };
-/** 버튼 글과 고지, 출처 칸의 유무를 모드(GitHub | 앱 안 | 앱 안 출처)에 맞게(보내는 중에는 그대로) */
+/** 버튼 글과 고지, 출처 칸과 이미지 버튼의 유무를 모드(GitHub | 앱 안 | 이미지가 있는 앱 안 | 앱 안 출처)에 맞게(보내는 중에는 그대로) */
 function paintFbMode() {
   if (fbBusy) return;
   const app = fbInApp();
   $("fb-kind-src").hidden = !app;
   if (!app && fbKind() === "source") setFbKind("bug");
-  const mode = !app ? "gh" : fbKind() === "source" ? "src" : "app";
+  $("fb-bar").classList.toggle("fb-bar", fbImagesOn());
+  fbAdd.hidden = !fbImagesOn();
+  const mode = !app ? "gh" : fbKind() === "source" ? "src" : fbPics.length ? "img" : "app";
   if (fbSend.dataset.mode === mode) return;
   fbSend.dataset.mode = mode;
   fbSend.replaceChildren(...(app ? ["보내기"] : FB_GH.map((n) => n.cloneNode(true))));
   // 앱 안 고지는 문장마다 줄을 연다(.sn, 디자인 184판: 한 덩이로 고르게 나누면 '보낼 수 없어요' 안에서 꺾인다). 처리방침 링크는 둘째 문장 뒤.
   // 출처의 고지는 팝업의 세 문장 그대로이고(글을 한 곳에만 둔다) 링크도 제 줄이다
   $("fb-note").replaceChildren(...(mode === "src" ? [...$("sa-note").querySelectorAll("span.sn")].flatMap((n) => [n.cloneNode(true), " "]).concat(privacyLink().map((a) => { a.className = "sn"; return a; }))
-    : app ? [h("span", { class: "sn" }, "보낸 글은 개발자만 확인하고 답장은 보낼 수 없어요."), " ",
+    : app ? [h("span", { class: "sn" }, `보낸 ${mode === "img" ? "의견" : "글"}은 개발자만 확인하고 답장은 보낼 수 없어요.`), " ",
+      ...(mode === "img" ? [h("span", { class: "sn" }, "이미지에 다른 사람의 개인정보가 없는지 확인해 주세요."), " "] : []),
       h("span", { class: "sn" }, "글에 개인정보를 작성하면 그대로 저장되니 조심하세요", ...(PRIVACY_URL ? [" · ", ...privacyLink()] : []))] : [FB_NOTE_GH]));
 }
 /** 종류에 맞는 칸과 내용 칸 이름, 글자 수, 버튼(내용이, 출처는 주소가 비었거나 빈칸뿐이면 꺼진다. 제목만으로는 켜지지 않는다). 글자 수는 알림 영역이 아니라 내용 칸의 설명이다 */
@@ -14854,6 +14863,7 @@ function syncFeedback() {
   $("fb-count").replaceChildren(...charCount(fbWhat.value, fbWhat.maxLength));
   $("fb-doc-count").replaceChildren(...charCount(fbDoc.value, fbDoc.maxLength));
   fbSend.disabled = !(src ? fbUrl : fbWhat).value.trim();
+  $("fb-plain").disabled = fbSend.disabled;
   fitFeedback();
 }
 /** 글을 따라 느는 칸의 높이(style.css 의 min·max-height 사이): 내용 칸은 여섯 줄(168)에서 열두 줄(312)까지, 출처의 문서 내용은 세 줄에서 여섯 줄까지.
@@ -14877,6 +14887,9 @@ function clearFeedback(src = false) {
   } else {
     fbTitle.value = fbWhat.value = "";
     fbSent = false;
+    for (const p of fbPics.splice(0)) fbPicOut(p);
+    fbImgs.hidden = true;
+    fbError("");
   }
   (src ? fbDoc : fbWhat).style.height = "";
   setFbKind("bug");
@@ -14932,6 +14945,7 @@ function loadFbDept() {
 }
 $("fb-kind").addEventListener("change", () => { // 종류를 바꿔도 쓴 글은 그대로: 내용 칸 이름만 바뀌거나 출처의 칸으로 바뀐다
   fbSent = false;
+  fbError("");
   syncFeedback();
   if (fbKind() === "source") loadFbDept();
 });
@@ -14959,6 +14973,128 @@ fbSend.addEventListener("click", () => {
   fbSent = true;
   fbSend.focus({ preventScroll: true }); // 브라우저를 닫고 돌아오면 초점은 이 버튼(Safari 는 누른 버튼에 초점을 주지 않는다)
 });
+const FB_X = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I.x}</svg>`;
+const FB_PIC_MS = 10e3; // 줄이는 데 이보다 오래 걸리면 열 수 없는 이미지로 본다(보통 1초 안)
+let fbShrink = Promise.resolve(); // 하나씩 줄인다(큰 사진 여럿을 한꺼번에 펼치면 메모리가 모자란 폰이 있다)
+/** 작은 그림 아래의 오류 줄(빈 글이면 없앤다). plain: 옆에 [글만 보내기]도 */
+function fbError(text, plain = false) {
+  $("fb-err").hidden = !text;
+  $("fb-err-text").textContent = text;
+  $("fb-plain").hidden = !plain;
+  if (text && screen === "feedback") announce(text, "alert");
+}
+/** 이미지 하나 { li, img, x, blob, url, image: 못 열어도 이미지로 볼 파일인가, job: 다 줄였나(못 열면 false) }. 줄이는 동안은 빈 칸이고(0.5초가 넘으면 스피너) 다 줄이면 그 그림과 빼기 버튼이
+ *  들어간다. 못 열면 칸을 없앤다 */
+function fbPic(file) {
+  const box = h("span", { class: "fb-pic" }), p = { li: h("li", { class: "fb-img" }, box), image: !!file.type || /\.hei[cf]$/i.test(file.name) }; // 윈도우의 Edge 는 아이폰 사진(heic)의 종류를 비워서 준다
+  let shown = 0;
+  const spin = setTimeout(() => { shown = performance.now(); box.append(h("span", { class: "spinner", "aria-hidden": "true" })); }, 500);
+  p.job = fbShrink = fbShrink.then(() => Promise.race([acct.feedbackImage(file), sleep(FB_PIC_MS)])).catch(() => null).then(async (r) => {
+    clearTimeout(spin);
+    if (shown) await sleep(Math.max(0, 200 - (performance.now() - shown))); // 한번 뜬 스피너는 200ms 이상
+    if (r) {
+      p.blob = r.blob;
+      p.url = URL.createObjectURL(r.blob);
+      p.img = h("img", { src: p.url, draggable: "false" });
+      p.x = h("button", { type: "button", class: "fb-x", "aria-disabled": fbBusy && "true" }, svg(FB_X));
+      box.replaceChildren(p.img);
+      p.li.append(p.x);
+    } else {
+      fbPics.splice(fbPics.indexOf(p), 1);
+      fbPicOut(p);
+    }
+    paintFbPics();
+    return !!r;
+  });
+  return p;
+}
+function fbPicOut(p) {
+  p.li.remove();
+  if (p.url) URL.revokeObjectURL(p.url);
+}
+/** 번호를 매기고, 목록의 유무와 고지를 맞춘다 */
+function paintFbPics() {
+  fbPics.forEach((p, i) => {
+    if (!p.img) return;
+    p.img.alt = `이미지 ${i + 1}`;
+    p.x.setAttribute("aria-label", `이미지 ${i + 1} 빼기`);
+  });
+  fbImgs.hidden = !fbPics.length;
+  paintFbMode();
+}
+const fbFull = () => `이미지는 ${acct.FEEDBACK_IMAGES.count}장까지 추가할 수 있어요`, FB_IMAGES_ONLY = "이미지 파일만 추가할 수 있어요";
+/** 열지 못한 것들의 오류 줄 */
+const fbUnread = (list) => (list.every((p) => p.image) ? `이미지 ${list.length}장을 열 수 없어요` : FB_IMAGES_ONLY);
+/** 고르거나, 붙여 넣거나, 끌어다 놓은 파일을 추가한다. 세 장이 넘으면 차례대로 들어갈 만큼만, 이미지가 아닌 파일(컴퓨터에서는 PDF 나 동영상도 고르거나 놓을 수 있다)은 빼고.
+ *  오류 줄은 하나만: 세 장이 넘음, 이미지가 아닌 파일, 열 수 없는 이미지 차례로 앞의 것(디자인 261판) */
+async function fbAddFiles(files) {
+  if (fbBusy || !files.length) return;
+  const images = files.filter((f) => !f.type || f.type.startsWith("image/")), add = images.slice(0, acct.FEEDBACK_IMAGES.count - fbPics.length).map((f) => fbPic(f));
+  const why = add.length < images.length ? fbFull() : images.length < files.length ? FB_IMAGES_ONLY : "";
+  fbError(why);
+  fbImgs.append(...add.map((p) => p.li));
+  fbPics.push(...add);
+  paintFbPics();
+  const done = await Promise.all(add.map((p) => p.job)), bad = add.filter((_, i) => !done[i]), n = add.length - bad.length;
+  if (bad.length && !why) fbError(fbUnread(bad));
+  if (n && screen === "feedback") announce(`이미지 ${n}장을 추가했어요`);
+}
+fbAdd.addEventListener("click", () => {
+  if (fbBusy) return;
+  fbAdd.focus({ preventScroll: true }); // 고르고 돌아오면 초점은 이 버튼(Safari 는 누른 버튼에 초점을 주지 않는다)
+  if (fbPics.length >= acct.FEEDBACK_IMAGES.count) { fbError(fbFull()); return; } // 다 차도 버튼은 그대로 두고 누르면 까닭을 말한다
+  fbKeep();
+  fbFile.value = ""; // 앞에 고른 것을 다시 골라도 온다
+  fbFile.click(); // 아이폰 앱에서는 native.js 가 받아 앱의 사진 고르기를 띄운다(웹뷰의 고르기에는 카메라가 있다)
+});
+fbFile.addEventListener("change", () => fbAddFiles([...fbFile.files]));
+fbImgs.addEventListener("click", (e) => {
+  const x = e.target.closest(".fb-x"), i = x && !fbBusy ? fbPics.findIndex((p) => p.x === x) : -1;
+  if (i < 0) return;
+  fbPicOut(fbPics.splice(i, 1)[0]);
+  fbError("");
+  paintFbPics();
+  (fbPics[i]?.x || fbPics[i - 1]?.x || fbAdd).focus({ preventScroll: true }); // 그 자리로 온 ×, 없으면 앞의 ×
+  announce("이미지를 뺐어요", "status", RM_LATE);
+});
+$("fb-plain").addEventListener("click", () => { if (!fbBusy) fbSendApp(true); });
+// 컴퓨터: 캡처를 붙여 넣거나(클립보드에 글이 없을 때) 이미지 파일을 끌어다 놓아도 추가된다. 파일은 화면 아무 데나 놓아도 받는다: 받지 않으면 브라우저가 그 파일을 열어 쓴 글이 없어진다
+// (요건 출처에서는 추가하지 않고 여는 것만 막는다)
+document.addEventListener("paste", (e) => {
+  if (screen !== "feedback" || !fbImagesOn() || topSheet()) return;
+  const cd = e.clipboardData, files = [...cd.files].filter((f) => f.type.startsWith("image/"));
+  if (!files.length || cd.getData("text/plain")) return;
+  e.preventDefault();
+  fbAddFiles(files);
+});
+let fbDragT = 0;
+const fbDrag = (on) => { clearTimeout(fbDragT); fbAdd.closest(".fb-card").classList.toggle("is-drop", on); };
+for (const type of ["dragenter", "dragover", "drop"]) {
+  document.addEventListener(type, (e) => {
+    if (screen !== "feedback" || !fbInApp() || !acct.feedbackImagesOn?.() || !e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    const on = fbImagesOn() && !fbBusy;
+    e.dataTransfer.dropEffect = on ? "copy" : "none";
+    fbDrag(on && type !== "drop");
+    fbDragT = setTimeout(fbDrag, 500, false); // 끌고 있는 동안 dragover 가 줄곧 온다. 창 밖으로 나가거나 그만두면 끊긴다
+    if (on && type === "drop") fbAddFiles([...e.dataTransfer.files]);
+  });
+}
+// 안드로이드는 메모리가 모자라면 사진을 고르는 동안 앱을 닫는다. 돌아오면 처음부터 켜져 쓴 글이 없어지므로, 고르러 나가기 바로 전에 이 기기에 적어 두고 돌아오면 지운다(디자인 260판)
+const FB_KEEP = "fbkeep";
+const fbKeep = () => { if (SHELL === "android" && (fbTitle.value || fbWhat.value)) store.set(FB_KEEP, { kind: fbKind(), title: fbTitle.value, what: fbWhat.value }); };
+const fbBack = () => { if (SHELL === "android") store.del(FB_KEEP); };
+for (const type of ["change", "cancel"]) fbFile.addEventListener(type, fbBack);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) fbBack(); });
+{
+  const was = SHELL === "android" ? store.get(FB_KEEP, null) : null;
+  if (was) {
+    setFbKind(was.kind === "idea" ? "idea" : "bug");
+    fbTitle.value = String(was.title || "").slice(0, fbTitle.maxLength);
+    fbWhat.value = String(was.what || "").slice(0, fbWhat.maxLength);
+    fbBack();
+  }
+}
 /** 앱 안에서 못 보낸 까닭(라이팅 12/3). 의견 보내기와 출처 알려 주기가 같이 쓴다 */
 const sendFail = (e, other) => (e.code === "OFFLINE" ? "인터넷에 연결되지 않았어요" : e.code === "LIMIT" ? "잠시 뒤에 다시 보내 주세요" : other);
 /** 출처로 보낼 것. 주소가 아니거나 학과에 목록에 없는 글을 남겼으면 그 칸으로 가서 아래에 오류 줄을 띄우고 null(학과의 오류 줄은 앞의 학과로 되돌리는 fbCombo leave 가 띄운다) */
@@ -14972,11 +15108,16 @@ function fbSrcFields() {
   if (bad) { announce(bad, "alert"); fbUrl.focus(); return null; }
   return { kind: "source", title: `[출처] ${fbDeptNow()}`.trim(), what: text, app: appInfo() };
 }
-/** 앱 안에서 보내기(183판, 출처는 196판). 떠나도 보내기는 이어지고 결과는 스낵바가 알린다 */
-async function fbSendApp() {
+/** 앱 안에서 보내기(183판, 출처는 196판, 이미지는 260판. plain: 이미지를 빼고). 떠나도 보내기는 이어지고 결과는 스낵바가 알린다 */
+async function fbSendApp(plain = false) {
   const src = fbKind() === "source", f = src ? fbSrcFields() : feedbackFields(), ok = (v) => (v.toWellFormed ? v.toWellFormed() : v);
-  if (!f) return;
-  const lock = (on) => { for (const el of [fbTitle, fbWhat, fbUnit, fbUrl, fbDoc]) el.readOnly = on; };
+  if (!f || !f.what) return;
+  const pics = src || plain ? [] : [...fbPics];
+  const lock = (on) => {
+    for (const el of [fbTitle, fbWhat, fbUnit, fbUrl, fbDoc]) el.readOnly = on;
+    for (const el of [fbAdd, ...fbImgs.querySelectorAll(".fb-x")]) if (on) el.setAttribute("aria-disabled", "true"); else el.removeAttribute("aria-disabled");
+  };
+  fbError("");
   fbBusy = { timer: 0, shown: 0 };
   fbBusy.timer = setTimeout(() => {
     if (!fbBusy) return;
@@ -14987,7 +15128,11 @@ async function fbSendApp() {
   fbSend.setAttribute("aria-busy", "true");
   lock(true);
   let fail = null;
-  try { await acct.sendFeedback({ kind: f.kind, title: ok(f.title), what: ok(f.what), app: ok(f.app) }); } catch (e) { fail = e || {}; }
+  try {
+    const done = await Promise.all(pics.map((p) => p.job)), bad = pics.filter((_, i) => !done[i]); // 줄이는 중에 눌렀으면 다 줄인 뒤에 보낸다
+    if (bad.length) fail = { bad }; // 누른 뒤에 열 수 없는 것이 나왔다: 빼고 보내면 빠진 것을 모른다
+    else await acct.sendFeedback({ kind: f.kind, title: ok(f.title), what: ok(f.what), app: ok(f.app), images: pics.map((p) => p.blob) });
+  } catch (e) { fail = e || {}; }
   clearTimeout(fbBusy.timer);
   if (fbBusy.shown) { const rest = 200 - (performance.now() - fbBusy.shown); if (rest > 0) await sleep(rest); } // 한번 뜬 스피너는 200ms 이상
   fbBusy = null;
@@ -15006,8 +15151,11 @@ async function fbSendApp() {
     return;
   }
   syncFeedback(); // 글과 종류는 그대로, 버튼은 다시 '보내기'
-  showSnackbar(sendFail(fail, src ? "출처를 보내지 못했어요" : "의견을 보내지 못했어요")); // 화면을 떠난 뒤에도 무엇인지 알게(라이팅 12/3)
-  if (screen === "feedback") fbSend.focus({ preventScroll: true });
+  const here = screen === "feedback", full = fail.code === "LIMIT_IMAGES", why = full ? "지금은 이미지를 보낼 수 없어요" : fail.bad ? fbUnread(fail.bad) : "";
+  if (why) fbError(why, full); // 스낵바로 띄우면 방금 누른 '보내기'를 덮어, 한 번 더 누르면 [글만 보내기]가 눌린다. 떠났으면 돌아왔을 때 보인다
+  if (full && !here) showSnackbar("이미지가 있는 의견은 지금 보낼 수 없어요", "글만 보내기", () => fbSendApp(true));
+  else if (!why || !here) showSnackbar(sendFail(fail, src ? "출처를 보내지 못했어요" : "의견을 보내지 못했어요")); // 화면을 떠난 뒤에도 무엇인지 알게(라이팅 12/3)
+  if (here) fbSend.focus({ preventScroll: true });
 }
 /** 쓴 글을 채운 새 이슈 주소(docs/feedback.md): template=<양식>&title=<머리말 제목>&what=<내용>&app=<앱 정보>, 값마다 encodeURIComponent.
  *  제목이 비었으면 내용의 첫 줄(50자까지)을 제목으로 */
@@ -15055,7 +15203,7 @@ function osName() {
 function renderFeedback() {
   const show = () => { syncFeedback(); if (fbInApp()) loadFbDept(); };
   askOsHint();
-  if (!fbBusy) { fbCombo.close(); srcError(fbUnit, ""); srcError(fbUrl, ""); } // 학과 목록을 연 채 떠났어도 닫힌 채로
+  if (!fbBusy) { fbCombo.close(); srcError(fbUnit, ""); srcError(fbUrl, ""); if ($("fb-plain").hidden) fbError(""); } // 학과 목록을 연 채 떠났어도 닫힌 채로. 떠난 뒤에 이미지만 못 보낸 줄은 남긴다
   show();
   if (!acct) accountMod().then(() => { if (screen === "feedback") show(); }, () => {}); // 켤 때 아직 안 왔으면 오면 모드를 맞춘다
 }
