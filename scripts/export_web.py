@@ -288,7 +288,9 @@ def export_requirements(src: Path, out: Path, now: tuple[str, list] | None = Non
     tracks.json(과정마다 이수표준형태의 권장 학년과 학기: 로드맵, update172), programs/<id>.json.
     course_map.json 에는 이름·번호가 바뀐 과목(same)·지금 이름(now)·더 안 열리는 과목(ended)을 지난 편람(src 옆 history/)과 지금 학기 편람(now: (학기, courses.json 의 과목 줄들))으로 그때그때 붙인다
     (update131, 250 same_courses.py). ge_areas.json 에는 표를 만든 뒤 처음 열린 교양 과목을 더한다(update250).
-    과정 파일은 이미 나간 앱도 받아 읽으니 옛 계산 코드가 틀리게 셀 줄을 바꿔 적는다(update244 requirement_released.py)"""
+    과정 파일은 이미 나간 앱도 받아 읽으니 옛 계산 코드가 틀리게 셀 줄을 바꿔 적는다(update244 requirement_released.py).
+    지금 학기의 해가 자료의 끝 학번보다 새로우면(새 해 1학기 편람이 열리고 그해 이수규정은 아직일 때) 새 학번도 가장 새 판으로 보게 한다(update252 next_entry.py)"""
+    import next_entry  # 표준 라이브러리만
     import requirement_released  # 표준 라이브러리만
     import same_courses  # 표준 라이브러리만
 
@@ -297,6 +299,8 @@ def export_requirements(src: Path, out: Path, now: tuple[str, list] | None = Non
     compact = {"ensure_ascii": False, "separators": (",", ":")}
     (out / "programs").mkdir(parents=True, exist_ok=True)
     past = same_courses.read_history(src.parent / "history", now)
+    index = json.loads((src / "index.json").read_text(encoding="utf-8"))
+    ahead = next_entry.gap(index["cohorts"], now and now[0])
     for name in ("index.json", "catalog.json", "common.json", "course_map.json", "ge_credits.json", "ge_areas.json", "lecture_lang.json", "offers.json",
                  "tracks.json"):
         if (src / name).exists():
@@ -305,12 +309,15 @@ def export_requirements(src: Path, out: Path, now: tuple[str, list] | None = Non
                 data = same_courses.enrich(data, src, past)
             if name == "ge_areas.json":
                 data = same_courses.grow_areas(data, past[0])
+            if ahead and name in ("index.json", "catalog.json"):
+                data = next_entry.opened(data, *ahead)
             (out / name).write_text(json.dumps(data, **compact), encoding="utf-8")
     files = sorted((src / "programs").glob("*.json"))
     for f in files:
         data = requirement_released.for_old_apps(json.loads(f.read_text(encoding="utf-8")))
+        if ahead:
+            data = next_entry.with_next(data, *ahead)
         (out / "programs" / f.name).write_text(json.dumps(data, **compact), encoding="utf-8")
-    index = json.loads((src / "index.json").read_text(encoding="utf-8"))
     return len(index["programs"]), len(files)
 
 

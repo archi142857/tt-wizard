@@ -674,7 +674,7 @@ export function evaluateProgram(program, version, courses, { role = "single", pa
     if ((r0.applies_to || []).length && !r0.applies_to.includes(role)) continue;
     if (r0.type === "rule") continue; // 규칙 설명(요건 아님, update135): gradView 의 rules 로 따로
     const r = withTeps(r0, teps); // 입학 때 TEPS 구간(teps)으로 조건부 영어 분야를 푼 줄(update148)
-    const row = { id: r.id, type: r.type, name: rowName(r), text: r.text, status: r.status, note: r.note || null, src: r.src || [] };
+    const row = { id: r.id, type: r.type, name: rowName(r), text: r.text, status: r.status, note: r.note || null, src: r.src || [], ...(r.notice ? { notice: true } : {}) };
     if (r !== r0) row.teps = tepsInfo(r, teps);
     if (r.same_as) { // 공통 '졸업 평점'과 같은 줄(update127, 학과의 '전체·전공 평점 2.0 이상'): gradView 가 그 줄 값을 그대로 쓴다
       Object.assign(row, { state: "check", reason: SAME_GPA, sameAs: r.same_as, have: { count: 0, credits: 0, codes: [] }, need: { count: null, credits: null },
@@ -3705,12 +3705,13 @@ export function nthRegularTerm(entryYear, term) {
 
 /**
  * 묶음 제목 옆 판 이름: '2025~2026학번 규정', 전공 진입 연도로 고르는 판은 '2024~2026년 진입 규정',
- * 복수·부전공과 선발 연도로 고르는 과정은 선발 학기 '2026년 1학기 선발'(모르면 '2025~2026년 선발 규정')
+ * 복수·부전공과 선발 연도로 고르는 과정은 선발 학기 '2026년 1학기 선발'(모르면 '2025~2026년 선발 규정').
+ * 규정이 아직 없는 새 학번의 판(known, scripts/next_entry.py)은 그 판이 정해진 학번으로 적는다: 27학번에게도 '2025~2026학번 규정'(update252)
  */
 export function versionLabel(program, version, { role = "single", selectionTerm = null } = {}) {
   if (!version) return null;
   const selected = role === "double" || role === "minor" || (program && program.version_key === "selection");
-  const [a, b] = version.entry_years || [];
+  const [a, b] = version.known || version.entry_years || [];
   const range = a === b ? `${a}` : `${a}~${b}`;
   if (selected && selectionTerm) {
     // 선발 연도의 판이 없어 가까운 판으로 본 것(pickVersionFor reason nearest)은 그 판을 붙인다: '2023년 1학기 선발 · 2025~2026년 선발 규정'
@@ -3921,7 +3922,7 @@ function rowProgress(row, value) {
 }
 
 /**
- * 요건 줄 하나 → 화면 값. {id, name, value: {kind: left|met|check, text}, aria, progress, byChecks?, sheet: {title, meta, summary, strong,
+ * 요건 줄 하나 → 화면 값. {id, name, value: {kind: left|met|check, text}, aria, progress, byChecks?, notice?(요건이 아니라 새 학번의 규정이 아직 없다는 줄, scripts/next_entry.py), sheet: {title, meta, summary, strong,
  * courses: [{code, name, credits, taken, meta, took?, accepted?, now?, ended?}], groups, paths, because, link, sources, checked, detail}}.
  * took: 다른 이름의 같은 과목으로 들었으면 그 이름(메타 '… · 통계 인공지능 개론 및 실습으로 수강'), accepted: 인정 규칙으로 센 다른 학과 과목(update238), now: 안 들은 과목이 지금은 다른 이름으로 열리면 {code, name}
  * (메타 '3학점 · 지금은 …'), ended: 더 안 열리면 마지막 개설 학기(메타 '3학점 · 마지막 개설 2025년 1학기'). 지금 이름·안 열림은 opts.sameCourse 가 있을 때만(update131)
@@ -3940,7 +3941,7 @@ export function rowView(row, { program, title = null, label = null, entryYear = 
   const checked = program && program.checked_on ? `${monthDay(program.checked_on)} 기준` : null;
   return {
     id: row.id, name: row.name || rowName(row), value, aria: `${row.name || rowName(row)}, ${value.text}`, progress: rowProgress(row, value),
-    ...(row.byChecks ? { byChecks: true } : {}),
+    ...(row.byChecks ? { byChecks: true } : {}), ...(row.notice ? { notice: true } : {}),
     sheet: { title: row.name || rowName(row), meta: [title || (program && program.program), label].filter(Boolean).join(" · "),
       summary, strong, courses, groups: row.groups || null, paths: row.paths || null,
       because: sheetReason(row, value, entryYear), ...(row.ask ? { cond: true } : {}), ...(row.teps ? { teps: row.teps } : {}),
@@ -4044,7 +4045,7 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
     const geLabel = (r) => ((raw.get(r.id) || {}).entry_years ? versionLabel(null, raw.get(r.id)) : own ? versionLabel(p.program, own) : label);
     const mine = [];
     for (const r of rows) {
-      const toCommon = i === 0 && r.type === "ge";
+      const toCommon = i === 0 && (r.type === "ge" || r.notice);
       // '이 요건을 채웠어요'(rowChecks): 앱이 끝까지 정할 수 없는 확인 필요 줄은 모두 학생이 채웠다고 할 수 있다(update249. 전에는 목록이 없는 줄과 조건부 요건만이라,
       // 자료가 '부분'인 전공필수는 다 수강하고 학과에 확인해도 확인 필요로 남았다). 자료가 갖춰져 앱이 계산하게 된 줄의 옛 체크는 쓰지 않는다. 졸업 평점과 같은 조건의 줄만 뺀다: 졸업 평점 시트에서 묻는다
       r.ask = r.state === "check" && r.reason !== SAME_GPA;
@@ -4068,7 +4069,7 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
     // geLeft: 주전공 판에 적힌 교양 이수 학점(credits.ge)에서 아직 모자란 학점(update186. 교양 총 학점 줄이 없는 과정의 로드맵)
     const geNeed = i === 0 ? Number(((own || p.version).credits || {}).ge) || 0 : 0;
     plan.push({ program: p.program, version: ownGe.length ? { ...version, requirements: [...(version.requirements || []), ...ownGe] } : version, role,
-      rows: p.geOnly ? rows.filter((r) => r.type === "ge") : rows, ...(major[i].rules.size ? { accepted: major[i].rules } : {}), ...(geNeed ? { geLeft: Math.max(0, geNeed - sums.ge) } : {}) });
+      rows: rows.filter((r) => !r.notice && (!p.geOnly || r.type === "ge")), ...(major[i].rules.size ? { accepted: major[i].rules } : {}), ...(geNeed ? { geLeft: Math.max(0, geNeed - sums.ge) } : {}) });
     for (const r of rows) for (const x of r.ineligible || []) if (!ineligible.has(x.code)) ineligible.set(x.code, x);
   });
   // 학점을 못 받은 과목(F, U)은 다시 들어야 해서 taken 에 없다(update244. 전에는 F 를 받은 전공필수가 로드맵에서 빠졌다)
