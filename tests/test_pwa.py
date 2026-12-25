@@ -2,8 +2,12 @@
 
 import json
 import re
+import shutil
 import struct
+import subprocess
 from pathlib import Path
+
+import pytest
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 
@@ -61,6 +65,21 @@ def test_service_worker_precache_list():
         assert (WEB / path).exists(), path
     # 지도 타일(다른 사이트)과 큰 모델 파일은 다루지 않는다
     assert "url.origin !== self.location.origin" in sw and '["/model/", "/intro/"].some((x) => url.pathname.includes(x))' in sw  # 큰 모델과 한 번 보는 소개 그림은 저장하지 않는다
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+def test_service_worker_keeps_the_opening_coursebook():
+    """update251: 설치할 때 켤 때 여는 학기(semesters.json 의 current)의 편람도 저장한다. 계절학기 편람이 나온 동안에는 셸의 courses.json 이 그 학기가 아니다"""
+    def install(books):
+        run = subprocess.run(["node", str(WEB.parent / "tests" / "sw_runner.mjs"), str(WEB / "sw.js"), books if books == "-" else json.dumps(books)],
+                             capture_output=True, text=True, encoding="utf-8", check=True)
+        got = json.loads(run.stdout)
+        assert got["skipped"] == 1 and {"js/app.js", "data/courses.json"} <= set(got["files"])
+        return [f for f in got["files"] if f.startswith("data/semesters/")]
+    books = [["2026-W", "courses.json"], ["2026-2", "semesters/2026-2.json"], ["2026-S", "semesters/2026-S.json"]]
+    assert install({"current": "2026-2", "list": books}) == ["data/semesters/2026-2.json"]
+    assert install({"current": "2027-1", "list": [["2027-1", "courses.json"], *books[1:]]}) == []
+    assert install("-") == []  # 목록을 못 받아도 설치는 끝난다
 
 
 def test_service_worker_skips_stale_browser_cache():

@@ -2,7 +2,7 @@
 // 탐색 결과의 '저장하기'가 쓰는 자료 형식과 다루는 함수. 화면·기기 저장은 하지 않는다(순수 함수. 받은 것을 고치지 않고 새로 돌려준다).
 //
 // 저장 형식(학기마다 목록 하나. app.js 가 store.set(semKey("timetables"), serialize(list)) 처럼 기기에 둔다. 로그인하면 sync.js 가 계정과 맞춘다.
-//   기기에 두는 열쇠는 STORE_KEYS, 첫 탭 고르기는 hasTimetables, 칸 색 설정은 colorMode)
+//   기기에 두는 열쇠는 STORE_KEYS, 그 학기에 시간표가 있는지는 hasTimetables, 칸 색 설정은 colorMode)
 //   시간표 { v: 1, id, sem: "2026-2", title, created, updated(ISO 시각), primary?: true(학기마다 하나, '대표 시간표'),
 //            shareOff?: true, shareAt?(그 학기의 '친구에게 보이기'를 끔, 마지막으로 고른 때. 대표에만 있다: keepShare),
 //            source: "manual" | "search", from?: {home, mode}(탐색에서 저장했을 때의 출발·이동 기준), items: [항목, ...] }
@@ -385,7 +385,7 @@ export function toSections(t, byId) {
  * 기기에 두는 열쇠(app.js 의 store 이름. 앞에 "ttw." 이 붙는다). 학기마다인 것은 semKey(이름) = "이름@학기".
  *   timetables 학기마다 시간표 목록(serialize 값) · timetable 학기마다 지금 보고 있는 시간표 id
  *   timetableColor 기기 하나: 시간표 칸 색 "item"(항목마다 item-0~7, 처음) | "cls"(교과구분별)
- *   openSem 기기 하나: 마지막에 연 학기(첫 탭을 학기 목록을 받기 전에 고르려고. 프론트엔드가 정했다)
+ *   openSem 기기 하나: 마지막에 연 학기(편람 기록 books 가 아직 없는 기기의 첫 화면. web/README.md '여는 학기')
  */
 export const STORE_KEYS = { list: "timetables", current: "timetable", color: "timetableColor", open: "openSem" };
 
@@ -393,9 +393,9 @@ export const STORE_KEYS = { list: "timetables", current: "timetable", color: "ti
 export const colorMode = (raw) => (raw === "cls" ? "cls" : "item");
 
 /**
- * 이 학기에 이 판이 읽는 시간표가 있나(앱을 켤 때 첫 탭: 있으면 내 시간표, 없으면 탐색). raw 는 기기에서 읽은 값 그대로
- * (store.get(semKey("timetables", openSem), [])). 새 판이 적은 것(_newer)은 세지 않는다:
- * parseList(raw).filter((t) => !t._newer).length > 0 과 같고 항목은 읽지 않는다. index.html 머리의 스크립트도 같은 판단을 한다(판 숫자 1 을 적어 둠)
+ * 이 학기에 이 판이 읽는 시간표가 있나(켤 때 계절학기를 열지, 시간표 목록에 어느 학기를 보일지). raw 는 기기에서 읽은 값 그대로
+ * (store.get(semKey("timetables", 학기), [])). 새 판이 적은 것(_newer)은 세지 않는다:
+ * parseList(raw).filter((t) => !t._newer).length > 0 과 같고 항목은 읽지 않는다
  */
 export const hasTimetables = (raw) => Array.isArray(raw)
   && raw.some((r) => !!r && typeof r === "object" && typeof r.id === "string" && !(Number(r.v) > VERSION));

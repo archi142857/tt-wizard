@@ -78,7 +78,7 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 | `acknowledge(t, byId, {key})` | '편람 바뀜'을 본 것으로(`base` 를 지금 편람 값으로). `key` 를 주면 그 항목만(항목 시트를 닫을 때), 안 주면 모두. 바뀐 것이 없으면 받은 `t` 그대로 |
 | `toSections(t, byId)` | 엔진이 읽는 분반 모양. `checkRoute` 와 시간표 칸 그리기에 쓴다 |
 | `serialize(list)` / `parseList(raw, sem)` | 기기에 둘 값 / 기기에서 읽은 값 → 목록(모양이 어긋난 것은 버리고 나머지는 살린다. 색 번호는 0~7 로) |
-| `STORE_KEYS`, `hasTimetables(raw)`, `colorMode(raw)` | 기기에 두는 열쇠 이름, 이 학기에 이 판이 읽는 시간표가 있나(첫 탭), 칸 색 설정 읽기(아래 '기기에 두기') |
+| `STORE_KEYS`, `hasTimetables(raw)`, `colorMode(raw)` | 기기에 두는 열쇠 이름, 이 학기에 이 판이 읽는 시간표가 있나, 칸 색 설정 읽기(아래 '기기에 두기') |
 | `addTimetableToPng(png, t)` | 시간표 그림(PNG 바이트)에 시간표 자료를 파일 안의 글 조각으로 넣은 새 PNG(아래 '이미지 파일에 담기'). PNG 가 아니면 `null` |
 | `readTimetableImage(bytes)` | 고른 이미지 파일 → `{payload}` 또는 `{problem}`(`not-png`·`jpeg`·`no-data`·`broken`·`newer`) |
 | `timetableFromImage(payload, list)` | 읽은 자료 → 새 시간표(학기는 `payload.sem`, `list` 는 그 학기 목록. 이름이 겹치면 `(2)`, 꽉 찼으면 `null`) |
@@ -203,19 +203,19 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 
 - 다른 값처럼 `store` 로 학기마다: `store.set(semKey("timetables"), serialize(list))`, 읽을 때 `parseList(store.get(semKey("timetables"), []), sem)`.
   지금 보고 있는 시간표 id 도 학기마다(`semKey("timetable")`). 열쇠 이름은 `STORE_KEYS`(`list`·`current`·`color`·`open`).
-- 앱을 켤 때 첫 탭(프론트엔드 10/22): 학기 목록을 받기 전에 정해야 해서 기기 하나에 마지막에 연 학기 `openSem` 을 둔다(없으면 고른 학기 `semester` 의 `id`).
-  그 학기에 이 판이 읽는 시간표가 있으면 내 시간표, 아니면 탐색: `hasTimetables(store.get(semKey("timetables", openSem), []))`
+- 앱을 켤 때 첫 탭은 늘 내 시간표다(사용자 11/11). `index.html` 머리의 스크립트가 바로가기로 탐색이나 테마를 연 때가 아니면 `data-launch="mine"` 을 달아, app.js 가 그리기 전에 탐색 화면이 번쩍이지 않게 한다.
+- 켤 때 여는 학기는 화면이 정한다(디자인 253판, `web/README.md` '여는 학기'). 고른 학기는 `semester` 의 `{ id, top, past }`, 편람 기록은 `books` 의 `{ told, last, terms }` 에 둔다.
+  기기 하나에 마지막에 연 학기를 두는 `openSem` 은 편람 기록이 아직 없을 때만(253판을 처음 켤 때) 첫 화면의 학기를 정한다.
+- 어느 학기에 이 판이 읽는 시간표가 있는지는 `hasTimetables(store.get(semKey("timetables", 학기), []))` 로 본다: 켤 때 계절학기를 열지, 시간표 목록에 어느 학기를 보일지 정할 때 쓴다
   (항목은 읽지 않는다. 새 판이 적은 것은 세지 않는다 = `parseList(...).filter((t) => !t._newer).length > 0`).
-  `index.html` 머리의 스크립트가 app.js 보다 먼저 같은 판단을 해서(`data-launch`) 켜자마자 탐색 화면이 번쩍이지 않게 한다. 이 스크립트는 판 숫자 1 을 적어 두었으니
-  `VERSION` 을 올리면 프론트엔드에 알려 같이 고친다.
 - 시간표 칸 색 설정은 기기 하나: `colorMode(store.get("timetableColor", "item"))` → `"item"`(항목마다 `item-0`~`item-7`, 처음) | `"cls"`(교과구분별).
 - 이 판보다 새 판(`v` 가 큰 것)으로 적은 시간표는 `parseList` 가 `_newer: true` 로 그대로 두고 `serialize` 가 그대로 돌려준다(앱을 되돌려도 지워지지 않게). 화면은 그런 시간표를 고치지 않는다.
 - 스토어 앱의 웹뷰 저장 공간(localStorage)은 기기 공간이 모자라면 OS 가 비울 수 있다(Capacitor 문서 'Storage': localStorage 는 잠깐 두는 곳으로 보라,
   작은 키·값은 Preferences API). 저장한 시간표는 잃으면 안 되는 자료라, 스토어에 내기 전에 앱에서는 Capacitor Preferences 에도 같이 두게 한다
   (디자인 규칙 '스토어 출시 > 개인정보'의 'Preferences 병행'. 백엔드가 `app/src/native.js` 와 앱 플러그인으로 붙일 남은 일).
-  같이 둘 것: 학기마다 `timetables`·`timetable`, 기기 하나 `timetableColor`·`openSem`(머리 스크립트가 읽는 `semester` 도). 붙이면 iOS `PrivacyInfo.xcprivacy` 의 UserDefaults(사유 `CA92.1`)가
-  필요한데 이미 들어 있다. Preferences 는 비동기라 머리 스크립트보다 늦게 읽힌다: OS 가 웹뷰 저장 공간을 비운 뒤 처음 켤 때는 머리 스크립트가 빈 값을 보고
-  탐색을 먼저 보일 수 있다. 화면 쪽은 정해서 붙여 두었다(프론트엔드 10/22 밤): `window.TTW_APP.restored` 가 `{ keys }` 로 풀리고 `keys` 가 비어 있지 않으면
+  같이 둘 것: 학기마다 `timetables`·`timetable`, 기기 하나 `timetableColor`·`openSem`·`semester`·`books`. 붙이면 iOS `PrivacyInfo.xcprivacy` 의 UserDefaults(사유 `CA92.1`)가
+  필요한데 이미 들어 있다. Preferences 는 비동기라 첫 화면보다 늦게 읽힌다: OS 가 웹뷰 저장 공간을 비운 뒤 처음 켤 때는 app.js 가 빈 값을 보고
+  빈 시간표를 먼저 보일 수 있다. 화면 쪽은 정해서 붙여 두었다(프론트엔드 10/22 밤): `window.TTW_APP.restored` 가 `{ keys }` 로 풀리고 `keys` 가 비어 있지 않으면
   그때부터 localStorage 에 쓰지 않고 `location.reload()` 를 한 번 한다(세션에 한 번, sessionStorage `ttw.reopened`). 그래서 `native.js` 가 지킬 것:
   ① 되살릴지는 app.js 가 돌기 전에 정한다. 처음 돌 때 `ttw.` 열쇠가 하나도 없으면 Preferences 를 통째로 되살린다('없는 열쇠만'으로 하면 app.js 가 켜자마자 쓰는
   `ttw.openSem`, 학기 자료를 받으면 빈 목록이어도 쓰는 `ttw.picks@학기` 가 빈 값으로 남는다) ② 되살린 값은 한 번에 쓰고 바로 `restored` 를 푼다

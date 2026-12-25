@@ -11,7 +11,8 @@
   web/data/basemap.json  바탕 지도(data/basemap.json 그대로. scripts/basemap.py 가 만든다. 형식은 docs/basemap.md)
   web/data/semesters.json, semesters/<학기>.json
                          학기 선택: 지난 학기 편람(data/history/<학기>.json, 이미 courses.json 형식)과 목록, 새 학기 둘의 편람을 받은 때(updated, 관리자 화면).
-                         지금 학기는 courses.json. data/history/ 는 build_history.py(처음 한 번)와 sync.py(학기가 바뀔 때)가 채운다
+                         지금 학기는 courses.json. data/history/ 는 build_history.py(처음 한 번)와 sync.py(학기가 바뀔 때)가 채운다.
+                         current 는 앱이 켤 때 여는 학기: 편람이 있는 가장 새 1학기나 2학기(update251)
   web/data/calendar.json 학기 기간·수업 없는 날(data/calendar/terms.json, 캘린더 파일 내보내기 web/js/ics.js, docs/calendar.md)
   web/data/requirements/ 졸업 요건 미리 보기·성적 계산(data/requirements/ 를 줄 바꿈 없이 그대로. 형식은 docs/requirements.md,
                          계산은 web/js/requirements.js). 과정 파일은 고른 과정만 화면이 받는다
@@ -250,7 +251,9 @@ def current_semester(data: Path) -> str:
 
 def export_semesters(data: Path, out: Path, current: str) -> list[list[str]]:
     """지난 학기(data/history/<학기>.json) → out/semesters/, 목록 → out/semesters.json. 최신 학기가 앞.
-    updated: 새 학기 둘의 편람을 받은 때(지금 학기는 sync_state 의 last_fetch, 지난 학기는 그 파일에 적힌 때. 모르면 뺀다). 관리자 화면의 자료 카드가 쓴다(web/js/admin-status.js)"""
+    updated: 새 학기 둘의 편람을 받은 때(지금 학기는 sync_state 의 last_fetch, 지난 학기는 그 파일에 적힌 때. 모르면 뺀다). 관리자 화면의 자료 카드가 쓴다(web/js/admin-status.js).
+    목록의 current 는 편람이 있는 가장 새 1학기나 2학기다(디자인 253판, update251). 계절학기 편람은 학기 중에 나오고 과목이 적어서(2026년 겨울학기는 10월 14일, 176과목),
+    그 학기로 열면 처음 켠 사람은 찾는 과목이 없고 수업을 듣는 사람은 켤 때마다 빈 시간표를 본다"""
     items = [[current, "courses.json"]]
     history = data / "history"
     for path in sorted(history.glob("*.json")) if history.exists() else []:
@@ -265,7 +268,8 @@ def export_semesters(data: Path, out: Path, current: str) -> list[list[str]]:
     updated = {label: state.get("last_fetch") if label == current else json.loads((history / f"{label}.json").read_text(encoding="utf-8")).get("meta", {}).get("updated")
                for label, _ in items[:2]}
     updated = {label: at for label, at in updated.items() if at}
-    (out / "semesters.json").write_text(json.dumps({"current": current, "list": items, **({"updated": updated} if updated else {})}, ensure_ascii=False,
+    opens = next((label for label, _ in items if label[4:] in ("-1", "-2")), current)
+    (out / "semesters.json").write_text(json.dumps({"current": opens, "list": items, **({"updated": updated} if updated else {})}, ensure_ascii=False,
                                                    separators=(",", ":")), encoding="utf-8")
     return items
 

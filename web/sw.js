@@ -35,9 +35,17 @@ function keyOf(url) {
 self.addEventListener("install", (event) => {
   // 하나가 없어도(예: 학기 목록이 없는 옛 배포) 나머지는 저장한다. 브라우저 캐시에 남은 옛 파일 말고 서버에서 받는다
   event.waitUntil(caches.open(CACHE)
-    .then((cache) => Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: "reload" })).catch(() => null))))
+    .then((cache) => Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: "reload" })).catch(() => null))).then(() => openingBook(cache)))
     .then(() => self.skipWaiting()));
 });
+
+/** 켤 때 여는 학기의 편람(semesters.json 의 current, update251). 계절학기 편람이 나온 동안에는 셸의 courses.json 이 아니라 그 앞 1학기나 2학기 파일이다 */
+async function openingBook(cache) {
+  try {
+    const { current, list } = await (await cache.match(keyOf("data/semesters.json"))).json(), file = `data/${list.find(([id]) => id === current)[1]}`;
+    if (!SHELL.includes(file)) await cache.add(new Request(file, { cache: "no-cache" }));
+  } catch { /* 목록이 없거나 끊겼다: 화면이 열 때 받은 것을 저장한다 */ }
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys()

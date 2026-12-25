@@ -199,6 +199,10 @@ def test_export_semesters(tmp_path):
     assert json.loads((out / "courses.json").read_text(encoding="utf-8"))["meta"]["semester"] == "2026-2"
     assert json.loads((out / "semesters" / "2025-2.json").read_text(encoding="utf-8"))["meta"]["semester"] == "2025-2"
     assert sorted(ew.semester_key(x) for x in ("2026-W", "2026-1", "2026-S", "2026-2")) == [(2026, 0), (2026, 1), (2026, 2), (2026, 3)]
+    # 계절학기 편람이 나와도 켤 때 여는 학기(current)는 가장 새 1학기나 2학기다(디자인 253판, update251)
+    lists = {t: ew.export_semesters(data, out, t) and json.loads((out / "semesters.json").read_text(encoding="utf-8")) for t in ("2026-W", "2027-1", "2027-S", "")}
+    assert {t: x["current"] for t, x in lists.items()} == {"2026-W": "2026-2", "2027-1": "2027-1", "2027-S": "2026-2", "": "2026-2"}
+    assert lists["2026-W"]["list"][:2] == [["2026-W", "courses.json"], ["2026-2", "semesters/2026-2.json"]]
 
 
 

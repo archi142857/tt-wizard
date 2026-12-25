@@ -122,7 +122,7 @@ def test_storage(out):
     assert ok["items"][0]["color"] == 1 and "color" not in ok["items"][1]  # 색은 0~7 로(9 → 1), 음수는 버린다
     assert ok["items"][0]["meetings"] == [[1, 600, 700, "301", ""]] and ok["items"][1]["base"] == []
     assert len(s["primaries"]) == 1  # 대표는 하나만
-    assert all(s["has"])  # 이 판이 읽는 시간표가 있나(첫 탭) = parseList 가 _newer 가 아닌 것을 하나라도 살리나
+    assert all(s["has"])  # 이 판이 읽는 시간표가 있나 = parseList 가 _newer 가 아닌 것을 하나라도 살리나
     assert s["colorMode"] == ["cls", "item", "item", "item", "item", "item"]  # 칸 색은 처음 '항목마다'
     assert s["keys"] == {"list": "timetables", "current": "timetable", "color": "timetableColor", "open": "openSem"}
 
