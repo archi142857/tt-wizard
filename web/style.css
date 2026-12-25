@@ -324,7 +324,7 @@ a { color: var(--accent-text); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sr-row { position: absolute; inset: 0; overflow: hidden; opacity: 0; } /* 목록의 한 줄을 덮는 읽는 글(app.js srRow): 글 어디를 짚어도 읽히고 톡백의 초점 테두리가 줄을 두른다. 아래는 그것이 덮는 자리 */
-.gr-sstat, .gr-fh, .gr-ck, .tk .b, .gpa li, .sec-read, .fr-row .b, #to-meta, #fm-meta, div.info-row, .legend li, .rank-picks li, .gr-sum .t { position: relative; }
+.gr-sstat, .gr-fh, .gr-ck, .tk .b, .gpa li, .sec-read, .fr-row .b, #to-meta, #fm-meta, div.info-row, .legend li, .rank-picks li, .gr-sum { position: relative; }
 #cs-count, .fb-count, .rp-count, #fr-nick-count, #frn-count { position: relative; } /* 빗금으로 적은 수('분반 2/4', '83/500')도 말로 읽는 글이 덮는다(app.js srSlash) */
 .sec-read:is(:hover, :active) > .sr-row { pointer-events: none; } /* 분반의 교수와 강의실은 길게 누르거나 끌어 고를 수 있다(아래 '글자 선택'): 손가락이나 마우스가 오면 덮은 글을 비킨다. 화면 낭독기로 짚을 때는 :hover 가 아니다 */
 [hidden] { display: none !important; }
@@ -2450,6 +2450,7 @@ dialog.sheet:has(.gr-more-bar.is-open) { scroll-padding-bottom: calc(var(--safe-
 .gr-checks { margin: 0; padding: 0; list-style: none; }
 .gr-checks > li + li { border-top: 1px solid var(--line); }
 .sheet-body ul.gr-checks.gr-gpa, .sheet-body .rq-why + ul.gr-checks { margin-top: var(--space-3); } /* 졸업 평점 조건 둘, 목록 없는 요건의 '이 요건을 채웠어요' */
+.sheet-body > .gr-field + ul.gr-checks { margin-top: var(--space-6); } /* 목록 아래의 '이 요건을 채웠어요'(250판): 붙이면 목록의 마지막 과목처럼 보인다 */
 .gr-ck { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; box-sizing: border-box; padding: 6px 0; }
 label.gr-ck { cursor: pointer; }
 .gr-ck input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
@@ -2458,6 +2459,14 @@ label.gr-ck { cursor: pointer; }
 .gr-ck .cr { flex: none; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); font-variant-numeric: tabular-nums; }
 .gr-ck .cr.is-left { color: var(--warning); font-weight: 500; }
 .gr-ck .cr.is-ok { color: var(--success); font-weight: 500; } /* 목록 없는 분야 줄의 '충족'(update127, 디자인 148판) */
+/* 여러 학기 수강하는 과목은 한 줄(247판): 체크하거나 시간표에 있으면 오른쪽에 학기 수 선택칸. 선택칸 밖은 어디를 눌러도 체크 칸이다 */
+.gr-ck > label { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); cursor: pointer; }
+.gr-ck > label::before { content: ""; position: absolute; inset: 0; }
+.gr-ck .browse-select { position: relative; flex: none; margin: -4px calc(var(--space-2) * -1) -4px auto; font-size: 0.875rem; font-weight: 500; color: var(--text); } /* 줄을 덮는 .sr-row 위에 온다. 꺾쇠는 줄 끝에 맞는다 */
+.gr-ck:has(> .browse-select) { flex-wrap: wrap; row-gap: 0; } /* 글자를 크게 키우면 선택칸이 아래 줄로 내려간다. 옆에 두면 이름이 한 줄에 두 글자씩 놓인다 */
+.gr-ck:has(> .browse-select) > label { flex-basis: 7rem; }
+.gr-ck:has(> .browse-select) > .t { flex-basis: calc(7rem - 22px - var(--space-3)); } /* 앞의 동그라미만큼 뺀다 */
+.gr-ck .nw { display: inline-block; max-width: 100%; } /* 줄은 가운뎃점 앞, 쉼표 뒤에서만 바뀐다 */
 .gr-field .gr-fnote { margin: 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; } /* 목록과 섞인 목록 없는 분야: 머리 아래 조건부 글 */
 .gr-field p.gr-fnote.is-out { color: var(--text2); } /* TEPS 점수를 넣은 뒤 조건 글 자리의 첫 과목 줄 '대학영어 2부터 수강해요'(162판) */
 /* 요건 시트의 TEPS 칸(162판): 필드 라벨, 세그먼트 New TEPS | 이전 TEPS, 점수 칸(7.5rem) + 점, 범위 밖 오류 줄, 고지. 과목 목록은 그 아래 16 */
@@ -2557,7 +2566,8 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rm-m { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: 2px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 .rm-m .tag { font-size: 0.75rem; line-height: 1rem; }
 .rm-m .rm-why { color: var(--text2); }
-.rm-cr { flex: none; font-size: 0.875rem; line-height: 1.5rem; color: var(--text2); font-variant-numeric: tabular-nums; }
+.rm-cr { flex: none; font-size: 0.875rem; line-height: 1.5rem; color: var(--text2); font-variant-numeric: tabular-nums; text-align: right; }
+.rm-cr small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); } /* 넣지 못한 과목을 묶은 줄의 학기 수(247판) */
 /* 183판 졸업 판정 띠: 목표까지 다 넣지 못할 때만 조건 카드 둘 아래의 카드 하나(199판. 198판까지는 조건 카드 맨 아래에 붙었다). 제목과 글은 두 줄이면 고르게. warning 4.66:1, text2 6.35:1 */
 .card.rm-short { padding: var(--space-4); background: var(--warning-weak); }
 .rm-short-t { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; font-weight: 700; color: var(--warning); word-break: keep-all; text-wrap: balance; }
