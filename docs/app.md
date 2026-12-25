@@ -30,7 +30,7 @@ app/
 .github/workflows/ios-release.yml   iOS 를 TestFlight 에 (손으로)
 ```
 
-- 앱 안 플러그인(이 앱에만 있는 네이티브 코드): `TTWImage`(시간표 이미지 공유·저장, 안드로이드 `ImagePlugin.java`·iOS `ImagePlugin.swift`),
+- 앱 안 플러그인(이 앱에만 있는 네이티브 코드): `TTWImage`(시간표 이미지 공유·저장, 아이폰의 이미지 고르기, 안드로이드 `ImagePlugin.java`·iOS `ImagePlugin.swift`),
   `TTWShell`(링크 공유·앱 설정 열기, `ShellPlugin.java`·`ShellPlugin.swift`), `TTWWidget`(홈 화면 위젯 자료, `WidgetPlugin.java`·`WidgetPlugin.swift`. 아래 '홈 화면 위젯'),
   `TTWNotify`(폰 알림, `NotifyPlugin.java`·`NotifyPlugin.swift`. 아래 '폰 알림'),
   `TTWAuth`(로그인, `AuthPlugin.java`·`AuthPlugin.swift`. `docs/account.md` '앱 안 로그인'),
@@ -76,8 +76,8 @@ Mac 과 아이폰이 없어서 앱을 통째로 열어 보는 것도 GitHub 의 
 - **화면 안**은 `tests/ios_tour.js` 가 누른다. 지은 묶음에만 넣는 조각으로, 맥의 스크립트(`scripts/ios_tour.py`)가 일감 파일을 두면 앱 화면 안에서 누르고 읽어 앱의 표준 출력으로 답한다.
   이 조각이 든 앱은 `scripts/ios_archive.sh` 가 묶지 않아서 애플에 올라가지 않는다.
 - **화면 밖**(권한 창, 홈 화면의 위젯, 알림, 공유 창, 키보드)은 UI 시험 하나(`app/ios/Hand`)가 손가락처럼 누른다.
-- 보는 것: 처음 켜기부터 졸업 요건까지의 화면, 다크, 키보드가 오르내릴 때, 3분 뒤에 오는 수업 알림, 홈 화면에 놓은 위젯 넷, 알림과 위젯을 눌러 열기(알림은 앱이 꺼져 있을 때도), 공유 창과 사진에 저장할 때의 권한 창, 눕히기와 왼쪽 끝에서 밀기,
-  `캘린더`를 눌러 캘린더 앱에 수업이 들어가는 데까지, 우리 사이트에 닿지 않을 때 켜기(실행기의 `/etc/hosts` 로 막는다). 화면 밖의 장면은 첫 폰에서 다 하고, 가장 큰 폰은 폰의 말을 한국어로 두고 권한 창, 위젯, 공유 창, 캘린더를 본다.
+- 보는 것: 처음 켜기부터 졸업 요건까지의 화면, 다크, 키보드가 오르내릴 때, 3분 뒤에 오는 수업 알림, 홈 화면에 놓은 위젯 넷, 알림과 위젯을 눌러 열기(알림은 앱이 꺼져 있을 때도), 공유 창과 사진에 저장할 때의 권한 창, 저장한 시간표 이미지를 `이미지로 추가`로 다시 넣기와 사진 두 장 고르기(update257), 눕히기와 왼쪽 끝에서 밀기,
+  `캘린더`를 눌러 캘린더 앱에 수업이 들어가는 데까지, 우리 사이트에 닿지 않을 때 켜기(실행기의 `/etc/hosts` 로 막는다). 화면 밖의 장면은 첫 폰에서 다 하고, 가장 큰 폰은 폰의 말을 한국어로 두고 권한 창, 위젯, 공유 창, 이미지 고르기, 캘린더를 본다.
   시간이 다 되면 남은 장면을 건너뛰므로, 한국어 폰은 시간표를 만든 다음 화면 밖부터 본다.
 - 알림은 둘러보기가 만든 시간표의 과목으로 건다. 알림을 누르거나 홈 화면에 놓은 주간 위젯의 수업 칸을 눌러서 그 과목의 시트가 안 뜨면 안 된 것으로 적는다.
 - 홈 화면 편집은 그냥 두면 저절로 끝난다. 그래서 열자마자 이어서 누르고, 편집하는 동안의 그림은 손이 찍는다(맥이 찍으면 인텔 맥에서 40초쯤 걸리고 그사이 편집이 끝났다, 12/18).
@@ -304,7 +304,7 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
 | 시스템 바·안전 영역 | Capacitor 8 SystemBars(`insetsHandling: css`): 안드로이드 15 의 edge-to-edge 에서 `env(safe-area-inset-*)` 가 맞게 나온다. 옛 웹뷰(140 미만)는 `--safe-area-inset-*` 변수로 준다. `initialViewportFitValueHint: cover`(update255, QA 12/26)는 페이지가 뜨기 전에 쓰는 값이다: 없으면 SystemBars 가 페이지의 `viewport-fit=cover` 를 읽을 때까지 안전 영역 안에 그려서, 앱을 켜는 순간 화면 전체가 24px 내려앉았다. 뜬 뒤에는 늘 페이지의 값을 쓴다 |
 | 예측 뒤로 가기(안드로이드 13+) | `AndroidManifest.xml` `enableOnBackInvokedCallback` |
 | 지도 바탕 | 타일을 쓰지 않고 우리 자료(`data/basemap.json`)로 그린다(10/1, `docs/basemap.md`). 앱은 앱에 넣은 것만 쓴다(`native.js` `BUNDLED_ONLY`. 아이폰 앱은 웹에서 받는다, update213). OSM 타일용 User-Agent 꼬리표(`appendUserAgent`)는 뗐다 |
-| iOS 개인정보 매니페스트 | 앱과 위젯에 하나씩(`App/PrivacyInfo.xcprivacy`, `Widgets/PrivacyInfo.xcprivacy`). 둘 다 추적 없음. 앱은 UserDefaults `CA92.1`(폰 알림 설정)과 모으는 것 여섯(법무 12/17): 로그인한 사람의 이메일(Google 계정만), 사용자 ID, 연락처(애플의 정의로 친구 목록), 기타 사용자 콘텐츠, 그리고 사람과 이어지지 않는 고객 지원(의견 보내기의 글), 기타 진단 데이터(의견에 붙는 앱 판과 기기 정보). 위젯은 아무것도 모으지 않는다. App Store 의 앱 개인정보 답과 같아야 한다 |
+| iOS 개인정보 매니페스트 | 앱과 위젯에 하나씩(`App/PrivacyInfo.xcprivacy`, `Widgets/PrivacyInfo.xcprivacy`). 둘 다 추적 없음. 앱은 UserDefaults `CA92.1`(폰 알림 설정)과 모으는 것 일곱(법무 12/17, 12/26): 로그인한 사람의 이메일(Google 계정만), 사용자 ID, 연락처(애플의 정의로 친구 목록), 기타 사용자 콘텐츠, 그리고 사람과 이어지지 않는 고객 지원(의견 보내기의 글), 사진 또는 비디오(의견에 붙인 이미지, update257), 기타 진단 데이터(의견에 붙는 앱 판과 기기 정보). 위젯은 아무것도 모으지 않는다. App Store 의 앱 개인정보 답과 같아야 한다 |
 | iOS 수출 규정 질문 생략 | `Info.plist` `ITSAppUsesNonExemptEncryption = false`(HTTPS 만 쓴다) |
 | 한국어 시스템 문구(인앱 Safari 의 '완료' 등) | `CFBundleDevelopmentRegion = ko` |
 
@@ -367,6 +367,13 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 - **저장**(`Pictures/TT Wizard`, iOS 는 사진 앱): 안드로이드 10(API 29) 이상은 `MediaStore` 에 제 파일을 더한다(권한 없음, 이름이 겹치면 MediaStore 가 번호를 붙인다).
   9 이하는 처음 저장할 때 저장소 쓰기 권한(`WRITE_EXTERNAL_STORAGE`, 매니페스트 `maxSdkVersion="28"`)을 묻고 파일로 쓴 뒤 미디어 스캔을 건다(이름이 겹치면 ` (2)`부터).
   iOS 는 사진 추가 전용 권한(`PHPhotoLibrary` `.addOnly`, 목적 문구 `시간표와 로드맵 이미지를 사진에 저장할 때 필요해요.`)을 묻고 `PHAssetCreationRequest` 에 받은 바이트를 그대로 넣는다.
+- **고르기**(아이폰, update257): 화면은 웹과 같은 `<input type="file" accept="image/…">` 을 누르고, `native.js` 가 그것을 받아 앱의 고르기(`ImagePlugin.swift` 의 `pick`)를 띄운 뒤 고른 것을 그 칸에 넣어 `change` 를 보낸다.
+  웹뷰의 고르기(WebKit 의 `WKFileUploadPanel`)는 무엇을 받는 칸이든 카메라가 있는 폰에서 `사진 찍기`를 같이 보이고, 앱에 카메라 권한 글(`NSCameraUsageDescription`)이 없어서 누르면 앱이 꺼진다. 첫 아이폰 판(1.0.3)이 그렇다.
+  권한 글을 넣지 않은 까닭: 카메라를 쓸 일이 없고, 넣으면 처리방침의 권한 절이 바뀐다(법무 12/26).
+  - `accept="image/png"`(시간표 이미지): PNG 안의 시간표 자료를 읽으니 파일 그대로 하나. 작은 창에서 `사진 보관함`과 `파일 선택` 가운데 고른다(메신저는 사진으로 보낸 그림을 다시 압축해서, 파일로 받은 것은 파일 앱에 있다).
+  - 그 밖의 `image/…`(의견 보내기의 이미지, `docs/feedback.md` 2-4절): 바로 사진 보관함. 긴 쪽 8,192, 모두 4백만 픽셀 안으로 새로 그린 JPEG 라 위치와 찍은 때가 없다(`PickedImage.swift`). `multiple` 이면 `data-limit`(없으면 3)장까지다.
+  - 사진 보관함은 시스템이 띄우는 `PHPicker` 라 고른 것만 받고 사진 접근 권한을 묻지 않는다. 그냥 닫으면 아무 일도 없고, 읽지 못한 사진은 빈 파일로 넣어 화면이 못 여는 파일로 다룬다.
+  - 누르는 칸은 문서 안에 있어야 한다(코드로 만들어 붙이지 않은 칸은 `native.js` 가 보지 못한다). `tests/test_app.py` 가 본다. 이 길이 있는 판인지는 `TTW_APP.canPickImages` 다.
 - **거절 code**(화면 `saveFailed`, 디자인 79판 '문구'): `DENIED` 는 사진 접근을 허락하지 않은 것(이번에 거절, 전에 거절해 다시 묻지 않음, iOS 제한) → `사진 접근이 꺼져 있어요` [설정]
   (`TTW_APP.openSettings()`), `UNSUPPORTED` 는 이 앱 연결이 못 하는 것(옛 앱) → 공유 시트로, `FAILED`·그 밖은 `사진에 저장하지 못했어요` [다시 시도].
   메서드가 없는 옛 플러그인(Capacitor 의 `UNIMPLEMENTED`)은 `native.js` 가 `UNSUPPORTED` 로 바꾼다.
@@ -376,8 +383,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
 - 파일은 받은 바이트 그대로 쓴다(안의 시간표 자료가 남는다). 받는 앱이 다시 압축하면 자료는 빠진다(카카오톡 '사진' 등).
 - iOS 플러그인(10/30)은 Mac 이 없어 Actions 의 시뮬레이터 빌드로만 컴파일을 본다. 공유 시트의 '이미지 저장'에도 `NSPhotoLibraryAddUsageDescription` 이 있어야
   해서 같이 넣었다(없으면 그 자리에서 앱이 꺼진다). 사용자가 사진 권한을 거부해도 공유 시트의 다른 길(파일·메신저)로는 내보낼 수 있다(법무 10/23: 선택 권한을
-  거부했다고 기능을 막지 않기). 웹뷰의 파일 고르기도 iOS 에서는 '사진 찍기'를 같이 보여서 `NSCameraUsageDescription` 이 필요할 수 있고, 사진 앱에서 고른 그림을
-  JPEG 로 바꿔 넘기면 안의 자료가 빠진다(둘 다 iOS 기기에서 볼 것).
+  거부했다고 기능을 막지 않기).
 
 ## 공유 카드의 바로 보내기 (안드로이드, update80)
 
@@ -1081,6 +1087,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
    계정 알림도 위 안드로이드 11 처럼 본다(편람 알림이 오는 때에 같이 묻는다).
 7. 캘린더: 공유 시트의 `캘린더`를 누르면 수업을 모은 창이 저절로 뜨는지, `모두 추가`를 누르면 캘린더 앱에 들어가는지, 창을 닫고 `앱으로 돌아가기`를 누르면 앱으로 오는지. 그 쪽을 띄운 채 다른 앱에 갔다 와도 `창 다시 열기`가 되는지.
 8. 링크: 문자나 카카오톡에서 받은 시간표 링크가 앱으로 열리는지(`apple-app-site-association` 을 올린 뒤).
+   `이미지로 추가`: 고르는 창에 카메라가 없는지, 사진에 저장한 시간표 이미지와 파일로 받은 것이 다 들어오는지(update257).
 9. 의견 보내기가 되는지(앱의 출처 `capacitor://localhost` 를 서버가 받는 것은 12/17 에 확인했다).
 10. 로그인(화면이 붙고 `docs/account.md` '아이폰 앱의 로그인'의 콘솔 일을 마친 뒤): Google 로 들어가면 웹과 같은 시간표가 오는지, 창을 닫으면 아무 일 없는지, 로그아웃 뒤 다른 계정을 고를 수 있는지,
     앱을 껐다 켜도 로그인이 남는지. Apple 로 들어가면 이름과 이메일을 묻지 않는지, 콘솔의 사용자 목록에 이메일이 비어 있는지, 같은 이메일의 Google 계정이 그대로 남는지.

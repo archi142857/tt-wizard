@@ -296,6 +296,18 @@ def test_native_shim():
     assert "MAX_CALENDARS = 3" in share and "Intent.ACTION_VIEW).setDataAndType(uri, CALENDAR).setPackage(pkg)" in share
     manifest = (APP / "android" / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
     assert '<data android:mimeType="text/calendar" />' in manifest and "android.permission.QUERY_ALL_PACKAGES" not in manifest
+    # 아이폰의 이미지 고르기(update257): 같은 칸을 누르면 앱이 고르기를 맡는다. 의견 보내기는 줄인 JPEG 여럿, 시간표 이미지는 파일 그대로 하나. 읽지 못한 것은 빈 파일이다
+    p = r["pick"]
+    assert p["photos"] == {"can": True, "stopped": True, "asked": [["pick", False, 3]], "changed": 1,
+                           "files": [["image-1.jpg", "image/jpeg", "\xff\xd8"], ["image-2.jpg", "image/jpeg", ""]]} and p["left"] == [["pick", False, 2]]
+    assert p["table"] == {"can": True, "stopped": True, "asked": [["pick", True, 1]], "changed": 1, "files": [["image-1.png", "image/png", "\x89PNG"]]}
+    assert [p["closed"][k] for k in ("stopped", "files", "changed")] == [True, [], 0] and [p["failed"][k] for k in ("stopped", "files", "changed")] == [True, [], 0]
+    assert p["old"] == {"can": False, "stopped": False, "asked": [], "files": [], "changed": 0} and p["others"] == [[False, 0]] * 3
+    # 누르는 칸은 문서 안에 있어야 여기까지 온다: 화면은 칸을 코드로 만들지 않고 index.html 에 두며, 카메라를 바로 여는 capture 는 넣지 않는다(법무 12/26)
+    html, js = ((ROOT / "web" / f).read_text(encoding="utf-8") for f in ("index.html", "js/app.js"))
+    fields = re.findall(r"<input\b[^>]*type=\"file\"[^>]*>", html)
+    assert fields and all(re.search(r'accept="image/(png|\*)"', f) and "capture" not in f for f in fields)
+    assert not re.search(r"""type\s*[:=]\s*["']file["']""", js) and "showOpenFilePicker" not in js
     n = r["imageInfo"]
     assert n["before"] == [False, False] and n["info"] == {"save": True, "share": True} and n["after"] == [True, True]
     assert n["ios"] == [{"save": True, "share": True}, True]  # iOS 도 사진에 저장한다(10/30)
@@ -524,13 +536,13 @@ def test_native_projects_match_config():
         assert pbx.count(f"{name}.swift in Sources") == 2, name  # 빌드 파일 + Sources 단계(프로젝트 파일 전체는 test_ios.py)
         assert f'public let jsName = "{js}"' in (IOS / "App" / f"{name}.swift").read_text(encoding="utf-8")
     privacy = plistlib.loads((IOS / "App" / "PrivacyInfo.xcprivacy").read_bytes())
-    # App Store 의 앱 개인정보 답과 같은 여섯(법무 12/17): 로그인한 사람의 것 넷은 사람과 이어지고, 의견 보내기의 둘은 이어지지 않는다.
+    # App Store 의 앱 개인정보 답과 같은 일곱(법무 12/17, 12/26): 로그인한 사람의 것 넷은 사람과 이어지고, 의견 보내기의 셋(글, 이미지, 앱 정보)은 이어지지 않는다.
     # 이름은 없다: 아이폰 앱은 애플에도 구글에도 이름을 달라고 하지 않는다
     head = "NSPrivacyCollectedDataType"
     kinds = {k[head][len(head):]: [p[len(head + "Purpose"):] for p in k[head + "Purposes"]] for k in privacy["NSPrivacyCollectedDataTypes"]}
     linked = {k[head][len(head):] for k in privacy["NSPrivacyCollectedDataTypes"] if k[head + "Linked"]}
     assert linked == {"EmailAddress", "UserID", "Contacts", "OtherUserContent"}
-    assert kinds == {**{k: ["AppFunctionality"] for k in (*linked, "CustomerSupport")}, "OtherDiagnosticData": ["AppFunctionality", "Analytics"]}
+    assert kinds == {**{k: ["AppFunctionality"] for k in (*linked, "CustomerSupport", "PhotosorVideos")}, "OtherDiagnosticData": ["AppFunctionality", "Analytics"]}
     assert privacy["NSPrivacyTracking"] is False and not any(k[head + "Tracking"] for k in privacy["NSPrivacyCollectedDataTypes"])
     assert privacy["NSPrivacyAccessedAPITypes"][0]["NSPrivacyAccessedAPITypeReasons"] == ["CA92.1"]
     assert pbx.count("PrivacyInfo.xcprivacy in Resources") == 4  # 빌드 파일 + Resources 단계. 앱의 것과 위젯의 것

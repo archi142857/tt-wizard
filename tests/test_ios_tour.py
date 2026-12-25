@@ -585,6 +585,52 @@ def test_a_late_photos_question_is_waited_for(tmp_path, monkeypatch):
     assert did[at - 1:at + 2] == [("Allow", "find", 20), "photos-ask", ("Allow", "tap", 5)]
 
 
+def test_the_saved_image_is_picked_again(tmp_path, monkeypatch):
+    """이미지로 추가(update257): 파일 선택은 열었다 닫고, 사진 보관함에서는 오늘 찍힌 것부터 고른다. 시간표가 안 들어오면 화면의 말을 까닭으로 적는다"""
+    monkeypatch.setattr(ios_tour, "rest", lambda s: None)
+    tour, did = ios_tour.Tour(Still(), None, None, tmp_path / "out"), []
+    for name in ("open", "tab", "click", "tree", "shot"):
+        monkeypatch.setattr(tour, name, lambda *a, **k: True)
+    monkeypatch.setattr(tour, "tap", lambda names, **k: did.append((names, k.get("kind"))) or {"ok": True})
+
+    def play(*answers):
+        said = iter(answers)
+        monkeypatch.setattr(tour, "js", lambda code, wait=20: next(said))
+        did.clear()
+        ios_tour.pick(tour)
+    play(True, 1, [2, ""])
+    assert [names[0] for names, _ in did[:3]] == ["파일 선택", "Cancel", "사진 보관함"]
+    assert did[3][1] == "image" and f"{ios_tour.datetime.now().month}월 " in did[3][0][1] and did[3][0][2:] == ["Photo", "사진"]
+    with pytest.raises(ios_tour.Failed, match="시간표 정보가 없는 이미지예요"):
+        play(True, 1, [1, "시간표 정보가 없는 이미지예요"])
+    with pytest.raises(ios_tour.Failed, match="아무 말도 없음"):
+        play(True, 1, [1, ""])
+    with pytest.raises(ios_tour.Failed, match="맡지 않는다"):
+        play(False)
+    titles = [title for title, _ in ios_tour.OUTSIDE]
+    assert titles.index("이미지로 추가") == titles.index("공유 창") + 1  # 공유 창 장면이 사진에 저장한 것을 고른다
+
+
+def test_two_photos_come_back_small(tmp_path, monkeypatch):
+    """여러 장 고르기: 줄인 JPEG 둘이 들어와야 하고, 한 장만 오거나 줄지 않았거나 못 여는 것이면 까닭에 적는다"""
+    monkeypatch.setattr(ios_tour, "rest", lambda s: None)
+    tour, did = ios_tour.Tour(Still(), None, None, tmp_path / "out"), []
+    for name in ("open", "tree", "shot"):
+        monkeypatch.setattr(tour, name, lambda *a, **k: True)
+    monkeypatch.setattr(tour, "tap", lambda names, **k: did.append((names[0], k.get("index"))) or {"ok": True})
+
+    def play(got):
+        said = iter((True, got))
+        monkeypatch.setattr(tour, "js", lambda code, wait=20: next(said))
+        ios_tour.pick_many(tour)
+    one = ["image-1.jpg", "image/jpeg", 900_000, 1732, 2309]
+    play([one, ["image-2.jpg", "image/jpeg", 300_000, 1080, 2340]])
+    assert did == [("Photo", 0), ("Photo", 1), ("Add", None)]
+    for wrong in (None, [one], [one, ["image-2.jpg", "image/jpeg", 0, None, None]], [one, ["image-2.png", "image/png", 9, 10, 10]], [one, ["image-2.jpg", "image/jpeg", 9, 4032, 3024]]):
+        with pytest.raises(ios_tour.Failed, match="줄인 두 장"):
+            play(wrong)
+
+
 def test_korean_goes_in_after_the_app(tmp_path, monkeypatch):
     calls = []
     tour = ios_tour.Tour(Walker(calls, korean=True), None, Sleepy(calls, []), tmp_path / "out")

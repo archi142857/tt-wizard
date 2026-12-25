@@ -34,11 +34,28 @@ def test_image_plugin_shares_calendar_files():
     """캘린더 파일은 공유 시트로 보낸다(웹뷰가 내려받기를 하지 않아서 이 길뿐이다). 받는 것은 안드로이드처럼 text/calendar 하나, 다른 것은 UNSUPPORTED"""
     swift = (IOS / "App" / "ImagePlugin.swift").read_text(encoding="utf-8")
     declared = re.findall(r'CAPPluginMethod\(name: "(\w+)"', swift)
-    assert declared == ["share", "shareFile", "openCalendar", "save", "info"]
+    assert declared == ["share", "shareFile", "openCalendar", "save", "pick", "info"]
     for name in declared:  # 적어 둔 이름마다 함수가 있다(없으면 부를 때 앱이 꺼진다)
         assert f"@objc func {name}(_ call: CAPPluginCall)" in swift, name
     assert 'mime == "text/calendar" ? ".ics" : nil' in swift and 'call.reject("unsupported type", "UNSUPPORTED")' in swift
     assert '"saveFile"' not in swift  # 다운로드 폴더가 없다: canSaveFile 이 거짓이라 화면은 '파일로 저장'을 두지 않는다
+
+
+def test_image_picker_has_no_camera():
+    """이미지 고르기(update257): 시스템이 띄우는 사진 고르기와 파일 고르기만 쓴다. 고른 것만 받아서 권한을 묻지 않고, 카메라를 쓰지 않아 권한 글도 없다(법무 12/26).
+    줄이는 것은 app/ios/App/Tests/PickTests.swift 가, 고르는 창은 둘러보기(scripts/ios_tour.py)가 본다"""
+    plugin, picture = (source(f"App/{f}.swift") for f in ("ImagePlugin", "PickedImage"))
+    assert "PHPickerConfiguration()" in plugin and "asked.filter = .images" in plugin and "photoLibrary:" not in plugin  # photoLibrary 를 주면 사진 접근 권한이 든다
+    assert "UIDocumentPickerViewController(forOpeningContentTypes: [.png], asCopy: true)" in plugin and "removeItem(at: url)" in plugin  # 복사된 파일은 남기지 않는다
+    assert '"pick": true' in plugin  # native.js 의 TTW_APP.canPickImages
+    everything = "\n".join(p.read_text(encoding="utf-8") for p in (IOS / "App").glob("*.swift"))
+    info = source("App/Info.plist")
+    assert "UIImagePickerController" not in everything and "AVCapture" not in everything and "NSCameraUsageDescription" not in info and "NSPhotoLibraryUsageDescription" not in info
+    # 창을 어떻게 닫아도 화면이 답을 듣는다
+    for end in ("didFinishPicking", "didPickDocumentsAt", "documentPickerWasCancelled", "presentationControllerDidDismiss"):
+        assert end in plugin, end
+    side = re.search(r"static let side = ([\d.]+)", picture).group(1)
+    assert f"const IMAGE_SIDE = {float(side):.0f};" in (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
 
 
 def test_calendar_page_stays_on_the_phone():
@@ -457,7 +474,7 @@ def test_project_file():
     phase = "PBXSourcesBuildPhase"
     assert files(targets["App"], phase) == disk("App") | disk("Shared") - {"Shared/WidgetTimeline.swift"}
     assert files(targets["Widgets"], phase) == disk("Shared") | disk("Widgets")
-    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/CalendarPage.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift", "App/LimitNews.swift"}
+    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/CalendarPage.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift", "App/LimitNews.swift", "App/PickedImage.swift"}
     phase = "PBXResourcesBuildPhase"
     assert {"App/PrivacyInfo.xcprivacy", "App/public"} <= files(targets["App"], phase)
     assert files(targets["Widgets"], phase) == {"Widgets/Assets.xcassets", "Widgets/PrivacyInfo.xcprivacy"}
