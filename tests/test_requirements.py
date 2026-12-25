@@ -862,7 +862,7 @@ def test_checked_records_and_gpa_checks(tmp_path):
 
 @node
 def test_row_checks_and_final_terms(tmp_path):
-    """'이 요건을 채웠어요'(rowChecks, 프론트엔드 141판 ⑥): 과목 목록이 없는 확인 필요 줄만 충족(byChecks, 센 값 없음). 목록이 있는 줄·다른 묶음 열쇠·false 는 그대로.
+    """'이 요건을 채웠어요'(rowChecks, 프론트엔드 141판 ⑥): 확인 필요인 줄만 충족(byChecks, 센 값 없음). 남음인 줄·다른 묶음 열쇠·false 는 그대로.
     평점: finalTerms 면 학기 평점에서 재수강으로 빠진 앞 수강을 빼고, 직전 두 학기는 학사 규정대로 그 성적도 넣는다(2026-2 수강신청 안내)."""
     core = _req("chem-bio-eng", "cbe-core12")["courses"]
     pick = [{"program": "chem-bio-eng", "role": "single", "entryYear": 2025, "title": "화학생물공학부"}]
@@ -881,10 +881,11 @@ def test_row_checks_and_final_terms(tmp_path):
     common, main = view["bundles"]
     assert common["id"] == "common" and main["id"] == "chem-bio-eng"
     ge, lang, life = common["rows"]["cbe-ge-total"], main["rows"]["cbe-foreign-lang-lectures"], main["rows"]["cbe-life-respect"]
-    assert life["value"] == "충족" and life["byChecks"] is True and life["progress"] is None and life["summary"] is None and life["because"] is None
+    assert life["value"] == "충족" and life["byChecks"] is True and life["progress"] is None and life["summary"] is None
+    assert life["because"] == "정해진 과목 목록이 없는 요건이라 계산하지 않았어요."  # 켠 줄에도 까닭을 그대로 준다: 빠지면 체크 줄이 손가락 밑에서 움직인다(디자인 250판, update249)
     assert ge["value"] == "53학점 남음" and ge["byChecks"] is False  # 교양 학점은 이제 앱이 센다(update127) → 옛 체크는 쓰지 않는다
     assert lang["value"] == "충족" and lang["byChecks"] is True and lang["aria"].endswith(", 충족")
-    assert main["rows"]["cbe-core12"]["value"] != "충족" and main["rows"]["cbe-core12"]["byChecks"] is False  # 목록이 있는 줄은 과목 체크로
+    assert main["rows"]["cbe-core12"]["value"] != "충족" and main["rows"]["cbe-core12"]["byChecks"] is False  # 남음인 줄은 과목 체크로
     assert common["rows"]["cbe-ge-keys"]["value"] == "3영역 남음"  # false 는 그대로(지성의 열쇠는 이제 영역으로 센다. 영역마다 3학점 = 1과목이라 '9학점' 말고 영역, update129)
     assert common["rows"]["grad-gpa"]["value"] == "확인 필요"  # 졸업 평점은 gpaChecks 로만
     assert plain["byTerm"]["2025-1"]["gpa"] == 3.3 and final["byTerm"]["2025-1"]["gpa"] == 4.3  # 학기 평점: 재수강으로 빠진 C+ 를 뺌

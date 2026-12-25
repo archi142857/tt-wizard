@@ -213,6 +213,22 @@ const out = read(casesPath).map((c) => {
             strong: r.sheet.strong, because: r.sheet.because, meta: r.sheet.meta, link: r.sheet.link, checked: r.sheet.checked,
             courses: r.sheet.courses.map((x) => [x.code, x.taken, x.meta]), sources: r.sheet.sources.map((x) => x.text) }])) })) };
     }
+    case "ticks": {
+      // 확인 필요인 줄과 시트의 '이 요건을 채웠어요'(update249): 과정의 모든 줄에 체크를 켜 둔다. 판과 역할마다 목록의 과목을 다 들었을 때, 주전공은 아무것도 듣지 않았을 때도.
+      // ticked 는 체크로 채운 줄 수, open 은 체크를 켜도 확인 필요로 남는 줄, odd 는 체크로 채웠는데 충족이 아니거나 시트에 체크나 까닭이 없는 줄
+      const p = program(c.program), same = buildSameCourse(courseMap, [p]), lectureLang = read(join(dataDir, "lecture_lang.json")), seen = { ticked: 0, open: new Set(), odd: new Set() };
+      const rowChecks = Object.fromEntries(p.versions.flatMap((v) => v.requirements.flatMap((r) => [[`common|${r.id}`, true], [`${p.id}|${r.id}`, true]])));
+      for (const v of p.versions) for (const role of p.kind === "multi" ? ["double", "minor"] : ["single", "parallel", "double", "minor"]) {
+        const all = new Map(v.requirements.flatMap((r) => r.courses || []).map((x) => [same(x.code), { code: x.code, name: x.name, credits: x.credits || 3, earned: x.credits || 3, cls: "전선", dept: "", term: "2025-1", grade: "A0" }]));
+        for (const records of role === "single" ? [[], [...all.values()]] : [[...all.values()]]) {
+          const { bundles } = gradView({ picks: [{ program: p, version: v, role, entryYear: v.entry_years[0] }], records, common, sameCourse: same, areas: geAreas, lectureLang, rowChecks });
+          for (const b of bundles) for (const r of b.rows) {
+            if (r.value.kind === "check") seen.open.add(r.id); else if (r.byChecks) { seen.ticked += 1; if (r.value.kind !== "met" || !r.sheet.cond || !r.sheet.because) seen.odd.add(r.id); }
+          }
+        }
+      }
+      return { ticked: seen.ticked, open: [...seen.open], odd: [...seen.odd] };
+    }
     case "teps": // 입학 때 TEPS(update148): 점수(·시험·학번, update162) → 구간, 구간·과목 수 → 영어 차례, 번호 → 영어 단계
       return { bands: c.scores.map(([s, scale, year]) => (year === undefined ? tepsBand(s, scale) : tepsBand(s, scale, year))),
         paths: c.paths.map(([b, n]) => englishPath(b, n)), levels: (c.codes || []).map(englishLevel) };

@@ -88,7 +88,7 @@ PHILOSOPHY = {
                  "M3545.002100 전통중국의 사상과 종교 3; 114.319 한국유교 3; 114.323 한국불교 3; M1262.001500 영미미학특강 3; M1262.001300 독일미학특강 3; M1262.001400 동양미학특강 3; "
                  "M3659.000200 시장과 윤리 3; M3659.000300 정치·경제·철학을 위한 경제적 분석 3")},
              "phil-thesis": {"text": "졸업논문: 지도교수를 정해 논문을 제출하고 발표"},
-             "phil-double": {"min_count": 3, "min_credits": 39, "text": "복수전공 39학점 이상: 전공필수 3과목 9학점. 졸업논문, 소그룹 고전원전읽기, 제2외국어 1과목(C- 이상), 영어 진행 강좌 3과목(교양과 다른 학과 전공도 가능, 해외수학 학점은 제외)도 필수"}},
+             "phil-double": {"min_count": 3, "min_credits": 39, "text": "복수전공 39학점 이상(전공필수 3과목 9학점 포함). 졸업논문, 소그룹 고전원전읽기, 제2외국어 1과목(C- 이상), 영어 진행 강좌 3과목(교양과 다른 학과 전공도 가능, 해외수학 학점은 제외)도 필수"}},
     "says": {
         "phil-double": [r"전공필수학점 9학점\(기호논리학, 윤리학, 한국철학사\)", r"복수전공-39학점"],
         "phil-thesis": r"졸업논문 지도교수를 선정하고 논문을 제출하고 발표해야 함",
@@ -771,7 +771,7 @@ def _either(list_: str) -> list[dict]:
 def _basic(text: str, count: int, credits: int | None, groups: list[tuple], **extra) -> dict:
     """기본이수와 교과교육처럼 교원자격으로 묶이는 줄. groups: (분야, 최소 과목 수, 과목)"""
     return {"text": text, "min_count": count, "min_credits": credits, "note": None,
-            "extra": {"group": "교직", **extra, "groups": [{"name": n, "min_count": k, "courses": _either(cs)} for n, k, cs in groups]}}
+            "extra": {**extra, "groups": [{"name": n, "min_count": k, "courses": _either(cs)} for n, k, cs in groups]}}
 
 
 def _abroad(credits: int, major: int, text: str, lang: str = "any") -> dict:
@@ -1083,6 +1083,7 @@ CONSUMER = {
 
 CHILD_FAMILY = {
     "rows": {"cf-thesis": [{"years": (2022, 2025), "status": "확인", "note": None, "text": "졸업논문: 아동가족학논문작성(1학점) 수강과 실적심사 중 하나를 선택",
+                            "min_count": 1, "spare": {"codes": ["M2808.003100"], "cond": "실적심사를 선택하면 이 과목을 수강하지 않아도 돼요."},
                             "src": (findings._doc("아동가족학과(아동가족학전공), 학부 졸업요건", "https://childfamily.snu.ac.kr/under_requirements/", "22~23·24·25학번 칸", "2026-12-24"),)},
                            {"years": (2026, 2026), "note": None, "text": "졸업논문: 아동가족학논문작성(1학점) 수강과 실적심사 중 하나를 선택. 2025학번까지의 기준이며, 2026학번 기준은 공개된 자료에서 확인되지 않음"}]},
     "drop": {"cf-elective": findings.ALL},

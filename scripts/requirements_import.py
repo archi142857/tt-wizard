@@ -745,7 +745,7 @@ def norm_req(r: dict, src: Sources) -> dict:
          "src": src.ref(r.get("sources"))}
     if r.get("note"):
         d["note"] = r["note"]
-    extra = {k: v for k, v in r.items() if k not in CORE and k != "sources"}
+    extra = {k: v for k, v in r.items() if k not in CORE and k not in ("sources", "group")}  # group: 조사 자료의 묶음 이름('교직'). 앱이 쓰지 않는다
     if extra:
         d["extra"] = extra
     return d

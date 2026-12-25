@@ -51,9 +51,12 @@ def test_jobs_go_and_answers_come(tmp_path):
     def app(answers: list[list[tuple[str, str]]]) -> threading.Thread:
         def run() -> None:
             for rows in answers:
-                while not page.job.exists():
-                    time.sleep(0.01)
-                name, code = page.job.read_text(encoding="utf-8").split("\n", 1)
+                while True:
+                    try:
+                        name, code = page.job.read_text(encoding="utf-8").split("\n", 1)
+                        break
+                    except (FileNotFoundError, PermissionError):  # 아직 없거나, 윈도우에서 바꿔 넣는 그 순간에 열었다
+                        time.sleep(0.01)
                 seen.append(code)
                 page.feed(f"⚡️  [log] - TOUR got {name[3:]} 1/1 null")
                 while page.job.exists():  # 받았다고 하면 맥이 파일을 치운다
@@ -696,6 +699,8 @@ def test_a_hand_whose_test_began_is_given_more_time(tmp_path, monkeypatch):
     def popen(ready):
         def run(args, **more):
             made.append(real([sys.executable, str(script), *([str(room / "ready.json")] if ready else [])], stdout=more["stdout"], stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL))
+            while b"started." not in hand.said() and made[-1].poll() is None:  # 바쁜 PC 에서는 파이썬이 뜨는 데만 2초가 넘는다. 한도(wait)는 시험이 시작된 때부터 잰다
+                time.sleep(0.05)
             return made[-1]
         return run
     hand, phone = ios_tour.Hand(room, tmp_path, tmp_path / "hand.txt"), Still()

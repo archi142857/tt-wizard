@@ -64,13 +64,23 @@ def test_only_those_rows_change(web):
                     assert prog["college"] not in rel.COLLEGES or (r.get("sum") or {}).get("of") != "major"
                     continue
                 changed.add((prog["program"], r["id"]))
-                if "courses" in latest:
+                if "min_count" in latest:  # 과목 없이도 채울 수 있는 줄: 과목 수를 빼면 옛 코드도 '확인 필요'라고 한다(update249)
+                    assert rel.spared(r) and s["status"] == "확인" and s["courses"] and s["min_count"] is None and not r.get("min_credits")
+                elif "courses" in latest:
                     assert len(s["courses"]) > len(r["courses"]) and r["id"] == rel.LISTED[pid]
                 elif r.get("courses"):
                     assert s["status"] == "부분"
                 else:
                     assert "sum" not in s and not s.get("courses")
-    assert {("피아노과", "major-total"), ("서양화과", "major-total"), ("경제학부", "econ-recog"), ("인공지능", "ai-total")} <= changed and ("컴퓨터공학부", "major-total") not in changed
+    assert {("피아노과", "major-total"), ("서양화과", "major-total"), ("경제학부", "econ-recog"), ("인공지능", "ai-total"),
+            ("생명과학부", "bio-research"), ("아동가족학전공", "cf-thesis")} <= changed and ("컴퓨터공학부", "major-total") not in changed
+
+
+def test_rows_met_without_a_course_are_the_only_spared_ones():
+    """수강하지 않아도 되는 과목이 몇 개만 있는 줄(음악대학의 전공필수)은 과목 수를 그대로 둔다"""
+    codes = lambda *xs: [{"code": x} for x in xs]
+    assert rel.spared({"courses": codes("A", "B"), "spare": {"codes": ["A", "B"]}}) and not rel.spared({"courses": codes("A", "B"), "spare": {"codes": ["B"]}})
+    assert not rel.spared({"courses": codes("A")}) and not rel.spared({"spare": {"codes": ["A"]}})
 
 
 @node

@@ -792,7 +792,7 @@ export function evaluateProgram(program, version, courses, { role = "single", pa
 
 // ---------------------------------------------------------------- 분야·갈래 줄(11/16 졸업 요건 체크박스, 프론트엔드 요청)
 
-const GROUP_KEYS = new Set(["groups", "not_counted", "min_groups", "min_areas", "min_in_one_group", "group", "floor", "floor_areas", "cond"]);
+const GROUP_KEYS = new Set(["groups", "not_counted", "min_groups", "min_areas", "min_in_one_group", "floor", "floor_areas", "cond"]);
 // 줄 종류의 갈래: 같은 갈래끼리는 목록이 품고 품기면 함께 센다(전선 총학점과 분야별 전선). 갈래가 다르면 함께 센 과목을 '겹침'으로 본다
 const KIND = { major_required: "required", major_elective: "elective", distribution: "elective", major_choose: "elective", ge: "ge",
   double: "double", minor: "minor", thesis: "thesis", other: "other" };
@@ -1313,7 +1313,7 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null, inel = nu
  * not: 전공 과목이어도 그 합에 안 세는 과목 번호(컴퓨터공학부 복수전공 39학점의 '공대 공통 제외', update196).
  * own: 학과가 연 과목만 세는 합(산업공학과 '학과 개설 전공선택 21학점'). 인정된 다른 학과 과목은 들지 않는다(update238).
  * but: 이 줄들의 목록에 든 과목은 빼는 합(피아노과 전공선택 = 전공필수 줄에 든 것 말고 모두. 그 줄이 세는 학기를 넘겨 들은 것은 든다, update244).
- * 과목 목록은 없다(row.all·taken 빈 목록). 센 값은 학점. 확인되지 않은 전공 학점 줄(unsureTotal)은 센 값을 두고 '확인 필요'(row.ask: 학생이 채웠다고 할 수 있다, update234)
+ * 과목 목록은 없다(row.all·taken 빈 목록). 센 값은 학점. 확인되지 않은 전공 학점 줄(unsureTotal)은 센 값을 두고 '확인 필요'(update234)
  */
 function evaluateSum(r, row, courses, { role, partners, sameCourse, majors, version }) {
   const s = r.sum;
@@ -1346,7 +1346,7 @@ function evaluateSum(r, row, courses, { role, partners, sameCourse, majors, vers
     return;
   }
   row.progress = { have, need, unit: "학점" };
-  if (r.status !== "확인") Object.assign(row, { state: "check", reason: autoReason(r), ask: true });
+  if (r.status !== "확인") Object.assign(row, { state: "check", reason: autoReason(r) });
   else if (have >= need) row.state = "met";
   else if (known == null && s.floor != null && have >= s.floor) Object.assign(row, { state: "check", reason: COND, because: s.cond || null });
   else Object.assign(row, { state: "remaining", short: { unit: "학점", left: need - have } });
@@ -2259,7 +2259,7 @@ function unsureRow(r, d) {
   if (d.spare && r.reason === COND) return { ...r, state: "remaining", missing: r.left || [] };
   const n = r.need || {}, h = r.have || {}, left = r.left || [], more = left.reduce((s, m) => s + (Number(m.credits) || RM_SLOT), 0);
   if (!PLAN_UNSURE.has(d.status) || r.reason !== `자료 ${d.status}` || !left.length || ["ge", "other", "rule"].includes(r.type)) return null;
-  if (d.sum || d.foreign || Object.keys(d.extra || {}).some((k) => k !== "group")) return null; // group: '교직' 같은 묶음 이름
+  if (d.sum || d.foreign || d.extra) return null;
   if (n.count == null && n.credits == null) return null;
   const count = (n.count ?? 0) - (h.count || 0), credits = (n.credits ?? 0) - (h.credits || 0);
   return (count > 0 || credits > 0) && count <= left.length && credits <= more ? { ...r, state: "remaining", missing: left } : null;
@@ -3763,8 +3763,6 @@ export function takenTerms(records, { sameCourse = (c) => c, currentTerm = null 
   return { total: tidy.courses.reduce((s, c) => s + (Number(c.earned) || 0), 0), terms: list, tidy };
 }
 
-const ASKED = new Set([COND, BEYOND]); // 과목 목록이 있어도 시트에 '이 요건을 채웠어요'를 두는 까닭
-
 /** 확인 필요 줄의 까닭 한 줄(시트 본문). entryYear 를 주면 '2025학번 내규가 공개되지 않았어요.' 처럼 학번을 넣는다 */
 export function reasonText(row, { entryYear = null } = {}) {
   const y = entryYear ? `${entryYear}학번 ` : "";
@@ -3784,6 +3782,25 @@ export function reasonText(row, { entryYear = null } = {}) {
     case SAME_GPA: return "공통의 졸업 평점과 같은 조건이에요.";
     default: return (row && row.because) || null;
   }
+}
+
+/** 확인 필요인 줄의 목록에 더 체크할 과목이 없나(디자인 250판): 센 값이 기준에 닿았거나 목록의 과목을 모두 수강했다. 합 줄과 분야 줄(progress 를 따로 정한 줄)은 센 값으로만 본다: 합 줄의 목록은 센 과목뿐이다 */
+function listDone({ progress, need, have, all = [], left = [] }) {
+  if (progress !== undefined) return Boolean(progress) && progress.have >= progress.need;
+  if (!all.length || !left.length) return all.length > 0;
+  const enough = (k) => need[k] == null || have[k] >= need[k];
+  return (need.count != null || need.credits != null) && enough("count") && enough("credits");
+}
+
+/**
+ * 시트의 까닭(상태 칸 아래 글). '이 요건을 채웠어요'를 켠 줄에도 켜기 전의 글을 준다: 빠지면 시트의 높이가 달라져 체크 줄이 손가락 밑에서 움직인다.
+ * 목록에 더 체크할 과목이 없으면 목록 아래의 그 체크를 알린다(긴 목록에서는 첫 화면에 안 보인다). 그 말이 이미 있는 까닭(BEYOND)과 조건부 요건에는 붙이지 않는다(디자인 250판, update249).
+ * 자료 때문에 모르는 줄은 학과에 확인하라고 하고, 나머지는 까닭이 벌써 그렇게 말하거나 학생이 아는 것이다(라이팅 12/25)
+ */
+function sheetReason(row, value, entryYear) {
+  const why = value.kind === "check" || row.ask ? reasonText(row, { entryYear }) : null;
+  if (!why || !row.ask || row.reason === BEYOND || row.reason === COND || !listDone(row)) return why;
+  return `${why} ${String(row.reason).startsWith("자료 ") ? "채웠는지 학과에 확인하고" : "이 요건을 채웠다면"} 목록 아래에서 체크해 주세요.`;
 }
 
 /**
@@ -3905,9 +3922,9 @@ function rowProgress(row, value) {
  * courses: [{code, name, credits, taken, meta, took?, accepted?, now?, ended?}], groups, paths, because, link, sources, checked, detail}}.
  * took: 다른 이름의 같은 과목으로 들었으면 그 이름(메타 '… · 통계 인공지능 개론 및 실습으로 수강'), accepted: 인정 규칙으로 센 다른 학과 과목(update238), now: 안 들은 과목이 지금은 다른 이름으로 열리면 {code, name}
  * (메타 '3학점 · 지금은 …'), ended: 더 안 열리면 마지막 개설 학기(메타 '3학점 · 마지막 개설 2025년 1학기'). 지금 이름·안 열림은 opts.sameCourse 가 있을 때만(update131)
- * 남음·충족은 summary·courses·sources, 확인 필요는 because·link(학과 졸업요건)·checked 를 쓴다.
+ * 남음·충족은 summary·courses·sources, 확인 필요는 because(sheetReason. 학생이 채웠다고 한 줄에도)·link(학과 졸업요건)·checked 를 쓴다.
  * groups: 분야 줄(extra.groups)의 분야마다 [{name, need, value, codes, teps?}](자료 분야와 같은 차례. teps 는 evaluateGroups. 트랙 줄이면 courses 도 있다: 과목마다 why, moved. evaluateTracks), paths: 갈래 줄(extra.paths)의 갈래마다 [{name, value, codes}](아니면 null)
- * progress: rowProgress. byChecks: 과목 목록이 없는 확인 필요 줄을 학생이 체크해서 충족으로 본 줄(gradView rowChecks)
+ * progress: rowProgress. byChecks: 확인 필요 줄을 학생이 '이 요건을 채웠어요'로 체크해서 충족으로 본 줄(gradView rowChecks). sheet.cond: 그 체크 줄을 두는 줄(row.ask)
  */
 export function rowView(row, { program, title = null, label = null, entryYear = null, sameCourse = null } = {}) {
   const value = rowValue(row);
@@ -3923,7 +3940,7 @@ export function rowView(row, { program, title = null, label = null, entryYear = 
     ...(row.byChecks ? { byChecks: true } : {}),
     sheet: { title: row.name || rowName(row), meta: [title || (program && program.program), label].filter(Boolean).join(" · "),
       summary, strong, courses, groups: row.groups || null, paths: row.paths || null,
-      because: value.kind === "check" ? reasonText(row, { entryYear }) : null, ...(ASKED.has(row.reason) || row.ask ? { cond: true } : {}), ...(row.teps ? { teps: row.teps } : {}),
+      because: sheetReason(row, value, entryYear), ...(row.ask ? { cond: true } : {}), ...(row.teps ? { teps: row.teps } : {}),
       link: deptLink(program), sources: sourceTexts(program, row.src), checked, detail: row.text || null },
   };
 }
@@ -3935,8 +3952,8 @@ export function rowView(row, { program, title = null, label = null, entryYear = 
  * records: 들은 과목 기록(tidyRecords 꼴. 요건 시트에서 체크한 과목은 checked: true, 교양 줄 과목이면 이수 구분을 교양으로 본다),
  * grades: gpa(records, {isMajor}) 결과(성적을 안 넣었으면 null), common: common.json,
  * gpaChecks: {all, major}(시트에서 켠 '전체·전공 평점 2.0 이상'. 성적을 다 넣지 않았을 때 둘 다 켜면 졸업 평점 충족, byChecks)
- * rowChecks: {'묶음 id|요건 id': true}(시트의 '이 요건을 채웠어요', 141판 ⑥. 공통 묶음은 'common|…'). 과목 목록이 없어 확인 필요인 줄만 충족으로 보고 byChecks.
- *   목록이 있는 줄(분야·갈래 포함)은 과목 체크로 세니 그대로, 졸업 학점·졸업 평점 줄도 그대로
+ * rowChecks: {'묶음 id|요건 id': true}(시트의 '이 요건을 채웠어요', 141판 ⑥. 공통 묶음은 'common|…'). 확인 필요인 줄만 충족으로 보고 byChecks(update249 부터 과목 목록이 있어도).
+ *   남음·충족인 줄, 졸업 학점·졸업 평점 줄은 그대로
  * teps: 입학 때 TEPS 구간(tepsBand(점수, 시험, 학번) 결과 0~4, 모르면 null. update148). 자료의 teps_max·teps_min 이 있는 조건부 영어 분야를 풀고,
  *   영어 분야(english)는 그 구간에서 들을 수 있는 단계 위 과목만 센다(update162). 푼 줄의 시트에 teps({band, english, basic, path}).
  *   점수와 상관없이 그런 분야의 sheet.groups[i].teps 가 'ask'|'on'|'off'라 시트가 TEPS 칸을 그 분야 밑에 둔다(update151. 자료의 TEPS 조건은 모두 분야 조건),
@@ -4025,12 +4042,10 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
     const mine = [];
     for (const r of rows) {
       const toCommon = i === 0 && r.type === "ge";
-      // '이 요건을 채웠어요'(rowChecks): 과목 목록이 없어 앱이 셀 수 없는 확인 필요 줄만(목록이 생긴 줄의 옛 체크는 쓰지 않는다)
-      // 조건부 요건(COND: 입학 TEPS 같은 학생이 아는 조건, update128)과 목록을 다 들어도 모자란 줄(BEYOND, update190)은 목록이 있어도 학생이 채웠다고 할 수 있다
-      if (rowChecks && rowChecks[`${toCommon ? "common" : p.program.id}|${r.id}`] === true && r.state === "check"
-        && (ASKED.has(r.reason) || !rowCourses(raw.get(r.id) || {}).length)) {
-        Object.assign(r, { state: "met", byChecks: true });
-      }
+      // '이 요건을 채웠어요'(rowChecks): 앱이 끝까지 정할 수 없는 확인 필요 줄은 모두 학생이 채웠다고 할 수 있다(update249. 전에는 목록이 없는 줄과 조건부 요건만이라,
+      // 자료가 '부분'인 전공필수는 다 수강하고 학과에 확인해도 확인 필요로 남았다). 자료가 갖춰져 앱이 계산하게 된 줄의 옛 체크는 쓰지 않는다. 졸업 평점과 같은 조건의 줄만 뺀다: 졸업 평점 시트에서 묻는다
+      r.ask = r.state === "check" && r.reason !== SAME_GPA;
+      if (r.ask && rowChecks && rowChecks[`${toCommon ? "common" : p.program.id}|${r.id}`] === true) Object.assign(r, { state: "met", byChecks: true });
       if (r.sameAs === "grad-gpa") { // 학과의 '전체·전공 평점 2.0 이상' 줄은 공통 졸업 평점 값을 그대로(update127)
         Object.assign(r, { state: gpaRow.state, because: gpaRow.because || null, byChecks: byChecks || undefined });
         delete r.reason;

@@ -431,6 +431,7 @@ def test_teaching_rows():
     """교직 과목은 전공 학점이 아니다(credit: general). 전에는 사범대생의 교직 과목이 전공 학점에 더해져 전공 학점이 일찍 찼다"""
     ids = [(pid, r["id"], r.get("credit")) for pid, _, _, r in every_row() if r["id"].endswith(rs.TEACHING)]
     assert len(ids) > 100 and all(c == "general" for *_, c in ids)
+    assert [(pid, r["id"]) for pid, _, _, r in every_row() if "group" in (r.get("extra") or {})] == []  # 조사 때 붙인 묶음 이름. 남아 있으면 앱이 문장형 조건으로 보고 계산하지 않는다(update249)
     old = {a for a in rs.OLD_TEACHING}
     for pid, _, _, r in every_row():
         if r["id"].endswith(rs.TEACHING) and r.get("auto") == "shape":
@@ -571,7 +572,65 @@ def test_unsure_totals_show_the_credits_so_far(tmp_path):
     assert seen[6][:3] == ("확인 필요", [6, 9, "학점"], True) and rows[6]["because"] == "공개된 자료끼리 내용이 달라요."
     assert rows[0]["because"].startswith("2026학번 ") and [c[0] for c in rows[0]["courses"]] == ["A", "B"]  # 무엇을 세었는지도 보인다
     ge = {**{r: x for b in views[6]["bundles"] for r, x in b["rows"].items()}}["교양"]
-    assert ge["value"] == "확인 필요" and ge["progress"] is None and not ge["cond"]  # 전공 학점이 아닌 합은 전처럼 세지 않는다
+    assert ge["value"] == "확인 필요" and ge["progress"] is None and ge["cond"]  # 전공 학점이 아닌 합은 전처럼 세지 않고, 채웠다는 표시만 받는다(update249)
+
+
+@node
+def test_every_undecided_row_can_be_ticked(tmp_path):
+    """확인 필요인 줄에는 모두 '이 요건을 채웠어요'가 있고, 켜면 충족이 된다(update249). 전에는 과목 목록이 있는 줄(의학과의 본과 전공필수, 삶과 인문학)에 체크가 없어 다 들은 학생도 끝내 채우지 못했다.
+    졸업 평점만 빠진다: 제 시트에서 묻는다"""
+    ids = sorted(programs())
+    seen = dict(zip(ids, _run(tmp_path, [{"kind": "ticks", "program": pid} for pid in ids]), strict=True))
+    assert {row for x in seen.values() for row in x["open"] if not row.endswith("-gpa")} == set()  # 켜도 확인 필요로 남는 줄
+    assert {pid: x["odd"] for pid, x in seen.items() if x["odd"]} == {} and sum(x["ticked"] for x in seen.values()) > 1000
+
+
+ASK, DONE = "채웠는지 학과에 확인하고 목록 아래에서 체크해 주세요.", "이 요건을 채웠다면 목록 아래에서 체크해 주세요."
+
+
+@node
+def test_the_reason_points_at_the_tick(tmp_path):
+    """목록에 더 체크할 과목이 없으면 까닭이 목록 아래의 체크를 알린다(디자인 250판): 긴 목록에서는 그 줄이 첫 화면에 안 보인다. 켜도 까닭은 그대로다"""
+    courses = [c("A"), c("B"), c("C")]
+    prog = made({"id": "고르기", "min_count": 2, "status": "부분", "courses": courses}, {"id": "학점", "min_credits": 6, "status": "충돌", "courses": courses}, {"id": "수 없음", "status": "미확인", "courses": courses[:2]},
+                {"id": "목록 없음", "type": "other"}, {"id": "합", "type": "other", "status": "부분", "min_credits": 6, "sum": {"of": "major"}}, {"id": "기준 없음", "courses": courses[:2]})
+    overlap = made({"id": "전필", "min_count": 2, "courses": courses[:2]}, {"id": "선택", "min_count": 1, "courses": courses[1:]})
+    look = lambda p, *codes, **kw: {"kind": "view", "picks": [{"program": p, "role": "single", "entryYear": 2025, "version": 0}], "records": took(*[(x, 3) for x in codes], dept="가학과"), **kw}
+    one, two, ticked, part, full = _run(tmp_path, [look(prog, "A"), look(prog, "A", "B"), look(prog, "A", "B", rowChecks={f"made|{r['id']}": True for r in prog["versions"][0]["requirements"]}),
+                                                   look(overlap, "B"), look(overlap, "A", "B")])
+    because = lambda view: {k: r["because"] for k, r in made_rows(view).items()}
+    assert not [k for k, t in because(one).items() if "체크해" in t]
+    assert {k: t.split(". ", 1)[1] for k, t in because(two).items() if ". " in t} == {**dict.fromkeys(("고르기", "학점", "수 없음", "합"), ASK), "기준 없음": DONE}  # 자료 때문에 모르는 줄만 학과에 확인하라고 한다
+    assert because(two)["고르기"] == f"2025학번 세부 규정이 공개 자료에 다 나오지 않았어요. {ASK}" and because(ticked) == because(two)
+    assert {r["value"] for r in made_rows(ticked).values()} == {"충족"}
+    # 과목이 겹친 줄의 까닭은 이미 '학과에 확인해 주세요'로 끝난다. 한 줄만 다 채웠으면 그 줄에만 붙는다
+    assert because(full)["전필"].endswith(f"학과에 확인해 주세요. {DONE}") and because(full) == dict.fromkeys(("전필", "선택"), because(full)["전필"])
+    assert [t.endswith(DONE) for t in because(part).values()] == [False, True]
+
+
+@node
+def test_a_course_or_another_way(tmp_path):
+    """과목 대신 다른 길로도 채우는 줄(update249): 과목이 모자라면 남음이 아니라 확인 필요고, 다 들으면 충족이다. 전에는 과목을 다 들어도 확인 필요였다.
+    생명과학부는 2025학번부터 연구실습 1회가 꼭 필요해 남음으로 시작한다"""
+    bio, child = "life-sciences", NAMES["아동가족학전공"]
+    look = lambda pid, year, codes, **kw: {"kind": "view", "picks": [{"program": pid, "role": "single", "entryYear": year}], "records": took(*[(x, 2) for x in codes]), **kw}
+    labs = [[x["code"] for x in row_of(bio, "bio-research", 2022)["courses"]][:n] for n in (0, 1, 2)]
+    views = _run(tmp_path, [look(bio, year, codes) for year in (2022, 2025) for codes in labs] + [look(child, 2023, codes) for codes in ([], ["M2808.003100"])]
+                 + [look(bio, 2022, labs[1], rowChecks={"life-sciences|bio-research": True})])
+    rows = [made_rows(v, pid)[rid] for v, (pid, rid) in zip(views, [(bio, "bio-research")] * 6 + [(child, "cf-thesis")] * 2 + [(bio, "bio-research")], strict=True)]
+    assert [r["value"] for r in rows] == ["확인 필요", "확인 필요", "충족", "1과목 남음", "확인 필요", "충족", "확인 필요", "충족", "충족"]
+    assert [r["progress"]["have"] for r in rows[:2]] == [0, 1] and rows[0]["progress"]["need"] == 2 and "인턴십" in rows[0]["because"] and rows[8]["byChecks"]
+    assert rows[8]["because"] == rows[1]["because"] == rows[0]["because"]  # 조건부 요건에는 체크를 알리는 말을 붙이지 않는다
+    assert rows[6]["because"] == "실적심사를 선택하면 이 과목을 수강하지 않아도 돼요." and rows[7]["because"] is None
+
+
+@node
+def test_subject_teaching_rows_are_counted(tmp_path):
+    """독어교육과와 지구과학교육과의 교과교육(update249): 옛 묶음 이름 때문에 과목을 다 들어도 확인 필요였다"""
+    for name, rid, n in (("독어교육과", "edu-ger-subjedu", 4), ("지구과학교육과", "edu-earth-subjedu", 3)):
+        codes = [x["code"] for x in row_of(NAMES[name], rid, 2022)["courses"]]
+        none, one, all_ = [x[rid] for x in _run(tmp_path, [ask(NAMES[name], rid, *cs, year=2022, cls="전필") for cs in ([], codes[:1], codes)])]
+        assert [none["value"], one["value"], all_["value"]] == [f"{n}과목 남음", f"{n - 1}과목 남음", "충족"] and len(codes) == n
 
 
 @node

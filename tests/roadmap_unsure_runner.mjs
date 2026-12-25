@@ -66,7 +66,7 @@ Object.assign(out, { loose: got(plan(looseV)), looseSwap: got(plan(looseV, { swa
     if (!ver) continue;
     const as = R.buildSameCourse(courseMap, [p]), view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: year }], records: [], sameCourse: as, areas, common, lectureLang, teps: null });
     const defs = new Map(ver.requirements.map((x) => [x.id, x])), mine = view.plan[0].rows.filter((x) => x.state === "check" && ["major_required", "major_choose", "major_elective", "thesis"].includes(x.type) && ["부분", "충돌"].includes(x.status)
-      && (x.left || []).length && x.need.count === x.left.length && Object.keys((defs.get(x.id) || {}).extra || {}).every((k) => k === "group"));
+      && (x.left || []).length && x.need.count === x.left.length && !(defs.get(x.id) || {}).extra);
     const econ = p.id === "p-26c40934" && year === 2024; // 경제학부: 전선 바꾸기도 여기서
     const total = year === 2026 && view.plan[0].rows.find((x) => x.id === "major-total-unsure"); // 2026학번의 전공 학점이 확인되지 않은 과정
     if (!mine.length && !econ && !total) continue;

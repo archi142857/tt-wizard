@@ -598,7 +598,7 @@ GE_RULES = [rule_pairs, rule_options, rule_writing, rule_total, rule_free, rule_
 
 # ---------------------------------------------------------------- 셀 수 있는지(앱 requirements.js 와 같은 판단)
 
-GROUP_KEYS = {"groups", "not_counted", "min_groups", "min_areas", "min_in_one_group", "group", "floor", "floor_areas", "cond"}
+GROUP_KEYS = {"groups", "not_counted", "min_groups", "min_areas", "min_in_one_group", "floor", "floor_areas", "cond"}
 
 
 def countable(r: dict) -> bool:
@@ -715,14 +715,20 @@ def rule_eng_common(r, prog):
 
 
 def rule_bio_research(r, prog):
-    """생명과학부 '학위논문연구 전에: 생명과학연구실습 2회, 또는 연구실습 1회 + 자연대 인턴십 1회' → 연구실습 1과목 + 조건부 2과목째(인턴십은 편람 과목이 아님)"""
-    if not r["text"].startswith("학위논문연구 전에: 생명과학연구실습 2회") or not r.get("courses"):
+    """생명과학부 '학위논문연구 전에 생명과학연구실습 2회'. 대신할 수 있는 자연과학대학 인턴십은 편람 과목이 아니라 앱이 모른다.
+    2024학번까지는 2회 모두 인턴십이어도 되니 연구실습은 조건에 따라 수강하지 않아도 되는 과목(spare)이고, 2025학번부터는 1회는 꼭 연구실습이라 1과목 + 조건부 2과목째다"""
+    cs = r.get("courses")
+    if not cs:
         return None
-    cs = r["courses"]
+    if r["text"].startswith("생명과학학위논문연구 전에 생명과학연구실습 2회, 또는 연구실 인턴"):
+        return [{"min_count": 2, "min_credits": None, "name": "연구실습", "extra": None, "spare": {"codes": [c["code"] for c in cs],
+                 "cond": "연구실 인턴(자연과학대학 인턴십)을 하면 그 횟수만큼 연구실습을 수강하지 않아도 돼요. 같은 학기에 둘 다 하면 하나만 인정돼요."}}]
+    if not r["text"].startswith("학위논문연구 전에: 생명과학연구실습 2회"):
+        return None
     return [{"min_count": 1, "min_credits": None, "courses": [], "name": "연구실습",
              "extra": {"groups": [{"name": "생명과학연구실습", "courses": cs, "min_count": 1},
                                   {"name": "연구실습 2회째", "courses": cs, "min_count": 2,
-                                   "cond": "연구실습을 1회만 했다면 자연과학대학 인턴십(연구실 인턴) 1회로 채울 수 있어요. 같은 학기에 둘 다 할 수는 없어요."}]}}]
+                                   "cond": "연구실습을 1회만 했다면 자연과학대학 인턴십(연구실 인턴) 1회로 채울 수 있어요. 같은 학기에 둘 다 하면 하나만 인정돼요."}]}}]
 
 
 GPA_ONLY = re.compile(r"^(?:전체 평점 2\.0 이상, 전공\(복수·부·연합 등 포함\) 평점 2\.0 이상\(학칙 제83조\)|평점평균 2\.0 이상: 전 교과목, 그리고 전공 교과목\(복수·연합·연계·학생설계·부전공 포함\) 각각)$")
