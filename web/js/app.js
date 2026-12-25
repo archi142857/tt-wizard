@@ -9836,7 +9836,7 @@ function rmNeed(plan) {
   return [!total ? "" : placed < total ? `요건 과목 ${total}개 중 ${placed}개를 넣었어요` : `요건 과목 ${total}개${short ? "는" : "를"} 모두 넣었어요`, short ? rmShortTitle(plan) : ""].filter(Boolean).join(". ");
 }
 // 자리(엔진 slots kind, 180판): 교양 자리(이름은 요건, 교양 학점만 남으면 '교양'), 전공 자리(작년 편람에 고를 전선이 모자란 만큼, 이름은 과목 줄 label 규칙),
-// 일반선택 자리(졸업 학점까지 남는 만큼, 이름 '일반선택'). [종류, 아래 줄 앞말, 풀이와 넣지 못한 자리 줄의 이름]. 한 장의 같은 요건 자리는 한 줄(학점 합, 아래 줄은 수만)
+// 일반선택 자리(졸업 학점까지 남는 만큼, 이름 '일반선택'. 교과인증과정 트랙을 채울 자리도 이 종류이고 이름은 그 요건이다, update246). [종류, 아래 줄 앞말, 풀이와 넣지 못한 자리 줄의 이름]. 한 장의 같은 요건 자리는 한 줄(학점 합, 아래 줄은 수만)
 const RM_SLOTS = [["ge", "교양 영역에서", "교양 자리"], ["major", "전공에서", "전공 자리"], ["free", "졸업 학점을 채울", "일반선택 자리"]];
 const RM_NUM = ["한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
 const rmCount = (n) => `${RM_NUM[n - 1] || n} 과목`;
@@ -9893,10 +9893,10 @@ function rmSlotGroups(slots, keyOf = (s) => [s.kind, s.program, s.row, s.name].j
 const rmSlotRows = (slots) => rmSlotGroups(slots).map(rmSlotRow);
 const rmSlotLang = (s) => !!(s.kind === "free" && s.foreign && s.name); // 외국어 진행 강좌 줄의 자리로 쓴 일반선택 자리
 /** 자리 이름: 교양 자리는 요건(교양 학점 합 줄에서 온 자리는 '교양'), 전공 자리와 외국어 진행 강좌 자리는 과목 줄 label 규칙(주전공은 요건 이름만, 다른 과정은 과정 이름을 붙인다),
- *  일반선택 자리는 '일반선택' */
+ *  일반선택 자리는 '일반선택', 그 가운데 고를 과목이 정해진 자리(교과인증과정 트랙)는 요건 */
 function rmSlotName(s) {
   const d = s.kind === "ge" ? rmDef(s.program, s.row) : null, lang = rmSlotLang(s);
-  return (s.kind === "free" && !lang) || !s.name ? "일반선택" : d && d.sum && d.sum.of === "ge" ? "교양" : s.kind === "major" || lang ? rmOwned(s.program, s.name) : s.name;
+  return (s.kind === "free" && !lang && !(s.options || []).length) || !s.name ? "일반선택" : d && d.sum && d.sum.of === "ge" ? "교양" : s.kind === "major" || lang ? rmOwned(s.program, s.name) : s.name;
 }
 /** 요건 이름에 과정 이름을 붙인다(주전공은 요건 이름만) */
 function rmOwned(pid, name) {
@@ -9906,7 +9906,7 @@ function rmOwned(pid, name) {
 /** 자리의 설명: 무엇을 고르는 칸인가 */
 function rmSlotSub(s) {
   return rmSlotLang(s) ? `${s.foreign === "영어" ? "영어로" : "외국어로"} 진행하는 ${rmCount(s.count)}`
-    : s.kind === "ge" && (s.options || []).length ? `정해진 목록에서 ${rmCount(s.count)}` : `${(RM_SLOTS.find(([k]) => k === s.kind) || RM_SLOTS[0])[1]} ${rmCount(s.count)}`;
+    : s.kind !== "major" && (s.options || []).length ? `정해진 목록에서 ${rmCount(s.count)}` : `${(RM_SLOTS.find(([k]) => k === s.kind) || RM_SLOTS[0])[1]} ${rmCount(s.count)}`;
 }
 /** 자리 줄(li.is-slot, 아직 고르지 않은 과목): 점선 동그라미(교양 자리 교양 색, .is-major 전선 색, .is-free 기타 색), 이름(text2), 아래 줄, 학점.
  *  읽기는 '지성의 열쇠 자리, 3학점, 교양 영역에서 한 과목'. 일반선택 자리를 외국어 진행 강좌 줄의 자리로 쓴 것(엔진 slot.foreign 'any' | '영어', 백엔드 update175)은
@@ -10696,8 +10696,8 @@ $("rm-move").addEventListener("click", (e) => {
 });
 
 // ---- 과목 바꾸기와 고르기(디자인 221~222판, 사용자 12/21 '졸업 요건 중에 과목 묶음 중에 몇 개의 과목을 선택하는 방식의 요건은 로드맵에서 수정이 안되는 것 같더라? 이거도 어떻게 잘 해줘봐').
-// 여럿 가운데 몇을 고르는 요건에서 로드맵이 고른 과목을 그 묶음의 다른 과목으로 바꾸고, 정해진 목록이 있는 교양 자리는 목록의 과목으로 채운다. 바꿀 과목은 엔진이 준다(alts: { program, row, group, list },
-// 엔진이 고르는 차례). 전공 학점을 채우려고 넣은 과목에도 있다(update231). 다 들어야 하는 요건의 과목(영어는 같은 단계에 여럿이면 있다), 수강한 과목, 교양 영역 자리와 일반선택 자리에는 없다.
+// 여럿 가운데 몇을 고르는 요건에서 로드맵이 고른 과목을 그 묶음의 다른 과목으로 바꾸고, 정해진 목록이 있는 교양 자리와 교과인증과정 트랙 자리는 목록의 과목으로 채운다. 바꿀 과목은 엔진이 준다(alts: { program, row, group, list },
+// 엔진이 고르는 차례). 전공 학점을 채우려고 넣은 과목에도 있다(update231). 다 들어야 하는 요건의 과목(영어는 같은 단계에 여럿이면 있다), 수강한 과목, 교양 영역 자리와 졸업 학점을 채울 일반선택 자리에는 없다.
 // 새 과목은 엔진이 넣은 학기로 가고 바꾼 뒤에도 옮기거나 다시 바꿀 수 있다.
 // 바꿨다는 표시는 판에 두지 않는다(222판, 사용자 12/22 '바뀐 과목이라는 표시가 굳이 붙어야 할까'). 이 기기에만 둔다
 /** 이 과목이나 자리에 대신 넣을 수 있는 과목들. 없으면 null */
@@ -11188,8 +11188,9 @@ function rqHint(c) {
   return last ? `마지막 개설 ${R.termName(last)}` : null;
 }
 /** 수강했지만 전공으로 인정되지 않은 과목의 까닭(인정 규칙의 over 에 붙은 why, 백엔드 update241. 글은 라이팅 12/25): 동그라미는 빈 둘레이고 작은 글 끝에 붙는다.
- *  졸업 학점으로 인정되지 않는 과목(off)은 묶음 머리가 까닭이라 빈 둘레만 두고, 빈 둘레가 들리지 않는 읽는 글에만 '졸업 학점 불인정'을 붙인다 */
-const RQ_WHY = { limit: "인정 한도를 넘음", shared: "다른 전공으로 인정", twin: "내용이 같은 과목도 수강", letter: "S/U로 수강" };
+ *  졸업 학점으로 인정되지 않는 과목(off)은 묶음 머리가 까닭이라 빈 둘레만 두고, 빈 둘레가 들리지 않는 읽는 글에만 '졸업 학점 불인정'을 붙인다.
+ *  교과인증과정 트랙(update246): major 와 ge 는 전공이나 교양 학점으로 계산해서 트랙에는 넣지 않은 과목이다. moved 는 교과구분을 일반선택으로 바꾼 것으로 보고 트랙에 넣은 과목이라 충족 동그라미다 */
+const RQ_WHY = { limit: "인정 한도를 넘음", shared: "다른 전공으로 인정", twin: "내용이 같은 과목도 수강", letter: "S/U로 수강", major: "전공 학점으로 계산", ge: "교양 학점으로 계산" };
 function rqCk(c) {
   const { same, fixed } = gradNow, checks = gradStore().checks, name = c.name || c.code, why = c.why ? RQ_WHY[c.why] || RQ_WHY.limit : null, off = c.off && "졸업 학점 불인정";
   const keys = [c.code, ...(c.alt_codes || [])].map(same);
@@ -11197,7 +11198,7 @@ function rqCk(c) {
   if (f) {
     // 들었지만 수강부적격으로 인정되지 않는 영어 과목(180판, 사용자 12/3 '270이라고 넣었을 때 왜 충족이라고 뜨냐 대영1부터 수강해야 하는 거잖아', 백엔드 update172
     // 과목 줄 ineligible·분야 ineligible): 들은 줄 꼴 그대로, 동그라미는 채우지 않은 둘레, 과목명 바로 뒤 빨간 '(수강부적격)'(재수강 표시와 같은 꼴). 체크 칸으로 바꾸지 않는다
-    const bad = !!c.ineligible || keys.some((k) => rqBad.has(k)), small = [`${Number(f.credits) || 0}학점 · ${R.termName(f.term)}`, rqTook(c, f), why].filter(Boolean).join(" · ");
+    const bad = !!c.ineligible || keys.some((k) => rqBad.has(k)), small = [`${Number(f.credits) || 0}학점 · ${R.termName(f.term)}`, rqTook(c, f), why, c.moved && "일반선택 학점으로 계산"].filter(Boolean).join(" · ");
     return h("li", {}, h("div", { class: "gr-ck" }, grSt(bad || why || c.off ? "left" : "met"), srRow("수강", name, bad && "수강부적격", small, off),
       h("span", { class: "t", "aria-hidden": "true" }, name, bad ? [" ", h("span", { class: "rt" }, "(수강부적격)")] : null, h("small", {}, small))));
   }
@@ -11444,13 +11445,14 @@ function paintRq(key) {
   const flat = [...list, ...counted.filter((c) => !listed.has(gradNow.same(c.code)))];
   // 분야(update127, 디자인 148판): 과목 목록이 있는 분야는 머리와 체크 목록. 교양 영역 분야는 엔진 시트의 영역 과목 목록(sheet.groups[].courses, 들은 것 먼저)으로
   // 체크 목록을 편다(백엔드 update128, 사용자 11/16 '영역이 나뉘면 영역 다 나눠줘야지… 최대한 정보를 다 넣어'). 조건부 분야(cond)는 머리 아래 조건 글, 목록이 있으면 목록도.
+  // 교과인증과정 트랙(ex.track)의 과목은 자료와 같지만 과목마다의 표시(why, moved)가 엔진 시트에만 있어서 그것을 쓴다(update246).
   // 목록 없는 분야(목록 없는 덧붙은 조건 등)는 체크 칸으로 펴지 않는다: 다른 목록이 없으면 머리 없는 칸에 분야 줄(rqArea), 목록과 섞이면 머리만과 그 아래 조건부 글.
   // 목록 없는 분야가 하나뿐이고 다른 목록이 없으면(베리타스) 상태 칸과 같아 두지 않는다
   const gv = (g, i) => (s.groups || []).find((x) => x.name === String(g.name || g.field || "")) || (s.groups || [])[i] || null;
   // 입학 때 TEPS 점수(162판): 점수로 풀 수 있는 조건부 분야(TEPS 분야)는 엔진이 분야마다 teps 를 준다(update151): "ask"(점수 모름: 조건 글과 확인 필요),
   // "on"(점수로 필요: 덧붙은 조건), "off"(필요 없음: 셈에서 빠지고 머리 '필수 아님', 목록은 그대로. 영어 과목도 외국어 과목이다)
   const fields = (ex.groups || []).map((g, i) => {
-    const sg = gv(g, i), tp = (sg && sg.teps) || null, courses = (g.courses || []).length ? g.courses : (sg && sg.courses) || [];
+    const sg = gv(g, i), tp = (sg && sg.teps) || null, courses = (g.courses || []).length && !ex.track ? g.courses : (sg && sg.courses) || g.courses || [];
     return { g: { ...g, courses }, i, sg: tp === "off" ? null : sg, list: courses.length > 0, teps: !!tp, tp, drop: tp === "off", eng: !!(sg && sg.english) };
   });
   // TEPS 칸 자리: TEPS 분야의 머리와 조건 글 바로 아래. 줄 전체가 영어 조건이면(인문대 '영어' 줄) 상태 칸 아래. 점수를 넣었으면 그 분야의 조건 글 자리에 첫 과목
@@ -11596,12 +11598,15 @@ $("rq-body").addEventListener("change", async (e) => {
     setGrad({ checks });
     sel = `[data-ck="${CSS.escape(code)}"]`;
   }
-  const key = rqKey, top = $("rq-body").scrollTop, d = $("rq-sheet");
+  // 한 과목이 여러 묶음에 있으면(세 트랙의 '나의 미래 1') 누른 칸이 몇째인지 보고 그 칸으로 돌아간다. 위 묶음의 줄도 작은 글이 생기거나 없어져 높이가 바뀌니, 누른 줄이 있던 자리에 오게 시트를 민다
+  const all = () => [...$("rq-body").querySelectorAll(sel)], key = rqKey, d = $("rq-sheet"), nth = all().indexOf(el), box = () => all()[nth] || all()[0], topOf = () => box()?.closest("li").getBoundingClientRect().top;
   await renderGrad();
-  if (!d.open || rqKey !== key || !gradNow || !paintRq(key)) return;
-  $("rq-body").scrollTop = top;
+  if (!d.open || rqKey !== key || !gradNow) return;
+  const y = topOf();
+  if (!paintRq(key)) return;
+  d.scrollTop += topOf() - y || 0;
   d.returnTo = (screen === "grad" && $("grad-body").querySelector(`[data-gk="${CSS.escape(`rq:${key}`)}"]`)) || d.returnTo; // 다시 그린 요건 줄로(로드맵을 크게 보는 중이면 연 칸으로)
-  $("rq-body").querySelector(sel)?.focus({ preventScroll: true });
+  box()?.focus({ preventScroll: true });
   const cut = key.indexOf("|"), b = gradNow.view.bundles.find((x) => x.id === key.slice(0, cut)), r = b && b.rows.find((x) => String(x.id) === key.slice(cut + 1));
   if (r) announce(`${r.name}, ${r.value.text}`);
 });
