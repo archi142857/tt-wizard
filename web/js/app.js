@@ -7596,7 +7596,7 @@ async function reqCompute(sig) {
   const own = (await gradRecords(cur)).records.filter((r) => r.term !== sem);
   const counted = picks.filter((p) => p.version);
   const same = R.buildSameCourse(base.courseMap, counted.map((p) => p.program));
-  const tidy = R.tidyRecords(own, same);
+  const tidy = R.tidyRecords(own, same, { entryYear: v.year, currentTerm: cur });
   const evald = counted.map((p) => ({ program: p.program, rows: R.evaluateProgram(p.program, p.version, tidy.courses, { role: p.role, sameCourse: same, entryYear: p.entryYear, selectionTerm: p.selectionTerm || null }) }));
   const sugg = R.suggestCourses(evald, courses.filter((c) => c.program === "학사" && c.sections.length), { sameCourse: same });
   const grades = own.some((r) => r.grade) ? R.gpa(own, { sameCourse: same, finalTerms: true }) : null; // 직전 두 학기는 학사 규정대로 재수강 전 성적도(update121)
@@ -9195,7 +9195,7 @@ async function renderGrad() {
   const grades = anyGrade ? R.gpa(recs, { sameCourse: same, isMajor: major[0], finalTerms: true }) : null;
   const view = R.gradView({ picks: counted.map((p) => ({ program: p.program, version: p.version, role: p.role, title: p.title, entryYear: p.entryYear,
     selectionTerm: p.selectionTerm || null, newer: p.newer, geOnly: !!p.geOnly, own: p.own || null })), records, grades, common: base.common, sameCourse: same, gpaChecks: gradStore().gpaOk,
-    rowChecks: gradStore().rowOk, areas: base.geAreas, lectureLang: base.lectureLang, teps: tepsBandOf(v) });
+    rowChecks: gradStore().rowOk, areas: base.geAreas, lectureLang: base.lectureLang, teps: tepsBandOf(v), currentTerm: cur });
   // 학과의 '전체·전공 평점 2.0 이상' 줄(자료 same_as: "grad-gpa", update127)은 공통 '졸업 평점'과 같은 사실이라 과정 묶음에서 뺀다(요건 수·띠에도 안 센다. 디자인 148판 ④)
   const sameAs = new Map(counted.map((p) => [p.program.id, new Set((p.version.requirements || []).filter((x) => x.same_as).map((x) => String(x.id)))]));
   for (const b of view.bundles) {
@@ -9211,8 +9211,9 @@ async function renderGrad() {
   }
   const taken = R.takenTerms(recs, { sameCourse: same, currentTerm: cur });
   const others = anyGrade ? counted.slice(1).map((p, i) => ({ short: progShort(p.id), gpa: R.gpa(recs, { sameCourse: same, isMajor: major[i + 1], finalTerms: true }).major })) : [];
-  // 요건 시트의 체크박스: 시간표·직접 넣은 과목으로 들은 것(끌 수 없음, 그 학기)과 체크로만 들은 것
-  const fixed = new Map(R.tidyRecords(recs, same).courses.filter((c) => !c.failed).map((c) => [c.key, c]));
+  // 요건 시트의 체크박스: 시간표·직접 넣은 과목으로 들은 것(끌 수 없음, 그 학기)과 체크로만 들은 것. 여러 학기 수강하는 과목은 체크한 학기를 보고 시간표의 학기를 나머지 칸에 넣어서
+  // 엔진이 계산한 것을 쓴다(백엔드 update244. currentTerm 과 꼭 같이 쓴다)
+  const fixed = view.fixed;
   const g = gradStore(), now = { v, base, picks: counted, records: recs, all: records, view, taken, grades, others, cur, cal, prim, same, fixed }; // cal: 학기 자료(못 받았으면 null)
   // 담은 과목이 바뀌어 로드맵을 새로 짜야 하면 앞서 그린 것을 둔 채 탭부터 바꿔 보이고 짠다(짜는 동안 화면이 멈춰 누른 탭이 늦게 바뀌었다)
   if (g.view === "next" && gradNow && rmKept && rmKept.inputs !== rmInputs(now)) {
@@ -9706,7 +9707,7 @@ function rmPlan() {
   if (plan.ok === false) rmFindEarly(gradNow.rm, performance.now() + 500);
   // 시간표 짜기로 연 과목 추가의 남은 요건 과목(기본 순)은 로드맵 첫 정규 학기 장의 과목부터(179·180판. reqRows. 첫 장이 계절학기일 수 있다)
   const first = plan.terms.find((t) => !t.seasonal);
-  rmFirst = first ? { term: first.term, keys: new Map(first.courses.map((c, i) => [same(c.code), i])), same } : null;
+  rmFirst = first ? { term: first.term, keys: new Map(first.courses.map((c, i) => [same(R.plainCode(c.code)), i])), same } : null; // 편람의 과목과 맞춰 본다(여러 학기 수강하는 과목은 번호 뒤에 몇째 학기인지 붙는다, update244)
   return plan;
 }
 
@@ -10073,8 +10074,8 @@ function rmMapOf(plan) {
 }
 let rmLaid = { key: "", lay: null }; // 마지막 줄 배치. 탭을 오가며 다시 짜도 과목과 선이 그대로면 다시 셈하지 않는다(과목이 많은 과정은 느린 폰에서 0.3초쯤 걸린다)
 const rmShortOf = (name) => shortName(String(name).replace(/\s*:.*$/, "")) || name;
-/** 졸업 요건에서 체크만 해서 수강한 학기를 모르는 과목의 이름들 */
-const rmNoTerm = () => Object.entries(gradStore().checks).filter(([code]) => !gradNow.fixed.has(gradNow.same(code))).map(([code, c]) => c.name || code);
+/** 졸업 요건에서 체크만 해서 수강한 학기를 모르는 과목의 이름들. 여러 학기를 체크한 과목은 한 번만 */
+const rmNoTerm = () => [...new Set(Object.entries(gradStore().checks).filter(([code]) => !gradNow.fixed.has(gradNow.same(code))).map(([code, c]) => c.name || code))];
 /** 그 과목의 선이수(앞)나 이어지는 과목(뒤)의 이름들 */
 const rmNames = (d, ls, end) => ls.map((l) => d.items[l[end]].short);
 /** 그 과목의 선이수 선을 읽고 적는 차례로: 필수부터, 앞 학기부터, 같은 학기면 이름 차례(전에는 '연구실습 1, 3, 2'로 읽었다, QA 12/15) */
@@ -10710,7 +10711,7 @@ function rmAltsMeta({ program, row, group }) {
 function rmAltDepts({ program, row }, list) {
   const p = gradNow.picks.find((q) => q.program.id === program), own = (p && p.program.depts) || [], d = rmDef(program, row), of = new Map();
   if (own.length && d && d.type !== "ge" && d.credit !== "general") for (const term of Object.values(rmBasisTerms()).reverse()) for (const c of rmBook.get(term) || []) if (!own.includes(of.get(c.id))) of.set(c.id, c.dept);
-  const depts = list.map((c) => of.get(c.code) || ""), mixed = depts.some((t) => own.includes(t));
+  const depts = list.map((c) => of.get(R.plainCode(c.code)) || ""), mixed = depts.some((t) => own.includes(t));
   return depts.map((t) => (mixed && !own.includes(t) ? t : ""));
 }
 const RM_FIND = 13; // 지금 과목까지 이만큼이면 검색칸을 둔다(227판. 12줄까지는 폰에서 거의 한 화면이다)
@@ -11155,12 +11156,11 @@ function openRq(key, opener) {
   $("rq-body").scrollTop = 0;
   openSheet($("rq-sheet"), opener);
 }
-/** 요건 줄의 자료(과정 파일의 요건 하나): 과목 목록의 옛 번호(alt_codes)·분야·갈래. 공통 묶음은 주전공 판의 교양 줄 */
+/** 요건 줄의 자료(과정 파일의 요건 하나): 과목 목록의 옛 번호(alt_codes)·분야·갈래. 공통 묶음은 주전공 판의 교양 줄이고, 학번으로 고른 자기 판에서 찾는다(더 새 판을 골랐을 때, 백엔드 update128).
+ *  과정 묶음은 엔진이 줄을 계산한 판에서: 같이 이수하는 전공에 따라 목록이 줄기도 한다(피아노과 전공필수는 다른 단과대학 전공을 복수전공하면 47학점에서 39학점으로, update244) */
 function rqRaw(bid, rid) {
-  const p = bid === "common" ? gradNow.picks[0] : gradNow.picks.find((x) => x.program.id === bid);
-  // 공통 묶음의 교양 줄은 학번으로 고른 자기 판에서(더 새 판을 골랐을 때, 백엔드 update128)
-  const v = p && (bid === "common" && p.own ? p.own : p.version);
-  return (v && (v.requirements || []).find((x) => String(x.id) === rid)) || null;
+  const { picks, view } = gradNow, p = bid === "common" ? { version: picks[0].own || picks[0].version } : view.plan.find((x) => x.program.id === bid);
+  return (p && (p.version.requirements || []).find((x) => String(x.id) === rid)) || null;
 }
 /** 이 시트의 체크 칸과 그 이름: 이름이 줄을 읽는 글이다(srLine). 체크 칸이 없는 줄과 상태 칸, 묶음 머리는 srRow 가 덮는다 */
 let rqTicks = 0;
