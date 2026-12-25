@@ -122,6 +122,8 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
     const view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: year }], records: [], sameCourse: as, areas, common, lectureLang, teps: teps == null ? null : R.tepsBand(teps, "new", year) });
     const run = (o = {}) => R.planRoadmap(view.plan, { ...real, seasonal, from: "2027-1", to: "2030-2", entryYear: year, earned: view.total, taken: view.taken, sameCourse: as, ...o });
     const first = run(), was = new Map(flat(first).map((c) => [c.code, c.term])), say = (what, more) => r.bad.push([p.program, what, more]);
+    // 같은 분야에서 하나만 들으면 되는 두 과목(물리학 2 와 고급물리학 2): 하나를 고르면 다른 하나는 빠지는 것이 맞다
+    const either = (a, b) => ver.requirements.some((d) => ((d.extra && d.extra.groups) || []).some((g) => g.min_count === 1 && [a, b].every((x) => (g.courses || []).some((c) => as(c.code) === as(x)))));
     const spots = [...flat(first).filter((c) => c.alts).map((c) => ({ from: c.code, english: Boolean(c.options), alts: c.alts })), ...first.terms.flatMap((t) => t.slots.filter((x) => x.alts).map((x) => ({ from: null, alts: x.alts })))];
     if (text(run({ swaps: {} })) !== text(first)) say("빈 짝");
     spots.slice(0, 14).forEach(({ from, english, alts }, k) => {
@@ -133,7 +135,7 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
       if (text(q.swapped) !== text([{ code, from }]) || !now.has(code) || (from && now.has(from))) say("바꾸기", pair);
       const mine = all.find((c) => c.code === code);
       if (from && !(mine.alts && mine.alts.list.some((x) => x.code === from))) say("되돌리기", pair); // 옛 과목이 목록에 있다
-      for (const [c, t] of was) if (c !== from) { if (now.get(c) === t) r.kept += 1; else { r.shifted += 1; if (!now.has(c)) say("없어진 과목", [pair, c]); } }
+      for (const [c, t] of was) if (c !== from) { if (now.get(c) === t) r.kept += 1; else { r.shifted += 1; if (!now.has(c) && !either(c, code)) say("없어진 과목", [pair, c]); } }
       for (const t of q.terms) if (t.credits > (t.seasonal ? 9 : 18)) say("최대 학점", [pair, t.term, t.credits]);
       if (first.ok && !q.ok) say("졸업 목표", pair);
       const to = q.moveTo(code).find((x) => !x.here), z = to && run({ swaps, moves: { [code]: to.term } }); // 바꾼 과목을 옮긴다: 그 과목만 간다

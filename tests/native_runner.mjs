@@ -205,13 +205,15 @@ const out = {};
   out.offline = { from: r.body.from, remoteCalls: s.calls.remote.length };
 }
 
-// 5) 늦으면(3초) 먼저 앱에 넣은 것으로 답하고, 늦게 온 응답은 저장해 다음에 쓴다
+// 5) 늦으면(3초) 먼저 앱에 넣은 것으로 답하고, 늦게 온 응답은 저장해 다음에 쓴다. 늦은 응답은 답을 받은 뒤에 보낸다(시계로 보내면 PC 가 바쁠 때 차례가 뒤집힌다)
 {
-  const s = setup({ http: () => new Promise((resolve) => setTimeout(() => resolve({ status: 200, data: '{"from":"late"}' }), 3300)) });
+  const waiting = [];
+  const s = setup({ http: () => new Promise((resolve) => waiting.push(() => resolve({ status: 200, data: '{"from":"late"}' }))) });
   const t0 = Date.now();
   const first = await read(await s.win.fetch("data/campus.json"));
   const waited = Date.now() - t0;
-  await new Promise((r) => setTimeout(r, 600));
+  waiting.forEach((send) => send());
+  for (let i = 0; i < 500 && !s.idb.rows.get("data/campus.json"); i++) await new Promise((r) => setTimeout(r, 10));
   out.slow = { first: first.body.from, waitedMs: Math.round(waited / 100) * 100, savedLate: s.idb.rows.get("data/campus.json")?.text };
 }
 

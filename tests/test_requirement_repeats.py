@@ -47,8 +47,8 @@ def test_table_of_repeated_courses():
 
 def test_table_reaches_the_app(tmp_path):
     """앱에는 course_map.json 의 repeat 으로 간다. 표가 없으면 빈 값"""
-    assert same_courses.enrich({"rows": []}, REQ, tmp_path)["repeat"] == MOST
-    assert same_courses.enrich({"rows": []}, tmp_path, tmp_path)["repeat"] == {}
+    assert same_courses.enrich({"rows": []}, REQ, same_courses.read_history(tmp_path)) == {"rows": [], "repeat": MOST}
+    assert same_courses.enrich({"rows": []}, tmp_path) == {"rows": [], "repeat": {}}
 
 
 def test_rows_say_how_many_semesters():

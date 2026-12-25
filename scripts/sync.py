@@ -12,6 +12,7 @@
 5. stats.csv 에 (시각, 분반 수, 강의실 확정 수) 한 줄 추가 — 보고서 그래프용
 6. 수강 제한 알림(update105): 일정표 줄을 학기마다 data/registration.json 에 모으고(첫 화면에서 지난 줄이 빠져도 남긴다),
    편람이 바뀌었으면 그 학기 비고를 다시 읽어 data/limits/<학기>.json 을 만든다(scripts/course_limits.py, docs/limits.md)
+7. 졸업 요건(update250): 받은 편람으로 그 학기의 강의 언어(lecture_lang.json: 외국어 진행 강좌)와 열린 과목(offers.json: 로드맵)을 새로 넣는다
 
 사용법
   python scripts/sync.py            # 정책대로
@@ -36,6 +37,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from ttwizard.parse_sugang import location_stats, parse_sugang_excel, sections_from_json, sections_to_json  # noqa: E402
 import build_history  # noqa: E402
 import course_limits  # noqa: E402
+import lecture_lang  # noqa: E402
+import roadmap_offers  # noqa: E402
 import sugang_client as sc  # noqa: E402
 from sync_due import KST, STATE, is_due, parse_iso  # noqa: E402
 
@@ -167,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     latest = RAW / f"latest{ext}"
     latest.write_bytes(data)
     new_sections = parse_sugang_excel(latest)
-    old_sections = previous_sections(state, cb.label)
+    old_sections = previous_sections(state, cb.label, LECTURES)
     d = diff_sections(old_sections, new_sections)
     stats = location_stats(new_sections)
     print(f"분반 {stats['sections_total']}개 (학사·설강·시간 있음 {stats['sections_timed']}개, 강의실 확정 {stats['located_ratio']:.1%}) · "
@@ -181,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
     if changed:
         done = state.get("lectures_semester")
         if done and done != cb.label and LECTURES.exists():
-            path = archive_semester(done, updated=state.get("last_fetch", ""))
+            path = archive_semester(done, LECTURES, HISTORY, state.get("last_fetch", ""))
             print(f"끝난 학기 보관: {path.relative_to(ROOT)}")
         sections_to_json(new_sections, LECTURES)
         state["lectures_semester"] = cb.label
@@ -193,6 +196,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"수강 제한 규칙: 규칙 {lim['counts']['rule']} · 기호만 {lim['counts']['mark']} · 원문 {lim['counts']['note']}")
         except Exception as e:  # noqa: BLE001
             print(f"수강 제한 규칙을 만들지 못함(지난 파일 그대로): {e}")
+    for table in (lecture_lang, roadmap_offers):  # 바뀐 것이 없으면 파일을 쓰지 않는다. 한 번 틀어져도 다음에 받을 때 다시 넣는다
+        try:
+            print(table.update(latest, cb.label))
+        except Exception as e:  # noqa: BLE001
+            print(f"{table.__name__} 표를 고치지 못함(지난 파일 그대로): {e}")
     append_stats(now, cb.label, stats)
     state["last_fetch"] = now.isoformat(timespec="minutes")
     state["last_change"] = stamp if changed else state.get("last_change")

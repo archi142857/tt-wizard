@@ -282,11 +282,12 @@ STAMP_OPTIONAL = {("js/app.js", "./search-worker.js"), ("js/app.js", "./search.j
 STAMP_FILES = ("style.css", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js", "js/roadmap.js")  # 이 파일들 내용이 바뀌면 판이 바뀐다
 
 
-def export_requirements(src: Path, out: Path) -> tuple[int, int] | None:
+def export_requirements(src: Path, out: Path, now: tuple[str, list] | None = None) -> tuple[int, int] | None:
     """졸업 요건 자료를 줄 바꿈 없이 옮긴다: index.json, common.json, course_map.json, ge_credits.json, ge_areas.json(교양 영역 과목 표, update128),
     lecture_lang.json(학기마다 외국어로 진행된 분반: 외국어진행강좌 줄, update135), offers.json(과목마다 편람 학년과 열린 학기: 로드맵, update171),
     tracks.json(과정마다 이수표준형태의 권장 학년과 학기: 로드맵, update172), programs/<id>.json.
-    course_map.json 에는 이름·번호가 바뀐 과목(same)·지금 이름(now)·더 안 열리는 과목(ended)을 지난 편람(src 옆 history/)으로 그때그때 붙인다(update131 same_courses.py).
+    course_map.json 에는 이름·번호가 바뀐 과목(same)·지금 이름(now)·더 안 열리는 과목(ended)을 지난 편람(src 옆 history/)과 지금 학기 편람(now: (학기, courses.json 의 과목 줄들))으로 그때그때 붙인다
+    (update131, 250 same_courses.py). ge_areas.json 에는 표를 만든 뒤 처음 열린 교양 과목을 더한다(update250).
     과정 파일은 이미 나간 앱도 받아 읽으니 옛 계산 코드가 틀리게 셀 줄을 바꿔 적는다(update244 requirement_released.py)"""
     import requirement_released  # 표준 라이브러리만
     import same_courses  # 표준 라이브러리만
@@ -295,12 +296,15 @@ def export_requirements(src: Path, out: Path) -> tuple[int, int] | None:
         return None
     compact = {"ensure_ascii": False, "separators": (",", ":")}
     (out / "programs").mkdir(parents=True, exist_ok=True)
+    past = same_courses.read_history(src.parent / "history", now)
     for name in ("index.json", "catalog.json", "common.json", "course_map.json", "ge_credits.json", "ge_areas.json", "lecture_lang.json", "offers.json",
                  "tracks.json"):
         if (src / name).exists():
             data = json.loads((src / name).read_text(encoding="utf-8"))
             if name == "course_map.json":
-                data = same_courses.enrich(data, src, src.parent / "history")
+                data = same_courses.enrich(data, src, past)
+            if name == "ge_areas.json":
+                data = same_courses.grow_areas(data, past[0])
             (out / name).write_text(json.dumps(data, **compact), encoding="utf-8")
     files = sorted((src / "programs").glob("*.json"))
     for f in files:
@@ -685,7 +689,7 @@ def main(argv: list[str] | None = None) -> int:
     if basemap.exists():
         shutil.copyfile(basemap, out / "basemap.json")
     semesters = export_semesters(data, out, campus["meta"]["semester"])
-    reqs = export_requirements(Path(args.requirements), out / "requirements")
+    reqs = export_requirements(Path(args.requirements), out / "requirements", (campus["meta"]["semester"], courses["courses"]))
     terms = export_calendar(Path(args.calendar), out / "calendar.json")
     limits = export_limits(data, out / "limits.json", campus["meta"]["semester"], Path(args.calendar))
     notify = export_notify(data, out / "notify.json", semesters)

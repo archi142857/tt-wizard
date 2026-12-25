@@ -133,6 +133,85 @@ def test_raw_only_keeps_one_file(tmp_path, monkeypatch):
     assert sync.course_limits.stamp_of(data / files[0]) == "2027-01-20T09:05+09:00"
 
 
+def test_sync_fills_requirement_tables(tmp_path, monkeypatch, capsys):
+    """편람을 받을 때마다 졸업 요건의 두 표(외국어 강좌, 열린 과목)에 그 학기를 새로 넣는다(update250). 새 학기가 열린 날부터다. 표가 틀어져도 편람 갱신은 끝까지 간다"""
+    data, book = tmp_path / "data", tmp_path / "book.xlsx"
+    paths = {"ROOT": tmp_path, "DATA": data, "CHANGES": data / "changes", "RAW": data / "raw", "LECTURES": data / "lectures.json", "HISTORY": data / "history",
+             "STATE": data / "sync_state.json", "STATS": data / "stats.csv"}
+    for name, path in paths.items():
+        monkeypatch.setattr(sync, name, path)
+    data.mkdir()
+    _fake_excel(book)
+    sections_to_json(parse_sugang_excel(book), data / "lectures.json")
+    (data / "sync_state.json").write_text(json.dumps({"semester": "2026-W", "last_fetch": "2027-01-13T21:00+09:00"}), encoding="utf-8")
+    lang, offers = data / "lecture_lang.json", data / "offers.json"
+    lang.write_text(json.dumps({"source": "s", "note": "n", "terms": {"2026-1": {"M1101.000100": "001"}, "2026-W": {"X": "001:중국어"}}}), encoding="utf-8")
+    offers.write_text(json.dumps({"checked_on": "2020-01-01", "years": [2026, 2026], "terms": ["2026-1", "2026-2", "2026-W"], "source": "s", "note": "n",
+                                  "courses": {"M1101.000100": [3, "1", "0", "전선"], "X": [1, "0", "1", "교양", "0", "1"]}}), encoding="utf-8")
+    monkeypatch.setattr(sync.lecture_lang, "OUT", lang)
+    monkeypatch.setattr(sync.roadmap_offers, "OUT", offers)
+
+    clock = [datetime(2027, 1, 14, 9, 3, tzinfo=KST)]
+    monkeypatch.setattr(sync, "now_kst", lambda: clock[0])
+    monkeypatch.setattr(sync.sc, "new_session", lambda: None)
+    monkeypatch.setattr(sync.sc, "current_coursebook", lambda s: sync.sc.Coursebook(2027, "U000200001U000300001"))
+    monkeypatch.setattr(sync.sc, "registration_windows", lambda s: [])
+    monkeypatch.setattr(sync.sc, "download_excel", lambda *a: book.read_bytes())
+    monkeypatch.setattr(sync.course_limits, "update_registration", lambda *a: False)
+    monkeypatch.setattr(sync.course_limits, "build_file", lambda *a: {"counts": {"rule": 0, "mark": 0, "note": 0}})
+    load = lambda f: json.loads(f.read_text(encoding="utf-8"))
+
+    def coursebook(langs, drop=None):
+        _fake_excel(book)
+        df = pd.read_excel(book, header=None)
+        df[len(df.columns)] = ["", "", "강의언어", *langs]
+        df[df[5] != drop].to_excel(book, header=False, index=False)
+
+    coursebook(["영어", "한국어", "한국어", "한국어", "중국어"])
+    assert sync.main([]) == 0
+    assert (data / "history" / "2026-W.json").exists() and load(data / "sync_state.json")["semester"] == "2027-1"
+    assert load(lang)["terms"] == {"2026-1": {"M1101.000100": "001"}, "2026-W": {"X": "001:중국어"}, "2027-1": {"M1101.000100": "001", "M1103.000100": "001:중국어"}}
+    got = load(offers)
+    assert got["years"] == [2026, 2026] and got["terms"][-1] == "2027-1" and got["checked_on"] > "2020-01-01"
+    assert got["courses"]["M1101.000100"] == [3, "11", "00", "전선"] and got["courses"]["X"] == [1, "00", "10", "교양", "00", "10"] and got["courses"]["L0444.000100"] == [1, "01", "00", "교양"]
+    # 같은 편람을 다시 받으면 파일을 쓰지 않는다. 분반이 늘고 과목이 빠지면 그 학기만 바뀐다
+    was = lang.read_bytes(), offers.read_bytes()
+    assert sync.main(["--force"]) == 0 and (lang.read_bytes(), offers.read_bytes()) == was
+    clock[0] += timedelta(hours=6)
+    coursebook(["영어", "영어", "한국어", "한국어", "중국어"], drop="M1103.000100")
+    assert sync.main(["--force"]) == 0
+    assert load(lang)["terms"]["2027-1"] == {"M1101.000100": "001 002"} and "M1103.000100" not in load(offers)["courses"]
+    # 강의언어 칸이 없는 편람: 외국어 표는 그대로 두고 까닭을 찍는다
+    clock[0] += timedelta(hours=6)
+    was = lang.read_bytes()
+    _fake_excel(book)
+    capsys.readouterr()
+    assert sync.main(["--force"]) == 0 and lang.read_bytes() == was and "M1103.000100" in load(offers)["courses"]
+    said = capsys.readouterr().out
+    assert "lecture_lang 표를 고치지 못함" in said and "열린 학기 표: 2027-1" in said and load(data / "sync_state.json")["last_fetch"] == "2027-01-14T21:03+09:00"
+
+
+def test_tables_keep_terms_without_a_file(tmp_path):
+    """한꺼번에 다시 만들 때 엑셀이 이 PC 에 없는 학기는 지금 파일의 것을 그대로 둔다(update250. 지금 학기 편람은 깃허브에서 받아 PC 에 없을 수 있다)"""
+    import lecture_lang
+    import roadmap_offers
+
+    hist = tmp_path / "history"
+    hist.mkdir()
+    _fake_excel(hist / "2026-1.xlsx")
+    df = pd.read_excel(hist / "2026-1.xlsx", header=None)
+    df[len(df.columns)] = ["", "", "강의언어", "영어", "한국어", "", "한국어", "중국어"]
+    df.to_excel(hist / "2026-1.xlsx", header=False, index=False)
+    lang, offers = tmp_path / "lang.json", tmp_path / "offers.json"
+    lang.write_text(json.dumps({"terms": {"2018-2": {"X": "001"}, "2026-1": {"X": "009"}, "2026-W": {"X": "001"}}}), encoding="utf-8")
+    assert lecture_lang.main(["--raw", str(hist), "-o", str(lang)]) == 0
+    assert json.loads(lang.read_text(encoding="utf-8"))["terms"] == {"2026-1": {"M1101.000100": "001", "M1103.000100": "001:중국어"}, "2026-W": {"X": "001"}}
+    offers.write_text(json.dumps({"years": [2026, 2026], "terms": ["2026-1", "2026-W"], "courses": {"X": [2, "1", "0", "교양", "0", "1"], "M1101.000100": [1, "1", "0", "교양"]}}), encoding="utf-8")
+    assert roadmap_offers.main(["--history", str(hist), "--out", str(offers)]) == 0
+    got = json.loads(offers.read_text(encoding="utf-8"))
+    assert got["terms"] == ["2026-1", "2026-W"] and got["courses"]["X"] == [2, "0", "0", "교양", "0", "1"] and got["courses"]["M1101.000100"] == [3, "1", "0", "전선"]
+
+
 def test_raw_originals_stay_out_of_the_repo():
     """수강편람 엑셀 원본은 공개 저장소에 올리지 않는다(2026-12-14 사용자 'PC에만 두기', 법무 12/14: 산출물, 캐시, Releases 에도)"""
     flow = (ROOT / ".github" / "workflows" / "sync.yml").read_text(encoding="utf-8")

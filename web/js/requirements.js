@@ -1747,11 +1747,13 @@ export function planTerm(suggestions, picks, { cap = 18, exempt = [], fits = () 
 // (사용자 12/2 '전선은 과목, 교양은 자리'). 열리는 학기와 권장 학년은 수강편람(offers.json, scripts/roadmap_offers.py), 시간 겹침은
 // 작년 같은 학기 편람으로 본다(다음 학기 이후 편람은 아직 없다). 기기 안에서만 계산한다(서버 없음).
 
-/** offers.json → 과목 번호 → { grade(편람 학년, 모르면 null), years: { 1: [열린 해…], 2: [...], S: [...], W: [...] }, last(자료 끝 해), cls(편람 교과구분) } | null.
+/** offers.json → 과목 번호 → { grade(편람 학년, 모르면 null), years: { 1: [열린 해…], 2: [...], S: [...], W: [...] }, last(자료 끝 해: 2학기까지 든 해), lastBy(학기마다 끝 해), cls(편람 교과구분) } | null.
  *  S, W 는 여름학기와 겨울학기(update175, 과목 칸의 다섯째와 여섯째 비트. 없으면 빈 목록).
  *  돌려준 함수에 years([첫 해, 끝 해])와 source(출처 글)도 붙는다(roadmapSources) */
 export function offerTable(offers) {
   const y0 = offers && offers.years ? Number(offers.years[0]) : 0, last = offers && offers.years ? Number(offers.years[1]) : 0;
+  const lastBy = { 1: last, 2: last, S: last, W: last }; // 학기마다 자료가 있는 끝 해(update250): 새 해에는 1학기 편람만 먼저 들어온다. terms 는 차례대로라 마지막 것이 남는다
+  for (const t of (offers && offers.terms) || []) if (/^\d{4}-[12SW]$/.test(t)) lastBy[t.slice(5)] = Number(t.slice(0, 4));
   const map = new Map(Object.entries((offers && offers.courses) || {}));
   const memo = new Map();
   const get = (code) => {
@@ -1761,7 +1763,7 @@ export function offerTable(offers) {
     if (v) {
       const years = { 1: [], 2: [], S: [], W: [] };
       for (const [h, bits] of [[1, v[1]], [2, v[2]], ["S", v[4]], ["W", v[5]]]) [...String(bits || "")].forEach((b, i) => { if (b === "1") years[h].push(y0 + i); });
-      out = { grade: Number(v[0]) || null, years, last, cls: v[3] || null };
+      out = { grade: Number(v[0]) || null, years, last, lastBy, cls: v[3] || null };
     }
     memo.set(code, out);
     return out;
@@ -1843,11 +1845,12 @@ export function roadmapSources(offers, tracks, pids = null, { codes = null, same
 }
 
 /**
- * 그 해 그 학기(half 1, 2, 계절학기 'S', 'W')에 열릴 것 같은가. 자료 끝 해까지 3해(2026 이면 2024~2026) 안에 그 학기에 열린 적이 있으면 열린다고 본다.
+ * 그 해 그 학기(half 1, 2, 계절학기 'S', 'W')에 열릴 것 같은가. 그 학기 자료의 끝 해까지 3해(2026 이면 2024~2026) 안에 그 학기에 열린 적이 있으면 열린다고 본다.
  * 그 3해 안에 해를 걸러 열렸으면(열린 해가 둘 이상이고 사이가 모두 2) 같은 홀짝 해에만(격년).
  * 돌려주는 것: { open, biennial }
  */
-const recentYears = (offer, half) => (offer ? (offer.years[half] || []).filter((y) => y >= offer.last - 2) : []);
+const lastYearOf = (offer, half) => (offer.lastBy ? offer.lastBy[half] : offer.last);
+const recentYears = (offer, half) => (offer ? (offer.years[half] || []).filter((y) => y >= lastYearOf(offer, half) - 2) : []);
 export function offeredIn(offer, year, half) {
   if (!offer) return { open: false, biennial: false };
   const recent = recentYears(offer, half);
@@ -2357,7 +2360,7 @@ function planOnce(picks, opts) {
   const opens = (o) => [1, 2, ...(opts.seasonal ? ["S", "W"] : [])].some((h) => recentYears(o, h).length); // 요즘(자료 끝 해까지 3해) 열린 적이 있나
   const openIn = (code, t) => (t.book ? t.book.has(same(code)) : offeredIn(offerOf(code), t.year, t.half).open); // 그 학기에 열리나
   const within = (code) => terms.some((t) => openIn(code, t)); // 남은 학기에 열리나(update187)
-  const alive = (code) => { const o = offerOf(code); return Boolean(o) && [1, 2, "S", "W"].some((h) => (o.years[h] || []).includes(o.last)); };
+  const alive = (code) => { const o = offerOf(code); return Boolean(o) && [1, 2, "S", "W"].some((h) => (o.years[h] || []).includes(lastYearOf(o, h))); };
   const liveCode = (code, row) => {
     if (alive(code)) return code;
     const own = (rowCourses(row).find((c) => c.code === code) || {}).alt_codes || [], now = same.now && same.now.get(code), group = same.group || (() => []);

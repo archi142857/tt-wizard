@@ -56,6 +56,15 @@ def test_offer_helpers(out):
     assert out["targets"][0][0] == "2027-1" and out["targets"][0][-1] == "2032-2" and out["targets"][1] == 16
 
 
+def test_new_year_has_only_its_first_term(out):
+    """update250: 1학기 편람만 먼저 들어온 새 해. 학기마다 제 끝 해까지 3해를 본다"""
+    n = out["newYear"]
+    shut, opened = {"open": False, "biennial": False}, {"open": True, "biennial": False}
+    assert n["years"] == [2021, 2026] and n["spring"] == [shut, opened, {"open": False, "biennial": True}]  # 2024 에만 열린 과목, 2027 에 새로 열린 과목, 2025 와 2027
+    assert n["fall"] == opened and n["odd"] == {"open": True, "biennial": True}
+    assert n["moved"] == [["N"], []]
+
+
 def test_plan_places_by_half_grade_and_prereq(out):
     b = out["basic"]
     assert [t[:3] for t in b["terms"]] == [["2027-1", 3, 1], ["2027-2", 3, 2], ["2028-1", 4, 1], ["2028-2", 4, 2]]
@@ -131,17 +140,57 @@ def test_offers_build_with_fake_reader(tmp_path):
             "2025-1": {"C": [(1, "전선"), (2, "전선"), (2, "전선")]}, "2025-S": {"A": [(0, "교양")], "S": [(2, "전선")]}, "2025-2": {},
             "2026-1": {"A": [(4, "전필"), (0, "전필")]}, "2026-W_2026-11-28_0613": {"B": [(0, "교양")], "S": [(1, "전필")]}}
     d = ro.build(hist, 2024, reader=lambda f: data[f.stem])
-    assert d["years"] == [2024, 2026] and d["terms"] == ["2024-1", "2024-2", "2025-1", "2025-S", "2025-2", "2026-1", "2026-W"]
+    assert d["years"] == [2024, 2025] and d["terms"] == ["2024-1", "2024-2", "2025-1", "2025-S", "2025-2", "2026-1", "2026-W"]  # years 의 끝 해는 2학기까지 든 해(update250)
     assert d["courses"]["A"] == [4, "101", "100", "전필", "010", "000"]  # 학년과 교과구분은 마지막으로 열린 정규 학기(2026-1) 값, 계절학기 비트는 끝 두 칸
     assert d["courses"]["B"] == [0, "100", "000", "교양", "000", "001"] and d["courses"]["C"] == [2, "010", "000", "전선"]  # 계절학기에 안 열렸으면 넷째 칸까지
     assert d["courses"]["S"] == [1, "000", "000", "전필", "010", "001"]  # 계절학기에만 열렸으면 마지막 계절학기 값
 
 
+def test_offers_take_in_one_term(tmp_path):
+    """update250: 지금 학기는 편람을 받을 때마다 그 학기만 새로 넣는다. 한꺼번에 만든 것과 같다. 새 해 1학기만 들어왔을 때 years 의 끝 해는 그대로다(옛 앱은 그 해까지 3해를 본다)"""
+    hist = tmp_path / "history"
+    hist.mkdir()
+    read = {"2025-1": {"A": [(3, "전필")], "B": [(1, "교양")], "D": [(2, "전선")]}, "2025-S": {"A": [(1, "교양")], "S": [(2, "전선")]}, "2025-2": {"B": [(2, "교양")]}, "2025-W": {"S": [(1, "교양")]},
+            "2026-1": {"A": [(4, "전선")], "B": [(1, "교양")], "D": [(3, "전필")]}, "2026-S": {"S": [(4, "전필")]}, "2026-2": {"C": [(1, "전선")]}, "2026-W": {"C": [(3, "교양")]},
+            "2027-1": {"A": [(2, "전필")], "D": [(0, "")], "N": [(1, "전선")]}}
+    for name in read:
+        (hist / f"{name}.xls").write_bytes(b"")
+    whole = ro.build(hist, 2025, reader=lambda f: read[f.stem])
+    assert whole["years"] == [2025, 2026] and whole["terms"][-1] == "2027-1" and whole["source"] == "서울대학교 수강편람(2025학년도부터 2027학년도 1학기까지)"
+    assert whole["courses"] == {"A": [2, "111", "000", "전필", "100", "000"], "B": [1, "110", "100", "교양"], "C": [1, "000", "010", "전선", "000", "010"], "D": [0, "111", "000", ""],
+                                "N": [1, "001", "000", "전선"], "S": [4, "000", "000", "전필", "110", "100"]}
+    part = {"years": [], "terms": [], "courses": {}}
+    for t in ("2025-1", "2026-2", "2026-S", "2027-1", "2025-W", "2025-S", "2026-1", "2025-2", "2026-W", "2026-S", "2027-1"):  # 어느 차례로, 두 번 넣어도
+        part = ro.add_term(part, t, read[t])
+    assert part == {k: whole[k] for k in part}
+    assert ro.kept(whole, "2025-S") == {"A": [(2, "전필")], "S": [(4, "전필")]} and ro.kept(whole, "2027-S") == {}
+
+    f = tmp_path / "offers.json"
+    before = ro.build(hist, 2025, reader=lambda f: read[f.stem] if f.stem != "2027-1" else {})
+    before = {**before, "checked_on": "2020-01-01", "years": [2025, 2026], "terms": before["terms"][:-1], "source": ro.source_text(before["terms"][:-1]),
+              "courses": {c: [v[0], *[x[:2] if set(x) <= set("01") and x else x for x in v[1:]]] for c, v in before["courses"].items()}}
+    f.write_text(json.dumps(before, ensure_ascii=False), encoding="utf-8")
+    was = f.read_bytes()
+    take = lambda got: ro.update(tmp_path / "x.xls", "2027-1", f, reader=lambda _: got)
+    assert "덜 차서" in take({}) and "덜 차서" in take({"A": [(2, "전필")]}) and f.read_bytes() == was  # 작년 1학기 세 과목의 절반이 안 되면 기다린다
+    assert take(read["2027-1"]) == "열린 학기 표: 2027-1 3과목"
+    now = json.loads(f.read_text(encoding="utf-8"))
+    assert {k: now[k] for k in part} == part and now["checked_on"] > "2020-01-01" and now["note"] == whole["note"]
+    was = f.read_bytes()
+    assert "그대로" in take(read["2027-1"]) and f.read_bytes() == was  # 바뀐 것이 없으면 쓰지 않는다
+    take({"A": [(2, "전필")], "B": [(1, "교양")]})  # D 와 새 과목 N 이 빠지고 B 가 늘었다
+    now = json.loads(f.read_text(encoding="utf-8"))["courses"]
+    assert "N" not in now and now["D"][1] == "110" and now["B"] == [1, "111", "100", "교양"] and now["S"] == whole["courses"]["S"]
+
+
 def test_offers_file_and_export():
     d = json.loads((ROOT / "data" / "requirements" / "offers.json").read_text(encoding="utf-8"))
+    past = {p.stem for p in (ROOT / "data" / "history").glob("*.json") if p.stem >= "2021"}
+    assert past <= set(d["terms"])  # 지난 학기가 모두 들었다: 지금 학기일 때 받은 편람으로 들어가 있다(update250)
+    assert all(len(b) == int(d["terms"][-1][:4]) - 2020 for v in d["courses"].values() for b in (v[1], v[2], *v[4:]))  # 비트는 마지막 학기의 해까지
     assert d["years"][0] == 2021 and len(d["courses"]) > 4000 and {"2025-S", "2025-W", "2026-W"} <= set(d["terms"])
     assert d["courses"]["F11.101"][4:] and len([v for v in d["courses"].values() if len(v) == 6]) > 300  # 글쓰기는 계절학기에도 열린다(update175)
-    assert d["courses"]["5252.301"][1].endswith("1") and d["courses"]["5252.301"][2] == "000000"  # 동물영양학 및 실험: 1학기
+    assert "1" in d["courses"]["5252.301"][1] and "1" not in d["courses"]["5252.301"][2]  # 동물영양학 및 실험: 1학기
     src = (ROOT / "scripts" / "export_web.py").read_text(encoding="utf-8")
     assert '"lecture_lang.json", "offers.json"' in src  # web/data/requirements/ 로 옮긴다
 
@@ -154,13 +203,14 @@ def test_tracks_file_sources_and_export(out):
     assert ab["519.002"] == ["2-1"] and ab["5252.202A"] == ["2-2"]  # 동물생명공학전공 표: 칸 값만(과목 이름, 해설 글은 없음)
     assert all(re.fullmatch(r"[1-6]-[12]", k) for v in t["programs"].values() for ks in v.values() for k in ks)
     o = json.loads((ROOT / "data" / "requirements" / "offers.json").read_text(encoding="utf-8"))
-    assert o["source"] == "서울대학교 수강편람(2021~2026학년도)"
+    assert o["source"] == ro.source_text(o["terms"]) and ro.source_text(["2021-1", "2026-W"]) == "서울대학교 수강편람(2021~2026학년도)"
+    assert ro.source_text(["2021-1", "2027-1"]) == "서울대학교 수강편람(2021학년도부터 2027학년도 1학기까지)"  # 한 해가 다 들기 전에는 어느 학기까지인지 적는다(update250)
     src = (ROOT / "scripts" / "export_web.py").read_text(encoding="utf-8")
     assert '"offers.json",\n                 "tracks.json"' in src
     s = out["sources"]
     assert s["file"] == ["권장 이수 학기: 서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태",
                          "선이수: 서울대학교 농업생명과학대학 학생회 전공로드맵(각 전공 사무실 검토, 2025년 1월)",
-                         "개설 학기와 권장 학년: 서울대학교 수강편람(2021~2026학년도)"]
+                         f"개설 학기와 권장 학년: {o['source']}"]
     assert s["sameTerms"] and s["programs"] == ["tracks", "offers"]
     assert s["none"] == ["offers"] and s["otherProgram"] == ["offers"] and s["empty"] == []  # 고른 과정에 이수표준형태가 없으면 편람 줄만
     assert s["bare"] == ["권장 이수 학기: 서울대학교 교과과정(2024학년도 기준) 전공별 교과목(학사)의 이수표준형태", "개설 학기와 권장 학년: 서울대학교 수강편람(2022~2027학년도)"]

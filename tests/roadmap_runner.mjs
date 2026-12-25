@@ -19,6 +19,14 @@ const offers = R.offerTable({ years: [2021, 2026], courses: {
 } });
 out.offer = [R.offeredIn(offers("A"), 2027, 1), R.offeredIn(offers("A"), 2027, 2), R.offeredIn(offers("H"), 2027, 1),
   R.offeredIn(offers("J"), 2027, 1), R.offeredIn(offers("J"), 2028, 1), offers("B").years, offers("A").cls, offers("nope")];
+// 새 해에는 1학기 편람만 먼저 들어온다(update250): years 는 2학기까지 든 해(2026)이고 1학기 비트는 2027 까지. 1학기는 2025~2027, 2학기는 2024~2026 으로 본다
+const offersN = R.offerTable({ years: [2021, 2026], terms: ["2021-1", "2021-2", "2026-1", "2026-2", "2026-W", "2027-1"], courses: {
+  O: [1, "0001000", "0001000", "전선"], N: [1, "0000001", "0000000", "전선"], G: [1, "0000101", "0000000", "전선"], L: [1, "0000010", "0000000", "전선"] } });
+out.newYear = { spring: ["O", "N", "G"].map((c) => R.offeredIn(offersN(c), 2028, 1)), fall: R.offeredIn(offersN("O"), 2028, 2), odd: R.offeredIn(offersN("G"), 2029, 1), years: offersN.years,
+  // 번호가 2027-1 에 바뀐 과목(L → N)은 요건에 옛 번호가 적혀 있어도 새 번호로 놓는다
+  moved: R.planRoadmap([{ program: { id: "p", depts: ["가학과"] }, version: { requirements: [{ id: "core", type: "major_required", courses: [{ code: "L", alt_codes: ["N"] }] }] }, role: "single",
+    rows: [{ id: "core", type: "major_required", kind: "all", state: "remaining", missing: [{ code: "L", name: "바뀐 과목", credits: 3 }] }] }],
+  { from: "2028-1", to: "2028-2", entryYear: 2025, offers: offersN, basis: {}, fits: () => true, cap: 18, earned: 120 }).terms.map((t) => t.courses.map((c) => c.code)) };
 out.terms = [R.regularTerms("2026-2", "2028-1"), R.regularTerms("2026-W", "2027-2"), R.regularTerms("2028-1", "2027-2")];
 out.target = [R.defaultRoadmapTarget(2025, "2027-1"), R.defaultRoadmapTarget(2020, "2027-1"), R.defaultRoadmapTarget(null, "2027-1")];
 out.targets = [R.roadmapTargets(2025, "2027-1"), R.roadmapTargets(null, "2027-1").length];

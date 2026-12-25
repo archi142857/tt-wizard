@@ -1,4 +1,6 @@
 """이름·번호가 바뀐 과목, 더 열리지 않는 과목, 여러 학기 수강하는 과목 → 졸업 요건 자료의 course_map.json 에 붙일 값(export_web 이 웹으로 옮길 때 붙인다).
+지난 편람(data/history/)과 지금 학기 편람(update250)을 같이 본다. 지난 편람만 보면 새 학기 편람이 열려도 그 학기가 끝날 때까지 다시 열린 과목이 '마지막 개설 …'로 남는다.
+교양 영역 과목 표(ge_areas.json)에도 표를 만든 뒤 처음 열린 과목을 더한다(grow_areas).
 
   python scripts/same_courses.py            # 무엇이 붙는지 줄여 보기(파일은 쓰지 않는다)
 
@@ -30,6 +32,7 @@ TERM = re.compile(r"^(\d{4})-(1|S|2|W)$")
 ORDER = {"1": 0, "S": 1, "2": 2, "W": 3}
 RECENT = 4  # 마지막 학기에서 이만큼(학기 넷 = 1년) 안에 열렸으면 '지금 열린다'(번호만 바뀐 짝 찾기). 안 열림(ended)은 열리던 간격도 본다(alive)
 GAP = (1, 6)  # 옛 번호 마지막 개설 → 새 번호 첫 개설(학기 수, 1년 반 안)
+AREAS_FROM = "2019-1"  # 교양 영역 과목 표가 담는 첫 학기(요건 학번이 들을 수 있었던 학기, requirements_import.history_files)
 
 
 def tord(term: str) -> int:
@@ -43,27 +46,31 @@ def norm(name: str) -> str:
     return re.sub(r"[\s·\-:：,()（）\[\]<>「」『』\"'.~]", "", s).lower()
 
 
-def read_history(folder: Path) -> tuple[dict, str | None]:
-    """번호 → {terms, name, dept, credits, level, people: {학기: 교수}}(학기마다 가장 많이 쓴 값). 마지막 학기도"""
-    files = sorted((f for f in folder.glob("*.json") if TERM.match(f.stem)), key=lambda f: tord(f.stem))
+def read_history(folder: Path = HISTORY, now: tuple[str, list] | None = None) -> tuple[dict, str | None]:
+    """번호 → {terms, name, dept, credits, level, cls(마지막 학기의 교과구분), people: {학기: 교수}}(학기마다 가장 많이 쓴 값). 마지막 학기도.
+    now 는 지금 학기 편람 (학기, courses.json 의 과목 줄들): 학기가 끝나야 history 에 들어간다"""
+    books: dict = {f.stem: f for f in folder.glob("*.json") if TERM.match(f.stem)}
+    if now and TERM.match(now[0]) and now[1]:
+        books[now[0]] = now[1]
     raw: dict[str, dict] = {}
-    for f in files:
-        for r in json.loads(f.read_text(encoding="utf-8")).get("courses", []):
+    for term in sorted(books, key=tord):
+        for r in json.loads(books[term].read_text(encoding="utf-8")).get("courses", []) if isinstance(books[term], Path) else books[term]:
             h = raw.setdefault(r[0], {"terms": [], "name": Counter(), "dept": Counter(), "credits": Counter(), "level": Counter(), "people": {}})
-            if not h["terms"] or h["terms"][-1] != f.stem:
-                h["terms"].append(f.stem)
+            if not h["terms"] or h["terms"][-1] != term:
+                h["terms"].append(term)
+            h["cls"] = r[4]
             h["name"][r[1]] += 1
             h["dept"][r[2]] += 1
             h["credits"][r[3]] += 1
             h["level"][r[5] if len(r) > 5 else ""] += 1
-            who = h["people"].setdefault(f.stem, set())
+            who = h["people"].setdefault(term, set())
             for sec in (r[6] if len(r) > 6 else None) or []:
                 if len(sec) > 1 and sec[1]:
                     who.update(p.strip() for p in re.split(r"[,/]", str(sec[1])) if p.strip())
     top = lambda c: c.most_common(1)[0][0] if c else None
     hist = {code: {"terms": h["terms"], "name": top(h["name"]), "dept": top(h["dept"]), "credits": top(h["credits"]), "level": top(h["level"]),
-                   "people": h["people"]} for code, h in raw.items()}
-    return hist, (files[-1].stem if files else None)
+                   "cls": h["cls"], "people": h["people"]} for code, h in raw.items()}
+    return hist, max(books, key=tord, default=None)
 
 
 def listed_codes(programs: list[dict]) -> tuple[set[str], list[tuple[str, str]]]:
@@ -121,9 +128,9 @@ def renumbered(hist: dict, codes: set[str]) -> list[dict]:
     return sorted(rows, key=lambda r: r["codes"])
 
 
-def build(req: Path = REQ, history: Path = HISTORY, course_map: dict | None = None) -> dict:
-    """course_map.json 에 붙일 {same, now, ended}"""
-    hist, latest = read_history(history)
+def build(req: Path = REQ, past: tuple[dict, str | None] | None = None, course_map: dict | None = None) -> dict:
+    """course_map.json 에 붙일 {same, now, ended}. past 는 read_history 의 결과(없으면 지난 편람만)"""
+    hist, latest = past or read_history()
     if course_map is None:
         course_map = json.loads((req / "course_map.json").read_text(encoding="utf-8"))
     programs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted((req / "programs").glob("*.json"))]
@@ -198,13 +205,28 @@ def repeats(req: Path = REQ) -> dict[str, int]:
     return {code: c["times"] for c in json.loads(path.read_text(encoding="utf-8"))["courses"] for code in c["codes"]} if path.exists() else {}
 
 
-def enrich(course_map: dict, req: Path = REQ, history: Path = HISTORY) -> dict:
-    """course_map 에 repeat 와 same·now·ended 를 붙인 새 dict(편람이 없으면 repeat 만)"""
+def enrich(course_map: dict, req: Path = REQ, past: tuple[dict, str | None] = ({}, None)) -> dict:
+    """course_map 에 repeat 와 same·now·ended 를 붙인 새 dict(편람이 없으면 repeat 만). past 는 read_history 의 결과"""
     out = {**course_map, "repeat": repeats(req)}
-    if not history.exists() or not any(history.glob("*.json")):
+    if not past[0]:
         return out
-    got = build(req, history, course_map)
+    got = build(req, past, course_map)
     return {**out, "same": got["same"], "now": got["now"], "ended": got["ended"], "same_basis": got["latest"]}
+
+
+def grow_areas(table: dict, hist: dict) -> dict:
+    """교양 영역 과목 표(ge_areas.json, requirements_lists.build_areas)에 없는 교양 과목을 제 영역에 더한 새 dict(update250).
+    표는 요건 자료를 만들 때 지난 편람으로 만들어서, 그 뒤 처음 열린 과목이 없다. 영역은 번호 앞자리로 안다"""
+    areas = {pre: {**a, "courses": list(a["courses"])} for pre, a in table["areas"].items()}
+    have = {c["code"] for a in areas.values() for c in a["courses"]}
+    for code, h in hist.items():
+        pre = code.split(".")[0] + "."
+        if h["cls"] == "교양" and pre in areas and code not in have and tord(h["terms"][-1]) >= tord(AREAS_FROM):
+            cr = h["credits"]
+            areas[pre]["courses"].append({"code": code, "name": h["name"], **({"credits": int(cr) if float(cr).is_integer() else cr} if cr is not None else {})})
+    for a in areas.values():
+        a["courses"].sort(key=lambda c: (c["name"], c["code"]))
+    return {**table, "areas": areas}
 
 
 def main(argv: list[str] | None = None) -> int:

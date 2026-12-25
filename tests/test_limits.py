@@ -184,7 +184,7 @@ def test_repo_limits_files():
     assert files
     for f in files:
         text = f.read_text(encoding="utf-8")
-        assert "@" not in text
+        assert not cl.EMAIL.search(text)  # 메일이 아닌 @ 는 비고에 있을 수 있다("@미대생 수강불허")
         data = json.loads(text)
         assert data["term"] == f.stem and data["read_at"] and data["rules"]
         assert all(0 <= i < len(data["rules"]) for i in data["sections"].values())

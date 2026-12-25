@@ -1298,7 +1298,7 @@ def test_lecture_lang_and_history_range():
     hist = sorted(p.stem for p in (ROOT / "data" / "history").glob("*.json"))
     assert "2013-1" in hist and "2019-S" in hist and "2026-2" in hist and len(hist) >= 55
     lang = json.loads((REQ / "lecture_lang.json").read_text(encoding="utf-8"))["terms"]
-    assert list(lang)[0] == "2019-1" and "2026-2" in lang and len(lang) >= 31
+    assert list(lang)[0] == "2019-1" and len(lang) >= 32 and {t for t in hist if t >= "2019"} <= set(lang)  # 지금 학기는 편람을 받을 때마다 sync.py 가 넣는다(update250)
     for term, codes in lang.items():
         for code, secs in codes.items():
             for one in secs.split(" "):
@@ -1361,6 +1361,31 @@ def test_export_adds_same_courses(tmp_path):
     assert {"codes": ["500.301A", "M2179.007700"]}.items() <= next(r for r in cm["same"] if r["codes"][0] == "500.301A").items()
     assert "same" not in load("course_map.json")  # 레포 자료에는 안 쓴다(편람이 바뀔 때마다 웹으로 옮길 때 다시 센다)
     assert not (tmp_path / "requirements" / "same_courses.json").exists()
+
+
+def test_the_new_coursebook_counts_at_once(tmp_path):
+    """update250: 이름과 번호가 바뀐 과목, 더 안 열리는 과목, 교양 영역 과목 표는 지금 학기 편람까지 보고 정한다.
+    지난 편람(data/history/)만 보면 새 학기 편람이 열린 뒤에도 그 학기가 끝날 때까지 다시 열린 과목이 '마지막 개설 …'로 남는다"""
+    read = lambda name: json.loads((tmp_path / name).read_text(encoding="utf-8"))
+    ew.export_requirements(REQ, tmp_path / "a")
+    was, old = read("a/course_map.json"), read("a/ge_areas.json")
+    assert old == load("ge_areas.json")
+    back = next(c for c in sorted(was["ended"]) if not was["ended"][c].startswith("201"))  # 요즘까지 열렸다가 지금은 안 열리는 과목
+    row = lambda code, name, cls="전선", dept="가학과": [code, name, dept, 3, cls, "학사", [["001", "", "", []]]]
+    ew.export_requirements(REQ, tmp_path / "b", ("2099-1", [row(back, "다시 열린 과목"), row("C10.999", "새 교양", "교양"), row("Z99.999", "영역 밖 교양", "교양"), row("C10.998", "교양 아님")]))
+    now, areas = read("b/course_map.json"), read("b/ge_areas.json")["areas"]
+    assert back not in now["ended"] and now["same_basis"] == "2099-1"
+    assert {"code": "C10.999", "name": "새 교양", "credits": 3} in areas["C10."]["courses"]
+    assert sum(len(a["courses"]) for a in areas.values()) == sum(len(a["courses"]) for a in old["areas"].values()) + 1
+    # 이름은 그대로고 번호만 바뀐 과목: 새 번호가 열린 날부터 짝이 된다
+    book = lambda *rows: {"courses": list(rows)}
+    for t, rows in {"2025-1": [row("A.1", "가과목")], "2025-2": [row("B.1", "나과목")], "2026-1": [row("A.1", "가과목")], "2026-2": [row("B.1", "나과목")]}.items():
+        (tmp_path / f"{t}.json").write_text(json.dumps(book(*rows)), encoding="utf-8")
+    pairs = lambda past: [(r["codes"], r["since"]) for r in sc.renumbered(past[0], {"A.1", "B.1"})]
+    assert pairs(sc.read_history(tmp_path)) == [] and sc.read_history(tmp_path)[1] == "2026-2"
+    fresh = sc.read_history(tmp_path, ("2027-1", [row("A.2", "가과목")]))
+    assert pairs(fresh) == [(["A.1", "A.2"], "2027-1")] and fresh[1] == "2027-1"
+    assert sc.read_history(tmp_path, ("2027-1", [])) == sc.read_history(tmp_path) == sc.read_history(tmp_path, ("", [row("A.2", "가과목")]))  # 편람이 비었거나 학기를 모르면 지난 편람만
 
 
 @node

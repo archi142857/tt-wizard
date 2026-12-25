@@ -1,4 +1,5 @@
-"""지난 학기 편람 엑셀(data/raw/history/<학기>.xls)의 '강의언어' 칸 → data/requirements/lecture_lang.json.
+"""학기마다 편람 엑셀의 '강의언어' 칸 → data/requirements/lecture_lang.json.
+지금 학기는 편람을 받을 때마다 sync.py 가 update 로 그 학기만 새로 넣는다(update250). 지난 학기는 아래처럼 data/raw/history/<학기>.xls 에서 한꺼번에 만든다.
 
   python scripts/lecture_lang.py                       # 2019-1 ~ (요건 자료가 덮는 학번이 들을 수 있었던 학기)
   python scripts/lecture_lang.py --raw <폴더> --from 2019
@@ -6,7 +7,7 @@
 졸업 요건의 '외국어진행강좌 3과목'(학과마다 다름)을 세려면 학기마다 어떤 강좌가 외국어로 진행됐는지 알아야 한다.
 지난 편람 JSON(data/history/)은 강의 언어를 담지 않아서(웹 화면 형식) 엑셀에서 따로 뽑는다.
 한국어가 아닌 강좌만 둔다: {"terms": {"2025-1": {"<교과목번호>": "001 002 005:중국어"}}} (강좌번호를 띄어 쓰고, 영어가 아니면 ':언어').
-엑셀은 scripts/fetch_history.py 가 학기마다 한 번씩 받는 강좌검색 '엑셀 저장' 파일(강좌별 상세 팝업은 부르지 않는다).
+엑셀은 scripts/fetch_history.py 가 학기마다 한 번씩 받는 강좌검색 '엑셀 저장' 파일(강좌별 상세 팝업은 부르지 않는다). 엑셀이 없는 학기는 지금 파일에 든 것을 그대로 둔다.
 """
 
 from __future__ import annotations
@@ -46,6 +47,27 @@ def read_langs(path: Path) -> dict[str, dict[str, str]]:
     return out
 
 
+def packed(got: dict[str, dict[str, str]]) -> dict[str, str]:
+    """{번호: {강좌번호: 언어}} → 파일에 적는 꼴 {번호: '001 002 005:중국어'}"""
+    return {code: " ".join(sec if lang == "영어" else f"{sec}:{lang}" for sec, lang in sorted(secs.items())) for code, secs in sorted(got.items())}
+
+
+def update(book: Path, label: str, path: Path | None = None) -> str:
+    """받은 편람 엑셀 하나로 그 학기만 새로 넣는다(sync.py). 돌려주는 것은 기록에 찍을 한 줄.
+    새 학기 편람은 덜 찬 채로 열릴 수 있다: 강의언어를 적은 과목이 한 해 전 같은 학기의 절반이 안 되면 다음에 받을 때 넣는다"""
+    path = path or OUT
+    data = json.loads(path.read_text(encoding="utf-8"))
+    got, terms = packed(read_langs(book)), data["terms"]
+    before = terms.get(label) or terms.get(f"{int(label[:4]) - 1}-{label[5:]}") or {}
+    if not got or len(got) * 2 < len(before):
+        return f"강의 언어 표: {label} 편람이 덜 차서 그대로 둠({len(got)}과목)"
+    if terms.get(label) == got:
+        return f"강의 언어 표: {label} 그대로({len(got)}과목)"
+    data["terms"] = dict(sorted({**terms, label: got}.items(), key=lambda x: term_key(x[0])))
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    return f"강의 언어 표: {label} 외국어 강좌 {len(got)}과목"
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", default=str(RAW))
@@ -60,13 +82,18 @@ def main(argv: list[str] | None = None) -> int:
     terms: dict[str, dict] = {}
     for p in files:
         got = read_langs(p)
-        terms[p.stem] = {code: " ".join(sec if lang == "영어" else f"{sec}:{lang}" for sec, lang in sorted(secs.items()))
-                         for code, secs in sorted(got.items())}
+        terms[p.stem] = packed(got)
         print(f"  {p.stem}: 외국어 강좌 {sum(len(v) for v in got.values())}개 ({len(got)}과목)")
-    payload = {"source": "서울대학교 수강신청 시스템 강좌검색 '엑셀 저장'의 강의언어 칸(학기마다 한 번 받은 지난 편람)",
+    if Path(args.output).exists():  # 엑셀이 이 PC 에 없는 학기(편람을 받을 때마다 sync.py 가 넣은 것)는 그대로 둔다
+        for label, codes in json.loads(Path(args.output).read_text(encoding="utf-8"))["terms"].items():
+            if label not in terms and term_key(label)[0] >= args.start:
+                terms[label] = codes
+                print(f"  {label}: 엑셀이 없어 지금 파일의 것 {len(codes)}과목")
+    terms = dict(sorted(terms.items(), key=lambda x: term_key(x[0])))
+    payload = {"source": "서울대학교 수강신청 시스템 강좌검색 '엑셀 저장'의 강의언어 칸",
                "note": "한국어가 아닌 강좌만. 외국어진행강좌 요건을 세는 데 쓴다(docs/requirements.md)",
                "terms": terms}
-    Path(args.output).write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    Path(args.output).write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     print(f"저장: {args.output} ({len(terms)}학기)")
     return 0
 
