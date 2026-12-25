@@ -1023,7 +1023,7 @@ function indexCourses() {
   searchIndex = indexSearch(state.courses);
 }
 
-/** 검색창 값 그대로(끝의 띄어쓰기로 다 친 낱말을 안다) → { hits: [{ c, kind, marks }] } 좋은 순 */
+/** 검색창 값 그대로(끝의 띄어쓰기로 다 친 낱말을 안다) → { hits: [{ c, score, kind, marks }] } 좋은 순 */
 function findCourses(raw) {
   return searchCourses(searchIndex, raw);
 }
@@ -7414,13 +7414,15 @@ function placeAdd() {
   if (had && !had.closest("[hidden]") && (!addSheet.contains(had) || addSheet.open)) had.focus({ preventScroll: true });
 }
 /** 검색한 과목들을 분반 행으로: 교수로 찾았으면(과목명·번호·학과로는 안 맞았다) 그 교수의 분반만.
- *  과목명과 교수 이름을 함께 쳤으면('글쓰기 나민애') 그 교수의 분반을 모든 과목의 다른 분반보다 앞에(top, 사용자 11/17 '해당 분반이 제일 위로 안 뜨는 문제') */
+ *  과목명과 교수 이름을 함께 쳤으면('글쓰기 나민애') 그 교수의 분반을 모든 과목의 다른 분반보다 앞에(top, 사용자 11/17 '해당 분반이 제일 위로 안 뜨는 문제').
+ *  과목명이 처음부터 맞은 과목이 있으면 이름의 일부만 맞은 교수는 앞세우지 않고 search.js 의 차례대로(QA 12/25: '연주' 를 찾으면 이름의 일부만 맞은 교수의 분반 열한 개가 과목 '연주' 보다 앞이었다) */
 function addSections(hits) {
-  const top = [], rest = [];
-  for (const { c, marks } of hits) {
+  const byName = hits.length > 0 && hits[0].score < 1 && !hits[0].marks.prof, top = [], rest = [];
+  for (const { c, marks, kind, score } of hits) {
     const byProf = marks.prof ? c.sections.filter((s) => instructorOf(s) === marks.prof.name) : [];
     const only = byProf.length && !marks.name && !marks.id && !marks.dept;
-    for (const s of byProf) top.push({ c, s, marks, top: true });
+    const first = !byName || (kind === "prof" && score < 6); // search.js 의 점수: 다 친 교수 이름(초성도) 1.5, 일부 6.8부터
+    for (const s of byProf) (first ? top : rest).push({ c, s, marks, top: first });
     if (!only) for (const s of c.sections) if (!byProf.includes(s)) rest.push({ c, s, marks });
   }
   return [...top, ...rest];
