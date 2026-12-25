@@ -702,6 +702,7 @@ dialog.sheet::backdrop { background: var(--scrim, #18203366); } /* ::backdrop �
 .sheet-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line-strong); }
 .sheet-head .h { flex: 1; min-width: 0; }
 .sheet-title { margin: 0; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); word-break: keep-all; }
+.sheet-title:focus { outline: none; } /* 시트와 팝업을 열면 처음 초점은 제목이다(autofocus). 첫 버튼에 두면 톡백이 긴 시트에서 제목을 건너뛰고 '닫기'부터 읽는다(QA 12/25). Tab 을 누르면 첫 버튼부터 */
 .sheet-head > .btn-text { margin-top: calc((1.5rem - var(--touch)) / 2); } /* 제목 첫 줄(24)과 가운데를 맞춘다. 글자 100%에서 -12. 12로 못 박으면 글자를 키울 때 제목보다 위에 남는다(227판) */
 .sheet-head > .btn-text.small { margin-right: var(--space-1); } /* 198판: 작은 글 버튼도 글 끝이 본문 끝(space-5)에서 */
 /* 내용이 붙어 있는 머리 밑으로 올라가 있는 동안 머리 아래에 선(app.js 가 scrollTop > 0 일 때 is-scrolled 를 붙인다). 맨 위에서는 없다 */
@@ -719,7 +720,6 @@ dialog.sheet.is-scrolled .sheet-head { box-shadow: 0 1px 0 var(--line); }
 /* 묻는 팝업(확인 대화상자): 제목은 질문 하나, 그 아래 오른쪽에 텍스트 버튼 둘(왼쪽 닫기, 오른쪽 동사). 어느 폭에서나 폭 360 의 가운데 팝업이다
    (좁으면 좌우 20 을 남긴다. 10/23 사용자: "팝업". 그전에는 폰에서 아래 시트였다). 손잡이와 아래로 끌기는 없다(app.js enableSheetDrag) */
 .sheet.ask .sheet-head { padding-right: var(--space-5); padding-bottom: var(--space-1); }
-.sheet.ask .sheet-title:focus { outline: none; }  /* 사용자가 누르지 않았는데 뜨는 시트라 처음 초점은 제목에 둔다(버튼에 초점 테두리가 먼저 보이지 않게). Tab 을 누르면 첫 버튼부터 */
 /* 두 줄이 되는 제목은 줄 길이를 고르게(디자인 169판: 한 문서만 바뀌는 처리방침 알림 제목이 폭 320~375 에서 '바뀌어요'만 둘째 줄에 남지 않게. 한 줄에 드는 제목은 그대로) */
 .sheet.ask .sheet-title { text-wrap: balance; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-3); }  /* 위 4px: 초점 테두리가 머리 밑에 가리지 않게 */
@@ -1773,7 +1773,6 @@ dialog.sheet.ask.qr-pop { max-width: min(23.5rem, calc(100% - var(--space-5) * 2
 /* 공유받은 시간표(웹에서 연 시간표 링크): 시간표 이미지처럼 격자(카드 바탕 없이 시트 바탕 위), 교과구분별이면 색 풀이.
    '내 시간표에 넣기'는 시트 아래 끝에 붙여 격자가 길어도 늘 보인다(안전 영역은 그 줄이 맡는다) */
 dialog.sheet.shared-sheet { padding-bottom: 0; }
-.shared-sheet .sheet-title:focus { outline: none; } /* 켤 때 뜨는 시트라 처음 초점은 제목(묻는 팝업과 같다) */
 .shared-sheet .sheet-body { padding-bottom: var(--space-4); }
 .shared-sheet .wk { padding-left: 0; padding-right: 0; }
 .shared-sheet .sheet-body:has(> .wk > .wk-untimed):has(> .tt-legend[hidden]) { padding-bottom: 0; } /* 시간이 없는 강의의 끝 줄이 제 아래 8을 가졌다(234판) */

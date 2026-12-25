@@ -1844,8 +1844,8 @@ function openSheet(d, opener, { over = false } = {}) {
   d.returnTo = opener || document.activeElement;
   d.style.transform = d.style.margin = "";
   d.showModal();
-  // 글쇠로 열지 않았으면 처음 초점에 테두리를 그리지 않는다. 그대로 두면 사파리는 손가락으로 연 시트마다, 크롬은 아직 누른 적이 없는 화면(위젯, 알림, 주소로 열었다)에서
-  // [완료]나 [닫기]에 그린다
+  // 처음 초점은 제목이다(index.html 의 autofocus. 첫 버튼에 두면 톡백이 긴 시트에서 제목을 건너뛰고 [닫기]부터 읽는다. QA 12/25). 제목에는 테두리가 없고(style.css), 제목이 아닌 것도 글쇠로
+  // 열지 않았으면 그리지 않는다. 그대로 두면 사파리는 손가락으로 연 시트마다, 크롬은 아직 누른 적이 없는 화면(위젯, 알림, 주소로 열었다)에서 그린다
   const at = document.activeElement;
   if (!byKeys && at !== d && d.contains(at) && at.matches(":focus-visible") && !typingField(at)) focusTo(at);
   d.scrollTop = 0;
@@ -11318,8 +11318,8 @@ function tepsField(v) {
         value: t.score, disabled: t.unk, "data-teps": "score", "aria-label": scale === "new" ? "New TEPS 점수" : "구 TEPS 점수",
         "aria-invalid": err ? "true" : null, "aria-describedby": desc }),
       h("span", { "aria-hidden": "true" }, "점"),
-      // 몰라요(177판, 사용자 12/2): 학과와 학번의 TEPS 카드와 한 값. 켜면 점수를 비우고 칸을 끈다
-      h("label", { class: "check teps-unk" }, h("input", { type: "checkbox", checked: t.unk, "data-teps": "unk", "aria-describedby": note }), "몰라요")),
+      // 몰라요(177판, 사용자 12/2): 학과와 학번의 TEPS 카드와 한 값. 켜면 점수를 비우고 칸을 끈다. 고지는 점수 칸에만 잇는다(여기에도 이으면 톡백이 '몰라요'보다 먼저 읽는다. QA 12/25)
+      h("label", { class: "check teps-unk" }, h("input", { type: "checkbox", checked: t.unk, "data-teps": "unk" }), "몰라요")),
     err ? h("p", { class: "error-line", id: "rq-teps-err" }, err) : null,
     note ? h("p", { class: "teps-note", id: note }, "점수는 이 기기에만 저장돼요") : null);
 }
