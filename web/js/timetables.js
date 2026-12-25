@@ -393,7 +393,7 @@ export const STORE_KEYS = { list: "timetables", current: "timetable", color: "ti
 export const colorMode = (raw) => (raw === "cls" ? "cls" : "item");
 
 /**
- * 이 학기에 이 판이 읽는 시간표가 있나(켤 때 계절학기를 열지, 시간표 목록에 어느 학기를 보일지). raw 는 기기에서 읽은 값 그대로
+ * 이 학기에 이 판이 읽는 시간표가 있나(시간표 목록과 연도 선택칸에 어느 학기를 보일지, 마지막 시간표를 지운 뒤 어느 학기로 갈지). raw 는 기기에서 읽은 값 그대로
  * (store.get(semKey("timetables", 학기), [])). 새 판이 적은 것(_newer)은 세지 않는다:
  * parseList(raw).filter((t) => !t._newer).length > 0 과 같고 항목은 읽지 않는다
  */

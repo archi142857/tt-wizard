@@ -206,8 +206,9 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 - 앱을 켤 때 첫 탭은 늘 내 시간표다(사용자 11/11). `index.html` 머리의 스크립트가 바로가기로 탐색이나 테마를 연 때가 아니면 `data-launch="mine"` 을 달아, app.js 가 그리기 전에 탐색 화면이 번쩍이지 않게 한다.
 - 켤 때 여는 학기는 화면이 정한다(디자인 253판, `web/README.md` '여는 학기'). 고른 학기는 `semester` 의 `{ id, top, past }`, 편람 기록은 `books` 의 `{ told, last, terms }` 에 둔다.
   기기 하나에 마지막에 연 학기를 두는 `openSem` 은 편람 기록이 아직 없을 때만(253판을 처음 켤 때) 첫 화면의 학기를 정한다.
-- 어느 학기에 이 판이 읽는 시간표가 있는지는 `hasTimetables(store.get(semKey("timetables", 학기), []))` 로 본다: 켤 때 계절학기를 열지, 시간표 목록에 어느 학기를 보일지 정할 때 쓴다
-  (항목은 읽지 않는다. 새 판이 적은 것은 세지 않는다 = `parseList(...).filter((t) => !t._newer).length > 0`).
+- 어느 학기에 이 판이 읽는 시간표가 있는지는 `hasTimetables(store.get(semKey("timetables", 학기), []))` 로 본다: 시간표 목록과 연도 선택칸에 어느 학기를 보일지, 학기의 마지막
+  시간표를 지운 뒤 어느 학기로 갈지 정할 때 쓴다(항목은 읽지 않는다. 새 판이 적은 것은 세지 않는다 = `parseList(...).filter((t) => !t._newer).length > 0`). 켤 때 계절학기를 열지는
+  화면이 과목이나 일정이 든 시간표로 따로 정한다(디자인 258판, app.js 의 `semMade`, `semUsed`).
 - 시간표 칸 색 설정은 기기 하나: `colorMode(store.get("timetableColor", "item"))` → `"item"`(항목마다 `item-0`~`item-7`, 처음) | `"cls"`(교과구분별).
 - 이 판보다 새 판(`v` 가 큰 것)으로 적은 시간표는 `parseList` 가 `_newer: true` 로 그대로 두고 `serialize` 가 그대로 돌려준다(앱을 되돌려도 지워지지 않게). 화면은 그런 시간표를 고치지 않는다.
 - 스토어 앱의 웹뷰 저장 공간(localStorage)은 기기 공간이 모자라면 OS 가 비울 수 있다(Capacitor 문서 'Storage': localStorage 는 잠깐 두는 곳으로 보라,
