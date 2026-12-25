@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, orderBy, limit, writeBatch, Timestamp, serverTimestamp, deleteField, getCountFromServer } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, orderBy, limit, writeBatch, Timestamp, Bytes, serverTimestamp, deleteField, getCountFromServer } from "firebase/firestore";
 
 // 의견 보내기 켜는 날(feedbackOpen)은 시험이 도는 날보다 뒤일 수 있어 해만 2020 으로 바꿔 넣는다(식은 그대로 돌려 본다. 날이 account.js 와 같은지는 test_account.py 가 글로 본다)
 const rulesFile = readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8");
@@ -13,7 +13,7 @@ const openSince2020 = (text, name) => {
   if (out === text) throw new Error(`규칙에서 ${name} 의 날을 못 찾았다`);
   return out;
 };
-const rules = ["feedbackOpen", "membersOpen", "restrictOpen"].reduce(openSince2020, rulesFile); // 회원 명단을 여는 날(admin-core.js MEMBERS_FROM)과 이용 제한을 켜는 날(account.js RESTRICT_FROM)도 같다
+const rules = ["feedbackOpen", "feedbackImagesOpen", "membersOpen", "restrictOpen"].reduce(openSince2020, rulesFile); // 회원 명단을 여는 날(admin-core.js MEMBERS_FROM)과 이용 제한을 켜는 날(account.js RESTRICT_FROM)도 같다
 const env = await initializeTestEnvironment({
   projectId: "demo-ttw",
   firestore: { rules, host: "127.0.0.1", port: 8085 },
@@ -660,6 +660,7 @@ await check("옛 네 자리 번호인 사람도 정지된 동안 닉네임 못 �
   await assertFails(b.commit());
 })());
 await check("임시 닉네임은 스스로 못 고름", (async () => { await assertFails(renick("P2", "이웃집", TEMP, "700002")); await assertFails(claim("P4", TEMP, "700004")); })());
+await check("띄어쓰기만 다른 임시 닉네임도 못 고름(찾는 열쇠가 같다)", (async () => { await assertFails(renick("P2", "이웃집", "임시닉네임", "700002")); await assertFails(claim("P4", "임시닉네임", "700004")); })());
 await check("예전 열쇠를 남긴 채 임시 닉네임 막음", assertFails(limitBy("both", "700003,0703", [renamePut("P3", "옛이름", "700003"), holdPut("P3", { rename: true })])));
 await check("임시 닉네임과 정지를 한 번에(예전 열쇠도 지움)", assertSucceeds(limitBy("both", "700003,0703", [renamePut("P3", "옛이름", "700003", { old: "옛이름#0703" }), holdPut("P3", { rename: true })], { why: 2, n: 7 })));
 await check("예전 초대 링크로도 못 찾음", (async () => { for (const k of ["옛이름#700003", "옛이름#0703"]) if ((await getDoc(doc(db("P2"), "handles", k))).exists()) throw new Error(k); })());
@@ -733,10 +734,13 @@ await check("칸 없이 의견만 막음", assertFails(setDoc(doc(anon, "feedbac
 await check("칸 수를 건너뛰기 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 4 })));
 await check("이어지는 칸에서 새 칸 막음", assertFails(sendFb(anon, "fb3", { w: serverTimestamp(), k: 1 })));
 await check("있는 의견을 가리키는 칸 막음", assertFails(setDoc(doc(anon, "feedbackLimit", "all"), { w: g1.w, k: 3, last: "fb1" })));
+await check("의견 없이 칸만 늘리기 막음", assertFails(setDoc(doc(anon, "feedbackLimit", "all"), { w: g1.w, k: 3, last: "fb3" })));
+await check("한 시간 칸에 모르는 칸 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3, note: "x" })));
 await check("모르는 종류 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { kind: "praise" })));
 await check("빈 내용 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { what: "" })));
 await check("500자 넘는 내용 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { what: "가".repeat(501) })));
 await check("60자 넘는 제목 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { title: "가".repeat(61) })));
+await check("160자 넘는 앱 정보 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { app: "가".repeat(161) })));
 await check("모르는 칸 막음(uid)", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { uid: "A" })));
 await check("기기 시각 막음", assertFails(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { at: Timestamp.fromDate(new Date()) })));
 await check("500자 내용은 받음(졸업 요건 출처)", assertSucceeds(sendFb(anon, "fb3", { w: g1.w, k: 3 }, { kind: "source", what: "가".repeat(500), title: "" })));
@@ -745,6 +749,41 @@ await check("한 시간 칸이 차면(30개) 막음", assertFails(sendFb(anon, "
 await owner((o) => setDoc(doc(o, "feedbackLimit", "all"), { w: Timestamp.fromMillis(Date.now() - 61 * 60e3), k: 30, last: "fb3" }));
 await check("칸이 지나면 새 칸으로 받음", assertSucceeds(sendFb(anon, "fb4", { w: serverTimestamp(), k: 1 })));
 await check("다른 이름의 칸 문서 막음", assertFails((async () => { const b = writeBatch(anon); b.set(doc(anon, "feedback", "fb5"), fb("fb5")); b.set(doc(anon, "feedbackLimit", "x"), { w: serverTimestamp(), k: 1, last: "fb5" }); await b.commit(); })()));
+
+// ---------- 의견 보내기의 이미지(update256): 의견 문서의 imgs 칸과 아직 안 옮긴 수(feedbackLimit/img)를 같이 쓴다. 여기서는 켜는 날(feedbackImagesOpen)을 2020 으로 바꿔 본다
+await owner(async (o) => { await setDoc(doc(o, "feedbackLimit", "all"), { w: Timestamp.fromMillis(Date.now() - 61 * 60e3), k: 1, last: "fb4" }); });
+let hour = null;
+const pic = (n) => Bytes.fromUint8Array(new Uint8Array(n).fill(255));
+const sendPic = async (d, id, imgs, k, over = {}, room = {}) => { // 앞의 의견이 연 칸에 이어서
+  hour = (await gateNow()) || hour;
+  const b = writeBatch(d), old = Date.now() - hour.w.toMillis() > 3600e3;
+  b.set(doc(d, "feedbackLimit", "all"), old ? { w: serverTimestamp(), k: 1, last: id } : { w: hour.w, k: hour.k + 1, last: id });
+  if (k !== null) b.set(doc(d, "feedbackLimit", "img"), { k, last: id, ...room });
+  b.set(doc(d, "feedback", id), fb(id, { ...(imgs ? { imgs } : {}), ...over }));
+  return b.commit();
+};
+await check("로그인 없이 이미지 세 장까지(한 장 200,000바이트)", assertSucceeds(sendPic(anon, "im1", [pic(200000), pic(200000), pic(200000)], 1)));
+await check("기능 제안에도, 이어서 하나 더", assertSucceeds(sendPic(anon, "im2", [pic(10)], 2, { kind: "idea" })));
+await check("이미지 의견의 수는 누구나 읽음", assertSucceeds(getDoc(doc(anon, "feedbackLimit", "img"))));
+await check("이미지가 든 의견 읽기 막음", assertFails(getDoc(doc(anon, "feedback", "im1"))));
+await check("네 장 막음", assertFails(sendPic(anon, "im3", [pic(1), pic(1), pic(1), pic(1)], 3)));
+await check("빈 목록 막음", assertFails(sendPic(anon, "im3", [], 3)));
+await check("200,000바이트 넘는 장 막음(차례마다)", (async () => { for (const at of [0, 1, 2]) await assertFails(sendPic(anon, "im3", [0, 1, 2].map((i) => pic(i === at ? 200001 : 9)), 3)); })());
+await check("빈 장, 바이트가 아닌 장 막음", (async () => { for (const x of [pic(0), "글", 7, { a: pic(1) }]) await assertFails(sendPic(anon, "im3", [pic(1), x], 3)); })());
+await check("목록이 아닌 이미지 막음", (async () => { for (const x of [pic(9), "글", { 0: pic(1) }]) await assertFails(sendPic(anon, "im3", x, 3)); })());
+await check("출처 알려 주기에는 이미지 막음", assertFails(sendPic(anon, "im3", [pic(9)], 3, { kind: "source" })));
+await check("이미지 의견의 수 없이 보내기 막음", assertFails(sendPic(anon, "im3", [pic(9)], null)));
+await check("이미지 의견의 수를 건너뛰거나 되돌리기 막음", (async () => { for (const k of [1, 2, 4, "3", 2.5]) await assertFails(sendPic(anon, "im3", [pic(9)], k)); })());
+await check("이미지 의견의 수에 모르는 칸 막음", assertFails(sendPic(anon, "im3", [pic(9)], 3, {}, { uid: "A" })));
+await check("이미지가 없는 의견으로 수를 늘리기 막음", assertFails(sendPic(anon, "im3", null, 3)));
+await check("있는 의견을 가리키며 수를 늘리기 막음", assertFails(setDoc(doc(anon, "feedbackLimit", "img"), { k: 3, last: "im1" })));
+await check("이미지 의견의 수 지우기 막음", assertFails(deleteDoc(doc(anon, "feedbackLimit", "img"))));
+await check("이미지가 없는 의견은 그대로 받음", assertSucceeds(sendPic(anon, "tx1", null, null)));
+await owner((o) => setDoc(doc(o, "feedbackLimit", "img"), { k: 9, last: "im2" }));
+await check("열 개째까지 받음", assertSucceeds(sendPic(anon, "im3", [pic(9)], 10)));
+await check("안 옮긴 것이 열 개면 이미지는 막고 글은 받음", (async () => { await assertFails(sendPic(anon, "im4", [pic(9)], 11)); await assertFails(sendPic(anon, "im4", [pic(9)], 1)); await assertSucceeds(sendPic(anon, "tx2", null, null)); })());
+await owner((o) => deleteDoc(doc(o, "feedbackLimit", "img")));
+await check("다 옮기면(수를 지우면) 1부터 다시 받음", (async () => { await assertFails(sendPic(anon, "im4", [pic(9)], 11)); await assertSucceeds(sendPic(db("A"), "im4", [pic(9)], 1)); })());
 
 await env.cleanup();
 process.stdout.write(JSON.stringify(results));

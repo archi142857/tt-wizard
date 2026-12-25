@@ -465,10 +465,11 @@ service cloud.firestore {
         && schoolOk(d);
     }
 
-    // 본인이 닉네임을 새로 정하거나 바꾸는 것은 정지된 동안에는 못 한다. 임시 닉네임은 관리자만 붙인다. 닉네임을 그대로 두고 다른 칸을 고치는 것은 늘 된다
+    // 본인이 닉네임을 새로 정하거나 바꾸는 것은 정지된 동안에는 못 한다. 임시 닉네임은 관리자만 붙인다(띄어쓰기만 다른 것도 찾는 열쇠가 같아서 못 고른다).
+    // 닉네임을 그대로 두고 다른 칸을 고치는 것은 늘 된다
     function nickOpen(uid) {
       return (resource != null && request.resource.data.nick == resource.data.nick)
-        || (request.resource.data.nick != tempNick() && !held(uid));
+        || (keyOf(request.resource.data.nick, '') != keyOf(tempNick(), '') && !held(uid));
     }
 
     // 예전 열쇠(oldHandle): 그대로 두거나, 네 자리에서 넘어올 때 그때 열쇠(handle)를 옮겨 두기만 한다.
@@ -646,9 +647,40 @@ service cloud.firestore {
         : (d.w == request.time && d.k == 1);
     }
 
+    // 이미지(버그 제보와 기능 제안에 세 장까지)는 의견 문서의 imgs 칸에 JPEG 바이트 그대로 둔다. 한 장에 200,000바이트까지라 문서 하나의 한도(1MiB) 안에 든다.
+    // 켜는 날은 2027년 1월 12일 한국 0시(처리방침 그다음 판 시행일)이고, account.js 의 FEEDBACK_IMAGES_FROM 과 같은 날로 둔다.
+    function feedbackImagesOpen() {
+      return request.time >= timestamp.date(2027, 1, 12) - duration.value(9, 'h');
+    }
+
+    function imageOk(b) {
+      return b is bytes && b.size() > 0 && b.size() <= 200000;
+    }
+
+    function imagesOk(d, id) {
+      return feedbackImagesOpen()
+        && d.kind in ['bug', 'idea']
+        && d.imgs is list && d.imgs.size() >= 1 && d.imgs.size() <= 3
+        && imageOk(d.imgs[0])
+        && (d.imgs.size() < 2 || imageOk(d.imgs[1]))
+        && (d.imgs.size() < 3 || imageOk(d.imgs[2]))
+        && getAfter(/databases/$(database)/documents/feedbackLimit/img).data.last == id;
+    }
+
     match /feedbackLimit/{id} {
       // 받은 수만 보인다(앱이 한도를 넘었는지 미리 안다)
-      allow get: if id == 'all';
+      allow get: if id in ['all', 'img'];
+
+      // img: 이미지가 든 의견 가운데 아직 안 옮긴 것의 수(10까지). 이미지가 든 의견과 같이 하나씩만 늘고, 다 옮기면 의견을 옮기는 작업이 이 문서를 지운다.
+      // 그 작업이 멈춰도 이미지가 쌓여 무료 저장 공간을 채우지 않는다(차면 글만 받는다).
+      allow create, update: if id == 'img' && feedbackImagesOpen()
+        && request.resource.data.keys().hasOnly(['k', 'last'])
+        && request.resource.data.k == (resource == null ? 1 : resource.data.k + 1)
+        && request.resource.data.k <= 10
+        && request.resource.data.last is string
+        && !exists(/databases/$(database)/documents/feedback/$(request.resource.data.last))
+        && 'imgs' in getAfter(/databases/$(database)/documents/feedback/$(request.resource.data.last)).data;
+
       allow create, update: if id == 'all' && feedbackOpen()
         && request.resource.data.keys().hasOnly(['w', 'k', 'last'])
         && request.resource.data.last is string
@@ -659,13 +691,14 @@ service cloud.firestore {
 
     match /feedback/{id} {
       allow create: if feedbackOpen()
-        && request.resource.data.keys().hasOnly(['kind', 'title', 'what', 'app', 'at'])
+        && request.resource.data.keys().hasOnly(['kind', 'title', 'what', 'app', 'at', 'imgs'])
         && request.resource.data.kind in ['bug', 'idea', 'source']
         && request.resource.data.title is string && request.resource.data.title.size() <= 60
         && request.resource.data.what is string && request.resource.data.what.size() > 0 && request.resource.data.what.size() <= 500
         && request.resource.data.app is string && request.resource.data.app.size() <= 160
         && request.resource.data.at == request.time
-        && getAfter(/databases/$(database)/documents/feedbackLimit/all).data.last == id;
+        && getAfter(/databases/$(database)/documents/feedbackLimit/all).data.last == id
+        && (!('imgs' in request.resource.data) || imagesOk(request.resource.data, id));
     }
 
     // 관리자 화면의 열린 의견: 의견을 옮기는 작업(서비스 계정, 규칙을 거치지 않는다)이 수, 번호, 종류, 연 때만 적는다. 주인만 읽고 아무도 쓰지 못한다

@@ -109,8 +109,8 @@ let apps = 0;
 
 /** 시험(node·에뮬레이터)에서 SDK 와 설정을 넣는다. 켜는 날(gradSyncFrom, consentFrom)을 주지 않으면 꺼진 채다(update173: 날이 들어간 뒤에도
  *  시험이 날짜에 따라 달라지지 않게. 앱은 configure 를 부르지 않아 GRAD_SYNC_FROM, CONSENT_FROM 을 쓴다) */
-export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null, namesSyncFrom = null, feedbackFrom = null, restrictFrom = null, locks = null } = {}) {
-  injected = { sdk, config, connect, gradSyncFrom, consentFrom, namesSyncFrom, feedbackFrom, restrictFrom, locks };
+export function configure({ sdk = null, config = null, connect = null, gradSyncFrom = null, consentFrom = null, namesSyncFrom = null, feedbackFrom = null, feedbackImagesFrom = null, restrictFrom = null, locks = null } = {}) {
+  injected = { sdk, config, connect, gradSyncFrom, consentFrom, namesSyncFrom, feedbackFrom, feedbackImagesFrom, restrictFrom, locks };
   fb = null;
   signUp = null; // 가입 단계 기록(update163)은 사람마다
   limit = { uid: "", at: 0, doc: null, temp: false };
@@ -1345,21 +1345,72 @@ export const FEEDBACK_LIMITS = { title: 60, what: 500, app: 160 }; // 규칙과 
 const feedbackFrom = () => (injected && injected.feedbackFrom !== undefined ? injected.feedbackFrom : FEEDBACK_FROM);
 export const feedbackOn = () => Boolean(feedbackFrom()) && today() >= feedbackFrom();
 
+// 이미지(update256, 사용자 12/15 '나중에 의견 보내기에 이미지 추가도 가능하도록 해줘', docs/feedback.md 2-4절): 버그 제보와 기능 제안에 세 장까지. 고른 그림은 기기에서 새로 그려
+// 작은 JPEG 로 줄인다. 새로 그리면 사진에 든 위치와 촬영 정보가 없어진다(법무: 보내기 전에 기기에서 지운다. 원래 파일 이름도 보내지 않는다). 새 서비스 없이 의견 문서의 imgs 칸에 두고, 의견을 옮기는 작업이
+// 비공개 저장소로 옮기며 같이 지운다. 이미지가 든 의견은 아직 안 옮긴 것이 모두 합해 waiting 개일 때까지만 받는다(feedbackLimit/img, 다 옮기면 그 작업이 지운다):
+// 작업이 멈춰도 이미지가 쌓여 서버의 무료 저장 공간을 채우지 않는다
+export const FEEDBACK_IMAGES_FROM = "2027-01-12"; // 이미지를 켜는 날('YYYY-MM-DD', 한국 날짜, 처리방침 2027년 1월 12일 판 시행일, 법무 12/26). firestore.rules 의 feedbackImagesOpen 날과 같게. null 이면 못 붙인다
+export const FEEDBACK_IMAGES = { count: 3, bytes: 200000, waiting: 10 }; // 의견 하나의 장수, 한 장의 바이트, 아직 안 옮긴 의견 수. 규칙과 scripts/feedback_mover.py 와 같게
+const IMAGE_KINDS = ["bug", "idea"]; // 출처 알려 주기는 공개 문서의 주소를 받는 것이라 그림을 받지 않는다
+const IMAGE_SIDE = 8192; // 긴 쪽의 픽셀. 세로로 아주 긴 캡처만 걸린다
+// 그려 볼 크기(픽셀 수)와 JPEG 질. 앞의 것부터 해 보고 bytes 안에 드는 첫 것을 쓴다. SDK 가 한 번 보내기를 15초에서 끊어서, 느린 연결에서도 세 장이 가게 되도록 작게 한다
+const IMAGE_TRIES = [[2.4e6, 0.8], [1.6e6, 0.75], [1.6e6, 0.6], [1e6, 0.6], [0.6e6, 0.5], [0.3e6, 0.4]];
+const imagesFrom = () => (injected && injected.feedbackImagesFrom !== undefined ? injected.feedbackImagesFrom : FEEDBACK_IMAGES_FROM);
+/** 의견에 이미지를 붙일 수 있나(그 칸을 보일지). 아이폰 앱은 이미지 고르기를 앱이 맡는 판부터(TTW_APP.canPickImages): 웹뷰의 고르기에는 카메라가 있는데 앱에 카메라 권한 글이 없어서 누르면 앱이 꺼진다 */
+export const feedbackImagesOn = (kind = "bug") => feedbackOn() && IMAGE_KINDS.includes(kind) && Boolean(imagesFrom()) && today() >= imagesFrom()
+  && (!onIphone() || (globalThis.TTW_APP || {}).canPickImages === true);
+
+/** 고른 그림 하나를 보낼 꼴로 → { blob(JPEG), width, height }. 화면은 이 blob 을 작게 보여 준다(가는 것과 같은 그림). 못 여는 파일이면 err.code BAD_IMAGE */
+export async function feedbackImage(file) {
+  const url = URL.createObjectURL(file), canvas = document.createElement("canvas");
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!(w > 0 && h > 0)) throw err("BAD_IMAGE"); // 크기가 없는 SVG
+    for (const [area, quality] of IMAGE_TRIES) {
+      const k = Math.min(1, Math.sqrt(area / (w * h)), IMAGE_SIDE / Math.max(w, h));
+      canvas.width = Math.max(1, Math.round(w * k));
+      canvas.height = Math.max(1, Math.round(h * k));
+      const g = canvas.getContext("2d");
+      g.fillStyle = "#fff"; // JPEG 에는 투명한 곳이 없다: 안 칠하면 까맣게 나온다
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((done) => { canvas.toBlob(done, "image/jpeg", quality); });
+      if (blob && blob.type === "image/jpeg" && blob.size > 0 && blob.size <= FEEDBACK_IMAGES.bytes) return { blob, width: canvas.width, height: canvas.height };
+    }
+  } catch (e) {
+    throw err("BAD_IMAGE", { cause: e });
+  } finally {
+    URL.revokeObjectURL(url);
+    canvas.width = canvas.height = 0; // 사파리는 그리던 자리를 늦게 비운다
+  }
+  throw err("BAD_IMAGE");
+}
+
 /**
  * 의견 하나 보내기. { kind: 'bug' | 'idea' | 'source', title(머리말을 붙인 제목, 비워도 됨), what(내용, 꼭), app(앱 정보 '0.10.0 · Android 14 · 앱 · 2026년 2학기') }
  * source 는 title '[출처] 과정 이름 · 줄 이름'(의견 보내기 화면에서 보낸 것은 '[출처] 학과 이름'이나 '[출처]'), what 첫 줄에 공개 문서 주소(꼭), 한 줄 비우고 문서 내용(없어도 됨). 학번, 성적, 수강한 과목은 넣지 않는다(법무 12/14)
- * → { id }. 실패하면 err.code: OFF(켜는 날 전), BAD_KIND, EMPTY, NO_URL(source 의 첫 줄이 http 주소가 아님), OFFLINE, LIMIT(이번 한 시간 칸이 다 참), FAILED
+ * images: feedbackImage 가 준 blob 들(세 장까지, feedbackImagesOn(kind) 일 때만)
+ * → { id }. 실패하면 err.code: OFF(켜는 날 전), BAD_KIND, EMPTY, NO_URL(source 의 첫 줄이 http 주소가 아님), OFFLINE, LIMIT(이번 한 시간 칸이 다 참), FAILED,
+ *   IMAGES_OFF(이미지를 못 붙이는 때나 종류), BAD_IMAGE(네 장부터, JPEG 가 아니거나 너무 큼), LIMIT_IMAGES(이미지가 든 의견을 더 못 받음: 글만은 보낼 수 있다)
  */
-export async function sendFeedback({ kind, title = "", what = "", app = "" } = {}) {
+export async function sendFeedback({ kind, title = "", what = "", app = "", images = [] } = {}) {
   if (!feedbackOn()) throw err("OFF");
   if (!FEEDBACK_KINDS.includes(kind)) throw err("BAD_KIND");
   const body = String(what ?? "").trim().slice(0, FEEDBACK_LIMITS.what);
   if (!body) throw err("EMPTY");
   if (kind === "source" && !/^https?:\/\/[^\s/.]+\.\S+/i.test(body)) throw err("NO_URL");
   const head = String(title ?? "").trim().slice(0, FEEDBACK_LIMITS.title), info = String(app ?? "").trim().slice(0, FEEDBACK_LIMITS.app);
+  const pics = [...(images || [])];
+  if (pics.length && !feedbackImagesOn(kind)) throw err("IMAGES_OFF");
+  if (pics.length > FEEDBACK_IMAGES.count || !pics.every((b) => b && b.type === "image/jpeg" && b.size > 0 && b.size <= FEEDBACK_IMAGES.bytes)) throw err("BAD_IMAGE");
   if (globalThis.navigator && globalThis.navigator.onLine === false) throw err("OFFLINE");
   const { db, F } = await load();
-  const gate = F.doc(db, "feedbackLimit", "all");
+  const imgs = await Promise.all(pics.map(async (b) => F.Bytes.fromUint8Array(new Uint8Array(await b.arrayBuffer()))));
+  const gate = F.doc(db, "feedbackLimit", "all"), room = F.doc(db, "feedbackLimit", "img");
   // 칸이 이어지는지는 서버 시각으로 규칙이 본다. 기기 시계로 짐작한 쪽이 막히면 다른 쪽으로 한 번 더
   const attempt = async (flip) => {
     const ref = F.doc(F.collection(db, "feedback"));
@@ -1370,8 +1421,11 @@ export async function sendFeedback({ kind, title = "", what = "", app = "" } = {
       let same = w != null && Date.now() < w + 3600e3;
       if (flip) same = !same && w != null;
       if (same && Number(d.k) >= FEEDBACK_HOURLY) throw err("LIMIT");
+      const r = imgs.length ? await tx.get(room) : null, waiting = r && r.exists() ? Number(r.data().k) : 0;
+      if (waiting >= FEEDBACK_IMAGES.waiting) throw err("LIMIT_IMAGES");
       tx.set(gate, same ? { w: d.w, k: Number(d.k) + 1, last: ref.id } : { w: F.serverTimestamp(), k: 1, last: ref.id });
-      tx.set(ref, { kind, title: head, what: body, app: info, at: F.serverTimestamp() });
+      if (imgs.length) tx.set(room, { k: waiting + 1, last: ref.id });
+      tx.set(ref, { kind, title: head, what: body, app: info, at: F.serverTimestamp(), ...(imgs.length ? { imgs } : {}) });
     });
     return { id: ref.id };
   };
@@ -1379,7 +1433,7 @@ export async function sendFeedback({ kind, title = "", what = "", app = "" } = {
     try {
       return await attempt(flip);
     } catch (e) {
-      if (e && e.code === "LIMIT") throw e;
+      if (e && (e.code === "LIMIT" || e.code === "LIMIT_IMAGES")) throw e;
       if (e && (e.code === "unavailable" || e.code === "deadline-exceeded")) throw err("OFFLINE", { cause: e });
       if (!(e && e.code === "permission-denied") || flip) throw err("FAILED", { cause: e });
     }

@@ -319,12 +319,29 @@ await account.ready();
 out.logsNotAdmin = await no(core.logs());
 out.choresNotOwner = await no(core.chores({ rows: [], next: null }));
 
-// 이용 제한(update216): 여기서부터는 켜는 날(2026-12-31)의 해만 2020 으로 바꾼 규칙으로 돈다(위는 모두 원래 규칙). 날이 account.js 와 같은지는 test_account.py 가 글로 본다
+// 이용 제한(update216)과 의견의 이미지(update256): 여기서부터는 켜는 날(2026-12-31, 2027-01-12)의 해만 2020 으로 바꾼 규칙으로 돈다(위는 모두 원래 규칙). 날이 account.js 와 같은지는 test_account.py 가 글로 본다
 const rulesFile = readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8");
-const early = rulesFile.replace(/(function restrictOpen\(\) \{\s*return request\.time >= timestamp\.date\()\d{4}/, (m, head) => `${head}2020`);
-assert.notEqual(early, rulesFile);
+const early = ["restrictOpen", "feedbackImagesOpen"].reduce((text, name) => {
+  const next = text.replace(new RegExp(`(function ${name}\\(\\) \\{\\s*return request\\.time >= timestamp\\.date\\()\\d{4}`), (m, head) => `${head}2020`);
+  assert.notEqual(next, text, name);
+  return next;
+}, rulesFile);
 const loaded = await fetch("http://127.0.0.1:8085/emulator/v1/projects/demo-ttw:securityRules", { method: "PUT", body: JSON.stringify({ rules: { files: [{ content: early }] } }) });
 assert.ok(loaded.ok, `규칙을 바꿔 넣지 못했다(${loaded.status})`);
+// 의견 보내기의 이미지: 진짜 SDK 로 보내서 서버의 의견 문서에 바이트 그대로 있는지, 아직 안 옮긴 수가 하나씩 느는지
+{
+  as("google-b", "friend@gmail.com", { feedbackFrom: "2020-01-01", feedbackImagesFrom: "2020-01-01" });
+  const at = async (path) => (await (await fetch(`${base}/${path}`, { headers: { Authorization: "Bearer owner" } })).json()).fields;
+  const pics = [200000, 1234, 200000].map((n, k) => Uint8Array.from({ length: n }, (_, i) => (i * 7 + k) % 256));
+  const send = (images) => account.sendFeedback({ kind: "bug", title: "[버그] 이미지", what: "글", app: "시험", images: images.map((u) => new Blob([u], { type: "image/jpeg" })) });
+  const { id } = await send(pics), doc = await at(`feedback/${id}`);
+  assert.deepEqual(doc.imgs.arrayValue.values.map((v) => Buffer.compare(Buffer.from(v.bytesValue, "base64"), Buffer.from(pics[doc.imgs.arrayValue.values.indexOf(v)]))), [0, 0, 0]);
+  assert.deepEqual(Object.keys(doc).sort(), ["app", "at", "imgs", "kind", "title", "what"]); // 파일 이름과 계정은 가지 않는다
+  await send([pics[1]]);
+  assert.equal((await at("feedbackLimit/img")).k.integerValue, "2");
+  await send([]);
+  assert.deepEqual([(await at("feedbackLimit/img")).k.integerValue, (await at("feedbackLimit/all")).k.integerValue], ["2", "3"]); // 글만 보낸 것은 세지 않는다
+}
 const on = { restrictFrom: "2020-01-01" }, asB = () => as("google-b", "friend@gmail.com", on), asC = () => as("google-c", "other@gmail.com", on);
 as("google-b", "friend@gmail.com");
 out.restrictEarly = [await no(core.restrict(C, { rename: true, why: 2 })), await account.restriction()]; // 켜는 날 전의 화면

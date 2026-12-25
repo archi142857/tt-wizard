@@ -2,6 +2,7 @@
 # 이 파일은 비공개 저장소 tt-wizard-feedback 의 .github/workflows/feedback.yml 로 둔다(공개 레포 docs/feedback_repo/ 에 원본).
 # 스크립트는 공개 레포 archi142857/tt-wizard 의 main 에서 받아 돌린다(scripts/feedback_mover.py, 설정 차례는 그 머리 주석).
 # 저장소 변수 GCP_WIF_PROVIDER·GCP_FEEDBACK_SA 가 없으면 건너뛴다. 기록에는 수만 남는다.
+# update256: 의견에 붙은 이미지를 이 저장소의 릴리즈 첨부 파일로 올리고, 둘 때가 지나면 지운다(contents: write).
 name: feedback
 
 on:
@@ -15,7 +16,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write # 이 저장소의 릴리즈에 이미지 올리고 지우기
   issues: write # 이 저장소에 이슈 만들기
   id-token: write # Workload Identity Federation(키 없이 Google Cloud 에 들어가기)
 

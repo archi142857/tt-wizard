@@ -947,6 +947,18 @@ def test_feedback_send_and_rules_match():
     import feedback_mover
     assert list(feedback_mover.KINDS) == kinds
     assert "title.size() <= 60" in block and "what.size() <= 500" in block and "app.size() <= 160" in block and "'uid'" not in block
+    # 이미지(update256, 사용자 12/15 '나중에 의견 보내기에 이미지 추가도 가능하도록 해줘'): 켜는 날과 장수, 바이트, 아직 안 옮긴 수가 앱과 규칙에서 같다. 켜는 날은 처리방침 그다음 판 시행일이다
+    m = re.search(r'export const FEEDBACK_IMAGES_FROM = (null|"(\d{4})-(\d{2})-(\d{2})");', acc)
+    gate = re.search(r"function feedbackImagesOpen\(\) \{\s*return request\.time >= (.+?);\s*\}", rules).group(1)
+    assert m.group(1) == '"2027-01-12"'  # 법무 12/26. 그 판을 1월 4일까지 올리지 못하면 이 날도 같이 미룬다
+    assert gate == "timestamp.date({}, {}, {}) - duration.value(9, 'h')".format(*(int(m.group(i)) for i in (2, 3, 4)))
+    assert "export const FEEDBACK_IMAGES = { count: 3, bytes: 200000, waiting: 10 };" in acc and 'const IMAGE_KINDS = ["bug", "idea"];' in acc
+    fn = rules.split("function imageOk(b)")[1].split("match /feedbackLimit/{id}")[0]
+    assert "b is bytes && b.size() > 0 && b.size() <= 200000" in fn and "d.imgs.size() <= 3" in fn and "d.kind in ['bug', 'idea']" in fn and "feedbackImagesOpen()" in fn
+    room = rules.split("match /feedbackLimit/{id}")[1].split("\n    }")[0]
+    assert "id == 'img' && feedbackImagesOpen()" in room and "request.resource.data.k <= 10" in room and "allow delete" not in room
+    assert 3 * 200000 + 4096 < 1048576  # 문서 하나의 한도(1MiB) 안에 세 장과 글이 든다
+    assert "(!('imgs' in request.resource.data) || imagesOk(request.resource.data, id))" in block
     assert "allow create:" in block and "allow read" not in block and "allow update" not in block and "allow delete" not in block
 
 
@@ -961,4 +973,22 @@ def test_feedback_client_runner():
     assert o["bad"] == [{"code": "BAD_KIND"}, {"code": "EMPTY"}] and o["cut"] == [60, 500, 160, 2]
     assert o["source"] == ["source", "[출처] 동물생명공학전공 · 졸업논문", True, True, "NO_URL", "NO_URL", "NO_URL", "NO_URL"]
     assert o["limit"] == {"code": "LIMIT"} and o["newWindow"] == 1 and o["skew"] == 6
-    assert o["offline"] == {"code": "OFFLINE"} and o["navOffline"] == {"code": "OFFLINE"}
+    assert o["offline"] == {"code": "OFFLINE"} and o["navOffline"] == {"code": "OFFLINE"} and o["imagesOffline"] == {"code": "OFFLINE"}
+
+
+def test_feedback_images_runner():
+    """의견에 이미지(update256, 켜는 날은 처리방침 그다음 판 시행일): 켜는 날, 종류, 장수와 크기, 아직 안 옮긴 수, 아이폰 앱, 그림 줄이기"""
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    run = subprocess.run(["node", str(ROOT / "tests" / "feedback_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
+    o = json.loads(run.stdout)
+    assert o["imagesOff"] == o["imagesLater"] == [False, {"code": "IMAGES_OFF"}] and o["imagesAlone"] is False
+    assert o["images"] == {"on": [True, True, False, False], "sizes": [3, 200000], "first": [7, 7, 7], "room": [1, True, 2, True, 2], "hour": 3, "plain": False}  # 글만 보낸 의견에는 칸이 없다
+    assert o["imagesBad"] == ["BAD_IMAGE"] * 6 + ["IMAGES_OFF"] and o["imagesFull"] == ["LIMIT_IMAGES", True] and o["imagesAgain"] == [2, 6]
+    assert o["imagesShell"] == [False, False, True, True]
+    s = o["shrink"]  # 너비, 높이, 바이트, 꼴, 그려 본 수, 바탕색 수, 남은 주소(0), 비운 캔버스(0)
+    assert s["phone"] == [1052, 2280, 134319, "image/jpeg", 1, 1, 0, 0]
+    assert s["photo"] == [1155, 866, 180041, "image/jpeg", 4, 1, 0, 0]  # 안 들면 다음 크기와 질로
+    assert s["small"][:2] == [300, 200] and s["small"][4] == 1  # 키우지 않는다
+    assert s["long"][1] == 8192 and s["long"][2] <= 200000 and s["long"][4] == 1
+    assert s["noise"] == s["broken"] == s["empty"] == ["BAD_IMAGE", 0, 0]
