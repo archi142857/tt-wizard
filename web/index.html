@@ -599,7 +599,18 @@
         <div class="fb-field">
           <label class="field-label" for="fb-what" id="fb-what-label">제보 내용</label>
           <textarea class="text-area" id="fb-what" maxlength="500" aria-describedby="fb-count"></textarea>
-          <p class="fb-count" id="fb-count">0/500</p>
+          <!-- 이미지(디자인 260판, 사용자 12/15 '나중에 의견 보내기에 이미지 추가도 가능하도록 해줘'): 켜는 날부터 이 줄이 .fb-bar 가 되고 왼쪽에 버튼이 보인다(app.js paintFbMode).
+               고른 이미지는 아래 목록에 셋까지, 추가하지 못한 까닭과 [글만 보내기]는 그 아래 줄. 파일 칸에 capture 는 넣지 않는다(카메라 권한, 법무 12/26) -->
+          <div id="fb-bar">
+            <button type="button" class="btn-text small fb-add" id="fb-add" aria-describedby="fb-err-text" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"></rect><circle cx="9" cy="9.8" r="1.6"></circle><path d="M20.5 15.5l-4.6-4.6-9.4 8.6"></path></svg>이미지 추가</button>
+            <p class="fb-count" id="fb-count">0/500</p>
+          </div>
+          <input type="file" id="fb-file" accept="image/*" multiple hidden>
+          <ul class="fb-imgs" id="fb-imgs" aria-label="이미지" hidden></ul>
+          <div class="fb-err" id="fb-err" hidden>
+            <p class="error-line" id="fb-err-text"></p>
+            <button type="button" class="btn-text small" id="fb-plain" hidden>글만 보내기</button>
+          </div>
         </div>
       </div>
       <!-- 출처(디자인 196판, 사용자 12/15 '가, 다'): 앱 안에서 보낼 때만 셋째 종류가 보이고, 고르면 위 두 칸 대신 이 칸 셋이다. 학과는 학과와 학번의 고르기·치기 칸(비워도 된다),
