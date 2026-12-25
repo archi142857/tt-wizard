@@ -526,13 +526,11 @@ async function startApp() {
   state.loading = true;
   renderLoadState();
   try {
-    const [campus, index, cal] = await Promise.all([getJson("data/campus.json"), getJson("data/semesters.json").catch(() => null), calendarData().catch(() => null)]);
+    const [campus, index, cal] = await Promise.all([getJson("data/campus.json"), semIndex().catch(() => null), calendarData().catch(() => null)]);
     state.campus = campus;
     if (cal) calNow = cal;
     buildingOpts = dormOpts = null;
-    state.semesters = index && index.list && index.list.length ? index.list : [[(index && index.current) || (campus.meta || {}).semester || "", "courses.json"]];
-    state.current = newestSem(R.isRegularTerm) || state.semesters[0][0];
-    addPreviews(); // 작년 편람으로 미리 짜는 학기(아래 PREVIEW)
+    setSemesters(index && index.list && index.list.length ? index : { list: [[(index && index.current) || (campus.meta || {}).semester || "", "courses.json"]] });
     semKnown(); // 받은 시간표 링크가 그 학기 편람을 받을 수 있다(coursesFor)
     // 졸업 요건 기본 자료·고른 과정 파일은 조금 뒤 미리 받아 둔다(탭을 열 때 바로 그리게, 사용자 11/17 '졸업 요건 로딩이 너무 오래걸림'). 학과·학번을 넣은 기기만
     setTimeout(() => { const v = deptOn() ? deptSaved() : null; if (v) gradWarm(v); }, 2000);
@@ -556,7 +554,7 @@ async function startApp() {
     state.mode = campus.slope && !devFlat ? "slope" : "flat";
     store.del("mode");
     renderSettings();
-    const sem = semAtLaunch(semListed, state.current);
+    const sem = navSem && semListed(navSem) ? navSem : semAtLaunch(semListed, state.current); // 위젯, 폰 알림, 바로가기 주소로 켰으면 그 학기부터(다른 학기를 받았다가 바꾸지 않게)
     if (index) bookNews(sem);
     if (!(await loadSemester(sem))) return;
   } catch {
@@ -713,6 +711,7 @@ async function loadSemester(sem) {
   sem = entry[0];
   state.semester = sem;
   store.set(T.STORE_KEYS.open, sem);
+  bookSeen(sem);
   readMine(sem);
   state.loaded = false;
   state.loading = true;
@@ -730,16 +729,19 @@ async function loadSemester(sem) {
   renderPicked();
   mineChanged();
   if (addActive()) renderAdd(); // 넓은 화면 과목 추가에서 시간표 목록 시트로 학기를 바꿨다(그 학기 편람을 받는 동안 '불러오는 중')
-  let cj = state.cache.get(sem);
+  let cj;
   try {
-    if (!cj) {
-      cj = await getJson(`data/${entry[1]}`);
-      state.cache.set(sem, cj);
-    }
+    cj = await bookJson(sem);
   } finally {
     if (seq === loadSeq) state.loading = false;
   }
   if (seq !== loadSeq) return false;
+  useBook(cj);
+  if (addActive()) renderAdd(); // 편람이 들어왔다(폰의 과목 추가 시트를 연 채로 기다렸을 수도 있다)
+  return true;
+}
+/** 받은 편람을 보는 학기의 것으로 쓴다: 학기를 열 때(loadSemester)와 켜 둔 채 편람이 바뀌었을 때(renewBook). 과목 추가는 부르는 쪽이 그린다 */
+function useBook(cj) {
   state.semesterMeta = cj.meta || {};
   state.courses = parseCourses(cj);
   indexCourses();
@@ -747,6 +749,7 @@ async function loadSemester(sem) {
   for (const p of state.picks) { const c = state.byId.get(p.id); if (c) Object.assign(p, snapshot(c)); }
   savePicks();
   pruneOverrides();
+  clearErrors();
   checkOverlap(); // 지난번에 담아 둔 과목끼리 겹치거나 추가 설정에 맞는 조합이 없으면 열자마자 보인다
   syncRules();
   renderTerm();
@@ -754,9 +757,8 @@ async function loadSemester(sem) {
   renderResults();
   renderPicked();
   mineChanged(); // 편람과 견줘 다시 그린다(편람 바뀜, 없는 과목)
-  if (addActive()) renderAdd(); // 편람이 들어왔다(폰의 과목 추가 시트를 연 채로 기다렸을 수도 있다)
   if ($("item-sheet").open) refreshItemSheet(); // 편람보다 먼저 연 항목 시트(위젯에서 수업을 눌렀다, 백엔드 update77 의 itemNav): 학과·다른 분반을 채운다
-  return true;
+  fitSig = ""; // 과목 추가의 빈 자리(rowFits)는 새 편람으로 다시 잰다. 같은 분반이라도 시간과 강의실이 다르다
 }
 
 async function switchSemester(sem) {
@@ -773,11 +775,125 @@ async function switchSemester(sem) {
   }
 }
 
+// ---------------------------------------------------------------- 학기 목록과 편람 받기, 켜 둔 채 돌아왔을 때 다시 받기
+
+// 앱이 뒤에 살아 있거나 웹 탭을 켜 둔 채 며칠 뒤에 돌아오면 켤 때 받은 것 그대로라 새 편람도 바뀐 강의실도 알 수 없었다(QA 12/26). 이제 돌아올 때 학기 목록(2KB)을 받아 보고
+// 편람이 바뀐 학기만 새로 받는다. 보던 학기와 화면은 그대로다(디자인 259판)
+const BOOK_GAP = 10 * 60e3; // 목록을 받아 본 지 이만큼 지났으면 다시 본다(GitHub Pages 는 같은 파일을 10분까지 그대로 준다)
+let bookAt = 0; // 목록을 서버에서 받은 때. 저장해 둔 것으로 때웠으면 0이라 다음에 바로 다시 본다
+let bookUp = {}; // 목록에 적힌 편람의 때 { 학기: updated }(가장 새 두 학기만 있다). 받아 둔 편람의 것보다 늦으면 그 편람이 바뀌었다
+let bookJob = null; // 다시 받는 중(freshBooks)
+async function semIndex() {
+  const at = Date.now(), r = await fetch("data/semesters.json");
+  if (!r.ok) throw new Error(`data/semesters.json ${r.status}`);
+  const index = await r.json(), from = r.headers.get("X-TTW-Source"); // 앱 연결(native.js)만 적는다. 웹의 서비스 워커는 걸린 시간으로 안다(둘 다 3초가 지나면 저장해 둔 것을 준다)
+  bookAt = navigator.onLine !== false && (from ? from === "network" : Date.now() - at < 2900) ? Date.now() : 0;
+  return index;
+}
+function setSemesters({ list, updated }) {
+  state.semesters = list;
+  state.current = newestSem(R.isRegularTerm) || list[0][0];
+  bookUp = updated || {};
+  addPreviews(); // 작년 편람으로 미리 짜는 학기(위의 PREVIEW)
+}
+/** 받아 둔 편람(meta)이 옛것인가: 목록에 적힌 때가 더 늦다, 또는 작년 편람으로 미리 짜던 학기의 편람이 나왔다 */
+function bookMoved(sem, meta = {}) {
+  const e = state.semesters.find(([x]) => x === sem), base = e && (e[2] || sem);
+  return !!e && ((!!meta.semester && meta.semester !== base) || (!!meta.updated && (bookUp[base] || "") > meta.updated));
+}
+const bookP = new Map(); // 받는 중인 편람(같은 것을 두 번 받지 않게)
+/** 그 학기의 편람. 한 번 받은 것은 state.cache 에 두고 모든 탭이 같이 쓴다 */
+function bookJson(sem) {
+  if (!bookP.has(sem)) bookP.set(sem, loadBook(sem).finally(() => bookP.delete(sem)));
+  return bookP.get(sem);
+}
+/** 새 편람이 나오면 courses.json 은 새 학기의 것이 되고 앞 학기는 semesters/ 로 옮겨 가서, 켤 때 받은 목록대로 받으면 다른 학기의 과목이 온다: 학기가 다르면 목록부터 다시 받아
+ *  한 번 더 받고, 그래도 다르면 못 받은 것으로 친다 */
+async function loadBook(sem) {
+  for (let again = false; ; again = true) {
+    const had = state.cache.get(sem), e = state.semesters.find(([x]) => x === sem);
+    if (had) return had;
+    const cj = e ? await getJson(`data/${e[1]}`) : null, is = cj && cj.meta && cj.meta.semester;
+    if (cj && (!sem || !is || is === (e[2] || sem))) {
+      state.cache.set(sem, cj);
+      if (bookMoved(sem, cj.meta)) bookAt = 0; // 목록보다 옛것이 왔다(늦어서 저장해 둔 것, GitHub Pages 의 캐시): 다음에 돌아올 때 바로 다시 본다
+      return cj;
+    }
+    if (again) throw new Error(`${sem} 편람이 아니다`);
+    await freshBooks(0)?.list;
+  }
+}
+/** 목록을 받아 본 지 gap(ms)이 지났으면 다시 받는다 → { list: 보는 학기의 편람이 바뀌었나, done: 그것까지 갈아 끼웠다 }(둘 다 Promise). 볼 때가 아니면 null */
+function freshBooks(gap = BOOK_GAP) {
+  if (bookJob || !state.semesters.length || Math.abs(Date.now() - bookAt) < gap) return bookJob;
+  const list = semIndex().then(useIndex).catch(() => false);
+  return (bookJob = { list, done: list.then((moved) => moved && renewBook()).catch(() => { bookAt = 0; }).finally(() => { bookJob = null; }) });
+}
+// 앱을 다시 앞으로, 탭이나 창을 다시 봄, 연결이 돌아옴
+for (const [on, type] of [[document, "visibilitychange"], [window, "pageshow"], [window, "focus"], [window, "online"]]) on.addEventListener(type, () => { if (!document.hidden) freshBooks(); });
+/** 켜 둔 앱에 위젯, 폰 알림, 바로가기 주소(navOf)가 왔다: 그 학기를 열기 전에 목록부터 본다(본 지 1분, 목록에 없는 학기면 5초가 지났으면. 켤 때는 방금 받았으니 저장해 둔 옛 목록으로 떴을 때만).
+ *  1초까지(지도는 바로 떠야 하니 0.4초까지), 목록에 없는 학기면(방금 나온 편람의 알림) 4초까지 기다리고, 보던 학기의 편람이 바뀌었으면 갈아 끼울 때까지 2초 더. 그보다 늦으면 지금 것으로 먼저
+ *  열고, 받는 대로 그 자리에서 바뀐다 */
+async function freshFor({ sem, route }) {
+  const had = semListed(sem), till = (p, ms) => Promise.race([p, sleep(ms)]);
+  if (!sem || (had && state.loading)) return;
+  const job = freshBooks(had ? 60e3 : 5e3);
+  if (job && await till(job.list, !had ? 4000 : route === null ? 1000 : 400) && sem === state.semester) await till(job.done, 2000);
+}
+/** 새로 받은 목록을 쓴다 → 보는 학기의 편람이 바뀌었나. 편람이 바뀐 학기는 받아 둔 과목을 버려 다음에 쓸 때 새로 받고, 새 학기는 학기 선택칸에 넣고 켤 때처럼 알린다(bookNews) */
+async function useIndex(index) {
+  const ids = ((index && index.list) || []).map(([id]) => id), was = bookSems(), added = ids.some((id) => !was.includes(id));
+  if (!ids.length || was.some((id) => !ids.includes(id))) return false; // 있던 학기가 없다: 옛 목록이 왔다(GitHub Pages 의 캐시)
+  if (added) { // 새 학기의 기간도
+    calP = null;
+    calNow = (await Promise.race([calendarData().catch(() => null), sleep(1500)])) || calNow;
+  }
+  setSemesters(index);
+  const moved = state.loaded && bookMoved(state.semester, state.semesterMeta), old = [...state.cache].filter(([sem, cj]) => bookMoved(sem, cj.meta)).map(([sem]) => sem);
+  if (!added && !moved && !old.length) return false;
+  for (const sem of old) for (const kept of [state.cache, gradCourses, rmBookP, frBooks]) kept.delete(sem);
+  rmRenew(old);
+  limP = null;
+  loadLimits(); // 수강 제한도 편람을 따라 바뀐다
+  renderTerm();
+  if (added) bookNews(state.semester);
+  return moved;
+}
+let feedKeep = false; // 보던 목록을 새 편람으로 다시 그리는 중: 이어 붙인 행 수를 지키고(feedList) 결과 수를 다시 읽지 않는다
+/** 보는 학기의 편람이 바뀌었다: 새로 받아 그 자리에서 갈아 끼운다. 학기, 시간표, 화면, 스크롤, 초점, 치던 글은 그대로다. 시간표를 만드는 중이면 끝난 뒤에 */
+async function renewBook() {
+  const sem = state.semester, seq = loadSeq, here = () => seq === loadSeq && state.loaded, cj = await bookJson(sem);
+  if (bookMoved(sem, cj.meta)) return; // 옛것이 또 왔다: 다음에 돌아올 때 다시(loadBook)
+  while (busy && here()) await sleep(100);
+  if (!here()) return; // 그사이 학기를 바꿨다
+  const picked = () => JSON.stringify(state.picks.map((p) => state.byId.get(p.id))), was = picked();
+  inPlace(() => {
+    useBook(cj);
+    if ($("course-sheet").open) renderCourseSheet();
+  });
+  if (addActive()) { // 남은 요건 과목은 새 편람으로 다시 고를 때까지 앞의 목록을 둔다(비었다 다시 차면 보던 자리를 잃는다)
+    const sig = reqSig(), data = reqMemo.data && !addQ.value.trim() ? await reqCompute(sig).catch(() => null) : null;
+    if (!here()) return;
+    if (data) reqMemo = { sig, data: data.sugg.length ? data : null };
+    if (addActive()) inPlace(() => { renderAdd(); setAddPreview(null, { hover: true }); });
+  }
+  if (!state.result || picked() === was) return;
+  if (tab === "explore" && screen !== "input") redoResult(); else dropExplore(); // 담은 과목이 바뀌었다
+}
+/** 다시 그리는 것(fn)을 보던 자리에서: 목록은 보이던 만큼 그리고, 스크롤을 두고(그리는 사이에 쪽이 짧아지면 브라우저가 위로 당긴다), 초점은 같은 차례의 같은 요소에 둔다 */
+function inPlace(fn) {
+  const a = document.activeElement, box = a && a.closest("dialog, .view"), all = () => [...box.querySelectorAll(a.localName)], at = box ? all().indexOf(a) : -1, y = window.scrollY;
+  feedKeep = true;
+  try { fn(); } finally { feedKeep = false; }
+  if (window.scrollY < y) window.scrollTo(0, y);
+  if (at >= 0 && !a.isConnected && document.activeElement === document.body) focusTo(all()[at]);
+}
+
 // ---------------------------------------------------------------- 켤 때 여는 학기, 새 수강편람 알리기
 
 // 디자인 253판(백엔드 12/25): 252판까지는 새 편람이 올라오면 다음에 켤 때 말없이 그 학기로 넘어갔다. 계절학기 편람은 학기 중에 나와서(2026년 겨울학기는 10월 14일) 그 뒤로는
 // 수업을 듣는 사람이 켤 때마다 빈 시간표를 봤다. 이제 보던 학기가 끝날 때까지 그 학기로 열고(semAtLaunch), 새 편람은 스낵바로 한 번 알린다(tellBook)
-const BOOKS = "books"; // 기기에 두는 편람 기록 { told: 이 학기의 편람까지 알렸다, last: 편람이 나온 가장 새 학기, terms: 학기 기간 }. last 와 terms 로 자료를 받기 전에 첫 화면의 학기를 정한다
+const BOOKS = "books"; // 기기에 두는 편람 기록 { told: 이 학기의 편람까지 알렸다, last: 편람이 나온 가장 새 학기, terms: 학기 기간, seen: 개강 전에 연 학기들 }. last 와 terms 로 자료를 받기 전에 첫 화면의 학기를 정한다
 const newestOf = (ids) => ids.reduce((a, b) => (R.termOrder(b) > R.termOrder(a) ? b : a), "");
 /** 편람이 나온 학기(작년 편람으로 미리 짜는 학기는 뺀다) */
 const bookSems = () => state.semesters.filter(([id, , base]) => !base && SEM_ID.test(id)).map(([id]) => id);
@@ -817,13 +933,16 @@ function semAtLaunch(listed, top) {
 }
 /** 빈 기기: 어느 학기에도 시간표나 담은 과목이 없고 학기를 고른 적도 없다 */
 const semBlank = () => !semKept() && !syncStore.keys().some((k) => k.includes("@") && semUsed(k.split("@")[1]));
-/** 빈 기기에서 로그인해 계정의 시간표를 처음 받은 뒤에 열 학기(258판): 켤 때의 차례로 한 번 더 정한다. 받는 동안 학기를 고르거나, 과목을 담거나 넣거나, 과목 추가를 열었으면 보던
- *  학기 그대로다. 위젯이나 폰 알림이 연 학기도 그대로 둔다(navSem). 학기 목록을 아직 못 받았으면 켤 때 정한다(startApp) */
+/** 빈 기기에서 로그인해 계정의 시간표를 처음 받은 뒤에 열 학기(258판): 켤 때의 차례로 한 번 더 정한다. 받는 동안 학기를 고르거나, 과목을 담거나 넣거나, 과목 추가나 직접 추가(259판)를
+ *  열었으면 보던 학기 그대로다. 위젯이나 폰 알림이 연 학기도 그대로 둔다(navSem). 학기 목록을 아직 못 받았으면 켤 때 정한다(startApp) */
 function semArrived() {
-  return !state.semesters.length || semKept() || state.semester === navSem || addActive() || state.picks.length || curTt().items.length ? state.semester : semAtLaunch(semListed, state.current);
+  const stay = !state.semesters.length || semKept() || state.semester === navSem || addActive() || $("custom-sheet").open || state.picks.length || curTt().items.length;
+  return stay ? state.semester : semAtLaunch(semListed, state.current);
 }
-/** 자료를 받기 전에 첫 화면을 그릴 학기: 지난번에 켰을 때의 편람과 학기 기간으로 같은 셈을 한다(다른 학기가 번쩍 보였다 바뀌지 않게). 그 기록이 없으면 마지막에 연 학기 */
+/** 자료를 받기 전에 첫 화면을 그릴 학기: 주소가 가리킨 학기(navSem), 아니면 지난번에 켰을 때의 편람과 학기 기간으로 같은 셈을 한다(다른 학기가 번쩍 보였다 바뀌지 않게). 그 기록이 없으면
+ *  마지막에 연 학기 */
 function semFirst() {
+  if (navSem) return navSem;
   const { last } = store.get(BOOKS, null) || {};
   if (!last) return String(store.get(T.STORE_KEYS.open, "") || store.get("semester", null)?.id || "");
   const preview = store.get(PREVIEW, null) || {};
@@ -835,15 +954,23 @@ function semAhead(sem) {
   return info && info.start ? kstToday() < info.start : R.termOrder(sem) > R.termOrder(termNow(calNow));
 }
 let bookTell = null; // 알릴 새 편람 { id: 학기, at: 켤 때 연 학기, moved: 편람이 나와서 그 학기로 옮겨 열었다 }
-/** 지난번에 켠 뒤로 나온 편람 가운데 알릴 것: 개강 전인 학기, 여럿이면 가장 새 1학기나 2학기. 기록이 없으면(처음 켰거나 이 판을 처음 켰다) 알리지 않는다. sem: 지금 여는 학기 */
+/** 알릴 편람을 찾는다(켤 때, 켜 둔 채 목록이 바뀌었을 때). sem: 지금 여는 학기나 보는 학기. 지난번에 알린 뒤로(told) 나온 편람 가운데 개강 전인 학기이고 여럿이면 가장 새 1학기나 2학기.
+ *  그런 것이 없어도 이 기기에서 연 적이 없는(seen) 개강 전 학기로 처음 열리면 옮긴 것을 알린다(259판: 편람은 1월에 알았어도 겨울학기가 끝난 날부터 빈 1학기가 말없이 열렸다).
+ *  기록이 없으면(처음 켰거나 이 기록을 두는 판을 처음 켰다) 알리지 않는다 */
 function bookNews(sem) {
-  const { told = "" } = store.get(BOOKS, null) || {}, last = newestSem();
+  const b = store.get(BOOKS, null) || {}, { told = "", seen = [] } = b, last = newestSem();
   const fresh = told ? bookSems().filter((id) => R.termOrder(id) > R.termOrder(told) && semAhead(id)) : [];
   const id = newestOf(fresh.filter((x) => R.isRegularTerm(x))) || newestOf(fresh);
-  bookTell = id ? { id, at: sem, moved: sem === id && mine.sem !== id } : null;
+  const first = !!told && bookSems().includes(sem) && semAhead(sem) && !seen.includes(sem) && store.get(T.STORE_KEYS.open, "") !== sem;
+  bookTell = id ? { id, at: sem, moved: sem === id && first } : first ? { id: sem, at: sem, moved: true } : null;
   const terms = Object.fromEntries(Object.entries((calNow && calNow.terms) || {}).map(([k, { start, end, makeup }]) => [k, { start, end, makeup }]));
-  store.set(BOOKS, { told: id ? told : newestOf([told, last]), last, terms });
-  if (bookTell && launchBegun) setTimeout(launchNotices, 400); // 자료가 늦게 왔다. 그 학기를 연 뒤에
+  store.set(BOOKS, { ...b, told: id ? told : newestOf([told, last]), last, terms });
+  if (bookTell && launchBegun) setTimeout(launchNotices, 400); // 자료가 늦게 왔거나 켜 둔 채 돌아왔다. 그 학기를 연 뒤에
+}
+/** 개강 전인 학기를 이 기기에서 열었다(loadSemester) */
+function bookSeen(sem) {
+  const b = store.get(BOOKS, null), seen = (b && b.seen) || [];
+  if (b && semAhead(sem) && !seen.includes(sem)) store.set(BOOKS, { ...b, seen: [...seen.filter(semAhead), sem] });
 }
 /** 알렸거나 알리지 않아도 된다(폰 알림으로 그 학기에 들어왔다): 다음에 켤 때 다시 알리지 않는다 */
 function bookTold() {
@@ -851,11 +978,12 @@ function bookTold() {
   bookTell = null;
   if (b) store.set(BOOKS, { ...b, told: b.last });
 }
-/** 새 편람을 스낵바로 알린다(255판). 켤 때 차례의 맨 끝이라 알림 카드를 다 닫은 뒤에 launchNotices 가 부른다. 보던 학기로 열렸으면 [시간표 짜기](로드맵의 시간표 짜기와 같은 일),
- *  그 학기로 열렸으면 글만. 켠 뒤에 그 학기로 갔으면 이미 아니 알리지 않고, 그 학기에서 나왔으면(다시 전 학기로 갔거나 위젯이 다른 학기를 열었다) 보던 학기로 열린 것처럼 알린다 */
+/** 새 편람을 스낵바로 알린다(255판). 켤 때 차례의 맨 끝이라 알림 카드를 다 닫은 뒤에 launchNotices 가 부른다. 켜 둔 채 돌아왔을 때도 같다(259판). 보던 학기로 열렸으면
+ *  [시간표 짜기](로드맵의 시간표 짜기와 같은 일), 그 학기로 열렸으면 글만. 켠 뒤에 그 학기로 갔으면 이미 아니 알리지 않고, 그 학기에서 나왔으면(다시 전 학기로 갔거나 위젯이 다른 학기를
+ *  열었다) 보던 학기로 열린 것처럼 알린다. 그 학기에 한 번뿐이라 화면을 처음 누를 때까지 남아 있다(showSnackbar 의 news) */
 function tellBook() {
   if (!bookTell) return;
-  if (!launchFree() || ntAsking || !$("snackbar").hidden || document.visibilityState !== "visible") { launchTimer = setTimeout(launchNotices, 1500); return; } // 5초 뒤에 사라지니 앱이 보일 때
+  if (!launchFree() || ntAsking || !$("snackbar").hidden || document.visibilityState !== "visible") { launchTimer = setTimeout(launchNotices, 1500); return; }
   const { id, at, moved } = bookTell, here = state.semester === id;
   bookTold();
   if (here && at !== id) return;
@@ -865,7 +993,7 @@ function tellBook() {
     if (tab === "mine") $("mine-title").focus({ preventScroll: true }); // 로드맵에서 올 때처럼 제목에 초점을 둔다: 과목 추가를 닫으면 여기로 돌아온다
     gradToTt(id, true);
   };
-  showSnackbar(text, here ? "" : "시간표 짜기", here ? null : go);
+  showSnackbar(text, here ? "" : "시간표 짜기", here ? null : go, null, true);
   announce(text, "status", RM_LATE);
 }
 
@@ -1036,7 +1164,7 @@ function setLim(next) {
   if (!next && !lim) return;
   lim = next;
   limMemo.clear();
-  limitsChanged();
+  inPlace(limitsChanged);
 }
 /** 분반 하나의 답(limits.js sectionTag: { tag, label, text, note }). 그 학기 규칙이 없거나 학과·학번을 넣지 않았으면 null */
 function secLimit(courseId, no, term) {
@@ -1178,13 +1306,14 @@ const addActive = () => screen === "add" || addSheet.open;
  *  끝의 여러 행을 보는 것은 스크롤 막대를 끌거나 End 로 한 번에 끝까지 가도(그 사이 행을 건너뛰어도) 멈추지 않게 하려고. */
 const feeds = new Map();
 function feedList(list, items, row) {
+  const keep = feedKeep ? list.children.length : 0; // 새 편람으로 다시 그릴 때는 이어 붙여 둔 만큼(스크롤 자리가 그대로다)
   stopFeed(list);
   let shown = 0;
   const io = new IntersectionObserver((es) => { if (feeds.get(list) === io && es.some((e) => e.isIntersecting)) more(); });
   feeds.set(list, io);
   const more = () => {
     io.disconnect();
-    const next = items.slice(shown, shown + FEED_STEP);
+    const next = items.slice(shown, Math.max(keep, shown + FEED_STEP));
     shown += next.length;
     list.append(...next.map(row));
     if (shown < items.length) for (const el of [...list.children].slice(-FEED_LEAD)) io.observe(el);
@@ -1322,6 +1451,7 @@ function renderResults({ more = false } = {}) {
     $("results-more").hidden = found.hits.length <= resultsShown;
     if (more) { list.children[before]?.querySelector("button")?.focus(); return; }
   }
+  if (feedKeep) return;
   clearTimeout(countTimer);
   countTimer = setTimeout(() => announce(found.hits.length ? `결과 ${found.hits.length}개` : "검색 결과 없음"), 500);
 }
@@ -2534,14 +2664,44 @@ function sortSections(ranked, courses) {
   for (const ev of ranked) ev.sections.sort((a, b) => order.get(a.courseId) - order.get(b.courseId));
 }
 
-function showResult(res, courses, rules) {
+/** 찾은 것(res)을 결과로 둔다. home·mode·rules: 찾은 조건, topK: 찾아 달라고 한 수, shown: 목록에 올릴 수 */
+function setResult(res, courses, { home, mode, rules, topK = TOP_K, shown = RANKS_STEP }) {
   sortSections(res.ranked, courses);
   // ranked: 목록에 올린 조합(제목의 찾은 수). 처음에는 RANKS_STEP 개다. ahead: 찾아 뒀지만 아직 목록에 올리지 않은 다음 순위('더 보기'를 누를 때마다
   // RANKS_STEP 개씩 올린다). full: 마지막 탐색이 달라는 만큼 다 왔다(그 뒤 순위가 더 있을 수 있다). 더 보기는 아래 '순위'의 showMore.
   // days·axis: 요일 탭과 시간 축은 처음 찾은 것 전체(TOP_K 개)로 잡는다. 목록에 올린 것만으로 잡으면 더 보기를 누를 때마다 시간표가 움직인다
-  state.result = { ranked: res.ranked.slice(0, RANKS_STEP), ahead: res.ranked.slice(RANKS_STEP), full: res.ranked.length >= TOP_K, total: res.total || null,
-    courses, home: state.home, mode: state.mode, rules, days: weekDays(res.ranked), axis: hourRange(res.ranked) };
+  state.result = { ranked: res.ranked.slice(0, shown), ahead: res.ranked.slice(shown), full: res.ranked.length >= topK, total: res.total || null,
+    courses, home, mode, rules, days: weekDays(res.ranked), axis: hourRange(res.ranked) };
   rankMore.failed = rankMore.held = false;
+}
+/** 켜 둔 채 편람이 바뀌었다(renewBook): 보고 있는 결과와 지도를 새 시간과 강의실로 다시 만든다. 찾은 조건과 목록에 올린 수는 그대로 두고, 고른 조합은 같은 분반이 든 것을 찾아 이어 고른다.
+ *  맞는 조합이 없어졌으면 입력 화면으로 돌아간다(담은 과목 아래에 까닭이 있다) */
+async function redoResult() {
+  const R = state.result, { home, mode, rules } = R, { courses, noSections } = collectCourses(), onIt = () => screen === "result" || screen === "map";
+  const topK = Math.max(TOP_K, R.ranked.length + R.ahead.length), was = currentEv().sections.map((s) => s.key);
+  cancelCompute();
+  await sleep(0); // '더 보기'가 기다리고 있었으면 먼저 거둔다
+  if (state.result !== R) return;
+  rankMore.waiting = true; // 다시 찾는 동안 '더 보기'는 눌리지 않는다
+  const some = courses.length > 0 && !noSections.length;
+  const res = some ? await compute(courses.map(({ id, name, cls, sections }) => ({ id, name, cls, sections })), () => null, { home, mode, rules, topK }).catch((e) => e) : null;
+  rankMore.waiting = false;
+  if (state.result !== R) return;
+  if (res instanceof Cancelled) { // 그사이 결과와 지도 사이를 옮겼다(showView 가 계산을 멈춘다): 다 옮긴 뒤에 다시
+    await viewDone;
+    if (state.result === R) { if (onIt()) redoResult(); else dropExplore(); }
+    return;
+  }
+  if (!res || res instanceof Error || !res.ranked.length) { dropExplore(); if (onIt()) toFirst(); return; }
+  const at = Math.max(0, res.ranked.findIndex((ev) => was.every((k) => ev.sections.some((s) => s.key === k || (s.twins || []).some((x) => x.key === k)))));
+  setResult(res, courses, { home, mode, rules, topK, shown: Math.max(R.ranked.length, RANKS_STEP * Math.ceil((at + 1) / RANKS_STEP)) });
+  state.rank = at;
+  if (!state.result.days.includes(state.day)) state.day = firstDay(currentEv());
+  if (onIt()) inPlace(() => (screen === "map" ? renderFullMap() : renderResult()));
+}
+
+function showResult(res, courses, rules) {
+  setResult(res, courses, { home: state.home, mode: state.mode, rules });
   state.rank = 0;
   state.day = firstDay(res.ranked[0]);
   state.reveal = true;
@@ -5936,15 +6096,12 @@ async function readLinkCode(code) {
   if (typeof sem !== "string" || !SEM_ID.test(sem) || !Array.isArray(items)) return { problem: "broken" };
   return { link: { sem, title: typeof title === "string" ? title : "", items } };
 }
-/** 그 학기의 강좌(id → 강좌). 지금 학기면 받아 둔 것, 아니면 그 학기 편람을 받는다(학기를 바꾸지 않는다). 학기 목록에 없으면 null */
+/** 그 학기의 강좌(id → 강좌). 지금 학기면 받아 둔 것, 아니면 그 학기 편람을 받는다(학기를 바꾸지 않는다). 학기 목록에 없으면(켜 둔 사이에 나왔을 수 있어 목록을 한 번 더 본 뒤에) null */
 async function coursesFor(sem) {
   await semReady;
   if (state.loaded && state.semester === sem) return state.byId;
-  const entry = state.semesters.find(([x]) => x === sem);
-  if (!entry) return null;
-  let cj = state.cache.get(sem);
-  if (!cj) { cj = await getJson(`data/${entry[1]}`); state.cache.set(sem, cj); }
-  return new Map(parseCourses(cj).map((c) => [c.id, c]));
+  if (!semListed(sem)) await freshBooks(60e3)?.list;
+  return semListed(sem) ? new Map(parseCourses(await bookJson(sem)).map((c) => [c.id, c])) : null;
 }
 /** 받은 링크 → 이미지에 넣는 꼴의 자료(T.timetableFromImage 가 읽는다). 강좌 항목은 그 학기 편람으로 채우고, 편람에 없으면 과목명만 든 항목(없는 과목) */
 async function linkToPayload(link) {
@@ -6701,7 +6858,12 @@ function goNav(nav) {
   return openNav(nav).finally(() => { linkBusy -= 1; });
 }
 async function openNav(nav) {
+  if (nav.sem && !state.semesters.length) { // 그 주소로 켰다(앱): 학기 목록을 받기 전의 첫 화면부터 그 학기로(다른 학기의 시간표가 잠깐 보였다 바뀌지 않게. QA 12/26). 웹은 처음부터 그렇게 그린다(semFirst)
+    navSem = nav.sem;
+    if (mine.sem !== nav.sem) { readMine(nav.sem); renderMine(); }
+  }
   await semReady;
+  await freshFor(nav);
   if (firstScreen(screen)) showView(ROOT[tab], "init"); // 위젯·바로가기로 켰다: 그 화면이 먼저(처음 화면은 다음에 켤 때)
   if (bookTell && nav.sem === bookTell.id) bookTold(); // 폰의 새 편람 알림을 눌러 그 학기로 들어왔다
   if (nav.sem) navSem = nav.sem;
@@ -7806,6 +7968,7 @@ function renderAdd({ more = false } = {}) {
     $("add-more").hidden = rows.length <= addShown;
     if (more) { list.children[before]?.querySelector("button")?.focus(); return; }
   }
+  if (feedKeep) return;
   clearTimeout(countTimer);
   countTimer = setTimeout(() => announce(rows.length ? `분반 ${rows.length.toLocaleString("ko-KR")}개` : "검색 결과 없음"), 500);
 }
@@ -8278,7 +8441,7 @@ document.addEventListener("visibilitychange", () => {
   if ($("theme-ask").open) $("theme-ask").close(); // 지난 테마를 묻던 팝업은 거둔다
   applyTheme(themeOn());
   renderThemes(); // 테마 탭의 카드(기간이 바뀌면 크리스마스 카드가 켜지거나 흐려진다)
-  setTimeout(askTheme, 400);
+  setTimeout(launchNotices, 400); // 새 테마가 켜졌으면 켤 때처럼 차례대로 묻는다(themeDue). 기간이 끝났으면 물을 것이 없다
 });
 /** 켜거나 끈다(테마 탭, 묻는 팝업). 고른 것은 그 해 그 테마에만 남는다. 기간에 기본·라이트·다크를 고르면 '돌아가기'와 같다(그 해에는 저절로 다시 켜지지 않는다) */
 function setTheme(on) {
@@ -9082,11 +9245,8 @@ function gradCoursesFor(sem) {
   if (!gradCourseP.has(sem)) {
     gradCourseP.set(sem, (async () => {
       await semReady;
-      const entry = state.semesters.find(([x]) => x === sem);
-      if (!entry) return null;
-      let cj = state.cache.get(sem);
-      if (!cj) { cj = await getJson(`data/${entry[1]}`); state.cache.set(sem, cj); }
-      const slim = new Map();
+      if (!semListed(sem)) return null;
+      const cj = await bookJson(sem), slim = new Map();
       for (const c of cj.courses || []) slim.set(c[0], { name: c[1], credit: c[3], cls: c[4], dept: c[2], level: c[5] });
       gradCourses.set(sem, slim);
       return slim;
@@ -9766,15 +9926,27 @@ function rmCourses(sem) {
   if (rmBook.has(sem)) return Promise.resolve(rmBook.get(sem));
   if (!rmBookP.has(sem)) {
     rmBookP.set(sem, (async () => {
-      const entry = state.semesters.find(([x, , b]) => x === sem && !b);
-      let cj = state.cache.get(sem);
-      if (!cj && entry) { cj = await getJson(`data/${entry[1]}`); state.cache.set(sem, cj); }
-      const list = cj ? parseCourses(cj) : [];
+      const list = semListed(sem) ? parseCourses(await bookJson(sem)) : [];
       rmBook.set(sem, list);
       return list;
     })().catch((e) => { rmBookP.delete(sem); throw e; }));
   }
   return rmBookP.get(sem);
+}
+/** 로드맵을 짜는 데 쓰는 편람의 학기들 */
+const rmNeeds = () => { const bt = rmBasisTerms(); return [...new Set([bt[1], bt[2], bt.S, bt.W, rmReal(rmTerms().from)].filter(Boolean))]; };
+/** 켜 둔 채 새 편람이 나왔거나 편람이 바뀌었다(useIndex. old: 받아 둔 것이 옛것인 학기). 보고 있으면 다음 학기 카드는 스낵바와 함께 바로, 로드맵은 새 편람을 받은 뒤에 바꾼다(그동안 앞의 것을 둔다).
+ *  보고 있지 않거나 받지 못했으면 옛 편람만 버린다. 다음에 그릴 때 받는다 */
+async function rmRenew(old) {
+  const shown = () => !!gradNow && (screen === "grad" || screen === "rmap");
+  if (shown()) inPlace(() => $("grad-body").querySelector(".gr-next")?.replaceWith(rmNextCard()));
+  const need = shown() && rmBook.size ? rmNeeds().filter((sem) => old.includes(sem) || !rmBook.has(sem)) : [];
+  const got = await Promise.all(need.map(async (sem) => [sem, parseCourses(await bookJson(sem))])).catch(() => null);
+  for (const sem of old) rmBook.delete(sem);
+  for (const [sem, list] of got || []) rmBook.set(sem, list);
+  while (got && shown() && document.querySelector("dialog[open]")) await sleep(300); // 아래 판이나 시트로 보던 과목은 닫을 때까지 둔다
+  rmKept = null; // 어느 학기로 짰는지만 견주므로(rmPlan 의 key) 같은 학기의 편람이 바뀌면 버려야 다시 짠다
+  if (got && shown()) renderGrad();
 }
 /** 과정 파일의 요건 줄(교양 줄은 학번으로 고른 자기 판에서도 찾는다) */
 function rmDef(pid, rid) {
@@ -10110,7 +10282,7 @@ function rmRepaint() {
 let rmSeq = 0, rmLoadAt = 0;
 const rmSlot = () => $("grad-body").querySelector(".gr-view.rm-view > .rm-wait");
 function rmLoad() {
-  const seq = ++rmSeq, bt = rmBasisTerms();
+  const seq = ++rmSeq;
   const timer = setTimeout(() => {
     const w = rmSlot();
     if (!w || seq !== rmSeq || w.firstChild) return;
@@ -10118,7 +10290,7 @@ function rmLoad() {
     w.replaceChildren(h("div", { class: "fr-load rm-loading" }, h("span", { class: "spinner small", "aria-hidden": "true" }), h("span", {}, "짜는 중")));
     announce("짜는 중");
   }, 500);
-  Promise.all([rmOfferTable(), rmTrackTable(), ...[bt[1], bt[2], bt.S, bt.W, rmReal(rmTerms().from)].filter(Boolean).map(rmCourses)]).then(async () => {
+  Promise.all([rmOfferTable(), rmTrackTable(), ...rmNeeds().map(rmCourses)]).then(async () => {
     clearTimeout(timer);
     const w = rmSlot();
     if (seq !== rmSeq || !w) return;
@@ -11583,7 +11755,8 @@ function paintRq(key) {
   // more 는 보이지 않고 읽히기만 하는 말. aria-label 로 이름을 주면 톡백이 시트를 열며 읽을 때 이름 대신 주소를 한 글자씩 읽는다(QA 12/24. index.html 의 강의평과 수강편람도 같다)
   const ext = (href, text, more, system) => h("div", { class: "rq-acts" }, h("a", { class: "btn-text small cs-review", href, target: "_blank", rel: "noopener",
     "data-browser": system ? "system" : null }, text, h("span", { class: "sr-only" }, more), icon(I.out, 16)));
-  const detail = s.detail || (gpa ? `전체 평점과 전공 평점이 모두 ${gpaMin().toFixed(1)} 이상` : null);
+  const text = String(s.detail || "").replace(/\.$/, "") === s.title ? null : s.detail; // 제목과 똑같은 글은 다시 쓰지 않는다(254판. 정치학전공의 '졸업논문과 졸업시험 요건')
+  const detail = text || (gpa ? `전체 평점과 전공 평점이 모두 ${gpaMin().toFixed(1)} 이상` : null);
   const parts = rqParts(detail), names = new Set((ex.groups || []).map((g) => String(g.name || g.field || "")));
   // 교양 전체 합 줄(교양 학점)의 항목은 졸업 요건 보기에서 '교양 36학점 이상' 목록의 줄들이라 틀이 겹친다(11/17 사용자 '두 번째 사진이 첫 번째 내용을 풀어쓴 거 아닌가',
   // 틀은 '빼기'): 머리와 끝 괄호만
@@ -13941,11 +14114,8 @@ $("friend-wk").addEventListener("click", (e) => {
 const frBooks = new Map(); // 학기 → Promise<Map(과목번호 → 과목) | null>
 function frBook(sem) {
   if (state.loaded && state.semester === sem) return Promise.resolve(state.byId);
-  if (!frBooks.has(sem)) {
-    const entry = state.semesters.find(([x]) => x === sem), cached = state.cache.get(sem);
-    const raw = !entry ? Promise.resolve(null) : cached ? Promise.resolve(cached) : getJson(`data/${entry[1]}`).then((cj) => { state.cache.set(sem, cj); return cj; });
-    frBooks.set(sem, raw.then((cj) => (cj ? new Map(parseCourses(cj).map((c) => [c.id, c])) : null)).catch(() => { frBooks.delete(sem); return null; }));
-  }
+  if (!semListed(sem)) return Promise.resolve(null);
+  if (!frBooks.has(sem)) frBooks.set(sem, bookJson(sem).then((cj) => new Map(parseCourses(cj).map((c) => [c.id, c]))).catch(() => { frBooks.delete(sem); return null; }));
   return frBooks.get(sem);
 }
 /** 팝업을 채운다. book: 그 학기 편람(없으면 사본 값만) */
@@ -15220,9 +15390,11 @@ function showView(name, dir, extra = {}) {
     if (name === "login") renderLogin();
     if (name === "tour") renderTour();
     document.title = titleOf(name);
-    if (from !== name) hideSnackbar();
+    const news = snackNews && dir === "tab" && name === ROOT[tab]; // 새 수강편람 스낵바는 다른 탭의 첫 화면에도 남는다(259판): 켜자마자 다른 탭으로 가는 사람도 본다
+    if (from !== name && !news) hideSnackbar();
     if (name === "result" && afterResult) { const f = afterResult; afterResult = null; f(); }
     if (!swap && name !== "intro") window.scrollTo(0, dir === "back" || dir === "tab" ? scrollOf[`${tab}:${name}`] || 0 : 0); // 웹 소개는 이 파일을 받기 전부터 읽고 있다
+    if (news) placeSnackbar(); // 그 화면의 주요 버튼 위로
     focusAfter(name, dir, from);
     if (name === "input") showUpdateIfReady();
     sleighSoon(); // 폰 내 시간표 상단 바의 썰매(돌아온 스크롤 자리)
@@ -15286,10 +15458,12 @@ window.addEventListener("popstate", (e) => {
   if (afterPop) { const f = afterPop; afterPop = null; if (tab === "mine") viewDone.then(f); } // 받은 시간표를 넣고 정보에서 내 시간표 탭으로 돌아왔다(goMine. switchTab 처럼 화면이 다 바뀐 뒤에)
 });
 
-// ---------------------------------------------------------------- 스낵바 (되돌리기, 새 버전)
-// 한 번에 하나, 5초. 초점이 들어가 있거나 누르고 있는 동안에는 사라지지 않는다
+// ---------------------------------------------------------------- 스낵바 (되돌리기, 새 버전, 새 수강편람)
+// 한 번에 하나, 5초. 초점이 들어가 있거나 누르고 있는 동안에는 사라지지 않는다. 새 수강편람만은(tellBook) 뜬 뒤 사람이 화면을 처음 누르거나 밀 때부터 5초를 센다(디자인 259판): 그 학기에 한 번뿐인데
+// 톡백은 앱 이름과 화면 제목부터 읽어서, 5초로는 글을 다 듣기 전에 버튼이 사라졌다(QA 12/26). 글쇠로 초점을 옮기는 것은 누른 것으로 치지 않는다
 
 let snackTimer = null, snackFn = null, snackEnd = null;
+let snackNews = false, snackWaits = false; // 새 수강편람 스낵바인가, 그것을 띄운 뒤 아직 화면을 누르지 않았나
 // 폰의 과목 추가 시트·시간표 목록 시트가 열려 있는 동안 스낵바는 그 시트 안에 둔다(모달 밖은 inert 라 되돌리기를 누를 수 없고, 시트가 위에 덮인다). 닫히면 제자리(뷰들 뒤)로.
 // 위에 뜬 팝업이 닫히면서 뜨는 것(목록에서 지우기, 출처 보내기)은 시트의 맨 앞에 넣는다: 톡백은 팝업이 닫히면 시트를 처음부터 다시 읽어서, 맨 뒤에 두면 26초 뒤에야 읽었다(QA 12/24). 보이는 자리는 같다
 const snackSpot = [$("snackbar").parentNode, $("snackbar").nextSibling];
@@ -15302,9 +15476,10 @@ function snackHome() {
   else if (bar.parentNode !== snackSpot[0]) snackSpot[0].insertBefore(bar, snackSpot[1]);
 }
 for (const id of ["tt-list-sheet", "rq-sheet"]) $(id).addEventListener("close", () => snackHome()); // 시트 안에 옮겨 둔 스낵바를 제자리로(보이던 것은 그대로 보인다)
-/** fn: 버튼(action)을 눌렀을 때. end: 사라졌거나 다른 스낵바로 바뀌었을 때 한 번(개발자 메뉴의 시험) */
-function showSnackbar(text, action = "", fn = null, end = null) {
+/** fn: 버튼(action)을 눌렀을 때. end: 사라졌거나 다른 스낵바로 바뀌었을 때 한 번(개발자 메뉴의 시험). news: 새 수강편람(화면을 처음 누를 때까지 두고, 탭을 옮겨도 남긴다) */
+function showSnackbar(text, action = "", fn = null, end = null, news = false) {
   const bar = $("snackbar"), was = snackEnd;
+  snackNews = snackWaits = news;
   snackHome();
   $("snackbar-text").textContent = text;
   $("snackbar-action").textContent = action;
@@ -15335,13 +15510,21 @@ window.addEventListener("scroll", placeSnackbar, { passive: true });
 window.addEventListener("resize", placeSnackbar);
 function armSnackbar() {
   clearTimeout(snackTimer);
-  snackTimer = setTimeout(hideSnackbar, 5000);
+  if (!snackWaits) snackTimer = setTimeout(hideSnackbar, 5000);
+}
+for (const type of ["pointerdown", "click", "wheel"]) {
+  document.addEventListener(type, () => {
+    if (!snackWaits) return;
+    snackWaits = false;
+    if (!$("snackbar").contains(document.activeElement)) armSnackbar(); // 스낵바를 누르고 있으면 아래 pointerdown 이 다시 멈춘다
+  }, { capture: true, passive: true });
 }
 function hideSnackbar() {
   const end = snackEnd;
   clearTimeout(snackTimer);
   $("snackbar").hidden = true;
   snackFn = snackEnd = null;
+  snackNews = snackWaits = false;
   if (end) end();
 }
 {
@@ -15731,9 +15914,10 @@ history.scrollRestoration = $("view-intro") ? "auto" : "manual"; // 웹 소개�
 // 첫 탭은 늘 내 시간표(11/11 사용자: "시간표 화면이 메인으로 가게 해 둬야 할 듯". 그 전에는 지난번에 연 학기에 저장한 시간표가 있을 때만 내 시간표, 없으면 탐색).
 // 시간표가 없는 학기는 빈 '시간표 1'(디자인 규칙: 처음 항목을 넣을 때 만든다). index.html 머리의 스크립트가 같은 판단으로 탐색 입력 화면을 먼저 가려 둔다
 // (data-launch, 켜자마자 입력 화면이 번쩍 보이지 않게). 바로가기 주소의 탭(#tab=explore 등)이면 그 탭. 학기 목록을 받은 뒤 다른 학기로 열려도 첫 탭은 그대로다
-readMine(semFirst());
-// 바로가기 주소(웹 '#tab=mine&sem=2026-2', 아래 navOf)면 첫 탭은 그 탭(학기는 학기 목록을 받은 뒤 goNav)
+// 바로가기 주소(웹 '#tab=mine&sem=2026-2', 아래 navOf)면 첫 탭은 그 탭, 첫 화면은 그 학기(그 학기를 여는 것은 학기 목록을 받은 뒤 startApp 과 goNav)
 const launchNav = IN_APP ? null : navOf(location.href);
+navSem = launchNav?.sem || null;
+readMine(semFirst());
 launchTab = tab = screenTab = launchNav?.tab || "mine";
 // 공유받은 시간표 링크(웹 #t=…): 주소를 지우기 전에 읽어 둔다(지우면 새로 고쳐도 다시 열리지 않는다). 학기 목록을 받은 뒤 공유받은 시간표 시트로 연다
 const launchLink = IN_APP ? null : linkCodeOf(location.hash);
