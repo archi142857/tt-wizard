@@ -5,6 +5,7 @@
 //
 // 화면이 부르는 것(모두 Promise. 실패는 Error 에 code: NO_CONFIG·OFFLINE·SIGNED_OUT·NOT_FOUND·SELF·BLOCKED·NOT_FRIEND·ALREADY(이미 친구)·BAD_NICK·
 //   APP_LOGIN(앱이 옛 판이라 앱 안 로그인이 없음)·NO_ACCOUNT(폰에 구글 계정이 없거나 이 앱 서명이 Firebase 에 없음)·CANCELLED·FAILED·
+//   IN_APP_BROWSER(앱 안 브라우저라 구글 로그인이 안 된다. app 에 inapp.js 의 이름이 붙는다, update276)·
 //   JOINING(가입 단계를 쓰는 화면에서 가입을 마치기 전, update163)·HELD(이용이 정지된 동안, update216. until 과 why 가 붙는다, 아래 restriction)):
 //   available()                    로그인을 쓸 수 있나(설정이 있나). 동기
 //   ready()                        → user | null   지금 로그인 상태(앱을 켤 때 이어진다)
@@ -88,6 +89,7 @@
 //                                  앱에서는 꺼져 있어도 폰 알림으로 한 번 알린다(update219, 아래 '폰 알림으로도 알리기'). 그 알림이 먼저 알았으면 하루가 안 지났어도 다시 묻는다
 
 import FIREBASE from "./firebase-config.js";
+import { inAppBrowser } from "./inapp.js";
 import { mergeTimetables, keepEdits, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames, mergeFriendNames,
   syncToken, remoteIndex, indexAfter, indexFits, needsRemote, copyMark, copyChanges,
   gradPart, stableJson, gradHasData, mergeGrad, GRAD_FIELDS, DEPT_FIELDS } from "./sync.js";
@@ -318,8 +320,10 @@ export async function appleCut() {
 /** 그 계정의 로그인 창을 다시 띄운다 → 닫으면 null */
 const askAgain = (user) => (wayOf(user) === "apple" ? apple(true) : google(true));
 
-/** 구글 자격 얻기: 앱은 폰의 계정 고르기(id 토큰), 웹은 구글 창 */
+/** 구글 자격 얻기: 앱은 폰의 계정 고르기(id 토큰), 웹은 구글 창. 앱 안 브라우저에서는 끝까지 갈 수 없는 창이라 띄우지 않는다(update276) */
 async function google(reauth = false) {
+  const host = inAppBrowser();
+  if (host) throw err("IN_APP_BROWSER", { app: host });
   const { auth, A } = await load();
   if (inApp()) {
     const app = globalThis.TTW_APP;

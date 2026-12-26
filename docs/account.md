@@ -371,6 +371,12 @@ decline·cancel·unfriend·block·unblock·friendTimetables·friendNews·inviteL
     그 대표가 서버에서 값 없이 새것이 됐고, 그 값이 그 학기의 다른 시간표에도 없을 때다(있으면 켠 것이 아니라 대표를 바꾼 것이다).
   - 남은 틈 하나: 끄고 나서 맞추기 전에(끄면 바로 맞추니 그 잠깐이나 오프라인일 때) 그 학기에 하나뿐인 시간표를 지우면 끈 기록이 어디에도 없어 새로 만든 시간표가 보인다.
   - update178 까지는 새 대표로 옮기지 않아 꺼 둔 학기가 다시 보였다. 그때 전 대표에 남은 값은 처음 맞출 때 새 대표가 이어받아 다시 꺼진다. 앱은 0.12.5 까지 그대로고 다음 판부터 고친 것이 든다.
+- 앱 안 브라우저(update276, 사용자 12/27 제보): Instagram, 카카오톡 같은 앱이 링크를 제 안에서 여는 창에서는 웹의 구글 로그인이 되지 않는다. 구글이 웹뷰의 로그인을 받지 않고(`disallowed_useragent`),
+  창을 기기의 브라우저로 옮겨도 Firebase 가 처음 연 곳의 저장 공간을 찾다가 `missing initial state` 로 끝난다. 그래서 `signIn` 은 창을 띄우지 않고 `IN_APP_BROWSER` 를 던진다(`app` 에 앱 이름).
+  - 어느 앱인지는 `web/js/inapp.js` 의 `inAppBrowser()` 가 사용자 에이전트로 가린다: `instagram`, `threads`, `facebook`, `messenger`, `kakaotalk`, `naver`, `line`, 이름을 모르는 앱은 웹뷰의 표시로 `other`.
+    보통 브라우저, 우리 앱, 홈 화면에 추가한 웹 앱은 빈 글이다. 잘못 가리면 되던 로그인이 막히니, 조건을 고칠 때는 `tests/test_inapp.py` 에 보통 브라우저의 꼴도 같이 넣는다.
+  - 화면은 로그인 버튼을 누른 자리에서 먼저 `inAppBrowser()` 를 보고 같은 주소를 기기의 브라우저나 앱으로 넘긴다(누른 다음 기다렸다가 넘기면 앱이 막는다). `IN_APP_BROWSER` 는 그러고도 여기까지 온 때를 위한 것이다.
+  - 계정을 지우기 전에 다시 로그인을 물을 때도 같다. 그때는 아무것도 지우지 않는다.
 - 앱 안 로그인(update111): 웹뷰는 구글 로그인 창을 못 띄운다(구글이 막는다). 그래서 앱 플러그인 `TTWAuth`(`AuthPlugin.java`)가 폰의 구글 계정 고르기
   (AndroidX Credential Manager 의 'Google 계정으로 로그인' 시트, `GetSignInWithGoogleOption`)로 id 토큰을 받고, `native.js` 의 `TTW_APP.googleSignIn({ clientId })` 로
   `account.js` 에 넘긴다. `account.js` 는 `GoogleAuthProvider.credential(idToken)` 으로 Firebase 에 들어간다(웹뷰 안 Firebase 가 로그인 상태를 IndexedDB 에 둔다).

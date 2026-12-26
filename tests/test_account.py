@@ -658,6 +658,11 @@ def test_login_ways():
     # 하루에 한 번만 묻지만, 폰 알림이 먼저 알았으면 바로 다시 묻는다(누르면 카드가 있어야 한다). 앱에서 본 제한은 폰 알림으로 알리지 않는다
     assert p["none"] == p["sameDay"] == [None, []] and p["told"] == [{"hold": True, "rename": False, "why": 2}, [["seen", True]]]
     assert p["web"] == p["android"] == [True, []]  # 웹과 옛 앱에서는 넘기는 것 없이 그대로다
+    # 앱 안 브라우저(update276): 웹의 구글 창은 끝까지 갈 수 없어서 띄우지 않고 어느 앱인지 알린다. 보통 브라우저와 우리 앱은 전과 같다
+    assert r["popup"] == ["g1", [["popup", {"prompt": "select_account"}]]] and r["popupFailures"] == [None, "OFFLINE", "FAILED"]
+    assert r["inApp"] == [["IN_APP_BROWSER", "instagram"], [], None]
+    assert r["inAppDelete"] == [["IN_APP_BROWSER", "instagram"], [], ["requests/g1_x", "users/g1", "users/g1/timetables/t1"]]
+    assert r["ownApp"] == ["g1", ["google", "in"]]
 
 
 def test_friend_names():

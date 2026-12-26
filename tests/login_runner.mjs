@@ -20,10 +20,12 @@ const bad = (code) => Object.assign(new Error(code), { code });
 const user = (p) => ({ ...p, refreshToken: `keep-${p.uid}`, getIdToken: async () => `id-${p.uid}`, getIdTokenResult: async () => ({ authTime: new Date(Date.now() - age).toUTCString() }) });
 const authM = {
   getAuth: () => auth,
-  GoogleAuthProvider: class { static credential(t) { return { "google.com": t }; } },
+  GoogleAuthProvider: class { static credential(t) { return { "google.com": t }; } setCustomParameters(o) { this.asked = o; } },
   OAuthProvider: class { constructor(id) { this.id = id; } credential(o) { return { [this.id]: o }; } },
   signInWithCredential: async (a, cred) => { log.push(["in", cred]); if (wrong.firebase) throw bad(wrong.firebase); setUser(user(person)); return { user: auth.currentUser }; },
   reauthenticateWithCredential: async (u, cred) => { log.push(["again", cred]); return { user: u }; },
+  signInWithPopup: async (a, p) => { log.push(["popup", p.asked]); if (wrong.window) throw bad(wrong.window); setUser(user(person)); return { user: auth.currentUser }; },
+  reauthenticateWithPopup: async (u) => { log.push(["popup again"]); if (wrong.window) throw bad(wrong.window); return { user: u }; },
   onAuthStateChanged: (a, cb) => { listeners.add(cb); cb(auth.currentUser); return () => listeners.delete(cb); },
   signOut: async () => setUser(null),
   deleteUser: async (u) => {
@@ -247,4 +249,27 @@ for (const platform of ["web", "android"]) { // 웹과 옛 앱(limit 이 없다)
   out.phone[platform] = [(await account.restriction()).hold, watched()];
   await account.signOut();
 }
+
+// 9. 웹의 구글 창(update276): 앱 안 브라우저에서는 창을 띄우지 않고 어느 앱인지 알린다. Firebase 도 받지 않는다. 계정 지우기도 거기서 멈추고 아무것도 지우지 않는다
+const at = (ua) => Object.defineProperty(globalThis, "navigator", { value: { userAgent: ua }, configurable: true, writable: true });
+const PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+const failed = (p) => p.then(() => null, (e) => [e.code, e.app]);
+docs.clear();
+device("web");
+at(`${PHONE} Version/18.5 Mobile/15E148 Safari/604.1`);
+person = GIL;
+out.popup = [(await account.signIn()).uid, log];
+out.popupFailures = [];
+for (const window of ["auth/popup-closed-by-user", "auth/network-request-failed", "auth/popup-blocked"]) { device("web"); wrong = { window }; out.popupFailures.push(await code(account.signIn())); }
+device("web");
+options = null;
+at(`${PHONE} Mobile/22F76 Instagram 409.0.0.25.79 (iPhone15,2; iOS 18_5; ko_KR)`);
+out.inApp = [await failed(account.signIn()), log, options];
+setUser(user(GIL)); // 앱 안 브라우저에 로그인이 남아 있던 사람
+known("g1");
+age = 10 * 60e3;
+out.inAppDelete = [await failed(account.deleteAccount()), steps(), left()];
+device("android"); // 우리 앱의 웹뷰는 앱 안 브라우저가 아니다
+at("Mozilla/5.0 (Linux; Android 16; Pixel 9 Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/145.0.7632.45 Mobile Safari/537.36");
+out.ownApp = [(await account.signIn()).uid, steps()];
 console.log(JSON.stringify(out));

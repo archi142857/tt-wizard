@@ -45,11 +45,13 @@ function fakeIndexedDB() {
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
-  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB(), calendar = false, notify = null, pick = null, keep = null } = {}) {
+  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB(), calendar = false, notify = null, pick = null, keep = null,
+  still = !!maps } = {}) {
   const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], marks: [], workers: [], update: [], notify: [], keep: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
   const timers = []; // setInterval 로 부탁한 것들 [{fn, ms}]. 스스로 돌지 않고 시험이 부른다
+  const own = still ? [1500, 2500, 4000] : []; // 켠 뒤나 돌아온 뒤 앱이 스스로 위젯을 맞추는 때(ms). still 이면 하지 않는다: 바쁜 PC 에서는 시험이 부른 것과 섞인다
   const ready = []; // 문서를 다 읽었을 때(DOMContentLoaded) 부를 것들
   const clicks = []; // 문서의 click 을 듣는 것들 [{fn, capture}]
   const listeners = {};
@@ -161,7 +163,7 @@ function setup({ native = true, http = null, online = true, platform = "android"
       }
       terminate() { this.row[1] += 1; }
     } } : {}),
-    Event, CustomEvent, Response, URL, JSON, Promise, setTimeout, clearTimeout, setInterval: (fn, ms) => timers.push({ fn, ms }), String, structuredClone, Uint8Array, ArrayBuffer, Blob, File, btoa, atob,
+    Event, CustomEvent, Response, URL, JSON, Promise, setTimeout: (fn, ms) => (own.includes(ms) ? 0 : setTimeout(fn, ms)), clearTimeout, setInterval: (fn, ms) => timers.push({ fn, ms }), String, structuredClone, Uint8Array, ArrayBuffer, Blob, File, btoa, atob,
     DataTransfer: class { constructor() { this.files = []; this.items = { add: (f) => this.files.push(f) }; } },
   };
   vm.createContext(context);
