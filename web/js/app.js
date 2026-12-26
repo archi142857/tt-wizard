@@ -8414,7 +8414,7 @@ function setCatalogLink(a, courseId, no) {
 
 // ---------------------------------------------------------------- 정보 화면, 자료 출처, 오픈소스 라이선스
 
-/** 웹 Safari(iPhone·iPad 의 Safari 탭)에서만 '홈 화면에 추가' 안내. navigator.standalone 은 Safari 탭에서만 false 다.
+/** 웹에서 '홈 화면에 추가' 를 안내할 곳인가: 아이폰과 아이패드의 브라우저 탭. navigator.standalone 은 Safari 뿐 아니라 이 두 기기의 모든 브라우저 탭에서 false 라서, 다른 앱 안에서 연 브라우저도 들어간다.
  *  정보의 줄은 아이폰 앱이 열린 뒤에도 아이폰에 둔다: 앱은 대한민국 App Store 에만 있어서 나라가 다른 Apple 계정으로는 받을 수 없다(디자인 263판) */
 function isSafariTab() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -11586,7 +11586,7 @@ function rqHint(c) {
  *  졸업 학점으로 인정되지 않는 과목(off)은 묶음 머리가 까닭이라 빈 둘레만 두고, 빈 둘레가 들리지 않는 읽는 글에만 '졸업 학점 불인정'을 붙인다.
  *  교과인증과정 트랙(update246): major 와 ge 는 전공이나 교양 학점으로 계산해서 트랙에는 넣지 않은 과목이다. moved 는 교과구분을 일반선택으로 바꾼 것으로 보고 트랙에 넣은 과목이라 충족 동그라미다.
  *  제2외국어(update263): entered 는 외국어문계열 전공을 시작한 학기부터 수강한 그 전공의 언어라 제2외국어로 계산하지 않은 과목이다 */
-const RQ_WHY = { limit: "인정 한도를 넘음", shared: "다른 전공으로 인정", twin: "내용이 같은 과목도 수강", letter: "S/U로 수강", major: "전공 학점으로 계산", ge: "교양 학점으로 계산",
+const RQ_WHY = { limit: "인정 한도를 넘음", shared: "다른 전공으로 인정", twin: "비슷한 과목도 수강", letter: "S/U로 수강", major: "전공 학점으로 계산", ge: "교양 학점으로 계산",
   entered: "전공에 진입한 뒤 수강" };
 const rqWhy = (c) => (c.why ? RQ_WHY[c.why] || RQ_WHY.limit : null), rqOff = (c) => c.off && "졸업 학점 불인정";
 function rqCk(c) {
@@ -15939,7 +15939,7 @@ if (installStore) {
 }
 else for (const b of document.querySelectorAll("[data-install]")) {
   b.addEventListener("click", async () => {
-    if (!installPrompt && isSafariTab()) { openA2hs(b); return; } // 웹 Safari: 홈 화면에 추가 시트
+    if (!installPrompt && isSafariTab()) { openA2hs(b); return; } // 아이폰과 아이패드의 웹: 홈 화면에 추가 시트
     if (!installPrompt) return;
     const p = installPrompt;
     installPrompt = null;
