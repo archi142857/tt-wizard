@@ -787,8 +787,19 @@ async function semIndex() {
   const at = Date.now(), r = await fetch("data/semesters.json");
   if (!r.ok) throw new Error(`data/semesters.json ${r.status}`);
   const index = await r.json(), from = r.headers.get("X-TTW-Source"); // 앱 연결(native.js)만 적는다. 웹의 서비스 워커는 걸린 시간으로 안다(둘 다 3초가 지나면 저장해 둔 것을 준다)
-  bookAt = navigator.onLine !== false && (from ? from === "network" : Date.now() - at < 2900) ? Date.now() : 0;
+  if (navigator.onLine !== false && (from ? from === "network" : Date.now() - at < 2900)) {
+    bookAt = Date.now();
+    clearTimeout(bookTimer);
+  } else bookAgain();
   return index;
+}
+let bookTimer = 0, bookTries = 0; // 조금 뒤에 다시 보기를 기다리는 중 / 돌아온 뒤에 다시 본 횟수
+/** 저장해 둔 옛것이 왔다. 3초가 지나 늦게 온 새것은 저장만 되므로(native.js, sw.js), 5초 뒤에 다시 보면 그것이 온다(QA 12/26). 목록과 편람이 둘 다 늦을 수 있어 두 번까지다:
+ *  GitHub Pages 의 캐시가 옛것이면 몇 번을 봐도 같다. 그사이 앱을 떠났으면 돌아올 때 바로 본다 */
+function bookAgain() {
+  bookAt = 0;
+  clearTimeout(bookTimer);
+  if (bookTries < 2 && navigator.onLine !== false) bookTimer = setTimeout(() => { if (!document.hidden) { bookTries++; freshBooks(0); } }, 5e3);
 }
 function setSemesters({ list, updated }) {
   state.semesters = list;
@@ -816,7 +827,7 @@ async function loadBook(sem) {
     const cj = e ? await getJson(`data/${e[1]}`) : null, is = cj && cj.meta && cj.meta.semester;
     if (cj && (!sem || !is || is === (e[2] || sem))) {
       state.cache.set(sem, cj);
-      if (bookMoved(sem, cj.meta)) bookAt = 0; // 목록보다 옛것이 왔다(늦어서 저장해 둔 것, GitHub Pages 의 캐시): 다음에 돌아올 때 바로 다시 본다
+      if (bookMoved(sem, cj.meta)) bookAgain(); // 목록보다 옛것이 왔다(늦어서 저장해 둔 것, GitHub Pages 의 캐시)
       return cj;
     }
     if (again) throw new Error(`${sem} 편람이 아니다`);
@@ -827,10 +838,10 @@ async function loadBook(sem) {
 function freshBooks(gap = BOOK_GAP) {
   if (bookJob || !state.semesters.length || Math.abs(Date.now() - bookAt) < gap) return bookJob;
   const list = semIndex().then(useIndex).catch(() => false);
-  return (bookJob = { list, done: list.then((moved) => moved && renewBook()).catch(() => { bookAt = 0; }).finally(() => { bookJob = null; }) });
+  return (bookJob = { list, done: list.then((moved) => moved && renewBook()).catch(bookAgain).finally(() => { bookJob = null; }) });
 }
 // 앱을 다시 앞으로, 탭이나 창을 다시 봄, 연결이 돌아옴
-for (const [on, type] of [[document, "visibilitychange"], [window, "pageshow"], [window, "focus"], [window, "online"]]) on.addEventListener(type, () => { if (!document.hidden) freshBooks(); });
+for (const [on, type] of [[document, "visibilitychange"], [window, "pageshow"], [window, "focus"], [window, "online"]]) on.addEventListener(type, () => { if (!document.hidden) { bookTries = 0; freshBooks(); } });
 /** 켜 둔 앱에 위젯, 폰 알림, 바로가기 주소(navOf)가 왔다: 그 학기를 열기 전에 목록부터 본다(본 지 1분, 목록에 없는 학기면 5초가 지났으면. 켤 때는 방금 받았으니 저장해 둔 옛 목록으로 떴을 때만).
  *  1초까지(지도는 바로 떠야 하니 0.4초까지), 목록에 없는 학기면(방금 나온 편람의 알림) 4초까지 기다리고, 보던 학기의 편람이 바뀌었으면 갈아 끼울 때까지 2초 더. 그보다 늦으면 지금 것으로 먼저
  *  열고, 받는 대로 그 자리에서 바뀐다 */
@@ -863,7 +874,7 @@ let feedKeep = null; // 보던 목록을 새 편람으로 다시 그리는 중(i
 /** 보는 학기의 편람이 바뀌었다: 새로 받아 그 자리에서 갈아 끼운다. 학기, 시간표, 화면, 스크롤, 초점, 치던 글은 그대로다. 시간표를 만드는 중이면 끝난 뒤에 */
 async function renewBook() {
   const sem = state.semester, seq = loadSeq, here = () => seq === loadSeq && state.loaded, cj = await bookJson(sem);
-  if (bookMoved(sem, cj.meta)) return; // 옛것이 또 왔다: 다음에 돌아올 때 다시(loadBook)
+  if (bookMoved(sem, cj.meta)) return; // 옛것이 왔다: 조금 뒤에, 아니면 다음에 돌아올 때 다시(bookAgain)
   while (busy && here()) await sleep(100);
   if (!here()) return; // 그사이 학기를 바꿨다
   const picked = () => JSON.stringify(state.picks.map((p) => state.byId.get(p.id))), was = picked();
@@ -15024,7 +15035,21 @@ function fbError(text, plain = false) {
   $("fb-err").hidden = !text;
   $("fb-err-text").textContent = text;
   $("fb-plain").hidden = !plain;
-  if (text && screen === "feedback") announce(text, "alert");
+  if (text) fbSay(text, "alert");
+}
+let fbSettled = Promise.resolve(); // 이미지를 고르고 돌아온 톡백이 버튼으로 돌아왔나(fbReturn)
+/** 이미지에 대해 알린다. 고르고 방금 돌아왔으면 톡백이 버튼으로 돌아온 뒤에, 부른 차례대로 */
+const fbSay = (text, kind, wait) => fbSettled.then(() => { if (screen === "feedback") announce(text, kind, wait); });
+/** 안드로이드 앱에서 이미지를 고르고 돌아오면 초점은 버튼에 그대로인데 톡백은 화면의 맨 앞에 가 있다(QA 12/26, 웹뷰가 그런다). 초점을 뺐다가 다시 주면 톡백이 버튼으로 온다.
+ *  돌아온 바로 뒤에는 듣지 않아서 1초를 기다린다 */
+async function fbReturn() {
+  await sleep(1000);
+  if (document.activeElement !== fbAdd) return; // 그사이 다른 데를 눌렀다
+  const ring = fbAdd.matches(":focus-visible"); // 정해 주지 않으면 크롬은 손으로 누른 사람에게도 초점 테를 보인다
+  fbAdd.blur();
+  await sleep(100);
+  if (document.activeElement === document.body) fbAdd.focus({ preventScroll: true, focusVisible: ring });
+  await sleep(RM_LATE);
 }
 /** 이미지 하나 { li, img, x, blob, url, image: 못 열어도 이미지로 볼 파일인가, job: 다 줄였나(못 열면 false) }. 줄이는 동안은 빈 칸이고(0.5초가 넘으면 스피너) 다 줄이면 그 그림과 빼기 버튼이
  *  들어간다. 못 열면 칸을 없앤다 */
@@ -15080,7 +15105,7 @@ async function fbAddFiles(files) {
   paintFbPics();
   const done = await Promise.all(add.map((p) => p.job)), bad = add.filter((_, i) => !done[i]), n = add.length - bad.length;
   if (bad.length && !why) fbError(fbUnread(bad));
-  if (n && screen === "feedback") announce(`이미지 ${n}장을 추가했어요`);
+  if (n) fbSay(`이미지 ${n}장을 추가했어요`);
 }
 fbAdd.addEventListener("click", () => {
   if (fbBusy) return;
@@ -15091,7 +15116,7 @@ fbAdd.addEventListener("click", () => {
   fbFile.dataset.limit = acct.FEEDBACK_IMAGES.count - fbPics.length; // 더 추가할 수 있는 장수. 아이폰 앱의 사진 고르기가 이만큼만 고르게 한다
   fbFile.click(); // 아이폰 앱에서는 native.js 가 받아 앱의 사진 고르기를 띄운다(웹뷰의 고르기에는 카메라가 있다)
 });
-fbFile.addEventListener("change", () => fbAddFiles([...fbFile.files]));
+fbFile.addEventListener("change", () => { if (SHELL === "android") fbSettled = fbReturn(); fbAddFiles([...fbFile.files]); });
 fbImgs.addEventListener("click", (e) => {
   const x = e.target.closest(".fb-x"), i = x && !fbBusy ? fbPics.findIndex((p) => p.x === x) : -1;
   if (i < 0) return;
@@ -15099,7 +15124,7 @@ fbImgs.addEventListener("click", (e) => {
   fbError("");
   paintFbPics();
   (fbPics[i]?.x || fbPics[i - 1]?.x || fbAdd).focus({ preventScroll: true }); // 그 자리로 온 ×, 없으면 앞의 ×
-  announce("이미지를 뺐어요", "status", RM_LATE);
+  fbSay("이미지를 뺐어요", "status", RM_LATE);
 });
 $("fb-plain").addEventListener("click", () => { if (!fbBusy) fbSendApp(true); });
 // 컴퓨터: 캡처를 붙여 넣거나(클립보드에 글이 없을 때) 이미지 파일을 끌어다 놓아도 추가된다. 파일은 화면 아무 데나 놓아도 받는다: 받지 않으면 브라우저가 그 파일을 열어 쓴 글이 없어진다
