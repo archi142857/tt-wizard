@@ -80,7 +80,12 @@ def test_privacy_sections_and_dates():
     # 12/31 판(update217, 공유 폴더 2-7절): 이 판의 줄
     assert f"<li>{lp.REVISED} iOS 앱의 출시에 따라 앱을 배포하는 업체에 Apple을 추가하고(제7조, 제8조, 제14조), " in text
     # 시행일까지는 앞 판이 적용된다(문서 12/15): 그동안 이 주소로 오는 이용자가 지금 적용되는 판을 찾을 수 있게
-    assert f'<p>2026년 12월 30일까지는 2026년 12월 24일에 시행한 방침(<a href="{old}">{old}</a>)이 적용됩니다.</p>' in text
+    # 아이폰 앱을 12/26 에 열어서, 그 앱에 관한 내용만 이 판의 시행일보다 먼저 그날부터 적용한다(법무 12/26. 전에는 12/31 에 같이 열 생각이었다)
+    ios = "2026년 12월 26일"
+    assert (f'<p>2026년 12월 30일까지는 2026년 12월 24일에 시행한 방침(<a href="{old}">{old}</a>)이 적용됩니다. '
+            f"다만, iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터 적용됩니다.</p>") in text
+    row = text.split(f"<li>{lp.REVISED} ")[1].split("\n")[0].split("</li>")[0]
+    assert row.endswith(f"명시하였습니다. 이 가운데 iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터 적용하였습니다.")
     assert "다만, 새로운 기능을 켜는 이용자에게만 적용되는 내용은 해당 기능을 켜는 화면에 이 방침의 링크를 두어 알리고 즉시 시행합니다." in text
     assert "2026년 11월 20일" not in text
     # 공유 카드가 앱에 들어가서(프론트엔드 ui100a, update83) 제1조④ 줄이 이 판에 있다
@@ -342,6 +347,8 @@ def test_terms_and_delete_account_pages():
     assert terms.count("이용 규칙") == 1 and "아울러 명칭을 ‘이용 규칙’에서 ‘이용약관’으로 변경하고 조문 체계와 표현을 정비하였습니다(내용은 같습니다)." in terms
     old = "https://archi142857.github.io/tt-wizard/terms/2026-11-15/"
     assert f'<p class="date">시행일: {lp.TERMS_REVISED}</p>' in terms and f"<p>① 이 약관은 {lp.TERMS_REVISED}부터 시행합니다.</p>" in terms
+    assert "이 적용됩니다. 다만, Apple 계정 로그인에 관한 내용(제5조 제1항)은 iOS 앱을 출시한 2026년 12월 26일부터 적용됩니다.</p>" in terms  # 법무 12/26
+    assert "Apple" in terms.split("<h2>제5조(")[1].split("<h2>제6조(")[0].split("<p>②")[0]  # 위 문단이 말하는 자리
     assert f'<li>2026년 11월 15일 최초 시행(이전 약관: <a href="{old}">{old}</a>)' in terms
     assert "<li>2026년 11월 30일 계정 번호에 관한 사항을 명시하고, 닉네임 신고를 앱에서 할 수 있도록 하였으며" in terms  # 11/30 판(update145)
     old = "https://archi142857.github.io/tt-wizard/terms/2026-11-30/"
