@@ -50,12 +50,13 @@ export function fakeFirebase() {
     for (const f of ops) f(clock);
     if (net.lost && net.lost()) throw fail("unavailable");
   };
-  const list = (q) => [...docs.entries()].filter(([k, v]) => k.startsWith(`${q.path}/`) && !k.slice(q.path.length + 1).includes("/") && (q.conds || []).every((c) => v[c.field] === c.value));
+  const fits = (v, c) => (c.and ? c.and.every((x) => fits(v, x)) : c.or ? c.or.some((x) => fits(v, x)) : v[c.field] === c.value);
+  const list = (q) => [...docs.entries()].filter(([k, v]) => k.startsWith(`${q.path}/`) && !k.slice(q.path.length + 1).includes("/") && (q.conds || []).every((c) => fits(v, c)));
   const at = (first, rest) => ({ path: [first && first.path, ...rest].filter(Boolean).join("/") });
 
   const fsM = {
     getFirestore: () => ({}), doc: (first, ...p) => at(first, p), collection: (first, ...p) => at(first, p),
-    where: (field, op, value) => ({ field, op, value }), query: (col, ...conds) => ({ path: col.path, conds }),
+    where: (field, op, value) => ({ field, op, value }), and: (...and) => ({ and }), or: (...or) => ({ or }), query: (col, ...conds) => ({ path: col.path, conds }),
     serverTimestamp: () => NOW, deleteField: () => GONE,
     getDocFromServer: async (ref) => { await online("get", ref.path); count.reads += 1; return snap(ref.path); },
     getDocsFromServer: async (q) => { await online("list", q.path); const rows = list(q); count.reads += Math.max(1, rows.length); return { docs: rows.map(([k]) => snap(k)) }; },

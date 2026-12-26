@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, orderBy, limit, writeBatch, Timestamp, Bytes, serverTimestamp, deleteField, getCountFromServer } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, and, or, orderBy, limit, writeBatch, Timestamp, Bytes, serverTimestamp, deleteField, getCountFromServer } from "firebase/firestore";
 
 // 의견 보내기 켜는 날(feedbackOpen)은 시험이 도는 날보다 뒤일 수 있어 해만 2020 으로 바꿔 넣는다(식은 그대로 돌려 본다. 날이 account.js 와 같은지는 test_account.py 가 글로 본다)
 const rulesFile = readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8");
@@ -195,6 +195,12 @@ await check("update136 꼴 프로필 고치기", assertSucceeds((async () => {
 // 친구 요청·사본·차단
 await check("기기 시각으로 요청 막음(update143)", assertFails(send("A", "B", { created: new Date() })));
 await check("때 자리에 긴 글 막음", assertFails(send("A", "B", { updated: "가".repeat(5000) })));
+await check("요청의 이름과 두 사람이 다르면 막음", (async () => {
+  const now = { state: "pending", created: serverTimestamp(), updated: serverTimestamp() };
+  await assertFails(setDoc(doc(db("A"), "requests", "A_B"), { from: "C", to: "B", ...now }));
+  await assertFails(setDoc(doc(db("A"), "requests", "A_C"), { from: "A", to: "B", ...now }));
+})());
+await check("나에게나 닉네임 없는 계정에 요청 막음", (async () => { await assertFails(send("A", "A")); await assertFails(send("A", "NOPROFILE")); })());
 await check("A→B 요청", assertSucceeds(send("A", "B")));
 await check("C→A 요청(하루 요청 수 없이)", assertSucceeds(send("C", "A")));
 // update138 때 잠깐 센 하루 요청 수: 새로 쓰지 못하고 본인이 지우기만
@@ -212,6 +218,7 @@ await check("친구 되기 전 사본 읽기 막음", (async () => {
   await assertFails(getDoc(doc(db("A"), "shared", "B", "terms", "2026-2")));
 })());
 await check("기기 시각으로 수락 막음", assertFails(updateDoc(doc(db("B"), "requests", "A_B"), { state: "accepted", updated: new Date() })));
+await check("받은 사람이 모르는 상태로 바꾸기 막음", assertFails(updateDoc(doc(db("B"), "requests", "A_B"), { state: "friend", updated: serverTimestamp() })));
 await check("받은 사람이 수락", assertSucceeds(updateDoc(doc(db("B"), "requests", "A_B"), { state: "accepted", updated: serverTimestamp() })));
 await check("친구는 사본 읽음", assertSucceeds(getDocs(collection(db("A"), "shared", "B", "terms"))));
 await check("친구 아니면 사본 막음", assertFails(getDocs(collection(db("C"), "shared", "B", "terms"))));
@@ -784,6 +791,204 @@ await check("열 개째까지 받음", assertSucceeds(sendPic(anon, "im3", [pic(
 await check("안 옮긴 것이 열 개면 이미지는 막고 글은 받음", (async () => { await assertFails(sendPic(anon, "im4", [pic(9)], 11)); await assertFails(sendPic(anon, "im4", [pic(9)], 1)); await assertSucceeds(sendPic(anon, "tx2", null, null)); })());
 await owner((o) => deleteDoc(doc(o, "feedbackLimit", "img")));
 await check("다 옮기면(수를 지우면) 1부터 다시 받음", (async () => { await assertFails(sendPic(anon, "im4", [pic(9)], 11)); await assertSucceeds(sendPic(db("A"), "im4", [pic(9)], 1)); })());
+
+// 친구 초대 링크(update278): 링크를 만든 사람이 미리 수락한 것이라, 링크로 온 사람은 만든 사람이 다시 수락하지 않아도 친구가 된다(이용약관 제7조①).
+// 살아 있는 링크의 한 자리를 같은 쓰기에서 쓸 때만이고, 기한(7일), 자리(10명), 차단, 정지는 규칙이 막는다(법무 12/27)
+const CODE = (c) => c.repeat(16);
+const linkAt = (d, code) => doc(d, "invites", code), toLink = (d, uid) => doc(d, "inviteOf", uid);
+const ago = (days, sec = 0) => Timestamp.fromMillis(Date.now() - days * 86400e3 - sec * 1e3);
+const openLink = (uid, code, { over = {}, points = code, old = null, by = uid } = {}) => { // account.js openInvite. old: 같이 지우는 옛 링크
+  const d = db(by), b = writeBatch(d);
+  b.set(linkAt(d, code), { uid, created: serverTimestamp(), left: 10, ...over });
+  if (points) b.set(toLink(d, uid), { code: points });
+  if (old) b.delete(linkAt(d, old));
+  return b.commit();
+};
+const joinBy = (who, code, left, { to = "L1", over = {}, asked = false, seat = left - 1, point = true, more = {} } = {}) => { // account.js join. left: 지금 남은 자리, asked: 먼저 보내 둔 요청이 있다
+  const d = db(who), b = writeBatch(d), ref = doc(d, "requests", `${who}_${to}`);
+  if (asked) b.update(ref, { state: "accepted", link: true, updated: serverTimestamp(), ...over });
+  else b.set(ref, { from: who, to, state: "accepted", link: true, created: serverTimestamp(), updated: serverTimestamp(), ...over });
+  if (seat === 0) { b.delete(linkAt(d, code)); if (point) b.delete(toLink(d, to)); } else if (seat !== null) b.update(linkAt(d, code), { left: seat, ...more });
+  return b.commit();
+};
+const linkNow = (uid, code, over = {}) => owner(async (d) => { await setDoc(linkAt(d, code), { uid, created: serverTimestamp(), left: 10, ...over }); await setDoc(toLink(d, uid), { code }); });
+const dropReq = (...ids) => owner(async (d) => { for (const id of ids) await deleteDoc(doc(d, "requests", id)); });
+await owner(async (d) => { for (const [uid, n] of [["L1", "710001"], ["L2", "710002"], ["L3", "710003"], ["L4", "710004"], ["L5", "710005"]]) await setDoc(doc(d, "profiles", uid), { nick: "초대" + n[5], tag: n, handle: `초대${n[5]}#${n}`, showSchool: true, school: false }); });
+await owner((d) => setDoc(doc(d, "shared", "L1", "terms", "2026-2"), { sem: "2026-2", items: [] }));
+await check("초대 링크 만들기 막음: 남의 이름, 가리키는 문서 없이, 다른 링크를 가리키며", (async () => {
+  await assertFails(openLink("L1", CODE("a"), { by: "L2" }));
+  await assertFails(openLink("L1", CODE("a"), { points: null }));
+  await assertFails(openLink("L1", CODE("a"), { points: CODE("b") }));
+  await assertFails(setDoc(toLink(db("L1"), "L1"), { code: CODE("a") }));
+  const d = db("L1"), b = writeBatch(d); // 가리키는 문서에 모르는 칸
+  b.set(linkAt(d, CODE("a")), { uid: "L1", created: serverTimestamp(), left: 10 });
+  b.set(toLink(d, "L1"), { code: CODE("a"), memo: "글" });
+  await assertFails(b.commit());
+})());
+await check("초대 링크 만들기 막음: 기기 시각, 다른 사람 수, 모르는 칸", (async () => {
+  for (const over of [{ created: ago(-1) }, { created: Timestamp.fromMillis(Date.now()) }, { left: 11 }, { left: 1 }, { left: "10" }, { memo: "글" }]) await assertFails(openLink("L1", CODE("a"), { over }));
+})());
+await check("초대 링크 만들기 막음: 맞히기 쉬운 값", (async () => { for (const code of ["a", "a".repeat(15), "a".repeat(17), "a".repeat(15) + "-", "가".repeat(16)]) await assertFails(openLink("L1", code)); })());
+await check("닉네임 없는 계정은 초대 링크를 못 만듦", assertFails(openLink("NOPROFILE", CODE("a"))));
+await check("초대 링크 만들기", assertSucceeds(openLink("L1", CODE("a"))));
+await check("링크를 받은 사람은 그 링크를 읽고, 로그인하지 않으면 못 읽음", (async () => { await assertSucceeds(getDoc(linkAt(db("L2"), CODE("a")))); await assertFails(getDoc(linkAt(anon, CODE("a")))); })());
+await check("초대 링크의 목록은 내 것만", (async () => {
+  await assertSucceeds(getDocs(query(collection(db("L1"), "invites"), where("uid", "==", "L1"))));
+  await assertFails(getDocs(query(collection(db("L2"), "invites"), where("uid", "==", "L1"))));
+  await assertFails(getDocs(collection(db("L2"), "invites")));
+})());
+await check("어느 링크인지 가리키는 문서는 본인만 읽음", (async () => { await assertSucceeds(getDoc(toLink(db("L1"), "L1"))); await assertFails(getDoc(toLink(db("L2"), "L1"))); })());
+await check("초대 링크로 바로 친구 막음: 자리를 안 쓰거나 둘 쓰거나 늘리며", (async () => { for (const seat of [null, 8, 10, 11, 0]) await assertFails(joinBy("L2", CODE("a"), 10, { seat })); })());
+await check("친구가 되면서 링크의 다른 칸 고치기 막음(기한 늘리기, 제 것으로 만들기)", (async () => {
+  for (const more of [{ created: serverTimestamp() }, { uid: "L2" }, { memo: "글" }]) await assertFails(joinBy("L2", CODE("a"), 10, { more }));
+})());
+await check("초대 링크로 바로 친구 막음: 링크 표시가 없거나 거짓이거나 아직 수락 전으로", (async () => {
+  for (const over of [{ link: false }, { link: "a" }, { state: "pending" }, { created: Timestamp.fromMillis(Date.now()) }, { memo: "글" }]) await assertFails(joinBy("L2", CODE("a"), 10, { over }));
+  const d = db("L2"), b = writeBatch(d);
+  b.set(doc(d, "requests", "L2_L1"), { from: "L2", to: "L1", state: "accepted", created: serverTimestamp(), updated: serverTimestamp() });
+  b.update(linkAt(d, CODE("a")), { left: 9 });
+  await assertFails(b.commit());
+})());
+await check("친구가 되지 않고 자리만 쓰기 막음", (async () => { await assertFails(updateDoc(linkAt(db("L2"), CODE("a")), { left: 9 })); await assertFails(deleteDoc(linkAt(db("L2"), CODE("a")))); })());
+await check("다른 사람의 링크로 친구 막음", (async () => {
+  await assertSucceeds(openLink("L5", CODE("e")));
+  await assertFails(joinBy("L2", CODE("e"), 10)); // L5 의 링크로 L1 과
+  const d = db("L1"), b = writeBatch(d); // L5 의 링크를 제 링크인 것처럼
+  b.set(toLink(d, "L1"), { code: CODE("e") });
+  b.delete(linkAt(d, CODE("a")));
+  await assertFails(b.commit());
+})());
+await check("초대 링크로 바로 친구", assertSucceeds(joinBy("L2", CODE("a"), 10)));
+await check("바로 서로 시간표를 읽음", (async () => { await assertSucceeds(getDocs(collection(db("L2"), "shared", "L1", "terms"))); await assertSucceeds(getDocs(collection(db("L1"), "shared", "L2", "terms"))); })());
+await check("이미 친구면 자리를 또 못 씀", (async () => { await assertFails(joinBy("L2", CODE("a"), 9)); await assertFails(joinBy("L2", CODE("a"), 9, { asked: true })); await assertFails(updateDoc(linkAt(db("L2"), CODE("a")), { left: 8 })); })());
+await check("켤 때 묻는 것: 받은 요청이거나 링크로 온 사람(본인 것만)", (async () => {
+  const news = (who) => getDocs(query(collection(db(who), "requests"), and(where("to", "==", "L1"), or(where("state", "==", "pending"), where("link", "==", true)))));
+  await assertSucceeds(send("L3", "L1"));
+  const got = (await news("L1")).docs.map((x) => x.id).sort().join();
+  if (got !== "L2_L1,L3_L1") throw new Error(got);
+  await assertFails(news("L2"));
+})());
+await check("온 사람 표시는 링크를 만든 사람만 떼고 다시 붙이지 못함", (async () => {
+  await assertFails(updateDoc(doc(db("L2"), "requests", "L2_L1"), { link: deleteField() }));
+  await assertFails(updateDoc(doc(db("L1"), "requests", "L2_L1"), { link: false }));
+  await assertFails(updateDoc(doc(db("L1"), "requests", "L2_L1"), { link: deleteField(), state: "pending" }));
+  await assertFails(updateDoc(doc(db("L1"), "requests", "L2_L1"), { link: deleteField(), updated: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db("L1"), "requests", "L2_L1"), { link: deleteField() }));
+  for (const who of ["L1", "L2"]) await assertFails(updateDoc(doc(db(who), "requests", "L2_L1"), { link: true }));
+})());
+await check("먼저 보내 둔 요청은 링크로 다시 오면 바로 친구", (async () => {
+  await assertFails(joinBy("L3", CODE("a"), 9, { asked: true, seat: null }));
+  await assertFails(joinBy("L3", CODE("a"), 9, { asked: true, over: { created: serverTimestamp() } }));
+  await assertFails(joinBy("L3", CODE("a"), 9, { asked: true, over: { updated: Timestamp.fromMillis(Date.now()) } }));
+  await assertFails(updateDoc(doc(db("L1"), "requests", "L3_L1"), { state: "accepted", link: true, updated: serverTimestamp() }));
+  await assertSucceeds(joinBy("L3", CODE("a"), 9, { asked: true }));
+})());
+await check("상대가 먼저 보낸 요청이 있으면 링크를 쓰지 않고 그걸 수락", (async () => {
+  await assertSucceeds(send("L1", "L4"));
+  await assertFails(joinBy("L4", CODE("a"), 8));
+  await assertSucceeds(updateDoc(doc(db("L4"), "requests", "L1_L4"), { state: "accepted", updated: serverTimestamp() }));
+  await dropReq("L1_L4");
+})());
+await check("막힌 사람은 링크로도 막음", (async () => {
+  await assertSucceeds(setDoc(doc(db("L1"), "blocks", "L1", "list", "L4"), { at: serverTimestamp() }));
+  await assertFails(joinBy("L4", CODE("a"), 8));
+  await owner((d) => setDoc(doc(d, "requests", "L4_L1"), { from: "L4", to: "L1", state: "pending", created: serverTimestamp(), updated: serverTimestamp() }));
+  await assertFails(joinBy("L4", CODE("a"), 8, { asked: true }));
+  await dropReq("L4_L1");
+  await assertSucceeds(deleteDoc(doc(db("L1"), "blocks", "L1", "list", "L4")));
+})());
+await check("어느 쪽이 정지돼도 링크로 친구가 못 되고, 정지된 동안에는 링크를 못 만듦(update216)", (async () => {
+  for (const who of ["L1", "L4"]) {
+    await owner((d) => setDoc(limitAt(d, who), { rename: false, why: 2, from: serverTimestamp(), days: 7 }));
+    await assertFails(joinBy("L4", CODE("a"), 8));
+    await owner((d) => setDoc(doc(d, "requests", "L4_L1"), { from: "L4", to: "L1", state: "pending", created: serverTimestamp(), updated: serverTimestamp() }));
+    await assertFails(joinBy("L4", CODE("a"), 8, { asked: true })); // 정지되기 전에 보내 둔 요청으로도
+    await dropReq("L4_L1");
+    if (who === "L1") await assertFails(openLink("L1", CODE("a")));
+    await owner((d) => setDoc(limitAt(d, who), { rename: false, why: 2, from: ago(7, 60), days: 7 }));
+  }
+  await assertSucceeds(joinBy("L4", CODE("a"), 8));
+  await owner(async (d) => { for (const who of ["L1", "L4"]) await deleteDoc(limitAt(d, who)); });
+  await dropReq("L4_L1");
+})());
+await check("기한 안에 다시 누르면 같은 링크가 다시 10명", (async () => {
+  await linkNow("L1", CODE("a"), { created: ago(7, -60), left: 3 });
+  await assertSucceeds(openLink("L1", CODE("a"), { points: null }));
+  const s = (await getDoc(linkAt(db("L1"), CODE("a")))).data();
+  if (s.left !== 10 || Date.now() - s.created.toMillis() > 60e3) throw new Error(JSON.stringify(s));
+})());
+await check("7일이 지나기 바로 전까지 친구가 되고, 지나면 막음", (async () => {
+  await linkNow("L1", CODE("a"), { created: ago(7, -60) });
+  await assertSucceeds(joinBy("L4", CODE("a"), 10));
+  await dropReq("L4_L1");
+  await linkNow("L1", CODE("a"), { created: ago(7, 60) });
+  await assertFails(joinBy("L4", CODE("a"), 10));
+})());
+await check("기한이 지난 링크는 되살리지 못하고, 옛 링크를 지우며 새 값으로만(법무 12/27)", (async () => {
+  await assertFails(openLink("L1", CODE("a")));
+  await assertFails(openLink("L1", CODE("b")));
+  await assertSucceeds(openLink("L1", CODE("b"), { old: CODE("a") }));
+  if ((await getDoc(linkAt(db("L4"), CODE("a")))).exists()) throw new Error("옛 링크 남음");
+})());
+await check("남의 링크 지우기 막음", (async () => {
+  const both = (who, more = () => {}) => { const d = db(who), b = writeBatch(d); b.delete(linkAt(d, CODE("b"))); b.delete(toLink(d, "L1")); more(b, d); return b.commit(); };
+  await assertFails(both("L4"));
+  await assertFails(deleteDoc(toLink(db("L4"), "L1")));
+  await linkNow("L1", CODE("b"), { left: 1 });
+  await assertFails(both("L4"));
+  await assertFails(both("L4", (b, d) => b.set(doc(d, "requests", "L4_L1"), { from: "L4", to: "L1", state: "pending", created: serverTimestamp(), updated: serverTimestamp() })));
+})());
+await check("마지막 자리로 친구가 되면 링크가 없어짐", (async () => {
+  await assertFails(joinBy("L4", CODE("b"), 1, { point: false }));
+  await assertFails(joinBy("L4", CODE("b"), 1, { seat: null }));
+  await assertSucceeds(joinBy("L4", CODE("b"), 1));
+  await owner(async (d) => { for (const ref of [linkAt(d, CODE("b")), toLink(d, "L1")]) if ((await getDoc(ref)).exists()) throw new Error("남음 " + ref.path); });
+  await dropReq("L4_L1");
+  await assertFails(setDoc(doc(db("L4"), "requests", "L4_L1"), { from: "L4", to: "L1", state: "accepted", link: true, created: serverTimestamp(), updated: serverTimestamp() }));
+  await assertSucceeds(send("L4", "L1"));
+})());
+await check("만든 사람은 링크를 언제든 거둠(두 문서를 같이)", (async () => {
+  await assertSucceeds(openLink("L1", CODE("c")));
+  await assertFails(deleteDoc(linkAt(db("L1"), CODE("c"))));
+  await assertFails(deleteDoc(toLink(db("L1"), "L1")));
+  const d = db("L1"), b = writeBatch(d);
+  b.delete(linkAt(d, CODE("c"))); b.delete(toLink(d, "L1"));
+  await assertSucceeds(b.commit());
+  await assertFails(setDoc(doc(db("L5"), "requests", "L5_L1"), { from: "L5", to: "L1", state: "accepted", link: true, created: serverTimestamp(), updated: serverTimestamp() }));
+})());
+// 기한이 지난 링크는 관리자가 지운다(admin-core.js cleanInvites, 법무 12/27): 앱을 다시 켜지 않는 사람의 것과, 링크를 모르는 옛 판 앱으로 계정을 지운 사람의 것이 남는다.
+// 살아 있는 링크는 관리자도 목록으로 못 본다: 값을 알면 그 사람의 친구가 되어 시간표를 볼 수 있다. 한 묶음에 넷까지(LINK_STEP): 하나마다 규칙이 문서 셋을 본다
+const PAST = [["p", ago(8)], ["q", ago(7, 60)], ["r", ago(30)], ["s", ago(400)]].map(([c, created], i) => [CODE(c), `PAST${i}`, created]);
+const linksBefore = (who, days, sec = 0) => getDocs(query(collection(db(who), "invites"), where("created", "<", ago(days, sec)), limit(4)));
+const clearLinks = (who, links, act = "links", put = (b, d, code, uid) => { b.delete(linkAt(d, code)); b.delete(toLink(d, uid)); }) => logged(who, act, "", (b, d) => { for (const [code, uid] of links) put(b, d, code, uid); });
+for (const [code, uid, created] of PAST) await linkNow(uid, code, { created });
+await linkNow("L1", CODE("t"), { created: ago(7, -60) });
+await check("기한이 지난 초대 링크의 목록은 열린 관리자만", (async () => {
+  const got = (await linksBefore("ADM", 7, 30)).docs.map((x) => x.id).sort().join();
+  if (got !== PAST.map(([code]) => code).join()) throw new Error(got);
+  await assertFails(linksBefore("L5", 7, 30));
+  await assertFails(linksBefore("AD2", 7, 30)); // 잠긴 관리자
+})());
+await check("살아 있는 초대 링크는 관리자도 목록으로 못 봄", (async () => {
+  const all = collection(db("ADM"), "invites");
+  await assertFails(linksBefore("ADM", 7, -30)); // 산 것이 섞일 수 있는 범위
+  for (const cons of [[], [where("uid", "==", "L1")], [where("created", ">", ago(30))]]) await assertFails(getDocs(query(all, ...cons)));
+})());
+await check("초대 링크 정리 막음: 살아 있는 것, 기록 없이, 다른 일의 기록으로, 한쪽만, 관리자가 아니거나 잠긴 관리자", (async () => {
+  const one = PAST.slice(0, 1), d = db("ADM"), b = writeBatch(d);
+  await assertFails(clearLinks("ADM", [[CODE("t"), "L1"]]));
+  b.delete(linkAt(d, one[0][0])); b.delete(toLink(d, one[0][1]));
+  await assertFails(b.commit());
+  await assertFails(clearLinks("ADM", one, "clean"));
+  await assertFails(clearLinks("ADM", one, "links", (b, d, code) => b.delete(linkAt(d, code))));
+  await assertFails(clearLinks("ADM", one, "links", (b, d, code, uid) => b.delete(toLink(d, uid))));
+  for (const who of ["L5", "AD2"]) await assertFails(clearLinks(who, one));
+})());
+await check("관리자가 기한이 지난 초대 링크를 한 번에 넷 정리", (async () => {
+  await assertSucceeds(clearLinks("ADM", PAST));
+  await owner(async (d) => { for (const ref of PAST.flatMap(([code, uid]) => [linkAt(d, code), toLink(d, uid)])) if ((await getDoc(ref)).exists()) throw new Error("남음 " + ref.path); });
+  if (!(await getDoc(linkAt(db("L1"), CODE("t")))).exists()) throw new Error("산 링크가 없어짐");
+})());
 
 await env.cleanup();
 process.stdout.write(JSON.stringify(results));

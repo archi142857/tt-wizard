@@ -42,6 +42,7 @@
 //   feedbackOpen()                 → { rows, open, more, at } | { rows: null }   주인만. 열린 의견의 수와 새것의 번호, 종류, 연 때(update227, 아직 안 적혔으면 rows: null)
 //   orphans()                      → { numbers, handles, limits }   지운 계정이 남긴 번호·찾는 열쇠·이용 제한(그 uid 의 프로필이 없는 것)
 //   cleanOrphans(found)            → { numbers, handles, limits }(정리한 수)   번호는 '안 씀', 열쇠와 이용 제한은 지운다
+//   cleanInvites()                 → 지운 수   기한이 지난 친구 초대 링크를 지운다(update278). 화면을 열 때 저절로 부른다. 없으면 기록도 남지 않는다
 //   admins()                       → [{ uid, role, nick, tag, added, me }]   주인만. 주인 먼저
 //   addAdmin('닉네임#번호')         → { uid, nick, tag }   주인만. 그 사람은 처음 들어올 때 자기 비밀번호를 정한다. BAD_HANDLE·NOT_FOUND·SELF·ALREADY
 //   removeAdmin(uid)               주인만, 나는 못 뺀다. 그 사람의 비밀번호·열린 시간도 같이 지운다
@@ -49,7 +50,7 @@
 // 잠겼거나(시간이 지났거나) 그 일을 할 수 없는 계정이면 LOCKED
 // 시험(tests/rules_test.mjs, account_e2e.mjs)은 에뮬레이터의 지어낸 계정으로만 돌린다. 실제 명단은 주인만 연다(법무 12/15: 다른 곳에서 열면 회원 정보가 밖으로 나간다)
 
-import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, RESTRICT_WHY, FEEDBACK_HOURLY } from "./account.js";
+import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, RESTRICT_WHY, FEEDBACK_HOURLY, INVITE } from "./account.js";
 import { memberKey } from "./admin-status.js";
 import { rowsOf } from "./admin-feedback.js"; // 열린 의견 목록의 꼴(update227)
 import { parseHandle, handleKey, isNumber } from "./sync.js";
@@ -65,6 +66,7 @@ export const LOGS_PAGE = 50;
 export const HOLD_DAYS = [7, 30]; // 이용 정지의 날수. 서버 규칙과 같다
 const FIND_DAYS = 5, LOG_DAYS = 365; // 지운 계정이 남긴 것을 찾아 지우는 날 수(법무 11/17), 기록을 두는 날 수(처리방침 제4조)
 const CLEAN_STEP = 6; // 한 번에 정리하는 문서 수: 규칙은 쓰기 묶음 하나에서 다른 문서를 20개까지만 볼 수 있고, 하나 정리할 때마다 둘(adminLast, 그 계정의 프로필)을 본다
+const LINK_STEP = 4, LINK_TURNS = 25; // 한 번에 지우는 초대 링크 수(하나에 문서 셋을 본다)와, 화면을 한 번 열 때 되풀이하는 수
 const ROUNDS = 210000;
 const HOUR = 3600000, DAY = 24 * HOUR;
 
@@ -504,6 +506,34 @@ export async function cleanOrphans(found) {
     throw denied(e);
   }
   return { numbers: numbers.length, handles: handles.length, limits: limits.length };
+}
+
+// ---------------------------------------------------------------- 기한이 지난 초대 링크(update278)
+// 만든 사람의 앱이 지우지만, 앱을 다시 켜지 않는 사람의 것과 링크를 모르는 옛 판 앱(1.0.9 까지)으로 계정을 지운 사람의 것은 남는다. 지운 계정의 것도 남기지 않으려고 여기서 지운다
+// (법무 12/27, 개인정보 보호법 제21조). 규칙은 기한이 지난 것만 목록으로 보여 준다: 살아 있는 링크의 값을 알면 그 사람의 친구가 되어 시간표를 볼 수 있다
+
+export async function cleanInvites() {
+  const ctx = await firestore(), { db, F } = ctx;
+  const past = F.Timestamp.fromMillis(Date.now() - INVITE.days * DAY - HOUR); // 한 시간 더 지난 것부터: 기기 시계가 조금 빨라도 살아 있는 것을 묻지 않게(그러면 규칙이 통째로 막는다)
+  let n = 0;
+  try {
+    for (let i = 0; i < LINK_TURNS; i++) {
+      const { docs } = await readDocs(F, F.query(F.collection(db, "invites"), F.where("created", "<", past), F.limit(LINK_STEP)));
+      if (!docs.length) break;
+      const b = F.writeBatch(db);
+      for (const d of docs) {
+        b.delete(d.ref);
+        b.delete(F.doc(db, "inviteOf", d.data().uid));
+      }
+      note(b, ctx, "links", "", docs.length);
+      await b.commit();
+      n += docs.length;
+      if (docs.length < LINK_STEP) break;
+    }
+  } catch (e) {
+    throw denied(e);
+  }
+  return n;
 }
 
 // ---------------------------------------------------------------- 관리자 더하기·빼기(주인만)

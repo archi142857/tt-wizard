@@ -300,7 +300,8 @@ const PROGRESS = { set: "여는 중", unlock: "여는 중", retag: "바꾸는 �
 // 관리자 기록의 일 이름(admin-core note 의 act). 버튼에 쓴 말에 맞추되 기록만 봐도 무엇을 했는지 알게(라이팅 12/15)
 const ACT = { try: "비밀번호 넣기", open: "관리자 화면 열기", lock: "관리자 화면 잠그기", password: "새 비밀번호 정하기", members: "회원 명단 보기", reports: "신고 보기", close: "신고 끝내기",
   retag: "번호 바꾸기", orphans: "남은 번호와 열쇠 찾기", clean: "남은 번호와 열쇠 정리", add: "관리자 더하기", reset: "비밀번호 처음으로", remove: "관리자 빼기",
-  rename: "임시 닉네임으로 바꾸기", hold: "이용 정지", both: "임시 닉네임과 이용 정지", free: "이용 제한 풀기" }; // 이용 제한(update216)
+  rename: "임시 닉네임으로 바꾸기", hold: "이용 정지", both: "임시 닉네임과 이용 정지", free: "이용 제한 풀기", // 이용 제한(update216)
+  links: "기한이 지난 초대 링크 자동 정리" }; // 화면을 열 때 저절로 한다(update278)
 const REASON = { nick: "부적절한 닉네임", impersonation: "다른 사람 사칭", stranger: "모르는 사람의 친구 요청", other: "기타" }; // 신고 시트와 같은 이름(라이팅 11/23 B14)
 const CANT = { set: "비밀번호를 정하지 못했어요", unlock: "관리자 화면을 열지 못했어요", retag: "번호를 바꾸지 못했어요", add: "관리자를 더하지 못했어요", change: "비밀번호를 바꾸지 못했어요", link: "연결하지 못했어요" };
 const JOB = { ok: "성공", bad: "실패", run: "실행 중" };
@@ -597,6 +598,7 @@ function paint() {
   board.top.querySelector("h2").focus();
   paintNow();
   loadSet(["jobs", "issues", "data", "feedback", "reports"]);
+  tidyLinks(board);
   // 열린 시간이 끝나면 연결을 새로 잇고(그동안 맺은 읽기 연결을 버린다) 잠금 화면으로. 서버는 그때부터 받지 않는다
   timer = setTimeout(() => { core.reconnect().catch(() => null).then(shut); }, Math.max(1000, new Date(st.until).getTime() - Date.now() + 500));
 }
@@ -654,6 +656,9 @@ function dots() {
 
 /** 서버에 기록이 남는 일. 관리자 탭을 열 때 관리자 기록을 다시 읽을지 이 수로 안다 */
 const leaves = (b, p) => p.finally(() => { b.left += 1; });
+
+/** 기한이 지난 친구 초대 링크를 지운다(update278). 누를 것도 볼 것도 없는 일이라 조용히 한다: 못 했으면 다음에 열 때 다시 한다 */
+const tidyLinks = (b) => core.cleanInvites().then((n) => { if (n) b.left += 1; }, () => null);
 
 /** 카드마다 부르는 일: get 으로 받아 put 으로 그린다. 못 받으면 그 카드에 text 와 '다시 시도'. 제목 아래를 통째로 바꾸면 안 되는 카드는 wait(다시 부르는 동안)와 miss(못 받음)가 따로 있다 */
 const LOAD = {
@@ -1315,7 +1320,7 @@ function putFacts(r) {
 /** 기록 한 줄: 언제, 누가, 한 일, 내용(계정 번호. 명단과 남은 것 찾기는 본 것의 수. 이용 제한은 정지한 날수와 이용약관의 호도), 기기 */
 function logRow(r) {
   const n = comma(r.n), tags = r.who.split(",").filter((x) => x && x !== "all").map((x) => `#${x}`);
-  const of = r.act === "members" ? (r.who === "all" ? `전체 ${n}명` : `${n}명`) : r.act === "orphans" ? `${n}개 확인` : r.act === "clean" ? `${n}개` : r.act === "reports" && !tags.length ? `${n}건`
+  const of = r.act === "members" ? (r.who === "all" ? `전체 ${n}명` : `${n}명`) : r.act === "orphans" ? `${n}개 확인` : ["clean", "links"].includes(r.act) ? `${n}개` : r.act === "reports" && !tags.length ? `${n}건`
     : r.act === "retag" && tags.length === 2 ? `${tags[0]}에서 ${tags[1]}${ro(tags[1])}` : [...tags, ...(r.why ? [...(r.n ? [`${n}일`] : []), `제6조 ${r.why}호`] : [])].join(", ");
   return h("tr", {}, h("td", {}, pub.when(r.at)), h("td", {}, r.me ? "나" : r.by ? person(r.by) : "지운 계정"), h("td", { class: "act" }, ACT[r.act] || r.act), h("td", { class: "of" }, of), h("td", {}, r.device));
 }

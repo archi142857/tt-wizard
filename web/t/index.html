@@ -40,7 +40,7 @@
     ["naver", /\bNAVER\(inapp/i],
     ["line", /\bLine\/\d/],
   ];
-  var u = navigator.userAgent, ios = /\b(?:iPhone|iPad|iPod)\b/.test(u), h = location.hash, m = /^#(?:.*&)?(t=[\w-]+|friend=[^&<>"'\s]+)/.exec(h), a = m && location.origin + location.pathname + "#" + m[1],
+  var u = navigator.userAgent, ios = /\b(?:iPhone|iPad|iPod)\b/.test(u), h = location.hash, m = /^#(?:.*&)?(t=[\w-]+|friend=[^&<>"'\s]+(?:&k=[0-9A-Za-z]+)?)/.exec(h), a = m && location.origin + location.pathname + "#" + m[1],
     app = APPS.filter(function (x) { return x[1].test(u); }).map(function (x) { return x[0]; })[0], to = "", sent = false;
   function go() { location.replace("../" + h); }
   if (a && ios) to = app === "instagram" ? "instagram://extbrowser/?url=" + encodeURIComponent(a) : app === "threads" ? "barcelona://extbrowser/?url=" + encodeURIComponent(a) : app === "messenger" || app === "line" ? "x-safari-" + a : "";

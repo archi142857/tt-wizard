@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- 친구 초대 링크 미리보기 페이지(백엔드 update163, 사용자 12/1 '링크마다 이미지랑 글귀 다 적어주면 좋을 듯'). # 뒤는 메신저 서버가 못 봐서 링크 종류마다
-     주소를 나눈다: <웹 앱>f/#friend=… . 메신저는 이 og 태그로 카드를 만들고, 사람이 열면 바로 웹 앱(../)으로 # 뒤를 그대로 넘긴다.
+     주소를 나눈다: <웹 앱>f/#friend=…&k=… . 메신저는 이 og 태그로 카드를 만들고, 사람이 열면 바로 웹 앱(../)으로 # 뒤를 그대로 넘긴다.
      글은 라이팅 12/1, 그림은 디자인 175판(1200×630, 그림 안 글은 락업뿐). 앱 묶음에는 넣지 않는다(scripts/build_app.py SKIP_TOP) -->
 <html lang="ko">
 <head>
@@ -40,7 +40,7 @@
     ["naver", /\bNAVER\(inapp/i],
     ["line", /\bLine\/\d/],
   ];
-  var u = navigator.userAgent, ios = /\b(?:iPhone|iPad|iPod)\b/.test(u), h = location.hash, m = /^#(?:.*&)?(t=[\w-]+|friend=[^&<>"'\s]+)/.exec(h), a = m && location.origin + location.pathname + "#" + m[1],
+  var u = navigator.userAgent, ios = /\b(?:iPhone|iPad|iPod)\b/.test(u), h = location.hash, m = /^#(?:.*&)?(t=[\w-]+|friend=[^&<>"'\s]+(?:&k=[0-9A-Za-z]+)?)/.exec(h), a = m && location.origin + location.pathname + "#" + m[1],
     app = APPS.filter(function (x) { return x[1].test(u); }).map(function (x) { return x[0]; })[0], to = "", sent = false;
   function go() { location.replace("../" + h); }
   if (a && ios) to = app === "instagram" ? "instagram://extbrowser/?url=" + encodeURIComponent(a) : app === "threads" ? "barcelona://extbrowser/?url=" + encodeURIComponent(a) : app === "messenger" || app === "line" ? "x-safari-" + a : "";

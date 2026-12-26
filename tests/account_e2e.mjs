@@ -396,6 +396,130 @@ asB();
 out.limitOrphans = await core.orphans();
 out.limitCleaned = [await core.cleanOrphans(out.limitOrphans), await peek("restrictions/ghost-uid")];
 out.limitLogs = (await core.logs()).rows.slice(0, 7).reverse().map((r) => [r.act, r.who, r.n, r.why]);
+// 친구 초대 링크(update278, 법무 12/27): 링크를 만든 사람이 미리 수락한 것이라, 링크로 온 사람이 누르면 만든 사람이 다시 수락하지 않아도 친구가 된다
+{
+  const DAY = 86400e3, who = async (k, more) => { as(`google-${k}`, `${k}@gmail.com`, more); return (await account.ready()).uid; };
+  const codeOf = (link) => new URLSearchParams(new URL(link).hash.slice(1)).get("k"), near = (iso, ms) => Math.abs(Date.parse(iso) - Date.now() - ms) < 600e3;
+  const old = (uid, code, days, left = 10) => owner(`invites/${code}`, { uid: str(uid), left: int(left), created: { timestampValue: new Date(Date.now() - days * DAY).toISOString() } }); // 만든 때를 앞으로 옮긴다
+  const H = await who("host"), host = await account.setNick("초대한이"), at = `초대한이#${host.tag}`, first = await account.openInvite(host), code = codeOf(first.link);
+  assert.match(code, /^[0-9A-Za-z]{16}$/);
+  assert.equal(first.link, `${account.inviteLink(host)}&k=${code}`);
+  assert.ok(first.left === 10 && near(first.until, 7 * DAY));
+  assert.deepEqual([await peek(`invites/${code}`), await peek(`inviteOf/${H}`)], [{ uid: H, created: "time", left: 10 }, { code }]);
+  assert.deepEqual([await account.invitation(at, code), await no(account.request(at, { code }))], [null, "SELF"]); // 내 링크를 내가 열었다
+  // 온 사람: 살아 있는 링크인지 알고, 누르면 바로 친구다. 닉네임이 지금 것과 다르거나 모르는 값이면 링크가 없는 것과 같다
+  const G1 = await who("guest1"), shown = await account.invitation(at, code);
+  assert.ok(shown.left === 10 && near(shown.until, 7 * DAY));
+  for (const [text, k] of [[`딴이름#${host.tag}`, code], [at, "A".repeat(16)], [at, "짧은 값"], [at, ""], ["", code]]) assert.equal(await account.invitation(text, k), null);
+  await account.setNick("온사람");
+  await account.block(H); // 막아 둔 사람이어도 스스로 친구가 되면 풀린다
+  assert.deepEqual(await account.request(at, { code }), { uid: H, accepted: true });
+  const mine = await account.friends();
+  assert.deepEqual([mine.friends.map((x) => x.nick), mine.joined, mine.blocked, mine.invite], [["초대한이"], [], [], null]);
+  assert.equal(await no(account.request(at, { code })), "ALREADY");
+  const G2 = await who("guest2"); // 요청을 먼저 보내 둔 사람
+  await account.setNick("먼저보냄");
+  assert.deepEqual([await account.request(at), await account.request(at, { code: "B".repeat(16) }), await account.request(at, { code })], [{ uid: H, accepted: false }, { uid: H, accepted: false }, { uid: H, accepted: true }]);
+  assert.equal((await peek(`invites/${code}`)).left, 8);
+  assert.equal(await no(account.request(`딴이름#${host.tag}`, { code })), "NOT_FOUND");
+  // 여럿이 한꺼번에 누르면 자리가 그사이 줄어든 사람도 다시 해서 친구가 된다: 읽은 뒤에 한 자리가 줄게 한다
+  const G3 = await who("guest3");
+  await account.setNick("늦은사람");
+  {
+    const { runTransaction } = fsM;
+    let raced = 0;
+    const slow = { ...fsM, runTransaction: (db, run, o) => runTransaction(db, async (tx) => { const r = await run(tx); if (!raced++) await old(H, code, 0, 7); return r; }, o) };
+    account.configure({ sdk: { app: appM, auth: authM, firestore: slow }, config: { apiKey: "demo-key", projectId: "demo-ttw", authDomain: "demo-ttw.firebaseapp.com" }, connect: async ({ auth, db }) => {
+      authM.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+      fsM.connectFirestoreEmulator(db, "127.0.0.1", 8085);
+      await authM.signInWithCredential(auth, authM.GoogleAuthProvider.credential(JSON.stringify({ sub: "google-guest3", email: "guest3@gmail.com", email_verified: true })));
+    } });
+    await account.ready();
+    assert.deepEqual(await account.request(at, { code }), { uid: H, accepted: true });
+    assert.ok(raced >= 2 && (await peek(`invites/${code}`)).left === 6);
+  }
+  // 만든 사람: 켤 때 누가 왔는지 알고, 알리면 표시가 없어진다. 다시 누르면 같은 링크가 다시 10명
+  await who("host");
+  const news = await account.friendNews(), list = await account.friends();
+  assert.deepEqual([news.incoming, news.joined.map((x) => x.nick).sort(), list.joined.map((x) => x.uid)], [0, ["늦은사람", "먼저보냄", "온사람"], [G3, G2, G1]]);
+  assert.deepEqual([list.friends.length, list.incoming.length, list.invite.code, list.invite.left], [3, 0, code, 6]);
+  await account.seenJoined([G1, G2, "gone"]);
+  assert.deepEqual([(await account.friendNews()).joined.map((x) => x.uid), (await peek(`requests/${G1}_${H}`)).link, (await account.friends()).friends.length], [[G3], undefined, 3]);
+  assert.equal(codeOf((await account.openInvite(host)).link), code);
+  assert.equal((await peek(`invites/${code}`)).left, 10);
+  // 누구를 끊으면 링크도 거둔다: 끊은 사람이 같은 링크로 다시 들어오지 않고 요청만 보낸다
+  await account.unfriend(G1);
+  assert.deepEqual([await peek(`invites/${code}`), await peek(`inviteOf/${H}`)], [null, null]);
+  await who("guest1");
+  assert.deepEqual([await account.invitation(at, code), await account.request(at, { code })], [null, { uid: H, accepted: false }]);
+  // 기한이 지난 링크: 친구가 되지 못하고, 다시 누르면 새 값이다(기기 시계가 늦어 아직 산 줄 알아도). 만든 사람이 다시 켤 때 지운다
+  await who("host");
+  await account.closeInvite(); // 없으면 그대로
+  const two = codeOf((await account.openInvite(host)).link);
+  assert.notEqual(two, code);
+  await old(H, two, 7.01);
+  await who("guest1");
+  assert.deepEqual([await account.invitation(at, two), await account.request(at, { code: two })], [null, { uid: H, accepted: false }]);
+  await who("host");
+  const { now } = Date;
+  Date.now = () => now() - DAY;
+  const three = codeOf((await account.openInvite(host)).link);
+  Date.now = now;
+  assert.notEqual(three, two);
+  assert.deepEqual([await peek(`invites/${two}`), (await peek(`invites/${three}`)).left], [null, 10]);
+  const phone = store();
+  await account.sync(phone);
+  assert.ok(phone.get("inviteLook").uid === H && near(new Date(phone.get("inviteLook").at).toISOString(), 7 * DAY));
+  await old(H, three, 8);
+  await account.sync(phone); // 아직 볼 때가 아니다
+  assert.equal((await peek(`invites/${three}`)).left, 10);
+  phone.set("inviteLook", { uid: H, at: Date.now() - 1 });
+  await account.sync(phone);
+  assert.deepEqual([await peek(`invites/${three}`), await peek(`inviteOf/${H}`)], [null, null]);
+  await old(H, codeOf((await account.openInvite(host)).link), 8); // 볼 때가 너무 멀게 적혀 있으면(기기 시계가 틀렸을 때 적은 것) 믿지 않고 본다
+  phone.set("inviteLook", { uid: H, at: Date.now() + 400 * DAY });
+  await account.sync(phone);
+  assert.equal(await peek(`inviteOf/${H}`), null);
+  await old(H, codeOf((await account.openInvite(host)).link), 8); // 친구 화면도 기한이 지난 링크를 보이지 않고, 기다리지 않고 지운다
+  assert.equal((await account.friends()).invite, null);
+  for (let i = 0; i < 50 && (await peek(`inviteOf/${H}`)); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(await peek(`inviteOf/${H}`), null);
+  await account.openInvite(host); // 두 기기에서 한꺼번에 거둬도 둘 다 된다
+  assert.deepEqual([await Promise.all([no(account.closeInvite()), no(account.closeInvite())]), await peek(`inviteOf/${H}`)], [["ok", "ok"], null]);
+  // 마지막 자리를 쓰면 링크가 없어진다
+  const last = codeOf((await account.openInvite(host)).link);
+  await old(H, last, 1, 1);
+  await who("guest1");
+  assert.deepEqual([await account.request(at, { code: last }), await peek(`invites/${last}`), await peek(`inviteOf/${H}`)], [{ uid: H, accepted: true }, null, null]);
+  // 정지된 사람은 링크를 못 만들고(요청만 보내는 링크를 준다), 전에 만들어 둔 링크로도 바로 친구가 되지 않는다
+  await who("host");
+  const held = codeOf((await account.openInvite(host)).link);
+  await owner(`restrictions/${H}`, { rename: { booleanValue: false }, why: int(2), days: int(7), from: { timestampValue: new Date().toISOString() } });
+  assert.deepEqual(await account.openInvite(host), { link: account.inviteLink(host), until: null, left: 0 });
+  const G4 = await who("guest4");
+  await account.setNick("정지중에");
+  assert.deepEqual([await account.request(at, { code: held }), (await peek(`invites/${held}`)).left], [{ uid: H, accepted: false }, 10]);
+  // 막으면 거두고, 계정을 지우면 같이 지운다
+  await who("host", on);
+  await account.block(G4);
+  assert.equal(await peek(`invites/${held}`), null);
+  await owner(`restrictions/${H}`, { rename: { booleanValue: false }, why: int(2), days: int(7), from: { timestampValue: "2026-01-01T00:00:00Z" } });
+  const end = codeOf((await account.openInvite(host)).link);
+  assert.equal((await peek(`invites/${end}`)).left, 10);
+  await account.deleteAccount();
+  assert.deepEqual([await peek(`invites/${end}`), await peek(`inviteOf/${H}`), await peek(`requests/${G1}_${H}`)], [null, null, null]);
+  // 관리자 화면을 열면 기한이 지난 링크가 없어진다: 앱을 다시 켜지 않는 사람의 것과, 링크를 모르는 옛 판 앱(1.0.9 까지)으로 계정을 지운 사람의 것. 살아 있는 링크는 그대로다
+  const gone = [..."abcdefghi"].map((c, i) => [`gone${i}`, c.repeat(16)]);
+  for (const [uid, k] of gone) { await old(uid, k, 8); await owner(`inviteOf/${uid}`, { code: str(k) }); }
+  await who("guest1");
+  const alive = codeOf((await account.openInvite(await account.profile())).link);
+  assert.equal(await no(core.cleanInvites()), "LOCKED"); // 관리자가 아니다
+  asB();
+  assert.deepEqual([await core.cleanInvites(), await core.cleanInvites()], [9, 0]);
+  for (const [uid, k] of gone) assert.deepEqual([await peek(`invites/${k}`), await peek(`inviteOf/${uid}`)], [null, null]);
+  assert.deepEqual([(await peek(`invites/${alive}`)).left, await peek(`inviteOf/${G1}`)], [10, { code: alive }]);
+  assert.deepEqual((await logsIn()).filter((r) => r.act === "links").map((r) => [r.who, r.n, r.by]), [["", 4, B], ["", 4, B], ["", 1, B]]);
+}
 as("google-b", "friend@gmail.com");
 await account.ready();
 // 로그아웃하면 관리자 시간도 닫힌다(같은 기기의 다음 사람이 쓰지 못하게)
