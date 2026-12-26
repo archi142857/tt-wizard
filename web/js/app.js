@@ -7920,7 +7920,9 @@ let reqMemo = { sig: "", data: null }, reqBusy = "";
 let rmFirst = null; // 로드맵 첫 학기({ term, keys: 같은 과목 열쇠 → 차례, same }, rmPlan): 그 학기 과목 추가의 남은 요건 과목(기본 순)은 이 과목부터(179판)
 let reqOn = store.get("addReq", true) !== false; // 넓은 화면 둘러보기 선택칸에서 남은 요건 과목을 골랐다(처음은 고름. 다른 목록을 고르면 끔)
 let reqOrder = store.get("reqOrder", "req") === "walk" ? "walk" : "req"; // 남은 요건 과목의 차례(기본 순 = 요건 순이 처음, 따로 기억. 11/17 사용자 '기본순 만들어주고')
-const reqSig = () => [state.semester, state.courses.length, state.semesterMeta.updated || "", JSON.stringify(store.get(DEPT, null)), JSON.stringify(store.get(GRAD, null))].join("|");
+// 수강한 과목은 다른 학기의 대표 시간표에서 온다(gradRecords): 지난 학기를 고치거나 가져오거나 다른 기기와 맞췄으면 다시 계산한다. 고치는 학기는 계획이라 넣지 않는다(추가할 때마다 목록이 비었다 차지 않게)
+const reqTook = () => storedSems().filter((s) => s !== state.semester).sort().map((s) => `${s}:${(primaryOf(s)?.items || []).map((it) => `${it.course}.${it.no}`)}`);
+const reqSig = () => [state.semester, state.courses.length, state.semesterMeta.updated || "", JSON.stringify(store.get(DEPT, null)), JSON.stringify(store.get(GRAD, null)), ...reqTook()].join("|");
 /** 이 학기의 남은 요건 과목 자료(과목 목록·학기 학점 줄에 쓰는 값). 다 받았으면 바로, 아니면 받기 시작하고 null(받으면 과목 추가를 다시 그린다) */
 function reqReady() {
   if (!deptOn() || !state.loaded || !deptSaved()) return null;
