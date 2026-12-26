@@ -996,13 +996,15 @@
     <button type="button" class="btn-text" id="frn-save">저장</button>
   </div>
 </dialog>
-<!-- 초대 링크로 열었다(로그인·닉네임 뒤): '영표#4821에게 친구 요청을 보낼까요?' [닫기] [요청 보내기] -->
+<!-- 초대 링크로 열었다(로그인·닉네임 뒤): '영표#4821에게 친구 요청을 보낼까요?' [닫기] [요청 보내기]. 보내지 못했으면 팝업을 그대로 두고 제목 아래에 오류 줄 -->
 <dialog class="sheet ask" id="fr-invite-ask" aria-labelledby="fri-title">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="fri-title" tabindex="-1" autofocus></h2></div></div>
+  <div class="sheet-body" id="fri-body" hidden></div>
   <div class="sheet-actions">
     <button type="button" class="btn-text" data-close>닫기</button>
-    <button type="button" class="btn-text" id="fri-send">요청 보내기</button>
+    <button type="button" class="btn-text" id="fri-send" aria-describedby="fri-err">요청 보내기</button>
   </div>
+  <div class="sr-only" role="alert" data-live="alert"></div>
 </dialog>
 <!-- 이용 제한 알림의 팝업(디자인 210·212판): 정지된 동안 안 되는 것(친구 추가, 요청 수락, 닉네임 바꾸기, 닉네임 신고)을 눌렀을 때, 앱을 켰거나 돌아왔을 때 제한마다 한 번. 친구 화면 첫 카드(.rs-card)와
      같은 글이고 [확인] 하나, 임시 닉네임만이면 [새 닉네임 정하기] [닫기]. 꼴은 켤 때 알림 카드(238판, 아래 #cut-ask 부터의 여덟과 같다)이고 색만 빨간색 계열이다(239판). 그림 둘 가운데 하나와 글, 버튼은 app.js rsFill 이 채운다 -->

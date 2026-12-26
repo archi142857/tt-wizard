@@ -3048,6 +3048,9 @@ html[data-scheme="dark"]:not([data-theme]) .a-btn::after { border: 0; }
 /* 묻는 팝업 본문(로그아웃·계정 삭제·차단): 글 한 줄과 체크 */
 .sheet.ask .sheet-body { padding-bottom: var(--space-2); }
 .sheet.ask .sheet-body > p { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; word-break: keep-all; }
+/* 묻는 팝업의 오류 줄(디자인 273판): 못 했으면 팝업을 닫지 않고 글 아래에 까닭을 둔다. 글이 없으면(친구 요청을 묻는 팝업) 제목 바로 아래 */
+.sheet.ask .sheet-body > p.error-line { margin: var(--space-2) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--danger); }
+.sheet.ask .sheet-body > p.error-line:first-child { margin-top: 0; }
 /* 친구 시간표 과목 정보 팝업(173판): 분반 칸 하나라 아래 선과 여백 없이 [닫기]로 */
 .frc-pop .sheet-field { border-bottom: 0; padding-bottom: 0; }
 /* ---------- 친구(디자인 130판 Friends·FriendTimetable, bundle.css 그대로. 11/15 사용자: 친구 탭으로 뺐다): 친구 탭 아이콘의 빨간 점(.has-dot .tab-ic, 130판 친구 버튼의 점을
