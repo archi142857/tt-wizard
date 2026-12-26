@@ -110,8 +110,8 @@ const real = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
 let shot = {}, urls = 0, drawn = [], canvas = null;
 URL.createObjectURL = () => { urls += 1; return "blob:x"; };
 URL.revokeObjectURL = () => { urls -= 1; };
-globalThis.Image = class { get naturalWidth() { return shot.w; } get naturalHeight() { return shot.h; } async decode() { if (shot.broken) throw new Error("EncodingError"); } };
-globalThis.document = { createElement: () => (canvas = { getContext: () => ({ fillRect() { drawn.push(`${this.fillStyle}`); }, drawImage() { drawn.push(`${canvas.width}x${canvas.height}`); } }),
+globalThis.Image = class { get complete() { return !shot.loading; } get naturalWidth() { return shot.w; } get naturalHeight() { return shot.h; } async decode() { if (shot.broken) throw new Error("EncodingError"); } };
+globalThis.document = { createElement: () => (canvas = { getContext: () => ({ fillRect() { drawn.push(`${this.fillStyle}`); }, drawImage() { drawn.push(`${canvas.width}x${canvas.height}`); }, getImageData: () => ({ data: Uint8ClampedArray.of(255, 255, 255, 255, shot.white ? 255 : 90, 255, 255, 255) }) }),
   // toBlob 은 없다: 안드로이드 앱에서 4초씩 걸린다(update266)
   toDataURL(type, q) { return shot.blank ? "data:," : `data:${type};base64,${Buffer.alloc(Math.round(this.width * this.height * shot.perPixel * q), 231).toString("base64")}`; } }) };
 const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
@@ -121,7 +121,10 @@ const shrink = async (s) => {
   return r.code ? [r.code, urls, canvas.width] : [r.width, r.height, r.blob.size, r.blob.type, [...new Set(await bytesOf(r.blob))].join(), drawn.length / 2, new Set(drawn.filter((x) => x.startsWith("#"))).size, urls, canvas.width];
 };
 out.shrink = { phone: await shrink({ w: 1080, h: 2340, perPixel: 0.07 }), photo: await shrink({ w: 4000, h: 3000, perPixel: 0.3 }), small: await shrink({ w: 300, h: 200, perPixel: 0.5 }),
-  long: await shrink({ w: 1080, h: 60000, perPixel: 0.05 }), noise: await shrink({ w: 4000, h: 3000, perPixel: 3 }), broken: await shrink({ w: 9, h: 9, perPixel: 1, broken: true }), empty: await shrink({ w: 0, h: 0, perPixel: 1 }),
+  long: await shrink({ w: 1080, h: 60000, perPixel: 0.05 }), noise: await shrink({ w: 4000, h: 3000, perPixel: 3 }), broken: await shrink({ w: 0, h: 0, perPixel: 1, broken: true }),
+  refused: await shrink({ w: 1080, h: 2340, perPixel: 0.07, broken: true }), half: await shrink({ w: 1080, h: 2340, perPixel: 0.07, broken: true, loading: true }), // 다 불러왔는데 decode() 만 실패하면 그려 본다(update272)
+  white: await shrink({ w: 1080, h: 2340, perPixel: 0.07, broken: true, white: true }), paper: await shrink({ w: 1080, h: 2340, perPixel: 0.07, white: true }), // 그려 보니 비었으면 막는다. decode() 가 된 하얀 그림은 그대로 보낸다
+  empty: await shrink({ w: 0, h: 0, perPixel: 1 }),
   full: await shrink({ w: 1000, h: 1000, perPixel: 0.25 }), over: await shrink({ w: 1000, h: 1000, perPixel: 0.25000125 }), blank: await shrink({ w: 1080, h: 2340, blank: true }) }; // blank: 캔버스를 그리지 못했다(기기의 메모리가 모자랄 때)
 Object.assign(URL, { createObjectURL: real.create, revokeObjectURL: real.revoke });
 delete globalThis.Image;

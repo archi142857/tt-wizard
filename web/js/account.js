@@ -1374,7 +1374,9 @@ export async function feedbackImage(file) {
   try {
     const img = new Image();
     img.src = url;
-    await img.decode();
+    let refused = false;
+    // 크로미움 149 까지의 안드로이드는 큰 사진을 다 불러와 놓고도 decode() 만 실패로 돌려준다(update272, QA 12/26). 그릴 수는 있어서, 불러온 그림이면 그려 본다
+    await img.decode().catch((e) => { if (!(img.complete && img.naturalWidth > 0)) throw e; refused = true; });
     const w = img.naturalWidth, h = img.naturalHeight;
     if (!(w > 0 && h > 0)) throw err("BAD_IMAGE"); // 크기가 없는 SVG
     for (const [area, quality] of IMAGE_TRIES) {
@@ -1386,6 +1388,7 @@ export async function feedbackImage(file) {
       g.fillRect(0, 0, canvas.width, canvas.height);
       g.imageSmoothingQuality = "high";
       g.drawImage(img, 0, 0, canvas.width, canvas.height);
+      if (refused && g.getImageData(0, 0, canvas.width, canvas.height).data.every((v) => v === 255)) break; // 아무것도 안 그려졌다(WebKit 에서 뒤가 잘린 JPEG): 하얀 그림은 보내지 않는다
       const blob = jpegBlob(canvas, quality);
       if (blob) return { blob, width: canvas.width, height: canvas.height };
     }

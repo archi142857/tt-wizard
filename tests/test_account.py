@@ -1030,4 +1030,5 @@ def test_feedback_images_runner():
     assert s["small"][:2] == [300, 200] and s["small"][5] == 1  # 키우지 않는다
     assert s["long"][1] == 8192 and s["long"][2] <= 200000 and s["long"][5] == 1
     assert s["full"][:6] == [1000, 1000, 200000, "image/jpeg", "231", 1] and s["over"][:6] == [1000, 1000, 187501, "image/jpeg", "231", 2]  # 한 장의 한도까지, 1바이트라도 넘으면 다음 질로
-    assert s["noise"] == s["broken"] == s["empty"] == s["blank"] == ["BAD_IMAGE", 0, 0]
+    assert s["noise"] == s["broken"] == s["half"] == s["white"] == s["empty"] == s["blank"] == ["BAD_IMAGE", 0, 0]
+    assert s["refused"] == s["paper"] == s["phone"]  # 다 불러온 큰 사진에 decode() 만 실패하는 옛 웹뷰(update272)
