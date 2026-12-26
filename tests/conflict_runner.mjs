@@ -29,7 +29,12 @@ const plain = search(many, travel, "301", { topK: 5 });
 // 5) 조합 수 세기: 손으로 센 경우, 상한·시간 제한, 무작위 작은 묶음을 완전탐색과 비교
 const two = [course("A", [sec("A", "001", mon9), sec("A", "002", tue9)]), course("B", [sec("B", "001", mon9), sec("B", "002", wed9)])]; // 겹치지 않는 조합 3개
 let seed = 7;
-const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+const rnd = (n) => { // mulberry32. 전의 식은 곱이 2^53 을 넘어 끝자리가 뭉개져서 4로 나눈 나머지가 거의 늘 0이었다(과목마다 분반이 하나뿐이었다)
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) % n;
+};
 const slots = [mon9, mon10, tue9, wed9, [[3, 540, 615, "25"]], [[0, 540, 690, "500"]]];
 const randomOk = Array.from({ length: 40 }, () => {
   const cs = Array.from({ length: 2 + rnd(3) }, (_, i) => course(`R${i}`, Array.from({ length: 1 + rnd(4) }, (_, j) => sec(`R${i}`, `00${j}`, slots[rnd(slots.length)]))));
