@@ -731,6 +731,9 @@ dialog.sheet.is-scrolled .sheet-head { box-shadow: 0 1px 0 var(--line); }
 /* 두 줄이 되는 제목은 줄 길이를 고르게(디자인 169판: 한 문서만 바뀌는 처리방침 알림 제목이 폭 320~375 에서 '바뀌어요'만 둘째 줄에 남지 않게. 한 줄에 드는 제목은 그대로) */
 .sheet.ask .sheet-title { text-wrap: balance; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-3); }  /* 위 4px: 초점 테두리가 머리 밑에 가리지 않게 */
+/* 글이 긴 묻는 팝업(로그인을 건너뛸지, 디자인 264판): 글자를 크게 해 창이 넘치면 버튼 줄은 아래에 붙고 위의 글만 스크롤된다. 글은 버튼 줄 바로 위 8 에서 흐려진다. 넘치지 않으면 달라지는 것이 없다.
+   입력 칸이 있는 묻는 팝업에는 달지 않는다 */
+.ask-long .sheet-actions { position: sticky; bottom: 0; margin-top: calc(var(--space-2) * -1); padding-top: var(--space-3); background: linear-gradient(to top, var(--raised) calc(100% - var(--space-2)), transparent); }
 dialog.sheet.ask { max-width: min(22.5rem, calc(100% - var(--space-5) * 2)); margin: auto; padding-bottom: 0; border-radius: var(--radius-xl); }
 .sheet.ask .sheet-head::before { display: none; }
 /* 켤 때 알림 카드(디자인 193판의 새 버전 묻는 창. 238판부터 켤 때 뜨는 알림 여덟이 모두 이 꼴이다: 사용자 12/24 '형식은 업데이트 알림 카드랑 똑같이, 안에 들어가는 그림만 다르게'):
@@ -2129,7 +2132,7 @@ html[data-scheme="dark"]:not([data-theme]) dialog.sheet::backdrop { background: 
   .card, dialog.sheet { border: 1px solid CanvasText; }
   /* 하단 띠: 그라데이션 바탕이 사라져 아래 내용이 주요 버튼 둘레로 비친다. 바탕색으로 덮고 윗선을 긋는다(이벤트 테마가 켜져 있어도: 그 띠는 위쪽이 흐려서 선 아래로 비친다) */
   .bottom-bar, html[data-theme] .bottom-bar { background: Canvas; border-top: 1px solid CanvasText; }
-  .has-art .ua-acts { background: Canvas; } /* 켤 때 알림 카드: 글자를 키워 글이 버튼 줄 밑으로 지나갈 때 비치지 않게 */
+  .has-art .ua-acts, .ask-long .sheet-actions { background: Canvas; } /* 켤 때 알림 카드와 글이 긴 묻는 팝업: 글자를 키워 글이 버튼 줄 밑으로 지나갈 때 비치지 않게 */
   /* 시트의 붙은 머리 밑 선(.is-scrolled 의 box-shadow)은 사라지므로 아래 테두리로 긋는다. 자리는 늘 잡아 두고 색만 바꾼다(선이 생길 때 내용이 밀리지 않게) */
   .sheet-head { border-bottom: 1px solid Canvas; }
   dialog.sheet.is-scrolled .sheet-head { border-bottom-color: CanvasText; }

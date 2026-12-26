@@ -906,7 +906,8 @@
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
   <div class="sheet-body">
-    <p>공유 버튼을 누른 뒤 홈 화면에 추가를 고르세요. 공유 버튼이 안 보이면 ⋯을 먼저 누르세요.</p>
+    <p>공유 버튼을 누른 뒤 홈 화면에 추가를 고르세요. 공유 버튼이 안 보이면 ⋯을 먼저&nbsp;누르세요.</p>
+    <p id="a2hs-keep" hidden>이 브라우저에서 만든 시간표는 홈 화면에 추가한 앱으로 옮겨지지 않아요. 브라우저와 앱에서 같은 계정으로 로그인하면 이어 쓸&nbsp;수&nbsp;있어요.</p>
   </div>
 </dialog>
 
@@ -1401,8 +1402,8 @@
 
 <!-- 로그아웃·계정 삭제 묻는 팝업(디자인 130판 Account): 체크 '이 기기의 시간표도 지우기'(처음 꺼짐). 계정 삭제는 서버의 시간표·닉네임·친구와 계정을 지운다 -->
 <!-- 로그인 처음 화면의 '건너뛰기'가 묻는 팝업(11/15 사용자 "건너뛰기를 누르면 '로그인 하지 않으면 기기간 동기화, 친구 탭을 이용할 수 없어요. 그래도 건너뛸까요?'"):
-     제목은 묻는 말, 글은 못 쓰는 것(app.js NO_LOGIN 과 같은 글), [닫기] [건너뛰기] -->
-<dialog class="sheet ask" id="login-skip" aria-labelledby="ls-title" aria-describedby="ls-text">
+     제목은 묻는 말, 글은 못 쓰는 것(app.js NO_LOGIN 과 같은 글. 저장 정보를 지우는 브라우저에서는 app.js 가 SAFARI_WIPES 를 잇는다), [닫기] [건너뛰기] -->
+<dialog class="sheet ask ask-long" id="login-skip" aria-labelledby="ls-title" aria-describedby="ls-text">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="ls-title" tabindex="-1" autofocus>로그인을 건너뛸까요?</h2></div></div>
   <div class="sheet-body"><p id="ls-text">로그인하지 않으면 기기 간 동기화와 친구 탭을 이용할 수 없어요</p></div>
   <div class="sheet-actions">

@@ -8403,6 +8403,13 @@ function isSafariTab() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   return SHELL === "web" && ios && navigator.standalone === false;
 }
+/** 한동안 쓰지 않으면 사이트의 저장 정보를 모두 지우는 브라우저로 열었나(디자인 264판). Mac 의 Safari 와, 아이폰과 아이패드의 모든 브라우저다: 지우는 것은 WebKit 의 추적 방지(ITP)이고
+ *  (https://webkit.org/tracking-prevention/), 아이폰과 아이패드에서는 Safari 가 아닌 브라우저도 이것을 기본으로 쓴다(https://webkit.org/blog/10882/app-bound-domains/).
+ *  홈 화면이나 Dock 에 추가해 연 웹은 SHELL 이 pwa 라 빠진다. 아이패드는 Mac 이름으로 오기도 해서 터치로 알고, 터치가 없는 Mac 에서는 Safari 만 이름이 'Version/… Safari/…' 로 끝난다 */
+function safariWipes() {
+  const ua = navigator.userAgent;
+  return SHELL === "web" && (/iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints > 1 || / Version\/[\d.]+ Safari\/[\d.]+$/.test(ua))));
+}
 
 // ---- 이벤트 테마(디자인 규칙 '이벤트 테마'): 정해 둔 기간에 저절로 켜진다. 한 벌뿐이라 기기가 다크여도 같은 모습이다.
 // [값, 이름, 시작 MM-DD, 끝 MM-DD(그날까지, 기기 날짜), 상태 바 색 = style.css 의 그 테마 --bg, 스토어 앱의 시스템 바 글자("DARK" = 짙은 바탕 위 밝은 글자, "LIGHT" = 그 반대),
@@ -8708,7 +8715,7 @@ $("info-list").addEventListener("click", (e) => {
   const b = e.target.closest("[data-info]");
   if (!b) return;
   const k = b.dataset.info;
-  if (k === "a2hs") openSheet($("a2hs-sheet"), b);
+  if (k === "a2hs") openA2hs(b);
   else if (k === "feedback") go("feedback");
   else if (k === "dept") go("dept");
   else if (k === "notify") go("notify");
@@ -12893,13 +12900,44 @@ const privacyLink = () => (PRIVACY_URL ? [h("a", { href: PRIVACY_URL, target: "_
 // 안내가 있으면"): 이 기기에 계정과 맞춘 적 없는 시간표(항목이 하나라도 든 것)가 있을 때만 카드 바로 아래에 한 줄. 가입 단계에는 없다.
 // 맞춘 적이 있는지는 account.js 가 남기는 기록(syncKnown 의 ids: 지난번 맞춘 뒤 서버에 있던 시간표 id)으로 본다
 const LOGIN_KEEP = "로그인하면 계정의 시간표가 추가되고, 이 기기의 시간표도 남아요";
+/** 이 기기에 항목이 하나라도 든 시간표가 있나(known: 치지 않을 시간표의 id) */
+const filledTt = (known = new Set()) => storedSems().some((sem) => T.parseList(store.get(semKey(T.STORE_KEYS.list, sem), []), sem).some((t) => (t.items || []).length > 0 && !known.has(t.id)));
 function unsyncedTt() {
-  const ids = (store.get("syncKnown", null) || {}).ids, known = new Set(Array.isArray(ids) ? ids : []);
-  return storedSems().some((sem) => T.parseList(store.get(semKey(T.STORE_KEYS.list, sem), []), sem).some((t) => (t.items || []).length > 0 && !known.has(t.id)));
+  const ids = (store.get("syncKnown", null) || {}).ids;
+  return filledTt(new Set(Array.isArray(ids) ? ids : []));
+}
+// 저장 정보가 지워질 수 있다는 글(디자인 264판, 글은 라이팅과 법무 12/26. safariWipes 일 때만. Safari 가 아닌 브라우저에서도 보여서 '이 브라우저'다): 서버에 두지 않기를 고르는 자리와
+// 계정 화면에서 알린다. 로그인을 건너뛸지 묻는 팝업은 못 쓰는 것에 이어 한 문단이고(나누면 앞 문단만 마침표가 없다), 로그인 전 계정 화면은 카드 아래의 맨 윗줄이다(가입 단계에는 없다).
+// 로그인 처음 화면과 친구 탭에는 두지 않는다
+const SAFARI_WIPES = "이\u00a0브라우저에서는 TT\u00a0Wizard를 한동안 열지 않으면 시간표와 졸업 요건 정보가 삭제될 수 있어요. 로그인하면 서버에도\u00a0저장돼요.";
+// 졸업 요건 정보를 이 기기에만 둔 사람은 지워지면 다시 로그인해도 돌아오지 않는다: 동기화할지 묻는 카드의 글 뒤와, 로그인한 계정 화면의 맨 윗줄(paintAcctFoot).
+// 스위치를 끌 때 묻는 팝업에는 더하지 않는다(닫으면 바로 그 줄이 보인다)
+const SAFARI_GRAD = "이\u00a0브라우저에서는 TT\u00a0Wizard를 한동안 열지 않으면 이\u00a0기기의 졸업 요건 정보가 삭제될 수 있어요";
+if (safariWipes()) {
+  $("ls-text").textContent = `${NO_LOGIN}. ${SAFARI_WIPES}`;
+  $("ga-text").append(` ${SAFARI_GRAD}.`);
+}
+/** 이 기기에만 있는 졸업 요건 정보가 있나(정보가 있는지는 카드를 띄울지 정할 때와 같은 sync.js 의 셈) */
+const gradOnlyHere = () => gradSyncOn() && !!acctUser && gradChoiceFor === acctUser.uid && gradChoice !== "sync"
+  && !!syncLib && syncLib.gradHasData(syncLib.gradPart(store.get("grad", null), store.get("dept", null)));
+/** 로그인한 계정 화면의 카드 아래 줄. 졸업 요건 정보를 이 기기에만 두었으면 그 위에 저장 정보의 한 줄. 맞출 때마다 불려서(gradChoicePut) 바뀌었을 때만 다시 그린다(화면 낭독기가 읽던 자리를 잃지 않게) */
+function paintAcctFoot() {
+  const foot = $("account-foot"), keep = safariWipes() && gradOnlyHere() ? SAFARI_GRAD : "";
+  const text = isApple(acctUser) ? "웹에서도 쓰려면 로그아웃한 뒤 Google 계정으로 로그인해 주세요. 이 기기의 시간표는 그대로 이어지고, 친구는 다시 추가해야 해요."
+    : "로그아웃해도 이 기기의 시간표는 남아요";
+  if (foot.textContent !== keep + text) foot.replaceChildren(...(keep ? [h("span", { class: "foot-keep" }, keep)] : []), text);
+}
+/** 로그인하지 않았나. 로그인 모듈이 알려 주기 전에는 로그인 표시(ttw.signedIn, 로그아웃하면 account.js 가 지운다)로 안다 */
+const signedOut = () => acctUser === null || (acctUser === undefined && (!acct || accountOn()) && !store.get("signedIn", null));
+/** 홈 화면에 추가 시트: 홈 화면에 추가한 웹 앱은 저장 공간이 브라우저와 따로라서, 로그인하지 않은 사람의 시간표는 거기에 없다. 그때만 둘째 문단으로 알린다(디자인 264판) */
+function openA2hs(opener) {
+  $("a2hs-keep").hidden = !(signedOut() && filledTt());
+  openSheet($("a2hs-sheet"), opener);
 }
 /** 로그인 카드 바로 아래 줄(.info-foot, 136판. 법무 11/15 오후: 처리방침 링크를 로그인 버튼 가까이): 계정 화면은 못 쓰는 것 · 처리방침, 로그인 처음 화면·친구 탭은 처리방침만.
- *  그 위에 로그인 전에 만든 시간표 안내(위) */
-const loginFoot = (why = true) => [...(!acctJoin && unsyncedTt() ? [h("span", { class: "foot-keep" }, LOGIN_KEEP)] : []),
+ *  그 위에 로그인 전에 만든 시간표 안내(위), 계정 화면은 또 그 위에 저장 정보가 지워질 수 있다는 글 */
+const loginFoot = (why = true) => [...(why && !acctJoin && safariWipes() ? [h("span", { class: "foot-keep" }, SAFARI_WIPES)] : []),
+  ...(!acctJoin && unsyncedTt() ? [h("span", { class: "foot-keep" }, LOGIN_KEEP)] : []),
   ...(why ? [NO_LOGIN, ...(PRIVACY_URL ? [" · "] : [])] : []), ...privacyLink()];
 // 로그인 처음 화면(11/15 사용자 "로그인 창도 맨 처음에 띄우되, 로그인을 안 하면 동기화, 친구 탭을 이용할 수 없다. 이렇게 하자", 13:58 "건너뛰기 버튼을 두자"): 로그인을 연 뒤, 아직 묻지 않았고(loginAsked)
 // 이 기기에서 로그인한 적이 없으면(account.js 의 표시 ttw.signedIn) 켤 때 한 번, 학과와 학번 처음 화면보다 먼저. 링크·바로가기·초대 링크로 켜면 그것이 먼저(다음에 켤 때).
@@ -13074,8 +13112,7 @@ function renderAccount() {
         h("span", { class: syncView().state === "error" ? "v is-error" : "v" }, acctSyncText())), ...gradRow),
       card(h("button", { type: "button", class: "info-row", "data-acct": "signout", "aria-haspopup": "dialog" }, h("span", {}, "로그아웃")),
         h("button", { type: "button", class: "info-row danger", "data-acct": "delete", "aria-haspopup": "dialog" }, h("span", {}, "계정 삭제"))));
-    foot.textContent = isApple(u) ? "웹에서도 쓰려면 로그아웃한 뒤 Google 계정으로 로그인해 주세요. 이 기기의 시간표는 그대로 이어지고, 친구는 다시 추가해야 해요."
-      : "로그아웃해도 이 기기의 시간표는 남아요";
+    paintAcctFoot();
   }
   foot.hidden = false;
   if (u && !IN_APP && acct.isAdmin && acctAdminFor !== u.uid) {
@@ -13244,8 +13281,8 @@ function sayHeld() {
 /** 이 기기에서 고른 값을 받아 둔다(account.js gradSyncChoice: 정보가 없는 기기는 첫 맞추기 때 묻지 않고 'sync') */
 function gradChoiceLoad() {
   if (!acct || !acctUser || typeof acct.gradSyncChoice !== "function") return;
-  const uid = acctUser.uid;
-  acct.gradSyncChoice(syncStore).then((v) => { if (acctUser && acctUser.uid === uid) gradChoicePut(v); }, () => null);
+  const uid = acctUser.uid, lib = syncLib || import("./sync.js").then((m) => { syncLib = m; }, () => null); // sync.js 는 account.js 가 이미 받아 두었다(gradOnlyHere 가 쓴다)
+  Promise.all([acct.gradSyncChoice(syncStore), lib]).then(([v]) => { if (acctUser && acctUser.uid === uid) gradChoicePut(v); }, () => null);
 }
 /** 고른 값이 바뀌었다: 계정 화면의 스위치와 이 기기에만 고지(맞추는 기기에서는 두지 않는다) */
 function gradChoicePut(v) {
@@ -13256,6 +13293,7 @@ function gradChoicePut(v) {
   if (gradChoice) gradAskPending = false; // 골랐다: 고르기 전에 시작한 맞추기가 또 묻자고 했어도 묻지 않는다
   const sw = $("account-list").querySelector('[data-acct="grad"]');
   if (sw) sw.checked = gradChoice === "sync";
+  if (screen === "account") paintAcctFoot();
   if (was !== gradSyncing()) gradNotesPaint();
 }
 /** 이 기기에만 고지(TEPS 칸의 '점수는 이 기기에만 저장돼요', 성적 고지의 '성적은 이 기기에만 저장돼요.')를 지금 값으로 다시 그린다 */
@@ -15842,7 +15880,7 @@ if (playInstall) {
 }
 else for (const b of document.querySelectorAll("[data-install]")) {
   b.addEventListener("click", async () => {
-    if (!installPrompt && isSafariTab()) { openSheet($("a2hs-sheet"), b); return; } // 웹 Safari: 홈 화면에 추가 시트
+    if (!installPrompt && isSafariTab()) { openA2hs(b); return; } // 웹 Safari: 홈 화면에 추가 시트
     if (!installPrompt) return;
     const p = installPrompt;
     installPrompt = null;
