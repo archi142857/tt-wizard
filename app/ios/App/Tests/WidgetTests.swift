@@ -298,6 +298,25 @@ final class WidgetTests: XCTestCase {
         XCTAssertNil(WidgetText.problem(d, t))
     }
 
+    /// 시간이 정해지지 않은 강의만 있을 때(update277): 전에는 위젯 넷이 모두 '대표 시간표에 수업이 없어요'라고 했다
+    func testUntimedWords() throws {
+        let d = try XCTUnwrap(WidgetData.parse(Golden.json("loose")))
+        let mixed = d.terms[0], only = d.terms[1], old = d.terms[2] // old 는 앱을 업데이트하고 아직 안 연 폰의 자료: 그 수만 있다
+        XCTAssertNil(WidgetText.problem(d, mixed))
+        for t in [only, old] {
+            XCTAssertEqual(WidgetText.problem(d, t), "시간이 정해진 수업이 없어요")
+            XCTAssertEqual(WidgetText.problem(d, t, loose: WidgetText.noRoute), "강의실이 정해진 수업이 없어요")
+        }
+        XCTAssertNil(WidgetText.weekProblem(d, mixed))
+        XCTAssertNil(WidgetText.weekProblem(d, only)) // 빈 격자와 그 아래의 줄
+        XCTAssertEqual(WidgetText.weekProblem(d, old), WidgetText.noData)
+        XCTAssertEqual(WidgetText.weekProblem(d, WidgetData.Term()), WidgetText.empty)
+        XCTAssertEqual(WidgetText.weekProblem(d, nil), WidgetText.noTerm)
+        XCTAssertEqual(WidgetText.weekProblem(nil, nil), WidgetText.noData)
+        XCTAssertEqual(WidgetText.saidUntimed("사회봉사 1", rest: 0), "시간 미정 사회봉사 1")
+        XCTAssertEqual(WidgetText.saidUntimed("피아노실기", rest: 2), "시간 미정 피아노실기, 외 2개")
+    }
+
     /// 다음 수업과 오늘 수업의 강의실 한 줄: 0.85배까지 줄여 보고, 그래도 넘치면 건물만(update239)
     func testPlaces() {
         let full = "2동 104-1호, 3동 107호"

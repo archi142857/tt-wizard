@@ -610,7 +610,8 @@ export function timetableFromImage(payload, list, { now = new Date() } = {}) {
 //   같은 시간표면 같은 글이 되게 만든 시각은 넣지 않는다(앱 연결·앱이 같은 자료를 거른다)
 //   학기 { sem, id: 대표 시간표 id, label: "2026년 2학기", title: 대표 시간표 이름, from, to: "YYYY-MM-DD"(위젯이 이 학기를 보이는 날들, termDates),
 //          start, end, skip: 개강일·종강일·그 사이의 수업 없는 날 ["YYYY-MM-DD", ...](학사 일정 data/calendar.json 에 있는 학기만. 위젯과 수업 알림이 이 날들만 센다. update208),
-//          days: 월~일 일곱 칸 [[수업, ...], ...](시작 시각 차례), untimed: 시간이 정해지지 않은 항목 수 }
+//          days: 월~일 일곱 칸 [[수업, ...], ...](시작 시각 차례), untimed: 시간이 정해지지 않은 항목 수,
+//          untimedItems: 그 항목들 [{ name, k, color, cls, tree }, ...](넣은 차례, 뜻은 수업과 같다. update277: 전에는 수만 넘겨서 위젯이 '수업이 없어요'라고 했다) }
 //   수업 { name, k: 항목 열쇠(itemKey: '교과목번호-강좌번호' 또는 직접 넣은 일정의 id), place: "301동 118호"(강의실 미정이면 "", 직접 넣은 일정은 건물 없이 적은 장소 글도. update148),
 //          b: 건물 id(이동시간 지점 "301", 강의실 미정이면 ""), start, end: 자정부터 분,
 //          color: 0~7, cls: "req"|"elec"|"gen"|"etc", tree: 크리스마스 트리 자리("star"|"leaf-1"…"leaf-6"|"trunk", treeSlots. update142),
@@ -709,6 +710,10 @@ function placeOf(m) {
 // 여러 곳을 적은 글('320, 102~107호')에는 호를 더 붙이지 않는다(app.js roomLabel 도 같은 규칙으로, 프론트엔드. export_web.py 의 ROOM_NO 와 같다)
 export const ROOM_NO = /^(?:[A-Za-z]-)?[A-Za-z]?\d+[A-Za-z]?(?:-\d+)?[A-Za-z]?$/;
 
+/** 항목 하나의 색 번호(0~7)·교과구분·트리 자리. 시간이 있는 수업과 없는 항목이 같이 쓴다 */
+const inkOf = (it, k, slots) => ({ color: Number.isInteger(it.color) && it.color >= 0 ? it.color % COLORS : 0,
+  cls: it.custom ? "etc" : CLS_KEYS[it.cls] || "etc", tree: slots.get(k) || "leaf-6" });
+
 /** 하루 수업들(시작 차례) → 위젯의 수업. 걷는 시간·늦음은 engine.evaluate 와 같은 차례로 잰다 */
 function widgetDay(list, { name, place, minutes, home, slots }) {
   list.sort((x, y) => x.m.start - y.m.start || x.m.end - y.m.end);
@@ -716,8 +721,7 @@ function widgetDay(list, { name, place, minutes, home, slots }) {
   const day = list.map(({ e, m }) => {
     const it = e.item, k = String(e.key || itemKey(it));
     const x = { name: String(name(e) || ""), k, place: String(place(m) || ""), b: String(m.building || ""), start: m.start, end: m.end,
-      color: Number.isInteger(it.color) && it.color >= 0 ? it.color % COLORS : 0, cls: it.custom ? "etc" : CLS_KEYS[it.cls] || "etc",
-      tree: slots.get(k) || "leaf-6", walk: null, from: placed ? "class" : "home", late: 0 };
+      ...inkOf(it, k, slots), walk: null, from: placed ? "class" : "home", late: 0 };
     if (!m.building) { // 강의실 미정: 자리를 옮기지 않고 쉬는 시간만 다음 이동에 보탠다
       if (placed) spare += m.start - prevEnd;
       prevEnd = m.end;
@@ -762,11 +766,10 @@ export function widgetData(terms, { name = (e) => (e.item.custom ? e.item.title 
     const { t, entries } = term || {};
     const dates = t && termDates(t.sem);
     if (!dates) continue;
-    const days = [[], [], [], [], [], [], []];
-    let untimed = 0;
+    const days = [[], [], [], [], [], [], []], loose = []; // loose: 시간이 정해지지 않은 항목. 화면은 격자 아래에 줄로 보인다(app.js lateRow)
     for (const e of entries || []) {
       const ms = (e.meetings || []).filter((m) => Number.isInteger(m.day) && m.day >= 0 && m.day < 7 && m.end > m.start);
-      if (!ms.length) { untimed += 1; continue; }
+      if (!ms.length) loose.push(e);
       for (const m of ms) days[m.day].push({ e, m });
     }
     const slots = treeSlots(entries); // 크리스마스 트리 자리(디자인 157판): 앱 테마가 크리스마스이고 과목별이면 위젯이 이 자리 색으로 칠한다
@@ -774,7 +777,8 @@ export function widgetData(terms, { name = (e) => (e.item.custom ? e.item.title 
     const real = cal && cal.start && cal.end ? { start: cal.start, end: cal.end, skip: (cal.no_class || []).map((d) => d.date) } : null;
     out.push({ sem: t.sem, id: String(t.id || ""), label: termLabel(t.sem), title: String(t.title || ""),
       from: real && real.start < dates.from ? real.start : dates.from, to: real && real.end > dates.to ? real.end : dates.to, ...real,
-      days: days.map((list) => widgetDay(list, { name, place, minutes, home, slots })), untimed });
+      days: days.map((list) => widgetDay(list, { name, place, minutes, home, slots })), untimed: loose.length,
+      untimedItems: loose.map((e) => { const k = String(e.key || itemKey(e.item)); return { name: String(name(e) || ""), k, ...inkOf(e.item, k, slots) }; }) });
   }
   return { v: WIDGET_VERSION, colors: colorMode(colors), home: String(home || ""), scheme: schemeOf(scheme), themeOff: themeOffOf(themeOff), terms: out };
 }

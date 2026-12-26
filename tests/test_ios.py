@@ -591,9 +591,12 @@ def test_widget_words_match_android():
     for t in used:
         assert t in whole | pieces | here, t
     assert here <= set(used)
-    for n in ("w_no_data", "w_no_term", "w_empty", "w_term_over", "w_no_route", "w_map_attr", "w_open_mine", "w_now_tag", "w_before_term", "w_no_class_today", "w_next_line", "w_more", "w_map_said", "w_last", "w_term_start", "w_map_start"):
+    for n in ("w_no_data", "w_no_term", "w_empty", "w_untimed", "w_untimed_said", "w_term_over", "w_no_route", "w_map_attr", "w_open_mine", "w_now_tag", "w_before_term", "w_no_class_today", "w_next_line", "w_more", "w_map_said", "w_last", "w_term_start", "w_map_start"):
         assert s[n] in used, n
     assert swift(source("Widgets/WidgetText.swift"))[1][:14] == days  # 월요일 … 일요일, 월 … 일
+    # 시간이 정해지지 않은 강의만 있을 때 위젯마다의 글(update277): 다음 수업과 오늘 수업은 w_untimed, 동선 지도는 w_no_route, 주간 시간표는 격자와 줄이나 w_no_data
+    asked = re.findall(r"let problem = WidgetText\.(\w+)\(data, term(?:, loose: WidgetText\.(\w+))?\)", source("Widgets/WidgetViews.swift"))
+    assert asked == [("problem", ""), ("problem", ""), ("weekProblem", ""), ("problem", "noRoute")]
     # 위젯을 고르는 화면의 이름과 설명
     text = source("Widgets/Widgets.swift")
     for kind in ("next", "today", "week", "map"):

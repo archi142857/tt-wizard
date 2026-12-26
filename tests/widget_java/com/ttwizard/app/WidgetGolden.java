@@ -98,6 +98,32 @@ public final class WidgetGolden {
             + l.late + "," + q(l.b) + "," + l.back + "," + q(l.key) + "," + l.leave() + "]";
     }
 
+    /** 시간이 정해지지 않은 강의(update277): 이름, 교과구분, 색, 트리 자리, 열쇠, 누르면 여는 주소 */
+    private static String items(WidgetData.Term t) {
+        List<String> out = new ArrayList<>();
+        for (WidgetData.Lesson l : t.untimedItems) {
+            out.add("[" + q(l.name) + "," + q(l.cls) + "," + l.color + "," + l.tree + "," + q(l.key) + "," + q(WidgetData.itemUrl(ClassAlerts.OPEN_URL, t.sem, t.id, l.key)) + "]");
+        }
+        return list(out);
+    }
+
+    /** 학기마다 주간 격자 아래의 줄(WeekRows): 보이는 수, 못 보인 수, 격자 높이, 줄 높이, 그림 높이, 줄마다 누르는 자리 */
+    private static String rows(WidgetData d, float room, float foot, float font) {
+        List<String> out = new ArrayList<>();
+        for (WidgetData.Term t : d.terms) {
+            WidgetData.WeekRows r = new WidgetData.WeekRows(t, room, foot, font);
+            List<String> hits = new ArrayList<>();
+            for (int i = 0; i < r.shown; i++) hits.add(nums(r.hit(i)));
+            out.add("[" + r.shown + "," + r.more + "," + num(r.grid) + "," + num(r.row) + "," + num(r.full) + "," + list(hits) + "]");
+        }
+        return list(out);
+    }
+
+    /** 주간 격자의 칸 하나: 글의 줄 수와 위아래 여백 */
+    private static String cell(float h, float font) {
+        return "[" + WidgetData.cellLines(h, font) + "," + num(WidgetData.cellPad(h, font)) + "]";
+    }
+
     /** 학기마다 읽은 값과 요일마다의 셈 */
     private static String terms(WidgetData d, float w, float h, float font) {
         List<String> out = new ArrayList<>();
@@ -126,7 +152,7 @@ public final class WidgetGolden {
             for (int s : new TreeSet<>(t.skip)) skip.add(String.valueOf(s));
             int shown = WidgetData.dayCount(t);
             out.add("{\"sem\":" + q(t.sem) + ",\"id\":" + q(t.id) + ",\"label\":" + q(t.label) + ",\"title\":" + q(t.title) + ",\"dates\":[" + t.from + "," + t.to + ","
-                + t.start + "," + t.end + "],\"skip\":" + list(skip) + ",\"untimed\":" + t.untimed + ",\"timed\":" + t.timed() + ",\"shown\":" + shown
+                + t.start + "," + t.end + "],\"skip\":" + list(skip) + ",\"untimed\":" + t.untimed + ",\"items\":" + items(t) + ",\"timed\":" + t.timed() + ",\"shown\":" + shown
                 + ",\"hours\":" + Arrays.toString(WidgetData.hours(t, shown)).replace(" ", "") + ",\"days\":" + list(days) + "}");
         }
         return "{\"colors\":" + q(d.colors) + ",\"home\":" + q(d.home) + ",\"scheme\":" + q(d.scheme) + ",\"off\":" + q(d.themeOff) + ",\"terms\":" + list(out) + "}";
@@ -222,6 +248,8 @@ public final class WidgetGolden {
             switch (c[0]) {
                 case "at": out.add(at(data(args[1], c[1]), when(c[2]))); break;
                 case "terms": out.add(terms(data(args[1], c[1]), Float.parseFloat(c[2]), Float.parseFloat(c[3]), Float.parseFloat(c[4]))); break;
+                case "rows": out.add(rows(data(args[1], c[1]), Float.parseFloat(c[2]), Float.parseFloat(c[3]), Float.parseFloat(c[4]))); break;
+                case "cell": out.add(cell(Float.parseFloat(c[1]), Float.parseFloat(c[2]))); break;
                 case "alerts": out.add(alerts(data(args[1], c[1]), Integer.parseInt(c[2]), when(c[3]), Integer.parseInt(c[4]))); break;
                 case "watches": out.add(watches(data(args[1], c[1]))); break;
                 case "book": out.add(book(BookNews.check(read(Paths.get(args[1], c[1] + ".json")), BookNews.watches(data(args[1], c[2])),

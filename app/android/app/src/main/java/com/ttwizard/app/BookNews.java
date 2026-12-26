@@ -113,8 +113,10 @@ final class BookNews {
         Map<String, Watch> out = new LinkedHashMap<>();
         if (d == null) return new ArrayList<>();
         for (WidgetData.Term t : d.terms) {
-            for (List<WidgetData.Lesson> day : t.days) {
-                for (WidgetData.Lesson l : day) {
+            List<List<WidgetData.Lesson>> all = new ArrayList<>(t.days);
+            all.add(t.untimedItems); // 시간이 정해지지 않은 강의도: '시간이 정해졌어요'가 이들의 것이다(update277)
+            for (List<WidgetData.Lesson> list : all) {
+                for (WidgetData.Lesson l : list) {
                     if (l.key.isEmpty()) continue;
                     out.putIfAbsent(t.sem + "|" + l.key, new Watch(t.sem, l.key, l.name, t.id));
                 }

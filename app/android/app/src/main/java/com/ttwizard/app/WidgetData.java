@@ -20,13 +20,15 @@ import org.json.JSONObject;
  * 홈 화면 위젯이 읽는 자료와 '지금 무엇을 보일지' — 백엔드 세션(10/30).
  * 자료는 app/src/native.js 가 기기 저장소의 대표 시간표로 web/js/timetables.js 의 widgetDataFromStore 를 돌려 TTWWidget.update 로 넘기고
  * WidgetPlugin 이 기기 안(SharedPreferences)에 둔 JSON 이다(update68):
- *   { v, colors: "item"|"cls", home, scheme, themeOff, terms: [{ sem, id, label, title, from, to, days: [[{ name, k, place, b, start, end, color, cls, tree, walk, from, late }] × 7], untimed }] }
+ *   { v, colors: "item"|"cls", home, scheme, themeOff, terms: [{ sem, id, label, title, from, to, days: [[{ name, k, place, b, start, end, color, cls, tree, walk, from, late }] × 7],
+ *     untimed, untimedItems: [{ name, k, color, cls, tree }] }] }
  * (b = 건물 id, home = 출발·도착 지점 id: 동선 지도 위젯이 길을 그린다. update70 에서 더함, 없으면 "".
  *  back = 그날 마지막 위치 확정 수업에만, 출발·도착 지점으로 돌아가는 분: 동선 지도 위젯의 걷기 합. update71.
  *  id = 대표 시간표 id, k = 항목 열쇠: 수업을 누르면 앱이 그 항목 시트를 연다(itemUrl). update77, 옛 자료면 "".
  *  scheme = 테마 탭에서 고른 "light"|"dark"(그 밖은 기본 = 기기 설정), themeOff = 그 해에 끈 이벤트 테마 "xmas-2026": 위젯이 앱 테마로 그린다(theme). update78.
  *  학기의 start·end·skip = 개강일·종강일·수업 없는 날(학사 일정이 있는 학기만). 없으면 from~to 를 다 수업하는 날로 본다. update208.
- *  tree = 크리스마스 트리 자리 "star"|"leaf-1"…"leaf-6"|"trunk"(timetables.js treeSlots): 크리스마스이고 과목별이면 칸·점을 이 자리 색으로. update142, 옛 자료면 없음)
+ *  tree = 크리스마스 트리 자리 "star"|"leaf-1"…"leaf-6"|"trunk"(timetables.js treeSlots): 크리스마스이고 과목별이면 칸·점을 이 자리 색으로. update142, 옛 자료면 없음.
+ *  untimed = 시간이 정해지지 않은 강의의 수, untimedItems = 그 강의들: 주간 시간표가 격자 아래에 줄로 보인다. update277, 옛 자료면 수만 있다)
  * 위젯은 앱이 꺼져 있어도 이 자료와 기기 시각만으로 그린다. 이 클래스는 안드로이드 화면 코드를 쓰지 않는다(org.json 과 Calendar 만).
  */
 final class WidgetData {
@@ -106,18 +108,19 @@ final class WidgetData {
         final int end; // 수업하는 날들: 학사 일정의 개강일~종강일, 그 자료가 없는 학기는 from~to
         final Set<Integer> skip; // 그 사이의 수업 없는 날(공휴일)
         final List<List<Lesson>> days; // 월(0)~일(6)
-        final int untimed;
+        final int untimed; // 시간이 정해지지 않은 강의의 수
+        final List<Lesson> untimedItems; // 그 강의들(넣은 차례. 이름, 열쇠, 색만 있다). 옛 자료면 수가 있어도 비어 있다(update277)
 
         Term(String sem, String label, String title, int from, int to, List<List<Lesson>> days, int untimed) {
             this(sem, "", label, title, from, to, days, untimed);
         }
 
         Term(String sem, String id, String label, String title, int from, int to, List<List<Lesson>> days, int untimed) {
-            this(sem, id, label, title, from, to, from, to, Collections.emptySet(), days, untimed);
+            this(sem, id, label, title, from, to, from, to, Collections.emptySet(), days, untimed, Collections.emptyList());
         }
 
         Term(String sem, String id, String label, String title, int from, int to, int start, int end, Set<Integer> skip, List<List<Lesson>> days,
-             int untimed) {
+             int untimed, List<Lesson> untimedItems) {
             this.start = start;
             this.end = end;
             this.skip = skip;
@@ -129,6 +132,7 @@ final class WidgetData {
             this.to = to;
             this.days = days;
             this.untimed = untimed;
+            this.untimedItems = untimedItems;
         }
 
         boolean timed() {
@@ -208,8 +212,16 @@ final class WidgetData {
             Collections.sort(list, (a, b) -> a.start != b.start ? Integer.compare(a.start, b.start) : Integer.compare(a.end, b.end));
             days.add(list);
         }
+        List<Lesson> loose = new ArrayList<>();
+        JSONArray rawLoose = o.optJSONArray("untimedItems");
+        for (int i = 0; rawLoose != null && i < rawLoose.length(); i++) {
+            JSONObject x = rawLoose.optJSONObject(i);
+            if (x == null) continue;
+            loose.add(new Lesson(x.optString("name", ""), "", x.optString("cls", "etc"), 0, 0, Math.floorMod(x.optInt("color", 0), 8), -1, true, 0, "", -1,
+                x.optString("k", ""), treeIndex(x.optString("tree", ""))));
+        }
         return new Term(o.optString("sem", ""), o.optString("id", ""), o.optString("label", ""), o.optString("title", ""), from, to, first, last, skip, days,
-            Math.max(0, o.optInt("untimed", 0)));
+            Math.max(0, o.optInt("untimed", 0)), loose);
     }
 
     /** "2026-09-01" → 20260901, 아니면 -1 */
@@ -357,10 +369,11 @@ final class WidgetData {
 
     /**
      * 주간 격자 오늘 열에 지금 줄을 그릴 분(자정부터). 오늘이 그 학기 안(오늘 열을 칠하는 때와 같다)이고 보이는 요일이며
-     * 보이는 시각 [시작 시, 끝 시) 안일 때만, 아니면 -1. 오늘 수업이 없어도 그린다
+     * 보이는 시각 [시작 시, 끝 시) 안일 때만, 아니면 -1. 오늘 수업이 없어도 그린다.
+     * 시간이 정해진 수업이 하나도 없으면 견줄 수업이 없어 긋지 않는다(디자인 12/27: 5분마다 다시 그릴 까닭도 없다)
      */
     static int nowLine(Term t, Calendar now) {
-        if (t == null) return -1;
+        if (t == null || !t.timed()) return -1;
         int day = ymd(now), days = dayCount(t);
         if (day < t.from || day > t.to || weekday(now) >= days) return -1;
         int[] h = hours(t, days);
@@ -386,7 +399,7 @@ final class WidgetData {
      */
     long nextNowLine(Calendar now) {
         Term t = termOn(now);
-        if (t == null) return Long.MAX_VALUE;
+        if (t == null || !t.timed()) return Long.MAX_VALUE;
         int day = ymd(now), days = dayCount(t);
         if (day < t.from || day > t.to || weekday(now) >= days) return Long.MAX_VALUE;
         int[] h = hours(t, days);
@@ -700,6 +713,61 @@ final class WidgetData {
     /** 격자 글자 배율: 기기 글자 크기를 따르되 칸이 작아 0.85~1.3 배 */
     static float weekFont(float fontScale) {
         return Math.min(Math.max(fontScale, 0.85f), 1.3f);
+    }
+
+    /**
+     * 격자 바로 아래에 시간이 정해지지 않은 강의를 한 줄씩 두는 자리(update277, 디자인 12/27. 앱의 시간표와 같은 꼴이고 아이폰의 WeekRows 와 같다). dp 로, 격자의 위에서부터 잰다.
+     * room = 줄이 없을 때의 격자 높이, foot = 그 아래 여백(안드로이드 10, 아이폰 12), font = weekFont.
+     * 격자와 첫 줄 사이는 2, 줄 높이는 20(글자 배율을 따른다). 줄이 있으면 아래 여백을 6 줄여서, 한 줄이면 격자가 16 만 낮아진다.
+     * 줄은 한 시간이 24.5(글자 배율을 따른다) 보다 낮아지지 않는 만큼만 둔다: 75분 칸에 과목명과 강의실이 남는 높이다. 그래도 한 줄은 둔다.
+     * 시간이 정해진 수업이 없으면 잃을 칸이 없어 12 까지 낮춘다
+     */
+    static final class WeekRows {
+        final int shown; // 보이는 줄 수
+        final int more; // 못 보인 강의 수: 마지막 줄 끝의 '외 n개'
+        final float grid; // 격자 높이
+        final float row; // 줄 높이
+        final float full; // 그림 높이: 줄이 있으면 위젯의 아래 끝까지(남은 여백도 마지막 줄을 누르는 자리다), 없으면 격자 높이
+
+        WeekRows(Term t, float room, float foot, float font) {
+            int n = t.untimedItems.size(), k = n;
+            int[] h = hours(t, dayCount(t));
+            float least = 16 * font + (h[1] - h[0]) * (t.timed() ? 24.5f : 12) * font;
+            row = 20 * font;
+            while (k > 1 && room + 6 - 2 - k * row < least) k--;
+            shown = k;
+            more = n - k;
+            grid = k == 0 ? room : room + 6 - 2 - k * row;
+            full = k == 0 ? room : room + foot;
+        }
+
+        /** 줄 i 의 위 */
+        float top(int i) {
+            return grid + 2 + i * row;
+        }
+
+        /** 줄 i 를 누르는 자리 {위, 아래}: 격자의 아래 끝에서 위젯의 아래 끝까지를 줄끼리 나눈다 */
+        float[] hit(int i) {
+            return new float[] { i == 0 ? grid : top(i), i == shown - 1 ? full : top(i + 1) };
+        }
+    }
+
+    /** 칸에 과목명 한 줄과 강의실 한 줄을 두는 높이(글자 배율 1): 9.5 와 8.5 의 줄(1.2배)과 그 사이 1.5 */
+    private static final float CELL_TWO = 9.5f * 1.2f + 1.5f + 8.5f * 1.2f;
+
+    /**
+     * 주간 격자의 칸(높이 h dp, 글자 배율 f)에 드는 글의 줄 수(과목명과 강의실을 합쳐서). 한 줄도 안 들면 0.
+     * 두 줄이 위아래 여백 3 때문에만 안 들면 여백을 줄여(cellPad) 두 줄로 둔다(update277, 디자인 12/27: 앱의 칸과 같다. 21시까지 수업이 있으면 75분 칸에서 강의실이 빠졌다)
+     */
+    static int cellLines(float h, float f) {
+        float line = 9.5f * f * 1.2f;
+        int n = h - 6 < 9.5f * f * 0.9f ? 0 : Math.max(1, (int) ((h - 6) / line));
+        return n < 2 && h - 2 >= CELL_TWO * f ? 2 : n;
+    }
+
+    /** 그 칸 글의 위아래 여백(dp): 3, 두 줄을 두려고 줄이면 1 까지 */
+    static float cellPad(float h, float f) {
+        return cellLines(h, f) == 2 ? Math.min(3, Math.max(1, (h - CELL_TWO * f) / 2)) : 3;
     }
 
     // ------------------------------------------------------------ 동선 지도 위젯(update71)
