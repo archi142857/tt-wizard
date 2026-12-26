@@ -43,6 +43,13 @@ def test_page_shape(name):
     assert not re.search(r'href="[^"]*[가-힣]', text)  # 주소 뒤의 한글 조사를 링크에 넣지 않는다
 
 
+def opened():
+    """의견 보내기의 이미지(account.js)와 Google Play 리뷰(feedback_mover.py)를 여는 날. 처리방침에 적은 날과 같아야 한다(법무 12/26)"""
+    images = re.search(r'export const FEEDBACK_IMAGES_FROM = "(\d{4})-(\d{2})-(\d{2})";', (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")).groups()
+    reviews = re.search(r"REVIEWS_FROM = dt\.datetime\((\d+), (\d+), (\d+), tzinfo=KST\)", (ROOT / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")).groups()
+    return ["{}년 {}월 {}일".format(*map(int, day)) for day in (images, reviews)]
+
+
 def test_privacy_sections_and_dates():
     text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
     # 실제 처리방침 꼴(update149, 라이팅 11/23): 원문 N절 = 제N조, 조 제목은 개인정보보호위원회 작성지침의 표준 제목
@@ -80,12 +87,16 @@ def test_privacy_sections_and_dates():
     # 12/31 판(update217, 공유 폴더 2-7절): 이 판의 줄
     assert f"<li>{lp.REVISED} iOS 앱의 출시에 따라 앱을 배포하는 업체에 Apple을 추가하고(제7조, 제8조, 제14조), " in text
     # 시행일까지는 앞 판이 적용된다(문서 12/15): 그동안 이 주소로 오는 이용자가 지금 적용되는 판을 찾을 수 있게
-    # 아이폰 앱을 12/26 에 열어서, 그 앱에 관한 내용만 이 판의 시행일보다 먼저 그날부터 적용한다(법무 12/26. 전에는 12/31 에 같이 열 생각이었다)
-    ios = "2026년 12월 26일"
+    # 시작하는 날이 이 판의 시행일과 다른 셋은 날을 적는다(update262, 법무 12/26): 아이폰 앱(12/26 에 열었다), 의견 보내기의 이미지, Google Play 리뷰
+    ios, images, reviews = "2026년 12월 26일", *opened()
     assert (f'<p>2026년 12월 30일까지는 2026년 12월 24일에 시행한 방침(<a href="{old}">{old}</a>)이 적용됩니다. '
-            f"다만, iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터 적용됩니다.</p>") in text
-    row = text.split(f"<li>{lp.REVISED} ")[1].split("\n")[0].split("</li>")[0]
-    assert row.endswith(f"명시하였습니다. 이 가운데 iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터 적용하였습니다.")
+            f"다만, 이 방침 중 iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터, ‘의견 보내기’의 이미지 등에 관한 내용은 {images}부터, "
+            f"Google Play 리뷰 등에 관한 내용은 {reviews}부터 적용됩니다(제17조 제2항).</p>") in text
+    rows = [r.split("</li>")[0].split("\n")[0] for r in text.split("<h2>제17조(")[1].split("<li>")[1:]]
+    row = {day: [r for r in rows if r.startswith(day + " ")] for day in ("2026년 12월 24일", images, lp.REVISED, reviews)}
+    assert [len(r) for r in row.values()] == [1] * 4 and sorted(rows.index(r[0]) for r in row.values()) == [rows.index(r[0]) for r in row.values()]  # 날짜 차례
+    assert row[lp.REVISED][0].endswith(f"명시하였습니다. 이 가운데 iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터 적용하였습니다.")
+    assert row[images][0].startswith(f"{images} ‘의견 보내기’에 이미지를 첨부할 수 있도록 변경하고, ") and row[reviews][0].startswith(f"{reviews} 이용자가 Google Play에 작성한 리뷰의 처리에 관한 사항을 추가하였습니다(")
     assert "다만, 새로운 기능을 켜는 이용자에게만 적용되는 내용은 해당 기능을 켜는 화면에 이 방침의 링크를 두어 알리고 즉시 시행합니다." in text
     assert "2026년 11월 20일" not in text
     # 공유 카드가 앱에 들어가서(프론트엔드 ui100a, update83) 제1조④ 줄이 이 판에 있다
@@ -114,7 +125,7 @@ def test_direct_feedback_version_lines():
     """12/15 판(update182, 공유 폴더 2-4절, 라이팅과 법무 12/15): 앱에서 바로 의견 보내기와 출처 알려 주기(로그인 없이 Firestore 로, 한 시간마다 비공개 저장소로
     옮기고 바로 삭제, 늦어도 7일, 저장소에서는 1년). 의견 보내기는 이 판 시행일에 켠다(법무 12/14). 문의 페이지와 계정 삭제 안내도 같은 날 사실대로(법무 12/3)"""
     text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
-    for words in ("‘의견 보내기’로 보낸 글: 종류(버그 제보, 기능 제안, 출처 알려 주기, 요건 출처), 제목, 내용, 앱 정보(앱 버전, 운영체제, 앱과 웹의 구분, 보고 있던 학기) 및 받은 시각.",
+    for words in ("‘의견 보내기’로 보낸 글: 종류(버그 제보, 기능 제안, 출처 알려 주기, 요건 출처), 제목, 내용, 첨부한 이미지(위치 정보, 촬영 정보 및 파일 이름은 포함하지 않습니다), 앱 정보(앱 버전, 운영체제, 앱과 웹의 구분, 보고 있던 학기) 및 받은 시각.",  # 이미지는 update262
                   "‘의견 보내기’로 보낸 글: 개발자의 비공개 GitHub 저장소로 옮기는 즉시 서버(Cloud Firestore)에서 삭제하며, 옮기지 못한 글도 받은 날부터 7일 이내에 삭제합니다. "
                   "비공개 저장소로 옮긴 글은 처리 완료 후 1년간 보유합니다.",
                   "다만, ‘의견 보내기’로 보낸 글은 개발자가 보유하므로 제2항에 따라 열람 또는 삭제를 요청하시기 바랍니다.",
@@ -131,8 +142,8 @@ def test_direct_feedback_version_lines():
             "답변이 필요한 문의는 아래 이메일로 보내 주시기 바랍니다.</p>") in support and "0.12.5 이하" not in support  # 깔린 앱이 다 0.12.6 이상이라 옛 길의 문장을 뺐다(문서 12/17)
     assert "양식을 선택하여 작성할 수도 있습니다." in support and "같은 양식이 열립니다" not in support and "답변이 필요한 문의와 개인정보에 관한 요청" in support
     page = (ROOT / "web" / "delete-account" / "index.html").read_text(encoding="utf-8")
-    assert "로그인하지 않고 이용한 경우 ‘의견 보내기’와 ‘출처 알려 주기’로 보낸 글 외에는 서버에 저장된 자료가 없습니다." in page
-    assert "<li>‘의견 보내기’와 ‘출처 알려 주기’로 보낸 글은 계정과 연결되지 않으므로 계정을 삭제하더라도 함께 삭제되지 않습니다. 처리 완료 후 1년간 보관합니다." in page
+    assert "로그인하지 않고 이용한 경우 ‘의견 보내기’로 보낸 글과 이미지, ‘출처 알려 주기’로 보낸 글, Google Play에 작성한 리뷰 외에는 서버에 저장된 자료가 없습니다." in page
+    assert "<li>‘의견 보내기’로 보낸 글과 이미지, ‘출처 알려 주기’로 보낸 글은 계정과 연결되지 않으므로 계정을 삭제하더라도 함께 삭제되지 않습니다. 처리 완료 후 1년간 보관합니다." in page
 
 
 def test_roadmap_image_and_friend_copy_version_lines():
@@ -147,7 +158,7 @@ def test_roadmap_image_and_friend_copy_version_lines():
                   "로드맵 설정 항목에 다른 학기로 옮긴 과목을 추가하고(제1조), 안드로이드의 일반 권한에 네트워크 연결 상태 확인을 추가하였습니다(제13조). 아울러 수강편람을"):
         assert text.count(words) == 1, words
     support = (ROOT / "web" / "support" / "index.html").read_text(encoding="utf-8")
-    assert "수집하며, 1일 1~4회 다시 수집합니다." in text and "자료를 갱신할 때마다(1일 1~4회)" in text and "1일 1~4회 수집하므로" in support
+    assert "수집하며, 보통 1일 1~4회 다시 수집합니다." in text and "자료를 갱신할 때마다(보통 1일 1~4회)" in text and "보통 1일 1~4회 수집하므로" in support
     assert "1일 2~4회" not in text + support  # GitHub 예약이 늦거나 빠져 하루 한 번인 날이 있다(법무 12/15)
     assert "친구에게 숨기기" not in text  # 화면에 없는 이름(12/15 판까지)
 
@@ -319,7 +330,7 @@ def test_lawful_basis_and_bold_terms():
     text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
     basis = text[text.index("<p>② 개인정보 처리의 법적 근거(「개인정보 보호법」 제15조 제1항)는 다음과 같습니다.</p>"):text.index("<h2>제3조(")]
     assert "<li>정보주체의 동의를 받아 처리하는 개인정보(제1호): 베타 테스터 닉네임(닉네임 설문)" in basis  # 비공개 테스트 참가 신청은 12/31 판에서 뺐다(update217)
-    assert basis.count("(제4호)") == 3 and basis.count("(제6호)") == 2  # 로그인·문의·의견 보내기는 제4호(테스트 운영은 12/31 판에서 뺐다), 편람에 공개된 정보·건네받은 측정 기록은 제6호
+    assert basis.count("(제4호)") == 3 and basis.count("(제6호)") == 3  # 로그인·문의·의견 보내기는 제4호(테스트 운영은 12/31 판에서 뺐다), 편람에 공개된 정보·건네받은 측정 기록·Google Play 리뷰는 제6호
     for words in ("이는 이용자가 로그인하여 요청한 서비스를 제공하고 이용약관에 따라 서비스를 운영하기 위한 처리입니다(「개인정보 보호법」 제15조 제1항 제4호).",
                   "가입 확인 기록, 시간표 사본, 졸업 요건 정보, 닉네임, 친구 목록, 친구에게 붙인 이름은 이용자가 앱에서 전송한 것이고, 닉네임 신고는 신고인이 앱에서 전송한 것이며, "
                   "이용 제한 기록은 개발자가 이용을 제한할 때 작성한 것입니다.",
@@ -346,8 +357,8 @@ def test_terms_and_delete_account_pages():
     assert "<h1>TT Wizard 이용약관</h1>" in terms and "<title>이용약관 · TT Wizard</title>" in terms
     assert terms.count("이용 규칙") == 1 and "아울러 명칭을 ‘이용 규칙’에서 ‘이용약관’으로 변경하고 조문 체계와 표현을 정비하였습니다(내용은 같습니다)." in terms
     old = "https://archi142857.github.io/tt-wizard/terms/2026-11-15/"
-    assert f'<p class="date">시행일: {lp.TERMS_REVISED}</p>' in terms and f"<p>① 이 약관은 {lp.TERMS_REVISED}부터 시행합니다.</p>" in terms
-    assert "이 적용됩니다. 다만, Apple 계정 로그인에 관한 내용(제5조 제1항)은 iOS 앱을 출시한 2026년 12월 26일부터 적용됩니다.</p>" in terms  # 법무 12/26
+    assert f'<p class="date">시행일: {lp.TERMS_REVISED}</p>' in terms and f"<p>① 이 약관은 {lp.TERMS_REVISED}부터 시행합니다. 다만, Apple 계정 로그인에 관한 내용(제5조 제1항)은 iOS 앱을 출시한 2026년 12월 26일부터 시행합니다.</p>" in terms
+    assert "이 적용됩니다. 다만, 이 약관 중 Apple 계정 로그인에 관한 내용(제5조 제1항)은 iOS 앱을 출시한 2026년 12월 26일부터 적용됩니다.</p>" in terms  # 법무와 라이팅 12/26
     assert "Apple" in terms.split("<h2>제5조(")[1].split("<h2>제6조(")[0].split("<p>②")[0]  # 위 문단이 말하는 자리
     assert f'<li>2026년 11월 15일 최초 시행(이전 약관: <a href="{old}">{old}</a>)' in terms
     assert "<li>2026년 11월 30일 계정 번호에 관한 사항을 명시하고, 닉네임 신고를 앱에서 할 수 있도록 하였으며" in terms  # 11/30 판(update145)
@@ -552,3 +563,20 @@ def test_policy_matches_pages():
     for doc in ew.POLICY_DOCS:
         dates = [note["next"] for note in (*data.get("past", []), data) if doc in note.get("docs", ew.POLICY_DOCS)]
         assert dates and dates[-1] == revised[doc], doc
+
+
+def test_images_and_reviews_lines():
+    """의견 보내기에 첨부한 이미지와 Google Play 리뷰의 글(update262, 공유 폴더 2-8절, 문서와 라이팅과 법무 12/26). 게시해 둔 12/31 판에 얹어서 시행일과 앱의 알림은 그대로다"""
+    text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
+    for words in ("<li>Google Play 리뷰: 이용자가 Google Play에 작성한 앱 리뷰의 별점, 제목, 내용 및 마지막으로 작성하거나 수정한 날짜. 작성자의 이름과 기기 정보는 저장하지 않습니다.",
+                  "<li>Google Play 리뷰: 최근 7일 이내에 작성하거나 수정한 리뷰만 수집하며, 다시 수집할 때(제3조) 이전에 수집한 리뷰를 서버에서 삭제합니다.",
+                  "첨부한 이미지는 기기에서 크기를 줄이고 위치 정보, 촬영 정보 및 파일 이름을 제거한 후 함께 전송",
+                  "<li>‘의견 보내기’에 이미지를 첨부할 때에는 접근 권한을 요청하지 않으며, 이용자가 선택한 이미지만 앱에 전달됩니다."):
+        assert text.count(words) == 1, words
+    before = (ROOT / "web" / "privacy" / "2026-12-24" / "index.html").read_text(encoding="utf-8")
+    assert "첨부한 이미지" not in before and "Google Play 리뷰" not in before
+    page, easy = ((ROOT / "web" / name / "index.html").read_text(encoding="utf-8") for name in ("delete-account", "privacy/easy"))
+    assert "<li>Google Play에 작성한 리뷰는 계정을 삭제하더라도 함께 삭제되지 않습니다. 리뷰는 보통 6시간마다 다시 수집하며," in page
+    assert f"<li>Google Play에 리뷰를 작성할 때({opened()[1]}부터): 별점, 제목, 내용, 날짜(작성자 이름은 저장하지 않아요)" in easy and "작성한 글, 첨부한 이미지, 앱 정보(" in easy
+    policy = json.loads((ROOT / "data" / "policy.json").read_text(encoding="utf-8"))
+    assert (policy["next"], policy["posted"], policy["docs"]) == ("2026-12-31", "2026-12-24", ["privacy", "terms"]) and lp.REVISED == "2026년 12월 31일"

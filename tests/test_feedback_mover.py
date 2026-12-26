@@ -319,14 +319,15 @@ def told(stars):
 
 
 def test_play_reviews_keep_four_things_only():
-    """Google Play 리뷰의 글(update259, 사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'). 법무 12/26 꼭: 처리방침 1/12 판이 시행되는 날 0시(한국)부터, 별점, 제목, 글, 날짜만.
+    """Google Play 리뷰의 글(update259, 사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'). 법무 12/26 꼭: 처리방침에 적은 날 0시(한국)부터, 별점, 제목, 글, 날짜만.
     작성자, 리뷰 번호, 기기, 언어는 받은 자리에서 버린다. 최근 7일 안의 것을 새것부터 20개까지"""
     import json
     day = lambda d, h=9, m=0: fm.dt.datetime(2027, 1, d, h, m, tzinfo=fm.KST)  # noqa: E731
     play = Play((day(9), 4, "\t지도가 좋아요 "), (day(12, 0, 30), 2, "위젯\t시간이 안 맞아요\t아직도"), (day(11), 5, "탭 없는 글"), (day(5, 8, 59), 1, "\t이레가 지난 글"),
                 (day(10), 3, "\t  "), (day(8), 0, "\t별점이 이상한 글"), (day(7), 1, "제목만\t"))
-    early = fm.stores(Doc(), Shops(), now=fm.REVIEWS_FROM - fm.dt.timedelta(seconds=1), play=play)
-    assert set(early) == {"at", "play", "ios"} and play.asked == []  # 11일 23시 59분에는 부르지도 않는다
+    before = fm.REVIEWS_FROM - fm.dt.timedelta(seconds=1)
+    early = fm.stores(Doc(), Shops(), now=before, play=play)
+    assert set(early) == {"at", "play", "ios"} and play.asked == []  # 하루 전 23시 59분에는 부르지도 않는다
     assert set(fm.stores(Doc(), Shops(), now=fm.REVIEWS_FROM, play=play)) == {"at", "play", "ios", "reviews"} and len(play.asked) == 1
     got = fm.stores(Doc(), Shops(), now=day(12), play=play)
     assert told(got) == [("2027-01-12", 2, "위젯", "시간이 안 맞아요\t아직도"), ("2027-01-11", 5, "", "탭 없는 글"), ("2027-01-09", 4, "", "지도가 좋아요"), ("2027-01-07", 1, "제목만", "")]
@@ -334,11 +335,9 @@ def test_play_reviews_keep_four_things_only():
     assert play.asked[-1] == ("https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.ttwizard.app/reviews", {"maxResults": 100})
     many = told(fm.stores(Doc(), Shops(), now=day(12), play=Play(*((day(11, 0, k), 5, f"\t{k}" + "가" * 3000) for k in range(30)))))
     assert len(many) == fm.REVIEWS_MAX and many[0][3].startswith("29가") and len(many[0][3]) == fm.REVIEW_CHARS
-    # 이미지를 켜는 날과 같이 간다(둘 다 그 판이 시행되는 날)
-    js = (Path(__file__).resolve().parents[1] / "web" / "js" / "account.js").read_text(encoding="utf-8")
-    assert fm.REVIEWS_FROM.isoformat() == "2027-01-12T00:00:00+09:00" and 'FEEDBACK_IMAGES_FROM = "2027-01-12"' in js
+    assert fm.REVIEWS_FROM.isoformat() == "2027-01-03T00:00:00+09:00"  # 처리방침에 적은 날과 같은지는 test_legal_pages.py 가 본다
     # 기록에는 수만
-    assert fm.counted(early, day(11)) == "스토어 평점 2곳" and fm.counted(got, day(12)) == "스토어 평점 2곳, 리뷰 4개"
+    assert fm.counted(early, before) == "스토어 평점 2곳" and fm.counted(got, day(12)) == "스토어 평점 2곳, 리뷰 4개"
     assert fm.counted(fm.stores(Doc(), Shops(), now=day(12), play=Play((day(12), 5, "\tcount count"))), day(12)) == "스토어 평점 2곳, 리뷰 1개"
 
 

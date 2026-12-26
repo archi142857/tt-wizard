@@ -985,10 +985,10 @@ def test_feedback_send_and_rules_match():
     import feedback_mover
     assert list(feedback_mover.KINDS) == kinds
     assert "title.size() <= 60" in block and "what.size() <= 500" in block and "app.size() <= 160" in block and "'uid'" not in block
-    # 이미지(update256, 사용자 12/15 '나중에 의견 보내기에 이미지 추가도 가능하도록 해줘'): 켜는 날과 장수, 바이트, 아직 안 옮긴 수가 앱과 규칙에서 같다. 켜는 날은 처리방침 그다음 판 시행일이다
+    # 이미지(update256, 사용자 12/15 '나중에 의견 보내기에 이미지 추가도 가능하도록 해줘'): 켜는 날과 장수, 바이트, 아직 안 옮긴 수가 앱과 규칙에서 같다. 처리방침에 적은 날과 같은지는 test_legal_pages.py 가 본다
     m = re.search(r'export const FEEDBACK_IMAGES_FROM = (null|"(\d{4})-(\d{2})-(\d{2})");', acc)
     gate = re.search(r"function feedbackImagesOpen\(\) \{\s*return request\.time >= (.+?);\s*\}", rules).group(1)
-    assert m.group(1) == '"2027-01-12"'  # 법무 12/26. 그 판을 1월 4일까지 올리지 못하면 이 날도 같이 미룬다
+    assert m.group(1) == '"2026-12-27"'  # 법무 12/26(update262)
     assert gate == "timestamp.date({}, {}, {}) - duration.value(9, 'h')".format(*(int(m.group(i)) for i in (2, 3, 4)))
     assert "export const FEEDBACK_IMAGES = { count: 3, bytes: 200000, waiting: 10 };" in acc and 'const IMAGE_KINDS = ["bug", "idea"];' in acc
     fn = rules.split("function imageOk(b)")[1].split("match /feedbackLimit/{id}")[0]

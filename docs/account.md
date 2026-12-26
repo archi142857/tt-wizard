@@ -36,7 +36,7 @@
 | `adminLog/{id}` | 관리자 기록(update195) `{by(uid), at(서버 시각), device(브라우저와 운영체제 이름), act(한 일), who(계정 번호, 여럿이면 쉼표, 모두면 all), n(몇 사람 것이나 몇 건, 이용 정지는 날수), why(이용 제한의 사유, update216)}`. 닉네임과 신고 글은 없다 | 본인 이름으로 만들기만, 주인만 읽음, 고치기와 지우기는 아무도(콘솔만) |
 | `adminLast/{uid}` | 이번 쓰기에 남긴 기록의 이름표 `{id, at, act, who}`(update195). 규칙이 이것 하나만 보고 기록이 같이 남는지 안다 | 관리자가 기록과 같은 쓰기에서만 씀, 아무도 못 읽음 |
 | `restrictions/{uid}` | 이용 제한(update216) `{rename(임시 닉네임으로 바꿨나), why(사유, 이용약관 제6조의 호 1~6), from(서버 시각), days(정지한 날수 7이나 30, 없으면 0)}` | 본인과 열린 관리자만 읽음. 관리자가 만들고 고치고 풀면 지움, 본인은 계정을 지울 때만 지움 |
-| `feedback/{id}`, `feedbackLimit/all`, `feedbackLimit/img` | 의견 보내기(update176) `{kind: 'bug'\|'idea'\|'source'(출처 알려 주기, update180), title(60자), what(1~500자), app(160자), at(서버 시각), imgs(이미지, JPEG 바이트 세 장까지. 2027-01-12 부터, update256)}`. 계정, uid, 연락처, 파일 이름은 없다. `feedbackLimit/all` = `{w(한 시간 칸이 시작한 때), k(그 칸에서 받은 수, 30까지), last(같이 둔 의견)}`, `feedbackLimit/img` = `{k(이미지가 든 의견 가운데 아직 안 옮긴 수, 10까지), last}` | 누구나(로그인 안 해도) 의견 하나와 칸을 같이 쓴다. 칸은 누구나 읽고, 의견은 아무도 못 읽고 고치지 못한다(비공개 저장소의 Actions 가 서비스 계정으로 읽어 이슈로 옮기고 지운다). 켜는 날(`feedbackOpen`) 전에는 아무도 못 쓴다 |
+| `feedback/{id}`, `feedbackLimit/all`, `feedbackLimit/img` | 의견 보내기(update176) `{kind: 'bug'\|'idea'\|'source'(출처 알려 주기, update180), title(60자), what(1~500자), app(160자), at(서버 시각), imgs(이미지, JPEG 바이트 세 장까지. 2026-12-27 부터, update256)}`. 계정, uid, 연락처, 파일 이름은 없다. `feedbackLimit/all` = `{w(한 시간 칸이 시작한 때), k(그 칸에서 받은 수, 30까지), last(같이 둔 의견)}`, `feedbackLimit/img` = `{k(이미지가 든 의견 가운데 아직 안 옮긴 수, 10까지), last}` | 누구나(로그인 안 해도) 의견 하나와 칸을 같이 쓴다. 칸은 누구나 읽고, 의견은 아무도 못 읽고 고치지 못한다(비공개 저장소의 Actions 가 서비스 계정으로 읽어 이슈로 옮기고 지운다). 켜는 날(`feedbackOpen`) 전에는 아무도 못 쓴다 |
 
 규칙은 콘솔 Firestore > 규칙에 그대로 붙여 게시한다(백엔드가 사용자 크롬에서. 규칙 파일이 바뀌면 다시 게시). 규칙 파일의 설명은 사람이 읽는 글로 둔다
 (사용자 11/17 '파이어베이스 규칙 좀 사람처럼 써봐': 판 번호·세션 이름 없이 무엇을 왜 막는지만). 시험: `.github/workflows/firebase.yml`(에뮬레이터. main 과 `backend-*` 브랜치에 올리면 돈다. `tests/rules_test.mjs`,
@@ -95,7 +95,7 @@
   보고, 기기 시계로 짐작한 쪽이 막히면 다른 쪽으로 한 번 더 쓴다.
   `source` 는 졸업 요건 '출처 알려 주기'(update180, `docs/feedback.md` 2-1절): `title` 은 `[출처] 과정 이름 · 줄 이름`, `what` 은 첫 줄이 공개 문서 주소(꼭), 한 줄 비우고 문서 내용.
   실패 `err.code`: `OFF`(켜는 날 전), `BAD_KIND`, `EMPTY`, `NO_URL`(`source` 의 첫 줄이 http 주소가 아님), `OFFLINE`(연결 없음), `LIMIT`(이번 한 시간 칸이 다 참), `FAILED`. 시험은 `tests/feedback_runner.mjs`(가짜 Firestore)와 `rules_test.mjs`.
-- 이미지(update256, `docs/feedback.md` 2-4절): `feedbackImagesOn(kind)` 이 참일 때(2027-01-12 부터, 버그 제보와 기능 제안) `feedbackImage(file)` 로 줄인 JPEG 를 `sendFeedback({ …, images })` 에 세 장까지 준다.
+- 이미지(update256, `docs/feedback.md` 2-4절): `feedbackImagesOn(kind)` 이 참일 때(2026-12-27 부터, 버그 제보와 기능 제안) `feedbackImage(file)` 로 줄인 JPEG 를 `sendFeedback({ …, images })` 에 세 장까지 준다.
   같은 트랜잭션에서 `feedbackLimit/img` 의 수를 하나 올리고 의견의 `imgs` 에 바이트로 넣는다. 더해진 `err.code`: `IMAGES_OFF`, `BAD_IMAGE`, `LIMIT_IMAGES`(글만은 보낼 수 있다). 켜는 날 `FEEDBACK_IMAGES_FROM` 은 규칙의
   `feedbackImagesOpen()` 과 같게 두고, 규칙을 그날 전에 게시한다(그날 전에는 전과 똑같이 막는다).
 

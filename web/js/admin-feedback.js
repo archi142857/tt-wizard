@@ -4,7 +4,7 @@
 // Firestore feedbackInbox/open 에 적고, 화면은 그것을 읽는다(admin-core.js feedbackOpen. 서버 규칙: 주인만 읽는다).
 // 제목과 글은 거기 없다(법무 12/17 '제목은 어디에도 저장하지 않는다'). 줄을 누르면 GitHub 에서 열린다(주인은 GitHub 에 로그인해 있다).
 // 스토어 평점(update229, 사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'): 같은 문서의 stores 칸에 스토어마다 평균 별점과 평가 수가 있다(법무 12/23)
-// Google Play 리뷰의 글(update259): 그 칸의 reviews 에 최근 7일 리뷰의 별점, 제목, 글, 날짜가 2027년 1월 12일부터 온다. 법무 12/26: 주인에게만, 이 화면에만 보인다. 기기에 적지 않는다
+// Google Play 리뷰의 글(update259): 그 칸의 reviews 에 최근 7일 리뷰의 별점, 제목, 글, 날짜가 2027년 1월 3일부터 온다. 법무 12/26: 주인에게만, 이 화면에만 보인다. 기기에 적지 않는다
 //   rowsOf(d) → { rows: [{ number, kind: 'bug'|'idea'|'source'|'', at, url }], open, more, at, stores }   feedbackInbox/open 의 값을 화면의 꼴로
 //     stores: { play, ios, reviews }. play 와 ios 는 둘 다 { url, count, stars }. count 는 못 받았으면 null(전에 받은 적이 있으면 late 가 참), stars 는 평균이 아직 없으면 null, url 은 아직 안 열린 앱이면 빈 글. 문서에 칸이 없으면 stores 가 null
 //     reviews: { rows: [{ stars, title, text, day: 'YYYY-MM-DD' }](새것부터), late }. late 면 사흘 넘게 못 받아 글이 없다. 한 번도 받은 적이 없으면 null

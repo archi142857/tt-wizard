@@ -133,8 +133,9 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
 ### 2-4. 이미지 붙이기 (update256)
 
 사용자 12/15 '나중에 의견 보내기에 이미지 추가도 가능하도록 해줘'. 버그 제보와 기능 제안에 세 장까지 붙인다. 출처 알려 주기는 공개 문서의 주소를 받는 것이라 없다.
-켜는 날은 처리방침 그다음 판의 시행일인 **2027-01-12 한국 0시**(법무 12/26)다. `account.js` 의 `FEEDBACK_IMAGES_FROM` 과 규칙의 `feedbackImagesOpen` 이 같은 날이고 `tests/test_account.py` 가 본다.
-그 판을 2027-01-04 까지 못 올리면 두 날을 같이 미룬다(시행 8일 전에 올려야 한다).
+켜는 날은 **2026-12-27 한국 0시**(법무 12/26)다. 이미지를 붙이는 사람에게만 걸리는 내용이라 처리방침에 글을 올린 날부터 켤 수 있다(제17조①). `account.js` 의 `FEEDBACK_IMAGES_FROM` 과 규칙의 `feedbackImagesOpen` 이
+같은 날인지는 `tests/test_account.py` 가, 처리방침에 적은 날과 같은지는 `tests/test_legal_pages.py` 가 본다.
+처음에는 2027-01-12 에 시행할 다음 판과 같이 켜려고 했다. 아이폰 앱을 12/26 에 열면서 그 글을 12/31 판에 얹고 날을 당겼다(update262).
 
 - 기기에서: 고른 그림을 `feedbackImage(file)` 이 새로 그려 작은 JPEG 로 만든다. 새로 그리면 사진에 든 위치, 찍은 때, 기기 이름이 없어진다(법무: 보내기 전에 기기에서 지운다). 원래 파일 이름은 보내지도 남기지도 않는다.
   픽셀 수와 JPEG 질을 여섯 단계로 낮춰 보고 한 장에 200,000바이트 안에 드는 첫 것을 쓴다. 이렇게 작게 하는 까닭은 둘이다: Firestore 문서 하나가 1MiB 까지고, Firebase SDK(12.19.0)가 한 번 보내기를 15초에서 끊어서
@@ -147,20 +148,21 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
   릴리즈는 의견을 받은 달마다 하나(`images-2027-01`, 첨부가 하나에 1,000개까지라서), 파일 이름은 `<의견 id>-<차례>.jpg` 다. 스크립트가 JPEG 의 꼴을 확인하고 그림이 아닌 조각(찍은 때와 위치, 설명 글, 끝에 붙은 것)을 한 번 더 뺀다
   (앱을 고쳐서 보낸 것도 여기를 지난다). 못 올리면 하루 동안 다음 번에 다시 해 보고, 그 뒤에는 글만 옮기며 `이미지를 옮기지 못했습니다.` 라고 적는다. 받은 날부터 7일 안에 지우는 것은 글과 같다(2절).
 - 지우기: 이슈를 닫은 지 1년이 지났거나 이슈가 지워진 이미지는 작업이 지운다(`sweep`. 이슈가 안 보이는 것은 올린 지 이틀이 지나고 이슈를 끝까지 읽었을 때만). 이슈 자체는 지금처럼 사용자가 지운다. 못 지우면 작업이 빨강이 된다.
-- 켜는 날 전에 되어 있어야 하는 것: ① 비공개 저장소의 워크플로에 `contents: write`(틀 `docs/feedback_repo/feedback.yml`. 없으면 이미지를 못 옮긴다) ② 규칙 게시(그날 전에는 전과 똑같이 막는다) ③ 화면(프론트엔드) ④ 처리방침 그다음 판
+- 켜는 날 전에 되어 있어야 하는 것: ① 비공개 저장소의 워크플로에 `contents: write`(틀 `docs/feedback_repo/feedback.yml`. 없으면 이미지를 못 옮긴다) ② 규칙 게시(그날 전에는 전과 똑같이 막는다) ③ 화면(프론트엔드) ④ 처리방침의 글
   ⑤ 화면이 든 안드로이드 판을 검토로 보낼 때 Play 데이터 보안에 `사진`(수집, 공유 안 함, 임시 처리 아님, 선택, 앱 기능과 분석) ⑥ 사진 고르기가 든 아이폰 판을 심사로 보낼 때 App Store 의 앱 개인정보에 `사진 또는 비디오`
-  (앱 기능, 사용자와 연결되지 않음, 추적 안 함)와 `PrivacyInfo.xcprivacy` 의 `NSPrivacyCollectedDataTypePhotosorVideos`(법무 12/26). 1월 12일 전에 심사로 보내면 심사 노트에 이미지는 그날 열린다고 적는다.
+  (앱 기능, 사용자와 연결되지 않음, 추적 안 함)와 `PrivacyInfo.xcprivacy` 의 `NSPrivacyCollectedDataTypePhotosorVideos`(법무 12/26). 켜는 날 전에 심사로 보내면 심사 노트에 이미지는 그날 열린다고 적는다.
 - 화면이 쓰는 것:
   - `feedbackImagesOn(kind)`: 이미지 칸을 보일지. 켜는 날 전, 출처 알려 주기, 이미지 고르기를 앱이 맡지 않는 아이폰 판에서는 거짓이다. 장수는 `FEEDBACK_IMAGES.count`.
   - 고르기: `<input type="file" accept="image/*" multiple>`. `capture` 는 넣지 않는다(법무 12/26: 카메라를 바로 여는 버튼은 두지 않는다. 앱의 권한과 처리방침 제13조가 바뀐다). 아이폰 앱에서도 같은 칸을 누르면 된다:
     웹뷰의 고르기에는 카메라가 있어서, `native.js` 가 누르는 것을 받아 앱의 사진 고르기를 띄우고 고른 것을 그 칸에 넣는다(`TTW_APP.canPickImages`).
   - `feedbackImage(file)` → `{ blob, width, height }`. 화면은 이 `blob` 을 작게 보여 준다(가는 것과 같은 그림). 그림이 아니거나 못 여는 파일이면 `BAD_IMAGE`.
+    `file` 은 고른 `File` 이나 그것을 미리 읽어 둔 `Blob` 이다. 화면은 고르자마자 모두 읽어 둔다(까닭은 `web/README.md` 의 `fbRead`).
   - `sendFeedback({ kind, title, what, app, images: [blob, …] })`. 더해진 `err.code`: `IMAGES_OFF`(못 붙이는 때나 종류), `BAD_IMAGE`(네 장부터, JPEG 가 아니거나 너무 큼), `LIMIT_IMAGES`(지금은 이미지를 더 못 받음. 글만은 된다).
 - 시험: `tests/feedback_runner.mjs`(가짜 Firestore 로 보내기와 막히는 때), `tests/rules_test.mjs` 와 `tests/account_e2e.mjs`(에뮬레이터, 날만 앞당긴 규칙), `tests/test_feedback_mover.py`(JPEG 에서 빼는 것, 올리다 멈춘 것, 못 올릴 때, 지우기).
 
 ### 2-5. Google Play 리뷰의 글 (update259)
 
-사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'. 처리방침 1/12 판이 시행되는 2027년 1월 12일 0시(한국)부터다(`REVIEWS_FROM`). 그 판을 미루면 이미지를 켜는 날(2-4절)과 같이 미룬다.
+사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'. 처리방침에 적은 2027년 1월 3일 0시(한국)부터다(`REVIEWS_FROM`). 이미지(2-4절)와 달리 이용자에게 7일 전에 알려야 하는 내용이라 글을 올린 날에서 이레가 지난 뒤로 잡았다(법무 12/26).
 
 - 평점을 받는 차례(여섯 시간에 한 번)에 Google Play Developer API 의 `reviews.list` 로 받아 `feedbackInbox/open` 의 `stores.reviews` 에 적는다(`play_reviews`). 읽기만 하고, 쌓지 않고 통째로 바꿔 쓴다.
   쓰는 이가 스토어에서 고치거나 지운 리뷰는 다음에 받을 때 바뀌거나 없어진다.

@@ -648,9 +648,9 @@ service cloud.firestore {
     }
 
     // 이미지(버그 제보와 기능 제안에 세 장까지)는 의견 문서의 imgs 칸에 JPEG 바이트 그대로 둔다. 한 장에 200,000바이트까지라 문서 하나의 한도(1MiB) 안에 든다.
-    // 켜는 날은 2027년 1월 12일 한국 0시(처리방침 그다음 판 시행일)이고, account.js 의 FEEDBACK_IMAGES_FROM 과 같은 날로 둔다.
+    // 켜는 날은 2026년 12월 27일 한국 0시(처리방침에 적은 날)이고, account.js 의 FEEDBACK_IMAGES_FROM 과 같은 날로 둔다.
     function feedbackImagesOpen() {
-      return request.time >= timestamp.date(2027, 1, 12) - duration.value(9, 'h');
+      return request.time >= timestamp.date(2026, 12, 27) - duration.value(9, 'h');
     }
 
     function imageOk(b) {

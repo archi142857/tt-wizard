@@ -319,7 +319,7 @@ await account.ready();
 out.logsNotAdmin = await no(core.logs());
 out.choresNotOwner = await no(core.chores({ rows: [], next: null }));
 
-// 이용 제한(update216)과 의견의 이미지(update256): 여기서부터는 켜는 날(2026-12-31, 2027-01-12)의 해만 2020 으로 바꾼 규칙으로 돈다(위는 모두 원래 규칙). 날이 account.js 와 같은지는 test_account.py 가 글로 본다
+// 이용 제한(update216)과 의견의 이미지(update256): 여기서부터는 켜는 날(2026-12-31, 2026-12-27)의 해만 2020 으로 바꾼 규칙으로 돈다(위는 모두 원래 규칙). 날이 account.js 와 같은지는 test_account.py 가 글로 본다
 const rulesFile = readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8");
 const early = ["restrictOpen", "feedbackImagesOpen"].reduce((text, name) => {
   const next = text.replace(new RegExp(`(function ${name}\\(\\) \\{\\s*return request\\.time >= timestamp\\.date\\()\\d{4}`), (m, head) => `${head}2020`);

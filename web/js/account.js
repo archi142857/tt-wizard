@@ -1349,7 +1349,7 @@ export const feedbackOn = () => Boolean(feedbackFrom()) && today() >= feedbackFr
 // 작은 JPEG 로 줄인다. 새로 그리면 사진에 든 위치와 촬영 정보가 없어진다(법무: 보내기 전에 기기에서 지운다. 원래 파일 이름도 보내지 않는다). 새 서비스 없이 의견 문서의 imgs 칸에 두고, 의견을 옮기는 작업이
 // 비공개 저장소로 옮기며 같이 지운다. 이미지가 든 의견은 아직 안 옮긴 것이 모두 합해 waiting 개일 때까지만 받는다(feedbackLimit/img, 다 옮기면 그 작업이 지운다):
 // 작업이 멈춰도 이미지가 쌓여 서버의 무료 저장 공간을 채우지 않는다
-export const FEEDBACK_IMAGES_FROM = "2027-01-12"; // 이미지를 켜는 날('YYYY-MM-DD', 한국 날짜, 처리방침 2027년 1월 12일 판 시행일, 법무 12/26). firestore.rules 의 feedbackImagesOpen 날과 같게. null 이면 못 붙인다
+export const FEEDBACK_IMAGES_FROM = "2026-12-27"; // 이미지를 켜는 날('YYYY-MM-DD', 한국 날짜, 법무 12/26). 처리방침에 적은 날, firestore.rules 의 feedbackImagesOpen 날과 같게. null 이면 못 붙인다
 export const FEEDBACK_IMAGES = { count: 3, bytes: 200000, waiting: 10 }; // 의견 하나의 장수, 한 장의 바이트, 아직 안 옮긴 의견 수. 규칙과 scripts/feedback_mover.py 와 같게
 const IMAGE_KINDS = ["bug", "idea"]; // 출처 알려 주기는 공개 문서의 주소를 받는 것이라 그림을 받지 않는다
 const IMAGE_SIDE = 8192; // 긴 쪽의 픽셀. 세로로 아주 긴 캡처만 걸린다

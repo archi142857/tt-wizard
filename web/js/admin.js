@@ -128,7 +128,7 @@ button.adm-cell { cursor: pointer; }
 .adm-cells.adm-stores { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: auto; }
 .adm-stores > li:last-child > .adm-cell { padding-right: var(--space-4); }
 @container adm-card (max-width: 21.5rem) { .adm-stores svg { display: none; } }   /* 좁은 카드에서는 평가가 1,000개를 넘어도 한 줄에 들게 링크 아이콘을 뺀다 */
-/* Google Play 리뷰(update259, 디자인 262판. 2027년 1월 12일부터 주인에게만): 리뷰가 있을 때만 의견의 둘째 줄이 된다(.adm-rv, 한두 줄 미리 보기). 누르면 카드 안이 목록(.adm-reviews)으로 바뀐다. 목록의 글은 자르지 않는다: 여기에만 있는 글이다 */
+/* Google Play 리뷰(update259, 디자인 262판. 2027년 1월 3일부터 주인에게만): 리뷰가 있을 때만 의견의 둘째 줄이 된다(.adm-rv, 한두 줄 미리 보기). 누르면 카드 안이 목록(.adm-reviews)으로 바뀐다. 목록의 글은 자르지 않는다: 여기에만 있는 글이다 */
 button.adm-row { cursor: pointer; }
 .adm-rv .w > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .adm-reviews { border-top: 1px solid var(--line); }

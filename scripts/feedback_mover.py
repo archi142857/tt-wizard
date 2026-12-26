@@ -16,7 +16,7 @@ GitHub 예약 작업은 늦거나 빠져서(6시간마다 예약한 편람 갱�
 update227: 관리자 화면의 열린 의견 목록(feedbackInbox/open 하나. 수, 번호, 종류, 연 때)을 쓰려면 역할에 datastore.entities.create, update 를 더한다.
 처리방침이 이 계정의 권한을 '목록 조회, 읽기, 삭제'로 적고 있어 법무가 본 뒤에 더한다. 더하기 전에는 목록만 못 적고(기록에 한 줄) 옮기기는 그대로 된다.
 update229: 같은 문서의 stores 칸에 Google Play 와 App Store 의 평균 별점과 평가 수를 적는다. 권한은 더 들지 않는다.
-update259: 2027년 1월 12일부터 그 칸에 Google Play 리뷰의 별점, 제목, 글, 날짜도 적는다(play_reviews). 이 서비스 계정에 Play Console 의 리뷰 답하기 권한이 있어야 한다. 읽기만 한다.
+update259: 2027년 1월 3일부터 그 칸에 Google Play 리뷰의 별점, 제목, 글, 날짜도 적는다(play_reviews). 이 서비스 계정에 Play Console 의 리뷰 답하기 권한이 있어야 한다. 읽기만 한다.
 update256: 의견에 붙은 이미지(imgs, JPEG 세 장까지)는 비공개 저장소의 릴리즈 첨부 파일로 올리고 이슈에서 보이게 한다. 깃에 넣지 않아서 지우면 기록에 남지 않는다. 이슈를 닫은 지 1년이 지났거나
 이슈가 지워진 이미지는 이 작업이 지운다(sweep). 이미지를 켜기 전에 그 저장소의 워크플로에 contents: write 를 준다. 없으면 이미지는 못 옮기고 하루 뒤 글만 옮긴다.
 
@@ -75,12 +75,12 @@ PLAY_URL = "https://play.google.com/store/apps/details"
 APPLE_URL = "https://itunes.apple.com/lookup"
 STORES_EVERY = dt.timedelta(hours=6)  # 이만큼 지나야 스토어에 다시 묻는다. 그 사이에는 문서에 있던 값을 그대로 둔다
 STORES_KEEP = dt.timedelta(days=3)  # 못 받는 동안 지난번 값을 두는 때. 지나면 별점과 수, 리뷰의 글을 뺀다(화면은 '확인한 지 3일 넘음')
-# Google Play 리뷰의 글(update259, 법무 12/26 '된다'). 처리방침 1/12 판이 시행되는 때부터다. 그 판을 미루면 이 날과 이미지를 켜는 날(account.js FEEDBACK_IMAGES_FROM)을 같이 미룬다.
+# Google Play 리뷰의 글(update259, 법무 12/26 '된다'). 처리방침에 적은 날부터다. 이용자에게 7일 전에 알려야 해서 글을 올린 날에서 이레가 지난 뒤로 잡았다.
 # 꼭(법무): 별점, 제목, 글, 날짜 넷만 두고 작성자 이름, 리뷰 번호, 기기, 언어는 받은 자리에서 버린다. 기록에는 수만. 쌓지 않고 통째로 바꿔 쓴다. 읽기만 하고(GET) 주인에게만 보인다.
 # 새 리뷰는 스토어에 공개되기 하루쯤 전에 먼저 오니 관리자 화면 밖에 보이지 않는다. 웹에 싣거나 오래 두려면 먼저 법무에 묻는다
 REVIEWS_URL = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{app}/reviews"
 REVIEWS_SCOPES = ["https://www.googleapis.com/auth/androidpublisher"]
-REVIEWS_FROM = dt.datetime(2027, 1, 12, tzinfo=KST)
+REVIEWS_FROM = dt.datetime(2027, 1, 3, tzinfo=KST)
 REVIEWS_DAYS = dt.timedelta(days=7)  # 구글이 이만큼 안에 쓰거나 고친 것만 준다. 처리방침에 적은 때라 여기서도 본다
 REVIEWS_MAX, REVIEW_CHARS = 20, 1000  # 두는 개수(새것부터), 글 하나의 글자 수(Google Play 는 500자까지 받는다)
 
