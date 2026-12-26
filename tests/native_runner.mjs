@@ -23,6 +23,8 @@ function fakeStorage(init = {}) {
     key: (i) => [...rows.keys()][i] ?? null,
     getItem: (k) => (rows.has(k) ? rows.get(k) : null),
     setItem: (k, v) => { rows.set(k, String(v)); },
+    removeItem: (k) => { rows.delete(k); },
+    clear: () => { rows.clear(); },
   };
 }
 
@@ -43,10 +45,11 @@ function fakeIndexedDB() {
 
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
-  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB(), calendar = false, notify = null, pick = null } = {}) {
-  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], marks: [], workers: [], update: [], notify: [] };
+  loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB(), calendar = false, notify = null, pick = null, keep = null } = {}) {
+  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], marks: [], workers: [], update: [], notify: [], keep: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
+  const timers = []; // setInterval 로 부탁한 것들 [{fn, ms}]. 스스로 돌지 않고 시험이 부른다
   const ready = []; // 문서를 다 읽었을 때(DOMContentLoaded) 부를 것들
   const clicks = []; // 문서의 click 을 듣는 것들 [{fn, capture}]
   const listeners = {};
@@ -102,6 +105,10 @@ function setup({ native = true, http = null, online = true, platform = "android"
           calls.notify.push([m, opts]);
           return typeof notify[m] === "string" ? reject(notify[m]) : Promise.resolve(notify[m]);
         }])) } : {}),
+        ...(keep ? { TTWKeep: { // 아이폰의 사본 파일. keep.text 가 파일의 글이다
+          write: (opts) => { calls.keep.push(opts.data); if (keep.full) return reject("FAILED"); keep.text = opts.data; return Promise.resolve(); },
+          read: () => { calls.keep.push("read"); return keep.locked ? reject("FAILED") : keep.mute ? new Promise(() => {}) : Promise.resolve({ data: keep.text || "" }); },
+        } } : {}),
         ...(update ? { TTWUpdate: {
           state: () => { calls.update.push("state"); return Promise.resolve({ ...update }); },
           start: () => { calls.update.push("start"); return Promise.resolve({ ...update, status: "pending", result: "accepted" }); },
@@ -154,12 +161,12 @@ function setup({ native = true, http = null, online = true, platform = "android"
       }
       terminate() { this.row[1] += 1; }
     } } : {}),
-    Event, CustomEvent, Response, URL, JSON, Promise, setTimeout, clearTimeout, setInterval: () => 0, String, structuredClone, Uint8Array, ArrayBuffer, Blob, File, btoa, atob,
+    Event, CustomEvent, Response, URL, JSON, Promise, setTimeout, clearTimeout, setInterval: (fn, ms) => timers.push({ fn, ms }), String, structuredClone, Uint8Array, ArrayBuffer, Blob, File, btoa, atob,
     DataTransfer: class { constructor() { this.files = []; this.items = { add: (f) => this.files.push(f) }; } },
   };
   vm.createContext(context);
   (mapInside ? SCRIPT : NO_MAP).runInContext(context);
-  return { win, calls, listeners, dialogs, idb, attrs, rootStyle, scheme, visible, ready, clicks, context, localStorage };
+  return { win, calls, listeners, dialogs, idb, attrs, rootStyle, scheme, visible, ready, clicks, timers, context, localStorage };
 }
 
 const read = async (res) => ({ source: res.headers.get("X-TTW-Source"), body: await res.json() });
@@ -669,6 +676,63 @@ const out = {};
   const told = await limit.told();
   const quiet = async (notify) => { const l = setup({ notify }).win.TTW_APP.limit; return [await l.watch(null), await l.seen(1), await l.told()]; };
   out.limit = { calls: s.calls.notify, told, failed: await quiet({ limitWatch: "FAILED", limitSeen: "FAILED", limitTold: "FAILED" }), old: await quiet({}), none: typeof setup().win.TTW_APP.limit };
+}
+
+// 기기에 둔 값의 사본(아이폰, update265): 웹뷰가 저장 공간을 통째로 지워도(표시 열쇠까지 없다) 화면의 기록이 남는다
+{
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  const phone = (store, keep, more = {}) => {
+    const s = setup({ platform: "ios", widget: false, store, keep, ...more });
+    const every = (ms) => s.timers.filter((t) => t.ms === ms).forEach((t) => t.fn());
+    const ls = s.localStorage, turn = (state) => { s.context.document.visibilityState = state; s.visible.forEach((fn) => fn()); };
+    return { ...s, ls, heal: () => every(2000), save: () => every(10000), turn, get: (k) => ls.getItem(k), rows: () => Object.fromEntries([...ls.rows].sort()) };
+  };
+  const MARK = { "ttw-kept": 1 }, text = (o) => JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, JSON.stringify(v)])));
+  // 처음 켰다(표시도 파일도 없다): 되살린 것이 없고, 표시를 두고, 그때부터 적는다
+  const file = {}, a = phone({ "ttw.a": 1, other: "x" }, file);
+  const first = await a.win.TTW_APP.restored;
+  a.save(); await tick();
+  const wrote = file.text;
+  a.save(); a.turn("hidden"); // 바뀐 것이 없으면 다시 적지 않는다
+  a.ls.setItem("ttw.b", "2"); a.ls.removeItem("ttw.a"); a.win.dispatchEvent(new Event("pagehide")); await tick();
+  // 켜 둔 동안 지워졌다: 화면이 읽기 전에 그대로 다시 적는다. 그사이 화면이 새로 적은 열쇠는 둔다. 화면이 스스로 지운 열쇠는 돌아오지 않는다
+  const b = phone({ ...MARK, "ttw.list": ["시간표"], "ttw.tab": "mine", "ttw.old": 1 }, {}), seen = [];
+  const quiet = await b.win.TTW_APP.restored;
+  let told = 0; // 화면에 알린 storage 의 수. '다른 화면이 지움'은 온 것까지 둘
+  b.win.addEventListener("storage", () => { told += 1; });
+  b.ls.removeItem("ttw.old"); b.save();
+  for (const [how, go] of [["2초", b.heal], ["누르기", () => b.win.dispatchEvent(new Event("pointerdown"))], ["글자", () => b.win.dispatchEvent(new Event("keydown"))],
+    ["다른 화면이 지움", () => b.win.dispatchEvent(new Event("storage"))], ["돌아오기", () => b.turn("visible")], ["내리기", () => b.turn("hidden")]]) {
+    b.ls.clear(); b.ls.setItem("ttw.tab", '"grad"'); told = 0; go(); b.heal();
+    seen.push([how, b.get("ttw.list"), b.get("ttw.tab"), b.get("ttw.old"), b.get("ttw-kept"), told]);
+    b.ls.setItem("ttw.tab", '"mine"');
+  }
+  await tick();
+  const during = { quiet, seen, wrote: [...new Set(b.calls.keep)] };
+  // 지워진 채로 꺼졌다가 켰다: 파일에서 되살린다. 켤 때 있던 열쇠는 두고, 기다리는 동안 화면이 적은 것은 되살린 값으로 덮는다. 'ttw.' 가 아닌 것과 글이 아닌 것은 적지 않는다
+  const c = phone({ "ttw.own": "새것" }, { text: JSON.stringify({ "ttw.list": '["시간표"]', "ttw.sem": '"2026-W"', "ttw.own": '"옛것"', evil: '"x"', "ttw.n": 3 }) });
+  c.ls.setItem("ttw.sem", '"2026-2"');
+  const back = await c.win.TTW_APP.restored, after = c.rows();
+  c.ls.clear(); c.heal();
+  const again = c.rows();
+  // 파일을 못 읽거나(잠김) 답이 없으면 되살리지도 적지도 않는다: 빈 기록으로 덮지 않고 다음에 켤 때 다시 본다. 깨진 글은 없는 것으로
+  const late = phone({}, { text: text({ "ttw.a": 1 }), mute: true }), locked = phone({}, { text: text({ "ttw.a": 1 }), locked: true }), broken = phone({}, { text: "{" });
+  const shut = [];
+  for (const s of [locked, late, broken]) { shut.push([(await s.win.TTW_APP.restored).keys, (s.save(), s.heal(), await tick(), s.calls.keep), s.get("ttw-kept")]); }
+  // 못 적으면 다음에 다시 적는다
+  const full = { full: true }, d = phone({ ...MARK, "ttw.a": 1 }, full);
+  d.save(); await tick(); full.full = false; d.save(); await tick(); d.save();
+  // 저장 공간에 아무것도 적히지 않으면(막힘) 그만둔다: 되살리기와 알림이 서로를 부르며 돌지 않는다
+  const dead = phone({ ...MARK, "ttw.a": 1 }, {}), heard = [];
+  await dead.win.TTW_APP.restored;
+  dead.win.addEventListener("storage", () => heard.push("storage"));
+  dead.ls.clear(); dead.ls.setItem = () => {}; dead.heal(); dead.save(); dead.win.dispatchEvent(new Event("pointerdown")); await tick();
+  // 지워진 직후 앱을 내려도 홈 화면 위젯에는 빈 시간표가 가지 않는다
+  const tt = { v: 1, id: "t1", sem: "2099-1", title: "시간표 1", primary: true, source: "manual", created: "", updated: "", items: [{ custom: "c1", title: "생명과학 1", color: 1, meetings: [[0, 570, 645, "A", "104"]] }] };
+  const w = phone({ ...MARK, "ttw.timetables@2099-1": [tt] }, {}, { widget: true });
+  w.ls.clear(); w.turn("hidden"); await w.win.TTW_APP.refreshWidgets();
+  out.keep = { dead: [heard, dead.calls.keep, dead.rows()], widget: [...new Set(w.calls.widget.map((x) => JSON.parse(x).terms.map((t) => t.title).join()))], first: [first.keys, a.calls.keep, a.get("ttw-kept")], wrote, during, back: [back.keys.sort(), after, again], shut, retry: d.calls.keep,
+    none: [phone({}, null), setup({ keep: {} }), setup({ native: false })].map((s) => typeof s.win.TTW_APP?.restored) };
 }
 
 console.log(JSON.stringify(out));

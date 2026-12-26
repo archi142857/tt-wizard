@@ -378,6 +378,21 @@ def test_native_shim():
     li = r["limit"]
     assert li["calls"] == [["limitWatch", {"uid": "u", "token": "t", "key": "k", "project": "p"}], ["limitWatch", {}], ["limitSeen", {"at": 5}], ["limitTold", {}]]
     assert li["told"] == 7 and li["failed"] == li["old"] == [None, None, 0] and li["none"] == "undefined"
+    # 기기에 둔 값의 사본(TTWKeep, update265): 아이폰의 웹뷰가 저장 공간을 통째로 지워도 화면의 기록('ttw.' 열쇠)이 남는다
+    k = r["keep"]
+    rows = lambda **kw: json.dumps({f"ttw.{n}": json.dumps(v, ensure_ascii=False) for n, v in kw.items()}, ensure_ascii=False, separators=(",", ":"))
+    assert k["first"] == [[], ["read", rows(a=1), rows(b=2)], "1"] and k["wrote"] == rows(a=1)  # 바뀌었을 때만 적는다
+    # 켜 둔 동안 지워지면 화면이 빈 것을 읽기 전에 그대로 다시 적고 화면에 한 번 알린다(셋째 줄은 온 storage 까지 둘). 그사이 화면이 적은 것(tab)은 두고, 화면이 지운 것(old)은 돌아오지 않는다
+    assert k["during"]["quiet"] == {"keys": []}
+    assert k["during"]["seen"] == [[how, '["시간표"]', '"grad"', None, "1", told] for how, told in (("2초", 1), ("누르기", 1), ("글자", 1), ("다른 화면이 지움", 2), ("돌아오기", 1), ("내리기", 1))]
+    assert k["during"]["wrote"] == [rows(list=["시간표"], tab="mine"), rows(list=["시간표"], tab="grad")]
+    # 지워진 채로 켰다: 파일에서 되살린다
+    kept = {"ttw-kept": "1", "ttw.list": '["시간표"]', "ttw.own": '"새것"', "ttw.sem": '"2026-W"'}
+    assert k["back"] == [["list", "sem"], kept, kept]
+    # 파일이 잠겼거나 답이 없으면 되살리지도 적지도 않는다(다음에 켤 때 다시). 깨진 글은 없는 것으로
+    assert k["shut"] == [[[], ["read"], None], [[], ["read"], None], [[], ["read", "{}"], "1"]]
+    assert k["dead"] == [[], [], {}]  # 아무것도 적히지 않는 저장 공간: 서로를 부르며 돌지 않고, 사본도 덮지 않는다
+    assert k["retry"] == [rows(a=1)] * 2 and k["widget"] == ["시간표 1"] and k["none"] == ["undefined"] * 3  # none: 플러그인이 없는 옛 앱, 안드로이드, 웹
 
 
 def test_android_app_update():
@@ -532,7 +547,7 @@ def test_native_projects_match_config():
                    "com.apple.developer.applesignin": ["Default"]}  # Apple 로그인(update209)
     assert pbx.count("CODE_SIGN_ENTITLEMENTS = App/App.entitlements;") == 2
     # 앱 안 플러그인(Swift): 컴파일 단계에 들고, 웹 화면이 뜨기 전에 등록하고, 이름이 안드로이드와 같다
-    for name, js in (("ImagePlugin", "TTWImage"), ("ShellPlugin", "TTWShell"), ("WidgetPlugin", "TTWWidget"), ("NotifyPlugin", "TTWNotify"), ("AuthPlugin", "TTWAuth")):
+    for name, js in (("ImagePlugin", "TTWImage"), ("ShellPlugin", "TTWShell"), ("WidgetPlugin", "TTWWidget"), ("NotifyPlugin", "TTWNotify"), ("AuthPlugin", "TTWAuth"), ("KeepPlugin", "TTWKeep")):
         assert pbx.count(f"{name}.swift in Sources") == 2, name  # 빌드 파일 + Sources 단계(프로젝트 파일 전체는 test_ios.py)
         assert f'public let jsName = "{js}"' in (IOS / "App" / f"{name}.swift").read_text(encoding="utf-8")
     privacy = plistlib.loads((IOS / "App" / "PrivacyInfo.xcprivacy").read_bytes())
@@ -548,7 +563,7 @@ def test_native_projects_match_config():
     assert pbx.count("PrivacyInfo.xcprivacy in Resources") == 4  # 빌드 파일 + Resources 단계. 앱의 것과 위젯의 것
     swift = (IOS / "App" / "SceneDelegate.swift").read_text(encoding="utf-8")
     assert "rootViewController = MainViewController()" in swift and "allowsBackForwardNavigationGestures = true" in swift
-    assert "registerPluginInstance(ImagePlugin())" in swift and "registerPluginInstance(ShellPlugin())" in swift
+    assert all(f"registerPluginInstance({name}())" in swift for name in ("ImagePlugin", "ShellPlugin", "KeepPlugin"))
     assert 'customClass="MainViewController"' in (IOS / "App" / "Base.lproj" / "Main.storyboard").read_text(encoding="utf-8")
 
 
