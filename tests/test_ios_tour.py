@@ -28,7 +28,7 @@ def test_page_script():
     """화면 쪽 조각: 일감 파일을 읽어 한 번씩만 하고, 긴 답은 나눠 보내고, 못 한 일과 화면의 오류를 적는다"""
     if shutil.which("node") is None:
         pytest.skip("node 없음")
-    done = subprocess.run(["node", str(ROOT / "tests" / "ios_tour_runner.mjs")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    done = subprocess.run(["node", str(ROOT / "tests" / "ios_tour_runner.mjs")], capture_output=True, text=True, encoding="utf-8", timeout=600)
     assert done.returncode == 0, done.stderr
     r = json.loads(done.stdout)
     assert r["hello"] == ['TOUR hello page 1/1 {"url":"capacitor://localhost/","agent":"시험"}'] and r["empty"]

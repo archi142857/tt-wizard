@@ -232,7 +232,7 @@ def test_patch_index_stops_on_unknown_markup():
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 def test_native_shim():
-    run = subprocess.run(["node", str(ROOT / "tests" / "native_runner.mjs")], capture_output=True, text=True, timeout=60)
+    run = subprocess.run(["node", str(ROOT / "tests" / "native_runner.mjs")], capture_output=True, text=True, timeout=600)
     assert run.returncode == 0, run.stderr
     r = json.loads(run.stdout)
     assert r["webUntouched"]

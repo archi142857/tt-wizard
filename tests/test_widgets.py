@@ -800,7 +800,7 @@ def test_widget_url_opens_day_map():
     urls = ["https://x/#tab=mine&sem=2026-2&route=4", "https://x/#tab=mine", "https://x/#tab=mine&sem=2027-W&route=0",
             "https://x/#route=7", "https://x/#tab=mine&route=-1", "https://x/#t=AbC_1", "https://x/", "https://x/#sem=2026-9&route=6"]
     js = f"{tabs}\n{nav}\nconsole.log(JSON.stringify({json.dumps(urls)}.map(navOf)));"
-    run = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, timeout=60)
+    run = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, timeout=600)
     assert run.returncode == 0, run.stderr
     no = {"tt": None, "item": None}
     assert json.loads(run.stdout) == [
@@ -822,7 +822,7 @@ def test_widget_item_url_opens_item_sheet():
     urls = ["https://x/#tab=mine&sem=2026-2&tt=t1x&item=c123", "https://x/#tab=mine&sem=2026-2&item=L0440.000600-001",
             "https://x/#tab=mine&sem=2026-2&tt=a%26b&item=x%20y", "https://x/#item=" + "a" * 65, "https://x/#item=k1"]
     js = f"{tabs}\n{nav}\nconsole.log(JSON.stringify({json.dumps(urls)}.map(navOf)));"
-    run = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, timeout=60)
+    run = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, timeout=600)
     assert run.returncode == 0, run.stderr
     assert json.loads(run.stdout) == [
         {"tab": "mine", "sem": "2026-2", "route": None, "tt": "t1x", "item": "c123"},

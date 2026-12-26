@@ -44,13 +44,13 @@ function steps(text) {
   return out;
 }
 const keys = (cases.typing ?? []).flatMap(steps);
-const times = [];
-for (const round of [0, 1]) { // 첫 바퀴는 데우기
-  for (const k of keys) {
+const times = keys.map(() => Infinity);
+for (const round of [0, 1, 2, 3]) { // 첫 바퀴는 데우기. 나머지 셋 가운데 가장 빨랐던 것을 쓴다: PC 가 다른 일로 바쁘면 한 바퀴가 몇 배로 늘어난다
+  keys.forEach((k, i) => {
     const a = performance.now();
     searchCourses(index, k);
-    if (round) times.push(performance.now() - a);
-  }
+    if (round) times[i] = Math.min(times[i], performance.now() - a);
+  });
 }
 const bench = { indexMs, keys: keys.length, avgMs: times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0, maxMs: times.length ? Math.max(...times) : 0 };
 

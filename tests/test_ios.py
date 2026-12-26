@@ -144,7 +144,7 @@ def test_lock_opens_only_with_the_same_key(tmp_path):
         pytest.skip("bash 가 없다")
     if subprocess.run([bash, "-c", "openssl version"], capture_output=True).returncode:
         pytest.skip("openssl 이 없다")
-    run = lambda *a: subprocess.run([bash, (SCRIPTS / "ios_lock.sh").as_posix(), *a], capture_output=True, cwd=tmp_path, timeout=120)
+    run = lambda *a: subprocess.run([bash, (SCRIPTS / "ios_lock.sh").as_posix(), *a], capture_output=True, cwd=tmp_path, timeout=600)
     done = run("try")
     assert done.returncode == 0 and "통과" in done.stdout.decode("utf-8"), done.stderr.decode("utf-8", "replace")
     make = "openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out key.p8"

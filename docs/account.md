@@ -375,6 +375,7 @@ decline·cancel·unfriend·block·unblock·friendTimetables·friendNews·inviteL
   창을 기기의 브라우저로 옮겨도 Firebase 가 처음 연 곳의 저장 공간을 찾다가 `missing initial state` 로 끝난다. 그래서 `signIn` 은 창을 띄우지 않고 `IN_APP_BROWSER` 를 던진다(`app` 에 앱 이름).
   - 어느 앱인지는 `web/js/inapp.js` 의 `inAppBrowser()` 가 사용자 에이전트로 가린다: `instagram`, `threads`, `facebook`, `messenger`, `kakaotalk`, `naver`, `line`, 이름을 모르는 앱은 웹뷰의 표시로 `other`.
     보통 브라우저, 우리 앱, 홈 화면에 추가한 웹 앱은 빈 글이다. 잘못 가리면 되던 로그인이 막히니, 조건을 고칠 때는 `tests/test_inapp.py` 에 보통 브라우저의 꼴도 같이 넣는다.
+    링크를 앱 밖으로 넘기는 네 곳(`web/index.html`, `web/f/`, `web/t/` 의 머리 스크립트, `web/js/app.js` 의 `hostGo`)이 같은 앱을 같은 길로 내보내는지도 그 시험이 본다.
   - 화면은 로그인 버튼을 누른 자리에서 먼저 `inAppBrowser()` 를 보고 같은 주소를 기기의 브라우저나 앱으로 넘긴다(누른 다음 기다렸다가 넘기면 앱이 막는다). `IN_APP_BROWSER` 는 그러고도 여기까지 온 때를 위한 것이다.
   - 계정을 지우기 전에 다시 로그인을 물을 때도 같다. 그때는 아무것도 지우지 않는다.
 - 앱 안 로그인(update111): 웹뷰는 구글 로그인 창을 못 띄운다(구글이 막는다). 그래서 앱 플러그인 `TTWAuth`(`AuthPlugin.java`)가 폰의 구글 계정 고르기

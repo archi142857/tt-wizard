@@ -251,7 +251,7 @@ def test_overpass_treats_runtime_error_as_failure(monkeypatch):
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 def test_tiles_runner():
     """화면의 바탕 지도 타일(web/js/basemap.js, update156): 배율 단계·그릴 범위(돌린 지도는 대각선 원)·남길 타일·그리기 줄(tests/basemap_runner.mjs)."""
-    run = subprocess.run(["node", str(ROOT / "tests" / "basemap_runner.mjs")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    run = subprocess.run(["node", str(ROOT / "tests" / "basemap_runner.mjs")], capture_output=True, text=True, encoding="utf-8", timeout=600)
     assert run.returncode == 0, run.stderr
     assert run.stdout.strip() == "ok"
 

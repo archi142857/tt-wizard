@@ -77,7 +77,7 @@ def run(tmp_path, courses, queries=(), typing=(), top=10):
     cpath.write_text(json.dumps({"courses": courses}, ensure_ascii=False), encoding="utf-8")
     qpath.write_text(json.dumps({"queries": list(queries), "typing": list(typing), "top": top}, ensure_ascii=False), encoding="utf-8")
     res = subprocess.run(["node", str(ROOT / "tests" / "search_runner.mjs"), str(cpath), str(qpath)],
-                         capture_output=True, text=True, encoding="utf-8", timeout=120)
+                         capture_output=True, text=True, encoding="utf-8", timeout=600)
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)
 

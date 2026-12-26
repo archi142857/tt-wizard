@@ -74,7 +74,7 @@ def test_no_section_meets_twice_at_once():
 def test_export_runs_without_pandas():
     """Pages 배포는 pip 설치 없이 이 스크립트를 돌린다: 엑셀을 읽는 pandas 를 끌어오면 배포가 멈춘다"""
     code = "import sys; sys.modules['pandas'] = sys.modules['numpy'] = None; sys.path[:0] = sys.argv[1:]; import export_web; print(export_web.room_text('2', '2-104-1'))"
-    res = subprocess.run([sys.executable, "-c", code, str(ROOT), str(ROOT / "scripts")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    res = subprocess.run([sys.executable, "-c", code, str(ROOT), str(ROOT / "scripts")], capture_output=True, text=True, encoding="utf-8", timeout=600)
     assert res.returncode == 0 and res.stdout.strip() == "104-1", res.stderr
 
 

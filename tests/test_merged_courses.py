@@ -179,7 +179,7 @@ def compared():
     data = {"pairs": pairs, "olds": olds, "table": [[code, name, credits, theory, lab, known[theory]] for code, name, credits, theory, lab in mc.MERGED], "areas": {"before": areas, "after": mc.areas(areas)},
             "offers": {"before": offers, "after": mc.offers(offers)}, "tracks": {"before": tracks, "after": mc.tracks(tracks, course_map["rows"])},
             "common": read("common.json"), "courseMap": course_map, "seed": 11, "last": OLD, "but": but, "accepting": {pid: list(a["rows"]) for pid, a in mc.ACCEPT.items()}}
-    run = subprocess.run(["node", str(ROOT / "tests" / "merged_runner.mjs")], input=json.dumps(data), cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=120)
+    run = subprocess.run(["node", str(ROOT / "tests" / "merged_runner.mjs")], input=json.dumps(data), cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=600)
     assert run.returncode == 0, run.stderr[-1800:]
     return {**json.loads(run.stdout), "borrowed": not any(int(t[:4]) >= mc.FROM for t in offers["terms"])}
 

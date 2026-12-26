@@ -2,6 +2,7 @@
 사용자 에이전트의 꼴은 그 앱들이 남기는 것이고 기기 이름과 판 번호는 지어냈다."""
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -52,10 +53,10 @@ OUTSIDE = [
 ]
 
 
-def ask(cases):
+def ask(cases, runner="inapp_runner.mjs"):
     if shutil.which("node") is None:
         pytest.skip("node 없음")
-    run = subprocess.run(["node", str(ROOT / "tests" / "inapp_runner.mjs")], input=json.dumps(cases), capture_output=True, text=True, encoding="utf-8", check=True)
+    run = subprocess.run(["node", str(ROOT / "tests" / runner)], input=json.dumps(cases), capture_output=True, text=True, encoding="utf-8", check=True)
     return json.loads(run.stdout)
 
 
@@ -71,3 +72,78 @@ def test_our_own_app_is_not_one():
     bare = f"{IPHONE} Mobile/22F76"
     assert ask([{"ua": WEBVIEW, "native": True}, {"ua": bare, "native": True}, {"ua": bare, "standalone": True}]) == [""] * 3
     assert ask([{"ua": bare, "standalone": False}, {"ua": WEBVIEW, "native": False}]) == ["other"] * 2
+
+
+# ---- 링크를 앱 밖으로 넘기는 네 곳: 링크 미리보기 페이지 둘(f/ 친구 초대, t/ 시간표)과 웹 앱(index.html, 카카오톡만)의 머리 스크립트, 로그인 버튼(js/app.js 의 hostGo)
+FRIEND, TIMETABLE = "#friend=%ED%86%A0%EB%81%BC%23123456", "#t=eJy-Ab_9"
+SITE = "https://archi142857.github.io/tt-wizard/"
+
+
+def pages(cases):
+    return ask(cases, "inapp_pages_runner.mjs")
+
+
+def test_pages_know_the_same_apps():
+    """머리 스크립트는 모듈을 못 불러서 앱의 표를 따로 적었다. js/inapp.js 와 글자까지 같고, 두 미리보기 페이지의 스크립트도 같다"""
+    table = re.compile(r"\bAPPS = \[\n(.*?)\n\s*\];", re.S)
+    rows = {path: re.sub(r"(?m)^\s+", "", table.search((ROOT / "web" / path).read_text(encoding="utf-8")).group(1)) for path in ("js/inapp.js", "f/index.html", "t/index.html")}
+    assert len(rows["js/inapp.js"].splitlines()) == 7
+    assert len(set(rows.values())) == 1, rows
+    script = [re.search(r"<script>\n(.*?)</script>", (ROOT / "web" / path).read_text(encoding="utf-8"), re.S).group(1) for path in ("f/index.html", "t/index.html")]
+    assert script[0] == script[1]
+
+
+@pytest.mark.parametrize("page,link", [("f/", FRIEND), ("t/", TIMETABLE)])
+def test_links_leave_the_app(page, link):
+    """받은 링크를 저절로 밖에서 연다. 길은 로그인 버튼의 것과 같다. 아이폰의 Facebook 은 눌러야만 나가고 카카오톡은 웹 앱의 스크립트가 넘기고
+    나머지는 길을 몰라서, 기다리지 않고 웹 앱으로 간다. 보통 브라우저도 그렇다"""
+    url = SITE + page + link
+    tapped = pages([{"app": app, "ua": ua, "url": url} for app, ua in INSIDE])
+    got = pages([{"page": page, "ua": ua, "hash": link} for _, ua in INSIDE])
+    for (app, ua), tap, x in zip(INSIDE, tapped, got):
+        ios = "Android" not in ua
+        assert bool(tap["out"]) == (app not in ("naver", "other")), app
+        assert (tap["how"] == "open") == (ios and app == "facebook"), app
+        if app in ("kakaotalk", "naver", "other") or (ios and app == "facebook"):
+            assert x == {"out": "", "how": "", "at": 0, "to": "../" + link, "kept": None}, (app, ios)
+        else:
+            assert x == {"out": tap["out"], "how": "meta" if ios else "href", "at": 2000, "to": "../" + link, "kept": link}, (app, ios)
+    ways = {(app, "Android" in ua): tap["out"] for (app, ua), tap in zip(INSIDE, tapped)}
+    inside = url.replace("%", "%25").replace(":", "%3A").replace("/", "%2F").replace("#", "%23").replace("=", "%3D")
+    assert {app for app, android in ways if ways[app, android] == f"intent://{url[8:]}#Intent;scheme=https;end"} == {"instagram", "threads", "facebook", "messenger", "line"}
+    assert ways["instagram", False] == f"instagram://extbrowser/?url={inside}" and ways["threads", False] == f"barcelona://extbrowser/?url={inside}"
+    assert ways["messenger", False] == ways["line", False] == ways["facebook", False] == f"x-safari-{url}"
+    normal = pages([{"page": page, "ua": ua, "hash": link} for ua in OUTSIDE if ua is not None])
+    assert normal == [{"out": "", "how": "", "at": 0, "to": "../" + link, "kept": None}] * (len(OUTSIDE) - 1)
+
+
+def test_kakaotalk_leaves_from_the_web_app():
+    """카카오톡에서는 웹 앱(index.html)의 머리 스크립트가 넘긴다. 길은 로그인 버튼의 것과 같고 다른 앱과 브라우저에서는 아무 일도 하지 않는다"""
+    everyone = INSIDE + [("", ua) for ua in OUTSIDE if ua is not None]
+    for link in (FRIEND, TIMETABLE):
+        tapped = pages([{"app": app, "ua": ua, "url": SITE + link} for app, ua in everyone])
+        got = pages([{"page": "", "ua": ua, "hash": link} for _, ua in everyone])
+        for (app, _), tap, x in zip(everyone, tapped, got):
+            left = app == "kakaotalk"
+            assert (x["out"], x["how"], x["kept"]) == ((tap["out"], "href", link) if left else ("", "", None)), app
+            assert x["at"] is None and tap["out"].startswith("kakaotalk://web/openExternal?url=https%3A") == left
+
+
+def test_links_leave_once_and_only_as_links():
+    """같은 링크는 그 창에서 한 번만 넘긴다(돌아왔을 때 또 튕기지 않게). # 뒤는 남이 쓴 글일 수 있어 링크의 꼴인 데까지만 넘긴다"""
+    iphone, android = INSIDE[0][1], INSIDE[1][1]
+    stay = {"out": "", "how": "", "at": 0}
+    for ua in (iphone, android):
+        again, other, closed, plain, away = pages([{"page": "f/", "ua": ua, "hash": FRIEND, "sent": FRIEND}, {"page": "f/", "ua": ua, "hash": FRIEND, "sent": TIMETABLE},
+                                                   {"page": "f/", "ua": ua, "hash": FRIEND, "storage": False}, {"page": "f/", "ua": ua, "hash": ""},
+                                                   {"page": "f/", "ua": ua, "hash": FRIEND, "hidden": True}])
+        assert again == {**stay, "to": "../" + FRIEND, "kept": FRIEND}
+        assert other["out"] and other["kept"] == FRIEND
+        assert closed == {**stay, "to": "../" + FRIEND, "kept": None} and plain == {**stay, "to": "../", "kept": None}
+        assert away["out"] and away["at"] == "back" and away["to"] == "../" + FRIEND  # 밖에서 돌아왔을 때 웹 앱으로 간다
+    line = next(ua for app, ua in INSIDE if app == "line")  # 주소를 그대로 이어 붙이는 길
+    good = pages([{"page": "f/", "ua": ua, "hash": FRIEND} for ua in (iphone, android, line)])
+    for tail in ('"><script>alert(1)</script>', "' onload='x", "&tab=mine", " javascript:x"):
+        bad = pages([{"page": "f/", "ua": ua, "hash": FRIEND + tail} for ua in (iphone, android, line)])
+        assert [x["out"] for x in bad] == [x["out"] for x in good], tail
+    assert all(x["out"] for x in good)
