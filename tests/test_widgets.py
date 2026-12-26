@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_app  # noqa: E402
 import export_web as ew  # noqa: E402
+import widget_golden  # noqa: E402
 import widget_themes as wt  # noqa: E402
 
 ANDROID = ROOT / "app" / "android" / "app" / "src" / "main"
@@ -74,6 +75,17 @@ def test_widget_data_shape(made):
     # 앱 테마(update78): 고른 라이트·다크(그 밖은 기본 = 기기 설정)와 그 해에 끈 이벤트 테마('<테마>-<해>'·'<테마>-test', 그 밖은 "")
     assert d["theme"] == ["system", ""]
     assert d["themes"] == [["light", "xmas-2026"], ["dark", "xmas-test"], ["system", ""], ["system", ""], ["system", ""], ["system", ""], ["dark", ""]]
+
+
+def test_widget_data_names_untimed_courses(made):
+    """시간이 정해지지 않은 강의도 이름과 열쇠와 색을 넘긴다(update277). 전에는 수만 넘겨서 위젯이 그런 강의를 보일 수 없었다"""
+    u = made[0]["loose"]
+    assert u["count"] == 3 and u["days"] == [0] * 7 and u["keys"][0] == "M2199.002100-008" and u["keys"][2] == "F43.101-001"
+    assert [list(x) for x in u["items"]] == [["name", "k", "color", "cls", "tree"]] * 3
+    assert [list(x.values()) for x in u["items"]] == [["세미나", u["keys"][0], 4, "elec", "leaf-6"], ["동아리", u["keys"][1], 1, "etc", "leaf-6"],
+                                                      ["사회봉사 1", u["keys"][2], 5, "gen", "leaf-6"]]  # 색 번호는 0~7, 트리 자리는 칸이 없어 잎 끝
+    assert u["before"] == [2, [0, 0, 1, 0, 0, 0, 0], ["세미나", "동아리"]]
+    assert u["mixed"] == [[1, [["시간 미정", 3, "etc", "leaf-6"]]], [0, []]]
 
 
 def test_widget_data_has_academic_calendar(made):
@@ -265,6 +277,59 @@ def test_app_reads_widget_data(made, tmp_path):
         assert (part == 0 or k.startswith("230x67") or k.endswith("@2.0")) and (before > 0) == (not k.endswith("@1.0")), (k, before, part)
 
 
+# 주간 시간표에서 시간이 정해지지 않은 강의의 줄(디자인 12/27 이 따로 셈한 표): 위젯의 폭과 높이, 아래 여백, 글자 배율, 보이는 시각 →
+# 그런 강의가 1, 2, 3, 4개일 때 {보이는 줄, 한 시간의 높이, 50분과 75분과 110분 칸에 드는 글 줄 수}
+UNTIMED_ROWS = [
+    ((320, 10, 1, 9, 17), [(1, 30.5, "124"), (2, 28.0, "123"), (3, 25.5, "123"), (3, 25.5, "123")]),
+    ((320, 10, 1, 9, 18), [(1, 27.1, "123"), (2, 24.9, "123"), (2, 24.9, "123"), (2, 24.9, "123")]),
+    ((320, 10, 1, 9, 21), [(1, 20.3, "112")] * 4),
+    ((250, 10, 1, 9, 17), [(1, 21.8, "122")] * 4),
+    ((180, 10, 1, 9, 17), [(1, 13.0, "011")] * 4),
+    ((400, 10, 1, 9, 21), [(1, 27.0, "123"), (2, 25.3, "123"), (2, 25.3, "123"), (2, 25.3, "123")]),
+    ((320, 10, 1.3, 9, 17), [(1, 28.5, "123")] * 4),
+    ((354, 12, 1, 9, 17), [(1, 34.5, "234"), (2, 32.0, "224"), (3, 29.5, "124"), (4, 27.0, "123")]),
+    ((354, 12, 1, 9, 21), [(1, 23.0, "123")] * 4),
+    ((354, 12, 1.3, 9, 21), [(1, 21.7, "012")] * 4),
+]
+
+
+def test_untimed_rows_leave_the_grid_readable(tmp_path):
+    """주간 시간표는 시간이 정해지지 않은 강의를 격자 아래에 한 줄씩 보인다(update277, 앱의 시간표와 같다). 한 시간이 24.5(글자 배율을 따른다)보다 낮아지지 않는 만큼만 두고
+    적어도 한 줄은 둔다. 칸의 글은 두 줄이 여백 때문에만 안 들면 여백을 3 에서 1 까지 줄인다. 아이폰은 같은 셈을 golden.json 으로 견준다"""
+    def term(timed, count):
+        days = [[{"name": "수업", "start": timed[0] * 60, "end": timed[1] * 60}] if timed and not d else [] for d in range(7)]
+        return {"sem": "2026-2", "from": "2026-09-01", "to": "2026-12-21", "days": days, "untimed": count, "untimedItems": [{"name": f"강의 {i}"} for i in range(count)]}
+
+    data, asks = {}, []
+    for k, ((height, foot, font, a, b), _) in enumerate(UNTIMED_ROWS):
+        data[f"d{k}"] = {"v": 1, "terms": [term((a, b), n) for n in (1, 2, 3, 4)]}
+        asks.append(("rows", f"d{k}", height - (16 * font + 12) - 6 - foot, foot, font))  # 머리 띠 16 × 배율 + 12, 그 아래 6
+    data["only"] = {"v": 1, "terms": [term(None, n) for n in (1, 7, 8, 30)]}
+    asks += [("rows", "only", 276, 10, 1), ("rows", "only", 136, 10, 1)]
+    got = widget_golden.answers(tmp_path, asks, data)
+    if got is None:
+        pytest.skip("JDK 없음")
+    cells, seen = [], []
+    for k, ((height, foot, font, a, b), want) in enumerate(UNTIMED_ROWS):
+        room = asks[k][2]
+        for (shown, more, grid, row, full, hits), (rows, hour, text), n in zip(got[k], want, (1, 2, 3, 4), strict=True):
+            assert (shown, more) == (rows, n - rows) and row == pytest.approx(20 * font) and full == pytest.approx(room + foot), (k, n)
+            high = (grid - 16 * font) / (b - a)
+            assert high == pytest.approx(hour, abs=0.051), (k, n)
+            assert grid + 2 + rows * row + 4 + foot - 10 == pytest.approx(full)  # 격자와 줄 사이 2, 줄 아래에 남는 여백은 6 줄어든 것(안드로이드 4, 아이폰 6)
+            # 누르는 자리: 격자의 아래 끝에서 위젯의 아래 끝까지 빈틈없이, 줄마다 하나
+            assert len(hits) == rows and hits[0][0] == pytest.approx(grid) and hits[-1][1] == pytest.approx(full)
+            assert all(x[1] == y[0] for x, y in zip(hits, hits[1:])) and all(y - x >= row for x, y in hits)
+            cells += [("cell", minutes / 60 * high - 1.5, font) for minutes in (50, 75, 110)]
+            seen.append(text)
+    lines = widget_golden.answers(tmp_path, cells, {})
+    assert ["".join(str(x[0]) for x in lines[i:i + 3]) for i in range(0, len(lines), 3)] == seen
+    assert all(1 <= pad <= 3 and (pad == 3 or n == 2) for n, pad in lines) and any(pad < 3 for _, pad in lines)
+    # 그런 강의만 있으면 잃을 칸이 없어 한 시간이 12 가 될 때까지(9~18시 빈 격자): 높이 320 에 일곱 줄, 180 에 한 줄
+    assert [x[:3] for x in got[-2]] == [[1, 0, 260], [7, 0, 140], [7, 1, 140], [7, 23, 140]]
+    assert [x[:2] for x in got[-1]] == [[1, 0], [1, 6], [1, 7], [1, 29]]
+
+
 def _decode(s: str, prec: int = 5) -> list:
     """Google polyline → [(위도, 경도)] (engine.js decodePolyline 과 같은 셈)"""
     out, i, lat, lon = [], 0, 0, 0
@@ -437,7 +502,9 @@ def test_widget_follows_app_theme():
         rows = re.findall(r"\{([^{}]*)\}", re.search(rf"static final int\[\]\[\] {table} = \{{(.*?)\n    \}};", views, re.S).group(1))
         got = [re.findall(r"R\.drawable\.(\w+)", row) for row in rows]
         assert got == [names, *([f"{n}_{t}" for n in names] for t in ("light", "dark", "xmas"))], table
-    assert "theme == WidgetData.DEVICE" in views and "WeekBitmap.ink(theme)" in views and "DayMapBitmap.ink(theme)" in views
+    assert "theme == WidgetData.DEVICE" in views and "DayMapBitmap.ink(theme)" in views
+    week = (JAVA / "WeekBitmap.java").read_text(encoding="utf-8")
+    assert "Ink ink = ink(theme);" in week and re.findall(r"WeekBitmap\.draw\(c, d, t, now, gridW, rows, ([\w.]+), days\)", views) == ["WidgetData.LIGHT", "WidgetData.DARK", "theme"]
     # 한 벌 판은 손으로 쓴 라이트 판을 옮긴 것이라 주간·동선 지도는 _light 그림만 보인다(코드가 그 한 장만 그린다)
     for layout, pic in (("widget_week", "w_grid"), ("widget_map", "w_map")):
         for theme in ("light", "dark", "xmas"):
@@ -556,6 +623,40 @@ def test_widgets_read_what_does_not_fit():
     assert set(re.findall(r"setContentDescription\(R\.id\.(\w+)", views)) == {"w_lecture", "w_block", "r_root", "w_grid_dark", "w_grid_light", "w_map_dark", "w_map_light", "w_hit"}
     # 강의실을 줄여도 남은 자리에 '걷기 6분' 이 보인다
     assert "if (!x.more.isEmpty()) {" in views
+
+
+def test_widgets_know_untimed_courses():
+    """대표 시간표에 시간이 정해지지 않은 강의만 있을 때(update277, 사용자 12/27 '수업 있긴한데'): 위젯 넷이 모두 '대표 시간표에 수업이 없어요'라고 했다. 글은 라이팅, 꼴은 디자인 12/27"""
+    views = (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
+    strings = dict(re.findall(r'<string name="(\w+)"[^>]*>([^<]*)</string>', (RES / "values" / "strings.xml").read_text(encoding="utf-8")))
+    assert [strings[k] for k in ("w_empty", "w_untimed", "w_no_route", "w_no_data", "w_untimed_said")] == [
+        "대표 시간표에 수업이 없어요", "시간이 정해진 수업이 없어요", "강의실이 정해진 수업이 없어요", "앱을 열면 대표 시간표가 보여요", "시간 미정 %1$s"]
+
+    def body(name):
+        return views.split(f"static RemoteViews {name}(Context c, WidgetData d, ", 1)[1].split("\n    }\n", 1)[0]
+
+    for name, text in (("next", "w_untimed"), ("today", "w_untimed"), ("map", "w_no_route"), ("week", "w_no_data")):
+        assert re.findall(r"problem\(c, d, t, R\.string\.(\w+)\)", body(name)) == [text], name
+    assert "if (!t.timed()) return c.getString(t.untimed > 0 ? untimed : R.string.w_empty);" in views and views.count("R.string.w_empty") == 1
+    # 주간 시간표: 이름을 알면 격자와 줄을 보인다. 업데이트하고 앱을 아직 안 연 폰의 옛 자료에는 수만 있어서 앱을 열라고 한다('내 시간표 열기'는 그 문장이 대신한다)
+    week = body("week")
+    assert "String problem = t != null && !t.untimedItems.isEmpty() ? null : problem(" in week and 'empty(v, problem, "", d != null && (t == null || t.untimed == 0));' in week
+    # 줄이 있으면 그림이 위젯의 아래 끝까지 가고 몸의 아래 여백은 0. 늘 적는다(런처는 전에 바꾼 것 위에 다시 얹는다)
+    foot = int(re.search(r"WEEK_FOOT = (\d+);", views).group(1))
+    assert "v.setViewPadding(R.id.w_week_body, px(c, 10), px(c, 6), px(c, 10), rows != null && rows.shown > 0 ? 0 : px(c, WEEK_FOOT));" in week
+    assert week.index("v.setViewPadding(R.id.w_week_body") < week.index("if (problem != null)")
+    for path in RES.glob("layout*/widget_week*.xml"):
+        found = re.search(r'<LinearLayout\s+android:id="@\+id/w_week_body".*?>', path.read_text(encoding="utf-8"), re.S)
+        assert found or "preview" in path.name or path.name == "widget_week_hit.xml", path.name
+        if found:
+            assert re.findall(r'android:padding(\w+)="(\d+)dp"', found.group(0)) == [("Start", "10"), ("Top", "6"), ("End", "10"), ("Bottom", str(foot))], path.name
+    # 줄도 누르면 그 강의의 항목 시트이고, 스크린리더는 앱처럼 '시간 미정 사회봉사 1'(다 못 보였으면 뒤에 '외 2개')로 읽는다
+    hits = views.split("static void hits(", 1)[1].split("\n        }\n", 1)[0]
+    assert "for (int i = 0; i < rows.shown; i++) {" in hits and "WidgetData.said(c.getString(R.string.w_untimed_said, l.name), more)" in hits
+    assert "new float[] { 0, y[0], widthDp, y[1] }" in hits and views.count("hit.setOnClickPendingIntent(R.id.w_hit, openItem(c, t, l));") == 1
+    picture = (JAVA / "WeekBitmap.java").read_text(encoding="utf-8")
+    assert picture.index("drawText(canvas, box") < picture.index("drawRows(c, canvas, d, t, rows, w, dp, font, theme, ink.text3);") < picture.index("WidgetData.nowLine(t, WidgetData.nowLineTime(now))")
+    assert "WidgetViews.mark(d, l, theme)" in picture and 'c.getString(R.string.w_untimed_said, String.join(", ", untimed))' in picture  # 점의 색은 오늘 수업의 막대
 
 
 def test_today_rows_fit_the_real_size():

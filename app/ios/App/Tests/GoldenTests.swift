@@ -23,6 +23,11 @@ final class GoldenTests: XCTestCase {
             return at(try data(ask[1]), Golden.moment(ask[2]))
         case "terms":
             return terms(try data(ask[1]), try number(ask[2]), try number(ask[3]), try number(ask[4]))
+        case "rows":
+            return rows(try data(ask[1]), try number(ask[2]), try number(ask[3]), try number(ask[4]))
+        case "cell":
+            let height = try number(ask[1]), font = try number(ask[2])
+            return [Double(WidgetData.cellLines(height, font)), WidgetData.cellPad(height, font)]
         case "alerts":
             let list = ClassAlerts.upcoming(try data(ask[1]), Int(try number(ask[2])), Golden.moment(ask[3]), limit: Int(try number(ask[4])))
             return list.map { a -> [Any] in [seconds(a.at), seconds(a.depart), a.title, a.text, a.url] }
@@ -115,6 +120,7 @@ final class GoldenTests: XCTestCase {
             one["dates"] = [t.from, t.to, t.start, t.end]
             one["skip"] = t.skip.sorted()
             one["untimed"] = t.untimed
+            one["items"] = t.untimedItems.map { l -> [Any] in [l.name, l.cls, l.color, l.tree, l.key, WidgetData.itemUrl(t.sem, t.id, l.key)] }
             one["timed"] = t.timed
             one["shown"] = WidgetData.dayCount(t)
             one["hours"] = [hours.0, hours.1]
@@ -122,6 +128,18 @@ final class GoldenTests: XCTestCase {
             return one
         }
         return out
+    }
+
+    /// 학기마다 주간 격자 아래의 줄(update277): 보이는 수, 못 보인 수, 격자 높이, 줄 높이, 그림 높이, 줄마다 누르는 자리
+    private func rows(_ d: WidgetData, _ room: Double, _ foot: Double, _ font: Double) -> Any {
+        return d.terms.map { t -> [Any] in
+            let r = WidgetData.WeekRows(t, room: room, foot: foot, font: font)
+            let hits = (0..<r.shown).map { i -> [Double] in
+                let area = r.hit(i)
+                return [area.0, area.1]
+            }
+            return [r.shown, r.more, r.grid, r.row, r.full, hits]
+        }
     }
 
     private func day(_ d: WidgetData, _ t: WidgetData.Term, _ k: Int, _ grid: WidgetData.WeekGrid) -> [String: Any] {

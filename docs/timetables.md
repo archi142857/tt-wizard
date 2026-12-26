@@ -167,9 +167,10 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
 - 자료 `{v: 1, colors: "item" | "cls", home, scheme, themeOff, terms: [학기]}`(`home` 은 걷기를 셀 때 쓴 출발·도착 지점 id, 모르면 `""`.
   `scheme` 은 테마 탭에서 고른 `"light"`·`"dark"`, 그 밖은 `"system"`(기본 = 기기 설정), `themeOff` 는 그 해에 끈 이벤트 테마 `'<테마>-<해>'`(`xmas-2026`, 개발 서버 시험은
   `xmas-test`), 없거나 다른 꼴이면 `""`: 위젯이 앱 테마로 그린다, update78. 이벤트 테마의 기간은 위젯이 그릴 때 날짜로 정한다).
-  학기 `{sem, id, label, title, from, to, start, end, skip, days, untimed}`: `id` 는 대표 시간표 id, `days` 는 월~일 일곱 칸의 수업(시작 차례),
+  학기 `{sem, id, label, title, from, to, start, end, skip, days, untimed, untimedItems}`: `id` 는 대표 시간표 id, `days` 는 월~일 일곱 칸의 수업(시작 차례),
   `from`·`to` 는 위젯이 그 학기를 보이는 날들(`termDates`), `start`·`end`·`skip` 은 학사 일정(`data/calendar.json`)의 개강일·종강일·그 사이의 수업 없는 날(update208. 그 학기의
-  학사 일정이 있을 때만 들어가고, 위젯과 수업 알림은 이 날들만 수업이 있는 것으로 센다. 없으면 `from`~`to`), `untimed` 는 시간이 정해지지 않은 항목 수.
+  학사 일정이 있을 때만 들어가고, 위젯과 수업 알림은 이 날들만 수업이 있는 것으로 센다. 없으면 `from`~`to`), `untimed` 는 시간이 정해지지 않은 항목 수, `untimedItems` 는 그 항목들 `{name, k, color, cls, tree}`(넣은 차례, 뜻은 수업과 같다. update277:
+  주간 시간표 위젯이 격자 아래에 줄로 보이고 편람 알림이 지켜본다. 전에는 수만 넘겼다. 옛 앱은 새 칸을 읽지 않고 지나간다).
   수업 `{name, k, place, b, start, end, color, cls, tree, walk, from, late}`: `k` 는 항목 열쇠(`itemKey`. 위젯에서 수업을 누르면 앱이 `id`·`k` 로 그 항목 시트를 연다, update77),
   `tree` 는 그 학기 대표 시간표에서의 크리스마스 트리 자리(`treeSlots`, update142: 앱 테마가 크리스마스이고 과목별이면 위젯이 이 자리 색으로 칠한다),
   `place` 는 화면의 강의실 표기(미정이면 `""`), `b` 는 건물 id(이동시간 지점, 미정이면 `""`.

@@ -34,12 +34,12 @@ import java.util.function.Predicate;
  *   다음 수업(2×2)   다음 수업(지금 수업 중이면 그다음)의 이름·시각·강의실과, 아래에 크게 나설 시각(그날 첫 수업: 출발 지점에서)이나 앞 수업에서
  *                    걷는 분·지각(WidgetData.hero). 오늘이 끝났으면 다음 수업 날의 첫 수업(내일·요일·날짜), 개강 전이면 '첫 수업 · 9월 1일 (화)'.
  *   오늘 수업(4×2~)  오늘 수업 행(높이만큼: 행 수마다 한 벌씩 넘기고 런처가 고른다. 끝난 수업은 흐리게, 지금 수업에 '지금'). 넘치면 '외 n개'. 수업이 없는 날은 다음 수업 한 줄.
- *   주간 시간표(4×4) 대표 시간표 한 주 그림(WeekBitmap, 라이트·다크 두 장).
+ *   주간 시간표(4×4) 대표 시간표 한 주 그림(WeekBitmap, 라이트·다크 두 장). 시간이 정해지지 않은 강의는 격자 아래에 한 줄씩(update277).
  *   동선 지도(4×2~)  그날(오늘 수업이 끝났으면 다음 수업 날) 걷는 길과 수업 핀(DayMapBitmap, 라이트·다크 두 장), 머리에 그날 걷기 합(update71).
  * 보일 수업이 없으면 머리 줄 아래 가운데에 빈 상태(widget_empty: 아이콘, 한 문장, 다음 수업 줄이나 '내 시간표 열기').
  * 누르면 앱(AppActivity 에 주소를 넘긴다: native.js 의 launchUrl·'ttw:open-url' 로 화면에 간다. 런처 별칭이 아니라 계절 아이콘과 상관없다). 다음 수업·오늘 수업은 그 요일 동선 지도
  * (주소의 route, WidgetData.openUrl)이고 동선 지도는 그 지도의 요일, 주간 시간표는 내 시간표.
- * 수업을 누르면(update77) 그 수업의 항목 시트: 다음 수업의 수업 줄, 오늘 수업의 행, 주간 시간표의 칸(안드로이드 12 이상) → WidgetData.itemUrl.
+ * 수업을 누르면(update77) 그 수업의 항목 시트: 다음 수업의 수업 줄, 오늘 수업의 행, 주간 시간표의 칸과 그 아래의 줄(안드로이드 12 이상) → WidgetData.itemUrl.
  * 맨 위는 머리 띠(update78, 디자인 106판: 앱 테마의 bg 단색에 제목 13 굵게, 오른쪽 흐린 글 12), 그 아래 몸(card).
  * 색은 앱 테마의 한 벌(update78, 11/2 사용자: "색깔이 테마에 맞춰서 바뀌게", WidgetData.theme)이고 XML 이 정한다. 코드는 색을 숫자로 넣지 않는다:
  *   기본(기기 설정)      layout(-night)·values(-night)/colors.xml. 기기 테마가 바뀌면 런처가 다시 펼칠 때 맞는다(그림은 라이트·다크 두 장)
@@ -217,7 +217,7 @@ final class WidgetViews {
         RemoteViews v = new RemoteViews(c.getPackageName(), LAYOUTS[WidgetUpdater.NEXT][theme]);
         reset(v, NEXT_SHOWN, NEXT_HIDDEN);
         WidgetData.Term t = d == null ? null : d.termOn(now);
-        String problem = problem(c, d, t);
+        String problem = problem(c, d, t, R.string.w_untimed);
         WidgetData.Next n = problem == null ? WidgetData.next(t, now) : null;
         v.setOnClickPendingIntent(android.R.id.background, open(c, t, n == null ? -1 : WidgetData.weekday(n.day)));
         if (n == null) {
@@ -365,7 +365,7 @@ final class WidgetViews {
 
     static RemoteViews today(Context c, WidgetData d, Calendar now, Bundle options, int theme) {
         WidgetData.Term t = d == null ? null : d.termOn(now);
-        String problem = problem(c, d, t);
+        String problem = problem(c, d, t, R.string.w_untimed);
         List<WidgetData.Lesson> lessons = problem == null ? t.on(WidgetData.startOfDay(now)) : new ArrayList<>();
         if (lessons.isEmpty()) {
             RemoteViews v = todayHead(c, t, now, theme);
@@ -513,6 +513,9 @@ final class WidgetViews {
 
     // ------------------------------------------------------------ 주간 시간표
 
+    /** 몸에서 격자 아래에 두는 여백(dp, layout/widget_week.xml 의 w_week_body 와 같다) */
+    private static final int WEEK_FOOT = 10;
+
     static RemoteViews week(Context c, WidgetData d, Calendar now, Bundle options, int theme) {
         RemoteViews v = new RemoteViews(c.getPackageName(), LAYOUTS[WidgetUpdater.WEEK][theme]);
         reset(v, WEEK_SHOWN, WEEK_HIDDEN);
@@ -522,28 +525,32 @@ final class WidgetViews {
         v.setTextViewText(R.id.w_title, title);
         v.setTextViewText(R.id.w_name, t != null ? t.title : "");
         float bandH = band(c, v, title, 10);
-        String problem = problem(c, d, t);
+        // 시간이 정해지지 않은 강의뿐이면 빈 격자와 그 줄을 보인다(update277). 옛 자료(앱을 업데이트하고 아직 안 열었다)에는 그 수만 있어 보일 이름이 없다: 앱을 열면 새 자료가 온다
+        String problem = t != null && !t.untimedItems.isEmpty() ? null : problem(c, d, t, R.string.w_no_data);
+        int[] wh = size(c, options, 250, 250);
+        float gridW = Math.max(60, wh[0] - 20), room = Math.max(60, wh[1] - bandH - 6 - WEEK_FOOT); // 몸 좌우 10씩, 머리 띠와 그 아래 6, 아래 10
+        WidgetData.WeekRows rows = problem != null ? null : new WidgetData.WeekRows(t, room, WEEK_FOOT, WidgetData.weekFont(c.getResources().getConfiguration().fontScale));
+        // 줄이 있으면 그림과 누르는 자리가 위젯의 아래 끝까지 간다(아래 여백은 그림 안에 있다)
+        v.setViewPadding(R.id.w_week_body, px(c, 10), px(c, 6), px(c, 10), rows != null && rows.shown > 0 ? 0 : px(c, WEEK_FOOT));
         if (problem != null) {
             v.setViewVisibility(R.id.w_grid, View.GONE);
-            empty(v, problem, "", d != null);
+            empty(v, problem, "", d != null && (t == null || t.untimed == 0)); // '앱을 열면 …'은 문장이 할 일을 말한다
             return v;
         }
-        int[] wh = size(c, options, 250, 250);
-        float gridW = wh[0] - 20, gridH = wh[1] - bandH - 6 - 10; // 몸 좌우 10씩, 머리 띠와 그 아래 6, 아래 10
         String[] days = c.getResources().getStringArray(R.array.w_days_short);
-        String said = c.getString(R.string.w_week_said, t.label + " " + t.title, WeekBitmap.describe(t, days));
+        String said = c.getString(R.string.w_week_said, t.label + " " + t.title, WeekBitmap.describe(c, t, days));
         if (theme == WidgetData.DEVICE) { // 기기 설정: 두 장(layout(-night) 이 한 장을 보인다)
-            v.setImageViewBitmap(R.id.w_grid_light, WeekBitmap.draw(c, t, d.colors, now, gridW, gridH, WeekBitmap.LIGHT, days));
-            v.setImageViewBitmap(R.id.w_grid_dark, WeekBitmap.draw(c, t, d.colors, now, gridW, gridH, WeekBitmap.DARK, days));
+            v.setImageViewBitmap(R.id.w_grid_light, WeekBitmap.draw(c, d, t, now, gridW, rows, WidgetData.LIGHT, days));
+            v.setImageViewBitmap(R.id.w_grid_dark, WeekBitmap.draw(c, d, t, now, gridW, rows, WidgetData.DARK, days));
             v.setContentDescription(R.id.w_grid_dark, said);
         } else { // 고른 한 벌: 그 레이아웃(widget_week_light 등)은 w_grid_light 만 보인다
-            v.setImageViewBitmap(R.id.w_grid_light, WeekBitmap.draw(c, t, d.colors, now, gridW, gridH, WeekBitmap.ink(theme), days));
+            v.setImageViewBitmap(R.id.w_grid_light, WeekBitmap.draw(c, d, t, now, gridW, rows, theme, days));
         }
         v.setContentDescription(R.id.w_grid_light, said);
-        // 수업 칸을 누르면 그 항목 시트(update77): 칸 자리에 투명한 누르는 칸을 그림과 같은 셈(WidgetData.WeekGrid)으로 놓는다.
+        // 수업 칸과 아래의 줄을 누르면 그 항목 시트(update77, update277): 그 자리에 투명한 누르는 칸을 그림과 같은 셈(WidgetData.WeekGrid, WeekRows)으로 놓는다.
         // 자리를 dp 로 정하는 것은 안드로이드 12 부터라 그 아래는 격자 전체가 내 시간표다
         v.removeAllViews(R.id.w_hits);
-        if (Build.VERSION.SDK_INT >= 31) Api31.hits(c, v, t, Math.max(gridW, 60), Math.max(gridH, 60), days);
+        if (Build.VERSION.SDK_INT >= 31) Api31.hits(c, v, t, gridW, rows, days);
         return v;
     }
 
@@ -554,27 +561,37 @@ final class WidgetViews {
             return new RemoteViews(by);
         }
 
-        /** 주간 격자의 수업 칸마다 누르는 칸(widget_week_hit)을 그 자리·크기(dp)로 w_hits 에 놓는다. 이름은 '월 09:30 생명과학 1 26동 104호' */
-        static void hits(Context c, RemoteViews v, WidgetData.Term t, float widthDp, float heightDp, String[] dayNames) {
-            WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, widthDp, heightDp, 1, WidgetData.weekFont(c.getResources().getConfiguration().fontScale));
+        /** 주간 격자의 수업 칸과 그 아래의 줄마다 누르는 칸을 놓는다. 이름은 '월 09:30 생명과학 1 26동 104호', 줄은 '시간 미정 사회봉사 1'(다 못 보인 마지막 줄은 뒤에 ', 외 2개') */
+        static void hits(Context c, RemoteViews v, WidgetData.Term t, float widthDp, WidgetData.WeekRows rows, String[] dayNames) {
+            WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, widthDp, rows.grid, 1, WidgetData.weekFont(c.getResources().getConfiguration().fontScale));
             for (int d = 0; d < g.days; d++) {
                 List<WidgetData.Lesson> list = t.days.get(d);
                 int[] lane = new int[list.size()], lanes = new int[list.size()];
                 WidgetData.laneOf(list, lane, lanes);
                 for (int i = 0; i < list.size(); i++) {
                     WidgetData.Lesson l = list.get(i);
-                    if (!WidgetData.safeKey(l.key)) continue; // 옛 자료(열쇠 없음): 칸 밖처럼 내 시간표
-                    float[] b = g.box(d, l, lane[i], lanes[i]);
-                    RemoteViews hit = new RemoteViews(c.getPackageName(), R.layout.widget_week_hit);
-                    hit.setViewLayoutWidth(R.id.w_hit, Math.max(1, b[2] - b[0]), TypedValue.COMPLEX_UNIT_DIP);
-                    hit.setViewLayoutHeight(R.id.w_hit, Math.max(1, b[3] - b[1]), TypedValue.COMPLEX_UNIT_DIP);
-                    hit.setViewLayoutMargin(R.id.w_hit, RemoteViews.MARGIN_LEFT, b[0], TypedValue.COMPLEX_UNIT_DIP);
-                    hit.setViewLayoutMargin(R.id.w_hit, RemoteViews.MARGIN_TOP, b[1], TypedValue.COMPLEX_UNIT_DIP);
-                    hit.setContentDescription(R.id.w_hit, dayNames[d] + " " + WidgetData.hm(l.start) + " " + l.name + (l.place.isEmpty() ? "" : " " + l.place));
-                    hit.setOnClickPendingIntent(R.id.w_hit, openItem(c, t, l));
-                    v.addView(R.id.w_hits, hit);
+                    hit(c, v, t, l, g.box(d, l, lane[i], lanes[i]), dayNames[d] + " " + WidgetData.hm(l.start) + " " + l.name + (l.place.isEmpty() ? "" : " " + l.place));
                 }
             }
+            for (int i = 0; i < rows.shown; i++) {
+                WidgetData.Lesson l = t.untimedItems.get(i);
+                float[] y = rows.hit(i);
+                String more = rows.more > 0 && i == rows.shown - 1 ? c.getString(R.string.w_more, rows.more) : "";
+                hit(c, v, t, l, new float[] { 0, y[0], widthDp, y[1] }, WidgetData.said(c.getString(R.string.w_untimed_said, l.name), more));
+            }
+        }
+
+        /** 누르는 칸 하나(widget_week_hit)를 자리 b {왼쪽, 위, 오른쪽, 아래}(dp)로 w_hits 에 놓는다 */
+        private static void hit(Context c, RemoteViews v, WidgetData.Term t, WidgetData.Lesson l, float[] b, String said) {
+            if (!WidgetData.safeKey(l.key)) return; // 옛 자료(열쇠 없음): 칸 밖처럼 내 시간표
+            RemoteViews hit = new RemoteViews(c.getPackageName(), R.layout.widget_week_hit);
+            hit.setViewLayoutWidth(R.id.w_hit, Math.max(1, b[2] - b[0]), TypedValue.COMPLEX_UNIT_DIP);
+            hit.setViewLayoutHeight(R.id.w_hit, Math.max(1, b[3] - b[1]), TypedValue.COMPLEX_UNIT_DIP);
+            hit.setViewLayoutMargin(R.id.w_hit, RemoteViews.MARGIN_LEFT, b[0], TypedValue.COMPLEX_UNIT_DIP);
+            hit.setViewLayoutMargin(R.id.w_hit, RemoteViews.MARGIN_TOP, b[1], TypedValue.COMPLEX_UNIT_DIP);
+            hit.setContentDescription(R.id.w_hit, said);
+            hit.setOnClickPendingIntent(R.id.w_hit, openItem(c, t, l));
+            v.addView(R.id.w_hits, hit);
         }
     }
 
@@ -594,7 +611,7 @@ final class WidgetViews {
         RemoteViews v = new RemoteViews(c.getPackageName(), LAYOUTS[WidgetUpdater.MAP][theme]);
         reset(v, MAP_SHOWN, MAP_HIDDEN);
         WidgetData.Term t = d == null ? null : d.termOn(now);
-        String problem = problem(c, d, t);
+        String problem = problem(c, d, t, R.string.w_no_route);
         // 보일 날: 오늘 수업이 남았으면(지금 수업 중 포함) 오늘, 다 끝났으면 다음 수업 날(다음 수업 위젯과 같다)
         WidgetData.Next n = problem == null ? WidgetData.next(t, now) : null;
         v.setOnClickPendingIntent(android.R.id.background, open(c, t, n == null ? -1 : WidgetData.weekday(n.day)));
@@ -690,11 +707,14 @@ final class WidgetViews {
         }
     }
 
-    /** 보일 것이 없을 때의 글(없으면 null): 자료가 없다 · 이번 학기 대표 시간표가 없다 · 대표 시간표에 수업이 없다 */
-    private static String problem(Context c, WidgetData d, WidgetData.Term t) {
+    /**
+     * 보일 것이 없을 때의 글(없으면 null): 자료가 없다 · 이번 학기 대표 시간표가 없다 · 대표 시간표에 수업이 없다.
+     * untimed = 시간이 정해지지 않은 강의만 있을 때의 글: 위젯마다 다르다(update277, 사용자 12/27 "수업 있긴한데": 전에는 그때도 수업이 없다고 했다)
+     */
+    private static String problem(Context c, WidgetData d, WidgetData.Term t, int untimed) {
         if (d == null) return c.getString(R.string.w_no_data);
         if (t == null) return c.getString(R.string.w_no_term);
-        if (!t.timed()) return c.getString(R.string.w_empty);
+        if (!t.timed()) return c.getString(t.untimed > 0 ? untimed : R.string.w_empty);
         return null;
     }
 

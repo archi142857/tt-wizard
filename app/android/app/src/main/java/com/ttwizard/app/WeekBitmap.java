@@ -6,12 +6,14 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.text.LineBreakConfig;
 import android.os.Build;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -26,6 +28,7 @@ import java.util.Locale;
  * 화면처럼 기기 글자 크기를 따르되 칸이 작아 1.3배에서 멈춘다.
  * 크리스마스 한 벌이고 과목별이면 칸을 색 번호 대신 트리 자리(WidgetData.Lesson.tree: 별·잎 1~6·줄기)로 칠한다(디자인 157판, update142. 앱 화면 격자와 같다).
  * 오늘 열에는 지금 시각에 가로 줄을 긋는다(update98, WidgetData.nowLine): 그림이라 줄을 옮기려면 다시 그려야 해서 줄이 보이는 동안 5분마다 다시 그리고(WidgetUpdater), 줄은 다음에 다시 그릴 때까지의 가운데에 둔다(WidgetData.nowLineTime).
+ * 시간이 정해지지 않은 강의는 격자 아래에 한 줄씩 같이 그린다(update277, WidgetData.WeekRows).
  */
 final class WeekBitmap {
 
@@ -112,19 +115,22 @@ final class WeekBitmap {
 
     private WeekBitmap() {}
 
-    static Bitmap draw(Context c, WidgetData.Term t, String colors, java.util.Calendar now, float widthDp, float heightDp, Ink ink, String[] dayNames) {
+    /** theme = 고른 한 벌(WidgetData.LIGHT·DARK·XMAS). 폭은 widthDp, 높이는 rows.full(격자와 그 아래의 줄) */
+    static Bitmap draw(Context c, WidgetData d, WidgetData.Term t, java.util.Calendar now, float widthDp, WidgetData.WeekRows rows, int theme, String[] dayNames) {
+        Ink ink = ink(theme);
         android.util.DisplayMetrics screen = c.getResources().getDisplayMetrics();
         float dp = Math.min(screen.density, MAX_DENSITY);
         // 위젯 갱신의 그림 한도(화면 넓이 × 4바이트 × 1.5) 안에 두 장이 들게 한 장을 화면 넓이의 0.6 배까지로
-        float area = Math.max(widthDp, 60) * Math.max(heightDp, 60) * dp * dp, cap = 0.6f * screen.widthPixels * screen.heightPixels;
+        float area = widthDp * rows.full * dp * dp, cap = 0.6f * screen.widthPixels * screen.heightPixels;
         if (cap > 0 && area > cap) dp *= (float) Math.sqrt(cap / area);
         float font = WidgetData.weekFont(c.getResources().getConfiguration().fontScale);
-        int w = Math.max(1, Math.round(Math.max(widthDp, 60) * dp)), h = Math.max(1, Math.round(Math.max(heightDp, 60) * dp));
+        int w = Math.max(1, Math.round(widthDp * dp)), h = Math.max(1, Math.round(rows.full * dp));
+        float bottom = rows.shown == 0 ? h : rows.grid * dp; // 격자의 아래 끝
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
 
         // 칸 자리는 WidgetData.WeekGrid(위젯의 누르는 칸도 같은 셈을 dp 로 쓴다: WidgetViews.week)
-        WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, w, h, dp, font);
+        WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, w, bottom, dp, font);
         int days = g.days;
         int[] hrs = g.hours;
         float head = g.head, gutter = g.gutter;
@@ -136,17 +142,17 @@ final class WeekBitmap {
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         if (inTerm && today < days) { // 오늘 열
             fill.setColor(ink.accentWeak);
-            canvas.drawRect(gutter + today * colW, 0, gutter + (today + 1) * colW, h, fill);
+            canvas.drawRect(gutter + today * colW, 0, gutter + (today + 1) * colW, bottom, fill);
         }
 
         TextPaint label = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         label.setTextSize(10 * dp * font);
         label.setTextAlign(Paint.Align.CENTER);
-        for (int d = 0; d < days; d++) {
-            boolean isToday = inTerm && d == today;
+        for (int k = 0; k < days; k++) {
+            boolean isToday = inTerm && k == today;
             label.setColor(isToday ? ink.accent : ink.text3);
             label.setTypeface(isToday ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            canvas.drawText(dayNames[d], gutter + (d + 0.5f) * colW, head - 5 * dp, label);
+            canvas.drawText(dayNames[k], gutter + (k + 0.5f) * colW, head - 5 * dp, label);
         }
 
         Paint line = new Paint();
@@ -169,25 +175,26 @@ final class WeekBitmap {
         TextPaint place = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         place.setTextSize(8.5f * dp * font);
         place.setTextLocale(Locale.KOREAN);
-        float radius = 4 * dp, pad = 3 * dp;
+        float radius = 4 * dp;
         RectF box = new RectF();
-        for (int d = 0; d < days; d++) {
-            List<WidgetData.Lesson> list = t.days.get(d);
+        for (int column = 0; column < days; column++) {
+            List<WidgetData.Lesson> list = t.days.get(column);
             int[] lane = new int[list.size()], lanes = new int[list.size()];
             WidgetData.laneOf(list, lane, lanes);
             for (int i = 0; i < list.size(); i++) {
                 WidgetData.Lesson l = list.get(i);
-                float[] b = g.box(d, l, lane[i], lanes[i]);
+                float[] b = g.box(column, l, lane[i], lanes[i]);
                 box.set(b[0], b[1], b[2], b[3]);
-                boolean byCls = "cls".equals(colors), byTree = !byCls && ink.tree != null && l.tree >= 0; // 크리스마스 과목별은 트리 자리(157판)
+                boolean byCls = "cls".equals(d.colors), byTree = !byCls && ink.tree != null && l.tree >= 0; // 크리스마스 과목별은 트리 자리(157판)
                 int k = byCls ? clsIndex(l.cls) : byTree ? l.tree : Math.floorMod(l.color, ink.items.length);
                 fill.setColor(byCls ? ink.cls[k] : byTree ? ink.tree[k] : ink.items[k]);
                 canvas.drawRoundRect(box, radius, radius, fill);
                 name.setColor(byCls ? ink.clsFg[k] : byTree ? ink.treeFg[k] : ink.itemFg[k]); // 칸마다의 글자색(크리스마스의 짙은 칸은 흰 글자)
                 place.setColor(byCls ? ink.clsFg2[k] : byTree ? ink.treeFg2[k] : ink.itemFg2[k]);
-                drawText(canvas, box, pad, l, name, place);
+                drawText(canvas, box, dp, font, l, name, place);
             }
         }
+        drawRows(c, canvas, d, t, rows, w, dp, font, theme, ink.text3);
 
         // 지금 줄(update98, 사용자 11/12 "현재 시간이 해당하는 날에 가로 막대로", 같은 날 "빨간색(처럼 보색)으로 통일", "모양도 걍 평평하게"):
         // 오늘 열 너비의 빨간(테마의 danger) 2 굵기 평평한 줄을 수업 칸 위에. 다시 그리는 때는 WidgetData.nextNowLine, 줄 자리는 다음에 다시 그릴 때까지의 가운데(nowLineTime).
@@ -212,21 +219,53 @@ final class WeekBitmap {
         }
     }
 
-    /** 칸 안: 과목명(들어가는 만큼 줄, 넘치면 …), 남는 줄에 강의실. 세 글자가 안 들어가는 좁은 칸(겹친 수업)은 과목명만(디자인 207판) */
-    private static void drawText(Canvas canvas, RectF box, float pad, WidgetData.Lesson l, TextPaint name, TextPaint place) {
-        int width = (int) (box.width() - 2 * pad);
+    /**
+     * 격자 아래의 줄(update277): 시간이 정해지지 않은 강의의 색 점과 과목명(12 굵게, 넘치면 …), 다 못 보이면 마지막 줄 오른쪽 끝에 '외 n개'(12 흐리게, 과목명과 사이 8).
+     * 점은 지름 8 이고 오른쪽 끝이 시각 숫자의 오른쪽 끝과 같다. 과목명은 칸 글자의 왼쪽 끝에서 시작한다. 점의 색은 오늘 수업 위젯의 막대와 같다(WidgetViews.mark)
+     */
+    private static void drawRows(Context c, Canvas canvas, WidgetData d, WidgetData.Term t, WidgetData.WeekRows rows, int w, float dp, float font, int theme, int text3) {
+        TextPaint name = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        name.setTextSize(12 * dp * font);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setTextLocale(Locale.KOREAN);
+        name.setColor(c.getColor(theme == WidgetData.XMAS ? R.color.widget_text_xmas : theme == WidgetData.DARK ? R.color.widget_text_dark : R.color.widget_text_light));
+        TextPaint more = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        more.setTextSize(12 * dp * font);
+        more.setTextLocale(Locale.KOREAN);
+        more.setColor(text3);
+        Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float gutter = 16 * dp * font, left = gutter + 4.5f * dp;
+        for (int i = 0; i < rows.shown; i++) {
+            WidgetData.Lesson l = t.untimedItems.get(i);
+            float middle = (rows.top(i) + rows.row / 2) * dp, right = w;
+            dot.setColor(((GradientDrawable) c.getDrawable(WidgetViews.mark(d, l, theme))).getColor().getDefaultColor());
+            canvas.drawCircle(gutter - 7 * dp, middle, 4 * dp, dot);
+            if (rows.more > 0 && i == rows.shown - 1) {
+                String text = c.getString(R.string.w_more, rows.more);
+                right = w - more.measureText(text);
+                canvas.drawText(text, right, middle - (more.ascent() + more.descent()) / 2, more);
+                right -= 8 * dp;
+            }
+            String text = TextUtils.ellipsize(l.name, name, Math.max(0, right - left), TextUtils.TruncateAt.END).toString();
+            canvas.drawText(text, left, middle - (name.ascent() + name.descent()) / 2, name);
+        }
+    }
+
+    /** 칸 안: 과목명(들어가는 만큼 줄, 넘치면 …), 남는 줄에 강의실. 세 글자가 안 들어가는 좁은 칸(겹친 수업)은 과목명만(디자인 207판). 줄 수와 위아래 여백은 WidgetData.cellLines, cellPad */
+    private static void drawText(Canvas canvas, RectF box, float dp, float font, WidgetData.Lesson l, TextPaint name, TextPaint place) {
+        float side = 3 * dp, pad = WidgetData.cellPad(box.height() / dp, font) * dp;
+        int width = (int) (box.width() - 2 * side), lines = WidgetData.cellLines(box.height() / dp, font);
         float height = box.height() - 2 * pad;
-        if (width <= 4 || height < name.getTextSize() * 0.9f) return;
-        int nameLines = Math.max(1, (int) (height / (name.getTextSize() * 1.2f)));
-        boolean withPlace = !l.place.isEmpty() && nameLines >= 2 && width >= 3 * name.getTextSize();
+        if (width <= 4 || lines == 0) return;
+        boolean withPlace = !l.place.isEmpty() && lines >= 2 && width >= 3 * name.getTextSize();
         String text = WidgetData.glueTail(l.name, s -> name.measureText(s) <= width - 1);
-        StaticLayout title = layout(text, name, width, withPlace ? nameLines - 1 : nameLines);
+        StaticLayout title = layout(text, name, width, withPlace ? lines - 1 : lines);
         canvas.save();
         canvas.clipRect(box);
-        canvas.translate(box.left + pad, box.top + pad);
+        canvas.translate(box.left + side, box.top + pad);
         title.draw(canvas);
         if (withPlace && title.getHeight() + place.getTextSize() * 1.2f <= height) {
-            canvas.translate(0, title.getHeight() + pad / 2);
+            canvas.translate(0, title.getHeight() + side / 2);
             float size = place.getTextSize(); // 칸마다 같이 쓰는 붓이라 되돌려 둔다
             WidgetData.CellPlace p = WidgetData.cellPlace(l.place, (x, scale) -> {
                 place.setTextSize(size * scale);
@@ -257,8 +296,8 @@ final class WeekBitmap {
         }
     }
 
-    /** 스크린리더에 읽을 한 주: '월 09:30 생명과학 1 26동 104호, 13:00 대학 글쓰기 1. 화 …' */
-    static String describe(WidgetData.Term t, String[] dayNames) {
+    /** 스크린리더에 읽을 한 주: '월 09:30 생명과학 1 26동 104호, 13:00 대학 글쓰기 1. 화 …. 시간 미정 사회봉사 1, 현장실습 2'(뒤의 것은 update277) */
+    static String describe(Context c, WidgetData.Term t, String[] dayNames) {
         StringBuilder out = new StringBuilder();
         for (int d = 0; d < 7; d++) {
             List<WidgetData.Lesson> list = t.days.get(d);
@@ -271,6 +310,9 @@ final class WeekBitmap {
                 if (!l.place.isEmpty()) out.append(' ').append(l.place);
             }
         }
+        List<String> untimed = new ArrayList<>();
+        for (WidgetData.Lesson l : t.untimedItems) untimed.add(l.name);
+        if (!untimed.isEmpty()) out.append(out.length() > 0 ? ". " : "").append(c.getString(R.string.w_untimed_said, String.join(", ", untimed)));
         return out.toString();
     }
 }

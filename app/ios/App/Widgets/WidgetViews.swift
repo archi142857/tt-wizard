@@ -481,18 +481,70 @@ struct WeekView: View {
 
     var body: some View {
         let term = data?.termOn(now)
-        let problem = WidgetText.problem(data, term)
+        let problem = WidgetText.weekProblem(data, term)
         VStack(spacing: 0) {
             Band(look: look, side: side, titles: [term?.label ?? "주간 시간표"], right: term?.title ?? "")
             if let t = term, problem == nil {
-                WeekCells(look: look, byCls: data?.colors == "cls", term: t, now: now,
-                          width: look.size.width - 2 * side, height: look.size.height - look.band - 6 - side)
+                let byCls = data?.colors == "cls"
+                let width = look.size.width - 2 * side
+                let rows = WidgetData.WeekRows(t, room: Double(look.size.height - look.band - 6 - side), foot: Double(side), font: Double(look.f))
+                WeekCells(look: look, byCls: byCls, term: t, now: now, width: width, height: CGFloat(rows.grid))
                     .padding(.top, 6)
+                ForEach(0..<rows.shown, id: \.self) { i in
+                    WeekRow(look: look, byCls: byCls, term: t, index: i, rows: rows, width: width)
+                }
             } else {
-                Blank(look: look, message: problem ?? WidgetText.noTerm, action: data != nil)
+                Blank(look: look, message: problem ?? WidgetText.noTerm, action: problem != WidgetText.noData) // '앱을 열면 …'은 문장이 할 일을 말한다
             }
         }
         .frame(width: look.size.width, height: look.size.height, alignment: .top)
+    }
+}
+
+/// 격자 아래의 시간이 정해지지 않은 강의 하나(update277, 디자인 12/27. 안드로이드의 WeekBitmap.drawRows 와 같다): 색 점과 과목명, 다 못 보이면 마지막 줄 오른쪽 끝에 '외 n개'.
+/// 점은 지름 8 이고 오른쪽 끝이 시각 숫자의 오른쪽 끝과 같다. 과목명은 칸 글자의 왼쪽 끝에서 시작한다. 누르면 그 강의를 연다
+struct WeekRow: View {
+    let look: Look
+    let byCls: Bool
+    let term: WidgetData.Term
+    let index: Int
+    let rows: WidgetData.WeekRows
+    let width: CGFloat
+
+    var body: some View {
+        let item = term.untimedItems[index]
+        let rest = index == rows.shown - 1 ? rows.more : 0
+        let area = rows.hit(index)
+        let gutter = 16 * look.f
+        Link(destination: WidgetText.url(WidgetData.itemUrl(term.sem, term.id, item.key))) {
+            HStack(spacing: 0) {
+                Text(item.name)
+                    .font(look.font(12, .bold))
+                    .foregroundStyle(look.ink.text)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if rest > 0 {
+                    Text(WidgetText.more(rest))
+                        .font(look.font(12))
+                        .foregroundStyle(look.ink.text3)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.leading, 8)
+                }
+            }
+            .padding(.leading, gutter + 4.5)
+            .frame(width: width, height: CGFloat(rows.row))
+            .overlay(alignment: .leading) {
+                Circle()
+                    .fill(look.ink.dot(item, byCls: byCls))
+                    .frame(width: 8, height: 8)
+                    .padding(.leading, gutter - 11)
+            }
+            .padding(.top, CGFloat(rows.top(index) - area.0))
+            .frame(height: CGFloat(area.1 - area.0), alignment: .top)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(WidgetText.saidUntimed(item.name, rest: rest))
     }
 }
 
@@ -639,6 +691,7 @@ struct WeekCell: View {
 
     private struct Page {
         var side: CGFloat = 3
+        var pad: CGFloat = 3 // 위아래 여백
         var name: [String] = []
         var place: String = ""
         var small: CGFloat = 8.5 // 강의실의 글자 크기
@@ -664,7 +717,7 @@ struct WeekCell: View {
         }
         .multilineTextAlignment(.leading) // Link 안의 글은 그냥 두면 가운데로 맞춘다
         .padding(.horizontal, p.side)
-        .padding(.vertical, 3)
+        .padding(.vertical, p.pad)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(ink.fill)
         .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
@@ -676,9 +729,9 @@ struct WeekCell: View {
         var p = Page()
         if narrow { p.side = 1.5 }
         let width = size.width - 2 * p.side
-        let height = size.height - 6
-        guard width > 4, height >= points * 0.9 else { return p }
-        let lines = max(1, Int(height / (points * 1.2)))
+        let lines = WidgetData.cellLines(Double(size.height), Double(look.f))
+        guard width > 4, lines > 0 else { return p }
+        p.pad = CGFloat(WidgetData.cellPad(Double(size.height), Double(look.f)))
         let hold = !narrow && !lesson.place.isEmpty && lines > 1 ? 1 : 0 // 강의실 몫의 줄
         let bold = UIFont.systemFont(ofSize: points, weight: .bold)
         let fits: (String) -> Bool = { measure($0, bold) <= width }
@@ -723,7 +776,7 @@ struct MapView: View {
 
     var body: some View {
         let term = data?.termOn(now)
-        let problem = WidgetText.problem(data, term)
+        let problem = WidgetText.problem(data, term, loose: WidgetText.noRoute)
         let next = problem == nil ? term.flatMap { WidgetData.next($0, now) } : nil
         VStack(spacing: 0) {
             if let t = term, let n = next {

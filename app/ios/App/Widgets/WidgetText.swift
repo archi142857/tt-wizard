@@ -10,6 +10,7 @@ enum WidgetText {
     static let noData = "앱을 열면 대표 시간표가 보여요"
     static let noTerm = "이번 학기 대표 시간표가 없어요"
     static let empty = "대표 시간표에 수업이 없어요"
+    static let untimed = "시간이 정해진 수업이 없어요"
     static let over = "이번 학기 수업이 끝났어요"
     static let noRoute = "강의실이 정해진 수업이 없어요"
     static let noMap = "앱을 열면 지도가 보여요" // 아이폰에만: 그날의 그림을 아직 그리지 않았다
@@ -19,11 +20,20 @@ enum WidgetText {
     /// 한 줄에서 조각을 띄우는 자리: 글자 12 에서 8쯤(디자인 214판. 위젯에는 가운뎃점을 쓰지 않는다, update220)
     static let gap = "\u{2002} "
 
-    /// 보일 것이 없을 때의 글(없으면 nil): 자료가 없다, 이번 학기 대표 시간표가 없다, 대표 시간표에 수업이 없다
-    static func problem(_ d: WidgetData?, _ t: WidgetData.Term?) -> String? {
+    /// 보일 것이 없을 때의 글(없으면 nil): 자료가 없다, 이번 학기 대표 시간표가 없다, 대표 시간표에 수업이 없다.
+    /// loose 는 시간이 정해지지 않은 강의만 있을 때의 글이다: 동선 지도는 noRoute, 주간 시간표는 weekProblem(update277. 전에는 그때도 수업이 없다고 했다)
+    static func problem(_ d: WidgetData?, _ t: WidgetData.Term?, loose: String = WidgetText.untimed) -> String? {
         if d == nil { return noData }
         guard let t = t else { return noTerm }
-        return t.timed ? nil : empty
+        if t.timed { return nil }
+        return t.untimed > 0 ? loose : empty
+    }
+
+    /// 주간 시간표: 시간이 정해지지 않은 강의뿐이면 빈 격자와 그 줄을 보인다.
+    /// 옛 자료(앱을 업데이트하고 아직 안 열었다)에는 그 수만 있어 보일 이름이 없다: 앱을 열면 새 자료가 온다
+    static func weekProblem(_ d: WidgetData?, _ t: WidgetData.Term?) -> String? {
+        if let t = t, !t.untimedItems.isEmpty { return nil }
+        return problem(d, t, loose: noData)
     }
 
     // MARK: 날
@@ -226,6 +236,11 @@ enum WidgetText {
     /// '09:30 생명과학 1 26동 104호'
     static func said(_ l: WidgetData.Lesson) -> String {
         return "\(WidgetData.hm(l.start)) \(l.name)" + (l.place.isEmpty ? "" : " \(l.place)")
+    }
+
+    /// 주간 시간표의 격자 아래 줄: '시간 미정 사회봉사 1'(앱과 같다). 다 못 보인 마지막 줄은 '시간 미정 피아노실기, 외 2개'
+    static func saidUntimed(_ name: String, rest: Int) -> String {
+        return said(["시간 미정 \(name)", rest > 0 ? more(rest) : ""])
     }
 
     /// '오늘 10월 30일 (금) 동선 지도. 1 생명과학 1 26동 104호, 2 …'

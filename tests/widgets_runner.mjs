@@ -66,6 +66,21 @@ out.data = {
     .map(([scheme, themeOff]) => { const d = T.widgetData([], { scheme, themeOff }); return [d.scheme, d.themeOff]; }),
 };
 
+// 2-1) 시간이 정해지지 않은 항목(update277): 요일이 없는 강의, 때를 안 적은 일정, 지금 편람에서 시간이 사라진 강의. 넣은 차례로 이름과 열쇠와 색을 넘긴다
+{
+  const course = (id, name, cls, no, meetings) => ({ id, name, cls, credit: 3, sections: [{ no, meetings, instructor: "" }] });
+  const seminar = course("M2199.002100", "세미나", "전선", "008", []);
+  const service = course("F43.101", "사회봉사 1", "교양", "001", [{ day: 2, start: 600, end: 650, building: "A", room: "104" }]);
+  const t = { ...T.createTimetable([], "2026-W", { title: "겨울", now: NOW }),
+    items: [{ ...T.sectionItem(seminar, seminar.sections[0]), color: 4 }, custom("동아리", [], 1), { ...T.sectionItem(service, service.sections[0]), color: 13 }] };
+  const live = new Map([[seminar.id, seminar], [service.id, course("F43.101", "사회봉사 1", "교양", "001", [])]]);
+  const only = T.widgetData([{ t, entries: T.reconcile(t, live) }]).terms[0];
+  const before = T.widgetData([{ t, entries: T.reconcile(t, new Map()) }]).terms[0]; // 편람이 없으면 적어 둔 시간 그대로
+  out.loose = { count: only.untimed, days: only.days.map((d) => d.length), items: only.untimedItems, keys: t.items.map(T.itemKey),
+    before: [before.untimed, before.days.map((d) => d.length), before.untimedItems.map((x) => x.name)],
+    mixed: data.terms.map((x) => [x.untimed, x.untimedItems.map((y) => [y.name, y.color, y.cls, y.tree])]) };
+}
+
 // 3) 걷는 시간·늦음이 동선 확인(engine.checkRoute)과 같다: 실제 건물·이동 행렬, 강의실 미정 수업이 사이에 낀 날
 {
   const travel = TravelMatrix.fromCampus(campus, "slope");

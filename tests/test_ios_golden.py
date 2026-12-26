@@ -26,3 +26,8 @@ def test_golden_covers_every_rule():
     assert any(b[1] > 1 for w in terms for t in w["terms"] for d in t["days"] for b in d["boxes"])
     notes = [n for c in doc["cases"] if c["ask"][0] == "book" and c["want"] for n in c["want"]["notes"]]
     assert len(notes) >= 5
+    # 시간이 정해지지 않은 강의의 줄(update277): 다 보일 때와 넘칠 때, 그런 강의만 있을 때, 옛 자료. 칸의 여백을 줄여 두 줄로 두는 때도
+    rows = [tuple(t[:2]) for c in doc["cases"] if c["ask"][0] == "rows" for t in c["want"]]
+    assert (0, 0) in rows and any(shown > 1 and more == 0 for shown, more in rows) and any(shown > 1 and more > 0 for shown, more in rows) and any(shown == 1 and more > 0 for shown, more in rows)
+    assert any(n == 2 and pad < 3 for n, pad in (c["want"] for c in doc["cases"] if c["ask"][0] == "cell"))
+    assert any("시간이 정해졌어요" in n[0] for n in notes)

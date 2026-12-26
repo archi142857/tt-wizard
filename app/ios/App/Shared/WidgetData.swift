@@ -48,7 +48,8 @@ struct WidgetData {
         var end = 0 // 수업하는 날들: 학사 일정의 개강일~종강일, 그 자료가 없는 학기는 from~to
         var skip: Set<Int> = [] // 그 사이의 수업 없는 날(공휴일)
         var days: [[Lesson]] = Array(repeating: [], count: 7) // 월(0)~일(6)
-        var untimed = 0
+        var untimed = 0 // 시간이 정해지지 않은 강의의 수
+        var untimedItems: [Lesson] = [] // 그 강의들(넣은 차례. 이름, 열쇠, 색만 있다). 옛 자료면 수가 있어도 비어 있다(update277)
 
         var timed: Bool { days.contains { !$0.isEmpty } }
 
@@ -101,6 +102,7 @@ struct WidgetData {
             out.skip = Set((o["skip"] as? [Any] ?? []).map { parseDay(text($0)) })
         }
         out.untimed = max(0, int(o["untimed"], 0))
+        out.untimedItems = (o["untimedItems"] as? [Any] ?? []).compactMap { ($0 as? [String: Any]).map { item($0) } }
         for d in 0..<7 {
             let raw = d < rawDays.count ? rawDays[d] as? [Any] ?? [] : []
             let list = raw.compactMap { lesson($0 as? [String: Any]) }
@@ -123,18 +125,24 @@ struct WidgetData {
         guard let x = x else { return nil }
         let start = int(x["start"], -1), end = int(x["end"], -1)
         guard start >= 0, end > start, end <= 24 * 60 else { return nil }
-        var l = Lesson()
-        l.name = text(x["name"])
+        var l = item(x)
         l.place = text(x["place"])
-        l.cls = x["cls"] == nil ? "etc" : text(x["cls"])
         l.start = start
         l.end = end
-        l.color = mod(int(x["color"], 0), 8)
         l.walk = int(x["walk"], -1)
         l.fromHome = text(x["from"]) != "class"
         l.late = max(0, int(x["late"], 0))
         l.b = text(x["b"])
         l.back = int(x["back"], -1)
+        return l
+    }
+
+    /// 항목의 이름과 열쇠와 색: 시간이 있는 수업과 시간이 정해지지 않은 강의가 같다
+    private static func item(_ x: [String: Any]) -> Lesson {
+        var l = Lesson()
+        l.name = text(x["name"])
+        l.cls = x["cls"] == nil ? "etc" : text(x["cls"])
+        l.color = mod(int(x["color"], 0), 8)
         l.key = text(x["k"])
         l.tree = tree.firstIndex(of: text(x["tree"])) ?? -1
         return l
@@ -242,9 +250,10 @@ struct WidgetData {
     /// 지금 줄을 옮겨 그리는 간격(분)
     static let nowStep = 5
 
-    /// 주간 격자 오늘 열에 지금 줄을 그릴 분(자정부터). 오늘이 그 학기 안의 보이는 요일이고 보이는 시각 안일 때만, 아니면 -1
+    /// 주간 격자 오늘 열에 지금 줄을 그릴 분(자정부터). 오늘이 그 학기 안의 보이는 요일이고 보이는 시각 안일 때만, 아니면 -1.
+    /// 시간이 정해진 수업이 하나도 없으면 견줄 수업이 없어 긋지 않는다(디자인 12/27)
     static func nowLine(_ t: Term?, _ now: Moment) -> Int {
-        guard let t = t else { return -1 }
+        guard let t = t, t.timed else { return -1 }
         let day = now.ymd, days = dayCount(t)
         if day < t.from || day > t.to || now.weekday >= days { return -1 }
         let h = hours(t, days), min = now.minute
@@ -260,7 +269,7 @@ struct WidgetData {
 
     /// 지금 줄을 다시 그릴 때: 보이기 전이면 보이기 시작할 때, 보이는 동안 다음 칸(끝 시각에 지운다). 오늘 더 그릴 줄이 없으면 nil
     func nextNowLine(_ now: Moment) -> Date? {
-        guard let t = termOn(now) else { return nil }
+        guard let t = termOn(now), t.timed else { return nil }
         let day = now.ymd, days = WidgetData.dayCount(t)
         if day < t.from || day > t.to || now.weekday >= days { return nil }
         let h = WidgetData.hours(t, days), min = now.minute, lo = h.0 * 60, hi = h.1 * 60
@@ -461,6 +470,57 @@ struct WidgetData {
             let top = y(l.start) + gap / 2, bottom = y(l.end) - gap / 2
             return CGRect(x: left, y: top, width: max(0, right - left), height: max(0, bottom - top))
         }
+    }
+
+    /// 격자 바로 아래에 시간이 정해지지 않은 강의를 한 줄씩 두는 자리(점, 격자의 위에서부터 잰다. update277, 안드로이드의 WidgetData.WeekRows 와 같고 까닭도 거기 있다).
+    /// room = 줄이 없을 때의 격자 높이, foot = 그 아래 여백, font = 격자 글자 배율
+    struct WeekRows {
+        let shown: Int // 보이는 줄 수
+        let more: Int // 못 보인 강의 수: 마지막 줄 끝의 '외 n개'
+        let grid: Double // 격자 높이
+        let row: Double // 줄 높이
+        let full: Double // 줄이 있으면 위젯의 아래 끝까지(남은 여백도 마지막 줄을 누르는 자리다), 없으면 격자 높이
+
+        init(_ t: Term, room: Double, foot: Double, font: Double) {
+            let count = t.untimedItems.count
+            let h = WidgetData.hours(t, WidgetData.dayCount(t))
+            let hour: Double = (t.timed ? 24.5 : 12) * font // 한 시간의 하한
+            let least = 16 * font + Double(h.1 - h.0) * hour
+            let line = 20 * font
+            var k = count
+            while k > 1 && room + 4 - Double(k) * line < least { k -= 1 }
+            shown = k
+            more = count - k
+            row = line
+            grid = k == 0 ? room : room + 4 - Double(k) * line
+            full = k == 0 ? room : room + foot
+        }
+
+        /// 줄 i 의 위
+        func top(_ i: Int) -> Double {
+            return grid + 2 + Double(i) * row
+        }
+
+        /// 줄 i 를 누르는 자리의 위와 아래: 격자의 아래 끝에서 위젯의 아래 끝까지를 줄끼리 나눈다
+        func hit(_ i: Int) -> (Double, Double) {
+            return (i == 0 ? grid : top(i), i == shown - 1 ? full : top(i + 1))
+        }
+    }
+
+    /// 칸에 과목명 한 줄과 강의실 한 줄을 두는 높이(글자 배율 1): 9.5 와 8.5 의 줄(1.2배)과 그 사이 1.5
+    private static let cellTwo = 9.5 * 1.2 + 1.5 + 8.5 * 1.2
+
+    /// 주간 격자의 칸(높이 h, 글자 배율 f)에 드는 글의 줄 수(과목명과 강의실을 합쳐서). 한 줄도 안 들면 0.
+    /// 두 줄이 위아래 여백 3 때문에만 안 들면 여백을 줄여(cellPad) 두 줄로 둔다(update277, 안드로이드와 같다)
+    static func cellLines(_ h: Double, _ f: Double) -> Int {
+        let room = h - 6
+        let lines = room < 9.5 * f * 0.9 ? 0 : max(1, Int(room / (9.5 * f * 1.2)))
+        return lines < 2 && h - 2 >= cellTwo * f ? 2 : lines
+    }
+
+    /// 그 칸 글의 위아래 여백: 3, 두 줄을 두려고 줄이면 1 까지
+    static func cellPad(_ h: Double, _ f: Double) -> Double {
+        return cellLines(h, f) == 2 ? min(3, max(1, (h - cellTwo * f) / 2)) : 3
     }
 
     /// 09:05

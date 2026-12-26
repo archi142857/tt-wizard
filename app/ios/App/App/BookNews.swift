@@ -52,7 +52,8 @@ enum BookNews {
     static func watches(_ d: WidgetData?) -> [Watch] {
         var out: [Watch] = []
         for t in d?.terms ?? [] {
-            for l in t.days.joined() where !l.key.isEmpty && !out.contains(where: { $0.sem == t.sem && $0.key == l.key }) {
+            let all = t.days.flatMap { $0 } + t.untimedItems // 시간이 정해지지 않은 강의도: '시간이 정해졌어요'가 이들의 것이다(update277)
+            for l in all where !l.key.isEmpty && !out.contains(where: { $0.sem == t.sem && $0.key == l.key }) {
                 out.append(Watch(sem: t.sem, key: l.key, name: l.name, tt: t.id))
             }
         }

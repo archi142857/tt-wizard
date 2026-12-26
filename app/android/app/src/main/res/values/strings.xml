@@ -41,6 +41,8 @@
     <string name="w_no_term">이번 학기 대표 시간표가 없어요</string>
     <string name="w_term_over">이번 학기 수업이 끝났어요</string>
     <string name="w_empty">대표 시간표에 수업이 없어요</string>
+    <string name="w_untimed">시간이 정해진 수업이 없어요</string>
+    <string name="w_untimed_said">시간 미정 %1$s</string>
     <string name="w_no_data">앱을 열면 대표 시간표가 보여요</string>
     <string name="w_more">외 %1$d개</string>
     <string name="w_now_tag">지금</string>

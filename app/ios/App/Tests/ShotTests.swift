@@ -23,6 +23,7 @@ final class ShotTests: XCTestCase {
 
     private let fonts: [CGFloat] = [0.85, 1.3]
     private let rooms = "2동 104-1호, 3동 107호" // 반을 두 건물로 나눈 수업(update237)
+    private let winter = Golden.moment("2026-12-28 10:15") // 자료 loose 에서 시간이 정해지지 않은 강의만 있는 학기(update277)
 
     private enum Tone: String, CaseIterable {
         case light, dark, xmas, plain
@@ -107,6 +108,7 @@ final class ShotTests: XCTestCase {
 
     func testNext() throws {
         let fall = try data("fall")
+        let loose = try data("loose")
         let sample = try XCTUnwrap(WidgetSample.data)
         let moments = [
             ("walk", "2026-10-30 12:00"), ("late", "2026-09-07 11:10"), ("last", "2026-10-30 13:30"),
@@ -126,6 +128,7 @@ final class ShotTests: XCTestCase {
             try shoot("next-\(phone.name)-long", .light, phone.small) { NextView(data: long(fall), now: Golden.moment("2026-09-07 11:10"), look: $0) }
             try shoot("next-\(phone.name)-rooms", .light, phone.small) { NextView(data: long(fall, rooms), now: Golden.moment("2026-09-07 11:10"), look: $0) }
             try shoot("next-\(phone.name)-none", .light, phone.small) { NextView(data: nil, now: WidgetSample.now, look: $0) }
+            try shoot("next-\(phone.name)-untimed", .light, phone.small) { NextView(data: loose, now: self.winter, look: $0) }
         }
     }
 
@@ -133,6 +136,7 @@ final class ShotTests: XCTestCase {
 
     func testToday() throws {
         let fall = try data("fall")
+        let loose = try data("loose")
         let sample = try XCTUnwrap(WidgetSample.data)
         let busy = Golden.moment("2026-09-07 11:10") // 수업 셋: 지금 둘이 겹치고 다음은 늦는다
         for phone in phones {
@@ -149,6 +153,7 @@ final class ShotTests: XCTestCase {
             try shoot("today-\(phone.name)-holiday", .light, phone.medium) { TodayView(data: fall, now: Golden.moment("2026-09-24 10:00"), look: $0) }
             try shoot("today-\(phone.name)-early", .light, phone.medium) { TodayView(data: fall, now: Golden.moment("2026-08-20 09:00"), look: $0) }
             try shoot("today-\(phone.name)-none", .light, phone.medium) { TodayView(data: nil, now: WidgetSample.now, look: $0) }
+            try shoot("today-\(phone.name)-untimed", .light, phone.medium) { TodayView(data: loose, now: self.winter, look: $0) }
         }
     }
 
@@ -156,6 +161,7 @@ final class ShotTests: XCTestCase {
 
     func testWeek() throws {
         let fall = try data("fall")
+        let loose = try data("loose")
         let plain = try data("plain")
         let sample = try XCTUnwrap(WidgetSample.data)
         let busy = Golden.moment("2026-09-07 11:10")
@@ -171,6 +177,13 @@ final class ShotTests: XCTestCase {
             try shoot("week-\(phone.name)-tree", .xmas, phone.large) { WeekView(data: fall, now: Golden.moment("2026-12-07 11:10"), look: $0) }
             try shoot("week-\(phone.name)-cls", .dark, phone.large) { WeekView(data: plain, now: Golden.moment("2026-09-07 10:15"), look: $0) }
             try shoot("week-\(phone.name)-none", .light, phone.large) { WeekView(data: nil, now: WidgetSample.now, look: $0) }
+            // 시간이 정해지지 않은 강의의 줄(update277): 수업과 섞여 있을 때, 그런 강의만 있을 때, 수만 있는 옛 자료
+            for tone in Tone.allCases {
+                try shoot("week-\(phone.name)-loose-\(tone.rawValue)", tone, phone.large) { WeekView(data: loose, now: Golden.moment("2026-10-26 12:00"), look: $0) }
+            }
+            try shoot("week-\(phone.name)-loose-font130", .light, phone.large, font: 1.3) { WeekView(data: loose, now: Golden.moment("2026-10-26 12:00"), look: $0) }
+            try shoot("week-\(phone.name)-loose-only", .light, phone.large) { WeekView(data: loose, now: self.winter, look: $0) }
+            try shoot("week-\(phone.name)-loose-old", .light, phone.large) { WeekView(data: loose, now: Golden.moment("2027-03-10 10:15"), look: $0) }
         }
     }
 
@@ -178,6 +191,7 @@ final class ShotTests: XCTestCase {
 
     func testMap() throws {
         let fall = try data("fall")
+        let loose = try data("loose")
         let sample = try XCTUnwrap(WidgetSample.data)
         let flat = self.flat(CGSize(width: 314, height: 112))
         for phone in phones {
@@ -189,6 +203,7 @@ final class ShotTests: XCTestCase {
             try shoot("map-\(phone.name)-early", .light, phone.medium) { MapView(data: fall, now: Golden.moment("2026-08-20 09:00"), look: $0, picture: .image(flat)) }
             try shoot("map-\(phone.name)-missing", .light, phone.medium) { MapView(data: sample, now: WidgetSample.now, look: $0, picture: .missing) }
             try shoot("map-\(phone.name)-nothing", .light, phone.large) { MapView(data: sample, now: WidgetSample.now, look: $0, picture: .nothing) }
+            try shoot("map-\(phone.name)-untimed", .light, phone.medium) { MapView(data: loose, now: self.winter, look: $0, picture: .missing) }
         }
     }
 
