@@ -7,8 +7,10 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import pytest
@@ -166,6 +168,30 @@ def test_alerts_and_book_news(tmp_path):
     assert r["nextCheck"] == ["2026-11-21 08:00", "2026-11-21 08:00", "2026-11-21 18:30", "2026-11-21 23:01"]
 
 
+def png_rgba(path):
+    """8비트 RGBA PNG → ((폭, 높이), [화소 (r, g, b, a)]). Pillow 가 없는 곳에서도 돌게 표준 라이브러리로 읽는다"""
+    data, at, packed = path.read_bytes(), 8, b""
+    while at < len(data):
+        n, kind = int.from_bytes(data[at:at + 4], "big"), data[at + 4:at + 8]
+        body = data[at + 8:at + 8 + n]
+        if kind == b"IHDR":
+            wide, high, *form = struct.unpack(">IIBBBBB", body)
+            assert form == [8, 6, 0, 0, 0], path  # 8비트, RGBA, 겹쳐 그리기 없음
+        elif kind == b"IDAT":
+            packed += body
+        at += 12 + n
+    raw, row, pixels = zlib.decompress(packed), bytearray(wide * 4), []
+    for y in range(high):
+        kind, line = raw[y * (wide * 4 + 1)], bytearray(raw[y * (wide * 4 + 1) + 1:(y + 1) * (wide * 4 + 1)])
+        for i in range(wide * 4):
+            left, up, corner = line[i - 4] if i > 3 else 0, row[i], row[i - 4] if i > 3 else 0
+            near = left + up - corner
+            line[i] = (line[i] + (0, left, up, (left + up) // 2, min((left, up, corner), key=lambda v: abs(near - v)))[kind]) & 255
+        row = line
+        pixels += zip(*(line[k::4] for k in range(4)))
+    return (wide, high), pixels
+
+
 def test_android_notify_wiring():
     """권한은 알림, 부팅, '알람 및 리마인더', 받는 곳은 밖에서 못 부름, 플러그인 등록, 다시 거는 곳, 채널·잠금 화면 공개 판·자원"""
     manifest = (ANDROID / "AndroidManifest.xml").read_text(encoding="utf-8")
@@ -222,11 +248,10 @@ def test_android_notify_wiring():
         assert f'<string name="{k}">{v}</string>' in strings
     assert '<color name="notify_accent">#415FEC</color>' in (RES / "values" / "colors.xml").read_text(encoding="utf-8")
     assert not any("notify_accent" in p.read_text(encoding="utf-8") for p in RES.glob("values-night*/*.xml"))  # 테마와 상관없이
-    from PIL import Image
     for d, px in (("mdpi", 24), ("hdpi", 36), ("xhdpi", 48), ("xxhdpi", 72), ("xxxhdpi", 96)):
-        im = Image.open(RES / f"drawable-{d}" / "ic_stat_tt.png").convert("RGBA")
-        assert im.size == (px, px)
-        assert {p[:3] for p in im.getdata() if p[3]} == {(255, 255, 255)}  # 흰 단색(안드로이드가 모양만 쓴다)
+        size, pixels = png_rgba(RES / f"drawable-{d}" / "ic_stat_tt.png")
+        assert size == (px, px) and len(pixels) == px * px
+        assert {p[:3] for p in pixels if p[3]} == {(255, 255, 255)}  # 흰 단색(안드로이드가 모양만 쓴다)
 
 
 def test_account_notice_wiring():
