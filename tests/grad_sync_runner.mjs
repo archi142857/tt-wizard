@@ -65,6 +65,35 @@ out.firstDevice = { grad: first.grad, grades: grades(C), dept: (C.get("dept") ||
 await account.sync(A);
 await account.sync(B);
 
+// 6-2. 졸업 학점에 넣을지 고른 대학원 과목(bachelor, update274). 이 칸을 모르는 나간 앱(1.0.7 까지)이 성적을 고쳐 올리면 그 칸이 서버에서 없어진다: 다음에 맞추는 기기가 되살리고, 나간 앱은 다시 쓰지 않는다.
+// old: 나간 앱처럼 아는 칸만 올린다(fields 없이)
+const old = (edit) => { const u = docs.get("users/me"), g = structuredClone(u.grad), { bachelor, ...known } = g.grad; edit(known); delete g.fields; docs.set("users/me", { ...u, grad: { ...g, grad: known, rev: `${g.rev}-old` } }); };
+const chosen = (st) => (st.get("grad") || {}).bachelor || null, pick = (st, k, v) => { const g = st.get("grad"); g.bachelor = { ...(g.bachelor || {}), [k]: v }; st.set("grad", g); };
+const onServer = () => ({ bachelor: serverGrad().grad.bachelor || null, fields: serverGrad().fields ?? null });
+pick(A, "2026-1|G1", true); pick(A, "2026-1|G2", false);
+await account.sync(A); await account.sync(B);
+out.box = { b: chosen(B), server: onServer() };
+old((g) => { g.grades["2026-1|O"] = "B-"; });
+const lost = onServer(); await account.sync(B);
+out.boxBack = { lost, b: chosen(B), server: onServer(), grade: grades(B)["2026-1|O"] }; // 성적은 받고 고른 것은 되살린다
+await account.sync(A); await account.sync(C);
+out.boxAll = { a: chosen(A), c: chosen(C) };
+old((g) => { g.grades["2026-1|O"] = "B0"; }); pick(A, "2026-1|G2", true); // 나간 앱이 올린 사이에 이 기기에서 바꾼 것
+await account.sync(A);
+out.boxBoth = { a: chosen(A), server: onServer(), grade: grades(A)["2026-1|O"] };
+{ const g = A.get("grad"); delete g.bachelor["2026-1|G1"]; A.set("grad", g); } // 지운 것(과목을 시간표에서 뺐다)은 되살아나지 않는다
+await account.sync(A); await account.sync(B); await account.sync(C);
+out.boxGone = { b: chosen(B), server: onServer() };
+// 6-3. 나간 앱이던 기기가 새 앱이 되면: 지난번 맞춘 값(base)이 그 칸을 모르던 때의 것이라, 성적을 고친 뒤 맞춰도 서버에 있던 고른 것을 지우지 않는다
+{ const { bachelor, ...g } = C.get("grad"), k = C.get("gradSync"), { bachelor: _, ...base } = k.base.grad; delete k.fields;
+  C.set("grad", { ...g, grades: { ...g.grades, "2026-1|N": "A-" } }); C.set("gradSync", { ...k, base: { ...k.base, grad: base } }); }
+await account.sync(C);
+out.boxNewApp = { c: chosen(C), server: onServer(), grade: serverGrad().grad.grades["2026-1|N"] };
+await account.sync(A); await account.sync(B);
+{ const x = A.get("grad"); for (const k of ["2026-1|O", "2026-1|N"]) delete x.grades[k]; delete x.bachelor; A.set("grad", x); }
+await account.sync(A); await account.sync(B); await account.sync(C);
+out.boxClean = { server: onServer(), b: chosen(B), known: A.get("gradSync").fields }; // 새 앱끼리는 칸을 통째로 지운 것도 옮겨 간다(되살리지 않는다)
+
 // 7. 그대로면 다시 쓰지 않는다
 const before = writes.length;
 const again = await account.sync(A);

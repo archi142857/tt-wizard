@@ -90,7 +90,7 @@
 import FIREBASE from "./firebase-config.js";
 import { mergeTimetables, keepEdits, friendCopies, nickProblem, parseHandle, handleKey, randomNumber, isNumber, newerSemFirst, cleanFriendName, applyFriendNames, mergeFriendNames,
   syncToken, remoteIndex, indexAfter, indexFits, needsRemote, copyMark, copyChanges,
-  gradPart, stableJson, gradHasData, mergeGrad, GRAD_FIELDS, DEPT_FIELDS } from "./sync.js";
+  gradPart, stableJson, gradHasData, mergeGrad, knownFields, withNewer, GRAD_FIELDS, DEPT_FIELDS } from "./sync.js";
 import { parseList, serialize, STORE_KEYS } from "./timetables.js";
 
 export const SDK_URL = "https://www.gstatic.com/firebasejs/12.19.0"; // Firebase JS SDK(Apache-2.0). 판을 올리면 docs/account.md 도
@@ -99,7 +99,7 @@ export const REPORT_MAIL = "sanger.lee138@gmail.com"; // 정보 화면의 개발
 const SYNC_KEY = "syncKnown"; // 기기 저장소: { uid, ids, sent?, cut? }(지난번 맞춘 뒤 서버에 있던 시간표 id. 쓰다가 끊겼으면 올리려던 것과 지우려던 것도: 서버에 닿았는지 모른다)
 const LAST_KEY = "syncLast"; // 기기 저장소: { uid, at }(마지막으로 맞춘 때, update112)
 const SEEN_KEY = "syncSeen"; // 기기 저장소: { uid, token, day, docs, shared }(지난번 맞춘 뒤 서버에 있던 것, 아래 '시간표 맞추기', update200)
-const GRAD_KEY = "gradSync"; // 기기 저장소: { uid, rev(지난번 맞출 때 서버 grad 의 rev), base(그때 맞춘 졸업 요건 자료) }(update168)
+const GRAD_KEY = "gradSync"; // 기기 저장소: { uid, rev(지난번 맞출 때 서버 grad 의 rev), base(그때 맞춘 졸업 요건 자료), fields(그때 이 앱이 알던 칸 수) }(update168, 274)
 const LIMIT_KEY = "restrictSeen"; // 기기 저장소: { uid, at }(이 계정에 이용 제한이 없는 것을 마지막으로 본 때, update216)
 const gradChoiceKey = (uid) => `gradSyncChoice@${uid}`; // 기기 저장소: 'sync' | 'local'(이 계정의 졸업 요건 자료를 이 기기에서 맞출지, update169)
 
@@ -754,8 +754,8 @@ async function syncNames(uid, store, db, F, user, fresh) {
 }
 
 // ---------------------------------------------------------------- 졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자')
-// 기기 'grad'(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크, 채운 요건 줄, 입학 때 TEPS)와 'dept'(학과와 학번)를
-// users/{uid} 의 grad 칸 { grad, dept, updated(고친 때), rev(고칠 때마다 새 글) } 하나로(나만 읽고 쓴다, 규칙 그대로). 마지막으로 본 화면(view)은 보내지 않는다. 계정을 지우면 users 문서와 같이 지워진다.
+// 기기 'grad'(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크, 채운 요건 줄, 입학 때 TEPS, 졸업 학점에 넣을지 고른 대학원 과목)와 'dept'(학과와 학번)를
+// users/{uid} 의 grad 칸 { grad, dept, updated(고친 때), rev(고칠 때마다 새 글), fields(올린 앱이 아는 칸 수) } 하나로(나만 읽고 쓴다, 규칙 그대로). 마지막으로 본 화면(view)은 보내지 않는다. 계정을 지우면 users 문서와 같이 지워진다.
 // 서버에 두는 것은 처리방침 그다음 판 시행일부터(법무 답 뒤 GRAD_SYNC_FROM 에 그날, 한국 날짜). 그 전에는 지금처럼 기기에만.
 // 한쪽만 바뀌었으면 그쪽을 따르고(지운 성적도 옮겨 간다), 둘 다 바뀌었으면 지난번 맞춘 값과 견줘 열쇠마다 합친다(sync.js mergeGrad: 한쪽만 고친 것은 그쪽,
 // 둘 다 고친 것은 이 기기 것). 처음 맞추는 기기는 둘을 다 남긴다(겹치면 이 기기 것).
@@ -765,6 +765,7 @@ async function syncNames(uid, store, db, F, user, fresh) {
 // 계정 꺼짐(update172, 디자인 178판 '[지우기]는 계정의 grad 칸을 지우고 모든 기기에서 맞추기를 꺼. 각 기기 자료는 남겨'): [지우기]는 grad 칸을 자료 대신
 // 꺼짐 표시 { off: true, epoch, offAt, rev, updated } 로 바꾼다. 맞추던 기기는 다음 sync 에서 이것을 보고(빈 서버 값을 보고 제 자료를 지우거나 다시 올리지 않고)
 // 제 맞추기를 끈다(gradOff). 그사이 다른 기기가 다시 켜서 자료가 올라갔어도 epoch 가 이 기기가 맞춘 때와 다르면 끈다. 새 기기도 꺼진 계정이면 끈다.
+// 새로 생긴 칸(bachelor)을 모르는 나간 앱이 올리면 그 칸이 서버에서 없어진다. 지운 것이 아니니 지난번 맞춘 값에서 채워(sync.js withNewer) 다시 올린다(update274)
 // 꺼진 뒤 이 기기에서 다시 켜면(setGradSync 'sync', offAt 보다 나중) 지난번 맞춘 값 없이 이 기기 자료와 계정 자료를 합치고(mergeGrad), 자료가 없어도 올려 꺼짐 표시를 푼다.
 // 다시 올리는 자료에는 epoch 와 offAt 을 그대로 둔다(다음 [지우기]는 새 epoch)
 export const GRAD_SYNC_FROM = "2026-12-10"; // 졸업 요건 자료를 서버와 맞추기 시작하는 날('YYYY-MM-DD', 한국 날짜, 처리방침 그다음 판 시행일: update173). null 이면 기기에만
@@ -800,7 +801,7 @@ async function syncGrad(uid, store, db, F, user, fresh) {
   }
   const prev = resumed ? null : mine; // 다시 켰으면 지난번 맞춘 값 없이 합친다(지운 것으로 보지 않는다)
   const base = prev ? gradPart(prev.base.grad, prev.base.dept) : null;
-  const remote = g && !offMark ? gradPart(g.grad, g.dept) : null;
+  const sent = g && !offMark ? gradPart(g.grad, g.dept) : null, remote = sent && withNewer(sent, knownFields(g), base);
   const lh = stableJson(local), rh = remote ? stableJson(remote) : null;
   let next = local, up = false;
   if (!remote) up = gradHasData(local) || offMark; // 꺼진 계정을 다시 켜면 자료가 없어도 올려 꺼짐 표시를 푼다
@@ -808,17 +809,19 @@ async function syncGrad(uid, store, db, F, user, fresh) {
   else if (!gradHasData(local)) next = remote;
   else if (!gradHasData(remote)) up = true;
   else {
-    const localChanged = !base || stableJson(base) !== lh, remoteChanged = !prev || prev.rev !== (g.rev || null);
+    // 이 기기의 앱이 그 칸을 모르던 때 맞췄으면 base 에 없다: rev 가 같아도 서버 것이 새것이다
+    const localChanged = !base || stableJson(base) !== lh, remoteChanged = !prev || prev.rev !== (g.rev || null) || knownFields(prev) < knownFields(g);
     if (localChanged && !remoteChanged) up = true;
     else if (!localChanged && remoteChanged) next = remote;
     else { next = mergeGrad(local, remote, base); up = stableJson(next) !== rh; }
   }
+  if (remote !== sent && stableJson(next) !== stableJson(sent)) up = true;
   let rev = g ? g.rev || null : null;
   if (up) {
     if (!fresh) return syncGrad(uid, store, db, F, await readDoc(F, ref), true);
     rev = newRev();
     // 꺼진 적이 있으면 epoch, offAt 은 그대로
-    const g2 = { grad: next.grad, dept: next.dept, updated: new Date().toISOString(), rev, ...(epoch ? { epoch, offAt } : {}) };
+    const g2 = { grad: next.grad, dept: next.dept, updated: new Date().toISOString(), rev, fields: GRAD_FIELDS.length, ...(epoch ? { epoch, offAt } : {}) };
     await setPart(F, ref, doc || {}, { grad: g2 });
   }
   const apply = () => {
@@ -835,7 +838,7 @@ async function syncGrad(uid, store, db, F, user, fresh) {
         store.set("dept", { ...was, v: was.v || 1, ...put.dept });
       }
     }
-    store.set(GRAD_KEY, { uid, rev, base: next, ...(epoch ? { epoch } : {}) });
+    store.set(GRAD_KEY, { uid, rev, base: next, fields: GRAD_FIELDS.length, ...(epoch ? { epoch } : {}) });
     return changed;
   };
   return { ask: false, off: false, apply };

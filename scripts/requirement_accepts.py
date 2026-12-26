@@ -128,6 +128,8 @@ _CONVERGENCE = {"sti-elective-cap": {"max": 9, "parts": [part(depts=("첨단융�
 _ELECTRICAL_COMMON = [{"name": "공과대학 공통 과목", "years": (2019, 2019), "parts": [part(prefixes=ENG_COMMON)]},
                       {"name": "공과대학 공통 과목", "years": (2020, 2026), "parts": [part(prefixes=ENG_COMMON, out=("M2177.005800",))]}]
 
+OTHERS = "다른 학과 과목"  # 한 과정에 묶음이 둘일 때(공과대학 공통 과목, 대학원 과목 등) 시트에 보이는 이름
+
 ACCEPTS: dict[str, dict[str, dict | list[dict]]] = {
     # 인문대학
     "p-9618364c": {"eng-elective-credit": {"parts": [part(depts=("영어교육과",))]}},
@@ -153,20 +155,20 @@ ACCEPTS: dict[str, dict[str, dict | list[dict]]] = {
     "p-03aa5ef6": {"psy-recog": {"roles": SPD, "max": 9, "letter": "2022-1", "parts": [
         part(PSYCHOLOGY), part("251.209~M1338.004000 M2171.001400 357.225", since="2023-1")]}},
     "p-259c8d96": {"geog-recog": [
-        {"years": (2019, 2022), "roles": SPD, "max": 9, "parts": [_GEOGRAPHY]}, {"years": (2023, 2026), "roles": S, "max": 6, "parts": [_GEOGRAPHY]}]},
+        {"name": OTHERS, "years": (2019, 2022), "roles": SPD, "max": 9, "parts": [_GEOGRAPHY]}, {"name": OTHERS, "years": (2023, 2026), "roles": S, "max": 6, "parts": [_GEOGRAPHY]}]},
     "p-58032f4f": {"anth-recog": {"max": 9, "parts": [part(any=True)]}},
     "p-b148f5f4": {"sw-recog": {"max": 9, "parts": [part(depts=SOCIAL, since="2025-1")]}},
     # 자연과학대학
-    "p-58922b29": {"math-elective": {"max": 12, "parts": [part(depts=(*SCIENCE, "공과대학", *ENGINEERING))]}},
+    "p-58922b29": {"math-elective": {"name": OTHERS, "max": 12, "parts": [part(depts=(*SCIENCE, "공과대학", *ENGINEERING))]}},
     "p-638ed6b5": {"stat-transfer": {"parts": [part(depts=("수리과학부", "컴퓨터공학부"), every=True)]}},
-    "p-76162784": {"phys-elective": {"roles": SPD, "max": 15, "parts": [part(depts=(*SCIENCE, "공과대학", *ENGINEERING))]}},
+    "p-76162784": {"phys-elective": {"name": OTHERS, "roles": SPD, "max": 15, "parts": [part(depts=(*SCIENCE, "공과대학", *ENGINEERING))]}},
     "p-3b4ed39d": {"astro-elective": {"parts": [part(depts=("물리·천문학부", "수리과학부", "통계학과")), part(depts=(*SCIENCE, "공과대학", *ENGINEERING), max=15)]}},
     "p-38d77850": {"chem-elective": {"max": {"single": 15, "parallel": 6, "double": 6}, "letter": True, "parts": [part(depts=(*SCIENCE, *PHARMACY, "공과대학", *ENGINEERING))]}},
-    "life-sciences": {"bio-elective": {"max": 20, "parts": [part(depts=SCIENCE)]}},
+    "life-sciences": {"bio-elective": {"name": OTHERS, "max": 20, "parts": [part(depts=SCIENCE)]}},
     # 공과대학
     "p-18cd75ef": {"cse-elective-scope": {"max": 9, "parts": [part(prefixes=ENG_COMMON, out=("M2177.004300", "400.021"), claim=True)]}},
     # 내용이 같다고 학부가 정한 컴퓨터공학부 과목은 전기·정보공학부 과목을 들었으면 전공이 아니다(ece-overlap). 공통 과목은 9학점 밖에서 한도 없이 인정한다
-    "p-121aa7bb": {"ece-major-total": _ELECTRICAL_COMMON, "ece-parallel": _ELECTRICAL_COMMON, "ece-elective-scope": {"name": "다른 학과 과목", "max": 9, "parts": [
+    "p-121aa7bb": {"ece-major-total": _ELECTRICAL_COMMON, "ece-parallel": _ELECTRICAL_COMMON, "ece-elective-scope": {"name": OTHERS, "max": 9, "parts": [
         part(f"{_BIZ} 251.204A 251.332", max=3), part(depts=(*SCIENCE, *ENGINEERING), out=ENG_COMMON)], "twins": [
         ["M1522.000700", "430.201A"], ["M1522.000600", "430.211"], ["M1522.000900", "430.217", "430.329"], ["4190.307", "430.318"],
         ["4190.308", "430.322"], ["M1522.002100", "M2608.001200"], ["4190.411", "M2608.001200"], ["4190.409", "430.414"]]}},
@@ -215,7 +217,7 @@ ACCEPTS: dict[str, dict[str, dict | list[dict]]] = {
 
 # 졸업 학점으로도 인정하지 않는 과목(update242). 과정 id → 줄 id → {years, codes, prefixes, depts, out}. 그 줄의 uncounted 가 되고, 앱은 이 과정의 요건에서 빼고 주전공이면
 # 졸업 학점에서도 뺀다(web/js/requirements.js uncountedCourses). depts: 앞자리가 맞아도 이 학과가 연 과목만(E43 에는 조소과 과목도 있다)
-# '1~2학년 때 수강한 대학원 과목'처럼 수강한 학년에 따르는 것은 넣지 않는다(앱은 휴학을 몰라 그 학기의 학년을 모른다. 줄의 글로만 보인다)
+# '1~2학년 때 수강한 대학원 과목'은 과목이 아니라 수강한 학년에 따르므로 여기 적지 않는다. 앱이 학년과 학기로 가린다(web/js/requirements.js earlyTerm, update274)
 _GENERAL_PE = {"prefixes": ("051.", "E43.", "L0652."), "depts": ("체육교육과",)}
 UNCOUNTED: dict[str, dict[str, dict | list[dict]]] = {
     "p-121aa7bb": {"ece-ge-phys": [{"years": (2020, 2026), "codes": "034.005~F33.103 034.006~F33.104 034.007~F33.105"}],
@@ -231,6 +233,17 @@ SIMILAR: dict[str, dict[str, list[str | tuple[str, int]]]] = {
     "p-49fa7eeb": {"ie-double-total": ["406.434 400.015"], "ie-minor-total": ["406.434 400.015"]},  # 산업공학의 이해, 산업공학개론
     "p-4d92ea73": {"aisc-similar": ["430.211 M1522.000600", "430.201A M1522.000700", "445.411 458.502", "M2608.001300 M2608.002900", "3343.402A M1409.002800"]},
     "p-5f19ca61": {"tm-dup": [("200.105 200.106 M2171.001900", 2), "M1338.003000 406.310", "251.207A 406.315"]},
+}
+
+# 3학년부터 수강한 대학원 과목을 번호 없이 전공선택으로 인정하는 학과(update274). 과정 id → 줄 id → {depts 나 prefixes, levels(인정하는 이수과정. 없으면 모두), max, roles}. 그 줄의 graduate 가 되고, 앱은 학생이 졸업 학점에 넣기로 한 것만
+# 전공에 계산한다(web/js/requirements.js acceptRules). accept 의 parts 로 적으면 나간 앱이 모르는 값을 무시하고 학과의 모든 과목으로 읽는다. 번호를 적은 대학원 과목은 그 줄의 과목 목록에 있다
+_SCIENCE_GRADUATE = (*SCIENCE[1:], "과학학과", "뇌인지과학과", "협동과정 계산과학전공", "협동과정 과학사 및 과학철학전공", "협동과정 뇌과학전공", "협동과정 생물정보학전공", "협동과정 유전공학전공",
+                     "협동과정 정보보호전공", "협동과정생물물리및화학생물학전공")
+GRADUATE: dict[str, dict[str, dict]] = {
+    "life-sciences": {"bio-elective": {"depts": _SCIENCE_GRADUATE, "max": 6}},  # '자연과학대학 개설 대학원 과목 이수시 6학점까지만'
+    "p-76162784": {"phys-elective": {"prefixes": ("3342.", "M1419."), "levels": ("석사", "석박사통합"), "roles": SPD}},  # 물리·천문학부가 연 것 가운데 물리학전공의 번호(천문학전공은 3345., M1420.). '석사 및 석·박사 교과목'이라 박사 과목은 빠진다. 한도가 없다
+    "p-58922b29": {"math-elective": {"depts": ("수리과학부",)}},
+    "p-259c8d96": {"geog-recog": {"depts": ("지리학과",), "max": 6}},
 }
 
 RENAME = {"since": "from", "out": "not"}  # 파이썬 말이라 다르게 적은 키
@@ -331,5 +344,18 @@ def alike(prog: dict, hist: dict) -> int:
             findings.MISSED.append(f"{where}: 맞는 줄이 없다")
         for r in rows:
             r["similar"] = [{**s, "codes": list(s["codes"])} for s in similar]
+            n += 1
+    return n
+
+
+def graduate(prog: dict) -> int:
+    """번호 없이 전공선택으로 인정하는 대학원 과목의 범위를 그 줄에(GRADUATE). 단 줄 수(판마다)"""
+    n = 0
+    for rid, spec in (GRADUATE.get(prog["id"]) or {}).items():
+        rows = [r for v in prog.get("versions") or [] for r in v.get("requirements") or [] if r["id"] == rid]
+        if not rows:
+            findings.MISSED.append(f"{prog.get('program')} {prog['id']} 대학원 과목 {rid}: 맞는 줄이 없다")
+        for r in rows:
+            r["graduate"] = {k: list(x) if isinstance(x, (list, tuple)) else x for k, x in spec.items()}
             n += 1
     return n

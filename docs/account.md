@@ -293,11 +293,13 @@ decline·cancel·unfriend·block·unblock·friendTimetables·friendNews·inviteL
     계정을 지우면 `users` 문서와 같이 지워지고 이 기기의 이름과 맞추기 기록도 지운다. 시험 `tests/friend_names_runner.mjs`, `tests/names_sync_runner.mjs`(시험은
     `configure({ namesSyncFrom })` 로 날을 준다, 안 주면 꺼짐).
 - 졸업 요건 자료 맞추기(update168, 사용자 12/2 '성적도 동기화해야지 고치자'): 기기 `grad`(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크,
-  채운 요건 줄, 입학 때 TEPS)와 `dept`(학과와 학번)를 `users/{uid}` 의 `grad` 칸 `{ grad, dept, updated, rev }` 하나로(나만 읽고 씀, 규칙 그대로). 마지막으로 본 화면(view)과 판 숫자는
+  채운 요건 줄, 입학 때 TEPS, 대학원 과목을 졸업 학점에 넣을지(`bachelor`, update274))와 `dept`(학과와 학번)를 `users/{uid}` 의 `grad` 칸 `{ grad, dept, updated, rev, fields }` 하나로(나만 읽고 씀, 규칙 그대로). 마지막으로 본 화면(view)과 판 숫자는
   안 보낸다. 남에게 가는 곳(친구 사본, 링크, 이미지, 신고)에는 지금처럼 안 넣는다. `GRAD_SYNC_FROM`(처리방침 그다음 판 시행일 `2026-12-10`, update173, 한국 날짜. 시험은 `configure({ gradSyncFrom })`, 안 주면 꺼짐) 부터 `sync(store)` 가
   시간표 다음에 같이 맞추고, 그 전에는 지금처럼 기기에만.
   - 한쪽만 바뀌었으면 그쪽(지운 성적도 옮겨 간다). 둘 다 바뀌었으면 지난번 맞춘 값(기기 `gradSync` 의 `base`)과 견줘 열쇠마다: 한쪽만 고친 것은 그쪽, 둘 다 고친 것은 이 기기 것
     (sync.js `mergeGrad`). 처음 맞추는 기기는 둘 다 남기고 겹치면 이 기기 것. 아무것도 넣지 않은 새 기기는 서버 것을 그대로 받는다.
+  - **맞추는 값을 더할 때**(update274): `GRAD_FIELDS` 의 맨 뒤에 더한다. 옛 앱은 모르는 값을 빼고 올리면서 서버 `grad` 칸을 통째로 바꾼다. 그것을 '지웠다'로 읽지 않게, 올릴 때 그 앱이 아는 값의 수 `fields` 를 같이 적는다(적혀 있지 않으면 update274 전의 9개).
+    받는 쪽은 올린 앱이 모르는 값을 지난번 맞춘 값(`base`)으로 채워서 보고(`knownFields`, `withNewer`), 채운 것이 있으면 다시 올린다. 새 값은 그래서 옛 앱과 같이 쓰는 계정에서도 남는다.
   - 서버 `grad` 칸은 통째로 바꾼다(`setDoc` 의 `mergeFields`, 지운 성적이 서버에 남지 않게. `updated` 는 시간표를 올린 때라 같이 바꾸지 않는다, update200). `sync()` 가 `grad: true` 를 주면 화면이 졸업 요건과 학과·학번을 다시 그린다.
   - 처음 올리기 전에 묻기(update169, 법무 12/2 ②: '이 기기에만'이라고 듣고 넣은 값이라): 이 기기에 넣은 자료가 있는데 아직 안 골랐으면 `sync()` 가 `gradAsk: true` 를 주고
     서버에 아무것도 안 보내고 받지도 않는다. 화면이 [맞추기] [이 기기에만]을 물어 `setGradSync(store, 'sync' | 'local')`. 자료가 없는 기기는 묻지 않고 맞춘다. 고른 것은 기기마다,

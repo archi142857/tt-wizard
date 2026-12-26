@@ -755,8 +755,18 @@ def test_grad_sync():
     assert r["bOn"] == {"gradOff": False, "server": both, "b": both}  # 꺼진 동안 B 에 넣은 W 도 남는다
     assert r["gOff"] == {"gradOff": True, "choice": "local", "same": True, "hadData": True}
     assert r["hOn"] == {"gradOff": False, "grad": True, "choice": "sync", "w": True} and r["resumeKept"] is False
+    # 졸업 학점에 넣을지 고른 대학원 과목(bachelor, update274): 다른 칸처럼 옮겨 가고, 이 칸을 모르는 나간 앱이 올려서 서버에서 없어지면 다음에 맞추는 기기가 되살린다.
+    # 그사이 이 기기에서 바꾼 것과 지운 것은 그대로고, 나간 앱이던 기기가 새 앱이 된 뒤 처음 맞출 때도 서버의 것을 지우지 않는다
+    two = {"2026-1|G1": True, "2026-1|G2": False}
+    assert r["box"] == {"b": two, "server": {"bachelor": two, "fields": 10}} and r["boxAll"] == {"a": two, "c": two}
+    assert r["boxBack"] == {"lost": {"bachelor": None, "fields": None}, "b": two, "server": {"bachelor": two, "fields": 10}, "grade": "B-"}
+    on = {"2026-1|G1": True, "2026-1|G2": True}
+    assert r["boxBoth"] == {"a": on, "server": {"bachelor": on, "fields": 10}, "grade": "B0"}
+    left = {"2026-1|G2": True}
+    assert r["boxGone"] == {"b": left, "server": {"bachelor": left, "fields": 10}} and r["boxNewApp"] == {"c": left, "server": {"bachelor": left, "fields": 10}, "grade": "A-"}
+    assert r["boxClean"] == {"server": {"bachelor": None, "fields": 10}, "b": None, "known": 10}
     u = r["upload"]
-    assert u["keys"] == ["dept", "grad", "rev", "updated"] and u["view"] is False and u["v"] is False and u["dept"] == "동물생명공학전공"
+    assert u["keys"] == ["dept", "fields", "grad", "rev", "updated"] and u["view"] is False and u["v"] is False and u["dept"] == "동물생명공학전공"
     assert u["gradKeys"] == ["checks", "dropped", "gpaOk", "grades", "manual", "rowOk", "target", "teps", "versions"]
     # grad 칸은 통째로 바꾼다(지운 성적이 서버에 남지 않게). updated 는 시간표를 올린 때라(update200) 아직 없는 문서일 때만 같이 쓴다
     assert u["write"] == {"path": "users/me", "keys": ["grad", "updated"], "opts": ["mergeFields"]}
