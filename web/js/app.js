@@ -7948,14 +7948,13 @@ async function reqCompute(sig) {
   const own = (await gradRecords(cur)).records.filter((r) => r.term !== sem);
   const counted = picks.filter((p) => p.version);
   const same = R.buildSameCourse(base.courseMap, counted.map((p) => p.program));
-  const tidy = R.tidyRecords(own, same, { entryYear: v.year, currentTerm: cur });
-  const evald = counted.map((p) => ({ program: p.program, rows: R.evaluateProgram(p.program, p.version, tidy.courses, { role: p.role, sameCourse: same, areas: base.geAreas, entryYear: p.entryYear, selectionTerm: p.selectionTerm || null }) }));
+  const evald = gradCount(v, base, counted, own, same, cur).plan;
   const sugg = R.suggestCourses(evald, courses.filter((c) => c.program === "학사" && c.sections.length), { sameCourse: same });
   const grades = own.some((r) => r.grade) ? R.gpa(own, { sameCourse: same, finalTerms: true }) : null; // 직전 두 학기는 학사 규정대로 재수강 전 성적도(update121)
   const main = counted[0];
   const who = { college: cat.programs[main.id].college || "", unit: main.program.unit || "", program: main.program.program || "", entryYear: v.year,
     gpaLastTwo: grades && grades.lastTwoRegular ? grades.lastTwoRegular.gpa : null };
-  return { sig, sem, sugg, evald, common: base.common, who }; // evald: 줄 계산(작년 편람으로 짜기 previewPicks 가 줄마다 남은 양을 본다). areas 는 졸업 요건 화면(gradView)에 주는 것과 같은 표다: 이론과 실험을 합친 과목을 수강한 것도 이 표로 안다
+  return { sig, sem, sugg, evald, common: base.common, who }; // evald: 줄 계산(작년 편람으로 짜기 previewPicks 가 줄마다 남은 양을 본다)
 }
 /** 남은 요건 과목 행: 차례는 rankSuggestions(기본 순(요건 순) | 덜 걷는 순, 이 시간표의 빈 자리 gapFit). 과목마다 이 시간표에 넣은 분반, 없으면 가장 덜 느는 분반, 없으면 첫 분반 */
 function reqRows(req, t = curTt()) {
@@ -9392,9 +9391,16 @@ async function gradPicks(v, base) {
     return { ...p, program, newer, entryYear: v.year, version: hit ? hit.version : null, own, choices, choice: hit ? hit.key : "" }; // own: 교양 줄은 자기 판(백엔드 update128)
   });
   // 이 학생에게 걸리는 줄만 남긴다(백엔드 update263 의 fitPicks): 자유전공학부 학생이 고른 주전공에서 그 단과대학 신입생의 줄을 빼고, 주전공이 둘이면 역할이 parallel 이 된다.
-  // gradView 는 스스로 거르지만 남은 요건 과목(reqCompute)과 전공 평점(majorTests)은 이 목록을 그대로 쓴다. 엔진에 아직 없으면 그대로 돌려준다
+  // gradView 는 스스로 거르지만 전공 평점(majorTests)은 이 목록을 그대로 쓴다. 엔진에 아직 없으면 그대로 돌려준다
   return R.fitPicks ? R.fitPicks(picks) : picks;
 }
+/** 요건 보기의 계산(엔진 gradView). 졸업 요건 탭(renderGrad)과 남은 요건 과목(reqCompute)이 같은 값을 넘긴다: 추천이 줄을 따로 계산하면 탭에 없는 요건의 과목이 나온다
+ *  (전공을 아직 안 정한 학생에게 그 학부 첫 전공의 과목이 나오고, 입학 때 TEPS 와 '이 요건을 채웠어요'도 보지 않았다). counted: 판이 있는 과정(gradPicks), grades: 평점(추천에는 없어도 된다).
+ *  areas(교양 영역 표)는 이론과 실험을 합친 과목을 수강한 것도 알게 한다 */
+const gradCount = (v, base, counted, records, same, cur, grades = null) => R.gradView({
+  picks: counted.map((p) => ({ program: p.program, version: p.version, role: p.role, title: p.title, entryYear: p.entryYear, selectionTerm: p.selectionTerm || null, newer: p.newer, geOnly: !!p.geOnly,
+    own: p.own || null })), records, grades, common: base.common, sameCourse: same, gpaChecks: gradStore().gpaOk, rowChecks: gradStore().rowOk, areas: base.geAreas,
+  lectureLang: base.lectureLang, teps: tepsBandOf(v), currentTerm: cur });
 /** 들은 과목 기록(requirements.js tidyRecords 꼴): 지금 학기까지 학기마다 대표 시간표의 과목(직접 넣은 일정은 빼고. 학점·이수 구분·개설 학과·이수과정은 그 학기 편람,
  *  편람에 없으면 시간표에 적어 둔 값)과 다른 곳에서 들은 과목. 드랍·성적은 기기에 둔 값. rk 는 드랍·성적을 두는 열쇠('학기|과목'), prim 은 학기마다 대표 시간표가 있는지 */
 // 들은 과목의 편람 칸 {'학기|과목': [이름, 학점, 구분, 학과, 과정]}: 다음부터는 학기 편람(학기마다 모든 학과 과목)을 받지 않고 이것으로 바로 그린다
@@ -9553,9 +9559,7 @@ async function renderGrad({ renewed = null } = {}) {
   // 평점(백엔드 update121 finalTerms): 학기 평점은 재수강해서 빠진 앞 수강을 뺀다(11/16 사용자 "평점 계산도 재수강한 과목은 반영하지 말고"). 직전 두 학기(다음 학기 학점 상한)는
   // 학사 규정대로 재수강으로 무효가 된 성적도 넣는다(2026-2 수강신청 안내). 전체·전공 평점은 원래 나중 성적만
   const grades = anyGrade ? R.gpa(recs, { sameCourse: same, isMajor: major[0], finalTerms: true }) : null;
-  const view = R.gradView({ picks: counted.map((p) => ({ program: p.program, version: p.version, role: p.role, title: p.title, entryYear: p.entryYear,
-    selectionTerm: p.selectionTerm || null, newer: p.newer, geOnly: !!p.geOnly, own: p.own || null })), records, grades, common: base.common, sameCourse: same, gpaChecks: gradStore().gpaOk,
-    rowChecks: gradStore().rowOk, areas: base.geAreas, lectureLang: base.lectureLang, teps: tepsBandOf(v), currentTerm: cur });
+  const view = gradCount(v, base, counted, records, same, cur, grades);
   // 학과의 '전체·전공 평점 2.0 이상' 줄(자료 same_as: "grad-gpa", update127)은 공통 '졸업 평점'과 같은 사실이라 과정 묶음에서 뺀다(요건 수·띠에도 안 센다. 디자인 148판 ④)
   const sameAs = new Map(counted.map((p) => [p.program.id, new Set((p.version.requirements || []).filter((x) => x.same_as).map((x) => String(x.id)))]));
   for (const b of view.bundles) {
