@@ -1190,13 +1190,18 @@ def pick(t: Tour) -> None:
 
 
 def pick_many(t: Tour) -> None:
-    """여러 장 고르기(update257): 의견 보내기의 이미지 칸(update256)은 2027-01-12 부터 보여서, 같은 칸을 잠깐 만들어 두 장을 고른다. 줄인 JPEG 둘이 그 칸에 들어와야 한다"""
+    """의견에 이미지 추가(update256, update257): 의견 보내기의 `이미지 추가`를 눌러 사진 보관함에서 두 장을 고른다. 줄인 JPEG 둘이 숨긴 칸에 들어오고, 화면이 그것을 한 번 더 줄여 둘 다 보여야 한다.
+    2027-01-12 에 열리니 그 전에는 쪽의 시계(Date.now)만 그다음 날로 돌린다. 보내지는 않는다"""
     t.open()
-    t.js("await window.TTW_APP.imageInfo; const i = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true, hidden: true });"
-         " i.dataset.limit = '2'; document.body.append(i);"
-         " window.tourPicked = new Promise((r) => i.addEventListener('change', async () => {"
-         " const seen = []; for (const f of i.files) { const b = await createImageBitmap(f).catch(() => ({})); seen.push([f.name, f.type, f.size, b.width, b.height]); } r(seen); }));"
-         " i.click(); return true;")
+    t.js("await window.TTW_APP.imageInfo; const now = Date.now, ahead = Date.parse('2027-01-13T12:00:00+09:00') - now();"
+         " if (ahead > 0) Date.now = () => now() + ahead;"
+         " window.tourPicked = new Promise((r) => document.getElementById('fb-file').addEventListener('change', async (e) => {"
+         " const files = [...e.target.files], seen = []; for (const f of files) { const b = await createImageBitmap(f).catch(() => ({})); seen.push([f.name, f.type, f.size, b.width, b.height]); } r(seen); },"
+         " { once: true })); return true;")
+    t.click("[data-open-info], [data-tab=info], [data-go=info]", pause=0.9)
+    t.click("#view-info [data-info=feedback]", pause=1.4)
+    t.shot("feedback", "이미지를 추가할 수 있는 의견 보내기")
+    t.click("#fb-add", pause=0.2)
     rest(4.0)
     t.shot("pick-many", "여러 장을 고르는 창", look=False)
     for n in (0, 1):
@@ -1209,6 +1214,37 @@ def pick_many(t: Tour) -> None:
     t.say("      고른 것 " + json.dumps(got))
     if len(got) != 2 or any(kind != "image/jpeg" or not wide or wide * high > 4_010_000 for _, kind, _, wide, high in got):
         raise Failed(f"줄인 두 장이 들어오지 않았다: {got}")
+    shown = t.js("const all = () => [...document.querySelectorAll('#fb-imgs img')]; await T.until(() => all().length === 2 && all().every((i) => i.naturalWidth), 20000, '이미지 둘').catch(() => 0);"
+                 " return all().map((i) => [i.naturalWidth, i.naturalHeight]);", 30)
+    t.shot("feedback-two", "두 장을 추가한 의견 보내기")
+    t.say("      화면의 이미지 " + json.dumps(shown))
+    if len(shown) != 2 or not all(wide and high for wide, high in shown):
+        raise Failed(f"고른 두 장이 화면에 나오지 않았다: {shown}")
+
+
+def wiped(t: Tour) -> None:
+    """기기에 둔 값의 사본(update265): 웹뷰가 하는 것처럼 저장 공간을 통째로 비운다. 켜 둔 채로는 몇 초 안에 제자리로 돌아와야 하고, 비운 채로 껐다 켜면 파일에서 되살려 화면이 한 번 새로 열려야 한다"""
+    now = f"[{TABLES}, localStorage.getItem('ttw-kept')]"
+    t.open()
+    rest(12.0)  # 사본은 10초마다 적는다
+    had = t.js(f"return {now};")
+    t.js("localStorage.clear(); return true;")
+    rest(3.0)
+    back = t.js(f"return {now};")
+    t.js("const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this !== localStorage) put.call(this, k, v); };"  # 다시 적지 못하게 하고 비운다: 지워지자마자 꺼진 것과 같다
+         " localStorage.clear(); return true;")
+    rest(2.0)
+    t.open()
+    rest(4.0)  # 되살리고 새로 연다
+    again = t.js(f"return [...{now}, sessionStorage.getItem('ttw.reopened')];")
+    t.shot("kept", "저장 공간이 지워진 뒤 다시 연 내 시간표")
+    t.say(f"      시간표의 수와 표시: {had} → 켜 둔 채 비움 {back} → 비운 채 껐다 켬 {again}")
+    if not had[0] or had[1] != "1":
+        raise Failed("비워 볼 시간표나 사본의 표시가 없다")
+    if back != had:
+        raise Failed("켜 둔 동안 지워진 기록이 돌아오지 않았다")
+    if again != [*had, "1"]:
+        raise Failed("지워진 채 끈 기록이 돌아오지 않았다")
 
 
 ADD = ["Add All", "모두 추가"]  # 넣는 창의 단추
@@ -1327,7 +1363,7 @@ def hosts(block: bool) -> None:
     rest(1.5)
 
 
-INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark))
+INSIDE = (("처음 켜기", first_run), ("시간표 만들기", add_courses), ("내 시간표와 공유", timetable), ("동선 탐색", explore), ("졸업 요건과 로드맵", graduation), ("친구, 테마, 정보", others), ("다크", dark), ("지워진 기록", wiped))
 OUTSIDE = (("키보드", keyboard), ("알림 걸기", alerts), ("알림 오기", banner), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("꺼진 앱을 알림으로 열기", cold), ("공유 창", share_out), ("이미지로 추가", pick),
            ("여러 장 고르기", pick_many), ("눕히기와 뒤로 밀기", turned), ("캘린더에 넣는 길", calendar))
 KOREAN = (("알림 걸기", lambda t: (t.open(), alerts(t))), ("위젯 놓기", widgets), ("위젯 누르기", widget_tap), ("공유 창", share_out), ("이미지로 추가", pick), ("캘린더에 넣는 길", calendar))  # 폰의 말이 한국어인 큰 폰에서: 시스템 창의 글

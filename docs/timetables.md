@@ -212,16 +212,13 @@ SNUTT 처럼 분반을 직접 골라 시간표를 만들고 저장하는 '내 �
   화면이 과목이나 일정이 든 시간표로 따로 정한다(디자인 258판, app.js 의 `semMade`, `semUsed`).
 - 시간표 칸 색 설정은 기기 하나: `colorMode(store.get("timetableColor", "item"))` → `"item"`(항목마다 `item-0`~`item-7`, 처음) | `"cls"`(교과구분별).
 - 이 판보다 새 판(`v` 가 큰 것)으로 적은 시간표는 `parseList` 가 `_newer: true` 로 그대로 두고 `serialize` 가 그대로 돌려준다(앱을 되돌려도 지워지지 않게). 화면은 그런 시간표를 고치지 않는다.
-- 스토어 앱의 웹뷰 저장 공간(localStorage)은 기기 공간이 모자라면 OS 가 비울 수 있다(Capacitor 문서 'Storage': localStorage 는 잠깐 두는 곳으로 보라,
-  작은 키·값은 Preferences API). 저장한 시간표는 잃으면 안 되는 자료라, 스토어에 내기 전에 앱에서는 Capacitor Preferences 에도 같이 두게 한다
-  (디자인 규칙 '스토어 출시 > 개인정보'의 'Preferences 병행'. 백엔드가 `app/src/native.js` 와 앱 플러그인으로 붙일 남은 일).
-  같이 둘 것: 학기마다 `timetables`·`timetable`, 기기 하나 `timetableColor`·`openSem`·`semester`·`books`. 붙이면 iOS `PrivacyInfo.xcprivacy` 의 UserDefaults(사유 `CA92.1`)가
-  필요한데 이미 들어 있다. Preferences 는 비동기라 첫 화면보다 늦게 읽힌다: OS 가 웹뷰 저장 공간을 비운 뒤 처음 켤 때는 app.js 가 빈 값을 보고
-  빈 시간표를 먼저 보일 수 있다. 화면 쪽은 정해서 붙여 두었다(프론트엔드 10/22 밤): `window.TTW_APP.restored` 가 `{ keys }` 로 풀리고 `keys` 가 비어 있지 않으면
-  그때부터 localStorage 에 쓰지 않고 `location.reload()` 를 한 번 한다(세션에 한 번, sessionStorage `ttw.reopened`). 그래서 `native.js` 가 지킬 것:
-  ① 되살릴지는 app.js 가 돌기 전에 정한다. 처음 돌 때 `ttw.` 열쇠가 하나도 없으면 Preferences 를 통째로 되살린다('없는 열쇠만'으로 하면 app.js 가 켜자마자 쓰는
-  `ttw.openSem`, 학기 자료를 받으면 빈 목록이어도 쓰는 `ttw.picks@학기` 가 빈 값으로 남는다) ② 되살린 값은 한 번에 쓰고 바로 `restored` 를 푼다
-  ③ localStorage → Preferences 거울은 되살리기가 끝난 뒤에 켠다(그 전에 app.js 가 쓴 빈 값이 Preferences 를 덮지 않게).
+- 아이폰의 웹뷰는 앱의 저장 공간(localStorage)을 통째로 지울 수 있다. 저장한 시간표는 잃으면 안 되는 자료라, 아이폰 앱은 `ttw.` 열쇠를 모두 앱 폴더의 파일에 한 벌 더 둔다
+  (update265, `docs/app.md` '기기에 둔 값의 사본'). 파일은 첫 화면보다 늦게 읽힌다: 지워진 뒤 처음 켤 때는 app.js 가 빈 값을 보고 빈 시간표를 먼저 보일 수 있다.
+  화면 쪽은 정해서 붙여 두었다(프론트엔드 10/22 밤): `window.TTW_APP.restored` 가 `{ keys }` 로 풀리고 `keys` 가 비어 있지 않으면
+  그때부터 localStorage 에 쓰지 않고 `location.reload()` 를 한 번 한다(세션에 한 번, sessionStorage `ttw.reopened`). 그래서 `native.js` 가 지키는 것:
+  ① 무엇이 있었는지는 app.js 가 돌기 전에 본다. 그때 없던 열쇠는 그사이 app.js 가 적었어도 되살린 값으로 덮는다(켜자마자 쓰는 `ttw.openSem`, 학기 자료를 받으면
+  빈 목록이어도 쓰는 `ttw.picks@학기` 가 빈 값으로 남지 않게) ② 되살린 값은 한 번에 쓰고 바로 `restored` 를 푼다
+  ③ 사본은 되살리기가 끝난 뒤부터 적는다(그 전에 app.js 가 쓴 빈 값이 사본을 덮지 않게).
 
 ## SNUTT 와 견주어
 

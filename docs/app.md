@@ -34,7 +34,8 @@ app/
   `TTWShell`(링크 공유·앱 설정 열기, `ShellPlugin.java`·`ShellPlugin.swift`), `TTWWidget`(홈 화면 위젯 자료, `WidgetPlugin.java`·`WidgetPlugin.swift`. 아래 '홈 화면 위젯'),
   `TTWNotify`(폰 알림, `NotifyPlugin.java`·`NotifyPlugin.swift`. 아래 '폰 알림'),
   `TTWAuth`(로그인, `AuthPlugin.java`·`AuthPlugin.swift`. `docs/account.md` '앱 안 로그인'),
-  `TTWShare`(공유 카드의 바로 보내기: 카카오톡·인스타·문자, 안드로이드 `SharePlugin.java`. 아래 '공유 카드의 바로 보내기').
+  `TTWShare`(공유 카드의 바로 보내기: 카카오톡·인스타·문자, 안드로이드 `SharePlugin.java`. 아래 '공유 카드의 바로 보내기'),
+  `TTWKeep`(화면의 기록 사본, iOS `KeepPlugin.swift`. 아래 '기기에 둔 값의 사본').
   안드로이드는 앱 화면 `AppActivity`(update108 전 이름 `MainActivity`)가, iOS 는 `MainViewController`(`SceneDelegate.swift`)가 등록한다.
   화면은 이것들을 직접 부르지 않고 `native.js` 의 `TTW_APP` 으로 쓴다.
 - 앱 묶음(`www/`)에서 빼는 것: 서비스 워커 `sw.js`(앱은 파일을 품고 있다), 3D·2D 모델(`model/`, `vendor/three/`), 실측 페이지(`field/`), 웹 소개(`intro/` 와 `index.html` 의 `<!-- intro -->` 칸, update196), 설명(`README.md`),
@@ -327,8 +328,7 @@ Xcode 26 이상. 위와 같고 마지막 두 줄만 `npx cap sync ios`, `npx cap
   `QUERY_ALL_PACKAGES` 는 쓰지 않는다(Play 의 패키지 공개 범위 정책에서 따로 신고할 것이 없는 길). 빌드한 APK 의 실제 목록은 `app` 워크플로 실행 화면의
   요약(Summary)에 적힌다(`aapt2 dump permissions`. 앱에 들어가는 라이브러리 목록도 같이).
 - **기기 백업**: `android:allowBackup="true"` 를 둔다. 안드로이드 자동 백업(Google 계정)과 새 폰으로 옮기기에 앱 자료(웹뷰의 localStorage·IndexedDB,
-  앞으로 Preferences)가 들어가서, 담은 과목·저장한 시간표·출발 지점이 새 폰에서 이어질 수 있다(웹뷰 저장 공간보다 Preferences 가 확실해서
-  출시 전에 Preferences 에도 둔다). 백업은 사용자의 계정에 있고 개발자는 볼 수 없다.
+  아이폰은 그 사본 파일도)가 들어가서, 담은 과목·저장한 시간표·출발 지점이 새 폰에서 이어질 수 있다. 백업은 사용자의 계정에 있고 개발자는 볼 수 없다.
   끄면 새 폰에서 처음부터다(안드로이드 12 이상은 끄더라도 기기끼리 옮기기는 된다). iOS 도 앱 자료가 iCloud·기기 백업에 들어간다.
   받아 둔 편람 JSON(IndexedDB, 많아야 10 MB 남짓)도 같이 들어가지만 앱 빌드가 다르면 쓰지 않는다. 안드로이드 백업 한도(앱마다 25 MB) 안이다.
   처리방침에 적을 사실: '기기 백업을 켜 두었다면 앱에 저장한 내용이 그 기기 백업(Google 계정·iCloud)에 함께 들어갈 수 있어요. 개발자는 볼 수 없어요.'
@@ -665,6 +665,26 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   - 글, 색, 이벤트 테마의 기간은 `tests/test_ios.py` 가, 지도의 짜임과 색은 `tests/test_ios_map.py` 가 자바와 견준다. 아이폰에만 있는 것(언제 바뀌는지, 어떤 그림이 드는지, 폴더)은 `WidgetTests.swift` 가 본다.
 - **그림 보기**: `app` 워크플로가 시뮬레이터에서 시험을 돌리면서(`scripts/ios_test.sh`) 위젯마다 폰 크기, 색, 글자 크기를 바꿔 그림을 찍는다(`ShotTests.swift`).
   실행 화면 아래 **Artifacts > tt-wizard-ios-shots**. 위젯 프로그램과 홈 화면을 거치지 않고 그림 코드만 찍은 것이라, 놓인 모습은 아이폰에서 본다(아래 '폰에서 볼 것'의 아이폰).
+
+## 기기에 둔 값의 사본 (iOS, update265)
+
+아이폰의 웹뷰는 추적 방지 기능(ITP)으로 이 앱의 저장 공간을 통째로 지울 수 있다(법무가 12/26 에 다른 것을 보다가 찾았다). 로그인하지 않은 사람은 저장한 시간표를 잃는다.
+그래서 화면의 기록(localStorage 의 `ttw.` 열쇠들)을 앱 폴더의 파일에 한 벌 더 둔다. 1.0.7 부터다.
+
+- **웹뷰가 하는 일**(WebKit 레포의 `safari-7626-branch` 에서 읽었다. 기기에서 지워지는 것을 본 적은 없다)
+  - 모든 앱의 웹뷰에 기본으로 켜져 있다(`FirstPartyWebsiteDataRemovalMode::AllButCookies`). 호스트만 견주므로 앱 화면의 주소 `capacitor://localhost` 도 든다.
+  - 마지막으로 누르거나 글자를 친 뒤 웹뷰를 켠 날이 서른 날이 되면(iOS 17 까지는 이레) localStorage 와 IndexedDB 를 지운다. 앱을 켜고 몇 초 뒤에 하므로 **켜 둔 동안** 없어진다.
+    한 번이라도 누르면 다시 센다. 켜면 시간표가 바로 보이는 앱이라, 보기만 하고 닫는 사람이 걸린다.
+  - 화면에는 알리지 않는다. 들고 있던 값을 비울 뿐(`StorageAreaMap::clearCache`) `storage` 이벤트가 없어서, 다음에 읽을 때 비로소 비어 있다.
+  - 앱이 끌 수 없다. `navigator.storage.persist()` 는 보지 않고, `WKAppBoundDomains` 의 예외는 꺼져 있고(`isAppBoundITPRelaxationEnabled`), 나머지는 비공개 API 와 회사가 관리하는 기기의 설정이다.
+- **앱이 하는 일**(`native.js` '기기에 둔 값의 사본', `KeepPlugin.swift`)
+  - 사본은 앱만 보는 폴더(Application Support)의 `kept.json` 하나다. 10초마다와 앱을 내릴 때 바뀐 것이 있으면 통째로 바꿔 넣는다. 기기 밖으로 보내지 않는다. 앱을 지우면 같이 지워지고, 기기 백업에는 웹뷰의 저장 공간처럼 들어간다.
+  - 지워졌는지는 `ttw-kept` 라는 열쇠로 안다. 화면은 이 열쇠를 건드리지 않으므로, 없으면 통째로 지워진 것이다(처음 켠 때도 없다).
+  - 켜 둔 동안 지워지면 마지막으로 본 기록을 그대로 다시 적고, 그사이 빈 것을 읽은 화면이 다시 읽도록 `storage` 를 알린다. 살피는 때는 2초마다, 누르거나 글자를 칠 때(화면보다 먼저 듣는다), 앱으로 돌아올 때와 내릴 때다.
+  - 지워진 채로 꺼졌으면 다음에 켤 때 파일에서 되살리고 `TTW_APP.restored` 로 알린다. 화면이 한 번 새로 연다(`docs/timetables.md` '기기에 두기').
+  - 파일을 못 읽으면(기기를 다시 켜고 잠금을 아직 풀지 않았을 때 등) 되살리지도 적지도 않고 다음에 켤 때 다시 본다. 빈 기록으로 사본을 덮지 않는다.
+  - 로그인은 되살리지 않는다. 토큰을 파일에 두지 않으려는 것이다. 로그인한 사람의 시간표는 서버에도 있어서 다시 로그인하면 된다. 맞추던 중에 지워져도 서버의 시간표를 지우지 않는다: 맞춘 기록이 없으면 맞추기를 그만둔다(`account.js` 의 `still`).
+- **시험**: `tests/native_runner.mjs` 의 `keep`(지워지는 때마다, 파일이 잠겼을 때, 못 적었을 때), `scripts/ios_tour.py` 의 '지워진 기록'(시뮬레이터에서 저장 공간을 비운다).
 
 ## 앱 안 업데이트 (안드로이드, update118)
 
@@ -1014,8 +1034,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
    보호책임자·문의는 정보 탭 개발자 정보와 같은 이름·메일이다(사용자·법무 10/23).
    스토어 등록 자료(디자인: 글·그래픽 이미지는 됐고 휴대전화 스크린샷이 남았다), 콘솔의 데이터 보안·개인정보 라벨.
    오픈소스 라이선스 화면과 고지문은 됐다(10/22·23, 위 '권한·기기 백업·오픈소스 고지').
-4. 저장한 시간표를 Capacitor Preferences 에도 두기(웹뷰 저장 공간은 OS 가 비울 수 있다. `docs/timetables.md` '기기에 두기').
-   iOS 개인정보 매니페스트의 UserDefaults(사유 `CA92.1`)는 이미 들어 있다.
+4. 저장한 시간표를 웹뷰 밖에도 두기: 아이폰은 했다(update265, 위 '기기에 둔 값의 사본'). 안드로이드의 웹뷰가 저장 공간을 스스로 지운다는 것은 보지 못해서 두지 않았다.
 5. iPad 지원 여부. 캠퍼스 마법 지도 자료의 스토어 배포 허락은 11/5 받았다(Google Play 무료, iOS 도 같은 조건, 광고·유료 기능은 그때 다시 협의).
 6. Google Play: 개인 계정이라 테스터 12명이 14일 동안 비공개 테스트를 한 뒤 프로덕션을 신청했다(12/16 승인).
 

@@ -26,6 +26,7 @@
 // 12) 앱 안 업데이트(안드로이드): TTW_APP.appUpdate·'ttw:app-update' 이벤트(앱 안 플러그인 TTWUpdate. 아래 '앱 안 업데이트', update118).
 //     새 판을 묻는 것은 화면의 우리 팝업이다(상태의 ask, shown·later·openStore. update154). 앱이 스스로 Play 의 창을 띄우지 않는다.
 // 13) 기기 글자 크기(안드로이드): 첫 화면을 그리기 전에 html 글자 크기로 넣는다(아래 '기기 글자 크기', update194).
+// 14) 기기에 둔 값의 사본(아이폰): 웹뷰가 지운 화면의 기록을 되살린다. TTW_APP.restored(앱 안 플러그인 TTWKeep. 아래 '기기에 둔 값의 사본', update265).
 (function () {
   "use strict";
   var cap = window.Capacitor;
@@ -435,6 +436,77 @@
   app.firstRun = plugins.TTWShell
     ? pluginCall("TTWShell", "launch", {}).then(function (r) { return !!(r && r.firstRun === true); }, function () { return false; })
     : Promise.resolve(false);
+
+  // ------------------------------------------------------------ 기기에 둔 값의 사본 (아이폰, TTWKeep, update265)
+
+  // 아이폰의 웹뷰는 추적 방지 기능으로 이 앱의 저장 공간(localStorage, IndexedDB)을 통째로 지울 수 있다: 마지막으로 누르거나 글자를 친 뒤 앱을 켠 날이 서른 날이
+  // 되면(iOS 17 까지는 이레), 앱을 켜고 몇 초 뒤에(법무 12/26. 읽은 소스는 docs/app.md '기기에 둔 값의 사본'). 켜면 시간표가 바로 보여서 아무것도 누르지 않고 닫는
+  // 사람이 걸리고, 로그인하지 않았으면 시간표를 잃는다. 그래서 화면의 기록('ttw.' 열쇠들)을 앱 폴더의 파일에 한 벌 더 둔다(KeepPlugin.swift. 기기 밖으로 보내지 않는다).
+  // 표시(KEPT)가 없으면 지워진 것이다. 켜 둔 동안 지워지면 화면이 빈 것을 읽기 전에 마지막으로 본 기록을 그대로 다시 적는다: 2초마다, 누르거나 글자를 치는 순간,
+  // 앱으로 돌아올 때와 내릴 때. 화면(app.js)보다 먼저 듣도록 여기서 붙인다. 웹뷰는 지웠다고 알려 주지 않아서 스스로 살펴야 하고, 그사이 화면이 빈 것을 읽었을 수 있어
+  // 되살린 뒤에 storage 를 알린다(app.js 의 elsewhere 가 달라진 것을 다시 읽는다). 지워진 채로 꺼졌으면 다음에 켤 때 파일에서 되살린다.
+  // 로그인은 되살리지 않는다(토큰은 사본에 없다): 다시 로그인하면 된다.
+  //   TTW_APP.restored   Promise → { keys: [켤 때 파일에서 되살린 열쇠('ttw.' 를 뗀 것)] }. 거절하지 않는다. 하나라도 있으면 화면이 한 번 새로 연다.
+  //                      안드로이드와 플러그인이 없는 옛 앱에는 없다
+  if (platform === "ios" && plugins.TTWKeep) (function () {
+    var KEPT = "ttw-kept"; // 'ttw.' 로 시작하지 않아 화면의 기록에 들지 않는다
+    var LONGEST = 5e6; // 이보다 긴 글은 파일에 적지 않는다(localStorage 의 한도쯤)
+    var rows = null; // 마지막으로 본 기록(열쇠 → 글). 파일을 읽기 전과 못 읽은 동안은 null: 그동안은 적지도 되살리지도 않는다
+    var onFile = null; // 파일에 있는 글
+    var recorded = function () {
+      var out = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf("ttw.") === 0) out[k] = localStorage.getItem(k);
+      }
+      return out;
+    };
+    var wiped = function () { return localStorage.getItem(KEPT) === null; };
+    /** from 가운데 now 에 없는 것을 적고 표시를 둔다. → 적은 열쇠들 */
+    var putBack = function (from, now) {
+      var back = Object.keys(from).filter(function (k) { return k.indexOf("ttw.") === 0 && typeof from[k] === "string" && !(k in now); });
+      back.forEach(function (k) { localStorage.setItem(k, from[k]); });
+      localStorage.setItem(KEPT, "1");
+      return back.map(function (k) { return k.slice(4); });
+    };
+    /** 지워졌으면 마지막으로 본 기록을 다시 적는다. 그사이 화면이 새로 적은 열쇠는 그대로 둔다 */
+    var heal = function () {
+      try {
+        if (!rows || !wiped()) return;
+        putBack(rows, recorded());
+        if (!wiped()) window.dispatchEvent(new Event("storage")); // 적히지 않았으면 알리지 않는다: 이 함수도 storage 를 들어서 끝없이 돈다
+      } catch (e) { /* 다음에 다시 */ }
+    };
+    /** 지금 기록을 파일에 적는다(바뀌었을 때만) */
+    var save = function () {
+      var now;
+      heal();
+      try { now = recorded(); if (!rows || wiped()) return; } catch (e) { return; }
+      rows = now;
+      var text = JSON.stringify(rows, Object.keys(rows).sort());
+      if (text === onFile || text.length > LONGEST) return;
+      onFile = text;
+      pluginCall("TTWKeep", "write", { data: text }).catch(function () { if (onFile === text) onFile = null; });
+    };
+    var first, gone;
+    try { first = recorded(); gone = wiped(); } catch (e) { return; } // 저장 공간을 못 쓰는 화면
+    if (!gone) rows = first;
+    app.restored = !gone ? Promise.resolve({ keys: [] }) : Promise.race([
+      pluginCall("TTWKeep", "read", {}),
+      new Promise(function (resolve, reject) { setTimeout(reject, WAIT_MS); }),
+    ]).then(function (r) {
+      var from = null;
+      try { from = JSON.parse(r.data); } catch (e) { /* 아직 적은 것이 없다(처음 켰다) */ }
+      var back = putBack(from || {}, first); // 기다리는 동안 화면이 적은 값은 빈 기록으로 시작한 것이라 되살린 값으로 덮는다
+      rows = recorded();
+      return { keys: back };
+    }).catch(function () { return { keys: [] }; }); // 파일을 못 읽었다: 표시도 사본도 그대로 두고 다음에 켤 때 다시 본다
+    setInterval(heal, 2000);
+    setInterval(save, 10000);
+    ["pointerdown", "click", "keydown", "storage"].forEach(function (ev) { window.addEventListener(ev, heal, true); });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") save(); else heal(); });
+    window.addEventListener("pagehide", save);
+  })();
 
   // ------------------------------------------------------------ 바로 보내기 (안드로이드, TTWShare)
 

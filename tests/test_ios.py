@@ -535,6 +535,18 @@ def test_login_asks_for_as_little_as_it_can():
         assert word not in text + login, word
 
 
+def test_kept_copy_stays_on_the_device():
+    """화면의 기록 사본(update265): 앱만 보는 폴더의 파일 하나에 통째로 바꿔 넣고, 못 읽었을 때 없다고 하지 않는다(없다고 하면 화면이 빈 기록으로 덮는다). 기기 밖으로 보내는 것도 남기는 글도 없다"""
+    text = source("App/KeepPlugin.swift")
+    methods = re.findall(r'CAPPluginMethod\(name: "(\w+)"', text)
+    assert methods == ["write", "read"] and all(f"@objc func {m}(_ call: CAPPluginCall)" in text for m in methods)
+    assert ".applicationSupportDirectory" in text and "options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]" in text
+    read = text[text.index("@objc func read("):]
+    assert read.index("fileExists(") < read.index('["data": ""]') < read.index("Data(contentsOf:") < read.index('"FAILED"')
+    for word in ("URLSession", "UserDefaults", "containerURL", "print(", "NSLog", "os_log", "isExcludedFromBackup"):
+        assert word not in text, word
+
+
 def test_app_and_widgets_share_one_folder():
     """앱 그룹의 이름이 코드와 두 권한 파일에서 같다. 나누는 것은 파일뿐이라 개인정보 매니페스트에 적을 까닭이 앱의 CA92.1 말고 없다"""
     group = re.search(r'static let group = "([^"]+)"', source("Shared/WidgetStore.swift")).group(1)
