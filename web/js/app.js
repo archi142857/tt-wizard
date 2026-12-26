@@ -15048,8 +15048,12 @@ fbSend.addEventListener("click", () => {
 const FB_X = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I.x}</svg>`;
 const FB_PIC_MS = 10e3; // 줄이는 데 이보다 오래 걸리면 열 수 없는 이미지로 본다(보통 1초 안)
 let fbShrink = Promise.resolve(); // 하나씩 줄인다(큰 사진 여럿을 한꺼번에 펼치면 메모리가 모자란 폰이 있다)
-/** 새로 생긴 작은 그림이나 오류 줄이 탭 막대 뒤에 숨지 않게 보이는 자리로 스크롤한다(항목 목록의 오류 줄과 같다). 낮은 화면에서는 버튼까지만 보여서, 고른 사람은 아무 일도 없었던 것으로 안다(QA 12/26) */
-const fbShow = (el) => el.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
+/** 새로 생긴 작은 그림이나 오류 줄이 탭 막대 뒤에 숨지 않게 보이는 자리로 스크롤한다(항목 목록의 오류 줄과 같다). 낮은 화면에서는 버튼까지만 보여서, 고른 사람은 아무 일도 없었던 것으로 안다(QA 12/26).
+ *  화상 키보드로 글을 쓰는 동안은 그대로 둔다: 쓰던 칸이 화면 밖으로 나갔다가 다음 글자를 칠 때 돌아온다(QA 12/26 밤, 360×640) */
+const fbShow = (el) => {
+  if (typingField(document.activeElement) && document.body.classList.contains("is-typing")) return;
+  el.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
+};
 /** 작은 그림 아래의 오류 줄(빈 글이면 없앤다). 두 문장이면 배열로 받아 문장 사이에서 줄이 바뀌게 한다(265판). plain: 옆에 [글만 보내기]도 */
 function fbError(text, plain = false) {
   const line = [text].flat();
@@ -16270,7 +16274,7 @@ renderResults(); // 검색창 지우기 단추와 결과 카드(자료를 받기
 // 그 뒤 시간표. 브라우저로 처음 왔으면 처음 안내 대신 웹 소개 페이지
 if (introPressed) store.set(TOUR, "done");
 showView($("view-intro") && !introPressed ? "intro" : tourAtLaunch() ? "tour" : loginAtLaunch() ? "login" : setupAtLaunch() ? "setup" : ROOT[tab], "init");
-// 처음 켠 기기: 처음 안내를 끝내기 전에 닫거나 링크로 켜 지나쳐도 다음에 켤 때 보이게 적어 둔다(스토어 앱이 기기 저장소에서 기록을 되살려 새로 여는 중이면 적지 않는다)
+// 처음 켠 기기: 처음 안내를 끝내기 전에 닫거나 링크로 켜 지나쳐도 다음에 켤 때 보이게 적어 둔다(아이폰 앱이 사본에서 기록을 되살려 새로 여는 중이면 적지 않는다)
 if (FRESH) Promise.resolve(window.TTW_APP?.restored).then((r) => { if (!(r && r.keys && r.keys.length) && store.get(TOUR, null) === null) store.set(TOUR, "open"); }, () => null);
 delete document.documentElement.dataset.launch;
 startApp();
@@ -16310,8 +16314,8 @@ if (IN_APP) {
     if (nav) goNav(nav);
   });
 }
-// 스토어 앱의 저장소 되살리기(백엔드 10/22 밤): 앱 연결(native.js)이 기기 저장소(Preferences)에서 지워진 localStorage 를 되살리면 TTW_APP.restored 가
-// { keys: [되살린 열쇠 …] } 로 풀린다(웹에는 없다). 되살린 것이 있으면 켤 때 읽은 것(빈 값)으로 그린 화면이라 한 번 새로 연다: 첫 탭(그 학기에 저장한 시간표가
+// 아이폰 앱의 기록 되살리기(백엔드 10/22 밤, 12/26 update265): 웹뷰가 지운 localStorage 를 앱 연결(native.js)이 앱의 파일에 둔 사본(TTWKeep, kept.json)에서 되살리면 TTW_APP.restored 가
+// { keys: [되살린 열쇠 …] } 로 풀린다(웹과 안드로이드 앱에는 없다). 되살린 것이 있으면 켤 때 읽은 것(빈 값)으로 그린 화면이라 한 번 새로 연다: 첫 탭(그 학기에 저장한 시간표가
 // 있으면 내 시간표)과 학기·담은 과목·시간표·설정을 되살린 값으로 다시 고른다. 한 세션에 한 번만(sessionStorage. 못 쓰면 새로 열지 않는다)
 Promise.resolve(window.TTW_APP?.restored).then((r) => {
   if (!r || !Array.isArray(r.keys) || !r.keys.length) return;
