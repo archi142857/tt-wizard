@@ -21,9 +21,53 @@
 <meta property="og:image:alt" content="TT Wizard">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../icons/favicon-32.png" sizes="32x32">
-<script>location.replace("../" + location.hash);</script>
+<meta name="color-scheme" content="light dark">
+<!-- 사람이 열면 웹 앱(../)으로 간다. 앱 안 브라우저(인스타그램, 스레드, 페이스북, Messenger, 라인이 링크를 여는 제 웹뷰)면 그 전에 그 앱 밖에서 연다: TT Wizard 앱이 있으면 앱이, 없으면 기본 브라우저가
+     받는다(사용자 12/27: 인스타그램으로 받은 초대 링크에서 앱이 열리지 않았다. '자꾸 사용자들에게 뭘 시키지 말고'). 2초 뒤에도 이 페이지면 웹 앱으로 간다.
+     안드로이드는 intent://, 아이폰의 인스타그램과 스레드는 그 앱 메뉴의 '외부 브라우저에서 열기'와 같은 …://extbrowser, Messenger 와 라인은 x-safari-https://(Safari). 모두 공식 문서에 없는 관례다.
+     아이폰의 인스타그램은 누르지 않은 스크립트의 이동을 버리고 페이지를 읽는 도중에 나온 meta refresh 는 받는다. 그래서 그 태그를 써 넣는다.
+     아이폰의 페이스북은 눌러야만 나가고, 카카오톡은 ../index.html 의 스크립트가 넘기고, 네이버는 여는 길을 모른다: 셋은 바로 웹 앱으로 간다.
+     같은 링크는 이 창에서 한 번만 넘긴다(sessionStorage 의 ttw.hostOut. 못 쓰면 넘기지 않는다). # 뒤는 남이 쓴 글일 수 있어 링크의 꼴인 데까지만 넘긴다.
+     이 스크립트는 t/ 와 f/ 가 같다. 모듈을 부를 수 없어 APPS 는 ../js/inapp.js 의 것을 그대로 적었고, 여는 길은 ../js/app.js 의 hostGo 와 같게 둔다 -->
+<script>
+(function () {
+  var APPS = [
+    ["threads", /\bBarcelona \d/],
+    ["instagram", /\bInstagram \d/],
+    ["messenger", /\bFBAN\/Messenger|\bFB_IAB\/(?:Orca|Messenger)/i],
+    ["facebook", /\bFB(?:AN|AV|_IAB)\//],
+    ["kakaotalk", /\bKAKAOTALK\b/i],
+    ["naver", /\bNAVER\(inapp/i],
+    ["line", /\bLine\/\d/],
+  ];
+  var u = navigator.userAgent, ios = /\b(?:iPhone|iPad|iPod)\b/.test(u), h = location.hash, m = /^#(?:.*&)?(t=[\w-]+|friend=[^&<>"'\s]+)/.exec(h), a = m && location.origin + location.pathname + "#" + m[1],
+    app = APPS.filter(function (x) { return x[1].test(u); }).map(function (x) { return x[0]; })[0], to = "", sent = false;
+  function go() { location.replace("../" + h); }
+  if (a && ios) to = app === "instagram" ? "instagram://extbrowser/?url=" + encodeURIComponent(a) : app === "threads" ? "barcelona://extbrowser/?url=" + encodeURIComponent(a) : app === "messenger" || app === "line" ? "x-safari-" + a : "";
+  else if (a && /\bAndroid\b/.test(u) && app && app !== "kakaotalk" && app !== "naver") to = "intent://" + a.replace(/^https?:\/\//, "") + "#Intent;scheme=" + a.split(":")[0] + ";end";
+  try { if (to && sessionStorage.getItem("ttw.hostOut") !== h) { sessionStorage.setItem("ttw.hostOut", h); sent = true; } } catch (e) { sent = false; }
+  // 몸까지 읽은 뒤에 넘어간다: 크로미움은 머리에서 주소를 바꾸면 나머지를 읽지 않아, 기다리는 동안 아래의 한 줄도 없이 비어 있다
+  function ready(f) { document.addEventListener("DOMContentLoaded", f); }
+  if (!sent) { ready(go); return; }
+  if (ios) document.write('<meta http-equiv="refresh" content="0;url=' + to + '">'); else ready(function () { location.href = to; });
+  // 밖으로 나가 이 페이지가 가려져 있으면 돌아왔을 때 웹 앱으로 간다(안 보이는 데서 자료를 받지 않게)
+  setTimeout(function () { if (document.visibilityState === "hidden") document.addEventListener("visibilitychange", go, { once: true }); else go(); }, 2000);
+})();
+</script>
+<!-- 넘어가기를 기다리는 동안의 한 줄(디자인 271판): 0.5초가 지나도 이 페이지면 가운데에 보인다. 앱의 style.css 를 받지 않는 페이지라 색 값을 그대로 적었다. t/ 와 f/ 가 같다 -->
+<style>
+body { margin: 0; background: #eef0ff; color: #646c7e; }
+.app-wait { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font: 400 0.875rem/1.25rem system-ui, sans-serif; animation: app-wait 1ms 0.5s backwards; }
+.app-wait span { box-sizing: border-box; width: 16px; height: 16px; border: 2px solid; border-right-color: transparent; border-radius: 50%; animation: app-spin 0.8s linear infinite; }
+@keyframes app-wait { from { visibility: hidden; } }
+@keyframes app-spin { to { transform: rotate(1turn); } }
+@media (prefers-color-scheme: dark) { body { background: #16171b; color: #afb2bb; } }
+@media (prefers-reduced-motion: reduce) { .app-wait span { animation-duration: 1.6s; } }
+</style>
+<noscript><style>.app-wait { display: none; }</style></noscript>
 </head>
 <body>
+<p class="app-wait" role="status"><span aria-hidden="true"></span>불러오는 중</p>
 <noscript><a href="../">TT Wizard</a></noscript>
 </body>
 </html>

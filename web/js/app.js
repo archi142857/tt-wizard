@@ -10,6 +10,7 @@ import { studentFrom, limitOf, sectionTag, courseTag, noticeFor, sourceText, sch
 import * as R from "./requirements.js"; // 졸업 요건 탭(백엔드 update100·101·106·107·108. docs/requirements.md 2·2-1절)
 import { rmLay, rmGeo, rmPath, rmTip } from "./roadmap.js"; // 로드맵 가로 판의 배치와 선(디자인 194판)
 import { baseTiles } from "./basemap.js"; // 바탕 지도 타일 층(백엔드 update156, 사용자 11/28 '지도 최적화'. 그림은 아래 drawBasemap. docs/basemap.md '타일로 그리기')
+import { inAppBrowser } from "./inapp.js"; // 앱 안 브라우저 가려내기(백엔드 update276)
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,6 +23,7 @@ const SHELL = capacitor?.isNativePlatform?.() ? (capacitor.getPlatform?.() === "
   : (matchMedia("(display-mode: standalone)").matches || navigator.standalone) ? "pwa" : "web";
 const IN_APP = SHELL === "android" || SHELL === "ios"; // 스토어 앱: 서비스 워커·설치 안내·새 버전 알림 없음, 외부 링크는 Capacitor Browser
 document.documentElement.dataset.shell = SHELL;
+const HOST = IN_APP ? "" : inAppBrowser(); // 앱 안 브라우저(인스타그램이나 카카오톡이 링크를 여는 제 웹뷰)로 연 웹이면 그 앱(이름을 모르는 앱은 other), 아니면 빈 글. 밖에서 여는 것은 아래 hostGo
 
 // ---------------------------------------------------------------- 처음 설치한 사람처럼 보기(웹 개발자 메뉴의 두 줄, 디자인 177판 ④, 백엔드 12/2 ⓑ)
 // 사용자 12/2 '재설치뿐만 아니라 처음 설치한 사람의 입장에서도 시뮬레이션 해볼 수 있는 방법이 있으면 좋겠음'. 개발자 메뉴가 새 탭으로 이 웹 앱을
@@ -6882,6 +6884,59 @@ async function copyText(text) {
   return ok;
 }
 
+// ---- 앱 안 브라우저(HOST. 인스타그램이나 카카오톡이 링크를 여는 제 웹뷰): 거기서는 Google 로그인이 막히고, 시작했다가 밖으로 옮기면 영어 오류로 끝난다(12/27 사용자 제보. 인스타그램으로 받은 친구 초대 링크).
+// 그래서 'Google 계정으로 계속'을 누르면 로그인 창 대신 받은 링크를 그 앱 밖에서 연다(outGo): TT Wizard 앱이 있으면 앱이, 없으면 기본 브라우저가 받는다. 안내부터 띄우지 않는다(사용자 12/27 '자꾸
+// 사용자들에게 뭘 시키지 말고 최대한 편하게'). 누른 뒤 1.5초가 지나도 이 화면이 보이거나 여는 길을 모르는 앱(네이버, 이름을 모르는 앱)일 때만 안내 카드(디자인 271판, 글은 라이팅 12/27)
+const HOST_NAME = { instagram: "Instagram", threads: "Threads", facebook: "Facebook", messenger: "Messenger", kakaotalk: "카카오톡", naver: "네이버", line: "LINE" }; // 한국어로 둔 폰에 보이는 이름
+const HOST_IOS = /\b(?:iPhone|iPad|iPod)\b/.test(navigator.userAgent);
+/** 주소를 그 앱 밖에서 연다. 길을 모르는 앱이면 null. 모두 공식 문서에 없는 관례이고, t/ 와 f/ 머리의 스크립트와 같게 둔다. 아이폰의 페이스북은 누른 자리에서 새 창으로 부를 때만 받는다 */
+const hostGo = !HOST || HOST === "naver" || HOST === "other" ? null : (a) => {
+  const to = HOST === "kakaotalk" ? `kakaotalk://web/openExternal?url=${encodeURIComponent(a)}`
+    : !HOST_IOS ? `intent://${a.replace(/^https?:\/\//, "")}#Intent;scheme=${a.split(":")[0]};end`
+    : HOST === "instagram" ? `instagram://extbrowser/?url=${encodeURIComponent(a)}`
+    : HOST === "threads" ? `barcelona://extbrowser/?url=${encodeURIComponent(a)}` : `x-safari-${a}`;
+  if (HOST_IOS && HOST === "facebook") window.open(to); else location.href = to;
+};
+if (HOST) {
+  const way = $("oa-way"), copy = $("oa-copy"), open = $("oa-open");
+  $("oa-text").textContent = `${HOST_NAME[HOST] || "링크를 연 앱"} 안에서는 로그인할\u00a0수\u00a0없어요`;
+  if (!hostGo) { // 눌러도 안 되는 [브라우저에서 열기] 자리에 [링크 복사]
+    copy.className = open.className;
+    copy.setAttribute("aria-describedby", way.id);
+    open.replaceWith(copy);
+    way.textContent = "다른 브라우저 주소창에 붙여\u00a0넣으면 로그인할\u00a0수\u00a0있어요";
+  } else if (!HOST_IOS || HOST !== "instagram") way.textContent = "열리지 않으면 링크를 복사해 브라우저 주소창에 붙여\u00a0넣으세요"; // 메뉴를 사진으로 본 것은 아이폰의 인스타그램뿐이다(index.html 의 글)
+}
+/** 밖에서 열 주소: 받은 링크로 열었으면 그 링크, 아니면 로그인 카드가 있는 친구 탭 */
+const outUrl = () => location.origin + location.pathname + (hostLink || "#tab=friends");
+const outAsk = (opener) => openSheet($("out-ask"), opener);
+let outTimer = 0;
+/** 누른 그 자리에서 부른다: 사람이 누르지 않은 스크립트의 이동은 버리는 앱이 있다 */
+function outGo(opener) {
+  if (!hostGo) { outAsk(opener); return; }
+  hostGo(outUrl());
+  if (outTimer) return; // 그새 또 눌렀다
+  const at = Date.now();
+  let left = false;
+  const seen = () => { left ||= document.visibilityState === "hidden"; };
+  document.addEventListener("visibilitychange", seen);
+  outTimer = setTimeout(() => {
+    outTimer = 0;
+    document.removeEventListener("visibilitychange", seen);
+    // 밖에 나갔다 왔거나(나가 있는 동안 멈춘 타이머는 돌아온 뒤에 온다) 그새 다른 화면으로 갔으면 띄우지 않는다
+    const b = [opener, ...document.querySelectorAll("[data-signin]")].find((x) => x.getClientRects().length); // 그새 카드를 다시 그렸으면 새 버튼
+    if (b && !left && Date.now() - at < 5000 && !document.querySelector("dialog[open]")) outAsk(b);
+  }, 1500);
+}
+// 카드의 단추를 눌러도 카드는 닫지 않는다: 그래도 안 열렸을 때 볼 방법이 카드에 있다
+if (hostGo) $("oa-open").addEventListener("click", () => hostGo(outUrl())); // 길을 모르는 앱에서는 위에서 이 버튼을 뺐다
+$("oa-copy").addEventListener("click", async (e) => {
+  const b = e.currentTarget, text = await copyText(outUrl()) ? "링크를 복사했어요" : "링크를 복사하지 못했어요";
+  if (!$("out-ask").contains(document.activeElement)) focusTo(b); // 입력칸으로 복사하면 초점을 잃는다
+  showSnackbar(text);
+  announce(text);
+});
+
 // ---- 받는 쪽: 웹은 주소의 '#t=', 앱은 앱 연결이 알려 주는 주소(TTW_APP.launchUrl: 켤 때 연 주소의 Promise, 켜 둔 동안 열면 'ttw:open-url' 이벤트의 detail.url)
 let shared = null; // 공유받은 시간표 시트에 보이는 것 { payload, t }
 /** 받은 주소(또는 '#t=' 뒤 글)를 연다: 웹·앱 모두 공유받은 시간표 시트이고 '내 시간표에 넣기'를 누를 때만 넣는다(11/4 사용자, 백엔드 전달: 앱도 미리 보기.
@@ -9204,8 +9259,8 @@ function leaveSetup() {
   if (screen !== "setup") return;
   leaveFirst(ROOT[tab]);
 }
-/** 켤 때 처음 화면을 띄울지: 시행일 뒤, 아직 시작하기·나중에를 누르지 않았고 넣은 값이 없을 때. 링크로 켜면 공유받은 시간표가 먼저(이 화면은 다음에 켤 때) */
-const setupAtLaunch = () => deptOn() && !store.get(DEPT_ASKED, false) && !deptSaved() && !launchLink && !launchNav;
+/** 켤 때 처음 화면을 띄울지: 시행일 뒤, 아직 시작하기·나중에를 누르지 않았고 넣은 값이 없을 때. 링크로 켜면 공유받은 시간표나 친구 초대가 먼저(이 화면은 다음에 켤 때) */
+const setupAtLaunch = () => deptOn() && !store.get(DEPT_ASKED, false) && !deptSaved() && !launchLink && !launchNav && !launchInvite;
 
 // 전공 추가 팝업(새 시간표 팝업 꼴): 종류(복수전공 | 부전공, 주전공이 자유전공학부면 주전공 | 복수전공 | 부전공), 대학(끝에 연합·연계·학생설계 묶음), 학과·전공, 선발된 학기
 const daSheet = $("dept-add");
@@ -12823,6 +12878,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("[data-signin]");
   if (!b || signingIn) return;
   if (devTry) { afterLogin(); return; } // 개발자 메뉴의 시험: 로그인하지 않고 돌아간다
+  if (HOST) { outGo(b); return; } // 앱 안 브라우저: 로그인 창 대신 밖에서 연다
   if (!acct) { try { await accountMod(); } catch { showSnackbar(ACCT_ERR.OFFLINE); return; } } // 로그인 처음 화면: 모듈을 받기 전에 눌렀다
   const card = b.closest(".acct");
   if (card && card.querySelector("[data-age]") && acctCheckFail(card)) return; // 시행일 전: 로그인할 때마다 확인 둘(134판)
@@ -12838,7 +12894,7 @@ document.addEventListener("click", async (e) => {
     if (!err || err.code !== "CANCELLED") showSnackbar(acctError(err));
   }
   if (u && join && u.isNew) { signingIn = false; acctSeen = null; acctJoinStart(u); return; } // 새 계정: 같은 카드가 가입 단계로(초점은 머리)
-  if (u) { acctHoldNow = await acctHold(); acctFresh = true; } // 첫 맞추기를 시작하기 전에 정한다
+  if (u) { acctHoldNow = await acctHold(); acctFresh = true; nickSoon(); } // 첫 맞추기를 시작하기 전에 정한다
   signingIn = false;
   const seen = acctSeen;
   acctSeen = null;
@@ -12881,6 +12937,7 @@ document.addEventListener("click", async (e) => {
   if (navigator.onLine === false) { showSnackbar(ACCT_ERR.OFFLINE); return; } // 연결 없이 쓰면 응답을 기다리며 멈춘다
   const j = acctJoin;
   joinBusy = true;
+  nickSoon(true); // 친구 탭이면 다음은 닉네임 칸이다
   try {
     if (policyP) await Promise.race([policyP, sleep(3000)]); // 판 자료를 아직 받는 중이면 잠깐 기다린다
     if (acctJoin !== j) return; // 그사이 떠났다(취소)
@@ -12898,6 +12955,8 @@ document.addEventListener("click", async (e) => {
     if (acctJoin === j) showSnackbar(err && err.code === "OFFLINE" ? ACCT_ERR.OFFLINE : "가입하지 못했어요");
   } finally {
     joinBusy = false;
+    if (acctJoin === j) nickReady(nickHold ? b : null); // 가입하지 못했다: 그 자리로
+    else if (!acctUser) nickReady(); // 그사이 떠났다(취소)
   }
 });
 /** 취소, 또는 가입 단계를 떠났다(뒤로 가기, 다른 탭): 로그아웃하고 방금 생긴 계정을 지운다(서버 자료가 없을 때만, update163). 스낵바 없음 */
@@ -13426,8 +13485,36 @@ let frMe = null; // 친구 기능을 켰는지와 받은 요청 수 { uid, profi
 let frAsks = 0; // 받기를 시작한 횟수: 목록을 받기 시작했으면 그 전에 묻던 frNews 의 답은 버린다
 const frMine = () => (frMe && acctUser && frMe.uid === acctUser.uid ? frMe : null);
 let frBusy = false;
-let frPending = ""; // 초대 링크로 연 닉네임#태그(로그인·닉네임 뒤 묻는 팝업)
-let frStarting = false; // 처음 한 번의 시작하기를 보내는 중(그동안 초대 링크의 묻는 팝업을 미룬다: 닉네임이 정해진 친구 화면에서 묻는다)
+let frPending = ""; // 초대 링크로 연 닉네임#태그(닉네임이 있으면 묻는 팝업 inviteAsk, 처음이면 '시작하기'가 바로 보낸다)
+/** 화면에 보일 초대한 사람. 링크의 글은 남이 쓴 것이라 닉네임#번호 꼴일 때만 보인다(아니면 닉네임을 정한 뒤 묻고, 요청하면 맞지 않는다고 알린다) */
+const inviter = () => (/^[^#]{2,12}#(?:\d{6}|\d{4})$/.test(frPending) ? frPending : "");
+/** 문장 안의 초대한 사람: 줄이 모자라면 번호 앞에서 먼저 바뀐다(handleNodes 의 <wbr> 와 같은 까닭. 사파리는 keep-all 이면 # 앞에서 바꾸지 않는다). 태그로 나누지 않아 스크린리더가 한 번에 읽는다 */
+const inviterSay = () => inviter().replace("#", `${ZWSP}#`);
+const FR_LOGIN = "친구 시간표는 로그인하면 볼 수 있어요";
+const frLead = () => (inviter() ? `로그인하면 ${inviterSay()}에게 친구 요청을 보낼\u00a0수\u00a0있어요` : FR_LOGIN); // 친구 탭 로그인 카드의 맨 위 한 줄
+let frStarting = false; // 처음 한 번의 시작하기를 보내는 중(그동안 초대 링크의 묻는 팝업을 미룬다)
+let nickBy = 0; // 이때까지 닉네임을 정하는 처음 화면이 뜨면 칸에 커서를 둔다: 친구 탭에서 방금 가입했거나 로그인했다(12/27 QA)
+let nickHold = null; // 그 화면이 뜨기를 기다리는 동안 키보드를 올려 둔 칸(nickSoon)
+/** 친구 탭에서 가입하기를 눌렀거나 로그인이 끝났다: 닉네임 칸이 생기면 바로 커서를 둔다. held: 누른 그 자리다. 아이폰의 브라우저는 누른 자리에서 둔 초점에만 키보드를 올려서, 서버를 기다리는 동안
+ *  보이지 않는 칸으로 먼저 올려 둔다(키보드가 떠 있으면 초점을 옮겨도 그대로다). 아이폰 앱과 안드로이드는 나중에 둔 초점에도 올린다 */
+function nickSoon(held = false) {
+  if (screen !== "friends") return;
+  nickBy = Date.now() + 15e3;
+  if (!held || SHELL === "ios" || nickHold || !(HOST_IOS || (/\bMacintosh\b/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) return;
+  const hold = nickHold = h("input", { type: "text", class: "kb-hold", "aria-label": "닉네임", autocomplete: "off" }), end = () => { if (nickHold === hold) nickReady(); };
+  document.body.append(hold);
+  hold.focus({ preventScroll: true });
+  hold.addEventListener("blur", end); // 다른 곳을 눌렀거나 화면을 떠났다
+  setTimeout(end, 15e3); // 목록이 오지 않는다
+}
+/** 기다리기를 끝낸다. to: 초점을 옮길 곳(키보드를 올려 둔 칸보다 먼저 옮겨야 키보드가 내려가지 않는다) */
+function nickReady(to = null) {
+  const hold = nickHold;
+  nickBy = 0;
+  nickHold = null;
+  if (to) to.focus({ preventScroll: true });
+  if (hold) hold.remove();
+}
 let frErr = ""; // 친구 목록을 못 받았다: OFFLINE(연결되면 저절로 다시) | FAILED(다시 시도)
 let syncLib = null; // sync.js(nickProblem·parseHandle)
 const NICK_MAX = 12;
@@ -13606,7 +13693,9 @@ function paintFriends(fresh = false) {
   }
   if (!acct.available()) { box.replaceChildren(loadLine(ACCT_ERR.NO_CONFIG, false)); return; }
   if (!u) { // 로그인 카드와 바로 아래 처리방침(136판). 가입 단계면 맨 위 한 줄 대신 머리(175판)
-    paintLoginCard(box, () => box.replaceChildren(loginCard("친구 시간표는 로그인하면 볼 수 있어요", false), h("p", { class: "info-foot" })));
+    paintLoginCard(box, () => box.replaceChildren(loginCard(frLead(), false), h("p", { class: "info-foot" })));
+    const lead = box.querySelector(":scope > .acct > .acct-lead");
+    if (lead && lead.textContent !== frLead()) lead.textContent = frLead(); // 카드가 그대로여도 그새 초대 링크가 왔을 수 있다
     box.querySelector(":scope > .info-foot").replaceChildren(...loginFoot(false)); // 카드가 그대로여도 줄은 다시(그새 시간표를 만들었으면 안내가 생긴다)
     return;
   }
@@ -13623,12 +13712,12 @@ function paintFriends(fresh = false) {
     // 닉네임 카드의 머리 '내 닉네임'(정한 뒤 화면 머리와 같은 말)과 그 아래 설명 줄(172판, 사용자 11/28 '자신의 닉네임을 입력하는 것이라는 게 더 잘 드러나면 좋겠음').
     // 칸의 설명은 설명, 도움말, 오류 차례
     const ok = (t) => h("li", { class: "ok" }, icon(I.check, 16), h("span", {}, t)), no = (t) => h("li", { class: "no" }, icon(I.x, 16), h("span", {}, t));
-    const keep = $("fr-nick") ? $("fr-nick").value : "";
+    const keep = $("fr-nick") ? $("fr-nick").value : "", from = inviter();
     box.replaceChildren(
       h("h2", { class: "fr-ttl" }, "친구 시간표"),
       h("div", { class: "card fr-nick-card" },
         h("label", { class: "fr-nick-head", for: "fr-nick" }, "내 닉네임"),
-        h("p", { class: "fr-nick-desc", id: "fr-nick-desc" }, "친구가 나를 추가할 때 쓰는 이름이에요"),
+        h("p", { class: "fr-nick-desc", id: "fr-nick-desc" }, from ? `닉네임을 정하면 ${inviterSay()}에게 친구 요청을 보내요` : "친구가 나를 추가할 때 쓰는 이름이에요"), // 초대 링크로 왔으면 '시작하기'가 요청까지 보낸다. 키보드가 버튼을 가려도 보이게 칸 바로 위에 둔다(272판)
         h("input", { class: "text-input", id: "fr-nick", type: "text", maxlength: String(NICK_MAX), autocomplete: "off", enterkeyhint: "done", value: keep,
           "aria-describedby": "fr-nick-desc fr-nick-help", "aria-errormessage": "fr-nick-err" }), // 설명에는 오류 줄을 보일 때만(nickErrLine)
         h("p", { class: "nick-help", id: "fr-nick-help" }, h("span", {}, "뒤에 #번호가 자동으로 붙어요"), h("span", { id: "fr-nick-count" }, charCount(keep, NICK_MAX))),
@@ -13637,10 +13726,12 @@ function paintFriends(fresh = false) {
         h("ul", { class: "vis" }, ok("학기마다 대표 시간표의 과목명, 분반, 시간, 강의실"), ok("직접 넣은 일정의 이름과 시간"), ok("숨긴 과목과 일정은 시간만(회색 칸)"),
           u.school ? ok(`${SCHOOL_TAG} 표시`) : null, no("일정의 장소와 메모, 학과와 학번, 성적, 로그인 메일")),
         h("p", { class: "vis-foot" }, "과목과 일정마다 숨기고, 학기마다 끌 수 있어요")),
-      h("button", { type: "button", class: "btn-primary fr-start", id: "fr-start", "data-fr": "start", disabled: keep.trim().length < 2 }, "시작하기"));
+      h("button", { type: "button", class: "btn-primary fr-start", id: "fr-start", "data-fr": "start", disabled: keep.trim().length < 2, "aria-describedby": from ? "fr-nick-desc" : null }, "시작하기"));
     if (had) $(had)?.focus({ preventScroll: true });
+    else if (Date.now() < nickBy && !document.querySelector("dialog[open]")) nickReady($("fr-nick")); // 방금 가입했거나 로그인했다
     return;
   }
+  nickReady(); // 닉네임이 있는 계정으로 로그인했다
   const L = fr.list, hid = hiddenCount();
   box.replaceChildren(...[
     h("div", { class: "fr-head" },
@@ -13663,16 +13754,7 @@ function paintFriends(fresh = false) {
   ].filter(Boolean));
   if (two) paintFrPane({ fresh });
   if (had) focusTo(box.querySelector(`[data-frk="${CSS.escape(had)}"]`)); // 돌아와서 다시 받을 때도 없던 테두리가 생기지 않게
-  if (frPending && !frStarting && !document.querySelector("dialog[open]")) { // 초대 링크로 열었다: 로그인·닉네임 뒤 묻는다
-    const handle = frPending;
-    frPending = "";
-    const ask = () => {
-      $("fri-title").textContent = `${handle}에게 친구 요청을 보낼까요?`;
-      $("fr-invite-ask").dataset.handle = handle;
-      openSheet($("fr-invite-ask"), $("friends-title"));
-    };
-    if (!rsGate($("friends-title"), ask)) ask();
-  }
+  inviteAsk();
 }
 const COPY_ICON = '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>';
 /** 닉네임 칸(처음 화면·내 닉네임 팝업): 글자 수, 2자 이상이면 버튼 켜짐, 오류 줄은 고치면 거둔다 */
@@ -13736,16 +13818,17 @@ $("friends-body").addEventListener("click", (e) => {
   if (k === "start") {
     // 처음 한 번: 닉네임을 정하면 그대로 친구 화면(11/17 사용자 '닉네임 입력하고 나서 바로 친구에게 보일 시간표 띄우지 말고 그냥 친구 탭이 기본으로 나오게'.
     // 134판은 미리보기를 한 번 열었다. 친구에게 보이는 것은 이 처음 화면의 '친구에게 보이는 것' 카드가 알리고, 미리보기는 '친구에게 보이는 내 시간표' ›).
-    // 초점은 친구 추가, 초대 링크로 열었으면 여기서 묻는 팝업
+    // 초점은 친구 추가. 초대 링크로 열었으면 누구에게 요청하는지 닉네임 칸 위 설명(.fr-nick-desc)으로 보고 누른 것이라 묻지 않고 바로 보낸다(12/27 QA: 처음 온 사람이 누를 것을 줄인다)
     if (b.disabled || frStarting) return;
+    const to = inviter();
     frStarting = true;
     saveNick($("fr-nick"), $("fr-nick-err"), (p) => {
-      frStarting = false;
       announce(`닉네임 ${handleText(p)}`);
-      if (screen !== "friends") return;
-      focusTo($("friends-body").querySelector('[data-frk="add"]'));
-      if (frPending) paintFriends();
-    }).finally(() => { frStarting = false; });
+      if (screen === "friends") focusTo($("friends-body").querySelector('[data-frk="add"]'));
+    }).catch(() => false).then((ok) => {
+      frStarting = false;
+      if (ok && to && to === frPending) { frPending = ""; inviteSend(to); } else if (ok) inviteAsk();
+    });
     return;
   }
   if (k === "open" || k === "preview") { // 넓은 화면은 오른쪽 칸만 바꾼다(초점은 누른 줄에 그대로)
@@ -13814,10 +13897,12 @@ $("fra-invite").addEventListener("click", () => {
   $("fr-add").returnTo = null;
   openInviteShare(document.querySelector('#friends-body [data-fr="add"]'));
 });
+/** 초대한 사람에게 요청한다(묻는 팝업, 처음 화면의 '시작하기') */
+const inviteSend = (text) => frRequest(text, (code) => showSnackbar(FR_ADD_ERR[code] || "요청을 보낼 수 없어요"), (r) => showSnackbar(r && r.accepted ? "친구가 됐어요" : "요청을 보냈어요"));
 $("fri-send").addEventListener("click", () => {
-  const d = $("fr-invite-ask"), text = d.dataset.handle || "";
+  const d = $("fr-invite-ask");
   closeSheet(d);
-  frRequest(text, (code) => showSnackbar(FR_ADD_ERR[code] || "요청을 보낼 수 없어요"), (r) => showSnackbar(r && r.accepted ? "친구가 됐어요" : "요청을 보냈어요"));
+  inviteSend(d.dataset.handle || "");
 });
 // 내 닉네임 팝업(153판, 11/17 사용자 '닉네임을 바꿔도 번호는 그대로 문구 삭제', '번호바꾸기 부탁 삭제 -> 개인적으로 아는 사람만 바꿔줄 거임', '학교계정보이기 삭제'):
 // 닉네임 칸과 오른쪽 글자 수 '2/12'만, [닫기] [저장]. 바꾸는 횟수는 백엔드가 막는다. 관리자가 붙인 임시 닉네임이면 칸을 비워 둔다(210판)
@@ -14486,8 +14571,9 @@ function loadPolicy() {
 }
 let launchTimer = 0, launchBegun = false, schoolShown = false, appAskWaiting = false, appAskGo = false;
 const LAUNCH_ASKS = ["cut-ask", "update-ask", "rs-pop", "policy-ask", "grad-ask", "school-ask", "theme-ask", "nt-ask"].map((id) => `#${id}[open]`).join(", "); // 떠 있는 켤 때 알림(launchNotices 의 차례)
-/** 알림을 가리거나 알림이 가릴 것이 없다: 처음 화면들, 받은 링크, 위젯이 여는 화면(동선 지도는 snapUntil 까지), 창 전체를 덮는 화면(지도), 열린 시트와 팝업 */
-const noticeFree = () => !firstScreen(screen) && !linkBusy && Date.now() >= snapUntil && !coversAll(screen) && !document.querySelector("dialog[open]");
+/** 알림을 가리거나 알림이 가릴 것이 없다: 처음 화면들, 받은 링크, 친구 탭에서 아직 끝나지 않은 초대(로그인하고 닉네임을 정하는 동안도, 요청을 보내는 동안도), 위젯이 여는 화면(동선 지도는
+ *  snapUntil 까지), 창 전체를 덮는 화면(지도), 열린 시트와 팝업, 떠 있는 스낵바(보내자마자 알림이 '요청을 보냈어요'를 덮지 않게. 누를 때까지 두는 새 수강편람은 빼고) */
+const noticeFree = () => !firstScreen(screen) && !linkBusy && !((frPending || frBusy) && tab === "friends") && Date.now() >= snapUntil && !coversAll(screen) && ($("snackbar").hidden || snackWaits) && !document.querySelector("dialog[open]");
 const launchFree = () => tabList().includes(tab) && screen === ROOT[tab] && noticeFree();
 /** 지금 알릴 판: 새 판을 사이트에 올린 날부터 시행일 전날까지인 판 가운데 시행일이 가장 늦은 것, 이 기기에서 아직 안 본 것 */
 function policyDue() {
@@ -14669,16 +14755,31 @@ for (const el of [$("view-frpv"), frPane]) el.addEventListener("change", (e) => 
   if (frSplit()) paintFriends(); // 왼쪽 줄의 값(숨긴 항목 2)
 });
 
-/** 초대 링크로 열렸다: 친구 탭의 첫 화면으로 간다(로그인·닉네임 전이면 그 단계부터. 친구 시간표·미리보기를 보던 중이면 되돌린다). 로그인·닉네임 뒤 '…에게 친구 요청을 보낼까요?' */
+/** 초대 링크로 열렸다: 친구 탭의 첫 화면으로 간다(로그인·닉네임 전이면 그 단계부터. 친구 시간표·미리보기를 보던 중이면 되돌린다). 그다음은 inviteAsk 나 처음 화면의 '시작하기' */
 function openFriendInvite(handle) {
   if (!accountWanted()) return;
   frPending = handle;
+  linkBusy += 1; // 친구 탭으로 가기 전에 켤 때 알림이 뜨지 않게(그 뒤는 noticeFree 가 frPending 을 본다). 전에는 알림이 먼저 뜨면 초대를 묻지 못하고 끝났다(QA 12/27)
   startAccount().then(() => {
     if (!accountOn()) return;
     const show = () => { if (screen === "friends") renderFriends(); else toFirst(); };
     if (tab !== "friends") switchTab("friends", show); else show();
-  });
+  }).finally(() => { linkBusy -= 1; });
 }
+/** 초대 링크로 열었으면 '…에게 친구 요청을 보낼까요?'. 닉네임이 있는 사람에게만 묻는다: 링크를 연 것만으로 요청이 가면, 모르는 사람의 링크를 눌렀다가 시간표를 보일 수 있다.
+ *  시트가 열려 있으면 그것이 닫힌 뒤에 묻는다(아래 close) */
+function inviteAsk() {
+  if (!frPending || frStarting || screen !== "friends" || !acctUser || !fr || frFor !== acctUser.uid || !fr.profile || document.querySelector("dialog[open]")) return;
+  const handle = frPending;
+  frPending = "";
+  const ask = () => {
+    $("fri-title").textContent = `${handle}에게 친구 요청을 보낼까요?`;
+    $("fr-invite-ask").dataset.handle = handle;
+    openSheet($("fr-invite-ask"), $("friends-title"));
+  };
+  if (!rsGate($("friends-title"), ask)) ask();
+}
+document.addEventListener("close", () => { if (frPending) setTimeout(inviteAsk, 0); }, true); // close 는 위로 퍼지지 않아서 내려가는 차례에 듣는다
 
 let pageName = "sources";
 const NGII_URL = "https://map.ngii.go.kr/"; // 국토정보플랫폼(국토지리정보원이 수치지형도를 내주는 누리집)
@@ -15386,6 +15487,9 @@ let rebuild = null; // 탭을 바꾸며 기록을 되감는 중: 되감기가 �
 const stacks = { explore: [{ view: "input", extra: {} }], mine: [{ view: "mine", extra: {} }], theme: [{ view: "theme", extra: {} }], info: [{ view: "info", extra: {} }],
   grad: [{ view: "grad", extra: {} }], friends: [{ view: "friends", extra: {} }] };
 const scrollOf = {}, openers = {}, lastFocus = {};
+let hostLink = ""; // 앱 안 브라우저(HOST)에서 시간표 링크나 친구 초대 링크로 열었으면 주소에 그대로 둘 그 '#' 뒤
+/** 기록에 적을 주소. 앱 안 브라우저에서 링크로 열었으면 화면을 옮겨도 늘 그 링크다: 그 앱 메뉴의 '외부 브라우저에서 열기'는 지금 주소를 넘겨서, 지우면 TT Wizard 앱도 초대도 열리지 않았다(12/27 사용자 제보) */
+const urlOf = (hash = "") => hostLink || hash || location.pathname + location.search;
 let infoFrom = null, infoBase = null; // 정보를 연 탭, 기록에서 정보 첫 화면의 깊이(정보를 연 적이 없으면 null)
 /** 그 묶음 첫 화면의 기록 깊이: 켤 때 연 탭 0, 다른 탭 1, 정보는 연 탭의 기록 위 */
 const baseDepth = (t) => (t === "info" ? infoBase : t === launchTab ? 0 : 1);
@@ -15400,7 +15504,7 @@ function go(name, extra = {}) {
   openers[`${tab}:${name}`] = document.activeElement;
   stacks[tab].push({ view: name, extra });
   depth += 1;
-  history.pushState({ tab, view: name, depth, ...extra }, "", `#${extra.page || name}`);
+  history.pushState({ tab, view: name, depth, ...extra }, "", urlOf(`#${extra.page || name}`));
   showView(name, "forward", extra);
 }
 
@@ -15430,8 +15534,8 @@ function switchTab(next, after) {
       frAuto = false;
       target.length = 1;
     }
-    if (next !== launchTab) history.pushState({ tab: next, view: ROOT[next], depth: 1 }, "", `#${ROOT[next]}`);
-    target.slice(1).forEach((en, i) => history.pushState({ tab: next, view: en.view, depth: baseDepth(next) + 1 + i, ...en.extra }, "", `#${en.extra.page || en.view}`));
+    if (next !== launchTab) history.pushState({ tab: next, view: ROOT[next], depth: 1 }, "", urlOf(`#${ROOT[next]}`));
+    target.slice(1).forEach((en, i) => history.pushState({ tab: next, view: en.view, depth: baseDepth(next) + 1 + i, ...en.extra }, "", urlOf(`#${en.extra.page || en.view}`)));
     depth = baseDepth(next) + target.length - 1;
     enterTab(next);
     const top = target[target.length - 1];
@@ -15769,8 +15873,9 @@ function relive(el, name) {
 
 window.addEventListener("popstate", (e) => {
   if (rebuild) { const f = rebuild; rebuild = null; f(); return; } // 탭을 바꾸며 되감은 것
-  // 화면이 바뀌면 열린 시트도 함께 닫는다. 주소 칸에 시간표 링크를 붙였을 때(아래 hashchange)는 켤 때 알림을 닫지 않는다: 읽지 않은 알림이 본 것이 된다. 그 시트는 알림을 닫은 뒤에 뜬다(openShared)
-  const link = !!linkCodeOf(location.hash);
+  // 화면이 바뀌면 열린 시트도 함께 닫는다. 주소 칸에 시간표 링크나 초대 링크를 붙였을 때(아래 hashchange)는 켤 때 알림을 닫지 않는다: 읽지 않은 알림이 본 것이 된다.
+  // 그 시트와 초대를 묻는 팝업은 알림을 닫은 뒤에 뜬다(openShared, inviteAsk)
+  const link = location.hash !== hostLink && !!(linkCodeOf(location.hash) || friendOf(location.hash));
   for (const d of document.querySelectorAll("dialog[open]")) if (!link || !d.matches(LAUNCH_ASKS)) d.close();
   let st = e.state && e.state.view ? e.state : null;
   // 모르는 기록은 켤 때 연 탭의 첫 화면(새로 연 뒤 남은 정보의 기록도: 정보를 연 적이 없어 깊이를 모른다)
@@ -15801,9 +15906,10 @@ function snackHome() {
   else if (list.open) { if (bar.parentNode !== list) list.prepend(bar); } // 시간표 목록에서 지웠다(11/16): 목록에 남아 되돌리기를 누른다
   else if ($("fr-menu").open) { if (bar.parentNode !== $("fr-menu")) $("fr-menu").append(bar); } // 친구 이름을 바꾸지 못했다(177판 친구 메뉴 위)
   else if ($("rq-sheet").open) { if (bar.parentNode !== $("rq-sheet")) $("rq-sheet").prepend(bar); } // 출처를 보냈다(192판 보던 요건 시트 위)
+  else if ($("out-ask").open) { if (bar.parentNode !== $("out-ask")) $("out-ask").append(bar); } // 앱 안 브라우저의 안내 카드에서 링크를 복사했다(271판)
   else if (bar.parentNode !== snackSpot[0]) snackSpot[0].insertBefore(bar, snackSpot[1]);
 }
-for (const id of ["tt-list-sheet", "rq-sheet"]) $(id).addEventListener("close", () => snackHome()); // 시트 안에 옮겨 둔 스낵바를 제자리로(보이던 것은 그대로 보인다)
+for (const id of ["tt-list-sheet", "rq-sheet", "out-ask"]) $(id).addEventListener("close", () => snackHome()); // 시트 안에 옮겨 둔 스낵바를 제자리로(보이던 것은 그대로 보인다)
 /** fn: 버튼(action)을 눌렀을 때. end: 사라졌거나 다른 스낵바로 바뀌었을 때 한 번(개발자 메뉴의 시험). news: 새 수강편람(화면을 처음 누를 때까지 두고, 탭을 옮겨도 남긴다) */
 function showSnackbar(text, action = "", fn = null, end = null, news = false) {
   const bar = $("snackbar"), was = snackEnd;
@@ -16212,7 +16318,7 @@ function openInfo() {
   if (tab === "info") { toFirst(); return; }
   infoFrom = tab;
   infoBase = depth + 1;
-  stacks.info.forEach((en, i) => history.pushState({ tab: "info", view: en.view, depth: infoBase + i, ...en.extra }, "", `#${en.extra.page || en.view}`));
+  stacks.info.forEach((en, i) => history.pushState({ tab: "info", view: en.view, depth: infoBase + i, ...en.extra }, "", urlOf(`#${en.extra.page || en.view}`)));
   depth = infoBase + stacks.info.length - 1;
   enterTab("info");
   const top = stacks.info[stacks.info.length - 1];
@@ -16262,7 +16368,8 @@ launchTab = tab = screenTab = launchNav?.tab || "mine";
 const launchLink = IN_APP ? null : linkCodeOf(location.hash);
 const launchInvite = IN_APP ? null : friendOf(location.hash); // 친구 초대 링크(웹 '#friend=닉네임%231234')
 const introPressed = document.documentElement.dataset.intro === "start" || location.hash === "#start"; // 웹 소개에서 이 파일을 받기 전에 '시작하기'를 눌렀거나 새 탭으로 열었다
-history.replaceState({ tab, view: ROOT[tab], depth: 0 }, "", location.pathname + location.search);
+if (HOST && (launchLink || launchInvite)) hostLink = location.hash;
+history.replaceState({ tab, view: ROOT[tab], depth: 0 }, "", urlOf());
 // 교과구분 색 풀이: 결과 화면 시간표 아래, 입력 화면 담은 과목 아래, 내 시간표 격자 아래(교과구분별 칸 색일 때), 공유받은 시간표 격자 아래
 for (const id of ["cls-legend", "picked-legend", "tt-legend", "sd-legend"]) {
   $(id).replaceChildren(...CLS_GROUPS.map(([name, key]) => h("span", {}, h("span", { class: "dot", "aria-hidden": "true", style: { background: `var(--cls-${key})` } }), name)));
@@ -16288,11 +16395,11 @@ setTimeout(launchNotices, 900); // 켤 때 알림(차례는 launchNotices). 첫 
 // 이미 열어 둔 웹 앱의 주소 칸에 시간표 링크를 붙여 넣었다(주소의 # 만 바뀌면 새로 열리지 않는다)
 window.addEventListener("hashchange", () => {
   if (IN_APP) return;
-  const invite = friendOf(location.hash);
-  if (invite) { history.replaceState({ tab, view: screen, depth }, "", location.pathname + location.search); openFriendInvite(invite); return; } // 친구 초대 링크
-  const code = linkCodeOf(location.hash), nav = code ? null : navOf(location.href);
-  if (!code && !nav) return;
-  history.replaceState({ tab, view: screen, depth }, "", location.pathname + location.search);
+  const invite = friendOf(location.hash), code = invite ? null : linkCodeOf(location.hash), nav = invite || code ? null : navOf(location.href);
+  if (!invite && !code && !nav) return;
+  if (HOST && !nav) hostLink = location.hash;
+  history.replaceState({ tab, view: screen, depth }, "", urlOf());
+  if (invite) { openFriendInvite(invite); return; } // 친구 초대 링크
   if (code) receiveLink(code); else goNav(nav);
 });
 // 앱: 앱 연결(native.js)이 앱으로 열린 시간표 링크를 알려 준다(백엔드에 요청한 약속 10/23 저녁: 켤 때 연 주소는 TTW_APP.launchUrl(주소 글이나 null 의 Promise),

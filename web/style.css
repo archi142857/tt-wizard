@@ -757,6 +757,12 @@ dialog.sheet.has-art .sheet-body { padding: var(--space-2) var(--space-5) 0; }
 .ua-acts.is-one { padding-bottom: var(--space-5); }
 .ua-acts .btn-primary { max-width: none; }
 .ua-acts .btn-text { justify-content: center; min-width: 6rem; }
+/* 앱 안 브라우저 안내(#out-ask, 디자인 271판): 채운 버튼 바로 아래 안 열릴 때의 방법 한 줄, 그 아래 글자 버튼 둘(닫기, 링크 복사).
+   버튼 묶음은 아래에 붙이지 않는다: 글자를 200%로 키우면 묶음이 카드를 거의 다 덮어 제목을 읽을 수 없다 */
+.has-art .ua-acts.has-way { position: static; background: none; }
+.ua-way { margin: var(--space-1) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); text-align: center; text-wrap: balance; word-break: keep-all; }
+.ua-way b { font-weight: 500; color: var(--text2); }
+.ua-two { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-2); }
 @media (max-height: 30em) { .ua-art { display: none; } }
 @keyframes ua-tt { from { transform: translateY(40px); } }
 @keyframes ua-up { from { transform: scale(0.5); opacity: 0; } }
@@ -776,7 +782,7 @@ dialog.sheet.add-sheet.is-kb { top: calc(var(--kb-top, 0px) + var(--safe-top)); 
 #as-body .searchbox { background: var(--raised); }
 #as-body .results { background: transparent; }
 /* 시트가 열려 있는 동안 스낵바(되돌리기)는 시트 안으로 옮긴다(app.js. 모달 밖은 누를 수 없고 시트에 가린다): 시트 아래 끝 위 */
-#add-sheet > .snackbar, #tt-list-sheet > .snackbar, #rq-sheet > .snackbar { bottom: calc(var(--space-3) + var(--safe-bottom)); } /* 시트 안의 스낵바(되돌리기를 누를 수 있게): 화면 아래. 요건 시트는 출처를 보낸 뒤(192판) */
+#add-sheet > .snackbar, #tt-list-sheet > .snackbar, #rq-sheet > .snackbar, #out-ask > .snackbar { bottom: calc(var(--space-3) + var(--safe-bottom)); } /* 시트 안의 스낵바(되돌리기를 누를 수 있게): 화면 아래. 요건 시트는 출처를 보낸 뒤(192판) */
 /* 열려 있는 동안 내 시간표 끝에 시트 높이만큼 자리를 둔다: 격자의 늦은 시각도 시트 위로 올려 볼 수 있게(넣은 자리로 스크롤, app.js revealAdded) */
 html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-6)); padding-bottom: calc(55dvh + var(--space-6)); }
 .sheet-meta { margin: 2px 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
@@ -2979,7 +2985,7 @@ html[data-theme] .rm-full { background: var(--bg-pattern), var(--bg); }
 /* ---------- 계정과 로그인(디자인 130판 Account, bundle.css 그대로): 로그인 전 카드(.acct), Google 버튼(.g-btn, Google 로그인 브랜드 지침의 색. DS 버튼이 아니다.
    라이트·크리스마스는 흰 바탕, 다크는 #131314), 로그인 뒤 메일 카드(.acct-me), 빨간 줄·버튼(.info-row.danger, .btn-text.danger), 정보 아래 한 줄의 글 속 링크 */
 .acct { padding: var(--space-4); }
-.acct-lead { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--text); word-break: keep-all; }
+.acct-lead { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; } /* 초대 링크로 왔으면 초대한 사람이 든 긴 줄이다(272판) */
 .acct-what-h { margin: var(--space-4) 0 0; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 500; color: var(--text3); }
 .acct-what { display: flex; flex-direction: column; gap: 6px; margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .acct-what li { display: flex; gap: var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; }
@@ -3146,10 +3152,12 @@ button.fr-row:active { background: var(--surface-hover); }
 .pv-items > .section-title { margin: var(--space-6) 0 var(--space-2); }
 .pv-note.pv-foot { margin: var(--space-3) 0 0; }
 .fr-ttl { margin: var(--space-2) var(--space-1) var(--space-3); font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; color: var(--on-bg-heading); }
+/* 아이폰에서 닉네임 칸이 생기기 전에 키보드를 올려 두는 칸(js/app.js 의 nickSoon). 보이지 않고, 16px 이라 화면을 키우지 않는다 */
+.kb-hold { position: fixed; top: 0; left: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; outline: 0; opacity: 0; font-size: 16px; pointer-events: none; }
 .fr-nick-card { padding: var(--space-4); }
 /* 닉네임 카드의 머리는 둘째 카드의 '친구에게 보이는 것'(.vis-head)과 같은 꼴, 그 아래 설명 줄은 칸 위(172판) */
 .fr-nick-head { display: block; margin: 0 0 var(--space-1); font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--heading); }
-.fr-nick-desc { margin: 0 0 var(--space-3); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); }
+.fr-nick-desc { margin: 0 0 var(--space-3); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 .fr-nick-card .error-line { margin: var(--space-2) 0 0; }
 .fr-vis-card { margin-top: var(--space-3); }
 .btn-primary.fr-start { margin-top: var(--space-5); }
