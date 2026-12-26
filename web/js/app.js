@@ -15052,15 +15052,15 @@ function fbError(text, plain = false) {
 let fbSettled = Promise.resolve(); // 이미지를 고르고 돌아온 톡백이 버튼으로 돌아왔나(fbReturn)
 /** 이미지에 대해 알린다. 고르고 방금 돌아왔으면 톡백이 버튼으로 돌아온 뒤에, 부른 차례대로 */
 const fbSay = (text, kind, wait) => fbSettled.then(() => { if (screen === "feedback") announce(text, kind, wait); });
-/** 안드로이드 앱에서 이미지를 고르고 돌아오면 초점은 버튼에 그대로인데 톡백은 화면의 맨 앞에 가 있다(QA 12/26, 웹뷰가 그런다). 초점을 뺐다가 다시 주면 톡백이 버튼으로 온다.
- *  돌아온 바로 뒤에는 듣지 않아서 1초를 기다린다 */
+let fbTurn = 0; // 몇 번째 고른 것인가
+/** 안드로이드 앱에서 이미지를 고르고 돌아오면 초점은 버튼에 그대로인데 톡백은 0.8~1.5초 뒤에 화면의 맨 앞으로 옮겨 간다(QA 12/26, 웹뷰가 그런다). 고르자마자 초점을 빼 두고
+ *  톡백이 옮겨 간 뒤에 한 번만 주면 버튼으로 온다. 뺐다가 바로 주면, 뺀 것을 늦게 따라간 톡백이 버튼에서 도로 나간다 */
 async function fbReturn() {
-  await sleep(1000);
-  if (document.activeElement !== fbAdd) return; // 그사이 다른 데를 눌렀다
-  const ring = fbAdd.matches(":focus-visible"); // 정해 주지 않으면 크롬은 손으로 누른 사람에게도 초점 테를 보인다
+  const turn = ++fbTurn, ring = fbAdd.matches(":focus-visible"); // ring: 정해 주지 않으면 크롬은 손으로 누른 사람에게도 초점 테를 보인다
   fbAdd.blur();
-  await sleep(100);
-  if (document.activeElement === document.body) fbAdd.focus({ preventScroll: true, focusVisible: ring });
+  await sleep(2000);
+  if (turn !== fbTurn || document.activeElement !== document.body) return; // 또 골랐거나 그사이 다른 데를 눌렀다
+  fbAdd.focus({ preventScroll: true, focusVisible: ring });
   await sleep(RM_LATE);
 }
 /** 이미지 하나 { li, img, x, blob, url, image: 못 열어도 이미지로 볼 파일인가, job: 다 줄였나(못 열면 false) }. 줄이는 동안은 빈 칸이고(0.5초가 넘으면 스피너) 다 줄이면 그 그림과 빼기 버튼이
