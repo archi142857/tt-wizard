@@ -4808,9 +4808,14 @@ function selectTt(id) {
   if (tab !== "mine") stacks.mine.length = 1;
 }
 
+/** 그 시간표를 견줄 지금 편람(교과목번호 → 과목). 아직 받지 않았거나 다른 학기의 시간표면(공유받은 시간표, 학기별 목록) null */
+const ttBook = (t) => (state.loaded && state.semester === (t.sem || mine.sem) ? state.byId : null);
+/** 시간표의 학점 합: 편람에서 바뀐 학점으로 더한다. 견줄 편람이 없으면 넣을 때의 학점으로 */
+const ttSum = (t) => Math.round(T.credits(t, ttBook(t)) * 10) / 10;
 /** 항목마다 그릴 것 [{key, item, meetings, state, live}]: 지금 편람과 견준 것(T.reconcile). 편람을 받기 전에는 적어 둔 수업 그대로 */
 function ttEntries(t) {
-  if (state.loaded && state.semester === (t.sem || mine.sem)) return T.reconcile(t, state.byId); // 공유받은 시간표는 다른 학기일 수 있다
+  const book = ttBook(t);
+  if (book) return T.reconcile(t, book);
   return t.items.map((it) => ({ key: T.itemKey(it), item: it, meetings: (it.custom ? it.meetings : it.own || it.base).map(meetOf), state: it.custom ? "custom" : "same", live: null }));
 }
 const meetsOverlap = (a, b) => a.day === b.day && a.start < b.end && b.start < a.end;
@@ -4908,7 +4913,7 @@ function previewOf(t) {
 
 /** 머리 줄: '2026년 2학기 · 총 18학점' / '시간표 1 ▾' + 대표. 학점이 없으면(빈 시간표, 일정만) 학기만 */
 function renderMineHead(t) {
-  const sum = Math.round(T.credits(t) * 10) / 10, sem = `${semesterLabel(mine.sem)}${previewBase(mine.sem) ? " 미리 보기" : ""}`;
+  const sum = ttSum(t), sem = `${semesterLabel(mine.sem)}${previewBase(mine.sem) ? " 미리 보기" : ""}`;
   $("tt-sem").textContent = sum ? `${sem} · 총 ${sum}학점` : sem;
   $("tt-name").textContent = t.title;
   $("tt-primary").hidden = !t.primary;
@@ -5159,7 +5164,7 @@ function renderItems(entries, clash) {
 function itemRow(e, clash, tree = null) {
   const it = e.item;
   const name = courseName(e);
-  const meta = it.custom ? customWhen(e.meetings) : [sectionLabel({ no: it.no, instructor: it.instructor }), it.cls, fmtCredit(it.credit)].filter(Boolean).join(" · ");
+  const meta = it.custom ? customWhen(e.meetings) : [sectionLabel({ no: it.no, instructor: it.instructor }), it.cls, fmtCredit(state.byId.get(it.course)?.credit ?? it.credit)].filter(Boolean).join(" · "); // 학점은 머리의 합(ttSum)처럼 지금 편람의 것
   const tags = itemTags(e, clash);
   return h("li", { class: "course", "data-key": e.key },
     h("button", { type: "button", class: "course-hit", "data-item": e.key, "aria-haspopup": "dialog", "aria-label": srLine(name, meta, tags.map(([, x]) => x)) },
@@ -5286,7 +5291,7 @@ function tlSemesters() {
 }
 /** 시간표의 메타: '총 9학점 · 과목 3 · 일정 1'. unit: 읽는 글에서 수 뒤에 붙이는 '개' */
 function ttMeta(t, unit = "") {
-  const n = t.items.filter((it) => !it.custom).length, m = t.items.length - n, sum = Math.round(T.credits(t) * 10) / 10;
+  const n = t.items.filter((it) => !it.custom).length, m = t.items.length - n, sum = ttSum(t);
   return t.items.length ? [n ? `총 ${sum}학점` : "", n ? `과목 ${n}${unit}` : "", m ? `일정 ${m}${unit}` : ""].filter(Boolean).join(" · ") : "비어 있음";
 }
 function renderTtList() {
@@ -5586,11 +5591,11 @@ const appShares = () => { const app = IN_APP && window.TTW_APP; return !!app && 
 const imageTitle = (t) => `${semesterLabel(t.sem)} ${t.title}`;
 const pngName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")}.png`;
 const imageFile = (t) => pngName(imageTitle(t));
-// 미리 그린 그림(시간표·테마·다크·칸 색이 같으면 다시 쓴다)
+// 미리 그린 그림(시간표·테마·다크·칸 색·편람이 같으면 다시 쓴다. 켜 둔 채 편람이 바뀌면 강의실과 학점이 달라진다)
 let imageCache = null;
 function preparedImage(t) {
-  const key = [t.id, t.updated, t.title, document.documentElement.dataset.theme || "", darkNow(), ttColor, state.loaded && state.semester === t.sem].join("|");
-  if (!imageCache || imageCache.key !== key) imageCache = { key, png: timetablePng(t) };
+  const key = [t.id, t.updated, t.title, document.documentElement.dataset.theme || "", darkNow(), ttColor].join("|"), book = ttBook(t);
+  if (!imageCache || imageCache.key !== key || imageCache.book !== book) imageCache = { key, book, png: timetablePng(t) };
   return imageCache.png;
 }
 /** 저장하고 공유할 그림 하나 { png: PNG 바이트의 Promise 를 주는 함수, name: 파일 이름, title: 공유 제목, again: 저장하지 못해 다시 할 때의 것 }.
@@ -5605,7 +5610,7 @@ function exportWordmark() {
 /** 시간표 하나 → 자료를 넣은 PNG 바이트(Uint8Array). 1080×1920: 학기·학점 줄, 이름(두 줄까지), 격자 카드(남는 높이를 채운다. 시간이 없는 강의는 표 아래에 한 줄씩), 교과구분별이면 색 풀이, 워드마크 */
 async function timetablePng(t) {
   const entries = ttEntries(t), untimed = entries.filter((e) => !e.meetings.length), treed = ttColor === "item" && xmasShown();
-  const sum = Math.round(T.credits(t) * 10) / 10, sem = semesterLabel(t.sem);
+  const sum = ttSum(t), sem = semesterLabel(t.sem);
   const legend = ttColor === "cls" && entries.length
     ? h("div", { class: "ex-legend" }, CLS_GROUPS.map(([name, key]) => h("span", {}, h("span", { class: "dot", style: { background: `var(--cls-${key})` } }), name))) : null;
   const rows = untimed.length > EX.unMax ? untimed.slice(0, EX.unMax - 1) : untimed, more = untimed.length - rows.length; // 열 줄을 넘으면 아홉 줄과 '외 3개'
@@ -6989,7 +6994,7 @@ function openShared(payload) {
   if (first) { first.addEventListener("close", () => openShared(payload), { once: true }); return; } // 닫히는 중인 이 시트, 켤 때 알림: 닫힌 뒤에 다시 띄운다
   shared = { payload, t };
   const entries = ttEntries(t);
-  const sum = Math.round(T.credits(t) * 10) / 10;
+  const sum = ttSum(t);
   $("sd-meta").textContent = [semesterLabel(t.sem), t.title, sum ? `${sum}학점` : ""].filter(Boolean).join(" · ");
   $("sd-error").hidden = true;
   $("sd-add").removeAttribute("aria-describedby");
@@ -15045,6 +15050,7 @@ fbAdd.addEventListener("click", () => {
   if (fbPics.length >= acct.FEEDBACK_IMAGES.count) { fbError(fbFull()); return; } // 다 차도 버튼은 그대로 두고 누르면 까닭을 말한다
   fbKeep();
   fbFile.value = ""; // 앞에 고른 것을 다시 골라도 온다
+  fbFile.dataset.limit = acct.FEEDBACK_IMAGES.count - fbPics.length; // 더 추가할 수 있는 장수. 아이폰 앱의 사진 고르기가 이만큼만 고르게 한다
   fbFile.click(); // 아이폰 앱에서는 native.js 가 받아 앱의 사진 고르기를 띄운다(웹뷰의 고르기에는 카메라가 있다)
 });
 fbFile.addEventListener("change", () => fbAddFiles([...fbFile.files]));
@@ -15700,21 +15706,27 @@ function showSnackbar(text, action = "", fn = null, end = null, news = false) {
   armSnackbar();
   if (was) was();
 }
-/** 넓은 화면 입력 화면·내 시간표: 주요 버튼(시간표 만들기, 동선 확인하기)이 오른쪽 칸 안(sticky)이라 자리가 그때그때 달라서, 스낵바를 그 버튼 바로 위에 같은 폭으로 띄운다. */
+/** 넓은 화면 입력 화면·내 시간표: 주요 버튼(시간표 만들기, 동선 확인하기)이 오른쪽 칸 안(sticky)이라 자리가 그때그때 달라서, 스낵바를 그 버튼 바로 위에 같은 폭으로 띄운다.
+ *  의견 보내기: '보내기'가 글과 함께 흐른다. 스낵바의 제자리와 겹칠 때만 그 버튼 위에 띄운다(디자인 262판: 보내지 못했다는 스낵바가 다시 누를 버튼을 5초 동안 덮었다) */
 function placeSnackbar() {
-  const bar = $("snackbar");
+  const bar = $("snackbar"), flow = screen === "feedback";
   bar.style.bottom = bar.style.left = bar.style.right = bar.style.maxWidth = "";
-  const cta = screen === "input" ? $("run") : screen === "mine" ? $("route-run") : null;
-  if (bar.hidden || !cta || !twoPane.matches) return;
+  const cta = flow ? fbSend : screen === "input" ? $("run") : screen === "mine" ? $("route-run") : null;
+  if (bar.hidden || !cta || !(flow || twoPane.matches)) return;
   const r = cta.getBoundingClientRect();
   if (!r.width || r.bottom <= 0 || r.top >= innerHeight) return;
-  bar.style.bottom = `${Math.round(innerHeight - r.top + 8)}px`;
+  if (flow) {
+    const end = innerHeight - parseFloat(getComputedStyle(bar).bottom); // 제자리의 아래 끝(올라오는 움직임은 빼고)
+    if (r.top >= end || r.bottom <= end - bar.offsetHeight) return;
+  }
+  bar.style.bottom = `${Math.round(innerHeight - r.top + (flow ? 12 : 8))}px`;
   bar.style.left = `${Math.round(r.left)}px`;
   bar.style.right = `${Math.round(document.documentElement.clientWidth - r.right)}px`;
   bar.style.maxWidth = "none";
 }
 window.addEventListener("scroll", placeSnackbar, { passive: true });
 window.addEventListener("resize", placeSnackbar);
+new ResizeObserver(placeSnackbar).observe(fbSend.parentNode); // 의견 보내기에서 글이 늘거나 이미지를 빼서 버튼이 옮겨 가면 따라간다
 function armSnackbar() {
   clearTimeout(snackTimer);
   if (!snackWaits) snackTimer = setTimeout(hideSnackbar, 5000);
