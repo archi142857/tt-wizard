@@ -915,8 +915,11 @@ def read_ge_table(path: Path) -> dict:
             "accessed": "2026-11-12", "note": "2019 공대는 이것과 따로 사회성·창의성 6학점", "table": table}
 
 
+MISPRINTS = {"L0441.00300": "L0441.000300"}  # 대응표의 번호 오타(독문강독의 2024년 번호, update264) → 편람의 번호. 이런 번호는 편람에 없다
+
+
 def read_course_map(path: Path) -> dict:
-    """학교 교양 영역·과목 대응표(2024 → 2025 → 2026)에서 번호 짝과 영역만 뽑는다."""
+    """학교 교양 영역·과목 대응표(2024 → 2025 → 2026)에서 번호 짝과 영역만 뽑는다. 번호 앞의 별표와 이름 뒤의 수업 방식('(하이브리드수업)')은 뺀다."""
     rows = list(csv.reader(path.open(encoding="utf-8-sig")))
     out = []
     for r in rows:
@@ -924,8 +927,9 @@ def read_course_map(path: Path) -> dict:
             continue
         row = {}
         for year, (a, s, c, n) in (("2024", (0, 1, 2, 3)), ("2025", (5, 6, 7, 8)), ("2026", (10, 11, 12, 13))):
-            if r[c].strip():
-                row[year] = {"code": r[c].strip(), "name": r[n].strip(), "area": r[a].strip(), "sub": r[s].strip()}
+            code = r[c].strip().lstrip("★")
+            if code:
+                row[year] = {"code": MISPRINTS.get(code, code), "name": re.sub(r"\s*\(하이브리드\s?수업\)$", "", r[n].strip()), "area": r[a].strip(), "sub": r[s].strip()}
         if "2026" in row and r[9].strip():
             row["2026"]["top"] = r[9].strip()
         if r[4].strip():

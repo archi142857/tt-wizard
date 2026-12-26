@@ -868,7 +868,9 @@ export const ENGLISH_COURSES = [
   [3, "F21.304", "L0441.000900", "고급영어: 산문"], [3, "F21.305", "L0441.001200", "고급영어: 연극"], [3, "F21.306", "L0441.001100", "고급영어: 영화"],
   [3, "F21.307", "L0441.001000", "고급영어: 학술작문"],
 ];
-const LEVEL_OF = new Map(ENGLISH_COURSES.flatMap(([lv, a, b]) => [[a, lv], [b, lv]]));
+/** 2020학년도까지의 번호(같은 이름, 2학점, update264) → 단계. 번호는 same 이 이어 주지만 들은 번호도 대표 번호도 이 번호일 수 있다 */
+const ENGLISH_TO_2020 = [["032.017", 1], ["032.018", 2], ["032.019", 2], ...["032.020", "032.021", "032.022", "032.023", "032.024", "032.025", "032.026"].map((c) => [c, 3])];
+const LEVEL_OF = new Map([...ENGLISH_COURSES.flatMap(([lv, a, b]) => [[a, lv], [b, lv]]), ...ENGLISH_TO_2020]);
 const FROM_LEVEL = [1, 1, 2, 3, 3]; // 구간 → 영어 요건에 드는 가장 낮은 단계(기초영어 구간도 대학영어 1부터 센다)
 
 /**
@@ -1242,7 +1244,10 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null, inel = nu
     // 이름이 바뀐 과목(천문학, 천문학 1)이 영역 목록에 둘 다 있으면 수강한 번호의 줄 하나만
     const one = new Map();
     for (const c of list) { const k = sameCourse(c.code); if (took.has(k) && (!one.has(k) || c.code === got.get(k)?.code)) one.set(k, c); }
-    const head = list.filter((c) => one.get(sameCourse(c.code)) === c), bad = list.filter((c) => rank(c) === 1), rest = list.filter((c) => rank(c) === 0);
+    const head = list.filter((c) => one.get(sameCourse(c.code)) === c), bad = list.filter((c) => rank(c) === 1);
+    // 이름은 그대로고 번호만 바뀐 과목(대학영어 1: 032.017 과 L0441.000600)은 새 번호의 줄 하나만(update264). 목록은 이름과 번호 차례라 새 번호가 뒤에 있다
+    const same = (c) => `${sameCourse(c.code)} ${plainName(c.name)}`, newest = new Map(list.map((c) => [same(c), c]));
+    const rest = list.filter((c) => rank(c) === 0 && newest.get(same(c)) === c);
     const teps = G.g.off ? "off" : G.g.teps ? "on" : tepsGroup(G.g) ? "ask" : null; // TEPS 칸을 둘 분야(update151)
     return { name: G.g.name || G.g.field || "", need: G.g.off ? "필수 아님" : needText(G.g), value, codes: G.taken.map((x) => x.code),
       courses: [...extra, ...head, ...badExtra, ...bad, ...rest].map(mark),

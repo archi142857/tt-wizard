@@ -8,7 +8,9 @@
   same   [{codes: [옛 번호, 새 번호], names: [옛 이름, 새 이름], since: 새 번호 첫 개설 학기|null, why, src}]
          - 학과·학교 자료에 같은 과목·이름 변경·대체 지정으로 적혔거나 학과 목록에서 자리를 이어받은 짝(data/requirements/same_courses.json, 손으로 모음)
          - 지난 편람에서 이름이 그대로인 채 번호만 바뀐 과목(자동): 앞 번호가 닫힌 뒤 1년 반 안에 새 번호가 열리고, 함께 열린 학기가 없고,
-           학점·과정(학사 등)이 같고, 개설 학과나 교수가 같으며, 서로 하나씩만 짝이 되는 것. 요건 목록에 걸린 번호만
+           학점·과정(학사 등)이 같고, 개설 학과나 교수가 같으며, 서로 하나씩만 짝이 되는 것. 요건 목록에 걸린 번호와 교양 대응표에 없는 교양만
+         - 학점까지 바뀌었거나 오래 쉬었다 열린 것(자동, update264): 이름과 과정이 같고, 개설 학과가 같거나 합친 학과(JOINED)이고, 앞 번호가 닫힌 뒤 처음 열린 새 번호 하나.
+           2020-2 까지 2학점이던 대학영어 1(032.017)과 2021-1 부터 3학점인 대학영어 1(L0441.000600), 국사학과의 한국독립운동사와 역사학부의 한국독립운동사
   now    {번호: {code, name}}  요건 목록의 과목이 지금은 다른 이름으로 열리면 그 번호와 이름(이어진 번호 가운데 지금 열리는 것, 가장 늦게 생긴 것).
          손으로 모은 짝의 옛 번호는 새 번호가 열리거나 학과가 적은 학기(from)의 편람이 열리면 바로 옮긴다(replaced)
   ended  {번호: 마지막 개설 학기}  요건 목록의 과목 가운데 그 과목이 열리던 간격(최근 세 번, 1년~2년으로 자름)보다 오래 안 열렸고,
@@ -34,6 +36,7 @@ ORDER = {"1": 0, "S": 1, "2": 2, "W": 3}
 RECENT = 4  # 마지막 학기에서 이만큼(학기 넷 = 1년) 안에 열렸으면 '지금 열린다'(번호만 바뀐 짝 찾기). 안 열림(ended)은 열리던 간격도 본다(alive)
 GAP = (1, 6)  # 옛 번호 마지막 개설 → 새 번호 첫 개설(학기 수, 1년 반 안)
 AREAS_FROM = "2019-1"  # 교양 영역 과목 표가 담는 첫 학기(요건 학번이 들을 수 있었던 학기, requirements_import.history_files)
+JOINED = {"국사학과": "역사학부", "동양사학과": "역사학부", "서양사학과": "역사학부"}  # 2023학년도에 합친 학과(과목은 이름 그대로 새 번호를 받았다)
 
 
 def tord(term: str) -> int:
@@ -48,7 +51,7 @@ def norm(name: str) -> str:
 
 
 def read_history(folder: Path = HISTORY, now: tuple[str, list] | None = None) -> tuple[dict, str | None]:
-    """번호 → {terms, name, dept, credits, level, cls(마지막 학기의 교과구분), people: {학기: 교수}}(학기마다 가장 많이 쓴 값). 마지막 학기도.
+    """번호 → {terms, name, dept, credits, level, cls(마지막 학기의 교과구분), depts(연 적 있는 학과 모두), people: {학기: 교수}}(학기마다 가장 많이 쓴 값). 마지막 학기도.
     now 는 지금 학기 편람 (학기, courses.json 의 과목 줄들): 학기가 끝나야 history 에 들어간다"""
     books: dict = {f.stem: f for f in folder.glob("*.json") if TERM.match(f.stem)}
     if now and TERM.match(now[0]) and now[1]:
@@ -70,7 +73,7 @@ def read_history(folder: Path = HISTORY, now: tuple[str, list] | None = None) ->
                     who.update(p.strip() for p in re.split(r"[,/]", str(sec[1])) if p.strip())
     top = lambda c: c.most_common(1)[0][0] if c else None
     hist = {code: {"terms": h["terms"], "name": top(h["name"]), "dept": top(h["dept"]), "credits": top(h["credits"]), "level": top(h["level"]),
-                   "cls": h["cls"], "people": h["people"]} for code, h in raw.items()}
+                   "cls": h["cls"], "depts": set(h["dept"]), "people": h["people"]} for code, h in raw.items()}
     return hist, max(books, key=tord, default=None)
 
 
@@ -97,8 +100,8 @@ def listed_codes(programs: list[dict]) -> tuple[set[str], list[tuple[str, str]]]
     return codes, alts
 
 
-def renumbered(hist: dict, codes: set[str]) -> list[dict]:
-    """이름이 그대로인 채 번호만 바뀐 짝(위 머리글의 조건). codes(요건 목록의 번호)가 한쪽에 있는 것만"""
+def renumbered(hist: dict, codes: set[str], olds: set[str] = frozenset()) -> list[dict]:
+    """이름이 그대로인 채 번호만 바뀐 짝(위 머리글의 조건). codes(요건 목록의 번호)가 한쪽에 있거나 옛 번호가 olds 에 있는 것만"""
     last = max((tord(h["terms"][-1]) for h in hist.values()), default=0)
     by_name: dict[tuple, list[str]] = defaultdict(list)
     for code, h in hist.items():
@@ -122,11 +125,41 @@ def renumbered(hist: dict, codes: set[str]) -> list[dict]:
                     continue
                 found.append((o, n))
     outs, ins = Counter(o for o, _ in found), Counter(n for _, n in found)
+    pairs = [(o, n) for o, n in found if outs[o] == 1 and ins[n] == 1]
+    pairs += moved(hist, last, {o for o, _ in found}, {n for _, n in found})
     rows = []
-    for o, n in found:
-        if outs[o] == 1 and ins[n] == 1 and (o in codes or n in codes):
-            rows.append({"codes": [o, n], "names": [hist[o]["name"], hist[n]["name"]], "since": hist[n]["terms"][0], "why": "번호 변경", "src": "수강편람(같은 이름, 번호만 바뀜)"})
+    for o, n in pairs:
+        if o in codes or n in codes or o in olds:
+            what = "번호만 바뀜" if hist[o]["credits"] == hist[n]["credits"] else "번호와 학점이 바뀜"
+            rows.append({"codes": [o, n], "names": [hist[o]["name"], hist[n]["name"]], "since": hist[n]["terms"][0], "why": "번호 변경", "src": f"수강편람(같은 이름, {what})"})
     return sorted(rows, key=lambda r: r["codes"])
+
+
+def moved(hist: dict, last: int, olds: set[str], news: set[str]) -> list[tuple[str, str]]:
+    """학점까지 바뀌었거나 오래 쉬었다 열렸거나 합친 학과로 옮긴 짝(update264). renumbered 가 이미 본 번호(olds, news)는 빼고, 옛 번호의 바로 다음 번호와
+    새 번호의 바로 앞 번호가 서로일 때만. 학기가 같아 하나로 못 정하면 잇지 않는다"""
+    by_name: dict[tuple, list[str]] = defaultdict(list)
+    for code, h in hist.items():
+        by_name[(norm(h["name"]), h["level"])].append(code)
+    first, end = (lambda c: tord(hist[c]["terms"][0])), (lambda c: tord(hist[c]["terms"][-1]))
+
+    def kin(o, n):
+        a, b = hist[o]["depts"], hist[n]["depts"]
+        return bool(a & b) or any(JOINED.get(d) in b for d in a)
+
+    def only(xs, key, pick):
+        best = pick(map(key, xs), default=None)
+        hit = [x for x in xs if key(x) == best]
+        return hit[0] if len(hit) == 1 else None
+    out = []
+    for group in by_name.values():
+        for o in group if len(group) > 1 else ():
+            if o in olds or not tord(AREAS_FROM) <= end(o) <= last - RECENT:
+                continue
+            n = only([x for x in group if first(x) > end(o) and kin(o, x)], first, min)
+            if n and n not in news and only([x for x in group if end(x) < first(n) and kin(x, n)], end, max) == o:
+                out.append((o, n))
+    return out
 
 
 def replaced(pairs: list[dict], hist: dict, latest: str | None) -> set[str]:
@@ -150,13 +183,16 @@ def build(req: Path = REQ, past: tuple[dict, str | None] | None = None, course_m
         course_map = json.loads((req / "course_map.json").read_text(encoding="utf-8"))
     programs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted((req / "programs").glob("*.json"))]
     codes, alts = listed_codes(programs)
+    mapped = {row[y]["code"] for row in course_map.get("rows") or [] for y in ("2024", "2025", "2026") if row.get(y)}
+    # 목록이 아니라 영역으로 세는 교양(초급한국어 032.001 과 L0441.001600)
+    loose = {c for c, h in hist.items() if h["cls"] == "교양" and c not in mapped and tord(h["terms"][-1]) >= tord(AREAS_FROM)}
     hand = json.loads((req / "same_courses.json").read_text(encoding="utf-8")) if (req / "same_courses.json").exists() else {"pairs": []}
     same = []
     for p in hand.get("pairs") or []:
         h = hist.get(p["new"])
         same.append({"codes": [p["old"], p["new"]], "names": list(p["names"]), "since": h["terms"][0] if h else None, "why": p["why"], "src": p["src"]})
     seen = {tuple(r["codes"]) for r in same}
-    same += [r for r in renumbered(hist, codes) if tuple(r["codes"]) not in seen]
+    same += [r for r in renumbered(hist, codes, loose) if tuple(r["codes"]) not in seen]
     # 이어진 번호 묶음(교양 대응표·same·과정 alt_codes)
     parent: dict[str, str] = {}
 

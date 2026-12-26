@@ -134,6 +134,10 @@ def test_course_map_pairs_old_and_new_numbers():
     assert len(rows) > 500
     writing = next(r for r in rows if r.get("2024", {}).get("code") == "L0440.000600")
     assert writing["2025"]["code"] == "F11.101" and writing["2026"]["code"] == "F11.101"
+    # 학교 표의 오타와 표시는 읽을 때 고친다(update264, requirements_import.MISPRINTS): 독문강독 L0441.00300, ★E11.174, 이름 끝의 (하이브리드수업)
+    cells = [r[y] for r in rows for y in ("2024", "2025", "2026") if r.get(y)]
+    assert all(re.fullmatch(CODE, c["code"]) and not re.search(r"[★*]|하이브리드", c["name"]) for c in cells)
+    assert {"L0441.000300", "E11.174"} <= {c["code"] for c in cells}
 
 
 def test_animal_biotech_cohorts():
@@ -1353,6 +1357,9 @@ def test_same_course_pairs_are_one_to_one():
     pairs = [tuple(r["codes"]) for r in got["same"]]
     assert ("500.301A", "M2179.007700") in pairs and ("5252.312", "M1702.000800") in pairs and ("300.313", "M2173.004700") in pairs
     assert ("370.1106", "M2175.012900") in pairs  # 약화학 1: 이름 그대로 번호만(편람)
+    # update264: 번호와 함께 학점이 바뀐 것(2020년까지 2학점이던 대학영어와 고급영어, 초급한국어), 역사학부로 옮긴 것, 오래 쉰 것, 비고에 동일교과목으로 적힌 것
+    assert {("032.017", "L0441.000600"), ("032.026", "L0441.001500"), ("032.001", "L0441.001600"), ("109.409", "M3544.001000"), ("M2927.000100", "M3563.000100"),
+            ("700.132", "M0.011400"), ("3346.208A", "M1410.005100"), ("376.431", "M2175.010600")} <= set(pairs) and "700.132" not in got["ended"]
     olds, news = [o for o, _ in pairs], [n for _, n in pairs]
     assert len(olds) == len(set(olds)) and len(news) == len(set(news)), "한 번호가 둘로 나뉘거나 둘이 하나로"
     assert all(r["why"] in WHY and len(r["codes"]) == 2 and all(r["names"]) for r in got["same"])
@@ -1362,6 +1369,33 @@ def test_same_course_pairs_are_one_to_one():
     assert all(v["code"] != k and v["name"] for k, v in got["now"].items())
     # 교양 대응표와 이름이 같은 번호 변경(통계학 → F32.102)은 지금 이름에 안 나온다
     assert "033.019" not in got["now"]
+
+
+def test_renumbered_courses_are_found_when_credits_or_departments_change():
+    """update264: 이름은 그대로인데 번호와 함께 학점이 바뀌었거나 오래 쉬었다 열렸거나 합친 학과로 옮긴 과목도 잇는다. 전에는 학점까지 같아야 이어서,
+    2019, 2020학번이 들은 대학영어 1(032.017, 2학점)이 영어 요건에 안 들고 인문대학에서는 제2외국어로 계산됐다"""
+    terms = [f"{y}-{s}" for y in range(2013, 2027) for s in "12"]
+
+    def book(**rows):  # 번호 → (첫 학기, 끝 학기, 학과, 학점). 이름은 번호의 첫 글자
+        out = {}
+        for code, (first, end, dept, credits) in rows.items():
+            open_in = [t for t in terms if sc.tord(first) <= sc.tord(t) <= sc.tord(end)]
+            out[code] = {"terms": open_in, "name": code[0], "dept": dept, "depts": {dept}, "credits": credits, "level": "학사", "cls": "전선", "people": {}}
+        return out
+    found = lambda hist: {tuple(r["codes"]): r["src"] for r in sc.renumbered(hist, set(hist))}
+    same, other = "수강편람(같은 이름, 번호만 바뀜)", "수강편람(같은 이름, 번호와 학점이 바뀜)"
+    now = {"Z1": ("2013-1", "2026-2", "가학과", 3)}  # 마지막 편람까지 열리는 과목
+    assert found(book(**now, A1=("2014-1", "2020-2", "가학과", 2), A2=("2021-1", "2024-2", "가학과", 3))) == {("A1", "A2"): other}
+    assert found(book(**now, B1=("2014-1", "2019-2", "가학과", 3), B2=("2023-1", "2026-2", "가학과", 3))) == {("B1", "B2"): same}  # 세 해 쉬었다
+    assert found(book(**now, C1=("2014-1", "2021-2", "국사학과", 3), C2=("2024-1", "2024-1", "역사학부", 3))) == {("C1", "C2"): same}  # 합친 학과
+    assert found(book(**now, D1=("2014-1", "2020-2", "가학과", 2), D2=("2021-1", "2021-2", "가학과", 3), D3=("2023-1", "2026-2", "가학과", 2))) == {("D1", "D2"): other, ("D2", "D3"): other}  # 한 걸음씩
+    assert found(book(**now, J1=("2014-1", "2020-2", "가학과", 2), J2=("2014-1", "2021-2", "가학과", 4), J3=("2022-1", "2026-2", "가학과", 3))) == {("J2", "J3"): other}  # 새 번호 바로 앞의 것만
+    for rows in ({"E1": ("2014-1", "2021-2", "가학과", 3), "E2": ("2024-1", "2024-2", "나학과", 3)},  # 다른 학과의 이름이 같은 과목
+                 {"F1": ("2014-1", "2020-2", "가학과", 3), "F2": ("2021-1", "2024-2", "가학과", 2), "F3": ("2021-1", "2024-2", "가학과", 4)},  # 같은 학기에 둘이 열려 하나로 못 정한다
+                 {"G1": ("2014-1", "2022-2", "가학과", 2), "G2": ("2021-1", "2026-2", "가학과", 3)},  # 함께 열린 학기가 있다
+                 {"H1": ("2013-1", "2018-2", "가학과", 2), "H2": ("2021-1", "2026-2", "가학과", 3)},  # 요건 학번이 들을 수 없던 과목
+                 {"I1": ("2014-1", "2026-1", "가학과", 2), "I2": ("2026-2", "2026-2", "가학과", 3)}):  # 닫힌 지 1년이 안 됐다(또 열릴 수 있다)
+        assert found(book(**now, **rows)) == {}, rows
 
 
 def test_a_replaced_course_shows_its_new_name_at_once():
@@ -1464,6 +1498,25 @@ def test_sheet_shows_renamed_and_ended_courses(tmp_path):
     assert got[1]["animal-main-core"]["courses"] == [["500.301A", False, "3학점 · 지금은 통계 인공지능 개론 및 실습"]]
     assert got[2][crop_r]["courses"] == [["5171.310", False, f"3학점 · 마지막 개설 2025년 1학기"]] and ended["5171.310"] == "2025-1"
     assert got[3] == ["으로", "으로", "로", "으로", "으로", "로"]
+
+
+@node
+def test_english_taken_before_2021_counts(tmp_path):
+    """update264: 2020학년도까지의 번호로 들은 대학영어 1 은 영어 요건에 들고 제2외국어에는 안 든다. TEPS 단계도 이어지고, 목록에는 이름이 같은 과목이 한 번만 나온다"""
+    ew.export_requirements(REQ, tmp_path / "requirements")
+    data = tmp_path / "requirements"
+    g = lambda code, name, credits, term: {"code": code, "name": name, "credits": credits, "cls": "교양", "term": term, "status": "taken"}
+    first, second, french = g("032.017", "대학영어 1", 2, "2019-1"), g("F21.201", "대학영어 2: 글쓰기", 3, "2025-1"), g("032.027", "초급프랑스어 1", 3, "2019-1")
+    korean, chem = [[{"program": pid, "role": "single", "entryYear": 2019, "title": "과정"}] for pid in ("p-3e203121", "chem-bio-eng")]
+    got = _run(tmp_path, [{"kind": "view", "picks": korean, "records": [first]}, {"kind": "view", "picks": korean, "records": [first, second], "teps": 1},
+                          {"kind": "view", "picks": chem, "records": [first, french], "teps": 1}], data=data)
+    one, two, three = ({k: x for b in v["bundles"] for k, x in b["rows"].items()} for v in got)
+    assert one["hum-ge-2ndlang"]["value"] == "3과목 남음" and one["hum-ge-english"]["groups"] == [["영어", "충족"], ["영어 2과목", "확인 필요"]]
+    assert two["hum-ge-english"]["value"] == "충족" and got[1]["ineligible"] == []  # 대학영어 1 을 앞 학기에 들었으니 대학영어 2 도 인정
+    assert three["cbe-ge-foreign"]["value"] == "충족" and [x for _, x in three["cbe-ge-foreign"]["groups"]] == ["충족", "충족"]  # 2019학번은 두 과목 4학점
+    pairs = [set(r["codes"]) for r in json.loads((data / "course_map.json").read_text(encoding="utf-8"))["same"] if len({sc.norm(n) for n in r["names"]}) == 1]
+    lists = [set(x) for v in (one, three) for r in v.values() for x in r["groupCourses"] or []]
+    assert any("L0441.000600" in x for x in lists) and not [(p, len(x)) for x in lists for p in pairs if p <= x]
 
 
 # ---------------------------------------------------------------- 스누지니·규칙 설명·외국어진행강좌·전공 학점(update135)
@@ -1832,7 +1885,7 @@ def test_teps_resolves_english(tmp_path):
                                             [900, "old"], [901, "old"], [990, "old"], [5, "old"], [300, "toeic"],
                                             [280, "new", 2023], [297, "new", 2019], [298, "new", 2019], [280, "new", 2024], [550, "old", 2020], ["280", "new", "2022"]],
                  "paths": [[0, 1], [1, 2], [2, 2], [3, 1], [4, 0], [5, 1]],
-                 "codes": ["F21.100", "L0441.000400", "F21.101", "L0441.000700", "F21.202", "L0441.001400", "F21.307", "F22.101", "L0441.000500"]}])
+                 "codes": ["F21.100", "L0441.000400", "F21.101", "L0441.000700", "F21.202", "L0441.001400", "F21.307", "F22.101", "L0441.000500", "032.017", "032.019", "032.026", "032.027"]}])
     got = _run(tmp_path, cases)
     rows = [{k: x for b in v["bundles"] for k, x in b["rows"].items()} for v in got[:-1]]
     unknown, high, mid, took = (r["ge-cals-natural-foreign"] for r in rows[:4])
@@ -1866,7 +1919,7 @@ def test_teps_resolves_english(tmp_path):
                           0, 0, 1, 1, 0, 0]  # 2014~2023학번은 New TEPS 297 까지 기초영어(2024학번부터 267), 예전 TEPS 550 은 같다
     assert [p and p["path"] for p in t["paths"]] == [["대학영어 1"], ["대학영어 1", "대학영어 2"], ["대학영어 2", "고급영어"], ["고급영어"], [], None]
     assert t["paths"][0]["basic"] is True and t["paths"][4]["basic"] is False
-    assert t["levels"] == [0, 0, 1, 2, 2, 3, 3, None, None]
+    assert t["levels"] == [0, 0, 1, 2, 2, 3, 3, None, None, 1, 2, 3, None]  # 2020학년도까지의 번호도(update264)
 
 
 @node
