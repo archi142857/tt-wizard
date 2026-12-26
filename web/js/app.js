@@ -15048,13 +15048,17 @@ fbSend.addEventListener("click", () => {
 const FB_X = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I.x}</svg>`;
 const FB_PIC_MS = 10e3; // 줄이는 데 이보다 오래 걸리면 열 수 없는 이미지로 본다(보통 1초 안)
 let fbShrink = Promise.resolve(); // 하나씩 줄인다(큰 사진 여럿을 한꺼번에 펼치면 메모리가 모자란 폰이 있다)
+/** 새로 생긴 작은 그림이나 오류 줄이 탭 막대 뒤에 숨지 않게 보이는 자리로 스크롤한다(항목 목록의 오류 줄과 같다). 낮은 화면에서는 버튼까지만 보여서, 고른 사람은 아무 일도 없었던 것으로 안다(QA 12/26) */
+const fbShow = (el) => el.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
 /** 작은 그림 아래의 오류 줄(빈 글이면 없앤다). 두 문장이면 배열로 받아 문장 사이에서 줄이 바뀌게 한다(265판). plain: 옆에 [글만 보내기]도 */
 function fbError(text, plain = false) {
   const line = [text].flat();
   $("fb-err").hidden = !text;
   $("fb-err-text").replaceChildren(...(line.length > 1 ? line.flatMap((s, i) => [i ? " " : "", h("span", { class: "sn" }, s)]) : line));
   $("fb-plain").hidden = !plain;
-  if (text) fbSay(line.join(" "), "alert");
+  if (!text) return;
+  fbSay(line.join(" "), "alert");
+  fbShow($("fb-err"));
 }
 let fbSettled = Promise.resolve(); // 이미지를 고르고 돌아온 톡백이 버튼으로 돌아왔나(fbReturn)
 /** 이미지에 대해 알린다. 고르고 방금 돌아왔으면 톡백이 버튼으로 돌아온 뒤에, 부른 차례대로 */
@@ -15070,10 +15074,24 @@ async function fbReturn() {
   fbAdd.focus({ preventScroll: true, focusVisible: ring });
   await sleep(RM_LATE);
 }
-const FB_READ_MAX = 3e7; // 이보다 큰 파일(바이트)은 미리 읽지 않는다: 메모리를 아낀다. 컴퓨터에서는 종류를 모르는 큰 파일도 끌어다 놓을 수 있다
-/** 고른 파일을 바로 읽어 둔 것. 폰에서 사진 고르기를 처음 쓸 때는 고른 지 2~3초 뒤에 안드로이드가 파일의 수정 시각을 새로 적는데, 크로미움은 고른 뒤에 수정 시각이 바뀐 파일을 읽지 않는다
- *  (NotReadableError). 그래서 줄일 차례가 온 다음에 읽으면 뒤의 이미지가 빠졌다(QA 12/26). 두 번째부터는 그러지 않으니 없어도 되는 것처럼 보인다 */
-const fbRead = (file) => (file.size > FB_READ_MAX ? Promise.resolve(file) : file.arrayBuffer().then((b) => new Blob([b], { type: file.type }), () => file));
+const FB_READ_MAX = 3e7; // 이보다 큰 파일(바이트)은 여기까지만 읽고, 줄일 차례가 오면 읽는다: 메모리를 아낀다. 컴퓨터에서는 종류를 모르는 큰 파일도 끌어다 놓을 수 있다
+/** 고른 파일을 바로 읽어 둔 것. 폰에서 사진 고르기를 처음 쓸 때는 고른 뒤에 안드로이드가 파일의 수정 시각을 새로 적는데, 크로미움은 고른 뒤에 수정 시각이 바뀐 파일을 읽지 않는다. 그래서 줄일
+ *  차례가 온 다음에 읽으면 뒤의 이미지가 빠졌다(QA 12/26). 고르자마자 읽기 시작하면 시각을 맞춰 보지 않는다. 읽기 전에 size, lastModified, slice 를 쓰면 안 된다: 크로미움이 그때 시각을 적어 두느라
+ *  새로 켠 에뮬레이터에서는 0.3초쯤 늦게 읽기 시작했고 한두 장이 빠졌다. 그래서 크기는 읽으면서 잰다. 그래도 못 읽은 파일은 FormData 에 넣었다 꺼내면 읽힌다(size 를 본 파일은 이 길도 막힌다).
+ *  두 번째 고를 때부터는 시각이 바뀌지 않아서 다 없어도 되는 것처럼 보인다 */
+async function fbRead(file) {
+  try {
+    const from = file.stream().getReader(), parts = [];
+    for (let n = 0, r; !(r = await from.read()).done; parts.push(r.value)) {
+      if ((n += r.value.length) > FB_READ_MAX) { from.cancel().catch(() => {}); return file; }
+    }
+    return new Blob(parts, { type: file.type });
+  } catch {
+    const form = new FormData();
+    form.append("f", file);
+    return new Response(form).formData().then((d) => d.get("f")).catch(() => file);
+  }
+}
 /** 이미지 하나 { li, img, x, blob, url, heic, image: 못 열어도 이미지로 볼 파일인가, job: 다 줄였나(못 열면 false) }. 줄이는 동안은 빈 칸이고(0.5초가 넘으면 스피너) 다 줄이면 그 그림과 빼기 버튼이
  *  들어간다. 못 열면 칸을 없앤다 */
 function fbPic(file) {
@@ -15128,10 +15146,11 @@ async function fbAddFiles(files) {
   if (fbBusy || !files.length) return;
   const images = files.filter((f) => !f.type || f.type.startsWith("image/")), add = images.slice(0, acct.FEEDBACK_IMAGES.count - fbPics.length).map((f) => fbPic(f));
   const why = add.length < images.length ? fbFull() : images.length < files.length ? FB_IMAGES_ONLY : "";
-  fbError(why);
   fbImgs.append(...add.map((p) => p.li));
   fbPics.push(...add);
   paintFbPics();
+  fbError(why);
+  if (!why) fbShow(fbImgs);
   const done = await Promise.all(add.map((p) => p.job)), bad = add.filter((_, i) => !done[i]), n = add.length - bad.length;
   if (bad.some((p) => p.image) || (bad.length && !why)) fbError(fbUnread(bad));
   if (n) fbSay(`이미지 ${n}장을 추가했어요`);
