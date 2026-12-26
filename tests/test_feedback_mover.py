@@ -294,6 +294,72 @@ def test_store_ratings_every_six_hours():
     assert fm.stores(Doc(), odd, now=t0) == {"at": {"timestampValue": "2026-12-24T00:41:00Z"}}  # 꼴이 바뀌면 짐작하지 않는다
 
 
+class Play:
+    """androidpublisher 의 reviews.list. rows = (고친 때, 별점, 글, …)"""
+
+    def __init__(self, *rows, status=200):
+        self.rows, self.status, self.asked = rows, status, []
+
+    def get(self, url, params=None, timeout=None):
+        self.asked.append((url, params))
+        said = [{"reviewId": "비밀번호", "authorName": "비밀 이름", "comments": [
+            {"userComment": {"text": text, "lastModified": {"seconds": str(int(at.timestamp())), "nanos": 5}, "starRating": stars, "reviewerLanguage": "ko", "device": "비밀 폰",
+                             "androidOsVersion": 36, "appVersionCode": 105, "appVersionName": "1.0.5", "thumbsUpCount": 7, "deviceMetadata": {"productName": "비밀 폰"}, "originalText": "비밀 원문"}},
+            {"developerComment": {"text": "비밀 답", "lastModified": {"seconds": "1"}}}]} for at, stars, text in self.rows]
+        return Resp(self.status, {"reviews": said, "tokenPagination": {"nextPageToken": "비밀"}} if said else {})
+
+
+def told(stars):
+    """문서의 reviews 칸 → (날짜, 별점, 제목, 글)의 목록. 다른 칸이 있으면 걸린다"""
+    fields = stars["reviews"]["mapValue"]["fields"]
+    assert set(fields) == {"rows", "at"}
+    rows = [x["mapValue"]["fields"] for x in fields["rows"]["arrayValue"]["values"]]
+    assert all(set(x) == {"stars", "title", "text", "day"} for x in rows)
+    return [(x["day"]["stringValue"], int(x["stars"]["integerValue"]), x["title"]["stringValue"], x["text"]["stringValue"]) for x in rows]
+
+
+def test_play_reviews_keep_four_things_only():
+    """Google Play 리뷰의 글(update259, 사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'). 법무 12/26 꼭: 처리방침 1/12 판이 시행되는 날 0시(한국)부터, 별점, 제목, 글, 날짜만.
+    작성자, 리뷰 번호, 기기, 언어는 받은 자리에서 버린다. 최근 7일 안의 것을 새것부터 20개까지"""
+    import json
+    day = lambda d, h=9, m=0: fm.dt.datetime(2027, 1, d, h, m, tzinfo=fm.KST)  # noqa: E731
+    play = Play((day(9), 4, "\t지도가 좋아요 "), (day(12, 0, 30), 2, "위젯\t시간이 안 맞아요\t아직도"), (day(11), 5, "탭 없는 글"), (day(5, 8, 59), 1, "\t이레가 지난 글"),
+                (day(10), 3, "\t  "), (day(8), 0, "\t별점이 이상한 글"), (day(7), 1, "제목만\t"))
+    early = fm.stores(Doc(), Shops(), now=fm.REVIEWS_FROM - fm.dt.timedelta(seconds=1), play=play)
+    assert set(early) == {"at", "play", "ios"} and play.asked == []  # 11일 23시 59분에는 부르지도 않는다
+    assert set(fm.stores(Doc(), Shops(), now=fm.REVIEWS_FROM, play=play)) == {"at", "play", "ios", "reviews"} and len(play.asked) == 1
+    got = fm.stores(Doc(), Shops(), now=day(12), play=play)
+    assert told(got) == [("2027-01-12", 2, "위젯", "시간이 안 맞아요\t아직도"), ("2027-01-11", 5, "", "탭 없는 글"), ("2027-01-09", 4, "", "지도가 좋아요"), ("2027-01-07", 1, "제목만", "")]
+    assert "비밀" not in json.dumps(got, ensure_ascii=False)
+    assert play.asked[-1] == ("https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.ttwizard.app/reviews", {"maxResults": 100})
+    many = told(fm.stores(Doc(), Shops(), now=day(12), play=Play(*((day(11, 0, k), 5, f"\t{k}" + "가" * 3000) for k in range(30)))))
+    assert len(many) == fm.REVIEWS_MAX and many[0][3].startswith("29가") and len(many[0][3]) == fm.REVIEW_CHARS
+    # 이미지를 켜는 날과 같이 간다(둘 다 그 판이 시행되는 날)
+    js = (Path(__file__).resolve().parents[1] / "web" / "js" / "account.js").read_text(encoding="utf-8")
+    assert fm.REVIEWS_FROM.isoformat() == "2027-01-12T00:00:00+09:00" and 'FEEDBACK_IMAGES_FROM = "2027-01-12"' in js
+    # 기록에는 수만
+    assert fm.counted(early, day(11)) == "스토어 평점 2곳" and fm.counted(got, day(12)) == "스토어 평점 2곳, 리뷰 4개"
+    assert fm.counted(fm.stores(Doc(), Shops(), now=day(12), play=Play((day(12), 5, "\tcount count"))), day(12)) == "스토어 평점 2곳, 리뷰 1개"
+
+
+def test_play_reviews_are_replaced_and_dropped():
+    """쌓지 않고 여섯 시간마다 통째로 바꿔 쓴다. 못 받으면 지난번 것을 사흘까지만 두고 글을 뺀다. 별점을 받았는지와 따로 센다(법무 12/26)"""
+    t0 = fm.dt.datetime(2027, 1, 13, 9, tzinfo=fm.KST)
+    old = fm.stores(Doc(), Shops(), now=t0, play=Play((t0, 5, "\t첫 글")))
+    play = Play((t0, 5, "\t고친 글"))
+    assert fm.stores(Doc(old), Shops(), now=t0 + fm.dt.timedelta(hours=5, minutes=59), play=play) == old and play.asked == []
+    assert told(fm.stores(Doc(old), Shops(), now=t0 + fm.STORES_EVERY, play=play)) == [("2027-01-13", 5, "", "고친 글")]
+    assert told(fm.stores(Doc(old), Shops(), now=t0 + fm.STORES_EVERY, play=Play())) == []  # 지운 리뷰는 다음에 받을 때 없어진다
+    down, later = Play(status=403), t0 + fm.dt.timedelta(days=2)
+    kept = fm.stores(Doc(old), Shops(play=("3.5", "20")), now=later, play=down)
+    assert kept["reviews"] == old["reviews"] and kept["play"]["mapValue"]["fields"]["count"] == {"integerValue": "20"} and len(down.asked) == 1
+    assert fm.counted(kept, later) == "스토어 평점 2곳, 리뷰 1개(지난번 것)"
+    gone = fm.stores(Doc(kept), Shops(), now=t0 + fm.STORES_KEEP, play=down)
+    assert gone["reviews"] == {"mapValue": {"fields": {"at": old["at"]}}} and "count" in gone["play"]["mapValue"]["fields"]
+    never = fm.stores(Doc(), Shops(), now=t0, play=down)
+    assert "reviews" not in never and [fm.counted(x, t0) for x in (gone, never)] == ["스토어 평점 2곳, 리뷰 못 받음(API 와 서비스 계정의 리뷰 답하기 권한이 있는지)"] * 2
+
+
 def test_store_pages_leave_no_trace(tmp_path, monkeypatch, capsys):
     """법무 12/23 꼭: Google Play 페이지에는 리뷰를 쓴 사람의 이름과 사진이 있다. 숫자 둘만 꺼내고 받은 페이지는 오류가 나도 파일이나 기록에 남기지 않는다. 막히면 그때는 건너뛴다"""
     monkeypatch.chdir(tmp_path)
@@ -307,11 +373,12 @@ def test_store_pages_leave_no_trace(tmp_path, monkeypatch, capsys):
     src = (Path(__file__).resolve().parents[1] / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
     import re
     google = "firestore.googleapis.com/v1/"
-    assert sorted(re.findall(r'_URL = "https://([^"]+)"', src)) == ["api.github.com/repos/{repo}/issues", "api.github.com/repos/{repo}/releases", google + "projects/{project}/databases/(default)/documents/feedback",
+    assert sorted(re.findall(r'_URL = "https://([^"]+)"', src)) == ["androidpublisher.googleapis.com/androidpublisher/v3/applications/{app}/reviews",  # 리뷰의 글(update259)
+                                                                     "api.github.com/repos/{repo}/issues", "api.github.com/repos/{repo}/releases", google + "projects/{project}/databases/(default)/documents/feedback",
                                                                      google + "projects/{project}/databases/(default)/documents/feedbackInbox/open",
                                                                      google + "projects/{project}/databases/(default)/documents/feedbackLimit/img", google + "{name}",
                                                                      "itunes.apple.com/lookup", "play.google.com/store/apps/details",
-                                                                     "uploads.github.com/repos/{repo}/releases/{release}/assets"]  # 부르는 주소는 이 아홉뿐이다
+                                                                     "uploads.github.com/repos/{repo}/releases/{release}/assets"]  # 부르는 주소는 이 열뿐이다
     assert src.count(".text") == 1 and not any(x in src for x in ("open(", "write_text", "logging", "traceback"))
 
 
@@ -319,7 +386,7 @@ def test_main_keeps_moving_when_inbox_fails(monkeypatch, capsys):
     """목록을 못 적어도 옮기기의 결과는 그대로다. 기록에는 수만"""
     src = (Path(__file__).resolve().parents[1] / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
     body = src[src.index("    if not a.dry_run:  # 목록은 덤이다"):src.index('    return 1 if n["failed"] or late else 0')]
-    assert "except Exception:" in body and "print(f\"관리자 화면 목록: 열린 의견 {box['open']}개, 스토어 평점 {sum('count' in str(x) for x in stars.values())}곳\" if ok" in body and "title" not in body
+    assert "except Exception:" in body and "print(f\"관리자 화면 목록: 열린 의견 {box['open']}개, {counted(stars, dt.datetime.now(KST))}\" if ok" in body and "title" not in body
 
 
 def test_writes_only_the_inbox_doc():
@@ -332,8 +399,10 @@ def test_writes_only_the_inbox_doc():
     assert not re.search(r":commit|:batchWrite|:beginTransaction|\.request\(", src)
     assert fm.INBOX_URL.endswith("/documents/feedbackInbox/open") and re.findall(r"\{(\w+)\}", fm.INBOX_URL) == ["project"]
     # 읽는 곳도 정해져 있다. 스토어에는 GitHub 토큰이 없는 새 연결로 묻는다(update229)
-    assert sorted(set(re.findall(r"\b(\w+)\.get\((\w+_URL)", src))) == [("gh", "ISSUES_URL"), ("session", "DOCS_URL"), ("session", "INBOX_URL"), ("web", "APPLE_URL"), ("web", "PLAY_URL")]
-    assert "stars = stores(session, requests.Session(), project)" in src and re.findall(r"(\w+)\.headers", src) == ["gh"]
+    assert sorted(set(re.findall(r"\b(\w+)\.get\((\w+_URL)", src))) == [("gh", "ISSUES_URL"), ("play", "REVIEWS_URL"), ("session", "DOCS_URL"), ("session", "INBOX_URL"), ("web", "APPLE_URL"), ("web", "PLAY_URL")]
+    assert "stars = stores(session, requests.Session(), project, play=play)" in src and re.findall(r"(\w+)\.headers", src) == ["gh"]
+    # 리뷰는 읽기만 하고(위의 쓰는 목록에 없다), 그 토큰으로는 Firestore 를, Firestore 의 토큰으로는 리뷰를 읽지 않는다(update259)
+    assert src.count("REVIEWS_SCOPES") == 2 and "play = AuthorizedSession(google.auth.default(scopes=REVIEWS_SCOPES)[0])" in src and fm.SCOPES == ["https://www.googleapis.com/auth/datastore"]
 
 
 # ---------------------------------------------------------------- 이미지(update256)

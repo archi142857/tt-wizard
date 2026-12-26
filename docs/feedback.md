@@ -125,7 +125,7 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
 - 의견을 옮기는 작업(`scripts/feedback_mover.py` stores)이 여섯 시간에 한 번 받아 `feedbackInbox/open` 의 `stores` 칸에 적는다. 쓰는 문서는 그대로 하나고, 역할에 더할 권한도 없다(2-2절의 권한과 규칙 게시가 되면 같이 보인다).
 - 받는 곳: Google Play 는 앱 페이지에 검색 엔진이 읽으라고 둔 표시(JSON-LD 의 `aggregateRating`), App Store 는 Apple 의 공개 조회(`itunes.apple.com/lookup`, 한국)다. 둘 다 로그인이 없고 robots 가 막지 않는다
   (2026-12-23 확인. Google Play 의 `getreviews` 와 iTunes 의 `rss` 는 막혀 있어 부르지 않는다). 여기에는 GitHub 토큰을 보내지 않는다.
-- 리뷰의 제목, 글, 작성자, 날짜는 받지도 적지도 않는다. 별점과 수에는 누구인지 알 수 있는 것이 없어 처리방침을 고치지 않는다(법무 12/23). 글까지 보이려면 처리방침 그다음 판이 시행된 뒤여야 한다.
+- 여기서는 리뷰의 제목, 글, 작성자, 날짜를 받지도 적지도 않는다. 별점과 수에는 누구인지 알 수 있는 것이 없어 처리방침을 고치지 않는다(법무 12/23). Google Play 리뷰의 글은 2-5절.
 - 평가가 적으면 Google Play 가 평균을 내지 않아 `별점 나오기 전`, 아직 안 열린 앱은 `공개 전` 이다. 못 받은 스토어는 지난번 값을 사흘까지 두고 그 뒤에는 `확인한 지 3일 넘음`,
   한 번도 못 받았으면 `확인하지 못했어요` 를 보인다(글은 라이팅 12/23).
 - 시험: `tests/test_feedback_mover.py`(적는 것이 수뿐인지, 여섯 시간과 사흘, 읽고 쓰는 주소), `tests/test_account.py` test_admin_feedback, `tests/admin_rows_runner.mjs`(한 줄의 꼴).
@@ -156,6 +156,20 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
   - `sendFeedback({ kind, title, what, app, images: [blob, …] })`. 더해진 `err.code`: `IMAGES_OFF`(못 붙이는 때나 종류), `BAD_IMAGE`(네 장부터, JPEG 가 아니거나 너무 큼), `LIMIT_IMAGES`(지금은 이미지를 더 못 받음. 글만은 된다).
 - 시험: `tests/feedback_runner.mjs`(가짜 Firestore 로 보내기와 막히는 때), `tests/rules_test.mjs` 와 `tests/account_e2e.mjs`(에뮬레이터, 날만 앞당긴 규칙), `tests/test_feedback_mover.py`(JPEG 에서 빼는 것, 올리다 멈춘 것, 못 올릴 때, 지우기).
 
-### 2-5. 그 밖
+### 2-5. Google Play 리뷰의 글 (update259)
+
+사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'. 처리방침 1/12 판이 시행되는 2027년 1월 12일 0시(한국)부터다(`REVIEWS_FROM`). 그 판을 미루면 이미지를 켜는 날(2-4절)과 같이 미룬다.
+
+- 평점을 받는 차례(여섯 시간에 한 번)에 Google Play Developer API 의 `reviews.list` 로 받아 `feedbackInbox/open` 의 `stores.reviews` 에 적는다(`play_reviews`). 읽기만 하고, 쌓지 않고 통째로 바꿔 쓴다.
+  쓰는 이가 스토어에서 고치거나 지운 리뷰는 다음에 받을 때 바뀌거나 없어진다.
+- 이 API 는 최근 7일 안에 쓰거나 고친, 글이 있는 리뷰만 준다. 새것부터 20개까지 별점, 제목, 글, 마지막으로 고친 날짜만 둔다. 작성자 이름, 리뷰 번호, 기기, 언어는 받은 자리에서 버리고, 기록에는 수만 남긴다(법무 12/26).
+- 못 받으면 지난번 것을 사흘까지 두고 글을 뺀다. 별점은 받는데 리뷰만 못 받는 때가 있어서 따로 센다. 기록에 `리뷰 못 받음` 이 나오면 아래 권한을 본다.
+- 주인만 읽는다(2-2절의 규칙 그대로). 새 리뷰는 스토어에 공개되기 하루쯤 전에 먼저 오니 관리자 화면 밖에 보이지 않는다. 웹이나 소개 페이지에 싣거나 오래 쌓아 두려면 먼저 법무에 묻는다(구글 API 약관).
+- 권한(사용자가 한 번): Google Cloud 콘솔에서 `Google Play Android Developer API` 사용, Play Console > 사용자 및 권한 > 새 사용자 초대에서 서비스 계정 `ttw-feedback-mover` 의 메일을 넣고 이 앱의 리뷰 답하기(Reply to reviews)만.
+  리뷰만 읽는 권한은 따로 없다. 토큰은 Firestore 의 것과 따로 받는다.
+- App Store 리뷰의 글은 받지 않는다: 공개 목록(`rss`)은 robots 가 막았고, App Store Connect API 는 열쇠를 하나 더 둬야 한다.
+- 시험: `tests/test_feedback_mover.py`(켜지는 때, 두는 넷, 사흘, 읽기만 하는지).
+
+### 2-6. 그 밖
 
 - 11/1 에 이 길을 접은 까닭(무료 학생 앱이면 1이 가볍다)은 사용자가 12/3 에 바꿨다. 10/31 에 본 Cloudflare Worker 길은 쓰지 않는다(새 위탁처와 토큰이 늘어서).

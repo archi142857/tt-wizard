@@ -15,7 +15,8 @@ GitHub 예약 작업은 늦거나 빠져서(6시간마다 예약한 편람 갱�
 추가 데이터베이스는 요금제를 올려야 함). 이 스크립트는 feedback 컬렉션만 읽고, 지우는 것은 옮긴 의견과 feedbackLimit/img(이미지 의견의 수, update256)뿐이다. 가입 정리 계정(ttw-signup-cleanup)과는 따로다.
 update227: 관리자 화면의 열린 의견 목록(feedbackInbox/open 하나. 수, 번호, 종류, 연 때)을 쓰려면 역할에 datastore.entities.create, update 를 더한다.
 처리방침이 이 계정의 권한을 '목록 조회, 읽기, 삭제'로 적고 있어 법무가 본 뒤에 더한다. 더하기 전에는 목록만 못 적고(기록에 한 줄) 옮기기는 그대로 된다.
-update229: 같은 문서의 stores 칸에 Google Play 와 App Store 의 평균 별점과 평가 수를 적는다(리뷰의 글과 작성자는 받지 않는다). 권한은 더 들지 않는다.
+update229: 같은 문서의 stores 칸에 Google Play 와 App Store 의 평균 별점과 평가 수를 적는다. 권한은 더 들지 않는다.
+update259: 2027년 1월 12일부터 그 칸에 Google Play 리뷰의 별점, 제목, 글, 날짜도 적는다(play_reviews). 이 서비스 계정에 Play Console 의 리뷰 답하기 권한이 있어야 한다. 읽기만 한다.
 update256: 의견에 붙은 이미지(imgs, JPEG 세 장까지)는 비공개 저장소의 릴리즈 첨부 파일로 올리고 이슈에서 보이게 한다. 깃에 넣지 않아서 지우면 기록에 남지 않는다. 이슈를 닫은 지 1년이 지났거나
 이슈가 지워진 이미지는 이 작업이 지운다(sweep). 이미지를 켜기 전에 그 저장소의 워크플로에 contents: write 를 준다. 없으면 이미지는 못 옮기고 하루 뒤 글만 옮긴다.
 
@@ -31,6 +32,7 @@ update256: 의견에 붙은 이미지(imgs, JPEG 세 장까지)는 비공개 저
      역할 '워크로드 아이덴티티 사용자'(roles/iam.workloadIdentityUser).
   5. 비공개 저장소 Settings > Secrets and variables > Actions > Variables: GCP_WIF_PROVIDER(가입 정리와 같은 값), GCP_FEEDBACK_SA = 2의 서비스 계정 메일.
      둘이 없으면 워크플로는 건너뛴다.
+  6. 리뷰의 글(update259): Google Cloud 콘솔에서 Google Play Android Developer API 사용, Play Console > 사용자 및 권한에서 2의 서비스 계정 메일을 초대하고 앱 권한은 리뷰 답하기만.
 쓰는 것: google-auth(Apache-2.0), requests(Apache-2.0). 워크플로에서만 설치하고 레포 시험은 가짜로 돌린다.
 """
 
@@ -72,7 +74,15 @@ APP_ID = "com.ttwizard.app"
 PLAY_URL = "https://play.google.com/store/apps/details"
 APPLE_URL = "https://itunes.apple.com/lookup"
 STORES_EVERY = dt.timedelta(hours=6)  # 이만큼 지나야 스토어에 다시 묻는다. 그 사이에는 문서에 있던 값을 그대로 둔다
-STORES_KEEP = dt.timedelta(days=3)  # 못 받는 동안 지난번 값을 두는 때. 지나면 별점과 수를 뺀다(화면은 '확인한 지 3일 넘음')
+STORES_KEEP = dt.timedelta(days=3)  # 못 받는 동안 지난번 값을 두는 때. 지나면 별점과 수, 리뷰의 글을 뺀다(화면은 '확인한 지 3일 넘음')
+# Google Play 리뷰의 글(update259, 법무 12/26 '된다'). 처리방침 1/12 판이 시행되는 때부터다. 그 판을 미루면 이 날과 이미지를 켜는 날(account.js FEEDBACK_IMAGES_FROM)을 같이 미룬다.
+# 꼭(법무): 별점, 제목, 글, 날짜 넷만 두고 작성자 이름, 리뷰 번호, 기기, 언어는 받은 자리에서 버린다. 기록에는 수만. 쌓지 않고 통째로 바꿔 쓴다. 읽기만 하고(GET) 주인에게만 보인다.
+# 새 리뷰는 스토어에 공개되기 하루쯤 전에 먼저 오니 관리자 화면 밖에 보이지 않는다. 웹에 싣거나 오래 두려면 먼저 법무에 묻는다
+REVIEWS_URL = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{app}/reviews"
+REVIEWS_SCOPES = ["https://www.googleapis.com/auth/androidpublisher"]
+REVIEWS_FROM = dt.datetime(2027, 1, 12, tzinfo=KST)
+REVIEWS_DAYS = dt.timedelta(days=7)  # 구글이 이만큼 안에 쓰거나 고친 것만 준다. 처리방침에 적은 때라 여기서도 본다
+REVIEWS_MAX, REVIEW_CHARS = 20, 1000  # 두는 개수(새것부터), 글 하나의 글자 수(Google Play 는 500자까지 받는다)
 
 
 # 의견에 붙은 이미지(update256, 사용자 12/15 '나중에 의견 보내기에 이미지 추가도 가능하도록 해줘'). GitHub 는 이슈에 붙이는 파일을 API 로 받지 않아서 릴리즈의 첨부 파일로 둔다.
@@ -376,9 +386,26 @@ def apple_rating(web) -> dict:
     return {**_rating(app.get("averageUserRating"), app.get("userRatingCount")), "id": {"integerValue": str(int(app.get("trackId") or 0))}}
 
 
-def stores(session, web, project: str = PROJECT, now: dt.datetime | None = None) -> dict:
+def play_reviews(play, now: dt.datetime) -> dict:
+    """최근 7일 안에 쓰거나 고친 리뷰의 별점, 제목, 글, 날짜(Firestore 의 꼴, 새것부터). 다른 칸은 읽지 않는다. play 는 리뷰를 읽는 권한만 든 연결"""
+    r = play.get(REVIEWS_URL.format(app=APP_ID), params={"maxResults": 100}, timeout=30)
+    r.raise_for_status()
+    rows = []
+    for c in (c["userComment"] for x in r.json().get("reviews") or [] for c in x["comments"] if "userComment" in c):
+        at, stars = dt.datetime.fromtimestamp(int(c["lastModified"]["seconds"]), KST), int(c["starRating"])
+        title, tab, text = str(c.get("text") or "").partition("\t")  # 제목과 글이 탭 하나로 이어져 온다. 제목이 없으면 탭으로 시작한다
+        title, text = (title.strip(), text.strip()) if tab else ("", title.strip())
+        if now - at <= REVIEWS_DAYS and 1 <= stars <= 5 and (title or text):
+            rows.append((at, {"stars": {"integerValue": str(stars)}, "title": {"stringValue": title[:REVIEW_CHARS]}, "text": {"stringValue": text[:REVIEW_CHARS]},
+                              "day": {"stringValue": at.strftime("%Y-%m-%d")}}))
+    rows.sort(key=lambda x: x[0], reverse=True)
+    return {"rows": {"arrayValue": {"values": [{"mapValue": {"fields": x}} for _, x in rows[:REVIEWS_MAX]]}}}
+
+
+def stores(session, web, project: str = PROJECT, now: dt.datetime | None = None, play=None) -> dict:
     """문서의 stores 칸에 쓸 값(Firestore 의 꼴 그대로). STORES_EVERY 가 안 지났으면 문서에 있던 값, 지났으면 새로 묻는다. 못 받은 스토어는 지난번 값을 STORES_KEEP 까지 두고,
-    지나면 마지막으로 받은 때와 앱 페이지의 번호만 남긴다. web 은 GitHub 토큰이 없는 연결"""
+    지나면 마지막으로 받은 때와 앱 페이지의 번호만 남긴다. web 은 GitHub 토큰이 없는 연결, play 는 play_reviews 의 연결.
+    리뷰의 글(reviews)은 별점과 따로 세어, 별점만 받고 글을 사흘 넘게 못 받으면 글을 뺀다"""
     now = now or dt.datetime.now(dt.timezone.utc)
     r = session.get(INBOX_URL.format(project=project), timeout=30)
     old = r.json().get("fields", {}).get("stores", {}).get("mapValue", {}).get("fields", {}) if r.status_code == 200 else {}
@@ -387,14 +414,29 @@ def stores(session, web, project: str = PROJECT, now: dt.datetime | None = None)
         return old
     at = _stamp(now)
     out = {"at": at}
-    for key, ask in (("play", play_rating), ("ios", apple_rating)):
+    asks = [("play", lambda: play_rating(web)), ("ios", lambda: apple_rating(web))]
+    if play is not None and now >= REVIEWS_FROM:
+        asks.append(("reviews", lambda: play_reviews(play, now)))
+    for key, ask in asks:
         try:
-            out[key] = {"mapValue": {"fields": {**ask(web), "at": at}}}
+            out[key] = {"mapValue": {"fields": {**ask(), "at": at}}}
         except Exception:  # noqa: BLE001  스토어가 답을 안 해도 의견 목록은 적는다
             last = old.get(key, {}).get("mapValue", {}).get("fields", {})
             if last:
                 out[key] = {"mapValue": {"fields": last if fresh(last, STORES_KEEP) else {k: v for k, v in last.items() if k in ("at", "id")}}}
     return out
+
+
+def counted(stars: dict, now: dt.datetime) -> str:
+    """기록에 남길 말: 평점을 아는 스토어의 수와 리뷰의 수뿐"""
+    fields = lambda key: stars.get(key, {}).get("mapValue", {}).get("fields", {})  # noqa: E731
+    said = f"스토어 평점 {sum('count' in fields(key) for key in ('play', 'ios'))}곳"
+    if now < REVIEWS_FROM:
+        return said
+    rows = fields("reviews").get("rows")
+    if not rows:
+        return said + ", 리뷰 못 받음(API 와 서비스 계정의 리뷰 답하기 권한이 있는지)"
+    return said + f", 리뷰 {len(rows['arrayValue']['values'])}개" + ("" if fields("reviews")["at"] == stars["at"] else "(지난번 것)")
 
 
 def put_inbox(session, box: dict, project: str = PROJECT, now: dt.datetime | None = None, stars: dict | None = None) -> bool:
@@ -441,11 +483,12 @@ def main(argv: list[str] | None = None) -> int:
     if not a.dry_run:  # 목록은 덤이다: 못 적어도 옮기기와 지우기의 결과(초록, 빨강)는 그대로 둔다. 기록에는 수만
         try:
             box = inbox(gh, repo)
-            stars = stores(session, requests.Session(), project)  # 스토어에는 GitHub 토큰이 없는 새 연결로
+            play = AuthorizedSession(google.auth.default(scopes=REVIEWS_SCOPES)[0])  # Firestore 의 토큰과 따로
+            stars = stores(session, requests.Session(), project, play=play)  # 스토어에는 GitHub 토큰이 없는 새 연결로
             ok = put_inbox(session, box, project, stars=stars)
         except Exception:  # noqa: BLE001
             box, stars, ok = None, {}, False
-        print(f"관리자 화면 목록: 열린 의견 {box['open']}개, 스토어 평점 {sum('count' in str(x) for x in stars.values())}곳" if ok
+        print(f"관리자 화면 목록: 열린 의견 {box['open']}개, {counted(stars, dt.datetime.now(KST))}" if ok
               else "관리자 화면 목록을 못 적음(서비스 계정 역할에 datastore.entities.create, update 가 있는지)")
     return 1 if n["failed"] or late else 0
 
