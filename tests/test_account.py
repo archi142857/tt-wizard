@@ -150,6 +150,7 @@ def test_account_module_surface():
                  "tagLink", "isAdmin", "firestore", "report", "syncStatus", "onSyncStatus", "forget",
                  "useSignUp", "signUpPending", "finishSignUp", "cancelSignUp",  # 가입 단계(update163)
                  "setFriendName",  # 친구 이름(update166)
+                 "openInvite", "closeInvite", "invitation", "seenJoined",  # 친구 초대 링크(update278)
                  "gradSyncChoice", "setGradSync"):  # 졸업 요건 자료를 맞출지(update169)
         assert re.search(rf"export (?:async function|function|const) {name}\b", js), name
     # 관리자 일은 웹에만 있는 admin-core.js 로 옮겼다(앱 묶음에 들어가지 않게, update140). 로그아웃하면 관리자 시간을 먼저 닫는다
@@ -168,7 +169,8 @@ def test_admin_core_surface():
     for name in ("state", "setPassword", "unlock", "lock", "reconnect", "changePassword", "retag", "reports", "closeReport", "orphans", "cleanOrphans",
                  "admins", "addAdmin", "removeAdmin", "resetPassword", "membersOpen", "members", "logs", "endSession", "deviceName",  # 명단과 기록(update195)
                  "reportsOf", "findMembers", "chores", "feedbackUse",  # 대시보드(update204)
-                 "restrict", "free", "member"):  # 이용 제한(update216), 신고 줄에서 회원 고르기(update218)
+                 "restrict", "free", "member",  # 이용 제한(update216), 신고 줄에서 회원 고르기(update218)
+                 "cleanInvites"):  # 기한이 지난 초대 링크(update278)
         assert re.search(rf"export (?:async function|function|const) {name}\b", core), name
     assert 'name: "PBKDF2", hash: "SHA-256", salt: enc.encode(`ttw-admin:${uid}`), iterations: ROUNDS' in core and "const ROUNDS = 210000;" in core
     assert "const proof = await sha256(`${h}|${until}|${n}`);" in core
@@ -530,7 +532,7 @@ def test_firestore_rules():
     assert "allow get: if signedIn() && (id.split('_')[0] == request.auth.uid || id.split('_')[1] == request.auth.uid);" in rules
     # 보안 점검(update143): 요청·신고의 때는 서버 시각만(아무 값으로 목록 차례를 흔들거나 문서를 키우지 못하게). 앱은 처음부터 serverTimestamp 를 쓴다
     reqs = rules[rules.index("match /requests/{id}"):rules.index("// ===== 하루 요청 수")]
-    assert reqs.count("request.resource.data.updated == request.time") == 2 and "request.resource.data.created == request.time" in reqs
+    assert reqs.count("request.resource.data.updated == request.time") == 3 and "request.resource.data.created == request.time" in reqs  # 만들기, 초대 링크로 다시 온 것, 수락
     assert "request.resource.data.created == request.time" in reports and "request.resource.data.closed == request.time;" in reports
     acct = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
     assert 'state: "pending", created: F.serverTimestamp(), updated: F.serverTimestamp() }' in acct and 'state: "accepted", updated: F.serverTimestamp() }' in acct
@@ -800,12 +802,14 @@ def test_reads_sync():
         pytest.skip("node 없음")
     run = subprocess.run(["node", str(ROOT / "tests" / "reads_sync_runner.mjs")], capture_output=True, text=True, encoding="utf-8", check=True)
     r = json.loads(run.stdout)
-    # 시간표 셋(두 학기): 처음은 다 읽고 올린다. 그대로면 읽기 하나, 고치면 그 시간표와 users 문서만 쓴다(친구 기능이 꺼져 있으면 켰는지 하나 더 본다)
-    assert (r["first"], r["again"], r["edit"], r["afterEdit"]) == ([4, 4], [1, 0], [2, 2], [1, 0])
+    # 시간표 셋(두 학기): 처음은 다 읽고 올린다(기한이 지난 초대 링크가 있는지도 이레에 한 번 본다, update278). 그대로면 읽기 하나, 고치면 그 시간표와 users 문서만 쓴다(친구 기능이 꺼져
+    # 있으면 켰는지 하나 더 본다)
+    assert (r["first"], r["again"], r["edit"], r["afterEdit"]) == ([5, 4], [1, 0], [2, 2], [1, 0])
     # 친구 기능을 켜면 다 읽고 학기마다 사본. 그 뒤로 대표를 고치면 그 학기 사본까지 셋, 대표가 아닌 것은 둘만 쓴다
     assert r["friendOn"] == [7, 2] and r["copies"] == ["2026-1", "2026-2"] and (r["friendAgain"], r["friendEdit"], r["otherEdit"]) == ([1, 0], [1, 3], [1, 2])
     assert r["copyNow"] == ["M.새것"] and r["theme"] == [1, 2] and r["look"] == "dark"
     assert r["open"] == [3, 0]  # 앱을 켤 때: 맞추기 하나, 친구 기능을 켰는지와 받은 요청(friendNews)
+    assert r["news"] == [[1, [["p2", "닉p2"]]]] * 2 and r["newsBill"] == [3, 0]  # 받은 요청 하나와 링크로 온 사람 하나(그 사람의 닉네임은 1분 동안 다시 읽지 않는다)
     # 닉네임을 고친 때는 적지 않고, 1.0.2 까지 적은 것은 한 번 뗀다(쓰는 화면이 없는데 로그인한 남도 읽을 수 있는 자리다, 법무 12/17)
     assert r["trim"] == [4, 1] and r["profile"] == {"nick": "영표", "tag": r["profile"]["tag"], "handle": f"영표#{r['profile']['tag']}", "showSchool": True, "school": False}
     assert (r["nextDay"], r["nextDayAgain"]) == ([7, 0], [1, 0])  # 하루에 한 번은 다 읽는다
@@ -836,8 +840,8 @@ def test_reads_sync():
     leave = r["leave"]
     for name in ("first", "same", "full", "edit", "keep"):
         assert leave[name]["said"] == ["SIGNED_OUT signedOut"] and leave[name]["same"] is True, name
-        assert leave[name]["kept"] == ([] if name != "keep" else ["syncKnown", "syncLast", "syncSeen", "timetables@2026-1", "timetables@2026-2"]), name
-    assert (leave["first"]["times"], leave["same"]["times"]) == (4, 1) and min(leave["full"]["times"], leave["edit"]["times"]) >= 5 and leave["title"].startswith("고치고 떠남 6")
+        assert leave[name]["kept"] == ([] if name != "keep" else ["inviteLook", "syncKnown", "syncLast", "syncSeen", "timetables@2026-1", "timetables@2026-2"]), name
+    assert (leave["first"]["times"], leave["same"]["times"]) == (5, 1) and min(leave["full"]["times"], leave["edit"]["times"]) >= 5 and leave["title"].startswith("고치고 떠남 6")
     # 맞추는 사이에 계정을 지우면 맞추기가 끝난 뒤에 지워 서버에 남는 것이 없고, 그 뒤에 온 맞추기는 하지 않는다
     assert r["goneWhile"] == ["ok", "ok", "SIGNED_OUT", [], "signedOut"]
     js = (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")
@@ -910,7 +914,7 @@ def test_restrictions_match():
     assert (y, m, d) == (2026, 12, 31)  # 처리방침과 이용약관 12/31 판 시행일. 시행일이 밀리면 같이 민다(법무 12/17)
     nick = re.search(r'export const TEMP_NICK = "(.+?)";', acc).group(1)
     assert re.search(r"function tempNick\(\) \{\s*return '(.+?)';\s*\}", rules).group(1) == nick == "임시 닉네임"
-    assert 'import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, RESTRICT_WHY, FEEDBACK_HOURLY } from "./account.js";' in core and "export { limitsOn, TEMP_NICK, RESTRICT_WHY };" in core and nick not in core.split("\nimport ")[1]
+    assert 'import { firestore, readDoc, readDocs, limitsOn, TEMP_NICK, RESTRICT_WHY, FEEDBACK_HOURLY, INVITE } from "./account.js";' in core and "export { limitsOn, TEMP_NICK, RESTRICT_WHY };" in core and nick not in core.split("\nimport ")[1]
     days = json.loads(re.search(r"export const HOLD_DAYS = (\[.+?\]);", core).group(1))
     assert days == [7, 30] and f"d.days in {days}" in rules
     assert "return n is int && n >= 1 && n <= 6;" in rules and "why < 1 || why > 6" in core  # 이용약관 제6조의 호
@@ -921,8 +925,10 @@ def test_restrictions_match():
     assert json.loads(re.search(r"export const RESTRICT_WHY = (\[.+?\]);", acc).group(1)) == ["다른 사람, 학교, 기관 사칭", "욕설, 비방, 혐오, 성적인 표현", "다른 사람의 개인정보 노출",
                                                                                               "다른 사람의 계정 이용", "대량의 친구 요청이나 허위 신고", "과도한 자동 요청이나 서비스 방해"]
     assert 'rename: "임시 닉네임으로 바꾸기", hold: "이용 정지", both: "임시 닉네임과 이용 정지", free: "이용 제한 풀기"' in (ROOT / "web" / "js" / "admin.js").read_text(encoding="utf-8")
-    # 정지된 동안 막는 것은 넷: 닉네임 정하기와 바꾸기(두 길), 친구 요청 보내기, 수락하기, 신고하기. 까닭은 본인이 늘 읽고, 남에게 보이는 프로필에는 적지 않는다
-    assert rules.count("!held(request.auth.uid)") == 3 and rules.count("&& nickOpen(uid)") == 2 and rules.count("!held(uid)") == 1
+    # 정지된 동안 막는 것은 넷: 닉네임 정하기와 바꾸기(두 길), 친구 요청 보내기(초대 링크로 바로 친구가 되는 길도), 수락하기, 신고하기. 까닭은 본인이 늘 읽고, 남에게 보이는 프로필에는 적지 않는다.
+    # 초대 링크는 미리 하는 수락이라, 정지된 사람은 새로 만들지 못하고(opened) 전에 만든 것으로도 친구가 되지 않는다(byLink)
+    assert rules.count("!held(request.auth.uid)") == 4 and rules.count("&& nickOpen(uid)") == 2 and rules.count("!held(uid)") == 1
+    assert rules.count("&& !held(to);") == 1 and rules.count("&& !held(d.uid);") == 1
     block = rules[rules.index("match /restrictions/{uid}"):rules.index("// ===== 찾는 열쇠")]
     assert "allow get: if isMe(uid) || isAdmin();" in block and "allow list: if isAdmin();" in block and "allow read" not in block and "allow write" not in block
     assert "(isMe(uid) && !existsAfter(profilePath(uid)))" in block  # 본인은 계정을 지울 때만 지운다
@@ -934,6 +940,31 @@ def test_restrictions_match():
     assert f"static final long FROM = {start:_}L;" in java.read_text(encoding="utf-8") and f"static let from = {start:_}\n" in swift.read_text(encoding="utf-8")
     for p in (java, swift):
         assert f'"{nick}"' in p.read_text(encoding="utf-8"), p.name
+
+
+def test_invite_links_match():
+    """초대 링크(update278, 법무 12/27): 날수, 사람 수, 값의 꼴이 규칙과 account.js 에서 같다. 돌려 보는 것은 rules_test.mjs, account_e2e.mjs"""
+    acc, rules = ((ROOT / p).read_text(encoding="utf-8") for p in ("web/js/account.js", "firebase/firestore.rules"))
+    days, people = (int(x) for x in re.search(r"export const INVITE = \{ days: (\d+), people: (\d+) \};", acc).groups())
+    assert (days, people) == (7, 10)
+    part = rules[rules.index("match /requests/{id}"):rules.index("// ===== 하루 요청 수")]
+    # 쓰는 때(byLink)와 다시 여는 때 둘 다 기한을 보고, 새로 열면 늘 같은 사람 수다
+    assert [int(n) for n in re.findall(r"\.created \+ duration\.value\((\d+), 'd'\) > request\.time", part)] == [days, days]
+    assert f"&& d.left == {people}\n" in part and f"// 만든 때부터 {days}일, {people}명까지다" in part
+    assert f"code.matches('{re.search(r'const INVITE_CODE = /(.+?)/;', acc).group(1)}')" in part
+    # 값을 아는 사람만 하나씩 읽고, 목록은 제 것만. 관리자는 기한이 지난 것만 목록으로 보고 지운다(살아 있는 것의 값을 알면 그 사람의 친구가 될 수 있다, 법무 12/27)
+    links = part[part.index("match /invites/{code}"):part.index("match /inviteOf/{uid}")]
+    assert re.findall(r"allow (?:get|list|read)[^;]*;", links) == ["allow get: if signedIn();", "allow list: if signedIn() && resource.data.uid == request.auth.uid;", "allow list: if isAdmin() && expired();"]
+    assert f"return resource.data.created < request.time - duration.value({days}, 'd');" in links and "(expired() && logged(['links']))" in links and links.count("expired()") == 3
+    core, ui = ((ROOT / "web" / "js" / f).read_text(encoding="utf-8") for f in ("admin-core.js", "admin.js"))
+    clean = core.split("export async function cleanInvites(")[1].split("\n}")[0]
+    assert "Date.now() - INVITE.days * DAY - HOUR" in clean and 'F.where("created", "<", past)' in clean and "const LINK_STEP = 4," in core  # 규칙은 묶음 하나에서 문서 20개까지: 링크 하나에 셋, 기록에 다섯
+    assert ui.count("tidyLinks(board);") == 1 and ui.count("core.cleanInvites()") == 1 and 'links: "기한이 지난 초대 링크 자동 정리"' in ui  # 화면을 열 때 저절로, 누를 것 없이
+    # 화면이 저절로 부르는 곳에서는 링크가 생기지 않는다: openInvite 를 부를 때만(미리 수락하는 것이라 알고 누른 때여야 한다)
+    assert acc.count("tx.set(at(code), { uid, created: F.serverTimestamp(), left: INVITE.people })") == 1 and "openInvite(" not in acc.split("export async function openInvite(p)")[1]
+    # 끊기, 막기, 계정 지우기, 기한이 지난 것을 볼 때 지운다(처리방침 제4조)
+    for name in ("unfriend", "block", "closeInvite", "tidyInvite", "removeAccount"):
+        assert "dropInvite(" in re.split(r"\n(?:export )?(?:async )?(?:function|const) ", acc.split(f"function {name}(")[1])[0], name
 
 
 def test_admin_limit_card():

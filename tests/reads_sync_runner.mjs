@@ -55,6 +55,21 @@ out.friendEdit = await bill(() => { edit(A, "2026-2", "a1", { items: [item("M.�
 out.copyNow = docs.get("shared/me/terms/2026-2").items.map((x) => x.course);
 out.otherEdit = await bill(() => { edit(A, "2026-2", "a2", { title: "대표가 아닌 것", updated: day(4) }); return account.sync(A); }); // 친구에게 안 보이는 시간표: 사본은 그대로
 out.open = await bill(async () => { await account.signUpPending(A); await account.sync(A); await account.friendNews(); }); // 앱을 켤 때
+// 받은 요청과 초대 링크로 온 사람(update278)은 한 번에 묻는다. 서버가 그 물음에 색인을 따로 만들라고 하면 둘로 나눠 묻고 답은 같다
+{
+  const asks = (to, from, more) => { docs.set(`profiles/${from}`, { nick: `닉${from}`, tag: "100001", handle: `닉${from}#100001` }); docs.set(`requests/${from}_${to}`, { from, to, ...more }); };
+  asks("me", "p1", { state: "pending" });
+  asks("me", "p2", { state: "accepted", link: true });
+  asks("me", "p3", { state: "accepted" });
+  asks("x", "p4", { state: "pending" });
+  const real = sdk.firestore.getDocsFromServer, seen = async () => { const r = await account.friendNews(); return [r.incoming, r.joined.map((x) => [x.uid, x.nick])]; };
+  out.news = [await seen()];
+  out.newsBill = await bill(() => account.friendNews());
+  sdk.firestore.getDocsFromServer = async (q) => { if ((q.conds || []).some((c) => c.and)) throw Object.assign(new Error("index"), { code: "failed-precondition" }); return real(q); };
+  out.news.push(await seen());
+  sdk.firestore.getDocsFromServer = real;
+  for (const k of [...docs.keys()]) if (/^(requests\/|profiles\/p\d)/.test(k)) docs.delete(k);
+}
 docs.set("profiles/me", { ...docs.get("profiles/me"), updated: { seconds: 1, nanoseconds: 0 } }); // 1.0.2 까지는 닉네임에 고친 때도 적었다: 한 번 뗀다
 out.trim = await bill(async () => { await account.friendNews(); await new Promise((r) => setTimeout(r, 0)); await account.friendNews(); await new Promise((r) => setTimeout(r, 0)); });
 out.profile = docs.get("profiles/me");

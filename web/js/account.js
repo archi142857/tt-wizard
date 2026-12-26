@@ -53,26 +53,39 @@
 //   setNick(nick, { showSchool }?) → { nick, tag, showSchool }   2~12자 한글·영문·숫자·밑줄. 거르는 말이면 BAD_NICK(problem).
 //                                  번호는 처음 정할 때 한 번 받고, 닉네임을 바꿔도 그대로다. 닉네임을 바꾸면 예전 '닉네임#번호'로는 못 찾는다.
 //                                  showSchool 은 처음 true
-//   friends({ store }?)            → { friends, incoming, outgoing, blocked } 각 [{ uid, nick, tag, school }](school: 그 사람이 보이게 둔 snu.ac.kr 계정).
+//   friends({ store }?)            → { friends, incoming, outgoing, blocked, joined, invite } 앞의 다섯은 각 [{ uid, nick, tag, school }](school: 그 사람이 보이게 둔 snu.ac.kr 계정).
+//                                joined 는 내 초대 링크로 와서 바로 친구가 됐는데 아직 알리지 않은 사람(friends 에도 있다. 알렸으면 seenJoined), invite 는 살아 있는 내 초대 링크
+//                                { code, until(ISO), left(더 받을 수 있는 사람 수) } | null(update278).
 //                                store(기기 저장소)를 주면 친구 줄마다 alias(내가 붙인 이름 | null, update166)를 달고 보이는 이름(alias 가 있으면 그것) 차례로 둔다.
 //                                nick 은 늘 친구가 정한 닉네임이다: 신고, 링크, 이미지처럼 남에게 가는 곳에는 nick 을 쓴다(법무 12/2).
 //                                친구가 아니게 됐거나(끊음, 막음) 친구가 닉네임을 바꾼 이름은 이때 지운다(사용자 12/2 '친구가 설정한 이름으로')
-//   friendNews()                   → { profile, incoming }   켤 때와 돌아왔을 때: profile() 과 받은 요청 수만(빨간 점). friends() 보다 훨씬 덜 읽는다(update200)
+//   friendNews()                   → { profile, incoming, joined }   켤 때와 돌아왔을 때: profile() 과 받은 요청 수(빨간 점), 초대 링크로 온 사람(friends 의 joined 와 같다).
+//                                  friends() 보다 훨씬 덜 읽는다(update200)
 //   setFriendName(store, uid, name) → { uid, nick, tag, alias }   친구에게 내가 붙일 이름(나만 봄, 12자, 보이지 않는 글자는 뺌). 빈 글이거나 친구 닉네임과
 //                                같으면 지운다(alias null). 친구가 아니면 NOT_FRIEND. 기기에 두고, 처리방침 그다음 판 시행일(NAMES_SYNC_FROM)부터 sync 가
 //                                서버 users/{uid} 의 names 와 맞춘다(법무 12/2, update174. 다른 기기에 바로 보이게 하려면 sync 를 한 번)
 //   find('영표#482193')             → { uid, nick, tag, school }   닉네임#번호로 찾은 사람. 닉네임이 지금 닉네임과 다르거나 번호만이면 NOT_FOUND
 //                                  (화면은 '닉네임이나 번호가 맞지 않아요'만 보이고 지금 닉네임은 보이지 않는다, 법무 11/17)
-//   request('영표#482193')          → { uid, accepted }. 예전 초대 링크의 '닉네임#0420' 도 된다. 상대가 먼저 보낸 요청이 있으면 그걸 수락한다(accepted: true).
+//   request('영표#482193', { code }?) → { uid, accepted }. 예전 초대 링크의 '닉네임#0420' 도 된다. 상대가 먼저 보낸 요청이 있으면 그걸 수락한다(accepted: true).
+//                                  code 는 초대 링크의 k(update278): 살아 있는 링크면 상대가 다시 수락하지 않아도 바로 친구가 된다(accepted: true). 아니면 지금처럼 요청을 보낸다(false).
 //                                  이미 보냈으면 그대로, 이미 친구면 ALREADY. 하루 요청 수 제한은 없다(update138 에 넣었다가 사용자 11/17 22:54 '20개 제한 없애기로 했음
 //                                  이름이랑 같이 식별하는 걸로 바꿔서', update139)
 //   accept(uid) · decline(uid) · cancel(uid) · unfriend(uid, { store }?) · block(uid, { store }?) · unblock(uid)
-//                                unfriend·block 에 store 를 주면 그 친구에게 붙인 이름도 지운다(안 줘도 다음 friends({ store }) 가 지운다)
+//                                unfriend·block 에 store 를 주면 그 친구에게 붙인 이름도 지운다(안 줘도 다음 friends({ store }) 가 지운다).
+//                                둘 다 살아 있는 내 초대 링크도 거둔다: 끊은 사람이 전에 받은 링크로 다시 들어오지 않게(update278, 처리방침 제4조)
 //   friendTimetables(uid)          → [{ sem, items, look? }](새 학기가 앞). items 는 sync.js friendItems 꼴, look 은 친구 기기의 테마.
 //                                    옛 판이 올린 사본에는 시간표 이름(title, update157 전)이나 고친 때(updated, update181 전)가 남아 있을 수 있다(다음에 올릴 때 통째로 바뀐다)
 //                                  ('light'·'dark'·'xmas', update141. 옛 판 사본에는 없다). 친구가 아니면 NOT_FRIEND
-//   inviteLink({ nick, tag })      → 'https://archi142857.github.io/tt-wizard/f/#friend=닉네임%23482193'(링크 미리보기 페이지 f/, update163.
-//                                  # 뒤는 메신저 서버가 못 봐서 링크 종류마다 주소를 나눈다. 받는 쪽은 경로를 보지 않는다)
+//   openInvite({ nick, tag })      → { link, until, left }   초대 링크를 연다(update278, 사용자 12/27, 법무 12/27): 지금부터 INVITE.days 일 동안 INVITE.people 명까지, 이 링크로 온 사람은
+//                                  내가 다시 수락하지 않아도 친구가 된다. 링크를 만들거나 QR 코드를 띄우는 버튼을 눌렀을 때만 부른다(그 곁에 사람 수와 날수, 서로 시간표를 본다는 글이 있어야 한다).
+//                                  기한 안에 다시 부르면 같은 링크를 그때부터 새로 세고, 기한이 지났거나 자리가 찼으면 새 링크다. 열지 못하면(연결 없음, 이용 정지, 규칙을 게시하기 전)
+//                                  실패가 아니라 요청만 보내는 지금까지의 링크를 준다(until null, left 0)
+//   closeInvite()                  내 초대 링크를 거둔다(없으면 그대로). 이미 받은 사람은 그때부터 친구 요청만 보낸다
+//   invitation('영표#482193', code) → { until, left } | null   그 초대 링크로 지금 바로 친구가 될 수 있나. 묻는 글을 정할 때(가입을 마치기 전에도 된다). 닉네임#번호가 지금 것과 다르면 null
+//                                  (사용자 11/17 '현재 닉네임과 다르면 초대 발송이 안되는 걸로')
+//   seenJoined([uid])              초대 링크로 온 사람을 알렸다: 표시를 지워 다른 기기에서 또 알리지 않는다. 화면은 알리고 바로 부른다(처리방침 제4조)
+//   inviteLink({ nick, tag }, code?) → 'https://archi142857.github.io/tt-wizard/f/#friend=닉네임%23482193'(링크 미리보기 페이지 f/, update163.
+//                                  # 뒤는 메신저 서버가 못 봐서 링크 종류마다 주소를 나눈다. 받는 쪽은 경로를 보지 않는다). code 를 주면 뒤에 '&k=…'(옛 판 앱은 friend 만 읽어 요청을 보낸다)
 //   reportLink({ nick, tag })      → 닉네임 신고 메일 주소(mailto)
 //   tagLink({ nick, tag })         → 번호 바꾸기 부탁 메일 주소(mailto, 본문 두 줄 TAG_MAIL_BODY). 번호는 고를 수 없고 부탁한 사람만 관리자가 바꿔 준다
 //   isAdmin()                      → true | false   관리자 문서(admins/{uid})가 있는 계정인가: 웹 계정 화면에 '관리자 화면' 버튼을 띄울지(update140).
@@ -103,6 +116,7 @@ const LAST_KEY = "syncLast"; // 기기 저장소: { uid, at }(마지막으로 �
 const SEEN_KEY = "syncSeen"; // 기기 저장소: { uid, token, day, docs, shared }(지난번 맞춘 뒤 서버에 있던 것, 아래 '시간표 맞추기', update200)
 const GRAD_KEY = "gradSync"; // 기기 저장소: { uid, rev(지난번 맞출 때 서버 grad 의 rev), base(그때 맞춘 졸업 요건 자료) }(update168)
 const LIMIT_KEY = "restrictSeen"; // 기기 저장소: { uid, at }(이 계정에 이용 제한이 없는 것을 마지막으로 본 때, update216)
+const INVITE_KEY = "inviteLook"; // 기기 저장소: { uid, at }(기한이 지난 내 초대 링크가 있는지 다음에 볼 때, update278)
 const gradChoiceKey = (uid) => `gradSyncChoice@${uid}`; // 기기 저장소: 'sync' | 'local'(이 계정의 졸업 요건 자료를 이 기기에서 맞출지, update169)
 
 let fb = null;
@@ -537,7 +551,7 @@ function inTurn(run) {
 
 export function forget(store) {
   leaves += 1;
-  for (const k of [SYNC_KEY, SEEN_KEY, LAST_KEY, GRAD_KEY]) {
+  for (const k of [SYNC_KEY, SEEN_KEY, LAST_KEY, GRAD_KEY, INVITE_KEY]) {
     if (typeof store.remove === "function") store.remove(k);
     else store.set(k, null);
   }
@@ -703,6 +717,7 @@ async function syncNow(uid, store, left) {
   };
   const g = (gradSyncOn() && (await rest(() => syncGrad(uid, store, db, F, user, fresh)))) || { ask: false, off: false };
   const n = (namesSyncOn() && (await rest(() => syncNames(uid, store, db, F, user, fresh)))) || {};
+  const look = await rest(() => tidyInvite(uid, store));
   // finish: 여기부터 화면이 다시 읽을 때까지 기다리지 않는다
   still();
   const now = localLists(store), changed = Object.keys(done.local);
@@ -713,6 +728,7 @@ async function syncNow(uid, store, left) {
   }
   store.set(SYNC_KEY, { uid, ids: done.known });
   store.set(SEEN_KEY, { uid, token: done.token, day: all ? kstToday() : seen.day, docs: indexAfter(all ? remoteIndex(all, done.known) : seen.docs, done.upload), shared: done.copies.marks });
+  if (look) store.set(INVITE_KEY, look);
   const grad = g.apply ? g.apply() : false, names = n.apply ? n.apply() : false;
   return { changed, uploaded: done.upload.length, downloaded: changed.length, grad, gradAsk: g.ask, gradOff: g.off, names, failed };
 }
@@ -1051,28 +1067,45 @@ function dropName(store, uid, other) {
   writeNames(store, uid, names);
 }
 
-/** 켤 때와 돌아왔을 때 보는 것만(update200): 친구 기능을 켰는지(profile)와 받은 요청 수(빨간 점). friends() 는 친구마다 둘씩 읽으니 친구 화면에서만 부른다 */
+/** 켤 때와 돌아왔을 때 보는 것만(update200): 친구 기능을 켰는지(profile)와 받은 요청 수(빨간 점), 초대 링크로 온 사람(update278). friends() 는 친구마다 둘씩 읽으니 친구 화면에서만 부른다 */
 export async function friendNews() {
   const uid = await me();
   const { db, F } = await load();
-  const [p, got] = await Promise.all([profile(), readDocs(F, F.query(F.collection(db, "requests"), F.where("to", "==", uid), F.where("state", "==", "pending")))]);
-  return { profile: p, incoming: got.docs.length };
+  const reqs = F.collection(db, "requests"), mine = F.where("to", "==", uid), asked = F.where("state", "==", "pending"), came = F.where("link", "==", true);
+  // 한 번에 묻는다(없으면 읽기 하나). 서버가 이 물음에 색인을 따로 만들라고 하면 둘로 나눠 묻는다
+  const news = async () => {
+    try {
+      return (await readDocs(F, F.query(reqs, F.and(mine, F.or(asked, came))))).docs;
+    } catch (e) {
+      if (!e || e.code !== "failed-precondition") throw e;
+      return (await Promise.all([asked, came].map((c) => readDocs(F, F.query(reqs, mine, c))))).flatMap((s) => s.docs);
+    }
+  };
+  const [p, docs] = await Promise.all([profile(), news()]);
+  const rows = docs.map((d) => d.data()), joined = rows.filter((r) => r.link === true).map((r) => r.from);
+  return { profile: p, incoming: rows.filter((r) => r.state === "pending").length, joined: await cardRows(joined) };
 }
+
+const rowOf = (names) => (uid) => ({ uid, ...(names.get(uid) || { nick: "", tag: "", school: false }) });
+const cardRows = async (uids) => (uids.length ? uids.map(rowOf(await people(uids))) : []);
 
 export async function friends({ store = null } = {}) {
   const uid = await me();
   const { db, F } = await load();
   const reqs = F.collection(db, "requests");
-  const [sent, got, blocks] = await Promise.all([
+  const [sent, got, blocks, link] = await Promise.all([
     readDocs(F, F.query(reqs, F.where("from", "==", uid))),
     readDocs(F, F.query(reqs, F.where("to", "==", uid))),
     readDocs(F, F.collection(db, "blocks", uid, "list")),
+    myInvite(uid),
   ]);
   const rows = [...sent.docs.map((d) => d.data()), ...got.docs.map((d) => d.data())];
   const blocked = blocks.docs.map((d) => d.id);
   const names = await people([...rows.map((r) => (r.from === uid ? r.to : r.from)), ...blocked], readNames(store, uid));
-  const row = (other) => ({ uid: other, ...(names.get(other) || { nick: "", tag: "", school: false }) });
-  const out = { friends: [], incoming: [], outgoing: [], blocked: blocked.map(row) };
+  const row = rowOf(names), live = !!link && link.until > Date.now();
+  if (link && !live) dropInvite(uid).catch(() => {}); // 기한이 지난 링크는 지운다. 못 지웠으면 다음 맞추기가 지운다(tidyInvite)
+  const out = { friends: [], incoming: [], outgoing: [], blocked: blocked.map(row), joined: rows.filter((r) => r.to === uid && r.link === true).map((r) => row(r.from)),
+    invite: live ? { ...link, until: new Date(link.until).toISOString() } : null };
   const seen = new Set();
   for (const r of rows) {
     const other = r.from === uid ? r.to : r.from;
@@ -1086,7 +1119,7 @@ export async function friends({ store = null } = {}) {
     if (r.changed) writeNames(store, uid, r.names);
   }
   const byName = (a, b) => `${a.alias || a.nick}#${a.tag}`.localeCompare(`${b.alias || b.nick}#${b.tag}`);
-  for (const k of ["friends", "incoming", "outgoing", "blocked"]) out[k].sort(byName);
+  for (const k of ["friends", "incoming", "outgoing", "blocked", "joined"]) out[k].sort(byName);
   return out;
 }
 
@@ -1132,8 +1165,9 @@ export async function find(text) {
   return { uid: other, ...p };
 }
 
-export async function request(text) {
-  const other = await lookup(text);
+export async function request(text, { code = "" } = {}) {
+  const link = await liveInvite(text, code);
+  const other = link ? link.uid : await lookup(text);
   const uid = await writer();
   const { db, F } = await load();
   if (other === uid) throw err("SELF");
@@ -1144,10 +1178,9 @@ export async function request(text) {
     return { uid: other, accepted: true };
   }
   const mine = await readDoc(F, F.doc(db, "requests", reqId(uid, other))); // 이미 보냈거나 친구다: 다시 쓰면 규칙이 막는다(받은 사람만 고친다)
-  if (mine.exists()) {
-    if (mine.data().state === "accepted") throw err("ALREADY", { uid: other });
-    return { uid: other, accepted: false };
-  }
+  if (mine.exists() && mine.data().state === "accepted") throw err("ALREADY", { uid: other });
+  if (link && (await joinBy(uid, other, code))) return { uid: other, accepted: true };
+  if (mine.exists()) return { uid: other, accepted: false };
   try {
     await F.setDoc(F.doc(db, "requests", reqId(uid, other)), { from: uid, to: other, state: "pending", created: F.serverTimestamp(), updated: F.serverTimestamp() });
   } catch (e) {
@@ -1180,6 +1213,7 @@ async function dropRequests(other) {
 export const decline = (other) => dropRequests(other);
 export const cancel = (other) => dropRequests(other);
 export async function unfriend(other, { store = null } = {}) {
+  await dropInvite(await writer()); // 먼저 거둔다: 못 거뒀는데 끊으면 그 사람이 받아 둔 링크로 바로 다시 들어온다
   await dropRequests(other);
   dropName(store, await me(), other);
 }
@@ -1188,6 +1222,7 @@ export async function block(other, { store = null } = {}) {
   const uid = await writer();
   const { db, F } = await load();
   await F.setDoc(F.doc(db, "blocks", uid, "list", other), { at: F.serverTimestamp() });
+  await dropInvite(uid);
   await dropRequests(other);
   dropName(store, uid, other);
 }
@@ -1212,7 +1247,140 @@ export async function friendTimetables(other) {
   return snap.docs.map((d) => d.data()).sort(newerSemFirst); // 새 학기가 앞(겨울 > 2학기 > 여름 > 1학기, update142. 전에는 글자 차례라 2026-S 가 2026-2 앞)
 }
 
-export const inviteLink = (p) => `${APP_URL}f/#friend=${encodeURIComponent(`${p.nick}#${p.tag}`)}`; // 링크 미리보기 페이지 f/(update163)
+// ---------------------------------------------------------------- 친구 초대 링크(update278, 사용자 12/27 '자꾸 사용자들에게 뭘 시키지 말고 최대한 편하게', 법무 12/27)
+// 링크를 만든 사람이 미리 수락한 것이라, 링크로 온 사람이 친구가 되기를 누르면 만든 사람이 다시 수락하지 않아도 친구다(이용약관 제7조①). 기한, 사람 수, 차단, 이용 정지는 규칙이 본다.
+//   invites/{code} = { uid(만든 사람), created(만든 때, 서버 시각), left(더 받을 수 있는 사람 수) }. code 는 링크의 k: 맞힐 수 없는 글자 16개라, 아는 사람은 링크를 받은 사람이다
+//   inviteOf/{uid} = { code }: 규칙이 만든 사람에서 그 링크를 찾는 길. 두 문서는 늘 같이 생기고 같이 없어진다
+//   requests 의 link: true: 이 링크로 왔다. 만든 사람에게 누가 왔는지 알리면 뗀다(seenJoined)
+// 한 사람에게 하나뿐이다. 자리가 차면 마지막에 온 사람의 쓰기가, 거두거나 누구를 끊거나 막거나 계정을 지우면 만든 사람의 쓰기가 지운다.
+// 기한이 지난 것은 만든 사람이 앱이나 웹을 다시 켤 때 지운다(처리방침 제4조): 어느 기기에서 켜도 지우게 맞추기가 본다(tidyInvite)
+export const INVITE = { days: 7, people: 10 }; // firestore.rules 의 opened, byLink 와 같게
+const INVITE_MS = INVITE.days * 86400e3;
+const INVITE_CODE = /^[0-9A-Za-z]{16}$/; // 글자와 숫자만: 메신저가 주소 끝의 '-'나 '_'를 링크에서 빼기도 한다
+
+function newCode() {
+  const abc = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  let s = "";
+  while (s.length < 16) for (const b of globalThis.crypto.getRandomValues(new Uint8Array(24))) if (b < 248 && s.length < 16) s += abc[b % 62]; // 248 = 62 × 4: 고르게 나오게 넘는 것은 버린다
+  return s;
+}
+
+export const inviteLink = (p, code = "") => `${APP_URL}f/#friend=${encodeURIComponent(`${p.nick}#${p.tag}`)}${code ? `&k=${code}` : ""}`; // 링크 미리보기 페이지 f/(update163)
+
+export async function openInvite(p) {
+  try {
+    const uid = await writer();
+    const { db, F } = await load();
+    const of = F.doc(db, "inviteOf", uid), at = (code) => F.doc(db, "invites", code);
+    const open = (again) => F.runTransaction(db, async (tx) => {
+      const ptr = await tx.get(of), old = ptr.exists() ? ptr.data().code : "", was = old ? await tx.get(at(old)) : null, there = !!was && was.exists();
+      const code = again && there && was.data().created.toMillis() + INVITE_MS > Date.now() ? old : newCode();
+      tx.set(at(code), { uid, created: F.serverTimestamp(), left: INVITE.people });
+      if (code !== old) {
+        tx.set(of, { code });
+        if (there) tx.delete(at(old));
+      }
+      return code;
+    });
+    // 기기 시계가 늦으면 기한이 지난 링크를 아직 산 줄 안다. 규칙은 지난 링크를 되살리지 못하게 막으니(법무 12/27) 새 값으로 만든다
+    const code = await open(true).catch((e) => { if (e && e.code === "permission-denied") return open(false); throw e; });
+    return { link: inviteLink(p, code), until: new Date(Date.now() + INVITE_MS).toISOString(), left: INVITE.people };
+  } catch {
+    return { link: inviteLink(p), until: null, left: 0 };
+  }
+}
+
+/** 서버에 있는 내 초대 링크 { code, until(끝나는 때, ms), left } | null. 기한이 지났어도 준다 */
+async function myInvite(uid) {
+  const { db, F } = await load();
+  const got = await readDocs(F, F.query(F.collection(db, "invites"), F.where("uid", "==", uid))).catch(orNull), d = got && got.docs[0]; // 규칙을 게시하기 전이면 없는 것으로
+  return d ? { code: d.id, until: d.data().created.toMillis() + INVITE_MS, left: d.data().left } : null;
+}
+
+/** 내 링크와 그것을 가리키는 문서를 같이 지운다(없으면 그대로) */
+async function dropInvite(uid) {
+  const { db, F } = await load();
+  const of = F.doc(db, "inviteOf", uid), now = async () => { const s = await readDoc(F, of).catch(orNull); return s && s.exists() ? s.data().code : ""; };
+  const code = await now();
+  if (!code) return;
+  const b = F.writeBatch(db);
+  b.delete(F.doc(db, "invites", code));
+  b.delete(of);
+  try { await b.commit(); } catch (e) { if (await now()) throw e; } // 그사이 자리가 다 차서 없어졌으면 됐다
+}
+
+export async function closeInvite() {
+  await dropInvite(await writer());
+}
+
+/** 맞출 때: 기한이 지난 내 링크를 지운다. 링크는 만든 때부터 7일이라, 없던 것을 본 뒤 7일이 되기 전에는 (다른 기기에서 만들었어도) 지날 것이 없고, 있던 것은 그 기한까지 볼 것이 없다.
+ *  그래서 기기마다 이레에 한 번쯤만 읽는다. 다음에 볼 때를 돌려준다(이번에 안 봤으면 null) */
+async function tidyInvite(uid, store) {
+  const saved = store.get(INVITE_KEY), now = Date.now();
+  if (saved && saved.uid === uid && saved.at > now && saved.at - now <= INVITE_MS) return null; // 너무 먼 때는 기기 시계가 틀렸을 때 적은 것이다
+  const link = await myInvite(uid), live = !!link && link.until > now;
+  if (link && !live) await dropInvite(uid);
+  return { uid, at: live ? link.until : now + INVITE_MS };
+}
+
+/** 초대 링크의 글(닉네임#번호)과 값 → 살아 있는 링크면 { uid, until(ms), left }, 아니면 null. 닉네임이 만든 사람의 지금 닉네임과 다르면 없는 링크로 본다(예전 링크가 열리지 않는 것과 같다) */
+async function liveInvite(text, code) {
+  const h = INVITE_CODE.test(String(code || "")) ? parseHandle(text) : null;
+  if (!h) return null;
+  const uid = await me();
+  const { db, F } = await load();
+  const s = await readDoc(F, F.doc(db, "invites", code)).catch(orNull);
+  if (!s || !s.exists() || s.data().uid === uid) return null; // 내 링크를 내가 열었으면 전처럼 SELF
+  const { uid: other, created, left } = s.data(), until = created.toMillis() + INVITE_MS;
+  if (until <= Date.now()) return null;
+  const p = (await people([other])).get(other);
+  return p && handleKey(p.nick, p.tag) === handleKey(h.nick, h.tag) ? { uid: other, until, left } : null;
+}
+
+export async function invitation(text, code) {
+  const link = await liveInvite(text, code);
+  return link ? { until: new Date(link.until).toISOString(), left: link.left } : null;
+}
+
+/** 살아 있는 링크의 한 자리로 바로 친구가 된다. 그사이 링크가 없어졌거나 규칙이 막으면(기한, 차단, 이용 정지) false: 요청을 보내 보면 까닭을 안다 */
+async function joinBy(uid, other, code) {
+  const { db, F } = await load();
+  const link = F.doc(db, "invites", code), ref = F.doc(db, "requests", reqId(uid, other));
+  let seen = 0; // 이번에 본 남은 자리
+  const once = () => F.runTransaction(db, async (tx) => {
+    const s = await tx.get(link), was = await tx.get(ref);
+    if (was.exists() && was.data().state === "accepted") return true; // 그사이 수락했다
+    if (!s.exists() || s.data().uid !== other) return false;
+    seen = s.data().left;
+    const now = { state: "accepted", link: true, updated: F.serverTimestamp() };
+    if (was.exists()) tx.update(ref, now);
+    else tx.set(ref, { from: uid, to: other, created: F.serverTimestamp(), ...now });
+    if (seen > 1) tx.update(link, { left: seen - 1 });
+    else { tx.delete(link); tx.delete(F.doc(db, "inviteOf", other)); }
+    tx.delete(F.doc(db, "blocks", uid, "list", other)); // 막아 둔 사람의 링크를 스스로 눌러 친구가 됐으면 막은 것을 푼다
+    return true;
+  });
+  for (let i = 0; i < 4; i++) {
+    try {
+      return await once();
+    } catch (e) {
+      if (e && e.code === "unavailable") throw err("OFFLINE", { cause: e });
+      if (!e || e.code !== "permission-denied") throw err("FAILED", { cause: e });
+    }
+    // 여럿이 한꺼번에 눌러 자리 수가 그사이 줄었으면 규칙이 막는다: 달라졌으면 다시 한다
+    const s = await readDoc(F, link).catch(orNull);
+    if (!s || !s.exists() || s.data().left === seen) return false;
+  }
+  return false;
+}
+
+export async function seenJoined(uids) {
+  const uid = await me();
+  const { db, F } = await load();
+  await Promise.all(uids.map((u) => F.updateDoc(F.doc(db, "requests", reqId(u, uid)), { link: F.deleteField() })
+    .catch((e) => { if (!e || !["permission-denied", "not-found"].includes(e.code)) throw e; }))); // 그사이 끊긴 사람
+}
+
 export const reportLink = (p) => `mailto:${REPORT_MAIL}?subject=${encodeURIComponent(`[신고] 닉네임 ${p.nick}#${p.tag}`)}`; // 디자인 130판
 // 번호 바꾸기 부탁(법무 11/17 ③): 본문에 두 줄을 미리 채운다
 export const TAG_MAIL_BODY = "바꾸고 싶은 번호(여섯 자리):\n\n이 계정에 로그인한 Google 메일 주소로 보내 주세요. 다른 사람과 헷갈리거나 규칙에 어긋나는 번호는 바꿔 드리지 않을 수 있어요.";
@@ -1485,6 +1653,7 @@ async function removeAccount(store) {
     if (await mine(F.doc(db, "handles", key))) handles.push(key);
   }
   const limited = await readDoc(F, F.doc(db, "restrictions", uid)).catch(orNull); // 이용 제한(update216)
+  await dropInvite(uid); // 초대 링크(update278)는 친구를 읽기 전에 거둔다: 지우는 사이에 링크로 새 친구가 생기지 않게
   const refs = [];
   for (const sub of [["users", uid, "timetables"], ["shared", uid, "terms"], ["blocks", uid, "list"]]) {
     refs.push(...(await readDocs(F, F.collection(db, ...sub))).docs.map((d) => d.ref));
@@ -1507,7 +1676,7 @@ async function removeAccount(store) {
   last.delete(F.doc(db, "users", uid));
   await last.commit();
   writeNames(store, uid, {}); // 이 기기의 친구 이름(update166)
-  if (store) for (const k of [namesSyncKey(uid), SEEN_KEY, LIMIT_KEY]) dropKey(store, k); // 친구 이름 맞추기 기록(update174), 서버에 있던 것(update200), 이용 제한을 본 때
+  if (store) for (const k of [namesSyncKey(uid), SEEN_KEY, LIMIT_KEY, INVITE_KEY]) dropKey(store, k); // 친구 이름 맞추기 기록(update174), 서버에 있던 것(update200), 이용 제한을 본 때, 초대 링크를 볼 때
   await leaveApple(auth.currentUser);
   try {
     await A.deleteUser(auth.currentUser);

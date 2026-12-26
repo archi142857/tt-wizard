@@ -8,8 +8,8 @@ rules_version = '2';
 // 큰 원칙은 세 가지다.
 //   1. 내 자료는 나만 읽고 쓴다.
 //   2. 남에게 보이는 건 친구를 찾을 때 쓰는 닉네임과 번호, 그리고 친구에게만 열어 둔 시간표 사본뿐이다.
-//      친구는 '닉네임#번호'를 정확히 알아야 찾을 수 있다. 번호만으로는 누구인지 알 수 없다.
-//   3. 남의 자료를 고칠 수 있는 사람은 관리자뿐이고, 관리자도 번호를 바꿔 주고 신고를 처리하고 지운 계정이 남긴 번호·열쇠를 정리하는 일만 할 수 있다.
+//      친구는 '닉네임#번호'를 정확히 알거나 그 사람이 보낸 초대 링크가 있어야 찾을 수 있다. 번호만으로는 누구인지 알 수 없다.
+//   3. 남의 자료를 고칠 수 있는 사람은 관리자뿐이고, 관리자도 번호를 바꿔 주고 신고를 처리하고 지운 계정이 남긴 번호·열쇠와 기한이 지난 초대 링크를 정리하는 일만 할 수 있다.
 //      2026년 12월 31일부터는 이용약관을 어긴 사람의 닉네임을 임시 닉네임으로 바꾸고 이용을 정지하는 일이 더해진다(아래 '이용 제한').
 //      회원 명단(닉네임과 번호)과 신고도 관리자만 본다. 관리자가 한 일은 지울 수 없는 기록으로 남는다(아래 '관리자 기록').
 //      관리자는 구글 계정만으로는 안 되고, 비밀번호로 잠금을 푼 동안(30분)만 관리자다. 비밀번호는 이 파일에도 앱에도 없다(아래 '관리자').
@@ -107,6 +107,15 @@ service cloud.firestore {
       return accepted(a + '_' + b) || accepted(b + '_' + a);
     }
 
+    // 친구 초대 링크(아래 '친구 초대 링크')
+    function invitePath(code) {
+      return /databases/$(database)/documents/invites/$(code);
+    }
+
+    function inviteOfPath(uid) {
+      return /databases/$(database)/documents/inviteOf/$(uid);
+    }
+
     // 지금 이용이 정지된 사람인가(아래 '이용 제한'). 정지가 없으면 days 가 0이라 from 부터 바로 지난 때가 된다
     function restrictionPath(uid) {
       return /databases/$(database)/documents/restrictions/$(uid);
@@ -158,7 +167,7 @@ service cloud.firestore {
     // 관리자가 한 일을 남긴다. 바꾸는 일은 같은 쓰기에 그 일의 기록이 들어 있을 때만 받고, 목록을 보는 일은 화면이 기록을 먼저 남긴 뒤에 읽는다.
     // adminLog/{id} = { by(누가, uid), at(언제, 서버 시각), device(브라우저와 운영체제 이름), act(무엇을), who(누구 것), n(몇 사람 것이나 몇 건, 이용 정지는 날수), why(이용 제한의 사유) }
     //   act: try 비밀번호 넣어 봄, open 열기, lock 잠그기, password 비밀번호 정하기와 바꾸기, members 회원 명단 열람, reports 신고 열람, close 신고 끝내기,
-    //        retag 번호 변경(옛 번호, 새 번호 차례), orphans 남은 번호와 열쇠 찾기, clean 정리, add 관리자 더하기, reset 비밀번호 처음으로, remove 관리자 빼기,
+    //        retag 번호 변경(옛 번호, 새 번호 차례), orphans 남은 번호와 열쇠 찾기, clean 정리, links 기한이 지난 초대 링크 정리, add 관리자 더하기, reset 비밀번호 처음으로, remove 관리자 빼기,
     //        rename 임시 닉네임으로 변경, hold 이용 정지, both 둘을 한 번에, free 제한 풀기
     //   who: 계정 번호(여럿이면 쉼표로), 모두면 all, 없으면 빈 글. 숫자만 받는다: 닉네임과 신고 글은 적지 않는다.
     // 읽기는 주인만 한다. 고치거나 지우는 것은 아무도 못 한다. 1년이 지난 것은 콘솔에서 지운다.
@@ -194,7 +203,7 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && (request.resource.data.act in ['try', 'open', 'lock', 'password']
             || (isAdmin() && request.resource.data.act in ['members', 'reports', 'close', 'retag', 'orphans', 'clean', 'add', 'reset', 'remove',
-                                                           'rename', 'hold', 'both', 'free']))
+                                                           'rename', 'hold', 'both', 'free', 'links']))
         && !exists(logPath(request.resource.data.id))        // 새 기록이 같은 쓰기에서 만들어진다(내용이 같은지는 기록의 규칙이 본다)
         && existsAfter(logPath(request.resource.data.id));
     }
@@ -349,6 +358,7 @@ service cloud.firestore {
     // restrictions/{uid} = { rename(임시 닉네임으로 바꿨나), why(사유: 이용약관 제6조의 호 1~6), from(제한한 때, 서버 시각), days(정지한 날수 7이나 30. 정지가 없으면 0) }
     // 관리자가 만들고 고치고, 풀면 지운다. 읽는 것은 본인과 관리자뿐이다. 본인은 계정을 지울 때만 지운다(프로필이 같이 없어질 때).
     // 정지된 동안 막는 것은 넷이다: 친구 요청 보내기, 받은 요청 수락하기, 닉네임 바꾸기, 닉네임 신고하기(각 규칙의 held). 날이 지나면 저절로 풀린다.
+    // 초대 링크로 친구가 되는 것은 보내기와 수락을 한 번에 하는 것이라 어느 쪽이 정지돼도 막고, 링크를 새로 만드는 것도 막는다.
     // 끝나고 1년이 지난 것은 지운다(처리방침 제4조).
 
     // 켜는 때: 처리방침과 이용약관의 2026년 12월 31일 판이 시행되는 날 한국 0시부터(account.js 의 RESTRICT_FROM 과 같은 날로 둔다).
@@ -541,8 +551,9 @@ service cloud.firestore {
 
 
     // ===== 친구 요청 =====
-    // requests/{보낸 사람 uid}_{받은 사람 uid} = { from, to, state: 'pending' | 'accepted', created, updated }
+    // requests/{보낸 사람 uid}_{받은 사람 uid} = { from, to, state: 'pending' | 'accepted', created, updated, link? }
     // 보낸 사람이 만들고, 받은 사람만 수락한다. 거절·취소·끊기는 둘 중 누구나 지울 수 있다.
+    // 받은 사람의 초대 링크로 왔으면 만들 때부터 'accepted' 이고 link: true 가 붙는다. 누가 왔는지 받은 사람에게 알리려는 표시라 알린 뒤에 뗀다.
     // 때(created·updated)는 서버 시각만 받는다. 아무 값이나 넣어 목록 차례를 흔들거나 문서를 키우지 못하게.
 
     match /requests/{id} {
@@ -550,20 +561,48 @@ service cloud.firestore {
       allow get: if signedIn() && (id.split('_')[0] == request.auth.uid || id.split('_')[1] == request.auth.uid);
       allow list: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
 
+      // 받는 사람의 살아 있는 초대 링크에서 이번 쓰기가 한 자리를 쓰나: 마지막 자리면 링크를 지우고, 아니면 자리를 하나만 줄인다.
+      // 링크의 값을 모르면 그 문서를 고칠 수 없다(문서 이름이 값이다). 만든 때부터 7일이 지났거나 만든 사람이 정지됐으면 안 된다
+      function byLink(to) {
+        let link = invitePath(get(inviteOfPath(to)).data.code);
+        let was = get(link).data;
+        return was.uid == to
+          && was.created + duration.value(7, 'd') > request.time
+          && (was.left == 1 ? !existsAfter(link) : getAfter(link).data.left == was.left - 1)
+          && !held(to);
+      }
+
       // 나를 막아 둔 사람에게는 보낼 수 없고, 상대가 이미 보낸 요청이 있으면 새로 만들지 않고 그걸 수락한다. 이용이 정지된 동안에는 보내지도 수락하지도 못한다.
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['from', 'to', 'state', 'created', 'updated'])
+        && request.resource.data.keys().hasOnly(['from', 'to', 'state', 'created', 'updated', 'link'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
         && request.resource.data.to != request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.to
-        && request.resource.data.state == 'pending'
         && request.resource.data.created == request.time
         && request.resource.data.updated == request.time
         && exists(/databases/$(database)/documents/profiles/$(request.resource.data.to))
         && !exists(/databases/$(database)/documents/blocks/$(request.resource.data.to)/list/$(request.auth.uid))
         && !exists(req(request.resource.data.to + '_' + request.auth.uid))
-        && !held(request.auth.uid);
+        && !held(request.auth.uid)
+        && ('link' in request.resource.data
+            ? (request.resource.data.link == true && request.resource.data.state == 'accepted' && byLink(request.resource.data.to))
+            : request.resource.data.state == 'pending');
+
+      // 요청을 보내 둔 사람이 그 사람의 초대 링크로 다시 왔다: 기다리던 요청이 그대로 친구가 된다
+      allow update: if signedIn() && resource.data.from == request.auth.uid && resource.data.state == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'updated', 'link'])
+        && request.resource.data.state == 'accepted'
+        && request.resource.data.link == true
+        && request.resource.data.updated == request.time
+        && !exists(/databases/$(database)/documents/blocks/$(resource.data.to)/list/$(request.auth.uid))
+        && !held(request.auth.uid)
+        && byLink(resource.data.to);
+
+      // 초대 링크로 누가 왔는지 만든 사람이 봤다: 표시만 뗀다
+      allow update: if signedIn() && resource.data.to == request.auth.uid && resource.data.state == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['link'])
+        && !('link' in request.resource.data);
 
       allow update: if signedIn() && resource.data.to == request.auth.uid && resource.data.state == 'pending'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'updated'])
@@ -572,6 +611,76 @@ service cloud.firestore {
         && !held(request.auth.uid);
 
       allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+
+    // ===== 친구 초대 링크 =====
+    // 링크를 만든 사람이 미리 수락해 둔 것이다. 링크로 온 사람이 친구가 되기를 누르면 만든 사람이 다시 수락하지 않아도 친구가 된다(이용약관 제7조①).
+    // invites/{링크의 값} = { uid(만든 사람), created(만든 때, 서버 시각), left(더 받을 수 있는 사람 수) }
+    // inviteOf/{만든 사람 uid} = { code(링크의 값) }: 위 '친구 요청'의 규칙이 만든 사람에서 링크를 찾는 길. 친구 기록에 링크의 값을 남기지 않으려고 따로 둔다.
+    // 만든 때부터 7일, 10명까지다(account.js 의 INVITE 와 같게). 한 사람에게 하나뿐이고, 기한 안에 다시 누르면 같은 링크가 그때부터 다시 7일과 10명이 된다.
+    // 기한이 지난 링크는 되살리지 못하고 새 값으로만 만든다: 오래전에 단체방에 보낸 링크가 다시 열리지 않게.
+    // 값은 맞힐 수 없는 글자 16개(글자와 숫자 62가지, 95비트)라, 값을 아는 사람은 링크를 받은 사람이다. 목록은 만든 사람이 제 것만 본다.
+    // 두 문서는 늘 같이 생기고 같이 없어진다: 자리가 다 찼거나 만든 사람이 취소했거나 계정을 지울 때. 기한이 지난 것은 만든 사람의 앱이 지운다.
+    // 앱을 다시 켜지 않는 사람의 것과, 링크를 모르는 옛 판 앱으로 계정을 지운 사람의 것이 남아서 관리자 화면도 기한이 지난 것을 지운다.
+
+    match /invites/{code} {
+      // 만든 사람이 새로 만들거나 다시 연다
+      function opened() {
+        let d = request.resource.data;
+        return code.matches('^[0-9A-Za-z]{16}$')
+          && d.keys().hasOnly(['uid', 'created', 'left'])
+          && d.uid == request.auth.uid
+          && d.created == request.time
+          && d.left == 10
+          && getAfter(inviteOfPath(d.uid)).data.code == code
+          && existsAfter(profilePath(d.uid))
+          && !held(d.uid);
+      }
+
+      // 링크로 온 사람이 같은 쓰기에서 만든 사람과 친구가 되나. 기한, 자리, 차단, 정지는 친구 요청의 규칙이 본다
+      function joining() {
+        let id = request.auth.uid + '_' + resource.data.uid;
+        return !accepted(id) && getAfter(req(id)).data.state == 'accepted' && getAfter(req(id)).data.get('link', false) == true;
+      }
+
+      // 이번 쓰기 뒤에도 만든 사람이 이 링크를 가리키나
+      function stillOpen() {
+        let of = inviteOfPath(resource.data.uid);
+        return existsAfter(of) && getAfter(of).data.code == code;
+      }
+
+      // 기한이 지났나. 관리자는 지난 것만 목록으로 보고 지운다: 살아 있는 링크의 값을 알면 그 사람의 친구가 되어 시간표를 볼 수 있다
+      function expired() {
+        return resource.data.created < request.time - duration.value(7, 'd');
+      }
+
+      // 하나 읽기는 값을 아는 사람(링크를 받은 사람)만 하는 셈이다
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow list: if isAdmin() && expired();
+      allow create: if signedIn() && opened();
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && opened()
+        && resource.data.created + duration.value(7, 'd') > request.time;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['left'])
+        && request.resource.data.left == resource.data.left - 1
+        && request.resource.data.left >= 1
+        && joining();
+      allow delete: if signedIn() && !stillOpen()
+        && (resource.data.uid == request.auth.uid || (expired() && logged(['links'])) || (resource.data.left == 1 && joining()));
+    }
+
+    match /inviteOf/{uid} {
+      allow get: if isMe(uid);
+      // 내 링크를 가리킨다. 다른 링크로 바꿀 때는 옛 링크를 같은 쓰기에서 지운다
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code is string
+        && getAfter(invitePath(request.resource.data.code)).data.uid == uid
+        && (resource == null || resource.data.code == request.resource.data.code || !existsAfter(invitePath(resource.data.code)));
+      // 링크와 같이 지운다(마지막 자리를 쓴 사람과 관리자도)
+      allow delete: if signedIn() && !existsAfter(invitePath(resource.data.code));
     }
 
 

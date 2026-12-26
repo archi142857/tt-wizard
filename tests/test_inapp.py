@@ -76,6 +76,7 @@ def test_our_own_app_is_not_one():
 
 # ---- 링크를 앱 밖으로 넘기는 네 곳: 링크 미리보기 페이지 둘(f/ 친구 초대, t/ 시간표)과 웹 앱(index.html, 카카오톡만)의 머리 스크립트, 로그인 버튼(js/app.js 의 hostGo)
 FRIEND, TIMETABLE = "#friend=%ED%86%A0%EB%81%BC%23123456", "#t=eJy-Ab_9"
+INVITE = FRIEND + "&k=Ab3dEf9hJkLmN0pQ"  # 바로 친구가 되는 초대 링크(update278). 값이 떨어지면 전처럼 요청만 보내게 된다
 SITE = "https://archi142857.github.io/tt-wizard/"
 
 
@@ -93,7 +94,7 @@ def test_pages_know_the_same_apps():
     assert script[0] == script[1]
 
 
-@pytest.mark.parametrize("page,link", [("f/", FRIEND), ("t/", TIMETABLE)])
+@pytest.mark.parametrize("page,link", [("f/", FRIEND), ("f/", INVITE), ("t/", TIMETABLE)])
 def test_links_leave_the_app(page, link):
     """받은 링크를 저절로 밖에서 연다. 길은 로그인 버튼의 것과 같다. 아이폰의 Facebook 은 눌러야만 나가고 카카오톡은 웹 앱의 스크립트가 넘기고
     나머지는 길을 몰라서, 기다리지 않고 웹 앱으로 간다. 보통 브라우저도 그렇다"""
@@ -109,7 +110,7 @@ def test_links_leave_the_app(page, link):
         else:
             assert x == {"out": tap["out"], "how": "meta" if ios else "href", "at": 2000, "to": "../" + link, "kept": link}, (app, ios)
     ways = {(app, "Android" in ua): tap["out"] for (app, ua), tap in zip(INSIDE, tapped)}
-    inside = url.replace("%", "%25").replace(":", "%3A").replace("/", "%2F").replace("#", "%23").replace("=", "%3D")
+    inside = url.replace("%", "%25").replace(":", "%3A").replace("/", "%2F").replace("#", "%23").replace("=", "%3D").replace("&", "%26")
     assert {app for app, android in ways if ways[app, android] == f"intent://{url[8:]}#Intent;scheme=https;end"} == {"instagram", "threads", "facebook", "messenger", "line"}
     assert ways["instagram", False] == f"instagram://extbrowser/?url={inside}" and ways["threads", False] == f"barcelona://extbrowser/?url={inside}"
     assert ways["messenger", False] == ways["line", False] == ways["facebook", False] == f"x-safari-{url}"
@@ -120,7 +121,7 @@ def test_links_leave_the_app(page, link):
 def test_kakaotalk_leaves_from_the_web_app():
     """카카오톡에서는 웹 앱(index.html)의 머리 스크립트가 넘긴다. 길은 로그인 버튼의 것과 같고 다른 앱과 브라우저에서는 아무 일도 하지 않는다"""
     everyone = INSIDE + [("", ua) for ua in OUTSIDE if ua is not None]
-    for link in (FRIEND, TIMETABLE):
+    for link in (FRIEND, INVITE, TIMETABLE):
         tapped = pages([{"app": app, "ua": ua, "url": SITE + link} for app, ua in everyone])
         got = pages([{"page": "", "ua": ua, "hash": link} for _, ua in everyone])
         for (app, _), tap, x in zip(everyone, tapped, got):
@@ -142,8 +143,9 @@ def test_links_leave_once_and_only_as_links():
         assert closed == {**stay, "to": "../" + FRIEND, "kept": None} and plain == {**stay, "to": "../", "kept": None}
         assert away["out"] and away["at"] == "back" and away["to"] == "../" + FRIEND  # 밖에서 돌아왔을 때 웹 앱으로 간다
     line = next(ua for app, ua in INSIDE if app == "line")  # 주소를 그대로 이어 붙이는 길
-    good = pages([{"page": "f/", "ua": ua, "hash": FRIEND} for ua in (iphone, android, line)])
-    for tail in ('"><script>alert(1)</script>', "' onload='x", "&tab=mine", " javascript:x"):
-        bad = pages([{"page": "f/", "ua": ua, "hash": FRIEND + tail} for ua in (iphone, android, line)])
-        assert [x["out"] for x in bad] == [x["out"] for x in good], tail
-    assert all(x["out"] for x in good)
+    for link in (FRIEND, INVITE):
+        good = pages([{"page": "f/", "ua": ua, "hash": link} for ua in (iphone, android, line)])
+        for tail in ('"><script>alert(1)</script>', "' onload='x", "&tab=mine", " javascript:x", "&k=", '&k="><script>'):
+            bad = pages([{"page": "f/", "ua": ua, "hash": link + tail} for ua in (iphone, android, line)])
+            assert [x["out"] for x in bad] == [x["out"] for x in good], tail
+        assert all(x["out"] for x in good)
