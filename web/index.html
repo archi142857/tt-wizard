@@ -1435,6 +1435,28 @@
 </dialog>
 <!-- 켤 때 알림 카드(디자인 238판, 사용자 12/24 '형식은 업데이트 알림 카드랑 똑같이, 안에 들어가는 그림만 다르게'): 켤 때 차례로 뜨는 알림 여덟은 모두 한 꼴(.has-art)이다. 위에서부터 그림(읽지 않는다,
      색은 테마 토큰), 가운데 제목(처음 초점)과 글, 폭을 채운 버튼, 그 아래 글자 버튼. 답이 하나면 채운 버튼만(.is-one). 그림에 Apple 과 서울대 로고, 폰의 허용 창은 넣지 않는다(법무 12/24) -->
+<!-- 앱 안 브라우저의 안내 카드(디자인 271판, 글은 라이팅 12/27. 웹만, app.js outAsk): 인스타그램이나 카카오톡이 링크를 여는 제 웹뷰에서는 Google 로그인이 막혀서, 'Google 계정으로 계속'을 누르면
+     창을 띄우지 않고 그 앱 밖에서 연다(js/app.js 의 hostGo). 그래도 열리지 않을 때만 뜬다. 꼴은 켤 때 알림 카드이고 버튼 묶음만 다르다(.has-way). 앱 이름과 안 열릴 때의 방법(#oa-way. 아래는 아이폰
+     인스타그램 것)은 app.js 가 그 앱에 맞춰 넣고, 여는 길을 모르는 앱(네이버)이면 [브라우저에서 열기]를 빼고 [링크 복사]를 그 자리에 둔다 -->
+<dialog class="sheet ask has-art" id="out-ask" aria-labelledby="oa-title" aria-describedby="oa-text">
+  <div class="ua-art">
+    <svg viewBox="0 0 360 144" aria-hidden="true">
+      <g class="ua-tt"><rect x="64" y="46" width="132" height="160" rx="16" fill="var(--raised)"/><circle cx="84" cy="70" r="8" fill="var(--item-7)"/><rect x="98" y="60" width="40" height="24" rx="10" fill="var(--accent-weak)"/><path d="M107 72h22" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/><path d="M100 100h34M100 114h22" fill="none" stroke="var(--line-strong)" stroke-linecap="round" stroke-width="4" opacity="0.3"/><rect x="145" y="27" width="132" height="180" rx="21" fill="var(--accent)"/><rect x="150" y="32" width="122" height="180" rx="16" fill="var(--raised)"/><rect x="161" y="43" width="74" height="18" rx="9" fill="var(--accent-weak)"/><circle cx="171" cy="52" r="3" fill="var(--accent)"/><path d="M180 52h36" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/><rect x="161" y="72" width="17.6" height="30" rx="4" fill="var(--item-1)"/><rect x="161" y="110" width="17.6" height="40" rx="4" fill="var(--item-5)"/><rect x="181.6" y="86" width="17.6" height="36" rx="4" fill="var(--item-3)"/><rect x="202.2" y="72" width="17.6" height="30" rx="4" fill="var(--item-1)"/><rect x="202.2" y="114" width="17.6" height="40" rx="4" fill="var(--item-4)"/><rect x="222.8" y="86" width="17.6" height="36" rx="4" fill="var(--item-3)"/><rect x="243.4" y="98" width="17.6" height="50" rx="4" fill="var(--item-2)"/></g>
+      <g class="ua-up"><circle cx="269" cy="44" r="27" fill="var(--accent)"/><circle cx="269" cy="44" r="22" fill="var(--on-color)"/><path transform="translate(257 32)" d="M6.5 17.5l11-11M8.5 6.5h9v9" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </svg>
+  </div>
+  <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="oa-title" tabindex="-1" autofocus>브라우저에서 열어 주세요</h2></div></div>
+  <div class="sheet-body"><p id="oa-text">Instagram 안에서는 로그인할&nbsp;수&nbsp;없어요</p></div>
+  <div class="ua-acts has-way">
+    <button type="button" class="btn-primary" id="oa-open" aria-describedby="oa-way">브라우저에서 열기</button>
+    <p class="ua-way" id="oa-way">열리지 않으면 오른쪽 위&nbsp;<b role="img" aria-label="메뉴 버튼">⋯</b>을 누른&nbsp;뒤 <b>외부 브라우저에서 열기</b>를 고르세요</p>
+    <div class="ua-two">
+      <button type="button" class="btn-text" data-close>닫기</button>
+      <button type="button" class="btn-text" id="oa-copy">링크 복사</button>
+    </div>
+  </div>
+  <div class="sr-only" role="status" data-live="status"></div>
+</dialog>
 <!-- Apple 로그인 연결 해제 알림(아이폰 앱만, 디자인 206판, 글은 라이팅과 법무 12/17): 아이폰 설정에서 이 앱과의 연결을 해제하면 로그아웃되고, 그 까닭을 한 번 알린다(app.js cutShow) -->
 <dialog class="sheet ask has-art" id="cut-ask" aria-labelledby="ct-title" aria-describedby="ct-text">
   <div class="ua-art">

@@ -12,7 +12,7 @@
 // - 로드맵 자료(offers.json 개설 학기와 권장 학년, tracks.json 이수표준형태, update172)도 셸에: 연결 없이도 졸업 요건 탭 로드맵을 짠다
 const CACHE = "ttw-v2";
 const SHELL = [
-  "./", "index.html", "t/", "f/", "style.css", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js", "js/ics.js", "js/limits.js", "js/requirements.js", "js/roadmap.js", "js/basemap.js", "manifest.webmanifest",
+  "./", "index.html", "t/", "f/", "style.css", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js", "js/ics.js", "js/inapp.js", "js/limits.js", "js/requirements.js", "js/roadmap.js", "js/basemap.js", "manifest.webmanifest",
   "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js", "icons/icon-192.png", "icons/favicon-32.png", "icons/favicon.svg",
   "icons/wordmark.svg", "icons/wordmark-dark.svg", "icons/wordmark-white.svg", "icons/xmas-sleigh.svg", "licenses/snutt.txt", "licenses/pretendard.txt",
   "licenses/fredoka.txt", "licenses/odbl.txt", "licenses/kogl-type1.txt", "licenses/leaflet.txt",
