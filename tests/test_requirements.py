@@ -300,7 +300,8 @@ def test_pick_version_and_same_course(tmp_path):
 
 @node
 def test_tidy_records(tmp_path):
-    """디자인 124판: 같은 과목을 다시 들으면 앞 것은 묻지 않고 재수강으로 뺀다. 드랍(체크·옛 꼴·W)과 학사에 안 넣는 대학원 과목은 셈에서 뺀다."""
+    """디자인 124판: 같은 과목을 다시 들으면 앞 것은 묻지 않고 재수강으로 뺀다. 드랍(체크·옛 꼴·W)은 셈에서 뺀다. 졸업 학점에 넣지 않는 대학원 과목은
+    수강한 과목으로 남는다(update274, tests/test_graduate_courses.py)."""
     r = lambda code, term, **kw: {"code": code, "credits": 3, "cls": "전선", "dept": "가", "term": term, **kw}
     got = _run(tmp_path, [{"kind": "tidy", "records": [
         r("X", "2025-1"), r("X", "2025-2"),
@@ -311,7 +312,7 @@ def test_tidy_records(tmp_path):
     assert ["X", "2025-2", 3] in got["courses"] and ["Y", "2026-1", 3] in got["courses"] and ["H", "2026-1", 3] in got["courses"]
     assert ["U", "2026-1", 0] in got["courses"]
     assert got["replaced"] == [["X", "2025-1", "2025-2"], ["Y", "2025-1", "2026-1"]] and got["duplicates"] == [] and got["substituted"] == []
-    assert {"Z", "W", "V"} <= {x[0] for x in got["dropped"] if x[1] == "dropped"} and ["G", "graduate_not_counted"] in got["dropped"]
+    assert {x[0] for x in got["dropped"] if x[1] == "dropped"} == {x[0] for x in got["dropped"]} == {"Z", "W", "V"} and ["G", "2026-1", 3] in got["courses"]
 
 
 @node

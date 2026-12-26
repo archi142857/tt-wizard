@@ -123,6 +123,21 @@ const out = read(casesPath).map((c) => {
         rows: Object.fromEntries(b.rows.map((r) => [r.id, r.value.text])), marked: Object.fromEntries(b.rows.map((r) => [r.id, r.sheet.courses.filter((x) => x.accepted).map((x) => x.code)]).filter(([, xs]) => xs.length)),
         gpa: c.records.filter(tests[i]).map((x) => x.code), average: gpa(c.records, { sameCourse: same, isMajor: tests[i], finalTerms: true }).major.gpa }));
     }
+    case "graduate": {
+      // 대학원 과목(update274): 졸업 학점과 수강한 학점, 졸업 학점 줄에서 뺀 과목(lost)과 학생이 넣지 않은 과목(left), 줄마다의 칸(box), 과정마다 전공 학점과 '대학원 과목' 묶음과 줄의 값, 판의 과목(why)과 시트의 과목(sheet)에 붙은 까닭, 남은 줄이 권하는 과목(missing), 평점과 학기마다의 평점 학점
+      const picks = fitPicks(c.picks.map((x) => { const p = program(x.program); return { role: "single", ...x, program: p, version: pickVersionFor(p, x).version }; })), who = { grade: c.grade ?? null, gradeYear: c.gradeYear ?? null };
+      const same = buildSameCourse(courseMap, picks.map((x) => x.program)), v = gradView({ picks, records: c.records, common, sameCourse: same, areas: geAreas, currentTerm: "2026-2", ...who }), credit = v.bundles[0].rows[0];
+      const shown = c.records.filter((x) => !x.checked); // 앱처럼 수강한 과목과 평점에는 체크한 과목을 빼고 준다
+      const t = takenTerms(shown, { sameCourse: same, currentTerm: "2026-2", entryYear: picks[0].entryYear, ...who });
+      const g = gpa(shown, { sameCourse: same, isMajor: majorTests(c.records, picks, { sameCourse: same, rules: common, ...who })[0], finalTerms: true }), tell = (xs) => (xs || []).map((x) => `${x.code} ${x.meta}${x.rule ? ` ${x.rule}` : ""}`);
+      return { total: v.total, have: credit.progress.have, lost: tell(credit.sheet.uncounted), left: tell(credit.sheet.excluded), taken: t.total, terms: Object.fromEntries(t.terms.map((x) => [x.term, x.text])),
+        meta: Object.fromEntries(t.terms.flatMap((x) => x.rows.map((r) => [`${r.code} ${x.term}`, r.why ? `${r.meta} ${r.why}` : r.meta]))), box: Object.fromEntries(t.terms.flatMap((x) => x.rows.filter((r) => "bachelor" in r).map((r) => [`${r.code} ${x.term}`, r.bachelor]))),
+        general: v.credits.general, average: [g.all.gpa, g.all.credits, g.major.gpa, g.major.credits], byTerm: Object.fromEntries(Object.entries(g.byTerm).map(([k, x]) => [k, x.credits])), fixed: [...v.fixed.keys()],
+        programs: v.plan.map((p) => ({ credits: v.credits.majors[p.program.id], accepted: Object.fromEntries([...(p.accepted || [])].filter(([id]) => id.endsWith("#graduate")).map(([id, a]) => [id, [a.name, a.max, a.credits, a.taken.map((x) => x.code), a.over.map((x) => `${x.code}:${x.why}`)]])),
+          rows: Object.fromEntries(v.bundles.flatMap((b) => (b.id === p.program.id ? b.rows : [])).map((r) => [r.id, r.value.text])), missing: Object.fromEntries(p.rows.map((r) => [r.id, [...(r.missing || []), ...(r.left || [])].map((x) => x.code)]).filter(([, xs]) => xs.length)),
+          sheet: Object.fromEntries(v.bundles.flatMap((b) => (b.id === p.program.id ? b.rows : [])).map((r) => [r.id, r.sheet.courses.filter((x) => x.why).map((x) => `${x.code}:${x.why}`)]).filter(([, xs]) => xs.length)),
+          why: Object.fromEntries(p.version.requirements.map((r) => [r.id, [...(r.courses || []), ...((r.extra || {}).groups || []).flatMap((x) => x.courses || [])].filter((x) => x.why).map((x) => `${x.code}:${x.why}`)]).filter(([, xs]) => xs.length)) })) };
+    }
     case "uncounted": {
       // 졸업 학점으로도 인정하지 않는 과목(update242): 졸업 학점, 교양 학점, 졸업 학점 줄에서 뺀 과목, 과정마다 전공 학점과 규칙이 뺀 과목과 줄의 값
       const picks = c.picks.map((x) => { const p = program(x.program); return { role: "single", ...x, program: p, version: pickVersionFor(p, x).version }; });

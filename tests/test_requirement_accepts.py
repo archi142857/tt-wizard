@@ -68,6 +68,7 @@ def test_two_rules_of_one_major_have_names():
         for v in prog["versions"]:
             for role in ("single", "parallel", "double", "minor"):
                 names = [r["accept"].get("name") for r in v["requirements"] if r.get("accept") and role in (r["accept"].get("roles") or r.get("applies_to") or [role])]
+                names += ["대학원 과목" for r in v["requirements"] if r.get("graduate") and role in (r["graduate"].get("roles") or r.get("applies_to") or [role])]  # 앱이 붙이는 이름(update274)
                 if len(names) > 1:
                     found += 1
                     assert all(names) and len(set(names)) == len(names), (pid, v["entry_years"], role, names)
@@ -219,7 +220,7 @@ def test_which_courses_match(tmp_path):
     terms = took("Q.1:3:나:A0:2022-2", "Q.2:3:나:A0:2023-1", "Q.3:3:나:A0:2024-1")
     letters = took("Q.1:3:나:S:2021-2", "Q.2:3:나:S:2022-1", "Q.3")
     seminar = made({"parts": [na]}, total(), row("세미나", "other", credit="general", courses=[course("Q.1")]))  # 채워도 일반선택 학점인 줄(첨단융합학부의 '나의 미래')
-    graduate = [{**took("G.1")[0], "level": "석사", "toBachelor": True}, {**took("G.2")[0], "level": "석사", "toBachelor": True}, {**took("G.3")[0], "level": "석사"}]
+    graduate = [{**x, "level": "석사", **box} for x, box in zip(took("G.1::::2026-1", "G.2::::2026-1", "G.3::::2026-1"), ({"toBachelor": True}, {"toBachelor": True}, {}))]
     got = count(tmp_path, ([p(listed)], mixed), ([p({"any": True})], mixed), ([p({"depts": ["나"], "every": True})], mixed),
                 ([p({"depts": ["나"], "from": "2023-1"})], terms), ([p({"depts": ["나"], "until": "2023-1"})], terms),
                 ([p({"depts": ["나"]}, letter=True)], letters), ([p({"depts": ["나"]}, letter="2022-1")], letters),
@@ -319,21 +320,17 @@ def test_a_course_goes_where_foreign_lectures_are_not_lost(tmp_path):
 
 @node
 def test_graduate_courses_that_a_rule_names(tmp_path):
-    """요건 줄이나 인정 규칙이 번호로 적은 대학원 과목은 학사 과목처럼 센다(update269, 디자인 12/26). 적지 않은 것은 졸업 학점에도 넣지 않고, 그 과목을 연 학과의 전공으로도 세지 않는다"""
-    grad = lambda *xs: [{**x, "level": "석박사통합"} for x in took(*xs)]
+    """요건 줄이나 인정 규칙이 번호로 적은 대학원 과목은 학생이 고르기 전에도 학사 과목처럼 센다(update269, 디자인 12/26). 적지 않은 것은 졸업 학점에 넣지 않고, 그 과목을 연 학과의 전공으로도 세지 않는다.
+    학생이 고르는 것과 1, 2학년 때 수강한 것은 tests/test_graduate_courses.py"""
+    grad = lambda *xs: [{**x, "level": "석박사통합", "term": "2026-1"} for x in took(*xs)]
     instead = lambda code, other: {**course(code), "alt_codes": [other], "or_codes": [other]}  # 그 자리에 인정되는 다른 과목
     p = made({"max": 3, "parts": [{"courses": [instead("G.1", "G.7"), course("G.2")], "depts": ["나"]}]}, total(), row("목록", "major_choose", min_count=1, courses=[instead("G.3", "G.6")]))
     host = made(None, total(), pid="h", dept="나")
-    math, chem = grad("326.513:3:통계학과::2025-1:전필"), grad("458.502:3:화학생물공학부")
+    math, chem = grad("326.513:3:통계학과:::전필"), grad("458.502:3:화학생물공학부")
     got = count(tmp_path, ([p], grad("G.1", "G.3", "G.4", "G.5:3:가")), ([p], grad("G.1", "G.2")), ([(host, "parallel"), (p, "double")], grad("G.1", "G.3", "G.4")),
                 (["p-638ed6b5", ("p-fe1827e6", "minor")], math), (["p-638ed6b5"], math), (["chem-bio-eng"], chem), ([p], grad("G.6", "G.7")))
     assert [[r["credits"] for r in rs] for rs in got] == [[6], [3], [0, 6], [0, 3], [0], [3], [6]]
     assert got[0][0]["rules"]["인정"]["taken"] == ["G.1"] and not got[0][0]["why"] and got[0][0]["rows"]["목록"] == "충족" and got[0][0]["gpa"] == ["G.1", "G.3"] and got[1][0]["why"] == {"G.2": "limit"}
-    # 수강한 과목의 학기 학점과 평점도 같은 것을 센다: 금융수학을 이수하면 통계학과가 연 확률론 1 을 세고, 아니면 대학원 과목이라 뺀다
-    records = [*math, *took("326.311:3:통계학과::2024-1:전필")]
-    taken, plain, average, less = _run(tmp_path, [{"kind": k, "records": records, "programs": ps, "currentTerm": "2026-2"} for k in ("taken", "gpa") for ps in (["p-638ed6b5", "p-fe1827e6"], ["p-638ed6b5"])])
-    assert taken["total"] == 6 and plain["total"] == 3 and [r[1:3] for t in plain["terms"] for r in t[3]] == [[False, "graduate"], [True, None]]
-    assert average["all"]["credits"] == 6 and less["all"]["credits"] == 3 and list(average["byTerm"]) == ["2024-1", "2025-1"] and list(less["byTerm"]) == ["2024-1"]
 
 
 @node
