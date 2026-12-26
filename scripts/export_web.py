@@ -25,7 +25,7 @@
   web/data/credits.json  베타 테스터 닉네임 {"testers": [...]}. 저장소에는 두지 않고 배포 때 GitHub 비밀값에서 온다. 없으면 빈 목록
                          (docs/app.md '베타 테스터 닉네임')
 
-배포(GitHub Actions)에서는 --stamp 를 더 붙여 web/index.html·js/app.js·js/search-worker.js 가 부르는 스타일·스크립트 주소에
+배포(GitHub Actions)에서는 --stamp 를 더 붙여 web/index.html·intro/index.html·js/app.js·js/search-worker.js 가 부르는 스타일·스크립트 주소에
 ?v=<내용 해시> 를 붙인다. GitHub Pages 는 파일을 10분 동안 다시 묻지 않고 쓰게 해서, 주소가 그대로면 배포 직후 새로고침한
 화면에 옛 스크립트가 붙는다(새 화면 + 옛 동작). 로컬에서는 붙이지 않는다(붙이면 그 파일들이 바뀐다).
 
@@ -279,6 +279,7 @@ WEB = ROOT / "web"
 # 주소에 판(?v=)을 붙일 곳: 파일 → 그 안에서 부르는 주소
 STAMP_REFS = {
     "index.html": ("style.css", "js/app.js"),
+    "intro/index.html": ("../style.css", "../js/app.js"),  # 소개 페이지: app.js 는 부르지 않고 미리 받아만 둔다(시작하기를 누르면 바로 열리게)
     "js/app.js": ("./engine.js", "./search-worker.js", "./search.js", "./timetables.js", "./roadmap.js"),
     "js/search-worker.js": ("./engine.js",),
 }
@@ -675,7 +676,7 @@ def export_credits(raw: str | None, out: Path) -> tuple[list[str], list[int]]:
 
 
 def stamp_assets(web: Path = WEB) -> str:
-    """index.html·app.js·search-worker.js 가 부르는 스타일·스크립트 주소에 ?v=<STAMP_FILES 내용 해시 8자리> 를 붙인다.
+    """index.html·intro/index.html·app.js·search-worker.js 가 부르는 스타일·스크립트 주소에 ?v=<STAMP_FILES 내용 해시 8자리> 를 붙인다.
 
     여러 번 해도 같다(이미 붙은 ?v= 는 빼고 해시한 뒤 바꿔 쓴다). 줄바꿈은 건드리지 않는다. 판을 돌려준다.
     """
@@ -702,7 +703,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--requirements", default=str(DATA / "requirements"), help="졸업 요건 자료 폴더(없으면 건너뛴다)")
     ap.add_argument("--calendar", default=str(DATA / "calendar" / "terms.json"), help="학기 기간 자료(없으면 건너뛴다)")
     ap.add_argument("--stamp", action="store_true",
-                    help="배포용: web/index.html·js/*.js 의 스타일·스크립트 주소에 ?v=<내용 해시> 를 붙인다(파일이 바뀐다)")
+                    help="배포용: web/index.html·intro/index.html·js/*.js 의 스타일·스크립트 주소에 ?v=<내용 해시> 를 붙인다(파일이 바뀐다)")
     args = ap.parse_args(argv)
     data, out = Path(args.data), Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
@@ -768,7 +769,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"::warning::TESTER_NICKNAMES 의 {', '.join(map(str, skipped))}번째 줄은 넣지 않았다"
               f"(이메일, 전화번호나 학번, {CREDIT_MAX}자를 넘는 글)")
     if args.stamp:
-        print(f"  화면 파일 주소에 판 ?v={stamp_assets()} 를 붙임 (index.html, js/app.js, js/search-worker.js)")
+        print(f"  화면 파일 주소에 판 ?v={stamp_assets()} 를 붙임 (index.html, intro/index.html, js/app.js, js/search-worker.js)")
     return 0
 
 
