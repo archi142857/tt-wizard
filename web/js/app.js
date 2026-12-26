@@ -15048,12 +15048,13 @@ fbSend.addEventListener("click", () => {
 const FB_X = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I.x}</svg>`;
 const FB_PIC_MS = 10e3; // 줄이는 데 이보다 오래 걸리면 열 수 없는 이미지로 본다(보통 1초 안)
 let fbShrink = Promise.resolve(); // 하나씩 줄인다(큰 사진 여럿을 한꺼번에 펼치면 메모리가 모자란 폰이 있다)
-/** 작은 그림 아래의 오류 줄(빈 글이면 없앤다). plain: 옆에 [글만 보내기]도 */
+/** 작은 그림 아래의 오류 줄(빈 글이면 없앤다). 두 문장이면 배열로 받아 문장 사이에서 줄이 바뀌게 한다(265판). plain: 옆에 [글만 보내기]도 */
 function fbError(text, plain = false) {
+  const line = [text].flat();
   $("fb-err").hidden = !text;
-  $("fb-err-text").textContent = text;
+  $("fb-err-text").replaceChildren(...(line.length > 1 ? line.flatMap((s, i) => [i ? " " : "", h("span", { class: "sn" }, s)]) : line));
   $("fb-plain").hidden = !plain;
-  if (text) fbSay(text, "alert");
+  if (text) fbSay(line.join(" "), "alert");
 }
 let fbSettled = Promise.resolve(); // 이미지를 고르고 돌아온 톡백이 버튼으로 돌아왔나(fbReturn)
 /** 이미지에 대해 알린다. 고르고 방금 돌아왔으면 톡백이 버튼으로 돌아온 뒤에, 부른 차례대로 */
@@ -15069,13 +15070,18 @@ async function fbReturn() {
   fbAdd.focus({ preventScroll: true, focusVisible: ring });
   await sleep(RM_LATE);
 }
-/** 이미지 하나 { li, img, x, blob, url, image: 못 열어도 이미지로 볼 파일인가, job: 다 줄였나(못 열면 false) }. 줄이는 동안은 빈 칸이고(0.5초가 넘으면 스피너) 다 줄이면 그 그림과 빼기 버튼이
+const FB_READ_MAX = 3e7; // 이보다 큰 파일(바이트)은 미리 읽지 않는다: 메모리를 아낀다. 컴퓨터에서는 종류를 모르는 큰 파일도 끌어다 놓을 수 있다
+/** 고른 파일을 바로 읽어 둔 것. 폰에서 사진 고르기를 처음 쓸 때는 고른 지 2~3초 뒤에 안드로이드가 파일의 수정 시각을 새로 적는데, 크로미움은 고른 뒤에 수정 시각이 바뀐 파일을 읽지 않는다
+ *  (NotReadableError). 그래서 줄일 차례가 온 다음에 읽으면 뒤의 이미지가 빠졌다(QA 12/26). 두 번째부터는 그러지 않으니 없어도 되는 것처럼 보인다 */
+const fbRead = (file) => (file.size > FB_READ_MAX ? Promise.resolve(file) : file.arrayBuffer().then((b) => new Blob([b], { type: file.type }), () => file));
+/** 이미지 하나 { li, img, x, blob, url, heic, image: 못 열어도 이미지로 볼 파일인가, job: 다 줄였나(못 열면 false) }. 줄이는 동안은 빈 칸이고(0.5초가 넘으면 스피너) 다 줄이면 그 그림과 빼기 버튼이
  *  들어간다. 못 열면 칸을 없앤다 */
 function fbPic(file) {
-  const box = h("span", { class: "fb-pic" }), p = { li: h("li", { class: "fb-img" }, box), image: !!file.type || /\.hei[cf]$/i.test(file.name) }; // 윈도우의 Edge 는 아이폰 사진(heic)의 종류를 비워서 준다
+  const heic = /^image\/hei[cf]/.test(file.type) || /\.hei[cf]$/i.test(file.name); // 윈도우의 Edge 는 아이폰 사진(heic)의 종류를 비워서 준다
+  const box = h("span", { class: "fb-pic" }), p = { li: h("li", { class: "fb-img" }, box), heic, image: !!file.type || heic }, got = fbRead(file);
   let shown = 0;
   const spin = setTimeout(() => { shown = performance.now(); box.append(h("span", { class: "spinner", "aria-hidden": "true" })); }, 500);
-  p.job = fbShrink = fbShrink.then(() => Promise.race([acct.feedbackImage(file), sleep(FB_PIC_MS)])).catch(() => null).then(async (r) => {
+  p.job = fbShrink = fbShrink.then(() => Promise.race([got.then((f) => acct.feedbackImage(f)), sleep(FB_PIC_MS)])).catch(() => null).then(async (r) => {
     clearTimeout(spin);
     if (shown) await sleep(Math.max(0, 200 - (performance.now() - shown))); // 한번 뜬 스피너는 200ms 이상
     if (r) {
@@ -15109,10 +15115,15 @@ function paintFbPics() {
   paintFbMode();
 }
 const fbFull = () => `이미지는 ${acct.FEEDBACK_IMAGES.count}장까지 추가할 수 있어요`, FB_IMAGES_ONLY = "이미지 파일만 추가할 수 있어요";
-/** 열지 못한 것들의 오류 줄 */
-const fbUnread = (list) => (list.every((p) => p.image) ? `이미지 ${list.length}장을 열 수 없어요` : FB_IMAGES_ONLY);
+/** 열지 못한 것들의 오류 줄. HEIC(갤럭시의 고효율 사진, 아이폰 원본)는 사파리만 연다: 사진 고르기에는 보이는데 추가되지 않으니 까닭을 말한다(QA 12/26) */
+function fbUnread(list) {
+  const images = list.filter((p) => p.image);
+  if (!images.length) return FB_IMAGES_ONLY;
+  return images.some((p) => p.heic) ? ["HEIC 이미지는 추가할 수 없어요.", "화면에 띄우고 캡처해서 추가해 주세요."] : `이미지 ${images.length}장을 열 수 없어요`;
+}
 /** 고르거나, 붙여 넣거나, 끌어다 놓은 파일을 추가한다. 세 장이 넘으면 차례대로 들어갈 만큼만, 이미지가 아닌 파일(컴퓨터에서는 PDF 나 동영상도 고르거나 놓을 수 있다)은 빼고.
- *  오류 줄은 하나만: 세 장이 넘음, 이미지가 아닌 파일, 열 수 없는 이미지 차례로 앞의 것(디자인 261판) */
+ *  오류 줄은 하나만: 열 수 없는 이미지, 세 장이 넘음, 이미지가 아닌 파일 차례로 앞의 것(디자인 265판. HEIC 네 장을 고르면 하나도 없는데 세 장까지라고 나왔다). 뒤의 둘은 고르자마자 알아서
+ *  먼저 보이고, 열 수 없는 이미지가 나오면 바뀐다 */
 async function fbAddFiles(files) {
   if (fbBusy || !files.length) return;
   const images = files.filter((f) => !f.type || f.type.startsWith("image/")), add = images.slice(0, acct.FEEDBACK_IMAGES.count - fbPics.length).map((f) => fbPic(f));
@@ -15122,7 +15133,7 @@ async function fbAddFiles(files) {
   fbPics.push(...add);
   paintFbPics();
   const done = await Promise.all(add.map((p) => p.job)), bad = add.filter((_, i) => !done[i]), n = add.length - bad.length;
-  if (bad.length && !why) fbError(fbUnread(bad));
+  if (bad.some((p) => p.image) || (bad.length && !why)) fbError(fbUnread(bad));
   if (n) fbSay(`이미지 ${n}장을 추가했어요`);
 }
 fbAdd.addEventListener("click", () => {
