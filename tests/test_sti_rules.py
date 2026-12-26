@@ -96,7 +96,7 @@ def test_course_whose_kind_the_documents_disagree_on():
         for year in (2026, 2025, 2024):
             _, rows = rows_of(PROGS[pid], year)
             r, c = rows[own], rows[core]
-            assert r["status"] == "충돌" and [x["code"] for x in r["courses"]] == [code] and r["min_count"] == 1 and len(r["src"]) == 3
+            assert r["status"] == "충돌" and r["either"] is True and [x["code"] for x in r["courses"]] == [code] and r["min_count"] == 1 and len(r["src"]) == 3
             assert c["status"] == "확인" and len(c["courses"]) == c["min_count"] == c["min_credits"] / 3 and code not in [x["code"] for x in c["courses"]]
             assert r["applies_to"] == c["applies_to"] and not any(x["type"] == "double" and x["courses"] for x in rows.values())  # 복수전공도 이 두 줄로
     assert set(sti.DOUBTED) == {sti.DATA, sti.SUSTAIN}
@@ -129,3 +129,14 @@ def test_new_numbers_fill_the_old_rows(tmp_path):
     for view, (row, n, _) in zip(_run(tmp_path, cases, data=tmp_path / "requirements"), want.values()):
         courses = {k: v for b in view["bundles"] for k, v in b["rows"].items()}[row]["courses"]
         assert sum(bool(taken) for _, taken, _ in courses) == n, (row, courses)
+
+
+@node
+def test_a_doubted_course_is_done_once_taken(tmp_path):
+    """전공필수인지 자료끼리 다른 과목(DOUBTED): 이수하기 전에는 확인 필요고, 이수했으면 어느 자료로 봐도 충족이다(either, update263)"""
+    names = {c["code"]: c["name"] for pid in sti.DOUBTED for _, r in sti.rows(PROGS[pid], sti.DOUBTED[pid][1]) for c in r["courses"]}
+    cases = [{"kind": "view", "picks": [{"program": pid, "role": "single", "entryYear": 2025}],
+              "records": [{"code": code, "name": names[code], "credits": 3, "cls": "전필", "dept": "첨단융합학부", "term": "2025-2", "grade": "A0"}] if took else []}
+             for pid, (_, _, code) in sti.DOUBTED.items() for took in (False, True)]
+    got = [{k: v for b in view["bundles"] for k, v in b["rows"].items()} for view in _run(tmp_path, cases)]
+    assert [x[row]["value"] for x, row in zip(got, [row for _, row, _ in sti.DOUBTED.values() for _ in range(2)])] == ["확인 필요", "충족"] * 2

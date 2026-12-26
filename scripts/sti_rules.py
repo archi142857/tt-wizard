@@ -229,7 +229,7 @@ def scope_rules(prog: dict) -> None:
 
 
 def doubted(prog: dict) -> None:
-    """전공필수인지 공식 자료끼리 다른 과목(DOUBTED)을 전공필수 줄에서 떼어 바로 아래 '충돌' 줄로"""
+    """전공필수인지 공식 자료끼리 다른 과목(DOUBTED)을 전공필수 줄에서 떼어 바로 아래 '충돌' 줄로. 이수한 학생에게는 어느 자료로 봐도 채운 줄이다(either)"""
     if prog["id"] not in DOUBTED:
         return
     core_id, new_id, code = DOUBTED[prog["id"]]
@@ -245,7 +245,7 @@ def doubted(prog: dict) -> None:
             r["min_count"] -= 1
         core["min_credits"] -= course["credits"]
         row = {"id": new_id, "type": "major_required", "applies_to": list(core["applies_to"]), "text": DOUBT_TEXT.format(course["name"]), "min_count": 1,
-               "min_credits": None, "courses": [course], "status": "충돌", "src": core["src"][:1]}
+               "min_credits": None, "courses": [course], "status": "충돌", "either": True, "src": core["src"][:1]}
         cite(prog, row, COURSE_PAGE, CURRICULUM)
         reqs.insert(at + 1, row)
 

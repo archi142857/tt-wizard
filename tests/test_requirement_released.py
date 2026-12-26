@@ -59,8 +59,12 @@ def test_only_those_rows_change(web):
         for v, w in zip(prog["versions"], out["versions"], strict=True):
             assert {k: x for k, x in w.items() if k != "requirements"} == {k: x for k, x in v.items() if k != "requirements"}
             for r, s in zip(v["requirements"], w["requirements"], strict=True):
-                latest = s.pop("latest", None)
-                assert {**s, **(latest or {})} == r
+                later, latest = s.pop("from107", None), s.pop("latest", None)  # from107 은 1.0.7 부터의 코드만 읽는다(update263)
+                assert {**s, **(latest or {}), **(later or {})} == r and (later is not None) == rel.outside(r) and not (later and latest)
+                if later:  # 다른 단과대학에서 온 복수전공생의 줄: 글만 남아 옛 로드맵이 자리를 따로 찾지 않는다
+                    assert not s["courses"] and s["min_count"] is s["min_credits"] is None and not {"extra", "foreign", "sum"} & set(s) and {"double", "chosen"} & set(s["applies_to"])
+                    changed.add((prog["program"], r["id"]))
+                    continue
                 if latest is None:
                     assert prog["college"] not in rel.COLLEGES or (r.get("sum") or {}).get("of") != "major"
                     continue
@@ -74,7 +78,7 @@ def test_only_those_rows_change(web):
                 else:
                     assert "sum" not in s and not s.get("courses")
     assert {("피아노과", "major-total"), ("서양화과", "major-total"), ("경제학부", "econ-recog"), ("인공지능", "ai-total"),
-            ("생명과학부", "bio-research"), ("아동가족학전공", "cf-thesis")} <= changed and ("컴퓨터공학부", "major-total") not in changed
+            ("생명과학부", "bio-research"), ("아동가족학전공", "cf-thesis"), ("철학과", "hum-double-foreign")} <= changed and ("컴퓨터공학부", "major-total") not in changed
 
 
 @node

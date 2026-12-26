@@ -302,7 +302,8 @@ def test_every_role_has_its_total():
                     assert r["min_credits"] == v["credits"]["ge"] and r["sum"] == {"of": "ge"} and r["name"] == "교양 학점", (pid, r["id"])
                 by = (r.get("sum") or {}).get("by_role")
                 if by and r["min_credits"] is None:  # 역할마다 기준이 다른 줄은 기준이 있는 역할에만
-                    assert set(r["applies_to"]) <= set(by), (pid, r["id"])
+                    roles = {x for w in r["applies_to"] for x in (("single", "parallel") if w == "chosen" else (w,))}  # chosen: 자유전공학부 학생이 고른 주전공
+                    assert roles <= set(by), (pid, r["id"])
     assert all(counted[role, "확인"] > 380 and counted[role, "부분"] >= 10 for role in ("single", "parallel", "double", "minor")), counted  # 확인될 때마다 '부분'이 준다
     alc = [r["id"] for r in version_of(PROGS[NAMES["응용생명화학전공"]], 2024)["requirements"] if r["type"] == "minor"]
     assert alc == ["alc-minor"]  # '전필 30학점 모두'가 곧 전체 30학점이다

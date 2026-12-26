@@ -46,7 +46,7 @@ NAMES: dict[str, str | list] = {
     # 인문대학: 단과대학의 줄과 학과의 줄이 따로 있다
     "hum-foreign-taught": "외국어 진행 강좌(인문대학)",
     **{f"{x}-foreign-taught": "외국어 진행 강좌(학과)" for x in ("kh22", "spa", "eng", "rel")}, "asia-foreign-taught": "외국어 진행 강좌(학부)",
-    "fre-foreign-major": "외국어 진행 전공", "rus-double-other": "타 단과대학 복수전공",
+    "fre-foreign-major": "외국어 진행 전공",
     "eng-tepsw": "TEPS-Writing 특별시험", "eng-explore": "전공탐색과목",
     "wh22-core": "전공필수", "wh22-reading": "영어 사적강독", "wh22-reading-euro": "유럽어 사적강독", "wh22-cross": "국사학과, 동양사학과 과목",
     # 첨단융합학부

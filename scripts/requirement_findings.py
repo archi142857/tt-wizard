@@ -380,8 +380,7 @@ FRENCH = {
     },
     "new": [{"after": "fre-minor", "years": ALL, "sources": (FRE_MAJOR,), "row": row(
         "fre-double-other", "double", "double",
-        "복수전공의 그 밖의 요건: 소그룹 고전원전읽기 1과목, 외국어 진행 강좌 3과목(프랑스어 연습 1, 2 중 1과목 이상 포함), 졸업논문작성법 세미나 참석, 졸업논문 발표와 제출, "
-        "프랑스어 자격(SNULT 60점 이상 또는 DELF B1 이상, 2019학번부터). 다른 단과대학 학생은 프랑스어가 아닌 제2외국어 1과목도 이수(C- 이상)")}],
+        "졸업논문작성법 세미나 참석(복수전공)")}],
     "asked": {"병행 42·복수전공 학점": None, "병행 42학점·복수전공 학점(39?)·부전공 필수": None},
     "notes": [((2026, 2026), "전공필수 세 과목은 학과 홈페이지로 확인했다(update230). 몇 학번부터인지는 적혀 있지 않아, 새 과목이 열린 2026학번부터로 둔다.")],
     "changes": [("전필 개편(새 전필 M1239.000900", {"what": "전공필수가 프랑스어의 구조와 의미(M1239.000900), 프랑스텍스트분석 입문(M1239.001000), 프랑스텍스트분석 심화(M1239.001300) "
@@ -395,15 +394,12 @@ KORLIT = {
     "rows": {
         "kor-elective-credit": {"type": "rule", "text": f"전공선택으로 인정되는 다른 학과 과목: 고전문헌번역연습 1. {NO_CAP}"},
         "kor-minor-core": sure("부전공 21학점 이상(전공필수 4과목 12학점 포함). 부전공 과목의 평점평균 2.0 이상", src=(KORLIT_DOC,)),
-        "kor-double-extra": whole("double", 39, "복수전공 39학점 이상(전공필수 4과목 12학점 포함)", src=(KORLIT_DOC,)),
+        "kor-double-extra": whole("double", 39, "복수전공 39학점 이상(전공필수 4과목 12학점 포함). 복수전공 과목의 평점평균 2.0 이상", src=(KORLIT_DOC,)),
         # 영문판(2023년)과 논문 일정이 달라 한국어판을 따른다. 주전공의 전공 평점 2.0 은 공통 '졸업 평점' 줄이 보인다
         "kor-fieldtrip": sure("학술답사: 1회 이상 참여. 매년 1학기(4월 말~5월 초)에 진행", src=(KORLIT_DOC,)),
         "kor-thesis": sure("졸업논문: 3월과 9월에 지도교수 면담, 4월 말과 10월 말에 요약문 제출, 6월 초와 12월 초에 발표회, 6월 말과 12월 말에 최종본 제출. 졸업하는 학기에 발표하는 것이 원칙. "
                            "고전문헌번역연습 1의 역주 과제로 대체할 수 있음", src=(KORLIT_DOC,)),
     },
-    "new": [{"after": "kor-double-extra", "years": ALL, "sources": (KORLIT_DOC,), "row": row(
-        "kor-double-other", "double", "double", 
-        "복수전공의 그 밖의 요건: 복수전공 과목의 평점평균 2.0 이상, 외국어 진행 강좌 3과목, 제2외국어 1과목(C- 이상), 소그룹 고전원전읽기 1 또는 2")}],
     "asked": {"부전공 필수 4과목(학과 국문판)": None, "2025학번 부전공에도 필수 4과목": None, "학술답사 필요 횟수": None, "고전번역 세미나 1": None},
 }
 
@@ -433,9 +429,7 @@ GERMAN = {
         {"after": "ger-thesis", "years": ALL, "sources": (GER_RULE,), "row": row(
             "ger-special", "major_required", "single parallel double", "독어독문학특강 3학점: 졸업논문을 쓰려면 반드시 이수. 2학기에 열리고 5학기째부터 수강", "M1241.000200 독어독문학특강 3", 1, 3)},
         {"after": "ger-thesis", "years": ALL, "sources": (GER_RULE,), "row": row(
-            "ger-german-taught", "other", "single parallel", "독일어 진행 강좌: 외국어 진행 강좌 3과목 중 1과목 이상을 독일어 진행 강좌로 이수")},
-        {"after": "ger-minor", "years": ALL, "sources": (GER_RULE, GER_MULTI), "row": row(
-            "ger-double-other", "double", "double", "복수전공의 그 밖의 요건: 소그룹 고전원전읽기, 제2외국어 3과목(중급 포함. 다른 단과대학 학생은 1과목, C- 이상), 외국어 진행 강좌 3과목(독일어 진행 강좌 포함)")}],
+            "ger-german-taught", "other", "single parallel double", "독일어 진행 강좌: 외국어 진행 강좌 3과목 중 1과목 이상을 독일어 진행 강좌로 이수")}],
     "asked": {"외국어시험(#)": None, "복수·부전공 필수 과목(학번별": None, "2025학번 전공필수(옛": None, "외국어시험·졸업논문": None, "복수·부전공 필수과목": None, "외국어진행 3과목에 전공": None},
     "changes": [(None, {"entry_year": 2027, "basis": "입학 연도", "status": "확인",
                         "what": "전공필수의 고급독일어 1 자리에 독일문화란 무엇인가(2027년 2학기에 새로 열릴 예정)가 들어옴"})],
@@ -453,12 +447,12 @@ LINGUISTICS = {
 CHN_DOC = _doc("중어중문학과 이수안내(학부)(수정 2026-02-10)", "https://snucll.snu.ac.kr/입학·전공진입/", "주전공, 다전공, 졸업신청 항목")
 CHINESE = {
     "rows": {
-        "chn-multi-extra": sure("복수전공의 그 밖의 요건: 외국어 1과목(다른 단과대학 학생만, C- 이상), 소그룹 고전원전읽기 1 또는 2, 외국어 진행 강좌 3과목", applies_to=["double"], src=(CHN_DOC,)),
         # 요건인지 알 수 없는 줄이 채우지 못한 요건으로 남지 않게 '이수 규칙'으로 옮긴다
         "chn-exam": {"type": "rule", "status": "부분", "courses": [], "note": None, "sources": (CHN_DOC,),
                      "text": "중국어시험과 한문시험: 2024년 전공별 교과목 목록에 시험을 대체하는 과목이 표시되어 있으나, 학과의 현재 이수 안내에는 시험 요건이 없음"},
     },
-    "new": [{"after": "chn-multi-extra", "years": ALL, "sources": (CHN_DOC,), "row": row(
+    "drop": {"chn-multi-extra": ALL},  # 외국어 1과목(C- 이상), 소그룹 고전원전읽기, 외국어 진행 강좌 3과목은 인문대학의 줄이 계산한다(requirement_chosen)
+    "new": [{"after": "chn-exam", "years": ALL, "sources": (CHN_DOC,), "row": row(
         "chn-minor", "minor", "minor", "부전공 21학점 이상(전공필수 포함). 평점평균 2.0 이상", credits=21, name="부전공 전체 학점", sum={"of": "major"})}],
     "asked": {"중국어시험·한문시험이 2025학번": None},
 }
@@ -1015,7 +1009,8 @@ LEARNING_SCIENCE = {  # 2026학년도에 새로 생긴 전공(전입만). 2026�
 # 자료끼리 다른 것은 복수전공(학과 42, 해설 39)뿐인데 판의 학점이 통째로 '충돌'이라, 2025학번부터는 단일전공과 부전공의 학점도 보여 주지 못했다
 RUSSIAN = {"credits": [((2025, 2026), {}, {"single": "확인", "double": "확인", "minor": "확인"}, (
     _doc("노어노문학과, 졸업이수규정", "https://russian.snu.ac.kr/졸업이수규정/", "① 학사과정 이수학점", "2026-12-24"),
-    _doc("노어노문학과, 제2전공 및 교직", "https://russian.snu.ac.kr/제2전공-및-교직/", "복수전공(18학번부터 42학점), 부전공", "2026-12-24")))]}
+    _doc("노어노문학과, 제2전공 및 교직", "https://russian.snu.ac.kr/제2전공-및-교직/", "복수전공(18학번부터 42학점), 부전공", "2026-12-24")))],
+    "drop": {"rus-double-other": ALL}}  # 의무 셋은 인문대학의 줄이(requirement_chosen), 러시아어 회화는 rus-foreign-taught 가 계산한다. 나머지는 복수전공에 진입하는 조건이었다
 
 CRAFT = {  # 해설 2022, 2024년 판 비고: 복수전공 57 은 2017학년도 1학기 이수자부터. 2020년 판까지의 48 은 고치기 전 값이다(official_credits.SINCE)
     "asked": {"공예 복수전공 57의 적용": None}, "changes": [("복수전공 57", {"status": "확인"})],
@@ -1066,6 +1061,17 @@ PHARMACY = {"rows": {
     "pharm-major-elective": {"without": ("M2175.011700",), "sources": (_PHARMACY_2026,), "more": courses(
         "M2175.016700 응용 제제학 2; M2175.016800 약물역학 2; M2175.016900 약학 바이러스학 3; M2175.017000 의약품 규제와 규제과학 3; "
         "M2175.017100 화학생물약학 2; M2175.017200 환자안전과 보건의료 전문직 간 교육 1; M2175.017300 신약개발 캡스톤디자인 2")}}}
+
+
+# 자유전공학부(update263, 자료 조사 12/26): 공과대학의 주전공끼리는 전공학점의 중복 인정이 없다는 단서가 빠져 있었다. 글은 requirement_texts.json 에 있고, 엔진은 apart 를 보고 겹친 과목의 학점을 한 전공에만 둔다(fitPicks, majorCourses).
+# 경제와 경영은 안내가 2023년 것이라 지금도 그런지 확인하지 못했다
+_FREE_BOARD = "https://cls.snu.ac.kr/category/board-151-GN-Edua8aaW-20230622154132/?board_mode=VIEW&bid="
+FREE_MAJOR = {
+    "rows": {"cls-overlap": {"apart": ["공과대학"], "sources": (_doc("자유전공학부 전공 이수 규정(2025.6.16. 개정)", _FREE_BOARD + "50831", "제5조 제2항", "2026-12-26"),)}},
+    "new": [{"after": "cls-overlap", "years": ALL, "sources": (_doc("자유전공학부, [전공선택] 경제-경영 선택 가이드라인 안내(2023-01-27)", _FREE_BOARD + "24691", "본문 1, 3", "2026-12-26"),), "row": row(
+        "cls-econ-biz", "rule", "single parallel",
+        "경제학부와 경영학과를 함께 주전공으로 이수하려면 두 전공과 성격이 다른 주전공을 하나 더 선택하는 것이 원칙(2023년 1월 안내). 두 전공은 서로 다른 학기에 신청하고, 셋 가운데 마지막 주전공은 등록 8학기 이내에 신청. "
+        "지금도 적용되는지는 자유전공학부에 확인 필요", status="부분")}]}
 
 
 FINDINGS: dict[str, dict] = {
@@ -1129,6 +1135,7 @@ FINDINGS: dict[str, dict] = {
     "p-b4a82d66": CRAFT,
     "p-278a95e3": CRAFT,
     "p-234741e0": NURSING,
+    "p-41df1808": FREE_MAJOR,
 }
 
 

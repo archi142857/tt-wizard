@@ -210,6 +210,7 @@ const out = read(casesPath).map((c) => {
             groupCourses: r.sheet.groups ? r.sheet.groups.map((g) => (g.courses || []).map((x) => x.code)) : null,
             ineligible: r.sheet.groups ? r.sheet.groups.map((g) => [(g.ineligible || []).map((x) => `${x.code}:${x.why}`),
               (g.courses || []).filter((x) => x.ineligible).map((x) => `${x.code}:${x.ineligible}`)]) : null,
+            notes: r.sheet.groups ? r.sheet.groups.map((g) => (g.courses || []).filter((x) => x.why).map((x) => `${x.code}:${x.why}`)) : null,
             strong: r.sheet.strong, because: r.sheet.because, meta: r.sheet.meta, link: r.sheet.link, checked: r.sheet.checked,
             courses: r.sheet.courses.map((x) => [x.code, x.taken, x.meta]), sources: r.sheet.sources.map((x) => x.text) }])) })) };
     }

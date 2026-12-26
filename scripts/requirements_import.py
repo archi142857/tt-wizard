@@ -42,6 +42,7 @@ import requirement_ge  # noqa: E402  (update236: 해마다의 대학별 교양 �
 import requirement_accepts  # noqa: E402  (update238: 전공으로 인정하는 다른 학과 과목과 그 한도)
 import requirement_repeats  # noqa: E402  (update244: 여러 학기 수강하는 과목을 줄마다 몇 학기까지 인정하는지)
 import requirement_names  # noqa: E402  (update235: 한 목록에서 이름이 겹치던 줄의 이름)
+import requirement_chosen  # noqa: E402  (update263: 다른 단과대학에서 온 복수전공생과 자유전공학부 학생에게 걸리는 줄)
 import merged_courses  # noqa: E402  (update254: 2027년 1학기부터 이론과 연습(실험)이 합쳐진 교양)
 import dept_pages  # noqa: E402  (update253: '학과 졸업요건' 버튼이 여는 쪽)
 import same_courses  # noqa: E402
@@ -276,7 +277,7 @@ COURSEBOOK_TITLES = {
 }
 
 
-# 같은 문서인데 제목이 둘이던 출처: 옛 제목 → 다시 읽으며 붙인 제목(라이팅 12/24, update235). 옛 제목은 아래 다듬기를 거친 꼴
+# 같은 문서인데 제목이 둘이던 출처와 홈페이지의 한 화면을 '쪽'이라고 적은 출처(라이팅 12/26): 옛 제목 → 다시 읽으며 붙인 제목(라이팅 12/24, update235). 옛 제목은 아래 다듬기를 거친 꼴
 ONE_TITLE = {
     "원예생명공학전공 홈페이지 — 학부교과과정": "원예생명공학전공, 학부교과과정",
     "원예생명공학전공 홈페이지 — 학사 졸업": "원예생명공학전공, 학사 졸업",
@@ -287,6 +288,10 @@ ONE_TITLE = {
     "수의과대학, 학사과정 예과 2년 교과과정(그림, 2025-05 게시)": "수의과대학, 예과 2년 교과과정",
     "아시아언어문명학부 외국어 및 주이수 언어 이수에 대한 내규(2020.09.23 개정)": "아시아언어문명학부, 외국어 및 주이수 언어 이수에 대한 내규(2020-09-23 개정)",
     "작곡과, 내규(PDF)": "작곡과 작곡·전자음악·지휘전공(대학원 포함) 학사내규(2025.09.03. 개정)",
+    "자유전공학부 전공선택 쪽": "자유전공학부 전공선택 안내(근거: 자유전공학부 전공 이수 규정 및 시행세칙 2025.7.30.)",
+    "자유전공학부 졸업규정 쪽(학번별 규정 목록)": "자유전공학부 졸업규정(학번별 규정 목록)",
+    "자유전공학부 졸업규정 쪽": "자유전공학부 졸업규정(학번별 규정 목록)",
+    "공과대학 수업 편성 운영에 관한 지침 제2조·제3조(기계공학부·항공우주공학과 2025학번 규정 쪽 2에 인용)": "공과대학 수업 편성 운영에 관한 지침 제2조·제3조(기계공학부·항공우주공학과 2025학번 규정 2쪽에 인용)",
 }
 
 
@@ -1167,6 +1172,8 @@ def main(argv: list[str] | None = None) -> int:
         counted["합에서 뺀 다른 학과 과목"] = counted.get("합에서 뺀 다른 학과 과목", 0) + requirements_counts.leave_out(prog, depts_of, general)  # update230
         counted["교양 줄 이름"] = counted.get("교양 줄 이름", 0) + ge_names(prog)  # update189
         counted["줄 이름"] = counted.get("줄 이름", 0) + requirement_names.apply(prog, named)  # update235
+        for k, n in requirement_chosen.apply(prog).items():  # update263
+            counted[f"소속에 따라 다른 {k}"] = counted.get(f"소속에 따라 다른 {k}", 0) + n
         counted["출처 제목"] = counted.get("출처 제목", 0) + clean_sources(prog)  # update150: 누리집 → 홈페이지, 조사 메모는 memo 로. update152: 수강편람·스누지니 제목
         counted["합친 과목도 인정하는 줄"] = counted.get("합친 과목도 인정하는 줄", 0) + merged_courses.accept(prog)  # update254
         rename(prog)  # update254

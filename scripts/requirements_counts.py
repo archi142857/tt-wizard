@@ -635,7 +635,7 @@ def leave_out(prog: dict, depts_of: dict[str, list[str]], always_ge: set[str]) -
                     s["own"] = True  # 한도 안에서 인정한 다른 학과 과목도 이 합에는 들지 않는다(update238)
                     n += 1
             elif k not in ANY_LIST:
-                roles = set(r.get("applies_to") or [])
+                roles = {x for w in r.get("applies_to") or [] for x in (("single", "parallel") if w == "chosen" else (w,))}  # chosen: 자유전공학부 학생이 고른 주전공(requirement_chosen)
                 taken = {code for code in others for who, pre, no in wide if roles <= who and code.startswith(pre) and code not in no}
                 off |= {code for code, rs in others.items() if code not in taken and not any(x["type"] == "major_required" or roles & set(x.get("applies_to") or roles) for x in rs)}
             if off != set(s.get("not") or []):

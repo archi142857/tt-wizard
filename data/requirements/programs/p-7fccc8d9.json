@@ -111,7 +111,31 @@
       }
      },
      "name": "전공 학점",
-     "auto": "major_total"
+     "auto": "major_total",
+     "college": "in"
+    },
+    {
+     "id": "sti-chosen-total",
+     "type": "other",
+     "applies_to": [
+      "chosen"
+     ],
+     "text": "자유전공학부 학생은 전공 48학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s57"
+     ],
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     }
     },
     {
      "id": "dh-core",
@@ -213,7 +237,8 @@
      ],
      "note": "주전공만(편입생 포함). 다전공으로 온 타 학과 학생은 면제. 2026-1부터 개설('나의 미래 1: 탐색'은 2025-1이 마지막 개설). 학부 공통 전필 합 5학점 이상(이 과목 3 + 체험 2과목).",
      "name": "나의 미래 1",
-     "credit": "general"
+     "credit": "general",
+     "college": "in"
     },
     {
      "id": "sti-future2",
@@ -258,7 +283,8 @@
       "s10"
      ],
      "note": "편입생 면제. 학부 공통 전필 합 5학점 이상.",
-     "name": "나의 미래 2"
+     "name": "나의 미래 2",
+     "college": "in"
     },
     {
      "id": "sti-track",
@@ -547,7 +573,8 @@
      "status": "확인",
      "src": [
       "s23"
-     ]
+     ],
+     "college": "in"
     },
     {
      "id": "sti-gpa",
@@ -1284,7 +1311,31 @@
       }
      },
      "name": "전공 학점",
-     "auto": "major_total"
+     "auto": "major_total",
+     "college": "in"
+    },
+    {
+     "id": "sti-chosen-total",
+     "type": "other",
+     "applies_to": [
+      "chosen"
+     ],
+     "text": "자유전공학부 학생은 전공 48학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s57"
+     ],
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     }
     },
     {
      "id": "dh-core",
@@ -1393,7 +1444,8 @@
      ],
      "note": "주전공만(편입생 포함). 다전공으로 온 타 학과 학생은 면제. 2024~2025학번은 원칙적으로 '1: 탐색'과 '3: 개척'을 모두 듣고, '1: 탐색 및 개척' 한 과목으로 둘을 대신할 수 있다.",
      "name": "나의 미래 1",
-     "credit": "general"
+     "credit": "general",
+     "college": "in"
     },
     {
      "id": "sti-future2",
@@ -1438,7 +1490,8 @@
       "s10"
      ],
      "note": "편입생 면제. 학부 공통 전필 합 5학점 이상.",
-     "name": "나의 미래 2"
+     "name": "나의 미래 2",
+     "college": "in"
     },
     {
      "id": "sti-track",
@@ -1727,7 +1780,8 @@
      "status": "확인",
      "src": [
       "s23"
-     ]
+     ],
+     "college": "in"
     },
     {
      "id": "sti-gpa",
@@ -2399,7 +2453,8 @@
      "credit": "general",
      "shares": [
       "sti-future1"
-     ]
+     ],
+     "college": "in"
     }
    ],
    "changed": "공통 전필 '나의 미래 1: 탐색' + '3: 개척'(또는 '1: 탐색 및 개척' 하나로 둘 다), 교양 51: 과학은 1과목(통계학 포함 목록), 수학·과학·컴퓨팅 20 = 세 영역 각 1 + 3과목 더, 베리타스 6(2026 규정 소급)",
@@ -2484,7 +2539,31 @@
       }
      },
      "name": "전공 학점",
-     "auto": "major_total"
+     "auto": "major_total",
+     "college": "in"
+    },
+    {
+     "id": "sti-chosen-total",
+     "type": "other",
+     "applies_to": [
+      "chosen"
+     ],
+     "text": "자유전공학부 학생은 전공 48학점 이상",
+     "min_count": null,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s57"
+     ],
+     "name": "전공 학점",
+     "sum": {
+      "of": "major",
+      "by_role": {
+       "single": 48,
+       "parallel": 48
+      }
+     }
     },
     {
      "id": "dh-core",
@@ -2593,7 +2672,8 @@
      ],
      "note": "주전공만(편입생 포함). 다전공으로 온 타 학과 학생은 면제. 2024~2025학번은 원칙적으로 '1: 탐색'과 '3: 개척'을 모두 듣고, '1: 탐색 및 개척' 한 과목으로 둘을 대신할 수 있다.",
      "name": "나의 미래 1",
-     "credit": "general"
+     "credit": "general",
+     "college": "in"
     },
     {
      "id": "sti-future2",
@@ -2638,7 +2718,8 @@
       "s10"
      ],
      "note": "편입생 면제. 학부 공통 전필 합 5학점 이상.",
-     "name": "나의 미래 2"
+     "name": "나의 미래 2",
+     "college": "in"
     },
     {
      "id": "sti-track",
@@ -2927,7 +3008,8 @@
      "status": "확인",
      "src": [
       "s23"
-     ]
+     ],
+     "college": "in"
     },
     {
      "id": "sti-gpa",
@@ -3707,7 +3789,8 @@
      "credit": "general",
      "shares": [
       "sti-future1"
-     ]
+     ],
+     "college": "in"
     }
    ],
    "changed": "교양만 2024 체계(학문의 기초·학문의 세계·선택교양) 51. 전공필수·공통 전필·트랙·졸업논문·복수/부전공은 2025학번과 같다.",
@@ -4085,6 +4168,12 @@
    "url": "https://snuti.snu.ac.kr/wp-content/uploads/sites/215/2026/10/첨단융합학부_전공교과목_이수체계도_디헬_수정261022.png",
    "locator": "디지털헬스케어 심화영역 1~3",
    "accessed": "2026-12-14"
+  },
+  "s57": {
+   "title": "서울대학교 첨단융합학부 전공 이수 및 졸업 규정(2026.3.6. 개정)",
+   "url": "https://snuti.snu.ac.kr/wp-content/uploads/sites/215/2026/03/서울대학교-첨단융합학부-전공-이수-및-졸업-규정2026.3.6.pdf",
+   "locator": "제3조 제1항 제2호, 제5조",
+   "accessed": "2026-12-25"
   }
  },
  "checked_on": "2026-12-14",

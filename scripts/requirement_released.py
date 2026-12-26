@@ -4,7 +4,8 @@
 나간 코드가 모르는 것: 여러 학기 수강하는 과목(times), 한도를 두고 인정하는 다른 학과 과목(accept), 주전공에서만 전공인 번호(accept_roles), 조건에 따라 수강하지 않아도 되는 과목(spare). 1.0.3 은 전공으로 인정하는 번호(accept_prefixes)도 모른다.
 그 줄을 1.0.4 의 자료가 하던 대로 되돌려 적고, 바꾼 칸의 지금 값은 줄의 latest 에 넣는다. 새 코드는 판을 고를 때 latest 를 덮어 읽으니(web/js/requirements.js perSemester) 레포의 자료와 똑같다.
 '학과 졸업요건' 버튼이 여는 쪽도 여기서 옛 코드에게 알려 준다(with_page, update253).
-1.0.4 까지의 앱을 쓰는 사람이 없어지면 이 파일, export_web 이 부르는 줄, requirements.js 의 latest 를 지운다. 표준 라이브러리만 쓴다.
+1.0.5 와 1.0.6 이 틀리게 읽는 줄(outside, update263)의 지금 값은 latest 가 아니라 from107 에 넣는다: 그 둘은 latest 를 이미 읽는다.
+1.0.4 까지의 앱을 쓰는 사람이 없어지면 latest 를, 1.0.6 까지의 앱을 쓰는 사람이 없어지면 from107 과 이 파일, export_web 이 부르는 줄을 지운다(requirements.js 의 current 도). 표준 라이브러리만 쓴다.
 """
 
 from __future__ import annotations
@@ -66,6 +67,13 @@ def spared(r: dict) -> bool:
     return bool(courses) and all(c["code"] in codes for c in courses)
 
 
+def outside(r: dict) -> bool:
+    """다른 단과대학에서 온 복수전공생에게만 걸리는 줄인가(update263, requirement_chosen). 옛 코드는 주전공의 단과대학을 보지 않아 같은 단과대학 학생에게도 보이고, 로드맵에서는 주전공의 같은
+    요건과 자리를 나눠 쓰지 못한다: 외국어 진행 강좌 3과목이 더 있어야 한다며 다 채우지 못한다고 했다(360가지 중 93가지). 그래서 옛 앱에는 글만 보이고 학생이 직접 표시한다.
+    1.0.5 와 1.0.6 은 latest 를 읽으니 지금 값은 1.0.7 부터의 코드만 읽는 from107 에 둔다"""
+    return r.get("college") not in (None, "in")
+
+
 def with_page(prog: dict) -> dict:
     """옛 코드는 출처 가운데 제목에 졸업, 내규, 이수규정, 요건이 든 첫 문서를 연다. 과정마다 고른 쪽(dept_pages.py)을 그 제목으로 맨 앞에 넣는다. 가리키는 줄이 없어서 출처 글에는 나오지 않는다"""
     return {**prog, "sources": {"page": {"title": "학과 졸업요건", "url": prog["page"]}, **prog["sources"]}} if prog.get("page") else prog
@@ -78,6 +86,8 @@ def for_old_apps(prog: dict) -> dict:
     def row(r: dict, lo: int, hi: int) -> dict:
         if spared(r):
             return {**r, "min_count": None, "latest": {"min_count": r["min_count"]}}
+        if outside(r):
+            return {**{k: x for k, x in r.items() if k not in ("extra", "foreign")}, "courses": [], "min_count": None, "from107": {k: r[k] for k in ("courses", "min_count", "extra", "foreign") if k in r}}
         if r.get("accept") and r["id"] == LISTED.get(prog["id"]):
             listed = [c for p in r["accept"]["parts"] for c in p.get("courses") or []]
             return {**r, "courses": [*(r.get("courses") or []), *listed], "latest": {"courses": r.get("courses") or []}}
@@ -87,6 +97,6 @@ def for_old_apps(prog: dict) -> dict:
             return {**r, "status": "부분", "latest": {"status": r["status"]}}
         return {**{k: x for k, x in r.items() if k != "sum"}, "latest": {"sum": r["sum"]}}
 
-    if not (hidden or all_ or prog["id"] in LISTED or any(spared(r) for v in prog["versions"] for r in v["requirements"])):
+    if not (hidden or all_ or prog["id"] in LISTED or any(spared(r) or outside(r) for v in prog["versions"] for r in v["requirements"])):
         return prog
     return {**prog, "versions": [{**v, "requirements": [row(r, *v["entry_years"]) for r in v["requirements"]]} for v in prog["versions"]]}

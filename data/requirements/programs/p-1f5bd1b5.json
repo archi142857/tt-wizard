@@ -427,6 +427,101 @@
      "name": "외국어 진행 강좌(인문대학)"
     },
     {
+     "id": "hum-double-classics",
+     "type": "ge",
+     "applies_to": [
+      "double",
+      "chosen"
+     ],
+     "text": "소그룹 고전원전읽기 1 또는 2 중 1과목: 인문대학 전공을 선택한 자유전공학부 학생과 다른 단과대학의 복수전공생도 이수",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "E52.103",
+       "name": "소그룹 고전원전읽기 1",
+       "credits": 1,
+       "alt_codes": [
+        "054.008"
+       ]
+      },
+      {
+       "code": "E52.104",
+       "name": "소그룹 고전원전읽기 2",
+       "credits": 1,
+       "alt_codes": [
+        "054.009"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "소그룹 고전원전읽기",
+     "college": "out"
+    },
+    {
+     "id": "hum-double-2ndlang",
+     "type": "ge",
+     "applies_to": [
+      "double",
+      "chosen"
+     ],
+     "text": "제2외국어(영어 제외) 1과목 이상, 성적 C- 이상: 인문대학 전공을 선택한 자유전공학부 학생과 다른 단과대학의 복수전공생에게 적용",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "제2외국어",
+     "extra": {
+      "groups": [
+       {
+        "name": "제2외국어",
+        "prefixes": [
+         "F22.",
+         "F23.",
+         "F24.",
+         "F25.",
+         "F26.",
+         "F27.",
+         "F28.",
+         "F29."
+        ],
+        "area": true,
+        "min_count": 1,
+        "min_grade": "C-",
+        "maybe": []
+       }
+      ]
+     },
+     "college": "out"
+    },
+    {
+     "id": "hum-double-foreign",
+     "type": "other",
+     "applies_to": [
+      "double"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(2008학번부터). 서울대 개설 과목만 인정하며 대학영어나 중국어회화 같은 외국어 진행 교양도 포함. 전공과목 포함 여부는 학과(부) 내규",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "외국어 진행 강좌(인문대학)",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3
+     },
+     "college": "out"
+    },
+    {
      "id": "hum-life-seminar",
      "type": "other",
      "applies_to": [
@@ -454,7 +549,8 @@
       "s8"
      ],
      "note": "의무사항 표는 '삶과 인문학 또는 삶과 인문학 세미나'. 2025학번 인문계열·전공예약생은 해당으로 읽음. 학부대학 광역에서 들어온 학생에게 적용되는지 미확인.",
-     "credit": "general"
+     "credit": "general",
+     "college": "in"
     },
     {
      "id": "hum-ge25-2ndlang",
@@ -463,7 +559,7 @@
       "single",
       "parallel"
      ],
-     "text": "제2외국어 9학점(3과목, [1-1][1-2][2-1] 권장), 그 가운데 중급 이상 1과목 이상. 제2외국어가 전공인 학생은 영어와 전공외국어를 뺀 다른 외국어나 고전어로 채움",
+     "text": "제2외국어 9학점(3과목, [1-1][1-2][2-1] 권장), 그 가운데 중급 이상 1과목 이상. 제2외국어가 전공인 학생은 영어와 전공외국어를 뺀 다른 외국어나 고전어로 채움(전공외국어는 전공에 진입하기 전에 수강한 것만 인정)",
      "min_count": 3,
      "min_credits": 9,
      "courses": [],
@@ -489,7 +585,8 @@
          "F29."
         ],
         "area": true,
-        "min_count": 3
+        "min_count": 3,
+        "maybe": []
        },
        {
         "name": "중급 이상",
@@ -929,7 +1026,7 @@
       "single",
       "parallel"
      ],
-     "text": "제2외국어 9학점(3과목), 그중 중급 이상 1과목 이상. 제2외국어가 전공이면 영어와 전공어를 뺀 외국어나 고전어",
+     "text": "제2외국어 9학점(3과목), 그중 중급 이상 1과목 이상. 제2외국어가 전공이면 영어와 전공어를 뺀 외국어나 고전어(전공어는 전공에 진입하기 전에 수강한 것만 인정)",
      "min_count": 3,
      "min_credits": 9,
      "courses": [],
@@ -949,7 +1046,8 @@
          "L0441."
         ],
         "area": true,
-        "min_count": 3
+        "min_count": 3,
+        "maybe": []
        },
        {
         "name": "중급 이상",
@@ -1452,7 +1550,8 @@
       "s8"
      ],
      "name": "삶과 인문학",
-     "credit": "general"
+     "credit": "general",
+     "college": "in"
     },
     {
      "id": "hum-foreign-taught",
@@ -1475,6 +1574,185 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "hum-double-classics",
+     "type": "ge",
+     "applies_to": [
+      "double",
+      "chosen"
+     ],
+     "text": "소그룹 고전원전읽기 1 또는 2 중 1과목: 인문대학 전공을 선택한 자유전공학부 학생과 다른 단과대학의 복수전공생도 이수",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "054.008",
+       "name": "소그룹 고전원전읽기 1",
+       "credits": 1,
+       "alt_codes": [
+        "E52.103"
+       ]
+      },
+      {
+       "code": "054.009",
+       "name": "소그룹 고전원전읽기 2",
+       "credits": 1,
+       "alt_codes": [
+        "E52.104"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "소그룹 고전원전읽기",
+     "college": "out"
+    },
+    {
+     "id": "hum-double-2ndlang",
+     "type": "ge",
+     "applies_to": [
+      "double",
+      "chosen"
+     ],
+     "text": "제2외국어(영어 제외) 1과목 이상, 성적 C- 이상: 인문대학 전공을 선택한 자유전공학부 학생과 다른 단과대학의 복수전공생에게 적용",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "제2외국어",
+     "extra": {
+      "groups": [
+       {
+        "name": "제2외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 1,
+        "min_grade": "C-",
+        "maybe": []
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000600",
+        "name": "대학영어 1",
+        "credits": 3,
+        "alt_codes": [
+         "F21.101"
+        ]
+       },
+       {
+        "code": "L0441.000700",
+        "name": "대학영어 2: 글쓰기",
+        "credits": 3,
+        "alt_codes": [
+         "F21.201"
+        ]
+       },
+       {
+        "code": "L0441.000800",
+        "name": "대학영어 2: 말하기",
+        "credits": 3,
+        "alt_codes": [
+         "F21.202"
+        ]
+       },
+       {
+        "code": "L0441.000900",
+        "name": "고급영어: 산문",
+        "credits": 3,
+        "alt_codes": [
+         "F21.304"
+        ]
+       },
+       {
+        "code": "L0441.001000",
+        "name": "고급영어: 학술작문",
+        "credits": 3,
+        "alt_codes": [
+         "F21.307"
+        ]
+       },
+       {
+        "code": "L0441.001100",
+        "name": "고급영어: 영화",
+        "credits": 3,
+        "alt_codes": [
+         "F21.306"
+        ]
+       },
+       {
+        "code": "L0441.001200",
+        "name": "고급영어: 연극",
+        "credits": 3,
+        "alt_codes": [
+         "F21.305"
+        ]
+       },
+       {
+        "code": "L0441.001300",
+        "name": "고급영어: 문화와 사회",
+        "credits": 3,
+        "alt_codes": [
+         "F21.302"
+        ]
+       },
+       {
+        "code": "L0441.001400",
+        "name": "고급영어: 발표",
+        "credits": 3,
+        "alt_codes": [
+         "F21.303"
+        ]
+       },
+       {
+        "code": "L0441.001500",
+        "name": "고급영어: 문학",
+        "credits": 3,
+        "alt_codes": [
+         "F21.301"
+        ]
+       },
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "college": "out"
+    },
+    {
+     "id": "hum-double-foreign",
+     "type": "other",
+     "applies_to": [
+      "double"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(서울대 개설 과목, 대학영어 같은 외국어 진행 교양 포함, 국외수학 불인정)",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "외국어 진행 강좌(인문대학)",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3
+     },
+     "college": "out"
     },
     {
      "id": "minor-total",
@@ -1763,7 +2041,7 @@
       "single",
       "parallel"
      ],
-     "text": "제2외국어 9학점(3과목), 그중 중급 이상 1과목 이상. 제2외국어가 전공이면 영어와 전공어를 뺀 외국어나 고전어",
+     "text": "제2외국어 9학점(3과목), 그중 중급 이상 1과목 이상. 제2외국어가 전공이면 영어와 전공어를 뺀 외국어나 고전어(전공어는 전공에 진입하기 전에 수강한 것만 인정)",
      "min_count": 3,
      "min_credits": 9,
      "courses": [],
@@ -1783,7 +2061,8 @@
          "L0441."
         ],
         "area": true,
-        "min_count": 3
+        "min_count": 3,
+        "maybe": []
        },
        {
         "name": "중급 이상",
@@ -2286,7 +2565,8 @@
       "s8"
      ],
      "name": "삶과 인문학",
-     "credit": "general"
+     "credit": "general",
+     "college": "in"
     },
     {
      "id": "hum-foreign-taught",
@@ -2309,6 +2589,185 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "hum-double-classics",
+     "type": "ge",
+     "applies_to": [
+      "double",
+      "chosen"
+     ],
+     "text": "소그룹 고전원전읽기 1 또는 2 중 1과목: 인문대학 전공을 선택한 자유전공학부 학생과 다른 단과대학의 복수전공생도 이수",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "054.008",
+       "name": "소그룹 고전원전읽기 1",
+       "credits": 1,
+       "alt_codes": [
+        "E52.103"
+       ]
+      },
+      {
+       "code": "054.009",
+       "name": "소그룹 고전원전읽기 2",
+       "credits": 1,
+       "alt_codes": [
+        "E52.104"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "소그룹 고전원전읽기",
+     "college": "out"
+    },
+    {
+     "id": "hum-double-2ndlang",
+     "type": "ge",
+     "applies_to": [
+      "double",
+      "chosen"
+     ],
+     "text": "제2외국어(영어 제외) 1과목 이상, 성적 C- 이상: 인문대학 전공을 선택한 자유전공학부 학생과 다른 단과대학의 복수전공생에게 적용",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "제2외국어",
+     "extra": {
+      "groups": [
+       {
+        "name": "제2외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 1,
+        "min_grade": "C-",
+        "maybe": []
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000600",
+        "name": "대학영어 1",
+        "credits": 3,
+        "alt_codes": [
+         "F21.101"
+        ]
+       },
+       {
+        "code": "L0441.000700",
+        "name": "대학영어 2: 글쓰기",
+        "credits": 3,
+        "alt_codes": [
+         "F21.201"
+        ]
+       },
+       {
+        "code": "L0441.000800",
+        "name": "대학영어 2: 말하기",
+        "credits": 3,
+        "alt_codes": [
+         "F21.202"
+        ]
+       },
+       {
+        "code": "L0441.000900",
+        "name": "고급영어: 산문",
+        "credits": 3,
+        "alt_codes": [
+         "F21.304"
+        ]
+       },
+       {
+        "code": "L0441.001000",
+        "name": "고급영어: 학술작문",
+        "credits": 3,
+        "alt_codes": [
+         "F21.307"
+        ]
+       },
+       {
+        "code": "L0441.001100",
+        "name": "고급영어: 영화",
+        "credits": 3,
+        "alt_codes": [
+         "F21.306"
+        ]
+       },
+       {
+        "code": "L0441.001200",
+        "name": "고급영어: 연극",
+        "credits": 3,
+        "alt_codes": [
+         "F21.305"
+        ]
+       },
+       {
+        "code": "L0441.001300",
+        "name": "고급영어: 문화와 사회",
+        "credits": 3,
+        "alt_codes": [
+         "F21.302"
+        ]
+       },
+       {
+        "code": "L0441.001400",
+        "name": "고급영어: 발표",
+        "credits": 3,
+        "alt_codes": [
+         "F21.303"
+        ]
+       },
+       {
+        "code": "L0441.001500",
+        "name": "고급영어: 문학",
+        "credits": 3,
+        "alt_codes": [
+         "F21.301"
+        ]
+       },
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "college": "out"
+    },
+    {
+     "id": "hum-double-foreign",
+     "type": "other",
+     "applies_to": [
+      "double"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(서울대 개설 과목, 대학영어 같은 외국어 진행 교양 포함, 국외수학 불인정)",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "외국어 진행 강좌(인문대학)",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3
+     },
+     "college": "out"
     },
     {
      "id": "minor-total",
@@ -2597,7 +3056,7 @@
       "single",
       "parallel"
      ],
-     "text": "제2외국어 9학점(3과목), 그중 중급 이상 1과목 이상. 제2외국어가 전공이면 영어와 전공어를 뺀 외국어나 고전어",
+     "text": "제2외국어 9학점(3과목), 그중 중급 이상 1과목 이상. 제2외국어가 전공이면 영어와 전공어를 뺀 외국어나 고전어(전공어는 전공에 진입하기 전에 수강한 것만 인정)",
      "min_count": 3,
      "min_credits": 9,
      "courses": [],
@@ -2617,7 +3076,8 @@
          "L0441."
         ],
         "area": true,
-        "min_count": 3
+        "min_count": 3,
+        "maybe": []
        },
        {
         "name": "중급 이상",
@@ -3120,7 +3580,8 @@
       "s8"
      ],
      "name": "삶과 인문학",
-     "credit": "general"
+     "credit": "general",
+     "college": "in"
     },
     {
      "id": "hum-foreign-taught",
@@ -3143,6 +3604,185 @@
       "lang": "any",
       "min_count": 3
      }
+    },
+    {
+     "id": "hum-double-classics",
+     "type": "ge",
+     "applies_to": [
+      "double",
+      "chosen"
+     ],
+     "text": "소그룹 고전원전읽기 1 또는 2 중 1과목: 인문대학 전공을 선택한 자유전공학부 학생과 다른 단과대학의 복수전공생도 이수",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [
+      {
+       "code": "054.008",
+       "name": "소그룹 고전원전읽기 1",
+       "credits": 1,
+       "alt_codes": [
+        "E52.103"
+       ]
+      },
+      {
+       "code": "054.009",
+       "name": "소그룹 고전원전읽기 2",
+       "credits": 1,
+       "alt_codes": [
+        "E52.104"
+       ]
+      }
+     ],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "소그룹 고전원전읽기",
+     "college": "out"
+    },
+    {
+     "id": "hum-double-2ndlang",
+     "type": "ge",
+     "applies_to": [
+      "double",
+      "chosen"
+     ],
+     "text": "제2외국어(영어 제외) 1과목 이상, 성적 C- 이상: 인문대학 전공을 선택한 자유전공학부 학생과 다른 단과대학의 복수전공생에게 적용",
+     "min_count": 1,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "제2외국어",
+     "extra": {
+      "groups": [
+       {
+        "name": "제2외국어",
+        "prefixes": [
+         "032.",
+         "L0441."
+        ],
+        "area": true,
+        "min_count": 1,
+        "min_grade": "C-",
+        "maybe": []
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "L0441.000600",
+        "name": "대학영어 1",
+        "credits": 3,
+        "alt_codes": [
+         "F21.101"
+        ]
+       },
+       {
+        "code": "L0441.000700",
+        "name": "대학영어 2: 글쓰기",
+        "credits": 3,
+        "alt_codes": [
+         "F21.201"
+        ]
+       },
+       {
+        "code": "L0441.000800",
+        "name": "대학영어 2: 말하기",
+        "credits": 3,
+        "alt_codes": [
+         "F21.202"
+        ]
+       },
+       {
+        "code": "L0441.000900",
+        "name": "고급영어: 산문",
+        "credits": 3,
+        "alt_codes": [
+         "F21.304"
+        ]
+       },
+       {
+        "code": "L0441.001000",
+        "name": "고급영어: 학술작문",
+        "credits": 3,
+        "alt_codes": [
+         "F21.307"
+        ]
+       },
+       {
+        "code": "L0441.001100",
+        "name": "고급영어: 영화",
+        "credits": 3,
+        "alt_codes": [
+         "F21.306"
+        ]
+       },
+       {
+        "code": "L0441.001200",
+        "name": "고급영어: 연극",
+        "credits": 3,
+        "alt_codes": [
+         "F21.305"
+        ]
+       },
+       {
+        "code": "L0441.001300",
+        "name": "고급영어: 문화와 사회",
+        "credits": 3,
+        "alt_codes": [
+         "F21.302"
+        ]
+       },
+       {
+        "code": "L0441.001400",
+        "name": "고급영어: 발표",
+        "credits": 3,
+        "alt_codes": [
+         "F21.303"
+        ]
+       },
+       {
+        "code": "L0441.001500",
+        "name": "고급영어: 문학",
+        "credits": 3,
+        "alt_codes": [
+         "F21.301"
+        ]
+       },
+       {
+        "code": "L0441.000400",
+        "name": "기초영어",
+        "credits": 2,
+        "alt_codes": [
+         "F21.100"
+        ]
+       }
+      ]
+     },
+     "college": "out"
+    },
+    {
+     "id": "hum-double-foreign",
+     "type": "other",
+     "applies_to": [
+      "double"
+     ],
+     "text": "외국어 진행 강좌 3과목 이상(서울대 개설 과목, 대학영어 같은 외국어 진행 교양 포함, 국외수학 불인정)",
+     "min_count": 3,
+     "min_credits": null,
+     "courses": [],
+     "status": "확인",
+     "src": [
+      "s8"
+     ],
+     "name": "외국어 진행 강좌(인문대학)",
+     "foreign": {
+      "lang": "any",
+      "min_count": 3
+     },
+     "college": "out"
     },
     {
      "id": "minor-total",
