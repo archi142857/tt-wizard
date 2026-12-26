@@ -2985,7 +2985,7 @@ html[data-theme] .rm-full { background: var(--bg-pattern), var(--bg); }
 /* ---------- 계정과 로그인(디자인 130판 Account, bundle.css 그대로): 로그인 전 카드(.acct), Google 버튼(.g-btn, Google 로그인 브랜드 지침의 색. DS 버튼이 아니다.
    라이트·크리스마스는 흰 바탕, 다크는 #131314), 로그인 뒤 메일 카드(.acct-me), 빨간 줄·버튼(.info-row.danger, .btn-text.danger), 정보 아래 한 줄의 글 속 링크 */
 .acct { padding: var(--space-4); }
-.acct-lead { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; } /* 초대 링크로 왔으면 초대한 사람이 든 긴 줄이다(272판) */
+.acct-lead { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; } /* 초대 링크로 왔으면 초대한 사람이 든 긴 줄이다(272판). 두 줄을 고르게(273판) */
 .acct-what-h { margin: var(--space-4) 0 0; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 500; color: var(--text3); }
 .acct-what { display: flex; flex-direction: column; gap: 6px; margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .acct-what li { display: flex; gap: var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; }
@@ -3075,7 +3075,7 @@ html[data-scheme="dark"]:not([data-theme]) .a-btn::after { border: 0; }
 .fr-me .n i, .fr-row .t i, .topbar .title i, .to-meta-n i { margin-left: 0.25em; font-size: 0.875em; font-style: normal; font-weight: 400; }
 .fr-me .n i, .topbar .title i { color: var(--on-bg-text3); }
 .fr-row .t i, .to-meta-n i { color: var(--text3); }
-.fr-head .btn-text { color: var(--on-bg-link); }
+.fr-head .btn-text, .fr-skip { color: var(--on-bg-link); }
 .btn-text.with-ic { display: inline-flex; align-items: center; gap: 4px; }
 .fr-section { margin-top: var(--space-5); }
 .fr-section > .section-title { margin: 0 0 var(--space-2); }
@@ -3088,6 +3088,7 @@ html[data-scheme="dark"]:not([data-theme]) .a-btn::after { border: 0; }
 .fr-row .acts { display: flex; align-items: center; gap: var(--space-1); margin-right: var(--space-1); } /* 198판: 채운 단추의 끝도, 글 단추의 글 끝도 카드 끝에서 16 */
 .fr-row .acts > .btn-text:last-child { margin-right: calc(var(--space-2) * -1); }
 button.fr-row { cursor: pointer; }
+button.fr-row:focus-visible { outline-offset: -2px; } /* 카드(.info-list)가 밖을 자르므로 테두리를 줄 안에 그린다(.info-row 와 같다) */
 button.fr-row:active { background: var(--surface-hover); }
 @media (hover: hover) { button.fr-row:hover { background: var(--surface-hover); } button.fr-row:hover > svg { color: var(--text2); } }
 .fr-empty { margin: 0; padding: var(--space-4); font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
@@ -3160,7 +3161,8 @@ button.fr-row:active { background: var(--surface-hover); }
 .fr-nick-card { padding: var(--space-4); }
 /* 닉네임 카드의 머리는 둘째 카드의 '친구에게 보이는 것'(.vis-head)과 같은 꼴, 그 아래 설명 줄은 칸 위(172판) */
 .fr-nick-head { display: block; margin: 0 0 var(--space-1); font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--heading); }
-.fr-nick-desc { margin: 0 0 var(--space-3); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+.fr-nick-desc { margin: 0 0 var(--space-3); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; } /* 고르게: '…의 초대로 / 친구가 되고, …'로 나뉜다(273판) */
+.fr-skip { display: block; margin: var(--space-1) auto 0; } /* 초대 링크로 처음 온 사람: 시작하기 아래 가운데의 '초대 없이 시작하기'(273판) */
 .fr-nick-card .error-line { margin: var(--space-2) 0 0; }
 .fr-vis-card { margin-top: var(--space-3); }
 .btn-primary.fr-start { margin-top: var(--space-5); }
@@ -3172,12 +3174,16 @@ button.fr-row:active { background: var(--surface-hover); }
 .sheet-body .sheet-field + .fr-hide { margin-top: 0; border-top: 0; border-bottom: 1px solid var(--line); }
 .tn-body .nick-help + .error-line { margin: var(--space-2) 0 0; }
 .fra-links { display: flex; flex-wrap: wrap; column-gap: var(--space-2); margin: var(--space-3) 0 0 calc(var(--space-3) * -1); } /* 초대 링크 보내기 · QR 코드(11/17), 아이콘이 칸 왼쪽 선(152판: .btn-text 안 여백 12) */
+.fra-links .spinner { margin: 0 2px; } /* 링크를 만드는 동안(makeInvite) 아이콘 20의 자리 가운데 */
+/* 초대 링크를 만들기 전의 고지(273판, 법무 12/27): 두 버튼 바로 아래에 늘 보이고, 처리방침 링크는 제 줄이다 */
+.fra-note { margin: var(--space-1) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; text-wrap: balance; }
+.fra-note a { display: block; width: fit-content; margin-top: 1px; padding: 3px 0; color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .fr-wk-empty { margin: 0; padding: var(--space-8) var(--space-4); text-align: center; font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); }
 /* 바탕 위 글자·버튼(졸업 요건 탭·친구): 크리스마스 눈 위에서 둘레(위 '바탕 위 글자'와 같은 까닭), 바탕 위 텍스트 버튼을 누르거나 올리면 bg-hover 면(카드 위 버튼의 surface-hover 가 아니라)이고 그동안 둘레를 뺀다 */
-.gr-head, .gr-note, .gr-foot, .gr-lead, .gr-sub, .gr-rules, .gr-empty p, .gr-empty .btn-text, .fr-me, .fr-ttl, .fr-sem .m, .pv-note, .fr-head .btn-text { text-shadow: var(--on-bg-halo, none); }
+.gr-head, .gr-note, .gr-foot, .gr-lead, .gr-sub, .gr-rules, .gr-empty p, .gr-empty .btn-text, .fr-me, .fr-ttl, .fr-sem .m, .pv-note, .fr-head .btn-text, .fr-skip { text-shadow: var(--on-bg-halo, none); }
 .gr-empty svg, .gr-rules svg { filter: var(--on-bg-halo-icon, none); }
-.gr-empty .btn-text:active, .fr-head .btn-text:active { background: var(--bg-hover); text-shadow: none; }
-@media (hover: hover) { .gr-empty .btn-text:hover, .fr-head .btn-text:hover { background: var(--bg-hover); text-shadow: none; } }
+.gr-empty .btn-text:active, .fr-head .btn-text:active, .fr-skip:active { background: var(--bg-hover); text-shadow: none; }
+@media (hover: hover) { .gr-empty .btn-text:hover, .fr-head .btn-text:hover, .fr-skip:hover { background: var(--bg-hover); text-shadow: none; } }
 /* 동기화 줄의 못 맞춘 값(131판, bundle.css 그대로) */
 .info-row .v.is-error { color: var(--danger); }
 /* 친구 화면·친구 시간표를 받는 동안·오프라인(131판): 그 자리 가운데 작은 스피너와 t-body-sm(바탕 위 on-bg-text3, 격자 카드 안 text3). 못 받으면 후보 목록 아래 '더 찾지 못했어요' 꼴(.ranks-more:
