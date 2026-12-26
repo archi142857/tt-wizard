@@ -276,6 +276,37 @@ def test_timetables_fill_the_front_semesters(tmp_path):
 
 
 @node
+def test_semesters_mixed_with_another_course(tmp_path):
+    """학기마다 둘 가운데 하나를 수강하는 과목(update270): 섞어 수강해도 학기를 차례로 더한다. 전에는 칸마다 두 과목의 같은 차례만 봐서, 앞 학기에 하나를 수강하고 뒤에 다른 것을 수강하면 모자라게 나왔다"""
+    prog = made({"id": "필수", "min_credits": 11, "courses": [c("P", 2, times=4, alt_codes=["Q"], or_codes=["Q"]), c("T")]})
+    now = {"repeat": {"P": 4, "Q": 4}, "now": "2026-2", "year": 2024}
+    mixed, other, over, failed, later, gap, up, down, plan = ask(
+        tmp_path, (prog, took("P:2024-1", "Q:2024-2", "Q:2025-1", "P:2025-2"), now), (prog, took("Q:2024-1", "Q:2024-2", "Q:2025-1"), now),
+        (prog, took("P:2024-1", "P:2024-2", "Q:2025-1", "Q:2025-2", "Q:2026-1"), now), (prog, took("P:2024-1:F", "Q:2024-2", "P:2025-1", "Q:2025-2:F"), now),
+        (prog, took("P:2024-1", "P:2024-2:F", "Q:2025-1", "Q:2025-2", "Q:2026-1"), now), (prog, took("P:2024-1", "P:2024-2", "Q:2025-1", "Q.n4:체크"), now),
+        (prog, took("P:2024-1", "Q:2024-2", "Q.n2:체크"), {**now, "tick": ["필수", "P", 4]}), (prog, took("P:2024-1", "Q:2024-2", "Q.n2:체크", "Q.n3:체크"), {**now, "tick": ["필수", "P", 2]}),
+        (prog, took("P:2026-1", "Q:2026-2"), {**now, "year": 2026, "to": "2028-2"}))
+    said = lambda x: (x["rows"]["필수"]["value"], x["lines"]["필수"][0]["taken"], x["lines"]["필수"][0]["count"])
+    assert said(mixed) == ("3학점 남음", ["2024-1", "2024-2", "2025-1", "2025-2"], 4) and said(other) == ("5학점 남음", ["2024-1", "2024-2", "2025-1"], 3)
+    assert said(over) == ("3학점 남음", ["2024-1", "2024-2", "2025-1", "2025-2"], 4) and over["credits"] == {"t": 10}  # 네 학기를 넘은 것은 줄에서만 빠진다
+    assert said(failed) == ("7학점 남음", ["2024-2", "2025-1"], 2) and said(later) == ("3학점 남음", ["2024-1", "2025-1", "2025-2", "2026-1"], 4)  # F 를 받은 학기의 자리도 다른 과목으로 채운다
+    assert said(gap) == ("3학점 남음", ["2024-1", "2024-2", "2025-1"], 4)  # 가운데 칸이 비어 있어도 체크해 둔 뒤 칸을 센다
+    assert up["ticked"]["checks"] == ["P", "P.n2"] and up["ticked"]["line"]["count"] == 4 and down["ticked"]["checks"] == [] and down["ticked"]["line"]["count"] == 2  # 다른 과목으로 체크해 둔 학기도 그 줄의 체크다
+    assert plan["plan"]["ok"] and sorted(x for xs in plan["plan"]["terms"].values() for x in xs) == ["P.n3", "P.n4", "T"]  # 로드맵은 남은 두 학기만 넣는다
+    # 실제 과정: 작곡과 지휘전공(지휘자를 위한 피아노가 2021-2 에 생기기 전에는 선택실기), 국악과 지휘전공(국악지휘실기는 2020-1 이 마지막), 전자음악 실기를 섞어 수강하는 작곡전공
+    real = lambda year, now, **kw: {"repeat": None, "offers": None, "year": year, "now": now, **kw}
+    piano, korean, composer = ask(
+        tmp_path, ("p-101b786d", took(*[f"M2183.000100:{t}::1" for t in ("2020-1", "2020-2", "2021-1")], "M2183.003200:2021-2::1"), real(2020, "2021-2")),
+        ("p-4ccd7012", took("6543.1258:2019-2", "6543.1258:2020-1", "6544.1259:2020-2", "6544.1259:2021-1"), real(2019, "2021-1")),
+        ("p-a0bdc6e6", took("6521.2220:2025-1", "6521.2240:2025-2", "6521.2240:2026-1", "6521.2240:2026-2"), real(2025, "2026-2", to="2028-2")))
+    for x, row, code, credits, terms in ((piano, "cond-core", "M2183.003200", 4, "2020-1 2020-2 2021-1 2021-2"), (korean, "korean-core", "6543.1258", 8, "2019-2 2020-1 2020-2 2021-1"),
+                                         (composer, "comp-core", "6521.2220", 8, "2025-1 2025-2 2026-1 2026-2")):
+        [line] = [y for y in x["lines"][row] if isinstance(y, dict) and y["code"] == code]
+        assert (line["count"], line["taken"]) == (4, terms.split()) and list(x["credits"].values()) == [credits]
+    assert sum(x.startswith(("6521.2220", "6521.2240")) for xs in composer["plan"]["terms"].values() for x in xs) == 4  # 여덟 학기 가운데 남은 네 학기
+
+
+@node
 def test_lines_of_real_programs(tmp_path):
     """여러 학기 수강하는 과목이 있는 과정에서: 묶은 줄의 학기 수를 더하면 줄이 계산한 과목 수이고, 고를 수 있는 학기 수는 어느 것을 골라도 그 수로 계산된다"""
     asks = []

@@ -263,6 +263,80 @@ def test_courses_of_two_majors(tmp_path):
 
 
 @node
+def test_the_major_that_lacks_gets_the_course(tmp_path):
+    """다른 학과에서 인정한 과목이 그 전공에 없어도 되면 모자라는 전공이 쓴다(update268): 둘 다 인정하는 과목은 모자라는 전공에 두고, 겹쳐 인정하는 3과목에 든 것이면 그 자리를 내준다.
+    어느 전공의 어느 줄도 더 모자라게 하지 않고, 내놓은 과목은 다른 전공이 세고 있어야 하고, 제 학과 과목은 내놓지 않는다"""
+    first = lambda need, theirs, *rows: (made({"parts": [{"depts": theirs}]} if theirs else None, total(need), *rows, pid="a"), "parallel")
+    second = lambda need, theirs, role="double", **kw: (made({"parts": [{"depts": theirs}], **kw}, total(need), pid="b", dept="나"), role)
+    a, b, c = (lambda n, k=1: took(*(f"A.{i}:3:가::2024-{k}:전필" for i in range(1, n + 1)))), (lambda n: took(*(f"B.{i}:3:나" for i in range(1, n + 1)))), (lambda n: took(*(f"C.{i}:3:다" for i in range(1, n + 1))))
+    electives, required = (row(k, t, min_credits=9, sum={"of": "major", "cls": [k]}) for k, t in (("전선", "major_elective"), ("전필", "major_required")))
+    got = count(tmp_path,
+                ([first(9, ["다"]), second(15, ["다"])], a(3) + c(5)),  # 셋째 학과의 다섯 과목: 셋은 겹쳐 인정하고 남은 둘은 모자라는 쪽에
+                ([first(9, ["나"]), second(21, ["가"])], a(4) + b(4)),  # 서로 인정한다: 앞의 전공이 차지한 겹치는 자리 셋을 뒤의 전공이 쓴다. 넷째 과목(B.4)이 그 자리에 다시 들어가지 않는다
+                ([first(18, ["나"]), second(21, ["가"])], a(4) + b(4)),  # 앞의 전공에도 둘은 있어야 하니 한 자리만
+                ([first(9, ["다"]), second(9, ["다"], "minor")], a(3) + c(3)),  # 부전공과는 겹쳐 인정하지 않는다: 셋을 다 넘긴다
+                ([first(9, ["다"], electives), second(9, ["다"], "minor")], a(3) + c(3)),  # 전공 학점은 남아도 전선 9학점 줄이 모자라게 되면 넘기지 않는다
+                ([first(9, ["다"]), second(10, ["다"], "minor", max=4)], a(3) + b(2) + took("C.1:3:다", "C.2:4:다")),  # C.2 까지 넘기면 한도 때문에 먼저 넘긴 C.1 을 아무도 세지 않는다
+                ([first(9, None), second(18, ["가"])], a(6) + b(2)),  # 제 학과 과목은 남아도 그대로: 겹쳐 인정하는 셋까지만
+                ([first(9, ["다"]), (made({"parts": [{"depts": ["다"]}]}, required, pid="b", dept="나"), "minor")], a(3) + c(3)))  # 전필이 모자란 것은 인정 과목으로 채워지지 않으니 그대로 둔다
+    credits = [[r["credits"] for r in rs] for rs in got]
+    assert credits == [[18, 15], [12, 21], [18, 15], [9, 9], [18, 0], [13, 9], [18, 15], [18, 0]]
+    rules = [[r["rules"].get("인정") for r in rs] for rs in got]
+    assert rules[0][0]["taken"] == ["C.1", "C.2", "C.3"] and rules[0][1]["taken"] == ["C.1", "C.2", "C.3", "C.4", "C.5"] and got[0][0]["why"] == {"C.4": "shared", "C.5": "shared"} and not got[0][1]["why"]
+    assert rules[1][0]["taken"] == [] and got[1][0]["why"] == dict.fromkeys(["B.1", "B.2", "B.3", "B.4"], "shared") and rules[1][1]["taken"] == ["A.1", "A.2", "A.3"] and got[1][1]["why"] == {"A.4": "shared"}
+    assert rules[5][0]["taken"] == ["C.2"] and rules[5][1]["taken"] == ["C.1"]
+    assert got[0][0]["rows"] == {"합": "충족"} and got[0][1]["rows"] == {"합": "충족"} and got[4][1]["rows"] == {"합": "9학점 남음"}
+    assert got[0][0]["gpa"] == ["A.1", "A.2", "A.3", "C.1", "C.2", "C.3"] and got[0][1]["gpa"] == ["C.1", "C.2", "C.3", "C.4", "C.5"]  # 전공 평점도 센 전공에만
+
+
+@node
+def test_majors_that_never_share_hand_courses_over(tmp_path):
+    """겹쳐 인정하지 않는 전공끼리도(자유전공학부 학생이 고른 공과대학 전공들) 처음에 앞의 전공에 둔 과목을 모자라는 전공이 가져간다(update268). 앞의 전공이 모자라게 되면 그대로 둔다"""
+    free = (made(None, row("규칙", apart=["공과대학"]), pid="f", dept="바"), "single")
+    major = lambda pid, dept, need: (made({"parts": [{"depts": ["다"]}]}, total(need), pid=pid, dept=dept, college="공과대학"), "parallel")
+    records = took(*(f"A.{i}:3:가" for i in (1, 2, 3)), *(f"C.{i}:3:다" for i in range(1, 6)))
+    got = count(tmp_path, *(([free, major("a", "가", x), major("b", "나", y)], records) for x, y in ((9, 15), (12, 15), (12, 9))))
+    assert [[r["credits"] for r in rs[1:]] for rs in got] == [[9, 15], [12, 12], [15, 9]]
+    assert [rs[2]["rows"]["합"] for rs in got] == ["충족", "3학점 남음", "충족"] and all(rs[1]["rows"]["합"] == "충족" for rs in got)
+    for _, a, b in got:  # 한 과목은 한 전공에만 있고, 다른 전공에는 까닭이 붙는다. 전공 평점도 같다
+        x, y = a["rules"]["인정"], b["rules"]["인정"]
+        assert sorted(x["taken"] + y["taken"]) == ["C.1", "C.2", "C.3", "C.4", "C.5"] and (a["why"], b["why"]) == (dict.fromkeys(y["taken"], "shared"), dict.fromkeys(x["taken"], "shared"))
+        assert a["gpa"] == ["A.1", "A.2", "A.3", *x["taken"]] and b["gpa"] == y["taken"]
+
+
+@node
+def test_a_course_goes_where_foreign_lectures_are_not_lost(tmp_path):
+    """줄마다 본다: 전공 학점이 남아도, 넘기면 전공에서 외국어진행강좌 1과목이 모자라게 되는 과목은 그대로 두고 다른 과목을 넘긴다(update268)"""
+    a = made({"parts": [{"depts": ["다"]}]}, total(9), row("외국어", "other", min_count=1, foreign={"lang": "any", "min_count": 1, "major_count": 1}), pid="a")
+    b = made({"parts": [{"depts": ["다"]}]}, total(3), pid="b", dept="나")
+    picks = [{"program": a, "role": "parallel", "entryYear": 2024}, {"program": b, "role": "minor", "entryYear": 2024}]
+    records = [{**x, "no": "001"} for x in took("A.1:3:가", "A.2:3:가", "A.3:3:가", "C.1:3:다", "C.2:3:다")]
+    lang = {"terms": {"2025-1": {"C.1": "001"}}}
+    [view] = _run(tmp_path, [{"kind": "view", "picks": picks, "records": records, "lectureLang": lang}])
+    rows = {(b["id"], k): r["value"] for b in view["bundles"] for k, r in b["rows"].items()}
+    assert rows["a", "외국어"] == rows["a", "합"] == rows["b", "합"] == "충족", rows
+
+
+@node
+def test_graduate_courses_that_a_rule_names(tmp_path):
+    """요건 줄이나 인정 규칙이 번호로 적은 대학원 과목은 학사 과목처럼 센다(update269, 디자인 12/26). 적지 않은 것은 졸업 학점에도 넣지 않고, 그 과목을 연 학과의 전공으로도 세지 않는다"""
+    grad = lambda *xs: [{**x, "level": "석박사통합"} for x in took(*xs)]
+    instead = lambda code, other: {**course(code), "alt_codes": [other], "or_codes": [other]}  # 그 자리에 인정되는 다른 과목
+    p = made({"max": 3, "parts": [{"courses": [instead("G.1", "G.7"), course("G.2")], "depts": ["나"]}]}, total(), row("목록", "major_choose", min_count=1, courses=[instead("G.3", "G.6")]))
+    host = made(None, total(), pid="h", dept="나")
+    math, chem = grad("326.513:3:통계학과::2025-1:전필"), grad("458.502:3:화학생물공학부")
+    got = count(tmp_path, ([p], grad("G.1", "G.3", "G.4", "G.5:3:가")), ([p], grad("G.1", "G.2")), ([(host, "parallel"), (p, "double")], grad("G.1", "G.3", "G.4")),
+                (["p-638ed6b5", ("p-fe1827e6", "minor")], math), (["p-638ed6b5"], math), (["chem-bio-eng"], chem), ([p], grad("G.6", "G.7")))
+    assert [[r["credits"] for r in rs] for rs in got] == [[6], [3], [0, 6], [0, 3], [0], [3], [6]]
+    assert got[0][0]["rules"]["인정"]["taken"] == ["G.1"] and not got[0][0]["why"] and got[0][0]["rows"]["목록"] == "충족" and got[0][0]["gpa"] == ["G.1", "G.3"] and got[1][0]["why"] == {"G.2": "limit"}
+    # 수강한 과목의 학기 학점과 평점도 같은 것을 센다: 금융수학을 이수하면 통계학과가 연 확률론 1 을 세고, 아니면 대학원 과목이라 뺀다
+    records = [*math, *took("326.311:3:통계학과::2024-1:전필")]
+    taken, plain, average, less = _run(tmp_path, [{"kind": k, "records": records, "programs": ps, "currentTerm": "2026-2"} for k in ("taken", "gpa") for ps in (["p-638ed6b5", "p-fe1827e6"], ["p-638ed6b5"])])
+    assert taken["total"] == 6 and plain["total"] == 3 and [r[1:3] for t in plain["terms"] for r in t[3]] == [[False, "graduate"], [True, None]]
+    assert average["all"]["credits"] == 6 and less["all"]["credits"] == 3 and list(average["byTerm"]) == ["2024-1", "2025-1"] and list(less["byTerm"]) == ["2024-1"]
+
+
+@node
 def test_sums_with_accepted_courses(tmp_path):
     """인정한 과목은 전공선택으로 센다: 전공 학점과 전선 합에는 들고, 전필 합과 '학과가 연 과목만'(own) 합에는 들지 않는다"""
     p = made({"max": 6, "parts": [{"depts": ["나"]}]}, total(39), row("전선", "major_elective", min_credits=30, sum={"of": "major", "cls": ["전선"]}),

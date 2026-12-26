@@ -87,6 +87,29 @@ export function perSemester(version) {
   return spreadOut.get(version);
 }
 
+/**
+ * 여러 학기 수강하는 과목과 대신 인정되는 다른 과목(or_codes)을 섞어 들은 학생의 판(update270): 대신 들은 학기를 원래 과목의 빈 칸에 차례로 맞춘다. 칸마다 같은 차례의 학기끼리만 짝이라, 선택실기를 세 학기 듣고
+ * 지휘자를 위한 피아노를 한 학기 들으면 둘 다 첫 칸에 들어가 네 학기를 세 학기로 셌다(작곡과 지휘전공 2020학번은 2021년 1학기까지 선택실기로 들었고, 전자음악실기는 안 열리는 학기가 있어 작곡실기와 섞인다).
+ * 섞어 듣지 않았으면 받은 판 그대로다
+ */
+function mixTurns(version, courses, sameCourse) {
+  const passed = new Set(courses.filter((c) => !c.failed).map((c) => c.key || sameCourse(c.code))), has = (code) => passed.has(sameCourse(code));
+  const turns = (code, of) => Array.from({ length: Math.max(of, sameCourse.times ? sameCourse.times(code) : 1) }, (_, i) => nthCode(code, i + 1)).sort((a, b) => Number(has(b)) - Number(has(a)) || nthOf(a) - nthOf(b)); // 들은 학기부터
+  let mixed = false;
+  const rows = (version.requirements || []).map((r) => {
+    const other = new Map((r.courses || []).filter((c) => c.nth === 1 && c.or_codes).map((c) => [c.code, c.or_codes.map((code) => turns(code, c.of))])); // 본디 번호 → 대신 인정되는 과목마다 그 학기들
+    if (![...other].some(([code, lists]) => has(turns(code, 1)[0]) && lists.some((l) => has(l[0])))) return r;
+    mixed = true;
+    return { ...r, courses: r.courses.map((c) => {
+      const lists = c.nth && other.get(plainCode(c.code));
+      if (!lists) return c;
+      const or = has(c.code) ? [] : lists.map((l) => l.shift()).filter(Boolean);
+      return { ...c, alt_codes: [...(c.alt_codes || []).filter((a) => !c.or_codes.includes(a)), ...or], or_codes: or };
+    }) };
+  });
+  return mixed ? { ...version, requirements: rows } : version;
+}
+
 /** 입학 연도에 맞는 판. 없으면 { version: null, reason } */
 const dist = (v, y) => (y < v.entry_years[0] ? v.entry_years[0] - y : y > v.entry_years[1] ? y - v.entry_years[1] : 0);
 
@@ -200,6 +223,7 @@ export function fitPicks(picks) {
  *  요건의 alt_codes. 번호 → 대표 번호. 돌려주는 함수에 now(번호 → 지금 열리는 {code, name})·ended(번호 → 마지막 개설 학기) 지도를 붙인다(rowView 의 과목 메타).
  *  group(번호) 는 같은 과목으로 보는 번호 모두(로드맵이 지금 열리는 번호를 찾는다, update178). times(번호) 는 학점을 얻는 가장 많은 학기 수(보통 과목은 1, update244).
  *  여러 학기 수강하는 과목의 칸(6531.2220.n3)은 본디 과목의 대표 번호에 같은 끝을 붙인 것이다(update244)
+ *  named 는 이 과정들의 요건 줄이나 인정 규칙(accept)이 번호로 적은 과목의 대표 번호들이다(update269, 대학원 과목이어도 세는 과목. notBachelor)
  *  잇지 않는 것(update190): 그 자리에 인정될 뿐 다른 과목인 번호(or_codes: 재료물리화학1 대신 세라믹재료개론), 옛 과목 하나가 둘로 나뉜 것의 둘째(학생자율세미나) */
 export function buildSameCourse(courseMap, programs = []) {
   const parent = new Map();
@@ -242,6 +266,7 @@ export function buildSameCourse(courseMap, programs = []) {
   const most = new Map(), rows = programs.flatMap((p) => p.versions || []).flatMap((v) => v.requirements || []).map(current); // 대표 번호 → 학기 수
   for (const [code, n] of [...Object.entries((courseMap && courseMap.repeat) || {}), ...rows.flatMap(rowCourses).filter((c) => c.times > 1).map((c) => [c.code, c.times])]) most.set(plain(code), Math.max(most.get(plain(code)) || 1, n));
   same.times = (code) => most.get(plain(plainCode(code))) || 1;
+  same.named = new Set(rows.flatMap((r) => [...rowCourses(r), ...((r.accept && r.accept.parts) || []).flatMap((x) => x.courses || [])]).flatMap((c) => [c.code, ...(c.alt_codes || [])]).map((c) => plain(plainCode(c))));
   return same;
 }
 /** 번호 → 지금 열리는 { code, name }. 칸의 번호로 찾으면 그 과목의 같은 칸 */
@@ -285,7 +310,7 @@ export function tidyRecords(records, sameCourse = (c) => c, { entryYear = null, 
   (records || []).forEach((r0, index) => {
     const r = { ...r0, index, key: sameCourse(r0.code) };
     if (r.dropped || r.status === "dropped" || r.grade === "W") { dropped.push({ ...r, why: "dropped" }); return; }
-    if (isGraduate(r) && !r.toBachelor) { dropped.push({ ...r, why: "graduate_not_counted" }); return; }
+    if (notBachelor(r, sameCourse)) { dropped.push({ ...r, why: "graduate_not_counted" }); return; }
     const home = plainCode(r.key);
     if (!groups.has(home)) groups.set(home, []);
     groups.get(home).push(r);
@@ -339,6 +364,9 @@ const elapsedTerms = (entryYear, currentTerm) => (!currentTerm ? null : entryYea
 
 /** 대학원 과목(편람 이수과정이 학사가 아닌 것). 학사 졸업학점에 넣을지는 학생이 고른다(toBachelor) */
 export const isGraduate = (r) => Boolean(r.level) && r.level !== "학사";
+/** 졸업 학점에 넣지 않는 대학원 과목인가. 고른 과정의 요건 줄이나 인정 규칙이 번호로 적은 과목(sameCourse.named)은 학사 과목처럼 센다(update269, 디자인 12/26): 연합전공과 연계전공의 교과목(금융수학의 확률론 1),
+ *  화학생물공학부와 인공지능이 인정하는 과목(반도체화학공정, 기계학습), 산업공학과의 대학원 세미나. 전에는 이런 과목도 다 뺐다 */
+const notBachelor = (r, sameCourse) => isGraduate(r) && !r.toBachelor && !(sameCourse.named && sameCourse.named.has(plainCode(r.key || sameCourse(r.code))));
 
 // ---------------------------------------------------------------- 묶음
 
@@ -418,6 +446,7 @@ function ownCourse(course, program, version, sameCourse = (c) => c, role = null)
   if (acceptRules(version, role, sameCourse).some((a) => a.parts.some((p) => p.claim && p.has(course, key)))) return false;
   const guest = forGuests(course, program, role);
   if (version && listedKeys(version, guest, sameCourse).has(plainCode(key))) return true;
+  if (isGraduate(course)) return false; // 대학원 과목은 그 과정의 줄에 적힌 것만(update269). 통계학과가 연 확률론 1 은 금융수학의 과목이고 통계학과의 전공은 아니다
   const roles = (version && version.accept_roles) || null; // 주전공에서만 인정하는 과정(미술대학, update235)
   if ((!roles || !role || roles.includes(role)) && ((version && version.accept_prefixes) || []).some((p) => String(course.code).startsWith(p))) return true;
   if (guest || !MAJOR_CLS.has(course.cls) || (program.joint_prefixes || []).some((p) => String(course.code).startsWith(p))) return false;
@@ -595,10 +624,11 @@ const neverBoth = (p, q) => p !== q && Boolean(p.apart) && p.apart === q.apart;
  * 까닭(why, update241)이 붙는다: limit 학점이나 과목 수 한도, shared 다른 전공에 이미 셈, twin 내용이 같은 제 학과 과목을 들음, letter S/U 로 들음.
  * 다른 전공에 이미 센 과목은 겹쳐 셀 수 있는 과목 수(common.json multi_overlap, 3과목)가 남은 만큼만, 주전공부터 인정한다. 부전공, 연계전공, 학생설계전공과는 겹쳐 세지 않는다
  * 겹쳐 인정하지 않는 전공끼리(apart, update263)는 둘 다의 전공인 과목을 한쪽에만 둔다. 어느 쪽인지는 학생이 정하므로 전공 학점이 더 모자란 쪽에 두어, 두 전공을 다 채울 수 있으면 채운 것으로 본다
+ * 다른 학과에서 인정한 과목이 그 전공에 없어도 되면 모자라는 전공이 쓰게 한다(handOver, update268)
  */
-export function majorCourses(courses, picks, { sameCourse = (c) => c, rules = null } = {}) {
+export function majorCourses(courses, picks, { sameCourse = (c) => c, rules = null, lectureLang = null } = {}) {
   const both = shareMajors(courses, picks, { sameCourse, rules });
-  if (!picks.some((p) => picks.some((q) => neverBoth(p, q)))) return both;
+  if (!picks.some((p) => picks.some((q) => neverBoth(p, q)))) return handOver(courses, picks, both, { sameCourse, rules, lectureLang });
   const keyOf = (c) => c.key || sameCourse(c.code), holds = (i, k) => both[i].own.has(k) || both[i].accepted.has(k);
   const list = courses.filter((c) => !c.failed && c.cls !== "교양"), heldBy = (k) => picks.map((_, i) => i).filter((i) => holds(i, k) && picks.some((q, j) => holds(j, k) && neverBoth(picks[i], q)));
   const left = picks.map((p, i) => (Number(((p.version && p.version.credits) || {})[p.role]) || 0)
@@ -611,8 +641,45 @@ export function majorCourses(courses, picks, { sameCourse = (c) => c, rules = nu
     left[home] -= Number(c.earned) || 0;
     for (const i of homes) if (i !== home) away[i].add(k);
   }
-  return shareMajors(courses, picks, { sameCourse, rules, away });
+  return handOver(courses, picks, shareMajors(courses, picks, { sameCourse, rules, away }), { sameCourse, rules, lectureLang, away });
 }
+
+/** 다른 학과 과목을 어느 전공에 두는지에 따라 값이 바뀌는 줄만 둔 판: 전공 학점의 합, 인정 과목을 세는 줄, 전공에서 외국어진행강좌 몇 과목. 합이 가리키는 줄(but)과 졸업 학점으로도 인정하지 않는 과목의 규칙은 셀 때 쓴다 */
+const majorSums = perVersion((version) => {
+  const rows = version.requirements || [], but = new Set(rows.flatMap((r) => (r.sum && r.sum.but) || []));
+  return { ...version, requirements: rows.filter((r) => (r.sum && r.sum.of === "major") || r.accept || (r.foreign && (r.foreign.major_count || r.foreign.major_credits)) || r.uncounted || r.similar || but.has(r.id)) };
+});
+/**
+ * 한 번 나눈 것(got)을 모자라는 전공에 맞게 고친다(update268). 어느 전공으로 인정받을지는 학생이 정하니, 다른 학과에서 인정한 과목(accepted)이 그 전공에 없어도 되면 내놓는다:
+ *  - 모자라는 전공도 인정하는 과목이면 거기에 둔다. 통계학과는 다른 학과의 전공 과목을 한도 없이 인정해서, 인공지능 연합전공을 함께 이수하는 학생의 컴퓨터공학부 과목이 모두 통계학과로 가고
+ *    인공지능에는 겹쳐 인정하는 3과목만 들어갔다
+ *  - 겹쳐 인정하는 과목이면 그 자리(3과목 가운데 하나)를 모자라는 전공이 쓴다. 경제학부가 인류학과 과목 하나를 겹쳐 인정하면, 인류학과는 경제학부 과목을 둘밖에 인정하지 못했다
+ * 그 전공의 어느 줄이 덜 모자라게 되고, 어느 전공의 어느 줄도 더 모자라지 않고, 내놓은 과목을 다른 전공이 세고 있을 때만 고친다. 제 학과 과목은 내놓지 않는다
+ */
+function handOver(courses, picks, got, { sameCourse, rules, lectureLang, away = picks.map(() => new Set()) }) {
+  const passed = (i) => [...got[i].rules.values()].flatMap((r) => r.over.filter((x) => x.why === "shared").map((x) => x.key)); // 다른 전공에 두어서 인정하지 못한 과목
+  if (!picks.some((_, i) => passed(i).length)) return got;
+  const partners = picks.map((p) => partnersOf(p, picks)), held = (major, k, but = null) => major.some((m, n) => n !== but && (m.own.has(k) || m.accepted.has(k)));
+  const lack = (major) => picks.map((p, i) => (!p.version ? [] : evaluateRows(p.program, relieved(majorSums(p.version, p.role, sameCourse), p.role, partners[i]), courses,
+    { role: p.role, partners: partners[i], sameCourse, lectureLang, counted: major[i] }).map((r) => r.leftAll ?? (r.state === "remaining" ? lackOf(r).count * RM_SLOT + lackOf(r).credits : 0)))); // 줄마다 모자란 양
+  let left = lack(got), given = [];
+  picks.forEach((_, i) => {
+    for (let moved = true; moved && left[i].some((n) => n > 0);) {
+      const want = new Set(passed(i));
+      const spare = picks.flatMap((_, j) => (j === i ? [] : [...got[j].accepted.keys()].filter((k) => want.has(k) || held(got, k, j)).map((k) => [j, k]))).sort((a, b) => Number(want.has(b[1])) - Number(want.has(a[1]))); // 그대로 둘 수 있는 과목부터
+      moved = want.size > 0 && spare.some(([j, k]) => {
+        const next = away.map((keys, n) => new Set(n === i ? [...keys].filter((x) => x !== k) : n === j ? [...keys, k, ...passed(j)] : keys)); // 내놓은 전공이 그 자리에 다른 과목을 다시 넣지 않게
+        const then = shareMajors(courses, picks, { sameCourse, rules, away: next }), now = lack(then);
+        if (!now[i].some((n, r) => n < left[i][r]) || now.some((l, m) => l.some((n, r) => n > left[m][r])) || [...given, k].some((x) => !held(then, x))) return false;
+        [got, left, away, given] = [then, now, next, [...given, k]];
+        return true;
+      });
+    }
+  });
+  return got;
+}
+/** 과정 p 와 함께 이수하는 과정의 종류들(update190). 자유전공학부 학생이 고른 다른 주전공도 복수전공처럼 본다(update263): 부전공, 연계전공, 학생설계전공과만 병행하는 학점이 아니다 */
+const partnersOf = (p, picks) => picks.filter((q) => q !== p && (!asMajor(q) || (p !== picks[0] && asMajor(p) && q !== picks[0]))).map((q) => partnerKind(q.program, q.role, p.program));
 /** majorCourses 한 번. away: 과정마다 다른 전공에 둔 과목(대표 번호). 없으면 겹쳐 인정하지 않는 짝도 저마다 센다 */
 function shareMajors(courses, picks, { sameCourse, rules, away = null }) {
   const lim = (rules && rules.multi_overlap && rules.multi_overlap.max_courses) || 3, keyOf = (c) => c.key || sameCourse(c.code);
@@ -1786,11 +1853,11 @@ function lendTracks(courses, picks, major, sameCourse) {
 }
 
 /** majorCourses 에 트랙까지 → { courses, major }. 트랙으로 옮긴 과목은 일반선택(cls "일선")이 되고 track 에 있던 곳을 적는다. 전공으로는 세지 않는다(ownCourse, acceptRules) */
-function countMajors(courses, picks, { sameCourse = (c) => c, rules = null } = {}) {
-  const major = majorCourses(courses, picks, { sameCourse, rules }), moved = lendTracks(courses, picks, major, sameCourse);
+function countMajors(courses, picks, { sameCourse = (c) => c, rules = null, lectureLang = null } = {}) {
+  const how = { sameCourse, rules, lectureLang }, major = majorCourses(courses, picks, how), moved = lendTracks(courses, picks, major, sameCourse);
   if (!moved.size) return { courses, major };
   const all = courses.map((c) => { const from = moved.get(c.key || sameCourse(c.code)); return from ? { ...c, cls: "일선", track: from } : c; });
-  return { courses: all, major: majorCourses(all, picks, { sameCourse, rules }) };
+  return { courses: all, major: majorCourses(all, picks, how) };
 }
 
 /**
@@ -3869,7 +3936,7 @@ export function gpa(records, { sameCourse = (c) => c, isMajor = null, finalTerms
   const gone = new Set(tidy.replaced.map((x) => x.index)); // 재수강으로 빠진 앞 수강(기록 차례)
   const terms = {}, shown = {}, voided = {};
   (records || []).forEach((r, i) => {
-    if (!graded(r) || (isGraduate(r) && !r.toBachelor)) return;
+    if (!graded(r) || notBachelor(r, sameCourse)) return;
     (terms[r.term] = terms[r.term] || []).push(r);
     if (gone.has(i)) voided[r.term] = (voided[r.term] || 0) + 1;
     if (!finalTerms || !gone.has(i)) (shown[r.term] = shown[r.term] || []).push(r);
@@ -4250,14 +4317,14 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
   const geKeys = new Set([...geCodes].map(sameCourse));
   const ready = fitPicks(picks.map((p) => ({ ...p, own: perSemester(p.own || null), version: perSemester(p.version || pickVersionFor(p.program, {
     entryYear: p.entryYear, selectionYear: p.selectionTerm ? Number(String(p.selectionTerm).slice(0, 4)) : null }).version) })));
-  const missing = ready.filter((p) => !p.version).map((p) => p.program.id), chosen = new Set(ready.slice(1).filter(asMajor));
+  const missing = ready.filter((p) => !p.version).map((p) => p.program.id);
   const counted = ready.filter((p) => p.version);
   // 트랙 줄의 목록에 있는 과목(학생자율연구)을 체크한 것은 그 트랙의 시트에서 한 것이라 교양으로 보지 않는다(update246)
   const seen = counted.map(seenPick), trackKeys = new Set(seen.map((p) => trackRow(p.version, p.role)).filter(Boolean).flatMap((r) => [...rowKeys(r, sameCourse)]));
   const marked = (records || []).map((r) => (r.checked && !r.cls && geKeys.has(sameCourse(r.code)) && !trackKeys.has(sameCourse(r.code)) ? { ...r, cls: "교양" } : r));
   const tidy = tidyRecords(marked, sameCourse, { entryYear: picks[0] ? picks[0].entryYear : null, currentTerm });
   // 과정마다 전공으로 세는 과목(update238). courses: 교과인증과정 트랙에 센 과목을 일반선택으로 바꾼 것(update246)
-  const { courses, major } = countMajors(tidy.courses, seen, { sameCourse, rules: common }), claimed = claimsOf(courses, major, sameCourse);
+  const { courses, major } = countMajors(tidy.courses, seen, { sameCourse, rules: common, lectureLang }), claimed = claimsOf(courses, major, sameCourse);
   const sums = creditSummary(courses, counted.map((p) => ({ program: p.program, version: p.version, role: roleIn(p.version, p.role || "single") })),
     { sameCourse, rules: common, counted: major });
   const total = sums.total, main = counted[0] || null;
@@ -4296,9 +4363,8 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
     const role = roleIn(p.version, p.role || "single");
     const label = versionLabel(p.program, p.version, { role, selectionTerm: p.selectionTerm });
     const title = p.title || p.program.program;
-    // 함께 이수하는 과정의 종류(update190). 자유전공학부 학생이 고른 다른 주전공도 복수전공처럼 본다(update263): 부전공, 연계전공, 학생설계전공과만 병행하는 학점이 아니다
-    const partners = ready.filter((q) => q !== p && (!asMajor(q) || (chosen.has(p) && chosen.has(q)))).map((q) => partnerKind(q.program, q.role, p.program));
-    const version = relieved(p.version, role, partners);
+    const partners = partnersOf(p, ready);
+    const version = mixTurns(relieved(p.version, role, partners), courses, sameCourse);
     let rows = evaluateProgram(p.program, version, courses, { role, partners, sameCourse, areas, entryYear: p.entryYear, selectionTerm: p.selectionTerm, lectureLang, teps, counted: major[i], claimed });
     // 더 새 판을 고른 주전공(versionChoices. 화면이 own 으로 자기 판을 준다): 교양은 늘 입학 연도 규정이라 교양 줄은 자기 판에서 센다(update128)
     const own = i === 0 && p.own && p.own !== p.version ? p.own : null;
@@ -4395,7 +4461,7 @@ export function semesterLines(list, { view, same, need = null }) {
     const every = !need ? null : (need.count != null && list.length - of < need.count) || (need.credits != null && creditsOf(list) - creditsOf(xs) < need.credits);
     const most = !need ? count : all.length ? Math.min(of, Math.max(all.length, count, mostTerms(c.code, view, same))) : of;
     const when = termsText(taken.map((r) => r.term)), also = ticked ? `, 직접 체크 ${ticked}개 학기` : "";
-    return { ...c, code: plainCode(c.code), ...(c.alt_codes ? { alt_codes: c.alt_codes.map(plainCode) } : {}),
+    return { ...c, code: plainCode(c.code), ...(c.alt_codes ? { alt_codes: [...new Set(xs.flatMap((x) => x.alt_codes).map(plainCode))] } : {}), // 칸마다 다를 수 있다(mixTurns)
       turns: { of, every, taken, ticked, count, most, text: `${c.credits != null ? `${c.credits}학점씩 ` : ""}${of}개 학기${every === false ? "까지" : ""}`,
         when: when.text ? { text: when.text + also, said: when.said + also } : null } };
   });

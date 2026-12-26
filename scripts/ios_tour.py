@@ -1190,11 +1190,9 @@ def pick(t: Tour) -> None:
 
 
 def pick_many(t: Tour) -> None:
-    """의견에 이미지 추가(update256, update257): 의견 보내기의 `이미지 추가`를 눌러 사진 보관함에서 두 장을 고른다. 줄인 JPEG 둘이 숨긴 칸에 들어오고, 화면이 그것을 한 번 더 줄여 둘 다 보여야 한다.
-    2027-01-12 에 열리니 그 전에는 쪽의 시계(Date.now)만 그다음 날로 돌린다. 보내지는 않는다"""
+    """의견에 이미지 추가(update256, update257): 의견 보내기의 `이미지 추가`를 눌러 사진 보관함에서 두 장을 고른다. 줄인 JPEG 둘이 숨긴 칸에 들어오고, 화면이 그것을 한 번 더 줄여 둘 다 보여야 한다. 보내지는 않는다"""
     t.open()
-    t.js("await window.TTW_APP.imageInfo; const now = Date.now, ahead = Date.parse('2027-01-13T12:00:00+09:00') - now();"
-         " if (ahead > 0) Date.now = () => now() + ahead;"
+    t.js("await window.TTW_APP.imageInfo;"
          " window.tourPicked = new Promise((r) => document.getElementById('fb-file').addEventListener('change', async (e) => {"
          " const files = [...e.target.files], seen = []; for (const f of files) { const b = await createImageBitmap(f).catch(() => ({})); seen.push([f.name, f.type, f.size, b.width, b.height]); } r(seen); },"
          " { once: true })); return true;")

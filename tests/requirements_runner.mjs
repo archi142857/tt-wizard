@@ -5,7 +5,7 @@ import {
   pickVersion, pickVersionFor, rowsForEntry, buildSameCourse, tidyRecords, evaluateProgram, creditSummary, gpa, gradeNeeded,
   termCreditLimit, withinLimit, isMajorCourse, suggestCourses, rankSuggestions, planTerm,
   suggestionTag, rowName, termName, nextRegularTerm, nthRegularTerm, hasCoursebook, versionLabel, versionChoices,
-  takenTerms, gradView, basisText, limitLine, deptLink, sourceTexts, shortLocator, rowView, josaRo, tepsBand, englishPath, englishLevel, majorTests,
+  takenTerms, fitPicks, gradView, basisText, limitLine, deptLink, sourceTexts, shortLocator, rowView, josaRo, tepsBand, englishPath, englishLevel, majorTests,
 } from "../web/js/requirements.js";
 import { gapFit, parseCourses, TravelMatrix, fitLabel, countFeasible } from "../web/js/engine.js";
 
@@ -16,6 +16,7 @@ const courseMap = read(join(dataDir, "course_map.json"));
 let geAreas = null; // 교양 영역 과목 표(update128)
 try { geAreas = read(join(dataDir, "ge_areas.json")); } catch { geAreas = null; }
 const program = (p) => (typeof p === "string" ? read(join(dataDir, "programs", `${p}.json`)) : p);
+const sameOf = (c) => (c.programs ? { sameCourse: buildSameCourse(courseMap, c.programs.map(program)) } : {}); // 고른 과정들(수강한 과목과 평점은 과정 없이도 본다)
 
 const matrix = (c) => new TravelMatrix({ table: new Map(Object.entries(c.table || {})), buildings: {}, defaultMinutes: c.defaultMinutes ?? 10 });
 const sections = (json) => parseCourses({ courses: json || [] }).flatMap((x) => x.sections);
@@ -112,7 +113,7 @@ const out = read(casesPath).map((c) => {
     }
     case "accepted": {
       // 전공으로 인정하는 다른 학과 과목(update238): 과정마다 전공 학점, 인정 규칙이 센 과목과 세지 않은 과목(까닭은 why, update241), 줄의 값, 줄이 '인정'으로 센 과목, 전공 평점에 드는 과목과 전공 평점
-      const picks = c.picks.map((x) => { const p = program(x.program); return { role: "single", ...x, program: p, version: pickVersionFor(p, x).version }; });
+      const picks = fitPicks(c.picks.map((x) => { const p = program(x.program); return { role: "single", ...x, program: p, version: pickVersionFor(p, x).version }; })); // 앱처럼
       const same = buildSameCourse(courseMap, picks.map((x) => x.program)), v = gradView({ picks, records: c.records, common, sameCourse: same, areas: geAreas });
       const tests = majorTests(c.records, picks, { sameCourse: same, rules: common });
       return v.bundles.filter((b) => b.kind === "program").map((b, i) => ({ credits: v.credits.majors[b.id],
@@ -131,7 +132,7 @@ const out = read(casesPath).map((c) => {
         programs: v.bundles.filter((b) => b.kind === "program").map((b) => ({ credits: v.credits.majors[b.id], rules: Object.fromEntries(b.rules.filter((r) => r.uncounted).map((r) => [r.id, r.uncounted.map((x) => x.code)])), rows: values(b.rows) })) };
     }
     case "gpa": {
-      const g = gpa(c.records, { ...(c.majorCodes ? { isMajor: (x) => c.majorCodes.includes(x.code) } : {}), finalTerms: Boolean(c.finalTerms) });
+      const g = gpa(c.records, { ...sameOf(c), ...(c.majorCodes ? { isMajor: (x) => c.majorCodes.includes(x.code) } : {}), finalTerms: Boolean(c.finalTerms) });
       return { all: g.all, major: g.major, byTerm: g.byTerm, lastTwoRegular: g.lastTwoRegular, ungraded: g.ungraded,
         graduation: g.graduation };
     }
@@ -184,7 +185,7 @@ const out = read(casesPath).map((c) => {
       };
     }
     case "taken": {
-      const v = takenTerms(c.records, { currentTerm: c.currentTerm });
+      const v = takenTerms(c.records, { ...sameOf(c), currentTerm: c.currentTerm });
       return { total: v.total, terms: v.terms.map((t) => [t.term, t.label, t.text, t.rows.map((r) => [r.code, r.counted, r.why, r.meta])]) };
     }
     case "view": {
