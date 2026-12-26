@@ -9381,7 +9381,7 @@ async function gradPicks(v, base) {
   }
   const progs = await Promise.all(list.map((p) => programJson(p.id)));
   const chosen = gradStore().versions;
-  return list.map((p, i) => {
+  const picks = list.map((p, i) => {
     const program = progs[i], newer = cat.programs[p.id].newer || null;
     const own = R.pickVersionFor(program, { entryYear: v.year, majorEntryYear: p.majorEntryYear ?? null,
       selectionYear: p.selectionTerm ? Number(p.selectionTerm.slice(0, 4)) : null }).version;
@@ -9391,6 +9391,9 @@ async function gradPicks(v, base) {
     const hit = choices.find((c) => c.key === chosen[p.id]) || choices[0] || null;
     return { ...p, program, newer, entryYear: v.year, version: hit ? hit.version : null, own, choices, choice: hit ? hit.key : "" }; // own: 교양 줄은 자기 판(백엔드 update128)
   });
+  // 이 학생에게 걸리는 줄만 남긴다(백엔드 update263 의 fitPicks): 자유전공학부 학생이 고른 주전공에서 그 단과대학 신입생의 줄을 빼고, 주전공이 둘이면 역할이 parallel 이 된다.
+  // gradView 는 스스로 거르지만 남은 요건 과목(reqCompute)과 전공 평점(majorTests)은 이 목록을 그대로 쓴다. 엔진에 아직 없으면 그대로 돌려준다
+  return R.fitPicks ? R.fitPicks(picks) : picks;
 }
 /** 들은 과목 기록(requirements.js tidyRecords 꼴): 지금 학기까지 학기마다 대표 시간표의 과목(직접 넣은 일정은 빼고. 학점·이수 구분·개설 학과·이수과정은 그 학기 편람,
  *  편람에 없으면 시간표에 적어 둔 값)과 다른 곳에서 들은 과목. 드랍·성적은 기기에 둔 값. rk 는 드랍·성적을 두는 열쇠('학기|과목'), prim 은 학기마다 대표 시간표가 있는지 */
@@ -11570,8 +11573,10 @@ function rqHint(c) {
 }
 /** 수강했지만 전공으로 인정되지 않은 과목의 까닭(인정 규칙의 over 에 붙은 why, 백엔드 update241. 글은 라이팅 12/25): 동그라미는 빈 둘레이고 작은 글 끝에 붙는다.
  *  졸업 학점으로 인정되지 않는 과목(off)은 묶음 머리가 까닭이라 빈 둘레만 두고, 빈 둘레가 들리지 않는 읽는 글에만 '졸업 학점 불인정'을 붙인다.
- *  교과인증과정 트랙(update246): major 와 ge 는 전공이나 교양 학점으로 계산해서 트랙에는 넣지 않은 과목이다. moved 는 교과구분을 일반선택으로 바꾼 것으로 보고 트랙에 넣은 과목이라 충족 동그라미다 */
-const RQ_WHY = { limit: "인정 한도를 넘음", shared: "다른 전공으로 인정", twin: "내용이 같은 과목도 수강", letter: "S/U로 수강", major: "전공 학점으로 계산", ge: "교양 학점으로 계산" };
+ *  교과인증과정 트랙(update246): major 와 ge 는 전공이나 교양 학점으로 계산해서 트랙에는 넣지 않은 과목이다. moved 는 교과구분을 일반선택으로 바꾼 것으로 보고 트랙에 넣은 과목이라 충족 동그라미다.
+ *  제2외국어(update263): entered 는 외국어문계열 전공을 시작한 학기부터 수강한 그 전공의 언어라 제2외국어로 계산하지 않은 과목이다 */
+const RQ_WHY = { limit: "인정 한도를 넘음", shared: "다른 전공으로 인정", twin: "내용이 같은 과목도 수강", letter: "S/U로 수강", major: "전공 학점으로 계산", ge: "교양 학점으로 계산",
+  entered: "전공에 진입한 뒤 수강" };
 const rqWhy = (c) => (c.why ? RQ_WHY[c.why] || RQ_WHY.limit : null), rqOff = (c) => c.off && "졸업 학점 불인정";
 function rqCk(c) {
   if (c.turns) return rqTurns(c);
@@ -11653,7 +11658,8 @@ function rqList(id, name, courses) {
   if (courses.length <= RQ_FOLD) return [h("ul", { class: "gr-checks" }, courses.map(rqCk))];
   const { same, fixed } = gradNow, checked = new Set(Object.keys(gradStore().checks).map(same));
   const keys = (c) => [c.code, ...(c.alt_codes || [])].map(same), took = (c) => (c.turns ? c.turns.taken.length > 0 : keys(c).some((x) => fixed.has(x))), ck = (c) => (c.turns ? c.turns.ticked > 0 : keys(c).some((x) => checked.has(x)));
-  const all = [...courses].sort((a, b) => Number(took(b)) - Number(took(a)) || String(a.name || a.code).localeCompare(String(b.name || b.code), "ko"));
+  const rank = (c) => (!took(c) ? 0 : c.why || c.ineligible || keys(c).some((x) => rqBad.has(x)) ? 1 : 2); // 수강했지만 인정되지 않은 과목은 인정한 과목 다음(접지 않는 목록의 엔진 차례와 같게)
+  const all = [...courses].sort((a, b) => rank(b) - rank(a) || String(a.name || a.code).localeCompare(String(b.name || b.code), "ko"));
   for (const c of all) if (ck(c)) rqKeep.add(c.code);
   const kept = all.filter((c) => took(c) || ck(c) || rqKeep.has(c.code));
   // 접어도 숨는 줄이 없으면(교양 학점처럼 목록이 다 들은 과목) 접지 않는다: '모두 보기'·'접기'를 눌러도 같은 목록이었다(11/17 사용자 '펼치고 접는 거 차이 없는 것')
