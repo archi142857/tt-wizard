@@ -580,3 +580,24 @@ def test_images_and_reviews_lines():
     assert f"<li>Google Play에 리뷰를 작성할 때({opened()[1]}부터): 별점, 제목, 내용, 날짜(작성자 이름은 저장하지 않아요)" in easy and "작성한 글, 첨부한 이미지, 앱 정보(" in easy
     policy = json.loads((ROOT / "data" / "policy.json").read_text(encoding="utf-8"))
     assert (policy["next"], policy["posted"], policy["docs"]) == ("2026-12-31", "2026-12-24", ["privacy", "terms"]) and lp.REVISED == "2026년 12월 31일"
+
+
+def test_developer_name_lines():
+    """개발자의 이름 LYP studio 와 대학원 과목의 졸업 학점 포함 여부(update275, 법무와 라이팅 12/27). 게시해 둔 12/31 판에 얹어서 시행일은 그대로다. 제10조에는 성명 대신 부서의 명칭과 이메일이 있어야 하고
+    (개인정보 보호법 제30조), 운영하는 사람이 그대로라는 말이 처리방침과 이용약관의 기록 줄에 있어야 한다(없으면 서비스를 남에게 넘긴 것으로 읽힌다)"""
+    read = lambda name: (ROOT / "web" / name / "index.html").read_text(encoding="utf-8")
+    privacy, terms, page = (read(name) for name in ("privacy", "terms", "delete-account"))
+    tenth = privacy.split("<h2>제10조(")[1].split("<h2>")[0]
+    assert "<li>개인정보 보호업무 및 고충 처리 부서: LYP studio" in tenth and 'href="mailto:' in tenth and "운영자 본인이 개인정보 보호책임자" in tenth
+    assert "성명" not in tenth and "부서는 없습니다" not in tenth
+    assert "개발하고 운영하는 LYP studio(이하 “개발자”)는" in privacy and "이 약관은 LYP studio(이하 “개발자”)가 제공하는" in terms
+    assert "<li>개발자: LYP studio" in terms and "학생 개인(LYP studio)이 만든 무료 시간표 앱" in terms and "TT Wizard(개발자 LYP studio)에 로그인한" in page
+    row = [r.split("</li>")[0] for r in privacy.split("<h2>제17조(")[1].split("<li>")[1:] if r.startswith(f"{opened()[1]} ")]
+    last = [r.split("</li>")[0] for r in terms.split("<h2>부칙</h2>")[1].split("<li>")[1:] if r.startswith(f"{lp.TERMS_REVISED} ")]
+    assert len(row) == len(last) == 1
+    for line, text in ((row[0], privacy), (last[0], terms)):
+        assert "개발자의 명칭을 LYP studio로 변경하" in line and "서비스를 운영하는 사람은 변경되지 않았습니다." in line and text.count("개발자의 명칭을 LYP studio로") == 1
+    assert privacy.count("대학원 과목의 졸업 학점 포함 여부") == 3 and "대학원 과목의 졸업 학점 포함 여부" in row[0]  # 제1조②, 제1조④, 제17조②
+    for now, old in ((privacy, "privacy/2026-12-24"), (terms, "terms/2026-12-10")):  # 지난 판에 적은 이름은 그 판에만 남는다
+        name = re.search(r"([^\s(]+)\(이하 “개발자”\)", read(old))[1]
+        assert name != "studio" and name not in now and name not in page and "LYP studio" not in read(old)
