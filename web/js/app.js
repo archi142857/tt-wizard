@@ -69,10 +69,14 @@ const DEV_MAIL = "sanger.lee138@gmail.com";
 const DEV_MAIL_HREF = `mailto:${DEV_MAIL}?subject=${encodeURIComponent("TT Wizard 문의")}`;
 // Google Play 앱 페이지: 안드로이드 앱의 '리뷰 남기기'와 안드로이드 웹의 '설치'
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.ttwizard.app";
-// 그 페이지가 누구에게나 열렸는가(index.html 맨 위 html 의 data-play="open"). 첫 출시는 검토를 통과하는 순간 열려 날짜로 켜지 않고,
-// 열린 것을 확인한 뒤 그 값 하나를 바꿔 올린다(백엔드 12/16). 웹 소개 페이지의 Google Play 배지도 같은 값을 본다
+// App Store 앱 페이지(아이폰 앱): 아이폰 앱의 '리뷰 남기기'와 아이폰 웹의 '설치'
+const APPSTORE_URL = "https://apps.apple.com/kr/app/id6848249397";
+// 그 페이지가 누구에게나 열렸는가(index.html 맨 위 html 의 data-play="open", data-appstore="open"). 날짜로 켜지 않고,
+// 열린 것을 확인한 뒤 그 값 하나를 바꿔 올린다(백엔드 12/16). 웹 소개 페이지의 스토어 배지도 같은 값을 본다
 const PLAY_OPEN = document.documentElement.dataset.play === "open";
-const REVIEW_URL = { android: PLAY_URL, ios: "" }; // 스토어 앱 페이지(스토어 앱에서만 '리뷰 남기기')
+const APPSTORE_OPEN = document.documentElement.dataset.appstore === "open";
+// 스토어 앱의 '리뷰 남기기'가 가는 곳. 애플은 앱 페이지 주소 끝에 action=write-review 를 붙이면 리뷰 쓰는 화면을 바로 연다(RequestReviewAction 문서)
+const REVIEW_URL = { android: PLAY_URL, ios: `${APPSTORE_URL}?action=write-review` };
 // 바탕 지도의 간행심사 표시(법무 12/16: 심사받은 지도에는 간행연도, 심사기관, 심사한 날짜, 심사번호를 적는다). 통지서의 값은 자료로 온다(data/campus.json 의 map_review.
 // 저장소의 data/map_review.json, docs/basemap.md): 앱을 새로 내지 않고도 넣을 수 있다. 없으면 null 이고 두 곳 모두 안 보인다.
 // { year: "2026", by: 심사기관, on: "2026년 0월 0일", no: "2026 심사필(000호)" }. 자료 출처의 '지도' 셋째 줄에 다 적고, 크게 보는 지도의 출처에는 번호만 더한다
@@ -8410,7 +8414,8 @@ function setCatalogLink(a, courseId, no) {
 
 // ---------------------------------------------------------------- 정보 화면, 자료 출처, 오픈소스 라이선스
 
-/** 웹 Safari(iPhone·iPad 의 Safari 탭)에서만 '홈 화면에 추가' 안내. navigator.standalone 은 Safari 탭에서만 false 다. */
+/** 웹 Safari(iPhone·iPad 의 Safari 탭)에서만 '홈 화면에 추가' 안내. navigator.standalone 은 Safari 탭에서만 false 다.
+ *  정보의 줄은 아이폰 앱이 열린 뒤에도 아이폰에 둔다: 앱은 대한민국 App Store 에만 있어서 나라가 다른 Apple 계정으로는 받을 수 없다(디자인 263판) */
 function isSafariTab() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   return SHELL === "web" && ios && navigator.standalone === false;
@@ -13109,6 +13114,7 @@ function introGone() {
   VIEW_ELS.splice(VIEW_ELS.indexOf(VIEW_EL.intro), 1);
   delete VIEW_EL.intro;
   delete document.documentElement.dataset.intro;
+  delete document.documentElement.dataset.store; // 소개가 이 기기에 보일 스토어(index.html 머리의 스크립트)
   history.scrollRestoration = "manual";
   const q = new URLSearchParams(location.search);
   if (q.has("intro")) { q.delete("intro"); history.replaceState(history.state, "", `${location.pathname}${String(q) && `?${q}`}${location.hash}`); }
@@ -15884,20 +15890,24 @@ if (IN_APP && window.TTW_APP && window.TTW_APP.appUpdate) {
 
 // 설치 권유(웹 브라우저만): 첫 시간표를 만든 뒤 탭 첫 화면 다섯(시간표, 동선 탐색, 졸업 요건, 친구, 테마)의 상단 바 ⓘ 왼쪽에 작은 '설치'(컴퓨터는 사이드바 맨 아래의 '설치').
 // 디자인 178판(12/2 사용자 '웹으로 열었을 때 설치 버튼은 탭마다 전체에 다 해주고, 누르면 바로 설치가 아니라 플레이스토어나 앱스토어로 연결되도록 해야할 듯?'. 177판까지는 입력 화면만):
-// 누르면 브라우저의 설치 창(beforeinstallprompt, 크롬과 엣지)이고 창을 닫으면 버튼을 없애고 다시 두지 않는다. 아이폰과 아이패드 웹 Safari 는 설치 창이 없어
-// 누르면 정보의 '홈 화면에 추가' 시트(닫으면 초점은 버튼).
-// 정식 출시 뒤(PLAY_OPEN) 안드로이드 폰과 태블릿은 브라우저와 상관없이 Play 앱 페이지로 가는 바깥 링크다. 눌러도 남고, 깐 앱이 있다고 크롬이 알려 주면(getInstalledRelatedApps.
-// 매니페스트의 related_applications 와 앱이 서로 적어 두어야 안다) 숨긴다. 물어본 답이 오기 전에는 두지 않는다(보였다 사라지지 않게). 컴퓨터는 그대로 설치 창
-const playInstall = PLAY_OPEN && SHELL === "web" && /Android/.test(navigator.userAgent);
-let installPrompt = null, playHere = playInstall && navigator.getInstalledRelatedApps ? null : false; // playHere: 깐 안드로이드 앱이 있다(null 은 아직 모름)
+// 누르면 브라우저의 설치 창(beforeinstallprompt, 크롬과 엣지)이고 창을 닫으면 버튼을 없애고 다시 두지 않는다. 아이패드 웹 Safari 는 설치 창이 없어
+// 누르면 정보의 '홈 화면에 추가' 시트(닫으면 초점은 버튼). 앱이 아이폰 전용이라 아이패드는 App Store 로 보내지 않는다: 깔면 폰 크기로 뜨고, 웹은 넓은 화면을 다 쓴다(263판).
+// 정식 출시 뒤 안드로이드 폰과 태블릿은 Google Play, 아이폰은 App Store 의 앱 페이지로 가는 바깥 링크다(installStore). 브라우저와 상관없이 보이고 눌러도 남는다.
+// 안드로이드는 깐 앱이 있다고 크롬이 알려 주면(getInstalledRelatedApps. 매니페스트의 related_applications 와 앱이 서로 적어 두어야 안다) 숨긴다. 물어본 답이 오기 전에는 두지 않는다
+// (보였다 사라지지 않게). 아이폰에는 물어볼 길이 없다. 컴퓨터는 그대로 설치 창.
+// tab: 새 탭으로 연다. 아이폰은 같은 탭에서 연다: App Store 앱이 뜨고 보던 화면은 그대로 남는데, 새 탭이면 Safari 가 아닌 브라우저에 빈 탭이 남는다(WebKit 버그 236253)
+const installStore = SHELL !== "web" ? null
+  : PLAY_OPEN && /Android/.test(navigator.userAgent) ? { name: "Google Play", url: PLAY_URL, tab: true }
+  : APPSTORE_OPEN && /iPhone|iPod/.test(navigator.userAgent) ? { name: "App Store", url: APPSTORE_URL, tab: false } : null;
+let installPrompt = null, playHere = installStore && navigator.getInstalledRelatedApps ? null : false; // playHere: 깐 안드로이드 앱이 있다(null 은 아직 모름)
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   installPrompt = e;
   updateInstall();
 });
 function updateInstall() {
-  const a2hs = !installPrompt && isSafariTab();
-  const show = SHELL === "web" && store.get("made", false) && (playInstall ? playHere === false : (!!installPrompt || a2hs) && !store.get("installDismissed", false));
+  const a2hs = !installStore && !installPrompt && isSafariTab();
+  const show = SHELL === "web" && store.get("made", false) && (installStore ? playHere === false : (!!installPrompt || a2hs) && !store.get("installDismissed", false));
   const had = !show && document.activeElement?.closest("[data-install]");
   for (const b of document.querySelectorAll("[data-install]")) {
     b.hidden = !show;
@@ -15907,9 +15917,10 @@ function updateInstall() {
   if (had) [...document.querySelectorAll("[data-open-info]")].find((el) => el.getClientRects().length)?.focus({ preventScroll: true });
   sleighSoon(); // 폰 내 시간표 상단 바의 썰매는 '설치'와 가까우면 빠진다(178판)
 }
-if (playInstall) {
+if (installStore) {
+  const { name, url, tab } = installStore;
   for (const b of document.querySelectorAll("[data-install]")) {
-    b.replaceWith(h("a", { class: b.className, href: PLAY_URL, target: "_blank", rel: "noopener", "data-install": "", "aria-label": "Google Play에서 설치", hidden: true }, ...b.childNodes, icon(I.out, 16)));
+    b.replaceWith(h("a", { class: b.className, href: url, target: tab ? "_blank" : null, rel: tab ? "noopener" : null, "data-install": "", "aria-label": `${name}에서 설치`, hidden: true }, ...b.childNodes, icon(I.out, 16)));
   }
   const ask = () => navigator.getInstalledRelatedApps?.().then((l) => l.some((a) => a.platform === "play"), () => false).then((on) => { playHere = on; updateInstall(); });
   ask();
