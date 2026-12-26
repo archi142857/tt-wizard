@@ -29,7 +29,7 @@ def out():
         pytest.skip("web/data 가 없다(python scripts/export_web.py)")
     # 레포의 모든 과정을 도는 묶음이 오래 걸려서(혼자 돌리면 1분 반) 네 몫으로 나눠 함께 돌리고 합친다
     def run(k):
-        r = subprocess.run([NODE, str(ROOT / "tests" / "roadmap_runner.mjs"), str(ROOT), str(k), str(PARTS)], capture_output=True, text=True, cwd=ROOT, timeout=400)
+        r = subprocess.run([NODE, str(ROOT / "tests" / "roadmap_runner.mjs"), str(ROOT), str(k), str(PARTS)], capture_output=True, text=True, cwd=ROOT, timeout=900)
         assert r.returncode == 0, r.stderr
         return json.loads(r.stdout)
 

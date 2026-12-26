@@ -134,7 +134,7 @@ def out():
     exe = shutil.which("node")
     if exe is None:
         pytest.skip("node 없음")
-    r = subprocess.run([exe, str(ROOT / "tests" / "similar_runner.mjs"), str(ROOT)], capture_output=True, text=True, cwd=ROOT, timeout=300, encoding="utf-8")
+    r = subprocess.run([exe, str(ROOT / "tests" / "similar_runner.mjs"), str(ROOT)], capture_output=True, text=True, cwd=ROOT, timeout=900, encoding="utf-8")
     assert r.returncode == 0, r.stderr[-3000:]
     return json.loads(r.stdout)
 

@@ -206,6 +206,13 @@ def test_export_semesters(tmp_path):
 
 
 
+def test_store_badges_agree():
+    """스토어에 앱 페이지가 열렸는지(data-play, data-appstore)는 앱과 소개 페이지에 따로 적는다. 앱을 내릴 때 한쪽만 고치면 배지가 남는다"""
+    apps, intro = [dict(re.findall(r' data-(play|appstore)="(\w*)"', re.search(r"<html[^>]*>", (ROOT / "web" / p).read_text(encoding="utf-8")).group(0)))
+                   for p in ("index.html", "intro/index.html")]
+    assert apps == intro and set(apps) == {"play", "appstore"}
+
+
 def test_stamp_assets(tmp_path):
     """배포 때 스크립트·스타일 주소에 판(?v=)을 붙인다: 내용이 바뀌면 판도 바뀌고, 두 번 해도 같다."""
     web = tmp_path / "web"

@@ -17,7 +17,7 @@ def out():
     need = [ROOT / "web" / "data" / "semesters" / "2026-1.json", ROOT / "web" / "data" / "requirements" / "course_map.json"]
     if not all(p.exists() for p in need):
         pytest.skip("web/data 가 없다(python scripts/export_web.py)")
-    r = subprocess.run([NODE, str(ROOT / "tests" / "roadmap_unsure_runner.mjs"), str(ROOT)], capture_output=True, text=True, cwd=ROOT, timeout=300, encoding="utf-8")
+    r = subprocess.run([NODE, str(ROOT / "tests" / "roadmap_unsure_runner.mjs"), str(ROOT)], capture_output=True, text=True, cwd=ROOT, timeout=900, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

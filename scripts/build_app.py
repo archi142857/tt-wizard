@@ -45,7 +45,7 @@ REMOTE = "https://archi142857.github.io/tt-wizard/"  # 앱이 자료를 새로 �
 SKIP_DIRS = {"model", "field", "three", "privacy", "support", "terms", "delete-account"}  # 3D·2D 모델과 three.js, 실측 페이지,
 # 개인정보 처리방침·문의·이용 규칙·계정 삭제 안내 페이지(앱은 웹 주소를 바깥 링크로 연다. 앱에 옛 판이 남지 않게. scripts/legal_pages.py, update116)
 SKIP_TOP = {"t", "f", "intro"}  # web/ 바로 아래의 링크 미리보기 페이지(시간표 t/, 친구 초대 f/, update163): 메신저 카드용이라 앱은 쓰지 않는다(링크는 App Links 로 앱이 연다).
-#                                  웹 소개의 그림(intro/, update196): 브라우저로 처음 온 사람에게만 보인다
+#                                  웹 소개 페이지(intro/): 브라우저로 처음 온 사람에게 보인다
 SKIP_FILES = {"sw.js", "README.md", "package.json", "dev.js", "admin.js", "admin-core.js", "admin-status.js", "admin-feedback.js",  # 서비스 워커, 설명, node 테스트용 모듈 표시,
               "og-default.png", "og-timetable.png", "og-friend.png",  # 링크 미리보기 그림(웹에만, update163)
               "credits.json"}  # 베타 테스터 닉네임(update198): 앱은 웹에서 받아 보여 준다. 이름이 앱 파일에 남지 않게
@@ -58,7 +58,7 @@ UNTIL_USED = {"js/requirements.js": "requirements.js", "data/requirements": "dat
 # 수강 제한 알림 docs/limits.md.
 # 숨긴 기능을 앱에 넣지 않는다, 법무 10/24)
 MAP_DATA = ("data/basemap.json", "data/routes.json")  # 수치지형도로 만든 지도 자료: 바탕 지도, 건물 사이 길(data/graph_patch/README.md)
-INTRO = re.compile(r"[ \t]*<!-- intro -->.*?<!-- /intro -->[ \t]*\n?", re.S)  # index.html 의 웹 소개(update196). 앱 묶음에서는 지운다
+INTRO = re.compile(r"[ \t]*<!-- intro -->.*?<!-- /intro -->[ \t]*\n?", re.S)  # index.html 에서 처음 온 사람을 소개 페이지로 보내는 칸. 앱 묶음에서는 지운다
 NEEDED = ("index.html", "style.css", "js/app.js", "js/engine.js", "js/search-worker.js", "js/search.js", "js/timetables.js",
           "data/campus.json", "data/courses.json")
 FONT_CSS = "pretendardvariable-dynamic-subset.css"

@@ -376,13 +376,13 @@ web/                         웹 앱 (GitHub Pages)
   js/                        app.js(화면), engine.js(탐색, 동선, 빈 자리 과목), search.js(과목 검색), search-worker.js(탐색 워커),
                              timetables.js(저장한 시간표), requirements.js(졸업 요건, 성적, 학기 학점, 로드맵 계산), roadmap.js(로드맵의 칸과 선 배치),
                              limits.js(수강 제한 태그), basemap.js(바탕 지도를 조각으로 나눠 그리기),
-                             ics.js(캘린더 파일), account.js(로그인, 동기화, 친구, 의견 보내기. Firebase SDK는 로그인하거나 의견을 보낼 때만 불러옵니다), sync.js(시간표, 졸업 요건 정보, 친구 이름의 동기화와 친구 사본 계산),
+                             ics.js(캘린더 파일), inapp.js(인스타그램, 카카오톡 같은 앱 안에서 열렸는지 확인), account.js(로그인, 동기화, 친구, 의견 보내기. Firebase SDK는 로그인하거나 의견을 보낼 때만 불러옵니다), sync.js(시간표, 졸업 요건 정보, 친구 이름의 동기화와 친구 사본 계산),
                              firebase-config.js(배포 때 채우는 Firebase 웹 설정. 저장소에서는 비어 있습니다), dev.js(개발자 메뉴),
                              admin.js와 admin-*.js(관리자 화면. 앱에는 넣지 않습니다)
   licenses/                  고지문 (SNUTT, Pretendard, Fredoka, OpenStreetMap, 공공누리, Leaflet)
   privacy/, support/, terms/, delete-account/   처리방침, 문의, 이용약관, 계정 삭제 안내 페이지 (scripts/legal_pages.py가 만듭니다)
   field/                     실측 기록 페이지 (앱 화면에서는 연결하지 않는 페이지)
-  intro/                     웹 소개 페이지의 그림
+  intro/                     웹 소개 페이지
   t/, f/                     시간표 링크와 친구 초대 링크의 미리보기 페이지
 app/                         스토어 앱 (Capacitor 8): android/(위젯, 폰 알림, 로그인, 앱 내 업데이트), ios/(위젯, 폰 알림, 로그인), src/native.js(화면과 앱 잇기), assets/icons/
 firebase/                    Firestore 규칙(firestore.rules)과 에뮬레이터 설정(firebase.json)

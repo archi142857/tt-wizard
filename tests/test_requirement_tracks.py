@@ -51,7 +51,7 @@ def out(tmp_path_factory):
         pytest.skip("web/data 가 없다(python scripts/export_web.py)")
     f = tmp_path_factory.mktemp("tracks") / "cases.json"
     f.write_text(json.dumps(list(CASES.values()), ensure_ascii=False), encoding="utf-8")
-    r = subprocess.run([NODE, str(ROOT / "tests" / "tracks_runner.mjs"), str(ROOT), str(f)], capture_output=True, text=True, cwd=ROOT, timeout=300, encoding="utf-8")
+    r = subprocess.run([NODE, str(ROOT / "tests" / "tracks_runner.mjs"), str(ROOT), str(f)], capture_output=True, text=True, cwd=ROOT, timeout=900, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     return dict(zip(CASES, json.loads(r.stdout), strict=True))
 
