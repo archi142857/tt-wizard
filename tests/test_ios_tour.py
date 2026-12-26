@@ -612,23 +612,50 @@ def test_the_saved_image_is_picked_again(tmp_path, monkeypatch):
 
 
 def test_two_photos_come_back_small(tmp_path, monkeypatch):
-    """여러 장 고르기: 줄인 JPEG 둘이 들어와야 하고, 한 장만 오거나 줄지 않았거나 못 여는 것이면 까닭에 적는다"""
+    """여러 장 고르기: 의견 보내기의 이미지 칸으로 줄인 JPEG 둘이 들어오고 둘 다 화면에 나와야 한다. 한 장만 오거나 줄지 않았거나 못 여는 것이면 까닭에 적는다"""
     monkeypatch.setattr(ios_tour, "rest", lambda s: None)
     tour, did = ios_tour.Tour(Still(), None, None, tmp_path / "out"), []
     for name in ("open", "tree", "shot"):
         monkeypatch.setattr(tour, name, lambda *a, **k: True)
     monkeypatch.setattr(tour, "tap", lambda names, **k: did.append((names[0], k.get("index"))) or {"ok": True})
+    monkeypatch.setattr(tour, "click", lambda sel, *a, **k: did.append((sel.split("=")[-1].strip("]"), None)) or True)
 
-    def play(got):
-        said = iter((True, got))
+    def play(got, shown=([800, 1067], [700, 1517])):
+        said = iter((True, got, shown))
         monkeypatch.setattr(tour, "js", lambda code, wait=20: next(said))
         ios_tour.pick_many(tour)
     one = ["image-1.jpg", "image/jpeg", 900_000, 1732, 2309]
-    play([one, ["image-2.jpg", "image/jpeg", 300_000, 1080, 2340]])
-    assert did == [("Photo", 0), ("Photo", 1), ("Add", None)]
+    two = [one, ["image-2.jpg", "image/jpeg", 300_000, 1080, 2340]]
+    play(two)
+    assert did == [("info", None), ("feedback", None), ("#fb-add", None), ("Photo", 0), ("Photo", 1), ("Add", None)]
+    for less in ([], [[800, 1067]], [[800, 1067], [0, 0]]):
+        with pytest.raises(ios_tour.Failed, match="화면에 나오지"):
+            play(two, less)
+    index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert all(f'id="{i}"' in index for i in ("fb-add", "fb-file", "fb-imgs"))
     for wrong in (None, [one], [one, ["image-2.jpg", "image/jpeg", 0, None, None]], [one, ["image-2.png", "image/png", 9, 10, 10]], [one, ["image-2.jpg", "image/jpeg", 9, 4032, 3024]]):
         with pytest.raises(ios_tour.Failed, match="줄인 두 장"):
             play(wrong)
+
+
+def test_wiped_records_come_back(tmp_path, monkeypatch):
+    """지워진 기록(update265): 시간표의 수와 표시가 켜 둔 채로도, 껐다 켜도 그대로여야 하고, 껐다 켠 뒤에는 화면이 한 번 새로 열렸어야 한다"""
+    monkeypatch.setattr(ios_tour, "rest", lambda s: None)
+    tour, opened = ios_tour.Tour(Still(), None, None, tmp_path / "out"), []
+    monkeypatch.setattr(tour, "open", lambda *a: opened.append(1))
+    monkeypatch.setattr(tour, "shot", lambda *a, **k: None)
+
+    def play(had, back, again):
+        said = iter((had, True, back, True, again))
+        monkeypatch.setattr(tour, "js", lambda code, wait=20: next(said))
+        ios_tour.wiped(tour)
+    play([2, "1"], [2, "1"], [2, "1", "1"])
+    assert len(opened) == 2
+    for had, back, again, why in (([0, "1"], [0, "1"], [0, "1", "1"], "비워 볼"), ([2, None], [2, None], [2, None, "1"], "비워 볼"), ([2, "1"], [0, None], [2, "1", "1"], "켜 둔 동안"),
+                                  ([2, "1"], [2, "1"], [0, "1", None], "지워진 채"), ([2, "1"], [2, "1"], [2, "1", None], "지워진 채")):
+        with pytest.raises(ios_tour.Failed, match=why):
+            play(had, back, again)
+    assert "ttw-kept" in (ROOT / "app" / "src" / "native.js").read_text(encoding="utf-8")
 
 
 def test_korean_goes_in_after_the_app(tmp_path, monkeypatch):
@@ -925,7 +952,11 @@ def test_a_hand_whose_test_ended_is_not_waited_for(tmp_path):
     hand.process = made
     try:
         (tmp_path / "hand.txt").write_bytes(b"Test Case '-[Hand.HandTests testHand]' started.\n")
-        threading.Timer(0.5, lambda: (hand.room / "1.out.json").write_text('{"ok": true}', encoding="utf-8")).start()
+
+        def answer():  # 진짜 손(Hand.swift)도 다 쓴 파일을 한 번에 놓는다: 바로 쓰면 바쁜 PC 에서 아직 빈 파일을 읽는다
+            (hand.room / "1.new").write_text('{"ok": true}', encoding="utf-8")
+            (hand.room / "1.new").replace(hand.room / "1.out.json")
+        threading.Timer(0.5, answer).start()
         assert hand.do("find", ["A"]) == {"ok": True}
         with (tmp_path / "hand.txt").open("ab") as f:
             f.write(b"Test Case '-[Hand.HandTests testHand]' failed (997.055 seconds).\n")
