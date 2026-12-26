@@ -1360,6 +1360,14 @@ const imagesFrom = () => (injected && injected.feedbackImagesFrom !== undefined 
 export const feedbackImagesOn = (kind = "bug") => feedbackOn() && IMAGE_KINDS.includes(kind) && Boolean(imagesFrom()) && today() >= imagesFrom()
   && (!onIphone() || (globalThis.TTW_APP || {}).canPickImages === true);
 
+/** 그린 것을 JPEG Blob 으로. 한 장의 바이트를 넘거나 못 만들었으면 null. toBlob 은 쓰지 않는다(update266): 크로미움은 toBlob 을 화면이 한가할 때 하고, 한가한 때가 안 오면 휴대폰에서는 4초 뒤에야 한다.
+ *  안드로이드 앱의 웹뷰는 움직이는 것이 있으면 한가한 때가 없어서, 줄이는 표시가 도는 동안 한 번 그릴 때마다 4초씩 걸리다 이미지가 빠졌다(QA 12/26). 만들어지는 바이트는 toBlob 과 같다 */
+function jpegBlob(canvas, quality) {
+  const [head, body = ""] = canvas.toDataURL("image/jpeg", quality).split(",");
+  if (head !== "data:image/jpeg;base64" || !body || body.length > Math.ceil(FEEDBACK_IMAGES.bytes / 3) * 4) return null; // 넘는 것은 바이트로 바꾸지 않는다
+  const blob = new Blob([Uint8Array.from(atob(body), (c) => c.charCodeAt(0))], { type: "image/jpeg" });
+  return blob.size <= FEEDBACK_IMAGES.bytes ? blob : null;
+}
 /** 고른 그림 하나를 보낼 꼴로 → { blob(JPEG), width, height }. 화면은 이 blob 을 작게 보여 준다(가는 것과 같은 그림). 못 여는 파일이면 err.code BAD_IMAGE */
 export async function feedbackImage(file) {
   const url = URL.createObjectURL(file), canvas = document.createElement("canvas");
@@ -1378,8 +1386,8 @@ export async function feedbackImage(file) {
       g.fillRect(0, 0, canvas.width, canvas.height);
       g.imageSmoothingQuality = "high";
       g.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((done) => { canvas.toBlob(done, "image/jpeg", quality); });
-      if (blob && blob.type === "image/jpeg" && blob.size > 0 && blob.size <= FEEDBACK_IMAGES.bytes) return { blob, width: canvas.width, height: canvas.height };
+      const blob = jpegBlob(canvas, quality);
+      if (blob) return { blob, width: canvas.width, height: canvas.height };
     }
   } catch (e) {
     throw err("BAD_IMAGE", { cause: e });

@@ -1024,9 +1024,10 @@ def test_feedback_images_runner():
     assert o["images"] == {"on": [True, True, False, False], "sizes": [3, 200000], "first": [7, 7, 7], "room": [1, True, 2, True, 2], "hour": 3, "plain": False}  # 글만 보낸 의견에는 칸이 없다
     assert o["imagesBad"] == ["BAD_IMAGE"] * 6 + ["IMAGES_OFF"] and o["imagesFull"] == ["LIMIT_IMAGES", True] and o["imagesAgain"] == [2, 6]
     assert o["imagesShell"] == [False, False, True, True]
-    s = o["shrink"]  # 너비, 높이, 바이트, 꼴, 그려 본 수, 바탕색 수, 남은 주소(0), 비운 캔버스(0)
-    assert s["phone"] == [1052, 2280, 134319, "image/jpeg", 1, 1, 0, 0]
-    assert s["photo"] == [1155, 866, 180041, "image/jpeg", 4, 1, 0, 0]  # 안 들면 다음 크기와 질로
-    assert s["small"][:2] == [300, 200] and s["small"][4] == 1  # 키우지 않는다
-    assert s["long"][1] == 8192 and s["long"][2] <= 200000 and s["long"][4] == 1
-    assert s["noise"] == s["broken"] == s["empty"] == ["BAD_IMAGE", 0, 0]
+    s = o["shrink"]  # 너비, 높이, 바이트, 꼴, 들어 있는 바이트 값(가짜 그림은 모두 231), 그려 본 수, 바탕색 수, 남은 주소(0), 비운 캔버스(0)
+    assert s["phone"] == [1052, 2280, 134319, "image/jpeg", "231", 1, 1, 0, 0]
+    assert s["photo"] == [1155, 866, 180041, "image/jpeg", "231", 4, 1, 0, 0]  # 안 들면 다음 크기와 질로
+    assert s["small"][:2] == [300, 200] and s["small"][5] == 1  # 키우지 않는다
+    assert s["long"][1] == 8192 and s["long"][2] <= 200000 and s["long"][5] == 1
+    assert s["full"][:6] == [1000, 1000, 200000, "image/jpeg", "231", 1] and s["over"][:6] == [1000, 1000, 187501, "image/jpeg", "231", 2]  # 한 장의 한도까지, 1바이트라도 넘으면 다음 질로
+    assert s["noise"] == s["broken"] == s["empty"] == s["blank"] == ["BAD_IMAGE", 0, 0]
