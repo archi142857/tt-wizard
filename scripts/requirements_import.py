@@ -1169,6 +1169,7 @@ def main(argv: list[str] | None = None) -> int:
         counted["함께 세는 줄"] = counted.get("함께 세는 줄", 0) + requirements_counts.add_shares(prog)  # update190
         counted["다른 학과 과목 인정 규칙"] = counted.get("다른 학과 과목 인정 규칙", 0) + requirement_accepts.apply(prog, hist)  # update238
         counted["졸업 학점으로도 인정하지 않는 과목"] = counted.get("졸업 학점으로도 인정하지 않는 과목", 0) + requirement_accepts.uncount(prog, hist)  # update242
+        counted["비슷한 과목 가운데 몇 과목만 인정"] = counted.get("비슷한 과목 가운데 몇 과목만 인정", 0) + requirement_accepts.alike(prog, hist)  # update267
         counted["합에서 뺀 다른 학과 과목"] = counted.get("합에서 뺀 다른 학과 과목", 0) + requirements_counts.leave_out(prog, depts_of, general)  # update230
         counted["교양 줄 이름"] = counted.get("교양 줄 이름", 0) + ge_names(prog)  # update189
         counted["줄 이름"] = counted.get("줄 이름", 0) + requirement_names.apply(prog, named)  # update235

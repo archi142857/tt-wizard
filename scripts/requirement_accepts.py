@@ -205,7 +205,9 @@ ACCEPTS: dict[str, dict[str, dict | list[dict]]] = {
     "p-4d92ea73": {"aisc-total": {"max": 3, "count": 1, "parts": [part(CHIP)]}},
     "p-85768b17": {"isc-total": {"parts": [part(CULTURE, by_main=[6, 3])]}},
     "p-45680310": {"js-total": {"max": 6, "alone": True, "parts": [part(JAPAN)]}},
-    "p-21e29be7": {"ai-total": {"count": 3, "parts": [part(AI)]}},
+    # '비슷한 과목은 하나만 인정'(ai-similar)의 짝이 모두 인정 과목이다. 뒤의 것을 들었으면 앞의 것을 인정하지 않는다: 학점이 다르면 많은 쪽을 뒤에(논리설계 및 실험 4학점)
+    "p-21e29be7": {"ai-total": {"count": 3, "parts": [part(AI)], "twins": [["430.322", "4190.308"], ["430.658", "4190.410"], ["430.318", "4190.307"], ["430.414", "4190.409"],
+                                                                         ["M1522.000700", "430.201A"], ["430.461", "4190.416A"]]}},
 }
 
 
@@ -220,6 +222,15 @@ UNCOUNTED: dict[str, dict[str, dict | list[dict]]] = {
                    "ece-elective-scope": [{"years": (2020, 2026), "codes": "M2177.005800"}]},
     "p-58922b29": {"math-not-allowed": {"codes": "881.003 881.007 881.006 881.001 881.004 881.008 3341.001"}},
     "p-35c6807d": {"edu-pe-ge-pe-excluded": [{"years": (2019, 2020), **_GENERAL_PE, "out": ("051.001", "051.002")}, {"years": (2021, 2026), **_GENERAL_PE}]},
+}
+
+# 비슷한 과목을 모두 이수해도 몇 과목만 인정하는 묶음(update267). 과정 id → 줄 id → [과목 번호들 또는 (과목 번호들, 인정하는 과목 수)]. 그 줄의 similar 가 되고, 앱은 그보다 많이 들은 것을
+# 이 과정의 줄에 계산하지 않고 로드맵에도 함께 넣지 않는다(web/js/requirements.js similarSets). 모두 그 과정의 과목인 묶음만 적는다: 한도를 두고 인정하는 다른 학과 과목이 들면 위 표의 twins 다
+SIMILAR: dict[str, dict[str, list[str | tuple[str, int]]]] = {
+    "p-35c6807d": {"edu-pe-theory-one": ["M1886.002300 M1886.002400"]},  # 스포츠심리학, 운동학습 및 제어
+    "p-49fa7eeb": {"ie-double-total": ["406.434 400.015"], "ie-minor-total": ["406.434 400.015"]},  # 산업공학의 이해, 산업공학개론
+    "p-4d92ea73": {"aisc-similar": ["430.211 M1522.000600", "430.201A M1522.000700", "445.411 458.502", "M2608.001300 M2608.002900", "3343.402A M1409.002800"]},
+    "p-5f19ca61": {"tm-dup": [("200.105 200.106 M2171.001900", 2), "M1338.003000 406.310", "251.207A 406.315"]},
 }
 
 RENAME = {"since": "from", "out": "not"}  # 파이썬 말이라 다르게 적은 키
@@ -305,4 +316,20 @@ def uncount(prog: dict, hist: dict) -> int:
             for r in rows:
                 r["uncounted"] = {k: [_slim(c) for c in x] if k == "courses" else x for k, x in _part({k: x for k, x in s.items() if k != "years"}, [], hist, where).items()}
                 n += 1
+    return n
+
+
+def alike(prog: dict, hist: dict) -> int:
+    """비슷한 과목 가운데 몇 과목만 인정하는 묶음을 그 줄에(SIMILAR). 단 줄 수(판마다)"""
+    n = 0
+    for rid, sets in (SIMILAR.get(prog["id"]) or {}).items():
+        where = f"{prog.get('program')} {prog['id']} 비슷한 과목 {rid}"
+        similar = [{"codes": x.split()} if isinstance(x, str) else {"codes": x[0].split(), "most": x[1]} for x in sets]
+        findings.MISSED.extend(f"{where}: 편람에 없는 번호 {c}" for s in similar for c in s["codes"] if c not in hist)
+        rows = [r for v in prog.get("versions") or [] for r in v.get("requirements") or [] if r["id"] == rid]
+        if not rows:
+            findings.MISSED.append(f"{where}: 맞는 줄이 없다")
+        for r in rows:
+            r["similar"] = [{**s, "codes": list(s["codes"])} for s in similar]
+            n += 1
     return n
