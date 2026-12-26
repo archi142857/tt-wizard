@@ -1261,6 +1261,7 @@ button.info-row:active, a.info-row:active { background: var(--surface-hover); }
 @media (hover: hover) { .fb-x:hover { background: var(--surface-hover); color: var(--text); } }
 .fb-err { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-4); margin-top: var(--space-2); }
 .fb-err .error-line { margin: 0; }
+.fb-err .sn { display: inline-block; } /* 두 문장이면(HEIC) 문장 사이에서 줄이 바뀐다. 넓으면 한 줄(265판) */
 .fb-err .btn-text { margin-left: calc(var(--space-2) * -1); } /* 글자가 커서 제 줄로 내려가도 글이 오류 글의 왼쪽 선에 선다 */
 .fb-card.is-drop { outline: 2px dashed var(--accent); outline-offset: -2px; } /* 컴퓨터에서 이미지 파일을 끌어 온 동안 */
 .fb-send { margin-top: var(--space-4); }
