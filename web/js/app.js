@@ -15045,6 +15045,7 @@ fbAdd.addEventListener("click", () => {
   if (fbPics.length >= acct.FEEDBACK_IMAGES.count) { fbError(fbFull()); return; } // 다 차도 버튼은 그대로 두고 누르면 까닭을 말한다
   fbKeep();
   fbFile.value = ""; // 앞에 고른 것을 다시 골라도 온다
+  fbFile.dataset.limit = acct.FEEDBACK_IMAGES.count - fbPics.length; // 더 추가할 수 있는 장수. 아이폰 앱의 사진 고르기가 이만큼만 고르게 한다
   fbFile.click(); // 아이폰 앱에서는 native.js 가 받아 앱의 사진 고르기를 띄운다(웹뷰의 고르기에는 카메라가 있다)
 });
 fbFile.addEventListener("change", () => fbAddFiles([...fbFile.files]));
@@ -15700,21 +15701,27 @@ function showSnackbar(text, action = "", fn = null, end = null, news = false) {
   armSnackbar();
   if (was) was();
 }
-/** 넓은 화면 입력 화면·내 시간표: 주요 버튼(시간표 만들기, 동선 확인하기)이 오른쪽 칸 안(sticky)이라 자리가 그때그때 달라서, 스낵바를 그 버튼 바로 위에 같은 폭으로 띄운다. */
+/** 넓은 화면 입력 화면·내 시간표: 주요 버튼(시간표 만들기, 동선 확인하기)이 오른쪽 칸 안(sticky)이라 자리가 그때그때 달라서, 스낵바를 그 버튼 바로 위에 같은 폭으로 띄운다.
+ *  의견 보내기: '보내기'가 글과 함께 흐른다. 스낵바의 제자리와 겹칠 때만 그 버튼 위에 띄운다(디자인 262판: 보내지 못했다는 스낵바가 다시 누를 버튼을 5초 동안 덮었다) */
 function placeSnackbar() {
-  const bar = $("snackbar");
+  const bar = $("snackbar"), flow = screen === "feedback";
   bar.style.bottom = bar.style.left = bar.style.right = bar.style.maxWidth = "";
-  const cta = screen === "input" ? $("run") : screen === "mine" ? $("route-run") : null;
-  if (bar.hidden || !cta || !twoPane.matches) return;
+  const cta = flow ? fbSend : screen === "input" ? $("run") : screen === "mine" ? $("route-run") : null;
+  if (bar.hidden || !cta || !(flow || twoPane.matches)) return;
   const r = cta.getBoundingClientRect();
   if (!r.width || r.bottom <= 0 || r.top >= innerHeight) return;
-  bar.style.bottom = `${Math.round(innerHeight - r.top + 8)}px`;
+  if (flow) {
+    const end = innerHeight - parseFloat(getComputedStyle(bar).bottom); // 제자리의 아래 끝(올라오는 움직임은 빼고)
+    if (r.top >= end || r.bottom <= end - bar.offsetHeight) return;
+  }
+  bar.style.bottom = `${Math.round(innerHeight - r.top + (flow ? 12 : 8))}px`;
   bar.style.left = `${Math.round(r.left)}px`;
   bar.style.right = `${Math.round(document.documentElement.clientWidth - r.right)}px`;
   bar.style.maxWidth = "none";
 }
 window.addEventListener("scroll", placeSnackbar, { passive: true });
 window.addEventListener("resize", placeSnackbar);
+new ResizeObserver(placeSnackbar).observe(fbSend.parentNode); // 의견 보내기에서 글이 늘거나 이미지를 빼서 버튼이 옮겨 가면 따라간다
 function armSnackbar() {
   clearTimeout(snackTimer);
   if (!snackWaits) snackTimer = setTimeout(hideSnackbar, 5000);
