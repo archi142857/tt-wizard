@@ -128,6 +128,13 @@ button.adm-cell { cursor: pointer; }
 .adm-cells.adm-stores { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: auto; }
 .adm-stores > li:last-child > .adm-cell { padding-right: var(--space-4); }
 @container adm-card (max-width: 21.5rem) { .adm-stores svg { display: none; } }   /* 좁은 카드에서는 평가가 1,000개를 넘어도 한 줄에 들게 링크 아이콘을 뺀다 */
+/* Google Play 리뷰(update259, 디자인 262판. 2027년 1월 12일부터 주인에게만): 리뷰가 있을 때만 의견의 둘째 줄이 된다(.adm-rv, 한두 줄 미리 보기). 누르면 카드 안이 목록(.adm-reviews)으로 바뀐다. 목록의 글은 자르지 않는다: 여기에만 있는 글이다 */
+button.adm-row { cursor: pointer; }
+.adm-rv .w > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.adm-reviews { border-top: 1px solid var(--line); }
+.adm-reviews > .adm-row:first-child { border-top: 0; }
+.adm-reviews b { font-weight: 500; }
+.adm-reviews:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 /* 회원 명단: 한 쪽에 카드에 드는 만큼(--n). 고른 줄은 친구 탭에서 고른 줄과 같은 꼴이고 오른쪽 두 카드가 그 사람 것이 된다 */
 .adm-card .searchbox { flex: none; min-height: var(--touch); margin: 0 var(--space-4) var(--space-3); padding-left: var(--space-3); border-radius: var(--radius-sm); }
 .adm-pick { position: relative; display: grid; grid-template-rows: repeat(var(--n, 10), minmax(var(--touch), auto)); margin: 0; padding: 0; list-style: none; }
@@ -248,12 +255,15 @@ button.adm-cell { cursor: pointer; }
   .is-even :is(.adm-row, .adm-cell) { min-height: 3.125rem; padding-block: 0.125rem; }   /* 창이 낮거나 글이 두 줄이면 여기까지 줄어든다 */
   .adm-fill > :has(+ .adm-stores) { flex-grow: 2; }   /* 의견 둘에 별점 한 줄: 의견이 하나거나 없어도 별점은 셋째 줄 자리 그대로다 */
   .is-even > .adm-none { align-self: start; }
+  .adm-fill > .adm-reviews { flex: 1 1 0px; min-height: 9.375rem; overflow-y: auto; overscroll-behavior: contain; }   /* 카드의 높이는 의견일 때 그대로이고, 리뷰가 넘치면 목록 안에서만 스크롤한다(막대는 보이지 않는다) */
   /* 새 탭을 여는 줄(의견, 이슈, 버전)의 제목은 길이를 모른다: 한 줄만 보이고 넘치면 말줄임한다. 누르면 전체가 있다. 창 높이 744부터는 두 줄까지(아래). 신고의 덧붙인 글처럼 여기에만 있는 글은 자르지 않는다 */
   a.adm-row .w > :is(span, small) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
   a.adm-row .w > span { line-height: 1.375rem; }
   .adm-shot > a { flex: 1 1 0px; height: auto; min-height: 11rem; }
 }
 @media (min-width: 68.75em) and (min-height: 46.5em) { a.adm-row .w > :is(span, small) { -webkit-line-clamp: 2; } }
+/* 창 높이 743까지: 리뷰 미리 보기를 한 줄로(위의 새 탭 줄과 같은 높이에서 갈린다) */
+@media (min-width: 68.75em) and (max-height: 46.4375em) { .adm-rv .w > small { -webkit-line-clamp: 1; } }
 /* 창 높이 711까지(211판): 이용 제한을 한 번 더 물을 때는 안내의 둘째 문장을 뺀다(토큰 칸은 update227 에 뺐다) */
 @media (min-width: 68.75em) and (max-height: 44.4375em) {
   .adm-limit:has([data-armed]) > .adm-note > span + span { display: none; }
@@ -317,6 +327,7 @@ const tooMany = (e) => {
 const say = (e, fallback) => (e && e.code === "SHORT" ? `${core.MIN_PASSWORD}자 이상 정해 주세요` : e && e.code === "TOO_MANY" ? tooMany(e) : ERR[e && e.code] || fallback);
 const clock = (t) => { const d = new Date(t); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
 const comma = (n) => n.toLocaleString("ko-KR");
+const dayOf = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`; // 'YYYY-MM-DD'
 /** '…으로'·'…로': 끝 글자에 받침이 있으면 '으로'(ㄹ 받침과 받침 없는 글자는 '로'). 숫자는 읽는 소리로(0 영·3 삼·6 육만 받침, 1 일·7 칠·8 팔은 ㄹ) */
 function ro(s) {
   const c = String(s).slice(-1);
@@ -552,6 +563,7 @@ function paint() {
   title.removeAttribute("id"); // 시트의 이름은 판의 제목이 잇는다
   board = { owner, at: new Date(), tab: "now", x: 0, left: 0, asks: {}, // x: 띠를 옆으로 민 자리, left: 서버에 기록이 남는 일을 한 수, asks: 카드마다 부른 차례
     todo: new Map(), told: false, check: null, found: null, dev: null, // dev: 개발자 메뉴(dev.js draw)
+    feedback: { got: null, reviews: false }, // got: 받은 의견, reviews: 의견 대신 리뷰 목록을 보는 중인가, drawn: 둘을 오간 때(hasty)
     members: { state: "", rows: [], extra: [], asked: [], next: null, total: 0, find: "", pick: null, got: new Map(), ...page(ROWS) }, // pick: 고른 회원, got: 읽어 둔 받은 신고
     got: page(GOT), limit: "", reports: { open: [], done: null, shown: false, ...page(REPORTS) }, logs: { rows: [], next: null, seen: -1, ...page(ROWS) }, // limit: '이용 제한'에 그려 둔 것, seen: 읽을 때의 left
     top: h("div", { class: "adm-top" }, h("h2", { id: "admin-title", tabindex: "-1" }, "관리자 화면"),
@@ -1201,31 +1213,69 @@ async function toggleClosed(b) {
 
 /** 이번 한 시간에 받은 수(제목 옆)와 열린 의견의 수, 새것 셋: 종류, 번호와 연 날. 제목과 글은 여기 없고 줄을 누르면 GitHub 에서 열린다
  *  (update227: 옮기는 작업이 적은 feedbackInbox/open 을 읽는다. 토큰을 넣지 않는다. 법무 12/17 '제목은 어디에도 저장하지 않는다'). 주인만 본다.
- *  옮기는 작업은 한 시간마다인데 GitHub 가 예약을 몇 시간씩 빼먹는다(12/24 에는 네 시간 가까이): 목록이 LIST_OLD 보다 오래됐고 새로 받은 것도 없으면 제목 옆에 목록의 때를 적는다 */
+ *  옮기는 작업은 한 시간마다인데 GitHub 가 예약을 몇 시간씩 빼먹는다(12/24 에는 네 시간 가까이): 목록이 LIST_OLD 보다 오래됐고 새로 받은 것도 없으면 제목 옆에 목록의 때를 적는다.
+ *  Google Play 리뷰가 있으면(update259, 디자인 262판) 의견은 새것 하나만 두고 둘째 줄이 리뷰다. 누르면 카드 안이 리뷰 목록으로 바뀌고, 새로고침해도 보던 목록 그대로다. 남은 리뷰가 없으면 의견으로 돌아온다 */
 const LIST_OLD = 2 * 3600e3;
-function putFeedback([use, got]) {
-  const box = boxOf("feedback"), aside = box.querySelector(".adm-h > small"), rows = got.rows || [];
-  const old = !use.n && Date.now() - Date.parse(got.at) > LIST_OLD; // got.at 이 없으면(주인이 아니거나 아직 안 적힘) 거짓
-  aside.textContent = old ? `${pub.when(got.at)} 기준` : `이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`;
-  aside.hidden = false;
-  box.classList.add("adm-fill");
-  countIn("feedback", got.open ?? rows.length);
-  const stars = got.stores ? starRow(got.stores) : null, n = stars ? 2 : 3; // 카드는 세 줄이다: 별점이 맨 아랫줄을 쓰면 의견은 새것 둘
-  const two = stars && { "--k": "2" }, say = (line) => (stars ? h("div", { class: "is-even", style: two }, none(line)) : none(line)); // 의견이 없어도 별점은 셋째 줄 자리에
-  fill("feedback", !board.owner ? none("열린 의견은 주인 계정에만 나와요")
-    : [!got.rows ? say("열린 의견은 자동 작업이 목록을 만들면 나와요") : !rows.length ? say("열린 의견이 없어요")
-      : h("ul", { class: "adm-list is-even", style: two }, rows.slice(0, n).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null))), stars]);
+function putFeedback(got) {
+  board.feedback.got = got;
+  paintFeedback();
 }
-/** 스토어 별점 한 줄(update229): Google Play 와 App Store 의 평균 별점과 평가 수. 누르면 그 스토어의 앱 페이지가 열린다(아직 안 열린 앱은 누를 곳이 없다). 리뷰의 글은 없다.
+function paintFeedback() {
+  const [use, got] = board.feedback.got, rows = got.rows || [], rv = (got.stores && got.stores.reviews) || { rows: [], late: false };
+  const box = boxOf("feedback"), seen = box.querySelector(".adm-reviews");
+  box.classList.add("adm-fill");
+  if (!rv.rows.length) board.feedback.reviews = false;
+  if (board.feedback.reviews) {
+    const y = seen ? seen.scrollTop : 0, list = h("ul", { class: "adm-list adm-reviews", tabindex: "0", "aria-label": PLAY_REVIEWS }, rv.rows.map(reviewRow));
+    feedbackHead(true, rv.rows.length, "최근 7일");
+    fill("feedback", list);
+    list.scrollTop = y; // 새로고침해도 읽던 자리
+    return;
+  }
+  const old = !use.n && Date.now() - Date.parse(got.at) > LIST_OLD; // got.at 이 없으면(주인이 아니거나 아직 안 적힘) 거짓
+  feedbackHead(false, got.open ?? rows.length, old ? `${pub.when(got.at)} 기준` : `이번 한 시간에 ${comma(use.n)}개 받음(${use.max}개까지)`);
+  const stars = got.stores ? starRow(got.stores) : null, review = rv.rows.length ? reviewsLine(rv.rows) : rv.late && got.stores.play.count !== null ? row(PLAY_REVIEWS, "확인한 지 3일 넘음", "") : null;
+  const n = review ? 1 : stars ? 2 : 3; // 카드는 세 줄이다: 별점이 맨 아랫줄을 쓰면 의견은 새것 둘, 리뷰의 줄도 있으면 하나
+  const two = stars && { "--k": "2" }, line = !got.rows ? "열린 의견은 자동 작업이 목록을 만들면 나와요" : !rows.length ? "열린 의견이 없어요" : "";
+  fill("feedback", !board.owner ? none("열린 의견은 주인 계정에만 나와요")
+    : [line && !review ? (stars ? h("div", { class: "is-even", style: two }, none(line)) : none(line)) // 의견이 없어도 별점은 셋째 줄 자리에
+      : h("ul", { class: "adm-list is-even", style: two }, line ? h("li", {}, none(line)) : rows.slice(0, n).map((x) => rowLink(x.url, KIND[x.kind] || "의견", [`#${x.number}`, pub.day(x.at)].join(" · "), null)), review), stars]);
+}
+/** 의견 카드의 제목 줄. reviews 면 리뷰 목록의 것(오른쪽은 '의견 보기'), 아니면 의견의 것(비공개 저장소를 여는 '모두 보기') */
+function feedbackHead(reviews, n, aside) {
+  const head = boxOf("feedback").querySelector(".adm-h"), at = head.querySelector("small"), side = head.lastElementChild;
+  head.querySelector("h3").firstChild.data = reviews ? PLAY_REVIEWS : "의견";
+  countIn("feedback", n);
+  at.textContent = aside;
+  at.hidden = !aside;
+  if (reviews === (side.dataset.adm === "opinions")) return;
+  const all = link(inbox.PAGE, "모두 보기");
+  all.addEventListener("click", (e) => { if (hasty(board.feedback)) e.preventDefault(); }); // '의견 보기'를 더블클릭하면 둘째 누름이 같은 자리에 온 이 링크에 떨어진다
+  side.replaceWith(reviews ? btn("opinions", "의견 보기") : all);
+}
+/** 의견과 리뷰 목록을 오간다. 누른 것이 사라지니 초점은 카드의 제목, 돌아올 때는 리뷰의 줄 */
+function showReviews(on) {
+  Object.assign(board.feedback, { reviews: on, drawn: Date.now() });
+  paintFeedback();
+  const box = boxOf("feedback");
+  (on ? box.querySelector("h3") : box.querySelector(".adm-rv") || box.querySelector("h3")).focus();
+}
+const PLAY_REVIEWS = "Google Play 리뷰";
+/** 리뷰의 줄: 수와, 새 리뷰 하나의 별점과 글(넘치면 말줄임). '최근 7일'이 없으면 바로 아래의 평가 수와 견줘 리뷰가 모두 그만큼인 것으로 읽힌다(라이팅 12/26) */
+const reviewsLine = (rows) => h("li", {}, h("button", { type: "button", class: "adm-row adm-rv", "data-adm": "reviews" }, h("span", { class: "w" }, h("span", {}, `최근 7일 ${PLAY_REVIEWS} ${rows.length}개`),
+  h("small", {}, `별점 ${rows[0].stars} · ${[rows[0].title, rows[0].text].filter(Boolean).join(" ")}`)), svg("next", 16)));
+/** 목록의 리뷰 하나. 제목은 옛 리뷰에만 있다. 남이 쓴 글이라 글자로만 넣고 자르지 않는다 */
+const reviewRow = (x) => h("li", { class: "adm-row" }, h("span", { class: "w" }, x.title ? h("b", {}, x.title) : null, x.text ? h("span", {}, x.text) : null, h("small", {}, `별점 ${x.stars} · ${dayOf(x.day)}`)));
+/** 스토어 별점 한 줄(update229): Google Play 와 App Store 의 평균 별점과 평가 수. 누르면 그 스토어의 앱 페이지가 열린다(아직 안 열린 앱은 누를 곳이 없다).
  *  이름(aria-label)이 있어야 'App Store, 공개 전'만 들려도 무슨 칸인지 안다(디자인 12/23) */
 const starRow = (s) => h("ul", { class: "adm-cells is-2 is-even adm-stores", style: { "--k": "1" }, "aria-label": "스토어 별점" }, [["Google Play", s.play], ["App Store", s.ios]].map(([name, x]) => {
   const say = h("span", { class: "w" }, h("span", {}, name), h("small", {}, x.count === null ? (x.late ? "확인한 지 3일 넘음" : "확인하지 못했어요") : !x.url ? "공개 전" : x.stars === null ? "별점 나오기 전" : `별점 ${x.stars.toFixed(1)}, 평가 ${comma(x.count)}개`));
   return h("li", {}, x.url ? h("a", { class: "adm-cell", href: x.url, ...away }, say, svg("ext", 16)) : h("div", { class: "adm-cell" }, say));
 }));
 function noFeedback(line) {
-  const box = boxOf("feedback");
-  box.querySelector(".adm-h > small").hidden = true;
-  box.classList.add("adm-fill");
+  board.feedback.reviews = false;
+  feedbackHead(false, 0, "");
+  boxOf("feedback").classList.add("adm-fill");
   empty("feedback", line);
 }
 
@@ -1255,10 +1305,9 @@ function putIssues(r) {
   fill("issues", r.count ? h("ul", { class: "adm-list is-even" }, r.rows.map((x) => rowLink(x.url, x.title, `#${x.number} · ${pub.day(x.at)}`, null))) : none("열린 이슈가 없어요"));
 }
 function putFacts(r) {
-  const date = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
   fill("data", h("ul", { class: "adm-list is-even", style: even(r.terms.length + (r.policy ? 1 : 0)) },
     r.terms.map((t) => row(t.name, t.rooms === null ? "" : t.rooms ? `최근 30일에 강의실이 바뀐 분반 ${comma(t.rooms)}개` : "최근 30일에 바뀐 강의실 없음", t.at ? `${pub.when(t.at)} 기준` : "")),
-    r.policy ? row("개인정보 처리방침", r.policy.next ? `다음 버전 ${date(r.policy.next)}` : "다음 버전 없음", r.policy.on ? `${date(r.policy.on)} 시행` : "") : null));
+    r.policy ? row("개인정보 처리방침", r.policy.next ? `다음 버전 ${dayOf(r.policy.next)}` : "다음 버전 없음", r.policy.on ? `${dayOf(r.policy.on)} 시행` : "") : null));
 }
 
 // ---------------------------------------------------------------- 관리자 기록(주인만)
@@ -1458,7 +1507,7 @@ async function refresh(b) {
   if (board === mine) tell("status", `${clock(mine.at)} 기준`);
 }
 
-const DO = { refresh, lock: lockNow, close: closeReport, closed: toggleClosed, orphans: (b) => orphanStep(b, false), clean: (b) => orphanStep(b, true),
+const DO = { refresh, lock: lockNow, reviews: () => hasty(board.feedback) || showReviews(true), opinions: () => showReviews(false), close: closeReport, closed: toggleClosed, orphans: (b) => orphanStep(b, false), clean: (b) => orphanStep(b, true),
   find: findReported, free: () => freeOne(false), forget: () => freeOne(true),
   reset: (b) => changeAdmin(b, false), remove: (b) => changeAdmin(b, true), image: (b) => board.dev.image(b), wipe: () => api.wipe() };
 async function act(k, b) {

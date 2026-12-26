@@ -305,11 +305,11 @@ def test_admin_tabs():
     # 한 번 읽은 사람의 신고는 다시 골라도 다시 읽지 않는다(읽을 때마다 기록이 남는다). 새로고침만 다시 읽는다
     assert "if (!m.got.has(r.uid)) m.got.set(r.uid, leaves(mine, core.reportsOf(r.uid, r.tag))" in ui and ui.count("core.reportsOf(") == 1
     assert ui.count("got.clear()") == 1 and "got.clear()" in fn("async function refresh(b) {")
-    # 긴 목록은 카드 안에서 스크롤하지 않고 쪽으로 넘긴다(위아래로 스크롤하는 곳은 탭의 안 하나). 서버에는 다음 쪽이 모자랄 때만 더 묻는다
+    # 긴 목록은 카드 안에서 스크롤하지 않고 쪽으로 넘긴다. 위아래로 스크롤하는 곳은 탭의 안과, 글을 자르지 않는 Google Play 리뷰의 목록뿐이다(디자인 262판). 서버에는 다음 쪽이 모자랄 때만 더 묻는다
     assert re.findall(r"^  (\w+): \{ rows:", ui[ui.index("const PAGED = {"):].split("\n};")[0], re.M) == ["members", "logs", "reports", "got"]
     assert "while (board === mine && p.next() && p.rows().length < until) await p.more();" in ui
     css = re.sub(r"/\*.*?\*/", "", ui.split("const CSS = `")[1].split("`;")[0], flags=re.S)
-    assert [s.strip() for s in re.findall(r"([^{}]+)\{[^{}]*overflow(?:-y)?: (?:auto|scroll)", css)] == [".adm-main"]
+    assert [s.strip() for s in re.findall(r"([^{}]+)\{[^{}]*overflow(?:-y)?: (?:auto|scroll)", css)] == [".adm-main", ".adm-fill > .adm-reviews"]
     # 개발자 메뉴: 시트와 스타일 없이 탭의 안만 그린다. 시험은 대시보드를 떼어 두고 앱 화면에 띄우고, 앱이 끝났다고 알려 주면 되붙인다
     code = "\n".join(l for l in dev.splitlines() if not l.lstrip().startswith("//"))
     assert re.findall(r"^export \w+ (\w+)", dev, re.M) == ["draw"] and not re.search(r"showSnackbar|openSheet|wireSheet|const CSS", code)
@@ -329,7 +329,8 @@ def test_admin_feedback():
     옮기는 작업이 적은 feedbackInbox/open(수, 번호, 종류, 연 때)을 읽고, 토큰은 없다"""
     js, ui, core = [(ROOT / "web" / "js" / f).read_text(encoding="utf-8") for f in ("admin-feedback.js", "admin.js", "admin-core.js")]
     code = "\n".join(l for l in js.splitlines() if not l.lstrip().startswith("//"))
-    assert not re.search(r"\.(?:body|user|title)\b|fetch\(|sessionStorage|indexedDB|caches\b", code)  # 제목과 글은 없고 GitHub 에 묻지도 않는다(법무 12/17)
+    said = code[code.index("function reviewsOf("):code.index("const storesOf =")]  # Google Play 리뷰의 글만은 여기서 읽는다(update259, test_admin_reviews)
+    assert not re.search(r"\.(?:body|user|title|text)\b", code.replace(said, "")) and not re.search(r"fetch\(|sessionStorage|indexedDB|caches\b", code)  # 의견의 제목과 글은 없고 GitHub 에 묻지도 않는다(법무 12/17)
     assert re.findall(r"localStorage\.(\w+)\(", code) == ["removeItem"]  # 12/17~12/21 에 잠가 둔 토큰은 지우기만
     assert not re.search(r"github_pat_|ghp_|NEW_TOKEN|tokenForm|inbox\.(?:list|link)|data-form=\"link\"", js + ui + core)  # 토큰 길은 없다
     # 옮길 때 이름표에서 정한 종류가 화면의 종류와 맞는다
@@ -366,6 +367,7 @@ console.log(JSON.stringify({ full, odd: rowsOf({ rows: "x", open: -1 }), page: P
     assert r["odd"] == {"rows": [], "open": 0, "more": False, "at": "", "stores": None} and r["page"] == page  # 꼴이 다른 줄은 버리고, 제목이 와도 옮기지 않는다
     # 스토어 평점(update229): 별점과 수만. 못 받았으면 count 가 비고, 아직 안 열린 앱은 주소가 없다. 주소는 번호로만 만든다
     play, apple = "https://play.google.com/store/apps/details?id=com.ttwizard.app", "https://apps.apple.com/kr/app/id6700000000"
+    assert [x.pop("reviews") for x in r["stores"]] == [None] * 5  # 리뷰는 받기 시작한 뒤에만(test_admin_reviews)
     assert r["stores"] == [{"play": {"url": play, "count": 12, "stars": 4.67}, "ios": {"url": apple, "count": 3, "stars": 5}},
                            {"play": {"url": play, "count": 0, "stars": None}, "ios": {"url": "", "count": 0, "stars": None}},
                            {"play": {"url": play, "count": None, "stars": None, "late": False}, "ios": {"url": "", "count": None, "stars": None, "late": False}},
@@ -374,7 +376,7 @@ console.log(JSON.stringify({ full, odd: rowsOf({ rows: "x", open: -1 }), page: P
     html = '<img src=x onerror=alert(1)> 검색이 안 돼요'
     # 꺾쇠가 든 제목도, 주소뿐인 제목도 줄의 글자 하나가 된다(태그나 링크가 생기지 않는다)
     titles = [html, "https://example.com/?a=1&b=<b>", "</span><script>alert(1)</script>"]
-    rows = json.loads(subprocess.run(["node", str(ROOT / "tests" / "admin_rows_runner.mjs"), json.dumps({"titles": titles})], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    rows = json.loads(subprocess.run(["node", str(ROOT / "tests" / "admin_rows_runner.mjs"), json.dumps({"titles": titles, "reviews": [{"stars": 5, "title": "", "text": "x", "day": "2027-01-12"}]})], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     link = {"class": "adm-row", "href": "https://github.com/x/y/issues/1", "target": "_blank", "rel": "noopener"}
     assert rows["rows"] == [["li", {}, ["a", link, ["span", {"class": "w"}, ["span", {}, t], ["small", {}, "버그 제보 · #1 · 12월 28일"]], "(ext)"]] for t in titles]
     # 스토어 별점 한 줄: 받은 때, 평균이 아직 없거나 안 열린 때, 못 받은 때. 주소가 없는 칸은 누를 수 없고, 무슨 칸인지는 목록의 이름이 말한다(디자인 12/23)
@@ -383,7 +385,43 @@ console.log(JSON.stringify({ full, odd: rowsOf({ rows: "x", open: -1 }), page: P
     assert seen == [[("a", play, "Google Play", "별점 4.7, 평가 1,204개"), ("a", apple, "App Store", "별점 5.0, 평가 3개")],
                     [("a", play, "Google Play", "별점 나오기 전"), ("div", None, "App Store", "공개 전")],
                     [("a", play, "Google Play", "확인한 지 3일 넘음"), ("div", None, "App Store", "확인하지 못했어요")]]  # 글은 라이팅 12/23
-    assert "got.stores ? starRow(got.stores) : null, n = stars ? 2 : 3;" in ui  # 카드는 세 줄: 별점이 한 줄을 쓰면 의견은 새것 둘
+    assert "const stars = got.stores ? starRow(got.stores) : null, " in ui and "const n = review ? 1 : stars ? 2 : 3;" in ui  # 카드는 세 줄: 별점이 한 줄을 쓰면 의견은 새것 둘, 리뷰의 줄도 있으면 하나
+
+
+def test_admin_reviews():
+    """의견 카드의 Google Play 리뷰(update259, 사용자 12/21 '구글 플레이 리뷰나 앱스토어 평점도 연결 ㄱㄴ?'): 별점, 제목, 글, 날짜만 읽고,
+    받은 지 사흘이 지나면 글을 보이지 않는다. 남이 쓴 글은 글자로만 들어간다. 관리자 화면의 두 파일 밖에서는 읽지 않는다(법무 12/26 '관리자 화면 밖에는 보이지 마')"""
+    js, ui = [(ROOT / "web" / "js" / f).read_text(encoding="utf-8") for f in ("admin-feedback.js", "admin.js")]
+    mover = (ROOT / "scripts" / "feedback_mover.py").read_text(encoding="utf-8")
+    assert "const KEEP = 3 * 86400e3;" in js and re.search(r"^STORES_KEEP = dt\.timedelta\(days=3\)", mover, re.M)  # 서버가 글을 빼는 날수와 같다
+    for f in (ROOT / "web").rglob("*.*"):
+        if f.suffix in (".js", ".html") and f.name not in ("admin.js", "admin-feedback.js") and "data" not in f.relative_to(ROOT / "web").parts:
+            assert not re.search(r"stores\.reviews|reviewsOf|feedbackInbox/open.*reviews", f.read_text(encoding="utf-8")), f.name
+    # 의견의 첫 줄은 그대로이고 리뷰의 줄이 둘째다. 받은 적이 있는데 사흘이 지났으면 누를 수 없는 줄이고, 별점까지 못 받으면 두지 않는다. 잠그거나 닫았다 열면 의견부터다
+    assert "rv.rows.length ? reviewsLine(rv.rows) : rv.late && got.stores.play.count !== null ? row(PLAY_REVIEWS, \"확인한 지 3일 넘음\", \"\") : null;" in ui
+    assert "feedback: { got: null, reviews: false }" in ui and "if (!rv.rows.length) board.feedback.reviews = false;" in ui
+    if shutil.which("node") is None:
+        pytest.skip("node 없음")
+    good = {"stars": 5, "title": " 좋아요 ", "text": "수업 사이 이동시간까지 나와요\n고마워요 ", "day": "2027-01-14", "who": "이름", "device": "x"}
+    odd = [None, "x", {**good, "stars": 0}, {**good, "stars": 6}, {**good, "stars": 4.5}, {**good, "stars": "5"}, {**good, "day": "어제"}, {**good, "day": None}, {**good, "title": "", "text": " "}, {"stars": 3, "day": "2027-01-13", "title": 3, "text": "글만"}]
+    script = """import { rowsOf } from "URL";
+const now = Date.parse("2027-01-15T12:00:00Z"), DAY = 86400e3, ts = (ms) => ({ toDate: () => new Date(ms) });
+const see = (reviews) => rowsOf({ rows: [], stores: { reviews } }, now).stores.reviews, rows = ROWS;
+console.log(JSON.stringify({ read: see({ at: ts(now - 3600e3), rows }), none: see({ at: ts(now), rows: [] }), edge: see({ at: ts(now - 3 * DAY), rows }).rows.length,
+  late: [see({ at: ts(now - 3 * DAY - 1), rows }), see({ at: ts(now - DAY) }), see({ rows })], never: [see(undefined), see(null), see("x")] }));"""
+    run = subprocess.run(["node", "--input-type=module", "-e", script.replace("URL", (ROOT / "web" / "js" / "admin-feedback.js").as_uri()).replace("ROWS", json.dumps([good, *odd]))],
+                         capture_output=True, text=True, encoding="utf-8", check=True)
+    r = json.loads(run.stdout)
+    assert r["read"] == {"late": False, "rows": [{"stars": 5, "title": "좋아요", "text": "수업 사이 이동시간까지 나와요\n고마워요", "day": "2027-01-14"}, {"stars": 3, "title": "", "text": "글만", "day": "2027-01-13"}]}  # 넷만 옮기고 꼴이 다른 줄은 버린다
+    assert r["none"] == {"late": False, "rows": []} and r["edge"] == 2 and r["late"] == [{"late": True, "rows": []}] * 3 and r["never"] == [None] * 3
+    # 꺾쇠가 든 제목과 글도 글자 하나가 된다. 미리 보기는 새 리뷰 하나의 별점, 제목, 글이고, 목록의 줄에는 제목이 있을 때만 제목이 있다
+    html = '<img src=x onerror=alert(1)>'
+    seen = [{"stars": 1, "title": html, "text": "</span><script>alert(1)</script>", "day": "2027-01-14"}, {"stars": 5, "title": "", "text": "글만", "day": "2027-01-02"}, {"stars": 4, "title": "제목만", "text": "", "day": "2026-12-28"}]
+    rows = json.loads(subprocess.run(["node", str(ROOT / "tests" / "admin_rows_runner.mjs"), json.dumps({"titles": [], "reviews": seen})], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    assert rows["line"] == ["li", {}, ["button", {"type": "button", "class": "adm-row adm-rv", "data-adm": "reviews"},
+                                       ["span", {"class": "w"}, ["span", {}, "최근 7일 Google Play 리뷰 3개"], ["small", {}, f"별점 1 · {html} </span><script>alert(1)</script>"]], "(next)"]]
+    assert [x[:2] for x in rows["reviews"]] == [["li", {"class": "adm-row"}]] * 3 and [x[2][2:] for x in rows["reviews"]] == [
+        [["b", {}, html], ["span", {}, "</span><script>alert(1)</script>"], ["small", {}, "별점 1 · 1월 14일"]], [["span", {}, "글만"], ["small", {}, "별점 5 · 1월 2일"]], [["b", {}, "제목만"], ["small", {}, "별점 4 · 12월 28일"]]]
 
 
 def test_admin_status():

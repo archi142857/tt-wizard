@@ -164,11 +164,13 @@ https://github.com/Archi142857/tt-wizard/issues/new?template=source.yml&title=<[
   쓰는 이가 스토어에서 고치거나 지운 리뷰는 다음에 받을 때 바뀌거나 없어진다.
 - 이 API 는 최근 7일 안에 쓰거나 고친, 글이 있는 리뷰만 준다. 새것부터 20개까지 별점, 제목, 글, 마지막으로 고친 날짜만 둔다. 작성자 이름, 리뷰 번호, 기기, 언어는 받은 자리에서 버리고, 기록에는 수만 남긴다(법무 12/26).
 - 못 받으면 지난번 것을 사흘까지 두고 글을 뺀다. 별점은 받는데 리뷰만 못 받는 때가 있어서 따로 센다. 기록에 `리뷰 못 받음` 이 나오면 아래 권한을 본다.
+- 보이는 곳은 관리자 화면의 `의견` 카드 하나다(`admin-feedback.js` `reviewsOf`, `admin.js` `paintFeedback`). 리뷰가 있을 때만 둘째 줄이 `최근 7일 Google Play 리뷰 N개` 가 되고(그때 의견은 새것 하나),
+  누르면 카드 안이 리뷰 목록으로 바뀐다. 별점, 제목, 글, 날짜를 글자로만 넣고 기기에는 적지 않는다. 받은 지 사흘이 지난 글은 문서에 남아 있어도 화면이 보이지 않는다(디자인 262판).
 - 주인만 읽는다(2-2절의 규칙 그대로). 새 리뷰는 스토어에 공개되기 하루쯤 전에 먼저 오니 관리자 화면 밖에 보이지 않는다. 웹이나 소개 페이지에 싣거나 오래 쌓아 두려면 먼저 법무에 묻는다(구글 API 약관).
 - 권한(사용자가 한 번): Google Cloud 콘솔에서 `Google Play Android Developer API` 사용, Play Console > 사용자 및 권한 > 새 사용자 초대에서 서비스 계정 `ttw-feedback-mover` 의 메일을 넣고 이 앱의 리뷰 답하기(Reply to reviews)만.
   리뷰만 읽는 권한은 따로 없다. 토큰은 Firestore 의 것과 따로 받는다.
 - App Store 리뷰의 글은 받지 않는다: 공개 목록(`rss`)은 robots 가 막았고, App Store Connect API 는 열쇠를 하나 더 둬야 한다.
-- 시험: `tests/test_feedback_mover.py`(켜지는 때, 두는 넷, 사흘, 읽기만 하는지).
+- 시험: `tests/test_feedback_mover.py`(켜지는 때, 두는 넷, 사흘, 읽기만 하는지), 화면은 `tests/test_account.py` `test_admin_reviews`.
 
 ### 2-6. 그 밖
 

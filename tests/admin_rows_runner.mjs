@@ -1,4 +1,4 @@
-// tests/test_account.py 가 부른다: 관리자 화면의 줄에 남이 적은 글(의견과 공개 이슈의 제목)이 글자로만 들어가는지(법무 12/17, update214).
+// tests/test_account.py 가 부른다: 관리자 화면의 줄에 남이 적은 글(공개 이슈의 제목, Google Play 리뷰의 제목과 글)이 글자로만 들어가는지(법무 12/17, update214, update259).
 // 화면 코드의 h(app.js)와 rowLink(admin.js)를 그대로 꺼내, HTML 로 읽는 길이 막힌 작은 문서에 그려서 나온 나무를 JSON 으로 찍는다.
 import { readFileSync } from "node:fs";
 const source = (name) => readFileSync(new URL(`../web/js/${name}`, import.meta.url), "utf-8").replaceAll("\r\n", "\n");
@@ -19,13 +19,18 @@ const app = source("app.js"), ui = source("admin.js");
 const make = new Function("document", "svg", `${cut(app, "function h(tag", "\n}\n")}
 ${cut(ui, "const away = ", "\n")}
 ${cut(ui, "const comma = ", "\n")}
+${cut(ui, "const dayOf = ", "\n")}
 ${cut(ui, "const rowLink = ", ";\n")}
+${cut(ui, "const PLAY_REVIEWS = ", "\n")}
+${cut(ui, "const reviewsLine = ", "svg(\"next\", 16)));\n")}
+${cut(ui, "const reviewRow = ", "\n")}
 ${cut(ui, "const starRow = ", "}));\n")}
-return { rowLink, starRow };`);
-const { rowLink, starRow } = make({ createElement: (tag) => new El(tag) }, (name) => `(${name})`);
-const { titles } = JSON.parse(process.argv[2]);
+return { rowLink, starRow, reviewsLine, reviewRow };`);
+const { rowLink, starRow, reviewsLine, reviewRow } = make({ createElement: (tag) => new El(tag) }, (name) => `(${name})`);
+const { titles, reviews } = JSON.parse(process.argv[2]);
 // 스토어 별점 한 줄(update229): 받은 때, 평균이 아직 없거나 안 열린 때, 못 받은 때
 const play = "https://play.google.com/store/apps/details?id=com.ttwizard.app", apple = "https://apps.apple.com/kr/app/id6700000000";
 const stars = [[{ url: play, count: 1204, stars: 4.67 }, { url: apple, count: 3, stars: 5 }], [{ url: play, count: 0, stars: null }, { url: "", count: 0, stars: null }],
   [{ url: play, count: null, stars: null, late: true }, { url: "", count: null, stars: null, late: false }]].map(([p, i]) => starRow({ play: p, ios: i }).tree);
-console.log(JSON.stringify({ rows: titles.map((t) => rowLink("https://github.com/x/y/issues/1", t, "버그 제보 · #1 · 12월 28일", null).tree), stars }));
+console.log(JSON.stringify({ rows: titles.map((t) => rowLink("https://github.com/x/y/issues/1", t, "버그 제보 · #1 · 12월 28일", null).tree), stars,
+  line: reviewsLine(reviews).tree, reviews: reviews.map((x) => reviewRow(x).tree) }));
