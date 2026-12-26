@@ -659,6 +659,14 @@ def test_plan_tries_again_for_left_courses(out):
     """못 넣은 과목 다시(update187): 막은 과목을 다른 학기로 옮기고, 안 되면 고른 과목을 바꾼다. 고를 때는 남은 학기에 열리는 과목부터"""
     u = out["u187"]
     assert u["again"] == [[{"N": "2-1", "M": "2-2"}, [], True], [{"R": "2-1", "O": "2-2"}, [], True], [{"Q": "2-1"}, [], True]]
+    chain, needed, ahead, seated, beside = u["chain"]
+    assert chain == [{"N": "2-1", "M": "2-2", "K": "3-1"}, [], True]  # 막은 과목이 갈 자리도 막혀 있으면 그 과목까지(update271)
+    assert needed == [{"M": "2-1", "K": "2-2", "L": "3-1"}, ["N clash"], False] and ahead == [{"M": "2-1", "K": "2-2", "D": "2-2"}, ["N clash"], False]  # 필수 선이수의 차례를 지키고, 안 되면 모두 제자리
+    assert seated == [{"M": "2-1", "K": "2-2", "E": "2-2"}, ["N clash"], False]  # 더 뒤로 갈 수 있는 과목이어도 지금 놓인 자리보다 앞에
+    assert beside == [{"M": "2-1", "D": "2-2", "P": "3-1"}, ["N clash"], False]  # 같은 학기에 들어도 되는 필수 선이수도 새로 놓은 과목보다 뒤로 가지 않는다
+    assert u["chainMoved"] == [{"N": "2-1", "M": "2-2", "K": "2-2"}, [["K", "2027-1", "2026-2", "clash", "엠"]]]  # 과목을 옮길 때도 같은 로드맵에서
+    assert u["chainWorse"] == [{"M": "2-1", "K": "2-2", "Q": "2-2", "Y": "3-1"}, ["N clash"]]  # 이어 옮겨서 다른 과목이 빠지면 하지 않는다
+    assert u["chainMany"] == [["2-1", 4], [None, 6]]  # 많이 빠진 학생은 남은 학기가 모자란 것이라 해 보지 않는다
     easy, full, took, single = u["electives"]
     assert easy == [["E2"], []] and full == [["E1", "E2", "E3", "Z"], []] and took == [["E1"], []]  # 새로 들을 필수 선이수가 있는 전선은 뒤로, 쓰면 선이수도
     assert single == [["E2", "Z"], ["E1 prereq"]]  # 2학기에만 열리는 E3 은 남은 학기가 1학기뿐이면 맨 뒤

@@ -539,6 +539,19 @@ if (part === "0") {
   const CL = [["M", "엠", 2, "12", 0], ["R", "알", 2, "1", 0], ["N", "엔", 2, "1", 0], ["O", "오", 3, "2", 1], ["Q", "큐", 2, "1", 2]];
   const pm = run(CL, [...core("M"), one("N")], { o: short }), pr = run(CL, [...core("R"), one("N", "O")], { o: short }), pq = run(CL, [one("O", "Q")], { grad: 3, o: { from: "2026-1", to: "2026-1" } });
   u.again = [pm, pr, pq].map((p) => [at(p), lost(p), p.ok]);
+  // 12-8-2. 막은 과목 M 도 갈 자리(2-2)가 없으면 그 자리를 막은 K 까지 옮긴다(update271). 옮길 과목의 차례는 지킨다: K 가 L 의, M 이 D 의 필수 선이수면 못 옮기고 모두 제자리다.
+  // E 는 두 학기 다 열려 M 이 2-2 로 갈 수도 있는 과목이지만, 2-2 에 이미 놓여 있으면 M 은 그 앞에 남는다
+  // M 이 N 과 같은 학기에 들어도 되는 필수 선이수여도 N 보다 뒤로 가지 않는다(전에는 N 을 2-1 에 넣고 M 을 2-2 로 보냈다). 끝은 이렇게 짠 로드맵에서 K 를 도로 옮긴 것
+  const CH = [["M", "엠", 2, "12", 0], ["K", "케이", 2, "12", 0], ["N", "엔", 2, "1", 0], ["O", "오", 2, "1", 3], ["L", "엘", 3, "1", 1], ["D", "디", 2, "2", 2], ["P", "피", 3, "1", 0], ["E", "이", 2, "12", 2], ["Q", "큐", 3, "12", 1], ["Y", "와이", 3, "1", 1, "전필", 4], ["Z", "제트", 1, "1", 3]], till = { from: "2026-1", to: "2027-1" };
+  const rare = { M: [2, "010101", "111111", "전필"], N: [2, "010101", "000000", "전필"], O: [2, "110000", "000000", "전필"] }, first = (o) => Object.fromEntries(Object.entries(o).map(([by, [code, more]]) => [by, [{ code, kind: "required", ...more }]]));
+  const chain = (codes, links = {}, table = rare, o = {}) => run(CH, [...core(...codes), one("N", "O")], { table, pre: { links: first(links) }, o: { ...till, ...o } });
+  const back = chain(["M", "K"], {}, rare, { moves: { K: "2026-2" } });
+  u.chain = [chain(["M", "K"]), chain(["M", "K", "L"], { L: ["K"] }), chain(["M", "K", "D"], { D: ["M"] }), chain(["M", "K", "E"], { E: ["M"] }), chain(["M", "D", "P"], { N: ["M", { with: true }], P: ["D"] }, { ...rare, N: [2, "111111", "000000", "전필"] })].map((p) => [at(p), lost(p), p.ok]);
+  u.chainMoved = [at(back), back.moved.map((x) => [x.code, x.from, x.to, x.reason, x.with])];
+  // 옮겨서 N(3학점)을 넣으면 한 학기 6학점에 걸려 Y(4학점)가 빠진다. 나아지지 않으면 처음 로드맵을 쓴다
+  u.chainWorse = ((p) => [at(p), lost(p)])(run(CH, [...core("M", "K", "Q"), one("N", "O"), { ...one("Y", "Z"), id: "택일 2" }], { table: { ...rare, Z: rare.O }, o: { ...till, cap: 6 } }));
+  // 빠진 과목이 다섯까지일 때만 해 본다: 안 열리는 과목 넷이나 다섯이 함께 빠지는 학생
+  u.chainMany = [4, 5].map((n) => { const gone = ["G1", "G2", "G3", "G4", "G5"].slice(0, n), p = run([...CH, ...gone.map((c) => [c, c, 2, "1", 4])], [...core("M", "K", ...gone), one("N", "O")], { table: { ...rare, ...Object.fromEntries(gone.map((c) => [c, rare.O])) }, o: till }); return [at(p).N || null, p.left.length]; });
   // 12-9. 전공 학점을 채우는 전선: 남은 학기에 열리는 것부터, 새로 들을 필수 선이수가 있는 것은 맨 뒤(그래도 쓰면 그 선이수도 넣는다)
   const EL = [["E1", "이일", 2, "12", 0, "전선"], ["E2", "이이", 3, "12", 1, "전선"], ["E3", "이삼", 3, "2", 2, "전선"], ["Z", "제트", 1, "12", 3, "전필"]], fill = (n) => [{ id: "전공 학점", type: "other", min_credits: n, sum: { of: "major" } }];
   const hard = { links: { E1: [{ code: "Z", kind: "required" }] } };

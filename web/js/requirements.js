@@ -2280,6 +2280,7 @@ function englishSteps(r, taken, same, prefer = null) {
 }
 
 const RM_SLOT = 3; // 교양 자리, 일반선택 자리 한 칸 학점
+const RM_CHAIN = 5; // 빠진 과목이 이보다 많으면 과목을 이어 옮겨 보지 않는다(update271): 남은 학기가 모자란 것이라 짜는 시간만 는다
 const RM_OVER = 2; // 권장 학기에 놓는 과목은 학기 목표 학점을 이만큼 넘겨도 된다
 /** 연습·실험 과목과 그 이론 과목을 묶는 이름: '물리학실험 2', '물리학 2' → '물리학2' */
 const theoryOf = (name) => String(name || "").replace(/\s/g, "").replace(/연습|실험/, "");
@@ -2492,6 +2493,11 @@ export function planRoadmap(picks, opts = {}) {
   if (best.soft && (missed(best.plan) || best.plan.short.credits)) {
     const other = planOnce(picks, { ...rest, avoid, softPrereqs: false });
     if (better(other, best)) { best = other; used = { avoid, softPrereqs: false }; }
+  }
+  // 그래도 시간이 겹치거나 자리가 없어 빠진 과목이 있으면 두 과목까지 차례로 옮겨 본다(update271). 처음부터 그렇게 짜면 위에서 다른 과목을 골라 보는 길이 달라져 오히려 더 빠지는 학생이 있다
+  if (best.plan.left.length <= RM_CHAIN && best.plan.left.some((x) => ["clash", "full"].includes(x.reason))) {
+    const other = planOnce(picks, { ...rest, ...used, deep: 1 });
+    if (better(other, best)) { best = other; used = { ...used, deep: 1 }; }
   }
   // 바꾼 과목이 있으면 같은 조건으로 다시 짜면서 그 과목만 바꾼다(update228). 못 넣은 짝은 빼고 다시 짠다
   let pairs = live, run = null;
@@ -3361,16 +3367,20 @@ function planOnce(picks, opts) {
   const put = (n, i, at = terms[i].put.length) => { placed[n] = i; terms[i].put.splice(at, 0, n); terms[i].credits += counted(list[n]); };
   const lift = (n) => { const t = terms[placed[n]], at = t.put.indexOf(n); t.put.splice(at, 1); t.credits -= counted(list[n]); placed[n] = -1; return at; };
   /** 과목 n 을 막은 과목 하나를 다른 학기로 옮기고 그 자리에 넣는다(update187: 양자물리 및 교육 2 는 격년이라 그 학기뿐인데 해마다 열리는 물리교육론이 먼저 들어가 겹쳤다).
-   *  옮기는 과목도 선이수와 번호 차례를 지키는 학기로만 간다 */
-  const swap = (n) => {
+   *  옮기는 과목도 선이수와 번호 차례를 지키는 학기로만 간다. deep 이 1 이면 그 과목이 갈 자리가 없을 때 그 자리를 막은 과목을 하나 더 옮긴다(update271. 더 깊이는 하지 않는다:
+   *  처음에 놓은 n 을 도로 옮기게 된다). room: 옮기는 과목이 갈 수 있는 학기인가 */
+  const swap = (n, deep = opts.deep || 0, room = () => true) => {
     const back = (m) => list.flatMap((x, k) => (placed[k] < 0 ? [] : [...x.req, ...since(x, placed[k]), ...(x.seq != null ? [{ j: x.seq, gap: 1 }] : [])].filter((p) => p.j === m).map((p) => placed[k] - p.gap)));
-    for (const i of looseOf(n, hardOf(n).filter((x) => !tooSoon(n, x))).sort((a, b) => Number(terms[a].seasonal) - Number(terms[b].seasonal) || Math.abs(a - want[n]) - Math.abs(b - want[n]))) {
+    const near = (k) => (a, b) => Number(terms[a].seasonal) - Number(terms[b].seasonal) || Math.abs(a - want[k]) - Math.abs(b - want[k]);
+    for (const i of looseOf(n, hardOf(n).filter((x) => !tooSoon(n, x) && room(x))).sort(near(n))) {
       for (const m of terms[i].put.filter((k) => mateAt(k) !== i).reverse()) {
-        const end = Math.min(terms.length, ...back(m)), at = lift(m);
+        const at = lift(m);
         if (!tryAt(list[n], i, terms[i].cap)) {
           put(n, i);
-          const to = hardOf(m).filter((k) => k !== i && k <= end && k > seqOf(list[m]) && !tooSoon(m, k)).sort((a, b) => Number(terms[a].seasonal) - Number(terms[b].seasonal) || Math.abs(a - want[m]) - Math.abs(b - want[m])).find((k) => !tryAt(list[m], k, terms[k].cap));
+          const end = Math.min(terms.length, ...back(m)), other = (k) => k !== i && k <= end && k > seqOf(list[m]); // n 을 놓고 나서 잰다: m 이 n 과 같은 학기에 들어도 되는 선이수면 n 보다 뒤로 가지 않게
+          const to = hardOf(m).filter((k) => other(k) && !tooSoon(m, k)).sort(near(m)).find((k) => !tryAt(list[m], k, terms[k].cap));
           if (to != null) { put(m, to); return true; }
+          if (deep > 0 && swap(m, deep - 1, other)) return true;
           lift(n);
         }
         put(m, i, at);
@@ -3699,7 +3709,9 @@ function planOnce(picks, opts) {
       for (const any of [false, true]) for (const t of termsInOrder()) {
         if (f.majorLeft <= 0) return;
         const have = plannedKeys();
-        const cand = [...bookOf(t).values()].filter((c) => fresh(t, c, f, have) && !crowded(f.program, c.id, null, (k) => taken.has(k) || have.has(k)) && !ousts(f.program, c.id) && (any || !far(c, t)) && (back || !olds.has(same(c.id))) && majorOf(f, { code: c.id, cls: c.cls }))
+        // 분반의 언어부터 본다: 편람의 과목이 학기마다 수천 개라, 외국어로 진행하지 않는 과목까지 나머지를 다 보면 로드맵 짜는 시간의 반이 넘게 든다(update273)
+        const cand = [...bookOf(t).values()].filter((c) => secsOf(c.id, t, f).length && fresh(t, c, f, have) && (any || !far(c, t)) && (back || !olds.has(same(c.id))) && majorOf(f, { code: c.id, cls: c.cls })
+          && !crowded(f.program, c.id, null, (k) => taken.has(k) || have.has(k)) && !ousts(f.program, c.id))
           .sort((a, b) => Number(!own.has(a.dept)) - Number(!own.has(b.dept)) || Math.abs(((offerOf(a.id) || {}).grade || 9) - (t.grade || 4))
             - Math.abs(((offerOf(b.id) || {}).grade || 9) - (t.grade || 4)) || String(a.id).localeCompare(String(b.id)));
         for (const c of cand) {
