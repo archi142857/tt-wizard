@@ -6277,9 +6277,7 @@ function openShare(opener) {
 }
 /** 친구 초대 링크 보내기: 공유 시트를 '친구 초대'(메타 내 닉네임#번호)로, 고르는 칸·이미지·캘린더 없이 링크 칸(주소·링크 복사)과 앱 단추(스토리는 이미지만 받아 뺀다).
  *  링크 고지(시간표가 주소에 든다)는 초대에 맞지 않아 두지 않는다. 앱 단추로 바로 보내는 길은 시간표 링크와 같다(TTW_APP.shareTo text, 백엔드 11/15) */
-function openInviteShare(opener) {
-  if (!acct || !fr || !fr.profile) return;
-  const url = acct.inviteLink(fr.profile);
+function openInviteShare(opener, url) {
   shareTt = null;
   shareInvite = { url, title: INVITE_TITLE };
   shareUrl = Promise.resolve(url);
@@ -13467,17 +13465,19 @@ $("grad-off").addEventListener("close", () => { if (!goChose) gradSwitchBack(); 
 // 일정의 이름·시간, 숨긴 것은 시간만 간다(account.sync 가 올린다)
 let fr = null; // { profile: {nick, tag, showSchool?}|null, list: friends() } 받은 것(로그인이 바뀌면 비운다)
 let frFor = ""; // fr 을 받은 사람(uid)
-let frMe = null; // 친구 기능을 켰는지와 받은 요청 수 { uid, profile, incoming }. 켤 때와 돌아왔을 때는 이것만 받고(frNews), 목록은 친구 화면에서 받는다(서버를 덜 읽게, 백엔드 update200)
+let frMe = null; // 친구 기능을 켰는지와 받은 요청 수, 아직 보지 않은 초대 링크로 온 친구 수 { uid, profile, incoming, joined }. 켤 때와 돌아왔을 때는 이것만 받고(frNews), 목록은 친구 화면에서 받는다(서버를 덜 읽게, 백엔드 update200)
 let frAsks = 0; // 받기를 시작한 횟수: 목록을 받기 시작했으면 그 전에 묻던 frNews 의 답은 버린다
 const frMine = () => (frMe && acctUser && frMe.uid === acctUser.uid ? frMe : null);
 let frBusy = false;
-let frPending = ""; // 초대 링크로 연 닉네임#태그(닉네임이 있으면 묻는 팝업 inviteAsk, 처음이면 '시작하기'가 바로 보낸다)
+// 초대 링크로 왔다: { handle(닉네임#번호), code(살아 있는 링크를 알아보는 값, 옛 링크면 ""), live }. live 는 지금 바로 친구가 될 수 있는지다(디자인 273판, 백엔드 update278). 서버에 묻기 전이면
+// undefined 이고, 끝난 링크거나 모르면 null 이라 전처럼 친구 요청을 보낸다. 닉네임이 있으면 묻는 팝업(inviteAsk), 처음이면 '시작하기'가 바로 한다
+let frPending = null;
 /** 화면에 보일 초대한 사람. 링크의 글은 남이 쓴 것이라 닉네임#번호 꼴일 때만 보인다(아니면 닉네임을 정한 뒤 찾지 못했다고 알린다) */
-const inviter = () => (/^[^#]{2,12}#(?:\d{6}|\d{4})$/.test(frPending) ? frPending : "");
+const inviter = () => (frPending && /^[^#]{2,12}#(?:\d{6}|\d{4})$/.test(frPending.handle) ? frPending.handle : "");
 /** 문장 안의 초대한 사람: 줄이 모자라면 번호 앞에서 먼저 바뀐다(handleNodes 의 <wbr> 와 같은 까닭. 사파리는 keep-all 이면 # 앞에서 바꾸지 않는다). 태그로 나누지 않아 스크린리더가 한 번에 읽는다 */
 const inviterSay = () => inviter().replace("#", `${ZWSP}#`);
 const FR_LOGIN = "친구 시간표는 로그인하면 볼 수 있어요";
-const frLead = () => (inviter() ? `로그인하면 ${inviterSay()}에게 친구 요청을 보낼\u00a0수\u00a0있어요` : FR_LOGIN); // 친구 탭 로그인 카드의 맨 위 한 줄
+const frLead = () => (inviter() ? `로그인하면 ${inviterSay()}의 초대로 친구가 될\u00a0수\u00a0있어요` : FR_LOGIN); // 친구 탭 로그인 카드의 맨 위 한 줄. 로그인하기 전에는 링크가 살아 있는지 몰라서 끝난 링크에도 맞는 말이다
 let frStarting = false; // 처음 한 번의 시작하기를 보내는 중(그동안 초대 링크의 묻는 팝업을 미룬다)
 let nickBy = 0; // 이때까지 닉네임을 정하는 처음 화면이 뜨면 칸에 커서를 둔다: 친구 탭에서 방금 가입했거나 로그인했다(12/27 QA)
 let nickHold = null; // 그 화면이 뜨기를 기다리는 동안 키보드를 올려 둔 칸(nickSoon)
@@ -13513,8 +13513,11 @@ const FR_ERR = { OFFLINE: "인터넷에 연결되지 않았어요", SIGNED_OUT: 
 const handleText = (p) => (p && p.nick ? `${p.nick}#${p.tag}` : "");
 /** 닉네임#번호(번호는 400 text3, 닉네임과 0.25em·0.875em: .t i·.n i·.title i). 줄이 모자라면 번호 앞에서 먼저 바뀐다(<wbr>) */
 const handleNodes = (p) => (p && p.nick ? [p.nick, h("wbr"), h("i", {}, `#${p.tag}`)] : ["알 수 없는 사용자"]);
-/** 초대 링크('…#friend=닉네임%231234')의 닉네임#태그 */
-const friendOf = (url) => { const m = /#(?:.*&)?friend=([^&]+)/.exec(String(url || "")); if (!m) return null; try { return decodeURIComponent(m[1]); } catch { return null; } };
+/** 초대 링크('…#friend=닉네임%23482193&k=…')의 { handle: 닉네임#번호, code: k(옛 링크면 "") }. 초대 링크가 아니면 null */
+function friendOf(url) {
+  const m = /#(?:.*&)?friend=([^&]+)/.exec(String(url || ""));
+  try { return m && { handle: decodeURIComponent(m[1]), code: /[#&]k=([0-9A-Za-z]+)/.exec(m.input.slice(m.index))?.[1] || "" }; } catch { return null; }
+}
 /** 친구 기능을 켰다(로그인하고 닉네임이 있다): 일정 시트에 '친구에게 이름과 시간이 보여요' 한 줄(11/15. 숨기기·보이기는 친구 탭의 미리보기에서) */
 const frShare = () => accountOn() && !!frMine()?.profile;
 /** 스위치 줄(라벨 전체를 누른다, 129판 꼴): name 으로 change 를 가른다. 보이는 글은 스위치가 이름과 설명으로 읽으니 숨긴다(245판. 드러내 두면 스위치에서 읽은 글을 옆에서 또 읽는다) */
@@ -13543,29 +13546,42 @@ function frShareCheck() {
     else $("cu-body").querySelector(".time-row")?.closest(".cu-field")?.after(h("p", { class: "hide-note cu-fr-note" }, frNoteText()));
   }
 }
-/** 친구 탭(막대·사이드바)의 빨간 점: 받은 요청이 있으면(130판 친구 버튼의 점을 11/15 탭으로 옮겼다). 이름은 '친구, 받은 요청 2' */
+/** 친구 탭(막대·사이드바)의 빨간 점: 받은 요청이나 아직 보지 않은 '초대 링크로 온 친구'가 있으면(130판 친구 버튼의 점을 11/15 탭으로 옮겼다. 273판). 이름은 '친구, 받은 요청 1, 초대 링크로 온 친구 2' */
 function paintFriendTab() {
-  const n = frMine()?.incoming || 0;
+  const { incoming: asked = 0, joined: came = 0 } = frMine() || {}, news = [asked && `받은 요청 ${asked}`, came && `초대 링크로 온 친구 ${came}`].filter(Boolean);
   for (const b of document.querySelectorAll('.tabbar [data-tab="friends"], .sidebar [data-tab="friends"]')) {
-    b.classList.toggle("has-dot", n > 0);
-    if (n) b.setAttribute("aria-label", `친구, 받은 요청 ${n}`); else b.removeAttribute("aria-label");
+    b.classList.toggle("has-dot", news.length > 0);
+    if (news.length) b.setAttribute("aria-label", ["친구", ...news].join(", ")); else b.removeAttribute("aria-label");
   }
 }
-/** 친구 기능을 켰는지와 받은 요청 수가 왔다: 일정 시트의 줄, 빨간 점, 학교 계정 표시를 끈 계정이면 알림(160판 차례) */
-function frTold(profile, incoming) {
-  frMe = { uid: acctUser.uid, profile, incoming };
+// 초대 링크로 온 친구(디자인 273판 ⑤): 만든 사람이 다시 수락하지 않아도 친구가 되니 누가 왔는지는 알린다. 빨간 점과 친구 화면의 묶음으로만 알리고, 켤 때 알림 카드와 스낵바는 띄우지 않는다
+const frCame = new Set(); // 친구 탭을 연 뒤로 그 묶음에 보인 사람(uid). 탭을 떠나면 비워서(enterTab) 다음부터는 '친구' 묶음에 있다
+/** 묶음을 보였다: 서버의 표시를 바로 지워 다른 기기에서 또 알리지 않는다(처리방침 제4조 '알린 후 즉시 삭제'). 못 지웠으면 다음에 목록을 받아 그릴 때 다시 지운다 */
+function frCameSeen(uids) {
+  fr.list.joined = [];
+  if (frMe) frMe.joined = 0;
+  paintFriendTab();
+  acct.seenJoined(uids).catch(() => null);
+}
+/** 친구 기능을 켰는지와 받은 요청 수, 아직 보지 않은 초대 링크로 온 친구 수가 왔다: 일정 시트의 줄, 빨간 점, 학교 계정 표시를 끈 계정이면 알림(160판 차례) */
+function frTold(profile, incoming, joined = []) {
+  frMe = { uid: acctUser.uid, profile, incoming, joined: joined.filter((p) => !frCame.has(p.uid)).length };
   frShareCheck();
   paintFriendTab();
   launchNotices();
 }
-/** 켤 때와 돌아왔을 때(친구 화면이 아니면): 그 둘만 받는다. 못 받으면 그대로 두고 다음에 다시 받는다 */
+/** 켤 때와 돌아왔을 때(친구 화면이 아니면): 그것만 받는다. 못 받으면 그대로 두고 다음에 다시 받는다 */
 async function frNews() {
   const uid = acctUser.uid, n = ++frAsks;
   try {
-    const { profile, incoming } = await acct.friendNews();
-    if (n === frAsks && acctUser && acctUser.uid === uid) frTold(profile, incoming);
+    const { profile, incoming, joined } = await acct.friendNews();
+    if (n === frAsks && acctUser && acctUser.uid === uid) frTold(profile, incoming, joined);
   } catch { /* 다음에 켜거나 돌아올 때 */ }
 }
+/** 살아 있는 내 초대 링크 { until, left }. 목록을 받은 뒤에 기한이 지났으면 없는 것이다 */
+const frLink = () => { const v = fr && fr.list.invite; return v && Date.parse(v.until) > Date.now() ? v : null; };
+/** 지금 바로 친구가 될 수 있는 초대인가 { until, left } | null. 못 읽었으면 끝난 링크로 친다 */
+const inviteLive = async (v) => (v && v.code ? acct.invitation(v.handle, v.code).catch(() => null) : null);
 /** 목록까지 받는다(친구 화면을 열 때, 고친 뒤) */
 async function frLoad() {
   if (!acct || !acctUser) { fr = null; return null; }
@@ -13573,15 +13589,16 @@ async function frLoad() {
   if (!syncLib) syncLib = await import("./sync.js").catch(() => null);
   const uid = acctUser.uid;
   // 받지 못한 목록을 빈 목록으로 보이지 않는다(132판). 기기 저장소를 주면 친구 줄마다 내가 붙인 이름 alias(update166, 친구가 닉네임을 바꿨으면 지운다)
-  // 이용 제한도 같이 받는다: 알림 카드가 나중에 끼어들면 줄이 밀려 잘못 누른다(210판)
-  const [me, list] = await Promise.all([acct.profile(), acct.friends({ store: syncStore }), rsLoad()]);
+  // 이용 제한도 같이 받는다: 알림 카드가 나중에 끼어들면 줄이 밀려 잘못 누른다(210판). 초대 링크가 살아 있는지도: 닉네임 카드의 글이 읽는 사이에 바뀌지 않게(273판)
+  const ask = frPending, [me, list, live] = await Promise.all([acct.profile(), acct.friends({ store: syncStore }), inviteLive(ask), rsLoad()]);
   const profile = await rsMatch(me);
   if (!acctUser || acctUser.uid !== uid) return null;
+  if (ask) ask.live = live;
   if (!rsNow() && store.get(RS_TOLD, null)?.uid === uid) store.del(RS_TOLD); // 제한이 풀렸다(목록까지 받았으니 연결이 없어 모르는 것이 아니다)
   fr = { profile, list };
   for (const id of frKept.keys()) if (!friendPerson(id)) frKept.delete(id); // 상대가 끊었으면 들고 있던 시간표도 버린다
   frFor = uid;
-  frTold(profile, list.incoming.length);
+  frTold(profile, list.incoming.length, list.joined);
   return fr;
 }
 /** 받지 못한 까닭: 오프라인이면 OFFLINE(연결되면 저절로 다시), 그 밖은 FAILED */
@@ -13618,7 +13635,7 @@ const frShown = () => screen === "friend" || (frSplit() && frPane.dataset.what =
  *  이 기기의 것이라 연다. fresh: 그대로인 것도 다시 그린다(탭을 열 때, 창 크기), say: 줄을 눌렀다(알림 영역이 제목과 학기를 읽는다) */
 function paintFrPane({ fresh = false, say = false } = {}) {
   const known = !!fr && !!acctUser && frFor === acctUser.uid, list = known ? fr.list.friends : [];
-  if (known && frPick !== "preview" && !list.some((p) => p.uid === frPick)) { frPick = list.length ? list[0].uid : "preview"; frAuto = !list.length; }
+  if (known && frPick !== "preview" && !list.some((p) => p.uid === frPick)) { frPick = (list.find((p) => frCame.has(p.uid)) || list[0])?.uid || "preview"; frAuto = !list.length; } // '초대 링크로 온 친구' 묶음이 '친구'보다 위다
   const pick = known ? frPick : frErr ? "preview" : "", what = pick && pick !== "preview" ? "friend" : pick;
   const same = frPane.dataset.what === what && (what !== "friend" || frView.uid === pick);
   frPane.hidden = !pick;
@@ -13639,7 +13656,10 @@ function renderFriends() {
   const had = !!(fr && frFor === acctUser.uid);
   if (!had) announce("불러오는 중");
   frLoad().then(() => { frErr = ""; if (screen === "friends") paintFriends(); }, (e) => {
-    if (had && fr) return; // 전에 받은 목록이 있으면 그대로 둔다
+    if (had && fr) { // 전에 받은 목록이 있으면 그대로 둔다. 초대 링크가 살아 있는지도 모르니 끝난 링크로 친다
+      if (frPending && frPending.live === undefined) { frPending.live = null; if (screen === "friends") paintFriends(); }
+      return;
+    }
     frErr = loadErr(e);
     if (screen !== "friends") return;
     paintFriends();
@@ -13669,6 +13689,8 @@ function paintFriends(fresh = false) {
   // 친구 목록의 행(177판 친구 이름): 내가 붙인 이름이 있으면 .t 는 그 이름만(번호 없이), .m 은 원래 닉네임#번호와 학교 계정. 받은 요청, 보낸 요청, 차단한 사람은 늘 원래 닉네임#번호(who)
   const friendWho = (p) => (p.alias ? h("span", { class: "b" }, h("span", { class: "t" }, p.alias),
     h("span", { class: "m" }, p.nick, h("i", {}, `#${p.tag}`), ...(p.school ? [` · ${SCHOOL_TAG}`] : []))) : who(p));
+  const friendRow = (p) => h("button", { type: "button", class: "fr-row", "data-frk": `open:${p.uid}`, // relive 가 첫 data 값으로 찾는다: 돌아온 초점이 첫 친구로 가지 않게 맨 앞에
+    "data-fr": "open", "data-uid": p.uid, "aria-label": [p.alias || "", handleText(p), p.school ? SCHOOL_TAG : ""].filter(Boolean).join(", ") }, friendWho(p), icon(I.right, 20));
   const act = (k, p, text, cls = "btn-text small") => h("button", { type: "button", class: cls, "data-fr": k, "data-uid": p.uid, "data-frk": `${k}:${p.uid}`,
     "aria-label": `${handleText(p)} ${{ 취소: "요청 취소", 풀기: "차단 풀기" }[text] || text}` }, text);
   const section = (title, n, body) => h("section", { class: "fr-section" }, h("h2", { class: "section-title" }, title, n ? h("span", { class: "count" }, String(n)) : null), body);
@@ -13700,12 +13722,14 @@ function paintFriends(fresh = false) {
     // 닉네임 카드의 머리 '내 닉네임'(정한 뒤 화면 머리와 같은 말)과 그 아래 설명 줄(172판, 사용자 11/28 '자신의 닉네임을 입력하는 것이라는 게 더 잘 드러나면 좋겠음').
     // 칸의 설명은 설명, 도움말, 오류 차례
     const ok = (t) => h("li", { class: "ok" }, icon(I.check, 16), h("span", {}, t)), no = (t) => h("li", { class: "no" }, icon(I.x, 16), h("span", {}, t));
-    const keep = $("fr-nick") ? $("fr-nick").value : "", from = inviter();
-    box.replaceChildren(
+    const keep = $("fr-nick") ? $("fr-nick").value : "", from = frPending && frPending.live !== undefined ? inviter() : "", join = !!from && !!frPending.live, short = keep.trim().length < 2;
+    box.replaceChildren(...[
       h("h2", { class: "fr-ttl" }, "친구 시간표"),
       h("div", { class: "card fr-nick-card" },
         h("label", { class: "fr-nick-head", for: "fr-nick" }, "내 닉네임"),
-        h("p", { class: "fr-nick-desc", id: "fr-nick-desc" }, from ? `닉네임을 정하면 ${inviterSay()}에게 친구 요청을 보내요` : "친구가 나를 추가할 때 쓰는 이름이에요"), // 초대 링크로 왔으면 '시작하기'가 요청까지 보낸다. 키보드가 버튼을 가려도 보이게 칸 바로 위에 둔다(272판)
+        // 초대 링크로 왔으면 '시작하기'가 친구 되기(끝난 링크면 요청 보내기)까지 한다. 키보드가 버튼을 가려도 보이게 칸 바로 위에 둔다(272·273판)
+        h("p", { class: "fr-nick-desc", id: "fr-nick-desc" }, join ? `시작하면 ${inviterSay()}의 초대로 친구가 되고, 서로 시간표를 볼\u00a0수\u00a0있어요`
+          : from ? `닉네임을 정하면 ${inviterSay()}에게 친구 요청을 보내요` : "친구가 나를 추가할 때 쓰는 이름이에요"),
         h("input", { class: "text-input", id: "fr-nick", type: "text", maxlength: String(NICK_MAX), autocomplete: "off", enterkeyhint: "done", value: keep,
           "aria-describedby": "fr-nick-desc fr-nick-help", "aria-errormessage": "fr-nick-err" }), // 설명에는 오류 줄을 보일 때만(nickErrLine)
         h("p", { class: "nick-help", id: "fr-nick-help" }, h("span", {}, "뒤에 #번호가 자동으로 붙어요"), h("span", { id: "fr-nick-count" }, charCount(keep, NICK_MAX))),
@@ -13714,13 +13738,17 @@ function paintFriends(fresh = false) {
         h("ul", { class: "vis" }, ok("학기마다 대표 시간표의 과목명, 분반, 시간, 강의실"), ok("직접 넣은 일정의 이름과 시간"), ok("숨긴 과목과 일정은 시간만(회색 칸)"),
           u.school ? ok(`${SCHOOL_TAG} 표시`) : null, no("일정의 장소와 메모, 학과와 학번, 성적, 로그인 메일")),
         h("p", { class: "vis-foot" }, "과목과 일정마다 숨기고, 학기마다 끌 수 있어요")),
-      h("button", { type: "button", class: "btn-primary fr-start", id: "fr-start", "data-fr": "start", disabled: keep.trim().length < 2, "aria-describedby": from ? "fr-nick-desc" : null }, "시작하기"));
+      h("button", { type: "button", class: "btn-primary fr-start", id: "fr-start", "data-fr": "start", disabled: short, "aria-describedby": from ? "fr-nick-desc" : null }, "시작하기"),
+      join ? h("button", { type: "button", class: "btn-text fr-skip", id: "fr-skip", "data-fr": "skip", disabled: short }, "초대 없이 시작하기") : null, // 친구가 되지 않고 시작하는 길(법무 12/27)
+    ].filter(Boolean));
     if (had) $(had)?.focus({ preventScroll: true });
     else if (Date.now() < nickBy && !document.querySelector("dialog[open]")) nickReady($("fr-nick")); // 방금 가입했거나 로그인했다
     return;
   }
   nickReady(); // 닉네임이 있는 계정으로 로그인했다
-  const L = fr.list, hid = hiddenCount();
+  const L = fr.list, hid = hiddenCount(), link = frLink(), linkSay = link && [untilText(link.until), `남은 인원 ${link.left}명`], news = (L.joined || []).map((p) => p.uid);
+  for (const uid of news) frCame.add(uid);
+  const came = L.friends.filter((p) => frCame.has(p.uid)), rest = L.friends.filter((p) => !frCame.has(p.uid));
   box.replaceChildren(...[
     h("div", { class: "fr-head" },
       // 내 닉네임(누르면 바꾸기 팝업)과 그 바로 뒤 복사(11/16 사용자: 복사가 친구 추가 옆에 있어 무엇을 복사하는지 알기 어려움)
@@ -13734,14 +13762,16 @@ function paintFriends(fresh = false) {
       hid ? h("span", { class: "v" }, `숨긴 항목 ${hid}`) : null, icon(I.right, 20))]),
     L.incoming.length ? section("받은 요청", L.incoming.length, card(L.incoming.map((p) => h("div", { class: "fr-row" }, who(p),
       h("span", { class: "acts" }, act("decline", p, "거절"), act("accept", p, "수락", "btn-add")))))) : null,
-    section("친구", L.friends.length, L.friends.length ? card(L.friends.map((p) => h("button", { type: "button", class: "fr-row", "data-frk": `open:${p.uid}`, // relive 가 첫 data 값으로 찾는다: 돌아온 초점이 첫 친구로 가지 않게 맨 앞에
-      "data-fr": "open", "data-uid": p.uid, "aria-label": [p.alias || "", handleText(p), p.school ? SCHOOL_TAG : ""].filter(Boolean).join(", ") }, friendWho(p), icon(I.right, 20))))
-      : h("div", { class: "card" }, h("p", { class: "fr-empty" }, "친구가 아직 없어요"))),
+    came.length ? section("초대 링크로 온 친구", came.length, card(came.map(friendRow))) : null, // 여기 있는 사람은 아래 '친구'에 또 두지 않는다(273판)
+    rest.length ? section("친구", rest.length, card(rest.map(friendRow))) : came.length ? null : section("친구", 0, h("div", { class: "card" }, h("p", { class: "fr-empty" }, "친구가 아직 없어요"))),
+    link ? section("초대 링크", 0, card([h("div", { class: "fr-row" }, h("span", { class: "b" }, srRow(...linkSay), h("span", { class: "t", "aria-hidden": "true" }, linkSay[0]), h("span", { class: "m", "aria-hidden": "true" }, linkSay[1])),
+      h("span", { class: "acts" }, h("button", { type: "button", class: "btn-text small", "data-fr": "uninvite", "data-frk": "uninvite", "aria-label": "초대 링크 취소" }, "취소")))])) : null,
     L.outgoing.length ? section("보낸 요청", L.outgoing.length, card(L.outgoing.map((p) => h("div", { class: "fr-row" }, who(p), h("span", { class: "acts" }, act("cancel", p, "취소")))))) : null,
     L.blocked.length ? section("차단한 사람", 0, card(L.blocked.map((p) => h("div", { class: "fr-row" }, who(p), h("span", { class: "acts" }, act("unblock", p, "풀기")))))) : null,
   ].filter(Boolean));
   if (two) paintFrPane({ fresh });
   if (had) focusTo(box.querySelector(`[data-frk="${CSS.escape(had)}"]`)); // 돌아와서 다시 받을 때도 없던 테두리가 생기지 않게
+  if (news.length) frCameSeen(news);
   inviteAsk();
 }
 const COPY_ICON = '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>';
@@ -13764,7 +13794,11 @@ function nickErrLine(input, err, on) {
   const ids = input.getAttribute("aria-describedby").split(" ").filter((id) => id !== err.id);
   input.setAttribute("aria-describedby", (on ? [...ids, err.id] : ids).join(" "));
 }
-$("friends-body").addEventListener("input", (e) => { if (e.target.id === "fr-nick") nickInput(e.target, $("fr-nick-count"), $("fr-nick-err"), $("fr-start")); });
+$("friends-body").addEventListener("input", (e) => {
+  if (e.target.id !== "fr-nick") return;
+  nickInput(e.target, $("fr-nick-count"), $("fr-nick-err"), $("fr-start"));
+  if ($("fr-skip")) $("fr-skip").disabled = $("fr-start").disabled;
+});
 $("friends-body").addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
   if (e.target.id === "fr-nick" && !$("fr-start").disabled) { e.preventDefault(); $("fr-start").click(); }
@@ -13800,15 +13834,16 @@ $("friends-body").addEventListener("click", (e) => {
   if (b && b.dataset.fr === "retry-mod") { acctModFailed = false; paintFriends(); startAccount().then(() => { if (screen === "friends") renderFriends(); }); return; }
   if (!b || !acct) return;
   const k = b.dataset.fr, uid = b.dataset.uid;
-  const person = () => (fr ? Object.values(fr.list).flat() : []).find((p) => p.uid === uid);
+  const person = () => (fr ? Object.values(fr.list).flat() : []).find((p) => p && p.uid === uid); // 초대 링크(invite)는 없으면 null 이다
   if (k === "retry") { renderFriends(); return; }
   if ((k === "add" || k === "accept" || k === "nick") && rsGate(b, () => rsLive(b)?.click())) return; // 정지된 동안 안 되는 것(210판)
-  if (k === "start") {
+  if (k === "start" || k === "skip") {
     // 처음 한 번: 닉네임을 정하면 그대로 친구 화면(11/17 사용자 '닉네임 입력하고 나서 바로 친구에게 보일 시간표 띄우지 말고 그냥 친구 탭이 기본으로 나오게'.
     // 134판은 미리보기를 한 번 열었다. 친구에게 보이는 것은 이 처음 화면의 '친구에게 보이는 것' 카드가 알리고, 미리보기는 '친구에게 보이는 내 시간표' ›).
-    // 초점은 친구 추가. 초대 링크로 열었으면 누구에게 요청하는지 닉네임 칸 위 설명(.fr-nick-desc)으로 보고 누른 것이라 묻지 않고 바로 보낸다(12/27 QA: 처음 온 사람이 누를 것을 줄인다)
+    // 초점은 친구 추가. 초대 링크로 열었으면 누구의 초대인지 닉네임 칸 위 설명(.fr-nick-desc)으로 보고 누른 것이라 묻지 않고 바로 친구가 되거나 요청을 보낸다(12/27 QA: 처음 온 사람이
+    // 누를 것을 줄인다). '초대 없이 시작하기'(skip)는 닉네임만 정하고 초대는 거둔다
     if (b.disabled || frStarting) return;
-    const to = inviter();
+    const seen = inviter() && frPending.live !== undefined ? frPending : null, live = seen && seen.live; // 카드에 보인 초대. 누른 때의 글대로 한다(닉네임을 정하는 사이에 목록을 다시 받아 live 가 바뀔 수 있다)
     frStarting = true;
     saveNick($("fr-nick"), $("fr-nick-err"), (p) => {
       announce(`닉네임 ${handleText(p)}`);
@@ -13816,12 +13851,13 @@ $("friends-body").addEventListener("click", (e) => {
     }).catch(() => false).then(async (ok) => {
       frStarting = false;
       if (!ok) return;
-      if (!to || to !== frPending) { inviteAsk(); return; }
-      frPending = "";
-      const { said, why } = await inviteSend(to);
-      if (said) { inviteSay(said); return; }
+      if (!seen || seen !== frPending) { inviteAsk(); return; } // 그사이 다른 링크가 왔으면 그것을 묻는다
+      frPending = null;
+      if (k === "skip") return;
+      const { said, why, met } = await inviteSend({ ...seen, live });
+      if (said) { inviteSay(said); if (met && screen === "friends" && !document.querySelector("dialog[open]")) focusTo(frRowOf(met)); return; }
       if (!why) return;
-      frPending = to; // 닉네임은 정했는데 요청은 보내지 못했다: 다시 누를 수 있게 묻는 팝업을 띄운다. 지금 띄울 수 없으면 친구 탭을 다시 열 때 묻는다
+      frPending = seen; // 닉네임은 정했는데 친구가 되거나 요청을 보내지 못했다: 다시 누를 수 있게 묻는 팝업을 띄운다. 지금 띄울 수 없으면 친구 탭을 다시 열 때 묻는다
       inviteAsk(why);
       if (!$("fr-invite-ask").open) inviteSay(why);
     });
@@ -13840,6 +13876,10 @@ $("friends-body").addEventListener("click", (e) => {
   if (k === "accept") frDo(() => acct.accept(uid), () => showSnackbar("친구가 됐어요"), "요청을 수락하지 못했어요", b);
   else if (k === "decline") frDo(() => acct.decline(uid), null, "요청을 거절하지 못했어요"); // 거절한 것은 알리지 않는다(상대에게도)
   else if (k === "cancel") frDo(() => acct.cancel(uid), () => announce(`${handleText(p)} 요청을 취소했어요`), "요청을 취소하지 못했어요");
+  else if (k === "uninvite") frDo(async () => { await acct.closeInvite(); if (fr) fr.list.invite = null; }, () => { // 묻지 않고 바로 거둔다: 다시 만들 수 있고, 이미 보낸 링크로 온 사람은 요청을 보낸다(273판)
+    announce("초대 링크를 취소했어요");
+    if (screen === "friends") focusTo(frAddBtn()); // 누른 줄이 없어졌다: 링크를 다시 만드는 곳으로
+  }, "초대 링크를 취소하지 못했어요");
   else if (k === "unblock") frDo(() => acct.unblock(uid), () => announce(`${handleText(p)} 차단을 풀었어요`), "차단을 풀지 못했어요");
 });
 
@@ -13854,13 +13894,49 @@ function openFrAdd(opener) {
   $("fra-handle").value = "";
   $("fra-send").disabled = true; // 칸이 비어 있으면 꺼짐(132판)
   frAddError(null);
+  // 초대 링크의 고지(273판, 법무 12/27): 이 글을 보고 아래 두 버튼을 누른 것이 온 사람을 미리 수락하는 것이라, 날과 사람 수, 서로 시간표를 본다는 말, 처리방침 링크를 빼지 않는다.
+  // '지금부터': 다시 누르면 이미 보낸 링크도 그때부터 새로 센다
+  $("fra-note").replaceChildren(`지금부터 ${acct.INVITE.days}일 안에 링크나 QR로 온 사람은 ${acct.INVITE.people}명까지 바로 친구가 되고, 서로 시간표를 볼 수 있어요`, ...privacyLink());
   openSheet($("fr-add"), opener);
+}
+const frAddBtn = () => $("friends-body").querySelector('[data-frk="add"]');
+let fraBusy = false;
+/** 초대 링크 보내기와 QR 코드: 서버에 링크를 만들고(다시 누르면 같은 링크가 그때부터 다시 7일, 10명) 그 주소를 준다. 0.5초가 넘으면 누른 버튼의 아이콘 자리에 스피너, 그동안 다시 누른 것은 넘긴다.
+ *  3초 안에 못 만들었거나 오프라인이면 닉네임#번호만 든 옛 링크다: 온 사람이 요청을 보내게 될 뿐이라 오류를 띄우고 멈추는 것보다 낫다. 기다리는 사이에 팝업을 닫았으면 "" */
+async function makeInvite(b) {
+  if (fraBusy || !acct || !fr || !fr.profile) return "";
+  const d = $("fr-add"), uid = frFor, plain = { link: acct.inviteLink(fr.profile), until: null }, ic = b.querySelector("svg");
+  const put = (r) => { // 친구 화면의 '초대 링크' 줄
+    if (!r.until || !fr || frFor !== uid) return;
+    fr.list.invite = r;
+    if (screen !== "friends") return;
+    paintFriends();
+    if (d.open && d.returnTo && !d.returnTo.isConnected) d.returnTo = frAddBtn(); // 목록을 다시 그려서 연 버튼이 사라졌다
+  };
+  let shown = 0, gone = false;
+  const shut = () => { gone = true; };
+  fraBusy = true;
+  b.setAttribute("aria-busy", "true");
+  d.addEventListener("close", shut);
+  const timer = setTimeout(() => { shown = performance.now(); ic.replaceWith(h("span", { class: "spinner small", "aria-hidden": "true" })); }, 500);
+  const made = acct.openInvite(fr.profile).catch(() => plain);
+  const got = await Promise.race([made, sleep(3000)]);
+  clearTimeout(timer);
+  if (shown) {
+    await sleep(Math.max(0, 200 - (performance.now() - shown))); // 한번 뜬 스피너는 200ms 이상
+    b.querySelector(".spinner").replaceWith(ic);
+  }
+  b.removeAttribute("aria-busy");
+  d.removeEventListener("close", shut);
+  fraBusy = false;
+  if (got) put(got); else made.then(put);
+  return gone || !d.open || d.closing ? "" : (got || plain).link;
 }
 $("fra-handle").addEventListener("input", () => { frAddError(null); $("fra-send").disabled = !$("fra-handle").value.trim(); });
 // QR 코드(11/17 사용자 'QR 기능은 시간표에서 빼고 친구 추가에 넣어줘'): 친구 추가 팝업 위에 내 초대 링크 QR. 닫으면 친구 추가 팝업 그대로
-$("fra-qr").addEventListener("click", (e) => {
-  if (!acct || !fr || !fr.profile) return;
-  openQr(e.currentTarget, acct.inviteLink(fr.profile), handleText(fr.profile), "친구 초대 링크 QR 코드");
+$("fra-qr").addEventListener("click", async (e) => {
+  const b = e.currentTarget, url = await makeInvite(b);
+  if (url) openQr(b, url, handleText(fr.profile), "친구 초대 링크 QR 코드");
 });
 $("fra-handle").addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
@@ -13875,53 +13951,65 @@ function frKnown(text) {
   const key = syncLib.handleKey(h0.nick, h0.tag), same = (p) => !!(p && p.nick) && syncLib.handleKey(p.nick, p.tag) === key;
   return same(fr && fr.profile) ? "SELF" : fr && fr.list.friends.some(same) ? "ALREADY" : "";
 }
-/** 닉네임#번호로 요청한다(친구 추가 팝업, 초대 링크). 끝나면 풀린다. 이용 제한에 막혔으면(HELD) 둘 다 부르지 않는다(frDo 가 그 팝업을 띄운다) */
-async function frRequest(text, onError, onDone) {
+/** 닉네임#번호로 요청한다(친구 추가 팝업). v 는 초대 링크로 온 것이다(frPending 꼴): 살아 있다고 보였으면 그 링크로 바로 친구가 되고, 끝난 링크라고 보였으면 링크의 값을 넘기지 않는다
+ *  (그사이 다시 살아났어도, 서로 시간표를 본다는 글을 못 본 사람이 바로 친구가 되지 않게). 끝나면 풀린다. 이용 제한에 막혔으면(HELD) 둘 다 부르지 않는다(frDo 가 그 팝업을 띄운다) */
+async function frRequest(text, onError, onDone, v = null) {
   const known = frKnown(text), h0 = syncLib ? syncLib.parseHandle(text) : null;
   if (known) { onError(known); return; }
-  await frDo(() => acct.request(h0 ? `${h0.nick}#${h0.tag}` : text), onDone, (e) => onError((e && e.code) || "FAILED"));
+  await frDo(async () => {
+    const r = await acct.request(h0 ? `${h0.nick}#${h0.tag}` : text, { code: v && v.live ? v.code : "" });
+    if (v && r.accepted) { frPick = r.uid; frAuto = false; } // 넓은 화면은 목록을 다시 그릴 때 오른쪽에 그 친구의 시간표를 연다
+    return r;
+  }, onDone, (e) => onError((e && e.code) || "FAILED"));
 }
 $("fra-send").addEventListener("click", () => {
   const text = $("fra-handle").value.trim();
   if (!text || $("fra-send").disabled) { $("fra-handle").focus(); return; }
   frRequest(text, (code) => { frAddError(FR_ADD_ERR[code] || "요청을 보낼 수 없어요"); $("fra-handle").focus(); announce(FR_ADD_ERR[code] || "요청을 보낼 수 없어요", "alert"); },
     (r) => {
-      $("fr-add").returnTo = $("friends-body").querySelector('[data-frk="add"]'); // 목록을 다시 그려서 연 단추가 사라졌다
+      $("fr-add").returnTo = frAddBtn(); // 목록을 다시 그려서 연 단추가 사라졌다
       closeSheet($("fr-add"));
       showSnackbar(r && r.accepted ? "친구가 됐어요" : "요청을 보냈어요");
     });
 });
 // 초대 링크 보내기(11/15 사용자: 시간표 공유처럼 아래에서 올라오는 공유 시트로): 친구 추가 팝업을 닫고 공유 시트를 친구 초대 꼴로 연다. 닫으면 초점은 친구 탭의 '친구 추가'
-$("fra-invite").addEventListener("click", () => {
-  if (!fr || !fr.profile) return;
+$("fra-invite").addEventListener("click", async (e) => {
+  const url = await makeInvite(e.currentTarget);
+  if (!url) return;
   $("fr-add").returnTo = null;
-  openInviteShare(document.querySelector('#friends-body [data-fr="add"]'));
+  openInviteShare(frAddBtn(), url);
 });
-/** 초대한 사람에게 요청한다(묻는 팝업, 처음 화면의 '시작하기'). → { said: 스낵바로 알릴 결과, why: 보내지 못한 까닭(다시 누를 만하다) }. 이용 제한에 막혔으면 둘 다 "" */
-async function inviteSend(handle) {
-  let said = "", why = "";
-  await frRequest(handle, (code) => {
-    const text = FR_LINK_ERR[code] || "요청을 보낼 수 없어요";
+/** 친구 목록에서 그 사람의 줄 */
+const frRowOf = (uid) => $("friends-body").querySelector(`[data-frk="${CSS.escape(`open:${uid}`)}"]`);
+/** 초대에 답한다(묻는 팝업, 처음 화면의 '시작하기'): 살아 있는 링크면 친구가 되고, 아니면 요청을 보낸다. 링크가 그사이 끝났으면 살아 있던 것도 요청이 된다(account.request).
+ *  → { said: 스낵바로 알릴 결과, why: 하지 못한 까닭(다시 누를 만하다), met: 친구가 된 사람 }. 이용 제한에 막혔으면 모두 "" */
+async function inviteSend(v) {
+  let said = "", why = "", met = "";
+  await frRequest(v.handle, (code) => {
+    const text = FR_LINK_ERR[code] || (v.live ? "친구가 되지 못했어요" : "요청을 보낼 수 없어요");
     if (["NOT_FOUND", "SELF", "ALREADY"].includes(code)) said = text; else why = text; // 앞의 셋은 다시 눌러도 같다. 차단은 다른 실패와 갈라 보이지 않게 뒤의 것과 같이 둔다
-  }, (r) => { said = r && r.accepted ? "친구가 됐어요" : "요청을 보냈어요"; });
-  return { said, why };
+  }, (r) => { said = r.accepted ? "친구가 됐어요" : "요청을 보냈어요"; if (r.accepted) met = r.uid; }, v);
+  return { said, why, met };
 }
-function inviteSay(text) {
+/** 초대의 결과나 하지 못한 까닭을 스낵바로 알린다. 방금 로그인했으면 첫 맞추기 뒤로 미뤄 둔 '로그인했어요'(acctSaid)는 버린다: 뒤늦게 떠서 이 글을 0.4초 만에 덮었다(QA 12/27) */
+function inviteSay(text, aloud = true) {
+  heldSaid = "";
   showSnackbar(text);
-  announce(text);
+  if (aloud) announce(text);
 }
-/** 묻는 팝업의 버튼을 누를 수 있게 하고, 방금 보내지 못했으면 까닭을 제목 아래에 적는다 */
+let friAsk = null; // 묻는 팝업의 초대(frPending 과 같은 꼴)
+/** 묻는 팝업의 글과 버튼. 버튼을 누를 수 있게 하고, 방금 하지 못했으면 까닭을 글 아래(요청은 글이 없어 제목 아래)에 적는다 */
 function friReady(why = "") {
-  const b = $("fri-send"), body = $("fri-body");
+  const b = $("fri-send"), body = $("fri-body"), join = !!friAsk.live;
   b.removeAttribute("aria-busy");
-  b.textContent = "요청 보내기";
-  body.replaceChildren(...(why ? [h("p", { class: "error-line", id: "fri-err" }, why)] : []));
-  body.hidden = !why;
+  b.textContent = join ? "친구 되기" : "요청 보내기";
+  body.replaceChildren(...[join && h("p", { id: "fri-text" }, "서로 시간표를 볼 수 있어요"), why && h("p", { class: "error-line", id: "fri-err" }, why)].filter(Boolean));
+  body.hidden = !body.firstChild;
 }
 // 보내는 동안과 못 보냈을 때는 출처 알려 주기 팝업과 같다(sendSrc): 답이 올 때까지 팝업을 두고, 0.5초가 넘으면 스피너, 못 보냈으면 그대로 두어 다시 누른다. 닫아도 보내기는 이어지고 결과는
 // 스낵바로 알린다. 전에는 누르면 바로 닫아서, 인터넷이 끊겨 있으면 초대가 사라지고 링크를 다시 눌러야 했다(QA 12/27)
 $("fri-send").addEventListener("click", async () => {
-  const d = $("fr-invite-ask"), b = $("fri-send"), handle = d.dataset.handle || "", here = () => d.open && !d.closing && d.dataset.handle === handle;
+  const d = $("fr-invite-ask"), b = $("fri-send"), v = friAsk, here = () => d.open && !d.closing && friAsk === v;
   if (!here() || b.getAttribute("aria-busy") === "true") return;
   let shown = 0;
   friReady();
@@ -13929,14 +14017,15 @@ $("fri-send").addEventListener("click", async () => {
   const timer = setTimeout(() => {
     if (!here()) return;
     shown = performance.now();
-    b.replaceChildren(h("span", { class: "spinner small", "aria-hidden": "true" }), "보내는 중");
+    b.replaceChildren(h("span", { class: "spinner small", "aria-hidden": "true" }), v.live ? "친구가 되는 중" : "보내는 중");
   }, 500);
-  const { said, why } = await inviteSend(handle);
+  const { said, why, met } = await inviteSend(v);
   clearTimeout(timer);
   if (shown && here()) await sleep(Math.max(0, 200 - (performance.now() - shown))); // 한번 뜬 스피너는 200ms 이상
   if (!here()) { if (said || why) inviteSay(said || why); return; }
   if (said) { // 스낵바를 먼저 띄워 두어야 켤 때 알림이 그사이에 끼어들지 않는다(noticeFree). 열린 팝업 밖은 읽히지 않으니 읽기는 닫힌 뒤에
-    showSnackbar(said);
+    if (met) d.returnTo = frRowOf(met) || d.returnTo; // 닫으면 초점은 그 친구의 줄로
+    inviteSay(said, false);
     d.addEventListener("close", () => announce(said), { once: true });
     closeSheet(d);
     return;
@@ -14054,12 +14143,14 @@ function rsPaint() {
   else if (screen === "account") renderAccount();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) rsCheck(); });
+/** 끝나는 때 '1월 7일 14:32까지'(이용 정지, 내 초대 링크) */
+const untilText = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${hm(d.getHours() * 60 + d.getMinutes())}까지`; };
 /** 알림의 글: 제목 두 덩이(좁으면 둘 사이에서 줄을 바꾼다)와 본문 */
 function rsWords(r) {
   const two = (a, b) => [h("span", {}, a), " ", h("span", {}, b)];
   if (!r.hold) return [two("닉네임이", "임시 닉네임으로 바뀌었어요"), ""];
-  const d = new Date(r.until), cant = "친구 추가, 요청 수락, 닉네임\u00a0변경과 신고를 할 수 없어요"; // '닉네임 변경과'는 한 줄에(238판)
-  return [two(`${d.getMonth() + 1}월 ${d.getDate()}일 ${hm(d.getHours() * 60 + d.getMinutes())}까지`, "친구 기능 일부가 정지됐어요"),
+  const cant = "친구 추가, 요청 수락, 닉네임\u00a0변경과 신고를 할 수 없어요"; // '닉네임 변경과'는 한 줄에(238판)
+  return [two(untilText(r.until), "친구 기능 일부가 정지됐어요"),
     r.rename ? `${cant}. 닉네임도 임시 닉네임으로 바뀌었고, 정지가 끝나면 새로 정할 수 있어요.` : cant];
 }
 /** 사유와 이의 제기. 메일 제목에 닉네임#번호를 넣는다: Apple 계정은 메일이 없어서 누가 보냈는지 알 길이 없다 */
@@ -14164,7 +14255,7 @@ const frAsked = new Map(); // uid → 받는 중인 약속(같은 친구를 겹�
 let frSpan = [], frGap = 0, frSem = ""; // 앞에 그린 친구 격자의 요일과 시각(renderWeek 의 항목 꼴), 시간이 없는 강의의 줄이 쓴 높이, 학기 칸에 보이는 학기. 받는 동안과 글만 있을 때도 그대로 둔다(205판)
 /** 들고 있던 친구 시간표를 버린다. uid 가 없으면 다(받는 중이던 것도 다음에 로그인한 사람이 이어받지 않게 잊는다) */
 function frForget(uid = "") {
-  if (uid) frKept.delete(uid); else { frKept.clear(); frAsked.clear(); }
+  if (uid) frKept.delete(uid); else { frKept.clear(); frAsked.clear(); frCame.clear(); }
   if (!uid || frView.uid === uid) frView = { uid: "", terms: null, sem: "", failed: "" };
 }
 /** 친구 격자를 새로 연다: 앞에 본 친구의 테마, 시각, 학기를 남기지 않는다. 넓은 화면에서 줄을 바꿔 누를 때는 받을 때까지 그대로 둔다(내 테마로 돌아갔다가 바뀌면 두 번 번쩍인다, 205판) */
@@ -14484,10 +14575,10 @@ $("fr-menu").addEventListener("click", (e) => {
   const menu = $("fr-menu");
   menu.returnTo = null;
   closeSheet(menu);
-  const block = k === "block";
+  const block = k === "block", cut = "친구가 끊기고 서로 요청을 보낼 수 없어요", link = !!frLink(); // 살아 있는 내 초대 링크도 거둔다: 끊은 사람이 그 링크로 바로 다시 친구가 되지 않게(account.unfriend, 273판)
   $("fa-ask-title").textContent = block ? "차단할까요?" : "친구를 끊을까요?";
-  $("fa-ask-text").textContent = block ? "친구가 끊기고 서로 요청을 보낼 수 없어요" : "";
-  $("fa-ask-body").hidden = !block;
+  $("fa-ask-text").replaceChildren(...(block && link ? [`${cut}.`, h("br"), "내 초대 링크도 취소돼요."] : [block ? cut : link ? "내 초대 링크도 취소돼요" : ""]));
+  $("fa-ask-body").hidden = !block && !link;
   $("fa-ask-ok").textContent = block ? "차단하기" : "끊기";
   $("fr-ask").dataset.act = k;
   openSheet($("fr-ask"), $("friend-more"));
@@ -14799,9 +14890,11 @@ for (const el of [$("view-frpv"), frPane]) el.addEventListener("change", (e) => 
 
 /** 초대 링크로 열렸다: 친구 탭의 첫 화면으로 간다(로그인·닉네임 전이면 그 단계부터. 친구 시간표·미리보기를 보던 중이면 되돌린다). 그다음은 inviteAsk 나 처음 화면의 '시작하기'.
  *  로그인 모듈을 받기 전에도 먼저 간다: 그동안 빈 시간표가 아니라 친구 탭의 '불러오는 중'이 보인다. 받지 못했으면 거기서 다시 시도한다(QA 12/27) */
-function openFriendInvite(handle) {
+function openFriendInvite({ handle, code }) {
   if (!accountWanted()) return;
-  frPending = handle;
+  const same = (v) => !!v && v.handle === handle && v.code === code, d = $("fr-invite-ask");
+  if (d.open && !d.closing && same(friAsk)) return; // 이미 묻고 있다(안드로이드는 앱을 켠 주소를 두 번 알린다)
+  if (!same(frPending)) frPending = { handle, code };
   linkBusy += 1; // 친구 탭으로 가는 동안 켤 때 알림이 뜨지 않게(그 뒤는 noticeFree 가 frPending 을 본다). 전에는 알림이 먼저 뜨면 초대를 묻지 못하고 끝났다(QA 12/27)
   acctModFailed = false;
   if (tab !== "friends") switchTab("friends", () => { if (screen !== "friends") toFirst(); });
@@ -14809,16 +14902,17 @@ function openFriendInvite(handle) {
   else toFirst();
   startAccount().finally(() => { linkBusy -= 1; });
 }
-/** 초대 링크로 열었으면 '…에게 친구 요청을 보낼까요?'. 닉네임이 있는 사람에게만 묻는다: 링크를 연 것만으로 요청이 가면, 모르는 사람의 링크를 눌렀다가 시간표를 보일 수 있다.
- *  시트가 열려 있으면 그것이 닫힌 뒤에 묻는다(아래 close). 물어도 보낼 수 없는 것(내 링크, 이미 친구, 꼴이 맞지 않는 링크)은 묻지 않고 바로 알린다(QA 12/27). why: 방금 보내지 못한 까닭 */
+/** 초대 링크로 열었으면 묻는다: 살아 있는 링크면 '…의 초대로 친구가 될까요?', 아니면 '…에게 친구 요청을 보낼까요?'. 닉네임이 있는 사람에게만 묻는다: 링크를 연 것만으로 친구가 되거나 요청이 가면,
+ *  모르는 사람의 링크를 눌렀다가 시간표를 보일 수 있다(법무 12/27). 살아 있는지와 이미 친구인지는 링크를 연 뒤에 받은 목록으로 본다(live 가 undefined 면 받는 중이고, 받으면 다시 온다).
+ *  시트가 열려 있으면 그것이 닫힌 뒤에 묻는다(아래 close). 물어도 보낼 수 없는 것(내 링크, 이미 친구, 꼴이 맞지 않는 링크)은 묻지 않고 바로 알린다(QA 12/27). why: 방금 하지 못한 까닭 */
 function inviteAsk(why = "") {
-  if (!frPending || frStarting || screen !== "friends" || !acctUser || !fr || frFor !== acctUser.uid || !fr.profile || document.querySelector("dialog[open]")) return;
-  const handle = frPending, known = frKnown(handle);
-  frPending = "";
+  if (!frPending || frPending.live === undefined || frStarting || screen !== "friends" || !acctUser || !fr || frFor !== acctUser.uid || !fr.profile || document.querySelector("dialog[open]")) return;
+  const v = frPending, known = frKnown(v.handle);
+  frPending = null;
   if (known) { viewDone.then(() => inviteSay(FR_LINK_ERR[known])); return; } // 화면을 바꾸면 스낵바가 닫힌다(showView): 다 바뀐 뒤에
   const ask = () => {
-    $("fri-title").textContent = `${handle.replace("#", `${ZWSP}#`)}에게 친구 요청을 보낼까요?`; // 줄이 모자라면 번호 앞에서 바뀐다(inviterSay)
-    $("fr-invite-ask").dataset.handle = handle;
+    friAsk = { ...v }; // 따로 둔다: 늦게 끝난 frLoad 가 live 를 고쳐 보이는 글과 누른 일이 달라지지 않게
+    $("fri-title").textContent = `${v.handle.replace("#", `${ZWSP}#`)}${v.live ? "의 초대로 친구가 될까요?" : "에게 친구 요청을 보낼까요?"}`; // 줄이 모자라면 번호 앞에서 바뀐다(inviterSay)
     friReady(why);
     openSheet($("fr-invite-ask"), $("friends-title"));
     if (why) announce(why, "alert");
@@ -15596,6 +15690,7 @@ function toFirst() {
   else window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
 }
 function enterTab(next) {
+  if (tab === "friends" && next !== "friends") frCame.clear(); // '초대 링크로 온 친구'는 한 번 보고 떠나면 다음부터 '친구' 묶음에 있다(273판)
   tab = next;
 }
 

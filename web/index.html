@@ -930,8 +930,8 @@
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
 </dialog>
-<!-- 친구를 끊을까요? / 차단할까요?(글 한 줄): 친구 메뉴의 두 줄이 연다. 끝나면 친구 화면으로 돌아가 스낵바 -->
-<dialog class="sheet ask" id="fr-ask" aria-labelledby="fa-ask-title">
+<!-- 친구를 끊을까요? / 차단할까요?(글 한 줄. 살아 있는 내 초대 링크가 있으면 그것도 취소된다는 글, 273판): 친구 메뉴의 두 줄이 연다. 끝나면 친구 화면으로 돌아가 스낵바 -->
+<dialog class="sheet ask" id="fr-ask" aria-labelledby="fa-ask-title" aria-describedby="fa-ask-text">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="fa-ask-title" tabindex="-1" autofocus></h2></div></div>
   <div class="sheet-body" id="fa-ask-body" hidden><p id="fa-ask-text"></p></div>
   <div class="sheet-actions">
@@ -967,7 +967,7 @@
   <div class="sr-only" role="alert" data-live="alert"></div>
 </dialog>
 <!-- 친구 추가(디자인 130판: 새 시간표 팝업 꼴): 친구의 닉네임#번호, 초대 링크 보내기(공유 시트)·QR 코드(11/17 사용자 'QR 기능은 시간표에서 빼고 친구 추가에 넣어줘'.
-     이 팝업 위에 내 초대 링크 QR), [닫기] [요청 보내기]. 오류 줄은 칸 아래 -->
+     이 팝업 위에 내 초대 링크 QR), [닫기] [요청 보내기]. 오류 줄은 칸 아래. 두 버튼 아래의 #fra-note 는 누르기 전에 늘 보여야 한다(273판, 법무 12/27: 이 글을 보고 누른 것이 온 사람을 미리 수락하는 것이다) -->
 <dialog class="sheet ask tt-new" id="fr-add" aria-labelledby="fra-title">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="fra-title" tabindex="-1" autofocus>친구 추가</h2></div></div>
   <div class="tn-body">
@@ -977,9 +977,10 @@
       <p class="error-line" id="fra-err" hidden></p>
     </div>
     <div class="fra-links">
-      <button type="button" class="btn-text with-ic fra-invite" id="fra-invite"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l2.6-2.6a4.5 4.5 0 0 0-6.4-6.4L11.4 6.2"></path><path d="M14 10a4.5 4.5 0 0 0-6.4 0L5 12.6a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"></path></svg>초대 링크 보내기</button>
-      <button type="button" class="btn-text with-ic fra-qr" id="fra-qr" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"></rect><rect x="14" y="4" width="6" height="6" rx="1.5"></rect><rect x="4" y="14" width="6" height="6" rx="1.5"></rect><path d="M14.5 14.5h.01M19.5 14.5h.01M17 17h.01M14.5 19.5h.01M19.5 19.5h.01" stroke-width="2.8"></path></svg>QR 코드</button>
+      <button type="button" class="btn-text with-ic fra-invite" id="fra-invite" aria-describedby="fra-note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l2.6-2.6a4.5 4.5 0 0 0-6.4-6.4L11.4 6.2"></path><path d="M14 10a4.5 4.5 0 0 0-6.4 0L5 12.6a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"></path></svg>초대 링크 보내기</button>
+      <button type="button" class="btn-text with-ic fra-qr" id="fra-qr" aria-haspopup="dialog" aria-describedby="fra-note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"></rect><rect x="14" y="4" width="6" height="6" rx="1.5"></rect><rect x="4" y="14" width="6" height="6" rx="1.5"></rect><path d="M14.5 14.5h.01M19.5 14.5h.01M17 17h.01M14.5 19.5h.01M19.5 19.5h.01" stroke-width="2.8"></path></svg>QR 코드</button>
     </div>
+    <p class="fra-note" id="fra-note"></p>
   </div>
   <div class="sheet-actions">
     <button type="button" class="btn-text" data-close>닫기</button>
@@ -996,8 +997,9 @@
     <button type="button" class="btn-text" id="frn-save">저장</button>
   </div>
 </dialog>
-<!-- 초대 링크로 열었다(로그인·닉네임 뒤): '영표#4821에게 친구 요청을 보낼까요?' [닫기] [요청 보내기]. 보내지 못했으면 팝업을 그대로 두고 제목 아래에 오류 줄 -->
-<dialog class="sheet ask" id="fr-invite-ask" aria-labelledby="fri-title">
+<!-- 초대 링크로 열었다(로그인·닉네임 뒤). 살아 있는 링크면 '영표#482193의 초대로 친구가 될까요?'와 '서로 시간표를 볼 수 있어요' [닫기] [친구 되기](273판), 끝난 링크나 옛 링크면
+     '영표#482193에게 친구 요청을 보낼까요?' [닫기] [요청 보내기]. 못 했으면 팝업을 그대로 두고 글(글이 없으면 제목) 아래에 오류 줄 -->
+<dialog class="sheet ask" id="fr-invite-ask" aria-labelledby="fri-title" aria-describedby="fri-text">
   <div class="sheet-head"><div class="h"><h2 class="sheet-title" id="fri-title" tabindex="-1" autofocus></h2></div></div>
   <div class="sheet-body" id="fri-body" hidden></div>
   <div class="sheet-actions">
