@@ -2499,6 +2499,7 @@ function groupPicks(r, d, list, same) {
  *    누른 자리의 학기를 알면 그 학기에, 거기 안 되면 가까운 학기에(거리가 같으면 그 줄의 자리가 있는 학기, 그다음 뒤 학기) 놓는다(update281)
  *  - 새 과목을 못 넣으면 그 짝은 없는 것으로 보고 다시 짠다(옛 과목이 보통 차례로 돌아온다. 까닭은 notSwapped). 바꾼 옛 과목은 전공 학점을 채우는 전선으로도 돌아오지 않는다. 새 과목을 이미 수강했으면 옛 과목만 뒤로 미룬다(한 학기가 지나도 로드맵이 그대로이게)
  *  - 이어 바꾼 것(B 를 A 대신, C 를 B 대신)은 C 를 A 대신 넣은 것으로 본다. moves 와 같이 쓴다(바꾼 뒤에 옮긴다)
+ *  - 바꾼 뒤에 옛 과목이나 그 줄의 다른 과목을 수강해서 옛 과목이 로드맵에 없으면, 새 과목은 남고 로드맵이 고른 다른 과목이 하나 빠진다(update284). 그 줄이 다 찼으면 새 과목도 넣지 않는다
  *  - 전공 학점을 채운 전선도 바꾼다(update231). 새 과목의 학점이 달라도 그 줄이 고른 나머지 과목은 빼지 않고, 모자라면 하나를 더 넣는다
  * 교양 자리에서 고르기(update281, 디자인 12/27): 목록이 있는 자리뿐 아니라 영역만 적힌 자리(지성의 열쇠 9학점, 3개 영역)와 교양 총 학점을 채울 자리(교양 학점)에서도 고른다. 일반선택 자리는 아니다
  *  - 영역만 적힌 자리에는 고르고 나서도 나머지 자리로 줄이 다 차는 과목만 나온다(useful): 이미 다 채운 영역의 과목은 없고, 권장과목 하나만 남은 자리에는 권장과목만 있다
@@ -2525,7 +2526,7 @@ function groupPicks(r, d, list, same) {
  *    ok: 목표 학기(와 바로 뒤 계절학기)까지 다 넣었나(넣지 못한 과목도 자리도 없다. update175, 사용자 12/3 '목표까지 졸업 못하면 졸업 못한다는 것도 알려줘야 해'),
  *    short: { courses: 넣지 못한 과목 수, credits: 넣지 못한 과목과 자리 학점 },
  *    moved: [{ code, from: 원래 학기(로드맵이 못 넣던 과목이면 null), to, reason, with, reasons }] 옮긴 과목(원래 학기로 옮긴 것은 빼고. 없으면 빈 배열),
- *    swapped: [{ code, from }] 실제로 넣은 짝(opts.swaps. 없으면 빈 배열), notSwapped: [{ code, from, reason, reasonText, with }] 못 넣은 짝과 까닭(left 와 같은 꼴. 그 줄이 이제 필요 없으면 reason 이 null),
+ *    swapped: [{ code, from }] 실제로 넣은 짝(opts.swaps. 없으면 빈 배열. from 은 이번에 빠진 과목이라 기록된 옛 과목과 다를 수 있고, 돌아올 옛 과목이 없으면 null 이다, update284), notSwapped: [{ code, from, reason, reasonText, with }] 못 넣은 짝과 까닭(left 와 같은 꼴. 그 줄이 이제 필요 없으면 reason 이 null),
  *    courses[].alts, slots[].alts(update228): 그 과목이나 자리(options 가 있는 자리와 모든 교양 자리) 대신 넣을 수 있는 과목 { program, row, group: 분야 이름이나 null, list: [{ code, name, credits, cls, tags, area }], out }.
  *      몇 중 몇 줄에서 고른 과목, 사용자가 교양 자리에서 고른 과목, 같은 단계 과목이 여럿인 영어, 전공 학점을 채운 전선(update231. 한도가 남은 다른 학과의 인정 과목도 accepted: true 로 뒤에 붙는다, update238)에만 있다. 다른 과목이 꼭 먼저 들어야 하는 과목에는 없다. list 는 수강하지 않았고 로드맵에 없고 남은 학기에 열리는 것(분야 줄은 같은 분야만)이고,
  *      차례는 바꾼 것을 빼고 본 고르는 차례다. tags 는 열리는 때와 아직 수강하지 않은 필수 선이수('선이수 OO'). 넣을 것이 없으면 list 가 비어 있다(update281)
@@ -2582,11 +2583,27 @@ export function planRoadmap(picks, opts = {}) {
   const stays = (key) => (planOnce(picks, { ...rest, ...used, moves, swaps: pairs.filter((x) => x.key !== key), trace: best.trace }) || best).plan.terms.some((t) => t.courses.some((c) => same(c.code) === key)); // 남은 짝도 옮길 것도 없으면 null
   // 외국어 진행 강좌를 채우려고 엔진이 교양 자리에 넣은 과목을 바꿨으면 그 자리에서 고른 것과 같다(update281). 그 과목이 이제 로드맵에 없어도 고른 과목은 남긴다
   const lent = new Map(best.trace.foreign.filter((r) => r.act === "add" && (r.slot || "").startsWith("ge|")).map((r) => [r.key, (best.plan.terms.find((t) => t.courses.some((c) => same(c.code) === r.key)) || {}).term || null]));
-  const known = new Set([...(opts.taken || []), ...[...best.plan.terms.flatMap((t) => t.courses), ...best.plan.left].map((c) => c.code)].map(same));
-  pairs = pairs.map((x) => (x.fromKey && (lent.has(x.fromKey) || !known.has(x.fromKey)) ? { ...x, fromKey: null, near: lent.get(x.fromKey) ?? null } : x));
+  const planned = best.plan.terms.flatMap((t) => t.courses), known = new Set([...planned, ...best.plan.left].map((c) => same(c.code))), ranks = new Map([...best.trace.home.keys()].map((k, i) => [k, i]));
+  /** 옛 과목이 이제 로드맵에 없으면(그 과목이나 그 줄의 다른 과목을 수강했다) 바꾼 과목 x 는 로드맵이 고른 다른 과목을 대신한다(update284, 라이팅 12/28 '사용자가 직접 고른 것이 먼저'): x 로 바꿀 수 있는 것 가운데
+   *  옛 과목이 있던 줄의 것부터, 맨 나중에 고른 것. 없으면(그 줄이 다 찼다) null. was: 기록된 옛 과목 */
+  const turned = (x) => {
+    const could = planned.filter((c) => c.alts && ranks.has(same(c.code)) && !pairs.some((y) => y.key === same(c.code) || y.fromKey === same(c.code)) && c.alts.list.some((m) => same(m.code) === x.key));
+    const had = ({ program, row }) => picks.some((p) => p.program.id === program && p.version.requirements.some((d) => d.id === row && rowKeys(d, same).has(x.fromKey))), home = could.filter((c) => had(c.alts));
+    const [c] = (home.length ? home : could).sort((a, b) => ranks.get(same(b.code)) - ranks.get(same(a.code)));
+    return c ? { ...x, was: x.from, from: c.code, fromKey: same(c.code), olds: [...x.olds, same(c.code)] } : null;
+  };
+  const turn = (x, y) => { pairs = pairs.map((z) => (z === x ? y : z)); };
+  for (const x of live) {
+    if (!x.fromKey || (known.has(x.fromKey) && !lent.has(x.fromKey))) continue;
+    if (lent.has(x.fromKey)) turn(x, { ...x, fromKey: null, near: lent.get(x.fromKey) });
+    else turn(x, turned(x) || ((opts.taken || []).some((k) => same(k) === x.fromKey) ? x : { ...x, was: x.from, from: null, fromKey: null, near: null })); // 돌아올 옛 과목이 없으니 자리에서 고른 것과 같다
+  }
   while (pairs.length) {
     run = run || planOnce(picks, { ...rest, ...used, moves, swaps: pairs, trace: best.trace, stays });
     if (!run.dropped.length) break;
+    // 옛 과목이 로드맵에 있지만 이제 다른 줄이 골랐다(update284). 다 들어야 하는 과목이 됐으면 바꿀 것이 없다
+    const again = run.dropped.filter(({ pair: x, reason }) => !reason && x.fromKey && !x.was && planned.some((c) => c.alts && same(c.code) === x.fromKey)).map(({ pair: x }) => [x, turned(x)]).find(([, y]) => y);
+    if (again) { turn(...again); run = null; continue; }
     // 자리에서 고른 과목은 먼저 고른 것이 이긴다(update281): 나중에 고른 과목 때문에 먼저 고른 것이 자리를 잃었으면 나중 것을 못 넣은 것으로 한다
     const last = pairs.filter((x) => !x.fromKey).pop(), out = run.dropped.some((x) => x.pair === last) ? null : run.dropped.find((x) => !x.pair.fromKey && ["full", "clash"].includes(x.reason));
     const less = out ? planOnce(picks, { ...rest, ...used, moves, swaps: pairs.filter((x) => x !== last), trace: best.trace, stays }) : null;
@@ -2601,7 +2618,7 @@ export function planRoadmap(picks, opts = {}) {
     pairs = pairs.filter((x) => !run.dropped.some((y) => y.pair === x));
     run = null;
   }
-  const done = (p) => { p.notSwapped = failed.map(({ pair, ...x }) => ({ code: pair.code, from: pair.from, ...x })); return p; };
+  const done = (p) => { p.notSwapped = failed.map(({ pair, ...x }) => ({ code: pair.code, from: pair.was ?? pair.from, ...x })); return p; };
   // 바꾸고 나서 다른 고른 과목이 빠졌으면 그 과목도 다른 것으로(위와 같은 방법)
   const lostAt = new Set(best.plan.left.map((x) => x.code));
   for (let i = 0, off = used.avoid || []; run && i < 3; i++) {

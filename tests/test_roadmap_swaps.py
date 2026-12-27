@@ -51,6 +51,17 @@ def test_swapping_a_chosen_course(out):
     assert "G" in was["at"] and "G" not in now["at"] and now["swapped"] == [{"code": "F", "from": "G"}] and now["sum"] == was["sum"]
 
 
+def test_a_swapped_course_stays_when_its_original_is_gone(out):
+    """바꾼 뒤에 그 줄의 다른 과목(other)이나 원래 과목(own)을 수강하면 원래 과목은 로드맵에 없다(update284, 라이팅 12/28). 바꾼 과목은 남고, 과목이 하나 더 들어가는 대신 로드맵이 고른 과목이 빠진다"""
+    k = out["kept"]
+    assert k["other"] == k["own"] == ["J P1 Q1", ["E → J"], [], True]
+    assert k["full"] == ["P1 Q1", [], [["J", "G", None, None]], True]  # 그 줄이 다 찼으면 넣지 않는다. 기록된 원래 과목을 돌려준다
+    assert k["elective"] == ["E F P1 Q1 Q2", ["P2 → Q2"], [], True]  # 전공 학점을 채우는 전선에서도
+    assert k["two"][0] == "P2 Q2" and k["two"][2:] == [[], True]  # 바꾼 과목마다 다른 과목을 대신한다
+    assert k["row"] == ["J P2 Q2", ["E → Q2"], [], True]  # 전공 학점을 채운 J 와 P2 도 Q2 로 바꿀 수 있지만 원래 과목이 있던 줄이 먼저
+    assert [(gone, diff) for gone, _, diff in k["repo"]] == [([], 0)] * 3 and k["repo"][0][1] == ["700.006"]
+
+
 def test_other_courses_stay_when_one_is_swapped(out):
     """바꿔 넣은 4학년 과목이 3, 4학년 학기에서 다른 과목과 시간이 겹치면(update248): 겹친 과목을 옮기지 않고 새 과목을 더 이른 학기에 둔다"""
     before, after = out["stay"]
@@ -121,14 +132,15 @@ def test_swapping_a_course_taught_in_a_foreign_language(out):
 
 
 def test_a_course_put_in_for_its_language_can_be_changed(out):
-    """외국어 진행 강좌를 채우려고 로드맵이 교양 자리 둘에 넣은 TA 와 TD(update281). 하나를 바꾸면 그것만 빠지고, 자리를 고른 과목이 쓰면 남은 자리만큼만 둔다. 옛 과목이 이제 없어도 고른 과목은 남는다.
-    남은 자리가 있어도 바꾼 과목은 도로 넣지 않고(again), 새 과목은 바꾼 과목이 있던 학기에 놓는다(late)"""
+    """외국어 진행 강좌를 채우려고 로드맵이 교양 자리 둘에 넣은 TA 와 TD(update281). 하나를 바꾸면 그것만 빠지고, 자리를 고른 과목이 쓰면 남은 자리만큼만 둔다. 옛 과목이 이제 없어도 고른 과목은 남는다(돌아올 것이 없어서 from 은 null, update284).
+    남은 자리가 있어도 바꾼 과목은 도로 넣지 않고(again), 새 과목은 바꾼 과목이 있던 학기에 놓는다(late). 바꾸기 전의 과목을 수강했으면(done) 그 자리는 찼다"""
     assert out["taught"] == {
         "first": ["TA TD", {"TA": "TE TF", "TD": "TE TF"}, []],
         "one": ["TD TE", {"TD": "TA TF", "TE": "TA TF"}, ["TA"]],
         "both": ["TE TF", {"TE": "TA TD", "TF": "TA TD"}, ["TA", "TD"]],
         "slot": ["TA TE", {"TA": "TD TF", "TE": "TD TF"}, [None]],
-        "gone": ["TA TE", {"TA": "TD TF", "TE": "TD TF"}, ["ZZ"]],
+        "gone": ["TA TE", {"TA": "TD TF", "TE": "TD TF"}, [None]],
+        "done": ["TD", {"TD": "TE TF"}, []],
         "again": ["TA 2028-1", "TE 2028-1"], "late": ["TB 2028-2", "TE 2028-2"],
     }
 
@@ -145,6 +157,7 @@ def test_accepted_courses_of_other_departments(out):
     assert offered("one") == {"K1": ["K2", "K3", "K5", "Z7"], b: ["K2", "K3", "K5", "Z7"], c: ["K2", "K3", "K5", "Z7"]} and g["one"]["fill"]["K1"][0] == "전선" and a not in g["one"]["all"]
     assert offered("two") == {"K1": ["K2", "K3", "K5"], "Z7": ["K2", "K3", "K5"], c: []}
     assert g["three"]["not"] == [["K3", None]] and set(g["three"]["fill"]) == {"K1", "K2", c}  # 한도를 넘는 짝은 쓰지 않는다
+    assert g["crowd"]["not"] == [["K2", None]] and set(g["crowd"]["fill"]) == {"K1", b, c}  # 둘을 바꾼 뒤에 K5 를 수강해 한 과목만 더 된다. 대신할 다른 전선이 있어도 한 번만 찾아본다(update284)
     # 이미 들은 인정 과목도 한도에 든다
     assert list(offered("had").values()) == [["K1", "K2", "K3", "Z7"]] * 2 and list(offered("full").values()) == [[]]
     # 과목 수와 부분의 한도, 학과가 연 과목만 세는 합, 인정하지 않는 역할, 함께 이수하는 전공의 제 과목

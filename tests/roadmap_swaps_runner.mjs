@@ -45,6 +45,14 @@ Object.assign(out, { base: got(base), list: flat(base).find((c) => c.code === "G
   taken: [got(plan({}, ["F"])), sw({ F: "E" }, {}, ["F"])], moved: sw({ F: "G" }, { moves: { F: "2028-1" } }), other: sw({ F: "G" }, { moves: { C: "2027-2" } }), ways: plan({ swaps: { F: "G" } }).moveTo("F").map((x) => [x.term, x.here, x.home]),
   elective: [got(plan({}, [], version(major))), sw({ F: "G" }, {}, [], version(major))] });
 
+// 바꾼 뒤에 그 줄의 과목을 수강해서 원래 과목이 로드맵에서 없어진 때(update284, 라이팅 12/28): 바꾼 과목은 남고 로드맵이 고른 과목 하나가 빠진다. 답은 [로드맵의 전선, 바꾼 짝, 못 넣은 짝, 학점 합이 바꾸지 않은 로드맵과 같나]
+{
+  const row = (id, min_count, ...codes) => ({ id, type: "major_choose", text: "고르는 전공", min_count, courses: listOf(...codes), status: "확인" }), of = (...requirements) => ({ entry_years: [2021, 2026], credits: { grad: 130 }, requirements });
+  const see = (swaps, had, v) => { const p = sw(swaps, {}, had, v); return [Object.keys(p.at).filter((k) => COURSES[k][0] === "전선").sort().join(" "), p.swapped.map((x) => `${x.from} → ${x.code}`), p.not, p.sum === got(plan({}, had, v)).sum]; };
+  out.kept = { other: see({ J: "G" }, ["F"]), own: see({ J: "G" }, ["G"]), full: see({ J: "G" }, ["E", "F"]), elective: see({ Q2: "J" }, ["J"], version(major)), two: see({ P2: "E", Q2: "G" }, ["E", "G"], of(row("many", 4, "E", "F", "G", "J", "P1", "P2", "Q1", "Q2"))),
+    row: see({ Q2: "G" }, ["F"], of(row("one", 2, "E", "F", "G", "Q2"), { ...major, min_credits: 12 })) };
+}
+
 // 외국어 진행 강좌 1과목, 그것도 전공이어야 하는 줄(update234). 외국어 분반은 전선으로 넣은 J 와 아직 안 넣은 Q2 에만, 또는 J 에만 있다. J 를 P2 로 바꾸면 Q2 가 그 줄을 채우고, J 뿐이면 J 는 바꿀 수 없다
 {
   const v = version(major, { id: "fl", type: "other", text: "외국어 진행 강좌", courses: [], status: "확인", foreign: { lang: "any", min_count: 1, major_count: 1, exclude: [] } });
@@ -56,10 +64,10 @@ Object.assign(out, { base: got(base), list: flat(base).find((c) => c.code === "G
 // 외국어 진행 강좌를 채우려고 로드맵이 교양 자리에 넣은 과목(update281). 답은 [로드맵의 T 과목, 바꿀 과목]. again, late 는 자리가 셋일 때 바꾸기 전과 뒤의 학기: TA 를 바꾸면 남은 자리에 도로 넣지 않고, 2학기에만 열리는 TB 를 바꾸면 그 학기에 놓는다
 {
   const tap = (n, ...codes) => ({ id: "tap", type: "ge", text: "누르는 교양", min_count: n, courses: listOf(...codes), status: "확인" }), fl = (n) => ({ id: "fl", type: "other", text: "외국어 진행 강좌", courses: [], status: "확인", foreign: { lang: "any", min_count: n, exclude: [] } });
-  const go = (v, codes, swaps) => { const p = plan({ lectureLang: { terms: Object.fromEntries(["2026-1", "2026-2"].map((t) => [t, Object.fromEntries(codes.map((c) => [c, "001"]))])) }, swaps }, [], v); return [p, flat(p).filter((c) => c.code[0] === "T")]; };
+  const go = (v, codes, swaps, had = []) => { const p = plan({ lectureLang: { terms: Object.fromEntries(["2026-1", "2026-2"].map((t) => [t, Object.fromEntries(codes.map((c) => [c, "001"]))])) }, swaps }, had, v); return [p, flat(p).filter((c) => c.code[0] === "T")]; };
   const two = version(tap(2, "TA", "TD", "TE", "TF"), fl(2)), three = version(tap(3, "TA", "TB", "TE", "TF"), fl(1)), when = (code, ...more) => more.map((swaps) => go(three, [code], swaps)[1].map((c) => `${c.code} ${c.term}`).join(", "));
-  const see = (swaps) => { const [p, xs] = go(two, ["TA", "TD"], swaps); return [xs.map((c) => c.code).sort().join(" "), Object.fromEntries(xs.filter(open).map((c) => [c.code, c.alts.list.map((x) => x.code).join(" ")])), p.swapped.map((x) => x.from)]; };
-  out.taught = { first: see({}), one: see({ TE: "TA" }), both: see({ TE: "TA", TF: "TD" }), slot: see({ TE: "2027-1" }), gone: see({ TE: "ZZ" }), again: when("TA", {}, { TE: "TA" }), late: when("TB", {}, { TE: "TB" }) };
+  const see = (swaps, had) => { const [p, xs] = go(two, ["TA", "TD"], swaps, had); return [xs.map((c) => c.code).sort().join(" "), Object.fromEntries(xs.filter(open).map((c) => [c.code, c.alts.list.map((x) => x.code).join(" ")])), p.swapped.map((x) => x.from)]; };
+  out.taught = { first: see({}), one: see({ TE: "TA" }), both: see({ TE: "TA", TF: "TD" }), slot: see({ TE: "2027-1" }), gone: see({ TE: "ZZ" }), done: see({ TE: "TA" }, ["TA"]), again: when("TA", {}, { TE: "TA" }), late: when("TB", {}, { TE: "TB" }) };
 }
 
 // 학점만 남은 교양 줄의 자리 [수, 학점](update232, 디자인 12/24 '하나를 고르면 남은 과목 수가 늘어'): 첫 과목 S1(3학점)을 고르거나 들으면 남은 목록의 첫 과목이 1학점짜리 L1 이 된다
@@ -109,9 +117,9 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
   const more = parseCourses({ courses: Object.entries(others).map(([k, [dept, cls]], i) => [k, name(k), dept, 3, cls, "학사", [["001", "", "", [[5, 480 + 10 * i, 485 + 10 * i, "1", ""]]]]]) });
   const o = { basis: { 1: [...basis[1], ...more], 2: [...basis[2], ...more] },
     offers: R.offerTable({ years: [2021, 2026], courses: Object.fromEntries([...Object.entries(COURSES).map(([k, [cls, grade, one, two]]) => [k, [grade, one, two, cls]]), ...Object.entries(others).map(([k, [, cls]]) => [k, [3, "111111", "111111", cls]])]) }) };
-  const see = (swaps, had = [], { accept = {}, sum = {}, role = "single", also = [] } = {}) => {
+  const see = (swaps, had = [], { accept = {}, sum = {}, role = "single", also = [], credits = 27 } = {}) => {
     const rule = { id: "rec", type: "rule", text: "인정", courses: [], status: "확인", accept: { max: 6, parts: [{ depts: ["나학과"] }, { depts: ["다학과"], courses: listOf("Z7") }], twins: [["K4", "A"]], ...accept } };
-    const v = version({ ...major, min_credits: 27, sum: { of: "major", ...sum } }, rule), picks = [{ program, version: v, role }, ...also];
+    const v = version({ ...major, min_credits: credits, sum: { of: "major", ...sum } }, rule), picks = [{ program, version: v, role }, ...also];
     const recs = had.map((code) => ({ code, key: code, name: name(code), credits: 3, earned: 3, term: "2026-2", cls: others[code][1], dept: others[code][0], grade: "A0" })), counted = R.majorCourses(recs, picks);
     const rows = R.evaluateProgram(program, v, recs, { role, entryYear: 2025, counted: counted[0] });
     const q = R.planRoadmap([{ ...picks[0], rows, accepted: counted[0].rules }, ...also.map((x) => ({ ...x, rows: [] }))], { from: "2027-1", to: "2028-2", entryYear: 2025, fits, cap: 18, earned: 90 + 3 * had.length, taken: had, prereqs, ...o, swaps });
@@ -120,7 +128,7 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
       marks: [...new Set(fill.flatMap((c) => (c.alts ? c.alts.list : []).map((x) => `${Boolean(others[x.code])} ${Boolean(x.accepted)} ${x.cls}`)))].sort() };
   };
   const first = see({}), [a, b, c] = Object.keys(first.fill), other = { program: { id: "q", program: "나학과", depts: ["나학과"], code_prefixes: [] }, version: { entry_years: [2021, 2026], requirements: [] }, role: "double" };
-  out.guests = { first, spots: [a, b, c], one: see({ K1: a }), two: see({ K1: a, Z7: b }), three: see({ K1: a, K2: b, K3: c }), had: see({}, ["K5"]), full: see({}, ["K5", "K3"]), count: see({ K2: a }, [], { accept: { max: null, count: 1 } }),
+  out.guests = { first, spots: [a, b, c], one: see({ K1: a }), two: see({ K1: a, Z7: b }), three: see({ K1: a, K2: b, K3: c }), had: see({}, ["K5"]), full: see({}, ["K5", "K3"]), count: see({ K2: a }, [], { accept: { max: null, count: 1 } }), crowd: see({ K1: a, K2: b }, ["K5"], { credits: 30 }),
     part: see({ K1: a }, [], { accept: { parts: [{ depts: ["나학과"], max: 3 }, { courses: listOf("Z7", "Z8") }] } }), own: see({}, [], { sum: { own: true } }), minor: see({}, [], { accept: { roles: ["single"] }, role: "parallel" }), both: see({}, [], { role: "parallel", also: [other] }) };
 }
 
@@ -153,6 +161,15 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
     const view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: 2025 }], records: [], sameCourse: as, areas, common, lectureLang, teps: null });
     out.foreign.repo = Object.fromEntries(flat(R.planRoadmap(view.plan, { ...real, from: "2027-1", to: "2030-2", entryYear: 2025, earned: view.total, taken: view.taken, sameCourse: as })).filter((c) => c.kind === "elective").map((c) => [c.name, [Boolean(c.foreign), open(c)]]));
   }
+  // 바꾼 뒤에 같은 요건의 과목을 수강한 학생들(update284): 생물교육과의 교직이론, 역사교육과의 전공 셋, 외교학전공(중국외교정책론이 이제 분야가 아니라 전공 학점을 채운다). [로드맵에 없는 바꾼 과목, 바꾸지 않은 로드맵에 없는 원래 과목, 전공 과목 수의 차이]
+  out.kept.repo = [["p-3b9c97b2", 2024, ["700.022"], { "700.023": "700.006" }], ["p-d569f217", 2023, ["712.316", "M1858.000700"], { "M1858.001500": "M1858.001600", "M1858.001300": "712.215", "712.332A": "712.233B" }],
+    ["p-bbf86688", 2022, ["M1320.001600", "216B.341"], { "216B.342": "216B.214", "216A.403": "M1319.000800" }]].map(([id, year, took, swaps]) => {
+    const p = W(`requirements/programs/${id}.json`), ver = R.pickVersionFor(p, { entryYear: year }).version, as = R.buildSameCourse(courseMap, [p]), books = [...real.basis[1], ...real.basis[2]];
+    const records = took.map((code) => { const c = books.find((x) => x.id === code); return { code, name: c.name, dept: c.dept, credits: Number(c.credit), cls: c.cls, level: "학사", term: "2025-2", grade: "A0" }; });
+    const view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: year }], records, sameCourse: as, areas, common, lectureLang, teps: null });
+    const [was, now] = [{}, swaps].map((x) => flat(R.planRoadmap(view.plan, { ...real, from: "2027-1", to: "2029-2", entryYear: year, earned: view.total, taken: view.taken, sameCourse: as, swaps: x }))), has = (xs, code) => xs.some((c) => as(c.code) === as(code)), majors = (xs) => xs.filter((c) => c.cls !== "교양").length;
+    return [Object.keys(swaps).filter((k) => !has(now, k)), Object.values(swaps).filter((k) => !has(was, k)), majors(now) - majors(was)];
+  });
   const r = out.repo = { courses: 0, slots: 0, english: 0, moves: 0, not: {}, kept: 0, shifted: 0, bad: [] };
   for (const [id, year, seasonal, teps] of [["animal-biotech", 2025, false, 400], ["p-ddda9e11", 2025, false, null], ["p-121aa7bb", 2024, true, null], ["p-b1cc35e9", 2025, true, 500], ["chem-bio-eng", 2026, false, null], ["p-ff402de1", 2025, false, null], ["p-825e63cf", 2023, true, null]]) {
     const p = W(`requirements/programs/${id}.json`), ver = R.pickVersionFor(p, { entryYear: year }).version, as = R.buildSameCourse(courseMap, [p]);

@@ -313,7 +313,7 @@ def test_a_course_put_in_for_its_language_can_be_changed(out):
     math = {"생명과학을 위한 수학 1", "생명과학을 위한 수학 2", "고급수학 1", "고급수학연습 1", "고급수학 2", "고급수학연습 2"}
     was = out["animals"]["taught"]
     assert was["수학 1"]["why"] == ["수학", "외국어 진행 강좌"] and {n for _, n in was["수학 1"]["list"]} == math
-    for name, before in (("animals slot", None), ("animals course", "F31.104"), ("animals later", "E11.101")):  # 자리에서, 그 과목을 눌러, 그 과목이 이제 로드맵에 없을 때
+    for name, before in (("animals slot", None), ("animals course", "F31.104"), ("animals later", None)):  # 자리에서, 그 과목을 눌러, 그 과목이 이제 로드맵에 없을 때(돌아올 것이 없어 자리에서 고른 것과 같다, update284)
         a = out[name]
         assert list(a["picked"]) == ["생명과학을 위한 수학 1"] and "생명과학을 위한 수학 2" in a["came"] and not {"수학 1", "수학"} & {*a["at"], *slots(a)} and a["from"] == [before], name
     assert out["animals course"]["picked"]["생명과학을 위한 수학 1"]["term"] == was["수학 1"]["term"]
