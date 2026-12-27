@@ -344,6 +344,26 @@ def test_sums_with_accepted_courses(tmp_path):
 
 
 @node
+def test_courses_taken_elsewhere(tmp_path):
+    """다른 곳에서 수강한 과목을 전필이나 전선으로 직접 넣으면(manual) 주전공의 학점이다(update286): 넣은 교과구분대로 전필과 전선의 합에 든다. 학과가 연 과목만 세는 합(own)과 인정 과목의 한도, 함께 이수하는
+    전공에는 들지 않고, 복수전공만 고른 학생에게는 일반선택이다. 교양, 일선, 교직으로 넣은 것은 전공이 아니다"""
+    hand = lambda *xs: [{**x, "code": f"manual:{x['code']}", "dept": "", "manual": True, "source": "domestic", "grade": None} for x in took(*xs)]
+    sums = [row("전선", "major_elective", min_credits=30, sum={"of": "major", "cls": ["전선"]}), row("전필", "major_elective", min_credits=9, sum={"of": "major", "cls": ["전필"]}),
+            row("학과", "major_elective", min_credits=30, sum={"of": "major", "own": True})]
+    p = made({"max": 3, "parts": [{"any": True}]}, total(39), *sums)
+    other = made({"parts": [{"any": True}]}, total(39), *sums, pid="b", dept="나")
+    mine = hand("a::::2025-1:전필", "b", "c:2", "d::::2025-1:교양", "e::::2025-1:일선", "f::::2025-1:교직")
+    free = (made(None, row("규칙", apart=["공과대학"]), pid="f", dept="바"), "single")
+    [[one], [first, second], [linked], [failed], chosen] = count(tmp_path, ([p], mine + took("x", "y")), ([(p, "parallel"), (other, "double")], mine), ([(p, "double")], mine), ([p], [{**mine[0], "grade": "F"}]),
+                                                                 ([free, (p, "parallel"), (other, "parallel")], mine))
+    assert one["credits"] == 11 and one["rows"] == {"합": "28학점 남음", "전선": "22학점 남음", "전필": "6학점 남음", "학과": "30학점 남음"}
+    assert one["rules"]["인정"]["taken"] == ["x"] and one["rules"]["인정"]["over"] == ["y"]  # 한도 3학점은 그대로 남아 있었다
+    assert first["credits"] == 8 and second["credits"] == linked["credits"] == failed["credits"] == 0
+    assert second["rows"] == {"합": "39학점 남음", "전선": "30학점 남음", "전필": "9학점 남음", "학과": "30학점 남음"} and not second["why"]
+    assert [x["credits"] for x in chosen] == [0, 8, 0]  # 자유전공학부 학생은 고른 주전공 가운데 첫째에
+
+
+@node
 def test_failed_courses_in_the_major_average(tmp_path):
     """F 는 학점이 되지 않지만 평점에는 들어간다: 제 학과 과목의 F 는 전공 평점에 세고, 다른 학과 과목은 학점을 받아야 전공이 되므로 F 를 세지 않는다. 한도를 넘은 과목도 세지 않는다(update241)"""
     p = made({"max": 3, "parts": [{"depts": ["나"]}]}, total(), row("필수", "major_required", min_count=1, courses=[course("R.1")]))

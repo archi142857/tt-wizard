@@ -493,6 +493,8 @@ function ownCourse(course, program, version, sameCourse = (c) => c, role = null)
   if (guest || !MAJOR_CLS.has(course.cls) || (program.joint_prefixes || []).some((p) => String(course.code).startsWith(p))) return false;
   return (program.depts || []).includes(course.dept) && ownNumber(program, course.dept, course.code);
 }
+/** '다른 곳에서 수강한 과목'에 전필이나 전선으로 직접 넣은 것(update286). 어느 전공의 것인지는 적지 않으므로 주전공의 과목으로 본다. 자유전공학부 학생은 고른 주전공 가운데 첫째다(shareMajors) */
+const byHand = (c) => Boolean(c.manual) && MAJOR_CLS.has(c.cls);
 /** 학과 dept 가 연 과목 가운데 이 과정의 번호인가. 번호를 나눠 적지 않은 학과는 모두 그렇다 */
 function ownNumber(program, dept, code) {
   const pre = (program.dept_prefixes || {})[dept] || program.code_prefixes || [];
@@ -669,7 +671,7 @@ const neverBoth = (p, q) => p !== q && Boolean(p.apart) && p.apart === q.apart;
 /**
  * 과정마다 전공으로 세는 과목(update238): [{ own: Set(대표 번호), accepted: Map(대표 번호 → 규칙 줄 id), rules: Map(규칙 줄 id → {name?, max, count, credits, taken, over}), off: uncountedCourses 의 답,
  *  away: Set(제 과목이지만 겹쳐 인정하지 않는 다른 전공에 둔 것), twins: Set(제 과목이지만 비슷한 과목을 인정해서 뺀 것, surplus) }](picks 와 같은 차례).
- * own 은 그 과정이 연 전공 과목과 요건 줄에 적힌 과목, accepted 는 인정 규칙(accept)의 한도 안에서 고른 다른 학과 과목(전공선택으로 센다). over 는 규칙에는 맞지만 세지 않은 것(다른 규칙으로 인정한 것은 빼고)이고
+ * own 은 그 과정이 연 전공 과목과 요건 줄에 적힌 과목(주전공이면 다른 곳에서 수강해 전필이나 전선으로 넣은 과목도, byHand), accepted 는 인정 규칙(accept)의 한도 안에서 고른 다른 학과 과목(전공선택으로 센다). over 는 규칙에는 맞지만 세지 않은 것(다른 규칙으로 인정한 것은 빼고)이고
  * 까닭(why, update241)이 붙는다: limit 학점이나 과목 수 한도, shared 다른 전공에 이미 셈, twin 내용이 같은 제 학과 과목을 들음, letter S/U 로 들음.
  * 다른 전공에 이미 센 과목은 겹쳐 셀 수 있는 과목 수(common.json multi_overlap, 3과목)가 남은 만큼만, 주전공부터 인정한다. 부전공, 연계전공, 학생설계전공과는 겹쳐 세지 않는다
  * 겹쳐 인정하지 않는 전공끼리(apart, update263)는 둘 다의 전공인 과목을 한쪽에만 둔다. 어느 쪽인지는 학생이 정하므로 전공 학점이 더 모자란 쪽에 두어, 두 전공을 다 채울 수 있으면 채운 것으로 본다
@@ -734,15 +736,16 @@ function shareMajors(courses, picks, { sameCourse, rules, away = null }) {
   const lim = (rules && rules.multi_overlap && rules.multi_overlap.max_courses) || 3, keyOf = (c) => c.key || sameCourse(c.code);
   const list = courses.filter((c) => !c.failed && c.cls !== "교양")
     .map((c, i) => [c, i]).sort((a, b) => termOrder(a[0].term) - termOrder(b[0].term) || a[1] - b[1]).map(([c]) => c);
+  const main = picks[0] && ["single", "parallel"].includes(picks[0].role) ? picks[0] : null, home = main && (picks.find((p) => p !== main && asMajor(p)) || main);
   const out = picks.map((p, i) => {
-    const off = uncountedCourses(courses, p.version, p.role, sameCourse), mine = list.filter((c) => ownCourse(c, p.program, p.version, sameCourse, p.role)).map(keyOf), gone = (k) => Boolean(away) && away[i].has(k);
+    const off = uncountedCourses(courses, p.version, p.role, sameCourse), mine = list.filter((c) => ownCourse(c, p.program, p.version, sameCourse, p.role) || (p === home && byHand(c))).map(keyOf), gone = (k) => Boolean(away) && away[i].has(k);
     const own = new Set(mine.filter((k) => !gone(k))), twins = surplus(list, own, p, sameCourse);
     for (const k of twins) own.delete(k);
     return { own, accepted: new Map(), rules: new Map(), off, away: new Set(mine.filter(gone)), twins };
   });
   const holders = (k) => picks.filter((_, i) => out[i].own.has(k) || out[i].accepted.has(k));
   let shared = new Set(list.filter((c) => c.cls !== "교직").map(keyOf).filter((k) => { const h = holders(k); return h.length > 1 && !h.some(sharesNone); }).map(plainCode)).size; // 여러 학기 수강하는 과목도 한 과목(update244)
-  const main = picks[0] && ["single", "parallel"].includes(picks[0].role) ? picks[0] : null, taken = new Set(list.map(keyOf));
+  const taken = new Set(list.map(keyOf));
   picks.forEach((p, i) => {
     const mainDepts = main && main !== p ? new Set(main.program.depts || []) : null;
     for (const a of acceptRules(p.version, p.role, sameCourse)) {
@@ -1647,7 +1650,7 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null, inel = nu
  * partner: 함께 이수하는 과정의 종류마다 주전공 학점이 다른 줄(복수·연합 45, 부·연계 48. update190). 종류를 알면(partners) 그 가운데 적은 학점 하나로 세고
  * (복수전공에 부전공을 더해도 복수전공의 기준), 모르거나 자료에 없는 종류면 min_credits·floor·cond 대로 센다.
  * not: 전공 과목이어도 그 합에 안 세는 과목 번호(컴퓨터공학부 복수전공 39학점의 '공대 공통 제외', update196).
- * own: 학과가 연 과목만 세는 합(산업공학과 '학과 개설 전공선택 21학점'). 인정된 다른 학과 과목은 들지 않는다(update238).
+ * own: 학과가 연 과목만 세는 합(산업공학과 '학과 개설 전공선택 21학점'). 인정된 다른 학과 과목(update238)과 다른 곳에서 수강한 과목(update286)은 들지 않는다.
  * but: 이 줄들의 목록에 든 과목은 빼는 합(피아노과 전공선택 = 전공필수 줄에 든 것 말고 모두. 그 줄이 세는 학기를 넘겨 들은 것은 든다, update244).
  * 과목 목록은 없다(row.all·taken 빈 목록). 센 값은 학점. 확인되지 않은 전공 학점 줄(unsureTotal)은 센 값을 두고 '확인 필요'(update234)
  */
@@ -1663,7 +1666,7 @@ function evaluateSum(r, row, courses, { role, partners, sameCourse, majors, vers
     if (s.of === "cls") return (s.cls || []).includes(c.cls);
     if (s.of === "major") { // 인정된 다른 학과 과목은 전공선택으로 센다(update238)
       const k = c.key || sameCourse(c.code), m = majors();
-      return m.own.has(k) ? !s.cls || s.cls.includes(c.cls) : !s.own && m.accepted.has(k) && (!s.cls || s.cls.includes("전선"));
+      return m.own.has(k) ? (!s.cls || s.cls.includes(c.cls)) && !(s.own && c.manual) : !s.own && m.accepted.has(k) && (!s.cls || s.cls.includes("전선"));
     }
     return true;
   };
