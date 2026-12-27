@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 import requirement_ge as ge  # noqa: E402
 import requirements_lists as rl  # noqa: E402
-from test_requirements import _run, node, programs  # noqa: E402
+from test_requirements import _run, load, node, programs  # noqa: E402
 from test_requirements_counts import NAMES, row_of, took  # noqa: E402
 
 PROGS = programs()
@@ -174,6 +174,55 @@ def test_limits_that_may_be_lower(tmp_path):
     assert last_year["value"] == "15학점 남음" and full["state"] == "met"  # 2025학번에는 면제가 없다
     assert three["state"] == "check" and few["state"] == "remaining" and four["state"] == "met" and after["value"] == "1영역 남음"
     assert no_nature["state"] == "remaining"  # 영역이 넷이어도 자연과 기술, 생명과 환경이 없으면
+
+
+MOVED = {"C20.134": "E11.211", "C40.117": "E11.212", "C30.102": "E11.213", "C30.140": "E11.214", "C40.112": "E11.215", "C40.109": "E11.216"}
+
+
+def test_moved_courses_have_their_years():
+    """2026학년도에 지성의 열쇠에서 지성의 확장으로 옮긴 여섯 과목(update282). 과목 표에서 옛 번호는 2025학번까지, 새 번호는 2026학번부터의 것이다. 대응표에 그런 과목이 늘면 표도 같이 는다"""
+    pairs = [(r["2025"]["code"], r["2026"]["code"]) for r in load("course_map.json")["rows"] if "2025" in r and "2026" in r]
+    assert {a: b for a, b in pairs if a.split(".")[0] != b.split(".")[0]} == MOVED
+    table = {c["code"]: c for a in load("ge_areas.json")["areas"].values() for c in a["courses"]}
+    assert {k: c["until"] for k, c in table.items() if "until" in c} == dict.fromkeys(MOVED, 2025)
+    assert {k: c["since"] for k, c in table.items() if "since" in c} == dict.fromkeys(MOVED.values(), 2026)
+
+
+@node
+def test_moved_courses_count_in_the_area_of_the_entry_year(tmp_path):
+    """영역은 입학 연도 규정으로 판정한다(2026-2 기초교양 수강편람): 공공행정의 이해는 2025학번에게 지성의 열쇠, 2026학번에게 지성의 확장이다. 어느 해의 번호로 수강했어도 같고 두 영역에 다 세지 않는다.
+    과목 표 없이 번호로만 셀 때(로드맵)도 같다. 시트의 목록에도 제 학번의 영역에만 나온다. 전에는 2026학번이 이 과목을 들으면 지성의 열쇠의 한 영역이 채워진 것으로 보였다"""
+    pid = NAMES["국어국문학과"]
+    look = lambda year, *codes, areas=True: {**ask(pid, None, *codes, year=year, kind="view"), **({} if areas else {"areas": False})}
+    asks = [look(year, code, areas=areas) for year in (2025, 2026) for code in ("C30.102", "E11.213") for areas in (True, False)]
+    *took_one, none25, none26, old = [x["bundles"][0]["rows"] for x in _run(tmp_path, [*asks, look(2025), look(2026), look(2024, "E11.213")])]
+    parts = lambda rows: [[text for _, text in rows[rid]["groups"]] for rid in ("hum-ge25-keys", "hum-ge25-expansion")]  # 영역마다 센 것
+    empty = parts(none25)
+    assert empty == parts(none26)
+    for i, rows in enumerate(took_one):
+        counted = [a != b for a, b in zip(parts(rows), empty)]
+        assert counted == ([True, False] if i < 4 else [False, True]), (i, parts(rows))
+    listed = lambda rows, rid: {c for g in rows[rid]["groupCourses"] for c in g}
+    for rows, year in ((none25, 2025), (none26, 2026)):
+        keys, more = listed(rows, "hum-ge25-keys"), listed(rows, "hum-ge25-expansion")
+        assert (set(MOVED) <= keys, bool(set(MOVED.values()) & more)) == ((True, False) if year == 2025 else (False, True)), year
+        assert not (set(MOVED) | set(MOVED.values())) & (more if year == 2025 else keys)
+    assert old["hum-ge-world"]["groups"][3] == ["정치와 경제", "1과목"]  # 2024학번까지는 옛 번호의 영역
+    # 융합학습과학전공은 학번과 상관없이 2026학년도 표라, 먼저 입학한 학생에게도 지성의 열쇠가 아니다
+    assert {pid for pid, prog in PROGS.items() for v in prog["versions"] if "ge_year" in v} == {NAMES["융합학습과학전공"]} == set(ge.TABLE_YEAR)
+    asks = [{**ask(NAMES["융합학습과학전공"], None, *codes, year=2024, kind="view"), "areas": areas} for codes in ((), ("E11.213",), ("C30.103",)) for areas in (True, False)]
+    none, bare, moved, moved_bare, other, other_bare = [x["bundles"][0]["rows"]["edu-lsci-ge-keys"] for x in _run(tmp_path, asks)]
+    assert none["groups"] == moved["groups"] and bare["groups"] == moved_bare["groups"] and other["groups"] != none["groups"] and other_bare["groups"] != bare["groups"]
+    assert not {c for g in none["groupCourses"] for c in g} & (set(MOVED) | set(MOVED.values()))
+
+
+@node
+def test_a_course_is_found_by_any_of_its_numbers(tmp_path):
+    """소그룹 고전원전읽기 1 은 003.087A, 054.008, E52.103 이 한 과목이라 대표 번호가 어느 영역의 것도 아니다. 과목 표가 없어도 옛 번호로 선택교양에 센다(전에는 로드맵이 다시 셀 때 이 학점이 빠졌다)"""
+    pid = NAMES["국어국문학과"]
+    asks = [{**ask(pid, None, "E52.103:1", year=2023, kind="view"), "areas": areas} for areas in (True, False)]
+    with_table, bare = [x["bundles"][0]["rows"]["hum-ge-select"]["value"] for x in _run(tmp_path, asks)]
+    assert with_table == bare == "1학점 남음"
 
 
 @node

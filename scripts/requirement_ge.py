@@ -361,8 +361,15 @@ FIXES: dict[str, dict] = {
 }
 
 
+# 입학 연도와 상관없이 한 해의 교양 표를 쓰는 과정 → 그해(update282). 융합학습과학전공은 '입학년도와 관계없이 2026학년도 기준 2, 3, 4학년 학생에 적용함'이라, 2026학년도에 영역이 바뀐 과목(공공행정의 이해)도 그해의 영역으로 본다
+TABLE_YEAR = {"p-2249d85e": 2026}
+
+
 def apply(prog: dict) -> dict[str, int]:
     """과정 하나의 교양 줄을 책자대로. 넣거나 고친 줄 수(종류별)"""
+    if prog["id"] in TABLE_YEAR:
+        for v in prog["versions"]:
+            v["ge_year"] = TABLE_YEAR[prog["id"]]
     done = {"이름": _titles(prog), "표": _blocks(prog), "학번마다": _spread(prog), "권장과목": _stars(prog), "여러 과정": _rows(prog)}
     for k, n in findings.apply(prog, FIXES.get(prog["id"]) or {}).items():
         done[k] = done.get(k, 0) + n

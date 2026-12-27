@@ -224,6 +224,8 @@ export function fitPicks(picks) {
  *  group(번호) 는 같은 과목으로 보는 번호 모두(로드맵이 지금 열리는 번호를 찾는다, update178). times(번호) 는 학점을 얻는 가장 많은 학기 수(보통 과목은 1, update244).
  *  여러 학기 수강하는 과목의 칸(6531.2220.n3)은 본디 과목의 대표 번호에 같은 끝을 붙인 것이다(update244)
  *  named 는 이 과정들의 요건 줄이나 인정 규칙(accept)이 번호로 적은 과목의 대표 번호들이다(update269. 대학원 과목이어도 학생이 고르기 전부터 졸업 학점에 넣는 과목, skipped)
+ *  numbers(번호) 는 영역(번호 앞자리)을 볼 번호들, forEntry(학번) 은 그 학번의 눈으로 본 같은 지도다: 2026학년도에 영역이 바뀐 과목은 입학한 해의 번호로만 본다(update282).
+ *  학번과 상관없이 한 해의 교양 표를 쓰는 판(융합학습과학전공)은 학번 대신 그해(ge_year)로 본다
  *  잇지 않는 것(update190): 그 자리에 인정될 뿐 다른 과목인 번호(or_codes: 재료물리화학1 대신 세라믹재료개론), 옛 과목 하나가 둘로 나뉜 것의 둘째(학생자율세미나) */
 export function buildSameCourse(courseMap, programs = []) {
   const parent = new Map();
@@ -261,6 +263,20 @@ export function buildSameCourse(courseMap, programs = []) {
   const members = new Map(); // 대표 번호 → 번호들
   for (const c of parent.keys()) members.set(find(c), [...(members.get(find(c)) || []), c]);
   same.group = (code) => { const n = nthOf(code), list = members.get(plain(plainCode(code))); return !list ? [code] : n > 1 ? list.map((c) => nthCode(c, n)) : list; };
+  // 2026학년도에 영역이 바뀐 교양(공공행정의 이해: C30.102 지성의 열쇠 → E11.213 지성의 확장). 영역은 입학 연도 규정으로 판정한다(2026-2 기초교양 수강편람): 번호 → 그 번호의 영역으로 보는 [첫 학번, 마지막 학번]
+  const years = new Map(), areaOf = (code) => String(code).split(".")[0], views = new Map();
+  for (const { 2025: a, 2026: b } of (courseMap && courseMap.rows) || []) if (a && b && areaOf(a.code) !== areaOf(b.code)) years.set(a.code, [0, 2025]).set(b.code, [2026, Infinity]);
+  const numbersFor = (y) => {
+    const seen = new Map(), fits = (c) => !y || !years.has(c) || (years.get(c)[0] <= y && y <= years.get(c)[1]);
+    return (code) => { if (!seen.has(code)) seen.set(code, [...new Set([code, same(code), ...same.group(code)])].filter(fits)); return seen.get(code); };
+  };
+  same.numbers = numbersFor(0);
+  same.forEntry = (entryYear) => {
+    const y = Number(entryYear) || 0;
+    if (!y) return same;
+    if (!views.has(y)) { const at = Object.assign((code) => same(code), same, { numbers: numbersFor(y) }); views.set(y, Object.assign(at, { forEntry: (e) => (Number(e) ? same.forEntry(e) : at) })); }
+    return views.get(y);
+  };
   same.now = new NowMap(Object.entries((courseMap && courseMap.now) || {}));
   same.ended = new CodeMap(Object.entries((courseMap && courseMap.ended) || {}));
   const most = new Map(), rows = programs.flatMap((p) => p.versions || []).flatMap((v) => v.requirements || []).map(current); // 대표 번호 → 학기 수
@@ -269,6 +285,7 @@ export function buildSameCourse(courseMap, programs = []) {
   same.named = new Set(rows.flatMap((r) => [...rowCourses(r), ...((r.accept && r.accept.parts) || []).flatMap((x) => x.courses || [])]).flatMap((c) => [c.code, ...(c.alt_codes || [])]).map((c) => plain(plainCode(c))));
   return same;
 }
+const atEntry = (same, entryYear) => (same && same.forEntry ? same.forEntry(entryYear) : same || ((c) => c));
 /** 번호 → 지금 열리는 { code, name }. 칸의 번호로 찾으면 그 과목의 같은 칸 */
 class NowMap extends CodeMap {
   get(code) { const x = super.get(code), n = nthOf(code); return x && n > 1 ? { ...x, code: nthCode(x.code, n) } : x; }
@@ -888,7 +905,7 @@ export function evaluateProgram(program, version, courses, opts = {}) {
   return rows.map((row) => {
     // 합친 과목이 이론과 실험으로 인정되면 이 줄이 어떻게 되나(update254). 이론이 이 줄에 드는 것만 본다: 물리학 1 과 물리학실험 1 을 들어야 하는 줄을 '물리의 기본 및 실험 1'로 채우지 않는다
     const d = defs.get(row.id), keys = rowKeys(d, sameCourse), areaOf = ((d.extra && d.extra.groups) || []).flatMap((g) => g.prefixes || []);
-    for (const c of areaList(areasFor(areas, entryYear), areaOf)) keys.add(sameCourse(c.code)); // 영역은 과목 표로도 센다: 2024학번까지의 과학 영역에는 번호가 다른 과목(010.137 지구시스템과학)이 있다
+    for (const c of areaList(areasFor(areas, version.ge_year || entryYear), areaOf)) keys.add(sameCourse(c.code)); // 영역은 과목 표로도 센다: 2024학번까지의 과학 영역에는 번호가 다른 과목(010.137 지구시스템과학)이 있다
     const mine = new Map([...whole].filter(([, { of: [th] }]) => keys.has(sameCourse(th)) || areaOf.some((p) => th.startsWith(p) || String(sameCourse(th)).startsWith(p))));
     if (!mine.size) return row;
     const split = inHalves(courses, mine, areas, sameCourse), halves = split.filter((c) => c.joined), r = { ...evaluateRows(program, { ...version, requirements: [d] }, split, opts)[0], halves };
@@ -924,7 +941,8 @@ function inHalves(courses, whole, areas, sameCourse) {
 
 function evaluateRows(program, version, courses, { role = "single", partners = null, sameCourse = (c) => c, areas = null, entryYear = null, selectionTerm = null, lectureLang = null, teps = null, counted = null, claimed = null, skips = new Map() } = {}) {
   version = rowsForTerm(rowsForEntry(perSemester(version), entryYear), selectionTerm); // 입학 연도로 나눈 교양 줄(update128), 선발 학기로 나눈 다전공 줄(update235)
-  areas = areasFor(areas, entryYear);
+  areas = areasFor(areas, version.ge_year || entryYear);
+  sameCourse = atEntry(sameCourse, version.ge_year || entryYear);
   role = roleIn(version, role);
   if (!counted && trackRow(version, role)) {
     const all = countMajors(courses, [{ program, version, role }], { sameCourse });
@@ -1273,7 +1291,8 @@ export function areaList(areas, prefixes) {
   return out;
 }
 /** 이 학번이 보는 영역 과목 표(update254): 2027학번부터는 이론과 연습(실험)을 합친 과목(since: 첫 학번)이 옛 과목(until: 마지막 학번) 자리에 온다.
- *  세는 것은 번호 앞자리라 그대로고, 시트에 보이는 목록만 다르다. 학번을 모르거나 그런 과목이 없으면 표 그대로 */
+ *  세는 것은 번호 앞자리라 그대로고, 시트에 보이는 목록만 다르다. 학번을 모르거나 그런 과목이 없으면 표 그대로.
+ *  2026학년도에 영역이 바뀐 과목(공공행정의 이해)의 옛 번호는 until 2025, 새 번호는 since 2026 이다(update282. 셀 때는 buildSameCourse 의 forEntry) */
 const areaYears = new WeakMap(); // 표 → 학번 → 그 학번의 표
 function areasFor(areas, entryYear) {
   const y = Number(entryYear), all = areas && areas.areas;
@@ -1289,17 +1308,18 @@ function areaCourse(areas, code) {
 }
 
 /**
- * 번호 앞자리 분야(g.prefixes, update127)에 드는 들은 과목. 번호나 대표 번호가 앞자리로 시작하면 든다: 2025 새 교양(C10·F21·V10…)은 번호로,
- * 옛 교양(041·L0545…)은 대표 번호(교양 대응표의 2024 번호)로도 봐서 옛 학번이 새 번호로 들은 같은·대체 과목은 옛 영역에 든다(학부대학 '입학년도 이수규정 기준',
- * 인문대학 공지 2026-08-07). 대응이 없는 새 과목은 옛 영역에 들지 않고 교양 학점으로만 센다. skip(셀 수 없는 대표 번호)·have(이미 센 것)는 뺀다
+ * 번호 앞자리 분야(g.prefixes, update127)에 드는 들은 과목. 같은 과목의 번호 가운데 하나가 앞자리로 시작하면 든다: 2025 새 교양(C10·F21·V10…)은 번호로,
+ * 옛 교양(041·L0545…)은 옛 번호(교양 대응표의 2024 번호)로도 봐서 옛 학번이 새 번호로 들은 같은·대체 과목은 옛 영역에 든다(학부대학 '입학년도 이수규정 기준',
+ * 인문대학 공지 2026-08-07). 대응이 없는 새 과목은 옛 영역에 들지 않고 교양 학점으로만 센다. skip(셀 수 없는 대표 번호)·have(이미 센 것)는 뺀다.
+ * same(evaluateRows 가 학번으로 맞춘 지도): 영역이 바뀐 과목은 입학한 해의 번호로만(2025학번이 들은 E11.213 은 지성의 열쇠, 지성의 확장에는 세지 않는다. update282)
  */
-function prefixHits(g, got, skip, have) {
+function prefixHits(g, got, skip, have, same) {
   const pre = g.prefixes || [];
   const out = [];
   if (!pre.length) return out;
   for (const [key, hit] of got) {
     if (have.has(key) || (skip && skip.has(key))) continue;
-    if (!pre.some((p) => String(hit.code).startsWith(p) || String(key).startsWith(p))) continue;
+    if (!(same.numbers ? same.numbers(hit.code) : [hit.code, key]).some((c) => pre.some((p) => String(c).startsWith(p)))) continue;
     out.push({ code: hit.code, name: hit.name || null, credits: Number(hit.earned) || 0, term: hit.term ?? null, key,
       substituted: Boolean(hit.substituted), checked: Boolean(hit.checked) });
   }
@@ -1399,7 +1419,7 @@ function evaluateGroups(r, row, got, shared, sameCourse, areas = null, inel = nu
   const low = (g, x) => { const n = g.min_grade ? GRADE_POINTS[(got.get(x.key) || {}).grade] : null; return n != null && n < GRADE_POINTS[g.min_grade]; };
   const hits = e.groups.map((g, i) => {
     const listed = lists[i] ? takenIn(lists[i], got, sameCourse, skip) : [];
-    return listed.concat(prefixHits(g, got, skip, new Set(listed.map((x) => x.key)))).filter((x) => !low(g, x));
+    return listed.concat(prefixHits(g, got, skip, new Set(listed.map((x) => x.key)), sameCourse)).filter((x) => !low(g, x));
   });
   // 대표 번호 → 그 과목이 든 분야 수. 조건부 분야와, 채울 기준이 없어 줄의 합에만 더하는 분야는 뺀다(update235): 겹쳐도 어느 쪽 과목인지 정할 것이 없다
   // (고른 트랙 하나에서 몇 과목 이상, '수학·과학·컴퓨팅 20학점 가운데 수학 1과목과 컴퓨팅 1과목 이상')
@@ -2374,7 +2394,7 @@ function rowPool(d, same, own = false) {
     off: new Set([...(e.not_counted || []).flatMap((c) => [c.code, ...(c.alt_codes || [])]), ...(e.groups || []).flatMap((g) => g.maybe || []).flatMap((m) => m.codes)].map(same)) }; // maybe: 이제 수강하면 인정되지 않는다(update263)
 }
 /** 그 과목의 번호들(옛 번호와 새 번호) 가운데 줄의 앞자리에 드는 것. 로드맵은 요즘 번호로 과목을 넣는데 옛 교양 영역의 앞자리는 옛 번호다(생물학 1: F35.104 와 034.027. update236) */
-const numberIn = (P, code, same) => (P.prefixes.length ? [code, same(code), ...(same.group ? same.group(code) : [])].find((c) => P.prefixes.some((p) => String(c).startsWith(p))) : undefined);
+const numberIn = (P, code, same) => (P.prefixes.length ? (same.numbers ? same.numbers(code) : [code, same(code)]).find((c) => P.prefixes.some((p) => String(c).startsWith(p))) : undefined);
 const poolHas = (P, code, same) => !P.off.has(same(code)) && (P.keys.has(same(code)) || numberIn(P, code, same) !== undefined);
 /** 줄 A 가 줄 B 안의 작은 요건인가: A 의 번호 앞자리가 모두, 과목은 절반 넘게 B 에도 든다(첨단융합학부 2024학번의 '과학 1과목'은 2025년에 새로 생긴 과목만 '학문의 기초 20학점'에 안 든다).
  *  번호가 아니라 과목으로 센다: 한 과목의 새 번호와 옛 번호 가운데 B 의 체계에 맞는 것은 하나라, 번호로 세면 절반을 못 넘는다(자연대 '수학·과학·컴퓨팅 24학점' 안의 수학과 과학, update236) */
@@ -2608,7 +2628,7 @@ function unsureRow(r, d) {
  *  trace(update193): { slotAt: 자리 열쇠 → { at: 학기 차례, fine: 먼저 들을 과목의 차례에 맞나 }, foreign: 외국어 진행 강좌를 채운 차례 [{ act, … }], seats: 학기마다 놓은 과목 열쇠, left: 못 넣은 과목 열쇠, unlaid: 못 둔 자리 학점(update228) }.
  *  과목을 옮기거나 바꿔 다시 짤 때(opts.moves, opts.swaps 와 옮기지 않은 로드맵의 opts.trace) 자리와 그 과목들을 제자리에 두려고 쓴다. opts.swaps 는 swapPairs 의 live, opts.back 은 그 back. moves 에 옮길 것이 없으면 null 을 돌려준다 */
 function planOnce(picks, opts) {
-  const same = opts.sameCourse || ((c) => c);
+  const same = atEntry(opts.sameCourse, (picks || []).map((p) => p.version && p.version.ge_year).find(Boolean) || opts.entryYear);
   const offerOf = Object.assign((code) => (opts.offers ? opts.offers(plainCode(code)) : null), { years: opts.offers && opts.offers.years });
   const cap = Number(opts.cap) || 18;
   const free = new Set(opts.exempt || []);

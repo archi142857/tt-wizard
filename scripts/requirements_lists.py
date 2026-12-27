@@ -778,6 +778,12 @@ def build_areas(course_map: dict, history: "Path | list") -> dict:
                 add(row[y]["code"], row[y].get("name"))
     for code, (nm, _) in latest.items():
         add(code, nm)
+    # 2026학년도에 영역이 바뀐 과목(공공행정의 이해: C30.102 지성의 열쇠 → E11.213 지성의 확장, update282): 영역은 입학 연도 규정으로 판정하므로 옛 번호는 2025학번까지, 새 번호는 2026학번부터의 목록에 넣는다.
+    # since 와 until 은 1.0.5 부터의 앱이 읽는다(requirements.js 의 areasFor)
+    for row in (course_map or {}).get("rows") or []:
+        was, now = ((row.get(y) or {}).get("code") for y in ("2025", "2026"))
+        if was in seen and now in seen and was.split(".")[0] != now.split(".")[0]:
+            seen[was]["until"], seen[now]["since"] = 2025, 2026
     areas: dict[str, dict] = {}
     for c in seen.values():
         pre = c["code"].split(".")[0] + "."
