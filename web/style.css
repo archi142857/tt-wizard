@@ -2790,6 +2790,10 @@ dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space)
    화상 키보드가 떠 있는 동안(.is-kb)은 과목 추가 시트처럼 키보드 위의 보이는 높이를 다 쓴다(app.js fitKbSheets) */
 .rm-sem-body > .searchbox { margin: var(--space-1) 0 var(--space-2); background: var(--raised); }
 dialog.sheet:has(> .rm-sem-body > .searchbox:not([hidden])) { height: min(90dvh, 60rem); }
+/* 영역이 나뉜 교양 목록(274판)을 열었을 때: 머리가 모두 접혀 있는 동안(.is-rest)은 내용만큼이고, 영역을 펴거나 글을 치면 app.js 가 떼어 위의 높이가 된다(닫을 때까지).
+   넓은 화면은 가운데에 두면 커질 때 검색칸이 움직여서, 위 끝을 정해 둔 높이일 때의 자리에 맞춘다 */
+dialog.sheet.is-rest:has(> .rm-sem-body > .searchbox:not([hidden])) { height: fit-content; max-height: min(90dvh, 60rem); }
+@media (min-width: 37.5em) { dialog.sheet.is-rest { margin-top: calc((100dvh - min(90dvh, 60rem)) / 2); } }
 #rm-swap.is-kb { top: calc(var(--kb-top, 0px) + var(--safe-top)); bottom: auto; height: calc(var(--kb-h, 100dvh) - var(--safe-top)); max-height: none; margin: 0 auto; }
 /* 195판 학기 옮기기 시트: 학기마다 한 줄. 누르면 바로 옮긴다. 지금 학기는 체크. 197판: 까닭이 있는 학기는 아래 줄이 경고 색의 까닭이다(여럿이면 한 줄에 하나).
    과목 바꾸기와 고르기 시트(221판)도 같은 줄이다: 지금 과목이 맨 위에 체크 */
@@ -2804,6 +2808,18 @@ dialog.sheet:has(> .rm-sem-body > .searchbox:not([hidden])) { height: min(90dvh,
 .rm-to[aria-current] .rm-n { font-weight: 700; }
 button.rm-to:active { background: var(--surface-hover); }
 .rm-to .rm-m.is-warn { color: var(--warning); }
+/* 영역마다 접는 머리(274판, 로드맵의 교양 자리에서 과목을 고를 때 13줄부터): 시간표 목록의 학기 머리와 같은 꼴이고 좌우는 .rm-to 와 같다. 편 영역의 머리는 시트 머리 바로 아래에 붙는다.
+   --sheet-head 는 시트 머리의 높이(app.js sheetHeads 가 잰다), 1px 는 .is-scrolled 의 선 자리다. z-index 가 0 보다 크면 시트 머리 위로 올라온다 */
+.rm-ar + .rm-ar, .rm-tos + .rm-ar { border-top: 1px solid var(--line); }
+.rm-ar h3 { position: sticky; top: calc(var(--sheet-head, 4.75rem) + 1px); z-index: 0; margin: 0 calc(var(--space-3) * -1); background: var(--raised); }
+.rm-ah { position: relative; display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 56px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: none;
+  color: var(--heading); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; text-align: left; }
+.rm-ah span { text-wrap: balance; }
+.rm-ah svg { flex: none; color: var(--muted); transition: transform var(--dur-move) var(--ease-standard); }
+.rm-ah[aria-expanded="true"] svg { transform: rotate(180deg); }
+.rm-ar h3:has([aria-expanded="true"])::after { content: ""; position: absolute; right: var(--space-3); bottom: 0; left: var(--space-3); border-bottom: 1px solid var(--line); } /* 편 머리와 첫 줄 사이. 붙어 있을 때도 따라간다 */
+.rm-ah:active { background: var(--surface-hover); }
+@media (hover: hover) { .rm-ah:hover { background: var(--surface-hover); } }
 html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
 @media (min-width: 68.75em) { /* 상단 바가 없다 */
   .rm-map { --rm-top: var(--safe-top); }
