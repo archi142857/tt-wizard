@@ -6958,7 +6958,7 @@ let shared = null; // 공유받은 시간표 시트에 보이는 것 { payload, 
 let lastLink = null; // 앱: 시트를 띄운 링크와 그때(같은 주소가 켤 때 주소와 이벤트로 두 번 와도 한 번만 띄운다)
 let linkSeen = false; // 시간표 링크를 받는 중이다(앱: 켤 때 연 주소. 이벤트 테마 묻는 팝업을 띄우지 않는다)
 let linkBusy = 0; // 받은 링크를 시트로 띄우거나 위젯이 여는 화면으로 가기까지 세는 수. 그동안 켤 때 알림은 기다렸다가 그 시트를 닫은 뒤에 뜬다(noticeFree)
-const LAUNCH_DONE = "ttw.launchLink"; // 앱: 켤 때 연 주소를 받았다(sessionStorage. 웹뷰를 새로 열어도 launchUrl 이 같으면 시트를 다시 띄우지 않는다)
+const LAUNCH_DONE = "ttw.launchLink"; // 앱: 켤 때 연 주소를 받았다(sessionStorage. 웹뷰를 새로 열어도 launchUrl 이 같으면 시트를 다시 띄우거나 친구 초대를 다시 묻지 않는다)
 function receiveLink(code) {
   linkSeen = true;
   linkBusy += 1;
@@ -13619,25 +13619,22 @@ let frMe = null; // 친구 기능을 켰는지와 받은 요청 수, 아직 보�
 let frAsks = 0; // 받기를 시작한 횟수: 목록을 받기 시작했으면 그 전에 묻던 frNews 의 답은 버린다
 const frMine = () => (frMe && acctUser && frMe.uid === acctUser.uid ? frMe : null);
 let frBusy = false;
-// 초대 링크로 왔다: { handle(닉네임#번호), code(살아 있는 링크를 알아보는 값, 옛 링크면 ""), live }. live 는 지금 바로 친구가 될 수 있는지다(디자인 273판, 백엔드 update278). 서버에 묻기 전이면
-// undefined 이고, 끝난 링크거나 모르면 null 이라 전처럼 친구 요청을 보낸다. 닉네임이 있으면 묻는 팝업(inviteAsk), 처음이면 '시작하기'가 바로 한다
+// 초대 링크로 왔다: { handle(닉네임#번호), code(살아 있는 링크를 알아보는 값, 옛 링크면 ""), at(링크를 연 때), live }. live 는 지금 바로 친구가 될 수 있는지다(디자인 273판, 백엔드 update278).
+// 서버에 묻기 전이면 undefined 이고, 끝난 링크거나 모르면 null 이라 전처럼 친구 요청을 보낸다. 닉네임이 있으면 묻는 팝업(inviteAsk), 처음이면 '시작하기'가 바로 한다
 let frPending = null;
-const INVITE_KEPT = "ttw.invite";
-/** 아직 답하지 않은 초대(로그인하거나 닉네임을 정하는 동안, 묻는 팝업이 떠 있는 동안)를 이 탭에 적어 두고, 답했으면 지운다. 다른 앱에 다녀오면 아이폰의 Safari 는 페이지를 새로 열기도 해서, 그때마다
- *  초대가 사라져 링크를 다시 찾아 눌러야 했다(QA 12/27). away: 친구 탭을 떠나 있었다(새로 열려도 친구 탭으로 데려가지 않고, 친구 탭을 열면 묻는다). index.html 머리의 스크립트도 이 열쇠를 본다 */
+/** 아직 답하지 않은 초대(로그인하거나 닉네임을 정하는 동안, 묻는 팝업이 떠 있는 동안)를 이 기기에 적어 두고, 답했으면 지운다. 링크를 열고 하루가 지나면 쓰지 않는다(inviteKept). 다른 앱에 다녀오면
+ *  아이폰의 Safari 는 페이지를 새로 열기도 해서, 그때마다 초대가 사라져 링크를 다시 찾아 눌러야 했다(QA 12/27). sessionStorage 는 Safari 가 꺼지면 같이 사라져서 localStorage 에 둔다.
+ *  away: 친구 탭을 떠나 있었다(새로 열려도 친구 탭으로 데려가지 않고, 친구 탭을 열면 묻는다). index.html 머리의 스크립트도 이 기록을 본다(하루도 같은 값으로 둔다) */
 function inviteKeep() {
   const d = $("fr-invite-ask"), v = frPending || (d.open && !d.closing ? friAsk : null);
-  try {
-    if (v) sessionStorage.setItem(INVITE_KEPT, JSON.stringify({ handle: v.handle, code: v.code, away: tab !== "friends" }));
-    else sessionStorage.removeItem(INVITE_KEPT);
-  } catch { /* 저장 공간을 못 쓰면 이 화면에서만 */ }
+  if (v) store.set("invite", { handle: v.handle, code: v.code, at: v.at, away: tab !== "friends" }); else store.del("invite");
 }
-/** 적어 둔 초대 { handle, code, away } | null(켤 때 한 번 읽는다) */
+/** 적어 둔 초대 { handle, code, at, away } | null(켤 때 한 번 읽는다) */
 function inviteKept() {
-  try {
-    const v = JSON.parse(sessionStorage.getItem(INVITE_KEPT));
-    return v && typeof v.handle === "string" && typeof v.code === "string" ? v : null;
-  } catch { return null; }
+  const v = store.get("invite", null);
+  if (v && typeof v.handle === "string" && typeof v.code === "string" && Math.abs(Date.now() - v.at) < 864e5) return v;
+  store.del("invite");
+  return null;
 }
 /** 화면에 보일 초대한 사람. 링크의 글은 남이 쓴 것이라 닉네임#번호 꼴일 때만 보인다(아니면 닉네임을 정한 뒤 찾지 못했다고 알린다) */
 const inviter = () => (frPending && /^[^#]{2,12}#(?:\d{6}|\d{4})$/.test(frPending.handle) ? frPending.handle : "");
@@ -15071,11 +15068,11 @@ for (const el of [$("view-frpv"), frPane]) el.addEventListener("change", (e) => 
 
 /** 초대 링크로 열렸다: 친구 탭의 첫 화면으로 간다(로그인·닉네임 전이면 그 단계부터. 친구 시간표·미리보기를 보던 중이면 되돌린다). 그다음은 inviteAsk 나 처음 화면의 '시작하기'.
  *  로그인 모듈을 받기 전에도 먼저 간다: 그동안 빈 시간표가 아니라 친구 탭의 '불러오는 중'이 보인다. 받지 못했으면 거기서 다시 시도한다(QA 12/27) */
-function openFriendInvite({ handle, code }) {
+function openFriendInvite({ handle, code, at = Date.now() }) {
   if (!accountWanted()) return;
   const same = (v) => !!v && v.handle === handle && v.code === code, d = $("fr-invite-ask");
   if (d.open && !d.closing && same(friAsk)) return; // 이미 묻고 있다(안드로이드는 앱을 켠 주소를 두 번 알린다)
-  if (!same(frPending)) frPending = { handle, code };
+  if (!same(frPending)) frPending = { handle, code, at };
   inviteKeep();
   linkBusy += 1; // 친구 탭으로 가는 동안 켤 때 알림이 뜨지 않게(그 뒤는 noticeFree 가 frPending 을 본다). 전에는 알림이 먼저 뜨면 초대를 묻지 못하고 끝났다(QA 12/27)
   acctModFailed = false;
@@ -16695,7 +16692,7 @@ const launchLink = IN_APP ? null : linkCodeOf(location.hash);
 const hashInvite = IN_APP ? null : friendOf(location.hash), keptInvite = inviteKept();
 const launchInvite = hashInvite || (keptInvite && !keptInvite.away && !launchNav && !launchLink ? keptInvite : null);
 launchTab = tab = screenTab = launchNav?.tab || (launchInvite && accountWanted() ? "friends" : "mine");
-if (keptInvite && !launchInvite) { frPending = { handle: keptInvite.handle, code: keptInvite.code }; inviteKeep(); }
+if (keptInvite && !launchInvite) { frPending = { handle: keptInvite.handle, code: keptInvite.code, at: keptInvite.at }; inviteKeep(); }
 const introPressed = location.hash === "#start"; // 웹 소개 페이지(intro/)의 '시작하기'로 왔다
 if (HOST && (launchLink || hashInvite)) hostLink = location.hash;
 history.replaceState({ tab, view: ROOT[tab], depth: 0 }, "", urlOf());
@@ -16736,12 +16733,16 @@ window.addEventListener("hashchange", () => {
 // 켜 둔 동안 열린 주소는 window 의 'ttw:open-url' 이벤트(detail.url)). 웹처럼 공유받은 시간표 시트를 띄운다(11/4 사용자. 그 전에는 보여 주지 않고 바로 넣었다)
 if (IN_APP) {
   Promise.resolve(window.TTW_APP?.launchUrl).then((u) => {
-    if (friendOf(u)) { if (!keptInvite) openFriendInvite(friendOf(u)); return; } // 친구 초대 링크. 적어 둔 초대가 있으면 앱을 켠 뒤 웹뷰만 새로 열린 것이라, 켤 때의 주소는 그것과 같거나 더 옛것이다
-    const c = linkCodeOf(u);
+    if (reopening) return; // 기기 저장소를 되살려 새로 여는 중: 새로 연 화면이 다시 받는다
+    const invite = friendOf(u), c = invite ? u : linkCodeOf(u);
     if (!c) { const nav = navOf(u); if (nav) goNav(nav); return; } // 홈 화면 위젯(navOf)
     let done = false;
-    try { done = sessionStorage.getItem(LAUNCH_DONE) === c; } catch { done = false; }
-    if (!done) receiveLink(c);
+    try {
+      done = sessionStorage.getItem(LAUNCH_DONE) === c;
+      if (invite) sessionStorage.setItem(LAUNCH_DONE, c); // 시간표 링크는 시트를 띄울 때 적는다(showLink)
+    } catch { done = false; }
+    if (done) return; // 앱을 켠 뒤 웹뷰만 새로 열렸다. 답하지 않은 초대는 적어 둔 것(keptInvite)으로 이어진다
+    if (invite) openFriendInvite(invite); else receiveLink(c);
   }).catch(() => {});
   window.addEventListener("ttw:open-url", (e) => {
     const u = e.detail && e.detail.url, c = linkCodeOf(u);
@@ -16759,6 +16760,7 @@ Promise.resolve(window.TTW_APP?.restored).then((r) => {
   try {
     if (sessionStorage.getItem("ttw.reopened")) return;
     sessionStorage.setItem("ttw.reopened", "1");
+    sessionStorage.removeItem(LAUNCH_DONE); // 켤 때 연 주소는 새로 연 화면이 다시 받는다
   } catch {
     return;
   }
