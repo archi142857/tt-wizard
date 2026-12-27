@@ -2454,7 +2454,7 @@ div.info-row { cursor: default; }
 .rq-parts .a { font-size: 0.875rem; line-height: 1.3125rem; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rq-parts small { grid-column: 1 / -1; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; }
 /* 요건 시트(141판): 상태 칸, 분야, 과목 줄(앱이 센 과목은 동그라미, 그 밖은 체크 칸), 갈래 */
-.gr-sstat { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--inset); }
+.gr-sstat { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--inset); }
 .sheet-body > .gr-sstat:first-child { margin-top: 0; } /* 자료 글이 없을 때 */
 .gr-sstat .t { font-size: 1rem; line-height: 1.5rem; color: var(--text); }
 .gr-sstat .t b { font-weight: 700; }
