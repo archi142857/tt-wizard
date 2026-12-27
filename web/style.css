@@ -2781,7 +2781,7 @@ dialog.rm-info:not([open]) { opacity: 0; pointer-events: none; }
 .rm-info h3 { margin: 0; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); word-break: keep-all; overflow-wrap: anywhere; }
 .rm-info h3:focus { outline: none; }
 .rm-info > .icon-btn { position: absolute; right: 4px; top: 4px; }
-.rm-info > .rm-acts { position: absolute; right: calc(4px + var(--touch)); top: 4px; display: flex; } /* 바꾸기 .rm-sw, 옮기기 .rm-mv 차례(221판). 사이는 단추의 안 여백 그대로 */
+.rm-info > .rm-acts { position: absolute; right: calc(4px + var(--touch)); top: 4px; display: flex; } /* 바꾸기 .rm-sw(바꿀 과목이 없고 뺄 수만 있으면 빼기 .rm-del, 277판), 옮기기 .rm-mv 차례(221판). 사이는 단추의 안 여백 그대로 */
 .rm-acts > .btn-text { font-weight: 700; }
 .rm-info:has(> .rm-acts) { --rm-aw: calc(2.75rem + 24px); } /* 단추 하나의 폭: 세 글자와 좌우 12 */
 .rm-info:has(> .rm-acts > :nth-child(2)) { --rm-aw: calc(5.5rem + 48px); }
@@ -2794,7 +2794,7 @@ dialog.rm-info:not([open]) { opacity: 0; pointer-events: none; }
 .rm-info .m.is-warn { color: var(--warning); font-weight: 500; } /* 197판 까닭: 한 줄에 하나 */
 .rm-info .m:not(.is-warn) + .m.is-warn { margin-top: var(--space-1); }
 .rm-more > .btn-secondary { width: 100%; margin-top: var(--space-3); }
-.rm-more > .rm-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); } /* 정해진 목록이 있는 자리(221판): 과목 고르기와 요건 보기를 반씩. 안 들면 위아래로 */
+.rm-more > .rm-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); } /* 고를 목록이 있는 자리(221판): 과목 고르기와 요건 보기를 반씩. 안 들면 위아래로 */
 .rm-btns > .btn-secondary { flex: 1 1 0; min-width: max-content; width: auto; }
 .rm-rel { display: flex; align-items: center; margin: var(--space-1) calc(var(--space-4) * -1) 0 0; }
 .rm-rel + .rm-rel { margin-top: 0; }
