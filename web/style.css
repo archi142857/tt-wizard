@@ -2510,8 +2510,9 @@ label.gr-ck { cursor: pointer; }
 /* 요건 시트의 TEPS 칸(162판): 필드 라벨, 세그먼트 New TEPS | 이전 TEPS, 점수 칸(7.5rem) + 점, 범위 밖 오류 줄, 고지. 과목 목록은 그 아래 16 */
 fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border: 0; }
 .gr-teps > legend.field-label { padding: 0; margin: 0 0 var(--space-2); }
-.gr-teps .teps-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: 0.9375rem; line-height: 1.375rem; color: var(--text2); }
-.gr-teps .teps-row .text-input { width: 7.5rem; font-variant-numeric: tabular-nums; }
+.gr-teps .teps-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); margin-top: var(--space-2); font-size: 0.9375rem; line-height: 1.375rem; color: var(--text2); }
+.gr-teps .teps-row .text-input { width: min(7.5rem, 100% - 3rem); font-variant-numeric: tabular-nums; } /* 글자를 크게 키운 좁은 화면에서는 '점'이 옆에 들 만큼 줄인다 */
+.gr-teps .teps-row > span { margin-right: var(--space-4); } /* '점'에서 '몰라요'까지 24. 글자를 키워 '몰라요'가 다음 줄로 가면 점수 칸과 왼쪽 끝이 맞게, 여백을 '몰라요' 앞이 아니라 '점' 뒤에 둔다 */
 .gr-teps p.error-line { margin: var(--space-2) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--danger); }
 .gr-teps p.teps-note { margin: var(--space-2) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; }
 .gr-teps + .gr-checks { margin-top: var(--space-4); }
@@ -2519,7 +2520,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 /* 학과와 학번의 TEPS 카드(177판, 사용자 12/2 '몰라요도 넣기'): 카드 머리가 legend, 점수 칸 옆 체크 '몰라요'(`점`에서 24, 켜면 점수 칸 disabled 50%). 졸업 요건 시트의 TEPS 칸에도 같은 체크 */
 .setup-card fieldset.gr-teps { margin: 0; }
 .setup-card .gr-teps > legend.setup-legend { padding: 0; margin: 0 0 var(--space-3); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); }
-.gr-teps .teps-unk { min-height: var(--touch); margin-left: var(--space-4); }
+.gr-teps .teps-unk { min-height: var(--touch); }
 .gr-teps .teps-row .text-input:disabled { opacity: 0.5; }
 .gr-path { margin-top: var(--space-2); padding: var(--space-1) var(--space-3) 0; border: 1px solid var(--line); border-radius: var(--radius-md); }
 .gr-path.is-ok { border-color: var(--success); }
