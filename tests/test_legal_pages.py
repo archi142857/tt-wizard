@@ -43,6 +43,9 @@ def test_page_shape(name):
     assert not re.search(r'href="[^"]*[가-힣]', text)  # 주소 뒤의 한글 조사를 링크에 넣지 않는다
 
 
+INVITES = "2026년 12월 27일"  # 초대 링크로 온 사람을 바로 친구로 받기 시작한 날(update278). 처리방침의 두 곳과 같아야 한다
+
+
 def opened():
     """의견 보내기의 이미지(account.js)와 Google Play 리뷰(feedback_mover.py)를 여는 날. 처리방침에 적은 날과 같아야 한다(법무 12/26)"""
     images = re.search(r'export const FEEDBACK_IMAGES_FROM = "(\d{4})-(\d{2})-(\d{2})";', (ROOT / "web" / "js" / "account.js").read_text(encoding="utf-8")).groups()
@@ -87,16 +90,17 @@ def test_privacy_sections_and_dates():
     # 12/31 판(update217, 공유 폴더 2-7절): 이 판의 줄
     assert f"<li>{lp.REVISED} iOS 앱의 출시에 따라 앱을 배포하는 업체에 Apple을 추가하고(제7조, 제8조, 제14조), " in text
     # 시행일까지는 앞 판이 적용된다(문서 12/15): 그동안 이 주소로 오는 이용자가 지금 적용되는 판을 찾을 수 있게
-    # 시작하는 날이 이 판의 시행일과 다른 셋은 날을 적는다(update262, 법무 12/26): 아이폰 앱(12/26 에 열었다), 의견 보내기의 이미지, Google Play 리뷰
+    # 시작하는 날이 이 판의 시행일과 다른 넷은 날을 적는다(update262, 278, 법무 12/26, 12/27): 아이폰 앱(12/26 에 열었다), 의견 보내기의 이미지, 친구 초대 링크, Google Play 리뷰
     ios, images, reviews = "2026년 12월 26일", *opened()
     assert (f'<p>2026년 12월 30일까지는 2026년 12월 24일에 시행한 방침(<a href="{old}">{old}</a>)이 적용됩니다. '
             f"다만, 이 방침 중 iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터, ‘의견 보내기’의 이미지 등에 관한 내용은 {images}부터, "
-            f"Google Play 리뷰 등에 관한 내용은 {reviews}부터 적용됩니다(제17조 제2항).</p>") in text
+            f"친구 초대 링크에 관한 내용은 {INVITES}부터, Google Play 리뷰 등에 관한 내용은 {reviews}부터 적용됩니다(제17조 제2항).</p>") in text
     rows = [r.split("</li>")[0].split("\n")[0] for r in text.split("<h2>제17조(")[1].split("<li>")[1:]]
-    row = {day: [r for r in rows if r.startswith(day + " ")] for day in ("2026년 12월 24일", images, lp.REVISED, reviews)}
-    assert [len(r) for r in row.values()] == [1] * 4 and sorted(rows.index(r[0]) for r in row.values()) == [rows.index(r[0]) for r in row.values()]  # 날짜 차례
-    assert row[lp.REVISED][0].endswith(f"명시하였습니다. 이 가운데 iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터 적용하였습니다.")
-    assert row[images][0].startswith(f"{images} ‘의견 보내기’에 이미지를 첨부할 수 있도록 변경하고, ") and row[reviews][0].startswith(f"{reviews} 이용자가 Google Play에 작성한 리뷰의 처리에 관한 사항을 추가하였습니다(")
+    hits = [[r for r in rows if r.startswith(f"{day} {word}")] for day, word in (("2026년 12월 24일", ""), (images, "‘의견 보내기’"), (INVITES, "초대 링크"), (lp.REVISED, ""), (reviews, ""))]
+    assert [len(h) for h in hits] == [1] * 5 and [rows.index(h[0]) for h in hits] == sorted(rows.index(h[0]) for h in hits)  # 날짜 차례
+    shot, revised, review = hits[1][0], hits[3][0], hits[4][0]
+    assert revised.endswith(f"명시하였습니다. 이 가운데 iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터 적용하였습니다.")
+    assert shot.startswith(f"{images} ‘의견 보내기’에 이미지를 첨부할 수 있도록 변경하고, ") and review.startswith(f"{reviews} 이용자가 Google Play에 작성한 리뷰의 처리에 관한 사항을 추가하였습니다(")
     assert "다만, 새로운 기능을 켜는 이용자에게만 적용되는 내용은 해당 기능을 켜는 화면에 이 방침의 링크를 두어 알리고 즉시 시행합니다." in text
     assert "2026년 11월 20일" not in text
     # 공유 카드가 앱에 들어가서(프론트엔드 ui100a, update83) 제1조④ 줄이 이 판에 있다
@@ -385,7 +389,7 @@ def test_terms_and_delete_account_pages():
     assert "다른 이용자가 내 계정을 차단해 둔 기록(그 이용자의 차단 목록에 있는 내 고유 번호)은 그 이용자의 자료이므로 삭제되지 않습니다" in page  # 법무 11/15 낮 (나)
     # 11/30 판(update146, 문서 11/23 5-1절): 앱 안 닉네임 신고와 같이. 검색용 키는 지우고, 계정 번호는 누구 것인지 없이, 신고는 처리 뒤 1년
     # update176(12/10 판 맞춤, 문서 12/3 5-1절, 라이팅과 법무 12/3): 가입 확인 기록, 서버의 졸업 요건 정보, 친구에게 붙인 이름, 기기 줄은 시간표만 지운다는 것
-    assert "닉네임 및 검색용 키(닉네임#번호), 친구 요청 목록, 친구 목록, 친구에게 붙인 이름, 차단 목록, 친구에게 공개되던 사본" in page
+    assert "닉네임 및 검색용 키(닉네임#번호), 친구 요청 목록, 친구 목록, 친구에게 붙인 이름, 차단 목록, 초대 링크 기록, 친구에게 공개되던 사본" in page
     assert "학교 계정 표시, 가입 확인 기록" in page and "<li>서버에 저장된 졸업 요건 정보(학과, 학번, 성적 등)" in page
     assert "기기에 저장된 학과, 학번, 성적 등은 그대로 남고, 시간표는 ‘이 기기의 시간표도 삭제’를 켠 경우에만 함께 삭제됩니다." in page
     assert "계정 번호(6자리)는 다른 이용자에게 다시 부여되지 않도록 누구의 것이었는지 알 수 없는 상태로 보관합니다." in page
@@ -580,6 +584,23 @@ def test_images_and_reviews_lines():
     assert f"<li>Google Play에 리뷰를 작성할 때({opened()[1]}부터): 별점, 제목, 내용, 날짜(작성자 이름은 저장하지 않아요)" in easy and "작성한 글, 첨부한 이미지, 앱 정보(" in easy
     policy = json.loads((ROOT / "data" / "policy.json").read_text(encoding="utf-8"))
     assert (policy["next"], policy["posted"], policy["docs"]) == ("2026-12-31", "2026-12-24", ["privacy", "terms"]) and lp.REVISED == "2026년 12월 31일"
+
+
+def test_invite_link_lines():
+    """초대 링크로 온 사람을 바로 친구로 받는 글(update278, 공유 폴더 ⑰, 법무와 라이팅 12/27). 연 날부터 적용하고 판과 시행일은 그대로다. 인원과 기간의 수는 글에 적지 않는다: 화면에 적힌 것이 약속이다"""
+    read = lambda name: (ROOT / "web" / name / "index.html").read_text(encoding="utf-8")
+    privacy, terms, page, easy = (read(name) for name in ("privacy", "terms", "delete-account", "privacy/easy"))
+    for words in ("<li>초대 링크 기록(친구 초대 링크 또는 QR 코드를 만든 경우): 링크의 고유 값, 링크를 만든 이용자의 고유 번호(uid), 링크를 만든 시각, 친구로 받을 수 있는 남은 인원, 초대 링크로 친구가 되었다는 표시",
+                  "그 링크로 들어오는 이용자를 친구로 미리 수락합니다. 들어온 이용자가 친구가 되기로 선택하면 별도의 수락 없이 친구가 되며,", "링크를 만든 이용자는 친구 화면에서 언제든지 링크를 취소할 수 있습니다.",
+                  "친구 관계의 성립과 그 안내, 친구 시간표 표시 및 서비스 남용 방지에만 이용합니다.", "<li>초대 링크 기록: 정해진 인원이 모두 친구가 되면 즉시 삭제합니다.",
+                  "그 밖에는 정해진 기간이 지난 후 삭제합니다.", "삭제된 계정이 남긴 번호와 검색용 키 및 기간이 지난 초대 링크 기록을 정리하는 관리자 권한", f"<li>{INVITES} 초대 링크 또는 QR 코드로 들어온 이용자는"):
+        assert privacy.count(words) == 1, words
+    assert "① 친구 관계는 상호 수락한 경우에 성립합니다. 이 수락에는 이용자가 초대 링크 또는 QR 코드를 만들 때 화면에 표시된 인원과 기간의 범위에서 그 링크로 들어오는 이용자를 미리 수락하는 것을 포함합니다." in terms
+    assert "초대 링크 또는 QR 코드를 만들 때 친구를 미리 수락할 수 있음을 명시하고" in terms.split("<h2>부칙</h2>")[1] and "친구에게만 대표 시간표가 보여요" in easy and "서로 수락한 친구에게만" not in easy
+    lines = [l for text in (privacy, terms, page, easy) for l in re.split(r"</li>|</p>", text) if "초대 링크" in l]
+    assert len(lines) >= 12 and not [l for l in lines if re.search(r"\d명|\d일 ?(동안|간|이내)", l)]
+    for old in ("privacy/2026-12-24", "terms/2026-12-10"):
+        assert "초대 링크 기록" not in read(old) and "미리 수락" not in read(old)
 
 
 def test_developer_name_lines():
