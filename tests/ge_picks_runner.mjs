@@ -1,0 +1,91 @@
+// 로드맵의 교양 자리에서 과목을 고른 모습(update281)을 레포 자료로 본다: node ge_picks_runner.mjs <레포> <문제 json> → { 이름: 답 }
+// 문제: { 이름: { id, year, teps?, took?: [수강한 교양 번호], picks?: [고른 차례대로 과목 번호나 [번호, 누른 자리의 학기]], moves?, to?, cap?, seasonal?, second?: { id, role, term }, lists?: true } }, 또는 { 이름: { random: 학생 수, seed } }
+// 답: slots [[줄 이름, 학점, 자리 수, { 영역: 고를 과목 수 }]], spots { 줄 이름: { 학기: 자리 수 } }, picked { 과목 이름: { term, row, area, out: 뺄 수 있나, left: 그 과목 대신 고를 수 있는 과목 수 } }, came: 고르지 않았는데 처음 로드맵에 없던 교양 과목,
+//     early: 보기 전에 만들어진 목록 수, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] }
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [, , root, asks] = process.argv;
+const load = (f) => import(pathToFileURL(join(root, "web", "js", f)).href);
+const R = await load("requirements.js"), { parseCourses, feasible } = await load("engine.js");
+const read = (...p) => JSON.parse(readFileSync(join(root, ...p), "utf8")), web = (f) => read("web", "data", f), data = (f) => read("data", "requirements", f);
+const map = web("requirements/course_map.json"), areas = web("requirements/ge_areas.json"), common = web("requirements/common.json"), spoken = data("lecture_lang.json"), lectureLang = { ...spoken, terms: Object.fromEntries(Object.entries(spoken.terms).filter(([t]) => t <= "2026-W")) }; // 강의 언어도 아래 편람의 학기까지만
+const raw = new Map(["2025-1", "2025-2", "2026-1", "2026-2"].map((t) => [t, web(`semesters/${t}.json`)])), book = (t) => parseCourses(raw.get(t) || web(`semesters/${t}.json`));
+const base = { offers: R.offerTable(data("offers.json")), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: data("tracks.json"), fits: (cs) => feasible(cs), lectureLang, now: "2026-W", from: "2027-1" };
+const courses = new Map([...raw.values()].flatMap((b) => b.courses).filter((c) => c[5] === "학사").map((c) => [c[0], c])), programs = new Map();
+const program = (id) => programs.get(id) || programs.set(id, web(`requirements/programs/${id}.json`)).get(id);
+const flat = (p) => p.terms.flatMap((t) => t.courses.map((c) => ({ ...c, term: t.term })));
+const made = (p) => p.terms.flatMap((t) => [...t.courses, ...t.slots]).filter((x) => x.alts && "value" in Object.getOwnPropertyDescriptor(x.alts, "list")).length;
+const slotsOf = (p) => p.terms.flatMap((t) => t.slots).filter((s) => s.kind === "ge");
+
+/** 한 학생: plan(고른 과목들[, 옮긴 과목들]) 은 그 학생의 로드맵 */
+function student({ id, year, teps = null, took = [], to = null, cap = 18, seasonal = false, second = null }) {
+  const all = [{ id, role: "single" }, ...(second ? [second] : [])], same = R.buildSameCourse(map, all.map((x) => program(x.id)));
+  const records = took.map((code) => { const c = courses.get(code); return { code, name: c[1], dept: c[2], credits: Number(c[3]) || 0, cls: c[4], level: "학사", term: year >= 2026 ? "2026-1" : "2025-1", grade: "A0" }; });
+  const picks = R.fitPicks(all.map(({ id: pid, role, term = null }) => ({ program: program(pid), role, title: program(pid).program, entryYear: year, selectionTerm: term,
+    version: R.pickVersionFor(program(pid), { entryYear: year, majorEntryYear: null, selectionYear: term ? Number(term.slice(0, 4)) : null }).version })));
+  const view = R.gradView({ picks, records, common, areas, lectureLang, sameCourse: same, currentTerm: "2026-W", teps });
+  const o = { ...base, to: to || `${Math.max(2029, year + 4)}-2`, entryYear: year, cap, seasonal, earned: view.total, taken: view.taken, sameCourse: same };
+  return { same, records, view, picks, plan: (codes, moves = null) => R.planRoadmap(view.plan, { ...o, moves, swaps: Object.fromEntries(codes.map((c) => (Array.isArray(c) ? c : [c, null]))) }) };
+}
+
+function answer({ picks = [], moves = null, lists = false, ...who }) {
+  const { same, plan } = student(who), first = plan([]), p = picks.length || moves ? plan(picks, moves) : first;
+  const early = made(p), mine = new Set(picks.map((c) => same([c].flat()[0]))), was = new Set(flat(first).map((c) => same(c.code))), rows = new Map(), seen = {};
+  for (const s of slotsOf(p)) {
+    const r = rows.get(s.name) || rows.set(s.name, [s.name, 0, 0, null]).get(s.name), by = {};
+    r[1] += s.credits;
+    r[2] += s.count;
+    for (const c of s.alts.list) by[c.area || ""] = (by[c.area || ""] || 0) + 1;
+    r[3] = by;
+    if (lists) seen[s.name] = s.alts.list.map((c) => [c.area || null, c.name, c.code]);
+  }
+  const all = flat(p), ge = (q) => flat(q).filter((c) => c.cls === "교양").reduce((n, c) => n + c.credits, 0) + slotsOf(q).reduce((n, s) => n + s.credits, 0) + q.slotsLeft.ge;
+  const spots = {}, lent = (c) => c.kind === "choice" && c.foreign && c.cls === "교양"; // lent: 외국어 진행 강좌를 채우려고 로드맵이 교양 자리에 넣은 과목
+  for (const t of p.terms) for (const s of t.slots) if (s.kind === "ge") (spots[s.name] = spots[s.name] || {})[t.term] = s.count;
+  return { slots: [...rows.values()], spots, picked: Object.fromEntries(all.filter((c) => mine.has(same(c.code))).map((c) => [c.name, { term: c.term, row: c.why[0].name, area: c.area || null, out: c.alts.out, left: c.alts.list.length }])),
+    came: all.filter((c) => c.cls === "교양" && !mine.has(same(c.code)) && !was.has(same(c.code))).map((c) => c.name), not: p.notSwapped.map((x) => [(courses.get(x.code) || [])[1] || x.code, x.reasonText]),
+    taught: Object.fromEntries(all.filter((c) => lent(c) && !mine.has(same(c.code))).map((c) => [c.name, { term: c.term, why: c.why.map((w) => w.name), area: c.area || null, list: c.alts.list.map((y) => [y.area || null, y.name]) }])), from: p.swapped.map((x) => x.from),
+    lost: p.left.map((x) => x.name), at: Object.fromEntries(all.map((c) => [c.name, c.term])), credits: p.terms.reduce((n, t) => n + t.credits, 0), ge: ge(p), early, ...(lists ? { lists: seen } : {}) };
+}
+
+/** 무작위 학생들이 교양 자리나 로드맵이 넣은 외국어 진행 강좌를 하나씩 눌러 아무 과목이나 고른다. 자리가 다 없어질 때까지. bad: 어긋난 것들 */
+function tryOut({ random, seed }) {
+  let x = seed;
+  const rnd = () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, one = (xs) => xs[Math.floor(rnd() * xs.length)];
+  const majors = web("requirements/index.json").programs.filter((p) => p.kind === "major").map((p) => p.id), ge = [...courses.values()].filter((c) => c[4] === "교양").map((c) => c[0]), out = { students: 0, picks: 0, refused: 0, still: 0, open: 0, bad: [] };
+  while (out.students < random) {
+    const id = one(majors), year = one([2021, 2022, 2023, 2024, 2025, 2026]), found = R.pickVersionFor(program(id), { entryYear: year }).version;
+    if (!found || !found.requirements.some((r) => (r.applies_to || []).includes("single"))) continue;
+    const who = { id, year, teps: one([null, 1, 3]), took: rnd() < 0.5 ? [...new Set([one(ge), one(ge), one(ge)])] : [] }, { same, plan } = student(who), first = plan([]), refused = new Set();
+    let p = first, picks = [];
+    out.students += 1;
+    const say = (what, c) => out.bad.push([what, c.name, id, year, who.teps, who.took.join(), picks.map((k) => k.join("@")).join()]), sum = (q) => slotsOf(q).reduce((n, s) => n + s.credits, 0) + q.slotsLeft.ge;
+    for (let i = 0; i < 30; i++) {
+      const open = p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "ge").map((s) => ({ term: t.term, list: s.alts.list }))).concat(flat(p).filter((c) => c.kind === "choice" && c.foreign && c.cls === "교양" && !picks.some(([k]) => same(k) === same(c.code))).map((c) => ({ term: c.code, list: c.alts.list })))
+        .map((s) => ({ ...s, list: s.list.filter((c) => !refused.has(c.code)) })).filter((s) => s.list.length);
+      if (!open.length) { out.open += slotsOf(p).length; break; }
+      const { term, list } = one(open), c = one(list), next = plan([...picks, [c.code, term]]), at = flat(next).find((y) => same(y.code) === same(c.code));
+      out.picks += 1;
+      if (!at || next.notSwapped.length) {
+        out.refused += 1;
+        refused.add(c.code);
+        if (!next.notSwapped.some((y) => y.code === c.code && y.reasonText)) say("까닭 없이 못 넣음", c);
+        continue;
+      }
+      if (!at.alts.out) say("뺄 수 없음", c);
+      if (flat(next).some((y) => same(y.code) === same(term))) say("바꾼 과목이 그대로 있음", c);
+      if (at.term !== term && next.moveTo(c.code).some((y) => y.term === term && !y.reason)) say("누른 학기에 놓을 수 있었음", c);
+      if (picks.some(([k]) => !flat(next).some((y) => same(y.code) === same(k)))) say("먼저 고른 것이 빠짐", c);
+      if (new Set(flat(next).map((y) => same(y.code))).size !== flat(next).length) say("두 번", c);
+      if (sum(next) >= sum(p)) out.still += 1; // 자동으로 넣은 필수 선이수(고급물리학 1)를 고른 과목(물리학 1)이 대신하면 자리는 그대로일 수 있다
+      picks = [...picks, [c.code, term]];
+      p = next;
+    }
+    if (JSON.stringify(plan([]).terms) !== JSON.stringify(first.terms)) say("다 빼도 처음 로드맵이 아님", { name: "" });
+  }
+  return out;
+}
+
+console.log(JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(readFileSync(asks, "utf8"))).map(([k, x]) => [k, x.random ? tryOut(x) : answer(x)]))));

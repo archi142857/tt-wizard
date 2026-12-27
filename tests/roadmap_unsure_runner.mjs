@@ -9,6 +9,7 @@ const [, , root] = process.argv;
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 const fits = (cs) => feasible(cs), out = {};
 const flat = (p) => p.terms.flatMap((t) => t.courses.map((c) => ({ ...c, term: t.term })));
+const open = (x) => Boolean(x.alts && x.alts.list.length); // 바꿀 과목이 있나. alts 는 목록이 비어도 있다(update281)
 
 // 1. 가짜 과정. A, B 전필(B 는 2학기만이고 K 가 필수 선이수), C 는 이제 안 열리는 전필, D, E, F 는 고르는 과목, S 는 확실한 줄에도 있는 과목, U 는 미확인 줄, V 는 문장형 조건이 붙은 줄,
 // X1~X8 은 전공 학점을 채우는 전선(X3, X4 는 1학점, X7 은 X1 이 필수 선이수)
@@ -33,7 +34,7 @@ const plan = (v, o = {}, had = []) => {
 const got = (p) => ({ at: Object.fromEntries(flat(p).map((c) => [c.code, c.term])), kind: Object.fromEntries(flat(p).map((c) => [c.code, c.kind])), check: flat(p).filter((c) => c.check).map((c) => c.code).sort(), tagged: flat(p).filter((c) => c.tags.at(-1) === "확인 필요").map((c) => c.code).sort(),
   slots: flat({ terms: p.terms.map((t) => ({ courses: t.slots })) }).filter((s) => s.kind === "major").map((s) => [s.row, s.credits, Boolean(s.check)]),
   notes: p.notes.map((n) => [n.row, n.reason]), left: p.left.map((x) => [x.code, x.reason, Boolean(x.check)]), ok: p.ok, swapped: p.swapped, not: p.notSwapped.map((x) => [x.code, x.from, x.reason]),
-  alts: Object.fromEntries(flat(p).filter((c) => c.alts).map((c) => [c.code, [c.alts.row, c.alts.list.map((x) => x.code)]])) });
+  alts: Object.fromEntries(flat(p).filter(open).map((c) => [c.code, [c.alts.row, c.alts.list.map((x) => x.code)]])) });
 
 const core = row("core", "major_required", "부분", 3, ["A", "B", "S"]), sure = row("sure", "major_required", "확인", 1, ["S"]), pick = row("pick", "major_choose", "충돌", 2, ["D", "E", "F"]);
 const quiet = [row("unknown", "major_required", "미확인", 1, ["U"]), row("words", "major_required", "부분", 1, ["V"], { extra: { note: "학과장이 정한 과목" } }), row("other", "other", "부분", 1, ["V"]),
@@ -88,8 +89,8 @@ Object.assign(out, { loose: got(plan(looseV)), looseSwap: got(plan(looseV, { swa
     }
     if (!econ) continue;
     const was = new Map(all.map((c) => [c.code, c.term])), picks = all.filter((c) => c.kind === "elective");
-    r.electives = picks.length; r.fixed = picks.filter((c) => !c.alts).length; r.core = all.filter((c) => c.why.some((w) => w.row === "econ-core")).length;
-    picks.filter((c) => c.alts).slice(0, 6).forEach((c, i) => {
+    r.electives = picks.length; r.fixed = picks.filter((c) => !open(c)).length; r.core = all.filter((c) => c.why.some((w) => w.row === "econ-core")).length;
+    picks.filter(open).slice(0, 6).forEach((c, i) => {
       const alt = c.alts.list[(i * 7 + 1) % c.alts.list.length], q = go({ swaps: { [alt.code]: c.code } }), now = new Map(flat(q).map((x) => [x.code, x])), pair = `${c.name} → ${alt.name}`;
       if (q.notSwapped.length || !now.has(alt.code) || now.has(c.code)) return r.bad.push(["바꾸기", pair]);
       r.swaps += 1;

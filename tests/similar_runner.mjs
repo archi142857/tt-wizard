@@ -50,7 +50,7 @@ const plan = (v, had = "", o = {}) => {
 /** 로드맵과, 그 과목을 다 들은 것으로 넣어 다시 센 줄 */
 const go = (v, had = "", o = {}) => {
   const p = plan(v, had, o), courses = flat(p), codes = courses.map((c) => c.code).sort(), after = see(v, [had, ...courses.map((c) => `${c.code}:A0:${c.term}`)].filter(Boolean).join(" ")).rows;
-  return { ok: p.ok, codes, slots: p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "major")).reduce((n, s) => n + s.credits, 0), after, alts: Object.fromEntries(courses.filter((c) => c.alts).map((c) => [c.code, c.alts.list.map((x) => x.code).sort()])), not: p.notSwapped.map((x) => x.code) };
+  return { ok: p.ok, codes, slots: p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "major")).reduce((n, s) => n + s.credits, 0), after, alts: Object.fromEntries(courses.filter((c) => c.alts && c.alts.list.length).map((c) => [c.code, c.alts.list.map((x) => x.code).sort()])), not: p.notSwapped.map((x) => x.code) };
 };
 const tight = version(similar(["A1 T"]), choose("a", 3, "A1 A2 A3 B4"), choose("b", 3, "T B1 B2 H")); // H 가 안 열려서 줄 b 는 T 가 있어야 찬다. 줄 a 가 먼저 고르고 A1 이 맨 앞이다
 Object.assign(out.plan, {

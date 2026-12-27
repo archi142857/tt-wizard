@@ -59,7 +59,7 @@ console.log(JSON.stringify(read(casesPath).map((c) => {
     const plan = R.planRoadmap(view.plan, opts), flat = plan.terms.flatMap((t) => t.courses.map((x) => ({ ...x, term: t.term })));
     out.plan = { ok: plan.ok, credits: plan.terms.reduce((s, t) => s + t.credits, 0), terms: Object.fromEntries(plan.terms.map((t) => [t.term, t.courses.map((x) => x.code)])), left: plan.left.map((x) => [x.code, x.reason, x.reasonText]),
       moved: plan.moved, tags: Object.fromEntries(flat.map((x) => [x.code, x.tags])), kinds: Object.fromEntries(flat.map((x) => [x.code, x.kind])), after: Object.fromEntries(flat.filter((x) => x.after.length).map((x) => [x.code, x.after])),
-      alts: Object.fromEntries(flat.filter((x) => x.alts).map((x) => [x.code, x.alts.list.map((y) => y.code)])) };
+      alts: Object.fromEntries(flat.filter((x) => x.alts && x.alts.list.length).map((x) => [x.code, x.alts.list.map((y) => y.code)])) };
   }
   return out;
 })));

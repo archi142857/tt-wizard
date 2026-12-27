@@ -432,7 +432,10 @@ class Hand:
         look = time.monotonic()  # 시험이 끝났나 기록을 볼 때
         while time.monotonic() < end:
             if answer.exists():
-                return json.loads(answer.read_text(encoding="utf-8"))
+                try:
+                    return json.loads(answer.read_text(encoding="utf-8"))
+                except PermissionError:  # 윈도에서 시험할 때: 갓 이름을 바꾼 파일이 잠깐 잠겨 있다. 다음 바퀴에 읽는다
+                    pass
             if self.process.poll() is not None:
                 self.process = None
                 return {"ok": False, "why": "손이 멈췄다"}

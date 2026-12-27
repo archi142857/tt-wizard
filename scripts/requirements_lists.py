@@ -778,6 +778,13 @@ def build_areas(course_map: dict, history: "Path | list") -> dict:
                 add(row[y]["code"], row[y].get("name"))
     for code, (nm, _) in latest.items():
         add(code, nm)
+    # 열린 적이 없는 번호에는 편람의 학점이 없다(자아탐색과 자아실현의 C20.134). 같은 과목의 다른 번호의 학점을 쓴다(update281)
+    for row in (course_map or {}).get("rows") or []:
+        mine = [seen[row[y]["code"]] for y in ("2026", "2025", "2024") if row.get(y) and row[y]["code"] in seen]
+        known = next((c["credits"] for c in mine if "credits" in c), None)
+        if known is not None:
+            for c in mine:
+                c.setdefault("credits", known)
     # 2026학년도에 영역이 바뀐 과목(공공행정의 이해: C30.102 지성의 열쇠 → E11.213 지성의 확장, update282): 영역은 입학 연도 규정으로 판정하므로 옛 번호는 2025학번까지, 새 번호는 2026학번부터의 목록에 넣는다.
     # since 와 until 은 1.0.5 부터의 앱이 읽는다(requirements.js 의 areasFor)
     for row in (course_map or {}).get("rows") or []:

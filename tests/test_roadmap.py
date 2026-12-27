@@ -647,6 +647,14 @@ def test_ge_slots_keep_course_order(out):
     assert u["renumbered"] == [{"NEW": "1-1"}, []]  # 옛 번호와 새 번호를 같이 적은 줄은 과목 하나
 
 
+def test_area_slots_with_a_condition_left(out):
+    """권장과목이 남은 영역 자리(update281): 한 자리면 그 과목만 고르고, 1학점짜리라 한 과목으로 안 되면 두 자리, 이제 열리지 않으면 조건은 두고 자리는 그대로"""
+    one, small, gone = out["u187"]["asked"]
+    assert one == [["1-1 3x1"], ["나"]]
+    assert small == [["1-1 3x2"], ["가", "나", "다", "라"]]
+    assert gone == [["1-1 3x1"], ["가", "나", "다", "라"]]
+
+
 def test_number_series_is_only_a_hint(out):
     both, by_grade, apart_term, unordered = out["u187"]["series"]
     assert both == {"L1": "3-1", "L2": "3-1"} and unordered == both  # 학년도 열리는 학기도 같은 실습 1, 2 와 차례가 없다고 적힌 과목은 한 학기에

@@ -481,7 +481,7 @@ if (part === "0") {
 {
   const u = (out.u187 = {});
   /** 과목 [번호, 이름, 학년, 열리는 학기 '12', 요일, 교과구분, 학점]과 줄(gradView 를 거친다)로 짠 로드맵. took: 들은 과목, pre: 선이수 안내 하나, table: 개설 줄을 바꿀 과목 */
-  const run = (courses, reqs, { took = [], pre = {}, table = {}, as = (c) => c, grad = 30, o = {} } = {}) => {
+  const run = (courses, reqs, { took = [], pre = {}, table = {}, as = (c) => c, grad = 30, areas = null, o = {} } = {}) => {
     const basis = {}, of = {};
     for (const h of [1, 2]) basis[h] = parseCourses({ courses: courses.filter((c) => c[3].includes(String(h))).map(([id, name, , , d, cls = "전필", credit = 3]) => sec(id, name, credit, cls, "가학과", [[d, 540, 615, "1", ""]])) });
     for (const [id, , g, h, , cls = "전필"] of courses) of[id] = table[id] || [g, h.includes("1") ? "111111" : "000000", h.includes("2") ? "111111" : "000000", cls];
@@ -490,7 +490,7 @@ if (part === "0") {
     const rs = reqs.map((r) => ({ type: "major_required", status: "확인", text: r.id, name: r.id, courses: [], ...r, ...(r.courses ? { courses: r.courses.map(co) } : {}) }));
     const v = { entry_years: [2019, 2026], credits: { grad }, requirements: rs }, p = { id: "w", program: "가짜", depts: ["가학과"], code_prefixes: [], versions: [v] };
     const records = took.map((c) => ({ ...co(c), grade: "A0", term: "2025-1", cls: name.get(c)[5] || "전필" }));
-    const view = R.gradView({ picks: [{ program: p, version: v, role: "single", entryYear: 2025 }], records, sameCourse: as, common: null });
+    const view = R.gradView({ picks: [{ program: p, version: v, role: "single", entryYear: 2025 }], records, sameCourse: as, common: null, ...(areas ? { areas } : {}) });
     return R.planRoadmap(view.plan, { from: "2025-1", to: "2028-2", entryYear: 2025, offers: R.offerTable({ years: [2021, 2026], courses: of }), basis, fits, cap: 18, earned: view.total, taken: view.taken, sameCourse: as,
       tracks: { programs: {}, prereqs: [{ id: "rules", source: "가", programs: {}, ...pre }] }, ...o });
   };
@@ -525,6 +525,13 @@ if (part === "0") {
   const ge = (id, n, ...cs) => ({ id, type: "ge", min_count: n, courses: cs });
   const pg = run(GE, [ge("글쓰기", 2, "W1", "W2", "W3"), ge("수학", 1, "N1", "N4"), ge("공학수학", 1, "N2", "N3")], { grad: 64, pre: { links: { W2: [{ code: "W1", kind: "required" }], W3: [{ code: "W1", kind: "required" }] } } });
   u.slots = [seats(pg, "글쓰기"), seats(pg, "수학"), seats(pg, "공학수학"), pg.terms[0].slots.find((s) => s.name === "글쓰기").options];
+  // 12-5-1. 영역 자리에 조건이 남았을 때(update281): 권장과목이 남았으면 목록에는 그 과목만, 1학점짜리면 자리가 둘, 남은 학기에 열리지 않으면 조건은 못 채워도 자리는 그대로
+  const PICK = [["N.1", "가", 1, "12", 0, "교양"], ["N.2", "나", 1, "12", 1, "교양"], ["N.3", "다", 1, "12", 2, "교양"], ["B.1", "라", 1, "12", 3, "교양", 1]], heads = ["N.", "B."];
+  const table1 = { areas: Object.fromEntries(heads.map((h) => [h, { name: h, courses: PICK.filter((c) => c[0].startsWith(h)).map(([code, name, , , , , credits = 3]) => ({ code, name, credits })) }])) };
+  u.asked = ["N.2", "B.1", "Z.9"].map((code) => {
+    const groups = [...heads.map((h) => ({ name: h, prefixes: [h], area: true })), { name: "권장과목 1과목", codes: [code], min_count: 1, also: true }], p = run(PICK, [{ id: "영역", type: "ge", min_credits: 3, extra: { groups } }], { areas: table1 });
+    return [seats(p, "영역"), p.terms[0].slots.find((s) => s.name === "영역").alts.list.map((c) => c.name)];
+  });
   // 12-6. 옛 번호와 새 번호를 같이 적은 줄도 과목은 하나라 과목으로 넣는다(전에는 둘 중 하나를 고르는 자리)
   const both = R.buildSameCourse({ rows: [], same: [{ codes: ["OLD", "NEW"] }], now: { OLD: { code: "NEW", name: "새 이름" } } }, []);
   const po = run([["NEW", "컴퓨터의 개념", 1, "12", 0, "교양"]], [{ id: "컴퓨터", type: "ge", min_count: 1, courses: [{ code: "OLD", name: "컴퓨터의 개념", credits: 3 }, { code: "NEW", name: "컴퓨터의 개념", credits: 3 }] }], { as: both });

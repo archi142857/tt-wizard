@@ -73,14 +73,40 @@ def test_picking_never_adds_slots(out):
     """학점만 남은 교양 줄은 처음 목록의 첫 과목 학점으로 나눈다(update232, 디자인 12/24). 남은 목록으로 나누면 통계학을 고른 뒤 1학점짜리 실험이 첫 과목이 되어 여섯 자리가 열세 자리가 됐다"""
     # 8학점은 3, 3, 2 → 3학점 과목을 고르거나 들으면 3, 2 → 1학점 과목이면 3, 3, 1. 둘 다면 2
     assert out["seats"]["made"] == [[3, 8], [2, 5], [2, 5], [3, 7], [1, 2]]
+    assert out["seats"]["area"] == [[2, 6], [1, 3]]  # 2과목 6학점에서 2과목 4학점을 들었는데 영역 하나가 비었다. 그 영역의 한 과목이 남은 학점도 채운다
+    # 교양 12학점: 고르는 교양 6학점, 꼭 듣는 과목 3학점, 남은 3학점. 남은 학기에 안 열려 못 넣은 과목의 학점은 자리로 또 두지 않고, 이제 아주 안 열리는 과목의 학점은 다른 교양 자리로 둔다
+    assert out["seats"]["total"] == [["no_term", [2, 6], [1, 3]], ["not_offered", [2, 6], [2, 6]]]
     for name, was, picked, taken in out["seats"]["repo"]:
         assert picked[0] < was[0] and picked[1] < was[1] and taken == picked, name
-    assert out["seats"]["repo"][0] == ["통계학", [6, 16], [5, 13], [5, 13]]
+    assert out["seats"]["repo"][0] == ["생명과학을 위한 통계학", [6, 16], [5, 13], [5, 13]]  # 목록의 첫 과목. 영역 차례이고 영역 안은 가나다다(update281)
+
+
+def test_a_picked_course_sits_where_the_slot_was_tapped(out):
+    """자리에서 고른 과목의 값은 누른 자리의 학기다(update281): 그 학기에, 안 열리거나 안 들어가면 가까운 학기에. 거리가 같으면 그 줄의 자리가 있는 학기, 그다음 뒤 학기"""
+    n, one = out["near"], {"2028-1": 1, "2028-2": 1}
+    assert n["first"] == [{}, {"2028-1": 2, "2028-2": 1}]
+    assert n["null"] == n["past"] == [{"TA": "2028-1"}, one]  # 학기를 모르거나 지났으면 그 줄의 이른 자리에
+    assert n["here"] == [{"TA": "2028-2"}, {"2028-1": 2}] and n["chain"] == [{"TD": "2028-2"}, {"2028-1": 2}]
+    assert n["both"] == [{"TA": "2028-1", "TD": "2028-1"}, {"2028-2": 1}]
+    assert n["slot"] == [{"TB": "2028-2"}, {"2028-1": 2}] and n["back"] == [{"TC": "2028-1"}, one]  # 2027-2 도 똑같이 가깝다
+    assert n["close"] == [{"TB": "2027-2"}, one]  # 자리가 있는 2028-2 보다 가깝다. 없어지는 자리는 누른 자리에 가까운 것
+    assert n["later"] == [{"TA": "2028-2", "TB": "2028-2"}, {"2028-1": 1}]
+    t = out["tight"]
+    assert t["slots"] == [["2027-2", 1], ["2028-2", 1], ["2029-2", 1]]
+    assert t["clash"] == [{"U1": "2028-2", "U2": "2029-1"}, {"U2": "2028-2", "U1": "2029-1"}]  # 시간이 겹치면 먼저 고른 것이 그 학기에
+    assert t["full"] == {"U3": "2029-2", "U4": "2029-2", "U1": "2030-1"}  # 최대 학점이 찼으면 옆 학기에
+    assert t["pair"] == [{"U7": "2028-2", "U8": "2028-2"}, {"U8": "2027-2", "U7": "2027-2"}]  # 이론과 그 연습은 학년이 달라도 한 학기에, 먼저 고른 것을 따라
+    assert t["way"] == {"U1": "2027-1", "U2": "2027-2"}  # 갈래를 채우려고 따라 들어온 U2 도 같은 때지만, 시간이 겹치니 고른 과목이 먼저
+    assert t["soon"] == {"U5": "2029-1"}  # 4학년 과목을 1학년 자리에서 골랐다
+    assert t["tie"] == {"U6": "2029-2"}  # 2030-2 도 똑같이 가깝지만 그 줄의 자리가 없다
+    assert t["goal"] == {"U3": "2027-2", "U4": "2027-2", "U6": "2027-2"}  # 학기마다 고르게 나누는 것보다 누른 학기에 가까운 것이 먼저
+    assert t["first"] == {"U1": "2030-2"}  # 선이수가 있는 U1 은 뒤에 앉아서 U2 가 자리를 먼저 차지하지만, 먼저 고른 것이 남는다
 
 
 def test_labs_of_a_needed_course_stay(out):
-    """고급수학 2 를 고르면 필수 선이수 고급수학 1 과 그 연습이 같이 들어온다(update233, 프론트엔드 12/24). 연습을 다른 과목으로 바꿔도 도로 들어와서 둘 다 바꿀 목록이 없다. 연습만 고르면 바꿀 수 있다"""
-    assert out["tied"] == [{"고급수학연습 1": True}, {"고급수학 1": False, "고급수학연습 1": False, "고급수학 2": True}]
+    """고급수학 2 를 고르면 필수 선이수 고급수학 1 과 그 연습이 같이 들어온다(update233, 프론트엔드 12/24). 연습을 다른 과목으로 바꿔도 도로 들어와서 둘 다 바꿀 목록이 없다.
+    연습만 고르면 같은 갈래의 고급수학 1 이 따라 들어오고(update281), 고른 연습은 바꿀 수 있다"""
+    assert out["tied"] == [{"고급수학 1": False, "고급수학연습 1": True}, {"고급수학 1": False, "고급수학연습 1": False, "고급수학 2": True}]
 
 
 def test_swapping_a_course_taught_in_a_foreign_language(out):
@@ -92,6 +118,19 @@ def test_swapping_a_course_taught_in_a_foreign_language(out):
     assert two["lack"] == swap["lack"] == only["lack"] == 0
     repo = out["foreign"]["repo"]
     assert repo["산업교육교재론"] == [True, False] and sum(swappable for foreign, swappable in repo.values() if not foreign) >= 8
+
+
+def test_a_course_put_in_for_its_language_can_be_changed(out):
+    """외국어 진행 강좌를 채우려고 로드맵이 교양 자리 둘에 넣은 TA 와 TD(update281). 하나를 바꾸면 그것만 빠지고, 자리를 고른 과목이 쓰면 남은 자리만큼만 둔다. 옛 과목이 이제 없어도 고른 과목은 남는다.
+    남은 자리가 있어도 바꾼 과목은 도로 넣지 않고(again), 새 과목은 바꾼 과목이 있던 학기에 놓는다(late)"""
+    assert out["taught"] == {
+        "first": ["TA TD", {"TA": "TE TF", "TD": "TE TF"}, []],
+        "one": ["TD TE", {"TD": "TA TF", "TE": "TA TF"}, ["TA"]],
+        "both": ["TE TF", {"TE": "TA TD", "TF": "TA TD"}, ["TA", "TD"]],
+        "slot": ["TA TE", {"TA": "TD TF", "TE": "TD TF"}, [None]],
+        "gone": ["TA TE", {"TA": "TD TF", "TE": "TD TF"}, ["ZZ"]],
+        "again": ["TA 2028-1", "TE 2028-1"], "late": ["TB 2028-2", "TE 2028-2"],
+    }
 
 
 def test_accepted_courses_of_other_departments(out):

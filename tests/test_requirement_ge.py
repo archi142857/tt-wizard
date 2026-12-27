@@ -188,6 +188,15 @@ def test_moved_courses_have_their_years():
     assert {k: c["since"] for k, c in table.items() if "since" in c} == dict.fromkeys(MOVED.values(), 2026)
 
 
+def test_every_number_of_a_course_has_its_credits():
+    """열린 적이 없는 번호는 편람에 학점이 없다. 같은 과목의 다른 번호에 있으면 그 학점을 쓴다(update281): 자아탐색과 자아실현은 2025학번의 번호로 열린 적이 없어서 요건 시트에 학점 없이 나왔다"""
+    table = {c["code"]: c for a in load("ge_areas.json")["areas"].values() for c in a["courses"]}
+    for row in load("course_map.json")["rows"]:
+        known = {"credits" in table[row[y]["code"]] for y in ("2024", "2025", "2026") if y in row and row[y]["code"] in table}
+        assert len(known) < 2, row
+    assert table["C20.134"]["credits"] == table["E11.211"]["credits"] == 3 and sum("credits" not in c for c in table.values()) < 10
+
+
 @node
 def test_moved_courses_count_in_the_area_of_the_entry_year(tmp_path):
     """영역은 입학 연도 규정으로 판정한다(2026-2 기초교양 수강편람): 공공행정의 이해는 2025학번에게 지성의 열쇠, 2026학번에게 지성의 확장이다. 어느 해의 번호로 수강했어도 같고 두 영역에 다 세지 않는다.
