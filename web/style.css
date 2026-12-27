@@ -2606,7 +2606,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rm-short-go { width: 100%; margin-top: var(--space-3); background: var(--card); }
 .gr-view h2.section-title.rm-st { margin-top: var(--space-6); }
 /* 194판 로드맵 가로 판(컴포넌트 RoadmapMap. 사용자 12/15 '그냥 가로로 길게 모든 학기를 배치하자'): 풀이(.rm-key, 누르면 그것만 남는다), 카드(.rm-card) 안에 위에 붙는 학기 이름 줄(.rm-heads)과
-   가로로 미는 칸(.rm-scroll), 누른 과목의 아래 판(.rm-info). 칸의 자리와 크기, 선은 app.js rmMapPaint 가 놓는다. 넓은 화면에서도 다른 카드와 같은 폭이다(198판, 아래 '넓은 화면') */
+   가로로 미는 칸(.rm-scroll), 누른 과목의 설명 카드(.rm-info). 칸의 자리와 크기, 선은 app.js rmMapPaint 가 놓는다. 넓은 화면에서도 다른 카드와 같은 폭이다(198판, 아래 '넓은 화면') */
 .rm-map { --rm-top: calc(var(--topbar-h) + var(--safe-top)); margin: var(--space-4) 0 0; } /* --rm-top: 학기 이름 줄이 위에 붙는 자리 */
 .rm-key { --in: var(--space-2); margin: 0 calc(var(--in) * -1); padding: var(--space-2) 0 var(--space-4); }
 .rm-key, .rm-key > div { display: flex; flex-wrap: wrap; gap: 0 var(--space-1); } /* 과목과 선이수 두 묶음. 한 줄에 다 안 들면(폰) 선이수가 묶음째 아랫줄로 간다(사용자 12/16) */
@@ -2683,7 +2683,8 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rm-box { position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 2px 5.5px; border: 1.5px solid transparent; border-radius: var(--radius-sm);
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; /* 꾹 눌러 옮긴다(195판) */
   color: var(--fill-fg, var(--text)); font-size: 0.8125rem; line-height: 1.0625rem; font-weight: 500; text-align: center; scroll-margin: calc(2.125rem + 40px) 24px 16px; } /* 초점이 옮겨 갈 때 붙은 이름 줄에 가리지 않게 */
-.rm-map.is-on .rm-box { scroll-margin-bottom: 220px; } /* 아래 판에도 */
+.rm-map:has(> .rm-info[open]) .rm-box { scroll-margin-bottom: calc(var(--rm-ih, 0px) + var(--space-2)); } /* 화면 아래에 뜬 설명 카드에도 */
+html:has(dialog.rm-info[open]) { scroll-padding-bottom: calc(var(--tabbar-space) + var(--space-2)); } /* 설명 카드는 탭 막대 바로 위까지 쓴다. 이 화면에 없는 아래 버튼 자리까지 비우면 카드 안에서 Tab 으로 옮길 때마다 화면이 밀렸다 */
 .rm-sea, .rm-gap button { scroll-margin-top: calc(2.125rem + 40px); }
 .rm-box > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 .rm-box.is-long { font-size: 0.75rem; line-height: 0.875rem; } /* 두 줄에 안 드는 이름만(app.js rmFit 이 재서 단다): 세 줄까지 */
@@ -2703,13 +2704,17 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rm-gap span { padding: 2px 4px; background: var(--card); } /* 모든 줄에 선이 지나가면 그 위에 */
 .rm-gap button:focus-visible { outline-offset: -4px; }
 #rm-sem .rm-fill { width: 100%; }
-/* 누르면: 고른 것과 앞 과목들만 남고 나머지는 반투명한 회색(scrim)으로 덮인다. 테와 태그는 바로 앞 선이수(.is-must, .is-rec)에만 단다(195판). 평소의 선은 감추고 고른 것의 선만 덮개 위에 긋는다 */
-.rm-veil { position: absolute; inset: 0; z-index: 2; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity var(--dur-move) var(--ease-standard); }
+/* 누르면: 고른 것과 앞 과목들만 남고 나머지는 반투명한 회색(scrim)으로 덮인다. 테와 태그는 바로 앞 선이수(.is-must, .is-rec)에만 단다(195판). 평소의 선은 감추고 고른 것의 선만 덮개 위에 긋는다.
+   덮개와 선은 같은 시간에 나오고 같이 걷힌다. 걷히는 동안 남아 있던 과목이 덮개 밑으로 먼저 내려가면 한 번 어두워졌다 밝아져서, 다 걷힌 뒤에 내린다 */
+.rm-veil { position: absolute; inset: 0; z-index: 2; background: var(--scrim); opacity: 0; pointer-events: none; }
+.rm-veil, .rm-grid > .rm-ln { transition: opacity var(--dur-move) var(--ease-standard); }
+.rm-map:not(.is-on, .is-move) .rm-box { transition: z-index 0s var(--dur-move); }
 .rm-map.is-on .rm-veil { opacity: 1; }
 html[data-scheme="dark"]:not([data-theme]) .rm-map.is-on .rm-veil { opacity: 0.77; } /* 다크의 scrim(검정 65%)은 덮인 이름이 안 읽혀 50% 로 */
 .rm-map.is-on .rm-ln:not(.is-up) { opacity: 0; }
 .rm-key .rm-ln, .rm-map.is-on .rm-key .rm-ln { opacity: 1; }
-.rm-ln.is-up { z-index: 3; }
+.rm-ln.is-up { z-index: 3; opacity: 0; }
+.rm-map:is(.is-on, .is-move) .rm-ln.is-up { opacity: 1; }
 .rm-ln.is-up .under { stroke: none; }
 .rm-ln.is-up { --rec: var(--text); } /* 덮개 위에서도 보이게. 굵기는 평소 그대로(필수가 훨씬 세다) */
 .rm-box.is-keep { z-index: 4; }
@@ -2748,10 +2753,31 @@ html[data-scheme="dark"]:not([data-theme]) .rm-off { opacity: 0.77; }
 .rm-box.is-lift.is-warn { border-color: var(--card); box-shadow: 0 0 0 2px var(--warning), var(--shadow-md); }
 .rm-map.is-move { -webkit-user-select: none; user-select: none; }
 @media (hover: hover) { html:has(.rm-map.is-move), html:has(.rm-map.is-move) * { cursor: grabbing !important; } }
-/* 아래 판: 판을 보는 동안 화면 아래(탭 막대 위)에 붙어 있고 판과 같이 지나간다. 모달이 아니라 뒤의 판을 계속 밀고 누를 수 있다 */
-dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space) + var(--space-2)); z-index: 6; box-sizing: border-box; width: auto; max-width: var(--width-sheet); height: auto; max-height: 45vh; margin: var(--space-2) auto 0;
-  padding: var(--space-4); overflow: auto; overscroll-behavior: contain; border: 0; border-radius: var(--radius-xl); background: var(--raised); color: var(--text); box-shadow: var(--shadow-md); }
-.rm-what { padding-right: var(--space-8); }
+/* 누른 과목의 설명 카드. 모달이 아니라 뒤의 판을 계속 밀고 누를 수 있다. 뜨는 곳은 app.js rmDock 이 고른다(사용자 12/27 '그냥 저 정보 뜨는 칸 위치도 그렇고 애니메이션도 그렇고 전반적으로 다 애매해') */
+dialog.rm-info { inset: auto; box-sizing: border-box; height: auto; padding: var(--space-4); border: 0; border-radius: var(--radius-xl); background: var(--raised); color: var(--text); box-shadow: var(--shadow-md);
+  transition: opacity var(--dur-fade) linear, display var(--dur-fade) allow-discrete; }
+dialog.rm-info:not([open]) { opacity: 0; pointer-events: none; }
+/* 폰과 낮은 창: 판을 보는 동안 화면 아래(탭 막대 위)에 붙어 있고 판과 같이 지나간다. 아래 내용은 밀지 않고 덮는다(--rm-ih: 카드 높이와 위 여백, app.js rmSee) */
+.rm-map > dialog.rm-info { position: sticky; bottom: calc(var(--tabbar-space) + var(--space-2)); z-index: 6; width: auto; max-width: var(--width-sheet); max-height: 45vh; margin: var(--space-2) auto calc(-1 * var(--rm-ih, 0px)); overflow: auto; overscroll-behavior: contain; }
+.rm-map > dialog.rm-info[open] { animation: rm-rise var(--dur-enter) var(--ease-enter); }
+@keyframes rm-rise { from { opacity: 0; transform: translateY(24px); } }
+/* 넓은 화면(크게 보기도): 판 안에 있어서 판을 밀면 같이 간다. 남은 과목(4) 위, 학기 이름 줄(5) 아래. 자리(--x, --y)와 꼬리가 가리키는 곳(--m), 창과 판에 드는 폭과 높이(--mw, --mh)는 app.js rmPlace 가 놓는다.
+   폭은 이름 줄과 설명 줄만큼이다. 과목 단추(.rm-more)는 폭을 넓히지 않고 그 안에서 줄을 바꾼다(디자인 276판) */
+.rm-grid > dialog.rm-info { position: absolute; left: var(--x, 0px); top: var(--y, 0px); z-index: 4; flex-direction: column; width: max-content; min-width: 16rem; max-width: min(24.25rem, var(--mw, 100vw)); max-height: var(--mh, none); margin: 0; overflow: visible; scroll-margin-bottom: calc(var(--tabbar-space) + var(--space-2)); cursor: auto; }
+.rm-grid > dialog.rm-info:has(.rm-rel, .rm-btns) { min-width: min(20rem, var(--mw, 100vw)); }
+.rm-grid > dialog.rm-info[open] { display: flex; animation: rm-pop var(--dur-move) var(--ease-standard); }
+@keyframes rm-pop { from { opacity: 0; transform: scale(0.92); } }
+.rm-grid > .rm-info::before { content: ""; position: absolute; box-sizing: border-box; width: 16px; height: 16px; border: 0 solid; border-radius: 3px; background: var(--raised); transform: rotate(45deg); } /* 꼬리 */
+.rm-info[data-side="right"] { transform-origin: 0 var(--m); }
+.rm-info[data-side="right"]::before { left: -7px; top: calc(var(--m) - 8px); }
+.rm-info[data-side="left"] { transform-origin: 100% var(--m); }
+.rm-info[data-side="left"]::before { right: -7px; top: calc(var(--m) - 8px); }
+.rm-info[data-side="below"] { transform-origin: var(--m) 0; }
+.rm-info[data-side="below"]::before { top: -7px; left: calc(var(--m) - 8px); }
+.rm-info[data-side="above"] { transform-origin: var(--m) 100%; }
+.rm-info[data-side="above"]::before { bottom: -7px; left: calc(var(--m) - 8px); }
+.rm-info[data-side=""]::before { content: none; }
+.rm-what { flex: none; padding-right: var(--space-8); }
 .rm-info h3 { margin: 0; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); word-break: keep-all; overflow-wrap: anywhere; }
 .rm-info h3:focus { outline: none; }
 .rm-info > .icon-btn { position: absolute; right: 4px; top: 4px; }
@@ -2759,8 +2785,10 @@ dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space)
 .rm-acts > .btn-text { font-weight: 700; }
 .rm-info:has(> .rm-acts) { --rm-aw: calc(2.75rem + 24px); } /* 단추 하나의 폭: 세 글자와 좌우 12 */
 .rm-info:has(> .rm-acts > :nth-child(2)) { --rm-aw: calc(5.5rem + 48px); }
-/* 글 단추 자리: 이름 첫 줄에서만 비킨다. 그러고 남는 폭이 여섯 글자쯤(6rem)도 안 되면(좁거나 글자를 크게 쓸 때) 첫 줄을 통째로 비우고 이름은 그 아래부터 */
-.rm-info:has(> .rm-acts) .rm-what::before { content: ""; float: right; width: clamp(var(--rm-aw), (var(--rm-aw) + 6rem - 100%) * 999, 100%); height: 1.5rem; }
+/* 글 단추 자리: 이름 첫 줄에서만 비킨다. 그러고 남는 폭이 여섯 글자쯤(6rem)도 안 되면(좁거나 글자를 크게 쓸 때) 첫 줄을 통째로 비우고 이름은 그 아래부터.
+   이름 안에 두어야 판 안에 뜰 때 내용만큼 잡는 폭에 이 자리도 들어간다. 그때는 폭이 넓어지니 첫 줄을 비울 일이 없고, 백분율이 섞이면 폭을 잴 때 빠진다 */
+.rm-info:has(> .rm-acts) h3::before { content: ""; float: right; width: clamp(var(--rm-aw), (var(--rm-aw) + 6rem - 100%) * 999, 100%); height: 1.5rem; }
+.rm-grid > .rm-info:has(> .rm-acts) h3::before { width: var(--rm-aw); }
 .rm-info .m { margin: 2px 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; overflow-wrap: anywhere; }
 .rm-info .m .nw { display: inline-block; max-width: 100%; } /* 덩이 사이에서만 줄을 바꾼다(227판): 태그가 셋이면 폭 390에서 '확인 필요'가 갈라졌다 */
 .rm-info .m.is-warn { color: var(--warning); font-weight: 500; } /* 197판 까닭: 한 줄에 하나 */
@@ -2784,6 +2812,19 @@ dialog.rm-info { position: sticky; inset: auto; bottom: calc(var(--tabbar-space)
 .rm-rel button:focus-visible::before, .rm-key button:focus-visible::before { outline: 2px solid var(--focus); outline-offset: 2px; }
 .rm-rel .rm-tag { position: static; transform: none; padding: 1px 6px; }
 .rm-rel .is-must .rm-tag { background: var(--heading); box-shadow: none; color: var(--card); }
+/* 판 안에 뜰 때: 과목 단추는 줄을 바꿔 다 보인다(마우스로는 옆으로 밀기 어렵다). 창이나 판에 다 안 들면 이름과 설명은 남고 그 아래만 민다 */
+.rm-grid .rm-more { flex: 0 1 auto; min-height: 0; margin: 0 -4px; padding: 0 4px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; contain: inline-size; }
+.rm-grid .rm-more::-webkit-scrollbar { display: none; }
+.rm-grid .rm-rel { align-items: flex-start; margin-right: 0; }
+.rm-grid .rm-rel .t { padding-top: calc((max(var(--touch), 2.125rem + 14px) - 1.125rem) / 2); }
+.rm-grid .rm-rel ul { flex-wrap: wrap; gap: 0 var(--space-2); padding-right: 0; overflow: visible; }
+.rm-grid .rm-rel li, .rm-grid .rm-rel button { max-width: 100%; }
+.rm-grid .rm-rel button { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-align: left; }
+@media (hover: hover) and (pointer: fine) { /* 마우스: 단추 줄 사이 48 → 40. 이어진 과목이 많을 때 판을 덜 가린다 */
+  .rm-grid .rm-rel button { min-height: calc(2.125rem + 6px); }
+  .rm-grid .rm-rel button::before { inset: 3px 0; }
+  .rm-grid .rm-rel .t { padding-top: calc((2.125rem + 6px - 1.125rem) / 2); }
+}
 .rm-sem-body { padding: 0 var(--space-5) var(--space-4); }
 .rm-sem-body .empty { margin: var(--space-2) 0 0; padding-inline: 0; }
 /* 긴 과목 바꾸기 시트의 검색칸(227판, 13줄부터): 붙은 머리가 아니라 본문 맨 위에 두어 목록과 같이 올라간다. 시트 높이를 정해 두어 줄이 줄어도 치던 칸이 움직이지 않고,
@@ -2825,20 +2866,20 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .rm-map { --rm-top: var(--safe-top); }
   .rm-heads button { scroll-margin-top: calc(-2.125rem - 14px); } /* 단추의 아래 끝만 본다: 붙어 있는 이름이 html 의 scroll-padding 안에 있어서, 사파리는 Tab 으로 옮길 때마다 화면을 올렸다 */
 }
-@media (max-height: 30em) { /* 눕힌 폰: 이름 줄은 붙지 않고, 아래 판은 이름 옆에 선이수를 두어 낮게 */
+@media (max-height: 30em) { /* 눕힌 폰: 이름 줄은 붙지 않고, 화면 아래에 뜨는 설명 카드는 이름 옆에 선이수를 두어 낮게 */
   .rm-map:not(.is-move, .is-one) .rm-heads { position: static; } /* 과목을 옮기는 동안은 어느 학기에 놓는지 보이게 붙는다(QA 12/15) */
   .rm-map.is-one:not(.is-move) .rm-heads { animation-name: none; }
   .rm-steps { position: relative; top: 0; } /* static 이면 z-index 가 먹지 않아 학기 이름 밑에 깔린다 */
-  dialog.rm-info { max-width: none; max-height: 60vh; padding: var(--space-2) var(--space-4); }
-  dialog.rm-info[open] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; column-gap: var(--space-4); }
-  .rm-what { padding-right: 0; }
-  .rm-more { min-width: 0; padding-right: var(--space-8); }
-  .rm-info:has(> .rm-acts) .rm-what::before { display: none; }
-  .rm-info:has(> .rm-acts) .rm-more { padding-right: calc(var(--space-8) + var(--rm-aw) + 4px); }
-  .rm-more > .rm-rel { margin: 0; }
-  .rm-more > .btn-secondary, .rm-more > .rm-btns { margin: var(--space-2) 0; }
+  .rm-map > dialog.rm-info { max-width: none; max-height: 60vh; padding: var(--space-2) var(--space-4); }
+  .rm-map > dialog.rm-info[open] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; column-gap: var(--space-4); }
+  .rm-map > .rm-info > .rm-what { padding-right: 0; }
+  .rm-map > .rm-info > .rm-more { min-width: 0; padding-right: var(--space-8); }
+  .rm-map > .rm-info:has(> .rm-acts) h3::before { content: none; }
+  .rm-map > .rm-info:has(> .rm-acts) > .rm-more { padding-right: calc(var(--space-8) + var(--rm-aw) + 4px); }
+  .rm-map > .rm-info > .rm-more > .rm-rel { margin: 0; }
+  .rm-map > .rm-info > .rm-more > :is(.btn-secondary, .rm-btns) { margin: var(--space-2) 0; }
 }
-@media (prefers-reduced-motion: reduce) { .rm-veil { transition: none; } .rm-off { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rm-veil, .rm-grid > .rm-ln, dialog.rm-info { transition: none; } .rm-off, .rm-map dialog.rm-info[open] { animation: none; } }
 @media (forced-colors: active) {
   .rm-box { border-color: CanvasText; }
   .rm-box.is-taken::before { forced-color-adjust: none; } /* 교과구분 점은 그대로 */
@@ -2849,12 +2890,17 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .rm-off { background: none; border: 1px solid GrayText; } /* 덮개 대신 테. 까닭은 글로 있다 */
   .rm-over, .rm-over.is-warn { border-color: Highlight; }
   .rm-box.is-warn:not(.is-must, .is-rec, .is-from, :focus-visible) { outline: 2px dashed CanvasText; }
-  .rm-info:has(> .rm-acts) .rm-what::before { height: 2.375rem; margin-left: 0.5rem; } /* 글 버튼에 테가 생겨 둘째 줄에도 닿고 옆으로도 조금 넓어진다 */
+  .rm-info:has(> .rm-acts) h3::before { height: 2.375rem; margin-left: 0.5rem; } /* 글 버튼에 테가 생겨 둘째 줄에도 닿고 옆으로도 조금 넓어진다 */
   .rm-box.is-must:not(:focus-visible) { outline: 3px solid CanvasText; }
   .rm-ln .must:not(.tip), .rm-ln .rec:not(.tip) { stroke: CanvasText; }
   .rm-ln .under { stroke: Canvas; }
   .rm-ln .tip { fill: CanvasText !important; }
   .rm-card, .rm-key button[aria-pressed="true"]::before, .rm-heads button, dialog.rm-info { border: 1px solid CanvasText; }
+  /* 꼬리는 바깥을 보는 두 변에만 테를 두고, 바탕이 설명 카드의 테를 덮는다 */
+  .rm-info[data-side="right"]::before { border-width: 0 0 1px 1px; }
+  .rm-info[data-side="left"]::before { border-width: 1px 1px 0 0; }
+  .rm-info[data-side="below"]::before { border-width: 1px 0 0 1px; }
+  .rm-info[data-side="above"]::before { border-width: 0 1px 1px 0; }
   .rm-steps button::before { border: 1px solid ButtonText; }
   .rm-steps button:disabled { opacity: 1; color: GrayText; }
   .rm-steps button:disabled::before { border-color: GrayText; }
@@ -2961,7 +3007,7 @@ html[data-theme] .rm-full { background: var(--bg-pattern), var(--bg); }
 .rm-full .rm-bar { display: none; } /* 풀이는 상단 바로 갔고 '크게 보기'는 이미 눌렀다 */
 .rm-full .rm-card { max-width: 100%; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .rm-full .rm-card::-webkit-scrollbar { display: none; }
-.rm-full dialog.rm-info { position: absolute; left: 0; right: 0; bottom: calc(var(--space-4) + var(--safe-bottom)); margin: 0 auto; }
+.rm-full .rm-map > dialog.rm-info { position: absolute; right: var(--space-6); bottom: calc(var(--space-4) + var(--safe-bottom)); left: var(--space-6); margin: 0; } /* 낮은 창에서만: 창 아래에 판과 같은 폭으로 붙는다 */
 #view-rmap:not([hidden]) ~ .snackbar { left: var(--space-6); right: var(--space-6); z-index: 31; } /* 그 위에, 창 가운데(사이드바가 덮여 있다) */
 /* 자료가 없을 때: 가운데 학사모 32, 글, 주요 버튼(학과와 학번 넣기) */
 .gr-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-5) var(--space-6); text-align: center; }
