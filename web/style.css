@@ -1801,9 +1801,9 @@ button.wk-un:focus-visible { position: relative; outline-offset: -2px; } /* 표�
 /* QR 코드 팝업(친구 추가 팝업 위, 11/17 사용자): QR 은 흰 바탕에 검은 칸 그대로(다크·고대비에서도. 뒤집힌 QR 을 못 읽는 카메라가 있다), 둘레 line 1 과 radius-md,
    폭은 팝업 안 가득 288(넓은 화면 360) 까지에서 칸이 기기 화소로 떨어지게(app.js qrFit, 폰 카메라가 칸을 가르게). 글은 제목·메타뿐('설명은 달지 마') */
 dialog.sheet.ask.qr-pop { max-width: min(23.5rem, calc(100% - var(--space-5) * 2)); }
-.qr-box { display: grid; place-items: center; min-height: 12rem; margin-top: var(--space-2); }
+.qr-box { display: grid; place-items: center; margin-top: var(--space-2); }
 .qr-box svg { display: block; width: min(100%, 18rem); height: auto; border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--line); forced-color-adjust: none; }
-.qr-box .qr-none { margin: 0; text-align: center; font-size: 0.875rem; line-height: 1.25rem; color: var(--danger); } /* '링크가 길어 QR 코드를 만들지 못했어요'(152판 실패 글 꼴) */
+.qr-box .qr-none { display: grid; align-items: center; min-height: 12rem; margin: 0; text-align: center; font-size: 0.875rem; line-height: 1.25rem; color: var(--danger); } /* '링크가 길어 QR 코드를 만들지 못했어요'(152판 실패 글 꼴) */
 @media (min-width: 37.5em) { dialog.sheet.ask.qr-pop { max-width: 27.5rem; } .qr-box svg { width: min(100%, 22.5rem); } } /* 넓은 화면은 360 까지(폰으로 화면을 찍는다) */
 /* 공유받은 시간표(웹에서 연 시간표 링크): 시간표 이미지처럼 격자(카드 바탕 없이 시트 바탕 위), 교과구분별이면 색 풀이.
    '내 시간표에 넣기'는 시트 아래 끝에 붙여 격자가 길어도 늘 보인다(안전 영역은 그 줄이 맡는다) */
@@ -3072,10 +3072,12 @@ html[data-scheme="dark"]:not([data-theme]) .a-btn::after { border: 0; }
 .fr-me .fr-copy::before { content: ""; position: absolute; top: 50%; left: 0; width: var(--touch); height: var(--touch); transform: translateY(-50%); }
 .fr-me .k { font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-bg-text3); }
 .fr-me .n { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--on-bg-heading); }
-/* 닉네임 뒤 #번호: 닉네임과 0.25em 띄우고 0.875em(11/16 사용자 '조금 띄우고 폰트 크기도 조금 줄여도') */
-.fr-me .n i, .fr-row .t i, .topbar .title i, .to-meta-n i { margin-left: 0.25em; font-size: 0.875em; font-style: normal; font-weight: 400; }
+/* 닉네임 뒤 #번호: 닉네임과 0.25em 띄우고 0.875em(11/16 사용자 '조금 띄우고 폰트 크기도 조금 줄여도'). 띄우는 것은 닉네임(.nk)의 오른쪽에 둔다:
+   번호의 왼쪽에 두었을 때는 번호가 다음 줄로 넘어가면 그만큼 들여 써졌다(QA 12/27) */
+.nk { margin-right: 0.21875em; } /* 번호 글자(0.875em)의 0.25em */
+.fr-me .n i, .fr-row .t i, .topbar .title i { font-size: 0.875em; font-style: normal; font-weight: 400; }
 .fr-me .n i, .topbar .title i { color: var(--on-bg-text3); }
-.fr-row .t i, .to-meta-n i { color: var(--text3); }
+.fr-row .t i { color: var(--text3); }
 .fr-head .btn-text, .fr-skip { color: var(--on-bg-link); }
 .btn-text.with-ic { display: inline-flex; align-items: center; gap: 4px; }
 .fr-section { margin-top: var(--space-5); }
@@ -3113,7 +3115,7 @@ button.fr-row:active { background: var(--surface-hover); }
 /* 친구 이름(177·178판, 사용자 12/2): 친구 메뉴 머리의 원래 닉네임#번호, 행 아래 줄의 번호, 이름 칸 바로 아래 도움말 '나에게만 보여요'(.nick-help 꼴, 위 4. 라이팅 12/2),
    '원래 닉네임으로'는 그 아래 8(누르는 영역이 도움말에 닿지 않게). 글자는 칸 왼쪽 끝과 도움말에 맞춘다(안 여백 8 만큼 왼쪽으로) */
 .fr-menu .to-meta .on { color: var(--text2); }
-.fr-menu .to-meta i, .fr-row .m i { font-style: normal; margin-left: 0.25em; font-size: 0.875em; }
+.fr-menu .to-meta i, .fr-row .m i { font-style: normal; font-size: 0.875em; }
 .fr-menu .fm-help { margin: var(--space-1) 0 0; }
 .fr-menu .fm-reset { margin: var(--space-2) 0 0 calc(var(--space-2) * -1); }
 .vis-head { margin: 0; padding: var(--space-4) var(--space-4) 0; font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--heading); }
@@ -3209,21 +3211,24 @@ html[data-wait] .app-wait { display: flex; }
 #friend-wk .fr-fail .btn-text:active { background: var(--surface-hover); }
 @media (hover: hover) { #friend-wk .fr-fail .btn-text:hover { background: var(--surface-hover); } }
 /* ---------- 넓은 화면의 친구 탭(199판. 사용자 12/15 저녁 198판 그림을 보고 '친구 탭은 뭔가 어색함. 수정 좀 해주고'): 680px 부터 왼쪽은 목록(.fr-body, 폰의 차례 그대로), 오른쪽은 고른 시간표(.fr-pane)다.
-   그릇 .fr-two 는 닉네임을 정한 뒤의 첫 화면에만 둔다(app.js paintFriends, #friends-body.is-two). 두 칸 다 높이 56 의 머리 줄 다음이 카드라 윗줄이 맞는다. 줄을 누르면 화면을 넘기지 않고 오른쪽만 바뀐다. 폰에서는 그 함수가 .fr-two 를 빼고 목록만 둔다(여기서 display 로 숨기면 창을 좁힐 때 오른쪽 칸에 있던 초점이 그 함수보다 먼저 사라진다) */
+   그릇 .fr-two 는 닉네임을 정한 뒤의 첫 화면에만 둔다(app.js paintFriends, #friends-body.is-two). 두 칸 다 같은 높이(보통 56)의 머리 줄 다음이 카드라 윗줄이 맞는다. 줄을 누르면 화면을 넘기지 않고 오른쪽만 바뀐다. 폰에서는 그 함수가 .fr-two 를 빼고 목록만 둔다(여기서 display 로 숨기면 창을 좁힐 때 오른쪽 칸에 있던 초점이 그 함수보다 먼저 사라진다) */
 @media (min-width: 42.5em), (horizontal-viewport-segments: 2) {
   .fr-two { display: grid; grid-template-columns: minmax(0, min(22.5rem, 50% - var(--space-3))) minmax(0, 1fr); column-gap: var(--space-6); align-items: start;   /* 784px 부터 왼쪽은 width-pane, 그 아래와 글자를 키워 모자랄 때는 반씩 */
     margin-bottom: calc(var(--space-6) - var(--space-8)); }   /* 화면의 아래 여백(space-8)을 space-6 으로: 오른쪽 격자가 창 아래(태블릿은 탭 막대 위) space-6 에서 끝난다(app.js frFillHour) */
   .fr-two > .fr-body { min-width: 0; }
   .fr-two .fr-head { margin-top: 0; }
+  /* 두 칸에서는 닉네임만 '친구 추가'와 한 줄에 들면 번호를 다음 줄로 내린다(폰은 '친구 추가'가 먼저 내려간다). 왼쪽 머리가 높아진 만큼 오른쪽 머리 줄도 높인다: 두 칸의 카드 윗줄이 늘 맞게(app.js frLevel, QA 12/27) */
+  .fr-two .fr-me { flex-basis: min-content; }
+  .fr-two .fr-me .n { overflow-wrap: break-word; }   /* 닉네임 가운데를 끊은 폭을 min-content 로 세지 않게 */
   .fr-two > .fr-pane { position: sticky; top: calc(var(--topbar-h) + var(--safe-top)); min-width: 0; }   /* 목록이 길면 페이지가 스크롤하고 이 칸은 붙어 있다. 붙는 자리는 스크롤하기 전의 자리와 같다(더 낮으면 목록이 길 때 오른쪽 머리만 내려가 왼쪽과 어긋난다) */
   .fr-two > .fr-pane[data-what="preview"] { position: static; }   /* 친구에게 보이는 내 시간표는 격자 아래에 스위치가 있어 늘 창보다 길다: 붙여 두면 친구가 많을 때 목록 끝까지 내려가야 스위치가 나온다 */
-  .fr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-height: 56px; margin: 0 0 var(--space-3); }   /* 왼쪽 .fr-head 와 같은 높이와 아래 사이. 이름 자리가 6rem 도 안 남으면 선택칸과 ⋯ 가 다음 줄 */
+  .fr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-height: var(--fr-head, 56px); margin: 0 0 var(--space-3); }   /* 왼쪽 .fr-head 와 같은 높이와 아래 사이. 이름 자리가 6rem 도 안 남으면 선택칸과 ⋯ 가 다음 줄 */
   .fr-bar .t { flex: 1 1 6rem; min-width: 0; text-shadow: var(--on-bg-halo, none); }
   .fr-bar .k { display: block; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-bg-text3); }
   .fr-bar h2 { margin: 0; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--on-bg-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fr-bar h2 wbr { display: none; }   /* 한 줄 말줄임. 줄을 바꿔도 되는 자리(닉네임과 번호 사이)를 두면 nowrap 이어도 꺾인다 */
   .fr-bar h2:focus { outline: none; }
-  .fr-bar h2 i { margin-left: 0.25em; font-size: 0.875em; font-style: normal; font-weight: 400; color: var(--on-bg-text3); }
+  .fr-bar h2 i { font-size: 0.875em; font-style: normal; font-weight: 400; color: var(--on-bg-text3); }
   .fr-bar .r { display: flex; flex: none; align-items: center; gap: var(--space-2); max-width: 100%; margin-left: auto; }   /* 선택칸과 ⋯ 는 같이 다음 줄로 간다 */
   .fr-bar .fr-more { flex: none; margin-right: calc(var(--space-3) * -1); color: var(--on-bg-text2); }   /* 점 셋의 끝이 카드 오른쪽 끝 */
   .fr-bar .fr-more svg { filter: var(--on-bg-halo-icon, none); }
