@@ -71,8 +71,9 @@ const DEV_MAIL = "sanger.lee138@gmail.com";
 const DEV_MAIL_HREF = `mailto:${DEV_MAIL}?subject=${encodeURIComponent("TT Wizard 문의")}`;
 // Google Play 앱 페이지: 안드로이드 앱의 '리뷰 남기기'와 안드로이드 웹의 '설치'
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.ttwizard.app";
-// App Store 앱 페이지(아이폰 앱): 아이폰 앱의 '리뷰 남기기'와 아이폰 웹의 '설치'
-const APPSTORE_URL = "https://apps.apple.com/kr/app/id6848249397";
+// App Store 앱 페이지(아이폰 앱): 아이폰 앱의 '리뷰 남기기'와 아이폰 웹의 '설치'. 둘 다 아이폰에서만 열려서 나라를 적지 않는다: 그 계정 나라의 스토어가 열린다(12/28 에 미국에도 냈다).
+// 컴퓨터에서는 나라를 빼면 한국에서도 미국 페이지로 가서, 소개 페이지의 배지는 컴퓨터에서만 /kr/ 이다
+const APPSTORE_URL = "https://apps.apple.com/app/id6848249397";
 // 그 페이지가 누구에게나 열렸는가(index.html 맨 위 html 의 data-play="open", data-appstore="open"). 날짜로 켜지 않고,
 // 열린 것을 확인한 뒤 그 값 하나를 바꿔 올린다(백엔드 12/16). 웹 소개 페이지의 스토어 배지도 같은 값을 본다
 const PLAY_OPEN = document.documentElement.dataset.play === "open";
@@ -11178,8 +11179,7 @@ function rmMoveTo(x, term, at = null) {
   const s = rmStore(), to = (rmWays(x) || []).find((w) => w.term === term), moves = { ...s.moves }, text = `${rmTermName(term)}로 옮겼어요`;
   if (!to) return;
   if (to.home) delete moves[x.key]; else moves[x.key] = term;
-  rmSay(text, () => rmApply({ moves }, x.key, at));
-  showSnackbar(text, "되돌리기", () => rmUndo({ moves: s.moves }, x.key));
+  rmSay(text, () => rmApply({ moves }, x.key, at), () => rmUndo({ moves: s.moves }, x.key));
 }
 /** 스낵바의 되돌리기: 초점도 되돌린 칸으로. 사파리는 누른 버튼에 초점을 주지 않아서 rmApply 는 초점이 스낵바에 있었는지 모른다 */
 function rmUndo(to, id, at) {
@@ -11187,9 +11187,11 @@ function rmUndo(to, id, at) {
   focusTo(rmBoxOf(id));
 }
 const RM_LATE = 1000; // 초점을 옮기며 알리는 글은 이만큼(ms) 늦게 넣는다: 톡백이 초점이 간 칸을 0.1초 안에 두 번 읽고, 두 번째가 그 사이에 줄 선 글을 지운다(QA 12/24. 0.3초로는 가끔 지워진다)
-/** 바꾸고 그 글을 읽어 준다(스낵바는 보이기만 한다). 넣은 과목 수가 달라졌으면 이어서 한 번에: 따로 알리면 뒤의 것이 앞의 것을 지운다. text 가 없으면(되돌리기) 달라진 수만 */
-function rmSay(text, run) {
+/** 바꾸고 그 글을 읽어 준다(스낵바는 보이기만 한다). 넣은 과목 수가 달라졌으면 이어서 한 번에: 따로 알리면 뒤의 것이 앞의 것을 지운다. text 가 없으면(되돌리기) 달라진 수만.
+ *  undo: 되돌리는 일. 있으면 스낵바를 바꾸기 전에 띄운다: 그 높이를 알아야 바뀐 칸이 가리지 않게 민다(rmApply) */
+function rmSay(text, run, undo = null) {
   const was = rmSaid;
+  if (undo) showSnackbar(text, "되돌리기", undo);
   run();
   rmTold = { text, at: performance.now() + RM_LATE };
   announce([text, rmSaid === was ? "" : rmSaid].filter(Boolean).join(". "), "status", RM_LATE); // 읽을 것이 없어도 부른다: 되돌린 것의 '바꿨어요'가 뒤늦게 읽히지 않게
@@ -11210,7 +11212,14 @@ function rmApply(to, id = null, at = null) {
   const b = rmBoxOf(id);
   if (b) {
     if (rmm.spot) rmm.card.scrollTop = down; else window.scrollBy(0, rmm.root.getBoundingClientRect().top - top); // 옮긴 과목 카드가 생기거나 없어져도 보던 판은 그 자리에
-    b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const bar = $("snackbar"), show = () => b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    show();
+    if (!bar.hidden) { // 방금 띄운 스낵바 위로 8 떨어지게: 글자를 키우면 스낵바가 세 줄을 넘어 고른 과목을 덮었다(QA 12/28). 먼저 보이게 한 다음에 민다: 이름 줄과 스낵바 사이에 다 안 들 만큼 여백이 크면 nearest 는 밀지 않는다
+      const end = rmm.spot ? rmm.card.getBoundingClientRect().bottom : innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+      b.style.scrollMarginBottom = `${Math.max(16, end + 8 - innerHeight + parseFloat(getComputedStyle(bar).bottom) + bar.offsetHeight)}px`;
+      show();
+      b.style.scrollMarginBottom = "";
+    }
     rmm.heads.scrollLeft = rmm.sc.scrollLeft;
     if (had) b.focus({ preventScroll: true, focusVisible: ring }); // 다시 그리며 앞 초점이 사라져, 정해 주지 않으면 크롬은 끌어 옮긴 것에도 초점 테를 보인다
   }
@@ -11254,15 +11263,11 @@ $("rm-move").addEventListener("click", (e) => {
  *  list 와 out 은 엔진이 읽을 때 셈한다(교양 학점 자리는 5백 과목이 넘는다). 판을 그릴 때 모든 칸의 것을 읽지 말고 누른 것만 읽는다 */
 const rmAlts = (x) => (x.alts && (x.alts.list.length || x.alts.out) ? x.alts : null);
 /** 이 과목이 대신한 원래 과목(열쇠). 자리에서 고른 과목이면 null, 로드맵이 고른 과목이면 undefined. 엔진이 쓰지 않은 기록(그 줄을 이미 채웠다)은 없는 것으로 본다.
- *  원래 과목이 필요 없어졌어도(외국어 진행 강좌로 들어온 교양을 바꾼 뒤에 수강한 과목을 더 넣었다) 바꾼 과목이 남은 교양 자리를 채울 수 있으면 엔진은 그것을 남기고 자리에서 고른 것으로 다룬다
- *  (alts 에 out 이 있다, update281). 그래서 이 기록을 빼고 짜 봐도 원래 과목이 돌아오지 않으면 null 이다: '원래 과목'으로 두면 그것을 골라도 들어가지 않고, 뺄 길도 없다 */
+ *  적어 둔 과목이 아니라 엔진이 이번에 뺀 과목이다(swapped 의 from, update284): 바꾼 뒤에 원래 과목이나 같은 요건의 다른 과목을 수강해서 원래 과목이 없어졌으면, 바꾼 과목은 남고 로드맵이 고른 다른 과목이 하나 빠져 있다.
+ *  대신 빠진 것이 없으면 null 이다: 외국어 진행 강좌로 들어온 교양을 바꾼 뒤에 원래 과목이 필요 없어졌고, 바꾼 과목이 남은 교양 자리를 채운다. 자리에서 고른 과목처럼 '빼고 나중에 고르기'로 뺀다 */
 function rmFrom(x) {
-  const { rm, same, view } = gradNow;
-  if (!((rm && rm.plan.swapped) || []).some((q) => same(q.code) === x.key)) return undefined;
-  const { [x.key]: from, ...swaps } = rmStore().swaps;
-  if (from === undefined) return undefined;
-  if (!from || /^\d{4}-[12SW]$/.test(from)) return null; // 자리에서 고른 과목은 원래 과목 대신 누른 자리의 학기를 적어 둔다
-  return "out" in x.alts && !rmHas(R.planRoadmap(view.plan || [], { ...rm.opts, swaps }), from) ? null : from;
+  const { rm, same } = gradNow, q = ((rm && rm.plan.swapped) || []).find((c) => same(c.code) === x.key);
+  return q && (q.from ? same(q.from) : null);
 }
 /** 과목이 채우는 요건 '전공필수 · 6과목 중 4과목', 분야 줄이면 '전공선택필수 · 선형대수'. 과목 수로 고르지 않으면 요건 보기의 조건 그대로 '9학점 이상'. area: 목록이 모두 한 영역이면 그 영역(요건 이름 뒤에 적는다) */
 function rmAltsMeta({ program, row, group }, area) {
@@ -11385,13 +11390,12 @@ $("rm-swap").addEventListener("click", (e) => {
 });
 /** 과목 x 를 과목 c 로 바꾸거나 자리 x 를 과목 c 로 채운다. 이어서 바꿔도 원래 과목은 처음 것이고, 원래 과목으로 돌아가면 기록이 없어진다. 엔진이 넣지 못하면 그대로 두고 까닭을 알린다(notSwapped) */
 function rmSwapTo(x, c) {
-  const { same } = gradNow, s = rmStore(), id = rmIdOf(x), to = same(c.code), moves = { ...s.moves }, swaps = { ...s.swaps }, from = x.ring ? null : rmFrom(x), was = from === undefined ? x.key : from; // was: 이 칸의 원래 과목
+  const { same } = gradNow, id = rmIdOf(x);
   if (!rmBoxOf(id)) return; // 시트를 연 사이에 다시 짰다
+  const s = rmStore(), to = same(c.code), moves = { ...s.moves }, swaps = rmSwapsBut(x), from = x.ring ? null : rmFrom(x), was = from === undefined ? x.key : from; // was: 이 칸의 원래 과목
   delete moves[x.key];
-  delete swaps[x.key];
   const other = was && Object.keys(swaps).find((k) => swaps[k] === to); // c 가 다른 과목이 대신한 원래 과목이면, 이제 그 과목이 was 를 대신한 것이다
   if (was) for (const k of Object.keys(swaps)) if (swaps[k] === was) delete swaps[k]; // 엔진이 넣지 못해 남아 있던 기록
-  if (!was) rmForget(x, swaps);
   if (other) swaps[other] = was; else if (to !== was) swaps[to] = was ?? x.term; // 자리에서 고른 과목이면 누른 자리(이어 바꿨으면 지금 과목)의 학기
   const kept = [gradNow.rm, rmFirst], plan = rmTry({ moves, swaps });
   if (!rmHas(plan, to)) {
@@ -11400,24 +11404,20 @@ function rmSwapTo(x, c) {
     return;
   }
   const text = x.ring ? `${c.name}${josaEul(c.name)} 골랐어요` : `${c.name}${R.josaRo(c.name)} 바꿨어요`;
-  rmSay(text, () => rmApply({ moves, swaps }, to, id));
+  rmSay(text, () => rmApply({ moves, swaps }, to, id), () => rmUndo({ moves: s.moves, swaps: s.swaps }, id, to));
   focusTo(rmBoxOf(to));
-  showSnackbar(text, "되돌리기", () => rmUndo({ moves: s.moves, swaps: s.swaps }, id, to));
 }
 /** 자리에서 고른 과목 x 를 빼고 고를 과목 칸으로 되돌린다('빼고 나중에 고르기', 228판. 설명 카드의 '빼기'도 여기로 온다, 277판). 옮긴 과목이면 옮긴 것도 없앤다. 초점은 돌아온 자리로, 그 줄을 다른 과목이 채워 자리가 없으면 그 학기의 이름으로.
  *  다른 고른 과목이 도로 끌어오는 과목이면(고급수학 2 를 골랐을 때의 고급수학연습 1) 그대로 두고 무엇과 같이 들어가는지 알린다(rmWith) */
 function rmSwapOut(x) {
-  const s = rmStore(), moves = { ...s.moves }, swaps = { ...s.swaps }, name = `${x.name}${josaEul(x.name)}`, text = `${name} 뺐어요`;
   if (!rmBoxOf(x.key)) return; // 시트를 연 사이에 다시 짰다
+  const s = rmStore(), moves = { ...s.moves }, swaps = rmSwapsBut(x), name = `${x.name}${josaEul(x.name)}`, text = `${name} 뺐어요`;
   delete moves[x.key];
-  delete swaps[x.key];
-  rmForget(x, swaps);
   const kept = [gradNow.rm, rmFirst], plan = rmTry({ moves, swaps });
   if (!plan || rmHas(plan, x.key)) { rmStay(kept, `${name} 뺄 수 없어요${plan ? `. ${rmWith(plan, x.key, moves, swaps)} 같이 들어가요` : ""}`, x.key); return; }
   const id = rmSlotBack(x, kept[0].plan, plan);
-  rmSay(text, () => rmApply({ moves, swaps }, id, x.key));
+  rmSay(text, () => rmApply({ moves, swaps }, id, x.key), () => rmUndo({ moves: s.moves, swaps: s.swaps }, x.key, id));
   focusTo(rmBoxOf(id) || rmm.root.querySelector(`[data-rmterm="${x.term}"]`) || rmm.root.querySelector("[data-rmterm]"));
-  showSnackbar(text, "되돌리기", () => rmUndo({ moves: s.moves, swaps: s.swaps }, x.key, id));
 }
 /** 옮기고 바꾼 것을 to 로 해서 짜 본다. 저장한 것은 그대로다(그대로 저장하면 rmApply 가 이 판을 쓴다). 짜지 못하면 null */
 function rmTry(to) {
@@ -11443,11 +11443,21 @@ function rmStay(kept, no, id) {
   showSnackbar(no);
   focusTo(rmBoxOf(id));
 }
-/** 자리에서 골랐지만 엔진이 고른 과목으로 쓰지 않는 기록을 지운다: x 와 같은 요건 줄인데 판에 없는 과목(남겨 두면 그 줄을 다시 고르거나 비울 때 고른 과목이나 자리 대신 도로 들어온다)과,
- *  판에 있지만 다른 과목을 따라온 과목(update281: 전에 수학 1 과 수학연습 1 을 따로 골랐다. 남겨 두면 한쪽을 뺄 때 도로 데려오고, 따라온 쪽에는 버튼이 없어 둘 다 뺄 길이 없다) */
-function rmForget(x, swaps) {
-  const { same, rm } = gradNow;
-  for (const q of rm.plan.notSwapped || []) if (!q.from && (rmHas(rm.plan, same(q.code)) || x.alts.list.some((c) => same(c.code) === same(q.code)))) delete swaps[same(q.code)];
+/** 과목이나 자리 x 를 바꾸거나 뺄 때 남길 기록(swaps 에서 x 를 뺀 것).
+ *  바꾼 과목의 원래 과목은 적어 둔 것 대신 엔진이 이번에 뺀 과목으로 한다(swapped 의 from, update284). 적어 둔 과목이 이제 로드맵에 없으면 엔진은 짤 때마다 뺄 과목을 새로 고른다: 그대로 두면 x 를 원래 과목으로
+ *  되돌릴 때 이 짝의 것이 대신 돌아온다.
+ *  엔진이 고른 과목으로 쓰지 않는 기록은 지운다: x 와 같은 요건 줄인데 판에 없는 과목(남겨 두면 그 줄을 다시 고르거나 비울 때 고른 과목이나 자리 대신 도로 들어온다)과,
+ *  자리에서 골랐고 판에 있지만 다른 과목을 따라온 과목(update281: 전에 수학 1 과 수학연습 1 을 따로 골랐다. 남겨 두면 한쪽을 뺄 때 도로 데려오고, 따라온 쪽에는 버튼이 없어 둘 다 뺄 길이 없다).
+ *  바꾼 과목은 그 줄이 다 차서 빠진 것만 지운다. 시간이 겹치는 것처럼 까닭(reason)이 있어 못 넣은 것은 원래 과목이 판에 있어 서로 다투지 않고, 까닭이 없어지면 다시 바뀐다 */
+function rmSwapsBut(x) {
+  const { same, rm } = gradNow, swaps = Object.fromEntries(Object.entries(rmStore().swaps).map(([k, v]) => [same(k), v]));
+  for (const q of rm.plan.swapped || []) if (q.from) swaps[same(q.code)] = same(q.from);
+  for (const q of rm.plan.notSwapped || []) {
+    const k = same(q.code);
+    if ((!q.from && rmHas(rm.plan, k)) || (!(q.from && q.reason) && x.alts.list.some((c) => same(c.code) === k))) delete swaps[k];
+  }
+  delete swaps[x.key];
+  return swaps;
 }
 /** 과목 x 를 뺀 로드맵(now)에서 돌아온 자리의 이름(rmIdOf): 같은 요건 줄의 자리 가운데 앞(was)보다 과목 수가 가장 많이 는 것, 같으면 x 가 있던 학기에 가까운 것 */
 function rmSlotBack(x, was, now) {

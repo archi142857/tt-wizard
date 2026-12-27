@@ -319,8 +319,10 @@ var u=navigator.userAgent,a=[];if(!/iPad/.test(u)&&!(/Macintosh/.test(u)&&naviga
 <footer class="in-foot"><div class="in-wrap"><div><p>서울대학교 공식 서비스가 아니에요. 학생 개인이 만든 앱이에요.</p><p class="in-tm">Apple, Apple 로고, App Store, iPhone은 Apple Inc.의 상표예요.</p></div><ul><li><a href="https://archi142857.github.io/tt-wizard/terms/">이용약관</a></li><li><a href="https://archi142857.github.io/tt-wizard/privacy/"><b>개인정보 처리방침</b></a></li><li><a href="https://archi142857.github.io/tt-wizard/support/">문의</a></li></ul></div></footer>
 <div class="in-bar bottom-bar"><a class="btn-primary" href="../#start" tabindex="0">시작하기</a></div></div>
 <!-- 브라우저가 스스로 띄우는 설치 창은 막는다(설치는 배지로). 다 그린 뒤에는 앱을 미리 받아 둔다: '시작하기'를 누른 뒤 빈 화면이 길어지지 않게(디자인 271판). 받기만 하고 실행하지 않는다.
-     부르는 모듈은 받은 파일의 import 줄에서 차례로 찾는다: 받아 둔 것을 쓰려면 배포 때 붙는 ?v= 까지 주소가 같아야 한다 -->
-<script>addEventListener("beforeinstallprompt",function(e){e.preventDefault()});addEventListener("load",function(){var seen={};function get(u,from){u=new URL(u,from).href;if(seen[u])return;seen[u]=1;
+     부르는 모듈은 받은 파일의 import 줄에서 차례로 찾는다: 받아 둔 것을 쓰려면 배포 때 붙는 ?v= 까지 주소가 같아야 한다.
+     App Store 배지는 아이폰에서만 나라를 뺀다: 그 계정 나라의 스토어가 열린다. 컴퓨터에서 빼면 한국에서도 미국의 영어 페이지로 간다 -->
+<script>if(/iPhone|iPod/.test(navigator.userAgent))document.querySelectorAll(".in-as").forEach(function(a){a.href=a.href.replace("/kr/","/")});
+addEventListener("beforeinstallprompt",function(e){e.preventDefault()});addEventListener("load",function(){var seen={};function get(u,from){u=new URL(u,from).href;if(seen[u])return;seen[u]=1;
 fetch(u).then(function(r){return r.text()}).then(function(t){t.replace(/^import .* from "(\.\/[^"]+)"/gm,function(line,m){get(m,u)})}).catch(function(){})}get("../",location.href);get("../js/app.js",location.href)})</script>
 </body>
 </html>
