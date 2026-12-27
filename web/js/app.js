@@ -2228,9 +2228,14 @@ function enableSheetDrag(d) {
 }
 
 // 시트 머리는 위에 붙어 있다(sticky). 키보드로 거슬러 올라올 때 초점 받은 것이 그 밑에 가리지 않게 머리 높이 + 8px(초점 테두리 몫)만큼 스크롤 여백을 둔다
-// (WCAG 2.2 SC 2.4.11, 기법 C43). 머리 높이는 과목명 줄 수, 글자 크기, 추가 설정 시트의 오류 줄에 따라 달라서 재어서 넣는다(아래쪽 8px 은 style.css)
+// (WCAG 2.2 SC 2.4.11, 기법 C43). 머리 높이는 과목명 줄 수, 글자 크기, 추가 설정 시트의 오류 줄에 따라 달라서 재어서 넣는다(아래쪽 8px 은 style.css).
+// 영역이 나뉜 과목 고르기 시트(274판)는 편 영역의 머리(.rm-ah)도 그 아래에 붙어서 그 높이까지 더하고, 붙을 자리를 --sheet-head 로 준다
 const sheetHeads = new ResizeObserver((entries) => {
-  for (const { target } of entries) target.parentElement.style.scrollPaddingTop = `${Math.ceil(target.getBoundingClientRect().height) + 8}px`;
+  for (const { target } of entries) {
+    const d = target.parentElement, high = target.getBoundingClientRect().height;
+    d.style.setProperty("--sheet-head", `${high}px`);
+    d.style.scrollPaddingTop = `${Math.ceil(high) + Math.max(0, ...Array.from(d.querySelectorAll(".rm-ah"), (b) => b.offsetHeight)) + 8}px`;
+  }
 });
 /** 시트 하나에 닫기·바깥 누르기·닫힐 때 초점 돌리기·붙은 머리 선·끌어 닫기를 붙인다(index.html 의 시트들과, 나중에 만드는 개발자 메뉴 시트) */
 function wireSheet(d) {
@@ -10501,7 +10506,7 @@ function rmMapOf(plan) {
   const warns = rmWarns(plan);
   for (const t of plan.terms) {
     const c = cell(t.term);
-    for (const x of t.courses) c.items.push({ cls: x.cls || "", code: x.code, name: x.name, credits: x.credits, label: x.label || "", tags: x.tags || [], alts: x.alts, key: same(x.code), warn: warns.get(same(x.code)) || null,
+    for (const x of t.courses) c.items.push({ cls: x.cls || "", code: x.code, name: x.name, credits: x.credits, label: x.label || "", tags: x.tags || [], alts: x.alts, area: x.area, key: same(x.code), warn: warns.get(same(x.code)) || null,
       after: [...new Set((x.after || []).map((a) => same(a)))], must: new Set((x.must || []).map((a) => same(a))) });
     // 요건이 달라도 이름이 같은 자리(교양 둘)는 한 칸으로: 똑같은 칸이 둘로 보인다
     for (const s of rmSlotGroups(t.slots, (x) => `${x.kind}|${rmSlotName(x)}`)) c.items.push({ ring: RM_RING[s.kind] || "etc", name: rmSlotName(s), credits: s.credits, count: rmCount(s.count), label: rmSlotSub(s), tags: rmSlotTags(s), alts: s.alts, rq: rowOf(s) });
@@ -11167,22 +11172,22 @@ $("rm-move").addEventListener("click", (e) => {
 });
 
 // ---- 과목 바꾸기와 고르기(디자인 221~222판, 사용자 12/21 '졸업 요건 중에 과목 묶음 중에 몇 개의 과목을 선택하는 방식의 요건은 로드맵에서 수정이 안되는 것 같더라? 이거도 어떻게 잘 해줘봐').
-// 여럿 가운데 몇을 고르는 요건에서 로드맵이 고른 과목을 그 묶음의 다른 과목으로 바꾸고, 정해진 목록이 있는 교양 자리와 교과인증과정 트랙 자리는 목록의 과목으로 채운다. 바꿀 과목은 엔진이 준다(alts: { program, row, group, list },
-// 엔진이 고르는 차례). 전공 학점을 채우려고 넣은 과목에도 있다(update231). 다 들어야 하는 요건의 과목(영어는 같은 단계에 여럿이면 있다), 수강한 과목, 교양 영역 자리와 졸업 학점을 채울 일반선택 자리에는 없다.
+// 여럿 가운데 몇을 고르는 요건에서 로드맵이 고른 과목을 그 묶음의 다른 과목으로 바꾸고, 교양 자리와 교과인증과정 트랙 자리는 목록의 과목으로 채운다. 바꿀 과목은 엔진이 준다(alts: { program, row, group, list },
+// 엔진이 고르는 차례. 교양 목록의 과목에는 영역 area 도 있다, 274판). 전공 학점을 채우려고 넣은 과목에도 있다(update231). 다 들어야 하는 요건의 과목(영어는 같은 단계에 여럿이면 있다), 수강한 과목, 졸업 학점을 채울 일반선택 자리에는 없다.
 // 새 과목은 엔진이 넣은 학기로 가고 바꾼 뒤에도 옮기거나 다시 바꿀 수 있다.
 // 바꿨다는 표시는 판에 두지 않는다(222판, 사용자 12/22 '바뀐 과목이라는 표시가 굳이 붙어야 할까'). 이 기기에만 둔다
 /** 이 과목이나 자리에 대신 넣을 수 있는 과목들. 없으면 null */
 const rmAlts = (x) => (x.alts && x.alts.list && x.alts.list.length ? x.alts : null);
 /** 이 과목이 대신한 원래 과목(열쇠). 자리에서 고른 과목이면 null, 로드맵이 고른 과목이면 undefined. 엔진이 쓰지 않은 기록(그 줄을 이미 채웠다)은 없는 것으로 본다 */
 const rmFrom = (x) => (((gradNow.rm && gradNow.rm.plan.swapped) || []).some((q) => gradNow.same(q.code) === x.key) ? rmStore().swaps[x.key] : undefined);
-/** 과목이 채우는 요건 '전공필수 · 6과목 중 4과목', 분야 줄이면 '전공선택필수 · 선형대수'. 과목 수로 고르지 않으면 요건 보기의 조건 그대로 '9학점 이상' */
-function rmAltsMeta({ program, row, group }) {
+/** 과목이 채우는 요건 '전공필수 · 6과목 중 4과목', 분야 줄이면 '전공선택필수 · 선형대수'. 과목 수로 고르지 않으면 요건 보기의 조건 그대로 '9학점 이상'. area: 목록이 모두 한 영역이면 그 영역(요건 이름 뒤에 적는다) */
+function rmAltsMeta({ program, row, group }, area) {
   const d = rmDef(program, row);
   if (!d) return "";
   const name = R.rowName(d), gs = (d.extra && d.extra.groups) || [], g = group ? gs.find((q) => (q.name || q.field) === group) || {} : d;
   const lone = !gs.some((q) => q !== g && !q.also), told = ` ${name}`.endsWith(` ${group}`); // 분야가 하나면(나머지는 그 안에서 꼭 들을 것) 그 분야가 줄 전체다. 줄 이름에 이미 있는 분야 이름은 다시 적지 않는다('⑤ 시대사')
   const c = g.min_count == null && g.min_credits == null && (lone || told) ? d : g, n = ((c === g || lone) && (g.courses || []).length) || Infinity; // 목록 대신 번호 앞자리로 세는 분야(영어)는 몇 과목 가운데인지 모른다
-  return [rmOwned(program, name), group && !told ? group : "", n < Infinity && c.min_count && c.min_count < n ? `${n}과목 중 ${c.min_count}과목` : rqCond(n, c.min_count, c.min_credits)].filter(Boolean).join(" · ");
+  return [rmOwned(program, name), group && !told ? group : "", area !== name && area, n < Infinity && c.min_count && c.min_count < n ? `${n}과목 중 ${c.min_count}과목` : rqCond(n, c.min_count, c.min_credits)].filter(Boolean).join(" · ");
 }
 /** 바꿀 과목의 줄에 적을 학과 이름(227판, 목록의 차례대로. 적지 않으면 ""): 전공 줄의 목록에 그 과정의 학과 과목과 다른 학과 과목이 섞여 있을 때 다른 학과 과목에만 적는다.
  *  교직 줄(전공 학점이 아닌 줄, credit: "general")에는 적지 않는다: 사범대 학과들이 나눠 열어서 같은 과목의 학과가 학기마다 다르다.
@@ -11198,23 +11203,46 @@ const rmwQ = $("rmw-q");
 /** 과목 바꾸기 시트(#rm-swap). 지금 과목이 맨 위에 체크이고(누르면 닫기만), 그 아래가 바꿀 과목이다. 바꾼 뒤에 열면 원래 과목에 '원래 과목'. 자리에서 열면 '과목 고르기'이고 체크가 없다.
  *  태그 '확인 필요'는 적지 않는다(227판): 같은 요건 줄의 과목은 모두 확인 필요인데 엔진은 지금 과목에만 주어서, 적으면 바꾸면 없어질 것처럼 읽힌다.
  *  자리에서 고른 과목에는 원래 과목이 없어서 지금 과목 바로 아래에 '빼고 나중에 고르기'가 있다(228판: 스낵바가 닫히면 그 과목만 되돌릴 길이 없었다). 과목이 아니라 찾는 동안에는 없고 줄 수에도 세지 않는다.
- *  줄이 많으면 맨 위에 검색칸이 있다. 이름과 줄에 적은 학과를 과목 검색과 같은 법으로 찾고, 차례도 그 결과의 차례다(검색어가 없으면 엔진의 차례) */
+ *  줄이 많으면 맨 위에 검색칸이 있다. 이름과 줄에 적은 학과를 과목 검색과 같은 법으로 찾고, 차례도 그 결과의 차례다(검색어가 없으면 엔진의 차례).
+ *  그런 목록의 영역이 둘 이상이면(교양 자리, 274판. 교양 학점은 5백 과목이 넘는다) 영역마다 접는 머리(.rm-ar)를 두고, 지금 과목은 그 위에 둔다. 모두 접힌 채 열리고 펼 때 그 줄을 그린다.
+ *  찾으면 머리 없이 한 목록이고 줄마다 영역이 앞에 온다. 이름이 맞은 과목 다음이 영역이 맞은 과목이다 */
 function openRmSwap(x, opener) {
   const a = rmAlts(x), { same } = gradNow, from = x.ring ? undefined : rmFrom(x);
   if (!a) return;
-  const d = $("rm-swap"), list = x.ring ? a.list : [x, ...a.list], depts = rmAltDepts(a, list), find = list.length >= RM_FIND;
-  const rows = list.map((c, k) => {
-    const i = x.ring ? k : k - 1, m = [depts[k], fmtCredit(c.credits), ...rmTagsAll(c).filter((t) => t !== RM_CHECK), from && i >= 0 && same(c.code) === from ? "원래 과목" : ""].filter(Boolean); // i: 엔진 목록의 번호, 지금 과목은 -1
+  const d = $("rm-swap"), list = x.ring ? a.list : [x, ...a.list], depts = rmAltDepts(a, list), find = list.length >= RM_FIND, areas = new Map(); // areas: 영역 → 그 줄들의 번호(온 차례)
+  list.forEach((c, k) => { if (x.ring || k) areas.set(c.area || "", [...(areas.get(c.area || "") || []), k]); });
+  const split = find && areas.size > 1 && !areas.has(""), only = areas.size === 1 && (x.ring || (x.area || "") === areas.keys().next().value) ? areas.keys().next().value : "";
+  const lone = only && !list.every((c) => c.name.startsWith(only)) ? only : ""; // 요건의 여러 영역 가운데 하나만 남은 목록: 머리 없이 메타에 한 번. 과목 이름이 모두 그 말로 시작하면 적지 않는다(275판, '대학 글쓰기 2')
+  const row = (k, told) => { // told: 영역을 적는다
+    const c = list[k], i = x.ring ? k : k - 1, m = [told && c.area, depts[k], fmtCredit(c.credits), ...rmTagsAll(c).filter((t) => t !== RM_CHECK), from && i >= 0 && same(c.code) === from ? "원래 과목" : ""].filter(Boolean); // i: 엔진 목록의 번호, 지금 과목은 -1
     return h("li", {}, h("button", { type: "button", class: "rm-to", "data-rmc": String(i), "aria-current": i < 0 ? "true" : null, "aria-label": [c.name, ...m].join(", ") },
       h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, c.name), m.length ? h("span", { class: "rm-m" }, m.join(" · ")) : null), i < 0 ? icon(I.check, 20) : null));
-  });
-  const index = find ? indexSearch(list.map((c, k) => ({ id: c.code, name: c.name, dept: depts[k], credit: c.credits, cls: "", program: "", sections: [], li: rows[k] }))) : null;
-  if (from === null) rows.splice(1, 0, h("li", {}, h("button", { type: "button", class: "rm-to", "data-rmlater": "1" }, h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, "빼고 나중에 고르기")))));
+  };
+  const rows = [], rowOf = (k) => rows[k] || (rows[k] = row(k, split)); // 머리 밑이 아닌 줄
+  const later = from === null ? h("li", {}, h("button", { type: "button", class: "rm-to", "data-rmlater": "1" }, h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, "빼고 나중에 고르기")))) : null;
+  const parts = split ? [...areas].map(([name, ks], n) => {
+    const sec = h("section", { class: "rm-ar" }, h("h3", {}, h("button", { type: "button", class: "rm-ah", "aria-expanded": "false", "aria-controls": `rmw-a${n}` }, h("span", {}, name), icon(I.down, 20))));
+    sec.rmList = () => h("ul", { class: "rm-tos", id: `rmw-a${n}`, "aria-label": name }, ks.map((k) => row(k)));
+    return sec;
+  }) : [];
+  let index = null;
   $("rmw-title").textContent = x.ring ? "과목 고르기" : "과목 바꾸기";
-  $("rmw-meta").textContent = x.ring ? `${x.name} · ${x.label}` : rmAltsMeta(a);
+  $("rmw-meta").textContent = x.ring ? [x.name, lone !== x.name && lone, x.label].filter(Boolean).join(" · ") : rmAltsMeta(a, lone);
   $("rmw-box").hidden = !find;
+  d.classList.toggle("is-rest", split); // 모두 접혀 있는 동안은 시트가 내용만큼이다. 영역을 펴거나 글을 치면 뗀다
   d.rmItem = x;
-  d.rmFind = (raw) => (index && raw.trim() ? searchCourses(index, raw).hits.map((hit) => hit.c.li) : rows);
+  d.rmAll = () => { // 찾지 않을 때: 편 영역은 찾기 전 그대로다
+    const top = (split ? (x.ring ? [] : [0]) : list.map((_, k) => k)).map(rowOf);
+    if (later) top.splice(1, 0, later);
+    return [...(top.length ? [h("ul", { class: "rm-tos" }, top)] : []), ...parts];
+  };
+  d.rmFind = (raw) => {
+    index = index || indexSearch(list.map((c, k) => ({ id: c.code, name: c.name, dept: split ? c.area || "" : depts[k], credit: c.credits, cls: "", program: "", sections: [], k })));
+    const { hits } = searchCourses(index, raw), words = raw.trim().split(/\s+/), named = hits.filter((q) => !split || q.kind !== "dept").map((q) => q.c.k);
+    if (!split) return named.map(rowOf);
+    const has = new Set(named), also = new Set(hits.map((q) => q.c.k)); // 과목 검색은 '학'으로 끝나는 말을 학과에서 찾지 않는다('수학', '화학' 영역은 여기서 맞춘다)
+    return [...named, ...list.map((_, k) => k).filter((k) => !has.has(k) && (also.has(k) || words.every((w) => ` ${list[k].area}`.includes(` ${w}`))))].map(rowOf);
+  };
   rmwQ.value = "";
   renderRmSwap();
   openSheet(d, opener);
@@ -11222,26 +11250,39 @@ function openRmSwap(x, opener) {
 }
 /** 검색어에 맞는 줄을 보이고, 치기를 멈추면 수를 읽는다. 없으면 '고를 수 있는 과목 중에 없어요'(라이팅 12/24: 로드맵에 이미 있는 과목은 이 목록에 없다) */
 function renderRmSwap() {
-  const raw = rmwQ.value, rows = $("rm-swap").rmFind(raw);
+  const d = $("rm-swap"), raw = rmwQ.value, rows = raw.trim() ? d.rmFind(raw) : null;
+  if (raw) d.classList.remove("is-rest");
   $("rmw-clear").hidden = !raw;
-  $("rmw-list").replaceChildren(...rows);
-  $("rmw-empty").hidden = rows.length > 0;
+  $("rmw-list").replaceChildren(...(!rows ? d.rmAll() : rows.length ? [h("ul", { class: "rm-tos" }, rows)] : []));
+  $("rmw-empty").hidden = !rows || rows.length > 0;
   clearTimeout(countTimer);
-  if (raw.trim()) countTimer = setTimeout(() => announce(rows.length ? `결과 ${rows.length}개` : "고를 수 있는 과목 중에 없음"), 500);
+  if (rows) countTimer = setTimeout(() => announce(rows.length ? `결과 ${rows.length}개` : "고를 수 있는 과목 중에 없음"), 500);
+}
+/** 영역 머리를 눌렀다. 편 머리는 시트 머리 바로 아래에 붙는다: 펴서 목록이 시트 아래로 넘치면 그 머리를 거기로 올리고, 붙어 있던 머리를 접으면 거기 남긴다 */
+function rmAreaToggle(b) {
+  const d = $("rm-swap"), sec = b.closest(".rm-ar"), open = b.getAttribute("aria-expanded") !== "true";
+  if (document.activeElement === rmwQ) rmwQ.blur(); // 화상 키보드가 떠 있었다: 편 목록이 보이게 내린다
+  d.classList.remove("is-rest");
+  b.setAttribute("aria-expanded", String(open));
+  if (open) sec.append(sec.rmList()); else sec.querySelector(".rm-tos").remove();
+  const box = d.getBoundingClientRect(), r = sec.getBoundingClientRect(), up = r.top + sec.clientTop - box.top - d.querySelector(".sheet-head").getBoundingClientRect().height - 1; // 1: 시트 머리 아래의 선
+  if (open ? r.bottom > box.bottom - parseFloat(getComputedStyle(d).paddingBottom) : up < 0) d.scrollTop += Math.ceil(up);
 }
 // 글쇠와 키보드는 과목 추가의 검색창과 같다: Enter 는 첫 줄로(폰은 키보드만 내린다), 방향키와 Esc 는 listKeys, 키보드가 떠 있어도 줄과 지우기는 한 번에 눌린다
 rmwQ.addEventListener("input", renderRmSwap);
 rmwQ.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
   e.preventDefault();
-  const first = finePointer.matches && $("rmw-list").querySelector(".rm-to");
+  const first = finePointer.matches && $("rmw-list").querySelector(".rm-to, .rm-ah");
   if (first) first.focus(); else rmwQ.blur();
 });
 $("rmw-clear").addEventListener("click", () => { rmwQ.value = ""; renderRmSwap(); rmwQ.focus(); });
 for (const el of [$("rmw-list"), $("rmw-clear"), $("rm-swap").querySelector("[data-close]")]) {
-  el.addEventListener("mousedown", (e) => { if (document.activeElement === rmwQ && e.target.closest("button")) e.preventDefault(); });
+  el.addEventListener("mousedown", (e) => { // 마우스로 누른 영역 머리는 초점을 받는다: 이어서 ↓ 가 그 영역의 첫 줄이다
+    if (document.activeElement === rmwQ && e.target.closest(finePointer.matches ? "button:not(.rm-ah)" : "button")) e.preventDefault();
+  });
 }
-listKeys(rmwQ, $("rmw-list"), ".rm-to");
+listKeys(rmwQ, $("rmw-list"), ".rm-to, .rm-ah");
 $("rm-swap").addEventListener("close", () => {
   if ($("rm-swap").open) return;
   $("rm-swap").classList.remove("is-kb");
@@ -11249,8 +11290,9 @@ $("rm-swap").addEventListener("close", () => {
   rmwQ.value = "";
 });
 $("rm-swap").addEventListener("click", (e) => {
-  const d = $("rm-swap"), b = e.target.closest("[data-rmc], [data-rmlater]"), x = d.rmItem;
+  const d = $("rm-swap"), b = e.target.closest("[data-rmc], [data-rmlater], .rm-ah"), x = d.rmItem;
   if (!b || d.closing) return;
+  if (b.matches(".rm-ah")) { rmAreaToggle(b); return; }
   if (!b.hasAttribute("aria-current")) { // 옮기기 시트처럼 다 닫힌 뒤에 바꾼다
     d.returnTo = null;
     d.addEventListener("close", () => (b.dataset.rmlater ? rmSwapOut(x) : rmSwapTo(x, x.alts.list[Number(b.dataset.rmc)])), { once: true });
