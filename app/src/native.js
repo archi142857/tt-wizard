@@ -27,6 +27,7 @@
 //     새 판을 묻는 것은 화면의 우리 팝업이다(상태의 ask, shown·later·openStore. update154). 앱이 스스로 Play 의 창을 띄우지 않는다.
 // 13) 기기 글자 크기(안드로이드): 첫 화면을 그리기 전에 html 글자 크기로 넣는다(아래 '기기 글자 크기', update194).
 // 14) 기기에 둔 값의 사본(아이폰): 웹뷰가 지운 화면의 기록을 되살린다. TTW_APP.restored(앱 안 플러그인 TTWKeep. 아래 '기기에 둔 값의 사본', update265).
+// 15) 나이대(아이폰): 미국 몇 개 주에서 쓰는 사람이 로그인할 수 있는 나이인지. TTW_APP.tooYoung(앱 안 플러그인 TTWAge. 아래 '나이대', update285). web/js/account.js 가 부른다.
 (function () {
   "use strict";
   var cap = window.Capacitor;
@@ -844,6 +845,30 @@
       return pluginCall("TTWAuth", "signOut", {}).then(function () { return true; }, function () { return true; });
     };
   }
+
+  // ------------------------------------------------------------ 나이대 (아이폰, TTWAge, update285)
+
+  // 미국 몇 개 주의 법 때문에 나이대를 물어야 하는 사람이 있다. 누구인지는 애플이 답하고, 한국에서 쓰는 사람에게는 아무것도 뜨지 않는다(AgePlugin.swift).
+  // 받은 나이대는 앱이 버리고 여기에는 로그인할 수 없는 나이인지만 온다. 그것도 적어 두지 않는다(법무 12/28, 꼭)
+  //   TTW_APP.tooYoung()  Promise → true(로그인을 열지 않는다. web/js/account.js 의 signIn 이 묻는다) | false. 거절하지 않는다.
+  //                       묻지 않아도 되는 사람, 나이대를 알려 주지 않은 사람, 못 물은 때는 false
+  if (platform === "ios" && plugins.TTWAge) (function () {
+    var ASKED = "ttw-age"; // 처음 켰을 때 물었다는 표시. 'ttw.' 로 시작하지 않아 화면의 기록에 들지 않는다
+    var answer = function (method, key) {
+      return pluginCall("TTWAge", method, {}).then(function (r) { return !!(r && r[key] === true); }, function () { return false; });
+    };
+    var due = function () { // 애플이 답하지 않아도 로그인을 막지 않는다
+      return Promise.race([answer("due", "due"), new Promise(function (resolve) { setTimeout(function () { resolve(false); }, WAIT_MS); })]);
+    };
+    app.tooYoung = function () { return due().then(function (yes) { return yes && answer("ask", "young"); }); };
+    // 앱을 받아 처음 켰을 때도 한 번 묻는다(로그인하지 않는 사람도 묻게 되어 있다). 답은 쓰지 않는다
+    window.addEventListener("load", function () {
+      try { if (localStorage.getItem(ASKED)) return; } catch (e) { return; }
+      due().then(function (yes) {
+        if (yes) answer("ask", "young").then(function () { localStorage.setItem(ASKED, "1"); });
+      });
+    });
+  })();
 
   // ------------------------------------------------------------ 앱 안 업데이트 (안드로이드, TTWUpdate, update118)
 

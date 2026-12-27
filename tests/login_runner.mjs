@@ -272,4 +272,21 @@ out.inAppDelete = [await failed(account.deleteAccount()), steps(), left()];
 device("android"); // 우리 앱의 웹뷰는 앱 안 브라우저가 아니다
 at("Mozilla/5.0 (Linux; Android 16; Pixel 9 Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/145.0.7632.45 Mobile Safari/537.36");
 out.ownApp = [(await account.signIn()).uid, steps()];
+
+// 10. 애플이 로그인할 수 없는 나이라고 답한 사람(아이폰 앱, update285): 로그인 창을 열지 않는다. 쓰던 계정을 지우는 것은 된다. 웹과 안드로이드에서는 묻지 않는다
+out.young = [];
+for (const [platform, answer] of [["ios", true], ["ios", false], ["android", true]]) {
+  device(platform);
+  docs.clear();
+  person = GIL;
+  globalThis.TTW_APP.tooYoung = async () => { log.push(["age"]); return answer; };
+  out.young.push([await code(account.signIn()), platform === "ios" ? await code(account.signIn("apple")) : null, steps()]);
+}
+device("ios");
+person = ANNA;
+known("a1");
+await account.signIn("apple");
+globalThis.TTW_APP.tooYoung = async () => { log.push(["age"]); return true; };
+steps();
+out.youngDelete = [await code(account.deleteAccount()), steps(), left()];
 console.log(JSON.stringify(out));

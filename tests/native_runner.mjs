@@ -46,8 +46,8 @@ function fakeIndexedDB() {
 function setup({ native = true, http = null, online = true, platform = "android", bars = true, image = true, oldImage = false, sdk = 34, imageInfo = null,
   saveError = null, shell = true, shellError = null, firstRun = false, launchMethod = true, launchError = null, share = platform === "android", shareError = null, targets = null, launch, launchFails = false, appUrl = true, widget = platform === "android", widgetError = null,
   loading = false, maps = null, worker = "ok", store = {}, campus = null, auth = null, update = platform === "android" ? { status: "none", versionCode: 0, staleDays: -1, progress: -1 } : null, updateError = null, device = null, mapInside = true, idb = fakeIndexedDB(), calendar = false, notify = null, pick = null, keep = null,
-  still = !!maps } = {}) {
-  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], marks: [], workers: [], update: [], notify: [], keep: [] };
+  still = !!maps, age = null } = {}) {
+  const calls = { local: [], remote: [], back: 0, minimized: 0, bars: [], image: [], shell: [], auth: [], share: [], opened: [], widget: [], maps: [], marks: [], workers: [], update: [], notify: [], keep: [], age: [] };
   const scheme = []; // 기기 테마(prefers-color-scheme)가 바뀔 때 부를 것들
   const visible = []; // 앱으로 돌아올 때(visibilitychange) 부를 것들
   const timers = []; // setInterval 로 부탁한 것들 [{fn, ms}]. 스스로 돌지 않고 시험이 부른다
@@ -111,6 +111,10 @@ function setup({ native = true, http = null, online = true, platform = "android"
           write: (opts) => { calls.keep.push(opts.data); if (keep.full) return reject("FAILED"); keep.text = opts.data; return Promise.resolve(); },
           read: () => { calls.keep.push("read"); return keep.locked ? reject("FAILED") : keep.mute ? new Promise(() => {}) : Promise.resolve({ data: keep.text || "" }); },
         } } : {}),
+        ...(age ? { TTWAge: Object.fromEntries(["due", "ask"].map((m) => [m, () => { // 아이폰의 나이대. 글이면 오류, null 이면 답이 오지 않는다
+          calls.age.push(m);
+          return typeof age[m] === "string" ? reject(age[m]) : age[m] ? Promise.resolve(age[m]) : new Promise(() => {});
+        }])) } : {}),
         ...(update ? { TTWUpdate: {
           state: () => { calls.update.push("state"); return Promise.resolve({ ...update }); },
           start: () => { calls.update.push("start"); return Promise.resolve({ ...update, status: "pending", result: "accepted" }); },
@@ -735,6 +739,20 @@ const out = {};
   w.ls.clear(); w.turn("hidden"); await w.win.TTW_APP.refreshWidgets();
   out.keep = { dead: [heard, dead.calls.keep, dead.rows()], widget: [...new Set(w.calls.widget.map((x) => JSON.parse(x).terms.map((t) => t.title).join()))], first: [first.keys, a.calls.keep, a.get("ttw-kept")], wrote, during, back: [back.keys.sort(), after, again], shut, retry: d.calls.keep,
     none: [phone({}, null), setup({ keep: {} }), setup({ native: false })].map((s) => typeof s.win.TTW_APP?.restored) };
+}
+
+// 나이대(아이폰, update285): 애플이 물어야 한다고 답한 사람에게만 묻고, 로그인할 수 없는 나이인지만 돌려준다. 앱을 받아 처음 켰을 때도 한 번 묻는다
+{
+  const due = { due: true }, old = { young: true }, phone = (age, store) => setup({ platform: "ios", widget: false, age, store });
+  const asked = async (age) => { const s = phone(age); return [await s.win.TTW_APP.tooYoung(), s.calls.age]; };
+  const opened = async (s) => { s.win.dispatchEvent(new Event("load")); await new Promise((r) => setTimeout(r, 5)); return [s.calls.age.splice(0), [...s.localStorage.rows]]; };
+  const first = phone({ due, ask: old });
+  out.age = {
+    login: await Promise.all([{ due, ask: old }, { due, ask: { young: false } }, { due: { due: false }, ask: old }].map(asked)),
+    failed: await Promise.all([{ due: "FAILED", ask: old }, { due: null, ask: old }, { due, ask: "FAILED" }].map(asked)),
+    first: [await opened(first), await opened(first)], elsewhere: await opened(phone({ due: { due: false }, ask: old })),
+    none: [phone(null), setup({ age: { due, ask: old } }), setup({ native: false })].map((s) => typeof s.win.TTW_APP?.tooYoung),
+  };
 }
 
 console.log(JSON.stringify(out));

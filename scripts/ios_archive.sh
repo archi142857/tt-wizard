@@ -31,6 +31,13 @@ info="$archive/Info.plist"
 [ -d "$app" ] || fail "앱이 묶이지 않았다: $app"
 [ -f "$app/public/icons/apple-logo.svg" ] || fail "로그인 버튼의 Apple 로고가 없다(scripts/ios_logo.py 를 먼저 돌린다)"
 [ ! -e "$app/public/js/tour.js" ] || fail "시뮬레이터 시험 조각(scripts/ios_tour.py put)이 든 앱은 올리지 않는다"
+# iOS 26 에 생긴 틀(나이대, update285)은 없어도 되는 것으로 걸려 있어야 한다(LC_LOAD_WEAK_DYLIB). 꼭 있어야 하는 것으로 걸리면 그보다 옛 iOS 에서는 앱이 켜지지 않는다
+links="$(otool -l "$app/App" | awk '$1 == "cmd" { cmd = $2 } $1 == "name" { print cmd, $2 }')"
+case "$links" in
+  *"LC_LOAD_DYLIB /System/Library/Frameworks/DeclaredAgeRange"*) fail "DeclaredAgeRange 가 꼭 있어야 하는 틀로 걸렸다(옛 iOS 에서 켜지지 않는다)" ;;
+  *"LC_LOAD_WEAK_DYLIB /System/Library/Frameworks/DeclaredAgeRange"*) ;;
+  *) fail "DeclaredAgeRange 가 걸리지 않았다" ;;
+esac
 /usr/libexec/PlistBuddy -c "Print :ApplicationProperties" "$info" \
   || fail "앱 묶음이 아니다(ApplicationProperties 없음): 묶음에 앱 말고 다른 것이 들어갔는지 본다"
 

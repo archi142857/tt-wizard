@@ -657,6 +657,7 @@ def first_run(t: Tour) -> None:
             break
     t.shot("login", "로그인")
     t.say("      로그인 버튼 " + json.dumps(t.js("return [...document.querySelectorAll('#login-body button, #login-body a')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [T.label(e), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; });"), ensure_ascii=False))
+    t.say("      나이대(로그인할 수 없는 나이인가, 답까지 ms) " + json.dumps(t.js("const from = Date.now(); return window.TTW_APP && TTW_APP.tooYoung ? [await TTW_APP.tooYoung(), Date.now() - from] : null;", 10)))
     t.click("button", "건너뛰기")
     if t.name() == "login-skip":
         t.shot("login-skip", "로그인 건너뛰기를 묻는 창")

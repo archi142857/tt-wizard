@@ -67,6 +67,10 @@
 		7A1D0EDA2C3B4A596877891A /* PickedImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0ED82C3B4A5968778918 /* PickedImage.swift */; };
 		7A1D0EDB2C3B4A596877891B /* PickedImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0ED82C3B4A5968778918 /* PickedImage.swift */; };
 		7A1D0EDC2C3B4A596877891C /* PickTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0ED92C3B4A5968778919 /* PickTests.swift */; };
+		7A1D0EE02C3B4A5968778920 /* AgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EDF2C3B4A596877891F /* AgePlugin.swift */; };
+		7A1D0EE22C3B4A5968778922 /* AgeGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EE12C3B4A5968778921 /* AgeGate.swift */; };
+		7A1D0EE32C3B4A5968778923 /* AgeGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EE12C3B4A5968778921 /* AgeGate.swift */; };
+		7A1D0EE52C3B4A5968778925 /* AgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0EE42C3B4A5968778924 /* AgeTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -142,6 +146,9 @@
 		7A1D0ED12C3B4A5968778911 /* CalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarTests.swift; sourceTree = "<group>"; };
 		7A1D0ED82C3B4A5968778918 /* PickedImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickedImage.swift; sourceTree = "<group>"; };
 		7A1D0ED92C3B4A5968778919 /* PickTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickTests.swift; sourceTree = "<group>"; };
+		7A1D0EDF2C3B4A596877891F /* AgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgePlugin.swift; sourceTree = "<group>"; };
+		7A1D0EE12C3B4A5968778921 /* AgeGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeGate.swift; sourceTree = "<group>"; };
+		7A1D0EE42C3B4A5968778924 /* AgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -208,6 +215,8 @@
 				7A1D0E782C3B4A59687788B8 /* WidgetPlugin.swift */,
 				7A1D0EBF2C3B4A59687788FF /* AuthPlugin.swift */,
 				7A1D0EDD2C3B4A596877891D /* KeepPlugin.swift */,
+				7A1D0EDF2C3B4A596877891F /* AgePlugin.swift */,
+				7A1D0EE12C3B4A5968778921 /* AgeGate.swift */,
 				7A1D0EC02C3B4A5968778900 /* GoogleLogin.swift */,
 				7A1D0E642C3B4A59687788A4 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
@@ -253,6 +262,7 @@
 		7A1D0EB82C3B4A59687788F8 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				7A1D0EE42C3B4A5968778924 /* AgeTests.swift */,
 				7A1D0ED12C3B4A5968778911 /* CalendarTests.swift */,
 				7A1D0E7E2C3B4A59687788BE /* GoldenTests.swift */,
 				7A1D0EC12C3B4A5968778901 /* LoginTests.swift */,
@@ -425,6 +435,8 @@
 				7A1D0E8F2C3B4A59687788CF /* WidgetPlugin.swift in Sources */,
 				7A1D0EC22C3B4A5968778902 /* AuthPlugin.swift in Sources */,
 				7A1D0EDE2C3B4A596877891E /* KeepPlugin.swift in Sources */,
+				7A1D0EE02C3B4A5968778920 /* AgePlugin.swift in Sources */,
+				7A1D0EE22C3B4A5968778922 /* AgeGate.swift in Sources */,
 				7A1D0EC32C3B4A5968778903 /* GoogleLogin.swift in Sources */,
 				7A1D0ED22C3B4A5968778912 /* CalendarPage.swift in Sources */,
 				7A1D0EDA2C3B4A596877891A /* PickedImage.swift in Sources */,
@@ -457,6 +469,7 @@
 				7A1D0E9C2C3B4A59687788DC /* WidgetTimeline.swift in Sources */,
 				7A1D0E9D2C3B4A59687788DD /* BookNews.swift in Sources */,
 				7A1D0E9E2C3B4A59687788DE /* ClassAlerts.swift in Sources */,
+				7A1D0EE32C3B4A5968778923 /* AgeGate.swift in Sources */,
 				7A1D0ED72C3B4A5968778917 /* LimitNews.swift in Sources */,
 				7A1D0ED32C3B4A5968778913 /* CalendarPage.swift in Sources */,
 				7A1D0EDB2C3B4A596877891B /* PickedImage.swift in Sources */,
@@ -465,6 +478,7 @@
 				7A1D0EA02C3B4A59687788E0 /* WidgetSample.swift in Sources */,
 				7A1D0EA12C3B4A59687788E1 /* WidgetText.swift in Sources */,
 				7A1D0EA22C3B4A59687788E2 /* WidgetViews.swift in Sources */,
+				7A1D0EE52C3B4A5968778925 /* AgeTests.swift in Sources */,
 				7A1D0ED42C3B4A5968778914 /* CalendarTests.swift in Sources */,
 				7A1D0EA32C3B4A59687788E3 /* GoldenTests.swift in Sources */,
 				7A1D0EC52C3B4A5968778905 /* LoginTests.swift in Sources */,
