@@ -318,6 +318,7 @@
      "shares": [
       "edu-chem-core",
       "edu-chem-req-electives",
+      "edu-chem-basic",
       "edu-chem-ge-writing"
      ]
     },
@@ -331,10 +332,79 @@
      "text": "기본이수: 전공필수 중 '교직 기본이수' 표시 과목(유기화학, 물리화학, 분석화학, 무기화학과 각 실험, 화학교육론)으로 충족",
      "min_count": 7,
      "min_credits": 21,
-     "courses": [],
+     "courses": [
+      {
+       "code": "718.201",
+       "name": "유기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.202",
+       "name": "유기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.208",
+       "name": "물리화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.309",
+       "name": "물리화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.214",
+       "name": "분석화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.215",
+       "name": "분석화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.311",
+       "name": "무기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.312",
+       "name": "무기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.305",
+       "name": "유기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.319",
+       "name": "물리화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.308",
+       "name": "분석화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.456",
+       "name": "무기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.316",
+       "name": "화학교육론",
+       "credits": 3
+      }
+     ],
      "status": "확인",
      "src": [
       "s1"
+     ],
+     "shares": [
+      "edu-chem-core"
      ]
     },
     {
@@ -933,6 +1003,13 @@
         ],
         "area": true
        }
+      ],
+      "not_counted": [
+       {
+        "code": "E43.132",
+        "name": "손으로 이해하는 물질과 형상",
+        "credits": 2
+       }
       ]
      },
      "name": "체육",
@@ -1472,6 +1549,7 @@
      "shares": [
       "edu-chem-core",
       "edu-chem-req-electives",
+      "edu-chem-basic",
       "edu-chem-geold-writing"
      ]
     },
@@ -1485,10 +1563,79 @@
      "text": "기본이수: 전공필수 중 '교직 기본이수' 표시 과목(유기화학, 물리화학, 분석화학, 무기화학과 각 실험, 화학교육론)으로 충족",
      "min_count": 7,
      "min_credits": 21,
-     "courses": [],
+     "courses": [
+      {
+       "code": "718.201",
+       "name": "유기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.202",
+       "name": "유기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.208",
+       "name": "물리화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.309",
+       "name": "물리화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.214",
+       "name": "분석화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.215",
+       "name": "분석화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.311",
+       "name": "무기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.312",
+       "name": "무기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.305",
+       "name": "유기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.319",
+       "name": "물리화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.308",
+       "name": "분석화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.456",
+       "name": "무기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.316",
+       "name": "화학교육론",
+       "credits": 3
+      }
+     ],
      "status": "확인",
      "src": [
       "s1"
+     ],
+     "shares": [
+      "edu-chem-core"
      ]
     },
     {
@@ -2759,6 +2906,7 @@
      "shares": [
       "edu-chem-core",
       "edu-chem-req-electives",
+      "edu-chem-basic",
       "edu-chem-geold-writing"
      ]
     },
@@ -2772,10 +2920,79 @@
      "text": "기본이수: 전공필수 중 '교직 기본이수' 표시 과목(유기화학, 물리화학, 분석화학, 무기화학과 각 실험, 화학교육론)으로 충족",
      "min_count": 7,
      "min_credits": 21,
-     "courses": [],
+     "courses": [
+      {
+       "code": "718.201",
+       "name": "유기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.202",
+       "name": "유기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.208",
+       "name": "물리화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.309",
+       "name": "물리화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.214",
+       "name": "분석화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.215",
+       "name": "분석화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.311",
+       "name": "무기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.312",
+       "name": "무기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.305",
+       "name": "유기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.319",
+       "name": "물리화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.308",
+       "name": "분석화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.456",
+       "name": "무기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.316",
+       "name": "화학교육론",
+       "credits": 3
+      }
+     ],
      "status": "확인",
      "src": [
       "s1"
+     ],
+     "shares": [
+      "edu-chem-core"
      ]
     },
     {
@@ -4012,6 +4229,7 @@
      "shares": [
       "edu-chem-core",
       "edu-chem-req-electives",
+      "edu-chem-basic",
       "edu-chem-geold-writing"
      ]
     },
@@ -4025,10 +4243,79 @@
      "text": "기본이수: 전공필수 중 '교직 기본이수' 표시 과목(유기화학, 물리화학, 분석화학, 무기화학과 각 실험, 화학교육론)으로 충족",
      "min_count": 7,
      "min_credits": 21,
-     "courses": [],
+     "courses": [
+      {
+       "code": "718.201",
+       "name": "유기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.202",
+       "name": "유기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.208",
+       "name": "물리화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.309",
+       "name": "물리화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.214",
+       "name": "분석화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.215",
+       "name": "분석화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.311",
+       "name": "무기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.312",
+       "name": "무기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.305",
+       "name": "유기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.319",
+       "name": "물리화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.308",
+       "name": "분석화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.456",
+       "name": "무기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.316",
+       "name": "화학교육론",
+       "credits": 3
+      }
+     ],
      "status": "확인",
      "src": [
       "s1"
+     ],
+     "shares": [
+      "edu-chem-core"
      ]
     },
     {
@@ -5258,6 +5545,7 @@
      "shares": [
       "edu-chem-core",
       "edu-chem-req-electives",
+      "edu-chem-basic",
       "edu-chem-geold-writing"
      ]
     },
@@ -5271,10 +5559,79 @@
      "text": "기본이수: 전공필수 중 '교직 기본이수' 표시 과목(유기화학, 물리화학, 분석화학, 무기화학과 각 실험, 화학교육론)으로 충족",
      "min_count": 7,
      "min_credits": 21,
-     "courses": [],
+     "courses": [
+      {
+       "code": "718.201",
+       "name": "유기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.202",
+       "name": "유기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.208",
+       "name": "물리화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.309",
+       "name": "물리화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.214",
+       "name": "분석화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.215",
+       "name": "분석화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.311",
+       "name": "무기화학 1",
+       "credits": 3
+      },
+      {
+       "code": "718.312",
+       "name": "무기화학 2",
+       "credits": 3
+      },
+      {
+       "code": "718.305",
+       "name": "유기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.319",
+       "name": "물리화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.308",
+       "name": "분석화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.456",
+       "name": "무기화학실험",
+       "credits": 2
+      },
+      {
+       "code": "718.316",
+       "name": "화학교육론",
+       "credits": 3
+      }
+     ],
      "status": "확인",
      "src": [
       "s1"
+     ],
+     "shares": [
+      "edu-chem-core"
      ]
     },
     {

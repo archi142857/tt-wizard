@@ -406,6 +406,45 @@
         ],
         "area": true
        }
+      ],
+      "not_counted": [
+       {
+        "code": "E43.101",
+        "name": "건강과 삶",
+        "credits": 1,
+        "alt_codes": [
+         "051.029"
+        ]
+       },
+       {
+        "code": "E43.116",
+        "name": "운동과 건강",
+        "credits": 1,
+        "alt_codes": [
+         "051.031"
+        ]
+       },
+       {
+        "code": "E43.117",
+        "name": "운동과 영양",
+        "credits": 1,
+        "alt_codes": [
+         "051.030"
+        ]
+       },
+       {
+        "code": "E43.130",
+        "name": "현대사회와 스포츠",
+        "credits": 1,
+        "alt_codes": [
+         "051.033"
+        ]
+       },
+       {
+        "code": "E43.132",
+        "name": "손으로 이해하는 물질과 형상",
+        "credits": 2
+       }
       ]
      },
      "name": "체육",
@@ -2113,6 +2152,40 @@
         ],
         "area": true
        }
+      ],
+      "not_counted": [
+       {
+        "code": "E43.101",
+        "name": "건강과 삶",
+        "credits": 1,
+        "alt_codes": [
+         "051.029"
+        ]
+       },
+       {
+        "code": "E43.116",
+        "name": "운동과 건강",
+        "credits": 1,
+        "alt_codes": [
+         "051.031"
+        ]
+       },
+       {
+        "code": "E43.117",
+        "name": "운동과 영양",
+        "credits": 1,
+        "alt_codes": [
+         "051.030"
+        ]
+       },
+       {
+        "code": "E43.130",
+        "name": "현대사회와 스포츠",
+        "credits": 1,
+        "alt_codes": [
+         "051.033"
+        ]
+       }
       ]
      },
      "name": "체육",
@@ -3179,6 +3252,40 @@
          "L0652."
         ],
         "area": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "E43.101",
+        "name": "건강과 삶",
+        "credits": 1,
+        "alt_codes": [
+         "051.029"
+        ]
+       },
+       {
+        "code": "E43.116",
+        "name": "운동과 건강",
+        "credits": 1,
+        "alt_codes": [
+         "051.031"
+        ]
+       },
+       {
+        "code": "E43.117",
+        "name": "운동과 영양",
+        "credits": 1,
+        "alt_codes": [
+         "051.030"
+        ]
+       },
+       {
+        "code": "E43.130",
+        "name": "현대사회와 스포츠",
+        "credits": 1,
+        "alt_codes": [
+         "051.033"
+        ]
        }
       ]
      },
@@ -4251,6 +4358,40 @@
          "L0652."
         ],
         "area": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "E43.101",
+        "name": "건강과 삶",
+        "credits": 1,
+        "alt_codes": [
+         "051.029"
+        ]
+       },
+       {
+        "code": "E43.116",
+        "name": "운동과 건강",
+        "credits": 1,
+        "alt_codes": [
+         "051.031"
+        ]
+       },
+       {
+        "code": "E43.117",
+        "name": "운동과 영양",
+        "credits": 1,
+        "alt_codes": [
+         "051.030"
+        ]
+       },
+       {
+        "code": "E43.130",
+        "name": "현대사회와 스포츠",
+        "credits": 1,
+        "alt_codes": [
+         "051.033"
+        ]
        }
       ]
      },
@@ -5327,6 +5468,40 @@
          "L0652."
         ],
         "area": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "E43.101",
+        "name": "건강과 삶",
+        "credits": 1,
+        "alt_codes": [
+         "051.029"
+        ]
+       },
+       {
+        "code": "E43.116",
+        "name": "운동과 건강",
+        "credits": 1,
+        "alt_codes": [
+         "051.031"
+        ]
+       },
+       {
+        "code": "E43.117",
+        "name": "운동과 영양",
+        "credits": 1,
+        "alt_codes": [
+         "051.030"
+        ]
+       },
+       {
+        "code": "E43.130",
+        "name": "현대사회와 스포츠",
+        "credits": 1,
+        "alt_codes": [
+         "051.033"
+        ]
        }
       ]
      },

@@ -867,6 +867,13 @@
         ],
         "area": true
        }
+      ],
+      "not_counted": [
+       {
+        "code": "E43.132",
+        "name": "손으로 이해하는 물질과 형상",
+        "credits": 2
+       }
       ]
      },
      "name": "체육",
@@ -1910,6 +1917,13 @@
          "E43."
         ],
         "area": true
+       }
+      ],
+      "not_counted": [
+       {
+        "code": "E43.132",
+        "name": "손으로 이해하는 물질과 형상",
+        "credits": 2
        }
       ]
      },

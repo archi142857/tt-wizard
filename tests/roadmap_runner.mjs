@@ -631,10 +631,10 @@ if (part === "0") {
     const where = new Map(got.terms.flatMap((t, i) => t.courses.map((c) => [as(c.code), i])));
     u.repo.plans += 1;
     const last = got.terms[got.terms.length - 1].term, deptOf = new Map([...real.basis[1], ...real.basis[2]].map((c) => [as(c.id), c.dept]));
-    const records = [...got.terms.flatMap((t) => t.courses.map((c) => ({ ...c, term: t.term }))), ...got.left.map((c) => ({ ...c, term: last }))].map((c) => ({ code: c.code, name: c.name, credits: c.credits, grade: "A0", term: c.term, cls: c.cls, dept: deptOf.get(as(c.code)) || "" }));
+    const records = [...got.terms.flatMap((t) => t.courses.map((c) => ({ ...c, term: t.term }))), ...got.left.map((c) => ({ ...c, term: last }))].map((c) => ({ code: c.code, name: c.name, credits: c.credits, grade: "A0", term: c.term, cls: c.cls, dept: deptOf.get(as(R.plainCode(c.code))) || "" }));
     const then = R.gradView({ picks: [{ program: p, version: v, role: "single", entryYear: year }], records, sameCourse: as, areas, common }).plan[0].rows, was = new Map(view.plan[0].rows.map((r) => [r.id, r.state]));
     const room = got.slotsLeft.major + got.terms.flatMap((t) => t.slots).filter((s) => s.kind === "major").reduce((s, y) => s + y.credits, 0);
-    const picks = (id) => got.terms.flatMap((t) => t.slots).filter((s) => s.row === id && s.kind === "free" && s.options).reduce((s, y) => s + y.credits, 0); // 교과인증과정 트랙의 자리(update246)
+    const picks = (id) => got.terms.flatMap((t) => t.slots).filter((s) => s.row === id && (s.kind === "ge" || (s.kind === "free" && s.options))).reduce((s, y) => s + y.credits, 0); // 교과인증과정 트랙의 자리(update246), 의예과의 예체능 자리(update280)
     for (const r of then) {
       if (r.type === "ge" || was.get(r.id) !== "remaining" || r.state === "met" || got.notes.some((n) => n.row === r.id) || (r.short && r.short.unit === "학점" && (room >= r.short.left || picks(r.id) >= r.short.left))) continue;
       (r.state === "check" ? w.asked : w.still).push([x.program, year, r.id, r.reason || null]);
