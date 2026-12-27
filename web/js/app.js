@@ -10619,7 +10619,9 @@ function rmMapView(plan) {
   // 학기 칸은 region: group 이면 톡백이 옆 학기로 넘어가도 학기 이름을 말하지 않는다(QA 12/15)
   const grid = h("div", { class: "rm-grid" }, low, cols.map((c) => h("div", { role: "region", "aria-label": c.name }, c.items.length ? order(c.items).map(boxOf) : c.gap ? gapOf(c) : h("p", { class: "rm-void" }, "넣은 과목이 없어요"),
     c.season ? [h("button", { type: "button", class: "rm-sea", "data-rmterm": c.season.term, "data-gk": `rmt:${c.season.term}`, "aria-haspopup": "dialog", "aria-label": srLine(c.season.name, fmtCredit(c.season.credits)) }, `${c.season.name} · ${fmtCredit(c.season.credits)}`), order(c.season.items).map(boxOf)] : null)), h("div", { class: "rm-veil" }), up);
-  const sc = h("div", { class: "rm-scroll" }, RM_ONE ? heads : null, grid), info = h("dialog", { class: "rm-info", "aria-labelledby": "rm-info-t" });
+  // 설명 카드는 group: 태그대로 dialog 면 카드의 버튼으로 다른 과목으로 바꿀 때 톡백이 처음부터 끝까지 두 번 읽는다(QA 12/27). HTML 규격은 dialog 태그에 이 역할을 허용하지 않지만 브라우저는 따른다.
+  // 닫기와 뒤로 가기(앱 연결도)가 dialog 태그를 보고 움직여서 태그는 그대로 둔다
+  const sc = h("div", { class: "rm-scroll" }, RM_ONE ? heads : null, grid), info = h("dialog", { class: "rm-info", role: "group", "aria-labelledby": "rm-info-t" });
   const bar = h("div", { class: "rm-bar" }, key, h("button", { type: "button", class: "btn-text rm-big", "aria-label": "로드맵 크게 보기", "data-rmbig": "1", "data-gk": "rm-big" }, icon(I.big, 18), "크게 보기"));
   // 양 끝 단추(198판): 마우스이고 판이 다 들지 않을 때만 보인다(style.css). 키보드는 Tab 으로 칸을 옮기면 판이 따라와서 Tab 차례에는 넣지 않는다
   const steps = h("div", { class: "rm-steps" }, [[-1, "is-prev", "앞쪽 학기 보기", I.left], [1, "is-next", "뒤쪽 학기 보기", I.right]].map(([n, cls, name, ic]) =>
@@ -11251,11 +11253,16 @@ $("rm-move").addEventListener("click", (e) => {
 /** 이 과목이나 자리에 대신 넣을 수 있는 과목들(alts). 대신 넣을 과목이 없어도 자리에서 고른 과목이고 뺄 수 있으면(out: 뒤에 고른 과목이 요건을 다 채웠다, update281) 준다. 없으면 null.
  *  list 와 out 은 엔진이 읽을 때 셈한다(교양 학점 자리는 5백 과목이 넘는다). 판을 그릴 때 모든 칸의 것을 읽지 말고 누른 것만 읽는다 */
 const rmAlts = (x) => (x.alts && (x.alts.list.length || x.alts.out) ? x.alts : null);
-/** 이 과목이 대신한 원래 과목(열쇠). 자리에서 고른 과목이면 null, 로드맵이 고른 과목이면 undefined. 엔진이 쓰지 않은 기록(그 줄을 이미 채웠다)은 없는 것으로 본다 */
+/** 이 과목이 대신한 원래 과목(열쇠). 자리에서 고른 과목이면 null, 로드맵이 고른 과목이면 undefined. 엔진이 쓰지 않은 기록(그 줄을 이미 채웠다)은 없는 것으로 본다.
+ *  원래 과목이 필요 없어졌어도(외국어 진행 강좌로 들어온 교양을 바꾼 뒤에 수강한 과목을 더 넣었다) 바꾼 과목이 남은 교양 자리를 채울 수 있으면 엔진은 그것을 남기고 자리에서 고른 것으로 다룬다
+ *  (alts 에 out 이 있다, update281). 그래서 이 기록을 빼고 짜 봐도 원래 과목이 돌아오지 않으면 null 이다: '원래 과목'으로 두면 그것을 골라도 들어가지 않고, 뺄 길도 없다 */
 function rmFrom(x) {
-  if (!((gradNow.rm && gradNow.rm.plan.swapped) || []).some((q) => gradNow.same(q.code) === x.key)) return undefined;
-  const from = rmStore().swaps[x.key];
-  return /^\d{4}-[12SW]$/.test(from || "") ? null : from; // 자리에서 고른 과목은 원래 과목 대신 누른 자리의 학기를 적어 둔다
+  const { rm, same, view } = gradNow;
+  if (!((rm && rm.plan.swapped) || []).some((q) => same(q.code) === x.key)) return undefined;
+  const { [x.key]: from, ...swaps } = rmStore().swaps;
+  if (from === undefined) return undefined;
+  if (!from || /^\d{4}-[12SW]$/.test(from)) return null; // 자리에서 고른 과목은 원래 과목 대신 누른 자리의 학기를 적어 둔다
+  return "out" in x.alts && !rmHas(R.planRoadmap(view.plan || [], { ...rm.opts, swaps }), from) ? null : from;
 }
 /** 과목이 채우는 요건 '전공필수 · 6과목 중 4과목', 분야 줄이면 '전공선택필수 · 선형대수'. 과목 수로 고르지 않으면 요건 보기의 조건 그대로 '9학점 이상'. area: 목록이 모두 한 영역이면 그 영역(요건 이름 뒤에 적는다) */
 function rmAltsMeta({ program, row, group }, area) {
