@@ -231,9 +231,18 @@ UNCOUNTED: dict[str, dict[str, dict | list[dict]]] = {
 SIMILAR: dict[str, dict[str, list[str | tuple[str, int]]]] = {
     "p-35c6807d": {"edu-pe-theory-one": ["M1886.002300 M1886.002400"]},  # 스포츠심리학, 운동학습 및 제어
     "p-49fa7eeb": {"ie-double-total": ["406.434 400.015"], "ie-minor-total": ["406.434 400.015"]},  # 산업공학의 이해, 산업공학개론
+    "p-46b9fb4b": {"fe-total": ["251.420 252.615"]},  # 파생금융상품론, 대신 수강해도 되는 파생금융상품론연구
     "p-4d92ea73": {"aisc-similar": ["430.211 M1522.000600", "430.201A M1522.000700", "445.411 458.502", "M2608.001300 M2608.002900", "3343.402A M1409.002800"]},
     "p-5f19ca61": {"tm-dup": [("200.105 200.106 M2171.001900", 2), "M1338.003000 406.310", "251.207A 406.315"]},
 }
+
+# 체육 영역의 과목 가운데 그 줄에 인정하지 않는 것(update280). 앱은 영역을 번호 앞자리로 보므로 뺄 과목을 번호로 적는다(extra.not_counted. 나간 앱도 읽는다).
+# - 실기만 인정하는 줄(PRACTICE): 이론 과목 넷을 뺀다. 편람의 수업형태가 이론이고 실습 시간이 없다. 나머지 체육 과목은 모두 실기다
+# - 체육만 보는 줄: 번호는 E43. 이지만 조소과가 여는 과목을 뺀다. '예술과 체육' 영역의 과목이라 예술도 보는 줄(E41., E42.)에는 그대로 인정된다
+SPORTS, FINE_ARTS = {"051.", "E43.", "L0652."}, {"E41.", "E42."}
+SPORTS_THEORY = "E43.101~051.029 E43.116~051.031 E43.117~051.030 E43.130~051.033"  # 건강과 삶, 운동과 건강, 운동과 영양, 현대사회와 스포츠
+NOT_SPORTS = "E43.132"  # 손으로 이해하는 물질과 형상
+PRACTICE: dict[str, tuple[str, ...]] = {"p-dc24e59c": ("biz-ge-pe", "biz-ge-pe-old"), "p-a346f2bb": ("dent-ge-free-2", "dent-ge-elective"), "p-5881562d": ("premed-arts",)}
 
 # 3학년부터 수강한 대학원 과목을 번호 없이 전공선택으로 인정하는 학과(update274). 과정 id → 줄 id → {depts 나 prefixes, levels(인정하는 이수과정. 없으면 모두), max, roles}. 그 줄의 graduate 가 되고, 앱은 학생이 졸업 학점에 넣기로 한 것만
 # 전공에 계산한다(web/js/requirements.js acceptRules). accept 의 parts 로 적으면 나간 앱이 모르는 값을 무시하고 학과의 모든 과목으로 읽는다. 번호를 적은 대학원 과목은 그 줄의 과목 목록에 있다
@@ -345,6 +354,28 @@ def alike(prog: dict, hist: dict) -> int:
         for r in rows:
             r["similar"] = [{**s, "codes": list(s["codes"])} for s in similar]
             n += 1
+    return n
+
+
+def sports(prog: dict, hist: dict) -> int:
+    """체육 분야가 있는 줄에 인정하지 않는 과목을 적는다(PRACTICE, NOT_SPORTS). 적은 줄 수(판마다)"""
+    n, left, where = 0, set(PRACTICE.get(prog["id"]) or ()), f"{prog.get('program')} {prog['id']} 체육"
+    for r in [r for v in prog.get("versions") or [] for r in v.get("requirements") or []]:
+        extra = r.get("extra") or {}
+        areas = {p for g in extra.get("groups") or [] for p in g.get("prefixes") or ()}
+        if not areas & SPORTS:
+            continue
+        out = SPORTS_THEORY.split() if r["id"] in (PRACTICE.get(prog["id"]) or ()) else []
+        out += [NOT_SPORTS] if "E43." in areas and not areas & FINE_ARTS else []
+        left.discard(r["id"])
+        if not out:
+            continue
+        got = {one: _course(one, hist) for one in out}
+        findings.MISSED.extend(f"{where} {r['id']}: 편람에 없는 번호 {one}" for one, c in got.items() if c is None)
+        have = {c["code"] for c in extra.get("not_counted") or []}
+        extra["not_counted"] = [*(extra.get("not_counted") or []), *(c for c in got.values() if c and c["code"] not in have)]
+        n += 1
+    findings.MISSED.extend(f"{where} {rid}: 체육 분야가 있는 줄이 없다" for rid in sorted(left))
     return n
 
 

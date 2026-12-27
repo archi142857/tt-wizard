@@ -317,10 +317,18 @@ PE = "https://sports.snu.ac.kr/"
 PE_RULE = _doc("체육교육과, 학부 > 교과과정(학번별 졸업 내규 요약)", PE + "교과과정/", "'2021~ 2023', '2024~' 체육교육과 학사과정 이수 내규 표, '2021학번 이후' 항목, 전공 이수 학점", "2026-12-24")
 PE_GRAD = _doc("체육교육과, 2024학번 졸업내규(졸업사정 자가진단표, ‘체육교육과 졸업 내규(2021학번-)’)", PE + "wp-content/uploads/sites/185/2026/04/2024학번-졸업내규.pdf", "외국어 진행강좌 칸, 졸업실기 칸")
 _PE = {"years": (2021, 2026), "status": "확인", "sources": (PE_RULE,)}  # 2021학번부터 값이 같다(2024학번부터의 표는 교직만 다름)
+# 전공 실기: 학과가 연 1학점 과목 가운데 강의 없이 실습만 2시간인 것 모두(2021~2026학년도 편람의 강의와 실습 시간). '전공 실기과목을 총 21개 이상'이라 과목 수와 학점이 같다.
+# 2학점인 야외활동과 아웃도어 스포츠(강의 1시간), 실험 과목은 들지 않는다
+PE_PRACTICE = courses(
+    "722.202A 육상 1(트랙) 1; 722.206A 육상 2(필드) 1; 722.203B 기계체조 1(마루운동) 1; 722.207B 기계체조 2(뜀틀, 철봉) 1; 722.204 수영 1 1; 722.225A 특별활동 1; "
+    "722.102 한국무용입문 1; 722.103 현대무용입문 1; 722.208 빙상 1; 722.212 수영 2 1; 722.238A 농구 1; 722.239A 배구 1; 722.240A 축구 1; 722.241A 한국무용 1; 722.243A 교육무용 1; "
+    "722.250A 현대무용 1; 722.253 태권도 1; 722.257A 탁구 1; 722.258A 테니스 1; 722.259A 체력육성 1; 722.262 전통무예 1; 722.263 요트 1; 722.264 국궁 1; 722.300 수상안전 및 구급법 1; "
+    "722.303B 인문적스포츠 1; 722.318 핸드볼 1; 722.328 하키 1; 722.333 발레 1; 722.336 양궁 1; 722.337 럭비 1; 722.339 유도 1; 722.350A 배드민턴 1; 722.351A 스키 1; "
+    "722.353A 윈드서핑 1; 722.354 댄스스포츠 1; 722.355 택견 1; 722.402A 건강체조 1; 722.437 야구 1; 722.444A 골프 1; 722.449 요가 1; 722.451 스노보드 1; M1886.003500 스포츠리터러시 1")
 PE_EDU = {
     "rows": {
         **{rid: _PE for rid in ("edu-pe-practical-core", "edu-pe-activity", "edu-pe-season", "edu-pe-theory-core", "edu-pe-grad-practical")},
-        "edu-pe-practical-total": {**_PE, "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)"},
+        "edu-pe-practical-total": {**_PE, "courses": PE_PRACTICE, "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠 포함)"},
         "edu-pe-theory-a": {**_PE, "extra": None, "courses": courses("722.205A 체육사·철학 3; 722.329A 스포츠사회학 3; 722.230B 체육측정평가 3; M1886.002300 운동학습및심리-스포츠심리 3 ~ M1886.004100")},
         "edu-pe-theory-b": {**_PE, "extra": None, "courses": courses("722.301 운동생리학 3; 722.341 운동역학 3; 722.400 특수체육 3; 722.244A 건강교육 3; M1886.002400 운동학습및심리-운동학습 3 ~ M1886.004200")},
         "edu-pe-foreign": [{**_PE, "years": (2021, 2023)}, {**_PE, "years": (2024, 2026), "sources": (PE_RULE, PE_GRAD)}],
@@ -640,8 +648,9 @@ BIOSYSTEMS = {
 CEE = "https://cuee.snu.ac.kr/bbs/board.php?bo_table=sub5_1&wr_id="
 CEE_CHANGE = _doc("건설환경도시공학부, 공지('복수전공 이수규정 변경 안내(2027학년도 1학기 진입자 적용)')", CEE + "4697", "표의 기존 칸과 변경 칸, 각주")
 CEE_SELECT = _doc("건설환경도시공학부, 공지('2026학년도 2학기 다전공(복수·부) 선발계획 안내')", CEE + "4372", "이수방법 칸")
+_CEE_DESIGN = "457.408"  # 건설시스템종합설계(전공심화 필수). 전공심화 선택 과목 수에 들지 않는다
 _CEE_DOUBLE = "전공소양 10학점(4과목), 전공핵심 12학점(4과목), 건설시스템종합설계 3학점, 전공심화 15학점(5과목)"
-# 복수전공 규정은 입학 연도가 아니라 복수전공에 들어간 학기로 갈린다(2027년 1학기 진입부터 설계 과목이 빠지고 전공심화가 한 과목 는다). 판은 그대로 두고 글에 적는다
+# 복수전공 규정은 입학 연도가 아니라 복수전공에 들어간 학기로 갈린다(2027년 1학기 진입부터 설계 과목이 빠지고 전공심화가 한 과목 는다). 판은 그대로 두고 줄에 그 학기를 적는다(selected)
 CIVIL = {
     "credits": [((2022, 2026), {"double": 40}, {"double": "확인", "minor": "확인"}, (CEE_CHANGE, CEE_SELECT)),
                 ((2019, 2021), {"double": 39}, {"double": "확인", "minor": "확인"}, (CEE_CHANGE, CEE_SELECT))],
@@ -661,14 +670,21 @@ CIVIL = {
             "M1586.005500 건설환경도시공학 개론 1 ~ M1586.003300 457.104; 457.201 재료역학 및 실험 3; 457.204 기초유체역학 및 실험 3", 3)},
         {"after": "cee-double", "years": ALL, "sources": (CEE_CHANGE,), "row": row(
             "cee-double-design", "double", "double", "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
-            "M1586.003400 건설환경 디지털 공학설계 3 ~ 457.102A", name="디지털 공학설계", selected=[None, "2026-2"])},
+            "M1586.003400 건설환경 디지털 공학설계 3 ~ 457.102A", 1, name="디지털 공학설계", selected=[None, "2026-2"])},
         {"after": "cee-double", "years": ALL, "sources": (CEE_CHANGE,), "row": row(
             "cee-double-core", "double", "double", "전공핵심 12학점: 8과목 중 4과목", count=4, credits=12, courses_of="cee-core-choose")},
         {"after": "cee-double", "years": ALL, "sources": (CEE_CHANGE,), "row": row(
-            "cee-double-advanced", "double", "double", "전공심화 15학점(5과목, 건설시스템종합설계 제외). 2027년 1학기부터 진입하면 18학점(6과목). 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수")},
+            "cee-double-advanced", "double", "double", "전공심화 15학점: 5과목(건설시스템종합설계 제외). 2026년 2학기까지 복수전공에 진입한 경우", count=5, credits=15,
+            courses_of="cee-advanced-distribution", without=(_CEE_DESIGN,), name="전공심화", selected=[None, "2026-2"])},
+        {"after": "cee-double", "years": ALL, "sources": (CEE_CHANGE,), "row": row(
+            "cee-double-advanced-2027", "double", "double", "전공심화 18학점: 6과목(건설시스템종합설계 제외). 2027년 1학기부터 복수전공에 진입한 경우", count=6, credits=18,
+            courses_of="cee-advanced-distribution", without=(_CEE_DESIGN,), name="전공심화(2027년부터 진입)", selected=["2027-1", None])},
+        {"after": "cee-double", "years": ALL, "sources": (CEE_CHANGE,), "row": row(
+            "cee-double-prereq", "rule", "double", "전공심화 선이수: 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수")},
         {"after": "cee-minor", "years": ALL, "sources": (CEE_SELECT,), "row": row(
             "cee-minor-core", "minor", "minor", "전공핵심 12학점: 8과목 중 4과목", count=4, credits=12, courses_of="cee-core-choose")},
-        {"after": "cee-minor", "years": ALL, "sources": (CEE_SELECT,), "row": row("cee-minor-advanced", "minor", "minor", "전공심화 9학점(3과목)")}],
+        {"after": "cee-minor", "years": ALL, "sources": (CEE_SELECT,), "row": row(
+            "cee-minor-advanced", "minor", "minor", "전공심화 9학점: 3과목(건설시스템종합설계 제외)", count=3, credits=9, courses_of="cee-advanced-distribution", without=(_CEE_DESIGN,), name="전공심화")}],
     "asked": {"다른 학과 학생의 복수전공(39)·부전공(21) 필수 과목": None},
     "changes": [("학부 이름 건설환경공학부 → 건설환경도시공학부", {"what": "학부 이름이 건설환경공학부에서 건설환경도시공학부로 바뀜(학부 공지 2025-12-10, 2026학년도부터). 요건은 그대로", "status": "확인"}),
                 ("타학과 복수전공 54→39", {"entry_year": 2022, "basis": "입학 연도", "status": "확인",

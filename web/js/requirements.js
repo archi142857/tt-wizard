@@ -401,6 +401,8 @@ function rowCourses(r) {
 /** 들으면 전공 학점이 되지 않는 줄(자료 credit: "general"). 첨단융합학부의 교과인증과정 과목처럼 요건은 채우지만 일반선택 학점이 되는 것(update178)과
  * 사범대의 교직 과목(교직이론, 교직소양, 교육실습. 교직 22학점은 전공 학점과 따로 센다. update190) */
 const generalRow = (r) => r.credit === "general";
+/** 과목 목록 없이 영역만 적힌 줄인가(교양 줄, 의예과의 예체능 3학점): 어느 과목을 들을지 알 수 없어 로드맵에는 자리로 둔다(update280) */
+const areaRow = ({ extra }) => Boolean(extra && extra.groups && extra.groups.length && extra.groups.every((g) => g.area));
 
 /** 요건 줄에 적힌 과목의 대표 번호들(대체 번호도) */
 const rowKeys = (r, same) => new Set(rowCourses(r).flatMap((c) => [c.code, ...(c.alt_codes || [])].map(same)));
@@ -2333,7 +2335,7 @@ const series = (name) => {
  * 남은 교양 줄 하나에 둘 자리들의 학점(update186, QA 12/15 '교양 자리를 요건보다 많이 잡아'). 합이 줄에서 모자란 학점과 같게 한다.
  *  - 갈래 줄(paths): 가장 가까운 갈래의 남은 과목 학점 그대로. 이론과 그 연습, 실험은 같은 학기에 들어서 한 자리다(수학 1, 수학연습 1 → 3. update187)
  *  - 과목 수와 학점이 같이 모자라면 과목 수만큼 나눈다(과학 8과목 16학점 → 2학점 여덟, 6과목 20학점 → 4, 4, 3, 3, 3, 3)
- *  - 학점만이면 목록 첫 과목의 학점(없으면 3)씩, 끝 자리는 남은 만큼(과학 4학점 → 3, 1). 첫 과목은 아무것도 안 들은 때의 목록에서 본다(per, update232):
+ *  - 학점만이면 목록 첫 과목의 학점(목록 없이 영역만 있으면 그 영역의 과목 하나가 주는 가장 많은 학점, seatOf)씩, 끝 자리는 남은 만큼(과학 4학점 → 3, 1, 체육 2학점 → 1, 1). 첫 과목은 아무것도 안 들은 때의 목록에서 본다(per, update232):
  *    남은 목록에서 보면 통계학을 고른 뒤 1학점짜리 통계학실험이 첫 과목이 되어, 과학 16학점 여섯 자리가 13학점 열세 자리로 늘었다(디자인 12/24)
  *  - 과목 수만이면 고를 과목들의 평균 학점. 덧붙은 조건으로 과목이 더 남았으면(영어 1과목 3학점 줄에서 TEPS 로 2과목) 늘어난 과목만큼 학점도 는다
  *  - 영역 수로 남은 줄은 영역마다 한 과목(3학점)은 되게(지성의 열쇠 3영역 → 9)
@@ -2824,7 +2826,7 @@ function planOnce(picks, opts) {
         chooses.push({ r, d, why, majorOf, defs, left: open.length ? open : left, grouped: open.length > 0, unsure: Boolean(unsure) });
         continue;
       }
-      if (r.type === "ge") {
+      if (r.type === "ge" || areaRow(d)) {
         // 영어(update172, 프론트엔드 12/3 '로드맵이 영어를 넣을 때도 같은 차례인지'): 입학 때 TEPS 구간을 알고 영어 분야가 남았으면
         // 그 단계부터 한 단계씩 과목으로 넣는다(기초영어 구간은 기초영어 먼저). 앞 단계 다음 학기 뒤로(englishIneligible 과 같은 차례). 영어 과목은 외국어 자리 수에서 뺀다
         const eng = englishSteps(r, taken, same, (k) => news.has(k));
@@ -2933,6 +2935,20 @@ function planOnce(picks, opts) {
   // 교양 줄의 자리(update186): 좁은 줄부터 자리를 두고, 이미 넣은 교양 과목과 안에 든 좁은 줄의 자리는 넓은 줄에서 다시 세지 않는다. 요건 셈에서도 한 줄의 목록이 다른 줄에
   // 다 들면 두 줄에 같이 센다(evaluateProgram). 첨단융합학부 '수학·과학·컴퓨팅 20학점' 안의 과학 두 분야와 컴퓨팅, 자연대 '과학 16학점' 안의 통계학과 실험이 그렇다
   for (const g of geRows) g.pool = rowPool(g.d, same);
+  /** 목록 없이 영역만 적힌 줄에서 과목 하나로 얻는 가장 많은 학점(3까지, update280, 라이팅 12/27): 체육은 1학점이라 체육 2학점은 두 과목이다. 제 기준이 남은 영역이 있으면 그 영역의 것으로(예술과 체육 2학점 가운데 체육 1학점).
+   *  작년 편람의 교양 과목에서 두 번째로 큰 값을 쓴다: 그런 과목이 하나뿐이면(체육 번호를 쓰는 조소과의 2학점 과목) 보통이 아니다. 과목이 없으면 보통 교양 한 과목 */
+  const seatOf = (g, r) => {
+    const gs = (g.d.extra && g.d.extra.groups) || [], own = gs.filter((x, i) => (x.min_credits != null || x.min_count != null) && (r.groups || [])[i] && r.groups[i].value.kind === "left");
+    const most = (pool) => {
+      let a = 0, b = 0; // 가장 큰 것, 그다음
+      if (pool.prefixes.length) for (const h of [1, 2]) for (const [k, c] of byCode[h]) {
+        const n = Number(c.credit) || 0;
+        if (n > b && c.cls === "교양" && poolHas(pool, c.id, same) && !(h === 2 && byCode[1].has(k))) [a, b] = n > a ? [n, a] : [a, n];
+      }
+      return Math.min(b || a || RM_SLOT, RM_SLOT);
+    };
+    return own.length ? Math.min(...own.map((x) => most(rowPool({ extra: { groups: [{ ...x, also: false }] } }, same)))) : most(g.pool); // also: 덧붙은 조건(그 가운데 체육 1학점)
+  };
   // 과정이 달라도 한 과목이 두 줄을 다 채운다(update263: 인문대학 전공 둘의 제2외국어와 소그룹 고전원전읽기, 주전공의 외국어). 과정이 다르면 넓은 줄이 세지 않는 과목이 좁은 줄에 들지 않을 때만
   const insideOf = (a, g) => a !== g && poolInside(a.pool, g.pool, same) && (a.program === g.program || [...g.pool.off].every((k) => !poolHas(a.pool, k, same)));
   for (const g of geRows) g.in = geRows.filter((x) => insideOf(x, g)).length;
@@ -3123,7 +3139,7 @@ function planOnce(picks, opts) {
       if (!r || r.state !== "remaining") continue;
     }
     const whole = again([]) || r, one = (whole.nearest || whole.missing || [])[0]; // 아무것도 안 들은 때의 첫 과목
-    let credits = geSlotCredits(r, (one && Number(one.credits)) || RM_SLOT);
+    let credits = geSlotCredits(r, one ? Number(one.credits) || RM_SLOT : seatOf(g, r));
     for (const st of g.english) if (st.counted && r.short && r.short.unit === "과목") credits = credits.slice(0, -1); // 과목으로 넣은 영어만큼 자리를 뺀다
     const listed = (r.missing || []).map((m) => m.code).filter((c) => !barred.has(same(c))), gs = ((g.d.extra && g.d.extra.groups) || []).filter((x) => (x.prefixes || []).length && !x.cond && !x.also && !x.off);
     const byArea = gs.filter((x) => (r.groups || []).some((y) => y.name === (x.name || x.field || "") && y.value && y.value.kind !== "met"));

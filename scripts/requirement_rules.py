@@ -360,8 +360,10 @@ def _set_fact(prog: dict, r: dict, fact: dict, rows: list[dict] = ()) -> None:
 
 
 def list_of(rows: list[dict], rid: str) -> list[dict]:
-    """같은 판의 이 줄에 적힌 과목(새로 베낀 것)"""
-    return copy.deepcopy(next(r["courses"] for r in rows if r["id"] == rid))
+    """같은 판의 이 줄에 적힌 과목(새로 베낀 것). 분야로 나뉜 줄은 모든 분야의 과목"""
+    r = next(r for r in rows if r["id"] == rid)
+    groups = (r.get("extra") or {}).get("groups") or []
+    return copy.deepcopy(r["courses"] or list({c["code"]: c for g in groups for c in g.get("courses") or []}.values()))
 
 
 def add_rows(prog: dict, table: list[dict]) -> int:

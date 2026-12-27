@@ -1831,7 +1831,7 @@
       "double"
      ],
      "text": "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -1915,7 +1915,483 @@
      "applies_to": [
       "double"
      ],
-     "text": "전공심화 15학점(5과목, 건설시스템종합설계 제외). 2027년 1학기부터 진입하면 18학점(6과목). 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
+     "text": "전공심화 15학점: 5과목(건설시스템종합설계 제외). 2026년 2학기까지 복수전공에 진입한 경우",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화",
+     "selected": [
+      null,
+      "2026-2"
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-advanced-2027",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 18학점: 6과목(건설시스템종합설계 제외). 2027년 1학기부터 복수전공에 진입한 경우",
+     "min_count": 6,
+     "min_credits": 18,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화(2027년부터 진입)",
+     "selected": [
+      "2027-1",
+      null
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-prereq",
+     "type": "rule",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 선이수: 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -2048,11 +2524,230 @@
      "applies_to": [
       "minor"
      ],
-     "text": "전공심화 9학점(3과목)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
+     "text": "전공심화 9학점: 3과목(건설시스템종합설계 제외)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
      "status": "확인",
+     "name": "전공심화",
      "src": [
       "s65"
      ]
@@ -3877,7 +4572,7 @@
       "double"
      ],
      "text": "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -3961,7 +4656,483 @@
      "applies_to": [
       "double"
      ],
-     "text": "전공심화 15학점(5과목, 건설시스템종합설계 제외). 2027년 1학기부터 진입하면 18학점(6과목). 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
+     "text": "전공심화 15학점: 5과목(건설시스템종합설계 제외). 2026년 2학기까지 복수전공에 진입한 경우",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화",
+     "selected": [
+      null,
+      "2026-2"
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-advanced-2027",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 18학점: 6과목(건설시스템종합설계 제외). 2027년 1학기부터 복수전공에 진입한 경우",
+     "min_count": 6,
+     "min_credits": 18,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화(2027년부터 진입)",
+     "selected": [
+      "2027-1",
+      null
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-prereq",
+     "type": "rule",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 선이수: 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -4094,11 +5265,230 @@
      "applies_to": [
       "minor"
      ],
-     "text": "전공심화 9학점(3과목)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
+     "text": "전공심화 9학점: 3과목(건설시스템종합설계 제외)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
      "status": "확인",
+     "name": "전공심화",
      "src": [
       "s65"
      ]
@@ -5733,7 +7123,7 @@
       "double"
      ],
      "text": "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -5817,7 +7207,497 @@
      "applies_to": [
       "double"
      ],
-     "text": "전공심화 15학점(5과목, 건설시스템종합설계 제외). 2027년 1학기부터 진입하면 18학점(6과목). 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
+     "text": "전공심화 15학점: 5과목(건설시스템종합설계 제외). 2026년 2학기까지 복수전공에 진입한 경우",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화",
+     "selected": [
+      null,
+      "2026-2"
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-advanced-2027",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 18학점: 6과목(건설시스템종합설계 제외). 2027년 1학기부터 복수전공에 진입한 경우",
+     "min_count": 6,
+     "min_credits": 18,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화(2027년부터 진입)",
+     "selected": [
+      "2027-1",
+      null
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-prereq",
+     "type": "rule",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 선이수: 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -5950,11 +7830,237 @@
      "applies_to": [
       "minor"
      ],
-     "text": "전공심화 9학점(3과목)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
+     "text": "전공심화 9학점: 3과목(건설시스템종합설계 제외)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
      "status": "확인",
+     "name": "전공심화",
      "src": [
       "s65"
      ]
@@ -7678,7 +9784,7 @@
       "double"
      ],
      "text": "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -7762,7 +9868,539 @@
      "applies_to": [
       "double"
      ],
-     "text": "전공심화 15학점(5과목, 건설시스템종합설계 제외). 2027년 1학기부터 진입하면 18학점(6과목). 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
+     "text": "전공심화 15학점: 5과목(건설시스템종합설계 제외). 2026년 2학기까지 복수전공에 진입한 경우",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화",
+     "selected": [
+      null,
+      "2026-2"
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-advanced-2027",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 18학점: 6과목(건설시스템종합설계 제외). 2027년 1학기부터 복수전공에 진입한 경우",
+     "min_count": 6,
+     "min_credits": 18,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화(2027년부터 진입)",
+     "selected": [
+      "2027-1",
+      null
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-prereq",
+     "type": "rule",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 선이수: 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -7895,11 +10533,258 @@
      "applies_to": [
       "minor"
      ],
-     "text": "전공심화 9학점(3과목)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
+     "text": "전공심화 9학점: 3과목(건설시스템종합설계 제외)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
      "status": "확인",
+     "name": "전공심화",
      "src": [
       "s65"
      ]
@@ -9635,7 +12520,7 @@
       "double"
      ],
      "text": "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -9722,7 +12607,553 @@
      "applies_to": [
       "double"
      ],
-     "text": "전공심화 15학점(5과목, 건설시스템종합설계 제외). 2027년 1학기부터 진입하면 18학점(6과목). 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
+     "text": "전공심화 15학점: 5과목(건설시스템종합설계 제외). 2026년 2학기까지 복수전공에 진입한 경우",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.001500",
+       "name": "수질오염제어",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2021학번) 표",
+       "note": "학부 교과목 현황(2021학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화",
+     "selected": [
+      null,
+      "2026-2"
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-advanced-2027",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 18학점: 6과목(건설시스템종합설계 제외). 2027년 1학기부터 복수전공에 진입한 경우",
+     "min_count": 6,
+     "min_credits": 18,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.001500",
+       "name": "수질오염제어",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2021학번) 표",
+       "note": "학부 교과목 현황(2021학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화(2027년부터 진입)",
+     "selected": [
+      "2027-1",
+      null
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-prereq",
+     "type": "rule",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 선이수: 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -9858,11 +13289,265 @@
      "applies_to": [
       "minor"
      ],
-     "text": "전공심화 9학점(3과목)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
+     "text": "전공심화 9학점: 3과목(건설시스템종합설계 제외)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.001500",
+       "name": "수질오염제어",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2021학번) 표",
+       "note": "학부 교과목 현황(2021학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
      "status": "확인",
+     "name": "전공심화",
      "src": [
       "s65"
      ]
@@ -11596,7 +15281,7 @@
       "double"
      ],
      "text": "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -11683,7 +15368,553 @@
      "applies_to": [
       "double"
      ],
-     "text": "전공심화 15학점(5과목, 건설시스템종합설계 제외). 2027년 1학기부터 진입하면 18학점(6과목). 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
+     "text": "전공심화 15학점: 5과목(건설시스템종합설계 제외). 2026년 2학기까지 복수전공에 진입한 경우",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.001500",
+       "name": "수질오염제어",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2021학번) 표",
+       "note": "학부 교과목 현황(2021학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화",
+     "selected": [
+      null,
+      "2026-2"
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-advanced-2027",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 18학점: 6과목(건설시스템종합설계 제외). 2027년 1학기부터 복수전공에 진입한 경우",
+     "min_count": 6,
+     "min_credits": 18,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.001500",
+       "name": "수질오염제어",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2021학번) 표",
+       "note": "학부 교과목 현황(2021학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화(2027년부터 진입)",
+     "selected": [
+      "2027-1",
+      null
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-prereq",
+     "type": "rule",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 선이수: 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -11819,11 +16050,265 @@
      "applies_to": [
       "minor"
      ],
-     "text": "전공심화 9학점(3과목)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
+     "text": "전공심화 9학점: 3과목(건설시스템종합설계 제외)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.001500",
+       "name": "수질오염제어",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2021학번) 표",
+       "note": "학부 교과목 현황(2021학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
      "status": "확인",
+     "name": "전공심화",
      "src": [
       "s65"
      ]
@@ -13286,7 +17771,7 @@
       "double"
      ],
      "text": "건설환경 디지털 공학설계(전공소양): 2026년 2학기까지 복수전공에 진입했으면 필수. 2027년 1학기부터 진입하면 이 과목 대신 전공심화 1과목을 더 이수",
-     "min_count": null,
+     "min_count": 1,
      "min_credits": null,
      "courses": [
       {
@@ -13373,7 +17858,567 @@
      "applies_to": [
       "double"
      ],
-     "text": "전공심화 15학점(5과목, 건설시스템종합설계 제외). 2027년 1학기부터 진입하면 18학점(6과목). 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
+     "text": "전공심화 15학점: 5과목(건설시스템종합설계 제외). 2026년 2학기까지 복수전공에 진입한 경우",
+     "min_count": 5,
+     "min_credits": 15,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.417A",
+       "name": "하천설계 및 관리",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2018-2019학번) 표",
+       "note": "학부 교과목 현황(2018-2019학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.001500",
+       "name": "수질오염제어",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2021학번) 표",
+       "note": "학부 교과목 현황(2021학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화",
+     "selected": [
+      null,
+      "2026-2"
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-advanced-2027",
+     "type": "double",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 18학점: 6과목(건설시스템종합설계 제외). 2027년 1학기부터 복수전공에 진입한 경우",
+     "min_count": 6,
+     "min_credits": 18,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.417A",
+       "name": "하천설계 및 관리",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2018-2019학번) 표",
+       "note": "학부 교과목 현황(2018-2019학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.001500",
+       "name": "수질오염제어",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2021학번) 표",
+       "note": "학부 교과목 현황(2021학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
+     "status": "확인",
+     "name": "전공심화(2027년부터 진입)",
+     "selected": [
+      "2027-1",
+      null
+     ],
+     "src": [
+      "s64"
+     ]
+    },
+    {
+     "id": "cee-double-prereq",
+     "type": "rule",
+     "applies_to": [
+      "double"
+     ],
+     "text": "전공심화 선이수: 선택한 전공심화 과목의 선이수 과목인 전공핵심 과목도 이수",
      "min_count": null,
      "min_credits": null,
      "courses": [],
@@ -13486,11 +18531,272 @@
      "applies_to": [
       "minor"
      ],
-     "text": "전공심화 9학점(3과목)",
-     "min_count": null,
-     "min_credits": null,
-     "courses": [],
+     "text": "전공심화 9학점: 3과목(건설시스템종합설계 제외)",
+     "min_count": 3,
+     "min_credits": 9,
+     "courses": [
+      {
+       "code": "M1586.001800",
+       "name": "건설환경재료학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002100",
+       "name": "구조해석 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004700",
+       "name": "철근콘크리트공학 1",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004800",
+       "name": "철근콘크리트공학 2",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002500",
+       "name": "건설환경정보공학",
+       "credits": 3,
+       "credits_from": "학부 교과목 표",
+       "note": "편람(2021-1~2026-2)에 없음, 학점은 학부 표"
+      },
+      {
+       "code": "M1586.002400",
+       "name": "구조시스템계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001900",
+       "name": "건설시스템동역학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002300",
+       "name": "철근콘크리트공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2023-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.002200",
+       "name": "구조설계공학",
+       "credits": 3,
+       "credits_from": "편람 2021-2~2023-2 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.320A",
+       "name": "수자원 공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.309",
+       "name": "수리학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.409",
+       "name": "해안 및 항만공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001100",
+       "name": "기후변화 적응과 건설환경계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.002900",
+       "name": "하천 및 댐공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.417A",
+       "name": "하천설계 및 관리",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2018-2019학번) 표",
+       "note": "학부 교과목 현황(2018-2019학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.318",
+       "name": "토질공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.315",
+       "name": "지반조사 및 토질시험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.322",
+       "name": "토목지질암반공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.411",
+       "name": "지반환경복원공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.407",
+       "name": "포장공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.308",
+       "name": "건설시공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004900",
+       "name": "건설 공정관리",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.301",
+       "name": "교통계획 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.316A",
+       "name": "지속가능교통체계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.403",
+       "name": "도로공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.005100",
+       "name": "인공지능 응용 교통시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.412",
+       "name": "교통시스템설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.405",
+       "name": "교통운영기초",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2024-1 (data/history)",
+       "note": "학부 교과목 현황(2024학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.311",
+       "name": "상수도공학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.000100",
+       "name": "토양환경생태공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001600",
+       "name": "도시의 물질과 에너지 순환",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.004400",
+       "name": "건설환경시스템 지속가능공학",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.003100",
+       "name": "수질오염의 공학적 해결",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.410",
+       "name": "환경공학실험 및 설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "M1586.001400",
+       "name": "수질학 및 실험",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2021-1 (data/history)",
+       "note": "학부 교과목 현황(2022-2023학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "M1586.001500",
+       "name": "수질오염제어",
+       "credits": 3,
+       "credits_from": "학부 교과목 현황(2021학번) 표",
+       "note": "학부 교과목 현황(2021학번) 분야표에 있는 과목"
+      },
+      {
+       "code": "457.313",
+       "name": "공간정보시스템",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.402",
+       "name": "원격탐사",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.319",
+       "name": "도시 및 지역경제론",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.302",
+       "name": "도시설계",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.401",
+       "name": "단지계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      },
+      {
+       "code": "457.404",
+       "name": "국토 및 지역계획",
+       "credits": 3,
+       "credits_from": "편람 2021-1~2026-2 (data/history)"
+      }
+     ],
      "status": "확인",
+     "name": "전공심화",
      "src": [
       "s65"
      ]

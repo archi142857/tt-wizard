@@ -21,7 +21,7 @@ from test_requirements import _run, node, programs  # noqa: E402
 
 PROGS = programs()
 HIST = ri.history_courses(ri.HISTORY)
-SPORTS, AI, CHIPS, TECH, INDUSTRIAL = "p-35c6807d", "p-21e29be7", "p-4d92ea73", "p-5f19ca61", "p-49fa7eeb"
+SPORTS, AI, CHIPS, TECH, INDUSTRIAL, FINANCE = "p-35c6807d", "p-21e29be7", "p-4d92ea73", "p-5f19ca61", "p-49fa7eeb", "p-46b9fb4b"
 
 
 def rows(pid):
@@ -46,7 +46,7 @@ def test_the_table_is_in_the_data():
     """표의 줄마다 그 줄이 있는 모든 판에 묶음이 적혀 있고, 자료의 묶음은 모두 표에 있다. 다시 불러도 같다"""
     have = {(p, r["id"]) for p in PROGS for _, r in rows(p) if "similar" in r}
     assert have == {(p, rid) for p, table in ra.SIMILAR.items() for rid in table}
-    assert set(ra.SIMILAR) == {SPORTS, CHIPS, TECH, INDUSTRIAL}
+    assert set(ra.SIMILAR) == {SPORTS, CHIPS, TECH, INDUSTRIAL, FINANCE}
     for pid, table in ra.SIMILAR.items():
         for v, r in rows(pid):
             assert ("similar" in r) == (r["id"] in table), (pid, v["entry_years"], r["id"])

@@ -970,7 +970,11 @@ MATHEMATICS_EDUCATION = {
     },
 }
 
+# 학번마다의 이수표가 '교직 기본이수'라고 표시한 전공필수 과목. 2019~2026학번이 모두 같다
 CHEMISTRY_EDUCATION = {
+    "rows": {"edu-chem-basic": {"courses": findings.courses(
+        "718.201 유기화학 1 3; 718.202 유기화학 2 3; 718.208 물리화학 1 3; 718.309 물리화학 2 3; 718.214 분석화학 1 3; 718.215 분석화학 2 3; 718.311 무기화학 1 3; 718.312 무기화학 2 3; "
+        "718.305 유기화학실험 2; 718.319 물리화학실험 2; 718.308 분석화학실험 2; 718.456 무기화학실험 2; 718.316 화학교육론 3")}},
     "new": [after("edu-chem-thesis", row("edu-chem-linked", "rule", "single parallel", "학석사 연계과정 학생은 졸업논문이 면제되고, 화학연구 1이나 2 대신 과학교육포럼 1이나 2를 1학점 이수"), (2025, 2026))],
     "says": {"edu-chem-linked": r"학석사 연계과정의 학생의 경우, 졸업논문을 면제하고 화학연구1.{0,60}과학교육포럼2\(716\.708\) 1학점 이수"},
 }
@@ -1019,7 +1023,7 @@ PHYSICAL_EDUCATION = {
     "credits": [((2025, 2026), {}, {"single": "확인", "parallel": "확인"}, (findings.PE_RULE,))],
     "rows": {
         "edu-pe-activity": {"years": (2019, 2020), "status": "부분", "text": "특별활동 5회 이상(교양 체육 1, 2 포함)"},
-        "edu-pe-practical-total": {"years": (2019, 2020), "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠, 교양 체육 1, 2 포함)"},
+        "edu-pe-practical-total": {"years": (2019, 2020), "courses": [*findings.PE_PRACTICE, *findings.courses("051.001 체육 1 1; 051.002 체육 2 1")], "text": "전공 실기 21학점 이상(실기 전공필수, 특별활동, 계절 스포츠, 교양 체육 1, 2 포함)"},
         "edu-pe-theory-b": {"years": (2019, 2020), "extra": None, "courses": _either(_PE_THEORY_B), "text": "6과목 중 5과목: 운동생리학, 운동역학, 건강교육, 체육측정평가, 운동학습및심리, 특수체육"},
         "edu-pe-foreign": {"years": (2019, 2020), "status": "부분"},
         "edu-pe-basic": [
@@ -1145,6 +1149,14 @@ _PRE_ELECTIVE = ("전공선택 12학점 이상: 의예과 전공선택 과목과
                  "다른 대학의 교양 과목은 인정하지 않음")
 _PRE_DONE = "의예과 수료 기준: 평점 2.0 이상, 심폐소생술 교육, 봉사활동 60시간 이상{}, 인성과 리더십 교육 프로그램 2개 이상, 자기계발 포트폴리오, 독서일기 20편 이상{}"
 _PRE_CHOICE = ("의예과 수료 기준(선택): 다음 중 2개 이상. 의예과 CPM 교육과정 20학점 이상(평점 2.0 이상), 인문사회계열 과목 20학점 이상, {}과 연구보고서, {}")
+# 예체능 3학점으로 인정하는 과목(의과대학 이수규정 ⑦): 선택교양 '체육'(실기만. 이론 과목은 requirement_accepts.PRACTICE 가 뺀다), '예술실기' 영역의 과목과 예술대학, 곧 미술대학과 음악대학의 교과목.
+# '문화와 예술' 영역은 들지 않는다(예체능 과목과 중복인정 불가)
+ART_CODES = ("600.", "601.", "602.", "603.", "6101.", "6102.", "6103.", "611.", "6111.", "6121.", "6123.", "6124.", "6125.", "6126.", "613.", "615.",
+             "M1765.", "M1766.", "M1767.", "M1773.", "M1774.", "M1775.", "M1782.", "M1783.", "M1788.", "M2182.", "M3388.", "M3389.", "M3411.", "M3412.", "M3418.", "M3419.", "M3420.")
+MUSIC_CODES = ("650.", "651.", "652.", "6521.", "6522.", "6531.", "6532.", "6533.", "654.", "6541.", "6542.", "6543.", "6544.", "6545.",
+               "M1795.", "M1796.", "M1797.", "M1800.", "M1803.", "M1804.", "M2183.", "M3535.", "M3537.", "T2183.", "M0000.016900")
+_PRE_ARTS = {"groups": [{"name": name, "prefixes": list(codes), "area": True} for name, codes in (
+    ("체육 실기", ("E43.", "051.", "L0652.")), ("예술 실기", ("E41.", "E42.", "052.", "L0653.")), ("미술대학과 음악대학 과목", (*ART_CODES, *MUSIC_CODES)))]}
 PREMED = {
     "rows": {
         "premed-major-required": {"years": (2019, 2020), "text": "전공필수 4과목 11학점", "min_count": 4, "min_credits": 11, "note": None,
@@ -1152,9 +1164,9 @@ PREMED = {
         "premed-major-elective": [{"years": (2021, 2023), "text": _PRE_ELECTIVE.format(""), "note": None, "more": findings.courses(_PRE_OWN), "sources": (findings._genie(2021, 2023),)},
                                   {"years": (2024, 2026), "text": _PRE_ELECTIVE.format(", 혁신공유학부"), "note": None,
                                    "more": findings.courses("801P.107 의학을 위한 신기술 3; 801P.112 바이오연구를 위한 동물실험방법론 3; 801P.113 의료기기 이해를 위한 공학개론 3")}],
-        "premed-arts": [{"years": (2019, 2020), "min_credits": 3, "note": None, "status": "부분", "text": "예체능: 총 74학점 가운데 3학점 이상. 체육은 실기만 인정"},
-                        {"years": (2021, 2024), "text": "예체능: 총 74학점 가운데 3학점 이상(선택교양 '체육', '예술실기' 영역 또는 예술대학 교과목). 체육은 실기만 인정", "sources": (findings._genie(2021, 2024),)},
-                        {"years": (2025, 2026), "note": None, "text": "예체능: 총 74학점 가운데 3학점 이상. 체육은 실기만 인정"}],
+        "premed-arts": [{"years": (2019, 2020), "extra": _PRE_ARTS, "min_credits": 3, "note": None, "status": "부분", "text": "예체능: 총 74학점 가운데 3학점 이상. 체육은 실기만 인정"},
+                        {"years": (2021, 2024), "extra": _PRE_ARTS, "text": "예체능: 총 74학점 가운데 3학점 이상. 체육은 실기만 인정", "sources": (findings._genie(2021, 2024),)},
+                        {"years": (2025, 2026), "extra": _PRE_ARTS, "note": None, "text": "예체능: 총 74학점 가운데 3학점 이상. 체육은 실기만 인정"}],
     },
     "new": [
         after("premed-major-required", row("premed-major-elective", "major_elective", "single parallel", _PRE_ELECTIVE.format(""), "801P.108 기초의학통계학 및 실험 3; " + _PRE_OWN, None, 12), (2019, 2020)),
@@ -1168,7 +1180,7 @@ PREMED = {
     "says": {
         "premed-major-required": r"\[전공필수\] 총 11학점 - 의예과신입생세미나\(2\)/ 의학입문\(3\)/ 자유주제탐구\(3\)/ 의학연구의 이해\(3\)",
         "premed-major-elective": r"\[전공선택\] 총 12학점 이상 <의예과 전공>",
-        "premed-arts": r"총 74학점 중 3학점은 예체능 필수\(체육은 실기만 인정\)",
+        "premed-arts": (r"총 74학점 중 3학점은 예체능 필수\(체육은 실기만 인정\)", KEEPS),  # 2024 전공별 교과목의 이수규정 ⑦, ⑧ '2024학년도 입학생부터 적용한다'
         "premed-completion": [r"심폐소생술 교육을 이수한다", r"60시간 이상의 봉사활동을 수행한다", r"인성, 리더십 교육 프로그램을 2개 이상 이수", r"독서일기를 20편 이상 제출한다\."],
         "premed-completion-2024": (r"심폐소생술 교육을 이수한다", r"재학 중 1학기는 보라매병원 봉사활동 필수", r"독서일기를 20편 이상 제출한다\(단, 한 학기 동안 5편 이상 제출\)", KEEPS),
         "premed-completion-choice": [r"선택 기준\(2개 이상 이수\)", r"인문사회계열 과목을 20학점 이상 이수한다", r"TEPS 453/IBT TOEFL 100점 이상"],
@@ -1485,8 +1497,6 @@ DESIGN = {  # 산업디자인전공과 시각디자인전공의 글이 같다. 2
 
 # 전공별 교과목(2024)의 전공선택 인정과목: 학과마다 '음악대학 전과목'. 주전공은 여기서(accept), 복수전공은 주전공과 겹쳐 인정받는 과목 수를 봐야 해서
 # requirement_accepts.py 의 규칙으로 넣는다(update244). 대학원 과목(657., 661. 등)은 학과장 승인이 있어야 해서 뺀다
-MUSIC_CODES = ("650.", "651.", "652.", "6521.", "6522.", "6531.", "6532.", "6533.", "654.", "6541.", "6542.", "6543.", "6544.", "6545.",
-                "M1795.", "M1796.", "M1797.", "M1800.", "M1803.", "M1804.", "M2183.", "M3535.", "M3537.", "T2183.", "M0000.016900")
 _MUSIC_SCOPE = {"music-elective-scope": {"type": "rule", "text": "전공선택 인정: 음악대학에서 개설하는 모든 과목"}}
 _MUSIC_SCOPE_DOUBLE = {"music-elective-scope": {**_MUSIC_SCOPE["music-elective-scope"], "applies_to": ["single", "parallel", "double"]}}  # 복수전공에도 전공선택 학점이 있는 전공
 _MUSIC_SUBSTITUTE = {"music-practice-substitute": {"type": "rule"}}
