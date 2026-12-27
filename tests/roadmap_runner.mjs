@@ -552,6 +552,30 @@ if (part === "0") {
   u.chainWorse = ((p) => [at(p), lost(p)])(run(CH, [...core("M", "K", "Q"), one("N", "O"), { ...one("Y", "Z"), id: "택일 2" }], { table: { ...rare, Z: rare.O }, o: { ...till, cap: 6 } }));
   // 빠진 과목이 다섯까지일 때만 해 본다: 안 열리는 과목 넷이나 다섯이 함께 빠지는 학생
   u.chainMany = [4, 5].map((n) => { const gone = ["G1", "G2", "G3", "G4", "G5"].slice(0, n), p = run([...CH, ...gone.map((c) => [c, c, 2, "1", 4])], [...core("M", "K", ...gone), one("N", "O")], { table: { ...rare, ...Object.fromEntries(gone.map((c) => [c, rare.O])) }, o: till }); return [at(p).N || null, p.left.length]; });
+  // 12-8-3. 이름 2 가 이름 1 과 같은 학기나 그 앞에 놓였을 때(update279): 1 은 2-2 에만 열리고, 2 가 갈 3-1 은 M 이 막고 있다. M 을 비키게 하고 2 를 뒤로 보낸다.
+  // M 이 권장 선이수 S 의 뒤에 있으면 비키지 않고, 2 에 연습이 딸려 있으면 떼지 않는다. 끝의 둘은 2 가 2-2 에만 열려 1 을 앞으로 옮기는 학생: 2-1 을 막은 M 이 3-1 로 간다(2 에 연습이 딸려 있어도)
+  const NO = [["A1", "가어 1", 2, "2", 0], ["A2", "가어 2", 2, "12", 1], ["A2L", "가어 2 연습", 2, "12", 4, "전필", 1], ["M", "엠", 3, "12", 1], ["S", "에스", 2, "2", 3]], hint = { links: { M: [{ code: "S", kind: "recommended" }] } };
+  const FR = [["B1", "나어 1", 2, "12", 0], ["B2", "나어 2", 2, "2", 2], ["M", "엠", 2, "1", 0]];
+  u.numbers = [run(NO, core("A1", "A2", "M"), { o: till }), run(NO, core("A1", "A2", "M", "S"), { pre: hint, o: till }), run(NO, core("A1", "A2", "A2L", "M"), { o: { ...till, from: "2026-2" } }), run(FR, core("B1", "B2", "M"), { o: till }),
+    run([...FR, ["B2L", "나어 2 연습", 2, "2", 3, "전필", 1]], core("B1", "B2", "B2L", "M"), { o: till })].map(at);
+  // 12-8-4. 바로잡으면서 지키던 차례는 어기지 않는다(update279). 차례로: 2 의 뒤 과목 T(권장, 필수), 뒤 번호 3, 3 을 못 옮길 때의 2(1 의 뒤에 남는다), 이미 2 와 같은 학기인 T(막지 않는다), 1 에 딸린 연습
+  const after2 = (kind) => ({ links: { T: [{ code: "A2", kind }] } }), KEEP = [...NO, ["T", "티", 3, "12", 2], ["A3", "가어 3", 3, "1", 3], ["Z", "제트", 3, "2", 2]], DD = [["D1", "다어 1", 1, "12", 0], ["D2", "다어 2", 2, "12", 1], ["D3", "다어 3", 2, "2", 2], ["K", "케이", 2, "1", 1]];
+  u.numbersKeep = [run(KEEP, core("A1", "A2", "M", "T"), { pre: after2("recommended"), o: till }), run(KEEP, core("A1", "A2", "M", "T", "Z"), { pre: after2("required"), o: { ...till, to: "2027-2" } }), run(KEEP, core("A1", "A2", "M", "A3"), { o: till }),
+    run(DD, core("D1", "D2", "D3", "K"), { o: till }), run([...NO, ["T", "티", 2, "2", 2]], core("A1", "A2", "M", "T"), { pre: after2("recommended"), o: till }), run([...FR, ["B1L", "나어 1 연습", 2, "12", 3, "전필", 1]], core("B1", "B1L", "B2", "M"), { o: till })].map(at);
+  // 비키는 과목은 계절학기로 보내지 않는다(2-1 은 격년 과목 H1 이 막고 있어서 U 가 갈 곳은 여름뿐이다)
+  const odd = [2, "010101", "000000", "전필"], SU = [["A1", "가어 1", 2, "2", 0], ["A2", "가어 2", 2, "12", 1], ["U", "유", 3, "1", 1], ["H1", "에이치", 2, "1", 1]];
+  u.numbersStay = at(run(SU, core("A1", "A2", "U", "H1"), { table: { H1: odd, U: [3, "111111", "000000", "전필", "111111", "000000"] }, o: { ...till, seasonal: true, now: "2025-2" } }));
+  // 갈 학기가 그사이 비었으면 바로 간다: 2-2 를 막은 X(6학점)는 N 을 넣느라 이미 1-1 로 갔다. 이름 1 은 이름 2 의 바로 앞이 아니어도 그 앞으로 간다(2 는 격년이라 2-2 뿐이다)
+  const FF = [["F1", "바어 1", 2, "1", 0], ["F2", "바어 2", 1, "2", 1], ["X", "엑스", 2, "12", 1, "전필", 6], ["N", "엔", 2, "2", 3], ["O", "오", 2, "1", 3]], even = [2, "000000", "010101", "전필"], track = (at) => ({ programs: { w: at } });
+  u.numbersFree = [run(FF, [...core("F1", "F2", "X"), one("N", "O")], { table: { N: even }, o: { to: "2026-2", cap: 6, tracks: track({ X: ["2-2"] }) } }),
+    run(FR, core("B1", "B2", "M"), { table: { B2: even }, o: { from: "2026-1", to: "2028-1", tracks: track({ B1: ["3-2"] }) } })].map(at);
+  // 둘을 같이 옮겨야 하는 짝(4학년부터 짠다): 2 는 4-2 를 막은 K 때문에 5-2 로, 3 은 1 과 같은 4-1 로 갔다. 2 를 당기고 3 을 그 뒤 5-1 로. 5-1 을 막은 L 이 권장 선이수 S 의 뒤라 못 비키면 2 와 K 도 도로 제자리다
+  const GG = [["G1", "사어 1", 2, "1", 0], ["G2", "사어 2", 2, "2", 1], ["K", "케이", 1, "2", 1, "전필", 5], ["L", "엘", 3, "1", 2], ["S", "에스", 2, "2", 3], ["G3", "사어 3", 3, "1", 2]], four = { from: "2028-1", to: "2029-2" };
+  u.numbersBoth = [run(GG, core("G1", "K", "G2", "L", "G3"), { o: { ...four, tracks: track({ L: ["5-1"] }) } }), run(GG, core("G1", "K", "G2", "L", "S", "G3"), { pre: { links: { L: [{ code: "S", kind: "recommended" }] } }, o: four }),
+    run([...GG, ["G3L", "사어 3 연습", 3, "1", 4, "전필", 1]], core("G1", "K", "G2", "L", "G3", "G3L"), { o: { ...four, tracks: track({ L: ["5-1"] }) } })].map((p) => [at(p), p.moveTo("G2").find((x) => x.here).term, p.terms.map((t) => t.credits)]);
+  // 과목을 바꿀 때는 나머지가 제자리에 있는 것이 먼저라 바로잡지 않는다(A0 을 A2 로 바꾼다)
+  const PX = [["A0", "에이", 2, "12", 4], ...NO];
+  u.numbersSwap = [{}, { A2: "A0" }].map((swaps) => at(run(PX, [...core("A1", "M"), one("A0", "A2")], { o: { ...till, swaps } })));
   // 12-9. 전공 학점을 채우는 전선: 남은 학기에 열리는 것부터, 새로 들을 필수 선이수가 있는 것은 맨 뒤(그래도 쓰면 그 선이수도 넣는다)
   const EL = [["E1", "이일", 2, "12", 0, "전선"], ["E2", "이이", 3, "12", 1, "전선"], ["E3", "이삼", 3, "2", 2, "전선"], ["Z", "제트", 1, "12", 3, "전필"]], fill = (n) => [{ id: "전공 학점", type: "other", min_credits: n, sum: { of: "major" } }];
   const hard = { links: { E1: [{ code: "Z", kind: "required" }] } };

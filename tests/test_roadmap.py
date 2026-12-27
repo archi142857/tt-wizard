@@ -651,6 +651,19 @@ def test_number_series_is_only_a_hint(out):
     both, by_grade, apart_term, unordered = out["u187"]["series"]
     assert both == {"L1": "3-1", "L2": "3-1"} and unordered == both  # 학년도 열리는 학기도 같은 실습 1, 2 와 차례가 없다고 적힌 과목은 한 학기에
     assert by_grade == {"L1": "3-1", "L2": "4-1"} and apart_term == {"L1": "3-1", "L2": "3-2"}
+    later, hinted, lab, earlier, with_lab = out["u187"]["numbers"]  # 자리가 없어 차례가 뒤집힌 짝을 바로잡는다(update279)
+    assert later == {"A1": "2-2", "M": "2-2", "A2": "3-1"} and earlier == {"B1": "2-1", "B2": "2-2", "M": "3-1"} and with_lab == {**earlier, "B2L": "2-2"}
+    stay = {"A1": "2-2", "A2": "2-2", "M": "3-1"}
+    assert hinted == {**stay, "S": "2-2"} and lab == {**stay, "A2L": "2-2"}
+    soft, must, third, tight, broken, front = out["u187"]["numbersKeep"]  # 지키던 차례는 어기지 않는다
+    assert soft == {**stay, "T": "3-1"} and must == {**stay, "T": "3-1", "Z": "3-2"} and third == {**stay, "A3": "3-1"}
+    assert tight == {"K": "2-1", "D1": "2-1", "D2": "2-2", "D3": "2-2"} and broken == {**later, "T": "2-2"}
+    assert front == {"M": "2-1", "B1": "2-2", "B1L": "2-2", "B2": "2-2"} and out["u187"]["numbersStay"] == {"A1": "2-2", "A2": "2-2", "H1": "2-1", "U": "3-1"}
+    assert out["u187"]["numbersFree"] == [{"X": "1-1", "F1": "2-1", "N": "2-2", "F2": "2-2"}, earlier]
+    kept = {"G1": "4-1", "G3": "4-1", "K": "4-2", "L": "5-1", "G2": "5-2"}  # 둘을 같이 옮기거나, 못 옮기면 과목도 학점도 도로 제자리
+    assert out["u187"]["numbersBoth"] == [[{"G1": "4-1", "L": "4-1", "G2": "4-2", "G3": "5-1", "K": "5-2"}, "2028-2", [9, 7, 6, 8]],
+                                          [{**kept, "S": "4-2"}, "2029-2", [9, 8, 7, 6]], [{**kept, "G3L": "4-1"}, "2029-2", [7, 8, 9, 6]]]
+    assert out["u187"]["numbersSwap"] == [{"A0": "2-1", "A1": "2-2", "M": "3-1"}, {"A2": "2-1", "A1": "2-2", "M": "3-1"}]
     pair, numbered, strangers = out["u187"]["deeper"]
     assert pair == numbered == {"L1": "3-2", "L2": "3-1"} and strangers == {"L1": "3-1", "L2": "3-1"}  # 약학대학의 (핵심) 다음에 (심화)
 

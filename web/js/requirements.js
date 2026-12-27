@@ -3404,19 +3404,26 @@ function planOnce(picks, opts) {
     return { at: -1, why: why || "full", w: why === "clash" ? clashWith : null };
   };
   const put = (n, i, at = terms[i].put.length) => { placed[n] = i; terms[i].put.splice(at, 0, n); terms[i].credits += counted(list[n]); };
+  /** 놓인 과목 n 이 지금 지키고 있는 차례(권장 선이수와 이름 번호, 앞과 뒤 모두)를 그대로 지키는 학기인가(update279). 앞에 둘 필수 선이수는 hardOf 가 본다 */
+  const keepsLinks = (n) => {
+    const at = placed[n], it = list[n], fore = [...it.soft, ...(it.seq != null ? [it.seq] : [])].filter((j) => placed[j] >= 0 && placed[j] < at);
+    const aft = list.flatMap((x, k) => (placed[k] < 0 ? [] : [...[...x.req, ...since(x, placed[k])].filter((p) => p.j === n).map((p) => placed[k] - p.gap), ...(x.seq === n || x.soft.includes(n) ? [placed[k] - 1] : [])])).filter((i) => i >= at);
+    return (i) => fore.every((j) => placed[j] < i) && aft.every((k) => i <= k);
+  };
   const lift = (n) => { const t = terms[placed[n]], at = t.put.indexOf(n); t.put.splice(at, 1); t.credits -= counted(list[n]); placed[n] = -1; return at; };
   /** 과목 n 을 막은 과목 하나를 다른 학기로 옮기고 그 자리에 넣는다(update187: 양자물리 및 교육 2 는 격년이라 그 학기뿐인데 해마다 열리는 물리교육론이 먼저 들어가 겹쳤다).
    *  옮기는 과목도 선이수와 번호 차례를 지키는 학기로만 간다. deep 이 1 이면 그 과목이 갈 자리가 없을 때 그 자리를 막은 과목을 하나 더 옮긴다(update271. 더 깊이는 하지 않는다:
-   *  처음에 놓은 n 을 도로 옮기게 된다). room: 옮기는 과목이 갈 수 있는 학기인가 */
-  const swap = (n, deep = opts.deep || 0, room = () => true) => {
+   *  처음에 놓은 n 을 도로 옮기게 된다). room: 옮기는 과목이 갈 수 있는 학기인가.
+   *  calm 이면 비켜 주는 과목이 권장 선이수도 어기지 않고 계절학기로도 가지 않게 한다(update279) */
+  const swap = (n, deep = opts.deep || 0, room = () => true, calm = false) => {
     const back = (m) => list.flatMap((x, k) => (placed[k] < 0 ? [] : [...x.req, ...since(x, placed[k]), ...(x.seq != null ? [{ j: x.seq, gap: 1 }] : [])].filter((p) => p.j === m).map((p) => placed[k] - p.gap)));
     const near = (k) => (a, b) => Number(terms[a].seasonal) - Number(terms[b].seasonal) || Math.abs(a - want[k]) - Math.abs(b - want[k]);
     for (const i of looseOf(n, hardOf(n).filter((x) => !tooSoon(n, x) && room(x))).sort(near(n))) {
       for (const m of terms[i].put.filter((k) => mateAt(k) !== i).reverse()) {
-        const at = lift(m);
+        const keeps1 = calm ? keepsLinks(m) : null, at = lift(m);
         if (!tryAt(list[n], i, terms[i].cap)) {
           put(n, i);
-          const end = Math.min(terms.length, ...back(m)), other = (k) => k !== i && k <= end && k > seqOf(list[m]); // n 을 놓고 나서 잰다: m 이 n 과 같은 학기에 들어도 되는 선이수면 n 보다 뒤로 가지 않게
+          const end = Math.min(terms.length, ...back(m)), other = (k) => k !== i && k <= end && k > seqOf(list[m]) && (!calm || (keeps1(k) && !terms[k].seasonal)); // n 을 놓고 나서 잰다: m 이 n 과 같은 학기에 들어도 되는 선이수면 n 보다 뒤로 가지 않게
           const to = hardOf(m).filter((k) => other(k) && !tooSoon(m, k)).sort(near(m)).find((k) => !tryAt(list[m], k, terms[k].cap));
           if (to != null) { put(m, to); return true; }
           if (deep > 0 && swap(m, deep - 1, other)) return true;
@@ -3514,6 +3521,28 @@ function planOnce(picks, opts) {
     if (s.at >= 0 || (["clash", "full"].includes(s.why) && (!news.size || !trace.left.includes(keyOf(list[n]))) && swap(n))) missed.delete(n); else missed.set(n, s); // 바꿀 때는 새로 든 과목만 다른 과목을 밀어낸다(update228)
   }
   for (const n of [...missed.keys()]) { const s = seat(n, true); if (s.at >= 0) { put(n, s.at); missed.delete(n); } else missed.set(n, s); } // 그래도 안 되면 많이 이른 학기에라도
+  /** 놓인 과목 n 을 room 인 정규 학기로 옮긴다(update279). 지금 지키고 있는 차례는 어기지 않고, 그 학기를 막은 과목이 있으면 하나까지 비키게 한다. 안 되면 제자리에 두고 false */
+  const settle = (n, room) => {
+    const from = placed[n], keeps1 = keepsLinks(n), ok = (i) => !terms[i].seasonal && room(i) && keeps1(i), at = lift(n);
+    const can = hardOf(n).filter((i) => ok(i) && !tooSoon(n, i)).sort((a, b) => Math.abs(a - want[n]) - Math.abs(b - want[n]));
+    const to = can.find((i) => !tryAt(list[n], i, terms[i].cap));
+    if (to != null) { put(n, to); return true; }
+    if (swap(n, 0, ok, true)) return true;
+    put(n, from, at);
+    return false;
+  };
+  // 자리가 없어서 이름 2 를 이름 1 과 같은 학기나 그 앞에 둔 짝(looseOf)을 바로잡아 본다(update279): 이름 2 를 뒤로, 안 되면 이름 1 을 앞으로, 그것도 안 되면 1 을 당기고 2 를 그 뒤로.
+  // 이론과 한 학기에 둔 연습이 있는 과목은 떼지 않는다
+  if (!news.size) for (const n of order) {
+    const j = list[n].seq, at = placed[n], was = placed[j];
+    if (j == null || at < 0 || was < 0 || at > was) continue;
+    const free = mateAt(n) !== at;
+    if ((free && settle(n, (i) => i > was)) || mateAt(j) === was || settle(j, (i) => i < at) || !free) continue;
+    const seats = placed.slice(), held = terms.map((t) => [t.put.slice(), t.credits]);
+    if (!settle(j, (i) => i < was) || settle(n, (i) => i > placed[j])) continue;
+    seats.forEach((i, k) => { placed[k] = i; });
+    terms.forEach((t, i) => { [t.put, t.credits] = held[i]; });
+  }
   const early = list.filter((it, n) => it.tier > 0 && placed[n] >= 0 && tooSoon(n, placed[n])).map((it) => it.code); // 고른 과목이면 planRoadmap 이 다른 과목을 골라 다시 짜 본다
   // 여기까지가 옮기지 않은 로드맵이다. 옮긴 과목(opts.moves, update193)을 모두 들어낸 뒤 그 학기에 놓는다(옮긴 차례와 상관없이 같은 로드맵이 나온다). 나머지 과목은 그대로 둔다.
   // 문제가 있는 학기에도 놓는다(사용자 12/15 '나. 놓게 하고 경고만 보이기'). 까닭은 다 짠 뒤에 barsOf 로 본다
