@@ -10892,19 +10892,23 @@ function rmBack({ items, ties, lay }, id) {
   }
   return { keep, lines };
 }
+/** 판의 칸이 가리지 않고 보이기 시작하는 높이(창에서 잰다): 붙어 있는 학기 이름 줄의 아래 끝. 눕힌 폰은 이름 줄이 붙지 않아서 상단 바까지만 */
+function rmTop() {
+  const { card, sc, heads, spot } = rmm, hs = getComputedStyle(heads), stick = RM_ONE ? hs.animationName !== "none" : hs.position === "sticky";
+  const pin = !stick ? getComputedStyle(document.documentElement).scrollPaddingTop : RM_ONE ? getComputedStyle(sc).viewTimelineInset : hs.top; // 이름 줄이 붙는 자리(--rm-top)
+  return (spot ? card.getBoundingClientRect().top : parseFloat(pin) || 0) + (stick ? heads.offsetHeight : 0);
+}
 /** 고른 과목과 앞 과목들이 보이게 민다. 다 안 들면 고른 과목은 꼭 보이게 두고 가까운 학기부터. 위아래로는 붙은 학기 이름 줄과 화면 아래에 뜬 설명 카드에 가리지 않게(다 안 들면 바로 앞 선이수까지, 그것도 안 들면 고른 과목만).
  *  크게 보기는 화면 대신 판을 민다. 설명 카드가 판 안에 있으면 고른 과목 곁에 놓는다(rmPlace). 낮은 창의 크게 보기에서 맨 아랫줄이 아래에 뜬 카드에 가리는데 더 밀 데가 없으면
  *  판 아래를 그만큼 늘린다(고른 것을 풀면 되돌린다, rmPick) */
 function rmSee(id, behavior = reduceMotion.matches ? "auto" : "smooth") {
-  const { d, root, card, sc, grid, heads, info, box, spot } = rmm, edge = 12, side = rmEdge(), pop = info.parentNode === grid, before = [...rmBack(d, id).keep].filter((i) => i !== id), near = before.filter((i) => d.ties.some((l) => l.z === id && l.s === i));
+  const { d, root, card, sc, grid, info, box, spot } = rmm, edge = 12, side = rmEdge(), pop = info.parentNode === grid, before = [...rmBack(d, id).keep].filter((i) => i !== id), near = before.filter((i) => d.ties.some((l) => l.z === id && l.s === i));
   const me = box.get(id), x = (b) => [b.offsetLeft, b.offsetLeft + b.offsetWidth], [l, r] = x(me), lefts = before.map((i) => x(box.get(i))[0]).filter((v) => r - v <= sc.clientWidth - side * 2);
   const from = Math.min(l, ...lefts) - side, to = r + side, now = sc.scrollLeft, far = before.length > lefts.length; // 안 드는 앞 과목이 있으면 고른 과목을 오른쪽 끝에 둔다
   let left = far ? to - sc.clientWidth : from < now ? from : to > now + sc.clientWidth ? to - sc.clientWidth : now;
-  const hs = getComputedStyle(heads), stick = RM_ONE ? hs.animationName !== "none" : hs.position === "sticky"; // 눕힌 폰은 이름 줄이 붙지 않는다: 상단 바까지만
-  const pin = !stick ? getComputedStyle(document.documentElement).scrollPaddingTop : RM_ONE ? getComputedStyle(sc).viewTimelineInset : hs.top; // 이름 줄이 붙는 자리(--rm-top)
   if (!pop) root.style.setProperty("--rm-ih", `${info.offsetHeight + 8}px`); // 아래 내용을 밀지 않고 덮는다
   const low = getComputedStyle(info), bar = $("snackbar"); // 화면 아래에 뜬 카드의 위 끝은 재지 않고 셈한다: 올라오는 도중이고, 판의 위 끝이 화면 아래쪽에 있으면 밀기 전에는 더 아래에 있다
-  const lo = (spot ? card.getBoundingClientRect().top : parseFloat(pin) || 0) + (stick ? heads.offsetHeight : 0) + edge;
+  const lo = rmTop() + edge;
   const foot = pop && spot ? $("rmap-body").getBoundingClientRect().bottom - 8 : innerHeight - (pop ? parseFloat(low.scrollMarginBottom) : parseFloat(low.bottom) + info.offsetHeight);
   const hi = (pop && !bar.hidden ? Math.min(foot, bar.getBoundingClientRect().top - 8) : foot) - edge; // 넓은 화면은 떠 있던 스낵바를 두고 그 위에서 멈춘다(디자인 276판)
   const ys = (bs) => { const q = bs.map((b) => b.getBoundingClientRect()); return [Math.min(...q.map((v) => v.top)), Math.max(...q.map((v) => v.bottom))]; };
@@ -11212,14 +11216,11 @@ function rmApply(to, id = null, at = null) {
   const b = rmBoxOf(id);
   if (b) {
     if (rmm.spot) rmm.card.scrollTop = down; else window.scrollBy(0, rmm.root.getBoundingClientRect().top - top); // 옮긴 과목 카드가 생기거나 없어져도 보던 판은 그 자리에
-    const bar = $("snackbar"), show = () => b.scrollIntoView({ block: "nearest", inline: "nearest" });
-    show();
-    if (!bar.hidden) { // 방금 띄운 스낵바 위로 8 떨어지게: 글자를 키우면 스낵바가 세 줄을 넘어 고른 과목을 덮었다(QA 12/28). 먼저 보이게 한 다음에 민다: 이름 줄과 스낵바 사이에 다 안 들 만큼 여백이 크면 nearest 는 밀지 않는다
-      const end = rmm.spot ? rmm.card.getBoundingClientRect().bottom : innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
-      b.style.scrollMarginBottom = `${Math.max(16, end + 8 - innerHeight + parseFloat(getComputedStyle(bar).bottom) + bar.offsetHeight)}px`;
-      show();
-      b.style.scrollMarginBottom = "";
-    }
+    b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // 붙은 이름 줄과 방금 띄운 스낵바에서 8 떨어지게 더 민다: 글자를 키우면 스낵바가 세 줄을 넘어 고른 과목을 덮었다(QA 12/28). 둘 사이에 다 안 들면 칸의 위쪽이 보이게.
+    // scroll-margin 에 맡기지 않고 셈한다: 크로미움 145 까지는(앱의 웹뷰가 그 판인 폰) 이미 화면 안에 다 든 칸이면 그 여백을 보지 않는다. 스낵바는 올라오는 도중이라 재지 않고 셈한다
+    const bar = $("snackbar"), r = b.getBoundingClientRect(), hi = bar.hidden ? Infinity : innerHeight - parseFloat(getComputedStyle(bar).bottom) - bar.offsetHeight - 8;
+    (rmm.spot ? rmm.card : window).scrollBy(0, Math.min(Math.max(0, Math.ceil(r.bottom - hi)), r.top - rmTop() - 8));
     rmm.heads.scrollLeft = rmm.sc.scrollLeft;
     if (had) b.focus({ preventScroll: true, focusVisible: ring }); // 다시 그리며 앞 초점이 사라져, 정해 주지 않으면 크롬은 끌어 옮긴 것에도 초점 테를 보인다
   }
@@ -11403,7 +11404,8 @@ function rmSwapTo(x, c) {
     rmStay(kept, `${c.name}${josaEul(c.name)} 넣을 수 없어요${why && why.reasonText ? `. ${why.reasonText}` : ""}`, id);
     return;
   }
-  const text = x.ring ? `${c.name}${josaEul(c.name)} 골랐어요` : `${c.name}${R.josaRo(c.name)} 바꿨어요`;
+  const at = plan.terms.find((t) => t.courses.some((q) => same(q.code) === to)).term, name = `${c.name}${josaEul(c.name)}`; // at: 들어간 학기. 누른 칸의 학기가 아니면 스낵바에 적는다(280판)
+  const text = at !== x.term ? `${name} ${rmTermName(at)}에 넣었어요` : x.ring ? `${name} 골랐어요` : `${c.name}${R.josaRo(c.name)} 바꿨어요`;
   rmSay(text, () => rmApply({ moves, swaps }, to, id), () => rmUndo({ moves: s.moves, swaps: s.swaps }, id, to));
   focusTo(rmBoxOf(to));
 }
@@ -12756,7 +12758,8 @@ let gradChoice = null, gradChoiceFor = ""; // 이 기기에서 고른 값('sync'
 /** 이 기기가 졸업 요건 정보를 맞추는 중: 이 기기에만 고지를 두지 않는다(법무 12/2) */
 const gradSyncing = () => gradSyncOn() && !!acctUser && gradChoiceFor === acctUser.uid && gradChoice === "sync";
 // 로그인·로그아웃·계정 삭제 실패 스낵바(132판). CANCELLED(사용자가 계정 고르기를 닫음)는 알리지 않는다
-const ACCT_ERR = { OFFLINE: "인터넷에 연결되지 않았어요", NO_ACCOUNT: "이 기기에서 Google 계정을 사용할 수 없어요", APP_LOGIN: "앱을 업데이트해 주세요", NO_CONFIG: "지금은 로그인을 쓸 수 없어요" };
+const ACCT_ERR = { OFFLINE: "인터넷에 연결되지 않았어요", NO_ACCOUNT: "이 기기에서 Google 계정을 사용할 수 없어요", APP_LOGIN: "앱을 업데이트해 주세요", NO_CONFIG: "지금은 로그인을 쓸 수 없어요",
+  TOO_YOUNG: "만 14세부터 로그인할 수 있어요" }; // 아이폰 앱에서 애플이 13세 미만이라고 답했다(미국 몇 개 주의 법, 법무 12/28, 백엔드 update285)
 const acctError = (e, what = "로그인하지 못했어요") => ACCT_ERR[e && e.code] || what;
 const SCHOOL_TAG = "학교 계정(snu.ac.kr)"; // 법무 11/11 ①: '재학생'·'인증'·학교 로고 없이 사실대로(졸업생·교직원 계정도 snu.ac.kr)
 // Google 로그인 브랜드 지침의 G 로고(Google 이 주는 파일: developers.google.com 의 signin-assets.zip 버튼 그림에서 배경만 걷었다. 색·모양은 그대로)
