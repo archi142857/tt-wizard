@@ -44,6 +44,7 @@ def test_page_shape(name):
 
 
 INVITES = "2026년 12월 27일"  # 초대 링크로 온 사람을 바로 친구로 받기 시작한 날(update278). 처리방침의 두 곳과 같아야 한다
+GRADS = "2027년 1월 6일"  # 졸업 요건 정보에 더한 두 값(전공 학점에 넣거나 뺀 과목 update286, 고른 교과인증과정 update287)의 글을 적용하는 날(법무 12/28)
 
 
 def opened():
@@ -90,17 +91,21 @@ def test_privacy_sections_and_dates():
     # 12/31 판(update217, 공유 폴더 2-7절): 이 판의 줄
     assert f"<li>{lp.REVISED} iOS 앱의 출시에 따라 앱을 배포하는 업체에 Apple을 추가하고(제7조, 제8조, 제14조), " in text
     # 시행일까지는 앞 판이 적용된다(문서 12/15): 그동안 이 주소로 오는 이용자가 지금 적용되는 판을 찾을 수 있게
-    # 시작하는 날이 이 판의 시행일과 다른 넷은 날을 적는다(update262, 278, 법무 12/26, 12/27): 아이폰 앱(12/26 에 열었다), 의견 보내기의 이미지, 친구 초대 링크, Google Play 리뷰
+    # 시작하는 날이 이 판의 시행일과 다른 다섯은 날을 적는다(update262, 278, 286, 법무 12/26~28): 아이폰 앱(12/26 에 열었다), 의견 보내기의 이미지, 친구 초대 링크, Google Play 리뷰, 졸업 요건 정보의 두 값
     ios, images, reviews = "2026년 12월 26일", *opened()
     assert (f'<p>2026년 12월 30일까지는 2026년 12월 24일에 시행한 방침(<a href="{old}">{old}</a>)이 적용됩니다. '
             f"다만, 이 방침 중 iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터, ‘의견 보내기’의 이미지 등에 관한 내용은 {images}부터, "
-            f"친구 초대 링크에 관한 내용은 {INVITES}부터, Google Play 리뷰 등에 관한 내용은 {reviews}부터 적용됩니다(제17조 제2항).</p>") in text
+            f"친구 초대 링크에 관한 내용은 {INVITES}부터, Google Play 리뷰 등에 관한 내용은 {reviews}부터, 교과인증과정 등에 관한 내용은 {GRADS}부터 적용됩니다(제17조 제2항).</p>") in text
     rows = [r.split("</li>")[0].split("\n")[0] for r in text.split("<h2>제17조(")[1].split("<li>")[1:]]
-    hits = [[r for r in rows if r.startswith(f"{day} {word}")] for day, word in (("2026년 12월 24일", ""), (images, "‘의견 보내기’"), (INVITES, "초대 링크"), (lp.REVISED, ""), (reviews, ""))]
-    assert [len(h) for h in hits] == [1] * 5 and [rows.index(h[0]) for h in hits] == sorted(rows.index(h[0]) for h in hits)  # 날짜 차례
+    hits = [[r for r in rows if r.startswith(f"{day} {word}")] for day, word in (("2026년 12월 24일", ""), (images, "‘의견 보내기’"), (INVITES, "초대 링크"), (lp.REVISED, ""), (reviews, ""), (GRADS, ""))]
+    assert [len(h) for h in hits] == [1] * 6 and [rows.index(h[0]) for h in hits] == sorted(rows.index(h[0]) for h in hits)  # 날짜 차례
     shot, revised, review = hits[1][0], hits[3][0], hits[4][0]
     assert revised.endswith(f"명시하였습니다. 이 가운데 iOS 앱에 관한 내용은 iOS 앱을 출시한 {ios}부터 적용하였습니다.")
     assert shot.startswith(f"{images} ‘의견 보내기’에 이미지를 첨부할 수 있도록 변경하고, ") and review.startswith(f"{reviews} 이용자가 Google Play에 작성한 리뷰의 처리에 관한 사항을 추가하였습니다(")
+    # 졸업 요건 정보의 두 값(update286, 287): 서버에 두는 항목을 적은 두 곳, 이용 목적, 로드맵 이미지에 담는 것과 바뀐 기록이 같이 있다
+    assert hits[5][0].startswith(f"{GRADS} 졸업 요건 정보의 항목으로 전공 학점에 포함하거나 제외한 과목 및 선택한 교과인증과정을 추가하고, ")
+    assert text.count("선택한 교과인증과정, 대학원 과목의 졸업 학점 포함 여부, 전공 학점에 포함하거나 제외한 과목(해당 전공, 학기, 과목 번호), ") == 2
+    assert text.count("졸업 요건 확인 및 평점 계산 목적으로만 이용하고") == 1 and text.count("학기별 학점 합계와 선택한 교과인증과정만 포함합니다") == 1 and "자리(교양, 전공, 교과인증과정, 일반선택)" in text
     assert "다만, 새로운 기능을 켜는 이용자에게만 적용되는 내용은 해당 기능을 켜는 화면에 이 방침의 링크를 두어 알리고 즉시 시행합니다." in text
     assert "2026년 11월 20일" not in text
     # 공유 카드가 앱에 들어가서(프론트엔드 ui100a, update83) 제1조④ 줄이 이 판에 있다
