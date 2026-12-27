@@ -10585,6 +10585,10 @@ function rmLines(paths, round = 7) {
 let rmm = null; // 그려 둔 판 { d: rmMapOf, root, bar: 풀이와 '크게 보기'의 줄, key: 풀이, card, steps: 양 끝 단추의 칸, heads, sc: 가로로 미는 칸, grid, low·up: 선(평소, 눌렀을 때), box: 번호 → 버튼, info: 아래 판,
 // o: rmGeo 의 칸 크기, left: 첫 칸의 왼쪽, tall: grid 의 높이, sel: 고른 것(번호나 풀이의 이름), spot: 크게 보기로 옮겨 간 동안 제자리를 맡아 두는 것(renderRmFull) }
 let rmAt = null; // 보던 자리 { term: 왼쪽 끝 학기, dx: 그 칸의 왼쪽이 창에서 있던 자리 }. 보기를 오가거나 조건을 바꿔 다시 짜도 그 학기가 있으면 거기부터
+// 학기 이름 줄(heads)을 가로로 미는 칸(sc) 안에 넣나. 따로 미는 칸 둘을 스크립트로 맞추면 손가락이 닿은 쪽이 한 장면 먼저 가고 끝에서 따로 튕긴다(사용자 12/27, QA 가 재서 18~64px). 한 칸에 넣으면 위에 붙는 것은 화면 스크롤에
+// 묶인 애니메이션이 한다(style.css .is-one). 그것을 스크롤과 같은 스레드에서 돌리는 브라우저에서만 넣는다: 크롬 115 부터, 사파리는 26.4 부터(26.0~26.3 은 위아래로 밀 때 이름 줄이 떤다). 사파리의 math-depth 도 26.4 에서 왔고
+// 크롬에는 그 전부터 있어 그것으로 가른다. 나머지 기기는 두 칸 그대로다
+const RM_ONE = !!window.CSS && CSS.supports("(animation-timeline: view()) and (math-depth: 1)");
 /** 판: 풀이(누르는 것)와 '크게 보기'(1100px 부터), 카드(위에 붙는 학기 이름 줄과 그 양 끝 단추, 가로로 미는 칸), 누른 과목의 아래 판. 자리와 글은 넣은 뒤 rmMapPaint 가 놓는다 */
 function rmMapView(plan) {
   rmDrop(false); // 과목을 든 채로 다시 그려지면(다른 기기의 시간표가 왔다) 내려놓는다
@@ -10610,13 +10614,13 @@ function rmMapView(plan) {
   // 학기 칸은 region: group 이면 톡백이 옆 학기로 넘어가도 학기 이름을 말하지 않는다(QA 12/15)
   const grid = h("div", { class: "rm-grid" }, low, cols.map((c) => h("div", { role: "region", "aria-label": c.name }, c.items.length ? order(c.items).map(boxOf) : c.gap ? gapOf(c) : h("p", { class: "rm-void" }, "넣은 과목이 없어요"),
     c.season ? [h("button", { type: "button", class: "rm-sea", "data-rmterm": c.season.term, "data-gk": `rmt:${c.season.term}`, "aria-haspopup": "dialog", "aria-label": srLine(c.season.name, fmtCredit(c.season.credits)) }, `${c.season.name} · ${fmtCredit(c.season.credits)}`), order(c.season.items).map(boxOf)] : null)), h("div", { class: "rm-veil" }), up);
-  const sc = h("div", { class: "rm-scroll" }, grid), info = h("dialog", { class: "rm-info", "aria-labelledby": "rm-info-t" });
+  const sc = h("div", { class: "rm-scroll" }, RM_ONE ? heads : null, grid), info = h("dialog", { class: "rm-info", "aria-labelledby": "rm-info-t" });
   const bar = h("div", { class: "rm-bar" }, key, h("button", { type: "button", class: "btn-text rm-big", "aria-label": "로드맵 크게 보기", "data-rmbig": "1", "data-gk": "rm-big" }, icon(I.big, 18), "크게 보기"));
   // 양 끝 단추(198판): 마우스이고 판이 다 들지 않을 때만 보인다(style.css). 키보드는 Tab 으로 칸을 옮기면 판이 따라와서 Tab 차례에는 넣지 않는다
   const steps = h("div", { class: "rm-steps" }, [[-1, "is-prev", "앞쪽 학기 보기", I.left], [1, "is-next", "뒤쪽 학기 보기", I.right]].map(([n, cls, name, ic]) =>
     h("button", { type: "button", class: cls, tabindex: "-1", "aria-label": name, "data-rmstep": String(n) }, icon(ic, 20))));
-  const card = h("div", { class: "rm-card" }, steps, heads, sc);
-  const root = h("section", { class: "rm-map", "aria-label": "학기별 과목", "data-noswipe": "" }, bar, card, info);
+  const card = h("div", { class: "rm-card" }, steps, RM_ONE ? null : heads, sc);
+  const root = h("section", { class: `rm-map${RM_ONE ? " is-one" : ""}`, "aria-label": "학기별 과목", "data-noswipe": "" }, bar, card, info);
   rmm = { d, root, bar, key, card, steps, heads, sc, grid, low, up, info, sel: null, spot: null, box: new Map([...grid.querySelectorAll(".rm-box")].map((b) => [Number(b.dataset.rmid), b])) };
   const press = (e) => {
     const b = e.target.closest("button"), x = b && b.dataset;
@@ -10647,20 +10651,21 @@ function rmMapView(plan) {
   root.addEventListener("click", (e) => { if (rmDropAt && performance.now() - rmDropAt < 400) { e.stopImmediatePropagation(); e.preventDefault(); } rmDropAt = 0; }, true);
   // 안드로이드 앱의 뒤로 가기는 열린 <dialog> 를 닫는다(app/src/native.js). 시트를 열 때도 닫힌다(openSheet). 다른 화면으로 가면 showView 가 되돌린다
   info.addEventListener("close", () => { if (rmm && rmm.info === info && typeof rmm.sel === "number" && !info.open) rmPick(null); });
-  // 학기 이름 줄과 칸은 어느 쪽을 밀어도 같이 움직인다. 맞춰 준 쪽에서 되돌아온 scroll 은 넘긴다(그러지 않으면 움직이던 것이 멈춘다)
-  const echo = new Map(), sync = (from, to) => () => {
-    // 사람이 민 자리만 기억한다. 판을 놓으며 맞춘 자리(rmm.auto)는 넘긴다: 눕히면 칸이 다 들어 맨 앞으로 가는데, 그것을 기억하면 다시 세웠을 때 보던 학기를 잃는다(QA 12/15).
-    // 다시 짠 뒤에 앞 판의 scroll 이 늦게 올 수도 있다
-    if (from === sc && rmm && rmm.sc === sc) {
-      rmEnds();
-      if (Math.abs(sc.scrollLeft - rmm.auto) >= 1) { rmm.auto = -1; rmKeep(); }
-    }
-    if (Math.abs((echo.get(from) ?? -1) - from.scrollLeft) < 1) { echo.delete(from); return; }
-    to.scrollLeft = from.scrollLeft;
-    echo.set(to, to.scrollLeft);
-  };
-  sc.addEventListener("scroll", sync(sc, heads), { passive: true });
-  heads.addEventListener("scroll", sync(heads, sc), { passive: true });
+  sc.addEventListener("scroll", () => {
+    if (!rmm || rmm.sc !== sc) return; // 다시 짠 뒤에 앞 판의 scroll 이 늦게 왔다
+    rmEnds();
+    // 사람이 민 자리만 기억한다. 판을 놓으며 맞춘 자리(rmm.auto)는 넘긴다: 눕히면 칸이 다 들어 맨 앞으로 가는데, 그것을 기억하면 다시 세웠을 때 보던 학기를 잃는다(QA 12/15)
+    if (Math.abs(sc.scrollLeft - rmm.auto) >= 1) { rmm.auto = -1; rmKeep(); }
+  }, { passive: true });
+  if (!RM_ONE) { // 두 칸이면 어느 쪽을 밀어도 다른 쪽을 맞춘다. 맞춰 준 쪽에서 되돌아온 scroll 은 넘긴다(그러지 않으면 움직이던 것이 멈춘다)
+    const echo = new Map(), sync = (from, to) => from.addEventListener("scroll", () => {
+      if (Math.abs((echo.get(from) ?? -1) - from.scrollLeft) < 1) { echo.delete(from); return; }
+      to.scrollLeft = from.scrollLeft;
+      echo.set(to, to.scrollLeft);
+    }, { passive: true });
+    sync(sc, heads);
+    sync(heads, sc);
+  }
   // 키보드로 간 칸은 다 보이게 민다. 크롬은 32px 만 보여도 보이는 것으로 쳐서 이름이 잘린 채 초점이 간다
   root.addEventListener("focusin", (e) => {
     const b = e.target.closest(".rm-heads button, .rm-scroll button");
@@ -10757,7 +10762,7 @@ function rmMapPaint() {
   root.classList.toggle("is-low", thin > 0);
   steps.hidden = all;
   for (const el of [heads.firstChild, grid]) el.style.width = `${wide}px`;
-  grid.style.height = rmm.tall;
+  sc.style.setProperty("--rm-tall", rmm.tall);
   const put = (el, x, y, w, high) => { Object.assign(el.style, { left: `${x}px`, width: `${w}px` }); if (y != null) el.style.top = `${y}px`; if (high) el.style.height = `${high}px`; };
   [...heads.firstChild.children].forEach((b, c) => put(b, left + G.x(c), null, o.w));
   const groups = [...grid.querySelectorAll(":scope > [role=region]")];
@@ -10805,7 +10810,7 @@ function rmFit() {
 if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (rmm && rmm.o && rmm.root.offsetParent) rmFit(); });
 /** 고른다. sel: 과목이나 자리의 번호(그 과목과 앞 과목들만 남고 아래 판에 설명), 풀이의 이름(그것만 남는다), null 이면 되돌린다. focus: 초점을 아래 판으로, still: 다시 놓기만(밀지 않고 읽지 않는다) */
 function rmPick(sel, focus = false, still = false) {
-  const { d, root, key, card, grid, up, box, info, o, tall } = rmm, { items, ties, lay } = d;
+  const { d, root, key, card, sc, grid, up, box, info, o, tall } = rmm, { items, ties, lay } = d;
   rmm.sel = sel;
   for (const b of box.values()) { b.classList.remove("is-keep", "is-me", "is-must", "is-rec"); b.setAttribute("aria-pressed", "false"); b.querySelector(".rm-tag:not(.is-warn)")?.remove(); }
   for (const b of key.querySelectorAll("[data-rmk]")) b.setAttribute("aria-pressed", String(b.dataset.rmk === sel));
@@ -10813,9 +10818,9 @@ function rmPick(sel, focus = false, still = false) {
   up.innerHTML = "";
   if (typeof sel !== "number") {
     if (info.open) info.close();
-    if (tall && grid.style.height !== tall) { // 크게 보기에서 아래 판을 피해 늘렸던 것(rmSee)을 되돌린다. 밀렸던 만큼은 움직여 보인다
+    if (tall && sc.style.getPropertyValue("--rm-tall") !== tall) { // 크게 보기에서 아래 판을 피해 늘렸던 것(rmSee)을 되돌린다. 밀렸던 만큼은 움직여 보인다
       const was = card.scrollTop;
-      grid.style.height = tall;
+      sc.style.setProperty("--rm-tall", tall);
       if (was - card.scrollTop > 1 && !reduceMotion.matches && grid.animate) grid.animate([{ transform: `translateY(${card.scrollTop - was}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
     }
   }
@@ -10868,15 +10873,16 @@ function rmSee(id, behavior = reduceMotion.matches ? "auto" : "smooth") {
   const from = Math.min(l, ...lefts) - side, to = r + side, now = sc.scrollLeft, far = before.length > lefts.length; // 안 드는 앞 과목이 있으면 고른 칸을 오른쪽 끝에 둔다
   const left = far ? to - sc.clientWidth : from < now ? from : to > now + sc.clientWidth ? to - sc.clientWidth : now;
   if (Math.abs(left - now) > 1) sc.scrollTo({ left, behavior });
-  const hs = getComputedStyle(heads), stick = hs.position === "sticky"; // 눕힌 폰은 이름 줄이 붙지 않는다: 상단 바까지만
-  const lo = (spot ? card.getBoundingClientRect().top : parseFloat(stick ? hs.top : getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (stick ? heads.offsetHeight : 0) + edge, hi = info.getBoundingClientRect().top - edge;
+  const hs = getComputedStyle(heads), stick = RM_ONE ? hs.animationName !== "none" : hs.position === "sticky"; // 눕힌 폰은 이름 줄이 붙지 않는다: 상단 바까지만
+  const pin = !stick ? getComputedStyle(document.documentElement).scrollPaddingTop : RM_ONE ? getComputedStyle(sc).viewTimelineInset : hs.top; // 이름 줄이 붙는 자리(--rm-top)
+  const lo = (spot ? card.getBoundingClientRect().top : parseFloat(pin) || 0) + (stick ? heads.offsetHeight : 0) + edge, hi = info.getBoundingClientRect().top - edge;
   const ys = (bs) => { const q = bs.map((b) => b.getBoundingClientRect()); return [Math.min(...q.map((v) => v.top)), Math.max(...q.map((v) => v.bottom))]; };
   const [a, b] = [before, near, []].map((ids) => ys([me, ...ids.map((i) => box.get(i))])).find(([p, q], k) => k === 2 || q - p <= hi - lo);
   const top = b > hi ? Math.min(b - hi, a - lo) : a < lo ? a - lo : 0;
   if (Math.abs(top) <= 1) return;
   if (!spot) { window.scrollBy({ top, behavior }); return; }
   const lack = card.scrollTop + top + $("rmap-body").clientHeight - card.scrollHeight;
-  if (top > 0 && lack > 0) grid.style.height = `${grid.offsetHeight + lack}px`;
+  if (top > 0 && lack > 0) sc.style.setProperty("--rm-tall", `${grid.offsetHeight + lack}px`);
   card.scrollBy({ top, behavior });
 }
 /** 아래 판: 이름, 학기와 학점과 채우는 요건, 옮긴 과목이면 까닭(한 줄에 하나), 선이수와 다음 과목(이 과목이 선이수인 과목). 과목 단추를 누르면 그 과목으로 간다. 선이수와 다음 과목은

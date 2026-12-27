@@ -2607,12 +2607,15 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .gr-view h2.section-title.rm-st { margin-top: var(--space-6); }
 /* 194판 로드맵 가로 판(컴포넌트 RoadmapMap. 사용자 12/15 '그냥 가로로 길게 모든 학기를 배치하자'): 풀이(.rm-key, 누르면 그것만 남는다), 카드(.rm-card) 안에 위에 붙는 학기 이름 줄(.rm-heads)과
    가로로 미는 칸(.rm-scroll), 누른 과목의 아래 판(.rm-info). 칸의 자리와 크기, 선은 app.js rmMapPaint 가 놓는다. 넓은 화면에서도 다른 카드와 같은 폭이다(198판, 아래 '넓은 화면') */
-.rm-map { margin: var(--space-4) 0 0; }
-.rm-key { --in: var(--space-2); margin: 0 calc(var(--in) * -1) var(--space-1); }
+.rm-map { --rm-top: calc(var(--topbar-h) + var(--safe-top)); margin: var(--space-4) 0 0; } /* --rm-top: 학기 이름 줄이 위에 붙는 자리 */
+.rm-key { --in: var(--space-2); margin: 0 calc(var(--in) * -1); padding: var(--space-2) 0 var(--space-4); }
 .rm-key, .rm-key > div { display: flex; flex-wrap: wrap; gap: 0 var(--space-1); } /* 과목과 선이수 두 묶음. 한 줄에 다 안 들면(폰) 선이수가 묶음째 아랫줄로 간다(사용자 12/16) */
-.rm-key button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: max(var(--touch), calc(2.125rem + 14px)); padding: 0 var(--in); border: 0; background: none; color: var(--on-bg-text2);
+/* 줄과 줄은 32, 끝 줄에서 판까지도 32(275판, 사용자 12/27 '이거 두 조건 줄이 너무 떨어져있는 거 같음'. 전에는 줄 사이가 48). 누르는 면은 윗줄은 위로, 아랫줄은 아래로 넓어져 48 이다:
+   위아래로 16 씩 넓힌 면(::after)이 단추들 밑에 깔려 옆 줄의 단추는 덮지 않는다 */
+.rm-key button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 2rem; padding: 0 var(--in); border: 0; background: none; color: var(--on-bg-text2);
   font-size: 0.8125rem; line-height: 1.125rem; }
-.rm-key button::before { content: ""; position: absolute; inset: 7px 0; z-index: -1; border-radius: var(--radius-sm); } /* 보이는 면 34, 누르는 면 48 */
+.rm-key button::before { content: ""; position: absolute; inset: -0.0625rem 0; z-index: -1; border-radius: var(--radius-sm); } /* 보이는 면 34 */
+.rm-key button::after { content: ""; position: absolute; inset: -16px 0; z-index: -1; }
 .rm-key button:active::before { background: var(--bg-hover); }
 .rm-key button:not([aria-pressed="true"]) { text-shadow: var(--on-bg-halo, none); } /* 이벤트 테마의 무늬와 눈 위에 판 없이 놓인다(사용자 12/16) */
 .rm-key button:not([aria-pressed="true"]) .rm-ln { filter: var(--on-bg-halo-icon, none); }
@@ -2634,7 +2637,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rm-key .sw.is-taken { border-color: var(--on-bg-text3); background: var(--card); }
 .rm-key .rm-ln { position: static; flex: none; }
 .rm-card { position: relative; border-radius: var(--radius-xl); background: var(--card); overflow: clip; }
-.rm-heads { position: sticky; top: calc(var(--topbar-h) + var(--safe-top)); z-index: 5; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; background: var(--card); }
+.rm-heads { position: sticky; top: var(--rm-top); z-index: 5; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: none; scrollbar-width: none; background: var(--card); }
 .rm-heads::-webkit-scrollbar { display: none; }
 .rm-heads > div { position: relative; height: calc(2.125rem + 26px); }
 .rm-heads button { position: absolute; top: 8px; bottom: 4px; padding: 0 2px; border: 0; border-radius: var(--radius-sm); background: var(--fill); color: var(--heading); text-align: center; white-space: nowrap; }
@@ -2642,7 +2645,12 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rm-heads b { display: block; font-size: 0.875rem; line-height: 1.125rem; font-weight: 700; }
 .rm-heads span { display: block; font-size: 0.75rem; line-height: 1rem; color: var(--text2); }
 .rm-heads button:focus-visible, .rm-sea:focus-visible { outline-offset: -2px; }
-.rm-scroll { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+.rm-scroll { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: none; } /* none: 따로 미는 칸 둘이라 끝에서 더 당기면 만진 쪽만 늘어났다 */
+/* 학기 이름 줄과 과목을 한 칸에서 민다(.is-one, app.js RM_ONE. 사용자 12/27 '애니메이션 통일하는 방향으로 수정해보겠습니다!'): 옆으로 미는 것도 끝에서 튕기는 것도 하나라 어긋날 수 없다.
+   옆으로 미는 칸 안에서는 sticky 가 화면에 붙지 않아서, 위에 붙는 것은 화면 스크롤에 묶인 애니메이션이 한다: 칸의 위 끝이 --rm-top 을 지난 만큼(판 높이 --rm-tall 까지) 이름 줄을 그대로 내린다 */
+.rm-map.is-one .rm-scroll { overscroll-behavior-x: contain; view-timeline: --rm block; view-timeline-inset: var(--rm-top) 0px; }
+.rm-map.is-one .rm-heads { position: relative; top: auto; width: max-content; min-width: 100%; overflow: visible; animation: rm-pin linear both; animation-timeline: --rm; animation-range: exit-crossing 0px exit-crossing var(--rm-tall); }
+@keyframes rm-pin { from { transform: translateY(0); } to { transform: translateY(var(--rm-tall)); } }
 /* 198판 마우스(사용자 12/15 '마우스로 잡고 움직이는 것도 안되고, 휠클릭만 되니까 너무 불편함'): 판이 다 들지 않으면(.can-pan) 빈 곳을 끌어 옆으로 움직인다. 로드맵이 넣은 과목을 끌면 그 과목이 들리고(app.js rmHold), 올렸을 때 손 모양으로 알린다.
    학기 이름 줄 양 끝의 단추 .rm-steps 는 끌지 않는 길이다(WCAG 2.5.7): 누르는 면 40×48, 보이는 칩 32(지도의 + − 와 같은 꼴). 갈 곳이 없는 쪽은 숨기지 않고 꺼서 흐리게 둔다(학기 넘기기와 같다. 사용자 11/16
    '화살표는 없애진 마. 차라리 색을 옅게 하던지'). 그때 판의 양 끝 안 여백은 12 대신 36 이라 맨 끝에서도 단추가 학기 이름을 가리지 않는다(rmMapPaint) */
@@ -2651,7 +2659,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
   .rm-map.can-pan .rm-heads, .rm-map.can-pan .rm-grid { cursor: grab; -webkit-user-select: none; user-select: none; }
   .rm-box:not(.is-taken, .is-slot) { cursor: grab; }
   .rm-map.is-pan, .rm-map.is-pan * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
-  .rm-steps { display: block; position: sticky; top: calc(var(--topbar-h) + var(--safe-top)); z-index: 6; height: 0; }
+  .rm-steps { display: block; position: sticky; top: var(--rm-top); z-index: 6; height: 0; }
   .rm-steps button { position: absolute; top: 8px; display: grid; place-items: center; width: 40px; height: calc(2.125rem + 14px); padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
   .rm-steps button:disabled { opacity: 0.38; cursor: default; }
   .rm-steps .is-prev { left: 0; }
@@ -2661,7 +2669,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
   .rm-steps svg { position: relative; }
   .rm-map.is-move .rm-steps { visibility: hidden; } /* 과목을 드는 동안: 판 양 끝에 대면 판이 저절로 밀린다 */
 }
-.rm-grid { position: relative; }
+.rm-grid { position: relative; height: var(--rm-tall); } /* --rm-tall: rmMapPaint 가 .rm-scroll 에 적는다 */
 .rm-ln { position: absolute; z-index: 0; overflow: visible; pointer-events: none; fill: none; --must: var(--heading); --rec: var(--line-strong); }
 .rm-key .rm-ln { --must: var(--on-bg-heading); --rec: var(--on-bg-text3); } /* 풀이는 바탕 위 */
 .rm-key button[aria-pressed="true"] .rm-ln { --must: var(--heading); --rec: var(--text3); } /* 고른 것은 카드 면 위(크리스마스에서 흰 화살표가 흰 면에 묻혔다) */
@@ -2676,6 +2684,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; /* 꾹 눌러 옮긴다(195판) */
   color: var(--fill-fg, var(--text)); font-size: 0.8125rem; line-height: 1.0625rem; font-weight: 500; text-align: center; scroll-margin: calc(2.125rem + 40px) 24px 16px; } /* 초점이 옮겨 갈 때 붙은 이름 줄에 가리지 않게 */
 .rm-map.is-on .rm-box { scroll-margin-bottom: 220px; } /* 아래 판에도 */
+.rm-sea, .rm-gap button { scroll-margin-top: calc(2.125rem + 40px); }
 .rm-box > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 .rm-box.is-long { font-size: 0.75rem; line-height: 0.875rem; } /* 두 줄에 안 드는 이름만(app.js rmFit 이 재서 단다): 세 줄까지 */
 .rm-box.is-long > span:first-child { -webkit-line-clamp: 3; }
@@ -2796,11 +2805,14 @@ dialog.sheet:has(> .rm-sem-body > .searchbox:not([hidden])) { height: min(90dvh,
 button.rm-to:active { background: var(--surface-hover); }
 .rm-to .rm-m.is-warn { color: var(--warning); }
 html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
-@media (min-width: 68.75em) { .rm-heads, .rm-steps { top: var(--safe-top); } } /* 상단 바가 없다 */
+@media (min-width: 68.75em) { /* 상단 바가 없다 */
+  .rm-map { --rm-top: var(--safe-top); }
+  .rm-heads button { scroll-margin-top: calc(-2.125rem - 14px); } /* 단추의 아래 끝만 본다: 붙어 있는 이름이 html 의 scroll-padding 안에 있어서, 사파리는 Tab 으로 옮길 때마다 화면을 올렸다 */
+}
 @media (max-height: 30em) { /* 눕힌 폰: 이름 줄은 붙지 않고, 아래 판은 이름 옆에 선이수를 두어 낮게 */
-  .rm-heads { position: static; }
+  .rm-map:not(.is-move, .is-one) .rm-heads { position: static; } /* 과목을 옮기는 동안은 어느 학기에 놓는지 보이게 붙는다(QA 12/15) */
+  .rm-map.is-one:not(.is-move) .rm-heads { animation-name: none; }
   .rm-steps { position: relative; top: 0; } /* static 이면 z-index 가 먹지 않아 학기 이름 밑에 깔린다 */
-  .rm-map.is-move .rm-heads { position: sticky; } /* 과목을 옮기는 동안은 어느 학기에 놓는지 보이게 붙는다(QA 12/15) */
   dialog.rm-info { max-width: none; max-height: 60vh; padding: var(--space-2) var(--space-4); }
   dialog.rm-info[open] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; column-gap: var(--space-4); }
   .rm-what { padding-right: 0; }
@@ -2900,7 +2912,7 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   /* 판 바로 위의 도구 줄: 왼쪽 끝부터 풀이, 오른쪽 끝 크게 보기. 풀이가 넘치면 제자리 안에서 줄을 바꾼다. 풀이의 첫 글과 크게 보기의 글 끝이 카드 양 끝에 온다 */
   .gr-body .rm-view > .rm-map { margin: var(--space-3) 0 0; }
   .gr-body .rm-bar { display: flex; align-items: flex-start; gap: var(--space-2); min-height: 48px; margin-bottom: var(--space-2); }
-  .gr-body .rm-bar > .rm-key { flex: 0 1 auto; margin: 0 auto 0 calc(var(--space-2) * -1); }
+  .gr-body .rm-bar > .rm-key { flex: 0 1 auto; margin: 0 auto calc(var(--space-2) * -1) calc(var(--space-2) * -1); } /* 첫 글자 줄이 크게 보기와 같은 높이다 */
   .gr-body .rm-big { margin: 0 calc(var(--space-2) * -1) 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { .gr-body .gr-cols.is-taken :is(.gr-port, .gr-dots, .gr-gpa > h2) { transition: none; } }
@@ -2911,8 +2923,9 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
 @media (hover: hover) and (pointer: fine) { /* 마우스: 도구 줄의 풀이는 누르는 면도 보이는 면 34 와 같다(두 줄이 되어도 판이 덜 내려간다) */
   .gr-body .rm-bar .rm-key button, .rm-full .rm-key button { min-height: 2.125rem; padding: 0 6px; }
   .gr-body .rm-bar .rm-key button::before, .rm-full .rm-key button::before { inset: 0; }
+  .gr-body .rm-bar .rm-key button::after, .rm-full .rm-key button::after { content: none; }
 }
-@media (hover: hover) and (pointer: fine) and (min-width: 42.5em) { .gr-body .rm-bar > .rm-key { margin: 7px auto 0 -6px; } }
+@media (hover: hover) and (pointer: fine) and (min-width: 42.5em) { .gr-body .rm-bar > .rm-key { margin: 7px auto 0 -6px; padding: 0; } }
 @media (hover: hover) and (min-width: 42.5em) { .gr-body > .gr-seg .seg label:not(:has(input:checked)):hover { background: var(--bg-hover); text-shadow: none; } }
 /* 크게 보기(198판. 사용자 12/15 '전체 로드맵이 안 보이는 것도 너무 불편함'): 1100px 부터 도구 줄 오른쪽 끝의 글 버튼이 창 전체를 쓰는 화면(#view-rmap)을 연다(전체 화면 지도와 같은 꼴). 상단 바에 뒤로, 제목, 오른쪽 풀이.
    판은 좌우 space-6, 아래 space-4 안에 칸 폭(96~160)과 칸 높이(52 에서 44 까지)를 잡아 되도록 다 넣는다(app.js rmMapPaint). 그래도 넘치면 판만 스크롤한다 */
@@ -2926,13 +2939,12 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
 html[data-theme] .rm-full { background: var(--bg-pattern), var(--bg); }
 .rm-full > .topbar { position: static; flex: none; margin: 0; padding-right: 0; padding-left: 0; background: none; }
 .rm-full > .topbar .title { flex: 1 0 auto; }
-.rm-full > .topbar .rm-key { margin: 0 -6px 0 auto; }
+.rm-full > .topbar .rm-key { margin: 0 -6px 0 auto; padding: var(--space-2) 0; }
 .rm-full > main { flex: 1; min-height: 0; }
-.rm-full .rm-map { display: flex; justify-content: center; align-items: flex-start; height: 100%; margin: 0; }
+.rm-full .rm-map { --rm-top: 0px; display: flex; justify-content: center; align-items: flex-start; height: 100%; margin: 0; }
 .rm-full .rm-bar { display: none; } /* 풀이는 상단 바로 갔고 '크게 보기'는 이미 눌렀다 */
 .rm-full .rm-card { max-width: 100%; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .rm-full .rm-card::-webkit-scrollbar { display: none; }
-.rm-full .rm-heads, .rm-full .rm-steps { top: 0; }
 .rm-full dialog.rm-info { position: absolute; left: 0; right: 0; bottom: calc(var(--space-4) + var(--safe-bottom)); margin: 0 auto; }
 #view-rmap:not([hidden]) ~ .snackbar { left: var(--space-6); right: var(--space-6); z-index: 31; } /* 그 위에, 창 가운데(사이드바가 덮여 있다) */
 /* 자료가 없을 때: 가운데 학사모 32, 글, 주요 버튼(학과와 학번 넣기) */
