@@ -217,7 +217,7 @@ Mac 없이 올린다. `ios-release` 워크플로(`.github/workflows/ios-release.
 2. **GitHub 환경 `app-store`**(사용자): 저장소 → Settings → Environments. 배포 브랜치를 `main` 하나로 좁히고, 환경 비밀값 셋을 넣는다: `ASC_KEY_ID`(Key ID),
    `ASC_ISSUER_ID`(Issuer ID), `ASC_KEY_P8`(키 파일의 글 전부). 저장소 비밀값이 아니라 환경 비밀값이어야 다른 워크플로와 브랜치가 읽지 못한다.
    승인할 사람(Required reviewers)은 켜지 않는다: 환경을 쓰는 작업이 둘이라 한 번 돌릴 때 두 번 묻는다.
-3. **앱 아이디의 기능**(사용자, 애플 개발자 사이트 → Certificates, Identifiers & Profiles → Identifiers): 앱 `com.ttwizard.app` 에 Associated Domains 와 Sign In with Apple.
+3. **앱 아이디의 기능**(사용자, 애플 개발자 사이트 → Certificates, Identifiers & Profiles → Identifiers): 앱 `com.ttwizard.app` 에 Associated Domains 와 Sign In with Apple. 나이대를 묻는 판(update285)부터는 Declared Age Range 도.
    위젯을 넣은 판부터는 App Group `group.com.ttwizard.app` 을 만들어 앱과 위젯 `com.ttwizard.app.widgets` 둘에 건다.
    꺼져 있으면 아래 4 의 'Sign and look inside' 가 어느 권한이 빠졌는지 알리고 멈춘다.
 4. **돌리기**: 작업이 셋이다. `lock`(열쇠가 있는 환경)이 비밀값이 다 있는지 보고 앱 묶음을 잠글 자물쇠를 만든다.
@@ -700,6 +700,24 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
   - 로그인은 되살리지 않는다. 토큰을 파일에 두지 않으려는 것이다. 로그인한 사람의 시간표는 서버에도 있어서 다시 로그인하면 된다. 맞추던 중에 지워져도 서버의 시간표를 지우지 않는다: 맞춘 기록이 없으면 맞추기를 그만둔다(`account.js` 의 `still`).
 - **시험**: `tests/native_runner.mjs` 의 `keep`(지워지는 때마다, 파일이 잠겼을 때, 못 적었을 때), `scripts/ios_tour.py` 의 '지워진 기록'(시뮬레이터에서 저장 공간을 비운다).
 
+## 나이대 확인 (iOS, update285)
+
+미국 몇 개 주의 법은 앱이 앱스토어가 알려 주는 나이대를 묻고 따르게 한다(법무 12/28). 텍사스는 시행 중이고 캘리포니아와 앨라배마는 2027년 1월 1일, 유타는 5월 6일, 루이지애나는 7월 1일부터다.
+미국 앱스토어에는 12/28 에 열었다(사용자 '미국 앱스토어도 올려줘').
+
+- **누구에게**: 애플이 정한다. 계정과 사는 곳을 보고 답하는 `AgeRangeService.shared.isEligibleForAgeFeatures`(iOS 26.2 부터)가 참인 사람에게만 묻는다. 앱에는 주 이름을 적지 않는다.
+  한국에서 쓰는 사람에게는 아무것도 뜨지 않는다.
+- **언제**: 앱을 받아 처음 켰을 때 한 번(`native.js`. 로그인하지 않는 사람에게도 묻게 되어 있어서다. 답은 쓰지 않는다)과 로그인할 때마다(`account.js` 의 `signIn` 이 `TTW_APP.tooYoung()` 을 부른다).
+  계정을 지우려고 다시 로그인할 때는 묻지 않는다.
+- **답을 쓰는 곳**: 13세 미만이면(가장 낮은 나이가 비어 있다) 로그인 창을 열지 않고 `TOO_YOUNG` 을 낸다. `만 14세 이상이에요`를 켰어도 그렇다. 애플이 다른 나이대로 답할 수 있어서 가장 높은 나이가 13세 이하인 것도
+  같이 본다(`AgeGate.swift`). 나머지 나이대, 알려 주지 않은 사람, 못 물은 때(옛 iOS, 오류, 3초 안에 답이 없음)는 전과 같다.
+- **버리기**(꼭): 받은 나이대는 `AgePlugin.swift` 안에서 참거짓 하나로 바꾸고 버린다. 기기와 서버에 두지 않고, 기록과 의견 보내기의 앱 정보에도 넣지 않는다. 기기에 남는 것은 처음에 물었다는 표시(`ttw-age`)뿐이다.
+  저장하거나 보내게 되면 처리방침과 App Store 의 앱 개인정보부터 고쳐야 한다.
+- **권한**: `App.entitlements` 의 `com.apple.developer.declared-age-range`. 앱 아이디에도 켜져 있어야 서명된다(위 'TestFlight 에 올리기' 3). 이것이 든 판을 심사로 보낼 때 연령 등급 설문의 Age Assurance 를 `Yes` 로 바꾼다(등급은 4+ 그대로다).
+- **옛 iOS**: 이 틀(`DeclaredAgeRange`)은 iOS 26 에 생겼고 앱은 iOS 15 부터 깔린다. 없어도 되는 틀로 걸려 있어야 옛 기기에서 앱이 켜지므로, `scripts/ios_archive.sh` 가 묶은 앱에서 그것을 보고 아니면 멈춘다.
+- **시험**: `Tests/AgeTests.swift`(나이대 읽기), `tests/native_runner.mjs` 의 `age`, `tests/login_runner.mjs` 의 `young`. 묻는 창은 못 봤다. 미국 계정이 있어야 뜨고, 애플의 시험 환경(Sandbox Apple Account 와 기기의 개발자 설정)에서
+  텍사스와 13세 미만을 흉내 낼 수 있다(https://developer.apple.com/documentation/declaredagerange/requesting-people-share-their-age-range-with-your-app).
+
 ## 앱 안 업데이트 (안드로이드, update118)
 
 사용자 11/15 16:36 '업데이트가 있다고 알려 주는 창, 지금 만들어'. 웹은 서비스 워커가 바뀌면 '새 버전이 있어요 · 새로고침'(프론트엔드)이고, 앱의 자료는 켤 때 웹에서
@@ -1147,6 +1165,7 @@ TTWShare 의 `TTW_APP.calendarApps`·`openCalendar`(.ics 를 여는 앱 셋까�
     앱을 껐다 켜도 로그인이 남는지. Apple 로 들어가면 이름과 이메일을 묻지 않는지, 콘솔의 사용자 목록에 이메일이 비어 있는지, 같은 이메일의 Google 계정이 그대로 남는지.
     Apple 계정을 지울 때 로그인 창이 한 번 더 뜨는지, 지운 뒤 설정 > Apple 계정 > `Apple로 로그인`에서 TT Wizard 가 없어졌는지(Firebase 의 서비스 ID 칸에 번들 ID 를 넣은 것이 맞는지 여기서 안다).
     로그인한 채로 그 설정에서 TT Wizard 의 연결을 끊고 앱을 다시 열면 로그아웃되고 까닭이 나오는지, 다시 로그인하면 시간표가 그대로인지.
+11. 나이대(update285): 한국 계정으로 처음 켤 때와 로그인할 때 아무것도 안 묻는지. 시험 환경의 텍사스 계정으로 13세 미만이면 로그인이 안 되고 까닭이 나오는지, 13세부터는 로그인되는지.
 
 ## 확인한 것 (10/1)
 

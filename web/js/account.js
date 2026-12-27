@@ -5,6 +5,7 @@
 //
 // 화면이 부르는 것(모두 Promise. 실패는 Error 에 code: NO_CONFIG·OFFLINE·SIGNED_OUT·NOT_FOUND·SELF·BLOCKED·NOT_FRIEND·ALREADY(이미 친구)·BAD_NICK·
 //   APP_LOGIN(앱이 옛 판이라 앱 안 로그인이 없음)·NO_ACCOUNT(폰에 구글 계정이 없거나 이 앱 서명이 Firebase 에 없음)·CANCELLED·FAILED·
+//   TOO_YOUNG(아이폰 앱: 애플이 알려 준 나이대로는 로그인할 수 없다, update285)·
 //   IN_APP_BROWSER(앱 안 브라우저라 구글 로그인이 안 된다. app 에 inapp.js 의 이름이 붙는다, update276)·
 //   JOINING(가입 단계를 쓰는 화면에서 가입을 마치기 전, update163)·HELD(이용이 정지된 동안, update216. until 과 why 가 붙는다, 아래 restriction)):
 //   available()                    로그인을 쓸 수 있나(설정이 있나). 동기
@@ -364,7 +365,12 @@ async function google(reauth = false) {
   }
 }
 
+/** 애플이 알려 준 나이대로는 로그인할 수 없는 나이인가(아이폰 앱, update285). 미국 몇 개 주의 법이 묻고 따르게 한다: '만 14세 이상이에요'를 켰어도 이 답이 먼저다(법무 12/28).
+ *  답은 어디에도 적지 않는다. 계정을 지우려고 다시 로그인할 때(askAgain)는 묻지 않는다: 누구든 제 계정은 지울 수 있어야 한다 */
+const tooYoung = () => (globalThis.TTW_APP && typeof globalThis.TTW_APP.tooYoung === "function" ? globalThis.TTW_APP.tooYoung() : false);
+
 export async function signIn(way = "google") {
+  if (onIphone() && (await tooYoung())) throw err("TOO_YOUNG");
   const r = way === "apple" ? await apple() : await google();
   if (!r) return null;
   setMark(true);

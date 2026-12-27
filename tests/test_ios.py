@@ -245,6 +245,32 @@ def test_export_stops_when_the_map_is_inside(tmp_path):
         inside.unlink()
 
 
+def test_archive_stops_when_an_old_iphone_could_not_open_it(tmp_path):
+    """ios_archive.sh 를 가짜 xcodebuild 와 otool 로 돌려 본다: iOS 26 에 생긴 틀(나이대, update285)이 꼭 있어야 하는 것으로 걸렸거나 아예 빠졌으면 멈춘다"""
+    bash = shutil.which("bash")
+    if not bash or b"GNU bash" not in subprocess.run([bash, "--version"], capture_output=True).stdout:
+        pytest.skip("bash 가 없다")
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    made = 'while [ "$1" != -archivePath ]; do shift; done; app="$2/Products/Applications/App.app"; mkdir -p "$app/public/icons"; echo x > "$app/App"; echo x > "$app/public/icons/apple-logo.svg"'
+    for name, body in (("xcodebuild", made), ("otool", 'cat "$LINKS"')):
+        (tools / name).write_text(f"#!/usr/bin/env bash\n{body}\n", encoding="utf-8", newline="\n")
+        (tools / name).chmod(0o755)
+
+    def run(*links: tuple[str, str]) -> str:
+        rows = "".join(f"Load command {i}\n          cmd {cmd}\n      cmdsize 96\n         name {path} (offset 24)\n" for i, (cmd, path) in enumerate(links))
+        (tmp_path / "links.txt").write_text(rows, encoding="utf-8", newline="\n")
+        line = f'export LINKS="$(pwd)/links.txt" PATH="$(pwd)/bin:$PATH"; bash "$1" "$(pwd)/App.xcarchive" 1 {TEAM}'
+        done = subprocess.run([bash, "-c", line, "x", (SCRIPTS / "ios_archive.sh").as_posix()], cwd=tmp_path, capture_output=True)
+        assert done.returncode == 1  # 맥이 아니라 끝까지 가지는 못한다(PlistBuddy 가 없다)
+        return done.stdout.decode("utf-8", "replace")
+
+    uikit, age = ("LC_LOAD_DYLIB", "/System/Library/Frameworks/UIKit.framework/UIKit"), "/System/Library/Frameworks/DeclaredAgeRange.framework/DeclaredAgeRange"
+    assert "DeclaredAgeRange" not in run(uikit, ("LC_LOAD_WEAK_DYLIB", age), uikit)
+    assert "꼭 있어야 하는 틀로 걸렸다" in run(uikit, ("LC_LOAD_DYLIB", age))
+    assert "걸리지 않았다" in run(uikit)
+
+
 def test_workflows_use_the_mac_that_is_there():
     """애플 칩 맥은 2026년 11월부터 GitHub 전체에서 모자라 못 받는 때가 많다. 맥에서 도는 작업은 모두 인텔 맥이 기본이고, 손으로 돌릴 때는 고른다"""
     macs = {}
@@ -474,7 +500,7 @@ def test_project_file():
     phase = "PBXSourcesBuildPhase"
     assert files(targets["App"], phase) == disk("App") | disk("Shared") - {"Shared/WidgetTimeline.swift"}
     assert files(targets["Widgets"], phase) == disk("Shared") | disk("Widgets")
-    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/BookNews.swift", "App/CalendarPage.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift", "App/LimitNews.swift", "App/PickedImage.swift"}
+    assert files(targets["Tests"], phase) == disk("Shared") | disk("Tests") | disk("Widgets") - {"Widgets/Widgets.swift"} | {"App/AgeGate.swift", "App/BookNews.swift", "App/CalendarPage.swift", "App/ClassAlerts.swift", "App/GoogleLogin.swift", "App/LimitNews.swift", "App/PickedImage.swift"}
     phase = "PBXResourcesBuildPhase"
     assert {"App/PrivacyInfo.xcprivacy", "App/public"} <= files(targets["App"], phase)
     assert files(targets["Widgets"], phase) == {"Widgets/Assets.xcassets", "Widgets/PrivacyInfo.xcprivacy"}
@@ -533,6 +559,22 @@ def test_login_asks_for_as_little_as_it_can():
     assert "error == nil && state == .revoked" in text  # 연결이 없어 못 알아본 때의 state 도 revoked(0)로 올 수 있다: 그때 로그아웃하면 안 된다
     for word in ("UserDefaults", "FileManager", "Keychain", "SecItem", "print(", "NSLog", "os_log"):
         assert word not in text + login, word
+
+
+def test_age_range_is_thrown_away():
+    """나이대(update285): 애플이 물어야 한다고 답한 사람에게 묻고, 받은 나이대는 로그인할 수 없는 나이인지만 보고 버린다(법무 12/28, 꼭). 넘기는 것은 참거짓 둘이고, 적어 두거나 기록에 남기지 않는다.
+    나이대를 읽는 셈은 Tests/AgeTests.swift 가 본다"""
+    text = source("App/AgePlugin.swift")
+    methods = re.findall(r'CAPPluginMethod\(name: "(\w+)"', text)
+    assert methods == ["due", "ask"] and all(f"@objc func {m}(_ call: CAPPluginCall)" in text for m in methods)
+    assert "registerPluginInstance(AgePlugin())" in source("App/SceneDelegate.swift")
+    assert plistlib.loads((IOS / "App" / "App.entitlements").read_bytes())["com.apple.developer.declared-age-range"] is True
+    assert text.count("guard #available(iOS 26.2, *) else {") == 2 and "requestAgeRange(ageGates: 13, 16, 18, in: screen)" in text
+    code, _ = swift(text)
+    assert re.findall(r"call\.\w+\([^\n]*", code) and code.count("call.") == code.count("call.resolve([") == 4  # 거절하지 않는다
+    assert set(re.findall(r'call\.resolve\(\["(\w+)": (?:false|due \?\? false|young)\]\)', text)) == {"due", "young"}
+    for word in ("UserDefaults", "FileManager", "URLSession", "Keychain", "print(", "NSLog", "os_log", "Logger"):
+        assert word not in text + source("App/AgeGate.swift"), word
 
 
 def test_kept_copy_stays_on_the_device():

@@ -393,6 +393,12 @@ def test_native_shim():
     assert k["shut"] == [[[], ["read"], None], [[], ["read"], None], [[], ["read", "{}"], "1"]]
     assert k["dead"] == [[], [], {}]  # 아무것도 적히지 않는 저장 공간: 서로를 부르며 돌지 않고, 사본도 덮지 않는다
     assert k["retry"] == [rows(a=1)] * 2 and k["widget"] == ["시간표 1"] and k["none"] == ["undefined"] * 3  # none: 플러그인이 없는 옛 앱, 안드로이드, 웹
+    # 나이대(TTWAge, update285): 물어야 하는 사람에게만 묻는다. 못 묻거나 답이 오지 않으면 로그인을 막지 않는다. 처음 켰을 때는 한 번만 묻고, 기기에는 물었다는 표시만 남는다
+    a = r["age"]
+    assert a["login"] == [[True, ["due", "ask"]], [False, ["due", "ask"]], [False, ["due"]]]
+    assert a["failed"] == [[False, ["due"]], [False, ["due"]], [False, ["due", "ask"]]]
+    assert a["first"] == [[["due", "ask"], [["ttw-age", "1"]]], [[], [["ttw-age", "1"]]]] and a["elsewhere"] == [["due"], []]
+    assert a["none"] == ["undefined"] * 3
 
 
 def test_android_app_update():
@@ -544,10 +550,11 @@ def test_native_projects_match_config():
     ent = plistlib.loads((IOS / "App" / "App.entitlements").read_bytes())
     assert ent == {"com.apple.developer.associated-domains": ["applinks:archi142857.github.io"],
                    "com.apple.security.application-groups": ["group.com.ttwizard.app"],  # 앱 그룹: 홈 화면 위젯과 나눠 쓰는 폴더(update207)
-                   "com.apple.developer.applesignin": ["Default"]}  # Apple 로그인(update209)
+                   "com.apple.developer.applesignin": ["Default"],  # Apple 로그인(update209)
+                   "com.apple.developer.declared-age-range": True}  # 애플이 주는 나이대(update285)
     assert pbx.count("CODE_SIGN_ENTITLEMENTS = App/App.entitlements;") == 2
     # 앱 안 플러그인(Swift): 컴파일 단계에 들고, 웹 화면이 뜨기 전에 등록하고, 이름이 안드로이드와 같다
-    for name, js in (("ImagePlugin", "TTWImage"), ("ShellPlugin", "TTWShell"), ("WidgetPlugin", "TTWWidget"), ("NotifyPlugin", "TTWNotify"), ("AuthPlugin", "TTWAuth"), ("KeepPlugin", "TTWKeep")):
+    for name, js in (("ImagePlugin", "TTWImage"), ("ShellPlugin", "TTWShell"), ("WidgetPlugin", "TTWWidget"), ("NotifyPlugin", "TTWNotify"), ("AuthPlugin", "TTWAuth"), ("KeepPlugin", "TTWKeep"), ("AgePlugin", "TTWAge")):
         assert pbx.count(f"{name}.swift in Sources") == 2, name  # 빌드 파일 + Sources 단계(프로젝트 파일 전체는 test_ios.py)
         assert f'public let jsName = "{js}"' in (IOS / "App" / f"{name}.swift").read_text(encoding="utf-8")
     privacy = plistlib.loads((IOS / "App" / "PrivacyInfo.xcprivacy").read_bytes())
@@ -563,7 +570,7 @@ def test_native_projects_match_config():
     assert pbx.count("PrivacyInfo.xcprivacy in Resources") == 4  # 빌드 파일 + Resources 단계. 앱의 것과 위젯의 것
     swift = (IOS / "App" / "SceneDelegate.swift").read_text(encoding="utf-8")
     assert "rootViewController = MainViewController()" in swift and "allowsBackForwardNavigationGestures = true" in swift
-    assert all(f"registerPluginInstance({name}())" in swift for name in ("ImagePlugin", "ShellPlugin", "KeepPlugin"))
+    assert all(f"registerPluginInstance({name}())" in swift for name in ("ImagePlugin", "ShellPlugin", "KeepPlugin", "AgePlugin"))
     assert 'customClass="MainViewController"' in (IOS / "App" / "Base.lproj" / "Main.storyboard").read_text(encoding="utf-8")
 
 

@@ -665,6 +665,9 @@ def test_login_ways():
     assert r["inApp"] == [["IN_APP_BROWSER", "instagram"], [], None]
     assert r["inAppDelete"] == [["IN_APP_BROWSER", "instagram"], [], ["requests/g1_x", "users/g1", "users/g1/timetables/t1"]]
     assert r["ownApp"] == ["g1", ["google", "in"]]
+    # 나이대(update285, 법무 12/28): 애플이 로그인할 수 없는 나이라고 답하면 로그인 창을 열지 않는다. 계정을 지우려고 다시 로그인할 때는 묻지 않는다
+    assert r["young"] == [["TOO_YOUNG", "TOO_YOUNG", ["age", "age"]], ["ok", "ok", ["age", "google", "in", "age", "apple", "in"]], ["ok", None, ["google", "in"]]]
+    assert r["youngDelete"] == ["ok", ["apple", "again", "revoke", "delete"], []]
 
 
 def test_friend_names():

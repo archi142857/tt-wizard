@@ -423,6 +423,8 @@ decline·cancel·unfriend·block·unblock·friendTimetables·friendNews·openInv
     웹과 안드로이드에서 못 들어온다. Apple 계정은 아이폰 앱에서만 쓸 수 있으니 로그인 화면이 그것을 먼저 알린다. 학교 계정 표시는 Google 계정에만 있다.
   - Google: 웹뷰와 같은 까닭으로 시스템의 로그인 창(`ASWebAuthenticationSession`)을 띄운다. 구글 SDK 없이 OAuth 2.0 PKCE 로 id 토큰을 받고(`AuthPlugin.swift`·`GoogleLogin.swift`), 구글에는 이메일만
     달라고 한다. 창을 열 때마다 iOS 가 `google.com` 으로 로그인해도 되는지 먼저 묻는다(시스템의 창이라 뺄 수 없다). `googleIosClientId` 가 없는 배포에서는 `loginWays()` 가 `['apple']` 만 준다.
+  - 나이대(update285, 법무 12/28): 미국 몇 개 주에서 쓰는 사람은 로그인 창을 열기 전에 애플에 나이대를 묻는다(`TTW_APP.tooYoung()`). 13세 미만이면 창을 열지 않고 `TOO_YOUNG` 을 낸다.
+    답은 어디에도 적지 않는다. 계정을 지우려고 다시 로그인할 때는 묻지 않는다(`docs/app.md` '나이대 확인').
   - Apple: 아이폰의 Apple 로그인 창(`ASAuthorizationController`). id 토큰과 nonce 로 Firebase 에 들어간다. 같이 받은 코드(5분 동안 쓸 수 있다)는 메모리에만 둔다.
   - 계정을 지우거나 가입을 그만두면 Apple 과의 연결도 끊는다(심사 지침 5.1.1). 코드가 있어야 해서 Apple 계정은 지우기 전에 늘 다시 로그인하고, 그 창을 닫으면 아무것도 지우지 않는다(`CANCELLED`).
     끊기는 Firebase 의 `accounts:revokeToken` 을 바로 부른다(JS SDK 의 `revokeAccessToken` 은 웹에서 받은 토큰만 받는다. 값은 Firebase iOS SDK 와 같다). 실패해도 계정은 지운다.
