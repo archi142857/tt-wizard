@@ -65,7 +65,7 @@ out.firstDevice = { grad: first.grad, grades: grades(C), dept: (C.get("dept") ||
 await account.sync(A);
 await account.sync(B);
 
-// 6-2. 졸업 학점에 넣을지 고른 대학원 과목(bachelor, update274). 이 칸을 모르는 나간 앱(1.0.7 까지)이 성적을 고쳐 올리면 그 칸이 서버에서 없어진다: 다음에 맞추는 기기가 되살리고, 나간 앱은 다시 쓰지 않는다.
+// 6-2. 졸업 학점에 넣을지 고른 대학원 과목(bachelor, update274). 이 칸을 모르는 나간 앱(1.0.9 까지)이 성적을 고쳐 올리면 그 칸이 서버에서 없어진다: 다음에 맞추는 기기가 되살리고, 나간 앱은 다시 쓰지 않는다.
 // old: 나간 앱처럼 아는 칸만 올린다(fields 없이)
 const old = (edit) => { const u = docs.get("users/me"), g = structuredClone(u.grad), { bachelor, ...known } = g.grad; edit(known); delete g.fields; docs.set("users/me", { ...u, grad: { ...g, grad: known, rev: `${g.rev}-old` } }); };
 const chosen = (st) => (st.get("grad") || {}).bachelor || null, pick = (st, k, v) => { const g = st.get("grad"); g.bachelor = { ...(g.bachelor || {}), [k]: v }; st.set("grad", g); };

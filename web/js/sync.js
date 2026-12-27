@@ -414,7 +414,7 @@ export function mergeFriendNames(local, remote, base) {
 // 합치는 단위는 통째다: 한쪽만 바뀌었으면 그쪽, 둘 다 바뀌었으면 칸마다 합친다(맵은 열쇠를 합치고 겹치면 이 기기 것, 다른 곳에서 들은 과목은 id 로, 하나짜리 값은 이 기기에 있으면 이 기기 것)
 // 새 칸은 늘 끝에 더한다: 올린 앱이 앞에서 몇 칸까지 아는지(서버 grad 칸의 fields)로 모르는 칸을 가린다(withNewer). bachelor: '학기|과목' → 졸업 학점에 넣을지(true, false, update274)
 export const GRAD_FIELDS = ["dropped", "grades", "manual", "versions", "target", "checks", "gpaOk", "rowOk", "teps", "bachelor"];
-const GRAD_FIELDS_FIRST = 9; // fields 를 적지 않는 나간 앱(1.0.7 까지)이 아는 칸 수
+const GRAD_FIELDS_FIRST = 9; // fields 를 적지 않는 나간 앱(1.0.9 까지)이 아는 칸 수
 export const DEPT_FIELDS = ["major", "others", "year", "grade", "gradeYear", "name", "names"];
 const GRAD_MAPS = ["dropped", "grades", "versions", "checks", "rowOk", "bachelor"];
 
