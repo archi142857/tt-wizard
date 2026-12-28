@@ -642,8 +642,9 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
 .c-meta { display: block; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 .c-error { display: block; margin-top: 2px; font-size: 0.875rem; line-height: 1.25rem; color: var(--danger); }
 .course .tags { display: flex; gap: var(--space-1); }
-.picked-error { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); margin: calc(var(--space-1) * -1) var(--space-1) var(--space-3); }
+.picked-error { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-4); margin: calc(var(--space-1) * -1) var(--space-1) var(--space-3); }
 .picked-error .error-line { margin: 0; color: var(--on-bg-danger); }
+.picked-error .btn-text { margin-left: calc(var(--space-2) * -1); } /* 버튼 안쪽 여백만큼 당긴다. 글과 글 사이는 16이고, 다음 줄로 가도 글의 왼쪽 끝이 오류 글과 맞는다 */
 
 /* ---------------------------------------------------------------- 조건 */
 .settings { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-4); }
@@ -700,9 +701,9 @@ button.btn-text[aria-disabled="true"], button.btn-text[aria-disabled="true"]:hov
   font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
 @keyframes tt-rise { from { opacity: 0; transform: translateY(8px); } }
 body.no-cta .snackbar { bottom: calc(var(--space-3) + var(--tabbar-top)); } /* 주요 버튼이 없는 화면은 탭 막대 바로 위 */
-.footnote { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-2); margin: var(--space-6) var(--space-1) 0; }
+.footnote { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-3); margin: var(--space-6) var(--space-1) 0; }
 .footnote p { margin: 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--on-bg-text3); }
-.footnote .btn-text { margin-right: calc(var(--space-2) * -1); }
+.footnote .btn-text { margin: 0 calc(var(--space-2) * -1); } /* 한 줄이면 글의 오른쪽 끝이, 다음 줄로 가면 왼쪽 끝이 고지와 맞는다 */
 
 /* ---------------------------------------------------------------- 시트 */
 /* 스크롤 여백: 키보드 초점이 붙어 있는 머리 밑이나 시트 아래 끝에 가리지 않게(WCAG 2.2 SC 2.4.11). 위쪽은 머리 높이 + 8px 을 app.js 가 재서 넣는다 */
@@ -2510,8 +2511,9 @@ label.gr-ck { cursor: pointer; }
 /* 요건 시트의 TEPS 칸(162판): 필드 라벨, 세그먼트 New TEPS | 이전 TEPS, 점수 칸(7.5rem) + 점, 범위 밖 오류 줄, 고지. 과목 목록은 그 아래 16 */
 fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border: 0; }
 .gr-teps > legend.field-label { padding: 0; margin: 0 0 var(--space-2); }
-.gr-teps .teps-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: 0.9375rem; line-height: 1.375rem; color: var(--text2); }
-.gr-teps .teps-row .text-input { width: 7.5rem; font-variant-numeric: tabular-nums; }
+.gr-teps .teps-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); margin-top: var(--space-2); font-size: 0.9375rem; line-height: 1.375rem; color: var(--text2); }
+.gr-teps .teps-row .text-input { width: min(7.5rem, 100% - 3rem); font-variant-numeric: tabular-nums; } /* 글자를 크게 키운 좁은 화면에서는 '점'이 옆에 들 만큼 줄인다 */
+.gr-teps .teps-row > span { margin-right: var(--space-4); } /* '점'에서 '몰라요'까지 24. 글자를 키워 '몰라요'가 다음 줄로 가면 점수 칸과 왼쪽 끝이 맞게, 여백을 '몰라요' 앞이 아니라 '점' 뒤에 둔다 */
 .gr-teps p.error-line { margin: var(--space-2) 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--danger); }
 .gr-teps p.teps-note { margin: var(--space-2) 0 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; }
 .gr-teps + .gr-checks { margin-top: var(--space-4); }
@@ -2519,7 +2521,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 /* 학과와 학번의 TEPS 카드(177판, 사용자 12/2 '몰라요도 넣기'): 카드 머리가 legend, 점수 칸 옆 체크 '몰라요'(`점`에서 24, 켜면 점수 칸 disabled 50%). 졸업 요건 시트의 TEPS 칸에도 같은 체크 */
 .setup-card fieldset.gr-teps { margin: 0; }
 .setup-card .gr-teps > legend.setup-legend { padding: 0; margin: 0 0 var(--space-3); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); }
-.gr-teps .teps-unk { min-height: var(--touch); margin-left: var(--space-4); }
+.gr-teps .teps-unk { min-height: var(--touch); }
 .gr-teps .teps-row .text-input:disabled { opacity: 0.5; }
 .gr-path { margin-top: var(--space-2); padding: var(--space-1) var(--space-3) 0; border: 1px solid var(--line); border-radius: var(--radius-md); }
 .gr-path.is-ok { border-color: var(--success); }
