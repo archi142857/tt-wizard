@@ -44,6 +44,7 @@ def test_page_shape(name):
 
 
 INVITES = "2026년 12월 27일"  # 초대 링크로 온 사람을 바로 친구로 받기 시작한 날(update278). 처리방침의 두 곳과 같아야 한다
+TESTERS = "비공개 테스트의 설문 응답을 삭제함에 따라 베타 테스터 닉네임에 관한 사항을 수정하였습니다(제1조~제5조, 제7조, 제8조)."  # 법무 ⑪
 GRADS = "2027년 1월 6일"  # 졸업 요건 정보에 더한 두 값(전공 학점에 넣거나 뺀 과목 update286, 고른 교과인증과정 update287)의 글을 적용하는 날(법무 12/28)
 
 
@@ -104,6 +105,7 @@ def test_privacy_sections_and_dates():
     assert shot.startswith(f"{images} ‘의견 보내기’에 이미지를 첨부할 수 있도록 변경하고, ") and review.startswith(f"{reviews} 이용자가 Google Play에 작성한 리뷰의 처리에 관한 사항을 추가하였습니다(")
     # 졸업 요건 정보의 두 값(update286, 287): 서버에 두는 항목을 적은 두 곳, 이용 목적, 로드맵 이미지에 담는 것과 바뀐 기록이 같이 있다
     assert hits[5][0].startswith(f"{GRADS} 졸업 요건 정보의 항목으로 전공 학점에 포함하거나 제외한 과목 및 선택한 교과인증과정을 추가하고, ")
+    assert hits[5][0].endswith(f"(제1조). {TESTERS}")
     assert text.count("선택한 교과인증과정, 대학원 과목의 졸업 학점 포함 여부, 전공 학점에 포함하거나 제외한 과목(해당 전공, 학기, 과목 번호), ") == 2
     assert text.count("졸업 요건 확인 및 평점 계산 목적으로만 이용하고") == 1 and text.count("학기별 학점 합계와 선택한 교과인증과정만 포함합니다") == 1 and "자리(교양, 전공, 교과인증과정, 일반선택)" in text
     assert "다만, 새로운 기능을 켜는 이용자에게만 적용되는 내용은 해당 기능을 켜는 화면에 이 방침의 링크를 두어 알리고 즉시 시행합니다." in text
@@ -333,12 +335,24 @@ def test_report_version_lines():
     assert "App Check" not in text and "Tachyon으로 보내기:" not in text  # 이 판에 넣지 않은 것(사용자 11/23, Tachyon 처리방침 전)
 
 
+def test_the_nickname_survey_is_over():
+    """법무 ⑪(12/28): 비공개 테스트의 설문 응답을 지웠다. 베타 테스터 닉네임은 어떻게 받았는지만 적고, 설문을 받는 일과 확인용 이메일 주소는 바뀐 기록 말고는 남지 않는다"""
+    text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
+    now = text[:text.index("<h2>제17조(")]
+    assert "<li>베타 테스터 닉네임: 비공개 테스트에 참여한 이용자 중 희망자가 테스트 종료 시 구글 설문지로 제출한 닉네임\n</li>" in now
+    assert "베타 테스터 닉네임은 테스트 종료 시 구글 설문지로 받았습니다.\n</li>" in now and now.count("구글 설문지") == 2
+    assert not any(w in now for w in ("닉네임 설문", "설문 응답", "확인용")) and "<li>베타 테스터 닉네임: 앱과 웹의 정보 화면에 표시되는 동안 보유합니다.\n</li>" in now
+    assert "원하지 않는 경우 삭제를 요청하면 됩니다(제9조). 이 경우 정보 화면에 닉네임이 표시되지 않습니다." in now
+    easy = (ROOT / "web" / "privacy" / "easy" / "index.html").read_text(encoding="utf-8")
+    assert "설문" not in easy and "<li><b>Google</b>: 로그인, 정보 저장, 이메일, 앱 배포\n</li>" in easy
+
+
 def test_lawful_basis_and_bold_terms():
     """update147(문서 11/23, 법무 11/23 셋)·update149(라이팅 문체): 11/30 판에 뜻을 또렷하게 한 줄과 처리의 법적 근거(개인정보 보호법 제22조③: 동의 없이 처리하는 것과
     근거를 나눠 공개, 제2조②), 제9조⑥⑦, 제17조 11/30 줄. 이용약관의 중요한 조항 셋(이용 제한·서비스 종료·책임 제한)은 굵게(약관법 제3조, 법무 11/23). 시행일은 11/30 그대로"""
     text = (ROOT / "web" / "privacy" / "index.html").read_text(encoding="utf-8")
     basis = text[text.index("<p>② 개인정보 처리의 법적 근거(「개인정보 보호법」 제15조 제1항)는 다음과 같습니다.</p>"):text.index("<h2>제3조(")]
-    assert "<li>정보주체의 동의를 받아 처리하는 개인정보(제1호): 베타 테스터 닉네임(닉네임 설문)" in basis  # 비공개 테스트 참가 신청은 12/31 판에서 뺐다(update217)
+    assert "<li>정보주체의 동의를 받아 처리하는 개인정보(제1호): 베타 테스터 닉네임\n</li>" in basis  # 비공개 테스트 참가 신청은 12/31 판에서 뺐다(update217)
     assert basis.count("(제4호)") == 3 and basis.count("(제6호)") == 3  # 로그인·문의·의견 보내기는 제4호(테스트 운영은 12/31 판에서 뺐다), 편람에 공개된 정보·건네받은 측정 기록·Google Play 리뷰는 제6호
     for words in ("이는 이용자가 로그인하여 요청한 서비스를 제공하고 이용약관에 따라 서비스를 운영하기 위한 처리입니다(「개인정보 보호법」 제15조 제1항 제4호).",
                   "가입 확인 기록, 시간표 사본, 졸업 요건 정보, 닉네임, 친구 목록, 친구에게 붙인 이름은 이용자가 앱에서 전송한 것이고, 닉네임 신고는 신고인이 앱에서 전송한 것이며, "
