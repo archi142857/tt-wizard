@@ -409,14 +409,15 @@ export function mergeFriendNames(local, remote, base) {
 }
 
 // ---- 졸업 요건 자료 맞추기(백엔드 update168). 사용자 12/2 '성적도 동기화해야지 고치자'.
-// 기기의 ttw.grad(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크, 채운 요건 줄, 입학 때 TEPS, 졸업 학점에 넣을지 고른 대학원 과목)와 ttw.dept(내 학과와 학번)를
+// 기기의 ttw.grad(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크, 채운 요건 줄, 입학 때 TEPS, 졸업 학점에 넣을지 고른 대학원 과목, 전공에 넣고 뺀 과목)와 ttw.dept(내 학과와 학번)를
 // 서버 users/{uid} 의 grad 칸으로 맞춘다(account.js). 마지막으로 본 화면(view)과 판 숫자(v)는 보내지 않는다. 남에게 가는 곳(친구 사본, 링크, 이미지, 신고)에는 넣지 않는다.
 // 합치는 단위는 통째다: 한쪽만 바뀌었으면 그쪽, 둘 다 바뀌었으면 칸마다 합친다(맵은 열쇠를 합치고 겹치면 이 기기 것, 다른 곳에서 들은 과목은 id 로, 하나짜리 값은 이 기기에 있으면 이 기기 것)
-// 새 칸은 늘 끝에 더한다: 올린 앱이 앞에서 몇 칸까지 아는지(서버 grad 칸의 fields)로 모르는 칸을 가린다(withNewer). bachelor: '학기|과목' → 졸업 학점에 넣을지(true, false, update274)
-export const GRAD_FIELDS = ["dropped", "grades", "manual", "versions", "target", "checks", "gpaOk", "rowOk", "teps", "bachelor"];
+// 새 칸은 늘 끝에 더한다: 올린 앱이 앞에서 몇 칸까지 아는지(서버 grad 칸의 fields)로 모르는 칸을 가린다(withNewer). bachelor: '학기|과목' → 졸업 학점에 넣을지(true, false, update274),
+// given: '과정 id|학기|과목' → 그 전공에 넣었나(true) 뺐나(false)(update286)
+export const GRAD_FIELDS = ["dropped", "grades", "manual", "versions", "target", "checks", "gpaOk", "rowOk", "teps", "bachelor", "given"];
 const GRAD_FIELDS_FIRST = 9; // fields 를 적지 않는 나간 앱(1.0.9 까지)이 아는 칸 수
 export const DEPT_FIELDS = ["major", "others", "year", "grade", "gradeYear", "name", "names"];
-const GRAD_MAPS = ["dropped", "grades", "versions", "checks", "rowOk", "bachelor"];
+const GRAD_MAPS = ["dropped", "grades", "versions", "checks", "rowOk", "bachelor", "given"];
 
 const isMap = (o) => !!o && typeof o === "object" && !Array.isArray(o);
 const pickOf = (o, keys) => (isMap(o) ? Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])) : {});
@@ -427,7 +428,8 @@ export const gradPart = (grad, dept) => ({ grad: pickOf(grad, GRAD_FIELDS), dept
 /** 올리거나 맞춘 앱이 아는 칸 수(적지 않았으면 나간 앱이다) */
 export const knownFields = (rec) => (rec && Number.isInteger(rec.fields) ? rec.fields : GRAD_FIELDS_FIRST);
 
-/** 서버 값 part 를 올린 앱이 모르는 칸을 지난번 맞춘 값(base)에서 채운 것(update274). 나간 앱은 아는 칸만 올려서 그대로 받으면 다른 기기에서 고른 것이 지워진다. 채울 것이 없으면 그대로 */
+/** 서버 값 part 를 올린 앱이 모르는 칸을 지난번 맞춘 값(base)에서 채운 것(update274). 나간 앱은 아는 칸만 올려서 그대로 받으면 다른 기기에서 고른 것이 지워진다. 채울 것이 없으면 그대로.
+ *  이 기기의 값도 같다(update286): 화면은 저장할 때 아는 칸을 비었어도 다 적으니(app.js gradStore), 없는 칸은 지운 것이 아니라 열어 둔 옛 화면이 모르고 뺀 것이다 */
 export function withNewer(part, known, base) {
   const lost = GRAD_FIELDS.slice(known).filter((k) => part.grad[k] === undefined && base && base.grad[k] !== undefined);
   return lost.length ? { ...part, grad: { ...part.grad, ...Object.fromEntries(lost.map((k) => [k, base.grad[k]])) } } : part;

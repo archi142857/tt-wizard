@@ -90,9 +90,36 @@ out.boxGone = { b: chosen(B), server: onServer() };
 await account.sync(C);
 out.boxNewApp = { c: chosen(C), server: onServer(), grade: serverGrad().grad.grades["2026-1|N"] };
 await account.sync(A); await account.sync(B);
-{ const x = A.get("grad"); for (const k of ["2026-1|O", "2026-1|N"]) delete x.grades[k]; delete x.bachelor; A.set("grad", x); }
+{ const x = A.get("grad"); for (const k of ["2026-1|O", "2026-1|N"]) delete x.grades[k]; x.bachelor = {}; A.set("grad", x); }
 await account.sync(A); await account.sync(B); await account.sync(C);
-out.boxClean = { server: onServer(), b: chosen(B), known: A.get("gradSync").fields }; // 새 앱끼리는 칸을 통째로 지운 것도 옮겨 간다(되살리지 않는다)
+out.boxClean = { server: onServer(), b: chosen(B), known: A.get("gradSync").fields }; // 새 앱끼리는 칸을 비운 것도 옮겨 간다(되살리지 않는다)
+// 6-4. 학생이 전공에 넣고 뺀 과목(given, update286)도 같다. 10칸까지 아는 나간 앱(1.0.10~1.0.12)이 올리면 되살리고, 열어 둔 옛 화면이 이 기기에서 그 칸을 빼고 저장한 것도(app.js setGrad 는 아는 칸만 적는다) 되살려 기기에 다시 둔다
+const put = (st, g, more = {}) => { const x = st.get("grad"); st.set("grad", { ...x, given: g, grades: { ...x.grades, ...more } }); }, given = (st) => (st.get("grad") || {}).given ?? null, there = () => ({ given: serverGrad().grad.given ?? null, fields: serverGrad().fields });
+put(A, { "a|2026-1|X": true, "a|2026-1|Y": false }); await account.sync(A); await account.sync(B);
+out.given = { b: given(B), server: there() };
+{ const u = docs.get("users/me"), g = structuredClone(u.grad); delete g.grad.given; g.grad.grades["2026-1|O"] = "C0"; docs.set("users/me", { ...u, grad: { ...g, fields: 10, rev: `${g.rev}-ten` } }); }
+await account.sync(B);
+out.givenBack = { b: given(B), server: there(), grade: grades(B)["2026-1|O"] };
+{ const { given: _, ...g } = B.get("grad"); B.set("grad", { ...g, view: "taken" }); } // 고친 것 없이 보기만 바꿔도
+await account.sync(B);
+out.givenSame = given(B);
+{ const { given: _, ...g } = B.get("grad"); B.set("grad", { ...g, grades: { ...g.grades, "2026-1|O": "B+" } }); }
+await account.sync(B); await account.sync(A);
+out.givenStale = { a: given(A), b: given(B), server: there(), grade: grades(A)["2026-1|O"] };
+// 두 기기가 다른 과목을 고르면 둘 다 남는다
+put(A, { ...given(A), "b|2026-1|Z": true }); put(B, { "a|2026-1|X": true }); await account.sync(A); await account.sync(B); await account.sync(A);
+out.givenBoth = { a: given(A), b: given(B) };
+// 이 기기의 값이 통째로 없어졌으면(브라우저가 지웠거나 깨졌거나) 칸을 채우지 않고 서버 것을 다 받는다. 채운 칸만 있는 값을 올리면 서버의 성적이 지워진다
+B.set("grad", null); B.set("dept", null); await account.sync(B);
+out.givenLost = { b: given(B), server: there(), grade: [(grades(B) || {})["2026-1|O"], serverGrad().grad.grades["2026-1|O"]], dept: [Boolean((B.get("dept") || {}).major), Boolean(serverGrad().dept.major)] };
+{ const x = A.get("grad"); delete x.grades["2026-1|O"]; x.given = {}; A.set("grad", x); }
+await account.sync(A); await account.sync(B); await account.sync(C);
+out.givenGone = { b: given(B), c: given(C), server: there() };
+// 그 칸을 아는 앱이 칸 없이 올렸으면 지운 것이다(되살리지 않는다)
+put(B, { "a|2026-1|X": true }); await account.sync(B);
+{ const u = docs.get("users/me"), g = structuredClone(u.grad); delete g.grad.given; docs.set("users/me", { ...u, grad: { ...g, rev: `${g.rev}-new` } }); }
+await account.sync(B); await account.sync(A); await account.sync(C);
+out.givenNew = { a: given(A), b: given(B), server: there() };
 
 // 7. 그대로면 다시 쓰지 않는다
 const before = writes.length;

@@ -791,7 +791,8 @@ async function syncNames(uid, store, db, F, user, fresh) {
 // 계정 꺼짐(update172, 디자인 178판 '[지우기]는 계정의 grad 칸을 지우고 모든 기기에서 맞추기를 꺼. 각 기기 자료는 남겨'): [지우기]는 grad 칸을 자료 대신
 // 꺼짐 표시 { off: true, epoch, offAt, rev, updated } 로 바꾼다. 맞추던 기기는 다음 sync 에서 이것을 보고(빈 서버 값을 보고 제 자료를 지우거나 다시 올리지 않고)
 // 제 맞추기를 끈다(gradOff). 그사이 다른 기기가 다시 켜서 자료가 올라갔어도 epoch 가 이 기기가 맞춘 때와 다르면 끈다. 새 기기도 꺼진 계정이면 끈다.
-// 새로 생긴 칸(bachelor)을 모르는 나간 앱이 올리면 그 칸이 서버에서 없어진다. 지운 것이 아니니 지난번 맞춘 값에서 채워(sync.js withNewer) 다시 올린다(update274)
+// 새로 생긴 칸(bachelor, given)을 모르는 나간 앱이 올리면 그 칸이 서버에서 없어진다. 지운 것이 아니니 지난번 맞춘 값에서 채워(sync.js withNewer) 다시 올린다(update274).
+// 새 판이 나온 줄 모르고 열어 둔 웹 화면이 이 기기의 값에서 그 칸을 빼고 저장한 것도 같은 값으로 채우고, 채운 것을 기기에 다시 둔다(update286)
 // 꺼진 뒤 이 기기에서 다시 켜면(setGradSync 'sync', offAt 보다 나중) 지난번 맞춘 값 없이 이 기기 자료와 계정 자료를 합치고(mergeGrad), 자료가 없어도 올려 꺼짐 표시를 푼다.
 // 다시 올리는 자료에는 epoch 와 offAt 을 그대로 둔다(다음 [지우기]는 새 epoch)
 export const GRAD_SYNC_FROM = "2026-12-10"; // 졸업 요건 자료를 서버와 맞추기 시작하는 날('YYYY-MM-DD', 한국 날짜, 처리방침 그다음 판 시행일: update173). null 이면 기기에만
@@ -804,7 +805,7 @@ const dropKey = (store, k) => { if (typeof store.remove === "function") store.re
 
 // user, fresh 는 syncNames 와 같다
 async function syncGrad(uid, store, db, F, user, fresh) {
-  const local = gradPart(store.get("grad"), store.get("dept"));
+  const here = () => gradPart(store.get("grad"), store.get("dept")), raw = here();
   const choice = store.get(gradChoiceKey(uid));
   if (choice === "local") return { ask: false, off: false };
   const saved = store.get(GRAD_KEY), own = saved && saved.uid === uid ? saved : null;
@@ -822,11 +823,11 @@ async function syncGrad(uid, store, db, F, user, fresh) {
     return { ask: false, off: true };
   }
   if (choice !== "sync") {
-    if (gradHasData(local)) return { ask: true, off: false }; // 처음 올리기 전에 묻는다
+    if (gradHasData(raw)) return { ask: true, off: false }; // 처음 올리기 전에 묻는다
     store.set(gradChoiceKey(uid), "sync"); // 넣은 것이 없는 기기는 묻지 않고 맞춘다
   }
   const prev = resumed ? null : mine; // 다시 켰으면 지난번 맞춘 값 없이 합친다(지운 것으로 보지 않는다)
-  const base = prev ? gradPart(prev.base.grad, prev.base.dept) : null;
+  const base = prev ? gradPart(prev.base.grad, prev.base.dept) : null, filled = (part) => (gradHasData(part) ? withNewer(part, knownFields(null), base) : part), local = filled(raw); // 통째로 없어진 값은 채우지 않는다(서버 것을 받는다)
   const sent = g && !offMark ? gradPart(g.grad, g.dept) : null, remote = sent && withNewer(sent, knownFields(g), base);
   const lh = stableJson(local), rh = remote ? stableJson(remote) : null;
   let next = local, up = false;
@@ -852,8 +853,8 @@ async function syncGrad(uid, store, db, F, user, fresh) {
   }
   const apply = () => {
     if (store.get(gradChoiceKey(uid)) !== "sync") return false; // 그사이 이 기기의 맞추기를 껐다
-    const now = gradPart(store.get("grad"), store.get("dept")), nh = stableJson(now), put = nh === lh ? next : mergeGrad(now, next, local);
-    const changed = stableJson(put) !== nh;
+    const seen = here(), now = filled(seen), put = stableJson(now) === lh ? next : mergeGrad(now, next, local);
+    const changed = stableJson(put) !== stableJson(seen);
     if (changed) {
       const cur = store.get("grad"), out = cur && typeof cur === "object" && !Array.isArray(cur) ? { ...cur } : {};
       for (const k of GRAD_FIELDS) delete out[k];

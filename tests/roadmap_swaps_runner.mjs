@@ -117,18 +117,20 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
   const more = parseCourses({ courses: Object.entries(others).map(([k, [dept, cls]], i) => [k, name(k), dept, 3, cls, "학사", [["001", "", "", [[5, 480 + 10 * i, 485 + 10 * i, "1", ""]]]]]) });
   const o = { basis: { 1: [...basis[1], ...more], 2: [...basis[2], ...more] },
     offers: R.offerTable({ years: [2021, 2026], courses: Object.fromEntries([...Object.entries(COURSES).map(([k, [cls, grade, one, two]]) => [k, [grade, one, two, cls]]), ...Object.entries(others).map(([k, [, cls]]) => [k, [3, "111111", "111111", cls]])]) }) };
-  const see = (swaps, had = [], { accept = {}, sum = {}, role = "single", also = [], credits = 27 } = {}) => {
+  const see = (swaps, had = [], { accept = {}, sum = {}, role = "single", also = [], credits = 27, grade = "A0", given = null } = {}) => { // given: 학생이 전공에 넣고 뺀 과목(update286)
     const rule = { id: "rec", type: "rule", text: "인정", courses: [], status: "확인", accept: { max: 6, parts: [{ depts: ["나학과"] }, { depts: ["다학과"], courses: listOf("Z7") }], twins: [["K4", "A"]], ...accept } };
     const v = version({ ...major, min_credits: credits, sum: { of: "major", ...sum } }, rule), picks = [{ program, version: v, role }, ...also];
-    const recs = had.map((code) => ({ code, key: code, name: name(code), credits: 3, earned: 3, term: "2026-2", cls: others[code][1], dept: others[code][0], grade: "A0" })), counted = R.majorCourses(recs, picks);
+    const recs = had.map((code) => ({ code, key: code, name: name(code), credits: 3, earned: 3, term: "2026-2", cls: others[code][1], dept: others[code][0], grade })), counted = R.majorCourses(recs, picks);
     const rows = R.evaluateProgram(program, v, recs, { role, entryYear: 2025, counted: counted[0] });
-    const q = R.planRoadmap([{ ...picks[0], rows, accepted: counted[0].rules }, ...also.map((x) => ({ ...x, rows: [] }))], { from: "2027-1", to: "2028-2", entryYear: 2025, fits, cap: 18, earned: 90 + 3 * had.length, taken: had, prereqs, ...o, swaps });
+    const mine = given ? R.gradView({ picks: picks.map((x) => ({ ...x, entryYear: 2025 })), records: recs, given }).plan[0] : { ...picks[0], rows, accepted: counted[0].rules };
+    const q = R.planRoadmap([mine, ...also.map((x) => ({ ...x, rows: [] }))], { from: "2027-1", to: "2028-2", entryYear: 2025, fits, cap: 18, earned: 90 + 3 * had.length, taken: had, prereqs, ...o, swaps });
     const fill = flat(q).filter((c) => c.why.some((w) => w.row === "major-total"));
     return { fill: Object.fromEntries(fill.map((c) => [c.code, [c.cls, open(c) ? c.alts.list.filter((x) => others[x.code]).map((x) => x.code) : null]])), all: flat(q).map((c) => c.code), not: q.notSwapped.map((x) => [x.code, x.reason]),
       marks: [...new Set(fill.flatMap((c) => (c.alts ? c.alts.list : []).map((x) => `${Boolean(others[x.code])} ${Boolean(x.accepted)} ${x.cls}`)))].sort() };
   };
   const first = see({}), [a, b, c] = Object.keys(first.fill), other = { program: { id: "q", program: "나학과", depts: ["나학과"], code_prefixes: [] }, version: { entry_years: [2021, 2026], requirements: [] }, role: "double" };
-  out.guests = { first, spots: [a, b, c], one: see({ K1: a }), two: see({ K1: a, Z7: b }), three: see({ K1: a, K2: b, K3: c }), had: see({}, ["K5"]), full: see({}, ["K5", "K3"]), count: see({ K2: a }, [], { accept: { max: null, count: 1 } }), crowd: see({ K1: a, K2: b }, ["K5"], { credits: 30 }),
+  out.guests = { first, spots: [a, b, c], one: see({ K1: a }), two: see({ K1: a, Z7: b }), three: see({ K1: a, K2: b, K3: c }), had: see({}, ["K5"]), full: see({}, ["K5", "K3"]), count: see({ K2: a }, [], { accept: { max: null, count: 1 } }), crowd: see({ K1: a, K2: b }, ["K5"], { credits: 30 }), word: see({ K1: a, K2: b }, ["K5"], { credits: 30, accept: { letter: true }, grade: "S", given: { "p|2026-2|K5": true } }),
+    twin: see({}, ["K4"]), kept: see({}, ["K4"], { accept: { letter: true }, grade: "S", given: { "p|2026-2|K4": true } }),
     part: see({ K1: a }, [], { accept: { parts: [{ depts: ["나학과"], max: 3 }, { courses: listOf("Z7", "Z8") }] } }), own: see({}, [], { sum: { own: true } }), minor: see({}, [], { accept: { roles: ["single"] }, role: "parallel" }), both: see({}, [], { role: "parallel", also: [other] }) };
 }
 

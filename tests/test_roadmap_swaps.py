@@ -158,6 +158,8 @@ def test_accepted_courses_of_other_departments(out):
     assert offered("two") == {"K1": ["K2", "K3", "K5"], "Z7": ["K2", "K3", "K5"], c: []}
     assert g["three"]["not"] == [["K3", None]] and set(g["three"]["fill"]) == {"K1", "K2", c}  # 한도를 넘는 짝은 쓰지 않는다
     assert g["crowd"]["not"] == [["K2", None]] and set(g["crowd"]["fill"]) == {"K1", b, c}  # 둘을 바꾼 뒤에 K5 를 수강해 한 과목만 더 된다. 대신할 다른 전선이 있어도 한 번만 찾아본다(update284)
+    assert g["word"]["not"] == [] and set(g["word"]["fill"]) == {"K1", "K2", c}  # 학생이 전공에 넣은 K5(S 라서 앱은 넣지 않았다)는 한도를 쓰지 않고 학점만 채운다(update286)
+    assert len(g["twin"]["fill"]) == 3 and len(g["kept"]["fill"]) == 2  # 내용이 같은 A 를 들으면 K4 는 인정에서 빠지지만, 학생이 넣은 K4 는 그대로다
     # 이미 들은 인정 과목도 한도에 든다
     assert list(offered("had").values()) == [["K1", "K2", "K3", "Z7"]] * 2 and list(offered("full").values()) == [[]]
     # 과목 수와 부분의 한도, 학과가 연 과목만 세는 합, 인정하지 않는 역할, 함께 이수하는 전공의 제 과목
