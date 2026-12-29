@@ -2479,6 +2479,14 @@ div.info-row { cursor: default; }
 .gr-more-bar.is-open.is-stuck { box-shadow: 0 -1px 0 var(--line), 0 var(--safe-bottom) 0 var(--raised); }
 /* 키보드 초점이 붙은 줄 밑에 가리지 않게(WCAG 2.2 SC 2.4.11): 아래 안전 영역 + 줄 높이 + 8 */
 dialog.sheet:has(.gr-more-bar.is-open) { scroll-padding-bottom: calc(var(--safe-bottom) + max(36px, 1.25rem) + 12px + var(--space-2)); }
+/* 학과에서 인정받은 과목(281판): 전공 학점과 전공선택 시트의 목록 끝. 더하기는 위 줄들의 체크 칸과, 글은 과목명과 왼쪽 끝을 맞춘다. 누르는 면은 양쪽으로 8 넓다 */
+.gr-field > .add-row { flex-direction: row; justify-content: flex-start; gap: var(--space-3); width: calc(100% + 16px); min-height: 52px; margin: 0 -8px; padding: 6px 8px;
+  border-radius: var(--radius-sm); font-size: 1rem; line-height: 1.5rem; text-align: left; }
+.gr-checks:has(+ .add-row) { border-bottom: 1px solid var(--line); }
+/* 펴 둔 동안의 '접기' 줄 오른쪽 끝에 지금 합 '42 / 60학점'(상태 칸은 시트 맨 위라 체크하는 동안 보이지 않는다) */
+.gr-more-bar.has-sum { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.gr-more-bar .sum { position: relative; font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); font-variant-numeric: tabular-nums; }
+.gr-more-bar .sum b { font-weight: 700; color: var(--text); }
 .gr-fh { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); padding-bottom: var(--space-1); }
 .gr-fh .n { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 700; color: var(--heading); }
 .gr-fh .c { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }

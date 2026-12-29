@@ -9333,7 +9333,8 @@ $("da-ok").addEventListener("click", () => {
 // 학과·학번·성적을 받는 기능이라 학과·학번과 같이 켠다(deptOn, DEPT_FROM. 그전에는 탭이 셋이고 웹 개발자 메뉴로만 미리 본다).
 // 기기 안(ttw.grad): { v, view(마지막 보기), dropped{'학기|과목'}, grades{'학기|과목': 성적}, manual[다른 곳에서 들은 과목], versions{과정: 고른 판}, target(목표 평점),
 //   checks{과목 번호: {name, credits}}(요건 시트에서 체크한 과목. 11/16 사용자 "졸업요건은 설명으로 써두지 말고 체크박스로 구성하자"),
-//   bachelor{'학기|과목': true | false}(대학원 과목을 졸업 학점에 포함할지. 고른 적이 없는 과목은 없다) }.
+//   bachelor{'학기|과목': true | false}(대학원 과목을 졸업 학점에 포함할지. 고른 적이 없는 과목은 없다),
+//   given{'과정 id|학기|과목': true | false}(요건 시트에서 그 전공에 넣거나 뺀 과목, update286. 고른 것이 없어도 {} 로 둔다: 열쇠가 없으면 맞출 때 옛 화면이 저장한 것으로 보고 서버의 값을 되살린다) }.
 // 계정의 졸업 요건 정보와 맞추는 것(update168. view 는 빼고) 말고는 밖으로 보내지 않는다(출처 알려 주기가 미리 채우는 것은 과정·줄 이름과 앱 정보뿐, 법무 11/14)
 const GRAD = "grad";
 const GRADE_OPTS = ["A+", "A0", "A-", "B+", "B0", "B-", "C+", "C0", "C-", "D+", "D0", "D-", "F", "S", "U"];
@@ -9352,6 +9353,7 @@ function gradStore() {
     dropped: ok && gradObj(v.dropped) ? v.dropped : {},
     grades: ok && gradObj(v.grades) ? v.grades : {},
     bachelor: ok && gradObj(v.bachelor) ? v.bachelor : {},
+    given: ok && gradObj(v.given) ? Object.fromEntries(Object.entries(v.given).filter(([, x]) => typeof x === "boolean")) : {},
     manual: ok && Array.isArray(v.manual) ? v.manual.filter((m) => gradObj(m) && typeof m.id === "string" && typeof m.name === "string" && SEM_ID.test(m.term)) : [],
     versions: ok && gradObj(v.versions) ? v.versions : {},
     target: ok && Number.isFinite(v.target) ? v.target : null,
@@ -9479,7 +9481,7 @@ async function gradPicks(v, base) {
 const gradCount = (v, base, counted, records, same, cur, grades = null) => R.gradView({
   picks: counted.map((p) => ({ program: p.program, version: p.version, role: p.role, title: p.title, entryYear: p.entryYear, selectionTerm: p.selectionTerm || null, newer: p.newer, geOnly: !!p.geOnly,
     own: p.own || null })), records, grades, common: base.common, sameCourse: same, gpaChecks: gradStore().gpaOk, rowChecks: gradStore().rowOk, areas: base.geAreas,
-  lectureLang: base.lectureLang, teps: tepsBandOf(v), currentTerm: cur, grade: v.grade, gradeYear: v.gradeYear });
+  lectureLang: base.lectureLang, teps: tepsBandOf(v), currentTerm: cur, grade: v.grade, gradeYear: v.gradeYear, given: gradStore().given });
 /** 들은 과목 기록(requirements.js tidyRecords 꼴): 지금 학기까지 학기마다 대표 시간표의 과목(직접 넣은 일정은 빼고. 학점·이수 구분·개설 학과·이수과정은 그 학기 편람,
  *  편람에 없으면 시간표에 적어 둔 값)과 다른 곳에서 들은 과목. 드랍, 성적, 졸업 학점에 포함할지(toBachelor. 고른 적이 없으면 없다)는 기기에 둔 값이고 rk 는 그것을 두는 열쇠('학기|과목'),
  *  prim 은 학기마다 대표 시간표가 있는지 */
@@ -9631,8 +9633,9 @@ async function renderGrad({ renewed = null } = {}) {
   gradRefresh(cur, cachedOnly);
   const counted = picks.filter((p) => p.version);
   const same = R.buildSameCourse(base.courseMap, counted.map((p) => p.program));
-  // 과정마다 '이 과목은 전공인가'(counted 와 같은 차례, 백엔드 update238): 다른 학과 과목은 학과가 정한 인정 한도까지만. 전공 학점과 같은 과목만 전공 평점에 들게 체크한 과목까지(records) 넣고 고른다
-  const major = R.majorTests(records, counted, { sameCourse: same, rules: base.common, grade: v.grade, gradeYear: v.gradeYear });
+  // 과정마다 '이 과목은 전공인가'(counted 와 같은 차례, 백엔드 update238): 다른 학과 과목은 학과가 정한 인정 한도까지만. 전공 학점과 같은 과목만 전공 평점에 들게 체크한 과목까지(records) 넣고 고른다.
+  // 학생이 전공에 넣은 과목(given)은 전공 평점에 들고 뺀 과목은 빠진다(update286)
+  const major = R.majorTests(records, counted, { sameCourse: same, rules: base.common, grade: v.grade, gradeYear: v.gradeYear, given: gradStore().given, lectureLang: base.lectureLang });
   // 체크한 과목(학기·성적 모름)은 요건과 들은 학점에만 센다: 평점·학기 목록은 시간표와 직접 넣은 과목으로(recs)
   const recs = records.filter((r) => !r.checked);
   const anyGrade = recs.some((r) => r.grade);
@@ -10128,10 +10131,10 @@ function rmDef(pid, rid) {
 // 지난번에 짠 로드맵(gradNow.rm 과 같은 것). 졸업 요건 탭은 들어올 때마다 새로 그리지만(renderGrad) 넣는 값이 그대로면 로드맵은 이것을 그대로 쓴다: 짜는 동안은 화면이 멈추고
 // (빠른 폰 0.4초, 느린 폰 1초 남짓) 띠의 글이 빠졌다 다시 붙어, 탭을 오갈 때마다 깜빡였다(사용자 12/16 '탭이 깜빡이는데', QA 12/17)
 let rmKept = null;
-/** 로드맵에 넣는 졸업 요건 탭의 값(학과와 학번, 수강한 과목, 고른 판, 채웠다고 한 요건, TEPS, 지금 학기). 이것과 조건(rmPlan 의 key)이 같으면 로드맵도 같다 */
+/** 로드맵에 넣는 졸업 요건 탭의 값(학과와 학번, 수강한 과목, 고른 판, 채웠다고 한 요건, TEPS, 전공에 넣고 뺀 과목, 지금 학기). 이것과 조건(rmPlan 의 key)이 같으면 로드맵도 같다 */
 function rmInputs({ v, all, cur, cal }) {
   const g = gradStore();
-  return JSON.stringify([v, all, g.versions, g.gpaOk, g.rowOk, g.teps, cur, !!cal]);
+  return JSON.stringify([v, all, g.versions, g.gpaOk, g.rowOk, g.teps, g.given, cur, !!cal]);
 }
 /** 로드맵(받아 둔 자료로 바로 짠다). 자료가 아직 없으면 null. 넣는 값과 조건이 그대로면 다시 짜지 않는다(rmKept).
  *  과정 줄은 요건 보기와 같은 셈인 gradView 의 plan, 들은 과목은 그 taken, 얻은 학점은 그 total(백엔드 update172) */
@@ -11772,14 +11775,16 @@ function openRq(key, opener) {
   rqKeep = new Set();
   rqSeen = new Map();
   rqWas = new Map();
+  rqPut = new Set();
   if (!gradNow || !paintRq(key)) return;
   $("rq-body").scrollTop = 0;
   openSheet($("rq-sheet"), opener);
 }
 /** 요건 줄의 자료(과정 파일의 요건 하나): 과목 목록의 옛 번호(alt_codes)·분야·갈래. 공통 묶음은 주전공 판의 교양 줄이고, 학번으로 고른 자기 판에서 찾는다(더 새 판을 골랐을 때, 백엔드 update128).
- *  과정 묶음은 엔진이 줄을 계산한 판에서: 같이 이수하는 전공에 따라 목록이 줄기도 한다(피아노과 전공필수는 다른 단과대학 전공을 복수전공하면 47학점에서 39학점으로, update244) */
+ *  과정 묶음은 엔진이 줄을 계산한 판에서: 같이 이수하는 전공에 따라 목록이 줄기도 한다(피아노과 전공필수는 다른 단과대학 전공을 복수전공하면 47학점에서 39학점으로, update244).
+ *  view.ge 는 학생이 전공에 넣은 교양 과목에 까닭을 붙인 같은 판이다(update286): 교양 시트에서 그 줄이 '전공 학점으로 계산'으로 보인다 */
 function rqRaw(bid, rid) {
-  const { picks, view } = gradNow, p = bid === "common" ? { version: picks[0].own || picks[0].version } : view.plan.find((x) => x.program.id === bid);
+  const { picks, view } = gradNow, p = bid === "common" ? { version: view.ge || picks[0].own || picks[0].version } : view.plan.find((x) => x.program.id === bid);
   return (p && (p.version.requirements || []).find((x) => String(x.id) === rid)) || null;
 }
 /** 이 시트의 체크 칸과 그 이름: 이름이 줄을 읽는 글이다(srLine). 체크 칸이 없는 줄과 상태 칸, 묶음 머리는 srRow 가 덮는다 */
@@ -11808,6 +11813,7 @@ const RQ_WHY = { limit: "인정 한도를 넘음", shared: "다른 전공으로 
   entered: "전공에 진입한 뒤 수강", early: "졸업 학점 불인정", choice: "졸업 학점에 포함하지 않음" };
 const rqWhy = (c) => (c.why ? RQ_WHY[c.why] || RQ_WHY.limit : null), rqOff = (c) => c.off && RQ_WHY[c.off];
 function rqCk(c) {
+  if (c.give) return rqGive(c);
   if (c.turns) return rqTurns(c);
   const { same, fixed } = gradNow, checks = gradStore().checks, name = c.name || c.code, why = rqWhy(c), off = rqOff(c);
   const keys = [c.code, ...(c.alt_codes || [])].map(same);
@@ -11823,8 +11829,28 @@ function rqCk(c) {
   return h("li", {}, h("label", { class: "gr-ck" }, rqLink(c, rqTick({ checked: ck, "data-ck": c.code }, name, small, cr, off)),
     h("span", { class: "t", "aria-hidden": "true" }, name, small ? h("small", {}, small) : null), cr ? h("span", { class: "cr", "aria-hidden": "true" }, cr) : null));
 }
-/** 여러 학기 수강하는 과목을 과목마다 한 줄로 묶은 목록(디자인 247판, 백엔드 update248). need: 그 목록의 기준 { count, credits }, 수강한 과목만 모은 목록이면 주지 않는다. 남은 수는 묶기 전 목록으로 센다 */
-const rqLines = (list, need) => R.semesterLines(list, { view: gradNow.view, same: gradNow.same, need });
+/** 학생이 그 전공에 넣고 빼는 수강한 과목(디자인 281판, 백엔드 update286 의 give: on 지금 들었나, mine 앱은 넣지 않는데 학생이 넣었나, set 누르면 given 에 옮길 것): 체크 칸 하나.
+ *  학생이 넣었으면 까닭 자리의 글이 '직접 체크'이고, 앱이 넣은 것을 학생이 뺐으면 까닭이 없다. meta: 엔진이 준 작은 글(학과까지), 없으면 '3학점 · 2025년 1학기' */
+function rqGive(c, meta) {
+  const { same, fixed } = gradNow, name = c.name || c.code, f = c.term ? c : [c.code, ...(c.alt_codes || [])].map((k) => fixed.get(same(k))).find(Boolean) || c;
+  const small = [...(meta || `${Number(f.credits) || 0}학점 · ${R.termName(f.term)}`).split(" · "), rqTook(c, f), c.give.mine ? "직접 체크" : rqWhy(c)].filter(Boolean);
+  return h("li", {}, h("label", { class: "gr-ck" }, rqLink(c, rqTick({ checked: c.give.on, "data-give": c.code }, name, small)),
+    h("span", { class: "t", "aria-hidden": "true" }, name, h("small", {}, small.map((x, i) => (i ? [" ", h("span", { class: "nw" }, `· ${x}`)] : x))))));
+}
+/** 여러 학기 수강하는 과목을 과목마다 한 줄로 묶은 목록(디자인 247판, 백엔드 update248). need: 그 목록의 기준 { count, credits }, 수강한 과목만 모은 목록이면 주지 않는다. 남은 수는 묶기 전 목록으로 센다.
+ *  학생이 넣고 빼는 줄(give)은 학기마다 고르니 묶지 않고 제자리에 둔다 */
+function rqLines(list, need) {
+  const lines = (xs) => R.semesterLines(xs, { view: gradNow.view, same: gradNow.same, need });
+  if (need || !list.some((c) => c.give)) return lines(list);
+  const out = [];
+  let run = [];
+  for (const c of [...list, null]) {
+    if (c && !c.give) { run.push(c); continue; }
+    out.push(...lines(run), ...(c ? [c] : []));
+    run = [];
+  }
+  return out;
+}
 const rqLineOf = new WeakMap(); // 체크 칸과 선택칸 → 그 줄의 과목(체크하거나 학기 수를 고를 때 쓴다)
 const rqLink = (c, named) => { rqLineOf.set(named[1], c); return named; }; // named: srName 이 준 [숨긴 이름, 칸]
 /** 묶은 줄 '피아노실기 / 2학점씩 8개 학기'. 체크하면 한 학기이고 오른쪽 선택칸에서 학기 수를 고른다(체크를 풀면 모두 푼다). 시간표에 있으면 동그라미(모두 수강하는 과목은 수강한 만큼 호,
@@ -11887,7 +11913,7 @@ function rqList(id, name, courses) {
   if (courses.length <= RQ_FOLD) return [h("ul", { class: "gr-checks" }, courses.map(rqCk))];
   const { same, fixed } = gradNow, checked = new Set(Object.keys(gradStore().checks).map(same));
   const keys = (c) => [c.code, ...(c.alt_codes || [])].map(same), took = (c) => (c.turns ? c.turns.taken.length > 0 : keys(c).some((x) => fixed.has(x))), ck = (c) => (c.turns ? c.turns.ticked > 0 : keys(c).some((x) => checked.has(x)));
-  const rank = (c) => (!took(c) ? 0 : c.why || c.ineligible || keys(c).some((x) => rqBad.has(x)) ? 1 : 2); // 수강했지만 인정되지 않은 과목은 인정한 과목 다음(접지 않는 목록의 엔진 차례와 같게)
+  const rank = (c) => (!took(c) ? 0 : c.give || c.why || c.ineligible || keys(c).some((x) => rqBad.has(x)) ? 1 : 2); // 수강했지만 인정되지 않은 과목은 인정한 과목 다음(접지 않는 목록의 엔진 차례와 같게)
   const all = [...courses].sort((a, b) => rank(b) - rank(a) || String(a.name || a.code).localeCompare(String(b.name || b.code), "ko"));
   for (const c of all) if (ck(c)) rqKeep.add(c.code);
   const kept = all.filter((c) => took(c) || ck(c) || rqKeep.has(c.code));
@@ -11908,6 +11934,11 @@ function rqStay(id, list) {
   (rqSeen.get(id) || []).forEach((c, i) => { if ((rqWas.has(c.code) || rqWas.has(R.plainCode(c.code))) && !has.has(same(c.code))) out.splice(i, 0, { ...c, gone: true }); });
   rqSeen.set(id, out);
   return out;
+}
+/** 앞서 그린 차례를 지킨 목록: 넣고 빼면 엔진의 차례(넣은 과목 먼저)가 바뀌는데, 누른 줄이 다른 데로 가면 어디 갔는지 찾게 된다. 시트를 다시 열면 엔진의 차례다. 새로 생긴 줄은 엔진이 준 자리에 둔다 */
+function rqHold(id, list) {
+  const at = new Map((rqSeen.get(id) || []).map((c, i) => [c.code, i])), old = list.filter((c) => at.has(c.code)).sort((a, b) => at.get(a.code) - at.get(b.code));
+  return list.map((c) => (at.has(c.code) ? old.shift() : c));
 }
 /** 편 목록의 '접기' 줄(.gr-more-bar.is-open)이 시트 아래 끝에 붙어 있는 동안(목록이 그 줄 밑으로 지나간다)만 is-stuck: 위에 선을 긋는다(시트 머리의 is-scrolled 와 같다).
  *  목록이 끝나 줄이 제자리(목록 바로 아래)에 오면 뗀다. 시트를 스크롤할 때와 다시 그린 뒤에 부른다 */
@@ -11990,10 +12021,11 @@ function rqStat(r) {
   return rqSum(grSt(k, p && k !== "check" ? p.have / p.need : 0), p || { text: k === "met" ? "요건을 채웠어요" : pre || r.name }, k, r.value.text);
 }
 /** 상태 칸 하나. p: 센 값 { have, need, unit, shown? 보이는 단위, of? 읽을 때 앞말 }, 모르면 { text }. 기준을 넘기면 '3학점 이상, 11학점'으로 읽는다('3학점 중 11학점'은 말이 안 된다, 라이팅 12/25) */
+const rqSaid = ({ need, have, unit, of, text }) => text || (have > need ? `${need}${unit} 이상, ${have}${unit}` : `${of || ""}${need}${unit} 중 ${have}${unit}`);
+const rqHaveOf = (p) => p.text || [h("b", {}, String(p.have)), ` / ${p.need}${p.shown ?? p.unit}`];
 function rqSum(mark, p, k, value) {
-  const { need, have, unit } = p, said = p.text || (have > need ? `${need}${unit} 이상, ${have}${unit}` : `${p.of || ""}${need}${unit} 중 ${have}${unit}`);
-  return h("div", { class: "gr-sstat" }, mark, srRow(said, value),
-    h("span", { class: "t", "aria-hidden": "true" }, p.text || [h("b", {}, String(have)), ` / ${need}${p.shown ?? unit}`]), h("span", { class: `v ${GRV[k]}`, "aria-hidden": "true" }, value));
+  return h("div", { class: "gr-sstat" }, mark, srRow(rqSaid(p), value),
+    h("span", { class: "t", "aria-hidden": "true" }, rqHaveOf(p)), h("span", { class: `v ${GRV[k]}`, "aria-hidden": "true" }, value));
 }
 /** 자료 글을 틀로 나눈다(11/17 사용자 '이것도 글로 줄줄 쓰지 말고 틀로 짜 보', 교양 학점의 '교양 36학점 이상(…): 글쓰기와 말하기 4(…), 외국어 2과목 6, …'):
  *  괄호 밖 첫 ': ' 앞이 머리(끝 괄호는 그 아래 작은 글), 뒤를 괄호 밖 쉼표로 나눈 항목이 셋 이상이고 항목마다 끝에 학점('4', '2과목 6')이 붙어 그 합이 머리의 학점과 같을 때만
@@ -12030,6 +12062,22 @@ function rqAccepted([a, list], i) {
   const cap = both(a.count, a.max), got = both(a.count != null ? a.taken.length : null, a.max != null || a.count == null ? a.credits : null);
   return rqField(`rqa-${i}`, name, cap.length ? `${cap.join(", ")}까지` : null, { kind: "count", text: got.join(", "), said: [name, cap.length && `${cap.join(" ")}까지`, `${got.join(" ")} 인정`] },
     h("ul", { class: "gr-checks" }, rqLines(list).map(rqCk)));
+}
+/** 학과에서 인정받은 과목(디자인 281판, 백엔드 update286): 앱이 이 전공에 넣지 않은 과목을 학생이 넣고 뺀다. 전공 학점과 전공선택 시트의 과목 목록 끝에 더하기 줄 하나로 두고, 누르면 그 자리에서 펼친다.
+ *  펴 둔 동안 시트 아래 끝의 '접기' 줄에 지금 합을 둔다(상태 칸은 시트 맨 위라 보이지 않는다). 접으면 체크한 과목만 남고 줄은 '과목 더 넣기'다. 접은 채 체크를 풀어도 그 줄은 시트를 닫을 때까지 남고(rqPut),
+ *  과목이 모두 보이면 펼쳐도 같은 목록이라 '과목 더 넣기'를 두지 않는다. given: 과정 묶음의 { courses, credits }, r: 요건 줄 */
+const RQ_GIVEN = "학과에서 인정받은 과목";
+let rqPut = new Set(); // 접었을 때 보일 과목 번호(openRq 와 접기가 비운다)
+function rqGiven({ courses, credits }, r) {
+  const open = rqOpen.has("given"), p = grProgress(r), more = (text) => h("button", { type: "button", class: "add-row", "aria-expanded": "false", "data-more": "given" }, icon(I.plus, 22), text);
+  for (const c of courses) if (c.give.on) rqPut.add(c.code);
+  const rows = open ? courses : courses.filter((c) => rqPut.has(c.code));
+  if (!rows.length) return h("section", { class: "gr-field" }, more(RQ_GIVEN));
+  return rqField("rq-given", RQ_GIVEN, null, { kind: "count", text: `${credits}학점` }, h("ul", { class: "gr-checks" }, rows.map((c) => rqGive(c, c.meta))),
+    open ? h("div", { class: "gr-more-bar is-open has-sum" },
+      h("button", { type: "button", class: "btn-text small gr-more", "aria-expanded": "true", "aria-label": `${RQ_GIVEN} 접기`, "data-more": "given" }, "접기", icon(I.up, 16)),
+      p ? h("div", { class: "sum" }, srRow(rqSaid(p)), h("span", { "aria-hidden": "true" }, rqHaveOf(p))) : null)
+      : rows.length < courses.length ? more("과목 더 넣기") : null);
 }
 const rqLate = (list) => [...list].sort((a, z) => R.termOrder(z.term) - R.termOrder(a.term)); // 새 학기부터. 직접 체크한 과목(학기 모름)은 끝에
 /** 요건 시트 내용을 그린다(열 때, 체크한 뒤). 줄이 없으면 false */
@@ -12089,11 +12137,15 @@ function paintRq(key) {
   // 인정 규칙이 붙은 다른 줄(서양사학과의 국사학과와 동양사학과 과목)은 그 과목만 세는 줄이라 머리 없이 줄만 둔다
   const plan = b.kind === "program" ? gradNow.view.plan.find((x) => x.program.id === bid) : null, rules = (plan && plan.accepted) || new Map(), sum = (raw && raw.sum) || {};
   const major = sum.of === "major" && !sum.own && (!sum.cls || sum.cls.includes("전선"));
-  const accepted = major ? [...rules.values()].map((a, i) => [a, rqStay(`rqa-${i}`, [...rqLate(a.taken), ...rqLate(a.over)])]).filter(([, list]) => list.length) : [];
-  const own = !major && raw && rules.get(raw.id), counted = own ? [...rqLate(own.taken), ...rqLate(own.over)] : (s.courses || []).filter((c) => !major || !c.accepted);
-  // 목록이 있는 줄도 목록 밖에서 센 과목을 뒤에 보인다(약학과 전공선택과 연합전공의 전공 학점은 목록과 합이 함께 있다)
-  const list = (raw && raw.courses) || [], listed = new Set(list.flatMap((c) => [c.code, ...(c.alt_codes || [])]).map(gradNow.same));
-  const flat = [...rqLines(list, { count: raw && raw.min_count, credits: raw && raw.min_credits }), ...rqLines(rqStay("flat", counted.filter((c) => !listed.has(gradNow.same(c.code)))))];
+  const accepted = major ? [...rules.values()].map((a, i) => [a, rqStay(`rqa-${i}`, rqHold(`rqa-${i}`, [...rqLate(a.taken), ...rqLate(a.over)]))]).filter(([, list]) => list.length) : [];
+  // 학생이 넣은 과목(c.given)은 아래 '학과에서 인정받은 과목'에 있으니 위 목록에서는 뺀다(update286)
+  const given = s.give ? b.given : null, own = !major && raw && rules.get(raw.id);
+  const counted = own ? [...rqLate(own.taken), ...rqLate(own.over)] : (s.courses || []).filter((c) => !(given && c.given) && (!major || !c.accepted));
+  // 목록이 있는 줄도 목록 밖에서 센 과목을 뒤에 보인다(약학과 전공선택과 연합전공의 전공 학점은 목록과 합이 함께 있다). 넣고 뺄 수 있는 과목(give)이 자료의 목록에 있으면 그 줄이 체크 칸이다.
+  // 목록에 인정 규칙이 붙은 줄(아시아언어문명학부의 다른 세부전공 과목)은 인정 한도와 상관없이 목록의 과목을 모두 세니 전처럼 둔다
+  const keysOf = (c) => [c.code, ...(c.alt_codes || [])].map(gradNow.same), gives = new Map((own ? [] : counted).filter((c) => c.give).map((c) => [gradNow.same(c.code), c]));
+  const list = ((raw && raw.courses) || []).map((c) => { const g = c.of > 1 ? null : keysOf(c).map((x) => gives.get(x)).find(Boolean); return g ? { ...c, give: g.give, why: g.why } : c; }), listed = new Set(list.flatMap(keysOf));
+  const flat = [...rqLines(list, { count: raw && raw.min_count, credits: raw && raw.min_credits }), ...rqLines(rqStay("flat", rqHold("flat", counted.filter((c) => !listed.has(gradNow.same(c.code))))))];
   // 분야(update127, 디자인 148판): 과목 목록이 있는 분야는 머리와 체크 목록. 교양 영역 분야는 엔진 시트의 영역 과목 목록(sheet.groups[].courses, 들은 것 먼저)으로
   // 체크 목록을 편다(백엔드 update128, 사용자 11/16 '영역이 나뉘면 영역 다 나눠줘야지… 최대한 정보를 다 넣어'). 조건부 분야(cond)는 머리 아래 조건 글, 목록이 있으면 목록도.
   // 교과인증과정 트랙(ex.track)의 과목은 자료와 같지만 과목마다의 표시(why, moved)가 엔진 시트에만 있어서 그것을 쓴다(update246).
@@ -12170,6 +12222,7 @@ function paintRq(key) {
       return h("div", { class: `gr-path${ok ? " is-ok" : ""}` }, h("span", { class: "pn" }, p.name), ...rqList(`path-${i}`, p.name, rqLines(p.courses, { count: p.courses.length })));
     })));
   }
+  if (given) body.push(rqGiven(given, r));
   // 확인 필요 요건(141판 ⑥): '이 요건을 채웠어요'를 체크하면 그 요건을 충족으로 본다(이 기기 ttw.grad.rowOk). 엔진(gradView rowChecks, update121)이 그 줄을 충족으로 보면 byChecks
   // 과목 목록이 있는 줄에도 둘지는 엔진이 s.cond 로 정한다: 조건부 요건(입학 TEPS 같은 학생만 아는 조건, update128), update249부터 확인 필요인 줄 모두
   if (asks && (!lists || s.cond) && rid !== "grad-credits") {
@@ -12214,10 +12267,18 @@ $("rq-body").addEventListener("click", (e) => {
   const boxOf = (x) => x.closest(".gr-field, .gr-path") || body; // 버튼이 든 분야(갈래가 있으면 그 갈래)
   const seen = new Set([...boxOf(b).querySelectorAll("[data-ck]")].map((x) => x.dataset.ck));
   if (open) rqOpen.add(id); else rqOpen.delete(id);
+  if (id === "given" && !open) rqPut = new Set(); // 접으면 체크한 과목만 남는다
   if (!paintRq(rqKey)) return;
   d.scrollTop = top;
-  const nb = body.querySelector(`[data-more="${CSS.escape(id)}"]`);
+  const nb = body.querySelector(`[data-more="${CSS.escape(id)}"]`) || (id === "given" && [...body.querySelectorAll('[aria-labelledby="rq-given"] [data-give]')].pop()); // 과목이 모두 체크돼 있어 단추가 없으면 마지막 과목
   if (!nb) return;
+  if (id === "given" && open) { // 학과에서 인정받은 과목: 머리가 붙은 시트 머리 아래 8까지 올라오고 초점은 첫 과목
+    const up = boxOf(nb).getBoundingClientRect().top - d.querySelector(":scope > .sheet-head").getBoundingClientRect().bottom - 8;
+    boxOf(nb).querySelector("[data-give]").focus({ preventScroll: true });
+    d.scrollTo({ top: top + up, behavior: reduceMotion.matches ? "auto" : "smooth" });
+    rqStick();
+    return;
+  }
   if (open) {
     const first = [...boxOf(nb).querySelectorAll("[data-ck]")].find((x) => !seen.has(x.dataset.ck)) || nb;
     first.focus({ preventScroll: true });
@@ -12231,10 +12292,16 @@ $("rq-body").addEventListener("click", (e) => {
   rqStick();
 });
 $("rq-body").addEventListener("change", async (e) => {
-  const el = e.target.closest("[data-ck], [data-turns], [data-gpa], [data-rowok]");
+  const el = e.target.closest("[data-ck], [data-turns], [data-give], [data-gpa], [data-rowok]");
   if (!el || !gradNow) return;
   let sel;
-  if (el.dataset.gpa) { // 졸업 평점의 조건 둘(성적을 다 넣지 않았을 때)
+  if (el.dataset.give) { // 전공에 넣고 뺀 과목(update286): 적을 것은 엔진이 다 정한다(set. null 은 그 열쇠를 지운다)
+    const given = { ...gradStore().given }, g = rqLineOf.get(el).give, to = el.checked === g.on ? g.was || {} : g.set; // 다시 그리기 전에 한 번 더 누르면(빠르게 두 번) 누르기 전으로
+    g.was = Object.fromEntries(Object.keys(g.set).map((k) => [k, given[k] ?? null]));
+    for (const [k, on] of Object.entries(to)) if (on == null) delete given[k]; else given[k] = on;
+    setGrad({ given });
+    sel = rqFocusSel(el);
+  } else if (el.dataset.gpa) { // 졸업 평점의 조건 둘(성적을 다 넣지 않았을 때)
     const k = el.dataset.gpa;
     if (k !== "all" && k !== "major") return;
     setGrad({ gpaOk: { ...gradStore().gpaOk, [k]: el.checked } });
@@ -12256,16 +12323,20 @@ $("rq-body").addEventListener("change", async (e) => {
     sel = rqFocusSel(el);
   }
   // 한 과목이 여러 묶음에 있으면(세 트랙의 '나의 미래 1') 누른 칸이 몇째인지 보고 그 칸으로 돌아간다. 위 묶음의 줄도 작은 글이 생기거나 없어져 높이가 바뀌니, 누른 줄이 있던 자리에 오게 시트를 민다
-  const all = () => [...$("rq-body").querySelectorAll(sel)], key = rqKey, d = $("rq-sheet"), nth = all().indexOf(el), box = () => all()[nth] || all()[0], topOf = () => box()?.closest("li").getBoundingClientRect().top;
+  const all = () => [...$("rq-body").querySelectorAll(sel)], key = rqKey, d = $("rq-sheet"), nth = all().indexOf(el), box = () => all()[nth] || all()[0];
+  // 되돌린 제 학과 과목은 보통 줄이 되어 체크 칸이 없어지기도 한다(공과대학 전공을 둘 고른 자유전공학부 학생, update286): 그 줄은 제자리에 두고(차례는 rqHold 가 지킨다) 초점은 가장 가까운 줄의 칸으로
+  const rows = () => [...$("rq-body").querySelectorAll(".gr-checks > li")], at = el.dataset.give ? rows().indexOf(el.closest("li")) : -1, topOf = () => (box()?.closest("li") || rows()[at])?.getBoundingClientRect().top;
+  const near = () => at >= 0 && rows().map((x, i) => [Math.abs(i - at), x.querySelector("input, select")]).filter((x) => x[1]).sort((a, z) => a[0] - z[0])[0]?.[1];
   await renderGrad();
   if (!d.open || rqKey !== key || !gradNow) return;
   const y = topOf();
   if (!paintRq(key)) return;
   d.scrollTop += topOf() - y || 0;
   d.returnTo = (screen === "grad" && $("grad-body").querySelector(`[data-gk="${CSS.escape(`rq:${key}`)}"]`)) || d.returnTo; // 다시 그린 요건 줄로(로드맵을 크게 보는 중이면 연 칸으로)
-  (box() || $("rq-title")).focus({ preventScroll: true }); // 고를 학기 수가 하나만 남으면 선택칸이 글로 바뀐다
+  (box() || near() || $("rq-title")).focus({ preventScroll: true }); // 고를 학기 수가 하나만 남으면 선택칸이 글로 바뀐다
   const cut = key.indexOf("|"), b = gradNow.view.bundles.find((x) => x.id === key.slice(0, cut)), r = b && b.rows.find((x) => String(x.id) === key.slice(cut + 1));
-  if (r) announce(`${r.name}, ${r.value.text}`);
+  const p = r && el.dataset.give ? grProgress(r) : null; // 전공에 넣고 빼면 바뀐 합까지, 상태 칸과 같은 글로('60학점 중 42학점, 18학점 남음')
+  if (r) announce(`${p ? rqSaid(p) : r.name}, ${r.value.text}`);
 });
 
 // TEPS 칸(162판): 숫자만 받는다(세 자리). 세 자리를 다 쳤을 때, 칸을 떠날 때(change), 시험을 바꿀 때 다시 센다(renderGrad → 이 시트 다시 그리기).
@@ -12294,6 +12365,7 @@ function rqFocusSel(a) {
   if (d.teps) return d.teps === "scale" ? `[data-teps="scale"][value="${CSS.escape(a.value)}"]` : d.teps === "unk" ? '[data-teps="unk"]' : '[data-teps="score"]';
   if (d.ck) return `[data-ck="${CSS.escape(d.ck)}"]`;
   if (d.turns) return `[data-turns="${CSS.escape(d.turns)}"]`;
+  if (d.give) return `[data-give="${CSS.escape(d.give)}"]`;
   if (d.gpa) return `[data-gpa="${CSS.escape(d.gpa)}"]`;
   if (d.rowok) return `[data-rowok="${CSS.escape(d.rowok)}"]`;
   return d.more ? `[data-more="${CSS.escape(d.more)}"]` : null;
@@ -12518,9 +12590,15 @@ $("grad-body").addEventListener("click", (e) => {
   else if (d.go === "dept") go("dept");
   else if (d.go === "sources") { e.preventDefault(); go("page", { page: "sources" }); }
   else if (d.del) { // 다른 곳에서 수강한 과목 빼기
-    const { manual } = gradStore(), i = manual.findIndex((x) => x.id === d.del), m = manual[i];
-    const back = () => { const now = gradStore().manual.filter((x) => x.id !== m.id); now.splice(i, 0, m); return { manual: now }; };
-    if (m) gradDrop(el, { manual: manual.filter((x) => x !== m) }, back, "과목을 뺐어요", `${m.name} 뺐어요`);
+    // 전공에 넣고 뺀 것(given, update286)도 같이 바꾼다: 지운 과목의 것은 지우고, 시간표에도 있는 과목이면 그 과목을 전공에 넣은 것으로 적는다(view.twice. 적지 않으면 전공 학점에서 말없이 빠진다). 되돌리면 이것까지 되돌린다
+    const { manual, given } = gradStore(), i = manual.findIndex((x) => x.id === d.del), m = manual[i], code = `manual:${m && m.id}`;
+    const more = (gradNow && gradNow.view.twice && gradNow.view.twice[code]) || {}, its = (k) => k.endsWith(`|${code}`), pick = (o, f) => Object.fromEntries(Object.entries(o).filter(([k]) => f(k)));
+    const back = () => {
+      const g = gradStore(), now = g.manual.filter((x) => x.id !== m.id);
+      now.splice(i, 0, m);
+      return { manual: now, given: { ...pick(g.given, (k) => !(k in more)), ...pick(given, (k) => its(k) || k in more) } };
+    };
+    if (m) gradDrop(el, { manual: manual.filter((x) => x !== m), given: { ...pick(given, (k) => !its(k)), ...more } }, back, "과목을 뺐어요", `${m.name} 뺐어요`);
   } else if (d.pre) previewExplore(d.pre); // 작년 편람으로 짜기: 남은 요건 과목을 담은 동선 탐색 입력 화면으로
   else if (d.make || d.next) gradToTt(d.make || d.next, !!d.next); // 다음 학기 추천이면 과목 추가를 연다(검색창이 비어 남은 요건 과목)
 });
