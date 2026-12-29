@@ -194,6 +194,58 @@ def test_halves_lectures_and_tracks(tmp_path):
 
 
 @node
+def test_same_course_counts_once(tmp_path):
+    """시간표에 있는 과목을 다른 곳에서 수강한 과목에 또 넣으면 한 번만 센다. 전필이나 전선으로 넣은 것은 학과가 인정했다는 말이라 시간표의 과목을 주전공에 넣은 것으로 보고, 시트에서 뺄 수 있다. 두 번 넣은 줄을 지워도 전공 학점은 그대로다. 이름은 띄어쓰기와 가운뎃점이 달라도 같다.
+    시간표의 것이 F 이거나 드랍했거나 졸업 학점에 넣지 않은 대학원 과목이면 직접 넣은 것을 센다. 여러 학기 수강하는 과목은 같은 학기에 있을 때만 하나다"""
+    p = made(None, total(39), *MAJOR, row("교양", "ge", min_credits=12, sum={"of": "ge"}), row("고르기", "major_choose", min_count=1, courses=[course("O.8"), course("O.9")]), pid="a")
+    had = took("O.1:3:가", "x:3:나", "G.1:3:기초교육원:::교양", "y:3:나", "w:3:나", "z:3:나")
+    had[1]["name"], typed = "시장 · 가격 1", [{**x, "name": n} for x, n in zip(hand("x:2", "G.1:3::::전필", "y:3::::일선", "w:3::::교양"), ("시장가격1", "G.1", " y ", "w"))]
+    [got, said, late] = ask(tmp_path, who([p], [*had, *typed], taps=[("a", "x"), ("a", "x"), (None, "manual:x"), (None, "manual:y")]), who([p], [*had, *typed], given={"a|2025-1|x": False, "a|2025-1|y": True}), who([p], [*had, *hand("z:3:::2026-1")]))
+    first, off, back, gone, other = got["looks"]
+    keep = {f"manual:{x}": {f"a|2025-1|{x}": True} for x in ("x", "G.1")}
+    assert (first["twice"], off["twice"], gone["twice"], said["looks"][0]["twice"]) == (keep, {"manual:G.1": keep["manual:G.1"]}, {"manual:G.1": keep["manual:G.1"]}, {"manual:G.1": keep["manual:G.1"]})
+    for x in (gone, other):
+        assert {k: v for k, v in x.items() if k not in ("list", "twice")} == {k: v for k, v in first.items() if k not in ("list", "twice")} and x["list"]["a"] == {**first["list"]["a"], "x": "on mine"}
+    assert (first["total"], first["ge"], first["general"], first["majors"], first["put"], got["sum"]) == (18, 0, 9, {"a": 9}, {"a": 6}, 18)
+    assert first["list"]["a"] == {"x": "on", "y": "off", "w": "off", "z": "off", "G.1": "on"} and first["metas"]["a"]["x"] == "나 · 3학점 · 2025년 1학기" and first["lines"]["a|합"] == ["O.1", "x+", "G.1+"] and first["gpa"]["a"] == ["O.1", "x", "G.1"]
+    assert said["once"] == {f"manual:{x}": f"직접 추가 · {cls} · {n}학점 · 졸업 학점에 포함하지 않음" for x, cls, n in (("x", "전선", 2), ("G.1", "전필", 3), ("y", "일선", 3), ("w", "교양", 3))} and list(got["once"]) == ["manual:G.1", "manual:w"]
+    assert (off["total"], off["majors"], off["list"]["a"]["x"]) == (18, {"a": 6}, "off") and back == first and got["given"] == keep["manual:x"]
+    assert said["looks"][0]["majors"] == {"a": 9} and said["looks"][0]["list"]["a"] == {"x": "off", "y": "on mine", "w": "off", "z": "off", "G.1": "on"}  # 시트에서 고른 것이 먼저다
+    assert (late["looks"][0]["total"], late["looks"][0]["majors"], late["sum"], list(late["once"])) == (18, {"a": 6}, 18, ["manual:z"])  # 학기가 달라도 한 과목이다
+
+    lost = [{**took("x:3:나")[0], **m} for m in ({"grade": "F"}, {"dropped": True}, {"level": "석사", "toBachelor": False}, {"name": ""})]
+    often = next(iter(json.loads((ROOT / "web" / "data" / "requirements" / "course_map.json").read_text(encoding="utf-8"))["repeat"]))
+    nameless = [{**x, "name": ""} for x in hand("x")]
+    more = ask(tmp_path, *(who([p], [x, *(hand("x") if x["name"] else nameless)]) for x in lost), *(who([p], [*took(f"{often}:1:나"), *hand(f"{often}:1:::{t}")]) for t in ("2025-1", "2025-2")))
+    assert [(g["looks"][0]["total"], g["looks"][0]["majors"]["a"], len(g["once"])) for g in more] == [(3, 3, 0)] * 3 + [(6, 3, 0), (1, 1, 1), (2, 1, 0)]
+
+    # 시트에서 체크한 과목도 같다: 다른 곳에서 전필로 수강하고 그 요건을 체크한 학생. 학점을 모르는 과목이면 직접 넣은 것을 센다
+    tick = {"code": "O.8", "name": "O.8", "credits": 3, "cls": "", "dept": "", "level": "학사", "term": None, "checked": True}
+    listed = made(None, total(), row("고르는 교양", "ge", min_count=1, courses=[course("F11.999"), course("F11.998")]), row("교양", "ge", min_credits=12, sum={"of": "ge"}), pid="a")
+    [ticked, unknown, general] = ask(tmp_path, who([p], [tick, *hand("O.8:3::::전필")]), who([p], [{**tick, "credits": 0}, *hand("O.8:3::::전필")]), who([listed], [{**tick, "code": "F11.999", "name": "글"}, {**hand("w")[0], "name": "글"}]))
+    assert (ticked["looks"][0]["total"], ticked["looks"][0]["majors"], ticked["looks"][0]["rows"]["a|고르기"], ticked["sum"], ticked["once"]) == (3, {"a": 3}, "충족", 3, {}) and ticked["looks"][0]["list"] == {"a": {}}
+    assert (unknown["looks"][0]["total"], unknown["looks"][0]["majors"]) == (3, {"a": 3})
+    assert (general["looks"][0]["total"], general["looks"][0]["ge"], general["looks"][0]["majors"], general["looks"][0]["rows"]["common|고르는 교양"]) == (3, 3, {"a": 0}, "충족")  # 어느 요건인지는 체크한 쪽이 정한다
+
+
+@node
+def test_same_course_goes_to_the_main_major(tmp_path):
+    """전공으로 또 넣은 시간표의 과목은 주전공에 넣은 것이다: 인정 한도와 겹쳐 인정하는 과목 수를 쓰지 않고, 앱이 이미 인정한 과목이면 달라지는 것이 없다. 복수전공은 그대로고, 주전공 없이 복수전공만 고른 학생은 일반선택이다.
+    자유전공학부 학생은 고른 주전공이고, 겹쳐 인정하지 않는 공과대학 전공을 여럿 골랐으면 어느 전공인지 몰라서 학생이 고를 때까지 넣지 않는다"""
+    p, b = made({"max": 3, "parts": [NEAR]}, total(), pid="a"), made(None, total(), pid="b", dept="나")
+    free = made(None, row("규칙", apart=["공과대학"]), pid="f", dept="바")
+    c, d = (made(None, total(), pid=pid, dept=dept, college="공과대학") for pid, dept in (("c", "다"), ("d", "라")))
+    [over, inside, double, alone, one, two] = ask(tmp_path, who([p], [*took("x", "y"), *hand("y")], taps=[("a", "y"), ("a", "y")]), who([p], [*took("x", "y"), *hand("x")]), who([(p, "parallel"), (b, "double")], [*took("x", "y"), *hand("y")]), who([(b, "double")], [*took("x:3:다"), *hand("x")]),
+                                           who([free, (c, "parallel")], [*took("x"), *hand("x")]), who([free, (c, "parallel"), (d, "parallel")], [*took("x"), *hand("x")], taps=[("d", "x"), ("d", "x")]))
+    assert [x["rules"]["a"]["인정"] for x in over["looks"]] == [[6, ["x", "y+"], {}], [3, ["x"], {"y": None}], [6, ["x", "y+"], {}]] and over["given"] == {}
+    assert inside["looks"][0]["rules"]["a"]["인정"] == [3, ["x"], {"y": "limit"}] and inside["looks"][0]["total"] == 6
+    assert (double["looks"][0]["majors"], double["looks"][0]["shared"], double["looks"][0]["total"]) == ({"a": 6, "b": 6}, 1, 6)
+    assert (alone["looks"][0]["majors"], alone["looks"][0]["total"], alone["looks"][0]["list"]) == ({"b": 0}, 3, {"b": {"x": "off"}})
+    assert one["looks"][0]["majors"] == {"f": 0, "c": 3} and [x["majors"] for x in two["looks"]] == [{"f": 0, "c": 0, "d": 0}, {"f": 0, "c": 0, "d": 3}, {"f": 0, "c": 0, "d": 0}] and two["looks"][0]["total"] == 3
+    assert (one["looks"][0]["twice"], two["looks"][0]["twice"], alone["looks"][0]["twice"]) == ({"manual:x": {"c|2025-1|x": True}}, {}, {})
+
+
+@node
 def test_anyone_can_put_in_and_take_out(tmp_path):
     """레포 자료의 아무 학생이 아무 과목이나 넣고 빼도 지킬 것(tests/given_runner.mjs 의 anyone). 셋째는 공과대학 전공을 겹쳐 고른 자유전공학부 학생이다"""
     got = ask(tmp_path, {"random": 90, "seed": 1}, {"random": 40, "seed": 2, "main": HOST, "withs": ENGINEERING})

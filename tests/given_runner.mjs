@@ -1,6 +1,6 @@
 // 학생이 전공에 넣고 뺀 과목(gradView 와 majorTests 의 given, update286)을 본다: node given_runner.mjs <레포> <문제 json> → [답 …]
-// 문제 하나는 학생 하나 { picks: [[과정이나 과정 id, 역할] …], entryYear?, records, given?, taps?: [[과정 id, 과목 번호] …], data?: { areas, lectureLang } } → { looks: [처음, 한 번 누른 뒤, …], given: 다 누른 뒤의 given }
-//   모습 하나: { total, ge, teaching, general, majors: {과정: 학점}, shared: 겹쳐 인정한 과목 수, list: {과정: {번호: "on"|"off"[ mine][ 까닭]}}(학과에서 인정받은 과목), put: {과정: 넣은 학점}, metas: {과정: {번호: 메타}},
+// 문제 하나는 학생 하나 { picks: [[과정이나 과정 id, 역할] …], entryYear?, records, given?, taps?: [[과정 id, 과목 번호] …](과정이 null 이면 직접 넣은 그 줄을 지운다), data?: { areas, lectureLang } } → { looks: [처음, 한 번 누른 뒤, …], given: 다 누른 뒤의 given, sum: 수강한 과목 보기의 학점, once: {번호: 메타}(거기서 시간표에도 있어서 빠진 것) }
+//   모습 하나: { total, ge, teaching, general, majors: {과정: 학점}, shared: 겹쳐 인정한 과목 수, list: {과정: {번호: "on"|"off"[ mine][ 까닭]}}(학과에서 인정받은 과목), put: {과정: 넣은 학점}, twice: view.twice, metas: {과정: {번호: 메타}},
 //     rules: {과정: {규칙 줄: [학점, 센 과목들, {세지 않은 과목: 까닭}]}}(직접 넣은 것은 번호 뒤에 "+"), own: {과정: {번호: "on"|"off"[ mine]}}(제 학과 과목 가운데 누를 수 있는 것), rows: {"묶음|줄": 값}, seats: ["묶음|줄"](목록을 두는 줄),
 //     lines: {"묶음|줄": ["번호[ 까닭]"]}(시트의 과목. 학생이 넣었거나 다른 곳에서 수강한 것은 번호 뒤에 "+". 분야의 것은 맨 앞에 모인 것만), marked: {줄: ["번호 까닭"]}(view.ge), gpa: {과정: 전공 평점에 드는 번호들} }
 // 또는 아무 학생 { random: 학생 수, seed, main?: 과정 id, withs?: [과정 id …] }: 레포 자료로 아무 과목이나 넣고 뺀다 → { students, words, taps, bad: { 어긴 것: [수, 보기] } }
@@ -28,7 +28,7 @@ function boxes(view, i) {
 }
 
 function answer({ picks, entryYear = 2024, records, given = null, taps = [], data }) {
-  const who = student(picks, records, entryYear, data), say = (g, why) => [g.on ? "on" : "off", g.mine ? "mine" : null, why].filter(Boolean).join(" "), looks = [];
+  let who = student(picks, records, entryYear, data), say = (g, why) => [g.on ? "on" : "off", g.mine ? "mine" : null, why].filter(Boolean).join(" "), looks = [];
   let now = who.look(given);
   const tell = ({ view, tests }) => {
     const mine = view.bundles.filter((b) => b.kind === "program"), each = (f) => Object.fromEntries(mine.map((b, i) => [b.id, f(b, i)])), rows = view.bundles.flatMap((b) => b.rows.map((r) => [`${b.id}|${r.id}`, r]));
@@ -37,19 +37,28 @@ function answer({ picks, entryYear = 2024, records, given = null, taps = [], dat
     looks.push({ total: view.total, ge: view.credits.ge, teaching: view.credits.teaching, general: view.credits.general, majors: view.credits.majors, shared: view.credits.overlap.count,
       list: each((b) => Object.fromEntries((b.given ? b.given.courses : []).map((c) => [c.code, say(c.give, c.why)]))), put: each((b) => (b.given ? b.given.credits : null)), metas: each((b) => Object.fromEntries((b.given ? b.given.courses : []).map((c) => [c.code, c.meta]))),
       rules: each((_, i) => Object.fromEntries([...(view.plan[i].accepted || [])].map(([id, r]) => [id, [r.credits, r.taken.map((c) => c.code + (c.word ? "+" : "")), Object.fromEntries(r.over.map((c) => [c.code, c.why]))]]))),
-      own: each((_, i) => Object.fromEntries(boxes(view, i).filter(([k]) => k === "own").map(([, code, , g]) => [code, say(g)]))), rows: Object.fromEntries(rows.map(([k, r]) => [k, r.value.text])), seats: rows.filter(([, r]) => r.sheet.give).map(([k]) => k),
+      own: each((_, i) => Object.fromEntries(boxes(view, i).filter(([k]) => k === "own").map(([, code, , g]) => [code, say(g)]))), twice: view.twice, rows: Object.fromEntries(rows.map(([k, r]) => [k, r.value.text])), seats: rows.filter(([, r]) => r.sheet.give).map(([k]) => k),
       lines: Object.fromEntries(rows.map(([k, r]) => [k, lines(r)]).filter(([, xs]) => xs.length)),
       marked: Object.fromEntries((view.ge ? view.ge.requirements : []).map((r) => [r.id, [...(r.courses || []), ...((r.extra || {}).groups || []).flatMap((g) => g.courses || [])].filter((c) => c.why).map((c) => `${c.code} ${c.why}`)]).filter(([, xs]) => xs.length)),
       gpa: each((_, i) => records.filter(tests[i]).map((c) => c.code)) });
   };
   tell(now);
   for (const [pid, code] of taps) {
+    if (!pid) { // 화면은 view.twice 를 given 에 함께 적는다
+      const kept = press(now.given, now.view.twice[code] || {});
+      records = records.filter((r) => r.code !== code);
+      who = student(picks, records, entryYear, data);
+      now = who.look(kept);
+      tell(now);
+      continue;
+    }
     const i = who.all.findIndex((p) => p.program.id === pid), hit = boxes(now.view, i).find((x) => x[1] === code);
     if (!hit) throw new Error(`누를 칸이 없다: ${pid} ${code}`);
     now = who.look(press(now.given, hit[3].set));
     tell(now);
   }
-  return { looks, given: now.given };
+  const seen = R.takenTerms(records.filter((r) => !r.checked), { sameCourse: who.same, currentTerm: "2026-2", entryYear }); // 화면은 체크한 과목을 빼고 준다
+  return { looks, given: now.given, sum: seen.total, once: Object.fromEntries(seen.terms.flatMap((t) => t.rows).filter((x) => x.why === "twice" && !x.counted).map((x) => [x.code, x.meta])) };
 }
 
 /** 아무 학생. 지킬 것: 말이 없으면 옛 셈 그대로고, 졸업 학점은 늘 그대로다. 교양과 교직 학점은 전공에 넣은 만큼만 빠진다. 넣은 과목은 그 전공에 들고(겹쳐 인정하지 않는 두 전공에 다 넣은 것은 한쪽), 뺀 과목은 제 학과

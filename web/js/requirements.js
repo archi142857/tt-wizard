@@ -320,7 +320,8 @@ const noCredit = (r) => r.status === "failed" || NO_CREDIT.has(r.grade);
  *   checked: true(졸업 요건 시트에서 체크한 과목, 학기·성적 없음)는 같은 과목의 다른 기록이 있으면 세지 않는다
  *   여러 학기 수강하는 과목(sameCourse.times, update244)은 학기마다 센다(semesters). 체크한 학기와 시간표의 학기를 가르는 데 학번(entryYear)과 지금 학기(currentTerm)를 쓴다
  * 결과: courses(셀 것, key 는 대표 번호나 칸의 번호, earned 학점, index = 기록 차례, 재수강했으면 since 처음 수강한 학기) · replaced(재수강으로 빠진 앞 수강, by = 다시 들은 학기)
- *       · substituted([{key, codes}]) · dropped(why: dropped) · duplicates(옛 꼴, 늘 빈 목록)
+ *       · substituted([{key, codes}]) · dropped(why: dropped)
+ *       · duplicates('다른 곳에서 수강한 과목'에 넣었는데 시간표나 체크한 과목에도 있는 것, by = 그 학기. 이름이 같은 과목이고, 여러 학기 수강하는 과목은 학기도 같은 것이다. 남는 과목에는 전공으로 또 넣었으면 twice: true 가 붙는다, update286)
  *   졸업 학점과 요건에 넣지 않는 대학원 과목도 courses 에 있고 skip 이 붙는다("early" 1, 2학년 때 수강, "choice" 학생이 넣지 않음. skipped): 수강한 학점과 평점에는 들어간다.
  *   재수강했으면 마지막 수강으로 정한다. 1, 2학년 때인지는 학번(entryYear)과 학년(gradeYear 해에 grade 학년)으로 안다
  */
@@ -356,7 +357,17 @@ export function tidyRecords(records, sameCourse = (c) => c, { entryYear = null, 
       courses.push({ ...last, key, earned: failed ? 0 : Number(last.credits) || 0, failed, substituted: codes.length > 1, ...(earlier.length ? { since: part[0].term } : {}), ...(part === grads ? { skip } : {}) });
     }
   }
-  return { courses, replaced, substituted, dropped, duplicates: [] };
+  // 학과가 인정한 과목을 전공 학점에 더하려고 시간표에 있는 과목을 또 넣은 학생이 있다(QA 12/28). 졸업 학점에는 한 번만 들고, 남기는 것은 학점과 성적과 학과를 아는 쪽이다
+  const byName = new Map(), duplicates = [], counts = (c) => !c.manual && !c.skip && c.earned > 0;
+  if (courses.some((c) => c.manual)) for (const c of courses) if (counts(c) && plainName(c.name)) byName.set(plainName(c.name), [...(byName.get(plainName(c.name)) || []), c]);
+  const once = courses.filter((c) => {
+    const alike = (c.manual && byName.get(plainName(c.name))) || [], kept = alike.find((x) => x.term === c.term) || alike.find((x) => timesOf(plainCode(x.key)) === 1);
+    if (!kept) return true;
+    if (MAJOR_CLS.has(c.cls) && !kept.checked) kept.twice = true;
+    duplicates.push({ ...c, by: kept.term, byCode: kept.code, byKey: kept.key });
+    return false;
+  });
+  return { courses: once, replaced, substituted, dropped, duplicates };
 }
 
 /**
@@ -497,9 +508,17 @@ function ownCourse(course, program, version, sameCourse = (c) => c, role = null)
 const byHand = (c) => Boolean(c.manual) && !c.gave && MAJOR_CLS.has(c.cls);
 
 const termKey = (c) => c.term ?? "";
-/** 과정 p 에 학생이 넣거나(true) 뺀(false) 과목을 붙인 것(update286): p.words = Map(대표 번호 → { on, at: 적어 둔 열쇠들 }). given: {'과정 id|학기|과목 번호': true | false}(gradView), courses: 정리한 기록.
- *  적어 둔 학기에 그 과목이 없으면(재수강했거나 직접 넣은 과목의 학기를 고쳤다) 같은 과목의 다른 학기 기록에 새 학기부터 쓰고, 그러고도 남은 열쇠는 누를 때 같이 지운다. 시트에서 체크한 과목에는 쓰지 않는다 */
-function withWords(p, given, courses, sameCourse) {
+/** 과정마다 학생이 넣거나(true) 뺀(false) 과목을 붙인 것(update286): p.words = Map(대표 번호 → { on, at: 적어 둔 열쇠들 }). given: {'과정 id|학기|과목 번호': true | false}(gradView), courses: 정리한 기록.
+ *  적어 둔 학기에 그 과목이 없으면(재수강했거나 직접 넣은 과목의 학기를 고쳤다) 같은 과목의 다른 학기 기록에 새 학기부터 쓰고, 그러고도 남은 열쇠는 누를 때 같이 지운다. 시트에서 체크한 과목에는 쓰지 않는다.
+ *  p.twice: 시간표의 과목을 '다른 곳에서 수강한 과목'에 전필이나 전선으로 또 넣은 것(twice). 직접 넣은 과목처럼 주전공(homeOf)에 넣은 것으로 보고, 시트에서 고른 것이 먼저다. 공과대학 전공을 여럿 고른 자유전공학부 학생은 어느 전공인지 몰라 보지 않는다 */
+function withWords(picks, given, courses, sameCourse) {
+  const home = homeOf(picks), twice = new Set(courses.filter((c) => c.twice).map((c) => c.key));
+  return picks.map((p) => {
+    const words = wordsFor(p, given, courses, sameCourse), more = p === home && twice.size > 0 && !picks.some((q) => neverBoth(p, q));
+    return words.size || more ? { ...p, ...(words.size ? { words } : {}), ...(more ? { twice } : {}) } : p;
+  });
+}
+function wordsFor(p, given, courses, sameCourse) {
   const head = `${p.program.id}|`, said = new Map(), words = new Map(), late = (a, b) => termOrder(b.term) - termOrder(a.term);
   for (const [k, on] of Object.entries(given || {})) {
     if (!k.startsWith(head) || typeof on !== "boolean") continue;
@@ -512,10 +531,16 @@ function withWords(p, given, courses, sameCourse) {
     const hits = mine.map((c) => [c.key, exact(c) || loose.shift()]).filter(([, x]) => x);
     for (const [k, x] of hits) words.set(k, { on: x.on, at: [...x.at, ...loose.flatMap((y) => y.at)] });
   }
-  return words.size ? { ...p, words } : p;
+  return words;
 }
+const saidOf = (p, key) => (p.words && p.words.get(key)) || null;
 /** 학생이 과정 p 에 넣었나(true) 뺐나(false). 고른 적이 없으면 null */
-const wordOf = (p, key) => (p.words && p.words.has(key) ? p.words.get(key).on : null);
+const wordOf = (p, key) => (saidOf(p, key) ? saidOf(p, key).on : p.twice && p.twice.has(key) ? true : null);
+/** 시간표에도 있어서 빠진 직접 넣은 과목(tidyRecords 의 duplicates)을 지울 때 given 에 함께 적을 것: {'manual:…': {'과정 id|학기|과목 번호': true}}. 적지 않고 지우면 그 과목이 주전공에서도 말없이 빠진다 */
+function twiceWords(picks, duplicates) {
+  const p = picks.find((q) => q.twice);
+  return Object.fromEntries((p ? duplicates : []).filter((c) => p.twice.has(c.byKey) && !saidOf(p, c.byKey)).map((c) => [c.code, { [`${p.program.id}|${c.by ?? ""}|${c.byCode}`]: true }]));
+}
 /** 학과 dept 가 연 과목 가운데 이 과정의 번호인가. 번호를 나눠 적지 않은 학과는 모두 그렇다 */
 function ownNumber(program, dept, code) {
   const pre = (program.dept_prefixes || {})[dept] || program.code_prefixes || [];
@@ -754,13 +779,15 @@ function handOver(courses, picks, got, { sameCourse, rules, lectureLang, away = 
 }
 /** 과정 p 와 함께 이수하는 과정의 종류들(update190). 자유전공학부 학생이 고른 다른 주전공도 복수전공처럼 본다(update263): 부전공, 연계전공, 학생설계전공과만 병행하는 학점이 아니다 */
 const partnersOf = (p, picks) => picks.filter((q) => q !== p && (!asMajor(q) || (p !== picks[0] && asMajor(p) && q !== picks[0]))).map((q) => partnerKind(q.program, q.role, p.program));
+/** 직접 넣은 전공 과목이 드는 전공(byHand): 주전공. 자유전공학부 학생은 고른 주전공 가운데 첫째다 */
+const mainOf = (picks) => (picks[0] && ["single", "parallel"].includes(picks[0].role) ? picks[0] : null), homeOf = (picks) => mainOf(picks) && (picks.find((p) => p !== picks[0] && asMajor(p)) || picks[0]);
 /** majorCourses 한 번. away: 과정마다 다른 전공에 둔 과목(대표 번호). 없으면 겹쳐 인정하지 않는 짝도 저마다 센다 */
 function shareMajors(courses, picks, { sameCourse, rules, away = null }) {
   const lim = (rules && rules.multi_overlap && rules.multi_overlap.max_courses) || 3, keyOf = (c) => c.key || sameCourse(c.code);
   const list = courses.filter((c) => !c.failed && c.cls !== "교양")
     .map((c, i) => [c, i]).sort((a, b) => termOrder(a[0].term) - termOrder(b[0].term) || a[1] - b[1]).map(([c]) => c);
   const line = (c) => ({ code: turnCode(c, keyOf(c)), name: c.name || c.code, credits: Number(c.earned) || 0, term: c.term ?? null, key: keyOf(c), checked: Boolean(c.checked), given: true });
-  const main = picks[0] && ["single", "parallel"].includes(picks[0].role) ? picks[0] : null, home = main && (picks.find((p) => p !== main && asMajor(p)) || main);
+  const main = mainOf(picks), home = homeOf(picks);
   const out = picks.map((p, i) => {
     const off = uncountedCourses(courses, p.version, p.role, sameCourse), mine = list.filter((c) => ownCourse(c, p.program, p.version, sameCourse, p.role) || (p === home && byHand(c) && wordOf(p, keyOf(c)) !== false)).map(keyOf), gone = (k) => Boolean(away) && away[i].has(k);
     const own = new Set(mine.filter((k) => !gone(k))), twins = surplus(list, own, p, sameCourse);
@@ -826,7 +853,7 @@ function shareMajors(courses, picks, { sameCourse, rules, away = null }) {
 export function majorTests(records, picks, { sameCourse = (c) => c, rules = null, grade = null, gradeYear = null, given = null, lectureLang = null } = {}) {
   const at = (c) => `${c.term}|${c.code}`; // gpa 에는 체크한 과목을 뺀 목록이 와서 기록 차례(index)로 견주지 않는다
   const all = tidyRecords(records, sameCourse, { entryYear: picks[0] ? picks[0].entryYear : null, grade, gradeYear }).courses, out = new Set(all.filter((c) => c.skip).map(at));
-  const mine = all.filter((c) => !c.skip), seen = picks.map((p) => withWords(seenPick(p), given, mine, sameCourse)), got = countMajors(mine, seen, { sameCourse, rules, lectureLang }).major;
+  const mine = all.filter((c) => !c.skip), seen = withWords(picks.map(seenPick), given, mine, sameCourse), got = countMajors(mine, seen, { sameCourse, rules, lectureLang }).major;
   return got.map((m, i) => (c) => {
     if (out.has(at(c))) return false;
     const key = c.key || sameCourse(c.code), p = seen[i];
@@ -2003,18 +2030,18 @@ function handPicks(courses, picks, counted, how) {
   const can = courses.filter((c) => !c.failed && !c.checked && c.earned > 0).sort((a, b) => termOrder(b.term) - termOrder(a.term));
   const byKey = new Map(can.map((c) => [keyOf(c), c])), lent = new Set(counted.courses.filter((c) => c.track).map(keyOf));
   return picks.map((p, i) => {
-    const m = major[i], alone = new Map(), stored = (q, k) => q.words.get(k).at;
+    const m = major[i], alone = new Map();
     const rivals = (k) => (holds(m, k) ? [] : picks.filter((q) => neverBoth(p, q) && wordOf(q, k) === true)); // 겹쳐 인정하지 않는 전공에 넣은 것: 이 전공에 넣으면 지운다
     /** 이 과목에 학생의 말이 없을 때의 전공 */
     const without = (k) => {
-      const said = [p, ...rivals(k)].filter((q) => wordOf(q, k) != null);
+      const said = [p, ...rivals(k)].filter((q) => saidOf(q, k));
       if (!said.length) return m;
       if (!alone.has(k)) alone.set(k, countMajors(courses, picks.map((q) => (said.includes(q) ? { ...q, words: new Map([...q.words].filter(([x]) => x !== k)) } : q)), how).major[i]);
       return alone.get(k);
     };
     const give = (k) => {
       const c = byKey.get(k), on = holds(m, k), auto = holds(without(k), k);
-      const olds = [p, ...rivals(k)].filter((q) => wordOf(q, k) != null).flatMap((q) => stored(q, k));
+      const olds = [p, ...rivals(k)].flatMap((q) => (saidOf(q, k) || { at: [] }).at);
       return { on, ...(on && !auto ? { mine: true } : {}), set: { ...Object.fromEntries(olds.map((x) => [x, null])), [`${p.program.id}|${termKey(c)}|${c.code}`]: !on === auto ? null : !on } };
     };
     const ruled = new Set();
@@ -4592,10 +4619,10 @@ export function versionChoices(program, version, { newer = null, entryYear = nul
 
 /**
  * 들은 과목 보기: 학기마다(새 학기 먼저) 제목·센 학점('18학점', 이번 학기는 '18학점 · 수강 중', 라이팅 11/23 B4)과 과목 줄.
- * 줄: {index(기록 차례), code, name, credits, counted, why(null|dropped|failed|retake), cls, meta}. cls 는 메타의 교과구분이다(대학원 과목은 편람의 '전선' 대신 '대학원 과목').
+ * 줄: {index(기록 차례), code, name, credits, counted, why(null|dropped|failed|retake|twice), cls, meta}. cls 는 메타의 교과구분이다(대학원 과목은 편람의 '전선' 대신 '대학원 과목').
  * 대학원 과목이고 학점을 받은 마지막 수강이면 bachelor(true|false)가 있다: 그 줄에 칸 '졸업 학점에 포함'을 둔다(기록의 toBachelor). 1, 2학년 때 수강한 것은 고를 것이 없어 bachelor 가 없고
  * gradView 의 졸업 학점 줄 sheet.uncounted 에 나온다. 졸업 학점에 넣지 않아도 학점과 total 에는 들어간다(update274). entryYear, grade, gradeYear 는 tidyRecords 와 같다.
- * meta 는 '전필 · 3학점', 직접 넣은 과목은 '직접 추가 · 교양 · 1학점', 재수강으로 빠진 앞 수강은 끝에 '2026년 2학기에 재수강해서 빠짐'.
+ * meta 는 '전필 · 3학점', 직접 넣은 과목은 '직접 추가 · 교양 · 1학점', 재수강으로 빠진 앞 수강은 끝에 '2026년 2학기에 재수강해서 빠짐', 시간표에도 있는 직접 넣은 과목은 '졸업 학점에 포함하지 않음'(twice, update286).
  * total 은 머리의 '들은 학점'(드랍·F·U·재수강 앞 것을 뺀 값)
  */
 export function takenTerms(records, { sameCourse = (c) => c, currentTerm = null, entryYear = null, grade = null, gradeYear = null } = {}) {
@@ -4604,6 +4631,7 @@ export function takenTerms(records, { sameCourse = (c) => c, currentTerm = null,
   for (const d of tidy.dropped) why.set(d.index, { why: "dropped" });
   for (const r of tidy.replaced) why.set(r.index, { why: "retake", by: r.by });
   for (const c of tidy.courses) if (c.failed) why.set(c.index, { why: "failed" });
+  for (const c of tidy.duplicates) why.set(c.index, { why: "twice" });
   const terms = new Map();
   (records || []).forEach((r, index) => {
     const w = why.get(index) || null;
@@ -4611,6 +4639,7 @@ export function takenTerms(records, { sameCourse = (c) => c, currentTerm = null,
     let meta = `${cls ? cls + " · " : ""}${credits}학점`;
     if (r.manual) meta = `직접 추가 · ${meta}`;
     if (w && w.why === "retake") meta += ` · ${termName(w.by)}에 재수강해서 빠짐`;
+    if (w && w.why === "twice") meta += " · 졸업 학점에 포함하지 않음";
     if (!terms.has(r.term)) terms.set(r.term, []);
     terms.get(r.term).push({ index, code: r.code, name: r.name || r.code, credits, counted: !w, why: w ? w.why : null, cls, meta, ...(box.has(index) ? { bachelor: box.get(index) } : {}) });
   });
@@ -4817,6 +4846,7 @@ export function rowView(row, { program, title = null, label = null, entryYear = 
  *   영어 분야는 sheet.groups[i].english
  * currentTerm: 지금 학기(update244). 여러 학기 수강하는 과목에서 체크한 학기와 시간표의 학기를 가른다(tidyRecords)
  * grade, gradeYear: 학생이 고른 학년과 그해(update274). 1, 2학년 때 수강한 대학원 과목을 가른다(earlyTerm). 모르면 학번으로만 본다
+ * twice: 시간표에도 있어서 빠진 직접 넣은 과목을 지울 때 given 에 함께 적을 것(twiceWords).
  * given: 학생이 전공에 넣고 뺀 과목 {'과정 id|학기|과목 번호': true | false}(update286). 과정 묶음의 given(handPicks)이 '학과에서 인정받은 과목'이고 그 목록을 두는 줄은 sheet.give 가 참이다.
  *   누르는 줄에는 give {on, mine?, set} 이 있다: 그 목록, 인정 묶음(plan[].accepted 의 taken 과 over), 시트의 과목 가운데 제 학과 과목인데 앱이 뺀 것과 학생이 넣은 것. 누르면 set 을 given 에 옮긴다(null 은 그 열쇠를 지운다).
  *   over 의 줄에 why 가 없으면 학생이 뺀 것이다. sheet.courses[] 의 given 은 그 목록에도 있는 과목이라 시트가 한 번만 그린다
@@ -4848,11 +4878,11 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
   // 트랙 줄의 목록에 있는 과목(학생자율연구)을 체크한 것은 그 트랙의 시트에서 한 것이라 교양으로 보지 않는다(update246)
   const seen = counted.map(seenPick), trackKeys = new Set(seen.map((p) => trackRow(p.version, p.role)).filter(Boolean).flatMap((r) => [...rowKeys(r, sameCourse)]));
   const ticks = (records || []).map((r) => (r.checked && !r.cls && geKeys.has(sameCourse(r.code)) && !trackKeys.has(sameCourse(r.code)) ? { ...r, cls: "교양" } : r));
-  const all = tidyRecords(ticks, sameCourse, { entryYear: picks[0] ? picks[0].entryYear : null, currentTerm, grade, gradeYear }).courses;
+  const { courses: all, duplicates } = tidyRecords(ticks, sameCourse, { entryYear: picks[0] ? picks[0].entryYear : null, currentTerm, grade, gradeYear });
   const inside = all.filter((c) => !c.skip), kept = all.filter((c) => c.skip), have = new Set(inside.map((c) => c.key)); // kept: 졸업 학점과 요건에 넣지 않은 대학원 과목(update274)
   const skips = new Map(kept.filter((c) => !c.failed && !have.has(c.key)).map((c) => [c.key, c.skip]));
   // 과정마다 전공으로 세는 과목(update238). courses: 교과인증과정 트랙에 센 과목을 일반선택으로 바꾼 것(update246)
-  const asked = seen.map((p) => withWords(p, given, inside, sameCourse)), how = { sameCourse, rules: common, lectureLang }, all1 = countMajors(inside, asked, how), hand = handPicks(inside, asked, all1, how); // asked, hand: 학생이 넣고 뺀 과목(update286)
+  const asked = withWords(seen, given, inside, sameCourse), how = { sameCourse, rules: common, lectureLang }, all1 = countMajors(inside, asked, how), hand = handPicks(inside, asked, all1, how); // asked, hand: 학생이 넣고 뺀 과목(update286)
   const { courses, major } = all1, claimed = claimsOf(courses, major, sameCourse), moved = new Map(courses.filter((c) => c.gave).map((c) => [c.key, "major"]));
   const geMarked = (v) => (moved.size && v ? { ...v, requirements: v.requirements.map((r) => (r.type === "ge" ? marked({ requirements: [r] }, moved, sameCourse).requirements[0] : r)) } : v); // 전공에 넣은 교양 과목의 까닭
   const sums = creditSummary(courses, counted.map((p) => ({ program: p.program, version: p.version, role: roleIn(p.version, p.role || "single") })),
@@ -4944,7 +4974,7 @@ export function gradView({ picks = [], records = [], grades = null, common = nul
   });
   // 학점을 못 받은 과목(F, U)은 다시 들어야 해서 taken 에 없다(update244. 전에는 F 를 받은 전공필수가 로드맵에서 빠졌다). 졸업 학점에 넣지 않은 대학원 과목은 있다: 다시 수강하지 않는다(update274)
   const halves = inHalves(inside, wholeCourses(inside, areas, picks[0] && picks[0].entryYear), areas, sameCourse).filter((c) => c.joined); // 합친 과목을 들었으면 물리학 2 의 선이수 물리학 1 도 들은 것이다(update254)
-  return { total, bundles, missing, credits: sums, plan, ...(main ? { ge: geMarked(main.own || main.version) } : {}), taken: [...all, ...halves].filter((c) => !c.failed).map((c) => turnCode(c, c.key)), ineligible: [...ineligible.values()],
+  return { total, bundles, missing, credits: sums, plan, ...(main ? { ge: geMarked(main.own || main.version) } : {}), twice: twiceWords(asked, duplicates), taken: [...all, ...halves].filter((c) => !c.failed).map((c) => turnCode(c, c.key)), ineligible: [...ineligible.values()],
     fixed: new Map([...kept, ...inside, ...halved.values()].filter((c) => !c.failed && !c.checked).map((c) => [c.key, c])), ticked: inside.filter((c) => c.checked).map(({ code, name, credits }) => ({ code, name, credits })), elapsed: elapsedTerms(picks[0] && picks[0].entryYear, currentTerm) };
 }
 
