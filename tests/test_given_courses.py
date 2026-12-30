@@ -111,6 +111,25 @@ def test_majors_that_never_share(tmp_path):
 
 
 @node
+def test_courses_handed_to_the_other_major_can_be_put_back(tmp_path):
+    """모자라는 전공에 내놓은 과목(handOver)도 학생이 다시 넣으면 두 전공에 다 든다(update290). 겹쳐 인정하는 3과목도, 다른 전공의 학점도 그대로고, 체크를 풀면 처음과 같다.
+    겹쳐 인정하지 않는 전공끼리는 학생이 넣은 전공에 두고, 그 전공의 학점이 남아도 모자라는 전공이 가져가지 않는다"""
+    first = lambda need, dept: (made({"parts": [{"depts": [dept]}]}, total(need), pid="a"), "parallel")
+    second = (made({"parts": [{"depts": ["가"]}]}, total(21), pid="b", dept="나"), "double")
+    listed = (made(None, total(9), row("목록", "major_choose", min_count=1, courses=[course(c) for c in ("A.1", "A.2", "A.3", "C.1", "C.2")]), pid="b", dept="나"), "double")
+    a = took("A.1:3:가", "A.2:3:가", "A.3:3:가")
+    [rule, own] = ask(tmp_path, who([first(9, "나"), second], [*a, *took("A.4:3:가", *(f"B.{i}:3:나" for i in range(1, 5)))], taps=[("a", "B.1"), ("a", "B.1")]), who([first(12, "다"), listed], [*a, *took("C.1:3:다", "C.2:3:다")], taps=[("b", "C.1"), ("b", "C.1")]))
+    assert [x["majors"] for x in rule["looks"]] == [{"a": 12, "b": 21}, {"a": 15, "b": 21}, {"a": 12, "b": 21}] and [x["majors"] for x in own["looks"]] == [{"a": 12, "b": 12}, {"a": 12, "b": 15}, {"a": 12, "b": 12}]
+    assert [x["rules"]["a"]["인정"][1] for x in rule["looks"]] == [[], ["B.1+"], []] and [x["own"]["b"] for x in own["looks"]] == [{"C.1": "off"}, {"C.1": "on mine"}, {"C.1": "off"}]
+    for x in (rule, own):
+        assert [y["shared"] for y in x["looks"]] == [3, 3, 3] and x["looks"][0] == x["looks"][2] and x["given"] == {}
+    free = made(None, row("규칙", apart=["공과대학"]), pid="f", dept="바")
+    apart = [free, *((made(ANY, total(need), pid=pid, dept=dept, college="공과대학"), "parallel") for pid, dept, need in (("a", "가", 3), ("b", "나", 9)))]
+    [both] = ask(tmp_path, who(apart, took("A.1:3:가::2024-1", "x:3:다"), taps=[("a", "x"), ("a", "x")]))
+    assert [(x["majors"]["a"], x["majors"]["b"]) for x in both["looks"]] == [(3, 3), (6, 0), (3, 3)]
+
+
+@node
 def test_similar_courses_can_be_put_in(tmp_path):
     """비슷한 과목을 인정해서 앱이 뺀 제 학과 과목(twin)도 넣을 수 있다. 앱이 넣은 제 학과 과목은 뺄 수 없다"""
     p = made(None, row("선택", "major_choose", min_count=1, courses=[course("O.1"), course("O.2"), course("O.3")]), total(), row("비슷", similar=[{"codes": ["O.1", "O.2"], "most": 1}]), pid="a")

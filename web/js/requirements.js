@@ -748,31 +748,64 @@ const majorSums = perVersion((version) => {
   const rows = version.requirements || [], but = new Set(rows.flatMap((r) => (r.sum && r.sum.but) || []));
   return { ...version, requirements: rows.filter((r) => (r.sum && r.sum.of === "major") || r.accept || (r.foreign && (r.foreign.major_count || r.foreign.major_credits)) || r.uncounted || r.similar || but.has(r.id)) };
 });
+/** 전공끼리 겹쳐 인정하는 과목 수의 한도 */
+const shareMax = (rules) => (rules && rules.multi_overlap && rules.multi_overlap.max_courses) || 3;
+/** 교양 줄을 뺀 판(update290) */
+const majorRows = perVersion((version) => ({ ...version, requirements: (version.requirements || []).filter((r) => r.type !== "ge") }));
 /**
  * 한 번 나눈 것(got)을 모자라는 전공에 맞게 고친다(update268). 어느 전공으로 인정받을지는 학생이 정하니, 다른 학과에서 인정한 과목(accepted)이 그 전공에 없어도 되면 내놓는다:
  *  - 모자라는 전공도 인정하는 과목이면 거기에 둔다. 통계학과는 다른 학과의 전공 과목을 한도 없이 인정해서, 인공지능 연합전공을 함께 이수하는 학생의 컴퓨터공학부 과목이 모두 통계학과로 가고
  *    인공지능에는 겹쳐 인정하는 3과목만 들어갔다
  *  - 겹쳐 인정하는 과목이면 그 자리(3과목 가운데 하나)를 모자라는 전공이 쓴다. 경제학부가 인류학과 과목 하나를 겹쳐 인정하면, 인류학과는 경제학부 과목을 둘밖에 인정하지 못했다
  * 그 전공의 어느 줄이 덜 모자라게 되고, 어느 전공의 어느 줄도 더 모자라지 않고, 내놓은 과목을 다른 전공이 세고 있을 때만 고친다. 제 학과 과목은 내놓지 않는다
+ * 그래도 모자라면 제 요건 줄에 적힌 다른 학과의 과목도 내놓는다(update290). 사회학과와 함께 이수하는 경영학과는 학점이 남아도 제 목록에 적힌 산업조직론을 내놓지 않아서, 겹쳐 인정하는 3과목이 다 찬 학생의
+ * 사회학과가 3학점 모자랐다. 이런 과목은 전공필수나 몇 중 몇 줄에도 적혀 있으니, 내놓은 과목이 없다고 보고도 전공 줄(majorRows)이 하나도 더 모자라거나 확인 필요가 되지 않을 때만이다.
+ * 하나를 내놓아서 자리가 나지 않으면 여럿을 함께 내놓는다: 경제학부와 경영학과가 둘 다 목록에 적은 과목을 여섯 들은 학생은 넷을 내놓아야 세 자리 가운데 하나가 빈다
  */
 function handOver(courses, picks, got, { sameCourse, rules, lectureLang, away = picks.map(() => new Set()) }) {
   const passed = (i) => [...got[i].rules.values()].flatMap((r) => r.over.filter((x) => x.why === "shared").map((x) => x.key)); // 다른 전공에 두어서 인정하지 못한 과목
   if (!picks.some((_, i) => passed(i).length)) return got;
   const partners = picks.map((p) => partnersOf(p, picks)), held = (major, k, but = null) => major.some((m, n) => n !== but && (m.own.has(k) || m.accepted.has(k)));
-  const lack = (major) => picks.map((p, i) => (!p.version ? [] : evaluateRows(p.program, relieved(majorSums(p.version, p.role, sameCourse), p.role, partners[i]), courses,
-    { role: p.role, partners: partners[i], sameCourse, lectureLang, counted: major[i] }).map((r) => r.leftAll ?? (r.state === "remaining" ? lackOf(r).count * RM_SLOT + lackOf(r).credits : 0)))); // 줄마다 모자란 양
-  let left = lack(got), given = [];
-  picks.forEach((_, i) => {
+  const keyOf = (c) => c.key || sameCourse(c.code), rec = new Map(courses.map((c) => [keyOf(c), c])), worse = (now, was) => now.some((l, m) => l.some((n, r) => n > was[m][r]));
+  const rowsOf = (major, table, list) => picks.map((p, i) => (!p.version ? [] : evaluateRows(p.program, relieved(table(p.version, p.role, sameCourse), p.role, partners[i]), list(major[i]), { role: p.role, partners: partners[i], sameCourse, lectureLang, counted: major[i] })));
+  const lack = (major) => rowsOf(major, majorSums, () => courses).map((rows) => rows.map((r) => r.leftAll ?? (r.state === "remaining" ? lackOf(r).count * RM_SLOT + lackOf(r).credits : 0))); // 줄마다 모자란 양
+  const bare = (major) => rowsOf(major, majorRows, (m) => courses.filter((c) => !m.away.has(keyOf(c)))).map((rows) => rows.map((r) => (r.state === "remaining" ? 1 + lackOf(r).count * RM_SLOT + lackOf(r).credits : Number(r.state === "check")))); // 내놓은 과목 없이 본 전공 줄
+  /** 과정 j 의 요건 줄에 적혀 있지만 다른 학과가 연 과목들 */
+  const guests = (j) => [...got[j].own].filter((k) => { const c = rec.get(k); return c && c.dept && !c.manual && !(picks[j].program.depts || []).includes(c.dept); });
+  const firm = away, stays = (j, k) => got[j].byWord.has(k) || (wordOf(picks[j], k) === true && picks.some((q) => neverBoth(picks[j], q))); // 겹쳐 인정하지 않는 전공에 학생이 넣은 과목은 그 전공에만 있다
+  /** 겹쳐 인정해서 한도의 자리를 쓰는 과목들 */
+  const seats = (major) => new Set(major.flatMap((m, n) => (sharesNone(picks[n]) ? [] : [...m.own, ...m.accepted.keys()].filter((k) => major.some((o, q) => q !== n && !sharesNone(picks[q]) && (o.own.has(k) || o.accepted.has(k))))).map(plainCode)));
+  let left = lack(got), given = [], stood = null; // stood: 내놓기 전의 bare
+  for (const more of [false, true]) picks.forEach((_, i) => {
     for (let moved = true; moved && left[i].some((n) => n > 0);) {
       const want = new Set(passed(i));
-      const spare = picks.flatMap((_, j) => (j === i ? [] : [...got[j].accepted.keys()].filter((k) => !got[j].byWord.has(k) && (want.has(k) || held(got, k, j))).map((k) => [j, k]))).sort((a, b) => Number(want.has(b[1])) - Number(want.has(a[1]))); // 그대로 둘 수 있는 과목부터
-      moved = want.size > 0 && spare.some(([j, k]) => {
-        const next = away.map((keys, n) => new Set(n === i ? [...keys].filter((x) => x !== k) : n === j ? [...keys, k, ...passed(j)] : keys)); // 내놓은 전공이 그 자리에 다른 과목을 다시 넣지 않게
-        const then = shareMajors(courses, picks, { sameCourse, rules, away: next }), now = lack(then);
-        if (!now[i].some((n, r) => n < left[i][r]) || now.some((l, m) => l.some((n, r) => n > left[m][r])) || [...given, k].some((x) => !held(then, x))) return false;
-        [got, left, away, given] = [then, now, next, [...given, k]];
-        return true;
-      });
+      const spare = picks.flatMap((_, j) => (j === i ? [] : [...got[j].accepted.keys(), ...(more ? guests(j) : [])].filter((k) => !stays(j, k) && (want.has(k) || held(got, k, j))).map((k) => [j, k]))).sort((a, b) => Number(want.has(b[1])) - Number(want.has(a[1]))); // 그대로 둘 수 있는 과목부터
+      /** 과목들(turns: [내놓는 과정, 과목])을 내놓고 다시 나눈 것. 어느 줄이든 더 모자라게 되면 null */
+      const hand = (turns) => {
+        const keys = turns.map(([, k]) => k), next = away.map((old, n) => new Set(n === i ? [...old].filter((x) => !keys.includes(x)) : [...old, ...turns.flatMap(([j, k]) => (j === n ? [k, ...passed(j)] : []))])); // 내놓은 전공이 그 자리에 다른 과목을 다시 넣지 않게
+        const then = shareMajors(courses, picks, { sameCourse, rules, away: next, firm }), now = lack(then);
+        return worse(now, left) || [...given, ...keys].some((x) => !held(then, x)) || (more && worse(bare(then), (stood ||= bare(got)))) ? null : { then, now, next, turns, keys };
+      };
+      const helps = (x) => Boolean(x) && x.now[i].some((n, r) => n < left[i][r]), able = [];
+      const used = more ? seats(got) : new Set(), size = used.size - shareMax(rules) + 1; // 자리 하나가 비려면 내놓아야 하는 과목 수
+      let best = null;
+      for (const turn of want.size ? spare : []) {
+        const x = size > 1 && !want.has(turn[1]) ? null : hand([turn]);
+        if (helps(x)) { best = x; break; }
+        if (used.has(plainCode(turn[1]))) able.push(turn);
+      }
+      if (!best && size > 1 && able.length >= size) {
+        const first = hand(able.slice(0, size));
+        if (helps(first)) best = first;
+        let turns = [];
+        for (const turn of best ? [] : able) { // 내놓을 수 없는 것이 섞여 있다: 하나씩 더해 본다
+          const x = hand([...turns, turn]);
+          if (helps(x)) { best = x; break; }
+          if (x) turns = x.turns;
+        }
+      }
+      moved = Boolean(best);
+      if (best) [got, left, away, given] = [best.then, best.now, best.next, [...given, ...best.keys]];
     }
   });
   return got;
@@ -781,9 +814,10 @@ function handOver(courses, picks, got, { sameCourse, rules, lectureLang, away = 
 const partnersOf = (p, picks) => picks.filter((q) => q !== p && (!asMajor(q) || (p !== picks[0] && asMajor(p) && q !== picks[0]))).map((q) => partnerKind(q.program, q.role, p.program));
 /** 직접 넣은 전공 과목이 드는 전공(byHand): 주전공. 자유전공학부 학생은 고른 주전공 가운데 첫째다 */
 const mainOf = (picks) => (picks[0] && ["single", "parallel"].includes(picks[0].role) ? picks[0] : null), homeOf = (picks) => mainOf(picks) && (picks.find((p) => p !== picks[0] && asMajor(p)) || picks[0]);
-/** majorCourses 한 번. away: 과정마다 다른 전공에 둔 과목(대표 번호). 없으면 겹쳐 인정하지 않는 짝도 저마다 센다 */
-function shareMajors(courses, picks, { sameCourse, rules, away = null }) {
-  const lim = (rules && rules.multi_overlap && rules.multi_overlap.max_courses) || 3, keyOf = (c) => c.key || sameCourse(c.code);
+/** majorCourses 한 번. away: 과정마다 다른 전공에 둔 과목(대표 번호). 없으면 겹쳐 인정하지 않는 짝도 저마다 센다. firm: 그 가운데 학생이 넣어도 들어오지 않는 것. 모자라는 전공에 내놓은 과목(handOver)은
+ *  학생이 다시 넣으면 두 전공에 다 든다(update290) */
+function shareMajors(courses, picks, { sameCourse, rules, away = null, firm = away }) {
+  const lim = shareMax(rules), keyOf = (c) => c.key || sameCourse(c.code);
   const list = courses.filter((c) => !c.failed && c.cls !== "교양")
     .map((c, i) => [c, i]).sort((a, b) => termOrder(a[0].term) - termOrder(b[0].term) || a[1] - b[1]).map(([c]) => c);
   const line = (c) => ({ code: turnCode(c, keyOf(c)), name: c.name || c.code, credits: Number(c.earned) || 0, term: c.term ?? null, key: keyOf(c), checked: Boolean(c.checked), given: true });
@@ -832,7 +866,7 @@ function shareMajors(courses, picks, { sameCourse, rules, away = null }) {
     const m = out[i];
     for (const c of list) {
       const key = keyOf(c);
-      if (wordOf(p, key) !== true || c.track || m.own.has(key) || m.accepted.has(key) || m.off.has(key) || (away && away[i].has(key))) continue;
+      if (wordOf(p, key) !== true || c.track || m.own.has(key) || m.accepted.has(key) || m.off.has(key) || (firm && firm[i].has(key))) continue;
       m.byWord.add(key);
       if (m.twins.delete(key) || m.away.delete(key)) { m.own.add(key); continue; }
       const [id, rule] = [...m.rules].find(([, r]) => r.over.some((x) => x.key === key)) || ["given", null];
@@ -889,7 +923,7 @@ export function creditSummary(courses, picks, { sameCourse = (c) => c, rules = n
       (minor ? out.minorShared : out.shared).push(c.code);
     }
   }
-  const lim = (rules && rules.multi_overlap && rules.multi_overlap.max_courses) || 3;
+  const lim = shareMax(rules);
   out.overlap = { count: out.shared.length, limit: lim, over: out.shared.length > lim, minor: out.minorShared.length > 0 };
   const grad = (picks[0] && picks[0].version && picks[0].version.credits && picks[0].version.credits.grad) || 130;
   const ratio = (rules && rules.transfer_credit_ratio_max) || 0.5;

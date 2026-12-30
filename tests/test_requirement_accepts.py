@@ -291,6 +291,46 @@ def test_the_major_that_lacks_gets_the_course(tmp_path):
 
 
 @node
+def test_listed_courses_of_other_departments_are_handed_over(tmp_path):
+    """제 요건 줄에 적힌 다른 학과의 과목도, 겹쳐 인정하는 3과목이 다 차서 모자란 전공이 있으면 내놓는다(update290): 학점이 남는 경영학과가 사회학과에 산업조직론을 둔다.
+    그 과목을 고르는 줄이 모자라거나 `확인 필요`가 되면 다른 과목을 내놓고, 제 학과 과목과 어느 학과가 열었는지 모르는 과목은 내놓지 않는다.
+    겹친 과목이 셋보다 많아서 하나로는 자리가 나지 않으면 필요한 만큼만 함께 내놓는다"""
+    first = lambda *rows, **kw: (made({"parts": [{"depts": ["다"]}]}, total(12), *rows, pid="a", **kw), "parallel")  # 가 학과. 다 학과 과목을 인정한다
+    names = ["A.1", "A.2", "A.3", "C.1", "C.2"]
+    listed = lambda *codes, n=None, dept="나", need=9: (made(None, total(need), row("목록", "major_choose", min_count=n or 1, courses=[course(c) for c in codes]), pid="b", dept=dept), "double")
+    records = took(*(f"A.{i}:3:가" for i in (1, 2, 3)), "C.1:3:다", "C.2:3:다")
+    both = lambda *codes: made(None, total(9), *(row(f"줄 {c}", "major_required", min_count=1, courses=[course(c)]) for c in codes), pid="b", dept="나")
+    got = count(tmp_path,
+                ([first(), listed(*names)], records),  # 다 학과의 과목 하나를 내놓는다
+                ([first(), listed(*names, need=15)], records),  # 다섯 과목이 다 있어야 하는 전공은 그대로
+                ([first(), (made(None, total(9), row("다른 학과", "major_choose", min_count=2, courses=[course("C.1"), course("C.2")]), row("목록", "major_choose", min_count=1, courses=[course(c) for c in names[:3]]), pid="b", dept="나"), "double")], records),  # C 두 과목을 다 써야 하면 겹쳐 센 A 하나를 내놓아 자리를 비운다
+                ([first(), (both(*names), "double")], records),  # 모두 전공필수면 아무것도 내놓지 않는다
+                ([(made({"parts": [{"depts": ["다"]}]}, total(15), row("목록", "major_choose", min_count=1, courses=[course("C.1"), course("C.2"), course("C.3")]), pid="a"), "parallel"), listed("C.4", dept="다")],
+                 took("A.1:3:가", *(f"C.{i}:3:다" for i in range(1, 5)))))  # 다 학과의 전공은 제 과목 넷을 내놓지 않는다: 셋만 겹쳐 인정한다
+    many = took(*(f"A.{i}:3:가" for i in range(1, 6)), *(f"B.{i}:3:나" for i in range(1, 5)))
+    mine = lambda need: (made({"parts": [{"depts": ["나"]}]}, total(need), pid="a"), "parallel")
+    five = [f"A.{i}" for i in range(1, 6)]
+    must = lambda code: (made(None, total(18), row("필수", "major_required", min_count=1, courses=[course(code)]), row("목록", "major_choose", min_count=1, courses=[course(c) for c in five]), pid="b", dept="나"), "double")
+    more = count(tmp_path, ([mine(18), listed(*five, need=18)], many), ([mine(18), listed(*five, need=21)], many), ([mine(21), listed(*five, need=15)], many), ([mine(24), listed(*five, need=15)], many), ([mine(18), must("A.1")], many),
+                 ([mine(18), listed(*five, need=15)], many))
+    assert [[r["credits"] for r in rs] for rs in more] == [[18, 18], [15, 27], [21, 15], [21, 15], [18, 18], [18, 18]]  # 셋을 내놓아 한 자리, 셋을 내놓으면 모자라게 되니 그대로, 넷을 내놓아 두 자리, 더 내놓을 수 없는 데까지, A.1 은 두고 셋, 남아도 셋만
+    assert [len(rs[0]["rules"]["인정"]["taken"]) for rs in more] == [1, 0, 2, 2, 1, 1] and all(v == "충족" for rs in more for v in rs[1]["rows"].values())
+    unsure = made(None, total(9), row("갈림", "major_required", status="충돌", either=True, min_count=1, courses=[course("C.1")]), row("목록", "major_choose", min_count=1, courses=[course(c) for c in names[:3]]), pid="b", dept="나")
+    named = (made({"parts": [{"courses": [course("C.1"), course("C.2")]}]}, total(12), pid="a"), "parallel")
+    kept = made(None, total(9), *(row(f"줄 {c}", "major_required", min_count=1, courses=[course(c)]) for c in names[:3]), row("목록", "major_choose", min_count=1, courses=[course(c) for c in names[3:]]), pid="b", dept="나")
+    [alone, minor, either, known, ticked] = count(
+        tmp_path, ([(made({"parts": [{"depts": ["다"]}]}, total(18), pid="a"), "parallel"), listed(*five, "C.1")], [*many[:5], records[3]]),  # 모자란 전공이 바로 쓸 과목이 있으면 그것 하나만
+        ([mine(18), listed(*five[:4]), (made(None, total(3), row("목록", "minor", min_count=1, courses=[course("A.5")]), pid="c", dept="라"), "minor")], many),  # 부전공과 겹친 과목은 자리를 쓰지 않으니 넷 가운데 둘
+        ([first(), (unsure, "double")], records[:4]), ([named, (kept, "double")], records), ([named, (kept, "double")], [x if x["code"][0] == "A" else {**x, "dept": ""} for x in records]))
+    assert [[r["credits"] for r in rs] for rs in (alone, minor, either, known, ticked)] == [[18, 15], [18, 18, 3], [12, 9], [12, 12], [9, 15]]
+    assert alone[0]["rules"]["인정"]["taken"] == ["C.1"] and either[1]["gpa"] == ["A.2", "A.3", "C.1"]  # C.1 이 없으면 `확인 필요`가 되니 A.1 을 내놓는다
+    assert [[r["credits"] for r in rs] for rs in got] == [[12, 12], [9, 15], [12, 12], [9, 15], [12, 12]]
+    assert got[0][0]["rules"]["인정"]["taken"] == ["C.1"] and got[0][1]["why"] == {} and got[2][0]["rules"]["인정"]["taken"] == ["C.1"]
+    assert [rs[0]["rows"]["합"] for rs in got] == ["충족", "3학점 남음", "충족", "3학점 남음", "3학점 남음"]
+    assert all(v == "충족" for rs in got for v in rs[1]["rows"].values())
+
+
+@node
 def test_majors_that_never_share_hand_courses_over(tmp_path):
     """겹쳐 인정하지 않는 전공끼리도(자유전공학부 학생이 고른 공과대학 전공들) 처음에 앞의 전공에 둔 과목을 모자라는 전공이 가져간다(update268). 앞의 전공이 모자라게 되면 그대로 둔다"""
     free = (made(None, row("규칙", apart=["공과대학"]), pid="f", dept="바"), "single")
