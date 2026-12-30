@@ -11397,14 +11397,15 @@ function rmAreaToggle(b) {
 /** 줄을 찾는 시트(과목 바꾸기와 고르기, 교과인증과정)의 검색창 q. 글쇠와 키보드는 과목 추가의 검색창과 같다: Enter 는 첫 줄로(폰은 키보드만 내린다), 방향키와 Esc 는 listKeys,
  *  키보드가 떠 있어도 줄과 지우기는 한 번에 눌린다. draw: 검색어대로 다시 그린다 */
 function wireFind(d, q, clear, list, draw) {
-  q.addEventListener("input", draw);
+  const find = () => { announce(""); draw(); }; // 앞서 알린 결과의 수는 검색어를 고치거나 지우면 남기지 않는다(QA 12/30)
+  q.addEventListener("input", find);
   q.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
     e.preventDefault();
     const first = finePointer.matches && list.querySelector(".rm-to, .rm-ah");
     if (first) first.focus(); else q.blur();
   });
-  clear.addEventListener("click", () => { q.value = ""; draw(); q.focus(); });
+  clear.addEventListener("click", () => { q.value = ""; find(); q.focus(); });
   for (const el of [list, clear, d.querySelector("[data-close]")]) {
     el.addEventListener("mousedown", (e) => { // 마우스로 누른 영역 머리는 초점을 받는다: 이어서 ↓ 가 그 영역의 첫 줄이다
       if (document.activeElement === q && e.target.closest(finePointer.matches ? "button:not(.rm-ah)" : "button")) e.preventDefault();

@@ -2886,14 +2886,16 @@ dialog.sheet.is-rest:has(> .rm-sem-body > .searchbox:not([hidden])) { height: fi
 .rm-to[aria-current] .rm-n { font-weight: 700; }
 button.rm-to:active { background: var(--surface-hover); }
 .rm-to .rm-m.is-warn { color: var(--warning); }
-/* 교과인증과정의 줄(282판): 오른쪽에 학점 '9 / 12학점'과 꺾쇠. 글자를 키워 이름 자리가 7rem 보다 좁아지면 학점이 아래 줄 오른쪽으로 간다 */
+/* 교과인증과정의 줄(282판): 오른쪽에 학점 '9 / 12학점'과 꺾쇠. 글자를 키워 이름 자리가 7rem 보다 좁아지면 학점과 꺾쇠가 같이 아래 줄 오른쪽으로 간다:
+   꺾쇠의 자리를 학점의 오른쪽 바깥 여백으로 두고 꺾쇠를 거기로 당겨서, 줄을 바꿀 때 꺾쇠만 떨어지지 않는다(QA 12/30) */
 .rm-to:has(> .rm-v) { flex-wrap: wrap; row-gap: 0; }
 .rm-to:has(> .rm-v) > .rm-b { flex: 1 1 7rem; }
 .rm-to:has(> .rm-v) .rm-m { display: block; } /* 둘째 줄이 글뿐이라 태그 사이의 간격을 두지 않는다: '사범대학 · 인공지능기반교육' */
-.rm-to > .rm-v { flex: none; margin-left: auto; font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); font-variant-numeric: tabular-nums; }
+.rm-to > .rm-v { flex: none; margin: 0 calc(var(--icon-md) + var(--space-3)) 0 auto; font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); font-variant-numeric: tabular-nums; }
 .rm-v b { font-weight: 700; color: var(--text); }
 .rm-v.is-ok { font-weight: 500; color: var(--success); }
 .rm-v.is-left { font-weight: 500; color: var(--warning); }
+.rm-to > .rm-v + svg { margin-left: calc(-1 * (var(--icon-md) + var(--space-3))); }
 .rm-to:not([aria-current]) > .rm-v + svg { color: var(--muted); }
 /* 영역마다 접는 머리(274판, 로드맵의 교양 자리에서 과목을 고를 때 13줄부터): 시간표 목록의 학기 머리와 같은 꼴이고 좌우는 .rm-to 와 같다. 편 영역의 머리는 시트 머리 바로 아래에 붙는다.
    --sheet-head 는 시트 머리의 높이(app.js sheetHeads 가 잰다), 1px 는 .is-scrolled 의 선 자리다. z-index 가 0 보다 크면 시트 머리 위로 올라온다 */
