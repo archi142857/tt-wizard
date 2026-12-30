@@ -34,6 +34,8 @@ NAMES: dict[str, str | list] = {
     # 사범대학
     "edu-lsci-intern": "융합학습과학 인턴십", "edu-lsci-credits-unknown": "졸업과 다전공 학점",
     "edu-pe-theory-a": "이론 4과목 중 3과목", "edu-pe-theory-b": [((2019, 2020), "이론 6과목 중 5과목"), ((2021, 2026), "이론 5과목 중 4과목")],
+    # 농업생명과학대학
+    "alc-minor": [((2023, 2026), "부전공 전체 학점")],
     # 사회과학대학, 생활과학대학
     "econ-minor": "부전공 필수",
     "cf-seminar": "생활과학신입생세미나", "cf-thesis": "졸업논문",

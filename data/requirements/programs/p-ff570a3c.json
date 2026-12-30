@@ -224,7 +224,7 @@
      "applies_to": [
       "minor"
      ],
-     "text": "부전공: 전공필수 30학점 모두 이수",
+     "text": "부전공 30학점 이상(전공필수 12과목 모두 포함)",
      "min_count": null,
      "min_credits": 30,
      "courses": [],
@@ -234,12 +234,10 @@
       "s2"
      ],
      "sum": {
-      "of": "major",
-      "cls": [
-       "전필"
-      ]
+      "of": "major"
      },
-     "auto": "rule_major_sum"
+     "auto": "rule_major_sum",
+     "name": "부전공 전체 학점"
     },
     {
      "id": "alc-double",
