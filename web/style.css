@@ -1821,11 +1821,11 @@ dialog.sheet.shared-sheet { padding-bottom: 0; }
 .shared-sheet .sheet-body { padding-bottom: var(--space-4); }
 .shared-sheet .wk { padding-left: 0; padding-right: 0; }
 .shared-sheet .sheet-body:has(> .wk > .wk-untimed):has(> .tt-legend[hidden]) { padding-bottom: 0; } /* 시간이 없는 강의의 끝 줄이 제 아래 8을 가졌다(234판) */
-.sheet-cta { position: sticky; bottom: 0; z-index: 1; padding: var(--space-3) var(--space-5) calc(var(--space-4) + var(--safe-bottom)); background: var(--raised);
-  box-shadow: 0 -1px 0 var(--line); }
+.sheet-cta { position: sticky; bottom: 0; z-index: 1; padding: var(--space-3) var(--space-5) calc(var(--space-4) + var(--safe-bottom)); border-top: 1px solid var(--line);
+  background: var(--raised); } /* 윗선은 테두리다: 그림자는 강제 색에서 사라져 글이 버튼 바로 위에서 선 없이 잘린다(286판) */
 .sheet-cta .error-line { margin: 0 0 var(--space-2); }
 .sheet-cta .btn-primary { max-width: none; }
-.sheet-cta .cta-note { margin: 0 0 var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); text-align: center; word-break: keep-all; }
+.sheet-cta .cta-note { margin: 0 0 var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); text-align: center; word-break: keep-all; text-wrap: balance; }
 /* 목록에서 연 교과인증과정(282판): 시트의 높이가 목록과 같고(.rm-sem-body 의 검색칸이 있는 시트), 내용이 짧으면 버튼 위가 빈다. --sheet-head 는 시트 머리의 높이(app.js sheetHeads) */
 dialog.sheet:has(> .sheet-fill) { height: min(90dvh, 60rem); }
 .sheet-fill { display: flex; flex-direction: column; min-height: calc(100% - var(--sheet-head, 4.75rem)); }
@@ -2173,6 +2173,7 @@ html[data-scheme="dark"]:not([data-theme]) dialog.sheet::backdrop { background: 
   .tabbar.is-tight .tab[aria-current="page"] .tab-ic { outline: 2px solid Highlight; outline-offset: -2px; }
   .wk-block { border: 1px solid CanvasText; }
   .wk-ghost { border-color: Highlight; }
+  .wk-block.is-hl, .wk-un.is-hl { outline: 2px solid Highlight; outline-offset: -2px; } /* 과목 추가의 미리 보기에서 이미 넣은 분반(286판): 평소의 테는 그림자라 사라진다 */
   .theme-card { border: 1px solid CanvasText; }
   .theme-card:has(input:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
   .mini { forced-color-adjust: none; } /* 테마 미리보기는 그 테마의 색 그대로 */
@@ -2520,7 +2521,7 @@ label.gr-ck { cursor: pointer; }
 .gr-ck:has(> .browse-select) { flex-wrap: wrap; row-gap: 0; } /* 글자를 크게 키우면 선택칸이 아래 줄로 내려간다. 옆에 두면 이름이 한 줄에 두 글자씩 놓인다 */
 .gr-ck:has(> .browse-select) > label { flex-basis: 7rem; }
 .gr-ck:has(> .browse-select) > .t { flex-basis: calc(7rem - 22px - var(--space-3)); } /* 앞의 동그라미만큼 뺀다 */
-.gr-ck .nw, .rm-to .nw { display: inline-block; max-width: 100%; } /* 줄은 가운뎃점 앞, 쉼표 뒤에서만 바뀐다 */
+.gr-ck .nw, .rm-to .nw, .gr-cert .add-row .nw { display: inline-block; max-width: 100%; } /* 줄은 가운뎃점 앞, 쉼표 뒤에서만 바뀐다 */
 .gr-field .gr-fnote { margin: 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; } /* 목록과 섞인 목록 없는 분야: 머리 아래 조건부 글 */
 .gr-field p.gr-fnote.is-out { color: var(--text2); } /* TEPS 점수를 넣은 뒤 조건 글 자리의 첫 과목 줄 '대학영어 2부터 수강해요'(162판) */
 /* 요건 시트의 TEPS 칸(162판): 필드 라벨, 세그먼트 New TEPS | 이전 TEPS, 점수 칸(7.5rem) + 점, 범위 밖 오류 줄, 고지. 과목 목록은 그 아래 16 */
@@ -2548,9 +2549,9 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rq-rules li { padding: var(--space-3) 0; font-size: 1rem; line-height: 1.5rem; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
 .rq-rules li:first-child { padding-top: 0; }
 .rq-rules li + li { border-top: 1px solid var(--line); }
-.sheet-body p.rq-why { margin: var(--space-3) 0 var(--space-1); color: var(--text); word-break: keep-all; }
+.sheet-body p.rq-why { margin: var(--space-3) 0 var(--space-1); color: var(--text); word-break: keep-all; text-wrap: pretty; }
 /* 교과인증과정 시트(282판)의 알아 둘 글과 '이 과정 빼기' */
-.sheet-body p.rq-apply { margin: var(--space-5) 0 0; font-size: 0.875rem; line-height: 1.3125rem; }
+.sheet-body p.rq-apply { margin: var(--space-5) 0 0; font-size: 0.875rem; line-height: 1.3125rem; text-wrap: pretty; }
 .sheet-body p.rq-apply + p.rq-apply { margin-top: var(--space-2); }
 .sheet-body > .btn-text.rq-out { margin: var(--space-2) 0 0 calc(var(--space-3) * -1); }
 .rq-acts { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-left: calc(var(--space-2) * -1); }
@@ -2875,7 +2876,7 @@ dialog.sheet.is-rest:has(> .rm-sem-body > .searchbox:not([hidden])) { height: fi
 :is(#rm-swap, #rq-sheet).is-kb { top: calc(var(--kb-top, 0px) + var(--inset-top)); bottom: auto; height: calc(var(--kb-h, 100dvh) - var(--inset-top)); max-height: none; margin: 0 auto; }
 /* 195판 학기 옮기기 시트: 학기마다 한 줄. 누르면 바로 옮긴다. 지금 학기는 체크. 197판: 까닭이 있는 학기는 아래 줄이 경고 색의 까닭이다(여럿이면 한 줄에 하나).
    과목 바꾸기와 고르기 시트(221판)도 같은 줄이다: 지금 과목이 맨 위에 체크 */
-.rm-tip { margin: 0 0 var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; }
+.rm-tip { margin: 0 0 var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; text-wrap: pretty; }
 .rm-tos { list-style: none; margin: 0 calc(var(--space-3) * -1); padding: 0; }
 .rm-tos li + li { border-top: 1px solid var(--line); margin: 0 var(--space-3); }
 .rm-tos li:first-child { margin: 0 var(--space-3); }

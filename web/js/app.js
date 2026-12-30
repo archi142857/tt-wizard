@@ -3163,6 +3163,9 @@ function glueTail(text, width, widthOf) {
   if (!m || !(width > 0)) return s;
   return widthOf(`${m[1].split(/\s+/).pop()} ${m[2]}`) <= width - 1 ? `${m[1]}${NBSP}${m[2]}` : s; // 캔버스와 화면의 글자 폭 차이에 1px 여유
 }
+/** 한 덩이로 읽는 말을 붙임 빈칸으로 이어 줄 사이에서 나뉘지 않게 한다(디자인 286판 '글자'): '고를 수 있어요', '1월 5일', '6월 말', '외 2과목', '3학점 남음', '확인 필요'.
+ *  보이는 글에만 쓰고 읽는 글은 그대로 둔다 */
+const glueWords = (text) => text.replace(/ 수 (?=[있없])/g, `${NBSP}수${NBSP}`).replace(/(\d월|외|\d학점|확인) (?=\d+일|말|\d+과목|남음|필요)/g, `$1${NBSP}`);
 /** 줄보다 긴 낱말에만 글자 사이 줄바꿈 자리(U+200B)를 넣는다. 칸 글자는 keep-all 이라 긴 낱말을 통째로 다음 줄로 넘긴 뒤에야 쪼개서 앞 줄이 비고
  *  끝 한두 글자가 따로 섰다('2:' / '과학기술글쓰' / '기'). 넣으면 '2: 과학기술글' / '쓰기'처럼 줄을 채운다(11/15 사용자가 SNUTT 와 견줌). 줄에 드는 낱말은 통째 */
 const ZWSP = "​";
@@ -9871,13 +9874,13 @@ function certDays({ from, to }) {
 function certGroup() {
   const { certs } = gradNow.view;
   if (!certs) return []; // 자료를 못 받았거나 학과를 모른다
-  const { rows, near, apply, most } = certs, days = apply && certDays(apply), hint = near.map((x) => `${x.name} ${x.value.text}`).join(", "), more = rows.length ? "과정 더 고르기" : "과정 고르기";
+  const { rows, near, apply, most } = certs, days = apply && certDays(apply), hint = near.map((x) => `${x.name} ${x.value.text}`), more = rows.length ? "과정 더 고르기" : "과정 고르기";
   return [
     h("h2", { class: "section-title" }, h("span", { class: "sr-only" }, `교과인증과정, ${days ? `신청 ${days[1]}` : "마이크로 디그리"}`),
-      h("span", { class: "gr-gt", "aria-hidden": "true" }, "교과인증과정", h("span", { class: "count" }, days ? `신청 ${days[0]}` : "마이크로 디그리"))),
+      h("span", { class: "gr-gt", "aria-hidden": "true" }, "교과인증과정", h("span", { class: "count" }, days ? glueWords(`신청 ${days[0]}`) : "마이크로 디그리"))),
     h("div", { class: "card info-list gr-cert" }, h("ul", { class: "list" }, rows.map((r) => grRow({ b: { id: CERTS }, r })),
-      rows.length < most ? h("li", {}, h("button", { type: "button", class: "add-row", "aria-haspopup": "dialog", "aria-label": hint ? `${more}, ${hint}` : null, "data-ct": "", "data-gk": "ct-add" },
-        icon(I.plus, 22), h("span", {}, more, hint ? h("small", {}, hint) : null))) : null)),
+      rows.length < most ? h("li", {}, h("button", { type: "button", class: "add-row", "aria-haspopup": "dialog", "aria-label": hint.length ? srLine(more, hint) : null, "data-ct": "", "data-gk": "ct-add" },
+        icon(I.plus, 22), h("span", {}, more, hint.length ? h("small", {}, hint.map((x, i) => [i ? " " : null, h("span", { class: "nw" }, glueWords(x), i < hint.length - 1 ? "," : null)])) : null))) : null)),
   ];
 }
 
@@ -12194,7 +12197,7 @@ function paintCerts() {
   const rows = raw.trim() ? ctFind(raw) : null;
   $("rq-title").textContent = "교과인증과정";
   $("rq-meta").hidden = true;
-  $("ct-tip").textContent = `정해진 과목을 9~13학점 수강하고 졸업하는 학기에 신청하면 졸업증명서와 성적증명서에 적혀요. ${left > 1 ? `${left}개까지` : "1개 더"} 고를 수 있어요.`;
+  $("ct-tip").textContent = glueWords(`정해진 과목을 9~13학점 수강하고 졸업하는 학기에 신청하면 졸업증명서와 성적증명서에 적혀요. ${left > 1 ? `${left}개까지` : "1개 더"} 고를 수 있어요.`);
   $("ct-tip").hidden = !!rows; // 치는 동안에는 결과가 보이게
   $("ct-clear").hidden = !raw;
   $("ct-rows").replaceChildren(...(!rows ? ct.parts : rows.length ? [h("ul", { class: "rm-tos" }, rows)] : []));
@@ -12208,7 +12211,7 @@ function paintCerts() {
 function ctRow(x, sub) {
   const mine = ct.mine.has(x.id), full = x.have >= x.need, k = x.value.kind, took = x.took.length > 1 ? `${x.took[0]} 외 ${x.took.length - 1}과목` : x.took[0], m = (sub || [took]).filter(Boolean);
   return h("li", {}, h("button", { type: "button", class: "rm-to", "data-cert": x.id, "aria-current": mine ? "true" : null, "aria-label": srLine(x.name, full ? x.value.text : x.have ? `${x.need}학점 중 ${x.have}학점` : `${x.need}학점`, m) },
-    h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, x.name), m.length ? h("span", { class: "rm-m" }, m[0], m[1] ? [" ", h("span", { class: "nw" }, `· ${m[1]}`)] : null) : null),
+    h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, x.name), m.length ? h("span", { class: "rm-m" }, glueWords(m[0]), m[1] ? [" ", h("span", { class: "nw" }, `· ${m[1]}`)] : null) : null),
     h("span", { class: `rm-v${full && k !== "check" ? ` ${GRV[k]}` : ""}` }, full ? x.value.text : [x.have ? [h("b", {}, String(x.have)), " / "] : null, `${x.need}학점`]), icon(mine ? I.check : I.right, 20)));
 }
 /** 과정 이름, 주관하는 곳, 지정 과목 이름으로 찾는다(과목 검색의 규칙 그대로). 이름이 맞은 과정이 먼저이고 그 안에서는 많이 채운 것부터. 둘째 줄은 주관하는 곳이고, 지정 과목이 맞은 과정은 그 과목까지 */
@@ -12273,7 +12276,7 @@ $("ct-ok").addEventListener("click", () => ctSet(true));
 function paintCert(id, key) {
   const { certs } = gradNow.view, mine = certs && certs.rows.find((x) => x.id === id), r = mine || (certs && certs.open(id));
   if (!r) return false;
-  const s = r.sheet, late = new Set(s.later), apply = (...x) => h("p", { class: "rq-apply" }, x.filter(Boolean).join(" ")), why = (x) => h("p", { class: "rq-why" }, x), body = [rqStat(r, 1)];
+  const s = r.sheet, late = new Set(s.later), line = (cls) => (...x) => h("p", { class: cls }, glueWords(x.filter(Boolean).join(" "))), apply = line("rq-apply"), why = line("rq-why"), body = [rqStat(r, 1)];
   rqKey = key;
   rqRow = r;
   rqBad = new Map();
