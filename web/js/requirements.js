@@ -4622,7 +4622,7 @@ export function versionChoices(program, version, { newer = null, entryYear = nul
  * 줄: {index(기록 차례), code, name, credits, counted, why(null|dropped|failed|retake|twice), cls, meta}. cls 는 메타의 교과구분이다(대학원 과목은 편람의 '전선' 대신 '대학원 과목').
  * 대학원 과목이고 학점을 받은 마지막 수강이면 bachelor(true|false)가 있다: 그 줄에 칸 '졸업 학점에 포함'을 둔다(기록의 toBachelor). 1, 2학년 때 수강한 것은 고를 것이 없어 bachelor 가 없고
  * gradView 의 졸업 학점 줄 sheet.uncounted 에 나온다. 졸업 학점에 넣지 않아도 학점과 total 에는 들어간다(update274). entryYear, grade, gradeYear 는 tidyRecords 와 같다.
- * meta 는 '전필 · 3학점', 직접 넣은 과목은 '직접 추가 · 교양 · 1학점', 재수강으로 빠진 앞 수강은 끝에 '2026년 2학기에 재수강해서 빠짐', 시간표에도 있는 직접 넣은 과목은 '졸업 학점에 포함하지 않음'(twice, update286).
+ * meta 는 '전필 · 3학점', 직접 넣은 과목은 '직접 추가 · 교양 · 1학점', 재수강으로 빠진 앞 수강은 끝에 '2026년 2학기에 재수강해서 빠짐', 시간표에도 있는 직접 넣은 과목은 '이미 시간표에 있음'이나 '이미 2025년 2학기 시간표에 있음'(twice, update286).
  * total 은 머리의 '들은 학점'(드랍·F·U·재수강 앞 것을 뺀 값)
  */
 export function takenTerms(records, { sameCourse = (c) => c, currentTerm = null, entryYear = null, grade = null, gradeYear = null } = {}) {
@@ -4631,7 +4631,7 @@ export function takenTerms(records, { sameCourse = (c) => c, currentTerm = null,
   for (const d of tidy.dropped) why.set(d.index, { why: "dropped" });
   for (const r of tidy.replaced) why.set(r.index, { why: "retake", by: r.by });
   for (const c of tidy.courses) if (c.failed) why.set(c.index, { why: "failed" });
-  for (const c of tidy.duplicates) why.set(c.index, { why: "twice" });
+  for (const c of tidy.duplicates) why.set(c.index, { why: "twice", by: c.by });
   const terms = new Map();
   (records || []).forEach((r, index) => {
     const w = why.get(index) || null;
@@ -4639,7 +4639,7 @@ export function takenTerms(records, { sameCourse = (c) => c, currentTerm = null,
     let meta = `${cls ? cls + " · " : ""}${credits}학점`;
     if (r.manual) meta = `직접 추가 · ${meta}`;
     if (w && w.why === "retake") meta += ` · ${termName(w.by)}에 재수강해서 빠짐`;
-    if (w && w.why === "twice") meta += " · 졸업 학점에 포함하지 않음";
+    if (w && w.why === "twice") meta += ` · 이미 ${w.by === r.term ? "" : `${termName(w.by)} `}시간표에 있음`;
     if (!terms.has(r.term)) terms.set(r.term, []);
     terms.get(r.term).push({ index, code: r.code, name: r.name || r.code, credits, counted: !w, why: w ? w.why : null, cls, meta, ...(box.has(index) ? { bachelor: box.get(index) } : {}) });
   });

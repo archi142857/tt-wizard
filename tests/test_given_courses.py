@@ -208,10 +208,10 @@ def test_same_course_counts_once(tmp_path):
         assert {k: v for k, v in x.items() if k not in ("list", "twice")} == {k: v for k, v in first.items() if k not in ("list", "twice")} and x["list"]["a"] == {**first["list"]["a"], "x": "on mine"}
     assert (first["total"], first["ge"], first["general"], first["majors"], first["put"], got["sum"]) == (18, 0, 9, {"a": 9}, {"a": 6}, 18)
     assert first["list"]["a"] == {"x": "on", "y": "off", "w": "off", "z": "off", "G.1": "on"} and first["metas"]["a"]["x"] == "나 · 3학점 · 2025년 1학기" and first["lines"]["a|합"] == ["O.1", "x+", "G.1+"] and first["gpa"]["a"] == ["O.1", "x", "G.1"]
-    assert said["once"] == {f"manual:{x}": f"직접 추가 · {cls} · {n}학점 · 졸업 학점에 포함하지 않음" for x, cls, n in (("x", "전선", 2), ("G.1", "전필", 3), ("y", "일선", 3), ("w", "교양", 3))} and list(got["once"]) == ["manual:G.1", "manual:w"]
+    assert said["once"] == {f"manual:{x}": f"직접 추가 · {cls} · {n}학점 · 이미 시간표에 있음" for x, cls, n in (("x", "전선", 2), ("G.1", "전필", 3), ("y", "일선", 3), ("w", "교양", 3))} and list(got["once"]) == ["manual:G.1", "manual:w"]
     assert (off["total"], off["majors"], off["list"]["a"]["x"]) == (18, {"a": 6}, "off") and back == first and got["given"] == keep["manual:x"]
     assert said["looks"][0]["majors"] == {"a": 9} and said["looks"][0]["list"]["a"] == {"x": "off", "y": "on mine", "w": "off", "z": "off", "G.1": "on"}  # 시트에서 고른 것이 먼저다
-    assert (late["looks"][0]["total"], late["looks"][0]["majors"], late["sum"], list(late["once"])) == (18, {"a": 6}, 18, ["manual:z"])  # 학기가 달라도 한 과목이다
+    assert (late["looks"][0]["total"], late["looks"][0]["majors"], late["sum"], late["once"]) == (18, {"a": 6}, 18, {"manual:z": "직접 추가 · 전선 · 3학점 · 이미 2025년 1학기 시간표에 있음"})  # 학기가 달라도 한 과목이다
 
     lost = [{**took("x:3:나")[0], **m} for m in ({"grade": "F"}, {"dropped": True}, {"level": "석사", "toBachelor": False}, {"name": ""})]
     often = next(iter(json.loads((ROOT / "web" / "data" / "requirements" / "course_map.json").read_text(encoding="utf-8"))["repeat"]))
