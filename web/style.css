@@ -721,6 +721,7 @@ dialog.sheet::backdrop { background: var(--scrim, #18203366); } /* ::backdrop �
 .sheet-title { margin: 0; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--heading); word-break: keep-all; }
 .sheet-title:focus { outline: none; } /* 시트와 팝업을 열면 처음 초점은 제목이다(autofocus). 첫 버튼에 두면 톡백이 긴 시트에서 제목을 건너뛰고 '닫기'부터 읽는다(QA 12/25). Tab 을 누르면 첫 버튼부터 */
 .sheet-head > .btn-text { margin-top: calc((1.5rem - var(--touch)) / 2); } /* 제목 첫 줄(24)과 가운데를 맞춘다. 글자 100%에서 -12. 12로 못 박으면 글자를 키울 때 제목보다 위에 남는다(227판) */
+.sheet-head > .icon-btn.back { margin: calc((1.5rem - var(--touch)) / 2) -2px calc((1.5rem - var(--touch)) / 2) calc(var(--space-5) * -1); color: var(--heading); } /* 목록에서 연 교과인증과정(282판): 꺾쇠는 본문의 왼쪽 끝, 제목은 과목명의 왼쪽 끝에 맞는다 */
 .sheet-head > .btn-text.small { margin-right: var(--space-1); } /* 198판: 작은 글 버튼도 글 끝이 본문 끝(space-5)에서 */
 /* 내용이 붙어 있는 머리 밑으로 올라가 있는 동안 머리 아래에 선(app.js 가 scrollTop > 0 일 때 is-scrolled 를 붙인다). 맨 위에서는 없다 */
 dialog.sheet.is-scrolled .sheet-head { box-shadow: 0 1px 0 var(--line); }
@@ -1824,6 +1825,12 @@ dialog.sheet.shared-sheet { padding-bottom: 0; }
   box-shadow: 0 -1px 0 var(--line); }
 .sheet-cta .error-line { margin: 0 0 var(--space-2); }
 .sheet-cta .btn-primary { max-width: none; }
+.sheet-cta .cta-note { margin: 0 0 var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); text-align: center; word-break: keep-all; }
+/* 목록에서 연 교과인증과정(282판): 시트의 높이가 목록과 같고(.rm-sem-body 의 검색칸이 있는 시트), 내용이 짧으면 버튼 위가 빈다. --sheet-head 는 시트 머리의 높이(app.js sheetHeads) */
+dialog.sheet:has(> .sheet-fill) { height: min(90dvh, 60rem); }
+.sheet-fill { display: flex; flex-direction: column; min-height: calc(100% - var(--sheet-head, 4.75rem)); }
+.sheet-fill > .sheet-body { flex: 1 0 auto; }
+dialog.sheet:has(> .sheet-fill:not([hidden]) > .sheet-cta:not([hidden])) { padding-bottom: 0; } /* 안전 영역은 버튼 줄이 맡는다 */
 /* 로드맵 이미지 시트(디자인 194판 RoadmapImage): 4:3 그림과 공유 카드의 이미지 쪽. 그림이 되기 전에도 같은 자리를 잡아 둔다 */
 .rmv-box { position: relative; margin: var(--space-1) 0 var(--space-4); border-radius: var(--radius-md); background: var(--bg); overflow: hidden; }
 .rmv-pic { aspect-ratio: 4 / 3; }
@@ -2513,7 +2520,7 @@ label.gr-ck { cursor: pointer; }
 .gr-ck:has(> .browse-select) { flex-wrap: wrap; row-gap: 0; } /* 글자를 크게 키우면 선택칸이 아래 줄로 내려간다. 옆에 두면 이름이 한 줄에 두 글자씩 놓인다 */
 .gr-ck:has(> .browse-select) > label { flex-basis: 7rem; }
 .gr-ck:has(> .browse-select) > .t { flex-basis: calc(7rem - 22px - var(--space-3)); } /* 앞의 동그라미만큼 뺀다 */
-.gr-ck .nw { display: inline-block; max-width: 100%; } /* 줄은 가운뎃점 앞, 쉼표 뒤에서만 바뀐다 */
+.gr-ck .nw, .rm-to .nw { display: inline-block; max-width: 100%; } /* 줄은 가운뎃점 앞, 쉼표 뒤에서만 바뀐다 */
 .gr-field .gr-fnote { margin: 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; } /* 목록과 섞인 목록 없는 분야: 머리 아래 조건부 글 */
 .gr-field p.gr-fnote.is-out { color: var(--text2); } /* TEPS 점수를 넣은 뒤 조건 글 자리의 첫 과목 줄 '대학영어 2부터 수강해요'(162판) */
 /* 요건 시트의 TEPS 칸(162판): 필드 라벨, 세그먼트 New TEPS | 이전 TEPS, 점수 칸(7.5rem) + 점, 범위 밖 오류 줄, 고지. 과목 목록은 그 아래 16 */
@@ -2542,6 +2549,10 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rq-rules li:first-child { padding-top: 0; }
 .rq-rules li + li { border-top: 1px solid var(--line); }
 .sheet-body p.rq-why { margin: var(--space-3) 0 var(--space-1); color: var(--text); word-break: keep-all; }
+/* 교과인증과정 시트(282판)의 알아 둘 글과 '이 과정 빼기' */
+.sheet-body p.rq-apply { margin: var(--space-5) 0 0; font-size: 0.875rem; line-height: 1.3125rem; }
+.sheet-body p.rq-apply + p.rq-apply { margin-top: var(--space-2); }
+.sheet-body > .btn-text.rq-out { margin: var(--space-2) 0 0 calc(var(--space-3) * -1); }
 .rq-acts { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-left: calc(var(--space-2) * -1); }
 .sheet-body p.rq-note { margin: var(--space-4) 0 var(--space-1); font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; }
 /* 수강한 과목의 과목 줄(.tk): 과목명과 메타, 오른쪽에 성적 선택칸이나 ×, 대학원 과목이면 아래에 칸 하나 */
@@ -2569,6 +2580,13 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 /* 맨 아래 카드 '+ 다른 곳에서 들은 과목'(카드 안 한 줄. 내 시간표 항목 목록의 셋 줄과 달리 아이콘 옆에 이름) */
 .gr-view .add-row { flex-direction: row; justify-content: flex-start; gap: var(--space-2); min-height: 3.5rem; padding: 0 var(--space-4); font-size: 1rem; line-height: 1.5rem; text-align: left; }
 .gr-view .add-row:focus-visible { outline-offset: -2px; }
+/* 교과인증과정 묶음(282판)의 끝 줄 '과정 고르기': 더하기는 위 줄들의 상태 동그라미와, 글은 과정 이름과 왼쪽 끝을 맞춘다. 둘째 줄은 거의 다 채운 과정 */
+.card.gr-cert .add-row { flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: 64px; padding: var(--space-2) var(--space-4); font-size: 1rem; line-height: 1.5rem; text-align: left; word-break: keep-all; }
+.card.gr-cert .add-row > svg { flex: none; width: 22px; height: 22px; }
+.gr-cert .add-row > span { min-width: 0; }
+.gr-cert .add-row small { display: block; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 400; color: var(--text2); }
+.gr-cert > .list > li:first-child > .add-row { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
+.gr-cert > .list > li:last-child > .add-row { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
 /* 성적 계산기 머리 카드 */
 .gpa li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--space-3); min-height: 52px; box-sizing: border-box; padding: var(--space-3) var(--space-4); }
 .gpa .k { flex: 1; min-width: 0; font-size: 1rem; line-height: 1.5rem; color: var(--text); }
@@ -2848,12 +2866,13 @@ dialog.rm-info:not([open]) { opacity: 0; pointer-events: none; }
 /* 긴 과목 바꾸기 시트의 검색칸(227판, 13줄부터): 붙은 머리가 아니라 본문 맨 위에 두어 목록과 같이 올라간다. 시트 높이를 정해 두어 줄이 줄어도 치던 칸이 움직이지 않고,
    화상 키보드가 떠 있는 동안(.is-kb)은 과목 추가 시트처럼 키보드 위의 보이는 높이를 다 쓴다(app.js fitKbSheets) */
 .rm-sem-body > .searchbox { margin: var(--space-1) 0 var(--space-2); background: var(--raised); }
-dialog.sheet:has(> .rm-sem-body > .searchbox:not([hidden])) { height: min(90dvh, 60rem); }
+.rm-sem-body > .rm-tip:has(+ .searchbox) { margin-bottom: var(--space-3); } /* 교과인증과정(282판) */
+dialog.sheet:has(> .rm-sem-body:not([hidden]) > .searchbox:not([hidden])) { height: min(90dvh, 60rem); }
 /* 영역이 나뉜 교양 목록(274판)을 열었을 때: 머리가 모두 접혀 있는 동안(.is-rest)은 내용만큼이고, 영역을 펴거나 글을 치면 app.js 가 떼어 위의 높이가 된다(닫을 때까지).
    넓은 화면은 가운데에 두면 커질 때 검색칸이 움직여서, 위 끝을 정해 둔 높이일 때의 자리에 맞춘다 */
 dialog.sheet.is-rest:has(> .rm-sem-body > .searchbox:not([hidden])) { height: fit-content; max-height: min(90dvh, 60rem); }
 @media (min-width: 37.5em) { dialog.sheet.is-rest { margin-top: calc((100dvh - min(90dvh, 60rem)) / 2); } }
-#rm-swap.is-kb { top: calc(var(--kb-top, 0px) + var(--inset-top)); bottom: auto; height: calc(var(--kb-h, 100dvh) - var(--inset-top)); max-height: none; margin: 0 auto; }
+:is(#rm-swap, #rq-sheet).is-kb { top: calc(var(--kb-top, 0px) + var(--inset-top)); bottom: auto; height: calc(var(--kb-h, 100dvh) - var(--inset-top)); max-height: none; margin: 0 auto; }
 /* 195판 학기 옮기기 시트: 학기마다 한 줄. 누르면 바로 옮긴다. 지금 학기는 체크. 197판: 까닭이 있는 학기는 아래 줄이 경고 색의 까닭이다(여럿이면 한 줄에 하나).
    과목 바꾸기와 고르기 시트(221판)도 같은 줄이다: 지금 과목이 맨 위에 체크 */
 .rm-tip { margin: 0 0 var(--space-2); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); word-break: keep-all; }
@@ -2867,13 +2886,22 @@ dialog.sheet.is-rest:has(> .rm-sem-body > .searchbox:not([hidden])) { height: fi
 .rm-to[aria-current] .rm-n { font-weight: 700; }
 button.rm-to:active { background: var(--surface-hover); }
 .rm-to .rm-m.is-warn { color: var(--warning); }
+/* 교과인증과정의 줄(282판): 오른쪽에 학점 '9 / 12학점'과 꺾쇠. 글자를 키워 이름 자리가 7rem 보다 좁아지면 학점이 아래 줄 오른쪽으로 간다 */
+.rm-to:has(> .rm-v) { flex-wrap: wrap; row-gap: 0; }
+.rm-to:has(> .rm-v) > .rm-b { flex: 1 1 7rem; }
+.rm-to:has(> .rm-v) .rm-m { display: block; } /* 둘째 줄이 글뿐이라 태그 사이의 간격을 두지 않는다: '사범대학 · 인공지능기반교육' */
+.rm-to > .rm-v { flex: none; margin-left: auto; font-size: 0.875rem; line-height: 1.25rem; color: var(--text3); font-variant-numeric: tabular-nums; }
+.rm-v b { font-weight: 700; color: var(--text); }
+.rm-v.is-ok { font-weight: 500; color: var(--success); }
+.rm-v.is-left { font-weight: 500; color: var(--warning); }
+.rm-to:not([aria-current]) > .rm-v + svg { color: var(--muted); }
 /* 영역마다 접는 머리(274판, 로드맵의 교양 자리에서 과목을 고를 때 13줄부터): 시간표 목록의 학기 머리와 같은 꼴이고 좌우는 .rm-to 와 같다. 편 영역의 머리는 시트 머리 바로 아래에 붙는다.
    --sheet-head 는 시트 머리의 높이(app.js sheetHeads 가 잰다), 1px 는 .is-scrolled 의 선 자리다. z-index 가 0 보다 크면 시트 머리 위로 올라온다 */
 .rm-ar + .rm-ar, .rm-tos + .rm-ar { border-top: 1px solid var(--line); }
 .rm-ar h3 { position: sticky; top: calc(var(--sheet-head, 4.75rem) + 1px); z-index: 0; margin: 0 calc(var(--space-3) * -1); background: var(--raised); }
 .rm-ah { position: relative; display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 56px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: none;
   color: var(--heading); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; text-align: left; }
-.rm-ah span { text-wrap: balance; }
+.rm-ah span { min-width: 0; text-wrap: balance; } /* min-width: 띄어쓰기가 없는 이름('혁신공유학부(차세대반도체)')이 글자를 키운 좁은 화면에서 넘치지 않게 */
 .rm-ah svg { flex: none; color: var(--muted); transition: transform var(--dur-move) var(--ease-standard); }
 .rm-ah[aria-expanded="true"] svg { transform: rotate(180deg); }
 .rm-ar h3:has([aria-expanded="true"])::after { content: ""; position: absolute; right: var(--space-3); bottom: 0; left: var(--space-3); border-bottom: 1px solid var(--line); } /* 편 머리와 첫 줄 사이. 붙어 있을 때도 따라간다 */

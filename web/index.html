@@ -698,13 +698,31 @@
     <button type="button" class="btn-text" id="da-ok" disabled>추가</button>
   </div>
 </dialog>
-<!-- 요건 시트(디자인 124·127판 GradReq): 졸업 요건 탭의 요건 줄을 누르면. 제목은 줄 이름, 메타 '동물생명공학전공 · 2021~2026학번 규정', 본문은 app.js(openRq) -->
+<!-- 요건 시트(디자인 124·127판 GradReq): 졸업 요건 탭의 요건 줄을 누르면. 제목은 줄 이름, 메타 '동물생명공학전공 · 2021~2026학번 규정', 본문은 app.js(openRq).
+     교과인증과정(282판)도 이 시트를 쓴다: '과정 고르기'를 누르면 과정을 고르는 목록(#ct-list, app.js openCerts)이고, 목록에서 과정을 누르면 안이 그 과정으로 바뀌며 머리에 뒤로, 아래 끝에 '고르기'가 생긴다 -->
 <dialog class="sheet" id="rq-sheet" aria-labelledby="rq-title">
   <div class="sheet-head">
+    <button type="button" class="icon-btn back" id="rq-back" aria-label="뒤로" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
     <div class="h"><h2 class="sheet-title" id="rq-title" tabindex="-1" autofocus></h2><p class="sheet-meta" id="rq-meta"></p></div>
     <button type="button" class="btn-text" data-close>닫기</button>
   </div>
-  <div class="sheet-body" id="rq-body"></div>
+  <div class="rm-sem-body" id="ct-list" hidden>
+    <p class="rm-tip" id="ct-tip"></p>
+    <div class="searchbox">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input id="ct-q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="과정명, 과목명" aria-label="교과인증과정 검색">
+      <button type="button" class="icon-btn" id="ct-clear" aria-label="지우기" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div id="ct-rows"></div>
+    <p class="empty" id="ct-empty" hidden>고를 수 있는 과정 중에 없어요</p>
+  </div>
+  <div id="rq-fill">
+    <div class="sheet-body" id="rq-body"></div>
+    <div class="sheet-cta" id="rq-cta" hidden>
+      <p class="cta-note" id="ct-note" hidden></p>
+      <button type="button" class="btn-primary" id="ct-ok">고르기</button>
+    </div>
+  </div>
   <div class="sr-only" role="status" data-live="status"></div>
   <div class="sr-only" role="alert" data-live="alert"></div>
 </dialog>
