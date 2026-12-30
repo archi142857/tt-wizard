@@ -651,8 +651,6 @@ def rule_major_sum(r, prog):
                 roles[role] = int(mm.group(1))
                 break
     applies = set(r.get("applies_to") or [])
-    if re.search(r"전필 \d+학점 모두", t):
-        cls = ["전필"]  # '부전공: 전필 30학점 모두 이수'
     if roles and len(roles) > 1:
         s = {"of": "major", "by_role": {k: v for k, v in roles.items() if not applies or k in applies}}
         if not s["by_role"]:

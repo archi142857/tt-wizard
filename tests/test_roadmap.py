@@ -722,6 +722,21 @@ def test_picked_courses_fill_the_row(out):
     assert w["teaching"] == [[], ["교직"]]
 
 
+def test_rows_nothing_can_fill_are_told(out):
+    """채울 과목이 남지 않은 전공 줄(update288): 뒤 과목을 먼저 들으면 들을 수 없는 과목(경제원론 1 과 미시경제이론) 때문에 넣은 과목을 다 들어도 안 차는 줄은 따로 확인할 요건으로 알린다.
+    전에는 다른 분야의 과목으로 수만 채우고 말이 없었고, 다 들어야 하는 줄이면 들을 수 없는 과목을 넣었다"""
+    w = out["u190"]
+    told = w["told"]
+    assert told["each"] == [["A1 A2 B1"], ["A1 A2 B3"], ["A1 A2 A3", "분야"]]  # 분야마다 하나씩 셋: 들을 수 있는 과목이 남았으면 그것으로
+    assert told["tracks"] == [["A1 A2"], ["A1 A2", "분야"]]  # 분야 하나면 되는 줄은 다른 분야로 찬다
+    assert told["together"] == [["B2 B3"], ["A1", "분야"]]  # 한 분야에서 둘 이상
+    assert told["also"] == [["A1 A2 B3"], ["A1 A2", "분야"]]  # 꼭 듣는 과목이 따로 있는 목록
+    assert told["list"] == [["A1 B2"], ["A1", "목록"], ["A1", "목록"]]
+    assert told["must"] == [["A1 B1"], ["A1", "전공필수"], ["", "전공필수"]]
+    assert told["unsure"] == [["A1", "목록"], ["A1", "목록"], ["A1", "목록"]]  # 자료가 부분인 줄도, 이미 알린 줄은 한 번만
+    assert w["ppe"] == [False, False, True, False]  # 정치-경제-철학 연계전공의 핵심 교과목
+
+
 def test_electives_start_with_its_own(out):
     """전공 학점을 채우는 전공선택(update248): 한 학과를 나눠 쓰는 전공은 제 번호의 과목부터, 여러 학기 수강하는 과목은 다음 학기도 고른다. 교육론과 교재연구는 사범대학이 아니면 마지막에"""
     w = out["picks"]

@@ -768,23 +768,30 @@ def test_grad_sync():
     # 졸업 학점에 넣을지 고른 대학원 과목(bachelor, update274): 다른 칸처럼 옮겨 가고, 이 칸을 모르는 나간 앱이 올려서 서버에서 없어지면 다음에 맞추는 기기가 되살린다.
     # 그사이 이 기기에서 바꾼 것과 지운 것은 그대로고, 나간 앱이던 기기가 새 앱이 된 뒤 처음 맞출 때도 서버의 것을 지우지 않는다
     two = {"2026-1|G1": True, "2026-1|G2": False}
-    assert r["box"] == {"b": two, "server": {"bachelor": two, "fields": 11}} and r["boxAll"] == {"a": two, "c": two}
-    assert r["boxBack"] == {"lost": {"bachelor": None, "fields": None}, "b": two, "server": {"bachelor": two, "fields": 11}, "grade": "B-"}
+    assert r["box"] == {"b": two, "server": {"bachelor": two, "fields": 12}} and r["boxAll"] == {"a": two, "c": two}
+    assert r["boxBack"] == {"lost": {"bachelor": None, "fields": None}, "b": two, "server": {"bachelor": two, "fields": 12}, "grade": "B-"}
     on = {"2026-1|G1": True, "2026-1|G2": True}
-    assert r["boxBoth"] == {"a": on, "server": {"bachelor": on, "fields": 11}, "grade": "B0"}
+    assert r["boxBoth"] == {"a": on, "server": {"bachelor": on, "fields": 12}, "grade": "B0"}
     left = {"2026-1|G2": True}
-    assert r["boxGone"] == {"b": left, "server": {"bachelor": left, "fields": 11}} and r["boxNewApp"] == {"c": left, "server": {"bachelor": left, "fields": 11}, "grade": "A-"}
-    assert r["boxClean"] == {"server": {"bachelor": {}, "fields": 11}, "b": {}, "known": 11}
+    assert r["boxGone"] == {"b": left, "server": {"bachelor": left, "fields": 12}} and r["boxNewApp"] == {"c": left, "server": {"bachelor": left, "fields": 12}, "grade": "A-"}
+    assert r["boxClean"] == {"server": {"bachelor": {}, "fields": 12}, "b": {}, "known": 12}
     # 전공에 넣고 뺀 과목(given, update286)도 같다. 새 판이 나오기 전에 열어 둔 웹 화면이 이 기기에서 그 칸을 빼고 저장해도 지운 것으로 보지 않고 기기에 되돌려 둔다. 화면이 비운 것({})은 옮겨 간다
     put = {"a|2026-1|X": True, "a|2026-1|Y": False}
-    server = {"given": put, "fields": 11}
+    server = {"given": put, "fields": 12}
     assert r["given"] == {"b": put, "server": server} and r["givenBack"] == {"b": put, "server": server, "grade": "C0"} and r["givenSame"] == put
     both = {"a|2026-1|X": True, "b|2026-1|Z": True}
     assert r["givenBoth"] == {"a": both, "b": both}
     # 이 기기의 값이 통째로 없어졌으면 채우지 않고 서버 것을 받는다(채운 칸만 올리면 서버의 성적이 지워진다)
-    assert r["givenLost"] == {"b": both, "server": {"given": both, "fields": 11}, "grade": ["B+", "B+"], "dept": [True, True]}
-    assert r["givenStale"] == {"a": put, "b": put, "server": server, "grade": "B+"} and r["givenGone"] == {"b": {}, "c": {}, "server": {"given": {}, "fields": 11}}
-    assert r["givenNew"] == {"a": None, "b": None, "server": {"given": None, "fields": 11}}
+    assert r["givenLost"] == {"b": both, "server": {"given": both, "fields": 12}, "grade": ["B+", "B+"], "dept": [True, True]}
+    assert r["givenStale"] == {"a": put, "b": put, "server": server, "grade": "B+"} and r["givenGone"] == {"b": {}, "c": {}, "server": {"given": {}, "fields": 12}}
+    assert r["givenNew"] == {"a": None, "b": None, "server": {"given": None, "fields": 12}}
+    # 고른 교과인증과정(certs, update287): 따로 더하고 뺀 것이 다 옮겨 가고 두 개까지 남는다. 이 칸을 모르는 앱(1.0.13 까지)이 올려도, 열어 둔 옛 화면이 빼고 저장해도 되살아난다
+    assert r["certs"] == {"b": ["c-1"], "server": ["c-1"]} and r["certsBoth"] == {"a": ["c-2"], "b": ["c-2"], "server": ["c-2"]}
+    assert r["certsMany"] == {"a": ["c-2", "c-4"], "b": ["c-2", "c-4"], "server": ["c-2", "c-4"]}
+    assert r["certsBack"] == {"lost": None, "b": ["c-2", "c-4"], "server": ["c-2", "c-4"], "fields": 12, "grade": "A0"}
+    assert r["certsMerge"] == [["a", "b"], ["a", "b"], ["a"], ["a", "b"], ["b", "c"], ["a", "b"], ["a"], [], ["a"], None]
+    assert r["certsStale"] == {"b": ["c-2", "c-4"], "server": ["c-2", "c-4"], "grade": "B+"}
+    assert r["certsClean"] == {"b": [], "c": [], "server": []} and r["certsAsk"] is True
     u = r["upload"]
     assert u["keys"] == ["dept", "fields", "grad", "rev", "updated"] and u["view"] is False and u["v"] is False and u["dept"] == "동물생명공학전공"
     assert u["gradKeys"] == ["checks", "dropped", "gpaOk", "grades", "manual", "rowOk", "target", "teps", "versions"]

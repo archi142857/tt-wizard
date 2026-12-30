@@ -409,15 +409,16 @@ export function mergeFriendNames(local, remote, base) {
 }
 
 // ---- 졸업 요건 자료 맞추기(백엔드 update168). 사용자 12/2 '성적도 동기화해야지 고치자'.
-// 기기의 ttw.grad(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크, 채운 요건 줄, 입학 때 TEPS, 졸업 학점에 넣을지 고른 대학원 과목, 전공에 넣고 뺀 과목)와 ttw.dept(내 학과와 학번)를
+// 기기의 ttw.grad(성적, 드랍, 다른 곳에서 들은 과목, 체크한 과목, 고른 판, 목표 평점, 졸업 평점 체크, 채운 요건 줄, 입학 때 TEPS, 졸업 학점에 넣을지 고른 대학원 과목, 전공에 넣고 뺀 과목, 고른 교과인증과정)와 ttw.dept(내 학과와 학번)를
 // 서버 users/{uid} 의 grad 칸으로 맞춘다(account.js). 마지막으로 본 화면(view)과 판 숫자(v)는 보내지 않는다. 남에게 가는 곳(친구 사본, 링크, 이미지, 신고)에는 넣지 않는다.
 // 합치는 단위는 통째다: 한쪽만 바뀌었으면 그쪽, 둘 다 바뀌었으면 칸마다 합친다(맵은 열쇠를 합치고 겹치면 이 기기 것, 다른 곳에서 들은 과목은 id 로, 하나짜리 값은 이 기기에 있으면 이 기기 것)
 // 새 칸은 늘 끝에 더한다: 올린 앱이 앞에서 몇 칸까지 아는지(서버 grad 칸의 fields)로 모르는 칸을 가린다(withNewer). bachelor: '학기|과목' → 졸업 학점에 넣을지(true, false, update274),
-// given: '과정 id|학기|과목' → 그 전공에 넣었나(true) 뺐나(false)(update286)
-export const GRAD_FIELDS = ["dropped", "grades", "manual", "versions", "target", "checks", "gpaOk", "rowOk", "teps", "bachelor", "given"];
+// given: '과정 id|학기|과목' → 그 전공에 넣었나(true) 뺐나(false)(update286), certs: 고른 교과인증과정의 id 들(고른 차례, 두 개까지, update287)
+export const GRAD_FIELDS = ["dropped", "grades", "manual", "versions", "target", "checks", "gpaOk", "rowOk", "teps", "bachelor", "given", "certs"];
 const GRAD_FIELDS_FIRST = 9; // fields 를 적지 않는 나간 앱(1.0.9 까지)이 아는 칸 수
 export const DEPT_FIELDS = ["major", "others", "year", "grade", "gradeYear", "name", "names"];
 const GRAD_MAPS = ["dropped", "grades", "versions", "checks", "rowOk", "bachelor", "given"];
+const CERTS_MAX = 2; // 한 사람이 고를 수 있는 교과인증과정(certificates.json 의 max)
 
 const isMap = (o) => !!o && typeof o === "object" && !Array.isArray(o);
 const pickOf = (o, keys) => (isMap(o) ? Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])) : {});
@@ -446,7 +447,7 @@ export function stableJson(v) {
 export function gradHasData(part) {
   const g = (part && part.grad) || {}, d = (part && part.dept) || {};
   if (GRAD_MAPS.some((k) => isMap(g[k]) && Object.keys(g[k]).length)) return true;
-  if (Array.isArray(g.manual) && g.manual.length) return true;
+  if (["manual", "certs"].some((k) => Array.isArray(g[k]) && g[k].length)) return true;
   if (Number.isFinite(g.target)) return true;
   if (isMap(g.gpaOk) && (g.gpaOk.all === true || g.gpaOk.major === true)) return true;
   if (isMap(g.teps) && (g.teps.score || g.teps.scale)) return true;
@@ -466,6 +467,11 @@ function merge3Map(l, r, b) {
   }
   return out;
 }
+/** 고른 교과인증과정 합치기: 어느 쪽에서든 고른 것은 남고 뺀 것은 빠진다(지난번 맞춘 값 b 에 있었는데 한쪽에 없으면 뺀 것이다). 이 기기에서 고른 것이 먼저이고 넘치면 뒤의 것을 버린다 */
+function mergeCerts(l, r, b) {
+  const [L, R, B] = [l, r, b].map((x) => (Array.isArray(x) ? x.filter((id) => typeof id === "string") : []));
+  return [...L.filter((id) => R.includes(id) || !B.includes(id)), ...R.filter((id) => !L.includes(id) && !B.includes(id))].slice(0, CERTS_MAX);
+}
 const byIdMap = (list) => Object.fromEntries((Array.isArray(list) ? list : []).filter((m) => isMap(m) && typeof m.id === "string").map((m) => [m.id, m]));
 
 /**
@@ -480,12 +486,14 @@ export function mergeGrad(local, remote, base = null) {
     for (const k of GRAD_MAPS) { const m = merge3Map(L[k], R[k], B[k]); if (Object.keys(m).length || isMap(L[k]) || isMap(R[k])) grad[k] = m; }
     const lm = byIdMap(L.manual), rm = byIdMap(R.manual), bm = byIdMap(B.manual), mm = merge3Map(lm, rm, bm);
     if (Array.isArray(L.manual) || Array.isArray(R.manual)) grad.manual = [...Object.keys(lm), ...Object.keys(rm)].filter((id, i, a) => a.indexOf(id) === i && mm[id]).map((id) => mm[id]);
+    if (Array.isArray(L.certs) || Array.isArray(R.certs)) grad.certs = mergeCerts(L.certs, R.certs, B.certs);
     for (const k of ["target", "gpaOk", "teps"]) { const v = merge3(L[k], R[k], B[k]); if (v !== undefined) grad[k] = v; }
     const dept = merge3(dl, dr, base.dept || {});
     return { grad, dept: isMap(dept) ? { ...dept } : {} };
   }
   for (const k of GRAD_MAPS) if (isMap(L[k]) || isMap(R[k])) grad[k] = { ...(isMap(R[k]) ? R[k] : {}), ...(isMap(L[k]) ? L[k] : {}) };
   if (Array.isArray(L.manual) || Array.isArray(R.manual)) grad.manual = Object.values({ ...byIdMap(R.manual), ...byIdMap(L.manual) });
+  if (Array.isArray(L.certs) || Array.isArray(R.certs)) grad.certs = mergeCerts(L.certs, R.certs, null);
   const target = Number.isFinite(L.target) ? L.target : Number.isFinite(R.target) ? R.target : undefined;
   if (target !== undefined) grad.target = target;
   if (isMap(L.gpaOk) || isMap(R.gpaOk)) {

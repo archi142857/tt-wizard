@@ -309,6 +309,17 @@ def test_every_role_has_its_total():
     assert alc == ["alc-minor"]  # '전필 30학점 모두'가 곧 전체 30학점이다
 
 
+@node
+def test_required_courses_fill_the_total(tmp_path):
+    """전공필수를 다 들으면 그 학점만큼 찬다(update291). 응용생명화학전공 부전공은 `전필`로 열린 과목만 더해서, 분자생물학이 전공선택으로 열리는 바람에 열두 과목을 다 들어도 3학점이 남았다"""
+    alc = NAMES["응용생명화학전공"]
+    records = [{**r, "cls": "전선" if r["code"] == "500.402" else "전필"} for r in took(*row_of(alc, "alc-core", 2024)["courses"])]
+    got = _run(tmp_path, [{"kind": "rows", "program": alc, "entryYear": 2024, "role": "minor", "ids": ["alc-core", "alc-minor"], "records": xs} for xs in (records, records[:-1])])
+    assert len(records) == 12 and sum(r["credits"] for r in records) == 30 and {r["cls"] for r in records} == {"전필", "전선"}
+    assert [[r["value"] for r in x.values()] for x in got] == [["충족", "충족"], ["1과목 남음", f"{records[-1]['credits']}학점 남음"]]
+    assert not [(pid, r["id"]) for pid, _, _, r in every_row() if (r.get("sum") or {}).get("cls") == ["전필"] and r["sum"]["of"] == "major"]  # 다른 과정에도 없다
+
+
 def test_totals_take_the_place_of_rows_with_only_the_credits():
     """글이 학점뿐인 줄은 그 자리가 전체 학점 줄이 된다(update234). 전에는 같은 학점이 '복수전공 전체 학점'과 '복수전공 필수'로 두 번 나왔다.
     줄 번호는 그대로라 학생이 켜 둔 '이 요건을 채웠어요'가 남고, 다른 기준이 함께 적힌 줄은 그대로 있다"""

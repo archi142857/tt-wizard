@@ -1,6 +1,7 @@
 // tests/test_account.py 가 부른다: 졸업 요건 자료 맞추기(web/js/account.js sync 의 grad, update168)를 가짜 Firebase(fake_firebase.mjs)로 돌려 JSON 으로 찍는다.
 // 기기 둘(A, B)은 저장소 둘이고 계정은 하나다. 켜는 날(GRAD_SYNC_FROM)은 시험에서 configure 로 준다. 규칙은 따로 시험한다(rules_test.mjs)
 import * as account from "../web/js/account.js";
+import { mergeGrad } from "../web/js/sync.js";
 import { fakeFirebase, memStore } from "./fake_firebase.mjs";
 
 const { docs, writes, user, sdk } = fakeFirebase();
@@ -120,6 +121,27 @@ put(B, { "a|2026-1|X": true }); await account.sync(B);
 { const u = docs.get("users/me"), g = structuredClone(u.grad); delete g.grad.given; docs.set("users/me", { ...u, grad: { ...g, rev: `${g.rev}-new` } }); }
 await account.sync(B); await account.sync(A); await account.sync(C);
 out.givenNew = { a: given(A), b: given(B), server: there() };
+
+// 6-5. 고른 교과인증과정(certs, update287): 고른 차례의 목록이고 두 개까지다. 두 기기에서 따로 고르고 뺀 것이 다 남고, 이 칸을 모르는 앱(1.0.13 까지, 아는 칸 11개)이 올려도 되살아난다
+const certs = (st, v) => { if (v) { const g = st.get("grad"); g.certs = v; st.set("grad", g); } return (st.get("grad") || {}).certs ?? null; }, certsUp = () => serverGrad().grad.certs ?? null;
+certs(A, ["c-1"]); await account.sync(A); await account.sync(B);
+out.certs = { b: certs(B), server: certsUp() };
+certs(A, []); certs(B, ["c-1", "c-2"]); await account.sync(A); await account.sync(B); await account.sync(A); // A 는 c-1 을 빼고 B 는 c-2 를 더했다
+out.certsBoth = { a: certs(A), b: certs(B), server: certsUp() };
+certs(A, ["c-2", "c-3"]); certs(B, ["c-2", "c-4"]); await account.sync(A); await account.sync(B); await account.sync(A); // 둘이 하나씩 더해 셋이 되었다
+out.certsMany = { a: certs(A), b: certs(B), server: certsUp() };
+{ const u = docs.get("users/me"), g = structuredClone(u.grad); delete g.grad.certs; g.grad.grades["2026-1|O"] = "A0"; docs.set("users/me", { ...u, grad: { ...g, fields: 11, rev: `${g.rev}-1013` } }); }
+{ const lost = certsUp(); await account.sync(B); out.certsBack = { lost, b: certs(B), server: certsUp(), fields: serverGrad().fields, grade: grades(B)["2026-1|O"] }; }
+{ const { certs: _, ...g } = B.get("grad"); B.set("grad", { ...g, grades: { ...g.grades, "2026-1|O": "B+" } }); } // 새 판이 나오기 전에 열어 둔 화면은 이 칸을 빼고 저장한다
+await account.sync(B); await account.sync(A);
+out.certsStale = { b: certs(B), server: certsUp(), grade: grades(A)["2026-1|O"] };
+{ const x = A.get("grad"); x.certs = []; delete x.grades["2026-1|O"]; A.set("grad", x); }
+await account.sync(A); await account.sync(B); await account.sync(C);
+out.certsClean = { b: certs(B), c: certs(C), server: certsUp() };
+// 이 기기, 다른 기기, 지난번 맞춘 값(없으면 처음 맞추는 기기) → 합친 값
+out.certsMerge = [[["a"], ["b"], null], [["a", "b"], ["b", "c"], null], [["a"], undefined, null], [[7, "a"], ["b", null], null], [["b"], ["a", "c"], ["a"]], [["a", "b"], ["b"], []], [["a"], ["a", "b"], ["a", "b"]], [[], ["a"], ["a"]], [["a"], ["a"], null], [undefined, undefined, []]]
+  .map(([l, r, b]) => mergeGrad({ grad: { certs: l } }, { grad: { certs: r } }, b && { grad: { certs: b } }).grad.certs ?? null);
+{ const E1 = memStore({ grad: { v: 1, certs: ["c-9"] } }); out.certsAsk = (await account.sync(E1)).gradAsk; } // 고른 과정만 있어도 넣은 자료가 있는 기기다
 
 // 7. 그대로면 다시 쓰지 않는다
 const before = writes.length;
