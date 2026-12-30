@@ -604,6 +604,19 @@ if (part === "0") {
     w.groups = [picked([grouped(AB.map((g) => ({ ...g, min_credits: 6 })), {}, { min_groups: 1 })]), picked([grouped(AB.map((g) => ({ ...g, min_credits: 6 })), {}, { min_groups: 1 })], { took: ["B3"] }),
       picked([grouped(AB.map((g) => ({ ...g, min_count: 1 })), { min_count: 2 })]), picked([grouped([G("목록", ["A1", "A2", "A3", "B1", "B2", "B3"]), G("꼭", ["B3"], { min_count: 1, also: true })], { min_credits: 6 })]),
       picked([grouped(AB, { min_count: 3 }, { min_in_one_group: 2 })])];
+    // 13-1-1. 채울 과목이 남지 않은 전공 줄(update288): L 을 들었으면 이제 B1, B2, B3 을 들을 수 없다. 들을 수 있는 과목은 넣고 그 줄을 알린다. 다 채울 수 있으면 알리지 않는다
+    const EXL = [...EX, ["L", "엘", 2, "12", 0, "전선"], ["Z", "제트", 2, "", 0, "전선"]], no = (...codes) => ({ links: { L: codes.map((code) => ({ code, kind: "order" })) } });
+    const told = (reqs, gone = ["B1", "B2", "B3"], took = ["L"]) => { const p = run(EXL, reqs, { grad: 3, took, pre: no(...gone) }); return [Object.keys(at(p)).sort().join(" "), ...p.notes.map((x) => x.row)]; };
+    const each = grouped(AB.map((g) => ({ ...g, min_count: 1 })), { min_count: 3 }), some = (n, ...codes) => ({ id: "목록", type: "major_elective", min_count: n, courses: codes }), half = (r) => ({ ...r, status: "부분" });
+    w.told = {
+      each: [told([each], ["B1", "B2", "B3"], []), told([each], ["B1", "B2"]), told([each])],
+      tracks: [told([grouped(AB.map((g) => ({ ...g, min_credits: 6 })), {}, { min_groups: 1 })]), told([grouped(AB.map((g) => ({ ...g, min_credits: 6 })), {}, { min_groups: 2 })])],
+      together: [told([grouped([G("가", ["A1"]), AB[1]], { min_count: 1 }, { min_in_one_group: 2 })], ["B1"]), told([grouped([G("가", ["A1"]), AB[1]], { min_count: 1 }, { min_in_one_group: 2 })])],
+      also: [told([grouped([G("목록", ["A1", "A2", "B1"]), G("꼭", ["B3"], { min_count: 1, also: true })], { min_credits: 6 })], ["B1"]), told([grouped([G("목록", ["A1", "A2", "B1"]), G("꼭", ["B3"], { min_count: 1, also: true })], { min_credits: 6 })])],
+      list: [told([some(2, "B1", "B2", "A1")], ["B1"]), told([some(2, "B1", "B2", "A1")]), told([{ ...some(1, "B1", "A1"), min_count: undefined, min_credits: 6 }])],
+      must: [told(core("A1", "B1"), []), told(core("A1", "B1")), told(core("B1", "B2"))],
+      unsure: [told([half(some(2, "B1", "B2", "A1"))]), told([half(some(2, "A1", "Z"))]), told([half(some(3, "A1", "B1", "Z"))])],
+    };
     // 13-2. 겹치는 줄: 작은 줄이 큰 줄 안에 들면 같은 과목으로 둘을 채우고, 함께 셀 수 없는 두 줄에는 다른 과목을 고른다
     const one2 = (id, n, ...codes) => ({ id, type: "major_elective", min_count: n, courses: codes });
     w.rows = [picked([one2("큰 줄", 3, "A1", "A2", "A3", "B1", "C2"), one2("작은 줄", 1, "B1", "C2")]), picked([one2("가", 1, "A1", "A2"), one2("나", 1, "A1", "B2")])];
@@ -627,6 +640,14 @@ if (part === "0") {
   // 12-12. 레포 자료 모두: 로드맵에 넣은 과목의 필수 선이수는 다 앞에 있고(없으면 넣었다), 거꾸로 금지도 지킨다. 글쓰기 1, 2 를 고르는 자리는 한 학기에 하나
   const W = (f) => join("web", "data", f), map = read(W("requirements/course_map.json")), areas = read(W("requirements/ge_areas.json")), common = read(join("data", "requirements", "common.json")), tracks = read(join("data", "requirements", "tracks.json"));
   const real = { offers: R.offerTable(read(join("data", "requirements", "offers.json"))), basis: { 1: parseCourses(read(W("semesters/2026-1.json"))), 2: parseCourses(read(W("semesters/2026-2.json"))) }, tracks };
+  { // 13-1-2. 정치-경제-철학 연계전공(update288): 미시경제이론과 거시경제이론을 들으면 경제원론 1, 2 를 들을 수 없어 핵심 교과목의 경제학부 과목이 남지 않는다
+    const list = [["p-b13fbed6", "parallel"], ["p-6861092c", "minor"]].map(([id, role]) => { const program = read(W(`requirements/programs/${id}.json`)); return { program, role, entryYear: 2024, version: R.pickVersionFor(program, { entryYear: 2024 }).version }; });
+    const as = R.buildSameCourse(map, list.map((x) => x.program)), ECON = { 200.105: "경제원론 1", 200.106: "경제원론 2", 212.201: "미시경제이론", 212.202: "거시경제이론" };
+    w.ppe = [[], ["212.201"], ["212.201", "212.202"], ["200.105", "212.201", "212.202"]].map((codes) => {
+      const view = R.gradView({ picks: list, records: codes.map((code) => ({ code, name: ECON[code], credits: 3, cls: "전선", dept: "경제학부", level: "학사", grade: "A0", term: "2026-1" })), sameCourse: as, areas, common });
+      return R.planRoadmap(view.plan, { from: "2027-1", to: "2028-2", entryYear: 2024, ...real, fits, cap: 21, earned: view.total, total: 130, taken: view.taken, sameCourse: as }).notes.some((x) => x.row === "ppe-l-core");
+    });
+  }
   u.repo = { plans: 0, links: 0, broken: [], writing: [], named: [], early: [] };
   Object.assign(w, { still: [], asked: [] }); // 13-6. 레포 자료 모두: 로드맵대로 다 들은 학생의 전공 쪽 줄. 학점이 모자라면 전공 자리로 채울 만큼인지 본다
   for (const x of share(read(W("requirements/index.json")).programs.filter((y) => y.kind === "major"))) for (const year of [2022, 2026]) {

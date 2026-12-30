@@ -2582,6 +2582,7 @@ function forcedOf(r, d, taken, same) {
  * 분야로 나뉜 전공 줄(extra.groups)에 더 넣을 과목들(update190): 넣은 것을 다 들으면 줄이 차게 고른다. 차례는 덧붙은 조건(also) → 분야마다 기준(min_groups, min_areas 이면
  * 그 수만큼, 들은 과목이 많은 분야부터) → 한 분야 기준(min_in_one_group) → 다른 분야를 품는 덧붙은 조건 → 줄 기준. list: 안 들은 과목을 고를 차례로 늘어놓은 것.
  * 전에는 분야를 보지 않고 앞에서부터 골라, 넣은 과목을 다 들어도 '트랙 하나에서 14학점' 같은 줄이 안 찼다
+ * → { picked: 넣을 과목들, short: 다 들어도 안 차나(고를 과목이 남지 않은 분야가 있다, update288) }
  */
 function groupPicks(r, d, list, same) {
   const e = d.extra || {}, got = (r.taken || []).map((x) => ({ code: x.code, credits: Number(x.credits) || 0 })), picked = [];
@@ -2614,10 +2615,12 @@ function groupPicks(r, d, list, same) {
   for (const G of use) if (groups != null || minOf(G) === G.g) fill([G], minOf(G));
   if (e.min_in_one_group != null) { const min = { min_count: e.min_in_one_group }; for (const G of best(() => min).slice(0, 1)) fill([G], min); }
   for (const G of alsos.filter(wraps)) fill([G], minOf(G));
-  const whole = { min_count: r.need && r.need.count, min_credits: r.need && r.need.credits };
+  const whole = { min_count: r.need && r.need.count, min_credits: r.need && r.need.credits }, lacks = (Gs, min) => { const l = lack(Gs, min); return l.count > 0 || l.credits > 0; };
   fill(use, whole, normal);
   fill(normal, whole);
-  return picked.map((x) => x.m);
+  const short = lacks(normal, whole) || alsos.some((G) => lacks([G], minOf(G))) || use.some((G) => (groups != null || minOf(G) === G.g) && lacks([G], minOf(G)))
+    || (e.min_in_one_group != null && normal.every((G) => lacks([G], { min_count: e.min_in_one_group })));
+  return { picked: picked.map((x) => x.m), short };
 }
 
 /**
@@ -2672,6 +2675,7 @@ function groupPicks(r, d, list, same) {
  * 권장 학년보다 두 학년 넘게 이른 학기에는 다른 길이 없을 때만 둔다(tooSoon, update248). 그렇게 놓인 과목이 고른 과목이면 그 과목을 뒤로 미루고 다시 짜 본다. 필수 선이수라서 당긴 과목은 그대로다
  * 확인 필요 줄(update231, QA 12/24): 자료가 부분이나 충돌이어도 무엇을 몇 과목 들을지 적혀 있는 전공 줄은 과목을 넣고, 그런 줄만 부른 과목은 check: true 와 태그 '확인 필요'(unsureRow). 확인되지 않은
  *  전공 학점도 그만큼 전선을 넣는다(update234). 나머지 확인 필요 줄은 notes 로만
+ * 채울 과목이 남지 않은 전공 줄(update288): 들을 수 있는 과목은 넣고, 다 들어도 안 차는 줄은 notes 에. 뒤 과목을 먼저 들어 이제 들을 수 없는 과목(kind "order")은 다 들어야 하는 줄이라도 넣지 않는다
  * 돌려주는 것:
  *  { terms: [{ term, nth, grade, half(1, 2, 계절학기는 'S', 'W'), seasonal(계절학기면 true), courses: [{ code, name, credits, cls, why: [{ program, row, name }], label, tags, kind, only, biennial, timeUnknown, after, must, check(확인 필요 줄 때문에 넣은 과목이면 true) }],
  *              slots: [{ kind: "ge" | "major" | "free", program, row, name, credits, count, options, check(확인되지 않은 전공 학점을 채울 자리면 true, update234) }], credits }],
@@ -2978,6 +2982,8 @@ function planOnce(picks, opts) {
   const recount = (g, xs) => recall(g.d, `과목 ${xs.map((x) => `${x.key}:${x.credits}`).join()}`, () => evaluateProgram(g.program, { ...g.version, requirements: [g.d] }, xs, { role: g.role || "single", sameCourse: same, teps: g.r.teps ? g.r.teps.band : null })[0]);
   const slots = [], notes = [], fills = [], foreignRows = [], geRows = [], chooses = [], sums = []; // geRows: 자리로 채울 교양 줄(update186), chooses: 몇 중 몇 전공 줄, sums: 교직 학점 합(update190)
   const geKeys = new Set(); // 교양 줄이 부른 과목(과목 하나하나가 다 필요한 교양 줄과 영어 단계)
+  /** 남은 과목을 다 넣어도 안 차는 전공 줄을 알린다(update288): 미시경제이론을 들으면 경제원론 1 을 수강할 수 없어, 정치-경제-철학 연계전공의 '경제학부에서 1과목'을 채울 과목이 없을 수 있다 */
+  const tell = (why) => { if (!notes.some((n) => n.program === why.program && n.row === why.row)) notes.push({ ...why, reason: null }); };
   const trackRows = []; // 교과인증과정 트랙 줄 { r, d, why, picked: 사용자가 자리에서 고른 과목 열쇠 }(update246)
   /** 목록 없이 영역만 적힌 줄에서 과목 하나로 얻는 가장 많은 학점(3까지, update280, 라이팅 12/27): 체육은 1학점이라 체육 2학점은 두 과목이다. 제 기준이 남은 영역이 있으면 그 영역의 것으로(예술과 체육 2학점 가운데 체육 1학점).
    *  작년 편람의 교양 과목에서 두 번째로 큰 값을 쓴다: 그런 과목이 하나뿐이면(체육 번호를 쓰는 조소과의 2학점 과목) 보통이 아니다. 과목이 없으면 보통 교양 한 과목 */
@@ -3190,6 +3196,7 @@ function planOnce(picks, opts) {
       if (left.length || open.length) {
         if (need) {
           for (const m of left) {
+            if (major && barred.has(same(m.code))) { tell(why); continue; } // 포르투갈어입문 2 를 들은 학생의 포르투갈어입문 1(update288)
             add(m.code, why, m, majorOf, 0, Boolean(unsure));
             const it = items.get(same(m.code));
             if (it && !it.cls && r.type === "major_required") it.cls = "전필"; // 아직 열린 적이 없어 편람에 교과구분이 없는 과목(디지털헬스케어 설계 및 실습, update248)
@@ -3299,7 +3306,7 @@ function planOnce(picks, opts) {
     const list = [...entries].sort((a, b) => swapped.get(a.m) - swapped.get(b.m) || byNature(a, b)).map((x) => x.m);
     const parts = grouped ? ((d.extra && d.extra.groups) || []).filter((g) => !g.cond && !g.also && !g.off).map((g) => ({ name: g.name || g.field || null, pool: rowPool({ extra: { groups: [g] } }, same) })) : [];
     const lack = lackOf(r), alone = list.filter((m, i) => !crowded(why.program, m.code, null, (k) => chosen(k) || list.slice(0, i).some((x) => same(x.code) === k))); // 비슷한 과목은 인정하는 만큼만, 앞의 것부터(update267)
-    const picked = grouped ? groupPicks(r, d, alone, same) : alone;
+    const { picked, short } = grouped ? groupPicks(r, d, alone, same) : { picked: alone, short: false };
     // 덧붙은 분야(also) 가운데 이 과목이 빠지면 모자라는 것: 대신 넣을 과목도 그 분야에서만 고른다
     const extras = grouped ? ((d.extra && d.extra.groups) || []).filter((g) => g.also && !g.cond && !g.off).map((g) => ({ g, pool: rowPool({ extra: { groups: [{ ...g, also: false }] } }, same) })) : [];
     const needs = (m) => extras.filter(({ g, pool }) => {
@@ -3316,6 +3323,7 @@ function planOnce(picks, opts) {
       lack.count -= 1;
       lack.credits -= Number(m.credits) || RM_SLOT;
     }
+    if (short || (!grouped && (lack.count > 0 || lack.credits > 0))) tell(why);
   }
   // 교양 총 학점 줄이 없는 주전공(식품영양학과, 의류학과, 자유전공학부 같은 것)은 판에 적힌 교양 이수 학점에서 얻은 교양을 뺀 만큼(gradView 의 geLeft, update186)
   if (!geTotal && picks && picks[0] && picks[0].geLeft > 0) geTotal = { program: picks[0].program.id, row: null, name: "교양", left: picks[0].geLeft };
