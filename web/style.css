@@ -1672,9 +1672,10 @@ button.wk-un:focus-visible { position: relative; outline-offset: -2px; } /* 표�
 .rm-export .rx-box { display: flex; align-items: center; justify-content: center; border-radius: 16px; color: var(--fill-fg, var(--text)); font-weight: 500; }
 .rm-export .rx-box .t { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 .rm-export .rx-box i { color: var(--text3); font-weight: 400; }
-.rm-export .rx-box.is-apart i { display: block; } /* 292판: 화면의 판과 같다. 이름을 줄일 때의 줄 수는 rxFit 이 적는다 */
-.rm-export .rx-box.is-apart.is-long .t { display: block; }
-.rm-export .rx-box.is-apart.is-long .rm-nm { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.rm-export .rx-box.is-apart :is(.t, i) { display: block; } /* 293판: 화면의 판과 같다. 이름의 줄 수는 rxFit 이 적는다 */
+.rm-export .rx-box.is-low .t { display: flex; gap: 0.25em; } /* 낮은 칸(rxFit 의 low): 이름과 수를 한 줄에. 넘치면 이름만 줄인다 */
+.rm-export .rx-box.is-low i { flex: none; }
+.rm-export .rx-box:is(.is-apart, .is-low) .rm-nm { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .rm-export .rx-box.is-slot { border: 2px dashed var(--ring); color: var(--text2); }
 .rm-export .rx-box.is-taken { gap: 9px; border: 2px solid var(--line); background: var(--card); color: var(--text2); }
 /* 197판 경고: 화면의 판과 같은 테와 태그. 테는 둘레 하나(box-shadow 0 0 0 3px)와 카드 색 테두리라 캔버스로 옮길 때 그대로 그려진다. 태그는 선보다 위에 그린다. 칸이 130보다 좁으면(.is-slim) 태그 글은 `경고` */
@@ -2731,8 +2732,9 @@ html:has(dialog.rm-info[open]) { scroll-padding-bottom: calc(var(--tabbar-space)
 .rm-box.is-long > span:first-child { -webkit-line-clamp: 3; }
 .rm-map.is-low .rm-box.is-long { padding-top: 0; padding-bottom: 0; line-height: 0.8125rem; } /* 크게 보기에서 칸을 낮췄을 때(44 까지)도 세 줄이 든다 */
 .rm-box i { font-style: normal; font-weight: 400; color: var(--text3); }
-/* 292판 자리의 이름(.rm-nm)과 수(i): 이름이 한 줄에 들면 수는 다음 줄이다(rmFit). .is-long 으로도 넘치면 이름을 두 줄에서 줄이고 수는 셋째 줄에 남긴다 */
+/* 293판 자리의 이름(.rm-nm)과 수(i): 수는 늘 제 줄이다(rmFit). 이름은 한 줄이고, 안 들면 .is-long 으로 두 줄까지 쓴다. 세 줄인 이름은 수를 그 끝에 잇고(.is-long 만), 그래도 넘치면 두 줄에서 줄인다 */
 .rm-box.is-apart i { display: block; }
+.rm-box.is-apart:not(.is-long) .rm-nm { white-space: nowrap; } /* 딱 맞는 이름이 다시 나뉘지 않게 */
 .rm-box.is-apart.is-long > span:first-child { display: block; }
 .rm-box.is-apart.is-long .rm-nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .rm-box.is-slot { border-style: dashed; border-color: var(--ring); background: var(--card); color: var(--text2); }

@@ -10624,7 +10624,7 @@ const rmIns = ({ items, ties }, id) => ties.filter((l) => l.z === id).sort((a, b
 // 끝말과 분야 이름은 왼쪽부터 통째로 찾아 '미생물학', '열역학', '교수학습' 안에서는 나누지 않는다('식품' '미생물학', '수의' '면역학', 232판. '컴퓨터' '프로그래밍', 233판).
 // 끝 번호만 다음 줄로 떨어질 이름은 앞 낱말을 뜻이 나뉘는 자리에서 나눠 번호를 붙인다('생명과학' '연구실습 1'. 그런 자리가 없으면 번호 혼자 둔다, 84판).
 // by 0: 뜻이 나뉘는 자리 한 곳에서만, 1: 한 곳으로 안 들면 그런 자리 모두에서('약학' '미생물학' '(심화)'), 2: 낱말 가운데라도. 0 과 1 은 안 들면 null 이다(글자를 줄여 보고 다음 것으로)
-const RM_TAIL = /학위논문|졸업논문|논문연구|연구실습|병원실습|전공실험|기초실험|특수연구|심화연구|연구방법|종합설계|방법론|교육론|지도법|세미나|프로젝트|디자인|시스템|특강|특론|개론|연습|현장|실습|실험|연구|설계|분석|이론|입문|강독/g;
+const RM_TAIL = /학위논문|졸업논문|논문연구|연구실습|병원실습|전공실험|기초실험|특수연구|심화연구|연구방법|종합설계|방법론|교육론|지도법|신입생|세미나|프로젝트|디자인|시스템|특강|특론|개론|연습|현장|실습|실험|연구|설계|분석|이론|입문|강독/g;
 const RM_FIELD = /(?:운동|[열면동정지])?역학|미?생물학|생?화학|강화학습|대?수학|교수학습|물리학|통계학|경제학|심리학|간호학|외과학|기생충학|소재학|공학|정치(?!료)|사?회화|미술사|의약품|사이언스|프로그래밍|커뮤니케이션/g;
 function rmWrap(name, width, widthOf, by = 2) {
   const words = glueTail(name.replace(/ (?=\d+:)/, NBSP), width, widthOf).split(" "), n = words.length, fits = (w) => widthOf(w) <= width - 1; // 쌍점 앞 번호는 앞 낱말에('미래 2:')
@@ -10875,17 +10875,20 @@ function rmMapPaint() {
 }
 /** 칸에 이름을 넣는다. 두 줄에 안 드는 이름만 작은 글자로 세 줄까지 쓴다(.is-long, 디자인 12/15: 두 줄에서 자르면 끝만 다른 두 과목이 똑같아 보인다).
  *  낱말을 뜻이 나뉘는 자리에서 나눠 두 크기를 먼저 해 보고, 다 안 될 때만 가운데를 끊는다. 그래도 넘치면 말줄임이고 온 이름은 설명 카드에 나온다.
- *  자리의 수는 이름이 한 줄에 들면 다음 줄에 둔다(.is-apart, 디자인 292판): 한 글로 보고 고르게만 나누면 '수학 또는' / '과학 한 과목'이라 과학 한 과목으로 읽힌다. 말줄임이면 이름을 두 줄에서 줄이고 수는 셋째 줄에 남긴다 */
+ *  자리의 수는 늘 제 줄에 둔다(.is-apart, 디자인 293판): 이름에 이으면 '수학 또는' / '과학 한 과목'으로 나뉘어 과학 한 과목으로 읽힌다. 이름은 한 줄이고, 안 들면 작은 글자로 두 줄까지 쓴다.
+ *  세 줄인 이름은 수를 그 끝에 잇고, 그래도 넘치면 이름을 두 줄에서 줄이고 수는 남긴다 */
 function rmFit() {
   const { d, box, o } = rmm, k = remPx() / 16, first = d.items.length && box.get(d.items[0].id);
   if (!first) return;
+  const { borderLeftWidth, paddingLeft } = getComputedStyle(first), room = o.w - 2 * (parseFloat(borderLeftWidth) + parseFloat(paddingLeft)); // 글자가 들 폭. 1.5px 테는 배율이 1 인 화면에서 1px 로 그려진다
   const rulers = [false, true].map((long) => { first.classList.toggle("is-long", long); const { fontSize, fontFamily } = getComputedStyle(first); return canvasRuler(`700 ${fontSize} ${fontFamily}`); }); // 고르면 굵어지니 굵은 폭으로 나눈다
   const wrap = (x, long, by) => { const width = o.w - 14 * k - (x.taken ? 14 * k : 0), widthOf = rulers[+long]; return rmWrap(x.short, width, widthOf, widthOf(x.short) <= width ? 2 : by); }; // 온 이름이 한 줄에 들면 끊기지 않으니 바로 넣는다(여유 1px 안이면 나눌 자리만 품는다)
-  const two = (x) => { const [bold] = rulers, width = o.w - 15; return x.ring && bold(x.short) <= width && bold(`${x.short} ${x.count}`) > width; }; // 이름만 한 줄에 드는 자리인가. 칸 안의 폭(테와 안쪽 여백 14 를 뺀 것)에서 1px 여유
   const tries = function* (x) {
-    if (two(x)) yield [x.short, false, true];
-    const was = [new Set([null]), new Set([null])];
-    for (const by of [0, 1, 2]) for (const long of [false, true]) { const t = wrap(x, long, by); if (!was[+long].has(t)) { was[+long].add(t); yield [t, long, false]; } } // 넣어 본 글은 다시 넣지 않는다
+    if (x.ring && rulers[0](x.short) <= room + 0.5) yield [x.short, false, true];
+    for (const apart of x.ring ? [true, false] : [false]) {
+      const was = [new Set([null]), new Set([null])];
+      for (const by of [0, 1, 2]) for (const long of x.ring ? [true] : [false, true]) { const t = wrap(x, long, by); if (!was[+long].has(t)) { was[+long].add(t); yield [t, long, apart]; } } // 넣어 본 글은 다시 넣지 않는다
+    }
   };
   let todo = d.items.map((x) => ({ x, b: box.get(x.id), next: tries(x) }));
   while (todo.length) { // 다 넣고 한꺼번에 잰다(칸마다 재면 그때마다 화면을 다시 놓는다)
@@ -10894,8 +10897,9 @@ function rmFit() {
       q.b.classList.toggle("is-long", long);
       q.b.classList.toggle("is-apart", apart);
       q.b.firstChild.replaceChildren(...(q.x.ring ? [h("span", { class: "rm-nm" }, t), " ", h("i", {}, q.x.count.replace(" ", NBSP))] : [t]));
+      q.t = apart && long ? q.b.querySelector(".rm-nm") : q.b.firstChild; // 줄 수를 막는 것
     }
-    todo = todo.filter(({ at, b }) => at && b.firstChild.scrollHeight > b.firstChild.clientHeight + 6 * k);
+    todo = todo.filter(({ at, t }) => at && t.scrollHeight > t.clientHeight + 6 * k);
   }
 }
 // 글꼴은 쓰는 글자의 묶음만 나중에 와서(동적 서브셋) 처음에는 대신 쓰는 글꼴로 잰다: 들어오면 다시 잰다
@@ -11661,27 +11665,33 @@ function rxFit(root, plan) {
   for (let q = 29; q >= 16 && years.some((t) => t.scrollWidth > t.clientWidth); q--) for (const t of years) t.style.fontSize = `${q}px`;
   // 글자: 칸 열에 아홉이 드는 가장 큰 크기(16~30, 폭의 0.135배까지)를 다 같이 쓰고, 안 드는 칸만 그 아래 14까지 줄인다. 줄 수는 칸 높이가 되는 만큼(셋까지).
   // 낱말은 뜻이 나뉘는 자리 한 곳, 그런 자리 모두, 가운데의 차례로 나눠 14까지 줄여 본다(rmWrap 의 by). 그래도 안 들면 12까지 줄여 보고(좁은 칸에서 괄호가 잘리면 '약학미생물학(핵심)'과 '(심화)'가 도로 똑같아 보인다), 끝까지 안 들면 14로 두고 말줄임.
-  // 자리의 수는 화면의 판(rmFit)처럼 이름이 한 줄에 들면 다음 줄에 두고(apart), 말줄임이면 이름만 줄이고 마지막 줄에 남긴다
-  const boxes = all(".rx-box"), pad = Math.max(5, Math.round(o.w * 0.05)), cs = boxes.length ? getComputedStyle(boxes[0].querySelector(".t")) : null, rulers = {}, fit = (x, size, by) => {
-    const lh = Math.round(size * 1.26), n = Math.min(3, Math.floor((o.h - 8) / lh)), width = o.w - pad * 2 - 2 - (x.taken ? 26 : x.ring ? 4 : x.warn ? 6 : 0), widthOf = (rulers[size] ??= canvasRuler(`${cs.fontWeight} ${size}px ${cs.fontFamily}`));
-    if (x.ring && widthOf(x.short) <= width - 1 && widthOf(`${x.short} ${x.count}`) > width - 1) return { size, lh, n, text: x.short, apart: true, ok: n > 1 };
+  // 자리의 수는 화면의 판(rmFit)처럼 제 줄에 둔다(디자인 293판). 글자를 4 까지 줄여서 이름이 한 줄에 들면 그렇게 하고, 아니면 이름은 두 줄까지다. 넘치면 이름만 줄인다.
+  // 과목이 많아 칸이 낮으면(low: 두 줄이 16 으로도 안 든다) 이름 끝에 수를 이어 한 줄로 쓴다(.is-low). 두 줄로 넣으면 글자가 12~14 로 작아지고 더 낮은 칸에서는 넘친다. 한 줄에 12 로도 안 드는 긴 이름만 두 줄로 넣어 본다.
+  // own: 수를 제 줄에. 다 같이 쓰는 크기(base)는 언제나 수를 이름에 이어 적은 것으로 잰다. 제 줄로 재면 자리 몇 개 때문에 과목 이름까지 다 작아진다
+  const low = o.h - 8 < 2 * Math.round(16 * 1.26);
+  const boxes = all(".rx-box"), pad = Math.max(5, Math.round(o.w * 0.05)), cs = boxes.length ? getComputedStyle(boxes[0].querySelector(".t")) : null, rulers = {}, fit = (x, size, by, own = !!x.ring && !low) => {
+    const lh = Math.round(size * 1.26), n = x.ring && low && !own ? 1 : Math.min(3, Math.floor((o.h - 8) / lh)), width = o.w - pad * 2 - 2 - (x.taken ? 26 : x.ring ? 4 : x.warn ? 6 : 0), widthOf = (rulers[size] ??= canvasRuler(`${cs.fontWeight} ${size}px ${cs.fontFamily}`));
     const text = rmWrap(x.short, width, widthOf, by);
     if (text === null) return null;
     let lines = 1, at = 0; // 앞에서부터 채운 줄 수(글을 고르게 나눠도 같다)
-    for (const w of `${text}${x.ring ? ` ${x.count.replace(" ", NBSP)}` : ""}`.split(" ").flatMap((q) => q.split(ZWSP).map((v, i) => (i ? v : ` ${v}`)))) { const q = widthOf(at ? w : w.trim()); if (at && at + q > width) { lines++; at = widthOf(w.trim()); } else at += q; }
-    return { size, lh, n, text, ok: lines <= n };
+    for (const w of `${text}${x.ring && !own ? ` ${x.count.replace(" ", NBSP)}` : ""}`.split(" ").flatMap((q) => q.split(ZWSP).map((v, i) => (i ? v : ` ${v}`)))) { const q = widthOf(at ? w : w.trim()); if (at && at + q > width) { lines++; at = widthOf(w.trim()); } else at += q; }
+    return { size, lh, n, text, lines, own, ok: lines + own <= n };
   };
-  const top = Math.max(16, Math.min(30, Math.round(o.w * 0.135))), base = range(16, top).reverse().find((s) => items.filter((x) => fit(x, s, 0)?.ok).length >= items.length * 0.9) || 16;
+  const top = Math.max(16, Math.min(30, Math.round(o.w * 0.135))), base = range(16, top).reverse().find((s) => items.filter((x) => fit(x, s, 0, false)?.ok).length >= items.length * 0.9) || 16;
   const set = ({ x, el, t, q }) => { // q 가 없으면 끝까지 안 든 것이다
-    const { size, lh, text, apart, n: most } = q || fit(x, 14, 2), cut = !q && !!x.ring, n = cut ? Math.max(2, most) : most, name = x.ring ? h("span", { class: "rm-nm" }, text) : text;
+    const { size, lh, text, own, n: most } = q || fit(x, 14, 2), n = own ? Math.max(2, most) : most, name = x.ring ? h("span", { class: "rm-nm" }, text) : text;
     Object.assign(t.style, { "font-size": `${size}px`, "line-height": `${lh}px`, "max-height": `${lh * n}px` });
     t.style.setProperty("-webkit-line-clamp", String(n));
-    if (cut) name.style.setProperty("-webkit-line-clamp", String(n - 1));
-    el.classList.toggle("is-apart", cut || !!apart);
-    el.classList.toggle("is-long", cut);
+    if (x.ring) name.style.setProperty("-webkit-line-clamp", String(n - own));
+    el.classList.toggle("is-apart", own);
+    el.classList.toggle("is-low", !!x.ring && !own);
     t.replaceChildren(name, ...(x.ring ? [" ", h("i", {}, x.count.replace(" ", NBSP))] : []));
   };
-  const tries = function* (x) { for (const [most, least] of [[base, 14], [13, 12]]) for (const by of [0, 1, 2]) for (let s = most; s >= least; s--) { const q = fit(x, s, by); if (q && q.ok) yield q; } };
+  const tries = function* (x) {
+    if (x.ring) for (let s = base; s >= (low ? 12 : Math.max(14, base - 4)); s--) { const q = fit(x, s, 0); if (q && q.ok && q.lines < 2) yield q; }
+    if (x.ring && low) for (const s of [13, 12]) { const q = fit(x, s, 0, true); if (q && q.ok) yield q; }
+    else for (const [most, least] of [[base, 14], [13, 12]]) for (const by of [0, 1, 2]) for (let s = most; s >= least; s--) { const q = fit(x, s, by); if (q && q.ok) yield q; }
+  };
   let todo = boxes.map((el, i) => {
     const x = items[i], p = G.box(x.id);
     put(el, p.x, head + p.y, p.w, p.h);
@@ -11690,7 +11700,7 @@ function rxFit(root, plan) {
   });
   while (todo.length) { // 다 넣고 한꺼번에 잰다. 칸마다 재면 그때마다 화면을 다시 놓아서, 여든 칸이면 그것만 1초다
     for (const b of todo) { b.q = b.next.next().value; set(b); }
-    todo = todo.filter(({ t, q }) => q && (t.scrollHeight > q.lh * q.n + 2 || t.scrollWidth > t.clientWidth + 1)); // 어림과 실제 줄바꿈이 다르면 다음 것으로
+    todo = todo.filter(({ x, t, q }) => { const e = x.ring ? t.firstChild : t; return q && (e.scrollHeight > q.lh * (q.n - q.own) + 2 || e.scrollWidth > e.clientWidth + 1); }); // 어림과 실제 줄바꿈이 다르면 다음 것으로
   }
   return { paths: G.paths, tip, head };
 }
