@@ -2784,6 +2784,9 @@ export function planRoadmap(picks, opts = {}) {
   const degree = (xs) => xs.filter((x) => !x.cert), missed = (p) => degree(p.left).length + p.foreignLeft.length; // 교과인증과정에 못 넣은 것(cert)은 졸업과 상관없다(update289)
   const score = (x) => [missed(x.plan), x.early.length, x.plan.short.credits, x.plan.left.length - degree(x.plan.left).length]; // 못 넣은 것 → 권장 학년보다 많이 이르게 놓은 고른 과목(update248) → 못 넣은 학점 → 교과인증과정에 못 넣은 것
   const better = (a, b) => { const [x, y] = [score(a), score(b)], i = x.findIndex((v, k) => v !== y[k]); return i >= 0 && x[i] < y[i]; };
+  /** a 가 b 보다 교양이나 전공 자리를 더 못 넣었나(update294). 과정의 학점은 일반선택으로도 세어진다: 목표까지 졸업 요건을 다 못 넣는 로드맵에서는 과정이 교양이나 전공 자리를 밀어내도
+   *  못 넣은 일반선택이 그만큼 줄어서 못 넣은 학점의 합(score)은 그대로다 */
+  const crowds = (a, b) => ["ge", "major"].some((k) => a.plan.slotsLeft[k] > b.plan.slotsLeft[k]);
   /** 조건 how 로 짜고, 빠진 것이 있으면 몇 가지로 다시 짜 본다 → [가장 나은 로드맵, 그 로드맵을 짠 조건] */
   const search = (how) => {
     let best = planOnce(picks, { ...rest, ...how }), used = how, avoid = how.avoid || [];
@@ -2818,7 +2821,7 @@ export function planRoadmap(picks, opts = {}) {
     let lost = null;
     for (const more of [{}, ...(used.ahead ? [] : [{ ahead: true }]), ...(used.vacate ? [] : [{ ahead: true, vacate: true }])]) {
       const [run, how] = search({ ...used, ...more, certs: [...(used.certs || []), c] }), was = score(best), left = run.plan.left.filter((x) => x.cert);
-      if (run.plan.notes.length <= best.plan.notes.length && !score(run).some((v, i) => v > was[i])) { [best, used, lost] = [run, how, null]; break; }
+      if (run.plan.notes.length <= best.plan.notes.length && !score(run).some((v, i) => v > was[i]) && !crowds(run, best)) { [best, used, lost] = [run, how, null]; break; }
       lost = lost || left.filter((x) => x.why.some((w) => w.program === c.id));
       if (left.length && !left.some((x) => ["full", "prereq", "clash"].includes(x.reason))) break;
     }
@@ -2898,7 +2901,7 @@ export function planRoadmap(picks, opts = {}) {
     const stood = best.plan.terms.filter((t) => t.slots.some((s) => s.cert && lost.has(s.program))).map((t) => t.term), tries = [...(used.ahead ? [] : [{ ahead: true }]), { ahead: true, relay: true }];
     for (const more of lost.size ? [...tries, ...aside(how.swaps || [], x.plan, stood).flatMap((swaps) => [{ ahead: true, swaps }, { ahead: true, relay: true, swaps }])] : []) {
       const other = planOnce(picks, { ...rest, ...used, ...how, moves, trace: best.trace, ...more });
-      if (other && !(other.dropped || []).length && better(other, x)) return done(other.plan);
+      if (other && !(other.dropped || []).length && better(other, x) && !crowds(other, x)) return done(other.plan);
     }
     return done(x.plan);
   };

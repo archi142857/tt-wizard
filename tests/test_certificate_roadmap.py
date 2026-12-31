@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from test_certificates import ALL, BASE, FIVE, MAJOR, MINOR, TRACK, WORLD, cert, free, ge, listed, names, node, own
+from test_certificates import ALL, BASE, FIVE, MAJOR, MINOR, TRACK, WORLD, cert, free, ge, listed, names, node, own, total
 from test_requirement_accepts import made, row
 
 ROOT = Path(__file__).parents[1]
@@ -239,7 +239,7 @@ def cases():
     out["suggest another"] = ask([cert("내 것", 9, ["E.3", "E.4", "E.5", "E.6", "X.1", "X.4"])], ALL)
     out["suggest lacking"] = ask([cert("묶음", 6, ({"name": "기초", "min_count": 1}, ["X.3"]), ["X.1", "X.5"])], ALL + free("X.1"))
     out["late degree"] = ask([cert("모자람", 12, ["X.1", "X.2", "X.3", "X.4"])], EIGHT[1:] + FULL, book={"1": ["X.1", "X.2"], "2": ["X.3"], "old": ["X.4"]}, **{"from": "2028-2"})
-    return {**out, **asides(), **in_turn(), **making_room(), **timed()}
+    return {**out, **asides(), **in_turn(), **making_room(), **timed(), **short_of_room()}
 
 
 def asides():
@@ -313,6 +313,18 @@ def making_room():
     out["room, summer"] = ask([cert("하나", 3, x), cert("둘", 3, y)], other(118), picks=need("KA", "KB"), book={"1": [*mine("KA", "KB"), *x], "2": [*mine("KB"), *y], "S": y}, **{**LAST, "seasonal": True})
     out["room, emptiest"] = ask([one_each(y, x)], other(115), picks=need("KA", "KC", "KE"), book={"1": [*mine("KA", "KC"), *y], "2": [*mine("KC", "KE", when=MON), *monday(*x)]}, prereqs=[["KC", "KA", "required"]], grades={"KE": 4}, **SENIOR)
     return out
+
+
+def short_of_room():
+    """남은 학기에 졸업 요건을 다 못 넣는 학생: 12학점을 더 수강할 수 있는데 15학점이나 18학점이 남았다(update294)"""
+    two, seat, major = cert("둘", 6, (EACH, ["X.1", "X.4"])), cert("자리", 3, ["X.1", "X.2"]), [[made(None, total(39), *BASE[3:]), "single"]]
+    areas = taught(*(row(n, "ge", min_count=1, courses=names(*cs)) for n, cs in (("가", ["G.1", "G.2"]), ("나", ["G.3", "G.9"]), ("다", ["G.5", "G.8"]))))
+    open_ge = {"1": ["X.1", "X.2", *general("G.1", "G.2", "G.9")], "2": [*general("G.1", "G.2", "G.3", "G.5"), "G.8:나:교양:4"]}
+    return {"short, general": ask([two], EIGHT + other(88), picks=taught(whole(9)), **LAST),
+            "short, major": ask([two], EIGHT + own("E.2", "E.3") + ge("G.1", "G.3") + other(76), picks=major, **LAST),
+            "short, free": ask([two], EIGHT + other(88), picks=taught(whole(3)), **LAST),
+            "short, seat": ask([seat], EIGHT + other(91), picks=areas, book=open_ge, **LAST),
+            "short, picked": ask([seat], EIGHT + other(91), picks=areas, book=open_ge, swaps={"G.9": "2028-2", "G.8": "2028-2"}, **LAST)}
 
 
 def timed():
@@ -585,6 +597,23 @@ def test_a_full_plan(got):
     x = got["high grades"]  # 높은 학년의 과목도 과정이 목표까지 차도록 넣는다
     assert put(x) == {"X.1": "2027-1"} and [(t, o) for t, *_, o in seats(x)] == [("2027-1", "234"), ("2027-2", "234")]
     fine(x, "높은 학년")
+
+
+@node
+def test_a_short_plan_keeps_its_slots(got):
+    """목표까지 졸업 요건을 다 못 넣는 로드맵에서는 못 넣은 학점의 합이 그대로여도 과정이 교양이나 전공 자리를 밀어냈을 수 있다: 과정의 학점은 일반선택으로도 세어져서 못 넣은 일반선택이 그만큼 준다.
+    그런 과정은 넣지 않는다. 놓여 있던 일반선택 자리만 내준다(update294)"""
+    full = "학기당 최대 학점까지 다 찼어요"
+    for name, kind in (("short, general", "ge"), ("short, major", "major")):
+        x = got[name]
+        assert x["left"] == [["둘 과정", 6, full, True]] and x["rest"] and not put(x) and x["slotsLeft"] == {"ge": 0, "major": 0, "free": 6}, name
+        assert sum(s["credits"] for s in x["seats"] if s["kind"] == kind) == 9, name
+    x = got["short, free"]
+    assert x["left"] == [] and sorted(put(x)) == ["X.1", "X.4"] and x["slotsLeft"] == {"ge": 0, "major": 0, "free": 6} and x["degree"][0] == x["degree"][1] == [0, 6, 0]
+    # 4학점인 G.8 과 1학기에만 열리는 G.9 를 고르면 과정의 자리와 교양 자리 가운데 하나만 남는다
+    x, y = got["short, seat"], got["short, picked"]
+    assert x["left"] == [] and spots(x) == [("2028-1", "X.1 X.2")] and x["slotsLeft"] == {"ge": 0, "major": 0, "free": 3}
+    assert y["not"] == [] and y["left"] == [["자리 과정", 3, full, True]] and y["slotsLeft"] == {"ge": 0, "major": 0, "free": 3} and [(s["name"], s["term"]) for s in y["seats"] if s["kind"] == "ge"] == [("가", "2028-1")]
 
 
 @node
@@ -890,8 +919,8 @@ def test_suggestions(got):
 @node
 def test_anyone_can_choose(tmp_path):
     """레포 자료: 아무 학생이 과정을 하나나 둘 골라도 졸업 요건은 그대로고, 넣은 과정은 자리마다 과목을 고르고 다 수강하면 찬다"""
-    x = run({"a": {"random": 24, "seed": 3}}, tmp_path)["a"]
-    assert x["bad"] == [] and x["students"] == 24 and x["planned"] >= 12 and x["picked"] >= 25 and x["filled"] >= 5 and x["kept"] >= 24, x
+    x = run({"a": {"random": 24, "seed": 4}}, tmp_path)["a"]
+    assert x["bad"] == [] and x["students"] == 24 and x["planned"] >= 12 and x["short"] >= 6 and x["shortPlanned"] >= 1 and x["picked"] >= 25 and x["filled"] >= 5 and x["kept"] >= 24, x
 
 
 @node
