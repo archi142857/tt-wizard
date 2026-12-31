@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import certificates  # noqa: E402
 import export_web as ew  # noqa: E402
-from same_courses import tord  # noqa: E402
+from same_courses import read_history, tord  # noqa: E402
 from test_requirement_accepts import course, made, row, took, total  # noqa: E402
 
 REQ = ROOT / "data" / "requirements"
@@ -82,7 +82,7 @@ def test_groups(data):
 
     for p in data["programs"]:
         gs = p["groups"]
-        assert all(set(g) <= {"name", "need", "each", "min_count", "max_count", "min_credits", "max_credits", "courses"} and g["courses"] for g in gs), p["name"]
+        assert all(set(g) <= {"name", "need", "each", "min_count", "max_count", "min_credits", "max_credits", "prior", "only", "courses"} and g["courses"] for g in gs), p["name"]
         assert (len(gs) == 1) == ("name" not in gs[0]) and (len(gs) == 1 or len({g["name"] for g in gs}) == len(gs)), p["name"]
         for g in gs:
             assert g.get("need") == said(g) and not (g.get("each") and said(g)), (p["name"], g.get("name"))
@@ -101,28 +101,90 @@ def test_conditions(data):
         assert ("su" in p) <= any("S/U로" in x for x in p.get("notes", [])), p["name"]
 
 
+def test_conditions_for_the_roadmap(data):
+    """로드맵이 지킬 조건(update289)은 셋이고, 학생에게 보일 글의 근거가 되는 조건이 NOTES 에도 있다"""
+    ps, groups = {p["name"]: p for p in data["programs"]}, [(p["name"], g) for p in data["programs"] for g in p["groups"]]
+    prior, only = {n: g["prior"] for n, g in groups if "prior" in g}, {n: g["only"] for n, g in groups if "only" in g}
+    assert set(prior) == {"그린리더십", "융합케어"} and set(only) == {"파이버융합소재과학"} and all(x["text"].endswith("요") for x in [*prior.values(), *only.values()])
+    green, care, fiber = prior["그린리더십"], prior["융합케어"], only["파이버융합소재과학"]
+    assert {n: g["name"] for n, g in groups if "prior" in g or "only" in g} == {"그린리더십": "필수", "융합케어": "선택", "파이버융합소재과학": "선택"}
+    known = {c[0] for f in sorted((ROOT / "data" / "history").glob("*.json")) for c in json.loads(f.read_text(encoding="utf-8"))["courses"]}
+    mine = {x for c in courses(ps["그린리더십"]) for x in [c["code"], *c.get("alt_codes", [])]}
+    assert green["count"] == 2 and len(green["codes"]) == len(set(green["codes"])) == 82 and not set(green["codes"]) & mine and len(set(green["codes"]) & known) >= 60
+    first = ps["융합케어"]["groups"][care["group"]]
+    assert (care["credits"], first["name"], first["min_credits"]) == (6, "간호대학 과목", 6) and set(care["depts"]) == {"간호학과", "간호대학"}
+    cloth = json.loads((REQ / "programs" / f"{fiber['programs'][0]}.json").read_text(encoding="utf-8"))
+    assert cloth["program"] == "의류학과" and "의류학과" in ps["파이버융합소재과학"]["notes"][fiber["note"]]
+
+
+def test_courses_known_by_other_records(data):
+    """열린 적이 있는 과목은 학점을 안다. 지난 편람에 없는 연건 수업은 열린 학기 표로, 다른 번호로 열린 과목은 그 번호로 본다. 같은 과목의 번호가 목록의 번호보다 나중에 열렸으면 그 번호가 자료에 있다"""
+    past, offers = read_history(ROOT / "data" / "history", None), json.loads((REQ / "offers.json").read_text(encoding="utf-8"))
+    cs = [c for p in certificates.with_terms(data, past, offers)["programs"] for c in courses(p)]
+    for c in cs:
+        assert "credits" in c or c.get("last", "") is None or c.get("offered"), c
+        assert set(c.get("offered", {})) <= {c["code"], *c.get("alt_codes", [])} and all(x["credits"] and x["name"] and set(x) <= {"name", "credits", "last"} for x in c.get("offered", {}).values()), c
+    by = {c["code"]: (c.get("credits"), c.get("last", "열림")) for c in cs}
+    assert {k: by[k][0] for k in certificates.CREDITS} == certificates.CREDITS and all(by[k][1] and tord(by[k][1]) >= tord("2025-1") for k in certificates.CREDITS if by[k][1] != "열림")
+    assert {k: by[k] for k in certificates.OPENED_AS} == {"C40.114": (3, "2024-2"), "M3500.008900": (1, "2023-1"), "M3500.009300": (3, "2023-2")}
+    # 같은 과목의 번호(same_courses.json)
+    kin = {}
+    for x in json.loads((REQ / "same_courses.json").read_text(encoding="utf-8"))["pairs"]:
+        both = kin.get(x["old"], {x["old"]}) | kin.get(x["new"], {x["new"]})
+        for k in both:
+            kin[k] = both
+    newest = lambda k: max((tord(t) for t in (past[0].get(k) or {}).get("terms", [])), default=-1)  # noqa: E731
+    for c in cs:
+        mine = {c["code"], *c.get("alt_codes", []), certificates.OPENED_AS.get(c["code"])}
+        assert "last" not in c or all(newest(k) <= (tord(c["last"]) if c["last"] else -1) for k in kin.get(c["code"], set()) - mine), c
+
+
 def test_last_year():
     """지난 1년에 안 열린 과목에만 마지막 개설 학기를 붙인다. 지난 1년은 가장 새 정규학기까지의 네 학기이고, 옮겨 온 번호로 열렸으면 열린 것이다. 목록에서 빠진 옛 번호는 보지 않는다"""
     cs = [{"code": "A.1"}, {"code": "A.2"}, {"code": "A.3"}, {"code": "A.4", "alt_codes": ["B.4"]}, {"code": "A.5", "alt_codes": ["B.5"], "alt_until": {"B.5": "2023-1"}}]
-    hist = {"A.1": {"terms": ["2025-1", "2025-2"]}, "A.2": {"terms": ["2025-W"]}, "B.4": {"terms": ["2026-1"]}, "B.5": {"terms": ["2026-1"]}, "A.5": {"terms": ["2024-2"]}}
+    hist = {k: {"name": f"과목 : {k}", "credits": 3.0, "terms": terms} for k, terms in {"A.1": ["2025-1", "2025-2"], "A.2": ["2025-W"], "B.4": ["2026-1"], "B.5": ["2026-1"], "A.5": ["2024-2"]}.items()}
     last = lambda latest: [c.get("last", "열림") for c in certificates.with_terms({"programs": [{"groups": [{"courses": cs}]}]}, (hist, latest))["programs"][0]["groups"][0]["courses"]]  # noqa: E731
     assert last("2026-2") == last("2026-W") == ["2025-2", "열림", None, "열림", "2024-2"]
     assert last("2027-1") == ["2025-2", "2025-W", None, "2026-1", "2024-2"] and last("2026-S") == ["열림", "열림", None, "열림", "2024-2"]
     assert "last" not in json.dumps(cs)
 
 
+def test_numbers_that_opened(monkeypatch):
+    """인정되는 다른 번호가 있는 과목에는 열린 적이 있는 번호마다 이름, 학점, 마지막 개설 학기를 붙인다(update289). 지난 편람에 없는 수업은 열린 학기 표로 보고, 로드맵이 보는 3년의 첫 해도 준다"""
+    cs = [{"code": "A.1", "alt_codes": ["B.1", "B.2"], "alt_until": {"B.1": "2023-1"}}, {"code": "A.2"}, {"code": "A.3"}, {"code": "A.4", "alt_codes": ["B.4"]}]
+    hist = {k: {"name": f"과목 : {k}", "credits": 3.0, "terms": terms} for k, terms in {"B.1": ["2026-1"], "B.2": ["2024-1", "2024-2"], "C.3": ["2024-1"]}.items()}
+    offers = {"years": [2021, 2026], "terms": ["2021-1", "2021-S", "2021-2", "2021-W", "2026-1", "2026-S", "2026-2"], "courses": {"A.2": [4, "000000", "000010", "전선"], "B.2": [4, "000000", "000100", "전선", "000010"], "B.4": [1, "000000", "000000", "전선", "000000", "100000"]}}
+    monkeypatch.setattr(certificates, "OPENED_AS", {"A.3": "C.3"})
+    see = lambda *more: [{k: v for k, v in c.items() if k in ("last", "offered")} for c in certificates.with_terms({"programs": [{"groups": [{"courses": cs}]}]}, (hist, "2026-2"), *more)["programs"][0]["groups"][0]["courses"]]  # noqa: E731
+    named = lambda k, **kw: {"name": f"과목: {k}", "credits": 3, **kw}  # noqa: E731
+    assert see(offers) == [{"last": "2025-S", "offered": {"B.1": named("B.1"), "B.2": named("B.2", last="2025-S")}}, {"last": "2025-2"}, {"last": "2024-1"}, {"last": "2021-W", "offered": {"B.4": {"last": "2021-W"}}}]
+    assert see() == [{"last": "2024-2", "offered": {"B.1": named("B.1"), "B.2": named("B.2", last="2024-2")}}, {"last": None}, {"last": "2024-1"}, {"last": None, "offered": {}}]
+    recent = lambda *more: certificates.with_terms({"programs": []}, (hist, "2026-2"), *more).get("recent")  # noqa: E731
+    assert recent(offers) == {"1": 2024, "2": 2024, "S": 2024, "W": 2019} and recent() is None
+
+
 def test_export(tmp_path, data):
-    """웹으로 낼 때 지금 학기 편람까지 보고 마지막 개설 학기를 붙이고, 나머지는 그대로 둔다"""
+    """웹으로 낼 때 지금 학기 편람까지 보고 마지막 개설 학기와 열린 번호들을 붙이고, 나머지는 그대로 둔다. 열린 학기 표가 있으면 그것도 본다"""
     (tmp_path / "src" / "programs").mkdir(parents=True)
     for f in ("index.json", "certificates.json"):
         (tmp_path / "src" / f).write_bytes((REQ / f).read_bytes())
     one = courses(data["programs"][0])[0]["code"]
-    ew.export_requirements(tmp_path / "src", tmp_path / "out", ("2026-2", [[one, "", "", 3, "전선", "학사", []]]))
-    text = (tmp_path / "out" / "certificates.json").read_text(encoding="utf-8")
-    out = json.loads(text)
+
+    def export():
+        ew.export_requirements(tmp_path / "src", tmp_path / "out", ("2026-2", [[one, "", "", 3, "전선", "학사", []]]))
+        text = (tmp_path / "out" / "certificates.json").read_text(encoding="utf-8")
+        assert "\n" not in text.strip()
+        return json.loads(text)
+
+    out = export()
     for c in (c for p in out["programs"] for c in courses(p)):
-        assert c.pop("last", "열림") == ("열림" if one in [c["code"], *c.get("alt_codes", [])] else None), c
-    assert "\n" not in text.strip() and out == data
+        mine = {c["code"], *c.get("alt_codes", [])}
+        assert c.pop("last", "열림") == ("열림" if one in mine else None), c
+        assert set(c.pop("offered", {})) == ({one} & mine if len(mine) > 1 else set()), c
+    assert out == data
+    (tmp_path / "src" / "offers.json").write_bytes((REQ / "offers.json").read_bytes())
+    more = export()
+    assert set(more["recent"]) == {"1", "2", "S", "W"} and sum("last" not in c for p in more["programs"] for c in courses(p)) > 300
 
 
 # ---------------------------------------------------------------- 셈 (node)
@@ -299,6 +361,30 @@ def cases():
     for key, x, recs, given in (("room first", "X.1", small, None), ("word room first", "X.1", small, word(False, "X.3")), ("word over first", "X.3", small + free("X.4"), word(True, "X.3"))):
         out[key] = ask([cert("여덟", 8, [course("E.4", 2), x, "Z.1", "Z.2"])], recs, ["여덟"], given=given, **limit)
     out["word twice"] = ask([plain], free(*FIVE[:4]) + [{**free("X.1")[0], "code": "manual:a", "dept": "", "manual": True, "source": "domestic"}], ["자유"])
+    # 인정되는 다른 번호로 열린 과목(update289): (번호, 이름, 학점, 마지막 개설 학기. 없으면 지난 1년에 열렸다)
+    def opened(code, *xs, **kw):
+        return listed(code, alt_codes=[n for n, *_ in xs if n != code], offered={n: {"name": name, "credits": credits, **({"last": last[0]} if last else {})} for n, name, credits, *last in xs}, **kw)
+    many = [opened("O.1", ("O.1", "O.1", 3), ("P.1", "다른 과목", 2), last="2020-1"), opened("O.2", ("P.2", "(공유) O.2", 2)), opened("O.3", ("O.3", "O.3", 3, "2021-1"), ("P.3", "다른 과목", 2)),
+            opened("O.4", ("P.4", "하나", 3), ("P.5", "둘", 1)), opened("O.5", ("P.6", "하나", 3), ("P.7", "하 나", 3), ("P.8", "둘", 3, "2024-1")), opened("O.6", ("O.6", "O.6", 3, "2023-1"), ("P.9", "옛 과목", 2, "2024-2"), credits=None),
+            opened("O.7", ("O.7", "O.7", 1, "2023-1"), ("P.10", "옛 과목", 2, "2022-S")), {**opened("O.8"), "alt_codes": ["P.11"]}, opened("O.9", ("P.12", "끝난 번호", 2), alt_until={"P.12": "2023-1"}), {**listed("O.10"), "last": "2022-2"}]
+    for y in (2023, 2024):
+        out[f"opened {y}"] = ask([cert("여러 번호", 12, many)], own("A.1"), open=["여러 번호"], entryYear=y)
+    # 지난 3년에 열린 과목이면 로드맵이 넣을 수 있다
+    three = lambda *last: ({"name": "필수", "each": True}, [{**listed("X.1"), **({"last": last[0]} if last else {})}])  # noqa: E731
+    out["three years"] = ask([], free("X.2", "X.3"), open=[f"{k}" for k in ("열림", "2024-1", "2023-2", "2025-W", "2024-W", "없음")], data={**WORLD, "recent": {"1": 2024, "2": 2024, "S": 2024, "W": 2025}, "programs": [
+        cert(k, 9, three(*last), FIVE[1:3]) for k, *last in (("열림",), ("2024-1", "2024-1"), ("2023-2", "2023-2"), ("2025-W", "2025-W"), ("2024-W", "2024-W"), ("없음", None))]})
+    # 다른 전공의 학생만 수강할 수 있는 묶음과 먼저 수강할 조건
+    lock, far_major = cert("잠김", 9, ({"name": "프로젝트", "min_count": 1, "only": {"programs": ["t"], "text": "가 전공생만", "note": 1}}, ["X.1", "X.2"]), FIVE[2:], notes=["그 밖의 조건.", "가 전공생만 수강 가능."]), made(None, *BASE, pid="w", dept="라")
+    for key, who, recs in (("own", [[MAJOR, "single"]], free("X.3", "X.4")), ("minor", [[far_major, "single"], [made(None, *MINOR["versions"][0]["requirements"]), "minor"]], free("X.3", "X.4")), ("other", [[far_major, "single"]], free("X.3", "X.4")),
+                           ("other had", [[far_major, "single"]], free("X.2", "X.3")), ("other full", [[far_major, "single"]], free("X.2", "X.3", "X.4"))):
+        out[f"only {key} before"], out[f"only {key}"] = ask([lock], recs, open=["잠김"], picks=who), ask([lock], recs, ["잠김"], picks=who, road=True)
+    first, second = cert("학점 먼저", 12, ({"name": "먼저"}, ["X.1", "X.2"]), ({"name": "선택", "prior": {"credits": 6, "group": 0, "depts": ["마"], "text": "먼저 6학점"}}, ["Y.1", "Y.2"])), cert("과목 먼저", 12, ({"name": "선택", "prior": {"count": 2, "codes": ["Z.1", "Z.2", "Z.3"], "text": "먼저 2과목"}}, ["Y.1", "Y.2"]), ["X.5"])
+    for key, xs in (("none", ["X.3"]), ("one", ["X.1", "Z.1"]), ("both", ["X.1", "X.2", "Z.1", "Z.2"]), ("dept", ["X.1", "V.1:3:마"]), ("failed", ["X.1", "X.2:3:나:F", "Z.1", "Z.2:3:나:F"]), ("twice", ["X.1", "X.1:3:나:A0:2025-2", "Z.3", "Z.3:3:나:A0:2025-2"])):
+        out[f"prior {key}"] = ask([first, second], took(*xs), ["학점 먼저", "과목 먼저"], road=True)
+    # 졸업논문을 대신하는 과목: 하나라도 남으면 나머지는 옮긴다
+    paper = made(None, *BASE, row("졸업논문", "thesis", courses=names("E.7", "E.8")))
+    for key, xs in (("both", ["E.7", "E.8"]), ("one", ["E.7"])):
+        out[f"thesis {key}"] = ask([cert("논문", 9, ["E.7", "E.8", "X.1", "X.2"])], own("A.1", *xs) + free("X.1"), ["논문"], picks=[[paper, "single"]])
     # 교과인증과정 트랙이 졸업 요건인 학부
     hidden, other, who = cert("트랙 과정", 9, ["T.1", "T.2", "T.3", "X.1"], track=True), cert("다른 과정", 9, ["T.1", *FIVE[:4]]), {"picks": [[TRACK, "single"]]}
     out["track"] = ask([hidden, other], free("T.1", "T.2", "X.1", "X.2"), ["다른 과정", "트랙 과정"], open=["트랙 과정"], **who)
@@ -521,6 +607,51 @@ def test_not_open_last_year(got):
     a, b = got["shut"], got["not shut"]
     assert {k: (v["text"], v["shut"]) for k, v in a["open"].items()} == {"닫힘": ("3학점 남음", True), "필수 닫힘": ("3학점 남음", True), "셋만": ("3학점 남음", True)} and a["near"] == []
     assert {k: (v["text"], v["shut"]) for k, v in b["open"].items()} == {"닫힘": ("6학점 남음", False), "필수 닫힘": ("6학점 남음", False)}
+
+
+@node
+def test_open_within_three_years(got):
+    """로드맵은 지난 3년에 열린 과목이면 남은 학기에도 열릴 것으로 보아서, 그 과목이 있으면 다 채울 수 있는 과정이다(update289). 학기마다 따로 본다"""
+    x = got["three years"]
+    assert {k: v["shut"] for k, v in x["open"].items()} == {"열림": False, "2024-1": False, "2023-2": True, "2025-W": False, "2024-W": True, "없음": True}
+    assert {v["text"] for v in x["open"].values()} == {"3학점 남음"} and [n[0] for n in x["near"]] == ["열림", "2024-1"]  # 알려 줄 과정은 둘까지
+
+
+@node
+def test_courses_opened_under_other_numbers(got):
+    """마지막 개설 학기와 학점은 그 학생에게 인정되는 번호까지 보고, 이름이 다른 과목으로만 열렸으면 그 이름을 준다(update289). 그런 과목이 둘 이상이면 표시한다. 지난 1년에 열리지 않은 과목은 세지 않는다"""
+    a, b = ({k: tuple(v) for k, v in got[f"opened {y}"]["open"]["여러 번호"]["known"].items()} for y in (2023, 2024))
+    assert a == {"O.1": ("열림", None, 3), "O.2": ("열림", None, 2), "O.3": ("열림", "다른 과목", 2), "O.4": ("열림", "하나 등", 3), "O.5": ("열림", "하나", 3), "O.6": ("2024-2", None, 2), "O.7": ("2023-1", None, 3), "O.8": (None, None, 3),
+                 "O.9": ("열림", "끝난 번호", 2), "O.10": ("2022-2", None, 3)}
+    assert b == {**a, "O.9": (None, None, 3)}  # 2024 학번에게는 끝난 번호가 인정되지 않는다
+
+
+@node
+def test_only_for_other_majors(got):
+    """다른 전공의 학생만 수강할 수 있는 묶음 때문에 채울 수 없는 과정(update289): 까닭을 상태로 주고 아래 조건에서는 뺀다. 알려 줄 과정에서도 빠지고 로드맵에도 넣지 않는다. 이미 수강했으면 막지 않는다"""
+    see = lambda k: (got[f"only {k} before"]["open"]["잠김"], [n[0] for n in got[f"only {k} before"]["near"]], got[f"only {k}"]["chosen"][0], got[f"only {k}"]["road"].get("잠김"))  # noqa: E731
+    for k in ("own", "minor", "other had"):
+        x, near, y, road = see(k)
+        assert (x["barred"], x["notes"], near, y["barred"], road[0]) == (None, ["그 밖의 조건.", "가 전공생만 수강 가능."], ["잠김"], None, None), k
+    x, near, y, road = see("other")
+    assert (x["barred"], x["notes"], x["text"], near, y["barred"], y["notes"], road[0]) == ("가 전공생만", ["그 밖의 조건."], "3학점 남음", [], "가 전공생만", ["그 밖의 조건."], "가 전공생만")
+    x, near, y, road = see("other full")
+    assert (x["barred"], len(x["notes"]), x["text"], near, road) == (None, 2, "충족", ["잠김"], None)
+
+
+@node
+def test_what_to_take_first(got):
+    """로드맵에 주는 먼저 수강할 조건은 수강한 과목으로 이미 채웠으면 없다(update289). 못 딴 과목은 세지 않고 두 번 수강한 과목은 한 번 센다"""
+    see = {k[6:]: [v["road"]["학점 먼저"][1][1], v["road"]["과목 먼저"][1][0]] for k, v in got.items() if k.startswith("prior ")}
+    a, b = "먼저 6학점", "먼저 2과목"
+    assert see == {"none": [a, b], "one": [a, b], "both": [None, None], "dept": [None, b], "failed": [a, b], "twice": [a, b]}
+
+
+@node
+def test_courses_in_place_of_a_thesis(got):
+    """몇 과목이어야 하는지 적히지 않은 졸업논문 줄: 대신하는 과목이 하나라도 남으면 나머지는 과정으로 옮긴다"""
+    a, b = got["thesis both"]["chosen"][0], got["thesis one"]["chosen"][0]
+    assert sorted(a["used"].values()) == ["그대로", "옮김 major"] and [w for w in a["why"].values()] == ["major"] and (b["used"], b["why"]) == ({"X.1": "그대로"}, {"E.7": "major"})
 
 
 @node

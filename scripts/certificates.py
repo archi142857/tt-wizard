@@ -14,6 +14,7 @@
 - 옛 과목의 자리를 새 과목이 이어받은 것(SUCCEEDED)은 한 과목으로 본다. 옛 번호가 새 과목의 alt_codes 에 들어간다.
 - alt_codes 는 그 자리에 인정되는 다른 번호(크로스리스팅, 대체 교과목, 옛 번호)이고, alt_until 이 있으면 그 학기 목록까지만 인정됐다.
 - 과목이 지난 1년에 열렸는지는 학기마다 바뀌므로 이 파일에 적지 않고 웹으로 낼 때 붙인다(with_terms).
+- NOTES 의 조건 가운데 로드맵이 지킬 것은 묶음에도 적는다(update289): prior(먼저 수강할 과목, PRIOR)와 only(그 전공의 학생만 수강할 수 있는 묶음, ONLY).
   자료 조사가 '이 과정에서 세는지 적혀 있지 않다'고 한 번호(maybe_codes)는 넣지 않는다. 학생이 과정 시트에서 직접 체크하면 된다."""
 
 from __future__ import annotations
@@ -110,6 +111,23 @@ NOTES = {  # 그 과정에만 있는 조건. 라이팅 12/28, 12/31
 }
 UNKNOWN = {"반도체 특성화"}  # 공개되지 않은 조건이 있어서 다 채워도 '확인 필요'
 
+# 로드맵이 지킬 조건(update289, 디자인과 라이팅 12/31). text 는 라이팅이 본 글로, 로드맵의 설명과 과정 시트에 나온다
+# 그린리더십의 다른 과목: 2026학년도 2학기 전공편람 28~32쪽의 핵심 교과목과 학점인정 교과목에서 이 과정의 여섯 과목을 뺀 것(인턴십을 신청하기 전에 이 가운데 2과목)
+GREEN = """
+045.027 047.003 047.005 047.010 047.012 047.024 047.027 047.028 206.330A 208.326A 208.328 208.408 3345.410 3346.204 3346.410 3346.415 457.210A 458.405
+465.202 465.319 465.435 500.308 500.314 5171.207 5192.353 5202.203A 5202.409 5241.311 5241.315B 5271.225 5271.227 5271.313A 5271.314A 5271.413
+5272.423 538.301 538.302A 538.303 538.304 538.305 538.306 538.309 538.401 538.402 538.403 538.406 552.224 700.108 700.441 713.214 713.323 719.237
+719.433 721.354 801P.111 C30.131 C40.114 C40.116 C40.124 C40.125 C40.129 C40.131 C40.132 C40.134 E11.110 E11.114 E11.190 E11.191 E20.101 E20.106
+F36.104 L0549.001200 M1411.000400 M1586.001600 M1586.003100 M1594.002500 M1698.000600 M1698.001200 M1729.000500 M1729.001100 M2173.002400 M3500.003700
+""".split()
+PRIOR = {  # 과정: (묶음, 그 묶음의 과목보다 먼저 수강할 것). group(그 차례의 묶음)이나 depts(그 학과의 과목)로 credits 학점, 또는 codes 가운데 count 과목
+    "그린리더십": ("필수", {"count": 2, "codes": GREEN, "text": "이 과정에 없는 그린리더십 과목을 먼저 2과목 수강해야 해요"}),
+    "융합케어": ("선택", {"credits": 6, "group": 0, "depts": ["간호학과", "간호대학"], "text": "간호대학 과목 6학점을 먼저 수강해야 해요"}),
+}
+ONLY = {  # 과정: (묶음, 그 묶음의 과목을 수강할 수 있는 전공). note: 다른 전공의 학생에게는 text 가 대신하는 NOTES 의 차례
+    "파이버융합소재과학": ("선택", {"programs": ["p-2c21b927"], "text": "프로젝트 과목은 의류학과 전공생만 수강할 수 있어요", "note": 0}),
+}
+
 # 옛 과목의 자리를 새 과목이 이어받은 것(목록에서 하나가 빠지고 하나가 들어왔고, 이름이 같거나 번호만 바뀌었다): 과정마다 {옛 번호: 새 번호}
 SUCCEEDED = {
     "거시경제학 고급": {"212.502": "M1314.004200", "212.702": "M1314.004400"},  # 거시경제학연구 → 1, 고급거시경제학연구 → 2(2023학년도에 번호가 바뀜)
@@ -128,6 +146,11 @@ TYPOS = {"M3637.0001900"}
 # 옛 목록에서 둘 가운데 하나를 고르던 자리: 데이터 컴퓨팅의 과목군 2 는 2025-2 목록까지 (공유)알고리즘과 (공유)자료구조와 알고리즘 가운데 하나였다
 STOOD_IN = {"데이터 컴퓨팅": {"M3502.000800": ("M3500.004200", "2025-2")}}
 IN_GROUP = {"미시경제학 고급": {"881.425": 0}}  # 옛 과목이 들어갈 묶음(GROUPS 의 차례). 나머지는 '그 밖의 과목'이나 머리 없는 묶음
+
+# 연건에서만 하는 수업은 지난 편람(data/history)에 없다. 열린 학기는 offers.json 에 있고 학점은 여기 적는다(수강편람 2025-1, 2025-2, 2026-1)
+CREDITS = {"M1991.004400": 1, "M2186.001700": 3, "M2186.001900": 2, "M1991.005700": 3}
+# 목록에 적힌 번호로는 열린 적이 없고 다른 번호로 열린 과목(라이팅 12/31). 그 번호로 수강한 것이 인정되는지는 학교 글에 없어서 alt_codes 에 넣지 않고, 마지막으로 열린 학기와 학점만 그 번호에서 본다
+OPENED_AS = {"C40.114": "045.014", "M3500.008900": "M3502.007600", "M3500.009300": "M1594.003300"}
 
 
 def names_of(history: Path) -> tuple[dict, dict]:
@@ -155,7 +178,7 @@ def program(p: dict, names: dict, credits: dict) -> dict:
     made = {}
     for c in p["courses"]:
         code = c["code"]
-        credit = credits.get(code, c["credits"])
+        credit = credits.get(code, credits.get(OPENED_AS.get(code), CREDITS.get(code, c["credits"])))
         alts = dict.fromkeys(c.get("alt_codes") or [])
         alts.update({a: None for a, b in after.items() if b == code and a not in TYPOS})
         ends = {x["alt"]: x["last_list"] for x in p.get("old_cross") or [] if after.get(x["code"], x["code"]) == code}
@@ -201,6 +224,13 @@ def program(p: dict, names: dict, credits: dict) -> dict:
     every = {**made, **gone}
     for g in groups:
         g["courses"] = [every[c] for c in g["courses"]]
+    for key, tables in (("prior", PRIOR), ("only", ONLY)):
+        if title in tables:
+            name, cond = tables[title]
+            [group] = [g for g in groups if g.get("name") == name]
+            assert not set(cond.get("codes", [])) & set(every), (title, "이 과정의 과목이 먼저 수강할 과목에도 있다")
+            assert "group" not in cond or groups[cond["group"]].get("min_credits", 0) >= cond["credits"], (title, "로드맵은 그 묶음의 자리로 조건을 채우는데 묶음의 기준이 더 작다")
+            group[key] = cond
 
     host = p["org"]
     assert host in HOSTS, host
@@ -223,8 +253,10 @@ def build(found: dict, history: Path) -> dict:
     checked = found["meta"]["made_on"]
     programs = [program(p, names, credits) for p in found["undergraduate"]]
     known = {p["name"] for p in programs}
-    for table in (PAGES, RENAMED, GROUPS, SU, NOTES, SUCCEEDED, STOOD_IN, IN_GROUP, dict.fromkeys(UNKNOWN)):
+    for table in (PAGES, RENAMED, GROUPS, SU, NOTES, SUCCEEDED, STOOD_IN, IN_GROUP, dict.fromkeys(UNKNOWN), PRIOR, ONLY):
         assert set(table) <= known, set(table) - known
+    listed = {c["code"] for p in programs for g in p["groups"] for c in g["courses"]}
+    assert {*CREDITS, *OPENED_AS} <= listed and not {*CREDITS, *OPENED_AS} & set(credits), "지난 편람에 있거나 목록에 없는 번호"
     ids = [p["id"] for p in programs]
     assert len(ids) == len(set(ids))
     assert sorted({t for p in found["undergraduate"] for c in p["courses"] for t in c["lists"]}) == TERMS
@@ -243,23 +275,41 @@ def build(found: dict, history: Path) -> dict:
     }
 
 
-def with_terms(data: dict, past: tuple[dict, str | None]) -> dict:
-    """웹으로 낼 때(export_web.py) 지난 편람(same_courses.read_history 의 답)으로 붙이는 것: 지난 1년에 열리지 않은 과목에 last(마지막으로 열린 학기, 편람에 한 번도 없으면 null).
-    지난 1년은 가장 새 정규학기까지의 네 학기다(2026-2 면 2025-W, 2026-1, 2026-S, 2026-2). 그 뒤 계절학기의 편람이 나와 있으면 그 학기도 넣는다"""
+def with_terms(data: dict, past: tuple[dict, str | None], offers: dict | None = None) -> dict:
+    """웹으로 낼 때(export_web.py) 지난 편람(same_courses.read_history 의 답)과 열린 학기 표(offers.json. 지난 편람에 없는 연건 수업도 있다)로 붙이는 것
+
+    - 과목의 last: 지난 1년에 열리지 않았으면 마지막으로 열린 학기, 열린 적이 없으면 null. 지난 1년은 가장 새 정규학기까지의 네 학기다(2026-2 면 2025-W, 2026-1, 2026-S, 2026-2).
+      그 뒤 계절학기의 편람이 나와 있으면 그 학기도 넣는다. 지금도 인정되는 다른 번호로 열린 것도 센다
+    - 과목의 offered(update289): 인정되는 다른 번호가 있으면 열린 적이 있는 번호마다 { name, credits, last? }. 다른 번호는 입학한 학기마다 달라서(alt_until) 그 학생에게 보일 last 와 학점,
+      이름이 다른 과목(via)은 앱이 이것으로 정한다(requirements.js certFor)
+    - recent(update289): 학기마다 열린 학기 표의 끝 해까지 3해의 첫 해. 로드맵이 열릴 것으로 보는 기간(offeredIn)과 같다"""
     from same_courses import tord
 
     hist, latest = past
     if not latest:
         return data
     ago = tord(latest) // 2 * 2 - 4  # 가장 새 정규학기의 1년 전 같은 학기
+    halves = {"1": 1, "2": 2, "S": 4, "W": 5}  # 열린 학기 표의 몇째 칸
+
+    def opened(code: str) -> list[str]:
+        bits, other = (offers or {}).get("courses", {}).get(code) or [], OPENED_AS.get(code)
+        return [*(hist.get(code) or {}).get("terms", []), *(f"{offers['years'][0] + i}-{h}" for h, at in halves.items() for i, b in enumerate(str((bits[at:] or [""])[0])) if b == "1"), *(opened(other) if other else [])]
+
+    def late(codes: list[str]) -> dict:
+        last = max((t for code in codes for t in opened(code)), key=tord, default=None)
+        return {} if last and tord(last) > ago else {"last": last}
+
+    def seen(code: str) -> dict:
+        h = hist.get(code) or {}
+        return {**({"name": h["name"].replace(" : ", ": "), "credits": whole(h["credits"])} if h else {}), **late([code])}
 
     def dated(c: dict) -> dict:
-        ended = c.get("alt_until") or {}
-        terms = [t for code in [c["code"], *(a for a in c.get("alt_codes") or [] if a not in ended)] for t in (hist.get(code) or {}).get("terms", [])]
-        last = max(terms, key=tord, default=None)
-        return c if last and tord(last) > ago else {**c, "last": last}
+        alts, ended = c.get("alt_codes") or [], c.get("alt_until") or {}
+        return {**c, **late([c["code"], *(a for a in alts if a not in ended)]), **({"offered": {n: seen(n) for n in [c["code"], *alts] if opened(n)}} if alts else {})}
 
-    return {**data, "programs": [{**p, "groups": [{**g, "courses": [dated(c) for c in g["courses"]]} for g in p["groups"]]} for p in data["programs"]]}
+    ends = {t[5:]: int(t[:4]) for t in (offers or {}).get("terms", [])}  # 차례대로 적혀 있어서 학기마다 가장 새 해가 남는다
+    return {**data, **({"recent": {h: ends.get(h, offers["years"][1]) - 2 for h in halves}} if offers else {}),
+            "programs": [{**p, "groups": [{**g, "courses": [dated(c) for c in g["courses"]]} for g in p["groups"]]} for p in data["programs"]]}
 
 
 def main() -> None:

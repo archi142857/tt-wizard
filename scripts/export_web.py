@@ -320,7 +320,7 @@ def export_requirements(src: Path, out: Path, now: tuple[str, list] | None = Non
             if name == "ge_areas.json":
                 data = same_courses.grow_areas(data, past[0])
             if name == "certificates.json":
-                data = certificates.with_terms(data, past)
+                data = certificates.with_terms(data, past, json.loads((src / "offers.json").read_text(encoding="utf-8")) if (src / "offers.json").exists() else None)
             if merged and name == "ge_areas.json":
                 data = merged_courses.areas(data)
             if merged and name == "offers.json":

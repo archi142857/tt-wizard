@@ -1,6 +1,6 @@
 // tests/test_certificates.py 가 부른다: 교과인증과정(web/js/requirements.js certsOf, update287)의 셈을 JSON 으로 낸다.
 //   node certificates_runner.mjs <레포> <문제 json>
-// 문제 { 이름: { picks: [[과정이나 과정 id, 역할] …], entryYear, records, data?(없으면 레포의 certificates.json), chosen?, open?, today?, grade?, gradeYear?, graded?(전공 평점까지), given?(전공에 넣고 뺀 과목) } } 나
+// 문제 { 이름: { picks: [[과정이나 과정 id, 역할] …], entryYear, records, data?(없으면 레포의 certificates.json), chosen?, open?, road?(로드맵에 주는 것까지), today?, grade?, gradeYear?, graded?(전공 평점까지), given?(전공에 넣고 뺀 과목) } } 나
 // { 이름: { random: 학생 수, seed } }: 레포 자료의 아무 학생이 과정을 하나나 둘 골랐을 때 지켜야 할 것을 어긴 것(bad)을 낸다
 // { 이름: { best: 학생 수, seed, picks, entryYear, pool: [기록 …], sums: [학점의 합인 줄 …], data, words? } }: 지어낸 전공에서 아무 과정이나 만들어, 엔진이 고른 것이 모든 나눔 가운데 가장 나은지 본다. words: 아무 과목이나 전공에 넣고 뺀다
 import { readFileSync, readdirSync } from "node:fs";
@@ -17,7 +17,7 @@ const told = (r) => {
   return { text: r.value.text, kind: r.value.kind, have: r.progress.have, need: r.progress.need, summary: s.summary, list: s.list,
     used: Object.fromEntries(all.filter(([g, c]) => g.codes.includes(c.code)).map(([, c]) => [c.code, c.also ? `겹침 ${c.also}` : c.moved ? `옮김 ${c.moved}` : "그대로"])),
     why: Object.fromEntries(all.filter(([, c]) => c.why).map(([, c]) => [c.code, c.by ? `${c.why} ${c.by}` : c.why])), groups: s.groups.map((g) => [g.name, g.need, g.value && g.value.text]), order: all.map(([, c]) => c.code),
-    ...(s.gpa ? { gpa: s.gpa.value } : {}), mineOnly: s.mineOnly, shut: s.shut, later: s.later, move: s.move, lack: s.lack.map((l) => [l.name, l.credits]), apply: s.apply || null, sources: s.sources.map((x) => [x.text, x.url]), host: s.meta, notes: s.notes };
+    ...(s.gpa ? { gpa: s.gpa.value } : {}), mineOnly: s.mineOnly, shut: s.shut, barred: s.barred, known: Object.fromEntries(all.map(([, c]) => [c.code, [c.last === undefined ? "열림" : c.last, c.via ? `${c.via.name}${c.via.more ? " 등" : ""}` : null, c.credits]])), later: s.later, move: s.move, lack: s.lack.map((l) => [l.name, l.credits]), apply: s.apply || null, sources: s.sources.map((x) => [x.text, x.url]), host: s.meta, notes: s.notes };
 };
 
 function one(q) {
@@ -33,7 +33,7 @@ function one(q) {
     hands: Object.fromEntries(bundles.map((b) => [b.id, Object.fromEntries((b.given ? b.given.courses : []).map((x) => [x.code, [x.give.on ? "on" : "off", x.give.mine ? "mine" : null, x.why].filter(Boolean).join(" ")]))])), twice: v.twice,
     marked: Object.fromEntries((v.ge ? v.ge.requirements : []).map((r) => [r.id, (r.courses || []).filter((x) => x.why).map((x) => `${x.code} ${x.why}`)]).filter(([, xs]) => xs.length)),
     ...(c ? { moved: [...c.moved], most: c.most, near: c.near.map((n) => [n.name, n.value.text, n.left]), apply: c.apply, chosen: c.rows.map(told), open: Object.fromEntries((q.open || []).map((id) => [id, c.open(id) && told(c.open(id))])),
-      list: Object.fromEntries(c.list().map((x) => [x.name, [x.have, x.need, x.value.text, x.took]])) } : { certs: null }) };
+      ...(q.road ? { road: Object.fromEntries((c.road || []).map((x) => [x.name, [x.barred, x.groups.map((g) => (g.prior ? g.prior.text : null))]])) } : {}), list: Object.fromEntries(c.list().map((x) => [x.name, [x.have, x.need, x.value.text, x.took]])) } : { certs: null }) };
 }
 
 function dice(seed) { // mulberry32
