@@ -17,7 +17,7 @@ const told = (r) => {
   return { text: r.value.text, kind: r.value.kind, have: r.progress.have, need: r.progress.need, summary: s.summary, list: s.list,
     used: Object.fromEntries(all.filter(([g, c]) => g.codes.includes(c.code)).map(([, c]) => [c.code, c.also ? `겹침 ${c.also}` : c.moved ? `옮김 ${c.moved}` : "그대로"])),
     why: Object.fromEntries(all.filter(([, c]) => c.why).map(([, c]) => [c.code, c.by ? `${c.why} ${c.by}` : c.why])), groups: s.groups.map((g) => [g.name, g.need, g.value && g.value.text]), order: all.map(([, c]) => c.code),
-    ...(s.gpa ? { gpa: s.gpa.value } : {}), mineOnly: s.mineOnly, shut: s.shut, barred: s.barred, known: Object.fromEntries(all.map(([, c]) => [c.code, [c.last === undefined ? "열림" : c.last, c.via ? `${c.via.name}${c.via.more ? " 등" : ""}` : null, c.credits]])), later: s.later, move: s.move, lack: s.lack.map((l) => [l.name, l.credits]), apply: s.apply || null, sources: s.sources.map((x) => [x.text, x.url]), host: s.meta, notes: s.notes };
+    ...(s.gpa ? { gpa: s.gpa.value } : {}), mineOnly: s.mineOnly, shut: s.shut, barred: s.barred, known: Object.fromEntries(all.map(([, c]) => [c.code, [c.last === undefined ? "열림" : c.last, c.via ? `${c.via.names.join("/")}${c.via.own ? " 도" : ""}` : null, c.credits]])), later: s.later, move: s.move, lack: s.lack.map((l) => [l.name, l.credits]), apply: s.apply || null, sources: s.sources.map((x) => [x.text, x.url]), host: s.meta, notes: s.notes };
 };
 
 function one(q) {
@@ -33,7 +33,7 @@ function one(q) {
     hands: Object.fromEntries(bundles.map((b) => [b.id, Object.fromEntries((b.given ? b.given.courses : []).map((x) => [x.code, [x.give.on ? "on" : "off", x.give.mine ? "mine" : null, x.why].filter(Boolean).join(" ")]))])), twice: v.twice,
     marked: Object.fromEntries((v.ge ? v.ge.requirements : []).map((r) => [r.id, (r.courses || []).filter((x) => x.why).map((x) => `${x.code} ${x.why}`)]).filter(([, xs]) => xs.length)),
     ...(c ? { moved: [...c.moved], most: c.most, near: c.near.map((n) => [n.name, n.value.text, n.left]), apply: c.apply, chosen: c.rows.map(told), open: Object.fromEntries((q.open || []).map((id) => [id, c.open(id) && told(c.open(id))])),
-      ...(q.road ? { road: Object.fromEntries((c.road || []).map((x) => [x.name, [x.barred, x.groups.map((g) => (g.prior ? g.prior.text : null))]])) } : {}), list: Object.fromEntries(c.list().map((x) => [x.name, [x.have, x.need, x.value.text, x.took]])) } : { certs: null }) };
+      ...(q.road ? { road: Object.fromEntries((c.road || []).map((x) => [x.name, [x.barred, x.groups.map((g) => (g.prior ? g.prior.text : null))]])) } : {}), list: Object.fromEntries(c.list().map((x) => [x.name, [x.have, x.need, x.value.text, x.took, ...(x.aka.length ? [x.aka.map((k) => `${k.name}→${k.as}`)] : [])]])) } : { certs: null }) };
 }
 
 function dice(seed) { // mulberry32

@@ -368,7 +368,7 @@ def cases():
             opened("O.4", ("P.4", "하나", 3), ("P.5", "둘", 1)), opened("O.5", ("P.6", "하나", 3), ("P.7", "하 나", 3), ("P.8", "둘", 3, "2024-1")), opened("O.6", ("O.6", "O.6", 3, "2023-1"), ("P.9", "옛 과목", 2, "2024-2"), credits=None),
             opened("O.7", ("O.7", "O.7", 1, "2023-1"), ("P.10", "옛 과목", 2, "2022-S")), {**opened("O.8"), "alt_codes": ["P.11"]}, opened("O.9", ("P.12", "끝난 번호", 2), alt_until={"P.12": "2023-1"}), {**listed("O.10"), "last": "2022-2"}]
     for y in (2023, 2024):
-        out[f"opened {y}"] = ask([cert("여러 번호", 12, many)], own("A.1"), open=["여러 번호"], entryYear=y)
+        out[f"opened {y}"] = ask([cert("여러 번호", 12, many), cert("트랙 번호", 12, many, track=True)], own("A.1"), open=["여러 번호", "트랙 번호"], entryYear=y)
     # 지난 3년에 열린 과목이면 로드맵이 넣을 수 있다
     three = lambda *last: ({"name": "필수", "each": True}, [{**listed("X.1"), **({"last": last[0]} if last else {})}])  # noqa: E731
     out["three years"] = ask([], free("X.2", "X.3"), open=[f"{k}" for k in ("열림", "2024-1", "2023-2", "2025-W", "2024-W", "없음")], data={**WORLD, "recent": {"1": 2024, "2": 2024, "S": 2024, "W": 2025}, "programs": [
@@ -619,11 +619,21 @@ def test_open_within_three_years(got):
 
 @node
 def test_courses_opened_under_other_numbers(got):
-    """마지막 개설 학기와 학점은 그 학생에게 인정되는 번호까지 보고, 이름이 다른 과목으로만 열렸으면 그 이름을 준다(update289). 그런 과목이 둘 이상이면 표시한다. 지난 1년에 열리지 않은 과목은 세지 않는다"""
+    """마지막 개설 학기와 학점은 그 학생에게 인정되는 번호까지 보고(update289), 지난 1년에 이름이 다른 과목으로도 열렸으면 그 이름을 모두 준다(update292). 목록의 이름으로도 열렸으면 표시한다"""
     a, b = ({k: tuple(v) for k, v in got[f"opened {y}"]["open"]["여러 번호"]["known"].items()} for y in (2023, 2024))
-    assert a == {"O.1": ("열림", None, 3), "O.2": ("열림", None, 2), "O.3": ("열림", "다른 과목", 2), "O.4": ("열림", "하나 등", 3), "O.5": ("열림", "하나", 3), "O.6": ("2024-2", None, 2), "O.7": ("2023-1", None, 3), "O.8": (None, None, 3),
+    assert a == {"O.1": ("열림", "다른 과목 도", 3), "O.2": ("열림", None, 2), "O.3": ("열림", "다른 과목", 2), "O.4": ("열림", "하나/둘", 3), "O.5": ("열림", "하나", 3), "O.6": ("2024-2", None, 2), "O.7": ("2023-1", None, 3), "O.8": (None, None, 3),
                  "O.9": ("열림", "끝난 번호", 2), "O.10": ("2022-2", None, 3)}
     assert b == {**a, "O.9": (None, None, 3)}  # 2024 학번에게는 끝난 번호가 인정되지 않는다
+
+
+@node
+def test_names_of_accepted_courses(got):
+    """목록과 이름이 다른 과목은 그 이름으로도 찾게 준다(update292): 이미 수강한 학생이 찾으니 이제 열리지 않는 과목도. '(공유)'나 띄어쓰기만 다르면 뺀다. 첨단융합학부의 트랙은 찾을 이름만 있고 시트에는 적지 않는다"""
+    a, b = (got[f"opened {y}"] for y in (2023, 2024))
+    old = ["다른 과목→O.1", "다른 과목→O.3", "하나→O.4", "둘→O.4", "하나→O.5", "둘→O.5", "옛 과목→O.6", "옛 과목→O.7"]
+    assert a["list"]["여러 번호"][4] == a["list"]["트랙 번호"][4] == [*old, "끝난 번호→O.9"] and b["list"]["여러 번호"][4] == old
+    track = {k: tuple(v) for k, v in a["open"]["트랙 번호"]["known"].items()}
+    assert {v[1] for v in track.values()} == {None} and {k: (v[0], v[2]) for k, v in track.items()} == {k: (v[0], v[2]) for k, v in a["open"]["여러 번호"]["known"].items()}
 
 
 @node
