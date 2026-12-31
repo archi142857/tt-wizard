@@ -2764,6 +2764,8 @@ function groupPicks(r, d, list, same) {
  *    먼저 안 끝남) → next(이 과목이 필수 선이수인 과목이 먼저 있음) → clash(시간 겹침) → full(자리를 뺀 과목만으로 최대 학점을 넘음). prereq 와 next 는 걸리는 과목마다 하나씩이다.
  *    권장 선이수와 이름 번호 차례는 문제로 보지 않는다
  *  목표를 늦추면 되는지는 earliestRoadmapTarget
+ *  opts.keep(update293): 바꾸거나 옮길 때마다 아무것도 바꾸지 않은 로드맵부터 짜는데, 교과인증과정을 고르면 그게 오래 걸린다. 빈 객체를 하나 넘기면 그 로드맵을 거기에 남기고, 같은 객체를 다시 넘기면 짜지 않고 쓴다.
+ *    moves 와 swaps 말고 하나라도 바뀌면(picks, 목표, 최대 학점, 편람, 고른 과정, 날짜) 새 객체를 넘긴다. 돌려주는 것은 넘기지 않았을 때와 같다
  *  after: 로드맵에서 이 과목보다 앞 학기에 있거나 이미 수강한 선이수 과목 번호(권장도. 이미지의 화살표. update178 부터 뒤에 놓인 것은 뺀다). 앞에 있던 것이 과목을 옮겨 같은 학기나 뒤로
  *    간 것은 남긴다(update193: 화면이 어느 선이수와 어긋났는지 짚어 보인다)
  *  must: after 가운데 필수만(update183, 사용자 12/15 '필수 선이수랑 권장 선이수는 꼭!!! 구분해야 함. 필수가 훨씬 중요해'): 안내에 필수로 적힌 것(from 이 있으면
@@ -2775,9 +2777,10 @@ function groupPicks(r, d, list, same) {
  *  with: clash 일 때 그 학기에 먼저 넣은 과목 가운데 이 과목과 둘만으로도 시간표가 안 나오는 과목 이름(없으면 null)
  */
 export function planRoadmap(picks, opts = {}) {
-  const { moves = null, swaps = null, certs = null, ...plain } = opts;
-  picks = (picks || []).map((p) => ({ ...p, version: perSemester(p.version) }));
-  const { live, back } = swapPairs(swaps, opts), rest = { ...plain, ...(back.length ? { back } : {}), memo: new WeakMap() }; // memo: 여러 번 짜는 동안 나눠 쓰는 셈(update281)
+  const { moves = null, swaps = null, certs = null, keep = null, ...plain } = opts, { live, back } = swapPairs(swaps, opts);
+  const kept = keep && keep.back === back.join() ? keep : null; // back: 새 과목을 이미 수강한 짝의 옛 과목. 바꾸지 않은 로드맵도 이것을 본다
+  picks = kept ? kept.picks : (picks || []).map((p) => ({ ...p, version: perSemester(p.version) }));
+  const rest = kept ? kept.rest : { ...plain, ...(back.length ? { back } : {}), memo: new WeakMap() }; // memo: 여러 번 짜는 동안 나눠 쓰는 셈(update281)
   const degree = (xs) => xs.filter((x) => !x.cert), missed = (p) => degree(p.left).length + p.foreignLeft.length; // 교과인증과정에 못 넣은 것(cert)은 졸업과 상관없다(update289)
   const score = (x) => [missed(x.plan), x.early.length, x.plan.short.credits, x.plan.left.length - degree(x.plan.left).length]; // 못 넣은 것 → 권장 학년보다 많이 이르게 놓은 고른 과목(update248) → 못 넣은 학점 → 교과인증과정에 못 넣은 것
   const better = (a, b) => { const [x, y] = [score(a), score(b)], i = x.findIndex((v, k) => v !== y[k]); return i >= 0 && x[i] < y[i]; };
@@ -2806,11 +2809,11 @@ export function planRoadmap(picks, opts = {}) {
     }
     return [best, best.certMust ? { ...used, certMust: best.certMust } : used];
   };
-  let [best, used] = search({}); // used: 고른 로드맵을 짠 조건
+  let [best, used] = kept ? kept.found : search({}); // used: 고른 로드맵을 짠 조건
   // 고른 교과인증과정(update289)은 졸업 요건을 다 넣은 다음에, 고른 차례대로 하나씩: 과정까지 넣은 로드맵에서 졸업 요건이 덜 들어가거나 그 과정을 다 넣지 못하면 그 과정은 넣지 않고 left 에만 적는다.
   // 자리가 없으면 과정의 자리를 졸업 요건의 자리보다 먼저 두고(ahead: 교양은 계절학기에도 많이 열리는데 과정의 과목은 거의 안 열린다), 그래도 없으면 그 학기의 과목을 비켜(vacate) 다시 짜 본다
-  const apart = [];
-  for (const c of certs || []) {
+  const apart = kept ? kept.apart : [];
+  for (const c of kept ? [] : certs || []) {
     if (c.barred) { apart.push(certMissed(c, "barred")); continue; }
     let lost = null;
     for (const more of [{}, ...(used.ahead ? [] : [{ ahead: true }]), ...(used.vacate ? [] : [{ ahead: true, vacate: true }])]) {
@@ -2823,6 +2826,7 @@ export function planRoadmap(picks, opts = {}) {
     const [x] = lost.sort((a, b) => Number(a.code !== c.id) - Number(b.code !== c.id)), line = certMissed(c, x ? x.reason : "full", undefined, x && x.code !== c.id ? x : null); // 과정마다 한 줄. 이 과정은 하나도 안 넣었으니 더 들을 학점 모두다
     apart.push(x && x.code === c.id ? { ...line, reasonText: x.reasonText } : line);
   }
+  if (keep && !kept) Object.assign(keep, { back: back.join(), picks, rest, found: [best, used], apart });
   // 바꾼 과목이 있으면 같은 조건으로 다시 짜면서 그 과목만 바꾼다(update228). 못 넣은 짝은 빼고 다시 짠다
   let pairs = live, run = null;
   const failed = [];
@@ -2876,7 +2880,7 @@ export function planRoadmap(picks, opts = {}) {
     pairs = pairs.filter((x) => !run.dropped.some((y) => y.pair === x));
     run = null;
   }
-  const done = (p) => { p.notSwapped = failed.map(({ pair, ...x }) => ({ code: pair.code, from: pair.was ?? pair.from, ...x })); p.left.push(...apart); return p; };
+  const done = (p) => ({ ...p, left: [...p.left, ...apart], notSwapped: failed.map(({ pair, ...x }) => ({ code: pair.code, from: pair.was ?? pair.from, ...x })) });
   // 바꾸고 나서 다른 고른 과목이 빠졌으면 그 과목도 다른 것으로(위와 같은 방법)
   const lostAt = new Set(best.plan.left.map((x) => x.code));
   let off = used.avoid || [];
@@ -4893,7 +4897,7 @@ function planOnce(picks, opts) {
 export function earliestRoadmapTarget(picks, opts, targets) {
   const later = (targets || []).filter((t) => termOrder(t) > termOrder(opts.to));
   if (!later.length) return null;
-  const run = (to) => planRoadmap(picks, { ...opts, to, certs: null }); // 교과인증과정은 졸업과 상관없다(update289)
+  const run = (to) => planRoadmap(picks, { ...opts, to, certs: null, keep: null }); // 교과인증과정은 졸업과 상관없다(update289)
   let lo = 0, hi = later.length - 1, best = run(later[hi]);
   if (!best.ok) return null;
   while (lo < hi) {

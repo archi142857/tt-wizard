@@ -891,4 +891,14 @@ def test_suggestions(got):
 def test_anyone_can_choose(tmp_path):
     """레포 자료: 아무 학생이 과정을 하나나 둘 골라도 졸업 요건은 그대로고, 넣은 과정은 자리마다 과목을 고르고 다 수강하면 찬다"""
     x = run({"a": {"random": 24, "seed": 3}}, tmp_path)["a"]
-    assert x["bad"] == [] and x["students"] == 24 and x["planned"] >= 12 and x["picked"] >= 25 and x["filled"] >= 5, x
+    assert x["bad"] == [] and x["students"] == 24 and x["planned"] >= 12 and x["picked"] >= 25 and x["filled"] >= 5 and x["kept"] >= 24, x
+
+
+@node
+def test_the_first_plan_is_kept(tmp_path):
+    """과목을 고르거나 옮길 때마다 아무것도 바꾸지 않은 로드맵부터 다시 짜지 않는다(opts.keep, update293). 결과가 같은지는 test_anyone_can_choose 가 견준다"""
+    x = run({"a": {"kept": True}}, tmp_path)["a"]
+    assert x["first"] and x["again"] == 0 and x["less"]  # 시간표가 되는지 묻는 수: 같은 것을 다시 부르면 0, 과목을 골라도 새로 짤 때의 반이 안 된다
+    assert x["left"] == [1, 1]  # 못 넣은 과정의 줄이 부를 때마다 늘지 않는다
+    assert x["early"][0] == x["early"][1] and x["early"][0]  # 가장 이른 목표는 목표를 바꿔 가며 짜니 남겨 둔 것을 쓰지 않는다
+    assert x["other"]  # 바꾼 과목을 이미 수강했으면 바꾸지 않은 로드맵도 달라서 새로 짠다
