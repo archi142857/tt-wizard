@@ -3167,9 +3167,10 @@ function glueTail(text, width, widthOf) {
   return widthOf(`${m[1].split(/\s+/).pop()} ${m[2]}`) <= width - 1 ? `${m[1]}${NBSP}${m[2]}` : s; // 캔버스와 화면의 글자 폭 차이에 1px 여유
 }
 /** 한 덩이로 읽는 말을 붙임 빈칸으로 이어 줄 사이에서 나뉘지 않게 한다(디자인 286판 '글자'): '고를 수 있어요', '1월 5일', '6월 말', '외 2과목', '3학점 남음', '확인 필요', '수강 가능', '두 과목'.
- *  '이 과정에 없는 그린리더십 과목을 …'은 '이 과정에 없는 그린리더십'까지만 첫 줄에 남으면 뜻이 달라진다(라이팅 12/31). 보이는 글에만 쓰고 읽는 글은 그대로 둔다 */
+ *  '이 과정에 없는 그린리더십 과목을 …'은 '이 과정에 없는 그린리더십'까지만 첫 줄에 남으면 뜻이 달라진다(라이팅 12/31). 과목 이름 앞의 '(공유)'는 U+2060 으로 이름에 붙인다: 크롬은 닫는 괄호 뒤에서도
+ *  줄을 바꿔 '(공유)'만 줄 끝에 남았다(291판). 보이는 글에만 쓰고 읽는 글은 그대로 둔다 */
 const glueWords = (text) => text.replace(/ 수 (?=[있없])/g, `${NBSP}수${NBSP}`).replace(/(\d월|외|\d학점|확인|수강|그린리더십) (?=\d+일|말|\d+과목|남음|필요|가능|과목을)/g, `$1${NBSP}`)
-  .replace(/(^| )(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|\d+) (?=과목)/g, `$1$2${NBSP}`);
+  .replace(/(^| )(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|\d+) (?=과목)/g, `$1$2${NBSP}`).replace(/ (?=인정$)/, NBSP).replace(/\(공유\)/g, "$&\u2060");
 /** 시트 머리의 메타(.sheet-meta)를 적는다. 가운뎃점은 다음 낱말과 붙여 줄 끝에 홀로 남지 않게 한다(디자인 288판. 조각째 묶지는 않는다: 긴 조각이 통째로 넘어가 줄이 하나 늘 때가 있다) */
 const putMeta = (id, text) => { $(id).textContent = text.replace(/ · /g, ` ·${NBSP}`); };
 /** 줄보다 긴 낱말에만 글자 사이 줄바꿈 자리(U+200B)를 넣는다. 칸 글자는 keep-all 이라 긴 낱말을 통째로 다음 줄로 넘긴 뒤에야 쪼개서 앞 줄이 비고
@@ -11787,11 +11788,12 @@ $("rm-image").addEventListener("close", () => {
 
 /** 숫자 뒤 조사 이/가: 마지막 자리를 읽는 소리로(2·4·5·9 는 받침 없음) */
 const josaGa = (s) => ("2459".includes(String(s).slice(-1)) ? "가" : "이");
-/** 과목 이름 뒤 조사 을/를: 끝 글자의 받침으로, 끝이 숫자(로마 숫자도)나 로마자면 읽는 소리로('생화학 1을', '생화학 2를'). 끝의 괄호와 따옴표는 건너뛴다. 으로/로 는 R.josaRo */
-function josaEul(name) {
+/** 과목 이름 뒤 조사 둘 [받침이 있을 때, 없을 때] 가운데 하나: 끝 글자의 받침으로, 끝이 숫자(로마 숫자도)나 로마자면 읽는 소리로('생화학 1을', '생화학 2를'). 끝의 괄호와 따옴표는 건너뛴다. 으로/로 는 R.josaRo */
+function josaOf(name, [shut, open]) {
   const s = String(name).replace(/[\s)\]>」』"'’”.]+$/, ""), k = s.charCodeAt(s.length - 1) - 0xac00;
-  return (k >= 0 && k < 11172 ? k % 28 : /[013678ⅠⅢLMNR]$|(^|\s)I(II)?$/.test(s)) ? "을" : "를";
+  return (k >= 0 && k < 11172 ? k % 28 : /[013678ⅠⅢLMNR]$|(^|\s)I(II)?$/.test(s)) ? shut : open;
 }
+const josaEul = (name) => josaOf(name, ["을", "를"]);
 /** 주전공의 학기당 학점 상한(R.termCreditLimit). base: 학과 규정의 상한, limit: 거기에 몇 번째 학기인지(term)와 직전 두 학기 평점(gpaLastTwo)을 넣은 상한 */
 function termLimit(more = {}) {
   const { base, picks: [{ id, program }], v } = gradNow;
@@ -11886,7 +11888,8 @@ const rqTick = (attrs, ...x) => srName(srLine(...x), h("input", { type: "checkbo
 /** 이름·번호가 바뀐 과목(백엔드 update131, 사용자 11/17 '통계 인공지능 개론 및 실습은 통계학개론 및 실습에서 이름이 바뀐 거라'):
  *  목록 과목을 다른 이름의 같은 과목으로 들었으면 그 이름, 안 들은 과목이 지금 다른 이름으로 열리면 '지금은 …', 더 안 열리면 '마지막 개설 …'.
  *  교과인증과정의 과목은 자료가 last 를 준다: 지난 1년에 열렸으면 없고, 그 전에 열렸으면 그 학기, 한 번도 열리지 않았으면 null(디자인 289판. 같은 사업단의 다른 대학에서는 열릴 수 있어 '서울대에서'를 붙인다).
- *  목록의 이름으로는 열리지 않고 이름이 다른 과목으로 채울 수 있으면 그 과목(via: 로드맵이 고르는 것의 이름, 지난 1년에 둘 이상 열렸으면 more)이 먼저다(290판). 적지 않으면 로드맵에 나온 과목이 어느 줄인지 알 수 없다 */
+ *  이름이 다른 과목으로도 채울 수 있으면 그 이름들(via.names: 지난 1년에 열린 것 모두)이 먼저다. 목록의 이름으로는 열리지 않으면 '… 으로 수강 가능'(290판. 적지 않으면 로드맵에 나온 과목이 어느 줄인지 알 수 없다),
+ *  목록의 이름으로도 열리면(own) '… 으로도 수강 가능'(291판. 찾은 이름이 시트에 있어야 한다). 여럿이면 마지막 이름 앞을 '나'로 잇는다: 쉼표만 쓰면 다 수강하라는 말로도 읽힌다(라이팅 12/31) */
 const rqPlain = (s) => String(s || "").replace(/[\s·:()\-]/g, "");
 function rqTook(c, f) {
   return f.code !== c.code && f.name && rqPlain(f.name) !== rqPlain(c.name) ? `${f.name}${R.josaRo(f.name)} 수강` : null; // 11/17 사용자 '들음 말고 수강으로 써 줘'
@@ -11894,14 +11897,17 @@ function rqTook(c, f) {
 function rqHint(c) {
   const { same } = gradNow, n = same.now && same.now.get(c.code);
   if (n && same(n.code) === same(c.code)) return `지금은 ${n.name}`;
-  if (c.via) return `${c.via.name}${c.via.more ? " 등으로" : R.josaRo(c.via.name)} 수강 가능`;
+  if (c.via) {
+    const { names, own } = c.via, last = names[names.length - 1], before = names.slice(0, -1).join(", ");
+    return `${before ? `${before}${josaOf(before, ["이나", "나"])} ` : ""}${last}${R.josaRo(last)}${own ? "도" : ""} 수강 가능`;
+  }
   const last = c.cert ? c.last : same.ended && same.ended.get(c.code);
   return last ? `마지막 개설 ${R.termName(last)}` : c.cert && last === null ? "서울대에서 열린 적 없음" : null;
 }
 /** 교과인증과정의 과목에 덧붙는 글: 그 과정에 쓰고도 전공이나 교양 학점으로 계산하나(also) */
 const RQ_ALSO = { major: "전공 학점으로도 계산", ge: "교양 학점으로도 계산" };
 /** 작은 글의 조각들. 교과인증과정(c.cert)은 조각이 넷까지라 줄이 바뀌면 조각 사이에서 바뀐다 */
-const rqBits = (c, bits) => (c.cert ? bits.map((x, i) => (i ? [" ", h("span", { class: "nw" }, `· ${x}`)] : glueWords(x))) : bits.join(" · "));
+const rqBits = (c, bits) => (c.cert ? bits.map((x, i) => (i ? [" ", h("span", { class: "nw" }, `· ${glueWords(x)}`)] : glueWords(x))) : bits.join(" · "));
 /** 수강했지만 전공으로 인정되지 않은 과목의 까닭(인정 규칙의 over 에 붙은 why, 백엔드 update241. 글은 라이팅 12/25): 동그라미는 빈 둘레이고 작은 글 끝에 붙는다.
  *  졸업 학점 시트의 두 묶음(off: early 는 졸업 학점으로 인정되지 않는 과목, choice 는 학생이 졸업 학점에 포함하지 않은 대학원 과목)은 머리가 까닭이라 빈 둘레만 두고, 빈 둘레가 들리지 않는 읽는 글에만 까닭을 붙인다.
  *  그런 대학원 과목이 요건의 목록에 있으면 거기에는 같은 까닭이 보인다(update274).
@@ -12246,21 +12252,23 @@ function paintCerts() {
   if (rows) countTimer = setTimeout(() => announce(rows.length ? `결과 ${rows.length}개` : "고를 수 있는 과정 중에 없음"), 500);
 }
 /** 과정 한 줄: 이름과 수강한 과목((공유)프로그래밍 기초 외 2과목), 오른쪽에 학점. 학점이 다 찼으면 그 대신 졸업 요건 보기의 줄과 같은 값이다. sub: 찾은 줄의 둘째 줄 [주관하는 곳, 맞은 과목].
- *  둘이 한 줄에 다 안 들면 둘 사이에서 줄이 바뀐다 */
-function ctRow(x, sub) {
+ *  둘이 한 줄에 다 안 들면 둘 사이에서 줄이 바뀐다. long: 맞은 과목이 '… 으로 인정' 글이라 길다. 묶으면 폭 320 에서 오른쪽 학점을 덮어서, 묶지 않고 가운뎃점만 뒤에 붙인다(291판) */
+function ctRow(x, sub, long = false) {
   const mine = ct.mine.has(x.id), full = x.have >= x.need, k = x.value.kind, took = x.took.length > 1 ? `${x.took[0]} 외 ${x.took.length - 1}과목` : x.took[0], m = (sub || [took]).filter(Boolean);
   return h("li", {}, h("button", { type: "button", class: "rm-to", "data-cert": x.id, "aria-current": mine ? "true" : null, "aria-label": srLine(x.name, full ? x.value.text : x.have ? `${x.need}학점 중 ${x.have}학점` : `${x.need}학점`, m) },
-    h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, x.name), m.length ? h("span", { class: "rm-m" }, glueWords(m[0]), m[1] ? [" ", h("span", { class: "nw" }, `· ${m[1]}`)] : null) : null),
+    h("span", { class: "rm-b" }, h("span", { class: "rm-n" }, x.name), m.length ? h("span", { class: "rm-m" }, glueWords(m[0]), m[1] ? long ? ` ·${NBSP}${glueWords(m[1])}` : [" ", h("span", { class: "nw" }, `· ${glueWords(m[1])}`)] : null) : null),
     h("span", { class: `rm-v${full && k !== "check" ? ` ${GRV[k]}` : ""}` }, full ? x.value.text : [x.have ? [h("b", {}, String(x.have)), " / "] : null, `${x.need}학점`]), icon(mine ? I.check : I.right, 20)));
 }
-/** 과정 이름, 주관하는 곳, 지정 과목 이름으로 찾는다(과목 검색의 규칙 그대로). 이름이 맞은 과정이 먼저이고 그 안에서는 많이 채운 것부터. 둘째 줄은 주관하는 곳이고, 지정 과목이 맞은 과정은 그 과목까지 */
+/** 과정 이름, 주관하는 곳, 지정 과목 이름으로 찾는다(과목 검색의 규칙 그대로). 이름이 맞은 과정이 먼저이고 그 안에서는 많이 채운 것부터. 둘째 줄은 주관하는 곳이고, 지정 과목이 맞은 과정은 그 과목까지.
+ *  지정 과목으로 인정되는 다른 과목의 이름(aka)으로도 찾는다(291판). 그 이름으로만 맞은 과정은 '(공유)인공신경망은 (공유)딥 러닝으로 인정'까지: 과정의 목록에는 없는 이름이라 왜 나왔는지 적는다 */
 function ctFind(raw) {
-  const { all } = ct, words = raw.trim().split(/\s+/), hit = new Map(), fill = (k) => all[k].have / all[k].need; // hit: 과정의 번호 → [0 이름 | 1 주관하는 곳 | 2 지정 과목, 그 과목]
-  const put = (k, rank, name) => { if (!hit.has(k) || hit.get(k)[0] > rank) hit.set(k, [rank, name]); };
-  ct.index ||= indexSearch(all.flatMap((x, k) => [null, ...x.names].map((sub) => ({ id: "", name: sub || x.name, dept: x.host, credit: 0, cls: "", program: "", sections: [], k, sub }))));
-  for (const { c, kind } of searchCourses(ct.index, raw).hits) put(c.k, kind === "dept" ? 1 : c.sub ? 2 : 0, c.sub);
+  const { all } = ct, words = raw.trim().split(/\s+/), hit = new Map(), fill = (k) => all[k].have / all[k].need; // hit: 과정의 번호 → [0 이름 | 1 주관하는 곳 | 2 지정 과목 | 3 인정되는 다른 과목, 그 과목 { name, as }]
+  const put = (k, rank, sub) => { if (!hit.has(k) || hit.get(k)[0] > rank) hit.set(k, [rank, sub]); };
+  ct.index ||= indexSearch(all.flatMap((x, k) => [{}, ...x.names.map((name) => ({ name })), ...x.aka].map((sub) => ({ id: "", name: sub.name || x.name, dept: x.host, credit: 0, cls: "", program: "", sections: [], k, sub }))));
+  for (const { c, kind } of searchCourses(ct.index, raw).hits) put(c.k, kind === "dept" ? 1 : c.sub.as ? 3 : c.sub.name ? 2 : 0, c.sub);
   all.forEach((x, k) => { if (words.every((w) => ` ${x.host}`.includes(` ${w}`))) put(k, 1); }); // 과목 검색은 '학'으로 끝나는 말을 학과에서 찾지 않는다('공과대학')
-  return [...hit].sort(([a, [x]], [z, [y]]) => Math.min(x, 1) - Math.min(y, 1) || fill(z) - fill(a) || a - z).map(([k, [rank, name]]) => ctRow(all[k], [all[k].host, rank === 2 && name]));
+  return [...hit].sort(([a, [x]], [z, [y]]) => Math.min(x, 1) - Math.min(y, 1) || fill(z) - fill(a) || a - z).map(([k, [rank, sub]]) =>
+    ctRow(all[k], [all[k].host, rank === 3 ? `${sub.name}${josaOf(sub.name, ["은", "는"])} ${sub.as}${R.josaRo(sub.as)} 인정` : rank === 2 && sub.name], rank === 3));
 }
 /** 과정에서 목록으로. 초점은 눌렀던 줄로 가고, 과목을 체크해 줄이 옮겨 갔으면 그 줄이 보이게 스크롤한다 */
 function ctBack() {
