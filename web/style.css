@@ -2521,7 +2521,7 @@ label.gr-ck { cursor: pointer; }
 .gr-ck:has(> .browse-select) { flex-wrap: wrap; row-gap: 0; } /* 글자를 크게 키우면 선택칸이 아래 줄로 내려간다. 옆에 두면 이름이 한 줄에 두 글자씩 놓인다 */
 .gr-ck:has(> .browse-select) > label { flex-basis: 7rem; }
 .gr-ck:has(> .browse-select) > .t { flex-basis: calc(7rem - 22px - var(--space-3)); } /* 앞의 동그라미만큼 뺀다 */
-.gr-ck .nw, .rm-to .nw, .gr-cert .add-row .nw { display: inline-block; max-width: 100%; } /* 줄은 가운뎃점 앞, 쉼표 뒤에서만 바뀐다 */
+.gr-ck .nw, .rm-list .nw, .rm-to .nw, .gr-cert .add-row .nw { display: inline-block; max-width: 100%; } /* 줄은 가운뎃점 앞, 쉼표 뒤에서만 바뀐다 */
 .gr-field .gr-fnote { margin: 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); word-break: keep-all; } /* 목록과 섞인 목록 없는 분야: 머리 아래 조건부 글 */
 .gr-field p.gr-fnote.is-out { color: var(--text2); } /* TEPS 점수를 넣은 뒤 조건 글 자리의 첫 과목 줄 '대학영어 2부터 수강해요'(162판) */
 /* 요건 시트의 TEPS 칸(162판): 필드 라벨, 세그먼트 New TEPS | 이전 TEPS, 점수 칸(7.5rem) + 점, 범위 밖 오류 줄, 고지. 과목 목록은 그 아래 16 */
@@ -2633,7 +2633,7 @@ fieldset.gr-teps { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border:
 .rm-list .is-slot .rm-n { color: var(--text2); }
 .rm-m { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: 2px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); }
 .rm-m .tag { font-size: 0.75rem; line-height: 1rem; }
-.rm-m .rm-why { color: var(--text2); }
+.rm-m .rm-why { color: var(--text2); text-wrap: balance; } /* 까닭은 한 문장이다: 두 줄이면 고르게(286판) */
 .rm-cr { flex: none; font-size: 0.875rem; line-height: 1.5rem; color: var(--text2); font-variant-numeric: tabular-nums; text-align: right; }
 .rm-cr small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.125rem; color: var(--text3); } /* 넣지 못한 과목을 묶은 줄의 학기 수(247판) */
 /* 183판 졸업 판정 띠: 목표까지 다 넣지 못할 때만 조건 카드 둘 아래의 카드 하나(199판. 198판까지는 조건 카드 맨 아래에 붙었다). 제목과 글은 두 줄이면 고르게. warning 4.66:1, text2 6.35:1 */
@@ -2830,6 +2830,7 @@ dialog.rm-info:not([open]) { opacity: 0; pointer-events: none; }
 .rm-info .m .nw { display: inline-block; max-width: 100%; } /* 덩이 사이에서만 줄을 바꾼다(227판): 태그가 셋이면 폭 390에서 '확인 필요'가 갈라졌다 */
 .rm-info .m.is-warn { color: var(--warning); font-weight: 500; } /* 197판 까닭: 한 줄에 하나 */
 .rm-info .m:not(.is-warn) + .m.is-warn { margin-top: var(--space-1); }
+.rm-more > .m { text-wrap: balance; } /* 이어진 선이수가 없다는 글과 먼저 수강할 조건(289판). 한 문장이다 */
 .rm-more > .btn-secondary { width: 100%; margin-top: var(--space-3); }
 .rm-more > .rm-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); } /* 고를 목록이 있는 자리(221판): 과목 고르기와 요건 보기를 반씩. 안 들면 위아래로 */
 .rm-btns > .btn-secondary { flex: 1 1 0; min-width: max-content; width: auto; }
