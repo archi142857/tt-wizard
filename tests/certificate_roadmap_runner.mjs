@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as R from "../web/js/requirements.js";
 import { feasible, parseCourses } from "../web/js/engine.js";
+import { past } from "./past.mjs";
 
 const [, , root, casesPath] = process.argv, read = (p) => JSON.parse(readFileSync(p, "utf8")), D = (p) => read(join(root, "data/requirements", p)), WD = (p) => read(join(root, "web/data", p));
 const common = D("common.json"), courseMap = D("course_map.json"), HALVES = [1, 2, "S", "W"];
@@ -49,8 +50,8 @@ function one(q) {
 }
 
 function random({ random: n, seed }) {
-  const book = (t) => parseCourses(WD(`semesters/${t}.json`)), data = WD("requirements/certificates.json"), byCert = new Map(data.programs.map((p) => [p.id, p])), areas = WD("requirements/ge_areas.json"), lectureLang = D("lecture_lang.json");
-  const real = { offers: R.offerTable(D("offers.json")), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: D("tracks.json"), fits: feasible, cap: 18, lectureLang, seasonal: true, now: "2026-2", today: "2026-12-26" };
+  const book = (t) => parseCourses(WD(`semesters/${t}.json`)), data = WD("requirements/certificates.json"), byCert = new Map(data.programs.map((p) => [p.id, p])), areas = WD("requirements/ge_areas.json"), lectureLang = past(D("lecture_lang.json"));
+  const real = { offers: R.offerTable(past(D("offers.json"))), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: D("tracks.json"), fits: feasible, cap: 18, lectureLang, seasonal: true, now: "2026-2", today: "2026-12-26" };
   // 로드맵에서 화면이 읽는 것(목록은 수만). 처음 짠 로드맵을 남겨 두고 다시 쓴 것(opts.keep, update293)을 새로 짠 것과 견준다
   const face = (q) => JSON.stringify([q.terms.map((t) => [t.term, t.credits, t.courses.map((c) => [c.code, c.kind, c.label, c.tags, c.first, c.also, c.alts ? [c.alts.list.length, c.alts.out] : null, q.moveTo(c.code)]), t.slots.map((y) => [y.kind, y.program, y.row, y.credits, y.alts ? y.alts.list.length : null])]),
     q.left, q.notes, q.slotsLeft, q.foreignLeft, q.swapped, q.notSwapped, q.moved, q.ok, q.short, q.counts, q.sources]);
@@ -99,8 +100,8 @@ function random({ random: n, seed }) {
 /** { kept: true }: 처음 짠 로드맵을 남겨 두면(opts.keep, update293) 과목을 고를 때 다시 짜지 않나. 시간표가 되는지 물어본 수(fits)로 본다. 남긴 것은 이미 수강한 과목으로 바꾼 짝이 달라지면 쓰지 않는다 */
 function kept() {
   const book = (t) => parseCourses(WD(`semesters/${t}.json`)), data = WD("requirements/certificates.json"), picks = ready([[WD("requirements/programs/p-26c40934.json"), "single"]], 2026), same = R.buildSameCourse(courseMap, picks.map((p) => p.program));
-  const v = R.gradView({ picks, records: [], sameCourse: same, areas: WD("requirements/ge_areas.json"), common, lectureLang: D("lecture_lang.json"), currentTerm: "2026-2", certs: { data, chosen: ["c-0976ff50", "c-e7488b01"], today: "2026-12-26" } }); // 경제학부 학생의 저널리즘 심화와 파이버융합소재과학(의류학과만 신청할 수 있어 못 넣는다)
-  let asked = 0; const o = { offers: R.offerTable(D("offers.json")), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: D("tracks.json"), fits: (xs) => { asked += 1; return feasible(xs); }, cap: 18, seasonal: true, now: "2026-2", today: "2026-12-26",
+  const v = R.gradView({ picks, records: [], sameCourse: same, areas: WD("requirements/ge_areas.json"), common, lectureLang: past(D("lecture_lang.json")), currentTerm: "2026-2", certs: { data, chosen: ["c-0976ff50", "c-e7488b01"], today: "2026-12-26" } }); // 경제학부 학생의 저널리즘 심화와 파이버융합소재과학(의류학과만 신청할 수 있어 못 넣는다)
+  let asked = 0; const o = { offers: R.offerTable(past(D("offers.json"))), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: D("tracks.json"), fits: (xs) => { asked += 1; return feasible(xs); }, cap: 18, seasonal: true, now: "2026-2", today: "2026-12-26",
     from: "2027-1", to: "2029-2", entryYear: 2026, sameCourse: same, taken: v.taken, certs: v.certs.road }, count = (more) => { asked = 0; const p = R.planRoadmap(v.plan, { ...o, ...more }); return [asked, p]; };
   const keep = {}, [first, p] = count({ keep }), seat = slotsOf(p).find((y) => y.alts && y.alts.list.length), swaps = { [seat.alts.list[0].code]: seat.term }, [again] = count({ keep }), [fresh] = count({ swaps }), [reused] = count({ swaps, keep });
   const early = [keep, null].map((k) => (R.earliestRoadmapTarget(v.plan, { ...o, to: "2027-2", keep: k }, ["2028-1", "2028-2", "2029-1", "2029-2"]) || {}).to || null);

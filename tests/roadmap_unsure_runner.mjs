@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as R from "../web/js/requirements.js";
 import { parseCourses, feasible } from "../web/js/engine.js";
+import { past } from "./past.mjs";
 
 const [, , root] = process.argv;
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
@@ -57,8 +58,8 @@ Object.assign(out, { loose: got(plan(looseV)), looseSwap: got(plan(looseV, { swa
 // 2. 레포 자료: 전공마다 1학년이 아무것도 듣지 않았을 때, 다 들어야 하는 전공 줄은 자료가 부분이나 충돌이어도 남은 학기에 열리는 과목이 모두 로드맵에 있다(못 넣은 과목이면 그 까닭과 함께)
 {
   const W = (p) => read(join("web", "data", p)), D = (p) => read(join("data", "requirements", p)), b = (x) => parseCourses(W(`semesters/${x}.json`));
-  const courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), common = D("common.json"), lectureLang = D("lecture_lang.json");
-  const real = { offers: R.offerTable(D("offers.json")), basis: { 1: b("2026-1"), 2: b("2026-2"), S: b("2026-S"), W: b("2025-W") }, tracks: D("tracks.json"), fits, lectureLang, seasonal: true };
+  const courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), common = D("common.json"), lectureLang = past(D("lecture_lang.json"));
+  const real = { offers: R.offerTable(past(D("offers.json"))), basis: { 1: b("2026-1"), 2: b("2026-2"), S: b("2026-S"), W: b("2025-W") }, tracks: D("tracks.json"), fits, lectureLang, seasonal: true };
   const r = out.repo = { programs: 0, rows: 0, missing: [], closed: [], untagged: [], electives: 0, fixed: 0, swaps: 0, bad: [], totals: {} };
   for (const f of readdirSync(join(root, "web", "data", "requirements", "programs"))) for (const year of [2024, 2026]) {
     const p = W(`requirements/programs/${f}`);

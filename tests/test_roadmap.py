@@ -343,9 +343,9 @@ def test_u175_seasonal_overflow_and_verdict(out):
 
 
 def test_u175_real_data_seasonal(out):
-    """레포 자료(사례 4): 4학년 2학기까지 정규 학기로는 27학점이 모자라고, 계절학기를 켜면 9학점 안에서 넣어 다 들어간다. 목표를 늦추면 계절학기는 안 쓴다"""
+    """레포 자료(사례 4): 4학년 2학기까지 정규 학기로는 24학점이 모자라고(update301: 자유 선택 자리를 빈 2학점에도 나눠 넣는다. 전에는 27학점), 계절학기를 켜면 9학점 안에서 넣어 다 들어간다. 목표를 늦추면 계절학기는 안 쓴다"""
     r = out["u175"]["real"]
-    assert r["off"] == [False, {"courses": 0, "credits": 27}]
+    assert r["off"] == [False, {"courses": 0, "credits": 24}]
     assert r["on"][0] is True and r["on"][1] == {"courses": 0, "credits": 0} and r["on"][2] and all(c <= 9 for _, c in r["on"][2])
     assert r["regularSame"] and r["late"] == [True, 0]
 
@@ -635,7 +635,25 @@ def test_missing_required_prereqs_are_added(out):
     listed, path, plain = u["inRow"]  # 남은 교양 줄에 드는 과목이면 그 줄을 채우고 자리는 그만큼 준다
     assert listed == [{"G2": "1-2", "G2L": "1-2", "X": "2-1"}, ["1-1 4x2"], ["과학"]]
     assert path == [{"G1": "1-1", "G1L": "1-1", "G2": "1-2", "G2L": "1-2", "X": "2-1"}, [], ["과학"]]  # 갈래로 고르는 줄이면 그 갈래를 다
-    assert plain == [{"X": "2-1"}, ["1-1 4x1", "1-2 4x1"], []]  # 갈래의 자리: 이론과 실험은 한 자리, 1 과 2 는 다른 학기
+    assert plain == [{"X": "2-1"}, ["1-1 4x2", "1-2 4x2"], []]  # 갈래의 자리: 이론과 실험은 한 학기에 두 과목, 1 과 2 는 다른 학기
+
+
+
+def test_a_lecture_slot_goes_with_its_lab(out):
+    """이론은 고르는 자리, 실험은 과목으로 넣는 줄(update301): 실험 1학점이 1학기에 들어가도 이론 3학점이 안 들어가면 둘 다 2학기다. 4학점이 들어갈 학기가 없으면 떼어서라도 다 넣는다.
+    1학기에 이론만 들어갈 3학점이 남아도 실험이 있는 2학기에 둔다. 실험까지 고르는 자리는 실험도 열리는 학기에 둔다"""
+    assert out["u187"]["labSeat"] == [["2-2", ["2-2 3x1"], True], ["2-1", ["2-2 3x1"], True], ["2-2", ["2-2 3x1"], True]]
+    assert out["u187"]["lateLab"] == ["2-2 4x2"]
+
+
+def test_big_slots_go_first_when_one_is_left(out):
+    """못 둔 자리가 있는데 학점은 남았으면 큰 자리부터 다시 둔다(update301)"""
+    assert out["u187"]["bigFirst"] == [[["하나 3x1", "과학 4x2"], ["둘 3x1", "과학 4x2"]], 0, True]
+
+
+def test_free_slots_are_split_over_what_is_left(out):
+    """3학점이 통째로 들어갈 학기가 없어도 2학점과 1학점은 들을 수 있다(update301. 전에는 과목을 바꾸거나 옮긴 뒤에만 나눴다)"""
+    assert out["u187"]["gaps"] == [[["free 2x1"], ["free 1x1"]], True]
 
 
 def test_ge_slots_keep_course_order(out):

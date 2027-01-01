@@ -4,14 +4,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { past } from "./past.mjs";
 
 const [, , root, asks] = process.argv;
 const load = (f) => import(pathToFileURL(join(root, "web", "js", f)).href);
 const R = await load("requirements.js"), { parseCourses, feasible } = await load("engine.js");
 const read = (...p) => JSON.parse(readFileSync(join(root, ...p), "utf8")), web = (f) => read("web", "data", f), data = (f) => read("data", "requirements", f);
-const map = web("requirements/course_map.json"), areas = web("requirements/ge_areas.json"), common = web("requirements/common.json"), lectureLang = data("lecture_lang.json");
+const map = web("requirements/course_map.json"), areas = web("requirements/ge_areas.json"), common = web("requirements/common.json"), lectureLang = past(data("lecture_lang.json"));
 const book = (x) => parseCourses(web(`semesters/${x}.json`));
-const base = { offers: R.offerTable(data("offers.json")), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: data("tracks.json"), fits: (cs) => feasible(cs), cap: 18, seasonal: true, lectureLang };
+const base = { offers: R.offerTable(past(data("offers.json"))), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: data("tracks.json"), fits: (cs) => feasible(cs), cap: 18, seasonal: true, lectureLang };
 
 const opened = (both) => { const books = [base.basis[1], base.basis[2]], more = books.map((xs, i) => books[1 - i].filter((c) => both.includes(c.id) && !xs.some((x) => x.id === c.id))); return { ...base.basis, 1: [...books[0], ...more[0]], 2: [...books[1], ...more[1]] }; };
 const changed = (program, set) => { for (const v of program.versions) for (const r of v.requirements) Object.assign(r, set[r.id]); return program; };

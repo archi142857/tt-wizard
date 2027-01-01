@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as R from "../web/js/requirements.js";
 import { parseCourses, feasible } from "../web/js/engine.js";
+import { past } from "./past.mjs";
 
 const [, , root] = process.argv;
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8")), fits = (cs) => feasible(cs), out = { count: {}, plan: {}, repo: [] };
@@ -70,8 +71,8 @@ Object.assign(out.plan, {
 
 // ---------------------------------------------------------------- 2. 레포 자료
 const W = (p) => read(join("web", "data", p)), D = (p) => read(join("data", "requirements", p)), b = (x) => parseCourses(W(`semesters/${x}.json`));
-const courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), common = D("common.json"), lectureLang = D("lecture_lang.json");
-const real = { offers: R.offerTable(D("offers.json")), basis: { 1: b("2026-1"), 2: b("2026-2"), S: b("2026-S"), W: b("2025-W") }, tracks: D("tracks.json"), fits, cap: 18, lectureLang,
+const courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), common = D("common.json"), lectureLang = past(D("lecture_lang.json"));
+const real = { offers: R.offerTable(past(D("offers.json"))), basis: { 1: b("2026-1"), 2: b("2026-2"), S: b("2026-S"), W: b("2025-W") }, tracks: D("tracks.json"), fits, cap: 18, lectureLang,
   seasonal: true, now: "2026-2", today: "2026-12-26", calendar: W("calendar.json"), seasonCap: 9 };
 const progs = readdirSync(join(root, "data/requirements/programs")).map((f) => D(`programs/${f}`)), host = progs.find((p) => p.id === "p-26c40934"); // 경제학부: 연합전공과 부전공의 주전공으로
 for (const p of progs) for (const v of p.versions) {

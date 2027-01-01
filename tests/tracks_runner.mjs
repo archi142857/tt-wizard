@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as R from "../web/js/requirements.js";
 import { parseCourses, feasible } from "../web/js/engine.js";
+import { past } from "./past.mjs";
 
 const [, , root, casesPath] = process.argv;
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8")), W = (p) => read(join("web", "data", p)), D = (p) => read(join("data", "requirements", p)), book = (x) => parseCourses(W(`semesters/${x}.json`));
-const common = D("common.json"), lectureLang = D("lecture_lang.json"), courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), ID = "sti-track";
-const real = { offers: R.offerTable(D("offers.json")), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: D("tracks.json"), fits: (cs) => feasible(cs), cap: 18, lectureLang };
+const common = D("common.json"), lectureLang = past(D("lecture_lang.json")), courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), ID = "sti-track";
+const real = { offers: R.offerTable(past(D("offers.json"))), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: D("tracks.json"), fits: (cs) => feasible(cs), cap: 18, lectureLang };
 const map = (xs, f) => Object.fromEntries(xs.map(f).filter(([, v]) => v !== undefined));
 const open = (x) => Boolean(x.alts && x.alts.list.length); // 바꿀 과목이 있나. alts 는 목록이 비어도 있다(update281)
 

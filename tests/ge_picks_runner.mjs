@@ -3,18 +3,19 @@
 // 답: slots [[줄 이름, 학점, 자리 수, { 영역: 고를 과목 수 }]], spots { 줄 이름: { 학기: 자리 수 } }, picked { 과목 이름: { term, row, area, out: 뺄 수 있나, left: 그 과목 대신 고를 수 있는 과목 수 } }, came: 고르지 않았는데 처음 로드맵에 없던 교양 과목,
 //     spoken: 외국어 진행 강좌로 센 교양 과목, marked: 외국어 진행 강좌로 표시한 자리의 학점 합, stuck: 옮길 수 없는 과목, warned { 과목 이름: [옮긴 과목에 붙은 까닭] },
 //     parted: { 과목 이름: [다른 학기에 놓인 짝, 그 학기] }, early: 보기 전에 만들어진 목록 수, moved { 과목 이름: [원래 학기, 옮긴 학기, 되돌아갈 학기(moveTo 의 home. 없으면 null)] }, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] },
-//     ahead?: { 과목 이름: { 옮길 수 있는 학기: [옮기기 전에 알려 주는 까닭이나 [parted, 짝의 이름]] } }
+//     ahead?: { 과목 이름: { 옮길 수 있는 학기: [옮기기 전에 알려 주는 까닭이나 [parted, 짝의 이름]] } }, seats: [[학기, 줄 이름, 자리 하나의 학점들]], after: { 과목 이름: [이어진 선이수의 이름] }
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { past } from "./past.mjs";
 
 const [, , root, asks] = process.argv;
 const load = (f) => import(pathToFileURL(join(root, "web", "js", f)).href);
 const R = await load("requirements.js"), { parseCourses, feasible } = await load("engine.js");
 const read = (...p) => JSON.parse(readFileSync(join(root, ...p), "utf8")), web = (f) => read("web", "data", f), data = (f) => read("data", "requirements", f);
-const map = web("requirements/course_map.json"), areas = web("requirements/ge_areas.json"), common = web("requirements/common.json"), spoken = data("lecture_lang.json"), lectureLang = { ...spoken, terms: Object.fromEntries(Object.entries(spoken.terms).filter(([t]) => t <= "2026-W")) }; // 강의 언어도 아래 편람의 학기까지만
+const map = web("requirements/course_map.json"), areas = web("requirements/ge_areas.json"), common = web("requirements/common.json"), lectureLang = past(data("lecture_lang.json"));
 const raw = new Map(["2025-1", "2025-2", "2026-1", "2026-2"].map((t) => [t, web(`semesters/${t}.json`)])), book = (t) => parseCourses(raw.get(t) || web(`semesters/${t}.json`));
-const base = { offers: R.offerTable(data("offers.json")), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: data("tracks.json"), fits: (cs) => feasible(cs), lectureLang, now: "2026-W", from: "2027-1" };
+const base = { offers: R.offerTable(past(data("offers.json"))), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: data("tracks.json"), fits: (cs) => feasible(cs), lectureLang, now: "2026-W", from: "2027-1" };
 const courses = new Map([...raw.values()].flatMap((b) => b.courses).filter((c) => c[5] === "학사").map((c) => [c[0], c])), programs = new Map();
 const program = (id) => programs.get(id) || programs.set(id, web(`requirements/programs/${id}.json`)).get(id);
 const flat = (p) => p.terms.flatMap((t) => t.courses.map((c) => ({ ...c, term: t.term })));
@@ -54,6 +55,7 @@ function answer({ picks = [], moves = null, lists = false, ahead = [], ...who })
     spoken: all.filter((c) => c.foreign && c.cls === "교양").map((c) => c.name), marked: p.terms.flatMap((t) => t.slots.filter((s) => s.foreign)).reduce((n, s) => n + s.credits, 0), stuck: all.filter((c) => !p.moveTo(c.code)).map((c) => c.name),
     warned: Object.fromEntries(p.moved.filter((x) => x.reasons.length).map((x) => [all.find((c) => same(c.code) === same(x.code)).name, x.reasons.map((r) => r.reason)])),
     parted: Object.fromEntries(p.parted.map((x) => [all.find((c) => c.code === x.code).name, [x.with, x.term]])),
+    seats: p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "ge").map((s) => [t.term, s.name, s.credits, s.count])), after: Object.fromEntries(all.filter((c) => c.after.length).map((c) => [c.name, c.after.map((k) => (all.find((x) => x.code === k) || { name: k }).name)])),
     lost: p.left.map((x) => x.name), at: Object.fromEntries(all.map((c) => [c.name, c.term])), credits: p.terms.reduce((n, t) => n + t.credits, 0), ge: ge(p), early, ...(lists ? { lists: seen } : {}),
     ahead: Object.fromEntries(ahead.map((code) => [all.find((c) => same(c.code) === same(code)).name, Object.fromEntries(p.moveTo(code).map((t) => [t.term, t.reasons.map((r) => (r.reason === "parted" ? [r.reason, r.with] : r.reason))]))])) };
 }
@@ -71,7 +73,7 @@ function tryOut({ random, seed }) {
     out.students += 1;
     const say = (what, c) => out.bad.push([what, c.name, id, year, who.teps, who.took.join(), picks.map((k) => k.join("@")).join()]), sum = (q) => slotsOf(q).reduce((n, s) => n + s.credits, 0) + q.slotsLeft.ge;
     for (let i = 0; i < 30; i++) {
-      const open = p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "ge").map((s) => ({ term: t.term, list: s.alts.list }))).concat(flat(p).filter((c) => c.kind === "choice" && c.foreign && c.cls === "교양" && !picks.some(([k]) => same(k) === same(c.code))).map((c) => ({ term: c.code, list: c.alts.list })))
+      const open = p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "ge").map((s) => ({ term: t.term, list: s.alts.list }))).concat(flat(p).filter((c) => c.kind === "choice" && c.foreign && c.cls === "교양" && c.alts && !picks.some(([k]) => same(k) === same(c.code))).map((c) => ({ term: c.code, list: c.alts.list })))
         .map((s) => ({ ...s, list: s.list.filter((c) => !refused.has(c.code)) })).filter((s) => s.list.length);
       if (!open.length) { out.open += slotsOf(p).length; break; }
       const { term, list } = one(open), c = one(list), next = plan([...picks, [c.code, term]]), at = flat(next).find((y) => same(y.code) === same(c.code));
@@ -82,7 +84,7 @@ function tryOut({ random, seed }) {
         if (!next.notSwapped.some((y) => y.code === c.code && y.reasonText)) say("까닭 없이 못 넣음", c);
         continue;
       }
-      if (!at.alts.out) say("뺄 수 없음", c);
+      if (!at.alts.out && !next.swapped.find((y) => same(y.code) === same(c.code)).from) say("뺄 수 없음", c); // 요건 줄이 고른 과목을 바꾼 것이면 빼는 대신 되돌린다
       if (flat(next).some((y) => same(y.code) === same(term))) say("바꾼 과목이 그대로 있음", c);
       const mate = flat(next).find((y) => y.term === at.term && twins(y.code, c.code)), free = (code) => next.moveTo(code).some((y) => y.term === term && !y.reason), room = (k) => { const t = next.terms.find((y) => y.term === term); return (t ? t.credits : 0) + k <= 18; };
       if (at.term !== term && free(c.code) && !(mate && !(free(mate.code) && room(c.credits + mate.credits)))) say("누른 학기에 놓을 수 있었음", c); // 짝과 같이 들어온 과목은 둘이 함께 앉을 수 있을 때만(update283)

@@ -4,11 +4,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as R from "../web/js/requirements.js";
+import { past } from "./past.mjs";
 
 const [, , root, casesPath] = process.argv;
 const read = (...p) => JSON.parse(readFileSync(join(...p), "utf8"));
 const web = read(root, "web/data/requirements/course_map.json"), areas = read(root, "data/requirements/ge_areas.json"), common = read(root, "data/requirements/common.json");
-const real = { offers: R.offerTable(read(root, "data/requirements/offers.json")), tracks: read(root, "data/requirements/tracks.json"), seasonal: true };
+const real = { offers: R.offerTable(past(read(root, "data/requirements/offers.json"))), tracks: read(root, "data/requirements/tracks.json"), seasonal: true };
 
 console.log(JSON.stringify(read(casesPath).map((c) => {
   const picks = c.picks.map((x) => {

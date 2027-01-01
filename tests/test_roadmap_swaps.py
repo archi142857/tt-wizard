@@ -99,8 +99,9 @@ def test_picking_never_adds_slots(out):
     assert out["seats"]["total"] == [["no_term", [2, 6], [1, 3]], ["not_offered", [2, 6], [2, 6]]]
     for name, was, picked, taken, _ in out["seats"]["repo"]:
         assert picked[0] < was[0] and picked[1] < was[1] and taken == picked, name
-    # 목록의 첫 과목. 영역 차례이고 영역 안은 가나다다(update281). 그 실험도 같은 줄에 들어온다(update283)
-    assert out["seats"]["repo"][0] == ["생명과학을 위한 통계학", [6, 16], [4, 12], [4, 12], ["생명과학을 위한 통계학실험"]]
+    # 목록의 첫 과목. 영역 차례이고 영역 안은 가나다다(update281). 그 실험도 같은 줄에 들어온다(update283). 이론과 실험(연습)이 한 자리라 둘이 함께 빠진다(update301)
+    assert [x[1:4] for x in out["seats"]["repo"]] == [[[8, 16], [6, 12], [6, 12]], [[6, 12], [4, 9], [4, 9]], [[6, 12], [4, 8], [4, 8]]]
+    assert out["seats"]["repo"][0][0] == "생명과학을 위한 통계학" and out["seats"]["repo"][0][4] == ["생명과학을 위한 통계학실험"]
 
 
 def test_a_picked_course_sits_where_the_slot_was_tapped(out):

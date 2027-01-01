@@ -178,6 +178,10 @@ def cases():
     out["ge picked"] = ask([cert("교양 과정", 9, ["G.1", "G.3", "G.4", "X.1", "X.4"], ge=True)], EIGHT + NEAR, swaps={"G.3": "2027-2"})
     out["not ge, picked"] = ask([cert("교양 아님", 9, ["G.1", "G.3", "G.4", "X.1", "X.4"])], EIGHT + NEAR, swaps={"G.3": "2027-2"})
     # 교양 줄의 과목과 과정의 목록이 겹치는 모양
+    parts, titles = {"K.1": 3, "K.2": 3, "H.1": 3, "H.1L": 1, "H.2": 3, "H.2L": 1}, {"H.1": "물리학 1", "H.1L": "물리학실험 1", "H.2": "화학 1", "H.2L": "화학실험 1"}
+    science = row("과학", "ge", min_credits=7, courses=[{**names(c)[0], "name": titles.get(c, c), "credits": n} for c, n in parts.items()],
+                  extra={"groups": [{"name": "컴퓨팅", "codes": ["K.1", "K.2"], "min_count": 1}, {"name": "실험이 있는 과학", "codes": list(titles), "min_credits": 4}]})
+    out["ge beside a lab"] = ask([cert("교양 과정", 3, ["K.1", "K.2"], ge=True)], EIGHT + NEAR, picks=taught(science), book={"1": [f"{c}:나:교양:{n}" for c, n in parts.items()]}, names=titles)
     two, ge_cert = taught(key(2, "K.1", "K.2", "K.4")), lambda n, *codes: cert("교양 과정", n, list(codes), ge=True)
     out["ge two of two"] = ask([ge_cert(6, "K.2", "K.4", "K.3")], EIGHT + NEAR, picks=two, book={"2": general("K.2", "K.4"), "S": general("K.3")})
     out["ge two of two, prereq"] = ask([ge_cert(6, "K.2", "K.4", "K.3")], EIGHT + NEAR, picks=taught(key(2, "K.1", "K.2", "K.4"), wide("K.1", "K.2", "K.4", "L.1", "L.2")),
@@ -659,8 +663,8 @@ def test_a_program_gives_way_after_a_move(got):
     full, ge_at = "학기당 최대 학점까지 다 찼어요", lambda x: [(s["term"], s["credits"]) for s in x["seats"] if s["kind"] == "ge"]
     x = got["way, no program"]  # 과정이 없어도 아무 과목이나 되는 자리가 막고 있으면 비킨다
     assert ge_at(x) == [("2028-1", 4)] and [(s["term"], s["credits"]) for s in x["seats"] if s["kind"] == "free"] == [("2028-2", 3)] and x["ok"]
-    x = got["way, general first"]  # 남은 자리는 교양 총 학점의 자리가 일반선택 자리보다 먼저 쓴다
-    assert ge_at(x) == [("2028-1", 4), ("2028-2", 3)] and x["slotsLeft"] == {"ge": 0, "major": 0, "free": 3}
+    x = got["way, general first"]  # 남은 자리는 교양 총 학점의 자리가 일반선택 자리보다 먼저 쓴다. 일반선택 3학점은 빈 2학점에 나눠 든다(update301)
+    assert ge_at(x) == [("2028-1", 4), ("2028-2", 3)] and x["slotsLeft"] == {"ge": 0, "major": 0, "free": 1}
     x = got["way, slots again"]  # 막고 있는 것이 정해진 자리여도 그 자리가 다른 학기로 가면 다 들어간다
     assert ge_at(x) == [("2028-1", 3), ("2028-2", 1)] and where(x) == {"KA": "2028-1", "KB": "2028-2", "KC": "2028-2"} and x["ok"]
     x = got["way, alone again"]
@@ -721,6 +725,14 @@ def test_general_education(got):
     assert x["courses"]["G.3"]["cls"] == "교양" and x["credits"] == 15 and put(x) == {"G.1": "2027-1"} and shown(x) == [("free", "2028-1", 3, "G.4 X.1 X.4")]
     x = got["not ge, picked"]  # 교양 자리에서 고른 과목은 다른 과정에 쓰지 않는다
     assert x["courses"]["G.3"]["cls"] == "교양" and [(k, c) for k, _, c, _ in shown(x)] == [("free", 3)] * 3 and x["left"] == []
+
+
+@node
+def test_a_program_leaves_the_slot_with_a_lab(got):
+    """이론과 실험이 한 자리인 교양 줄에서도 과정의 과목은 제 자리만 쓴다(update301): 과학 4학점은 그대로 남고 일반선택을 더 쓰지 않는다"""
+    x = got["ge beside a lab"]
+    assert shown(x) == [("ge", "2028-1", 3, "K.1 K.2")] and plain_ge(x) == [("과학", 4)]
+    fine(x, "교양 과정")
 
 
 @node

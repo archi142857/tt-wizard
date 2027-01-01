@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as R from "../web/js/requirements.js";
 import { parseCourses, feasible } from "../web/js/engine.js";
+import { past } from "./past.mjs";
 
 const [, , root] = process.argv;
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
@@ -156,8 +157,8 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
 // 외국어 진행 강좌로 넣은 과목이 쓴 교양 자리(p-ff402de1), 영어(TEPS 를 넣은 것)
 {
   const W = (p) => read(join("web", "data", p)), D = (p) => read(join("data", "requirements", p)), b = (x) => parseCourses(W(`semesters/${x}.json`));
-  const courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), common = D("common.json"), lectureLang = D("lecture_lang.json");
-  const real = { offers: R.offerTable(D("offers.json")), basis: { 1: b("2026-1"), 2: b("2026-2"), S: b("2026-S"), W: b("2025-W") }, tracks: D("tracks.json"), fits, cap: 18, lectureLang };
+  const courseMap = W("requirements/course_map.json"), areas = W("requirements/ge_areas.json"), common = D("common.json"), lectureLang = past(D("lecture_lang.json"));
+  const real = { offers: R.offerTable(past(D("offers.json"))), basis: { 1: b("2026-1"), 2: b("2026-2"), S: b("2026-S"), W: b("2025-W") }, tracks: D("tracks.json"), fits, cap: 18, lectureLang };
   // 학점만 남은 교양 줄에서 첫 과목을 고르고, 듣는다: 물리학전공의 과학 16학점(통계학), 기계공학부의 수학 12학점(수학 1)과 과학 12학점(물리학 1)
   out.seats.repo = [["p-76162784", "phys-ge-science"], ["p-d8bff34e", "me-ge-math"], ["p-d8bff34e", "me-ge-science"]].map(([id, row]) => {
     const p = W(`requirements/programs/${id}.json`), ver = R.pickVersionFor(p, { entryYear: 2025 }).version, as = R.buildSameCourse(courseMap, [p]);
