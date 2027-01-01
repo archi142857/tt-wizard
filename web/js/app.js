@@ -11601,7 +11601,9 @@ $("rm-swap").addEventListener("click", (e) => {
   }
   closeSheet(d);
 });
-/** 과목 x 를 과목 c 로 바꾸거나 자리 x 를 과목 c 로 채운다. 이어서 바꿔도 원래 과목은 처음 것이고, 원래 과목으로 돌아가면 기록이 없어진다. 엔진이 넣지 못하면 그대로 두고 까닭을 알린다(notSwapped) */
+/** 과목 x 를 과목 c 로 바꾸거나 자리 x 를 과목 c 로 채운다. 이어서 바꿔도 원래 과목은 처음 것이고, 원래 과목으로 돌아가면 기록이 없어진다. 엔진이 넣지 못하면 그대로 두고 까닭을 알린다(notSwapped).
+ *  c 는 들어가는데 먼저 고른 과목(lost)이 로드맵에서 빠질 때도 그대로 둔다(라이팅 1/2): c 가 그 과목의 원래 과목이면 그 과목은 이제 was 를 대신해 다른 학기로 가야 하는데, 거기 자리가 없으면 빠지고 x 도 그대로 남는다.
+ *  엔진이 주는 까닭(reasonText)은 빠지는 과목의 것이라 적지 않는다: c 와 시간이 겹쳐서 빠지면 'c를 넣을 수 없어요. c 수업과 시간이 겹쳐요'가 된다. 둘 이상 빠지면 개수를 적는다: 하나만 적으면 그것을 되돌려도 또 막힌다 */
 function rmSwapTo(x, c) {
   const { same } = gradNow, id = rmIdOf(x);
   if (!rmBoxOf(id)) return; // 시트를 연 사이에 다시 짰다
@@ -11611,12 +11613,14 @@ function rmSwapTo(x, c) {
   if (was) for (const k of Object.keys(swaps)) if (swaps[k] === was) delete swaps[k]; // 엔진이 넣지 못해 남아 있던 기록
   if (other) swaps[other] = was;
   else if (to !== was) { delete swaps[to]; swaps[to] = was ?? x.term; } // 자리에서 고른 과목이면 누른 자리(이어 바꿨으면 지금 과목)의 학기. 지우고 적는 것은 기록의 차례가 고른 차례라서다(전에 적힌 열쇠에 그냥 적으면 옛 자리에 남는다)
-  const kept = [gradNow.rm, rmFirst], plan = rmTry({ moves, swaps });
+  const kept = [gradNow.rm, rmFirst], plan = rmTry({ moves, swaps }), no = `${c.name}${josaEul(c.name)} 넣을 수 없어요`;
   if (!rmHas(plan, to)) {
     const why = plan && (plan.notSwapped || []).find((q) => same(q.code) === to);
-    rmStay(kept, `${c.name}${josaEul(c.name)} 넣을 수 없어요${why && why.reasonText ? `. ${why.reasonText}` : ""}`, id);
+    rmStay(kept, `${no}${why && why.reasonText ? `. ${why.reasonText}` : ""}`, id);
     return;
   }
+  const had = new Map(kept[0].plan.terms.flatMap((t) => t.courses.map((q) => [same(q.code), q.name]))), lost = Object.keys(swaps).filter((k) => k !== to && had.has(k) && !rmHas(plan, k)), first = had.get(lost[0]);
+  if (lost.length) { rmStay(kept, `${no}. 넣으면 먼저 고른 ${lost.length > 1 ? `과목 ${lost.length}개가` : `${first}${josaOf(first, ["이", "가"])}`} 빠져요`, id); return; }
   const at = plan.terms.find((t) => t.courses.some((q) => same(q.code) === to)).term, name = `${c.name}${josaEul(c.name)}`; // at: 들어간 학기. 누른 칸의 학기가 아니면 스낵바에 적는다(280판)
   const text = at !== x.term ? `${name} ${rmTermName(at)}에 넣었어요` : x.ring ? `${name} 골랐어요` : `${c.name}${R.josaRo(c.name)} 바꿨어요`;
   rmSay(text, () => rmApply({ moves, swaps }, to, id), () => rmUndo({ moves: s.moves, swaps: s.swaps }, id, to));
