@@ -2557,6 +2557,8 @@ const RM_CHAIN = 5; // 빠진 과목이 이보다 많으면 과목을 이어 옮
 const RM_OVER = 2; // 권장 학기에 놓는 과목은 학기 목표 학점을 이만큼 넘겨도 된다
 /** 연습·실험 과목과 그 이론 과목을 묶는 이름: '물리학실험 2', '물리학 2' → '물리학2' */
 const theoryOf = (name) => String(name || "").replace(/\s/g, "").replace(/연습|실험/, "");
+const LAB_OF = { "F33.108": "F33.106L", "F33.109": "F33.107L", "F34.106": "F34.103L" }; // 제 번호의 실험이 없는 이론: '고급물리학 1,2는 물리학실험 1,2를, 고급화학은 화학실험을 동시 수강'(기초교양 이수규정 2026, update283)
+const theoriesOf = (lab) => [lab.slice(0, -1), ...Object.keys(LAB_OF).filter((k) => LAB_OF[k] === lab)]; // 실험이나 연습(번호 끝의 L)과 같이 수강하는 이론
 /** 이름 끝 번호: '유기화학 2', '대학 글쓰기 2: 인문학글쓰기' → ['유기화학', 2], ['대학 글쓰기', 2]. 약학대학의 '생약학(핵심)'과 '생약학(심화)', '의약화학 2 (심화)'도 이렇게 이어진다(update254) */
 const series = (name) => {
   const t = String(name || "").trim(), step = /^(.*?)\s*\d?\s*\((핵심|심화)\)$/.exec(t), m = step || /^(.*?\S)\s*(\d)(?:\s*:.*)?$/.exec(t);
@@ -2736,7 +2738,7 @@ function groupPicks(r, d, list, same) {
  *  - 자리가 없으면 과정의 자리를 졸업 요건의 자리보다 먼저 두고(ahead), 그래도 없으면 그 학기에 있던 졸업 요건의 과목을 다른 정규 학기로 비켜(vacate) 다시 짜 본다
  *  - 일반선택 학점이다. 전공 과목은 겹쳐서 인정하는 만큼만 같이 세고, 학부대학의 과정은 교양 줄의 자리를 같이 쓴다(kind "ge"). 전공이 과목을 고를 때는 과정에도 쓸 과목을 되도록 남겨 둔다(certLean)
  *  - 과정의 자리에서도 과목을 고르고(swaps) 과정의 과목도 옮긴다(moves). 거기에 밀려 과정의 자리가 빠지면 과정의 자리를 먼저 두고(ahead), 그래도 안 되면 자리들을 처음부터 다시 놓아 보고(relay),
- *    그것도 안 되면 그 과정의 자리가 있던 학기에 앉은 고른 과목을 다른 학기로 비켜 본다(shun)
+ *    그것도 안 되면 그 과정의 자리가 있던 학기에 앉은 고른 과목을 다른 학기로 비켜 본다(shun). 거꾸로 과정 때문에 졸업 요건의 자리가 빠지면 과정이 비킨다(cede, update295)
  *  - ok, short, counts, slotsLeft 는 졸업 요건만 센다
  * 돌려주는 것:
  *  { terms: [{ term, nth, grade, half(1, 2, 계절학기는 'S', 'W'), seasonal(계절학기면 true), courses: [{ code, name, credits, cls, why: [{ program, row, name }], label, tags, kind, only, biennial, timeUnknown, after, must, check(확인 필요 줄 때문에 넣은 과목이면 true) }],
@@ -2813,6 +2815,7 @@ export function planRoadmap(picks, opts = {}) {
     return [best, best.certMust ? { ...used, certMust: best.certMust } : used];
   };
   let [best, used] = kept ? kept.found : search({}); // used: 고른 로드맵을 짠 조건
+  const alone = kept ? kept.alone : [best, used]; // 교과인증과정 없이 짠 것
   // 고른 교과인증과정(update289)은 졸업 요건을 다 넣은 다음에, 고른 차례대로 하나씩: 과정까지 넣은 로드맵에서 졸업 요건이 덜 들어가거나 그 과정을 다 넣지 못하면 그 과정은 넣지 않고 left 에만 적는다.
   // 자리가 없으면 과정의 자리를 졸업 요건의 자리보다 먼저 두고(ahead: 교양은 계절학기에도 많이 열리는데 과정의 과목은 거의 안 열린다), 그래도 없으면 그 학기의 과목을 비켜(vacate) 다시 짜 본다
   const apart = kept ? kept.apart : [];
@@ -2829,7 +2832,7 @@ export function planRoadmap(picks, opts = {}) {
     const [x] = lost.sort((a, b) => Number(a.code !== c.id) - Number(b.code !== c.id)), line = certMissed(c, x ? x.reason : "full", undefined, x && x.code !== c.id ? x : null); // 과정마다 한 줄. 이 과정은 하나도 안 넣었으니 더 들을 학점 모두다
     apart.push(x && x.code === c.id ? { ...line, reasonText: x.reasonText } : line);
   }
-  if (keep && !kept) Object.assign(keep, { back: back.join(), picks, rest, found: [best, used], apart });
+  if (keep && !kept) Object.assign(keep, { back: back.join(), picks, rest, found: [best, used], alone, apart });
   // 바꾼 과목이 있으면 같은 조건으로 다시 짜면서 그 과목만 바꾼다(update228). 못 넣은 짝은 빼고 다시 짠다
   let pairs = live, run = null;
   const failed = [];
@@ -2883,7 +2886,7 @@ export function planRoadmap(picks, opts = {}) {
     pairs = pairs.filter((x) => !run.dropped.some((y) => y.pair === x));
     run = null;
   }
-  const done = (p) => ({ ...p, left: [...p.left, ...apart], notSwapped: failed.map(({ pair, ...x }) => ({ code: pair.code, from: pair.was ?? pair.from, ...x })) });
+  const done = (p, out = []) => ({ ...p, left: [...p.left, ...apart, ...out.map((c) => certMissed(c, "full"))], notSwapped: failed.map(({ pair, ...x }) => ({ code: pair.code, from: pair.was ?? pair.from, ...x })) });
   // 바꾸고 나서 다른 고른 과목이 빠졌으면 그 과목도 다른 것으로(위와 같은 방법)
   const lostAt = new Set(best.plan.left.map((x) => x.code));
   let off = used.avoid || [];
@@ -2894,9 +2897,31 @@ export function planRoadmap(picks, opts = {}) {
     if (other.dropped.length || !better(other, run)) break;
     [run, off] = [other, next];
   }
+  /** 고르거나 옮긴 과목에 밀려 교양이나 전공 자리가 빠졌으면(update295) 과목이 아닌 자리들을 제자리에 두지 않고 다시 놓아 본다(relay). 덜 빠지면 그것을, 아니면 x 를 돌려준다.
+   *  x: 짠 로드맵, how: 그 조건, [was, by]: 바꾸기 전의 로드맵과 그것을 짠 조건 */
+  const respread = (x, how, [was, by] = [best, used]) => {
+    if (!crowds(x, was)) return x;
+    const y = planOnce(picks, { ...rest, ...by, ...how, moves, trace: was.trace, relay: true });
+    return crowds(x, y) && !crowds(y, x) && !score(y).some((v, i) => v > score(x)[i]) ? y : x;
+  };
+  /** 고르거나 옮긴 다음에 교과인증과정 때문에 교양이나 전공 자리가 더 빠졌으면(update295, 과정 없이 똑같이 바꾼 로드맵과 견준다) 과정이 비킨다: 자리들을 졸업 요건의 것부터 다시 놓고(relay),
+   *  그래도 안 되면 과정 하나를(나중에 고른 것부터), 마지막에는 다 뺀다. 고르거나 옮긴 과목이 빠지면 그렇게 하지 않는다. 비킬 것이 없으면 null. x: 짠 로드맵, how: 그 조건 */
+  const cede = (x, how) => {
+    const all = used.certs;
+    if (!all || !crowds(x, best)) return null;
+    const plain = respread(planOnce(picks, { ...rest, ...alone[1], ...how, moves, trace: alone[0].trace }) || alone[0], how, alone); // 옮긴 것이 과정의 과목뿐이면 planOnce 가 null
+    for (const certs of crowds(x, plain) ? [all, ...(all.length > 1 ? all.map((c) => all.filter((y) => y !== c)).reverse() : []), []] : []) {
+      const y = planOnce(picks, { ...rest, ...used, ...how, moves, trace: best.trace, certs, ahead: false, relay: true });
+      if (y && !(y.dropped || []).length && y.plan.moved.length === x.plan.moved.length && !y.plan.left.some((z) => z.cert) && !crowds(y, plain)) return done(y.plan, all.filter((c) => !certs.includes(c)));
+    }
+    return null;
+  };
   /** 고르거나 옮긴 과목에 밀려 교과인증과정의 자리가 빠졌으면(update289) 다시 짜 본다: 그 자리를 졸업 요건의 자리보다 먼저, 그래도 없으면 과목이 아닌 자리들을 제자리에 두지 않고 다시 놓는다(relay),
    *  그래도 없으면 고른 과목 하나를 그 과정의 자리가 있던 학기에서 비킨다(aside). x: 짠 로드맵, how: 그 조건 */
   const roomy = (x, how) => {
+    const freed = cede(x, how);
+    if (freed) return freed;
+    x = respread(x, how);
     const lost = new Set(x.plan.left.filter((y) => y.cert && ["full", "prereq", "clash"].includes(y.reason)).flatMap((y) => y.why.map((w) => w.program)));
     const stood = best.plan.terms.filter((t) => t.slots.some((s) => s.cert && lost.has(s.program))).map((t) => t.term), tries = [...(used.ahead ? [] : [{ ahead: true }]), { ahead: true, relay: true }];
     for (const more of lost.size ? [...tries, ...aside(how.swaps || [], x.plan, stood).flatMap((swaps) => [{ ahead: true, swaps }, { ahead: true, relay: true, swaps }])] : []) {
@@ -2912,16 +2937,19 @@ export function planRoadmap(picks, opts = {}) {
 }
 
 /** opts.swaps 를 짝으로(update228) → { live: [{ code, key, from: 옛 과목 번호나 null, fromKey, olds: 뒤로 미룰 열쇠, near: 누른 자리의 학기나 null(update281) }] 새 과목을 아직 수강하지 않은 짝, back: 새 과목을 수강한 짝의 옛 과목 열쇠 }.
- *  이어 바꾼 것(B 를 A 대신, C 를 B 대신)은 맨 끝 과목이 맨 처음 과목을 대신한 것 하나로 본다 */
+ *  이어 바꾼 것(B 를 A 대신, C 를 B 대신)은 맨 끝 과목이 맨 처음 과목을 대신한 것 하나로 본다. 적힌 차례를 본다(update283): B 를 C 로 바꾼 다음에 다른 자리에서 B 를 고른 것이면 둘 다 넣는다 */
 function swapPairs(swaps, opts) {
   const same = opts.sameCourse || ((c) => c), taken = new Set([...(opts.taken || [])].map(same));
   const all = Object.entries(swaps || {}).map(([code, v]) => ({ code, key: same(code), ...(/^\d{4}-[12SW]$/.test(v || "") ? { from: null, near: v } : { from: v || null, near: null }) })).filter((x) => !x.from || same(x.from) !== x.key);
-  const at = new Map(all.map((x) => [x.key, x])), replaced = new Set(all.filter((x) => x.from).map((x) => same(x.from))), live = [], back = [];
+  const at = new Map(all.map((x, n) => [x.key, { ...x, n }])), live = [], back = [];
+  const before = (x) => { const y = x.from && at.get(same(x.from)); return y && y.n < at.get(x.key).n ? y : null; }; // x 가 대신한 과목도 앞에서 고르거나 바꾼 것이면 그 기록
+  const replaced = new Set(all.map(before).filter(Boolean).map((y) => y.key));
   for (const x of all) {
     if (replaced.has(x.key)) continue; // 또 바뀐 과목
     const olds = [];
-    let { from, near } = x;
-    while (from && !olds.includes(same(from))) { olds.push(same(from)); const y = at.get(same(from)); if (!y) break; ({ from, near } = y); }
+    let y = x, { from, near } = x;
+    while (from && !olds.includes(same(from))) { olds.push(same(from)); y = before(y); if (!y) break; ({ from, near } = y); }
+    if (from && same(from) === x.key) continue; // 제자리로 돌아왔다
     if (taken.has(x.key)) back.push(...olds); else live.push({ code: x.code, key: x.key, from, fromKey: from ? same(from) : null, olds, near });
   }
   return { live, back };
@@ -3229,7 +3257,7 @@ function planOnce(picks, opts) {
     return { toFill, once };
   };
   /** 넓은 줄 h 가 센 과목 가운데 줄 g 의 자리와 과목 but 을 뺀 것 */
-  const gotBut = (h, g, but) => [...heard(h), ...coverFor(h, h.cover.filter((x) => x.row !== g && (x.row || same(x.choices[0]) !== but))), ...h.english.filter((st) => st.counted).map(asHeard)];
+  const gotBut = (h, g, but) => [...heard(h), ...coverFor(h, h.cover.filter((x) => x.row !== g && (x.row || stayWith(but, same(x.choices[0]))))), ...h.english.filter((st) => st.counted).map(asHeard)];
   /** 교양 줄 g 의 자리에서 고르면 자리가 주는 과목. xs: 이 줄이 들은 것으로 볼 과목, mine: 그 가운데 사용자가 고른 것. 갈래 줄이면 고른 과목과 함께 갈 수 있는 갈래의 과목이다.
    *  아니면 고르고 나서도 나머지 자리로 줄이 다 차는 과목이다: '학문의 세계 12학점, 3개 영역'에서 더 들어도 자리가 줄지 않는 영역의 과목은 없고, 남은 한 자리에서는 아직 안 고른 권장과목만 나온다.
    *  g 를 품는 줄(인문대학의 학문의 세계 배분)이 제 자리 없이 g 의 자리로 채워지면 그 줄도 같이 본다. 그런 과목이 없으면 조금이라도 보탬이 되는 것 */
@@ -3247,24 +3275,45 @@ function planOnce(picks, opts) {
   /** 볼 때 한 번만 찾는 과목 목록(altSrc 의 cands): 로드맵은 여러 번 짜 보지만 화면이 여는 목록은 하나다 */
   const lazily = (src, find) => { let got = null; return Object.defineProperty(src, "cands", { enumerable: true, get: () => (got = got || find()) }); };
   const broughtBy = new Map(); // 자리에서 고른 갈래 과목 → 그래서 꼭 듣게 된 과목들의 열쇠
+  /** 과목 code 와 같은 학기에 꼭 같이 수강하는 교양 과목(update283): 이론이면 그 실험이나 연습(번호 끝의 L), 실험이나 연습이면 그 이론. 학교 규정이 '이론과 실험을 동시에 수강해야 함'이다(기초교양 이수규정 2025, 2026).
+   *  수강했거나 로드맵에 있거나(실험은 고급 과목이 있어도) 남은 학기에 안 열리면 null */
+  const twinOf = (code) => {
+    const c = liveCode(code, {}), kin = /L$/.test(c) ? theoriesOf(c) : [LAB_OF[c] || `${c}L`], [x] = kin;
+    if (kin.some((k) => taken.has(same(k)) || items.has(same(k))) || barred.has(same(x)) || !within(x)) return null;
+    const b = [1, 2, "S", "W"].map((h) => byCode[h].get(same(x))).find(Boolean);
+    return b && b.cls === "교양" && (LAB_OF[c] || theoryOf(b.name) === theoryOf(info(c).name)) ? { code: x, name: b.name, credits: Number(b.credit) || 0, cls: "교양" } : null;
+  };
+  const hadIn = (g) => [...heard(g), ...[...geKeys].filter((x) => items.has(x) && poolHas(g.pool, items.get(x).code, same)).map((x) => asHeard(items.get(x)))]; // 줄 g 가 들은 과목, 로드맵에 과목으로 넣은 교양까지
+  /** 자리에서 고른 과목 k 의 짝(twinOf)도 넣는다. 보탬이 되는 가장 좁은 줄에, 없으면 교양 총 학점에. 넣은 학점을 준다.
+   *  둘 다 고른 기록이 있어도 먼저 고른 것이 데려온 것으로 본다(notSwapped 에 까닭 없이): 화면이 그 기록을 지운다. 둘 다 고른 것이면 어느 쪽을 빼도 다른 쪽이 도로 데려온다 */
+  const bringTwin = (k, why) => {
+    const m = twinOf(items.get(k).code), g = m && narrow.find((x) => poolHas(x.pool, m.code, same) && !waysOf(x, []) && helps(x, hadIn(x), m));
+    if (!m) return 0;
+    add(m.code, g ? g.why : geTotal ? { program: geTotal.program, row: geTotal.row, name: geTotal.name } : why, m, null, 1);
+    geKeys.add(same(m.code));
+    broughtBy.set(k, [...(broughtBy.get(k) || []), same(m.code)]);
+    return m.credits;
+  };
+  /** 과목 key 가 고른 과목 but 이나 but 이 데려온 과목이 아닌가: but 을 바꿀 때는 데려온 것도 같이 빠진다 */
+  const stayWith = (but, key) => key !== but && !(broughtBy.get(but) || []).includes(key);
   /** 사용자가 교양 자리에서 고른 과목 k 를 줄 g 에 넣는다(조금이라도 보탬이 되면). 갈래 줄은 고른 과목을 담는 갈래만 남기고, 그래서 꼭 듣게 된 과목(고급수학 1 을 고르면 그 연습과 고급수학 2)도 넣는다 */
   const takeIn = (g, k) => {
     const m = candsOf(g).find((x) => same(x.code) === k), mine = g.mine || (g.mine = []), src = { program: g.why.program, row: g.why.row };
     if (!m || !speaks(m.code)) return false;
-    const had = [...heard(g), ...[...geKeys].filter((x) => items.has(x) && poolHas(g.pool, items.get(x).code, same)).map((x) => asHeard(items.get(x)))]; // 로드맵에 과목으로 넣은 교양까지
     const ways = waysOf(g, []);
-    if (ways ? !waysOf(g, [...mine, m]).length : !helps(g, had, m)) return false;
+    if (ways ? !waysOf(g, [...mine, m]).length : !helps(g, hadIn(g), m)) return false;
     mine.push(m);
     add(m.code, g.why, m, null, 1);
     geKeys.add(k);
     took.set(k, src);
-    altSrc.set(k, lazily({ ...src, group: null, area: () => (areasOf(g) ? areasOf(g).of(m.code) : null) }, () => arrange(areasOf(g), useful(g, mine.filter((x) => x !== m), g.got.filter((c) => c.key !== k), k)))); // 바꿀 과목: 그 과목만 빼고 본다
+    altSrc.set(k, lazily({ ...src, group: null, area: () => (areasOf(g) ? areasOf(g).of(m.code) : null) }, () => arrange(areasOf(g), useful(g, mine.filter((x) => x !== m), g.got.filter((c) => stayWith(k, c.key)), k)))); // 바꿀 과목: 그 과목과 데려온 짝만 빼고 본다
     if (ways) {
       const { d, more } = along(g, mine);
       for (const x of more) if (!items.has(same(x.code))) { add(x.code, g.why, x, null, 1); geKeys.add(same(x.code)); }
       broughtBy.set(k, more.map((x) => same(x.code)));
       Object.assign(g, { d, whole: g.whole || g.d });
     }
+    bringTwin(k, g.why);
     return true;
   };
   /** 교양 자리에서 고른 과목들을 고른 차례대로, 보탬이 되는 가장 좁은 줄에. 뒤에 고른 과목이 줄을 마저 채워도 먼저 고른 과목은 남는다 */
@@ -3467,9 +3516,9 @@ function planOnce(picks, opts) {
     const hit = hits.find((k) => parseInt(k[2], 10) === m.at) || hits.find((k) => (k[2] === "own") === !m.own) || hits[0];
     return hit ? { kind: hit[0], row: hit[2] } : null;
   };
-  /** 사용자가 자리에서 고른 과목 m 을 과정 c 에 넣는다(보탬이 되면) */
+  /** 사용자가 자리에서 고른 과목 m 을 과정 c 에 넣는다(보탬이 되면). 나중에 고른 과목은 없는 것으로 보고 잰다(update295): 먼저 고른 1학점 과목이 나중에 고른 3학점 과목 때문에 빠지지 않게 */
   const certTake = ({ c, m, tap }) => {
-    const now = certNow().get(c), row = tap ? tap.row : String(m.at);
+    const turn = [...news.keys()], now = certNow(new Set(turn.slice(turn.indexOf(m.key) + 1))).get(c), row = tap ? tap.row : String(m.at);
     if (certSize(certAdd(c, now, [m])) >= certSize(now)) return false;
     certPut(c, m);
     certKeys.add(m.key);
@@ -3903,7 +3952,7 @@ function planOnce(picks, opts) {
       geKeys.add(same(m.code));
       took.set(same(m.code), { program: why.program, row: why.row });
       altSrc.set(same(m.code), lazily({ program: why.program, row: why.row, group: null, area: () => how.of(m.code) }, () => src.cands));
-      room -= m.credits;
+      room -= m.credits + bringTwin(same(m.code), why);
     }
     if (extra.length) addNeeds();
   }
@@ -3944,6 +3993,9 @@ function planOnce(picks, opts) {
   // 2) 과목마다 넣을 수 있는 학기(열리는 학기와 해), 권장 학년, 선이수
   const list = [...items.values()];
   const keyOf = (it) => same(it.code);
+  const roots = list.map((it) => theoryOf(it.name)), labOf = list.map((it) => (LAB_OF[it.code] ? same(LAB_OF[it.code]) : null));
+  /** 과목 a 와 b(list 차례 번호)가 이론과 그 실험이나 연습인가 */
+  const kin = (a, b) => list[a].name !== list[b].name && (roots[a] === roots[b] || (labOf[a] != null && labOf[a] === keyOf(list[b])) || (labOf[b] != null && labOf[b] === keyOf(list[a])));
   const index = new Map(list.map((it, i) => [keyOf(it), i]));
   /** 과목 it({ code, why })에 열리는 때를 채운다: offer, track, upcoming, grade, allowed(넣을 수 있는 학기 차례), only, biennial */
   const facts = (it) => {
@@ -4120,7 +4172,7 @@ function planOnce(picks, opts) {
     const turn = [...news.keys()].flatMap((k) => [k, ...(broughtBy.get(k) || [])]), at = order.flatMap((n, i) => (turn.includes(keyOf(list[n])) ? [i] : [])); // 같이 들어온 과목(수학연습 1)은 고른 과목 뒤에 앉아 그 학기로 따라간다
     const mine = at.map((i) => order[i]).sort((a, b) => depth[a] - depth[b] || turn.indexOf(keyOf(list[a])) - turn.indexOf(keyOf(list[b])));
     for (const n of mine.filter((k) => !news.has(keyOf(list[k])))) { // 고른 이론이 제 선이수 뒤로 밀렸으면(수학 1 다음의 고급수학 2) 따라 들어온 그 연습도 그 뒤에
-      const from = mine.indexOf(n), to = Math.max(...mine.map((k, i) => (news.has(keyOf(list[k])) && theoryOf(list[k].name) === theoryOf(list[n].name) ? i : -1)));
+      const from = mine.indexOf(n), to = Math.max(...mine.map((k, i) => (news.has(keyOf(list[k])) && kin(k, n) ? i : -1)));
       if (to > from && !mine.slice(from, to).some((k) => [...firm[k], ...list[k].later].some((p) => p.j === n))) mine.splice(to, 0, ...mine.splice(from, 1));
     }
     mine.forEach((n, k) => { order[at[k]] = n; });
@@ -4175,8 +4227,8 @@ function planOnce(picks, opts) {
   };
   const seqOf = (it) => (it.seq != null ? placed[it.seq] : -1);
   /** 권장 학기가 같은 이론과 그 연습·실험은 한 학기에(양자물리와 양자물리 연습, update187): 짝이 놓인 학기, 없으면 -1 */
-  const came = new Set([...broughtBy.values()].flat()), newly = (it) => came.has(keyOf(it)) || news.has(keyOf(it)); // came: 고른 과목을 따라 들어온 과목(update281). 이런 과목과 고른 과목의 짝은 권장 학기가 달라도 한 학기에
-  const mates = list.map((it, n) => list.flatMap((x, k) => (k !== n && x.name !== it.name && theoryOf(x.name) === theoryOf(it.name) && (want[k] === want[n] || (newly(it) && newly(x))) ? [k] : [])));
+  const seated = new Set(news.size ? opts.trace.seats.flat() : []), newly = (it) => news.size > 0 && !seated.has(keyOf(it)); // newly: 고르거나 바꾼 과목과 그것을 따라 들어온 과목(update281). 이런 과목끼리의 짝은 권장 학기가 달라도 한 학기에
+  const mates = list.map((it, n) => list.flatMap((x, k) => (k !== n && kin(k, n) && (want[k] === want[n] || (newly(it) && newly(x))) ? [k] : [])));
   const mateAt = (n) => Math.max(-1, ...mates[n].map((k) => placed[k]));
   /** 번호 차례 때문에 못 넣는 과목이 갈 수 있는 학기: 앞 번호와 같은 학기나 뒤, 그것도 안 되면 그 앞(제 권장 학기보다 앞은 아니다. 대기역학 2 를 1학년에 두지 않는다. update187) */
   const looseOf = (n, hard) => { const s = seqOf(list[n]); return hard.filter((i) => i >= s || i >= want[n]).sort((a, b) => Number(a < s) - Number(b < s) || Number(terms[a].seasonal) - Number(terms[b].seasonal) || (a < s ? b - a : a - b)); };
@@ -4220,16 +4272,16 @@ function planOnce(picks, opts) {
     return { at: -1, why: why || "full", w: why === "clash" ? clashWith : null };
   };
   const put = (n, i, at = terms[i].put.length) => { placed[n] = i; terms[i].put.splice(at, 0, n); terms[i].credits += counted(list[n]); };
-  /** 놓인 과목 n 이 지금 지키고 있는 차례(권장 선이수와 이름 번호, 앞과 뒤 모두)를 그대로 지키는 학기인가(update279). 앞에 둘 필수 선이수는 hardOf 가 본다 */
-  const keepsLinks = (n) => {
-    const at = placed[n], it = list[n], fore = [...it.soft, ...(it.seq != null ? [it.seq] : [])].filter((j) => placed[j] >= 0 && placed[j] < at);
-    const aft = list.flatMap((x, k) => (placed[k] < 0 ? [] : [...[...x.req, ...since(x, placed[k])].filter((p) => p.j === n).map((p) => placed[k] - p.gap), ...(x.seq === n || x.soft.includes(n) ? [placed[k] - 1] : [])])).filter((i) => i >= at);
+  /** 놓인 과목 n 이 지금 지키고 있는 차례(권장 선이수와 이름 번호, 앞과 뒤 모두)를 그대로 지키는 학기인가(update279). 앞에 둘 필수 선이수는 hardOf 가 본다. must 면 n 이 필수 선이수인 과목보다 앞인지만(update283) */
+  const keepsLinks = (n, must = false) => {
+    const at = placed[n], it = list[n], fore = must ? [] : [...it.soft, ...(it.seq != null ? [it.seq] : [])].filter((j) => placed[j] >= 0 && placed[j] < at);
+    const aft = list.flatMap((x, k) => (placed[k] < 0 ? [] : [...[...x.req, ...since(x, placed[k])].filter((p) => p.j === n).map((p) => placed[k] - p.gap), ...(!must && (x.seq === n || x.soft.includes(n)) ? [placed[k] - 1] : [])])).filter((i) => i >= at);
     return (i) => fore.every((j) => placed[j] < i) && aft.every((k) => i <= k);
   };
   const lift = (n) => { const t = terms[placed[n]], at = t.put.indexOf(n); t.put.splice(at, 1); t.credits -= counted(list[n]); placed[n] = -1; return at; };
   /** 과목 n 과, 따라 들어와서 이제 자리를 잡을 그 짝까지 다 들어가는 학기인가(update281). 그런 짝이 없으면 null */
   const pairFits = (n) => {
-    const pair = mates[n].filter((k) => placed[k] < 0 && came.has(keyOf(list[k])));
+    const pair = mates[n].filter((k) => placed[k] < 0 && newly(list[k]));
     return !pair.length ? null : (i) => {
       if (tryAt(list[n], i, terms[i].cap)) return false;
       put(n, i);
@@ -4274,7 +4326,7 @@ function planOnce(picks, opts) {
   };
   /** 외국어 진행 강좌 줄 f 를 채우려고 넣은 과목 c(편람 과목): home 은 처음 넣은 학기 차례, soft 는 과목을 옮기고 나서 새로 넣었나(다시 짜면 바뀌는 과목이라 옮기지 못한다),
    *  secsAt(t) 는 그 학기에 그 언어로 진행하는 분반(안 열리면 빈 목록) */
-  const extraOf = (c, f, home, soft) => ({ key: same(c.id), credits: Number(c.credit) || 0, home, soft, secsAt: (t) => (openIn(c.id, t) ? secsOf((bookOf(t).get(same(c.id)) || c).id, t, f) : []) });
+  const extraOf = (c, f, home, soft) => ({ key: same(c.id), credits: Number(c.credit) || 0, home, soft, secsAt: (t) => { const b = bookOf(t).get(same(c.id)) || c; return !openIn(c.id, t) ? [] : f ? secsOf(b.id, t, f) : b.sections.map((x) => pad(x.no)); } }); // f 가 없으면 외국어 진행 강좌의 짝(update283): 아무 분반
   /** 과목(열쇠 key, 그 학기 편람의 과목 c)을 학기 i 에 두면 시간이 겹치는 과목의 이름. 안 겹치면 undefined, 둘만으로는 안 겹치면 null */
   const clashAt = (i, key, c) => {
     const { half } = terms[i], { fit, off } = company(i, key, false), hit = [...fit, ...off].find((x) => !fits([x, c], half));
@@ -4318,12 +4370,14 @@ function planOnce(picks, opts) {
     if (x) x.left -= r.credits;
     return Boolean(x);
   };
-  const pins = new Map(trace.foreign.filter((r) => r.act === "add" && !(news.size && index.has(r.key)) && sits(r)).map((r) => {
-    const x = extraOf(r.c, foreignRows[r.f], r.at, false), at = asked.get(r.key) ?? r.at, secs = x.secsAt(terms[at]);
-    return [r.key, { ...r, x, at, secs: at !== r.at && secs.length ? secs : r.secs }];
+  const pinned = new Set(); // 제자리에 둘 과목. 짝(mate, update283)은 그 강좌(of)를 둘 때만
+  const pins = new Map(trace.foreign.filter((r) => (r.act === "add" || (r.act === "mate" && pinned.has(r.of))) && !(news.size && index.has(r.key)) && sits(r) && pinned.add(r.key)).map((r) => {
+    const mate = trace.foreign.find((y) => (r.act === "mate" ? y.key === r.of : y.act === "mate" && y.of === r.key)), to = mate ? asked.get(mate.key) : null, alone = asked.get(r.key); // 짝을 옮겼으면 따라간다(update283)
+    const own = extraOf(r.c, foreignRows[r.f], r.at, false), led = to != null && to !== r.at && own.secsAt(terms[to]).length > 0, x = !led ? own : alone == null ? { ...own, home: to } : { ...own, apart: true }, at = alone ?? (led ? to : r.at), secs = x.secsAt(terms[at]);
+    return [r.key, { ...r, x, at, from: r.at, secs: r.secs && at !== r.at && secs.length ? secs : r.secs }];
   }));
   const pinDown = () => { // 그 과목들과, 외국어 진행 강좌로 센 과목의 분반을 제자리에
-    for (const r of pins.values()) { terms[r.at].extra.push(r.x); terms[r.at].credits += r.credits; limit(terms[r.at], r.key, r.secs); }
+    for (const r of pins.values()) { terms[r.at].extra.push(r.x); terms[r.at].credits += r.credits; if (r.secs) limit(terms[r.at], r.key, r.secs); }
     for (const r of trace.foreign) if (r.act === "mark" && !moves.has(index.get(r.key)) && !pins.has(r.key) && (!news.size || placed[index.get(r.key)] === r.at)) limit(terms[r.at], r.key, r.secs);
   };
   // 바꾼 과목이 있으면(update228) 나머지는 바꾸지 않은 로드맵의 학기에 먼저 앉히고 새로 든 과목만 자리를 찾는다. gone: 새 교양 과목이 대신한 자리(slotKey)
@@ -4360,14 +4414,31 @@ function planOnce(picks, opts) {
     pinDown();
   }
   /** 따라 들어온 과목 n 의 자리: 그 짝까지 다 들어가는 학기, 없으면 null */
-  const pairSeat = (n) => { const both = came.has(keyOf(list[n])) && pairFits(n), s = both ? seat(n, false, { ok: both }) : null; return s && s.at >= 0 ? s : null; };
-  for (const n of order) if (placed[n] < 0) { const s = swapSeat(n) || pairSeat(n) || seat(n); if (s.at >= 0) put(n, s.at, s.order); else missed.set(n, s); }
+  const pairSeat = (n) => { const both = newly(list[n]) && pairFits(n), s = both ? seat(n, false, { ok: both }) : null; return s && s.at >= 0 ? s : null; };
+  const unseated = (n) => { const k = keyOf(list[n]); return Number(news.size > 0 && !news.has(k) && trace.left.includes(k)); }; // 바꾸기 전부터 자리가 없던 과목은 맨 뒤로: 옛 과목이 나간 자리는 바꾼 과목의 것이다(update295)
+  for (const n of [...order].sort((a, b) => unseated(a) - unseated(b))) if (placed[n] < 0) { const s = swapSeat(n) || pairSeat(n) || seat(n); if (s.at >= 0) put(n, s.at, s.order); else missed.set(n, s); }
   for (const n of [...missed.keys()]) { // 못 넣은 과목 다시: 앞 과목이 그새 들어갔거나, 막은 과목을 옮기면 되는 것. 과목을 바꿀 때는 나머지가 제자리에 있는 것이 먼저라 많이 이른 학기도 본다(update248)
     const s = seat(n, news.size > 0);
     if (s.at >= 0) put(n, s.at);
     if (s.at >= 0 || (["clash", "full"].includes(s.why) && (!news.size || !trace.left.includes(keyOf(list[n]))) && swap(n))) missed.delete(n); else missed.set(n, s); // 바꿀 때는 새로 든 과목만 다른 과목을 밀어낸다(update228)
   }
   for (const n of [...missed.keys()]) { const s = seat(n, true); if (s.at >= 0) { put(n, s.at); missed.delete(n); } else missed.set(n, s); } // 그래도 안 되면 많이 이른 학기에라도
+  // 교양 이론과 그 실험이나 연습이 다른 학기에 앉았으면 한 학기로 모은다(update283). 과목을 바꿀 때는 고르거나 따라온 과목의 짝만: 나머지는 움직이지 않는다
+  const eased = (m) => newly(list[m]) || (list[m].cls === "교양" && /연습|실험/.test(list[m].name)); // 이름 번호 차례를 어겨도 되나. 실험과 연습은 제 이론을 따라간다: 물리학 1 을 고르면 물리학실험 2 보다 앞에 있던 물리학실험 1 도 온다
+  /** 과목 n 의 학기부터, 둘 다 앉을 수 있는 가까운 정규 학기로. 없으면 그대로 둔다 */
+  const join = (n, k) => {
+    const [a, b] = [n, k].map((m) => ({ m, from: placed[m], keeps1: keepsLinks(m, eased(m)) })), was = [a, b].map(({ m }) => lift(m));
+    const goes = ({ m, keeps1 }, i) => hardOf(m).includes(i) && keeps1(i) && !tooSoon(m, i) && !tryAt(list[m], i, terms[i].cap);
+    for (const i of terms.map((_, i) => i).filter((i) => i === a.from || !terms[i].seasonal).sort((x, y) => Math.abs(x - a.from) - Math.abs(y - a.from))) {
+      if (!goes(a, i)) continue;
+      put(n, i, i === a.from ? was[0] : undefined);
+      if (goes(b, i)) { put(k, i); return; }
+      lift(n);
+    }
+    put(k, b.from, was[1]);
+    put(n, a.from, was[0]);
+  };
+  for (const n of order) if (news.size ? newly(list[n]) : list[n].cls === "교양") for (const k of mates[n]) if (placed[n] >= 0 && placed[k] >= 0 && placed[k] !== placed[n]) join(n, k);
   /** 놓인 과목 n 을 room 인 정규 학기로 옮긴다(update279). 지금 지키고 있는 차례는 어기지 않고, 그 학기를 막은 과목이 있으면 하나까지 비키게 한다. 안 되면 제자리에 두고 false */
   const settle = (n, room) => {
     const from = placed[n], keeps1 = keepsLinks(n), ok = (i) => !terms[i].seasonal && room(i) && keeps1(i), at = lift(n);
@@ -4416,6 +4487,11 @@ function planOnce(picks, opts) {
   const homeOf = placed.slice();
   if (certPrior.length) certSat = satNow();
   list.forEach((it, n) => { const i = asked.get(keyOf(it)); if (i != null && i !== placed[n] && !pins.has(keyOf(it))) moves.set(n, i); });
+  // 옮긴 교양 과목과 한 학기에 있던 이론이나 실험, 연습도 따라 옮긴다(update283): 따로 옮긴 짝과, 그 학기에 안 열리는 짝은 그대로 둔다
+  const led = new Map(); // 따라간 학기. 스스로도 옮긴 짝은 -1: 옮김을 지우면 따라가 버리니 원래 학기가 없는 것으로 둔다
+  for (const [n, i] of [...moves]) list.forEach((x, k) => {
+    if (placed[n] >= 0 && placed[k] === placed[n] && k !== n && list[n].cls === "교양" && x.cls === "교양" && kin(k, n) && !pins.has(keyOf(x)) && x.allowed.includes(i)) { led.set(k, asked.has(keyOf(x)) ? -1 : i); if (!asked.has(keyOf(x))) moves.set(k, i); }
+  });
   if (!news.size) redo = moves.size > 0 || [...pins.values()].some((r) => r.at !== r.x.home);
   if (opts.moves && !redo) return null;
   if (redo && (moves.size || !news.size)) {
@@ -4524,7 +4600,7 @@ function planOnce(picks, opts) {
     lay(s, was.at);
     return true;
   };
-  /** 바꾼 과목이 옛 과목이나 자리보다 커서 못 둔 자리(out)를 줄인다(update228): 줄이 정해진 자리는 아무 과목이나 되는 자리(일반선택, 교양 총 학점)를 밀어내고, 그래도 바꾸기 전보다 많이 남으면
+  /** 바꾼 과목이 옛 과목이나 자리보다 크거나(update228) 옮긴 과목이 학기를 채워서(update295) 못 둔 자리(out)를 줄인다: 줄이 정해진 자리는 아무 과목이나 되는 자리(일반선택, 교양 총 학점)를 밀어내고, 그래도 처음보다 많이 남으면
    *  아무 과목이나 되는 자리를 학기마다 남은 학점대로 나눠 둔다 */
   const refit = (out) => {
     const loose = (s) => (s.kind === "free" && !s.options) || (s.kind === "ge" && !s.options && geTotal != null && s.program === geTotal.program && s.row === geTotal.row), sum = (xs) => xs.reduce((n, x) => n + x.credits, 0);
@@ -4542,6 +4618,7 @@ function planOnce(picks, opts) {
       lay(s, i);
       out.splice(out.indexOf(s), 1);
     }
+    out.sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind]); // 남는 자리는 교양이 먼저 쓴다(update295)
     for (const s of [...out]) { const i = spotOf(s); if (i >= 0) { lay(s, i); out.splice(out.indexOf(s), 1); } }
     let over = sum(out.filter((s) => !s.cert || s.kind !== "free")) - trace.unlaid;
     for (const s of out.filter(loose)) for (const i of idx) {
@@ -4556,7 +4633,7 @@ function planOnce(picks, opts) {
     }
   };
   const unlaid = (redo && !opts.relay ? queue.filter((x) => !stays(x)) : queue).filter((s) => { const i = spotOf(s); if (i >= 0) lay(s, i); return i < 0; });
-  if (news.size && unlaid.length) refit(unlaid);
+  if ((news.size || moves.size) && unlaid.length) refit(unlaid);
   for (const c of certs) { // 교과인증과정에 못 넣은 것은 자리의 학점이 아니라 과정마다 한 줄로(update289)
     const out = [...unlaid, ...slots.filter((s) => s.kind === "ge" && slotAt.has(s) && !slotAt.get(s).fine)].filter((s) => s.cert && s.program === c.id); // 교양 자리는 두되(졸업 요건이라서) 그 학기에 고를 과목이 없으면 과정은 못 채운다
     const lost = out.filter((s) => s.kind === "free" || slotAt.has(s)).reduce((n, s) => n + s.credits, 0);
@@ -4650,20 +4727,21 @@ function planOnce(picks, opts) {
     const plannedKeys = () => new Set(terms.flatMap((x) => x.courses.map((c) => same(c.code))));
     const fresh = (t, c, f, have) => !taken.has(same(c.id)) && !have.has(same(c.id)) && (!c.program || c.program === "학사") && Number(c.credit) > 0 && !skip(f, c.name)
       && (t.book || offeredIn(offerOf(c.id), t.year, t.half).open);
-    /** 과목 c(편람 과목)를 학기 t 에 넣고 이 줄에 센다(학점은 부르는 쪽이) */
+    /** 과목 c(편람 과목)를 학기 t 에 넣고 이 줄에 센다(학점은 부르는 쪽이). f 가 없으면 넣기만 한다: 외국어 진행 강좌의 짝(update283) */
     const addCourse = (t, c, f, secs, why2, kind) => {
       const o = offerOf(c.id), halves = [1, 2].filter((h) => recentYears(o, h).length);
       const entry = { code: c.id, name: c.name, credits: Number(c.credit) || 0, cls: c.cls, why: why2, ...(kind === "cert" ? { label: why2[0].name, kind, cert: true } : { label: labelOf(why2), kind }), tags: [],
         only: halves.length === 1 ? halves[0] : null, biennial: false, timeUnknown: false, after: [], must: [] };
       t.courses.push(entry);
       added += 1;
+      if (!f) return;
       usedOf(f).add(same(c.id));
       mark(t, entry, f, secs);
     };
-    /** 자리 j(없으면 -1: 상한 안에서 더함)를 과목 c(편람 과목)로 바꾸고 이 줄에 센다 */
-    const putCourse = (t, j, c, f, secs, why2, kind) => {
+    /** 자리 j(없으면 -1: 상한 안에서 더함)를 과목 c(편람 과목)로 바꾸고 이 줄에 센다. of: c 가 외국어 진행 강좌의 짝이면 그 강좌(f 와 secs 는 null) */
+    const putCourse = (t, j, c, f, secs, why2, kind, of = null) => {
       const cr = Number(c.credit) || 0, sl = j >= 0 ? t.slots[j] : null;
-      steps.push({ act: "add", f: foreignRows.indexOf(f), at: terms.indexOf(t), key: same(c.id), slot: sl ? slotKey.get(sl) : null, credits: cr, c, secs, why: why2, kind });
+      steps.push({ act: of ? "mate" : "add", of, f: foreignRows.indexOf(f), at: terms.indexOf(t), key: same(c.id), slot: sl ? slotKey.get(sl) : null, credits: cr, c, secs, why: why2, kind });
       if (sl) { // 자리가 더 크면 남는 학점은 자리로 둔다
         t.credits -= sl.credits;
         if (sl.credits > cr) { t.slots[j] = { ...sl, credits: sl.credits - cr }; slotKey.set(t.slots[j], slotKey.get(sl)); t.credits += sl.credits - cr; } else t.slots.splice(j, 1);
@@ -4695,6 +4773,8 @@ function planOnce(picks, opts) {
         }
       }
     };
+    /** 실험이나 연습 code 를 학기 t 에 혼자 넣게 되나: 그 이론을 수강하지 않았고 이 학기에 없다(update283) */
+    const lonely = (t, code) => { const c = liveCode(code, {}); return /L$/.test(c) && !theoriesOf(c).some((k) => taken.has(same(k)) || t.courses.some((x) => same(x.code) === same(k))); };
     // (나) 고를 목록이 있는 교양 자리(몇 중 몇 교양 줄): 그 목록에서 외국어 분반이 있는 과목으로 그 자리를 바꾼다(교양 줄과 이 줄을 같이 채운다)
     const newFromGe = (f) => {
       for (const t of termsInOrder()) for (let j = 0; j < t.slots.length; j++) {
@@ -4704,7 +4784,7 @@ function planOnce(picks, opts) {
         const have = plannedKeys();
         for (const code of sl.options) {
           const c = bookOf(t).get(same(code));
-          if (!c || olds.has(same(c.id)) || !fresh(t, c, f, have)) continue;
+          if (!c || olds.has(same(c.id)) || !fresh(t, c, f, have) || lonely(t, c.id)) continue;
           const secs = secsOf(c.id, t, f), cr = Number(c.credit) || 0;
           if (!secs.length || t.credits - sl.credits + cr > t.cap || !okIn(t, c.id, secs, false, sl)) continue;
           putCourse(t, j, c, f, secs, [{ program: sl.program, row: sl.row, name: sl.name }, { program: f.program, row: f.row, name: f.name }], sl.cert ? "cert" : "choice");
@@ -4779,7 +4859,7 @@ function planOnce(picks, opts) {
     // 옮긴 과목은 새 학기에 그 언어로 진행하는 분반이 있을 때만 센다. 안 열리는 학기로 옮긴 것은 학기가 문제라 전처럼 센다. 그러고도 모자란 것만 아래에서 새로 찾는다
     for (const r of redo ? trace.foreign : []) {
       const f = foreignRows[r.f], n = index.get(r.key), pin = pins.get(r.key);
-      if (r.act === "add") { if (pin) addCourse(terms[pin.at], r.c, f, pin.secs, r.why, r.kind); continue; }
+      if (r.act === "add" || r.act === "mate") { if (pin) addCourse(terms[pin.at], r.c, f, pin.secs, r.why, r.kind); continue; }
       if (r.act === "free") {
         const at = (t) => t.slots.findIndex((s) => slotKey.get(s) === r.slot), t = terms.find((x) => at(x) >= 0);
         if (t) lendFree(t, at(t), f);
@@ -4802,6 +4882,12 @@ function planOnce(picks, opts) {
         if (f.majorLeft > 0 || !geCanFill(f)) foreignLeft.push({ program: f.program, row: f.row, name: f.name, left: Math.max(0, f.left), unit: f.unit, majorLeft: Math.max(0, f.majorLeft), majorUnit: f.majorUnit });
         notes.push({ program: f.program, row: f.row, name: f.name, reason: null });
       }
+    }
+    // (라) 교양 자리에 넣은 외국어 진행 강좌에 꼭 같이 수강하는 과목이 있으면(수학 1 의 수학연습 1) 그 줄의 남은 자리에 같이 넣는다(update283)
+    for (const t of terms) for (const c of t.courses.filter((x) => x.kind === "choice" && x.foreign && !index.has(same(x.code)))) {
+      const m = twinOf(c.code), b = m && !plannedKeys().has(same(m.code)) && openIn(m.code, t) ? bookOf(t).get(same(m.code)) : null, [w] = c.why;
+      const j = b ? t.slots.findIndex((x) => x.kind === "ge" && x.program === w.program && x.row === w.row && x.credits >= m.credits && (x.options || []).some((o) => same(o) === same(m.code))) : -1;
+      if (j >= 0 && okIn(t, m.code, b.sections.map((x) => pad(x.no)))) putCourse(t, j, b, null, null, [w], "required", same(c.code));
     }
     counts0.total += added;
     counts0.placed += added;
@@ -4860,7 +4946,7 @@ function planOnce(picks, opts) {
     if (c.cert && !index.has(k)) return altSrc.get(`${c.why[0].program}|${c.why[0].row}`) || null;
     const g = c.kind === "choice" && !index.has(k) ? geRows.find((x) => x.why.program === c.why[0].program && x.why.row === c.why[0].row) : null;
     if (!g) return null;
-    const mine = g.mine || [], back = (m) => waysOf(g, []) && along(g, [...mine, m]).more.some((x) => same(x.code) === k);
+    const mine = g.mine || [], back = (m) => same((twinOf(m.code) || m).code) === k || (waysOf(g, []) && along(g, [...mine, m]).more.some((x) => same(x.code) === k)); // 제 짝(수학연습 1)도(update283)
     return lazily({ program: g.why.program, row: g.why.row, group: null, area: () => (areasOf(g) ? areasOf(g).of(c.code) : null) }, () => arrange(areasOf(g), useful(g, mine, g.got).filter((m) => !back(m))));
   };
   const out = {
@@ -4872,11 +4958,11 @@ function planOnce(picks, opts) {
     swapped: [...took.keys()].filter((k) => news.has(k) && placed[index.get(k)] >= 0).map((k) => ({ code: list[index.get(k)].code, from: news.get(k).from })),
     // 옮긴 과목과 옮길 수 있는 학기(update193). 까닭은 다 짠 뒤의 모습으로 본다: 막던 과목도 옮기면 까닭이 없어진다
     moved: [...[...moves].map(([n, i]) => ({ code: list[n].code, from: homeOf[n] < 0 ? null : terms[homeOf[n]].term, to: terms[i].term, ...barsOf(n, i) })),
-      ...[...pins.values()].filter((r) => r.at !== r.x.home).map((r) => ({ code: r.c.id, from: terms[r.x.home].term, to: terms[r.at].term, ...barsOfExtra(r.x, r.at) }))],
+      ...[...pins.values()].filter((r) => r.at !== r.from).map((r) => ({ code: r.c.id, from: terms[r.from].term, to: terms[r.at].term, ...barsOfExtra(r.x, r.at) }))],
     moveTo: (code) => {
       const key = same(code), n = index.get(key), i = terms.findIndex((t) => t.extra.some((x) => x.key === key)), x = i < 0 ? null : terms[i].extra.find((y) => y.key === key);
       if (x ? x.soft : n == null || placed[n] < 0) return null;
-      return terms.map((t, k) => ({ term: t.term, seasonal: t.seasonal, here: (x ? i : placed[n]) === k, home: (x ? x.home : homeOf[n]) === k, ...(x ? barsOfExtra(x, k) : barsOf(n, k)) }));
+      return terms.map((t, k) => ({ term: t.term, seasonal: t.seasonal, here: (x ? i : placed[n]) === k, home: (x ? (x.apart ? -1 : x.home) : led.get(n) ?? homeOf[n]) === k, ...(x ? barsOfExtra(x, k) : barsOf(n, k)) })); // 짝을 따라 옮겨진 과목(led)은 거기가 원래 학기다: 처음 학기로 끌면 따로 옮긴 것이 된다
     },
     ok: !must.length && !(slotsLeft.ge + slotsLeft.major + slotsLeft.free) && !foreignLeft.length, short: { courses: must.length, credits: shortCredits },
     // 출처 줄(법무 12/3): 고른 과정에 이수표준형태가 있을 때만 그 줄(update172)

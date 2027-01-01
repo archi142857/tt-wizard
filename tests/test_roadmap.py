@@ -821,6 +821,6 @@ def test_moving_foreign_taught_courses(out):
 
 
 def test_moving_courses_on_repo_data(out):
-    """레포 자료 네 과정에서 여섯 번씩 이어 옮긴다: 나머지 과목(외국어 진행 강좌를 채우려고 넣은 것도)은 제자리, 자리는 최대 학점 안에서만, 학점 합은 그대로, 미리 알려 준 까닭이 옮긴 뒤와 같다"""
+    """레포 자료 네 과정에서 여섯 번씩 이어 옮긴다: 나머지 과목(외국어 진행 강좌를 채우려고 넣은 것도)은 제자리, 자리는 최대 학점 안에서만, 학점 합은 그대로, 미리 알려 준 까닭이 옮긴 뒤와 같다. 한 학기에 있던 이론과 실험, 연습은 같이 옮겨진다(led, update283)"""
     r = out["moves"]["repo"]
-    assert r["bad"] == [] and r["moves"] == 24 and r["foreign"] >= 1 and r["reasons"].get("not_offered", 0) >= 5
+    assert r["bad"] == [] and r["moves"] == 24 and r["led"] >= 4 and r["foreign"] >= 1 and r["reasons"].get("not_offered", 0) >= 5

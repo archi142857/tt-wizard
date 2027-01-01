@@ -720,7 +720,8 @@ if (Number(part) === Number(parts) - 1) {
   // 14-3. 레포 자료: 앞 학기를 들은 학생과 신입생의 과목을 여섯 번씩 이어서 옮긴다
   const common = read(join("data", "requirements", "common.json")), lectureLang = read(join("data", "requirements", "lecture_lang.json")), book = (s) => parseCourses(read(W(`semesters/${s}.json`)));
   const real = { offers: R.offerTable(read(join("data", "requirements", "offers.json"))), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: read(join("data", "requirements", "tracks.json")), seasonal: true, lectureLang, fits, cap: 18 };
-  const r = v.repo = { moves: 0, reasons: {}, foreign: 0, bad: [] };
+  const r = v.repo = { moves: 0, reasons: {}, foreign: 0, led: 0, bad: [] };
+  const TWIN = { "F33.108": "F33.106L", "F33.109": "F33.107L", "F34.106": "F34.103L" }, twins = (a, b) => [[a, b], [b, a]].some(([t, l]) => l === `${t}L` || TWIN[t] === l); // 교양 이론과 그 실험, 연습(update283)
   for (const [id, year, done] of [["p-d65d42a1", 2025, 3], ["p-18cd75ef", 2025, 0], ["life-sciences", 2024, 0], ["chem-bio-eng", 2026, 2]]) {
     const p = read(W(`requirements/programs/${id}.json`)), ver = R.pickVersionFor(p, { entryYear: year }).version, as = R.buildSameCourse(courseMap, [p]), years = R.roadmapYears(p, common).years;
     const make = (from, records) => {
@@ -739,11 +740,13 @@ if (Number(part) === Number(parts) - 1) {
       if (to.home) delete moves[key]; else moves[key] = to.term;
       now = run(moves);
       r.moves += 1;
-      const here = at(now), m = now.moved.find((x) => as(x.code) === key);
-      for (const [c, t] of home) if (here.get(c) !== (moves[c] || t)) say("자리", [c, moves[c] || t, here.get(c)]); // 옮긴 과목은 그 학기에, 나머지는 원래 학기에
+      const here = at(now), m = now.moved.find((x) => as(x.code) === key), led = new Map(now.moved.filter((x) => !(as(x.code) in moves)).map((x) => [as(x.code), x.to])), code = (c) => base.terms.flatMap((t) => t.courses).find((x) => as(x.code) === c).code;
+      for (const [c, t] of home) if (here.get(c) !== (moves[c] || led.get(c) || t)) say("자리", [c, moves[c] || t, here.get(c)]); // 옮긴 과목은 그 학기에, 나머지는 원래 학기에
+      for (const [c, t] of led) if (!Object.entries(moves).some(([k, to]) => to === t && twins(code(k), code(c)) && home.get(k) === home.get(c))) say("따라온 과목", [c, t]); // 한 학기에 있던 이론과 실험, 연습만 따라온다(update283)
+      r.led += led.size;
       for (const t of now.terms) { const s = t.slots.reduce((n, x) => n + x.credits, 0); if (s && t.credits > (t.seasonal ? 9 : 18)) say("최대 학점", [t.term, t.credits, s]); } // 자리 때문에 최대 학점을 넘는 학기는 없다
       if (sum(now) !== sum(base)) say("학점 합", [sum(base), sum(now)]);
-      if (now.moved.length !== Object.keys(moves).length || (to.home ? m : JSON.stringify(m.reasons) !== JSON.stringify(to.reasons))) say("까닭", [key, to, m]); // 옮기기 전에 알려 준 까닭 그대로
+      if (now.moved.length - led.size !== Object.keys(moves).length || (to.home ? m : JSON.stringify(m.reasons) !== JSON.stringify(to.reasons))) say("까닭", [key, to, m]); // 옮기기 전에 알려 준 까닭 그대로
       if (JSON.stringify(run(Object.fromEntries(Object.entries(moves).reverse()))) !== JSON.stringify(now)) say("차례", moves);
       for (const x of (m && m.reasons) || []) r.reasons[x.reason] = (r.reasons[x.reason] || 0) + 1;
     }

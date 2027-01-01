@@ -40,7 +40,7 @@ const got = (p) => ({ at: Object.fromEntries(flat(p).map((c) => [c.code, c.term]
   major: p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "major")).reduce((n, s) => n + s.credits, 0), sum: p.terms.reduce((n, t) => n + t.credits, 0) + Object.values(p.slotsLeft).reduce((a, b) => a + b, 0) });
 const base = plan(), sw = (swaps, o = {}, had = [], v = version()) => got(plan({ ...o, swaps }, had, v));
 Object.assign(out, { base: got(base), list: flat(base).find((c) => c.code === "G").alts.list, same: [{}, null, { ZZZ: "YYY" }, { G: "G" }].map((x) => text(plan({ swaps: x }).terms) === text(base.terms)),
-  one: sw({ F: "G" }), required: sw({ J: "A" }), area: sw({ P2: "P1" }), wrong: sw({ Q2: "P1" }), ge: sw({ GC: null }), geTwo: sw({ GC: null, GB: null }), geMore: sw({ GA: null, GB: null, GC: null }), geBack: sw({ GB: "GC", GC: null }),
+  one: sw({ F: "G" }), required: sw({ J: "A" }), area: sw({ P2: "P1" }), wrong: sw({ Q2: "P1" }), ge: sw({ GC: null }), geTwo: sw({ GC: null, GB: null }), geMore: sw({ GA: null, GB: null, GC: null }), geBack: sw({ GC: null, GB: "GC" }), geAgain: sw({ GB: "GC", GC: null }), round: sw({ F: "G", G: "F" }), again: sw({ F: "G", G: "2027-1" }),
   many: sw({ F: "G", P2: "P1", GC: null }), chain: sw({ F: "G", J: "F" }), fail: sw({ H: "G" }), late: sw({ J: "G" }, { from: "2028-2" }),
   taken: [got(plan({}, ["F"])), sw({ F: "E" }, {}, ["F"])], moved: sw({ F: "G" }, { moves: { F: "2028-1" } }), other: sw({ F: "G" }, { moves: { C: "2027-2" } }), ways: plan({ swaps: { F: "G" } }).moveTo("F").map((x) => [x.term, x.here, x.home]),
   elective: [got(plan({}, [], version(major))), sw({ F: "G" }, {}, [], version(major))] });
@@ -103,12 +103,30 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
     first: tap({ U1: "2030-2", U2: "2030-2" }, { from: "2030-1", cap: 12, prereqs: new Map([["U1", [{ code: "M1", kind: "required" }]]]) }) };
 }
 
+// 이론과 그 실험(update283). [이름, 학점, 열리는 학기]. 답은 [과목마다의 학기, 줄마다 남은 자리 수, 못 넣은 과목]. narrow: V1 이 데려온 V1L 은 두 줄 가운데 좁은 줄의 과목이다(맨 뒤는 V1L 의 줄). shut: V2L 은 2학기에만 열려 1학기뿐인 로드맵에는 오지 않는다.
+// order: 한 학기에 6학점까지. 2028-2 에서 수리연습 1 을 골라도 수리 2 보다 앞에 있는 수리 1 은 그대로 있다
+{
+  const see = { V1: ["가 과목", 3, "12"], V1L: ["가 과목 실험", 1, "12"], V2: ["나 과목", 3, "12"], V2L: ["나 과목 실험", 1, "2"], V3: ["다 과목", 3, "12"], V4: ["라 과목", 3, "12"], W1: ["수리 1", 3, "12"], W2: ["수리 2", 3, "12"], W1L: ["수리연습 1", 1, "12"], M1: ["마 과목", 3, "1"], M2: ["바 과목", 3, "2"] };
+  const cls = (k) => (k[0] === "M" ? "전필" : "교양"), ofs = (...codes) => codes.map((code) => ({ code, name: see[code][0], credits: see[code][1] })), row = (id, type, n, ...codes) => ({ id, type, text: id, min_count: n, courses: ofs(...codes), status: "확인" });
+  const books = (h) => parseCourses({ courses: Object.entries(see).map(([k, x], i) => [k, x, i]).filter(([, x]) => x[2].includes(h)).map(([k, [n, cr]], i) => [k, n, "가학과", cr, cls(k), "학사", [["001", "", "", [[i % 5, 540 + 90 * Math.floor(i / 5), 615 + 90 * Math.floor(i / 5), "1", ""]]]]]) });
+  const o = { from: "2028-1", basis: { 1: books("1"), 2: books("2") }, earned: 130, offers: R.offerTable({ years: [2021, 2026], courses: Object.fromEntries(Object.entries(see).map(([k, x]) => [k, [1, ...["1", "2"].map((h) => (x[2].includes(h) ? "111111" : "000000")), cls(k)]])) }) };
+  const go = (rows, swaps, more = {}) => { const p = plan({ ...o, ...more, swaps }, [], { entry_years: [2021, 2026], credits: { grad: 130 }, requirements: rows }); return [Object.fromEntries(flat(p).map((c) => [c.code, c.term])), p.terms.flatMap((t) => t.slots).reduce((m, s) => ({ ...m, [s.row]: (m[s.row] || 0) + s.count }), {}), p.left.map((x) => x.code), ...flat(p).filter((c) => c.code === "V1L").map((c) => c.why[0].row)]; };
+  const wide = row("wide", "ge", 3, "V1", "V1L", "V2", "V2L", "V3", "V4"), must = [row("must", "ge", 2, "W1", "W2"), row("late", "ge", 1, "W1L", "V3"), row("core", "major_required", 2, "M1", "M2")], tight = { from: "2027-1", cap: 6 };
+  out.labs = { narrow: go([row("lab", "ge", 1, "V1L", "V3"), wide], { V1: "2028-1" }), shut: go([wide], { V2: "2028-1" }, { to: "2028-1" }), order: [{}, { W1L: "2028-2" }].map((swaps) => go(must, swaps, tight)) };
+}
+
 // 바꾼 과목이 제 학년의 학기마다 시간이 겹칠 때(update248): W(3학년), Y, Z(4학년)는 모두 월요일 9시이고 1학기에만 열린다. X(1학년)를 Z 로 바꾼다
 {
   const grades = { X: 1, W: 3, Y: 4, Z: 4 }, codes = Object.keys(grades), books = parseCourses({ courses: codes.map((k) => [k, name(k), "가학과", 3, "전선", "학사", [["001", "", "", [[k === "X" ? 1 : 0, 540, 615, "1", ""]]]]]) });
   const o = { from: "2027-1", to: "2030-2", entryYear: 2027, basis: { 1: books, 2: [] }, offers: R.offerTable({ years: [2021, 2026], courses: Object.fromEntries(codes.map((k) => [k, [grades[k], "111111", "000000", "전선"]])) }), earned: 100 };
   const v = { entry_years: [2021, 2027], credits: { grad: 130 }, requirements: [{ id: "three", type: "major_choose", text: "선택필수", min_count: 3, courses: listOf(...codes), status: "확인" }] };
   out.stay = [plan(o, [], v), plan({ ...o, swaps: { Z: "X" } }, [], v)].map((p) => got(p).at);
+}
+
+// 자리가 없던 과목(update295): 한 학기에 6학점까지인데 고르는 전공 셋이 남아서 P2 는 못 넣는다. 넣은 과목을 바꿔도 P2 가 새 과목 대신 들어오지 않는다. P2 를 직접 골랐으면 그 자리는 P2 의 것이다
+{
+  const three = { entry_years: [2021, 2026], credits: { grad: 130 }, requirements: [{ id: "three", type: "major_choose", text: "고르는 전공", min_count: 3, courses: listOf("J", "P2", "Q2", "Q1"), status: "확인" }] };
+  out.seatless = [{}, { Q2: "J" }, { Q2: "Q1" }, { P2: "J" }].map((swaps) => { const p = plan({ from: "2028-1", to: "2028-1", cap: 6, earned: 121, swaps }, [], three); return [flat(p).map((c) => c.code).sort().join(" "), p.left.map((x) => x.code).join(" "), p.notSwapped.map((x) => x.code)]; });
 }
 
 // 한도를 두고 인정하는 다른 학과 과목(update238): 나학과 K1~K5 는 6학점까지(K4 는 A 와 내용이 같다), 다학과의 81과목은 너무 많아 번호로 적은 Z7 만. 전공 27학점이라 전선 셋이 들어간다
@@ -145,8 +163,9 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
     const p = W(`requirements/programs/${id}.json`), ver = R.pickVersionFor(p, { entryYear: 2025 }).version, as = R.buildSameCourse(courseMap, [p]);
     const run = (records, swaps) => { const view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: 2025 }], records, sameCourse: as, areas, common, lectureLang, teps: null });
       return R.planRoadmap(view.plan, { ...real, from: "2027-1", to: "2030-2", entryYear: 2025, earned: view.total, taken: view.taken, sameCourse: as, swaps }); };
-    const first = run([], null), c = first.terms.flatMap((t) => t.slots).find((s) => s.row === row).alts.list[0], had = { code: c.code, name: c.name, credits: c.credits, earned: c.credits, term: "2026-1", cls: "교양", grade: "A0" };
-    return [c.name, seats(first, row), seats(run([], { [c.code]: null }), row), seats(run([had], null), row)];
+    const first = run([], null), c = first.terms.flatMap((t) => t.slots).find((s) => s.row === row).alts.list[0], one = run([], { [c.code]: null }), had = (x) => ({ code: x.code, name: x.name, credits: x.credits, earned: x.credits, term: "2026-1", cls: "교양", grade: "A0" });
+    const came = flat(one).filter((x) => x.cls === "교양" && x.code !== c.code && !flat(first).some((y) => y.code === x.code)); // 같이 들어온 실험(update283)
+    return [c.name, seats(first, row), seats(one, row), seats(run([c, ...came].map(had), null), row), came.map((x) => x.name)];
   });
   // 필수 선이수에 딸려 들어온 연습(update233, 프론트엔드 12/24): 조선해양공학과의 교양 자리에 고급수학연습 1 만 고를 때와 고급수학 2 도 고를 때(고급수학 1 과 그 연습이 같이 들어온다)
   {
@@ -172,7 +191,8 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
     const [was, now] = [{}, swaps].map((x) => flat(R.planRoadmap(view.plan, { ...real, from: "2027-1", to: "2029-2", entryYear: year, earned: view.total, taken: view.taken, sameCourse: as, swaps: x }))), has = (xs, code) => xs.some((c) => as(c.code) === as(code)), majors = (xs) => xs.filter((c) => c.cls !== "교양").length;
     return [Object.keys(swaps).filter((k) => !has(now, k)), Object.values(swaps).filter((k) => !has(was, k)), majors(now) - majors(was)];
   });
-  const r = out.repo = { courses: 0, slots: 0, english: 0, moves: 0, not: {}, kept: 0, shifted: 0, bad: [] };
+  const r = out.repo = { courses: 0, slots: 0, english: 0, moves: 0, led: 0, not: {}, kept: 0, shifted: 0, bad: [] };
+  const TWIN = { "F33.108": "F33.106L", "F33.109": "F33.107L", "F34.106": "F34.103L" }, twins = (a, b) => [[a, b], [b, a]].some(([t, l]) => l === `${t}L` || TWIN[t] === l); // 교양 이론과 그 실험, 연습(update283)
   for (const [id, year, seasonal, teps] of [["animal-biotech", 2025, false, 400], ["p-ddda9e11", 2025, false, null], ["p-121aa7bb", 2024, true, null], ["p-b1cc35e9", 2025, true, 500], ["chem-bio-eng", 2026, false, null], ["p-ff402de1", 2025, false, null], ["p-825e63cf", 2023, true, null]]) {
     const p = W(`requirements/programs/${id}.json`), ver = R.pickVersionFor(p, { entryYear: year }).version, as = R.buildSameCourse(courseMap, [p]);
     const view = R.gradView({ picks: [{ program: p, version: ver, role: "single", entryYear: year }], records: [], sameCourse: as, areas, common, lectureLang, teps: teps == null ? null : R.tepsBand(teps, "new", year) });
@@ -196,8 +216,9 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
       for (const [c, t] of was) if (c !== from) { if (now.get(c) === t) r.kept += 1; else { r.shifted += 1; if (!now.has(c) && !either(c, code) && !(lent.has(c) && mine.why.some((w) => w.row === lent.get(c)))) say("없어진 과목", [pair, c]); } }
       for (const t of q.terms) if (t.credits > (t.seasonal ? 9 : 18)) say("최대 학점", [pair, t.term, t.credits]);
       if (first.ok && !q.ok) say("졸업 목표", pair);
-      const to = q.moveTo(code).find((x) => !x.here), z = to && run({ swaps, moves: { [code]: to.term } }); // 바꾼 과목을 옮긴다: 그 과목만 간다
-      if (z) { r.moves += 1; const then = new Map(flat(z).map((c) => [c.code, c.term])); if (then.get(code) !== to.term || z.moved.length !== 1 || z.swapped.length !== 1 || [...now].some(([c, t]) => c !== code && then.get(c) !== t)) say("바꾸고 옮기기", [pair, to.term]); }
+      const to = q.moveTo(code).find((x) => !x.here), z = to && run({ swaps, moves: { [code]: to.term } }); // 바꾼 과목을 옮긴다: 그 과목과, 한 학기에 있던 그 과목의 실험이나 연습만 간다(update283)
+      if (z) { r.moves += 1; const then = new Map(flat(z).map((c) => [c.code, c.term])); const led = z.moved.filter((x) => x.code !== code && x.to === to.term && twins(x.code, code) && now.get(x.code) === now.get(code)).map((x) => x.code); r.led += led.length;
+        if (then.get(code) !== to.term || z.moved.length !== 1 + led.length || z.swapped.length !== 1 || [...now].some(([c, t]) => c !== code && then.get(c) !== (led.includes(c) ? to.term : t))) say("바꾸고 옮기기", [pair, to.term]); }
     });
   }
 }

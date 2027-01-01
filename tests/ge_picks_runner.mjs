@@ -1,7 +1,7 @@
 // 로드맵의 교양 자리에서 과목을 고른 모습(update281)을 레포 자료로 본다: node ge_picks_runner.mjs <레포> <문제 json> → { 이름: 답 }
 // 문제: { 이름: { id, year, teps?, took?: [수강한 교양 번호], picks?: [고른 차례대로 과목 번호나 [번호, 누른 자리의 학기]], moves?, to?, cap?, seasonal?, second?: { id, role, term }, lists?: true } }, 또는 { 이름: { random: 학생 수, seed } }
 // 답: slots [[줄 이름, 학점, 자리 수, { 영역: 고를 과목 수 }]], spots { 줄 이름: { 학기: 자리 수 } }, picked { 과목 이름: { term, row, area, out: 뺄 수 있나, left: 그 과목 대신 고를 수 있는 과목 수 } }, came: 고르지 않았는데 처음 로드맵에 없던 교양 과목,
-//     early: 보기 전에 만들어진 목록 수, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] }
+//     early: 보기 전에 만들어진 목록 수, moved { 과목 이름: [원래 학기, 옮긴 학기, 되돌아갈 학기(moveTo 의 home. 없으면 null)] }, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] }
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,6 +18,7 @@ const program = (id) => programs.get(id) || programs.set(id, web(`requirements/p
 const flat = (p) => p.terms.flatMap((t) => t.courses.map((c) => ({ ...c, term: t.term })));
 const made = (p) => p.terms.flatMap((t) => [...t.courses, ...t.slots]).filter((x) => x.alts && "value" in Object.getOwnPropertyDescriptor(x.alts, "list")).length;
 const slotsOf = (p) => p.terms.flatMap((t) => t.slots).filter((s) => s.kind === "ge");
+const TWIN = { "F33.108": "F33.106L", "F33.109": "F33.107L", "F34.106": "F34.103L" }, twins = (a, b) => [[a, b], [b, a]].some(([t, l]) => l === `${t}L` || TWIN[t] === l); // 이론과 그 실험, 연습(update283)
 
 /** 한 학생: plan(고른 과목들[, 옮긴 과목들]) 은 그 학생의 로드맵 */
 function student({ id, year, teps = null, took = [], to = null, cap = 18, seasonal = false, second = null }) {
@@ -44,9 +45,10 @@ function answer({ picks = [], moves = null, lists = false, ...who }) {
   const all = flat(p), ge = (q) => flat(q).filter((c) => c.cls === "교양").reduce((n, c) => n + c.credits, 0) + slotsOf(q).reduce((n, s) => n + s.credits, 0) + q.slotsLeft.ge;
   const spots = {}, lent = (c) => c.kind === "choice" && c.foreign && c.cls === "교양"; // lent: 외국어 진행 강좌를 채우려고 로드맵이 교양 자리에 넣은 과목
   for (const t of p.terms) for (const s of t.slots) if (s.kind === "ge") (spots[s.name] = spots[s.name] || {})[t.term] = s.count;
-  return { slots: [...rows.values()], spots, picked: Object.fromEntries(all.filter((c) => mine.has(same(c.code))).map((c) => [c.name, { term: c.term, row: c.why[0].name, area: c.area || null, out: c.alts.out, left: c.alts.list.length }])),
+  return { slots: [...rows.values()], spots, picked: Object.fromEntries(all.filter((c) => mine.has(same(c.code))).map((c) => [c.name, { term: c.term, row: c.why[0].name, area: c.area || null, out: c.alts ? c.alts.out : null, left: c.alts ? c.alts.list.length : null }])),
     came: all.filter((c) => c.cls === "교양" && !mine.has(same(c.code)) && !was.has(same(c.code))).map((c) => c.name), not: p.notSwapped.map((x) => [(courses.get(x.code) || [])[1] || x.code, x.reasonText]),
     taught: Object.fromEntries(all.filter((c) => lent(c) && !mine.has(same(c.code))).map((c) => [c.name, { term: c.term, why: c.why.map((w) => w.name), area: c.area || null, list: c.alts.list.map((y) => [y.area || null, y.name]) }])), from: p.swapped.map((x) => x.from),
+    moved: Object.fromEntries(p.moved.map((x) => [all.find((c) => same(c.code) === same(x.code)).name, [x.from, x.to, (p.moveTo(x.code).find((w) => w.home) || { term: null }).term]])),
     lost: p.left.map((x) => x.name), at: Object.fromEntries(all.map((c) => [c.name, c.term])), credits: p.terms.reduce((n, t) => n + t.credits, 0), ge: ge(p), early, ...(lists ? { lists: seen } : {}) };
 }
 
@@ -76,7 +78,8 @@ function tryOut({ random, seed }) {
       }
       if (!at.alts.out) say("뺄 수 없음", c);
       if (flat(next).some((y) => same(y.code) === same(term))) say("바꾼 과목이 그대로 있음", c);
-      if (at.term !== term && next.moveTo(c.code).some((y) => y.term === term && !y.reason)) say("누른 학기에 놓을 수 있었음", c);
+      const mate = flat(next).find((y) => y.term === at.term && twins(y.code, c.code)), free = (code) => next.moveTo(code).some((y) => y.term === term && !y.reason), room = (k) => { const t = next.terms.find((y) => y.term === term); return (t ? t.credits : 0) + k <= 18; };
+      if (at.term !== term && free(c.code) && !(mate && !(free(mate.code) && room(c.credits + mate.credits)))) say("누른 학기에 놓을 수 있었음", c); // 짝과 같이 들어온 과목은 둘이 함께 앉을 수 있을 때만(update283)
       if (picks.some(([k]) => !flat(next).some((y) => same(y.code) === same(k)))) say("먼저 고른 것이 빠짐", c);
       if (new Set(flat(next).map((y) => same(y.code))).size !== flat(next).length) say("두 번", c);
       if (sum(next) >= sum(p)) out.still += 1; // 자동으로 넣은 필수 선이수(고급물리학 1)를 고른 과목(물리학 1)이 대신하면 자리는 그대로일 수 있다

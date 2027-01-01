@@ -17,8 +17,10 @@ SPANISH, HISTORY, BUSINESS, STATISTICS, SHIP, AEROSPACE = "p-a9188efc", "p-b1cc3
 EARTH, PHARMACY, DENTAL, CLOTHING, VETERINARY, SPORTS, ECONOMICS = "p-e5fab35c", "p-11daf6a5", "p-a346f2bb", "p-2c21b927", "p-79fbff13", "p-35c6807d", "p-26c40934"
 FUTURE = "p-1643f5b3"  # 첨단융합학부 지속가능기술전공
 ANIMALS, CROPS, FOOD = "animal-biotech", "p-1b7f1668", "p-67f0f7cb"  # 동물생명공학전공, 작물생명과학전공, 식품영양학과
-CHEMISTRY = "p-7e32b985"  # 화학교육과
+CHEMISTRY, GEOSCIENCE = "p-7e32b985", "p-f61bbb8f"  # 화학교육과, 지구과학교육과
+CHEMICAL, LIFE, MEDIA, AREA, MEDICINE = "chem-bio-eng", "p-ff570a3c", "p-d3470527", "p-fb9a2ae0", "p-e7ca2382"  # 화학생물공학부, 응용생명화학전공, 언론정보학과, 지역정보학전공, 제약학과
 WELFARE, FRENCH, NUCLEAR, REGION, INSECTS = "p-b148f5f4", "p-1d91d72d", "p-825e63cf", "p-d2e2af8f", "p-d65d42a1"  # 사회복지학과, 불어불문학과, 원자핵공학과, 지역시스템공학전공, 응용생물학전공
+TAUGHT = [REGION, INSECTS, "p-e2c4f272", "p-ee20a5ca", CHEMISTRY]  # 외국어 진행 강좌로 수학, 과학 과목을 넣는 과정: 바이오시스템공학전공, 환경재료과학전공까지
 # 번호 차례의 영역 이름들
 SCIENCES = ["수학", "물리", "화학", "생물", "지구과학", "컴퓨팅"]
 KEYS = ["문화 해석과 상상", "역사적 탐구와 철학적 사유", "인간의 이해와 사회 분석", "과학적 사고와 응용"]
@@ -32,9 +34,8 @@ ENGLISH_TOOK = ["C20.145", "C10.132", "F24.302", "C10.144", "E11.204", "C20.111"
 STATISTICS_TOOK = ["E11.147", "V10.119", "F29.121", "E20.105", "C10.168", "E11.184", "V10.124", "C20.158", "F32.104", "E11.129", "C10.155", "F36.103"]
 EARTH_TOOK = ["F12.101", "F29.127", "F11.203", "V30.121", "F29.101", "E12.104", "E11.160", "V30.123", "C40.137", "F21.305", "C40.138", "V30.108"]
 WELFARE_TOOK = ["F34.107", "C10.124", "C40.120", "F29.109", "E11.167", "F12.103"]
-CHEMISTRY_TOOK = ["C40.110", "C20.155", "E43.121", "F25.101", "F21.303", "E42.101", "F37.302", "F31.201", "E20.107", "C10.167", "C10.114", "C40.138"]
-CHEMISTRY_PICKS = ["F31.106", "E43.116", "F33.106", "C30.105", "F35.104", "F31.104", "F36.102", "F33.106L", "F33.108"]
-EARTH_PICKS = ["F35.102", "F36.103L", "C30.119", "F36.101L", "F37.202", "F31.109L", "F34.104L", "F33.106", "F33.105L", "C30.141", "F35.103L", "C30.108", "F33.106L", "F32.102", "F33.113"]
+CHEMISTRY_TOOK = ["C40.110", "C20.155", "E43.121", "F25.101", "F21.303", "E42.101", "F37.302", "F31.201", "E20.107", "C10.167", "C10.114", "C40.138", "F33.106", "F33.106L", "F33.108", "F36.102"]
+EARTH_PICKS = ["F31.115", "F36.101L", "C20.126", "F33.103", "E11.185", "041.025", "F33.106L", "F31.105L", "F33.107"]
 
 
 def who(pid, year, *picks, **more):
@@ -68,7 +69,7 @@ ASKS = {
     "building one": who(BUILDING, 2024, "M2177.005800", to="2031-2"),
     "building two": who(BUILDING, 2024, "M2177.005800", "E43.105", to="2031-2"),
     "english": who(ENGLISH, 2019, teps=4, took=ENGLISH_TOOK),
-    "civil": who(CIVIL, 2024, "F33.106L", "F35.104", "F34.106"),
+    "civil": who(CIVIL, 2024, "F33.106L", "F35.104"),
     "region": who(REGION, 2023, ["F34.103", "2029-1"]),
     "nuclear": who(NUCLEAR, 2025, ["F31.104L", "2029-1"], ["F31.107", "2029-2"]),
     "insects": who(INSECTS, 2024, ["C10.164", "2029-1"], ["F35.103L", "2028-2"], ["F31.105L", "2029-1"], teps=0),
@@ -84,7 +85,7 @@ ASKS = {
     "ship term": who(SHIP, 2024, ["F31.106L", "2027-2"]),
     "ship two": who(SHIP, 2024, "F31.106L", "F31.107"),
     "aerospace": who(AEROSPACE, 2023, "F33.106", "F33.107"),
-    "chemistry": who(CHEMISTRY, 2024, *CHEMISTRY_PICKS, took=CHEMISTRY_TOOK),
+    "chemistry": who(CHEMISTRY, 2024, "F33.103", took=CHEMISTRY_TOOK),
     "earth": who(EARTH, 2021, *EARTH_PICKS, teps=1, took=EARTH_TOOK),
     "pharmacy": who(PHARMACY, 2025, teps=3, cap=21, seasonal=True),
     "pharmacy lab": who(PHARMACY, 2025, "F32.103L", teps=3, cap=21, seasonal=True),
@@ -104,6 +105,35 @@ ASKS = {
     "crops course": who(CROPS, 2026, ["F31.106", "F31.104L"]),
     "food": who(FOOD, 2026),
     "food course": who(FOOD, 2026, ["F37.204", "F37.202"]),
+    # 이론과 그 실험(update283)
+    "theory": who(KOREAN, 2026, "F33.106"),
+    "lab": who(KOREAN, 2026, "F33.106L"),
+    "honors": who(KOREAN, 2026, "F33.108"),
+    "honors chemistry": who(KOREAN, 2026, "F34.106"),
+    "no lab": who(KOREAN, 2026, "F33.103"),
+    "had lab": who(KOREAN, 2026, "F33.106", took=["F33.106L"]),
+    "had theory": who(KOREAN, 2026, "F33.106L", took=["F33.106"]),
+    "had honors": who(KOREAN, 2026, "F33.106L", took=["F33.108"]),
+    "two sciences": who(KOREAN, 2026, "F33.106", "F35.104"),
+    "both": who(KOREAN, 2026, "F33.106", "F33.106L"),
+    "both back": who(KOREAN, 2026, "F33.106L", "F33.106"),
+    "theory moved": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-1"}),
+    "lab moved": who(KOREAN, 2026, "F33.106", moves={"F33.106L": "2028-1"}),
+    "apart": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-1", "F33.106L": "2029-1"}),
+    "left behind": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-1", "F33.106L": "2027-1"}),
+    "summer": who(NUCLEAR, 2025, ["F33.107", "2027-S"], teps=1, seasonal=True),
+    "summer moved": who(NUCLEAR, 2025, ["F33.107", "2027-S"], teps=1, seasonal=True, moves={"F33.107": "2028-2"}),
+    "no lab in summer": who(KOREAN, 2026, "F33.107", seasonal=True, moves={"F33.107": "2028-S"}),
+    "planned lab": who(CHEMICAL, 2024, "F33.106"),
+    "building 2026": who(BUILDING, 2026),
+    "medicine": who(MEDICINE, 2025, seasonal=True),
+    "no room": who(MEDIA, 2021, "F33.105L", "F33.107L", teps=0, took=["F31.105L", "F34.105L", "V20.106"]),
+    "area": who(AREA, 2023, took=["F33.106L"]),
+    "area one": who(AREA, 2023, "F31.106", took=["F33.106L"]),
+    "region 2022": who(REGION, 2022),
+    "life moved": who(LIFE, 2024, cap=21, moves={"F34.103L": "2027-1"}),
+    "had exercise": who(GEOSCIENCE, 2022, teps=0, took=["F31.106L"]),
+    **{f"taught {pid}": who(pid, 2026) for pid in TAUGHT},
 }
 
 
@@ -182,7 +212,8 @@ def test_a_pick_fills_its_area(out):
     got = slots(spread)
     assert {v["row"] for v in spread["picked"].values()} == {"지성의 확장", "지성의 열쇠", "수학·과학·컴퓨팅"}
     assert "수학·과학·컴퓨팅" not in got and got["지성의 열쇠"] == (6, 2, KEYS[:3]) and got["지성의 확장"] == (1, 1, ["학부생 세미나"])
-    assert all(a["credits"] == out["korean"]["credits"] and a["ge"] == out["korean"]["ge"] and a["not"] == [] and a["came"] == [] for a in (one, four, spread))
+    assert all(a["credits"] == out["korean"]["credits"] and a["ge"] == out["korean"]["ge"] and a["not"] == [] for a in (one, four, spread))
+    assert one["came"] == four["came"] == [] and spread["came"] == ["물리학실험 1"] and got["교양 학점"][:2] == (2, 1)  # 물리학 1 의 실험(update283). 그 1학점은 교양 학점 자리에서 준다
 
 
 def test_only_courses_that_help_are_offered(out):
@@ -198,7 +229,7 @@ def test_only_courses_that_help_are_offered(out):
     # 인문대학은 배분까지 다섯 과목으로 채운다: 2학점 과목은 자리가 하나 더 생겨서 없고, 옛 번호로 2학점이던 과목은 지금 3학점이라 있다
     world = names(out["french"], "학문의 세계")
     assert "생활원예" not in world and {"식생활과 환경", "영양과 건강"} <= {*world}
-    assert slots(out["civil"])["과학적 사고와 실험"] == (5, 3, SCIENCES[1:5])
+    assert slots(out["civil"])["과학적 사고와 실험"] == (4, 2, ["화학"])  # 물리학실험 1, 생물학 1 을 골라 그 짝까지 8학점. 화학이 남았다
 
 
 def test_two_slots_when_one_course_cannot_do(out):
@@ -229,12 +260,76 @@ def test_a_pick_goes_with_its_companions_or_not_at_all(out):
 
 
 def test_a_course_and_its_exercise_share_a_term(out):
-    for a in (out["mechanical pair"], out["mechanical pair back"]):
-        assert a["at"]["수학 1"] == a["at"]["수학연습 1"] and slots(a)["수학"][:2] == (9, 5) and a["not"] == []
+    # 둘 다 고른 기록이 있으면(update283 전에 고른 것) 먼저 고른 것이 데려온 것으로 본다
+    for a, later in ((out["mechanical pair"], "수학연습 1"), (out["mechanical pair back"], "수학 1")):
+        assert a["at"]["수학 1"] == a["at"]["수학연습 1"] and slots(a)["수학"][:2] == (9, 5) and a["not"] == [[later, None]]
     # 따라 들어온 이론과 연습끼리도 한 학기에. 고른 고급수학 2 가 수학 1 을 기다리느라 뒤에 놓이면 그 연습도 기다린다
     a, b = out["insects"]["at"], out["nuclear"]["at"]
     assert a["수학 1"] == a["수학연습 1"] and a["수학 2"] == a["수학연습 2"] == "2029-1" and a["생물학"] == a["생물학실험"] == "2028-2"
     assert b["수학 1"] == b["수학연습 1"] == "2029-1" and b["고급수학 2"] == b["고급수학연습 2"] == "2029-2"
+    # 누른 여름학기에는 물리학실험 2 가 안 열리고, 그 실험이 있던 학기에는 자리가 없다: 둘 다 앉을 수 있는 학기로 모은다(update283)
+    late = out["summer"]
+    assert late["at"]["물리학 2"] == late["at"]["물리학실험 2"] and late["not"] == [] and late["picked"]["물리학 2"]["term"] != "2027-S"
+    # 전공 요건에 실험만 적혀 있는 학과: 물리학 1 을 고르면 물리학실험 2 보다 앞에 있던 물리학실험 1 이 그 학기로 온다
+    lab = out["planned lab"]
+    assert lab["at"]["물리학 1"] == lab["at"]["물리학실험 1"] > lab["at"]["물리학실험 2"] and lab["came"] == lab["not"] == []
+    # 고르지 않은 로드맵에서도: 1학점짜리 연습이 먼저 앉은 학기에 수학 1 의 자리가 없으면 연습이 옮겨 온다. 계절학기로도
+    a, b = out["building 2026"]["at"], out["medicine"]["at"]
+    assert a["수학 1"] == a["수학연습 1"] and b["생물학"] == b["생물학실험"] == "2027-S"
+
+
+def test_a_lecture_and_its_lab_come_together(out):
+    """연계된 이론과 실험은 같은 학기에 수강해야 한다(기초교양 이수규정). 하나를 고르면 짝도 그 학기에 들어온다. 고급물리학 1 과 고급화학은 제 번호의 실험이 없고 물리학실험 1, 화학실험을 같이 수강한다"""
+    first = out["korean"]
+    for name, pair in {"theory": ("물리학 1", "물리학실험 1"), "lab": ("물리학실험 1", "물리학 1"), "honors": ("고급물리학 1", "물리학실험 1"), "honors chemistry": ("고급화학", "화학실험")}.items():
+        a, (mine, came) = out[name], pair
+        assert a["came"] == [came] and a["at"][mine] == a["at"][came] and list(a["picked"]) == [mine] and a["not"] == [], name
+        assert a["credits"] == first["credits"] and a["ge"] == first["ge"] and "수학·과학·컴퓨팅" not in slots(a) and slots(a)["교양 학점"][:2] == (2, 1), name
+    # 짝이 없거나 이미 수강했으면(고급물리학 1 의 실험도) 오지 않는다
+    assert all(out[k]["came"] == [] for k in ("no lab", "had lab", "had theory", "had honors"))
+    # 교양 학점 자리에서 고른 것도
+    two = out["two sciences"]
+    assert sorted(two["came"]) == ["물리학실험 1", "생물학실험 1"] and two["picked"]["생물학 1"]["row"] == "교양 학점" and two["at"]["생물학 1"] == two["at"]["생물학실험 1"] and "교양 학점" not in slots(two)
+    # 데려온 짝의 학점도 그 자리의 것이다: 4학점 자리는 물리학실험과 물리학으로 다 찬다
+    assert out["no room"]["came"] == ["물리학"] and out["no room"]["not"] == [["물리학실험 2", None]]
+    # 고른 과목을 바꿀 목록은 데려온 짝도 빼고 본다: 고르기 전의 자리에서 고른 것만 없다
+    was, now = names(out["area"], "자연과 기술, 생명과 환경"), out["area one"]["picked"]["고급수학 1"]
+    assert "고급수학 1" in was and now["left"] == len(was) - 1
+    # 둘 다 고른 기록은 먼저 고른 것만 고른 것이다. 짝에는 바꾸기와 빼기가 없다. 둘 다 고른 것으로 두면 하나를 빼도 다른 것이 도로 데려와 뺄 길이 없다
+    for name, mine, came in (("both", "물리학 1", "물리학실험 1"), ("both back", "물리학실험 1", "물리학 1")):
+        a = out[name]
+        assert a["not"] == [[came, None]] and a["picked"][mine]["out"] is True and a["picked"][came]["out"] is None and a["at"][mine] == a["at"][came], name
+
+
+def test_a_lab_follows_its_lecture_when_it_is_moved(out):
+    """한쪽을 옮기면 짝도 따라가고 거기가 짝의 원래 학기다. 둘을 따로 옮길 수도 있다: 그때 되돌릴 학기는 없다(옮김을 지우면 다시 따라가 버린다)"""
+    for name in ("theory moved", "lab moved"):
+        a = out[name]
+        assert a["moved"].keys() == {"물리학 1", "물리학실험 1"} and a["at"]["물리학 1"] == a["at"]["물리학실험 1"] == "2028-1", name
+    was = out["theory"]["at"]["물리학 1"]
+    assert out["theory moved"]["moved"] == {"물리학 1": [was, "2028-1", was], "물리학실험 1": [was, "2028-1", "2028-1"]}
+    assert out["lab moved"]["moved"] == {"물리학실험 1": [was, "2028-1", was], "물리학 1": [was, "2028-1", "2028-1"]}
+    assert out["apart"]["moved"] == {"물리학 1": [was, "2028-1", None], "물리학실험 1": [was, "2029-1", None]}
+    assert was == "2027-1" and out["left behind"]["moved"] == {"물리학 1": [was, "2028-1", was]} and out["left behind"]["at"]["물리학실험 1"] == was
+    # 다른 학기에 앉았다가 한 학기로 모은 짝도 같이 옮긴다. 물리학실험 2 는 여름에 안 열리니 물리학 2 만 간다
+    at, a, b = out["summer"]["at"]["물리학 2"], out["summer moved"]["moved"], out["no lab in summer"]
+    assert a == {"물리학 2": [at, "2028-2", at], "물리학실험 2": [at, "2028-2", "2028-2"]}
+    assert b["moved"].keys() == {"물리학 2"} and b["at"]["물리학 2"] == "2028-S" and b["at"]["물리학실험 2"] == out["no lab in summer"]["moved"]["물리학 2"][0]
+    # 외국어 진행 강좌로 넣은 화학도 그 실험을 따라간다
+    c = out["life moved"]["moved"]
+    assert c == {"화학실험": [c["화학"][0], "2027-1", c["화학"][0]], "화학": [c["화학"][0], "2027-1", "2027-1"]}
+
+
+def test_lectures_put_in_for_their_language_are_not_alone(out):
+    """외국어 진행 강좌를 채우려고 로드맵이 넣는 수학, 과학 과목도: 전에는 수학연습 1 만 있고 수학 1 이 없는 로드맵이 있었다"""
+    pairs = [("수학 1", "수학연습 1"), ("수학 2", "수학연습 2"), ("물리학 1", "물리학실험 1"), ("물리학 2", "물리학실험 2"), ("화학 1", "화학실험 1"), ("생물학 1", "생물학실험 1")]
+    seen = 0
+    for who_ in [*(f"taught {pid}" for pid in TAUGHT), "region 2022"]:
+        at = out[who_]["at"]
+        for a, b in pairs:
+            assert at.get(a) == at.get(b), (who_, a, b)
+            seen += a in at
+    assert seen >= 5
 
 
 def test_a_pick_sits_in_the_term_of_the_tapped_slot(out):
@@ -250,7 +345,7 @@ def test_a_pick_sits_in_the_term_of_the_tapped_slot(out):
 
 
 def test_a_slot_has_at_least_one_credit(out):
-    """화학교육과의 '과학 12학점'은 여섯 과목이다. 물리학 1 과 고급물리학 1 을 둘 다 고르면 다섯 과목에 13학점이라, 남은 한 과목의 자리가 0학점이었다"""
+    """화학교육과의 '과학 12학점'은 여섯 과목이다. 물리학 1 과 고급물리학 1 을 둘 다 수강하면 다섯 과목에 13학점이라, 남은 한 과목의 자리가 0학점이었다"""
     assert slots(out["chemistry"])["과학적 사고와 실험"][:2] == (1, 1) and out["chemistry"]["not"] == []
 
 
@@ -281,7 +376,7 @@ def test_total_slots_leave_out_what_does_not_count(out):
 
 
 def test_earlier_picks_stay(out):
-    """열다섯을 차례로 골라도 먼저 고른 것이 빠지지 않는다"""
+    """아홉을 차례로 골라도 먼저 고른 것이 빠지지 않는다"""
     a = out["earth"]
     assert len(a["picked"]) == len(EARTH_PICKS) and a["not"] == [] and a["lost"] == [] and {k: v[:2] for k, v in slots(a).items()} == {"과학적 사고와 실험": (1, 1)}
 
@@ -319,6 +414,8 @@ def test_a_course_put_in_for_its_language_can_be_changed(out):
     assert out["animals course"]["picked"]["생명과학을 위한 수학 1"]["term"] == was["수학 1"]["term"]
     assert {k: {n for _, n in x["list"]} for k, x in out["crops"]["taught"].items()} == {"수학 1": math, "수학연습 1": math}
     assert "고급수학연습 1" in out["crops course"]["at"] and not {"수학 1", "수학연습 1"} & set(out["crops course"]["at"])
+    # 제 짝도 목록에 없다(update283): 고급수학연습 1 을 수강해서 수학 1 만 넣었을 때 수학연습 1 을 고르면 수학 1 이 도로 들어온다
+    assert [n for _, n in out["had exercise"]["taught"]["수학 1"]["list"]] == ["고급수학 1"]
     food = out["food"]["taught"]["컴퓨터의 개념 및 실습"]
     assert food["area"] == "컴퓨팅" and list(dict.fromkeys(a for a, _ in food["list"])) == ["수학", "물리", "컴퓨팅"]
     assert "컴퓨터의 개념 및 실습" not in out["food course"]["at"] and out["food course"]["picked"]["컴퓨팅 핵심: 컴퓨터로 생각하기"]["term"] == food["term"]
