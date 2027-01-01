@@ -2785,6 +2785,14 @@ html[data-scheme="dark"]:not([data-theme]) .rm-off { opacity: 0.77; }
 .rm-map.is-move .rm-heads .is-over.is-warn span { color: inherit; }
 .rm-over { position: absolute; top: 3px; bottom: 3px; z-index: 0; box-sizing: border-box; border: 2px solid var(--accent); border-radius: calc(var(--radius-sm) + 6px); background: color-mix(in srgb, var(--accent) 8%, transparent); pointer-events: none; }
 .rm-over.is-warn { border-color: var(--warning); background: color-mix(in srgb, var(--warning) 8%, transparent); }
+/* 295판 계절학기에 놓기(사용자 12/31 '여기서 내가 수2를 계절에 듣는다 하고 싶은데 계절로 옮길 수 있는 방법이 없음'): 드는 동안 놓을 수 있는 계절학기의 이름이 학기 이름과 같은 칸(.is-open)이 된다. 열리지 않는 층은 글만 바뀐다.
+   그 위로 가져가면 .rm-over 가 그 층만 두르고 위의 학기 이름도 .is-over 다. 층이 없는 곳은 같은 높이에 이름과 빈 칸 .rm-spot. 층이 하나도 없는 판은 드는 동안만 --rm-grow 만큼 길어져 아래 카드 위에 겹친다(app.js rmLift) */
+.rm-map.is-move .rm-sea.is-open { display: grid; place-items: center; border-radius: var(--radius-xs); background: var(--fill); color: var(--heading); font-weight: 700; }
+.rm-map.is-move .rm-sea.is-open.is-warn { background: var(--warning-weak); color: var(--warning); font-weight: 500; }
+.rm-map.is-move .rm-sea.is-open.is-over { background: var(--accent); color: var(--on-color); }
+.rm-map.is-move .rm-sea.is-open.is-over.is-warn { background: var(--warning); color: var(--card); }
+.rm-spot { position: absolute; box-sizing: border-box; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-sm); }
+.rm-map.is-grown .rm-card { z-index: 7; margin-bottom: calc(-1 * var(--rm-grow)); box-shadow: var(--shadow-md); }
 .rm-box.is-from { border: 1.5px dashed var(--accent); background: var(--card) !important; color: var(--text3) !important; }
 .rm-box.is-lift { position: fixed; left: 0; top: 0; z-index: 30; border-color: var(--accent); box-shadow: var(--shadow-md); pointer-events: none; }
 .rm-box.is-lift.is-warn { border-color: var(--card); box-shadow: 0 0 0 2px var(--warning), var(--shadow-md); }
@@ -2945,7 +2953,7 @@ html[data-theme="xmas"] .rm-box.is-me { background: var(--cta) !important; }
   .rm-ln .must:not(.tip), .rm-ln .rec:not(.tip) { stroke: CanvasText; }
   .rm-ln .under { stroke: Canvas; }
   .rm-ln .tip { fill: CanvasText !important; }
-  .rm-card, .rm-key button[aria-pressed="true"]::before, .rm-heads button, dialog.rm-info { border: 1px solid CanvasText; }
+  .rm-card, .rm-key button[aria-pressed="true"]::before, .rm-heads button, .rm-sea.is-open, dialog.rm-info { border: 1px solid CanvasText; }
   /* 꼬리는 바깥을 보는 두 변에만 테를 두고, 바탕이 설명 카드의 테를 덮는다 */
   .rm-info[data-side="right"]::before { border-width: 0 0 1px 1px; }
   .rm-info[data-side="left"]::before { border-width: 1px 1px 0 0; }
