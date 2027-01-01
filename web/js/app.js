@@ -1728,8 +1728,8 @@ const edits = new Map(); // 분반 키 → 그 분반의 펼침과 입력 줄(ne
 /** 분반 하나의 펼침과 입력 줄: wide = 편람에 시간이 있는 분반을 펼쳤다(수업 칩이 보인다), open = 입력 줄이 열려 있다, above = 칩을 고치는 줄이라 시간 추가보다 위에 있다(칩을 눌러 열었거나 요일을 켰다),
  *  on = 켜진 요일(함께 고치는 수업. 디자인 296판) → { now: 목록에 든 그 수업(시각이 거꾸로인 동안 켠 요일은 아직 없어서 null), was: 그 요일을 끄면 되찾을 수업(처음 연 칩과 새로 생긴 수업은 없다), ate: now 와 똑같아져서 하나로 보이는 그 요일의 다른 수업, made: 누를 때 짝이 없어 수업을 새로 만든 요일 },
  *  t0 = 연 칩의 처음 시각(다른 요일에서 짝이 되는 칩을 찾는다), timed = 이 줄에서 시각을 바꿨다, placed = 이 줄에서 건물이나 호실을 바꿨다,
- *  sun = 일요일 칸도 둔다(일요일 수업을 열었다), sh·sm·eh·em·b·room = 입력 줄의 값, b0·room0 = 연 칩의 건물과 호 */
-const newEdit = () => ({ wide: false, open: false, above: false, on: new Map(), t0: null, timed: false, placed: false, sun: false, sh: 9, sm: 0, eh: 10, em: 15, b: "", room: "", b0: "", room0: "" });
+ *  sun = 일요일 칸도 둔다(일요일 수업을 열었다), sh·sm·eh·em·b·room = 입력 줄의 값, len = 수업의 길이(pickTime), b0·room0 = 연 칩의 건물과 호 */
+const newEdit = () => ({ wide: false, open: false, above: false, on: new Map(), t0: null, timed: false, placed: false, sun: false, sh: 9, sm: 0, eh: 10, em: 15, len: 75, b: "", room: "", b0: "", room0: "" });
 
 function editState(key) {
   if (!edits.has(key)) edits.set(key, newEdit());
@@ -1941,13 +1941,25 @@ function meetingChips(list, st, editId) {
 }
 
 const TIME_BAD = "끝 시각이 시작보다 빨라요"; // 분반의 입력 줄과 직접 추가의 오류
-const timeBad = (st) => st.eh * 60 + st.em <= st.sh * 60 + st.sm;
+const spanOf = (st) => st.eh * 60 + st.em - st.sh * 60 - st.sm;
+const timeBad = (st) => spanOf(st) <= 0;
+/** 시각 칸 하나(k)를 v 로 바꾼다(분반의 입력 줄과 직접 추가). 시작을 바꾸면 끝도 같은 길이(st.len)로 따라간다(디자인 297판: 전에는 늦은 수업을 넣을 때마다 오류 줄이 먼저 떴다). 끝은 23:55 까지만 가고,
+ *  그때도 길이는 그대로 두어서 시작을 다시 당기면 제 길이로 돌아온다. 끝을 바꾸면 끝만 바뀐다. 끝이 시작보다 빠른 동안에는 지킬 길이가 없어서 시작을 바꿔도 끝은 그대로다 */
+function pickTime(st, k, v) {
+  const follow = (k === "sh" || k === "sm") && st.len > 0;
+  st[k] = v;
+  if (!follow) { st.len = spanOf(st); return; }
+  const end = Math.min(st.sh * 60 + st.sm + st.len, 23 * 60 + 55);
+  Object.assign(st, { eh: Math.floor(end / 60), em: end % 60 });
+}
 /** 입력 줄을 연다. 칩을 누르면 그 수업(m)의 요일만 켜고 값을 채운다. 시간 추가면 켠 요일이 없고, 시각과 건물은 지난번 값, 호실은 빈칸이다 */
 function openRow(st, m = null) {
   Object.assign(st, { open: true, above: !!m, on: new Map(), t0: m, timed: false, placed: false, sun: false, room: "", b0: "", room0: "" });
-  if (!m) return;
-  st.on.set(m.day, { now: m, was: null });
-  Object.assign(st, { sun: m.day === 6, sh: Math.floor(m.start / 60), sm: m.start % 60, eh: Math.floor(m.end / 60), em: m.end % 60, b: m.building, room: m.room, b0: m.building, room0: m.room });
+  if (m) {
+    st.on.set(m.day, { now: m, was: null });
+    Object.assign(st, { sun: m.day === 6, sh: Math.floor(m.start / 60), sm: m.start % 60, eh: Math.floor(m.end / 60), em: m.end % 60, b: m.building, room: m.room, b0: m.building, room0: m.room });
+  }
+  st.len = spanOf(st);
 }
 const shutRow = (st) => Object.assign(st, { open: false, on: new Map() });
 /** 수업을 더하거나 고치는 입력 줄: 요일(월–토, 여럿 고른다), 시작·끝(시·분 선택, 24시간, 5분 단위), 건물(기본 미정)과 호실.
@@ -1999,9 +2011,9 @@ function editedList(st, list, x) {
   else if (k === "day") st.on.set(Number(x.value), { now: null, was: null, ate: null, made: false });
   else if (k === "b") Object.assign(st, { placed: true, b: x.value, room: x.value && x.value === st.b0 ? st.room0 : "" });
   else if (k === "room") Object.assign(st, { placed: true, room: x.value.trim().slice(0, 12) });
-  else Object.assign(st, { timed: true, [k]: Number(x.value) });
+  else { st.timed = true; pickTime(st, k, Number(x.value)); }
   const start = st.sh * 60 + st.sm, end = st.eh * 60 + st.em, bad = timeBad(st);
-  if (bad !== had) announce(bad ? TIME_BAD : "", "alert", RM_LATE); // 오류 줄은 끝 시각의 칸에만 이어져서, 시작 시각을 늦춰 생긴 오류는 이것이 읽는다. 풀리면 아직 읽지 않은 글을 거둔다
+  if (bad !== had) announce(bad ? TIME_BAD : "", "alert", RM_LATE); // 오류 줄은 끝 시각의 칸에만 이어져서, 시작을 23:55 로 골라 생긴 오류는 이것이 읽는다. 풀리면 아직 읽지 않은 글을 거둔다
   const same = (y) => y.start === start && y.end === end;
   const pair = (y) => same(y) || (t0 && y.start === t0.start && y.end === t0.end) || ((t0 || st.timed) && y.start < end && start < y.end);
   for (const [day, o] of bad ? [] : st.on) {
@@ -7697,7 +7709,7 @@ function itemSheetClosed() {
 // ---- 직접 추가 시트(일정): 이름(30자), 색(162판, 과목별 칸 색일 때만), 요일(월–일, 여럿), 시각(시·분 선택), 장소(건물 선택칸, 처음 미정, 강의 건물에 기숙사 동을
 // 더한 목록 + 바로 아래 장소 글 칸 30자, 162판), 메모. 넣은 일정을 누르면 같은 시트에 값이 채워져 열린다(제목은 일정 이름, 오른쪽 완료, 맨 아래 오른쪽 삭제(과목 시트와
 // 같다). 바꾼 것은 바로 저장된다). 장소 글(백엔드 update148)은 수업의 room 이고 걷는 시간은 건물로만 잰다. 친구 사본에는 가지 않는다(이름과 시간만)
-const custom = { key: null, title: "", color: 0, days: [], sh: 9, sm: 0, eh: 10, em: 0, b: "", place: "", memo: "", hidden: false, errors: new Set() };
+const custom = { key: null, title: "", color: 0, days: [], sh: 9, sm: 0, eh: 10, em: 0, len: 60, b: "", place: "", memo: "", hidden: false, errors: new Set() };
 /** 새 일정에 줄 색(162판: 직접 추가 시트에 처음부터 골라 둔다): T.addItem 이 줄 색 그대로(안 쓴 가장 작은 번호, 다 쓰면 가장 덜 쓴 색. T.nextColor, update151) */
 const nextColor = () => T.nextColor(curTt());
 /** 장소 글 칸의 자리표시이자 이름(162판): 건물이 미정이면 '장소 이름', 고르면 '자세한 위치' */
@@ -7711,6 +7723,7 @@ function openCustom(key, opener) {
     Object.assign(custom, { key, title: it.title, color: colorNo(it), days: [...new Set(it.meetings.map(([d]) => d))].sort((a, b) => a - b),
       sh: Math.floor(g.start / 60), sm: g.start % 60, eh: Math.floor(g.end / 60), em: g.end % 60, b: g.building || "", place: g.room || "", memo: it.memo || "", hidden: !!it.hidden, errors: new Set() });
   } else Object.assign(custom, { key: null, title: "", color: nextColor(), days: [], sh: 9, sm: 0, eh: 10, em: 0, b: "", place: "", memo: "", hidden: false, errors: new Set() });
+  custom.len = spanOf(custom);
   $("cu-title").textContent = it ? it.title : "직접 추가";
   $("cu-done").textContent = it ? "완료" : "추가";
   renderCustom();
@@ -7821,7 +7834,11 @@ $("cu-body").addEventListener("change", (ev) => {
     customChanged("b");
   }
   else if (k === "hidden") { custom.hidden = x.checked; if (custom.key) customChanged("hidden"); }
-  else { custom[k] = Number(x.value); customChanged("time"); }
+  else {
+    pickTime(custom, k, Number(x.value));
+    for (const y of ["eh", "em"]) $(`cu-${y}`).value = String(custom[y]); // 따라간 끝 시각(이 시트는 다시 그리지 않는다)
+    customChanged("time");
+  }
 });
 $("cu-body").addEventListener("keydown", (ev) => {
   if (ev.key !== "Enter" || ev.isComposing || ev.keyCode === 229 || !ev.target.matches("input.text-input")) return;
