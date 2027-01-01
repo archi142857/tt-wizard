@@ -255,7 +255,11 @@ public final class WidgetCheck {
         out.append(",\"nowLine\":[");
         for (int i = 0; i < nowAt.length; i++) {
             Calendar now = when(nowAt[i]);
-            out.append(i == 0 ? "" : ",").append(WidgetData.nowLine(d.termOn(now), now));
+            out.append(i == 0 ? "" : ",").append(WidgetData.nowLine(d.termOn(now), now, new int[] { 9, 18 }));
+        }
+        // 빈 시간을 뺀 낮은 위젯(11~16시)에서는 그 안에서만 긋는다
+        for (String at : new String[] { "2026-10-26 10:59", "2026-10-26 11:00", "2026-10-26 15:59", "2026-10-26 16:00" }) {
+            out.append(",").append(WidgetData.nowLine(d.termOn(when(at)), when(at), new int[] { 11, 16 }));
         }
         // 줄 자리 시각(11/17): 지금과 다음 칸(5분) 사이의 가운데
         String[] shiftAt = { "2026-10-26 09:00", "2026-10-26 09:03", "2026-10-26 14:58", "2026-10-26 08:59", "2026-10-26 23:58" };
@@ -398,7 +402,8 @@ public final class WidgetCheck {
             .append(Arrays.toString(WidgetData.bigPart("걷기 12분", "12")).replace(" ", "")).append(",")
             .append(String.valueOf(WidgetData.bigPart("10:18 출발", ""))).append("]");
         // 주간 격자의 칸 자리(그림과 누르는 칸이 같은 셈): 월요일 두 수업, dp(1)와 화소(2배)
-        WidgetData.WeekGrid g1 = new WidgetData.WeekGrid(a, 300, 280, 1, 1), g2 = new WidgetData.WeekGrid(a, 600, 560, 2, 1);
+        int[] aHours = WidgetData.hours(a, 5);
+        WidgetData.WeekGrid g1 = new WidgetData.WeekGrid(a, aHours, 300, 280, 1, 1), g2 = new WidgetData.WeekGrid(a, aHours, 600, 560, 2, 1);
         List<WidgetData.Lesson> mo = a.days.get(0);
         int[] mLane = new int[mo.size()], mLanes = new int[mo.size()];
         WidgetData.laneOf(mo, mLane, mLanes);

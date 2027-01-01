@@ -92,15 +92,17 @@ final class WidgetTests: XCTestCase {
     func testNowLineStaysClose() throws {
         let d = try fall()
         let now = Golden.moment("2026-09-07 07:00")
+        let term = try XCTUnwrap(d.termOn(now))
+        let hours = WidgetData.hours(term, WidgetData.dayCount(term))
         let plan = WidgetTimeline.week(d, now, limit: 120)
         checkOrder(plan, now, 120)
         let reload = try XCTUnwrap(plan.reload)
         let ends = Array(plan.dates.dropFirst()) + [reload]
         for (from, to) in zip(plan.dates, ends) {
             let entry = Moment(from, now.calendar)
-            let drawn = WidgetData.nowLine(d.termOn(entry), WidgetData.nowLineTime(entry))
+            let drawn = WidgetData.nowLine(d.termOn(entry), WidgetData.nowLineTime(entry), hours)
             everyMinute(entry, until: to) { at in
-                let right = WidgetData.nowLine(d.termOn(at), at)
+                let right = WidgetData.nowLine(d.termOn(at), at, hours)
                 let close = (right < 0) == (drawn < 0) && abs(right - drawn) <= 5
                 XCTAssertTrue(close, "\(at.ymd) \(WidgetData.hm(at.minute)): 줄이 \(drawn) 에 있는데 \(right) 여야 한다")
                 return close

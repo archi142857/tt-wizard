@@ -77,7 +77,8 @@ public final class WidgetGolden {
         StringBuilder o = new StringBuilder("{\"theme\":").append(d.theme(now)).append(",\"change\":").append(d.nextChange(now) / 1000)
             .append(",\"tick\":").append(d.nextTick(now, true)[0] / 1000).append(",\"line\":").append(WidgetData.nowLineTime(now).getTimeInMillis() / 1000);
         WidgetData.Term t = d.termOn(now);
-        o.append(",\"sem\":").append(t == null ? "null" : q(t.sem)).append(",\"now\":").append(WidgetData.nowLine(t, now));
+        o.append(",\"sem\":").append(t == null ? "null" : q(t.sem)).append(",\"now\":")
+            .append(t == null ? -1 : WidgetData.nowLine(t, now, WidgetData.hours(t, WidgetData.dayCount(t))));
         if (t == null) return o.append("}").toString();
         List<WidgetData.Lesson> today = t.on(now);
         List<String> rows = new ArrayList<>();
@@ -107,14 +108,18 @@ public final class WidgetGolden {
         return list(out);
     }
 
-    /** 학기마다 주간 격자 아래의 줄(WeekRows): 보이는 수, 못 보인 수, 격자 높이, 줄 높이, 그림 높이, 줄마다 누르는 자리 */
+    private static String ints(int[] a) {
+        return Arrays.toString(a).replace(" ", "");
+    }
+
+    /** 학기마다 주간 격자 아래의 줄(WeekRows): 보이는 수, 못 보인 수, 격자 높이, 줄 높이, 그림 높이, 격자에 보일 시각, 줄마다 누르는 자리 */
     private static String rows(WidgetData d, float room, float foot, float font) {
         List<String> out = new ArrayList<>();
         for (WidgetData.Term t : d.terms) {
             WidgetData.WeekRows r = new WidgetData.WeekRows(t, room, foot, font);
             List<String> hits = new ArrayList<>();
             for (int i = 0; i < r.shown; i++) hits.add(nums(r.hit(i)));
-            out.add("[" + r.shown + "," + r.more + "," + num(r.grid) + "," + num(r.row) + "," + num(r.full) + "," + list(hits) + "]");
+            out.add("[" + r.shown + "," + r.more + "," + num(r.grid) + "," + num(r.row) + "," + num(r.full) + "," + ints(r.hours) + "," + list(hits) + "]");
         }
         return list(out);
     }
@@ -128,7 +133,8 @@ public final class WidgetGolden {
     private static String terms(WidgetData d, float w, float h, float font) {
         List<String> out = new ArrayList<>();
         for (WidgetData.Term t : d.terms) {
-            WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, w, h, 1, font);
+            int shown = WidgetData.dayCount(t);
+            WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, WidgetData.shownHours(t, shown, h, font), w, h, 1, font);
             List<String> days = new ArrayList<>();
             for (int k = 0; k < 7; k++) {
                 List<WidgetData.Lesson> day = t.days.get(k);
@@ -150,10 +156,9 @@ public final class WidgetGolden {
             }
             List<String> skip = new ArrayList<>();
             for (int s : new TreeSet<>(t.skip)) skip.add(String.valueOf(s));
-            int shown = WidgetData.dayCount(t);
             out.add("{\"sem\":" + q(t.sem) + ",\"id\":" + q(t.id) + ",\"label\":" + q(t.label) + ",\"title\":" + q(t.title) + ",\"dates\":[" + t.from + "," + t.to + ","
                 + t.start + "," + t.end + "],\"skip\":" + list(skip) + ",\"untimed\":" + t.untimed + ",\"items\":" + items(t) + ",\"timed\":" + t.timed() + ",\"shown\":" + shown
-                + ",\"hours\":" + Arrays.toString(WidgetData.hours(t, shown)).replace(" ", "") + ",\"days\":" + list(days) + "}");
+                + ",\"hours\":" + ints(WidgetData.hours(t, shown)) + ",\"seen\":" + ints(g.hours) + ",\"days\":" + list(days) + "}");
         }
         return "{\"colors\":" + q(d.colors) + ",\"home\":" + q(d.home) + ",\"scheme\":" + q(d.scheme) + ",\"off\":" + q(d.themeOff) + ",\"terms\":" + list(out) + "}";
     }

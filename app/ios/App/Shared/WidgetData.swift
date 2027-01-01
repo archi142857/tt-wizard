@@ -250,13 +250,12 @@ struct WidgetData {
     /// 지금 줄을 옮겨 그리는 간격(분)
     static let nowStep = 5
 
-    /// 주간 격자 오늘 열에 지금 줄을 그릴 분(자정부터). 오늘이 그 학기 안의 보이는 요일이고 보이는 시각 안일 때만, 아니면 -1.
+    /// 주간 격자 오늘 열에 지금 줄을 그릴 분(자정부터). 오늘이 그 학기 안의 보이는 요일이고 그 격자에 보이는 시각 h 안일 때만, 아니면 -1.
     /// 시간이 정해진 수업이 하나도 없으면 견줄 수업이 없어 긋지 않는다(디자인 12/27)
-    static func nowLine(_ t: Term?, _ now: Moment) -> Int {
+    static func nowLine(_ t: Term?, _ now: Moment, _ h: (Int, Int)) -> Int {
         guard let t = t, t.timed else { return -1 }
-        let day = now.ymd, days = dayCount(t)
-        if day < t.from || day > t.to || now.weekday >= days { return -1 }
-        let h = hours(t, days), min = now.minute
+        let day = now.ymd, min = now.minute
+        if day < t.from || day > t.to || now.weekday >= dayCount(t) { return -1 }
         return h.0 * 60 <= min && min < h.1 * 60 ? min : -1
     }
 
@@ -267,7 +266,8 @@ struct WidgetData {
         return now.adding(seconds: (next - sec) / 2)
     }
 
-    /// 지금 줄을 다시 그릴 때: 보이기 전이면 보이기 시작할 때, 보이는 동안 다음 칸(끝 시각에 지운다). 오늘 더 그릴 줄이 없으면 nil
+    /// 지금 줄을 다시 그릴 때: 보이기 전이면 보이기 시작할 때, 보이는 동안 다음 칸(끝 시각에 지운다). 오늘 더 그릴 줄이 없으면 nil.
+    /// 안드로이드처럼 빈 시간을 빼지 않은 시각(hours)으로 본다
     func nextNowLine(_ now: Moment) -> Date? {
         guard let t = termOn(now), t.timed else { return nil }
         let day = now.ymd, days = WidgetData.dayCount(t)
@@ -407,14 +407,42 @@ struct WidgetData {
         return !t.days[6].isEmpty ? 7 : !t.days[5].isEmpty ? 6 : 5
     }
 
-    /// 보일 시각 [시작 시, 끝 시): 앱의 내 시간표처럼 9~18시이고, 더 이르거나 늦은 수업이 있으면 정시까지 넓힌다(update296)
-    static func hours(_ t: Term, _ days: Int) -> (Int, Int) {
-        var lo = 9 * 60, hi = 18 * 60
+    /// 수업이 있는 시각: 첫 수업이 시작하는 시(내림), 마지막 수업이 끝나는 시(올림), 가장 짧은 수업의 분. 시간이 정해진 수업이 없으면 nil
+    static func taught(_ t: Term, _ days: Int) -> (from: Int, to: Int, least: Int)? {
+        var lo = 24 * 60, hi = 0, least = 24 * 60
         for l in t.days.prefix(days).joined() {
             lo = Swift.min(lo, l.start)
             hi = Swift.max(hi, l.end)
+            least = Swift.min(least, l.end - l.start)
         }
-        return (lo / 60, (hi + 59) / 60)
+        if hi == 0 { return nil }
+        return (from: lo / 60, to: (hi + 59) / 60, least: least)
+    }
+
+    /// 보일 시각 [시작 시, 끝 시): 앱의 내 시간표처럼 9~18시이고, 더 이르거나 늦은 수업이 있으면 정시까지 넓힌다(update296). 낮은 위젯에서는 여기서 빈 시간을 뺀다(shownHours)
+    static func hours(_ t: Term, _ days: Int) -> (Int, Int) {
+        guard let at = taught(t, days) else { return (9, 18) }
+        return (Swift.min(9, at.from), Swift.max(18, at.to))
+    }
+
+    /// 높이 height 인 격자에 보일 시각(디자인 296판, 안드로이드와 같다): hours 에서 시작해, 가장 짧은 수업(75분보다 짧으면 75분)의 칸에 글이 세 줄(과목명 두 줄과 강의실)보다 적게 드는 동안
+    /// 수업이 없는 끝을 한 시간씩 뺀다. 저녁을 먼저 빼고 그다음이 아침이다. 수업이 있는 시간은 빼지 않고, 네 시간보다 줄이지 않는다
+    static func shownHours(_ t: Term, _ days: Int, height: Double, font: Double) -> (Int, Int) {
+        var h = hours(t, days)
+        guard let at = taught(t, days) else { return h }
+        let long = Double(Swift.max(75, at.least)) / 60
+        while h.1 - h.0 > 4 {
+            let hour = (height - 16 * font) / Double(h.1 - h.0)
+            if cellLines(long * hour - 1.5, font) >= 3 { break }
+            if h.1 > at.to {
+                h.1 -= 1
+            } else if h.0 < at.from {
+                h.0 += 1
+            } else {
+                break
+            }
+        }
+        return h
     }
 
     /// 겹치는 수업은 나란히: (몇째 줄, 그 무리의 줄 수)
@@ -438,7 +466,7 @@ struct WidgetData {
         return out
     }
 
-    /// 주간 격자의 칸 자리(점). font = 격자 글자 배율
+    /// 주간 격자의 칸 자리(점). hours = 보일 시각(WeekRows.hours), font = 격자 글자 배율
     struct WeekGrid {
         let days: Int
         let hours: (Int, Int)
@@ -448,9 +476,9 @@ struct WidgetData {
         let hourH: Double
         let gap = 1.5
 
-        init(_ t: Term, width: Double, height: Double, font: Double) {
+        init(_ t: Term, hours: (Int, Int), width: Double, height: Double, font: Double) {
             days = WidgetData.dayCount(t)
-            hours = WidgetData.hours(t, days)
+            self.hours = hours
             head = 16 * font
             gutter = 16 * font
             colW = (width - gutter) / Double(days)
@@ -479,12 +507,16 @@ struct WidgetData {
         let grid: Double // 격자 높이
         let row: Double // 줄 높이
         let full: Double // 줄이 있으면 위젯의 아래 끝까지(남은 여백도 마지막 줄을 누르는 자리다), 없으면 격자 높이
+        let hours: (Int, Int) // 격자에 보일 시각
 
         init(_ t: Term, room: Double, foot: Double, font: Double) {
-            let count = t.untimedItems.count
-            let h = WidgetData.hours(t, WidgetData.dayCount(t))
-            let hour: Double = (t.timed ? 24.5 : 12) * font // 한 시간의 하한
-            let least = 16 * font + Double(h.1 - h.0) * hour
+            let count = t.untimedItems.count, days = WidgetData.dayCount(t)
+            var span = 9, hour = 12.0 // 줄 수를 정할 때의 시간 수와 한 시간의 하한: 수업이 없으면 9~18시
+            if let at = WidgetData.taught(t, days) {
+                span = Swift.max(4, at.to - at.from)
+                hour = 24.5
+            }
+            let least = 16 * font + Double(span) * hour * font
             let line = 20 * font
             var k = count
             while k > 1 && room + 4 - Double(k) * line < least { k -= 1 }
@@ -493,6 +525,7 @@ struct WidgetData {
             row = line
             grid = k == 0 ? room : room + 4 - Double(k) * line
             full = k == 0 ? room : room + foot
+            hours = WidgetData.shownHours(t, days, height: grid, font: font)
         }
 
         /// 줄 i 의 위

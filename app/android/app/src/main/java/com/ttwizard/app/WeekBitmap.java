@@ -130,7 +130,7 @@ final class WeekBitmap {
         Canvas canvas = new Canvas(bmp);
 
         // 칸 자리는 WidgetData.WeekGrid(위젯의 누르는 칸도 같은 셈을 dp 로 쓴다: WidgetViews.week)
-        WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, w, bottom, dp, font);
+        WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, rows.hours, w, bottom, dp, font);
         int days = g.days;
         int[] hrs = g.hours;
         float head = g.head, gutter = g.gutter;
@@ -199,7 +199,7 @@ final class WeekBitmap {
         // 지금 줄(update98, 사용자 11/12 "현재 시간이 해당하는 날에 가로 막대로", 같은 날 "빨간색(처럼 보색)으로 통일", "모양도 걍 평평하게"):
         // 오늘 열 너비의 빨간(테마의 danger) 2 굵기 평평한 줄을 수업 칸 위에. 다시 그리는 때는 WidgetData.nextNowLine, 줄 자리는 다음에 다시 그릴 때까지의 가운데(nowLineTime).
         // 위아래 1dp 씩 테마의 card 띠(합 4dp, 빨강이 가운데. update104, 디자인 122판): 빈 격자에서는 바탕과 같아 안 보이고 칸 위에서는 줄이 칸에서 떨어진다
-        int nowMin = WidgetData.nowLine(t, WidgetData.nowLineTime(now));
+        int nowMin = WidgetData.nowLine(t, WidgetData.nowLineTime(now), hrs);
         if (nowMin >= 0) {
             float y = g.y(nowMin), x0 = gutter + today * colW;
             fill.setColor(ink.card);
