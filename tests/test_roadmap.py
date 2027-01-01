@@ -691,9 +691,10 @@ def test_plan_tries_again_for_left_courses(out):
     easy, full, took, single = u["electives"]
     assert easy == [["E2"], []] and full == [["E1", "E2", "E3", "Z"], []] and took == [["E1"], []]  # 새로 들을 필수 선이수가 있는 전선은 뒤로, 쓰면 선이수도
     assert single == [["E2", "Z"], ["E1 prereq"]]  # 2학기에만 열리는 E3 은 남은 학기가 1학기뿐이면 맨 뒤
-    biennial, pair = u["near"]
+    biennial, pair, general, major = u["near"]
     assert biennial == {"J4": "3-1"}  # 격년이라 4학년에 안 열리면 첫 학기가 아니라 가까운 3학년에
     assert pair == {"T": "3-1", "TL": "3-1", "U": "4-1"}  # 이론과 그 연습은 목표 학점을 넘겨도 한 학기에
+    assert general == {"P": "2-1", "PL": "2-1"} and major == {"P": "2-1", "PL": "3-2"}  # 교양은 이론과 실험을 같은 학기에 수강해야 한다
 
 
 def test_prereq_sources_only_when_used(out):

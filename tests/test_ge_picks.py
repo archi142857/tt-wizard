@@ -20,7 +20,7 @@ ANIMALS, CROPS, FOOD, FERMENTED = "animal-biotech", "p-1b7f1668", "p-67f0f7cb", 
 CHEMISTRY, GEOSCIENCE = "p-7e32b985", "p-f61bbb8f"  # 화학교육과, 지구과학교육과
 CHEMICAL, LIFE, MEDIA, AREA, MEDICINE = "chem-bio-eng", "p-ff570a3c", "p-d3470527", "p-fb9a2ae0", "p-e7ca2382"  # 화학생물공학부, 응용생명화학전공, 언론정보학과, 지역정보학전공, 제약학과
 WELFARE, FRENCH, NUCLEAR, REGION, INSECTS = "p-b148f5f4", "p-1d91d72d", "p-825e63cf", "p-d2e2af8f", "p-d65d42a1"  # 사회복지학과, 불어불문학과, 원자핵공학과, 지역시스템공학전공, 응용생물학전공
-CONDUCTING = "p-101b786d"  # 작곡과 지휘전공
+CONDUCTING, ELECTRICAL, BIOLOGY = "p-101b786d", "p-121aa7bb", "p-3b9c97b2"  # 작곡과 지휘전공, 전기·정보공학부, 생물교육과
 TAUGHT = [REGION, INSECTS, "p-e2c4f272", "p-ee20a5ca", CHEMISTRY]  # 외국어 진행 강좌로 수학, 과학 과목을 넣는 과정: 바이오시스템공학전공, 환경재료과학전공까지
 # 번호 차례의 영역 이름들
 SCIENCES = ["수학", "물리", "화학", "생물", "지구과학", "컴퓨팅"]
@@ -108,7 +108,7 @@ ASKS = {
     "food": who(FOOD, 2026),
     "food course": who(FOOD, 2026, ["F37.204", "F37.202"]),
     # 이론과 그 실험(update283)
-    "theory": who(KOREAN, 2026, "F33.106"),
+    "theory": who(KOREAN, 2026, "F33.106", ahead=["F33.106", "F33.106L"]),
     "lab": who(KOREAN, 2026, "F33.106L"),
     "honors": who(KOREAN, 2026, "F33.108"),
     "honors chemistry": who(KOREAN, 2026, "F34.106"),
@@ -121,12 +121,13 @@ ASKS = {
     "both back": who(KOREAN, 2026, "F33.106L", "F33.106"),
     "theory moved": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-1"}),
     "lab moved": who(KOREAN, 2026, "F33.106", moves={"F33.106L": "2028-1"}),
-    "apart": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-1", "F33.106L": "2029-1"}),
+    "apart": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-1", "F33.106L": "2029-1"}, ahead=["F33.106", "F33.106L"]),
     "left behind": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-1", "F33.106L": "2027-1"}),
     "honors left behind": who(KOREAN, 2026, "F33.108", moves={"F33.108": "2028-1", "F33.106L": "2027-1"}),
     "summer": who(NUCLEAR, 2025, ["F33.107", "2027-S"], teps=1, seasonal=True),
     "summer moved": who(NUCLEAR, 2025, ["F33.107", "2027-S"], teps=1, seasonal=True, moves={"F33.107": "2028-2"}),
-    "no lab in summer": who(KOREAN, 2026, "F33.107", seasonal=True, moves={"F33.107": "2028-S"}),
+    "no lab in summer": who(KOREAN, 2026, "F33.107", seasonal=True, moves={"F33.107": "2028-S"}, ahead=["F33.107", "F33.107L"]),
+    "closed term": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-2"}),  # 물리학 1 은 1학기에만 열린다
     "no room for lab": who(CONDUCTING, 2026, ["F33.107", "2027-2"], teps=3, to="2029-1"),
     "planned lab": who(CHEMICAL, 2024, "F33.106"),
     "building 2026": who(BUILDING, 2026),
@@ -142,11 +143,19 @@ ASKS = {
     "taught": who(INSECTS, 2026, **FOUR),
     "taught to summer": who(INSECTS, 2026, moves={"F31.105": "2028-S"}, **FOUR),
     "exercise to summer": who(INSECTS, 2026, moves={"F31.105L": "2028-S"}, **FOUR),
-    "taught apart": who(INSECTS, 2026, moves={"F31.105": "2028-S", "F31.105L": "2029-S"}, **FOUR),
+    "taught apart": who(INSECTS, 2026, moves={"F31.105": "2028-S", "F31.105L": "2029-S"}, ahead=["F31.105", "F31.105L"], **FOUR),
     "taught both": who(FERMENTED, 2026, seasonal=True),
     "taught both later": who(FERMENTED, 2026, seasonal=True, moves={"F31.104": "2028-1"}),
     "taught both later by exercise": who(FERMENTED, 2026, seasonal=True, moves={"F31.104L": "2028-1"}),
     "animals to summer": who(ANIMALS, 2026, seasonal=True, moves={"F31.104": "2027-S"}),
+    # 짝이 따라오는 학기의 까닭, 학기가 모자란 로드맵의 짝(update299)
+    "electrical lab": who(ELECTRICAL, 2026, ahead=["F33.107L"]),
+    "electrical lab moved": who(ELECTRICAL, 2026, moves={"F33.107L": "2029-2"}),
+    "pharmacy lab moved": who("p-11daf6a5", 2026, cap=15, to="2029-2", moves={"F35.103L": "2028-1"}, ahead=["F35.103L"]),  # 약학과
+    **{f"asked {k}": who("p-9baede1b", 2026, cap=12, to="2029-2", moves={"F36.102L": "2027-1", "F35.103": "2028-1"}, ahead=["F35.103", "F35.103L", "F34.103"][::k]) for k in (1, -1)},  # 물리교육과
+    "crowded statistics": who(STATISTICS, 2024, seasonal=True, to="2028-1"),
+    "crowded architecture": who(ARCHITECTURE, 2025, to="2028-2"),
+    "crowded biology": who(BIOLOGY, 2025, cap=15, seasonal=True, to="2029-2"),
 }
 
 
@@ -342,15 +351,55 @@ def test_a_lecture_apart_from_its_lab_is_told(out):
     # 고르기만 했는데: 물리학 2 를 누른 학기에 놓으면 실험이 들어갈 틈이 없고, 둘 다 들어가는 학기도 없다
     out_ = out["no room for lab"]
     assert torn("물리학 2", "물리학실험 2") and out_["at"]["물리학 2"] == "2027-2" and out_["came"] == ["물리학실험 2"] and out_["not"] == []
-    # 둘을 따로 옮겼을 때, 여름에 안 열리는 실험을 두고 이론만 옮겼을 때
-    for name, n in (("apart", 1), ("left behind", 1), ("no lab in summer", 2)):
+    # 둘을 따로 옮겼을 때
+    for name in ("apart", "left behind"):
         out_ = out[name]
-        assert torn(f"물리학 {n}", f"물리학실험 {n}"), name
+        assert torn("물리학 1", "물리학실험 1"), name
     out_ = out["honors left behind"]  # 고급물리학 1 의 실험은 물리학실험 1 이다
     assert torn("고급물리학 1", "물리학실험 1")
+    # 둘은 알리지 않는다(update299, 디자인 297판). 여름에 이론만 열리면 실험은 정규 학기에 수강할 수밖에 없고, 안 열리는 학기에 놓인 과목에는 그것이 먼저다(짝에는 알린다)
+    a = out["no lab in summer"]
+    assert a["at"]["물리학 2"] == "2028-S" != a["at"]["물리학실험 2"] and a["parted"] == a["warned"] == {}
+    a = out["closed term"]
+    assert a["warned"].keys() == {"물리학 1"} and a["warned"]["물리학 1"][0] == "not_offered" and a["parted"] == {"물리학실험 1": ["물리학 1", "2028-2"]}
     # 나머지 학생에게는 없다. 이미 수강한 짝도 알리지 않는다
-    assert [k for k, a in out.items() if a.get("parted")] == [k for k in out if k in ("apart", "left behind", "honors left behind", "no lab in summer", "no room for lab", "taught apart")]
+    assert [k for k, a in out.items() if a.get("parted")] == [k for k in out if k in ("apart", "left behind", "honors left behind", "closed term", "no room for lab", "taught apart")]
     assert out["had lab"]["at"]["물리학 1"] and out["had lab"]["parted"] == {}
+
+
+def test_terms_that_part_a_pair_are_told_before(out):
+    """옮기기 전에 학기마다 알려 주는 까닭(moveTo, update299): 짝이 따라오지 못해 떨어지는 학기에는 parted, 따라오는 학기에는 둘의 까닭을 합친 것. 놓은 뒤에야 짝에 경고가 붙으면 늦다"""
+    def opens(name, course):
+        return {t for t, bars in out[name]["ahead"][course].items() if "not_offered" not in bars}
+
+    def told(name, course, mate):  # 떨어진다고 알려 주는 학기. 안 열리는 학기에는 안 열린다는 것만
+        got = {t for t, bars in out[name]["ahead"][course].items() if ["parted", mate] in bars}
+        assert got <= opens(name, course), (name, course)
+        return got
+
+    # 한 학기에 있으면 어디로 가도 따라온다. 따로 옮겼으면 짝이 있는 학기에만 없다
+    assert told("theory", "물리학 1", "물리학실험 1") == told("theory", "물리학실험 1", "물리학 1") == set() and len(opens("theory", "물리학 1")) >= 3
+    for name, a, b in (("apart", "물리학 1", "물리학실험 1"), ("taught apart", "수학 2", "수학연습 2")):
+        for x, y in ((a, b), (b, a)):
+            assert told(name, x, y) == opens(name, x) - {out[name]["at"][y]} and len(opens(name, x)) >= 3, (name, x)
+    # 여름에 이론만 열려서 떨어진 짝은 어느 쪽을 들어도 알리지 않는다
+    assert told("no lab in summer", "물리학 2", "물리학실험 2") == told("no lab in summer", "물리학실험 2", "물리학 2") == set()
+    # 물리학실험 2 만 보면 아무 문제가 없는 학기인데, 따라오는 물리학 2 를 먼저 수강해야 하는 전공 과목이 그 앞에 있다
+    then = out["electrical lab moved"]
+    assert then["at"]["물리학 2"] == then["at"]["물리학실험 2"] == "2029-2" and then["warned"].keys() == {"물리학 2"}
+    assert out["electrical lab"]["ahead"]["물리학실험 2"]["2029-2"] == then["warned"]["물리학 2"] and "next" in then["warned"]["물리학 2"]
+    # 이미 그 학기에 있는 짝의 까닭은 그 짝에만 붙는다: 생물학실험을 따라온 생물학은 다른 과목과 시간이 겹치고, 실험은 겹치지 않는다
+    lab = out["pharmacy lab moved"]
+    assert lab["at"]["생물학"] == "2028-1" and "clash" in lab["warned"]["생물학"] and lab["ahead"]["생물학실험"]["2028-1"] == lab["warned"]["생물학실험"] == ["full"]
+    # 물어봐도 로드맵은 그대로라 어느 과목부터 물어봐도 답이 같다
+    assert out["asked 1"]["ahead"] == out["asked -1"]["ahead"] and out["asked 1"]["ahead"]["생물학"]["2027-1"] == ["full"]
+
+
+def test_pairs_share_a_term_when_time_is_short(out):
+    """남은 학기가 모자란 로드맵에서도 교양의 이론과 실험은 한 학기에 둔다(update299): 전에는 아무것도 옮기지 않은 학생에게도 떨어진 짝이 있었다"""
+    for name, a, b in (("statistics", "통계학", "통계학실험"), ("architecture", "통계학", "통계학실험"), ("biology", "생물학 1", "생물학실험 1")):
+        x = out[f"crowded {name}"]
+        assert x["parted"] == {} and x["at"][a] == x["at"][b], name
 
 
 def test_lectures_put_in_for_their_language_are_not_alone(out):
@@ -508,6 +557,8 @@ def test_picks_with_a_second_major(out):
 
 
 def test_anyone_can_fill_every_slot(out):
-    """무작위 학생이 자리가 없어질 때까지 아무 과목이나 고른다: 먼저 고른 것이 빠지거나, 까닭 없이 못 넣거나, 누른 학기에 놓을 수 있는데 다른 학기에 놓거나, 뺄 수 없거나, 다 뺐을 때 처음과 다르면 bad"""
+    """무작위 학생이 자리가 없어질 때까지 아무 과목이나 고른다: 먼저 고른 것이 빠지거나, 까닭 없이 못 넣거나, 누른 학기에 놓을 수 있는데 다른 학기에 놓거나, 뺄 수 없거나, 다 뺐을 때 처음과 다르면 bad.
+    그다음 짝이 있는 과목을 옮겨 본다: 옮기기 전에 알려 준 까닭이 옮긴 뒤와 다르면 bad(update299)"""
     a = out["anyone"]
     assert a["bad"] == [] and a["students"] == 10 and a["picks"] - a["refused"] > 50 and a["still"] <= a["picks"] / 20
+    assert a["moved"] > 15 and a["along"] > 5 and a["apart"] > 2

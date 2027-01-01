@@ -1,8 +1,9 @@
 // 로드맵의 교양 자리에서 과목을 고른 모습(update281)을 레포 자료로 본다: node ge_picks_runner.mjs <레포> <문제 json> → { 이름: 답 }
-// 문제: { 이름: { id, year, teps?, took?: [수강한 교양 번호], picks?: [고른 차례대로 과목 번호나 [번호, 누른 자리의 학기]], moves?, to?, cap?, seasonal?, second?: { id, role, term }, lists?: true } }, 또는 { 이름: { random: 학생 수, seed } }
+// 문제: { 이름: { id, year, teps?, took?: [수강한 교양 번호], picks?: [고른 차례대로 과목 번호나 [번호, 누른 자리의 학기]], moves?, to?, cap?, seasonal?, second?: { id, role, term }, lists?: true, ahead?: [옮겨 볼 과목 번호] } }, 또는 { 이름: { random: 학생 수, seed } }
 // 답: slots [[줄 이름, 학점, 자리 수, { 영역: 고를 과목 수 }]], spots { 줄 이름: { 학기: 자리 수 } }, picked { 과목 이름: { term, row, area, out: 뺄 수 있나, left: 그 과목 대신 고를 수 있는 과목 수 } }, came: 고르지 않았는데 처음 로드맵에 없던 교양 과목,
 //     spoken: 외국어 진행 강좌로 센 교양 과목, marked: 외국어 진행 강좌로 표시한 자리의 학점 합, stuck: 옮길 수 없는 과목, warned { 과목 이름: [옮긴 과목에 붙은 까닭] },
-//     parted: { 과목 이름: [다른 학기에 놓인 짝, 그 학기] }, early: 보기 전에 만들어진 목록 수, moved { 과목 이름: [원래 학기, 옮긴 학기, 되돌아갈 학기(moveTo 의 home. 없으면 null)] }, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] }
+//     parted: { 과목 이름: [다른 학기에 놓인 짝, 그 학기] }, early: 보기 전에 만들어진 목록 수, moved { 과목 이름: [원래 학기, 옮긴 학기, 되돌아갈 학기(moveTo 의 home. 없으면 null)] }, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] },
+//     ahead?: { 과목 이름: { 옮길 수 있는 학기: [옮기기 전에 알려 주는 까닭이나 [parted, 짝의 이름]] } }
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -32,7 +33,7 @@ function student({ id, year, teps = null, took = [], to = null, cap = 18, season
   return { same, records, view, picks, plan: (codes, moves = null) => R.planRoadmap(view.plan, { ...o, moves, swaps: Object.fromEntries(codes.map((c) => (Array.isArray(c) ? c : [c, null]))) }) };
 }
 
-function answer({ picks = [], moves = null, lists = false, ...who }) {
+function answer({ picks = [], moves = null, lists = false, ahead = [], ...who }) {
   const { same, plan } = student(who), first = plan([]), p = picks.length || moves ? plan(picks, moves) : first;
   const early = made(p), mine = new Set(picks.map((c) => same([c].flat()[0]))), was = new Set(flat(first).map((c) => same(c.code))), rows = new Map(), seen = {};
   for (const s of slotsOf(p)) {
@@ -53,14 +54,15 @@ function answer({ picks = [], moves = null, lists = false, ...who }) {
     spoken: all.filter((c) => c.foreign && c.cls === "교양").map((c) => c.name), marked: p.terms.flatMap((t) => t.slots.filter((s) => s.foreign)).reduce((n, s) => n + s.credits, 0), stuck: all.filter((c) => !p.moveTo(c.code)).map((c) => c.name),
     warned: Object.fromEntries(p.moved.filter((x) => x.reasons.length).map((x) => [all.find((c) => same(c.code) === same(x.code)).name, x.reasons.map((r) => r.reason)])),
     parted: Object.fromEntries(p.parted.map((x) => [all.find((c) => c.code === x.code).name, [x.with, x.term]])),
-    lost: p.left.map((x) => x.name), at: Object.fromEntries(all.map((c) => [c.name, c.term])), credits: p.terms.reduce((n, t) => n + t.credits, 0), ge: ge(p), early, ...(lists ? { lists: seen } : {}) };
+    lost: p.left.map((x) => x.name), at: Object.fromEntries(all.map((c) => [c.name, c.term])), credits: p.terms.reduce((n, t) => n + t.credits, 0), ge: ge(p), early, ...(lists ? { lists: seen } : {}),
+    ahead: Object.fromEntries(ahead.map((code) => [all.find((c) => same(c.code) === same(code)).name, Object.fromEntries(p.moveTo(code).map((t) => [t.term, t.reasons.map((r) => (r.reason === "parted" ? [r.reason, r.with] : r.reason))]))])) };
 }
 
 /** 무작위 학생들이 교양 자리나 로드맵이 넣은 외국어 진행 강좌를 하나씩 눌러 아무 과목이나 고른다. 자리가 다 없어질 때까지. bad: 어긋난 것들 */
 function tryOut({ random, seed }) {
   let x = seed;
   const rnd = () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, one = (xs) => xs[Math.floor(rnd() * xs.length)];
-  const majors = web("requirements/index.json").programs.filter((p) => p.kind === "major").map((p) => p.id), ge = [...courses.values()].filter((c) => c[4] === "교양").map((c) => c[0]), out = { students: 0, picks: 0, refused: 0, still: 0, open: 0, torn: 0, bad: [] };
+  const majors = web("requirements/index.json").programs.filter((p) => p.kind === "major").map((p) => p.id), ge = [...courses.values()].filter((c) => c[4] === "교양").map((c) => c[0]), out = { students: 0, picks: 0, refused: 0, still: 0, open: 0, torn: 0, moved: 0, along: 0, apart: 0, bad: [] };
   while (out.students < random) {
     const id = one(majors), year = one([2021, 2022, 2023, 2024, 2025, 2026]), found = R.pickVersionFor(program(id), { entryYear: year }).version;
     if (!found || !found.requirements.some((r) => (r.applies_to || []).includes("single"))) continue;
@@ -94,6 +96,23 @@ function tryOut({ random, seed }) {
       p = next;
     }
     if (JSON.stringify(plan([]).terms) !== JSON.stringify(first.terms)) say("다 빼도 처음 로드맵이 아님", { name: "" });
+    // 짝이 있는 과목을 아무 학기로나 옮긴다. 옮기기 전에 알려 준 까닭이 옮긴 뒤에 그 과목과 따라온 짝에 붙은 것을 모두 합친 것과 같아야 한다(update299)
+    for (let i = 0, moves = {}; i < 4; i++) {
+      const paired = flat(p).filter((y) => y.cls === "교양" && p.moveTo(y.code) && flat(p).some((z) => z.cls === "교양" && twins(z.code, y.code)));
+      if (!paired.length) break;
+      const c = one(paired), t = one(p.moveTo(c.code).filter((y) => !y.here && !y.home)), mate = flat(p).find((y) => y.cls === "교양" && twins(y.code, c.code));
+      if (!t) continue;
+      moves = { ...moves, [same(c.code)]: t.term };
+      const next = plan(picks, moves), came = mate.term !== t.term && flat(next).some((y) => y.code === mate.code && y.term === t.term), why = (code) => (next.moved.find((y) => same(y.code) === same(code)) || { reasons: [] }).reasons, torn = next.parted.find((y) => y.code === c.code);
+      const now = new Set([...why(c.code), ...(came ? why(mate.code).filter((r) => !(r.reason === "clash" && r.with === c.name)) : []), ...(torn ? [{ reason: "parted", with: torn.with }] : [])].map((r) => `${r.reason} ${r.with}`));
+      out.moved += 1;
+      out.along += came;
+      out.apart += Boolean(torn);
+      if (next.moved.some((y) => same(y.code) === same(c.code)) && [...now].sort().join() !== t.reasons.map((r) => `${r.reason} ${r.with}`).sort().join()) say(`${t.term} 의 까닭이 옮긴 뒤와 다름`, c);
+      const ranks = t.reasons.map((r) => ["not_offered", "prereq", "next", "parted", "clash", "full"].indexOf(r.reason)); // 화면은 첫째 까닭을 짧게 보인다
+      if (ranks.some((k, j) => k < 0 || (j && k < ranks[j - 1]))) say(`${t.term} 의 까닭이 차례대로가 아님`, c);
+      p = next;
+    }
   }
   return out;
 }

@@ -587,9 +587,10 @@ if (part === "0") {
   const EL = [["E1", "이일", 2, "12", 0, "전선"], ["E2", "이이", 3, "12", 1, "전선"], ["E3", "이삼", 3, "2", 2, "전선"], ["Z", "제트", 1, "12", 3, "전필"]], fill = (n) => [{ id: "전공 학점", type: "other", min_credits: n, sum: { of: "major" } }];
   const hard = { links: { E1: [{ code: "Z", kind: "required" }] } };
   u.electives = [run(EL, fill(3), { pre: hard }), run(EL, fill(9), { pre: hard }), run(EL, fill(3), { pre: hard, took: ["Z"], o: { from: "2025-2" } }), run(EL, fill(6), { pre: hard, o: { from: "2028-1", to: "2028-1" } })].map((p) => [Object.keys(at(p)).sort(), lost(p)]);
-  // 12-10. 권장 학년 뒤로 열리는 학기가 없으면(격년) 가장 가까운 앞 학기. 이론과 그 연습은 목표 학점을 넘겨도 한 학기에
+  // 12-10. 권장 학년 뒤로 열리는 학기가 없으면(격년) 가장 가까운 앞 학기. 이론과 그 연습은 목표 학점을 넘겨도 한 학기에. 교양의 이론과 실험은 권장 학기가 달라도(update299), 전공은 권장 학기대로
   const BI = [["J4", "제이", 4, "1", 0]], TH = [["T", "양자", 3, "1", 0], ["TL", "양자 연습", 3, "1", 1], ["U", "유", 3, "1", 2]];
-  u.near = [at(run(BI, core("J4"), { table: { J4: [4, "010101", "000000", "전필"] }, o: { from: "2026-1", to: "2029-2", entryYear: 2026 } })), at(run(TH, core("T", "TL", "U"), { grad: 24 }))];
+  u.near = [at(run(BI, core("J4"), { table: { J4: [4, "010101", "000000", "전필"] }, o: { from: "2026-1", to: "2029-2", entryYear: 2026 } })), at(run(TH, core("T", "TL", "U"), { grad: 24 })),
+    ...["교양", "전필"].map((cls) => at(run([["P", "물리학 1", 1, "12", 0, cls], ["PL", "물리학실험 1", 1, "12", 1, cls, 1]], core("P", "PL"), { o: { tracks: { programs: { w: { P: ["2-1"], PL: ["3-2"] } } } } })))];
   // 12-11. 출처 줄: 과목에 걸린 조건은 로드맵에 그 앞뒤 과목이 다 있을 때만, 정보 화면(과정 없음)은 다
   const book = { programs: {}, prereqs: [{ id: "rules", source: "가 편람", links: { X: [{ code: "A", kind: "required" }] }, programs: { q: { Y: [{ code: "B", kind: "recommended" }] } } }, { source: "나 안내", programs: { w: { X: [{ code: "B", kind: "recommended" }] } } }] };
   const lines = (pids, o) => R.roadmapSources(null, book, pids, o).map((x) => x.text);
@@ -751,7 +752,8 @@ if (Number(part) === Number(parts) - 1) {
       r.led += led.size;
       for (const t of now.terms) { const s = t.slots.reduce((n, x) => n + x.credits, 0); if (s && t.credits > (t.seasonal ? 9 : 18)) say("최대 학점", [t.term, t.credits, s]); } // 자리 때문에 최대 학점을 넘는 학기는 없다
       if (sum(now) !== sum(base)) say("학점 합", [sum(base), sum(now)]);
-      if (now.moved.length - led.size !== Object.keys(moves).length || (to.home ? m : JSON.stringify(m.reasons) !== JSON.stringify(to.reasons))) say("까닭", [key, to, m]); // 옮기기 전에 알려 준 까닭 그대로
+      const mates = now.moved.filter((x) => led.has(as(x.code)) && x.to === to.term && twins(x.code, code(key))), torn = now.parted.find((x) => as(x.code) === key), told = (xs) => [...new Set(xs.map((x) => `${x.reason} ${x.with}`))].sort().join();
+      if (now.moved.length - led.size !== Object.keys(moves).length || (to.home ? m : told([...m.reasons, ...mates.flatMap((x) => x.reasons), ...(torn ? [{ reason: "parted", with: torn.with }] : [])]) !== told(to.reasons))) say("까닭", [key, to, m]); // 옮기기 전에 알려 준 까닭은 그 과목과 따라온 짝의 것을 합친 것이고, 떨어지면 그것도(update299)
       if (JSON.stringify(run(Object.fromEntries(Object.entries(moves).reverse()))) !== JSON.stringify(now)) say("차례", moves);
       for (const x of (m && m.reasons) || []) r.reasons[x.reason] = (r.reasons[x.reason] || 0) + 1;
     }
