@@ -5312,22 +5312,23 @@ export function rowView(row, { program, title = null, label = null, entryYear = 
 
 const certName = (s) => plainName(String(s || "").replace(/^\(공유\)/, "")); // 같은 과목의 이름인가 볼 때: 공유 과목의 '(공유)'와 띄어쓰기는 보지 않는다
 /** 목록의 과목 c 를 그 학생에게 인정되는 번호들 ns(목록의 번호부터)가 열린 학기로 채운다(update289). offered: 열린 적이 있는 번호 → { name, credits, last? }(certificates.py with_terms)
- *  last: 마지막으로 열린 학기, 열린 적이 없으면 null, 지난 1년에 열렸으면 이 키가 없다. via: 지난 1년에 목록의 이름으로는 안 열렸고 이름이 다른 과목으로 채울 수 있으면 { name: 로드맵이 고르는 과목(liveCode), more: 그런 과목이 더 있나 }.
- *  credits 는 지금 열리는 번호의 것 */
+ *  last: 마지막으로 열린 학기, 열린 적이 없으면 null, 지난 1년에 열렸으면 이 키가 없다. credits 는 지금 열리는 번호의 것.
+ *  aka: 목록과 이름이 다른 과목의 이름들(ns 차례, 이제 안 열리는 것도. 이미 수강한 학생이 찾는다, update292). via: 그 가운데 지난 1년에 열린 것이 있으면 { names, own: 목록의 이름으로도 열리나 } */
 function certOpened({ last, ...c }, ns, offered) {
   const seen = ns.filter((n) => offered[n]).map((n) => ({ ...offered[n], n })), fresh = seen.filter((x) => x.last === undefined), named = fresh.find((x) => x.n === c.code || certName(x.name) === certName(c.name));
-  const others = named ? [] : fresh.filter((x, i) => x.name && fresh.findIndex((y) => certName(y.name) === certName(x.name)) === i), [old] = fresh.length ? [] : seen.sort((a, b) => termOrder(b.last) - termOrder(a.last));
-  const live = named || others[0], credits = live && live.n !== c.code ? live.credits ?? c.credits : c.credits ?? (old && old.credits);
-  return { ...c, ...(credits != null ? { credits } : {}), ...(fresh.length ? {} : { last: old ? old.last : null }), ...(others.length ? { via: { name: others[0].name, more: others.length > 1 } } : {}) };
+  const apart = (xs) => xs.filter((x, i) => x.name && certName(x.name) !== certName(c.name) && xs.findIndex((y) => certName(y.name) === certName(x.name)) === i), others = apart(fresh), aka = apart(seen).map((x) => x.name);
+  const [old] = fresh.length ? [] : seen.sort((a, b) => termOrder(b.last) - termOrder(a.last)), live = named || others[0], credits = live && live.n !== c.code ? live.credits ?? c.credits : c.credits ?? (old && old.credits);
+  return { ...c, ...(credits != null ? { credits } : {}), ...(fresh.length ? {} : { last: old ? old.last : null }), ...(aka.length ? { aka } : {}), ...(others.length ? { via: { names: others.map((x) => x.name), own: Boolean(named) } } : {}) };
 }
 
-/** 과정 p 를 이 학번의 목록으로. list: 입학한 학기의 목록(공개되지 않았거나 그때 없던 과정이면 그 뒤의 첫 목록). 과목마다 keys(인정되는 번호들의 대표 번호), later(입학한 뒤 목록에 들어왔다), 인정되는 번호들로 본 last, credits, via(certOpened) */
+/** 과정 p 를 이 학번의 목록으로. list: 입학한 학기의 목록(공개되지 않았거나 그때 없던 과정이면 그 뒤의 첫 목록). 과목마다 keys(인정되는 번호들의 대표 번호), later(입학한 뒤 목록에 들어왔다), 인정되는 번호들로 본 last, credits, aka, via(certOpened).
+ *  첨단융합학부의 트랙에는 via 가 없다: 그 이름은 학부의 종전 과목이라 이미 수강한 학생 말고는 쓸 수 없다(라이팅 12/31) */
 function certFor(data, p, entryYear, sameCourse) {
   const from = Math.max(termOrder(p.first), termOrder(`${entryYear}-1`)), list = data.terms.find((t) => termOrder(t) >= from) || data.terms[data.terms.length - 1];
   const at = termOrder(list), till = (t) => t == null || at <= termOrder(t);
   return { p, list, groups: p.groups.map((g) => ({ ...g, courses: g.courses.filter((c) => till(c.until)).map(({ since, until, alt_until: ends = {}, alt_codes: alts = [], offered, ...c }) => {
     const more = alts.filter((a) => till(ends[a]));
-    return { ...(offered ? certOpened(c, [c.code, ...more], offered) : c), ...(more.length ? { alt_codes: more } : {}), later: since != null && termOrder(since) > at, keys: [...new Set([c.code, ...more].map(sameCourse))] };
+    return { ...(offered ? certOpened(c, [c.code, ...more], offered) : c), ...(p.track ? { via: undefined } : {}), ...(more.length ? { alt_codes: more } : {}), later: since != null && termOrder(since) > at, keys: [...new Set([c.code, ...more].map(sameCourse))] };
   }) })) };
 }
 
@@ -5632,7 +5633,7 @@ function certsOf({ data, chosen: asked = [], today = null }, { entryYear, seen, 
   const list = () => shown.map((p) => {
     const x = progs.get(p.id), any = x.cands.length > 0, one = any ? withOne(p.id) : null, have = any ? one.sol.have : 0;
     return { id: p.id, name: p.name, host: p.host, need: p.credits, have, took: any ? one.sol.used.map((m) => m.hit.name || m.c.name) : [], value: any ? valueOf(x, one.sol, one.others) : { kind: "left", unit: "학점", left: p.credits, text: `${p.credits}학점 남음` },
-      names: x.groups.flatMap((g) => g.courses.map((c) => c.name)) };
+      names: x.groups.flatMap((g) => g.courses.map((c) => c.name)), aka: x.groups.flatMap((g) => g.courses.flatMap((c) => (c.aka || []).map((name) => ({ name, as: c.name })))) };
   });
   // 고르지 않아도 알려 줄 과정: 이미 찼거나 3학점만 더 수강하면 되는 것. 고르면 전공이나 교양, 먼저 고른 과정에서 모자라게 되는 학점까지 더한다
   const near = () => (chosen.length >= most ? [] : shown.filter((p) => !chosen.includes(p.id) && !p.unknown && progs.get(p.id).cands.reduce((s, m) => s + m.credits, 0) >= p.credits - RM_SLOT)).flatMap((p) => {
@@ -5683,11 +5684,11 @@ function certsOf({ data, chosen: asked = [], today = null }, { entryYear, seen, 
  *    elapsed: 입학한 뒤 지난 정규 학기 수(semesterLines 와 tickSemesters 가 쓴다, update248),
  *    ge: 공통 묶음의 시트가 그릴 주전공 판(own 이나 version). 전공에 넣은 교양 과목에 why "major" 가 붙는다(update286). 과정에 쓰느라 옮긴 교양 과목에는 "general"(update287),
  *    certs: 교과인증과정(자료를 안 줬거나 학과를 모르면 null, update287) { rows: 고른 과정의 줄(rowView 의 꼴, 고른 차례), most: 고를 수 있는 수, near: 고르지 않았지만 거의 채운 과정 [{ id, name, left, value }](둘까지),
- *      hosts: 주관하는 곳(차례대로), apply: { from, to }(신청 기간을 제목 옆에 보일 때만. 아니면 null), list(): 과정 모두 [{ id, name, host, need, have, took: [쓴 과목 이름], value, names }], open(id): 과정 하나의 줄(고른 것으로 보고 센 것),
+ *      hosts: 주관하는 곳(차례대로), apply: { from, to }(신청 기간을 제목 옆에 보일 때만. 아니면 null), list(): 과정 모두 [{ id, name, host, need, have, took: [쓴 과목 이름], value, names: 목록의 과목 이름들, aka: 인정되는 다른 과목 [{ name, as: 목록의 어느 과목으로 인정되나 }](찾을 때만 쓴다, update292) }], open(id): 과정 하나의 줄(고른 것으로 보고 센 것),
  *      moved: 일반선택으로 옮긴 과목의 '학기|번호'들, road: 고른 과정 가운데 더 수강할 것이 남은 것(planRoadmap 과 suggestCourses 의 certs, update289) }. 줄의 sheet 에는 groups [{ name, need, value, codes, courses }](이름이 없으면 묶음이 하나뿐이다)와 list(어느 학기의 목록인지), gpa?: { min, over(초과면 true), value(모르면 null) },
- *      mineOnly(학점은 찼는데 모두 자기 전공 과목), shut(지난 1년에 열린 과목만으로는 다 채울 수 없음), notes, later(입학한 뒤 목록에 들어온 과목. 그것 없이 다 찼으면 빈 배열), elsewhere(다른 대학 과목도 인정),
+ *      mineOnly(학점은 찼는데 모두 자기 전공 과목), shut(지난 3년에 열린 과목만으로는 다 채울 수 없음), barred(다른 전공의 학생만 수강할 수 있는 과목 때문에 다 채울 수 없으면 그 글), notes, later(입학한 뒤 목록에 들어온 과목. 그것 없이 다 찼으면 빈 배열), elsewhere(다른 대학 과목도 인정),
  *      move: { names, ge }, lack: [{ name, credits, title }](고르면 더 모자라게 되는 학점의 합. 먼저 고른 과정에서 과목을 가져오면 그 과정도 나오고 title 은 null), apply?. 과목에는 also("major" | "ge", 겹쳐서 인정)나 moved(옮기기 전에 있던 곳 "major" | "ge" | "teaching"), 수강했지만 쓰지 않은 과목에는
- *      why("major" | "ge" | "teaching", "cert" 다른 과정에 씀(by 그 과정의 이름), "limit" 묶음의 한도, "letter" S/U, "gpa" 평점 조건, "choice"와 "early" 졸업 학점에 넣지 않은 대학원 과목), 지난 1년에 안 열린 과목에는 last(마지막 개설 학기나 null)}.
+ *      why("major" | "ge" | "teaching", "cert" 다른 과정에 씀(by 그 과정의 이름), "limit" 묶음의 한도, "letter" S/U, "gpa" 평점 조건, "choice"와 "early" 졸업 학점에 넣지 않은 대학원 과목), 지난 1년에 안 열린 과목에는 last(마지막 개설 학기나 null), 지난 1년에 다른 이름으로도 열린 과목에는 via(certOpened)}.
  * 공통: 졸업 학점 · 졸업 평점 · 주전공 판의 교양 줄. 주전공 묶음에는 교양 줄을 다시 넣지 않는다. 다른 과정의 줄은 그 학생에게 걸리는 것만 센다(fitPicks, update263).
  * 주전공이 졸업 학점으로도 인정하지 않는 과목을 수강했으면 졸업 학점 줄의 sheet.uncounted 에 [{code, name, credits, term, meta, rule: 규칙이 적힌 줄 id}](update242). 1, 2학년 때 수강한 대학원 과목도 여기에 나온다(rule 은 null, update274).
  * 학생이 졸업 학점에 넣지 않은 대학원 과목은 sheet.excluded 에 같은 꼴로. 그런 과목이 요건 줄의 목록에 있으면 plan 의 version 에서 why "early" 나 "choice" 가 붙는다(twin 과 같은 자리)
