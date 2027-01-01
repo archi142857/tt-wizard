@@ -1,7 +1,7 @@
 // 로드맵의 교양 자리에서 과목을 고른 모습(update281)을 레포 자료로 본다: node ge_picks_runner.mjs <레포> <문제 json> → { 이름: 답 }
 // 문제: { 이름: { id, year, teps?, took?: [수강한 교양 번호], picks?: [고른 차례대로 과목 번호나 [번호, 누른 자리의 학기]], moves?, to?, cap?, seasonal?, second?: { id, role, term }, lists?: true } }, 또는 { 이름: { random: 학생 수, seed } }
 // 답: slots [[줄 이름, 학점, 자리 수, { 영역: 고를 과목 수 }]], spots { 줄 이름: { 학기: 자리 수 } }, picked { 과목 이름: { term, row, area, out: 뺄 수 있나, left: 그 과목 대신 고를 수 있는 과목 수 } }, came: 고르지 않았는데 처음 로드맵에 없던 교양 과목,
-//     early: 보기 전에 만들어진 목록 수, moved { 과목 이름: [원래 학기, 옮긴 학기, 되돌아갈 학기(moveTo 의 home. 없으면 null)] }, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] }
+//     parted: { 과목 이름: [다른 학기에 놓인 짝, 그 학기] }, early: 보기 전에 만들어진 목록 수, moved { 과목 이름: [원래 학기, 옮긴 학기, 되돌아갈 학기(moveTo 의 home. 없으면 null)] }, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] }
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -49,6 +49,7 @@ function answer({ picks = [], moves = null, lists = false, ...who }) {
     came: all.filter((c) => c.cls === "교양" && !mine.has(same(c.code)) && !was.has(same(c.code))).map((c) => c.name), not: p.notSwapped.map((x) => [(courses.get(x.code) || [])[1] || x.code, x.reasonText]),
     taught: Object.fromEntries(all.filter((c) => lent(c) && !mine.has(same(c.code))).map((c) => [c.name, { term: c.term, why: c.why.map((w) => w.name), area: c.area || null, list: c.alts.list.map((y) => [y.area || null, y.name]) }])), from: p.swapped.map((x) => x.from),
     moved: Object.fromEntries(p.moved.map((x) => [all.find((c) => same(c.code) === same(x.code)).name, [x.from, x.to, (p.moveTo(x.code).find((w) => w.home) || { term: null }).term]])),
+    parted: Object.fromEntries(p.parted.map((x) => [all.find((c) => c.code === x.code).name, [x.with, x.term]])),
     lost: p.left.map((x) => x.name), at: Object.fromEntries(all.map((c) => [c.name, c.term])), credits: p.terms.reduce((n, t) => n + t.credits, 0), ge: ge(p), early, ...(lists ? { lists: seen } : {}) };
 }
 
@@ -56,7 +57,7 @@ function answer({ picks = [], moves = null, lists = false, ...who }) {
 function tryOut({ random, seed }) {
   let x = seed;
   const rnd = () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, one = (xs) => xs[Math.floor(rnd() * xs.length)];
-  const majors = web("requirements/index.json").programs.filter((p) => p.kind === "major").map((p) => p.id), ge = [...courses.values()].filter((c) => c[4] === "교양").map((c) => c[0]), out = { students: 0, picks: 0, refused: 0, still: 0, open: 0, bad: [] };
+  const majors = web("requirements/index.json").programs.filter((p) => p.kind === "major").map((p) => p.id), ge = [...courses.values()].filter((c) => c[4] === "교양").map((c) => c[0]), out = { students: 0, picks: 0, refused: 0, still: 0, open: 0, torn: 0, bad: [] };
   while (out.students < random) {
     const id = one(majors), year = one([2021, 2022, 2023, 2024, 2025, 2026]), found = R.pickVersionFor(program(id), { entryYear: year }).version;
     if (!found || !found.requirements.some((r) => (r.applies_to || []).includes("single"))) continue;
@@ -82,6 +83,9 @@ function tryOut({ random, seed }) {
       if (at.term !== term && free(c.code) && !(mate && !(free(mate.code) && room(c.credits + mate.credits)))) say("누른 학기에 놓을 수 있었음", c); // 짝과 같이 들어온 과목은 둘이 함께 앉을 수 있을 때만(update283)
       if (picks.some(([k]) => !flat(next).some((y) => same(y.code) === same(k)))) say("먼저 고른 것이 빠짐", c);
       if (new Set(flat(next).map((y) => same(y.code))).size !== flat(next).length) say("두 번", c);
+      const torn = flat(next).filter((y) => y.cls === "교양" && flat(next).some((z) => z.cls === "교양" && z.term !== y.term && twins(z.code, y.code))); // 떨어진 짝은 빠짐없이 알린다(update297)
+      if (torn.map((y) => y.code).sort().join() !== next.parted.map((y) => y.code).sort().join() || next.parted.some((y) => !flat(next).some((z) => z.name === y.with && z.term === y.term))) say("떨어진 짝을 잘못 알림", c);
+      out.torn += torn.length > 0;
       if (sum(next) >= sum(p)) out.still += 1; // 자동으로 넣은 필수 선이수(고급물리학 1)를 고른 과목(물리학 1)이 대신하면 자리는 그대로일 수 있다
       picks = [...picks, [c.code, term]];
       p = next;

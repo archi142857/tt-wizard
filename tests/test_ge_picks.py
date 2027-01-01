@@ -20,6 +20,7 @@ ANIMALS, CROPS, FOOD = "animal-biotech", "p-1b7f1668", "p-67f0f7cb"  # 동물생
 CHEMISTRY, GEOSCIENCE = "p-7e32b985", "p-f61bbb8f"  # 화학교육과, 지구과학교육과
 CHEMICAL, LIFE, MEDIA, AREA, MEDICINE = "chem-bio-eng", "p-ff570a3c", "p-d3470527", "p-fb9a2ae0", "p-e7ca2382"  # 화학생물공학부, 응용생명화학전공, 언론정보학과, 지역정보학전공, 제약학과
 WELFARE, FRENCH, NUCLEAR, REGION, INSECTS = "p-b148f5f4", "p-1d91d72d", "p-825e63cf", "p-d2e2af8f", "p-d65d42a1"  # 사회복지학과, 불어불문학과, 원자핵공학과, 지역시스템공학전공, 응용생물학전공
+CONDUCTING = "p-101b786d"  # 작곡과 지휘전공
 TAUGHT = [REGION, INSECTS, "p-e2c4f272", "p-ee20a5ca", CHEMISTRY]  # 외국어 진행 강좌로 수학, 과학 과목을 넣는 과정: 바이오시스템공학전공, 환경재료과학전공까지
 # 번호 차례의 영역 이름들
 SCIENCES = ["수학", "물리", "화학", "생물", "지구과학", "컴퓨팅"]
@@ -121,9 +122,11 @@ ASKS = {
     "lab moved": who(KOREAN, 2026, "F33.106", moves={"F33.106L": "2028-1"}),
     "apart": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-1", "F33.106L": "2029-1"}),
     "left behind": who(KOREAN, 2026, "F33.106", moves={"F33.106": "2028-1", "F33.106L": "2027-1"}),
+    "honors left behind": who(KOREAN, 2026, "F33.108", moves={"F33.108": "2028-1", "F33.106L": "2027-1"}),
     "summer": who(NUCLEAR, 2025, ["F33.107", "2027-S"], teps=1, seasonal=True),
     "summer moved": who(NUCLEAR, 2025, ["F33.107", "2027-S"], teps=1, seasonal=True, moves={"F33.107": "2028-2"}),
     "no lab in summer": who(KOREAN, 2026, "F33.107", seasonal=True, moves={"F33.107": "2028-S"}),
+    "no room for lab": who(CONDUCTING, 2026, ["F33.107", "2027-2"], teps=3, to="2029-1"),
     "planned lab": who(CHEMICAL, 2024, "F33.106"),
     "building 2026": who(BUILDING, 2026),
     "medicine": who(MEDICINE, 2025, seasonal=True),
@@ -318,6 +321,26 @@ def test_a_lab_follows_its_lecture_when_it_is_moved(out):
     # 외국어 진행 강좌로 넣은 화학도 그 실험을 따라간다
     c = out["life moved"]["moved"]
     assert c == {"화학실험": [c["화학"][0], "2027-1", c["화학"][0]], "화학": [c["화학"][0], "2027-1", "2027-1"]}
+
+
+def test_a_lecture_apart_from_its_lab_is_told(out):
+    """같은 학기에 수강해야 하는 둘이 다른 학기에 놓이면 둘 다 알린다(update297). 표시가 없으면 그대로 따라갔다가 규정에 어긋난다"""
+    def torn(a, b):  # 떨어진 a 와 b 의 답
+        at = out_["at"]
+        return at[a] != at[b] and out_["parted"] == {a: [b, at[b]], b: [a, at[a]]}
+
+    # 고르기만 했는데: 물리학 2 를 누른 학기에 놓으면 실험이 들어갈 틈이 없고, 둘 다 들어가는 학기도 없다
+    out_ = out["no room for lab"]
+    assert torn("물리학 2", "물리학실험 2") and out_["at"]["물리학 2"] == "2027-2" and out_["came"] == ["물리학실험 2"] and out_["not"] == []
+    # 둘을 따로 옮겼을 때, 여름에 안 열리는 실험을 두고 이론만 옮겼을 때
+    for name, n in (("apart", 1), ("left behind", 1), ("no lab in summer", 2)):
+        out_ = out[name]
+        assert torn(f"물리학 {n}", f"물리학실험 {n}"), name
+    out_ = out["honors left behind"]  # 고급물리학 1 의 실험은 물리학실험 1 이다
+    assert torn("고급물리학 1", "물리학실험 1")
+    # 나머지 학생에게는 없다. 이미 수강한 짝도 알리지 않는다
+    assert [k for k, a in out.items() if a.get("parted")] == [k for k in out if k in ("apart", "left behind", "honors left behind", "no lab in summer", "no room for lab")]
+    assert out["had lab"]["at"]["물리학 1"] and out["had lab"]["parted"] == {}
 
 
 def test_lectures_put_in_for_their_language_are_not_alone(out):
