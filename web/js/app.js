@@ -16419,7 +16419,7 @@ function renderTabs() {
       list.replaceChildren(...keys.map((k) => h("li", {}, h("button", bar
         ? { type: "button", class: "tab", "data-tab": k }
         : { type: "button", class: "sb-item", "data-tab": k }))));
-      if (bar) requestAnimationFrame(() => tabFit());
+      if (bar) { list.parentNode.hidden = false; requestAnimationFrame(() => tabFit()); } // 켤 때는 숨어 있다(index.html)
     }
     for (const b of list.querySelectorAll("[data-tab]")) {
       const on = b.dataset.tab === tab;
