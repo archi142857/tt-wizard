@@ -1,0 +1,36 @@
+# 한 시간 뒤에 sync-due 를 다시 돌린다 — 백엔드 update300(1/2).
+# sync-due 의 예약은 15분마다인데 GitHub 가 일곱 시간에 한 번쯤만 돌린다. 그래서 sync-due 가 한 번 볼 때마다 이것을 하나 걸어 두고(기다리는 것은 늘 하나, scripts/sync_due.py chain), 이것이 끝나며 sync-due 를 다시 부른다.
+# 기다리는 것은 환경 later 의 기다리는 시간이 한다: Settings → Environments → later → Wait timer 60. 공개 저장소는 무료고, 기다리는 동안은 요금 시간으로 치지 않는다(GitHub 문서 deployments-and-environments).
+# 그 시간을 켜지 않았으면 바로 시작하므로 부르지 않고 끝난다(쉬지 않고 도는 것을 막는다). 끊겨도 sync-due 의 예약이 다시 잇는다.
+# 이 작업이 끝날 때 sync-due 가 깨어나게 두지 않는다(sync-due.yml 의 workflow_run 에 넣지 않는다). 같은 까닭이다.
+
+name: sync-again
+
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  again:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: later
+      deployment: false   # 배포가 아니다: 저장소의 배포 목록에 남기지 않는다
+    permissions:
+      actions: write  # sync-due.yml 을 돌린다
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Look again
+        run: |
+          began="$(gh run view "$GITHUB_RUN_ID" --json createdAt --jq .createdAt)"
+          waited=$(( ($(date +%s) - $(date -d "$began" +%s)) / 60 ))
+          echo "${waited}분 기다렸다"
+          if [ "$waited" -lt 30 ]; then
+            echo "::warning::기다리지 않고 시작해서 sync-due 를 부르지 않는다. Settings → Environments → later 의 Wait timer 를 60 으로 둔다"
+            exit 0
+          fi
+          gh workflow run sync-due.yml --ref main

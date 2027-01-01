@@ -1,4 +1,4 @@
-"""편람을 받을 때인지 자주 보기(scripts/sync_due.py, sync-due, sync, pages 워크플로. 백엔드 update222, update224)"""
+"""편람을 받을 때인지 자주 보기(scripts/sync_due.py, sync-due, sync-again, sync, pages 워크플로. 백엔드 update222, update224, update300)"""
 import json
 import random
 import re
@@ -60,19 +60,75 @@ def test_says_so_once_a_day():
     assert go(ago(62), ran(7, "failure"), said=(ran(23, "failure"), ran(47, "failure"))) == (True, True)
 
 
+WINTER = {**PLAIN, "lectures_semester": "2026-W"}  # 겨울학기 편람이 떠 있고 그것을 갖고 있다
+
+
+def test_looks_for_the_new_term():
+    """새 학기 편람을 기다리는 1월과 7월에는 받을 때가 아니어도 첫 화면을 두 시간마다 본다(update300). 바뀐 것을 알면 바로 받는다"""
+    def at(now, state, *runs, hours=3.0):
+        back = lambda h: (now - timedelta(hours=h)).astimezone(sync_due.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
+        got = {**state, "last_fetch": (now - timedelta(hours=hours)).isoformat(timespec="minutes")}
+        return sync_due.decide(now, got, {"sync": [{"status": s, "conclusion": c, "updatedAt": back(h)} for h, c, s in runs], "due": []})[:2]
+    jan, ok, bad = datetime(2027, 1, 12, 10, 0, tzinfo=KST), ("success", "completed"), ("failure", "completed")
+    assert at(jan, WINTER, (1.5, *ok)) == (True, False) and at(jan, WINTER, (1.4, *ok)) == (False, False) and at(jan, WINTER) == (True, False)
+    assert at(jan, WINTER, (2, "", "in_progress"), (5, *ok)) == (False, False)  # 오래 걸리고 있어도 또 돌리지 않는다
+    assert at(jan, WINTER, (3, *bad)) == (False, False) and at(jan, WINTER, (6.1, *bad)) == (True, False)  # 학교 사이트가 안 될 때는 전처럼 여섯 시간 뒤에
+    summer = {**WINTER, "semester": "2027-S", "lectures_semester": "2027-S", "detected_at": "2027-04-14T20:49+09:00"}
+    for state, day, look in ((WINTER, (2027, 1, 4), False), (WINTER, (2027, 1, 5), True), (WINTER, (2027, 2, 28), True), (WINTER, (2027, 3, 1), False), (WINTER, (2026, 12, 18), False),
+                             (summer, (2027, 7, 4), False), (summer, (2027, 7, 5), True), (summer, (2027, 8, 31), True), (summer, (2027, 9, 1), False),
+                             ({**WINTER, "semester": "2027-1", "lectures_semester": "2027-1"}, (2027, 1, 12), False)):
+        assert at(datetime(*day, 10, tzinfo=KST), state, (3, *ok)) == (look, False), (state["semester"], day)
+    # 첫 화면에서 학기가 바뀐 것을 알면 그 자리에서 받는다. 받기 전까지는 두 시간마다, 받은 다음에는 여섯 시간마다
+    fresh = {**WINTER, "semester": "2027-1", "detected_at": jan.isoformat()}
+    due = lambda state, h: sync_due.is_due(jan, {**state, "last_fetch": (jan - timedelta(hours=h)).isoformat()}, [])[0]  # noqa: E731
+    assert due(fresh, 1.5) and not due(fresh, 1.4)
+    assert due({**fresh, "lectures_semester": "2027-1"}, 5.5) and not due({**fresh, "lectures_semester": "2027-1"}, 5.4)
+
+
+def test_one_run_waits_at_a_time():
+    """한 시간 뒤에 다시 보려고 기다리는 실행은 늘 하나다(update300): 무엇이 깨우든 늘어나지 않고, 끊기면 다음에 깨운 것이 다시 잇는다"""
+    made = lambda h, status="waiting": {"status": status, "createdAt": (NOW - timedelta(hours=h)).astimezone(sync_due.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}  # noqa: E731
+    assert sync_due.chain(NOW, {"again": []}) and not sync_due.chain(NOW, {}) and sync_due.chain(NOW, {"again": [made(0.1, "completed")]})
+    for status in ("waiting", "queued", "pending"):
+        assert not sync_due.chain(NOW, {"again": [made(0.1, "completed"), made(1.05, status)]}), status
+    assert not sync_due.chain(NOW, {"again": [made(0.01, "in_progress")]}) and sync_due.chain(NOW, {"again": [made(1.03, "in_progress")]})  # 다 기다리고 이 실행을 방금 부른 것
+    assert sync_due.chain(NOW, {"again": [made(3.1)]})  # 세 시간 넘게 기다리면 멈춘 것이다
+    rng, hour = random.Random(3), timedelta(hours=1)
+    wakes, waiting, looks, most = [NOW + hour * 7 * i for i in range(18)] + [NOW + hour * rng.uniform(0, 120) for _ in range(40)], [], [], 0  # 예약은 일곱 시간에 한 번, 다른 작업이 끝난 것이 40번
+    lost = {20, 50}  # 부르지 못해 끊긴 것
+    while wakes or waiting:
+        now = min([*wakes, *(a + hour + timedelta(minutes=2) for a in waiting)])
+        if now > NOW + hour * 120:
+            break
+        began = now - hour - timedelta(minutes=2)
+        if now in wakes:
+            wakes.remove(now)
+        runs = [{"status": "in_progress" if a == began else "waiting", "createdAt": a.astimezone(sync_due.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")} for a in waiting]
+        waiting = [a for a in waiting if a != began]
+        looks.append(now)
+        if sync_due.chain(now, {"again": runs}) and len(looks) not in lost:
+            waiting.append(now)
+        most = max(most, len(waiting))
+    gaps = sorted((b - a) / hour for a, b in zip(looks, looks[1:]))
+    assert most == 1 and gaps[-3] < 1.1 and gaps[-1] <= 7, gaps[-4:]
+
+
 def test_answer_goes_to_the_next_step(tmp_path, monkeypatch, capsys):
-    """다음 단계가 읽는 값 둘. 실행 목록이 깨졌으면 마지막으로 받은 때만 보고 정한다"""
+    """다음 단계가 읽는 값 셋. 실행 목록이 깨졌으면 마지막으로 받은 때만 보고 정한다"""
     state, runs, out = tmp_path / "state.json", tmp_path / "runs.json", tmp_path / "out.txt"
     now = datetime.now(KST)
     state.write_text(json.dumps({**PLAIN, "last_fetch": (now - timedelta(hours=13)).isoformat()}), encoding="utf-8")
     monkeypatch.setattr(sync_due, "STATE", state)
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     runs.write_text('{"sync": [{"status": "in_progress", "conclusion": "", "updatedAt": "2026-12-18T00:00:00Z"}], "due": []}', encoding="utf-8")
-    assert sync_due.main([str(runs)]) == 0 and out.read_text(encoding="utf-8") == "go=false\nlate=false\n"
+    assert sync_due.main([str(runs)]) == 0 and out.read_text(encoding="utf-8") == "go=false\nagain=false\nlate=false\n"
     assert "이미 돌고 있다" in capsys.readouterr().out
     out.unlink()
+    runs.write_text('{"sync": [], "due": [], "again": []}', encoding="utf-8")
+    assert sync_due.main([str(runs)]) == 0 and out.read_text(encoding="utf-8") == "go=true\nagain=true\nlate=false\n"
+    out.unlink()
     runs.write_text('{"sync": , "due": []}', encoding="utf-8")
-    assert sync_due.main([str(runs)]) == 0 and out.read_text(encoding="utf-8") == "go=true\nlate=false\n"
+    assert sync_due.main([str(runs)]) == 0 and out.read_text(encoding="utf-8") == "go=true\nagain=false\nlate=false\n"
     assert "::warning::" in capsys.readouterr().out
 
 
@@ -132,9 +188,31 @@ def test_sync_looks_once_more(tmp_path, monkeypatch, capsys):
         sync.main([])
 
 
+def test_sync_takes_the_new_term_at_once(tmp_path, monkeypatch, capsys):
+    """첫 화면만 보러 갔다가 학기가 바뀐 것을 알면 그 자리에서 받는다(update300). 안 바뀌었으면 첫 화면만 본다"""
+    data, asked = tmp_path / "data", []
+    for name, path in {"DATA": data, "CHANGES": data / "changes", "RAW": data / "raw", "STATE": data / "sync_state.json"}.items():
+        monkeypatch.setattr(sync, name, path)
+    data.mkdir()
+    jan = datetime(2027, 1, 12, 10, 0, tzinfo=KST)
+    (data / "sync_state.json").write_text(json.dumps({**WINTER, "last_fetch": (jan - timedelta(hours=2)).isoformat(timespec="minutes")}), encoding="utf-8")
+    term = [(2026, "W")]
+    monkeypatch.setattr(sync, "now_kst", lambda: jan)
+    monkeypatch.setattr(sync.sc, "new_session", lambda: None)
+    monkeypatch.setattr(sync.sc, "current_coursebook", lambda s: sync.sc.Coursebook(term[0][0], sync.sc.CODE_OF_SEMESTER[term[0][1]]))
+    monkeypatch.setattr(sync.sc, "registration_windows", lambda s: [])
+    monkeypatch.setattr(sync.course_limits, "update_registration", lambda *a: False)
+    monkeypatch.setattr(sync.sc, "download_excel", lambda *a: asked.append(1) or (_ for _ in ()).throw(RuntimeError("받으러 감")))
+    assert sync.main([]) == 0 and not asked and "건너뜀" in capsys.readouterr().out
+    term[0] = (2027, "1")
+    with pytest.raises(RuntimeError, match="받으러 감"):
+        sync.main([])
+    assert "새 학기 편람 감지: 2026-W → 2027-1" in capsys.readouterr().out
+
+
 def test_workflows():
     """자주 도는 것은 때만 보는 작업이고, 편람 갱신은 받을 때만 돈다. 자료가 바뀌었을 때만 웹을 다시 올린다"""
-    due, work, pages = ((FLOWS / f"{n}.yml").read_text(encoding="utf-8") for n in ("sync-due", "sync", "pages"))
+    due, work, pages, wait = ((FLOWS / f"{n}.yml").read_text(encoding="utf-8") for n in ("sync-due", "sync", "pages", "sync-again"))
     assert '    - cron: "7,22,37,52 * * * *"' in due and "permissions:\n  contents: read\n  actions: write" in due
     assert "pip install" not in due and "gh workflow run sync.yml --ref main" in due and "if: steps.due.outputs.go == 'true'" in due
     for path in re.findall(r"^            (\S+)$", due.split("sparse-checkout: |\n")[1].split("sparse-checkout-cone-mode")[0], re.M):
@@ -147,6 +225,13 @@ def test_workflows():
     after = re.search(r"\n  workflow_run:\n    workflows: \[(.+)\]\n    types: \[completed\]\n", heads["sync-due.yml"]).group(1).split(", ")
     assert {"pages", "app", "firebase"} <= set(after) and all(n in named and "pull_request" not in heads[named[n]] for n in after), after
     assert "          ref: main\n" in due  # 무엇이 깨웠든 main 의 것만 읽는다
+    # 한 시간 뒤에 다시 보기(update300): 기다리는 것은 환경의 시간이 하고, 그 시간이 꺼져 있으면 부르지 않는다(둘이 쉬지 않고 서로 부르는 것을 막는다)
+    assert "sync-again" not in after and heads["sync-again.yml"].split("\non:\n")[1] == "  workflow_dispatch: {}\n\npermissions: {}\n"
+    assert "    environment:\n      name: later\n      deployment: false" in wait and "checkout" not in wait and "    permissions:\n      actions: write" in wait
+    guard, call = wait.index('if [ "$waited" -lt 30 ]; then'), wait.index("gh workflow run sync-due.yml --ref main")
+    assert guard < wait.index("            exit 0\n          fi\n") < call and wait.count("gh workflow run") == 1
+    assert "        if: steps.due.outputs.again == 'true'\n        run: gh workflow run sync-again.yml --ref main ||" in due and due.index("sync-again.yml --ref main") < due.index("steps.due.outputs.late")
+    assert '"again": %s}' in due and "gh run list --workflow sync-again.yml --limit 5 --json status,createdAt" in due
     assert "concurrency:\n  group: sync-coursebook\n  cancel-in-progress: false\n" in heads["sync.yml"]
     fetch, web = re.split(r"^  (?:sync|web):\n", work.split("\njobs:\n")[1], flags=re.M)[1:]
     # 꾸러미를 깔고 돌리는 작업에는 다른 작업을 돌릴 권한이 없다

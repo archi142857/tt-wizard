@@ -2,6 +2,7 @@
 # GitHub 는 예약한 작업을 늦게 돌리거나 빼먹는다(12/18 아침에는 한 시간마다 둔 예약이 6시 19분에 한 번 돈 뒤로 세 시간 넘게 돌지 않았다).
 # 그래서 15분마다 예약하고, 푸시마다 도는 워크플로가 끝날 때도 본다. 때는 마지막으로 받은 시각(data/sync_state.json)으로 정한다. 때가 아니면 학교 사이트에 가지 않는다.
 # sync.yml 에 예약을 같이 두지 않는 까닭: 때가 아닌 실행이 자꾸 '편람 갱신 성공'으로 남아서, 정말 받은 때와 실패를 가린다(관리자 화면의 편람 갱신 줄).
+# 그래도 예약은 일곱 시간에 한 번 돌 때가 많아서, 한 번 볼 때마다 sync-again.yml 로 한 시간 뒤에 다시 보게 한다(update300). 여기 걸린 예약은 그 줄이 끊겼을 때 다시 잇는 몫이다.
 # 받지 못하면 여섯 시간 뒤에 다시 하고, 주기의 세 배가 지나도록 못 받으면 하루에 한 번 실패로 끝난다(예약한 작업의 실패는 GitHub 가 메일로 알린다).
 
 name: sync-due
@@ -40,11 +41,15 @@ jobs:
         run: |
           sync="$(gh run list --workflow sync.yml --limit 10 --json status,conclusion,updatedAt)" || sync="[]"
           due="$(gh run list --workflow sync-due.yml --status failure --limit 3 --json status,conclusion,updatedAt)" || due="[]"
-          printf '{"sync": %s, "due": %s}' "$sync" "$due" > "$RUNNER_TEMP/runs.json"
+          again="$(gh run list --workflow sync-again.yml --limit 5 --json status,createdAt)" || again="[]"
+          printf '{"sync": %s, "due": %s, "again": %s}' "$sync" "$due" "$again" > "$RUNNER_TEMP/runs.json"
           python3 scripts/sync_due.py "$RUNNER_TEMP/runs.json"
       - name: Start sync-coursebook
         if: steps.due.outputs.go == 'true'
         run: gh workflow run sync.yml --ref main || echo "::warning::sync.yml 을 돌리지 못했다"
+      - name: Look again in an hour
+        if: steps.due.outputs.again == 'true'
+        run: gh workflow run sync-again.yml --ref main || echo "::warning::sync-again.yml 을 돌리지 못했다"
       - name: Too long without new data
         if: steps.due.outputs.late == 'true'
         run: |

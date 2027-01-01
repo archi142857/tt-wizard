@@ -432,7 +432,7 @@ def test_admin_status():
         pytest.skip("node 없음")
     js = (ROOT / "web" / "js" / "admin-status.js").read_text(encoding="utf-8")
     flows = {p.name for p in (ROOT / ".github" / "workflows").glob("*.yml")}
-    later = {"sync-due.yml",  # 편람을 받을 때인지만 본다. 이것이 멈추면 화면에는 '편람 갱신한 지 하루 넘음'이 뜬다
+    later = {"sync-due.yml", "sync-again.yml",  # 편람을 받을 때인지만 본다. 이것이 멈추면 화면에는 '편람 갱신한 지 하루 넘음'이 뜬다
              "ios-tour.yml"}  # 아이폰 앱을 시뮬레이터에서 둘러보기: 작업 브랜치에서만 저절로 돌고, 무엇이 맞는지는 그림을 보고 정해서 화면에 두지 않는다
     assert set(re.findall(r'"([\w-]+\.yml)"', js)) == flows - later  # 자동 작업이 늘거나 이름이 바뀌면 화면도 고친다
     assert not re.search(r"[Aa]uthorization|token\b", js)
