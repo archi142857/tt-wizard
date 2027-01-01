@@ -239,7 +239,7 @@ def cases():
     out["suggest another"] = ask([cert("내 것", 9, ["E.3", "E.4", "E.5", "E.6", "X.1", "X.4"])], ALL)
     out["suggest lacking"] = ask([cert("묶음", 6, ({"name": "기초", "min_count": 1}, ["X.3"]), ["X.1", "X.5"])], ALL + free("X.1"))
     out["late degree"] = ask([cert("모자람", 12, ["X.1", "X.2", "X.3", "X.4"])], EIGHT[1:] + FULL, book={"1": ["X.1", "X.2"], "2": ["X.3"], "old": ["X.4"]}, **{"from": "2028-2"})
-    return {**out, **asides(), **in_turn(), **making_room(), **timed(), **short_of_room()}
+    return {**out, **asides(), **in_turn(), **making_room(), **timed(), **short_of_room(), **giving_way()}
 
 
 def asides():
@@ -325,6 +325,43 @@ def short_of_room():
             "short, free": ask([two], EIGHT + other(88), picks=taught(whole(3)), **LAST),
             "short, seat": ask([seat], EIGHT + other(91), picks=areas, book=open_ge, **LAST),
             "short, picked": ask([seat], EIGHT + other(91), picks=areas, book=open_ge, swaps={"G.9": "2028-2", "G.8": "2028-2"}, **LAST)}
+
+
+def giving_way():
+    """과목을 옮긴 다음에 과정 때문에 졸업 요건의 자리가 빠지는 학생(update295). 과학 과목은 4학점이라 한 학기(6학점까지)에 3학점 과목과 같이 못 들어간다"""
+    science, four = row("과학", "ge", min_count=1, courses=[{**c, "credits": 4} for c in names("G.7", "G.8")]), ["G.7:나:교양:4", "G.8:나:교양:4"]
+    seat, must = cert("자리", 3, FIVE), cert("꼭", 3, (EACH, ["X.1"]))
+    first, a, start = [*four, *mine("A.1")], [*four, *mine("A.1", "A.2")], {**LAST, "from": "2027-2"}
+
+    def one(prog, late=(), **kw):  # A.1 을 과학 과목의 자리가 있던 학기로 옮긴다
+        return ask([prog], EIGHT[1:] + other(99), picks=taught(science), book={"1": [*first, *FIVE[:3]], "2": [*first, *late]}, moves={"A.1": "2028-2"}, **LAST, **kw)
+
+    def two(*progs, x=2, y=3, moves={"A.2": "2028-2"}):  # A.2 를 옮기면 과학 과목은 X.1(x학점)과 Y.1(y학점)이 있는 학기에만 들어갈 수 있다
+        return ask(list(progs), EIGHT[2:] + other(102 - x - y), picks=taught(science), book={"1": [*a, f"X.1:나:전선:{x}", f"Y.1:나:전선:{y}"], "2": a}, names={"A.1": "첫째", "A.2": "둘째"}, moves=moves, **start)
+
+    small, large, like = cert("작은", 2, (EACH, ["X.1"])), cert("큰", 3, (EACH, ["Y.1"])), cert("같은", 2, (EACH, ["Y.1"]))
+    ones = ["H.1:나:교양:1", "H.5:나:교양:1", *general("H.2", "H.3", "H.4", "G.1")]
+
+    def picks(**swaps):  # 5학점인 교양 과정의 자리에서 차례로 고른다. H.1 과 H.5 는 1학점이다
+        return ask([cert("작은 교양", 5, ["H.1", "H.2", "H.3", "H.4", "H.5"], ge=True)], EIGHT + other(103), picks=taught(whole(3)), book={"1": ones, "2": ones}, swaps={k.replace("_", "."): v for k, v in swaps.items()}, seasonal=False, cap=6)
+
+    k = mine("KA", "KB", "KC")
+    # 2학점인 KB 를 2학기로 옮기면 3학점 자리가 1학기로 가야 하는데, 거기 있던 1학점 자리가 2학기로 가야 들어간다
+    three, single = row("세 학점", "ge", min_count=1, courses=names("G.7", "G.8")), row("한 학점", "ge", min_count=1, courses=[{**c, "credits": 1} for c in names("H.1", "H.5")])
+    sizes = [*general("G.7", "G.8"), "H.1:나:교양:1", "H.5:나:교양:1", "KB:가:전필:2"]
+    spread = ask([], other(118), picks=need("KA", "KB", "KC", more=[three, single]), book={"1": [k[0], *sizes], "2": [k[2], *sizes]}, moves={"KB": "2028-2"}, **LAST)
+    # 1학점인 KB 를 옮기면 세 학점 자리가 빠진다. 과정이 없어도 자리들을 다시 놓아야 들어간다
+    alone = ask([cert("한 학점", 1, (EACH, ["X.1"]))], other(118), picks=need("KA", "KB", "KC", more=[three, single]), book={"1": [k[0], *sizes[:4], "KB:가:전필:1", "X.1:나:전선:1"], "2": [k[2], *sizes[:4], "KB:가:전필:1"]}, moves={"KB": "2028-2"}, **LAST)
+    # KB 를 KC 가 있는 학기로 옮기면 거기 있던 교양 자리가 빠진다. 3학점이 들어갈 곳은 KD 가 있는 학기의 전공 자리뿐이다
+    dear = ask([], own("A.1", "A.2", *(f"E.{n}" for n in range(1, 9))) + other(82), picks=need("KA", "KB", "KC", "KD", more=[three, total(45)]), book={"1": ["KA:가:전필:4", "KB:가:전필:2", *sizes[:2]], "2": [*mine("KC", "KD"), *sizes[:2]]}, names={"KC": "차례 1", "KD": "차례 2"}, moves={"KB": "2027-2"}, **start)
+    halves = ask([cert("나눔", 3, FIVE[:3])], EIGHT[1:] + other(99), picks=taught(science), book={"1": [*first, "X.1:나:전선:1", "X.2:나:전선:2", "X.3:나:전선:2"], "2": first}, swaps={"X.1": "2028-1"}, moves={"A.1": "2028-2"}, **LAST)
+    general_first = ask([seat], EIGHT[1:] + other(96), chosen=["없음"], picks=taught(science, whole(7)), book={h: [*first, *general("G.1")] for h in "12"}, moves={"A.1": "2028-2"}, **LAST)
+    return {"way, no program": one(seat, chosen=["없음"]), "way, general first": general_first, "way, slots again": spread, "way, alone again": alone, "way, major stays": dear, "way, no half": halves, "way, seat": one(seat, FIVE[3:]), "way, course": one(must), "way, closed seat": one(seat), "way, picked": one(seat, swaps={"X.1": "2028-1"}),
+            "way, later": two(small, large), "way, earlier": two(large, small), "way, both": two(large, must, x=3),
+            "way, either": two(small, like, y=2), "way, or other": two(like, small, y=2), "way, by hand": two(must, x=3, moves={"A.1": "2028-2", "A.2": "2028-1", "X.1": "2027-2"}),
+            "way, not its fault": ask([seat], other(114), picks=need("KA", "KB", "KC", more=[science]), book={h: [*four, *k, *FIVE] for h in "12"}, moves={"KB": "2028-1", "KC": "2028-2"}, **start),
+            "way, filled again": ask([seat], EIGHT[2:] + other(94), picks=taught(science), book={"1": [*a, *FIVE], "2": a}, names={"A.1": "첫째", "A.2": "둘째"}, moves={"A.1": "2028-2"}, **start),
+            "way, small pick": picks(H_2="2027-1", H_1="2028-1", H_3="2027-2"), "way, small picks": picks(H_1="2028-1", H_5="2028-1", H_2="2027-1", H_3="2027-2"), "way, small, full": picks(H_2="2027-1", H_3="2027-2", H_1="2028-1")}
 
 
 def timed():
@@ -614,6 +651,56 @@ def test_a_short_plan_keeps_its_slots(got):
     x, y = got["short, seat"], got["short, picked"]
     assert x["left"] == [] and spots(x) == [("2028-1", "X.1 X.2")] and x["slotsLeft"] == {"ge": 0, "major": 0, "free": 3}
     assert y["not"] == [] and y["left"] == [["자리 과정", 3, full, True]] and y["slotsLeft"] == {"ge": 0, "major": 0, "free": 3} and [(s["name"], s["term"]) for s in y["seats"] if s["kind"] == "ge"] == [("가", "2028-1")]
+
+
+@node
+def test_a_program_gives_way_after_a_move(got):
+    """과목을 옮긴 다음에 과정 때문에 졸업 요건의 자리가 빠지면 과정이 비킨다: 과정의 자리를 다른 학기로 보내고, 그래도 안 되면 과정을 뺀다(update295, QA 12/31)"""
+    full, ge_at = "학기당 최대 학점까지 다 찼어요", lambda x: [(s["term"], s["credits"]) for s in x["seats"] if s["kind"] == "ge"]
+    x = got["way, no program"]  # 과정이 없어도 아무 과목이나 되는 자리가 막고 있으면 비킨다
+    assert ge_at(x) == [("2028-1", 4)] and [(s["term"], s["credits"]) for s in x["seats"] if s["kind"] == "free"] == [("2028-2", 3)] and x["ok"]
+    x = got["way, general first"]  # 남은 자리는 교양 총 학점의 자리가 일반선택 자리보다 먼저 쓴다
+    assert ge_at(x) == [("2028-1", 4), ("2028-2", 3)] and x["slotsLeft"] == {"ge": 0, "major": 0, "free": 3}
+    x = got["way, slots again"]  # 막고 있는 것이 정해진 자리여도 그 자리가 다른 학기로 가면 다 들어간다
+    assert ge_at(x) == [("2028-1", 3), ("2028-2", 1)] and where(x) == {"KA": "2028-1", "KB": "2028-2", "KC": "2028-2"} and x["ok"]
+    x = got["way, alone again"]
+    assert ge_at(x) == [("2028-1", 3), ("2028-2", 1)] and x["left"] == [["한 학점 과정", 3, full, True]] and x["ok"]
+    x = got["way, major stays"]  # 교양 자리를 넣으려고 전공 자리를 빼지는 않는다
+    assert ge_at(x) == [] and x["slotsLeft"] == {"ge": 3, "major": 0, "free": 0} and [(s["term"], s["credits"]) for s in x["seats"]] == [("2028-2", 3)]
+    x = got["way, no half"]  # 고른 X.1 은 빼지 않으니 과정의 남은 자리도 그대로 둔다
+    assert put(x) == {"X.1": "2028-1"} and spots(x) == [("2028-1", "X.2 X.3")] and x["left"] == x["not"] == [] and x["slotsLeft"]["ge"] == 4
+    x = got["way, seat"]
+    assert ge_at(x) == [("2028-1", 4)] and spots(x) == [("2028-2", " ".join(FIVE))]
+    fine(x, "자리")
+    for name in ("course", "closed seat"):  # 1학기에만 열리는 과목은 갈 학기가 없다
+        x = got[f"way, {name}"]
+        assert x["left"] == [[{"course": "꼭 과정", "closed seat": "자리 과정"}[name], 3, full, True]] and ge_at(x) == [("2028-1", 4)] and x["ok"] and not put(x) and not spots(x), name
+    for name in ("later", "earlier"):  # 작은 과정만 빼서는 자리가 안 난다: 언제 골랐든 큰 과정만 뺀다
+        x = got[f"way, {name}"]
+        assert put(x) == {"X.1": "2028-1"} and x["left"] == [["큰 과정", 3, full, True]] and ge_at(x) == [("2028-1", 4)] and x["ok"], name
+    x = got["way, both"]
+    assert put(x) == {} and [y[0] for y in x["left"]] == ["큰 과정", "꼭 과정"] and ge_at(x) == [("2028-1", 4)] and x["ok"]
+    for name, code, gone in (("either", "X.1", "같은 과정"), ("or other", "Y.1", "작은 과정")):  # 어느 것을 빼도 되면 나중에 고른 과정을 뺀다
+        x = got[f"way, {name}"]
+        assert put(x) == {code: "2028-1"} and [y[0] for y in x["left"]] == [gone] and ge_at(x) == [("2028-1", 4)] and x["ok"], name
+    for name, term in (("picked", "2028-1"), ("by hand", "2027-2")):  # 직접 고르거나 옮긴 과목은 빼지 않는다
+        x = got[f"way, {name}"]
+        assert put(x) == {"X.1": term} and x["not"] == x["left"] == [] and x["slotsLeft"]["ge"] == 4, name
+    x = got["way, not its fault"]  # 과정을 빼도 자리가 안 난다: 과정의 자리도 제자리에 둔다
+    assert spots(x) == [("2028-1", " ".join(FIVE))] and x["left"] == [] and x["slotsLeft"]["ge"] == 4
+    x = got["way, filled again"]  # 1학기의 자리를 과학 과목이 쓰면 과정의 자리가 갈 곳이 없다: 그 학점까지 일반선택 자리로 다 넣는다
+    assert [y[0] for y in x["left"]] == ["자리 과정"] and not spots(x) and ge_at(x) == [("2028-1", 4)] and sum(s["credits"] for s in x["seats"] if s["kind"] == "free") == 8 and x["ok"]
+
+
+@node
+def test_an_earlier_pick_stays_when_a_later_one_fills_the_program(got):
+    """먼저 고른 1학점 과목은 나중에 고른 과목만으로 과정이 차도 남는다. 과정이 찬 다음에 고른 것만 넣지 않는다(update295, QA 12/31: 먼저 고른 과목이 말없이 사라졌다)"""
+    x = got["way, small pick"]
+    assert put(x) == {"H.1": "2028-1", "H.2": "2027-1", "H.3": "2027-2"} and x["not"] == [] and not spots(x)
+    x = got["way, small picks"]
+    assert sorted(put(x)) == ["H.1", "H.2", "H.3", "H.5"] and x["not"] == []
+    x = got["way, small, full"]
+    assert sorted(put(x)) == ["H.2", "H.3"] and x["not"] == [["H.1", None]]
 
 
 @node

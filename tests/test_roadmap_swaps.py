@@ -68,6 +68,11 @@ def test_other_courses_stay_when_one_is_swapped(out):
     assert before == {"X": "2027-1", "W": "2029-1", "Y": "2030-1"} and after == {"W": "2029-1", "Y": "2030-1", "Z": "2028-1"}
 
 
+def test_a_swapped_course_takes_the_seat_of_the_old_one(out):
+    """목표까지 다 못 넣는 로드맵에서 과목을 바꾸면 새 과목이 옛 과목의 자리에 앉는다. 전부터 자리가 없던 과목이 먼저 들어오지 않는다(update295, QA 12/31: 바꾼 과목이 나중에 다른 과목을 고르면 말없이 빠졌다)"""
+    assert out["seatless"] == [["J Q1", "P2", []], ["Q1 Q2", "P2", []], ["J Q2", "P2", []], ["P2 Q1", "Q2", []]]
+
+
 def test_picking_a_course_for_a_ge_slot(out):
     base, ge = out["base"], out["ge"]
     # 두 자리 가운데 하나가 그 과목이 되고 학점 합은 그대로다
@@ -78,6 +83,11 @@ def test_picking_a_course_for_a_ge_slot(out):
     # 줄이 필요한 만큼만 넣는다. 고른 과목을 또 바꾸면(GC 대신 GB) GB 하나를 고른 것이다
     assert len(out["geMore"]["swapped"]) == 2 and out["geMore"]["not"] == [["GC", None, None, None]]
     assert out["geBack"]["swapped"] == [{"code": "GB", "from": None}] and "GC" not in out["geBack"]["at"]
+    # 거꾸로 GC 를 GB 로 바꾼 다음에 다른 자리에서 GC 를 골랐으면 둘 다 들어간다(update283)
+    assert {x["code"] for x in out["geAgain"]["swapped"]} == {"GB", "GC"} and out["geAgain"]["ge"] == [] and out["geAgain"]["not"] == []
+    # G 를 F 로 바꾸고 그 F 를 도로 G 로 바꾼 기록은 바꾸지 않은 것이다
+    assert out["round"]["swapped"] == out["round"]["not"] == [] and moved(base, out["round"]) == []
+    assert "F" in out["again"]["at"] and [x["code"] for x in out["again"]["swapped"]][:1] == ["F"]
 
 
 def test_picking_never_adds_slots(out):
@@ -87,9 +97,10 @@ def test_picking_never_adds_slots(out):
     assert out["seats"]["area"] == [[2, 6], [1, 3]]  # 2과목 6학점에서 2과목 4학점을 들었는데 영역 하나가 비었다. 그 영역의 한 과목이 남은 학점도 채운다
     # 교양 12학점: 고르는 교양 6학점, 꼭 듣는 과목 3학점, 남은 3학점. 남은 학기에 안 열려 못 넣은 과목의 학점은 자리로 또 두지 않고, 이제 아주 안 열리는 과목의 학점은 다른 교양 자리로 둔다
     assert out["seats"]["total"] == [["no_term", [2, 6], [1, 3]], ["not_offered", [2, 6], [2, 6]]]
-    for name, was, picked, taken in out["seats"]["repo"]:
+    for name, was, picked, taken, _ in out["seats"]["repo"]:
         assert picked[0] < was[0] and picked[1] < was[1] and taken == picked, name
-    assert out["seats"]["repo"][0] == ["생명과학을 위한 통계학", [6, 16], [5, 13], [5, 13]]  # 목록의 첫 과목. 영역 차례이고 영역 안은 가나다다(update281)
+    # 목록의 첫 과목. 영역 차례이고 영역 안은 가나다다(update281). 그 실험도 같은 줄에 들어온다(update283)
+    assert out["seats"]["repo"][0] == ["생명과학을 위한 통계학", [6, 16], [4, 12], [4, 12], ["생명과학을 위한 통계학실험"]]
 
 
 def test_a_picked_course_sits_where_the_slot_was_tapped(out):
@@ -112,6 +123,15 @@ def test_a_picked_course_sits_where_the_slot_was_tapped(out):
     assert t["tie"] == {"U6": "2029-2"}  # 2030-2 도 똑같이 가깝지만 그 줄의 자리가 없다
     assert t["goal"] == {"U3": "2027-2", "U4": "2027-2", "U6": "2027-2"}  # 학기마다 고르게 나누는 것보다 누른 학기에 가까운 것이 먼저
     assert t["first"] == {"U1": "2030-2"}  # 선이수가 있는 U1 은 뒤에 앉아서 U2 가 자리를 먼저 차지하지만, 먼저 고른 것이 남는다
+
+
+def test_a_lab_brought_by_its_lecture(out):
+    """자리에서 고른 이론이 데려온 실험(update283)은 보탬이 되는 가장 좁은 줄을 채우고, 남은 학기에 안 열리면 오지 않는다. 고른 연습 때문에 이론이 다음 번호의 이론 뒤로 가지는 않는다"""
+    labs = out["labs"]
+    assert labs["narrow"] == [{"V1": "2028-1", "V1L": "2028-1"}, {"wide": 1}, [], "lab"]
+    assert labs["shut"] == [{"V2": "2028-1"}, {"wide": 2}, []]
+    was, now = ({k: v for k, v in x[0].items() if k[0] == "W"} for x in labs["order"])
+    assert was == {"W1": "2027-1", "W2": "2028-1"} and now == {**was, "W1L": "2028-2"}
 
 
 def test_labs_of_a_needed_course_stay(out):
@@ -190,5 +210,5 @@ def test_swaps_with_each_other_and_with_moves(out):
 def test_swaps_on_repo_data(out):
     r = out["repo"]
     assert r["bad"] == []
-    assert r["courses"] >= 20 and r["slots"] >= 15 and r["english"] >= 1 and r["moves"] >= 40
+    assert r["courses"] >= 20 and r["slots"] >= 15 and r["english"] >= 1 and r["moves"] >= 40 and r["led"] >= 3  # led: 옮긴 과목을 따라간 실험이나 연습(update283)
     assert r["shifted"] * 50 <= r["kept"]  # 나머지 과목은 거의 다 제자리
