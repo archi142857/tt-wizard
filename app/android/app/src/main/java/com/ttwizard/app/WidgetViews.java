@@ -563,7 +563,7 @@ final class WidgetViews {
 
         /** 주간 격자의 수업 칸과 그 아래의 줄마다 누르는 칸을 놓는다. 이름은 '월 09:30 생명과학 1 26동 104호', 줄은 '시간 미정 사회봉사 1'(다 못 보인 마지막 줄은 뒤에 ', 외 2개') */
         static void hits(Context c, RemoteViews v, WidgetData.Term t, float widthDp, WidgetData.WeekRows rows, String[] dayNames) {
-            WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, widthDp, rows.grid, 1, WidgetData.weekFont(c.getResources().getConfiguration().fontScale));
+            WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, rows.hours, widthDp, rows.grid, 1, WidgetData.weekFont(c.getResources().getConfiguration().fontScale));
             for (int d = 0; d < g.days; d++) {
                 List<WidgetData.Lesson> list = t.days.get(d);
                 int[] lane = new int[list.size()], lanes = new int[list.size()];

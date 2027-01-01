@@ -178,19 +178,21 @@ def test_app_reads_widget_data(made, tmp_path):
     assert r["rows"] == [[0, 3], [2, 5], [2, 5], [2, 5], [0, 1], [0, 2]]
     # 행 1~5개일 때 드는 높이(남은 수업이 있으면 '외 n개' 까지)와, 높이 90·113·159.9·160·206·400 에 드는 가장 많은 행(하나도 안 들면 하나)
     assert r["needs"] == [[[113, 160, 207, 235, 259], [1, 1, 1, 2, 2, 5]], [[94, 118, 165, 212, 259], [1, 1, 2, 2, 3, 5]]]
-    # 주간 격자: 월~금, 수업이 있는 시간만(9시~15시), 겹치는 수업은 나란히
-    assert r["grid"] == {"days": 5, "hours": [9, 15], "lane": [0, 1, 2, 0], "lanes": [3, 3, 3, 1]}
-    # 오늘 열의 지금 줄(update98, 사용자 11/12): 보이는 시각 [9시, 15시) 안, 학기 안의 보이는 요일만(수업이 없는 화요일도). 토요일·학기 뒤·개강 전은 없다
-    assert r["nowLine"] == [-1, 540, 575, 899, -1, -1, -1, -1]
+    # 주간 격자: 월~금, 수업이 15시에 끝나도 18시까지(update296), 겹치는 수업은 나란히
+    assert r["grid"] == {"days": 5, "hours": [9, 18], "lane": [0, 1, 2, 0], "lanes": [3, 3, 3, 1]}
+    # 보일 시각(update296, 사용자 12/31: 9~12시 수업뿐인 겨울학기가 하루 종일처럼 보였다): 앱의 내 시간표처럼 9~18시이고, 더 이르거나 늦은 수업이 있으면 정시까지만 넓힌다
+    assert r["hours"] == [[9, 18], [9, 18], [8, 18], [9, 21], [9, 22], [7, 19], [0, 24]]
+    # 오늘 열의 지금 줄(update98, 사용자 11/12): 보이는 시각 [9시, 18시) 안, 학기 안의 보이는 요일만(수업이 없는 화요일도). 토요일·학기 뒤·개강 전은 없다
+    assert r["nowLine"] == [-1, 540, 575, 1079, -1, -1, -1, -1, -1, 660, 959, -1]  # 뒤의 넷: 낮은 위젯이라 11~16시만 보일 때
     # 줄 자리(11/17 사용자 '지금 29분인데 딱 중간이 아닌 것 같음'): 그린 줄은 다음 칸(5분)에 다시 그릴 때까지 남으므로 그 사이 가운데에 긋는다
     assert r["nowShift"] == ["09:02:30", "09:04:00", "14:59:00", "08:59:30", "23:59:00"]
-    # 다음 알람: 주간 시간표가 놓였으면 줄이 보이기 시작할 때(9시)와 보이는 동안 5분마다(끝 15시에 지운다), 다 그릴 때는 nextChange 그대로.
+    # 다음 알람: 주간 시간표가 놓였으면 줄이 보이기 시작할 때(9시)와 보이는 동안 5분마다(끝 18시에 지운다), 다 그릴 때는 nextChange 그대로.
     # 놓이지 않았으면 nextChange 에만 울린다
     assert r["tick"] == [["2026-10-26 09:00", "2026-10-26 09:30", "2026-10-26 09:30", True],
                          ["2026-10-26 09:30", "2026-10-26 09:30", "2026-10-26 09:30", True],
                          ["2026-10-26 09:40", "2026-10-26 10:45", "2026-10-26 10:45", True],
                          ["2026-10-26 10:45", "2026-10-26 10:45", "2026-10-26 10:45", True],
-                         ["2026-10-26 15:00", "2026-10-27 00:00", "2026-10-27 00:00", True],
+                         ["2026-10-26 18:00", "2026-10-27 00:00", "2026-10-27 00:00", True],
                          ["2026-10-27 00:00", "2026-10-27 00:00", "2026-10-27 00:00", True],
                          ["2026-11-01 00:00", "2026-11-01 00:00", "2026-11-01 00:00", True],
                          ["2026-12-26 00:00", "2026-12-26 00:00", "2026-12-26 00:00", True]]
@@ -253,8 +255,8 @@ def test_app_reads_widget_data(made, tmp_path):
     # 크리스마스 기간(12월 한 달, 기기 날짜)이면 고른 라이트·다크보다 앞서고, 그 해에 끈 것(xmas-2026)은 그 해에만 꺼진다. 모르는 고르기는 기본
     assert r["theme"] == ["system:03303", "light:13313", "dark:22223", "system:03303"]
     assert r["themes"] == "1:xmas/12-01/12-31"
-    # 주간 격자의 칸 자리: 머리·시각 칸 16, 월~금, 9~15시. 그림(화소)과 누르는 칸(dp)이 같은 셈이라 배율만큼 같다
-    assert r["boxes"] == [[17.5, 38.75, 71.3, 92.25], [17.5, 104.75, 71.3, 158.25], [35.0, 209.5, 142.6, 316.5]]
+    # 주간 격자의 칸 자리: 머리·시각 칸 16, 월~금, 9~18시. 그림(화소)과 누르는 칸(dp)이 같은 셈이라 배율만큼 같다
+    assert r["boxes"] == [[17.5, 31.417, 71.3, 66.583], [17.5, 75.417, 71.3, 110.583], [35.0, 150.833, 142.6, 221.167]]
     assert r["weekFont"] == [0.85, 1.0, 1.3]
     # 누르면 여는 주소: 학기·요일(월 0 … 일 6). 화면이 route 를 읽으면 그 요일 동선 지도
     assert r["url"] == ["https://x/#tab=mine&sem=2026-2&route=4", "https://x/#tab=mine", "https://x/#tab=mine", "https://x/#tab=mine&sem=2027-W&route=0"]
@@ -277,27 +279,62 @@ def test_app_reads_widget_data(made, tmp_path):
         assert (part == 0 or k.startswith("230x67") or k.endswith("@2.0")) and (before > 0) == (not k.endswith("@1.0")), (k, before, part)
 
 
-# 주간 시간표에서 시간이 정해지지 않은 강의의 줄(디자인 12/27 이 따로 셈한 표): 위젯의 폭과 높이, 아래 여백, 글자 배율, 보이는 시각 →
-# 그런 강의가 1, 2, 3, 4개일 때 {보이는 줄, 한 시간의 높이, 50분과 75분과 110분 칸에 드는 글 줄 수}
+# 주간 시간표에서 시간이 정해지지 않은 강의의 줄과 그때 격자에 보이는 시각(디자인이 따로 셈한 값, 12/27 과 1/1): 위젯의 높이, 아래 여백, 글자 배율, 75분 수업이 있는 시각 →
+# 그런 강의가 1, 2, 3, 4개일 때 {보이는 줄, 보이는 시각, 한 시간의 높이, 50분과 75분과 110분 칸에 드는 글 줄 수}
 UNTIMED_ROWS = [
-    ((320, 10, 1, 9, 17), [(1, 30.5, "124"), (2, 28.0, "123"), (3, 25.5, "123"), (3, 25.5, "123")]),
-    ((320, 10, 1, 9, 18), [(1, 27.1, "123"), (2, 24.9, "123"), (2, 24.9, "123"), (2, 24.9, "123")]),
-    ((320, 10, 1, 9, 21), [(1, 20.3, "112")] * 4),
-    ((250, 10, 1, 9, 17), [(1, 21.8, "122")] * 4),
-    ((180, 10, 1, 9, 17), [(1, 13.0, "011")] * 4),
-    ((400, 10, 1, 9, 21), [(1, 27.0, "123"), (2, 25.3, "123"), (2, 25.3, "123"), (2, 25.3, "123")]),
-    ((320, 10, 1.3, 9, 17), [(1, 28.5, "123")] * 4),
-    ((354, 12, 1, 9, 17), [(1, 34.5, "234"), (2, 32.0, "224"), (3, 29.5, "124"), (4, 27.0, "123")]),
-    ((354, 12, 1, 9, 21), [(1, 23.0, "123")] * 4),
-    ((354, 12, 1.3, 9, 21), [(1, 21.7, "012")] * 4),
+    ((320, 10, 1, 9, 17), [(1, 9, 17, 30.5, "124"), (2, 9, 17, 28.0, "123"), (3, 9, 17, 25.5, "123"), (3, 9, 17, 25.5, "123")]),
+    ((320, 10, 1, 9, 18), [(1, 9, 18, 27.1, "123"), (2, 9, 18, 24.9, "123"), (2, 9, 18, 24.9, "123"), (2, 9, 18, 24.9, "123")]),
+    ((320, 10, 1, 9, 21), [(1, 9, 21, 20.3, "112")] * 4),
+    ((250, 10, 1, 9, 17), [(1, 9, 17, 21.8, "122")] * 4),
+    ((250, 10, 1, 13, 16), [(1, 11, 16, 34.8, "234"), (2, 12, 16, 38.5, "235"), (3, 12, 16, 33.5, "234"), (4, 12, 16, 28.5, "123")]),
+    ((180, 10, 1, 9, 17), [(1, 9, 17, 13.0, "011")] * 4),
+    ((180, 10, 1, 13, 16), [(1, 12, 16, 26.0, "123")] * 4),  # 세 시간뿐이어도 네 시간이 보이는 것으로 센다
+    ((400, 10, 1, 9, 21), [(1, 9, 21, 27.0, "123"), (2, 9, 21, 25.3, "123"), (2, 9, 21, 25.3, "123"), (2, 9, 21, 25.3, "123")]),
+    ((400, 10, 1, 10, 12), [(1, 9, 18, 36.0, "235"), (2, 9, 18, 33.8, "234"), (3, 9, 17, 35.5, "235"), (4, 9, 16, 37.7, "235")]),
+    ((320, 10, 1.3, 9, 17), [(1, 9, 17, 28.5, "123")] * 4),
+    ((354, 12, 1, 9, 17), [(1, 9, 17, 34.5, "234"), (2, 9, 17, 32.0, "224"), (3, 9, 17, 29.5, "124"), (4, 9, 17, 27.0, "123")]),
+    ((354, 12, 1, 9, 21), [(1, 9, 21, 23.0, "123")] * 4),
+    ((354, 12, 1.3, 9, 21), [(1, 9, 21, 21.7, "012")] * 4),
 ]
+
+# 주간 시간표에 보이는 시각(디자인 296판이 따로 셈한 값): 위젯의 높이, 아래 여백(안드로이드 10, 아이폰 12), 글자 배율, 시간이 정해지지 않은 강의, 수업이 있는 시각, 수업의 분(둘이면 첫 수업과 끝 수업) → 보이는 시각.
+# 75분 수업이면 361(아이폰 363)부터, 세 시간 수업이면 186 부터 늘 9~18시다
+WEEK_HOURS = [
+    ((250, 10, 1, 0, 9, 12, 75), (9, 14)), ((250, 10, 1, 0, 13, 16, 75), (11, 16)), ((250, 10, 1, 0, 9, 12, 180), (9, 18)),
+    ((320, 10, 1, 0, 9, 12, 75), (9, 16)), ((320, 10, 1, 0, 14, 19, 75), (12, 19)), ((320, 10, 1, 0, 9, 17, 75), (9, 17)), ((320, 10, 1, 2, 9, 12, 75), (9, 15)), ((320, 10, 1.3, 0, 9, 12, 75), (9, 15)),
+    ((360, 10, 1, 0, 9, 17, 75), (9, 17)), ((361, 10, 1, 0, 9, 17, 75), (9, 18)), ((362, 12, 1, 0, 9, 12, 75), (9, 17)), ((363, 12, 1, 0, 9, 12, 75), (9, 18)),
+    ((180, 10, 1, 0, 9, 12, 180), (9, 17)), ((185, 10, 1, 0, 9, 12, 180), (9, 17)), ((186, 10, 1, 0, 9, 12, 180), (9, 18)),
+    ((354, 12, 1, 0, 9, 12, 75), (9, 17)), ((354, 12, 1, 0, 9, 12, 180), (9, 18)),
+    ((180, 10, 1, 0, 9, 12, 50), (9, 13)), ((320, 10, 1, 0, 9, 12, 50), (9, 16)),  # 50분 수업은 75분으로 본다. 네 시간보다 줄이지 않는다
+    ((250, 10, 1, 0, 9, 16, (180, 75)), (9, 16)), ((250, 10, 1, 0, 9, 16, (75, 180)), (9, 16)),  # 가장 짧은 수업으로 잰다
+    ((320, 10, 1, 0, 7, 11, 75), (7, 14)), ((320, 10, 1, 0, 19, 21, 75), (14, 21)), ((250, 10, 1, 0, 21, 24, 75), (19, 24)),
+]
+
+
+def test_low_widgets_leave_out_empty_hours(tmp_path):
+    """주간 시간표는 앱처럼 9~18시를 보이지만(사용자 12/31), 위젯이 낮아서 가장 짧은 수업의 칸에 과목명 두 줄과 강의실이 안 들면 수업이 없는 저녁과 아침을 한 시간씩 뺀다(디자인 296판)"""
+    data, asks = {}, []
+    for k, ((height, foot, font, n, a, b, long), _) in enumerate(WEEK_HOURS):
+        first, last = long if isinstance(long, tuple) else (long, long)
+        day = [{"name": "수업", "start": a * 60, "end": a * 60 + first}, {"name": "끝 수업", "start": b * 60 - last, "end": b * 60}]
+        data[f"h{k}"] = {"v": 1, "terms": [{"sem": "2026-2", "from": "2026-09-01", "to": "2026-12-21", "days": [[], day, [], [], [], [], []], "untimed": n, "untimedItems": [{"name": f"강의 {i}"} for i in range(n)]}]}
+        asks.append(("rows", f"h{k}", height - (16 * font + 12) - 6 - foot, foot, font))  # 머리 띠 16 × 배율 + 12, 그 아래 6
+    got = widget_golden.answers(tmp_path, asks, data)
+    if got is None:
+        pytest.skip("JDK 없음")
+    for (case, want), ((shown, _, _, _, _, hours, _),) in zip(WEEK_HOURS, got, strict=True):
+        assert (tuple(hours), shown) == (want, case[3]), case
+
+
 
 
 def test_untimed_rows_leave_the_grid_readable(tmp_path):
     """주간 시간표는 시간이 정해지지 않은 강의를 격자 아래에 한 줄씩 보인다(update277, 앱의 시간표와 같다). 한 시간이 24.5(글자 배율을 따른다)보다 낮아지지 않는 만큼만 두고
-    적어도 한 줄은 둔다. 칸의 글은 두 줄이 여백 때문에만 안 들면 여백을 3 에서 1 까지 줄인다. 아이폰은 같은 셈을 golden.json 으로 견준다"""
+    적어도 한 줄은 둔다. 줄 수는 수업이 있는 시간(적어도 네 시간)으로 정하고, 빈 시간은 남은 격자에서 뺀다(update296).
+    칸의 글은 두 줄이 여백 때문에만 안 들면 여백을 3 에서 1 까지 줄인다. 아이폰은 같은 셈을 golden.json 으로 견준다"""
     def term(timed, count):
-        days = [[{"name": "수업", "start": timed[0] * 60, "end": timed[1] * 60}] if timed and not d else [] for d in range(7)]
+        day = [{"name": "수업", "start": timed[0] * 60, "end": timed[0] * 60 + 75}, {"name": "끝 수업", "start": timed[1] * 60 - 75, "end": timed[1] * 60}] if timed else []
+        days = [day if not d else [] for d in range(7)]
         return {"sem": "2026-2", "from": "2026-09-01", "to": "2026-12-21", "days": days, "untimed": count, "untimedItems": [{"name": f"강의 {i}"} for i in range(count)]}
 
     data, asks = {}, []
@@ -312,9 +349,9 @@ def test_untimed_rows_leave_the_grid_readable(tmp_path):
     cells, seen = [], []
     for k, ((height, foot, font, a, b), want) in enumerate(UNTIMED_ROWS):
         room = asks[k][2]
-        for (shown, more, grid, row, full, hits), (rows, hour, text), n in zip(got[k], want, (1, 2, 3, 4), strict=True):
-            assert (shown, more) == (rows, n - rows) and row == pytest.approx(20 * font) and full == pytest.approx(room + foot), (k, n)
-            high = (grid - 16 * font) / (b - a)
+        for (shown, more, grid, row, full, hours, hits), (rows, h0, h1, hour, text), n in zip(got[k], want, (1, 2, 3, 4), strict=True):
+            assert (shown, more, hours) == (rows, n - rows, [h0, h1]) and row == pytest.approx(20 * font) and full == pytest.approx(room + foot), (k, n)
+            high = (grid - 16 * font) / (h1 - h0)
             assert high == pytest.approx(hour, abs=0.051), (k, n)
             assert grid + 2 + rows * row + 4 + foot - 10 == pytest.approx(full)  # 격자와 줄 사이 2, 줄 아래에 남는 여백은 6 줄어든 것(안드로이드 4, 아이폰 6)
             # 누르는 자리: 격자의 아래 끝에서 위젯의 아래 끝까지 빈틈없이, 줄마다 하나
@@ -328,6 +365,7 @@ def test_untimed_rows_leave_the_grid_readable(tmp_path):
     # 그런 강의만 있으면 잃을 칸이 없어 한 시간이 12 가 될 때까지(9~18시 빈 격자): 높이 320 에 일곱 줄, 180 에 한 줄
     assert [x[:3] for x in got[-2]] == [[1, 0, 260], [7, 0, 140], [7, 1, 140], [7, 23, 140]]
     assert [x[:2] for x in got[-1]] == [[1, 0], [1, 6], [1, 7], [1, 29]]
+    assert all(x[5] == [9, 18] for x in got[-2] + got[-1])
 
 
 def _decode(s: str, prec: int = 5) -> list:
@@ -655,7 +693,7 @@ def test_widgets_know_untimed_courses():
     assert "for (int i = 0; i < rows.shown; i++) {" in hits and "WidgetData.said(c.getString(R.string.w_untimed_said, l.name), more)" in hits
     assert "new float[] { 0, y[0], widthDp, y[1] }" in hits and views.count("hit.setOnClickPendingIntent(R.id.w_hit, openItem(c, t, l));") == 1
     picture = (JAVA / "WeekBitmap.java").read_text(encoding="utf-8")
-    assert picture.index("drawText(canvas, box") < picture.index("drawRows(c, canvas, d, t, rows, w, dp, font, theme, ink.text3);") < picture.index("WidgetData.nowLine(t, WidgetData.nowLineTime(now))")
+    assert picture.index("drawText(canvas, box") < picture.index("drawRows(c, canvas, d, t, rows, w, dp, font, theme, ink.text3);") < picture.index("WidgetData.nowLine(t, WidgetData.nowLineTime(now), hrs)")
     assert "WidgetViews.mark(d, l, theme)" in picture and 'c.getString(R.string.w_untimed_said, String.join(", ", untimed))' in picture  # 점의 색은 오늘 수업의 막대
 
 
@@ -779,10 +817,13 @@ def test_week_now_line():
     언제 무엇을 그릴지는 test_app_reads_widget_data 가 본다"""
     week = (JAVA / "WeekBitmap.java").read_text(encoding="utf-8")
     body = re.search(r"static Bitmap draw\(.*?\n    }\n", week, re.S).group(0)
-    line = body[body.index("WidgetData.nowLine(t, WidgetData.nowLineTime(now))"):]
-    assert body.index("drawText(canvas, box") < body.index("WidgetData.nowLine(t, WidgetData.nowLineTime(now))")  # 칸 위에, 줄 자리는 가운데 시각
+    line = body[body.index("WidgetData.nowLine(t, WidgetData.nowLineTime(now), hrs)"):]
+    assert body.index("drawText(canvas, box") < body.index("WidgetData.nowLine(t, WidgetData.nowLineTime(now), hrs)")  # 칸 위에, 줄 자리는 가운데 시각
     line = line[:line.index("return bmp;")]
     assert "fill.setColor(ink.danger);" in line and "g.y(nowMin)" in line and "canvas.drawRect(x0, y - dp, x0 + colW, y + dp, fill);" in line
+    # 그림과 누르는 칸이 같은 시각으로 놓인다(update296): 낮은 위젯에서 뺀 빈 시간은 WeekRows 가 한 번만 정한다
+    assert "new WidgetData.WeekGrid(t, rows.hours, w, bottom, dp, font)" in body and "int[] hrs = g.hours;" in body
+    assert "new WidgetData.WeekGrid(t, rows.hours, widthDp, rows.grid, 1," in (JAVA / "WidgetViews.java").read_text(encoding="utf-8")
     # 위아래 1dp 씩 card 띠를 먼저 그리고 빨간 줄을 가운데에(합 4dp, update104 디자인 122판)
     band = "fill.setColor(ink.card);\n            canvas.drawRect(x0, y - 2 * dp, x0 + colW, y + 2 * dp, fill);"
     assert band in line and line.index(band) < line.index("fill.setColor(ink.danger);")

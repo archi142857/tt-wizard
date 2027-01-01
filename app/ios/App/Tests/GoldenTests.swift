@@ -72,7 +72,7 @@ final class GoldenTests: XCTestCase {
         out["change"] = seconds(change)
         out["tick"] = seconds(min(change, line))
         out["line"] = seconds(WidgetData.nowLineTime(now).date)
-        out["now"] = WidgetData.nowLine(term, now)
+        out["now"] = WidgetData.nowLine(term, now, hours(term))
         guard let t = term else {
             out["sem"] = NSNull()
             return out
@@ -102,6 +102,12 @@ final class GoldenTests: XCTestCase {
         return out
     }
 
+    /// 빈 시간을 빼지 않은 시각
+    private func hours(_ t: WidgetData.Term?) -> (Int, Int) {
+        guard let t = t else { return (9, 18) }
+        return WidgetData.hours(t, WidgetData.dayCount(t))
+    }
+
     /// 학기마다 읽은 값과 요일마다의 셈
     private func terms(_ d: WidgetData, _ width: Double, _ height: Double, _ font: Double) -> Any {
         var out: [String: Any] = [:]
@@ -110,8 +116,9 @@ final class GoldenTests: XCTestCase {
         out["scheme"] = d.scheme
         out["off"] = d.themeOff
         out["terms"] = d.terms.map { t -> [String: Any] in
-            let grid = WidgetData.WeekGrid(t, width: width, height: height, font: font)
-            let hours = WidgetData.hours(t, WidgetData.dayCount(t))
+            let wide = self.hours(t)
+            let seen = WidgetData.shownHours(t, WidgetData.dayCount(t), height: height, font: font)
+            let grid = WidgetData.WeekGrid(t, hours: seen, width: width, height: height, font: font)
             var one: [String: Any] = [:]
             one["sem"] = t.sem
             one["id"] = t.id
@@ -123,14 +130,15 @@ final class GoldenTests: XCTestCase {
             one["items"] = t.untimedItems.map { l -> [Any] in [l.name, l.cls, l.color, l.tree, l.key, WidgetData.itemUrl(t.sem, t.id, l.key)] }
             one["timed"] = t.timed
             one["shown"] = WidgetData.dayCount(t)
-            one["hours"] = [hours.0, hours.1]
+            one["hours"] = [wide.0, wide.1]
+            one["seen"] = [seen.0, seen.1]
             one["days"] = (0..<7).map { self.day(d, t, $0, grid) }
             return one
         }
         return out
     }
 
-    /// 학기마다 주간 격자 아래의 줄(update277): 보이는 수, 못 보인 수, 격자 높이, 줄 높이, 그림 높이, 줄마다 누르는 자리
+    /// 학기마다 주간 격자 아래의 줄(update277): 보이는 수, 못 보인 수, 격자 높이, 줄 높이, 그림 높이, 격자에 보일 시각(update296), 줄마다 누르는 자리
     private func rows(_ d: WidgetData, _ room: Double, _ foot: Double, _ font: Double) -> Any {
         return d.terms.map { t -> [Any] in
             let r = WidgetData.WeekRows(t, room: room, foot: foot, font: font)
@@ -138,7 +146,7 @@ final class GoldenTests: XCTestCase {
                 let area = r.hit(i)
                 return [area.0, area.1]
             }
-            return [r.shown, r.more, r.grid, r.row, r.full, hits]
+            return [r.shown, r.more, r.grid, r.row, r.full, [r.hours.0, r.hours.1], hits]
         }
     }
 

@@ -22,7 +22,7 @@ import java.util.Locale;
  * 위젯이 기기 테마를 따를 때(기본)는 기기 테마가 바뀌어도 맞게 라이트·다크 두 장을 그리고 layout(-night)/widget_week.xml 이 한 장을 보인다.
  * 앱에서 라이트·다크를 골랐거나 크리스마스 기간이면(update78, WidgetData.theme) 그 한 벌로 한 장만 그린다.
  * 색은 웹 화면의 테마 토큰(web/style.css: 라이트 :root, 다크 :root[data-scheme="dark"], 크리스마스 html[data-theme="xmas"])과 같은 값(tests/test_widgets.py 가 견준다).
- * 요일은 월~금(토·일은 수업이 있을 때만), 시각은 수업이 있는 시간만(적어도 네 시간). 칸은 과목명(굵게)과 남는 자리에 강의실이고 글자색은 칸마다의 글자색
+ * 요일은 월~금(토·일은 수업이 있을 때만), 시각은 9~18시(더 이르거나 늦은 수업이 있으면 정시까지, update296). 칸은 과목명(굵게)과 남는 자리에 강의실이고 글자색은 칸마다의 글자색
  * (item-N-fg·fg2, 교과구분이면 cls-*-fg·fg2: 기본 테마는 text·text2, 크리스마스의 짙은 칸은 흰 글자. 앱 화면 격자와 같다).
  * 칸 글은 낱말(어절) 가운데서 끊지 않고(안드로이드 13 이상) 과목명 끝 번호를 앞 낱말에 붙인다(디자인 89판, 앱 화면 격자와 같게).
  * 화면처럼 기기 글자 크기를 따르되 칸이 작아 1.3배에서 멈춘다.
@@ -130,7 +130,7 @@ final class WeekBitmap {
         Canvas canvas = new Canvas(bmp);
 
         // 칸 자리는 WidgetData.WeekGrid(위젯의 누르는 칸도 같은 셈을 dp 로 쓴다: WidgetViews.week)
-        WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, w, bottom, dp, font);
+        WidgetData.WeekGrid g = new WidgetData.WeekGrid(t, rows.hours, w, bottom, dp, font);
         int days = g.days;
         int[] hrs = g.hours;
         float head = g.head, gutter = g.gutter;
@@ -199,7 +199,7 @@ final class WeekBitmap {
         // 지금 줄(update98, 사용자 11/12 "현재 시간이 해당하는 날에 가로 막대로", 같은 날 "빨간색(처럼 보색)으로 통일", "모양도 걍 평평하게"):
         // 오늘 열 너비의 빨간(테마의 danger) 2 굵기 평평한 줄을 수업 칸 위에. 다시 그리는 때는 WidgetData.nextNowLine, 줄 자리는 다음에 다시 그릴 때까지의 가운데(nowLineTime).
         // 위아래 1dp 씩 테마의 card 띠(합 4dp, 빨강이 가운데. update104, 디자인 122판): 빈 격자에서는 바탕과 같아 안 보이고 칸 위에서는 줄이 칸에서 떨어진다
-        int nowMin = WidgetData.nowLine(t, WidgetData.nowLineTime(now));
+        int nowMin = WidgetData.nowLine(t, WidgetData.nowLineTime(now), hrs);
         if (nowMin >= 0) {
             float y = g.y(nowMin), x0 = gutter + today * colW;
             fill.setColor(ink.card);

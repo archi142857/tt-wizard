@@ -369,14 +369,13 @@ final class WidgetData {
 
     /**
      * 주간 격자 오늘 열에 지금 줄을 그릴 분(자정부터). 오늘이 그 학기 안(오늘 열을 칠하는 때와 같다)이고 보이는 요일이며
-     * 보이는 시각 [시작 시, 끝 시) 안일 때만, 아니면 -1. 오늘 수업이 없어도 그린다.
+     * 그 격자에 보이는 시각 h [시작 시, 끝 시) 안일 때만, 아니면 -1. 오늘 수업이 없어도 그린다.
      * 시간이 정해진 수업이 하나도 없으면 견줄 수업이 없어 긋지 않는다(디자인 12/27: 5분마다 다시 그릴 까닭도 없다)
      */
-    static int nowLine(Term t, Calendar now) {
+    static int nowLine(Term t, Calendar now, int[] h) {
         if (t == null || !t.timed()) return -1;
-        int day = ymd(now), days = dayCount(t);
-        if (day < t.from || day > t.to || weekday(now) >= days) return -1;
-        int[] h = hours(t, days);
+        int day = ymd(now);
+        if (day < t.from || day > t.to || weekday(now) >= dayCount(t)) return -1;
         int min = minuteOfDay(now);
         return h[0] * 60 <= min && min < h[1] * 60 ? min : -1;
     }
@@ -395,7 +394,8 @@ final class WidgetData {
 
     /**
      * 지금 줄을 다시 그릴 때(밀리초): 보이기 전이면 보이기 시작할 때, 보이는 동안 다음 칸(NOW_STEP 분, 끝 시각에 지운다).
-     * 오늘 더 그릴 줄이 없으면 Long.MAX_VALUE(그 뒤는 nextChange 의 다음 날 0시)
+     * 오늘 더 그릴 줄이 없으면 Long.MAX_VALUE(그 뒤는 nextChange 의 다음 날 0시).
+     * 알람은 위젯의 크기를 모르니 빈 시간을 빼지 않은 시각(hours)으로 본다
      */
     long nextNowLine(Calendar now) {
         Term t = termOn(now);
@@ -688,9 +688,10 @@ final class WidgetData {
         final float hourH;
         final float gap;
 
-        WeekGrid(Term t, float width, float height, float unit, float font) {
+        /** hours = 보일 시각(WeekRows.hours) */
+        WeekGrid(Term t, int[] hours, float width, float height, float unit, float font) {
             days = dayCount(t);
-            hours = hours(t, days);
+            this.hours = hours;
             head = 16 * unit * font;
             gutter = 16 * unit * font;
             colW = (width - gutter) / days;
@@ -720,7 +721,8 @@ final class WidgetData {
      * room = 줄이 없을 때의 격자 높이, foot = 그 아래 여백(안드로이드 10, 아이폰 12), font = weekFont.
      * 격자와 첫 줄 사이는 2, 줄 높이는 20(글자 배율을 따른다). 줄이 있으면 아래 여백을 6 줄여서, 한 줄이면 격자가 16 만 낮아진다.
      * 줄은 한 시간이 24.5(글자 배율을 따른다) 보다 낮아지지 않는 만큼만 둔다: 75분 칸에 과목명과 강의실이 남는 높이다. 그래도 한 줄은 둔다.
-     * 시간이 정해진 수업이 없으면 잃을 칸이 없어 12 까지 낮춘다
+     * 그 한 시간은 수업이 있는 시간(적어도 네 시간)만 보일 때의 높이다: 줄이 먼저이고, 빈 시간은 남은 격자에 보일 시각(hours)을 정할 때 뺀다(디자인 296판).
+     * 시간이 정해진 수업이 없으면 잃을 칸이 없어 9~18시 격자의 한 시간을 12 까지 낮춘다
      */
     static final class WeekRows {
         final int shown; // 보이는 줄 수
@@ -728,17 +730,19 @@ final class WidgetData {
         final float grid; // 격자 높이
         final float row; // 줄 높이
         final float full; // 그림 높이: 줄이 있으면 위젯의 아래 끝까지(남은 여백도 마지막 줄을 누르는 자리다), 없으면 격자 높이
+        final int[] hours; // 격자에 보일 시각. 그림과 누르는 칸이 이것을 같이 쓴다: 따로 셈하면 화소로 반올림한 높이 때문에 어긋날 수 있다
 
         WeekRows(Term t, float room, float foot, float font) {
-            int n = t.untimedItems.size(), k = n;
-            int[] h = hours(t, dayCount(t));
-            float least = 16 * font + (h[1] - h[0]) * (t.timed() ? 24.5f : 12) * font;
+            int n = t.untimedItems.size(), k = n, days = dayCount(t);
+            int[] at = taught(t, days);
+            float least = 16 * font + (at == null ? 9 * 12 : Math.max(4, at[1] - at[0]) * 24.5f) * font;
             row = 20 * font;
             while (k > 1 && room + 6 - 2 - k * row < least) k--;
             shown = k;
             more = n - k;
             grid = k == 0 ? room : room + 6 - 2 - k * row;
             full = k == 0 ? room : room + foot;
+            hours = shownHours(t, days, grid, font);
         }
 
         /** 줄 i 의 위 */
@@ -877,22 +881,43 @@ final class WidgetData {
         return 5;
     }
 
-    /** 보일 시각 [시작 시, 끝 시): 수업이 있는 시간만, 적어도 네 시간 */
-    static int[] hours(Term t, int days) {
-        int lo = 24 * 60, hi = 0;
+    /** 수업이 있는 시각 {첫 수업이 시작하는 시(내림), 마지막 수업이 끝나는 시(올림), 가장 짧은 수업의 분}. 시간이 정해진 수업이 없으면 null */
+    static int[] taught(Term t, int days) {
+        int lo = 24 * 60, hi = 0, least = 24 * 60;
         for (int d = 0; d < days; d++) {
             for (Lesson l : t.days.get(d)) {
                 lo = Math.min(lo, l.start);
                 hi = Math.max(hi, l.end);
+                least = Math.min(least, l.end - l.start);
             }
         }
-        if (hi <= lo) return new int[] { 9, 18 };
-        int h0 = lo / 60, h1 = (hi + 59) / 60;
-        while (h1 - h0 < 4) {
-            if (h1 < 24) h1++;
-            else h0--;
+        return hi == 0 ? null : new int[] { lo / 60, (hi + 59) / 60, least };
+    }
+
+    /**
+     * 보일 시각 [시작 시, 끝 시): 앱의 내 시간표처럼 9~18시이고, 더 이르거나 늦은 수업이 있으면 정시까지 넓힌다(update296).
+     * 전에는 수업이 있는 시간만(적어도 네 시간) 보여서, 9~12시 수업뿐인 겨울학기가 하루 종일처럼 보였다(사용자 12/31).
+     * 낮은 위젯에서는 여기서 빈 시간을 뺀다(shownHours)
+     */
+    static int[] hours(Term t, int days) {
+        int[] at = taught(t, days);
+        return at == null ? new int[] { 9, 18 } : new int[] { Math.min(9, at[0]), Math.max(18, at[1]) };
+    }
+
+    /**
+     * 높이 height(dp) 인 격자에 보일 시각(디자인 296판): hours 에서 시작해, 가장 짧은 수업(75분보다 짧으면 75분)의 칸에 글이 세 줄(과목명 두 줄과 강의실)보다 적게 드는 동안
+     * 수업이 없는 끝을 한 시간씩 뺀다. 저녁을 먼저 빼고 그다음이 아침이다. 수업이 있는 시간은 빼지 않고, 네 시간보다 줄이지 않는다.
+     * 늘 9~18시이면 낮은 위젯에서 글이 많이 잘린다(2학기 시간표 500개에서 강의실이 빠진 칸이 320×250 에서 18% 에서 53% 로, 디자인 1/1)
+     */
+    static int[] shownHours(Term t, int days, float height, float font) {
+        int[] h = hours(t, days), at = taught(t, days);
+        if (at == null) return h;
+        while (h[1] - h[0] > 4 && cellLines(Math.max(75, at[2]) / 60f * (height - 16 * font) / (h[1] - h[0]) - 1.5f, font) < 3) {
+            if (h[1] > at[1]) h[1]--;
+            else if (h[0] < at[0]) h[0]++;
+            else break;
         }
-        return new int[] { h0, h1 };
+        return h;
     }
 
     /** 겹치는 수업은 나란히: lane[i] = 몇째 줄, lanes[i] = 그 무리의 줄 수 */

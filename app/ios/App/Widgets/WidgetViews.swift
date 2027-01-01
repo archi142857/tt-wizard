@@ -488,7 +488,7 @@ struct WeekView: View {
                 let byCls = data?.colors == "cls"
                 let width = look.size.width - 2 * side
                 let rows = WidgetData.WeekRows(t, room: Double(look.size.height - look.band - 6 - side), foot: Double(side), font: Double(look.f))
-                WeekCells(look: look, byCls: byCls, term: t, now: now, width: width, height: CGFloat(rows.grid))
+                WeekCells(look: look, byCls: byCls, term: t, now: now, hours: rows.hours, width: width, height: CGFloat(rows.grid))
                     .padding(.top, 6)
                 ForEach(0..<rows.shown, id: \.self) { i in
                     WeekRow(look: look, byCls: byCls, term: t, index: i, rows: rows, width: width)
@@ -554,13 +554,14 @@ struct WeekCells: View {
     let byCls: Bool
     let term: WidgetData.Term
     let now: Moment
+    let hours: (Int, Int)
     let width: CGFloat
     let height: CGFloat
 
     @Environment(\.displayScale) private var displayScale
 
     private var grid: WidgetData.WeekGrid {
-        return WidgetData.WeekGrid(term, width: Double(width), height: Double(height), font: Double(look.f))
+        return WidgetData.WeekGrid(term, hours: hours, width: Double(width), height: Double(height), font: Double(look.f))
     }
 
     /// 오늘이 몇째 열인지. 이 학기가 아니거나 보이지 않는 요일이면 -1
@@ -572,7 +573,7 @@ struct WeekCells: View {
     var body: some View {
         let g = grid
         let today = todayColumn
-        let line = WidgetData.nowLine(term, WidgetData.nowLineTime(now))
+        let line = WidgetData.nowLine(term, WidgetData.nowLineTime(now), hours)
         ZStack(alignment: .topLeading) {
             if today >= 0 {
                 look.ink.accentWeak
