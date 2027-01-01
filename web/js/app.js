@@ -1724,12 +1724,15 @@ function renderPickedError() {
 // ---------------------------------------------------------------- 과목 시트
 
 let sheetId = null;
-// 분반 키 → 그 분반의 펼침과 입력 줄: wide = 편람에 시간이 있는 분반을 펼쳤다(수업 칩이 보인다), open = 입력 줄이 열려 있다,
-// at = 고치는 칩 번호(더할 때는 -1), days·sh·sm·eh·em·b·room = 입력 줄의 값(요일은 하나), b0·room0 = 고치는 수업의 원래 건물과 호, error = "" | "time"
-const edits = new Map();
+const edits = new Map(); // 분반 키 → 그 분반의 펼침과 입력 줄(newEdit). 항목 시트의 넣은 분반은 itemEdit
+/** 분반 하나의 펼침과 입력 줄: wide = 편람에 시간이 있는 분반을 펼쳤다(수업 칩이 보인다), open = 입력 줄이 열려 있다, above = 칩을 고치는 줄이라 시간 추가보다 위에 있다(칩을 눌러 열었거나 요일을 켰다),
+ *  on = 켜진 요일(함께 고치는 수업. 디자인 296판) → { now: 목록에 든 그 수업(시각이 거꾸로인 동안 켠 요일은 아직 없어서 null), was: 그 요일을 끄면 되찾을 수업(처음 연 칩과 새로 생긴 수업은 없다), ate: now 와 똑같아져서 하나로 보이는 그 요일의 다른 수업, made: 누를 때 짝이 없어 수업을 새로 만든 요일 },
+ *  t0 = 연 칩의 처음 시각(다른 요일에서 짝이 되는 칩을 찾는다), timed = 이 줄에서 시각을 바꿨다, placed = 이 줄에서 건물이나 호실을 바꿨다,
+ *  sun = 일요일 칸도 둔다(일요일 수업을 열었다), sh·sm·eh·em·b·room = 입력 줄의 값, b0·room0 = 연 칩의 건물과 호 */
+const newEdit = () => ({ wide: false, open: false, above: false, on: new Map(), t0: null, timed: false, placed: false, sun: false, sh: 9, sm: 0, eh: 10, em: 15, b: "", room: "", b0: "", room0: "" });
 
 function editState(key) {
-  if (!edits.has(key)) edits.set(key, { wide: false, open: false, at: -1, days: [], sh: 9, sm: 0, eh: 10, em: 15, b: "", room: "", b0: "", room0: "", error: "" });
+  if (!edits.has(key)) edits.set(key, newEdit());
   return edits.get(key);
 }
 
@@ -1837,14 +1840,14 @@ const groupText = (g) => `${daysLabel(g.days)} ${hm(g.start)}~${hm(g.end)} · ${
  *   행의 다른 곳을 누르면 전처럼 분반이 켜지고 꺼진다(값 자리를 버튼으로 만들지 않았다: 켜고 끄기가 훨씬 잦다)
  * - 편람의 강의실이 미정인 수업은 전처럼 값 자리의 선택칸으로 건물을 고른다
  * - 편람에 시간이 없는 분반은 '시간 미정'과 시간 추가. 넣은 시간은 칩으로 늘 보인다(화살표 없음)
- * 입력 줄은 연 것 바로 아래에 둔다: 칩을 고칠 때는 칩 아래(시간 추가보다 위), 더할 때는 시간 추가 아래.
+ * 입력 줄은 연 것 바로 아래에 둔다: 칩을 고칠 때는 칩 아래(시간 추가보다 위), 더할 때는 시간 추가 아래. 요일을 켜면 그 칩을 고치는 줄이 되고, 다 꺼도 그 자리에 있다.
  */
 function fillSec(li, p, s) {
   const on = !p.excluded.has(s.key);
   const st = editState(s.key);
   const hasCat = s.meetings.length > 0;
   const altered = isChanged(s); // 편람의 시간·장소를 바꿔 둔 분반
-  const eff = effMeetings(s);
+  const eff = effMeetings(s), list = chipMeetings(eff);
   const groups = meetingGroups(eff);
   const wide = hasCat && st.wide;
   // 추가 설정(공강 요일·점심시간) 때문에 쓰지 않는 분반: 체크는 켠 그대로 두고 끈 분반처럼 흐리게 한다(켠 것과 조건이 막은 것을 섞지 않는다)
@@ -1853,7 +1856,7 @@ function fillSec(li, p, s) {
   const out = !!rules && !meetsRules(unit, rules);
   li.className = on && !out ? "sec" : "sec off";
   const editId = `edit-${uid(s.key)}`;
-  const adding = st.open && st.at < 0;
+  const editing = st.open && st.above, adding = st.open && !st.above;
   const addButton = () => h("button", { type: "button", class: "btn-text small", "data-act": "add-time", "aria-expanded": String(adding), "aria-controls": adding ? editId : null },
     icon(I.plus, 16), "시간 추가");
   const when = (g) => `${daysLabel(g.days)} ${hm(g.start)}~${hm(g.end)}`;
@@ -1896,12 +1899,10 @@ function fillSec(li, p, s) {
     if (!groups.length) { said.push("시간 미정"); rows.push(pickOn("sec-when", h("span", {}, "시간 미정"))); } // 수업을 다 뺐다
     if (manual) tags.push(["", "직접 입력"]);
   } else {
-    if (!groups.length && !hasCat) { said.push("시간 미정"); rows.push(h("div", { class: "sec-when" }, pickOn(null, "시간 미정"), addButton())); }
-    if (groups.length) {
-      extra.push(meetingChips(chipMeetings(eff), st, editId));
-      if (st.open && st.at >= 0) extra.push(timeEditor(st, editId));
-    }
-    if (groups.length || hasCat) extra.push(h("div", { class: "sec-tools" }, addButton()));
+    if (!groups.length && !hasCat) { said.push("시간 미정"); rows.push(h("div", { class: "sec-when" }, pickOn(null, "시간 미정"), editing ? null : addButton())); }
+    if (groups.length) extra.push(meetingChips(list, st, editId));
+    if (editing) extra.push(timeEditor(st, editId));
+    if (groups.length || hasCat || editing) extra.push(h("div", { class: "sec-tools" }, addButton()));
     if (adding) extra.push(timeEditor(st, editId));
     // 바꾼 분반을 펼치면 맨 아래에 편람 값과 되돌리기(펼친 동안에는 직접 입력 태그 대신 이 줄이 알린다)
     if (altered) {
@@ -1927,9 +1928,11 @@ const chipMeetings = (ms) => ms.map((m) => ({ day: m.day, start: m.start, end: m
 const chipText = (m) => `${DAY_KO[m.day]} ${hm(m.start)}~${hm(m.end)} · ${roomLabel({ building: m.building, room: m.room })}`;
 const toGroups = (list) => list.map((m) => ({ days: [m.day], start: m.start, end: m.end, building: m.building, room: m.room }));
 const sameMeeting = (a, b) => a.day === b.day && a.start === b.start && a.end === b.end && a.building === b.building && a.room === b.room;
+/** 켜진 요일의 수업인가(입력 줄이 함께 고친다) */
+const isOn = (st, m) => { const o = st.on.get(m.day); return !!(o && o.now && sameMeeting(o.now, m)); };
 function meetingChips(list, st, editId) {
   return h("div", { class: "chips" }, list.map((m, i) => {
-    const text = chipText(m), editing = st.open && st.at === i;
+    const text = chipText(m), editing = isOn(st, m);
     return h("span", { class: editing ? "chip is-editing" : "chip" },
       h("button", { type: "button", class: "chip-q", "data-act": "edit-chip", "data-i": String(i), "aria-expanded": String(editing), "aria-controls": editing ? editId : null,
         "aria-label": srLine(text, "바꾸기") }, h("span", {}, text)),
@@ -1938,70 +1941,124 @@ function meetingChips(list, st, editId) {
 }
 
 const TIME_BAD = "끝 시각이 시작보다 빨라요"; // 분반의 입력 줄과 직접 추가의 오류
-/** 수업을 더하거나 고치는 입력 줄: 요일(월–토 가운데 하나), 시작·끝(시·분 선택, 24시간, 5분 단위), 건물(기본 미정)과 호실.
- *  누름 버튼 없이 고르는 대로 바로 들어간다(10/23 사용자: '바꾸기'를 눌러야 하는 줄 몰라 세 번 놓쳤다 → "걍 빼버려"). 더할 때는 요일을 고르는 순간 그 수업이 생기고
- *  그 칩을 고치는 줄이 된다. 호실은 건물을 고르면 나온다(10/23 사용자: 고른 건물의 호실이 안 보인다). type="time" 은 쓰지 않는다(AM/PM).
- *  끝 시각이 시작보다 빠르면 시각 줄 아래 '끝 시각이 시작보다 빨라요'이고 그동안은 반영하지 않는다 */
+const timeBad = (st) => st.eh * 60 + st.em <= st.sh * 60 + st.sm;
+/** 입력 줄을 연다. 칩을 누르면 그 수업(m)의 요일만 켜고 값을 채운다. 시간 추가면 켠 요일이 없고, 시각과 건물은 지난번 값, 호실은 빈칸이다 */
+function openRow(st, m = null) {
+  Object.assign(st, { open: true, above: !!m, on: new Map(), t0: m, timed: false, placed: false, sun: false, room: "", b0: "", room0: "" });
+  if (!m) return;
+  st.on.set(m.day, { now: m, was: null });
+  Object.assign(st, { sun: m.day === 6, sh: Math.floor(m.start / 60), sm: m.start % 60, eh: Math.floor(m.end / 60), em: m.end % 60, b: m.building, room: m.room, b0: m.building, room0: m.room });
+}
+const shutRow = (st) => Object.assign(st, { open: false, on: new Map() });
+/** 수업을 더하거나 고치는 입력 줄: 요일(월–토, 여럿 고른다), 시작·끝(시·분 선택, 24시간, 5분 단위), 건물(기본 미정)과 호실.
+ *  누름 버튼 없이 고르는 대로 바로 들어간다(10/23 사용자: '바꾸기'를 눌러야 하는 줄 몰라 세 번 놓쳤다 → "걍 빼버려"). 요일을 누를 때마다 같은 시각과 장소의 수업이 하나씩 생기고,
+ *  켜진 요일의 수업은 시각과 장소가 함께 바뀐다(디자인 296판. 12/31 사용자: '이거 요일 복수 선택 가능했으면 좋겠음'). 호실은 건물을 고르면 나온다(10/23 사용자: 고른 건물의 호실이
+ *  안 보인다). type="time" 은 쓰지 않는다(AM/PM). 끝 시각이 시작보다 빠르면 시각 줄 아래 '끝 시각이 시작보다 빨라요'이고 그동안은 반영하지 않는다 */
 function timeEditor(st, id) {
-  const errId = `${id}-err`;
+  const errId = `${id}-err`, bad = timeBad(st);
   const sel = (key, from, to, step, label) => {
     const values = range(from, to, step);
     if (!values.includes(st[key])) values.push(st[key]); // 눈금 밖의 편람 값도 그대로 보인다
     const el = h("select", { class: "select", id: `${id}-${key}`, "data-edit": key }, values.sort((a, b) => a - b).map((v) => h("option", { value: String(v) }, pad2(v))));
     el.value = String(st[key]);
-    if (st.error === "time" && (key === "eh" || key === "em")) tieError(el, errId);
+    if (bad && (key === "eh" || key === "em")) tieError(el, errId);
     return srName(label, el);
   };
   const picker = buildingSelect(st.b, { class: "select", id: `${id}-b`, "data-edit": "b" });
   const room = st.b ? h("input", { class: "text-input room-input", type: "text", "data-edit": "room", value: st.room || "", maxlength: "12", autocomplete: "off",
     autocapitalize: "off", spellcheck: "false", enterkeyhint: "done", placeholder: "호실", "aria-label": "호실" }) : null;
-  const error = (kind, text) => (st.error === kind ? h("p", { class: "error-line", id: errId }, text) : null);
   const colon = () => h("span", { "aria-hidden": "true" }, ":");
   return h("div", { class: "sec-edit", id },
     h("fieldset", {}, h("legend", { class: "sr-only" }, "요일"),
-      h("div", { class: "days" }, range(0, st.days.includes(6) ? 6 : 5).map((d) => h("label", {},
-        h("input", { type: "radio", name: `${id}-day`, value: String(d), checked: st.days.includes(d), "data-edit": "day", "aria-label": `${DAY_KO[d]}요일` }), DAY_KO[d])))),
+      h("div", { class: "days" }, range(0, st.sun ? 6 : 5).map((d) => h("label", {},
+        h("input", { type: "checkbox", name: `${id}-day`, value: String(d), checked: st.on.has(d), "data-edit": "day", "aria-label": `${DAY_KO[d]}요일` }), DAY_KO[d])))),
     // 좁아서 한 줄에 안 들어가면 시작과 끝 사이에서만 줄을 바꾼다(09:00 ~ / 10:15)
     h("div", { class: "time-row" },
       h("span", { class: "time-part" }, sel("sh", 6, 23, 1, "시작 시"), colon(), sel("sm", 0, 55, 5, "시작 분"), h("span", { "aria-hidden": "true" }, "~")),
       h("span", { class: "time-part" }, sel("eh", 6, 23, 1, "끝 시"), colon(), sel("em", 0, 55, 5, "끝 분"))),
-    error("time", TIME_BAD),
+    bad ? h("p", { class: "error-line", id: errId }, TIME_BAD) : null,
     h("div", { class: "place-row" }, srName("건물", picker), room));
 }
 /**
- * 입력 줄에서 바꾼 칸을 상태에 넣고, 반영할 수업 목록을 돌려준다(아직 반영할 수 없으면 null: 시각이 거꾸로이거나 더하는 중에 요일을 아직 안 골랐다).
- * 건물을 바꾸면 호실은 비운다(편람의 건물로 돌아오면 편람의 호실)
+ * 입력 줄에서 바꾼 칸(x)을 상태에 넣고, 반영할 수업 목록을 돌려준다(달라질 것이 없으면 null: 시각이 거꾸로이거나 켜진 요일이 없다).
+ * 요일을 켜면 그 요일의 수업이 생긴다. 짝이 되는 칩(연 칩의 처음 시각과 같거나 지금 시각과 겹친다. 여럿이면 가장 이른 것)이 이미 있으면 새로 만들지 않고 그 칩을 함께 고친다
+ * (편람에 화·목으로 있는 수업을 한 번에 옮기는 길이다). 끄면 켜기 전으로 돌아간다: 생긴 수업은 빠지고, 함께 고치던 칩은 제 값을 되찾는다. 처음 연 칩의 요일이면 그 수업이 빠진다.
+ * 함께 켠 칩에는 이 줄에서 바꾼 값만 들어간다(디자인 297판: 시각을 바꿨으면 시각, 건물이나 호실을 바꿨으면 장소). 시간 추가의 처음 시각은 고른 값이 아니라서, 그동안은 시각이 똑같은 칩만 짝이다.
+ * 새로 만든 요일은 시각을 바꿀 때마다 껐다가 다시 켠 것과 같다. 그 요일에 있던 칩과 시각이 똑같아지면 그 칩이 대신 켜지고, 다시 달라지면 그 칩은 제 값으로 돌아간다(그대로 두면 요일부터 켜고
+ * 시각을 고를 때 같은 시각의 칩이 둘씩 생긴다). 건물을 바꾸면 호실은 비운다(연 칩의 건물로 돌아오면 그 호실. 시간 추가로 열었으면 처음 함께 켠 칩의 건물과 호실)
  */
 function editedList(st, list, x) {
-  const k = x.dataset.edit;
-  if (k === "day") st.days = [Number(x.value)];
-  else if (k === "b") { st.b = x.value; st.room = st.b && st.b === st.b0 ? st.room0 : ""; }
-  else if (k === "room") st.room = x.value.trim().slice(0, 12);
-  else st[k] = Number(x.value);
-  const a = st.sh * 60 + st.sm, b = st.eh * 60 + st.em, had = st.error;
-  st.error = b <= a ? "time" : "";
-  if (st.error !== had) announce(st.error && TIME_BAD, "alert", RM_LATE); // 오류 줄은 끝 시각의 칸에만 이어져서, 시작 시각을 늦춰 생긴 오류는 이것이 읽는다. 풀리면 아직 읽지 않은 글을 거둔다
-  if (st.error || !st.days.length) return null;
-  const m = { day: st.days[0], start: a, end: b, building: st.b, room: st.b ? st.room || "" : "" };
-  const next = list.slice();
-  if (st.at >= 0) next[st.at] = m; else next.push(m);
-  return { next, m };
-}
-/**
- * 반영한 뒤 입력 줄이 고칠 칩(st.at): 반영한 수업, 없으면 호실만 다른 수업(고친 값이 편람과 같아져 저장하지 않고 편람의 호실이 붙었다. 그 호실을 입력 줄에도).
- * 둘 다 없으면(같은 수업이 이미 있어 하나로 합쳐졌다 말고는 없다) 입력 줄을 닫는다
- */
-function followChip(st, list, m) {
-  let i = list.findIndex((x) => sameMeeting(x, m));
-  if (i < 0) {
-    i = list.findIndex((x) => x.day === m.day && x.start === m.start && x.end === m.end && x.building === m.building);
-    if (i >= 0) Object.assign(st, { room: list[i].room, b0: list[i].building, room0: list[i].room });
+  const k = x.dataset.edit, off = k === "day" ? st.on.get(Number(x.value)) : null, had = timeBad(st), t0 = st.t0, clock = !["day", "b", "room"].includes(k);
+  let next = list;
+  const swap = (old, m) => { // 그 자리에서 바꾼다: 같은 때 수업이 둘이면 차례가 그대로여야 호실을 치는 동안 제 칩의 글이 바뀐다(relabelChips)
+    const at = old ? next.findIndex((y) => sameMeeting(y, old)) : -1, i = at < 0 ? next.length : at;
+    next = [...next.slice(0, i), ...(m ? [m] : []), ...next.slice(i + 1)];
+  };
+  const back = (o) => { if (o.now) swap(o.now, o.was); if (o.ate) swap(null, o.ate); o.ate = null; }; // 그 요일을 켜기 전으로
+  if (off) { st.on.delete(Number(x.value)); back(off); }
+  else if (k === "day") st.on.set(Number(x.value), { now: null, was: null, ate: null, made: false });
+  else if (k === "b") Object.assign(st, { placed: true, b: x.value, room: x.value && x.value === st.b0 ? st.room0 : "" });
+  else if (k === "room") Object.assign(st, { placed: true, room: x.value.trim().slice(0, 12) });
+  else Object.assign(st, { timed: true, [k]: Number(x.value) });
+  const start = st.sh * 60 + st.sm, end = st.eh * 60 + st.em, bad = timeBad(st);
+  if (bad !== had) announce(bad ? TIME_BAD : "", "alert", RM_LATE); // 오류 줄은 끝 시각의 칸에만 이어져서, 시작 시각을 늦춰 생긴 오류는 이것이 읽는다. 풀리면 아직 읽지 않은 글을 거둔다
+  const same = (y) => y.start === start && y.end === end;
+  const pair = (y) => same(y) || (t0 && y.start === t0.start && y.end === t0.end) || ((t0 || st.timed) && y.start < end && start < y.end);
+  for (const [day, o] of bad ? [] : st.on) {
+    const again = clock && o.made && !!o.now;
+    if (again) back(o);
+    if (again || !o.now) {
+      o.now = o.was = next.find((y) => y.day === day && (again ? same(y) : pair(y))) || null;
+      o.made = again || !o.was;
+    }
+    const old = o.was;
+    if (old && !st.b0) Object.assign(st, { b0: old.building, room0: old.room });
+    const m = { day, ...(old && !st.timed ? { start: old.start, end: old.end } : { start, end }),
+      ...(old && !st.placed ? { building: old.building, room: old.room } : { building: st.b, room: st.b ? st.room : "" }) };
+    swap(o.now, m);
+    if (o.ate) swap(null, o.ate);
+    o.ate = next.find((y) => y !== m && sameMeeting(y, m)) || null; // 똑같은 수업은 하나로 저장된다(setOwn). 다시 달라지거나 이 요일을 끄면 되살린다
+    o.now = m;
+    st.above = true;
   }
-  st.at = i;
-  if (i < 0) st.open = false;
+  return next === list ? null : next;
+}
+/** 반영한 목록에서 켜진 요일의 수업을 다시 찾는다: 그 수업, 없으면 호실만 다른 수업(고친 값이 편람과 같아져 저장하지 않고 편람의 호실이 붙었다. 입력 줄의 장소를 쓰던 수업이면 그 호실을 입력 줄에도) */
+function followChips(st, list) {
+  for (const o of st.on.values()) {
+    const a = o.now;
+    if (!a) continue;
+    o.now = list.find((x) => sameMeeting(x, a)) || list.find((x) => x.day === a.day && x.start === a.start && x.end === a.end && x.building === a.building) || null;
+    if (o.now && o.now.room !== a.room && a.building === st.b && a.room === st.room) Object.assign(st, { room: o.now.room, b0: o.now.building, room0: o.now.room });
+  }
+}
+/** 칩을 뺐다: 그 요일을 끈다. 켜진 요일이 더 없으면 입력 줄도 닫는다 */
+function chipGone(st, m) {
+  if (!isOn(st, m)) return;
+  st.on.delete(m.day);
+  if (!st.on.size) shutRow(st);
 }
 /** 바꾼 칸에 다시 초점을 줄 선택자(입력 줄을 다시 그린 뒤) */
 const editFocus = (x) => `[data-edit="${x.dataset.edit}"]${x.dataset.edit === "day" ? `[value="${x.value}"]` : ""}`;
+/**
+ * 입력 줄의 칸(x)을 바꾼 뒤 그 분반을 다시 그린다(draw). 그 칸은 화면의 같은 자리에 둔다(디자인 296판): 칩이 생길 때마다 입력 줄이 밀려서, 그대로 두면 다음 요일을 누르려던 자리에
+ * 방금 생긴 칩이 와 있다. 칸 위가 늘거나 준 만큼은 시트를 스크롤한다. 화면에 다 차지 않은 시트는 아래 끝이 붙박여(폭 600px부터는 holdBottom) 위로 자라므로 저절로 제자리다.
+ * 요일을 누르면 칸 아래도 달라진다(첫 요일에 시간 추가가 입력 줄 아래로 가고, 편람에 시간이 있으면 편람 줄이 생긴다). 그만큼 가운데 창은 아래 끝을 옮기고(--drop),
+ * 폰의 아래 시트는 덜 자라게 한다(--cap. 아래로 넘친 것은 밀면 보이고, 요일이 아닌 것을 누르면 refillSec 과 refillCur 이 마저 키운다)
+ */
+function redrawRow(x, draw) {
+  const li = x.closest(".sec"), d = li.closest("dialog"), sel = editFocus(x), up = () => was - li.querySelector(sel).getBoundingClientRect().top, was = x.getBoundingClientRect().top;
+  const day = x.dataset.edit === "day", caret = x.dataset.edit === "room" ? x.selectionStart : null;
+  if (day) holdBottom(d);
+  draw();
+  const el = li.querySelector(sel);
+  focusTo(el);
+  if (caret !== null) el.setSelectionRange(caret, caret); // 새 칸의 글자 커서는 맨 앞이라, 그대로 두면 이어 친 글자가 앞에 붙는다
+  d.scrollTop -= up();
+  if (!day) return;
+  if (matchMedia("(min-width: 37.5em)").matches) { d.style.setProperty("--drop", `${parseFloat(d.style.getPropertyValue("--drop")) + up()}px`); d.scrollTop -= up(); }
+  if (up() > 0.5) d.style.setProperty("--cap", `${d.getBoundingClientRect().height - up()}px`);
+}
 
 function refillSec(li, focusSel) {
   const p = sheetPick();
@@ -2009,6 +2066,7 @@ function refillSec(li, focusSel) {
   const s = c && c.sections.find((x) => x.key === li.dataset.key);
   if (!s) return;
   fillSec(li, p, s);
+  li.closest("dialog").style.removeProperty("--cap");
   if (focusSel) li.querySelector(focusSel)?.focus();
 }
 
@@ -2048,31 +2106,35 @@ $("cs-body").addEventListener("change", (e) => {
     if (s) applySecEdit(li, s, t);
   }
 });
-/** 과목 시트의 입력 줄을 바로 반영한다(editedList). 반영하면 칩이 바뀐 자리를 찾아 그 칩의 입력 줄로 둔다 */
+/** 과목 시트의 입력 줄을 바로 반영한다(editedList) */
 function applySecEdit(li, s, x, { light = false } = {}) {
-  const st = editState(s.key);
-  const r = editedList(st, chipMeetings(effMeetings(s)), x);
-  if (r) {
-    setOwn(s, toGroups(r.next));
+  const st = editState(s.key), list = () => chipMeetings(effMeetings(s)), next = editedList(st, list(), x);
+  if (next) {
+    setOwn(s, toGroups(next));
     changed();
     renderPicked();
-    followChip(st, chipMeetings(effMeetings(s)), r.m);
+    followChips(st, list());
   }
-  if (light && r && st.at >= 0) { relabelChip(li, st.at, chipMeetings(effMeetings(s))[st.at]); return; } // 호실을 치는 중: 다시 그리지 않는다(화상 키보드가 닫히지 않게)
-  refillSec(li, editFocus(x));
+  if (light && relabelChips(li, st, list())) return; // 호실을 치는 중: 다시 그리지 않는다(화상 키보드가 닫히지 않게)
+  redrawRow(x, () => refillSec(li));
 }
-/** 칩 하나의 글만 고친다(호실을 치는 동안) */
-function relabelChip(li, i, m) {
-  const b = li.querySelector(`.chip-q[data-i="${i}"]`), x = li.querySelector(`.chip-x[data-i="${i}"]`);
-  if (!b || !m) return;
-  const text = chipText(m);
-  b.firstElementChild.textContent = text;
-  b.setAttribute("aria-label", srLine(text, "바꾸기"));
-  x?.setAttribute("aria-label", srLine(text, "빼기"));
+/** 켜진 요일의 칩은 글만 고친다(호실을 치는 동안). 호실까지 똑같아진 두 수업이 하나가 되면 칩의 수가 달라져서 다시 그려야 한다(false) */
+function relabelChips(li, st, list) {
+  const qs = [...li.querySelectorAll(".chip-q")];
+  if (qs.length !== list.length) return false;
+  for (const b of qs) {
+    const m = list[Number(b.dataset.i)];
+    if (!isOn(st, m)) continue;
+    const text = chipText(m);
+    b.firstElementChild.textContent = text;
+    b.setAttribute("aria-label", srLine(text, "바꾸기"));
+    b.nextElementSibling.setAttribute("aria-label", srLine(text, "빼기"));
+  }
+  return true;
 }
 $("cs-body").addEventListener("input", (e) => {
   const t = e.target;
-  if (t.dataset.edit !== "room" || e.isComposing) return;
+  if (t.dataset.edit !== "room") return; // 조합 중인 글자도 담는다: 조합이 끝날 때는 input 이 따로 오지 않아 마지막 글자가 빠진다
   const p = sheetPick(), c = p && state.byId.get(p.id), li = t.closest(".sec");
   const s = c && li && c.sections.find((x) => x.key === li.dataset.key);
   if (s) applySecEdit(li, s, t, { light: true });
@@ -2090,31 +2152,27 @@ $("cs-body").addEventListener("click", (e) => {
   const applied = () => { changed(); renderPicked(); };
   if (act === "more") {
     st.wide = !st.wide;
-    if (!st.wide) { st.open = false; st.error = ""; }
+    if (!st.wide) shutRow(st);
     refillSec(li, '[data-act="more"]');
   } else if (act === "add-time") {
-    // 더할 때는 요일을 비워 둔다(시각과 건물은 지난번 값, 호실은 빈칸). 요일을 고르면 생긴다
-    Object.assign(st, { open: !(st.open && st.at < 0), at: -1, days: [], b0: "", room0: "", room: "", error: "" });
+    if (actEl.getAttribute("aria-expanded") === "true") shutRow(st); else openRow(st);
     refillSec(li, '[data-act="add-time"]');
   } else if (act === "edit-chip") {
     const i = Number(actEl.dataset.i), m = chipMeetings(effMeetings(s))[i];
     if (!m) return;
-    if (st.open && st.at === i) Object.assign(st, { open: false, error: "" });
-    else {
-      Object.assign(st, { open: true, at: i, days: [m.day], sh: Math.floor(m.start / 60), sm: m.start % 60, eh: Math.floor(m.end / 60), em: m.end % 60,
-        b: m.building, room: m.room, b0: m.building, room0: m.room, error: "" });
-    }
+    if (st.on.size === 1 && isOn(st, m)) shutRow(st); else openRow(st, m); // 함께 켜진 칩 가운데 하나를 누르면 그 요일만 남는다
     refillSec(li, `[data-act="edit-chip"][data-i="${i}"]`);
   } else if (act === "del-chip") {
-    const list = chipMeetings(effMeetings(s));
-    list.splice(Number(actEl.dataset.i), 1);
+    const list = chipMeetings(effMeetings(s)), [m] = list.splice(Number(actEl.dataset.i), 1);
+    if (!m) return;
     setOwn(s, toGroups(list));
-    Object.assign(st, { open: false, error: "" });
+    chipGone(st, m);
+    followChips(st, chipMeetings(effMeetings(s)));
     applied();
     refillSec(li, '[data-act="add-time"]');
   } else if (act === "revert") { // 묻지 않고 편람 값으로(다시 바꾸면 된다)
     delete state.overrides[s.key];
-    Object.assign(st, { open: false, error: "" });
+    shutRow(st);
     applied();
     refillSec(li, '[data-act="more"]');
   } else if (!e.target.closest("label, select, button, input, a, .sec-edit, .chips, .sec-tools, .sec-orig")) {
@@ -2125,7 +2183,7 @@ $("cs-body").addEventListener("click", (e) => {
 
 /** 과목 시트를 닫았다: 편람 값이 달라진 것은 본 것으로 치고(그 뒤로는 '편람 바뀜'을 달지 않는다. 또 달라지면 다시 단다), 펼친 분반과 입력 줄은 접는다. */
 function courseSheetClosed() {
-  for (const st of edits.values()) Object.assign(st, { wide: false, open: false, error: "" });
+  for (const st of edits.values()) shutRow(st).wide = false;
   const p = sheetPick();
   const c = p && state.byId.get(p.id);
   if (!c) return;
@@ -2150,19 +2208,23 @@ function topSheet() {
 function openSheet(d, opener, { over = false } = {}) {
   if (!over) for (const x of document.querySelectorAll("dialog[open]")) x.close();
   d.returnTo = opener || document.activeElement;
-  d.style.transform = d.style.margin = "";
+  d.style.transform = "";
   d.showModal();
   // 처음 초점은 제목이다(index.html 의 autofocus. 첫 버튼에 두면 톡백이 긴 시트에서 제목을 건너뛰고 [닫기]부터 읽는다. QA 12/25). 제목에는 테두리가 없고(style.css), 제목이 아닌 것도 글쇠로
   // 열지 않았으면 그리지 않는다. 그대로 두면 사파리는 손가락으로 연 시트마다, 크롬은 아직 누른 적이 없는 화면(위젯, 알림, 주소로 열었다)에서 그린다
   const at = document.activeElement;
   if (!byKeys && at !== d && d.contains(at) && at.matches(":focus-visible") && !typingField(at)) focusTo(at);
   d.scrollTop = 0;
-  d.classList.remove("is-scrolled");
-  // 추가 설정 시트는 조합이 없어지면 머리에 오류 줄이 생긴다. 가운데 대화상자(폭 600px부터)는 높이가 달라지면 위아래로 반씩 움직이므로,
-  // 열 때의 아래 끝을 붙잡아 둔다: 폰의 아래 시트처럼 위쪽만 늘어나고 누르던 칸은 제자리다
-  if (d.id === "rules-sheet" && matchMedia("(min-width: 37.5em)").matches) {
-    d.style.margin = `auto auto max(5dvh, calc(50dvh - ${d.getBoundingClientRect().height / 2}px))`;
-  }
+  d.classList.remove("is-scrolled", "is-held");
+  d.style.removeProperty("--cap");
+  if (d.id === "rules-sheet") holdBottom(d); // 추가 설정 시트는 조합이 없어지면 머리에 오류 줄이 생긴다
+}
+/** 가운데 대화상자(폭 600px부터)의 지금 아래 끝을 닫을 때까지 붙잡는다(style.css 의 .is-held): 높이가 달라지면 위아래로 반씩 움직이는데, 폰의 아래 시트처럼 위쪽만 늘어나고 누르던 칸은 제자리다 */
+function holdBottom(d) {
+  if (d.classList.contains("is-held")) return;
+  d.style.setProperty("--held", `${d.getBoundingClientRect().height}px`);
+  d.style.setProperty("--drop", "0px");
+  d.classList.add("is-held");
 }
 
 /** 마지막에 쓴 것이 글쇠인가(손가락이나 마우스로 누르면 아니다). 글자 칸에서는 Tab 과 Esc 만 센다: 폰의 화면 키보드로 글자를 치거나 완료를 눌러도 글쇠로 온다. Alt+Tab 같은 것은 세지 않는다 */
@@ -7363,9 +7425,7 @@ function routeTt(t, { day = null } = {}) {
 // 넣은 분반 바로 밑 오른쪽 삭제 알약(11/16 사용자: '시간표에서 빼기'를 오른쪽 아래 삭제 버튼으로, '둥글게 버튼으로 싸줘'. 12/2 사용자 '삭제 버튼 넣은 분반 바로 밑으로
 // 오게 바꿔줘': 그전에는 시트 맨 아래라 다른 분반이 많으면 한참 내려야 했다). 바꾼 것은 바로 저장된다. 닫으면 '편람 바뀜'을 본 것으로 친다(T.acknowledge)
 const itemSheet = { tid: "", key: "", undo: null };
-// 넣은 분반의 펼침과 입력 줄(과목 시트의 editState 와 같은 칸)
-let itemEdit = null;
-const newEdit = () => ({ wide: false, open: false, at: -1, days: [], sh: 9, sm: 0, eh: 10, em: 15, b: "", room: "", b0: "", room0: "", error: "" });
+let itemEdit = null; // 넣은 분반의 펼침과 입력 줄(newEdit)
 
 function openItem(key, opener) {
   const t = curTt(), it = t.items.find((x) => T.itemKey(x) === key);
@@ -7464,9 +7524,9 @@ function fillCurSec(li, e) {
   const s = { no: it.no, instructor: it.instructor };
   const cat = e.live ? e.live.meetings : it.base.map(meetOf); // 편람 값(편람에서 사라졌으면 넣을 때 본 값)
   const hasCat = cat.length > 0, altered = hasCat && !!it.own;
-  const groups = meetingGroups(e.meetings);
+  const groups = meetingGroups(e.meetings), list = chipMeetings(e.meetings);
   const wide = hasCat && st.wide;
-  const editId = "is-edit", adding = st.open && st.at < 0;
+  const editId = "is-edit", editing = st.open && st.above, adding = st.open && !st.above;
   const addButton = () => h("button", { type: "button", class: "btn-text small", "data-act": "add-time", "aria-expanded": String(adding), "aria-controls": adding ? editId : null },
     icon(I.plus, 16), "시간 추가");
   // 태그는 과목 시트의 분반 행 차례: 위험(수강 제한·학번 제한) → 주의(편람 바뀜, 날짜 태그, 폐강 대상) → 중립(직접 입력, 수강반 제한). 옆에 대상 글이나 비고 원문
@@ -7482,12 +7542,10 @@ function fillCurSec(li, e) {
     when = groups.length ? groups.map(groupText) : ["시간 미정"];
     if (altered) tags.push(["", "직접 입력"]);
   } else {
-    if (!groups.length && !hasCat) { when = ["시간 미정"]; add = addButton(); }
-    if (groups.length) {
-      extra.push(meetingChips(chipMeetings(e.meetings), st, editId));
-      if (st.open && st.at >= 0) extra.push(timeEditor(st, editId));
-    }
-    if (groups.length || hasCat) extra.push(h("div", { class: "sec-tools" }, addButton()));
+    if (!groups.length && !hasCat) { when = ["시간 미정"]; add = editing ? null : addButton(); }
+    if (groups.length) extra.push(meetingChips(list, st, editId));
+    if (editing) extra.push(timeEditor(st, editId));
+    if (groups.length || hasCat || editing) extra.push(h("div", { class: "sec-tools" }, addButton()));
     if (adding) extra.push(timeEditor(st, editId));
     if (altered) {
       extra.push(h("div", { class: "sec-orig" },
@@ -7509,6 +7567,7 @@ function refillCur(focusSel) {
   const li = $("is-body").querySelector(".sec.is-cur");
   if (!it || !li) return;
   fillCurSec(li, e);
+  $("item-sheet").style.removeProperty("--cap");
   if (focusSel) li.querySelector(focusSel)?.focus();
 }
 /** 넣은 분반의 수업을 groups 로. 편람 값과 같아졌으면 사용자가 정한 수업(own)을 지운다 */
@@ -7542,21 +7601,14 @@ $("is-body").addEventListener("change", (ev) => {
   if (x.dataset.edit && x.dataset.edit !== "room") applyCurEdit(x); // 호실은 아래 input 에서(치는 대로)
 });
 $("is-body").addEventListener("input", (ev) => {
-  if (ev.target.dataset.edit === "room" && !ev.isComposing) applyCurEdit(ev.target, { light: true });
+  if (ev.target.dataset.edit === "room") applyCurEdit(ev.target, { light: true });
 });
 /** 넣은 분반의 입력 줄을 바로 반영한다(과목 시트의 applySecEdit 와 같다) */
 function applyCurEdit(x, { light = false } = {}) {
-  const [, it, e] = itemNow();
-  if (!it) return;
-  const st = itemEdit;
-  const r = editedList(st, chipMeetings(e.meetings), x);
-  if (r) {
-    setItemOwn(toGroups(r.next));
-    const [, , e2] = itemNow();
-    followChip(st, e2 ? chipMeetings(e2.meetings) : [], r.m);
-    if (light && st.at >= 0) { relabelChip($("is-body").querySelector(".sec.is-cur"), st.at, chipMeetings(e2.meetings)[st.at]); return; }
-  }
-  refillCur(editFocus(x));
+  if (!itemNow()[1]) return;
+  const st = itemEdit, list = () => { const [, , e] = itemNow(); return e ? chipMeetings(e.meetings) : []; }, next = editedList(st, list(), x);
+  if (next) { setItemOwn(toGroups(next)); followChips(st, list()); }
+  if (!light || !relabelChips(x.closest(".sec"), st, list())) redrawRow(x, refillCur);
 }
 $("is-body").addEventListener("click", (ev) => {
   const actEl = ev.target.closest("[data-act]");
@@ -7569,28 +7621,25 @@ $("is-body").addEventListener("click", (ev) => {
   if (act === "swap") { swapSection(t, it, c, actEl.closest(".sec").dataset.key); return; }
   if (act === "more") {
     st.wide = !st.wide;
-    if (!st.wide) { st.open = false; st.error = ""; }
+    if (!st.wide) shutRow(st);
     refillCur('[data-act="more"]');
   } else if (act === "add-time") {
-    Object.assign(st, { open: !(st.open && st.at < 0), at: -1, days: [], b0: "", room0: "", room: "", error: "" });
+    if (actEl.getAttribute("aria-expanded") === "true") shutRow(st); else openRow(st);
     refillCur('[data-act="add-time"]');
   } else if (act === "edit-chip") {
     const i = Number(actEl.dataset.i), m = chipMeetings(e.meetings)[i];
     if (!m) return;
-    if (st.open && st.at === i) Object.assign(st, { open: false, error: "" });
-    else {
-      Object.assign(st, { open: true, at: i, days: [m.day], sh: Math.floor(m.start / 60), sm: m.start % 60, eh: Math.floor(m.end / 60), em: m.end % 60,
-        b: m.building, room: m.room, b0: m.building, room0: m.room, error: "" });
-    }
+    if (st.on.size === 1 && isOn(st, m)) shutRow(st); else openRow(st, m);
     refillCur(`[data-act="edit-chip"][data-i="${i}"]`);
   } else if (act === "del-chip") {
-    const list = chipMeetings(e.meetings);
-    list.splice(Number(actEl.dataset.i), 1);
-    Object.assign(st, { open: false, error: "" });
+    const list = chipMeetings(e.meetings), [m] = list.splice(Number(actEl.dataset.i), 1);
+    if (!m) return;
     setItemOwn(toGroups(list));
+    chipGone(st, m);
+    followChips(st, chipMeetings(itemNow()[2].meetings));
     refillCur('[data-act="add-time"]');
   } else if (act === "revert") {
-    Object.assign(st, { open: false, error: "" });
+    shutRow(st);
     putTt(T.updateItem(t, itemSheet.key, { own: undefined }), { select: false });
     renderMine();
     refillCur('[data-act="more"]');
