@@ -16,7 +16,7 @@ KOREAN, MECHANICAL, ARCHITECTURE, BUILDING, ENGLISH, CIVIL = "p-3e203121", "p-d8
 SPANISH, HISTORY, BUSINESS, STATISTICS, SHIP, AEROSPACE = "p-a9188efc", "p-b1cc35e9", "p-dc24e59c", "p-638ed6b5", "p-c91f696e", "p-84fb4524"
 EARTH, PHARMACY, DENTAL, CLOTHING, VETERINARY, SPORTS, ECONOMICS = "p-e5fab35c", "p-11daf6a5", "p-a346f2bb", "p-2c21b927", "p-79fbff13", "p-35c6807d", "p-26c40934"
 FUTURE = "p-1643f5b3"  # 첨단융합학부 지속가능기술전공
-ANIMALS, CROPS, FOOD = "animal-biotech", "p-1b7f1668", "p-67f0f7cb"  # 동물생명공학전공, 작물생명과학전공, 식품영양학과
+ANIMALS, CROPS, FOOD, FERMENTED = "animal-biotech", "p-1b7f1668", "p-67f0f7cb", "p-e202bbef"  # 동물생명공학전공, 작물생명과학전공, 식품영양학과, 식품생명공학전공
 CHEMISTRY, GEOSCIENCE = "p-7e32b985", "p-f61bbb8f"  # 화학교육과, 지구과학교육과
 CHEMICAL, LIFE, MEDIA, AREA, MEDICINE = "chem-bio-eng", "p-ff570a3c", "p-d3470527", "p-fb9a2ae0", "p-e7ca2382"  # 화학생물공학부, 응용생명화학전공, 언론정보학과, 지역정보학전공, 제약학과
 WELFARE, FRENCH, NUCLEAR, REGION, INSECTS = "p-b148f5f4", "p-1d91d72d", "p-825e63cf", "p-d2e2af8f", "p-d65d42a1"  # 사회복지학과, 불어불문학과, 원자핵공학과, 지역시스템공학전공, 응용생물학전공
@@ -45,6 +45,7 @@ def who(pid, year, *picks, **more):
 
 
 ECON = {"id": ECONOMICS, "role": "double", "term": "2026-1"}
+FOUR = {"cap": 12, "seasonal": True, "to": "2030-1"}  # 한 학기에 네 과목
 ASKS = {
     "korean": who(KOREAN, 2026),
     "korean one": who(KOREAN, 2026, "C10.101"),
@@ -137,6 +138,15 @@ ASKS = {
     "life moved": who(LIFE, 2024, cap=21, moves={"F34.103L": "2027-1"}),
     "had exercise": who(GEOSCIENCE, 2022, teps=0, took=["F31.106L"]),
     **{f"taught {pid}": who(pid, 2026) for pid in TAUGHT},
+    # 외국어 진행 강좌로 넣은 교양을 옮기기(update298). F31.105 수학 2, F31.104 수학 1
+    "taught": who(INSECTS, 2026, **FOUR),
+    "taught to summer": who(INSECTS, 2026, moves={"F31.105": "2028-S"}, **FOUR),
+    "exercise to summer": who(INSECTS, 2026, moves={"F31.105L": "2028-S"}, **FOUR),
+    "taught apart": who(INSECTS, 2026, moves={"F31.105": "2028-S", "F31.105L": "2029-S"}, **FOUR),
+    "taught both": who(FERMENTED, 2026, seasonal=True),
+    "taught both later": who(FERMENTED, 2026, seasonal=True, moves={"F31.104": "2028-1"}),
+    "taught both later by exercise": who(FERMENTED, 2026, seasonal=True, moves={"F31.104L": "2028-1"}),
+    "animals to summer": who(ANIMALS, 2026, seasonal=True, moves={"F31.104": "2027-S"}),
 }
 
 
@@ -339,7 +349,7 @@ def test_a_lecture_apart_from_its_lab_is_told(out):
     out_ = out["honors left behind"]  # 고급물리학 1 의 실험은 물리학실험 1 이다
     assert torn("고급물리학 1", "물리학실험 1")
     # 나머지 학생에게는 없다. 이미 수강한 짝도 알리지 않는다
-    assert [k for k, a in out.items() if a.get("parted")] == [k for k in out if k in ("apart", "left behind", "honors left behind", "no lab in summer", "no room for lab")]
+    assert [k for k, a in out.items() if a.get("parted")] == [k for k in out if k in ("apart", "left behind", "honors left behind", "no lab in summer", "no room for lab", "taught apart")]
     assert out["had lab"]["at"]["물리학 1"] and out["had lab"]["parted"] == {}
 
 
@@ -353,6 +363,31 @@ def test_lectures_put_in_for_their_language_are_not_alone(out):
             assert at.get(a) == at.get(b), (who_, a, b)
             seen += a in at
     assert seen >= 5
+
+
+def test_lectures_put_in_for_their_language_go_to_any_term(out):
+    """외국어 진행 강좌를 채우려고 넣은 교양도 어느 분반이든 열리는 학기로 옮긴다(update298, 사용자 12/31 "여기서 내가 수2를 계절에 듣는다 하고 싶은데"). 전에는 그 언어로 진행하는 분반이 없으면 안 열리는 학기라고 했다.
+    그런 학기로 가면 세지 않고 일반선택 자리에 표시한다. 짝도 같이 가고 나머지 과목은 그대로다"""
+    math, was = {"수학 2", "수학연습 2"}, out["taught"]
+    home = was["at"]["수학 2"]
+    assert math <= set(was["spoken"]) and was["at"]["수학연습 2"] == home == "2027-2" and was["marked"] == 0
+    for name, mine, mate in (("taught to summer", "수학 2", "수학연습 2"), ("exercise to summer", "수학연습 2", "수학 2")):
+        a = out[name]
+        assert a["moved"] == {mine: [home, "2028-S", home], mate: [home, "2028-S", "2028-S"]} and a["warned"] == a["parted"] == {}, name
+        assert a["at"] == {**was["at"], **dict.fromkeys(math, "2028-S")} and a["credits"] == was["credits"] and a["lost"] == [], name
+        assert not math & set(a["spoken"]) and a["marked"] >= 4, name
+    a = out["taught apart"]
+    assert a["moved"] == {"수학 2": [home, "2028-S", None], "수학연습 2": [home, "2029-S", None]} and a["parted"].keys() == math
+    # 그 언어로 진행하는 분반이 있는 학기로 가면 그대로 센다. 둘 다 외국어 진행 강좌로 들어온 짝도 서로 따라간다
+    was = out["taught both"]
+    assert {"수학 1", "수학연습 1"} <= set(was["spoken"]) and was["at"]["수학 1"] == was["at"]["수학연습 1"] == "2027-1"
+    for name in ("taught both later", "taught both later by exercise"):
+        a = out[name]
+        assert a["at"] == {**was["at"], "수학 1": "2028-1", "수학연습 1": "2028-1"} and a["spoken"] == was["spoken"] and a["marked"] == was["marked"] and a["parted"] == {}, name
+    a = out["animals to summer"]  # 이론만 외국어 진행 강좌로 셌다
+    assert a["at"]["수학 1"] == a["at"]["수학연습 1"] == "2027-S" and "수학 1" not in a["spoken"] and a["marked"] == 3
+    # 옮기거나 바꾼 뒤에 옮길 수 없는 새 과목이 들어오지 않는다
+    assert {k: a["stuck"] for k, a in out.items() if a.get("stuck")} == {}
 
 
 def test_a_pick_sits_in_the_term_of_the_tapped_slot(out):

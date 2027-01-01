@@ -1,6 +1,7 @@
 // 로드맵의 교양 자리에서 과목을 고른 모습(update281)을 레포 자료로 본다: node ge_picks_runner.mjs <레포> <문제 json> → { 이름: 답 }
 // 문제: { 이름: { id, year, teps?, took?: [수강한 교양 번호], picks?: [고른 차례대로 과목 번호나 [번호, 누른 자리의 학기]], moves?, to?, cap?, seasonal?, second?: { id, role, term }, lists?: true } }, 또는 { 이름: { random: 학생 수, seed } }
 // 답: slots [[줄 이름, 학점, 자리 수, { 영역: 고를 과목 수 }]], spots { 줄 이름: { 학기: 자리 수 } }, picked { 과목 이름: { term, row, area, out: 뺄 수 있나, left: 그 과목 대신 고를 수 있는 과목 수 } }, came: 고르지 않았는데 처음 로드맵에 없던 교양 과목,
+//     spoken: 외국어 진행 강좌로 센 교양 과목, marked: 외국어 진행 강좌로 표시한 자리의 학점 합, stuck: 옮길 수 없는 과목, warned { 과목 이름: [옮긴 과목에 붙은 까닭] },
 //     parted: { 과목 이름: [다른 학기에 놓인 짝, 그 학기] }, early: 보기 전에 만들어진 목록 수, moved { 과목 이름: [원래 학기, 옮긴 학기, 되돌아갈 학기(moveTo 의 home. 없으면 null)] }, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] }
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -49,6 +50,8 @@ function answer({ picks = [], moves = null, lists = false, ...who }) {
     came: all.filter((c) => c.cls === "교양" && !mine.has(same(c.code)) && !was.has(same(c.code))).map((c) => c.name), not: p.notSwapped.map((x) => [(courses.get(x.code) || [])[1] || x.code, x.reasonText]),
     taught: Object.fromEntries(all.filter((c) => lent(c) && !mine.has(same(c.code))).map((c) => [c.name, { term: c.term, why: c.why.map((w) => w.name), area: c.area || null, list: c.alts.list.map((y) => [y.area || null, y.name]) }])), from: p.swapped.map((x) => x.from),
     moved: Object.fromEntries(p.moved.map((x) => [all.find((c) => same(c.code) === same(x.code)).name, [x.from, x.to, (p.moveTo(x.code).find((w) => w.home) || { term: null }).term]])),
+    spoken: all.filter((c) => c.foreign && c.cls === "교양").map((c) => c.name), marked: p.terms.flatMap((t) => t.slots.filter((s) => s.foreign)).reduce((n, s) => n + s.credits, 0), stuck: all.filter((c) => !p.moveTo(c.code)).map((c) => c.name),
+    warned: Object.fromEntries(p.moved.filter((x) => x.reasons.length).map((x) => [all.find((c) => same(c.code) === same(x.code)).name, x.reasons.map((r) => r.reason)])),
     parted: Object.fromEntries(p.parted.map((x) => [all.find((c) => c.code === x.code).name, [x.with, x.term]])),
     lost: p.left.map((x) => x.name), at: Object.fromEntries(all.map((c) => [c.name, c.term])), credits: p.terms.reduce((n, t) => n + t.credits, 0), ge: ge(p), early, ...(lists ? { lists: seen } : {}) };
 }

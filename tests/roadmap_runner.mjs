@@ -705,18 +705,23 @@ if (Number(part) === Number(parts) - 1) {
     const p = plan({ prereqs: two, moves }), c = Object.fromEntries(p.terms.flatMap((t) => t.courses.map((x) => [x.code, [t.term, x.after, x.must, x.tags]])));
     return { D: c.D, X1: c.X1, reasons: p.moved.map((x) => [x.code, x.reasons.map((r) => [r.reason, r.with])]) };
   });
-  // 14-2. 외국어 진행 강좌: 안 열리는 학기로 옮긴 과목도 전처럼 세고(A), 줄을 채우려고 넣은 과목(GB)도 옮길 수 있다. 열리지만 외국어 분반이 없는 학기로 옮기면(C) 그만큼 새로 채우고, 그때 들어온 과목(M9)은 옮길 수 없다
+  // 14-2. 외국어 진행 강좌: 안 열리는 학기로 옮긴 과목도 전처럼 세고(A), 줄을 채우려고 넣은 과목(GB)도 옮길 수 있다. 열리지만 외국어 분반이 없는 학기로 옮기면(C) 그만큼 새로 채우고, 그때 들어온 과목(M9)은 옮길 수 없다.
+  // 교양 자리에 넣은 과목은 외국어 분반이 없는 학기로도 옮긴다(both 는 1학기에 한국어 분반만 있는 GB, update298)
   const cF = (id, name, cls, day) => [id, name, cls === "교양" ? "교양학과" : "가학과", 3, cls, "학사", [["001", "", "", [[day, 540, 615, "1", ""]]]]], books = (...xs) => parseCourses({ courses: xs });
   const rowsF = [{ id: "core", type: "major_required", name: "전공필수", state: "remaining", need: { count: 1, credits: 3 }, have: { count: 0, credits: 0 }, missing: [m("C")] },
     { id: "geopt", type: "ge", name: "고르는 교양", state: "remaining", need: { count: 1, credits: 3 }, have: { count: 0, credits: 0 }, missing: [m("GA"), m("GB")], short: { unit: "과목", left: 1 } }, { ...fl(2, 1), foreignLeft: { ...fl(2, 1).foreignLeft, exclude: [] } }];
   const versionM = { ...versionF, requirements: [...versionF.requirements, { id: "geopt", type: "ge" }] };
-  const planM = (moves) => R.planRoadmap([{ program, version: versionM, role: "single", rows: rowsF }], { from: "2027-1", to: "2028-2", entryYear: 2025, fits, cap: 18, earned: 115, moves,
-    offers: R.offerTable({ years: [2021, 2026], courses: { C: [3, "111111", "111111", "전필"], GA: [1, "111111", "111111", "교양"], GB: [1, "000000", "111111", "교양"], M9: [3, "000000", "111111", "전선"] } }),
-    basis: { 1: books(cF("C", "다과목", "전필", 0), cF("GA", "교양가", "교양", 1)), 2: books(cF("C", "다과목", "전필", 0), cF("GA", "교양가", "교양", 1), cF("GB", "교양나", "교양", 2), cF("M9", "엠구", "전선", 3)) },
+  const planM = (moves, both = false) => R.planRoadmap([{ program, version: versionM, role: "single", rows: rowsF }], { from: "2027-1", to: "2028-2", entryYear: 2025, fits, cap: 18, earned: 115, moves,
+    offers: R.offerTable({ years: [2021, 2026], courses: { C: [3, "111111", "111111", "전필"], GA: [1, "111111", "111111", "교양"], GB: [1, both ? "111111" : "000000", "111111", "교양"], M9: [3, "000000", "111111", "전선"] } }),
+    basis: { 1: books(cF("C", "다과목", "전필", 0), cF("GA", "교양가", "교양", 1), ...(both ? [cF("GB", "교양나", "교양", 2)] : [])), 2: books(cF("C", "다과목", "전필", 0), cF("GA", "교양가", "교양", 1), cF("GB", "교양나", "교양", 2), cF("M9", "엠구", "전선", 3)) },
     lectureLang: { terms: { "2026-1": { C: "001" }, "2026-2": { GB: "001", M9: "001" } } } });
-  const seen = (p) => ({ at: Object.fromEntries(p.terms.flatMap((t) => t.courses.map((c) => [c.code, [t.term, Boolean(c.foreign)]]))), left: p.foreignLeft.length, moved: p.moved.map((x) => [x.code, x.from, x.to, x.reasons.map((r) => r.reason)]),
+  const seen = (p) => ({ at: Object.fromEntries(p.terms.flatMap((t) => t.courses.map((c) => [c.code, [t.term, Boolean(c.foreign)]]))), left: p.foreignLeft.length, marked: p.terms.flatMap((t) => t.slots.filter((s) => s.foreign).map((s) => s.credits)), moved: p.moved.map((x) => [x.code, x.from, x.to, x.reasons.map((r) => r.reason)]),
     can: ["C", "GB", "M9"].map((c) => { const w = p.moveTo(c); return w && w.map((x) => x.reasons.map((r) => r.reason).join()); }) });
-  v.foreign = { listed: [planF(fl(2, 1), LLF), planF(fl(2, 1), LLF, { moves: { A: "2027-2" } })].map(seen), base: seen(planM({})), open: seen(planM({ GB: "2028-2" })), closed: seen(planM({ GB: "2027-1" })), lost: seen(planM({ C: "2027-2" })) };
+  v.foreign = { listed: [planF(fl(2, 1), LLF), planF(fl(2, 1), LLF, { moves: { A: "2027-2" } })].map(seen), base: seen(planM({})), open: seen(planM({ GB: "2028-2" })), closed: seen(planM({ GB: "2027-1" })), lost: seen(planM({ C: "2027-2" })),
+    both: seen(planM({}, true)), plain: seen(planM({ GB: "2027-1" }, true)),
+    // 외국어 진행 강좌 줄이 둘이고 일반선택 자리는 하나: 한 줄이 표시한 자리를 다른 줄은 한 번만 센다. 과목을 옮겨도 남은 수가 같다
+    shared: [{}, { A: "2027-2" }].map((moves) => R.planRoadmap([{ program, version: { ...versionF, requirements: [...versionF.requirements, { ...versionF.requirements.at(-1), id: "fl2" }] }, role: "single", rows: [...rows, fl(3, 0), { ...fl(3, 0), id: "fl2" }] }],
+      { from: "2027-1", to: "2028-2", entryYear: 2025, offers, basis, fits, cap: 18, earned: 85, prereqs, lectureLang: { terms: {} }, moves }).foreignLeft.map((x) => [x.row, x.left])) };
   // 14-3. 레포 자료: 앞 학기를 들은 학생과 신입생의 과목을 여섯 번씩 이어서 옮긴다
   const common = read(join("data", "requirements", "common.json")), lectureLang = read(join("data", "requirements", "lecture_lang.json")), book = (s) => parseCourses(read(W(`semesters/${s}.json`)));
   const real = { offers: R.offerTable(read(join("data", "requirements", "offers.json"))), basis: { 1: book("2026-1"), 2: book("2026-2"), S: book("2026-S"), W: book("2025-W") }, tracks: read(join("data", "requirements", "tracks.json")), seasonal: true, lectureLang, fits, cap: 18 };

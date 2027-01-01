@@ -818,6 +818,10 @@ def test_moving_foreign_taught_courses(out):
     assert v["closed"]["at"] == {**base["at"], "GB": ["2027-1", True]} and v["closed"]["moved"] == [["GB", "2027-2", "2027-1", ["not_offered"]]]
     lost = v["lost"]  # C 는 2학기에도 열리지만 외국어 분반이 없다: M9 가 새로 들어오고, 새로 들어온 과목은 옮길 수 없다
     assert lost["at"] == {"C": ["2027-2", False], "GB": ["2027-2", True], "M9": ["2027-2", True]} and lost["left"] == 0 and lost["can"][1:] == [base["can"][1], None]
+    both, plain = v["both"], v["plain"]  # GB 는 1학기에도 열리지만 한국어로 진행한다(update298): 까닭 없이 옮기고, 세지 않는 만큼 일반선택 자리에 표시한다
+    assert both["at"] == base["at"] and both["can"][1] == ["", "", "", ""] and both["marked"] == []
+    assert plain["at"] == {**base["at"], "GB": ["2027-1", False]} and plain["moved"] == [["GB", "2027-2", "2027-1", []]] and plain["left"] == 0 and plain["marked"] == [3]
+    assert v["shared"] == [[["fl", 2], ["fl2", 2]]] * 2  # 외국어 진행 강좌 줄이 둘이면 표시한 자리 하나를 둘 다 한 번씩만 센다
 
 
 def test_moving_courses_on_repo_data(out):
