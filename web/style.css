@@ -707,13 +707,17 @@ body.no-cta .snackbar { bottom: calc(var(--space-3) + var(--tabbar-top)); } /* �
 
 /* ---------------------------------------------------------------- 시트 */
 /* 스크롤 여백: 키보드 초점이 붙어 있는 머리 밑이나 시트 아래 끝에 가리지 않게(WCAG 2.2 SC 2.4.11). 위쪽은 머리 높이 + 8px 을 app.js 가 재서 넣는다 */
-dialog.sheet { width: 100%; max-width: 100%; max-height: 90dvh; margin: auto 0 0; padding: 0 0 var(--safe-bottom); border: 0;
+dialog.sheet { width: 100%; max-width: 100%; max-height: min(90dvh, var(--cap, 90dvh)); margin: auto 0 0; padding: 0 0 var(--safe-bottom); border: 0;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--raised); color: var(--text); box-shadow: var(--shadow-md); overflow: auto;
   overscroll-behavior: contain; scroll-padding-bottom: var(--space-2); }
 dialog.sheet[open] { animation: tt-sheet-in var(--dur-enter) var(--ease-enter); }
 dialog.sheet::backdrop { background: var(--scrim, #18203366); } /* ::backdrop 이 :root 변수를 물려받지 않는 브라우저용 값 */
 @keyframes tt-sheet-in { from { transform: translateY(32px); opacity: 0; } }
-@media (min-width: 37.5em) { dialog.sheet { max-width: var(--width-sheet); margin: auto; border-radius: var(--radius-xl); } }
+@media (min-width: 37.5em) {
+  dialog.sheet { max-width: var(--width-sheet); margin: auto; border-radius: var(--radius-xl); }
+  /* 아래 끝을 붙잡은 창(app.js holdBottom, redrawRow): 붙잡은 때의 높이(--held)로 가운데에 있던 아래 끝에서 --drop 만큼 내린 자리. 높이가 달라져도 위쪽만 움직이고, 위아래로 화면의 5%는 비운다 */
+  dialog.sheet.is-held { --gap: max(5dvh, calc(50dvh - var(--held) / 2 - var(--drop))); margin-bottom: var(--gap); max-height: min(calc(95dvh - var(--gap)), var(--cap, 90dvh)); }
+}
 .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-5) var(--space-2) var(--space-3) var(--space-5);
   background: var(--raised); touch-action: none; }
 .sheet-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line-strong); }
@@ -867,15 +871,15 @@ html:has(#add-sheet[open]) #view-mine { padding-bottom: calc(55vh + var(--space-
 /* 건물과 호실(10/23 사용자: 고른 건물의 호실이 시간표에 안 보인다): 한 줄에 건물 선택칸과 호실 칸, 좁으면 호실이 아래 줄. 호실은 건물을 고르면 나온다 */
 .place-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .place-row .select { flex: 1 1 12rem; width: auto; min-width: 0; }
-.place-row .room-input { flex: 1 0 6rem; width: auto; max-width: 9rem; }
-/* 요일 칸(과목 시트의 시간 입력은 하나를 고르고, 추가 설정의 공강 요일은 여럿 고른다): 한 줄에 놓되 칸 폭이 48px 아래로 줄면 줄을 바꾼다(누르는 영역 48.
+.place-row .room-input { flex: 1 0 6rem; width: auto; max-width: min(9rem, 100%); } /* 폭 320 에 글자 200% 면 9rem 이 줄보다 넓다(296판) */
+/* 요일 칸(여럿 고른다): 한 줄에 놓되 칸 폭이 48px 아래로 줄면 줄을 바꾼다(누르는 영역 48.
    폭 320 에서 월–토 여섯 칸이 38px 이던 것). 월–일 일곱은 늘 한 줄이다(198판. 본문 350 에서 칸 46, 320 에서 42, 280 에서 36. QA 12/15: 일 하나만 둘째 줄이었다) */
 .days { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--touch), 1fr)); gap: var(--space-1); }
 .days:has(> :nth-child(7)) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .sec-edit fieldset, .rules-body fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .days label { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--touch); border: 1px solid transparent;
   border-radius: var(--radius-sm); background: var(--fill); color: var(--text2); font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; cursor: pointer; }
-.days input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.days input, .sec .days input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; } /* .sec 안의 체크박스는 22px 로 그린다(.sec input) */
 .days label:has(input:checked) { background: var(--accent); color: var(--on-color); }
 .days label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .time-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: 0.875rem; line-height: 1.25rem; color: var(--text2); }
@@ -1883,10 +1887,11 @@ dialog.sheet:has(> .sheet-fill:not([hidden]) > .sheet-cta:not([hidden])) { paddi
 .item-secs .sec-line > .sec-title { flex: 1; min-width: 0; }
 .item-secs .sec-line > .btn-add { margin-top: -6px; }
 .item-secs .sec.is-cur { padding-top: var(--space-1); }
+.item-secs:last-child { border-bottom: 0; } /* 시트의 맨 아래에는 선을 긋지 않는다(296판) */
 .text-input { display: block; width: 100%; min-height: var(--touch); padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   background: var(--card); color: var(--text); font-size: 1rem; line-height: 1.5rem; }
 .text-input::placeholder { color: var(--text3); opacity: 1; }
-dialog.sheet .text-input { background: var(--raised); } /* 시트·팝업 위 입력칸은 옆 선택칸과 같은 raised(디자인 88판. card 면 다크에서 한 단 어둡다) */
+dialog.sheet .text-input, dialog.sheet .select { background-color: var(--raised); } /* 시트·팝업 위의 입력칸과 선택칸은 시트와 같은 raised(디자인 88·296판. card 면 다크에서 한 단 어둡다) */
 .cu-field { padding: var(--space-2) 0 var(--space-3); }
 fieldset.cu-field { min-width: 0; margin: 0; border: 0; } /* 요일 칸 묶음: 브라우저 기본 테두리(홈 선)와 legend 안쪽 여백을 걷어 다른 칸과 같은 왼쪽 끝에 */
 .cu-field > legend.field-label { padding: 0; }
