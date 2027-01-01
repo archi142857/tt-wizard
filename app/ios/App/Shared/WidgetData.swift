@@ -407,15 +407,14 @@ struct WidgetData {
         return !t.days[6].isEmpty ? 7 : !t.days[5].isEmpty ? 6 : 5
     }
 
-    /// 보일 시각 [시작 시, 끝 시): 수업이 있는 시간만, 적어도 네 시간
+    /// 보일 시각 [시작 시, 끝 시): 앱의 내 시간표처럼 9~18시이고, 더 이르거나 늦은 수업이 있으면 정시까지 넓힌다(update296)
     static func hours(_ t: Term, _ days: Int) -> (Int, Int) {
-        let all = t.days.prefix(days).joined()
-        guard let lo = all.map({ $0.start }).min(), let hi = all.map({ $0.end }).max() else { return (9, 18) }
-        var h0 = lo / 60, h1 = (hi + 59) / 60
-        while h1 - h0 < 4 {
-            if h1 < 24 { h1 += 1 } else { h0 -= 1 }
+        var lo = 9 * 60, hi = 18 * 60
+        for l in t.days.prefix(days).joined() {
+            lo = Swift.min(lo, l.start)
+            hi = Swift.max(hi, l.end)
         }
-        return (h0, h1)
+        return (lo / 60, (hi + 59) / 60)
     }
 
     /// 겹치는 수업은 나란히: (몇째 줄, 그 무리의 줄 수)

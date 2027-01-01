@@ -877,22 +877,19 @@ final class WidgetData {
         return 5;
     }
 
-    /** 보일 시각 [시작 시, 끝 시): 수업이 있는 시간만, 적어도 네 시간 */
+    /**
+     * 보일 시각 [시작 시, 끝 시): 앱의 내 시간표처럼 9~18시이고, 더 이르거나 늦은 수업이 있으면 정시까지 넓힌다(update296).
+     * 전에는 수업이 있는 시간만(적어도 네 시간) 보여서, 9~12시 수업뿐인 겨울학기가 하루 종일처럼 보였다(사용자 12/31)
+     */
     static int[] hours(Term t, int days) {
-        int lo = 24 * 60, hi = 0;
+        int lo = 9 * 60, hi = 18 * 60;
         for (int d = 0; d < days; d++) {
             for (Lesson l : t.days.get(d)) {
                 lo = Math.min(lo, l.start);
                 hi = Math.max(hi, l.end);
             }
         }
-        if (hi <= lo) return new int[] { 9, 18 };
-        int h0 = lo / 60, h1 = (hi + 59) / 60;
-        while (h1 - h0 < 4) {
-            if (h1 < 24) h1++;
-            else h0--;
-        }
-        return new int[] { h0, h1 };
+        return new int[] { lo / 60, (hi + 59) / 60 };
     }
 
     /** 겹치는 수업은 나란히: lane[i] = 몇째 줄, lanes[i] = 그 무리의 줄 수 */
