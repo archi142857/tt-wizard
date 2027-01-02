@@ -538,6 +538,24 @@ if (part === "0") {
   u.seatFirst = [run(FIRST, [...core("X", "P", "Q"), row(1, "N1", "M1")], links("recommended")), run(FIRST, [...core("Y", "P", "Q"), row(1, "N1", "M1")], { grad: 12, o: year }),
     run(FIRST, [...core("X", "P", "Q", "R"), row(2, "N1", "M1", "M2")], { pre: { links: { X: [{ code: "M2", kind: "recommended" }] } }, grad: 18, o: { ...year, to: "2027-1" } }),
     run(skip, [...core("X", "P"), row(1, "N1", "M1")], { ...links("order"), grad: 9, o: { ...year, cap: 9 } }), run(only, [...core("X", "P", "Q"), row(1, "N1", "M1")], links("recommended"))].map((p) => [at(p).X || at(p).Y, seats(p, "수량"), p.ok]);
+  // 그러느라 권장 학기를 떠나지는 않는다(update303, QA 1/2): 한 학기 9학점, 첫 학기에는 자리 둘과 과목 하나만 들어간다. 엑스는 권장 선이수, 와이(논술 2)는 이름의 앞 번호가 자리로 있다
+  const NEXT = [...FIRST.filter((c) => "N1 M1 X".includes(c[0])), ["E1", "논술 1", 1, "12", 1, "교양"], ["E2", "논술 하나", 1, "12", 2, "교양"], ["Y", "논술 2", 2, "12", 4], ["Q", "큐", 2, "2", 0], ["R", "알", 2, "2", 1]];
+  u.besideSeat = ((p) => [at(p), seats(p, "수량"), seats(p, "논술"), p.ok])(run(NEXT, [...core("X", "Y", "Q", "R"), row(1, "M1", "N1"), { ...row(1, "E1", "E2"), id: "논술" }], { ...links("recommended"), grad: 18, o: { ...year, cap: 9 } }));
+  // 12-3-6. 계절학기에 둔 교양 자리는 거기서 고를 과목이 하나는 열린다(update303, 디자인 1/2): 한 학기 6학점, '베리'는 계절학기에 안 열리고 '지성'은 여름에 열린다. 차례로: 정규 학기의 지성 자리와 맞바꾸고,
+  // 맞바꿀 자리가 없으면 여름에도 열리는 과목 A 가 비켜 주고, 그것도 없으면 못 둔 자리다. 그때 비운 계절학기는 못 둔 일반선택이 쓴다
+  const HOT = [["A", "가", 1, "1", 0], ["B", "나", 1, "1", 1], ["C", "다", 1, "2", 0], ["D", "라", 1, "2", 1], ["V1", "베리 하나", 1, "12", 2, "교양"], ["V2", "베리 둘", 1, "12", 3, "교양"], ["V3", "베리 셋", 1, "12", 4, "교양"], ["Z1", "지성 하나", 1, "12", 2, "교양"], ["Z2", "지성 둘", 1, "12", 3, "교양"]];
+  const often = (cls, s = "111111", w = "000000", a = "111111", b = "111111") => [1, a, b, cls, s, w], wits = { id: "지성", type: "ge", min_count: 1, courses: ["Z1", "Z2"] }, deep = (n) => ({ id: "베리", type: "ge", min_count: n, courses: ["V1", "V2", "V3"] });
+  const hot = (reqs, grad, table = {}) => run(HOT, reqs, { grad, table: { Z1: often("교양"), Z2: often("교양"), ...table }, o: { ...year, cap: 6, seasonal: true, seasonCap: 3 } });
+  u.season = [hot([...core("A", "C"), wits, deep(2)], 15), hot([...core("A", "B", "C", "D"), deep(1)], 15, { A: often("전필", "111111", "000000", "111111", "000000") }), hot([...core("A", "B", "C", "D"), deep(1)], 15), hot([...core("A", "B", "C", "D"), deep(1)], 21)]
+    .map((p) => [at(p), seats(p, "베리"), seats(p, "지성"), p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "free").map((s) => `${place(t)} ${s.credits}`)), p.slotsLeft, p.ok]);
+  // 맞바꾸다가 앞뒤가 뒤집히면 다음 것을 본다: 지성 자리는 C 의 권장 선이수라 C 가 있는 2학기 뒤로 못 가고, 두 계절학기에 다 열리는 공감 자리가 겨울로 간다
+  const MILD = [...HOT, ["H", "하계", 1, "", 2], ["K1", "공감 하나", 1, "12", 2, "교양"], ["K2", "공감 둘", 1, "12", 3, "교양"]], cold = (cls) => often(cls, "000000", "111111"), warm = { id: "공감", type: "ge", min_count: 1, courses: ["K1", "K2"] };
+  u.seasonOrder = ((p) => [at(p), seats(p, "베리"), seats(p, "지성"), seats(p, "공감"), p.slotsLeft, p.ok])(run(MILD, [...core("A", "C", "H"), wits, warm, deep(1)], { grad: 18, pre: { links: { C: [{ code: "Z1", kind: "recommended" }] } },
+    table: { Z1: cold("교양"), Z2: cold("교양"), K1: cold("교양"), K2: cold("교양"), H: often("전필", "111111", "000000", "000000", "000000") }, o: { ...year, cap: 6, seasonal: true, seasonCap: 3 } }));
+  // 계절학기에도 열리는 과목의 태그(update303, 디자인 299판, 라이팅 1/2): 최근 세 해에 열렸으면 그 계절학기까지 적는다. 네 해 전이면 아니고, 두 학기 다 열리거나 격년이면 그대로다
+  const yes = "111111", no = "000000", kinds = { 가: [yes, no, yes, no], 나: [no, yes, no, yes], 다: [yes, no, yes, yes], 라: [yes, no, "001000", no], 마: [yes, yes, yes, yes], 바: ["010101", no, yes, no] };
+  u.also = Object.fromEntries(run(Object.keys(kinds).map((k, i) => [k, k, 1, "12", i % 5]), core(...Object.keys(kinds)), { table: Object.fromEntries(Object.entries(kinds).map(([k, [a, b, s, w]]) => [k, [1, a, b, "전필", s, w]])), grad: 18, o: { ...year, to: "2028-2" } })
+    .terms.flatMap((t) => t.courses.map((c) => [c.name, c.tags.filter((x) => x !== "시간 미정")])));
   // 12-4. 거꾸로 금지: 중급을 들었으면 초급은 고르지 않는다(들으면 F)
   const LANG = [["M0", "초급 가어", 1, "12", 0], ["M1", "중급 가어", 2, "12", 1], ["M2", "고급 가어", 3, "12", 2]], lang = { links: { M1: [{ code: "M0", kind: "order" }] } };
   const choose = [{ id: "택일", type: "major_elective", min_count: 1, courses: ["M0", "M2"] }];

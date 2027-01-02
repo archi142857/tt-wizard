@@ -23,6 +23,7 @@ WELFARE, FRENCH, NUCLEAR, REGION, INSECTS = "p-b148f5f4", "p-1d91d72d", "p-825e6
 CONDUCTING, ELECTRICAL, BIOLOGY = "p-101b786d", "p-121aa7bb", "p-3b9c97b2"  # 작곡과 지휘전공, 전기·정보공학부, 생물교육과
 MATHEMATICS, LIFE_SCIENCES, DESIGN = "p-58922b29", "life-sciences", "p-421f1331"  # 수리과학부, 생명과학부, 디자인과 시각디자인전공
 CHEMISTS, CHIPS, DRUGS, GEOGRAPHY, PSYCHOLOGY, CONSUMERS = "p-38d77850", "p-76b45405", "p-c1c26b61", "p-259c8d96", "p-03aa5ef6", "p-509f9c7c"  # 화학부, 차세대지능형반도체전공, 혁신신약전공, 지리학과, 심리학과, 소비자학전공
+PHILOSOPHY, PHYSICS = "p-4ad4be97", "p-9baede1b"  # 철학과, 물리교육과
 TAUGHT = [REGION, INSECTS, "p-e2c4f272", "p-ee20a5ca", CHEMISTRY]  # 외국어 진행 강좌로 수학, 과학 과목을 넣는 과정: 바이오시스템공학전공, 환경재료과학전공까지
 # 번호 차례의 영역 이름들
 SCIENCES = ["수학", "물리", "화학", "생물", "지구과학", "컴퓨팅"]
@@ -47,7 +48,9 @@ def who(pid, year, *picks, **more):
 
 
 LABS = [NUCLEAR, ELECTRICAL, SHIP, CHEMICAL]  # 물리학은 고르는 자리로, 물리학실험 1, 2 는 과목으로 넣는 공과대학의 넷
-WITH = [(NUCLEAR, GEOGRAPHY, "minor"), (NUCLEAR, FOOD, "double"), (SHIP, PSYCHOLOGY, "minor"), (SHIP, CONSUMERS, "double")]
+# 그 학과에 붙인 복수전공과 부전공. 끝은 물리학의 자리가 모두 정규 학기에 들어가는가(아니면 하나는 여름학기다)
+WITH = [(NUCLEAR, GEOGRAPHY, "minor", True), (NUCLEAR, FOOD, "double", False), (NUCLEAR, ECONOMICS, "double", True), (SHIP, PSYCHOLOGY, "minor", True), (SHIP, CONSUMERS, "double", False), (SHIP, PHILOSOPHY, "double", True)]
+FRESHMAN = ["F31.104", "F31.104L", "F31.105", "F31.105L", "F33.106", "F33.106L", "F33.107", "F33.107L", "F34.104", "F34.104L", "F11.101"]  # 공과대학의 1학년 과목
 ECON = {"id": ECONOMICS, "role": "double", "term": "2026-1"}
 FOUR = {"cap": 12, "seasonal": True, "to": "2030-1"}  # 한 학기에 네 과목
 ASKS = {
@@ -176,9 +179,16 @@ ASKS = {
     "civil after a year": who(CIVIL, 2026, took=["F31.104", "F31.104L", "F31.105", "F31.105L", "F33.106", "F33.106L", "F34.104", "F34.104L"]),
     "chips": who(CHIPS, 2026),
     "drugs": who(DRUGS, 2026),
-    **{f"lab with {pid} {other}": who(pid, 2026, role="parallel", second={"id": other, "role": kind, "term": None}, seasonal=True, to="2029-2", ahead=["F33.106L", "F33.107L"]) for pid, other, kind in WITH},
+    **{f"lab with {pid} {other}": who(pid, 2026, role="parallel", second={"id": other, "role": kind, "term": None}, seasonal=True, to="2029-2", ahead=["F33.106L", "F33.107L"]) for pid, other, kind, _ in WITH},
     "too full": who(MECHANICAL, 2026, role="parallel", second={"id": "p-0975d7e3", "role": "double", "term": None}, to="2030-1"),  # 영어교육과 복수전공
     "closed winter": who(KOREAN, 2026, "F33.106", seasonal=True, moves={"F33.106": "2028-W"}),
+    # 앞 과목의 자리와 한 학기에, 계절학기에는 거기서 고를 과목이 열리는 자리만(update303)
+    "mechanical after a year": who(MECHANICAL, 2026, took=FRESHMAN, to="2029-2"),
+    "chemical after a year": who(CHEMICAL, 2026, took=FRESHMAN, to="2029-2"),
+    "physics": who(PHYSICS, 2026, seasonal=True, to="2029-2"),
+    "physics pick": who(PHYSICS, 2026, ["F21.301", "2027-W"], seasonal=True, to="2029-2"),
+    **{f"lab beside {other}": who(NUCLEAR, 2026, ["F31.106L", "2027-S"], role="parallel", second={"id": other, "role": "double", "term": None}, seasonal=True, to="2029-2") for other in (PHILOSOPHY, FOOD)},
+    **{f"lab in summer {len(picks)}": who(NUCLEAR, 2026, *picks, role="parallel", second={"id": "p-d569f217", "role": "minor", "term": None}, seasonal=True, to="2029-2") for picks in ([], [["F35.103", "2027-W"]])},  # 역사교육과 부전공
 }
 
 
@@ -472,12 +482,29 @@ def test_a_slot_shares_the_term_of_the_lab_it_goes_with(out):
 
 
 def test_labs_share_the_term_of_the_slot_with_a_second_major(out):
-    """복수전공이나 부전공까지 넣어 학기가 빠듯해도 실험은 그 이론을 고를 자리와 한 학기다(update302, QA 1/2). 자리를 먼저 잡으면 못 넣는 것이 생겨 자리를 나중에 둘 때, 전에는 실험 둘이 2027년에 남고 자리 둘은 2029년에 있었다"""
-    for pid, other, _ in WITH:
+    """복수전공이나 부전공까지 넣어 학기가 빠듯해도 실험은 그 이론을 고를 자리와 한 학기다(update302, QA 1/2). 자리를 먼저 잡으면 못 넣는 것이 생겨 자리를 나중에 둘 때, 전에는 실험 둘이 2027년에 남고 자리 둘은 2029년에 있었다.
+    이론의 자리가 여름학기면 실험은 따라가지 않는다(update303, QA 1/2): 지난여름에 안 열린 물리학실험 1 이 여름학기에 `시간 미정`으로 놓였다. 못 채울 자리와 맞바꾸느라 실험을 둔 학기의 자리를 여름학기로 보내지도 않는다"""
+    for pid, other, _, regular in WITH:
         a = out[f"lab with {pid} {other}"]
-        assert a["lost"] == [] and [a["at"][f"물리학실험 {n}"] for n in (1, 2)] == [term for term, row, *_ in a["seats"] if row == "물리학"], (pid, other)
+        labs, seats = [a["at"][f"물리학실험 {n}"] for n in (1, 2)], [term for term, row, *_ in a["seats"] if row == "물리학"]
+        assert a["lost"] == [] and len(seats) == 2 and [lab[5] for lab in labs] == ["1", "2"] and all(lab == seat or seat[5] in "SW" for lab, seat in zip(labs, seats)), (pid, other, labs, seats)
+        assert (labs == seats) == regular, (pid, other, labs, seats)
         for n in (1, 2):  # 자리의 학기에 두었어도 옮길 때는 실험이 열리는 학기 모두
             assert [t for t, why in a["ahead"][f"물리학실험 {n}"].items() if t[5] in "12" and "not_offered" not in why] == [f"{year}-{n}" for year in (2027, 2028, 2029)], (pid, other, n)
+
+
+def test_a_pick_does_not_send_a_lab_to_summer(out):
+    """과목을 고른 뒤에도 실험은 지난해에 안 열린 여름학기로 비키지 않는다(update303). 여름학기 자리에서 고급수학연습 1 을 고르면 둘이 2027년 1학기에 앉으면서 물리학실험 1 이 여름학기로 밀렸다.
+    그러지 않으면 고른 과목이 들어갈 수 없을 때만 비킨다"""
+    a, b = out[f"lab beside {PHILOSOPHY}"], out[f"lab beside {FOOD}"]
+    assert a["not"] == b["not"] == [] and a["at"]["고급수학 1"] == a["at"]["고급수학연습 1"] and a["at"]["물리학실험 1"][5] == "1"
+    assert b["at"]["고급수학 1"] == b["at"]["고급수학연습 1"] and b["at"]["물리학실험 1"][5] == "S" and "시간 미정" in b["tags"]["물리학실험 1"]
+
+
+def test_a_lab_waits_for_a_summer_only_when_something_is_left_out(out):
+    """지난여름에 안 열린 실험을 여름학기에 두는 것은 그러지 않으면 빠지는 과목이 있을 때만이다(update303): 여기서는 플라즈마전자역학 2 가 빠졌다. 그 뒤에 과목을 골라도 실험은 있던 학기에 그대로다"""
+    for a in (out["lab in summer 0"], out["lab in summer 1"]):
+        assert a["lost"] == a["not"] == [] and a["at"]["물리학실험 1"] == "2027-S" and "시간 미정" in a["tags"]["물리학실험 1"]
 
 
 def test_slots_of_earlier_courses_come_first(out):
@@ -488,6 +515,32 @@ def test_slots_of_earlier_courses_come_first(out):
         assert a["lost"] == [] and len(terms) == 2 and max(terms) < turn(a["at"][course]), name
     # 다 못 넣는 로드맵에서는 공학수학 3 의 앞 과목이 아니라, 처음부터 차례대로 남는다: 수학 1, 수학 2 와 그 연습
     assert [s for s in out["too full"]["seats"] if s[1] == "수학"] == [["2030-1", "수학", 6, 4]]
+
+
+def test_a_course_shares_its_own_year_with_the_slot_before_it(out):
+    """앞 과목을 고를 자리는 그 과목의 권장 학기까지 와도 된다(update303, QA 1/2). 전에는 자리보다 뒤 학기만 보아서, 3학년이 차 있으면 2학년 2학기의 공학수학 3 이 4학년 2학기로 갔다"""
+    for name, courses in (("mechanical after a year", {"공학수학 3": "2027-2"}), ("chemical after a year", {"물리화학 2": "2027-2", "무기 및 재료화학": "2028-2"})):
+        a = out[name]
+        assert a["lost"] == [] and {k: a["at"][k] for k in courses} == courses, name
+    terms = [term for term, row, *_ in out["mechanical after a year"]["seats"] if row == "수학"]  # 공학수학 1, 2 의 자리. 둘은 한 학기가 아니다
+    assert terms == ["2027-1", "2027-2"]
+
+
+def test_slots_in_seasonal_terms_have_a_course_to_pick(out):
+    """계절학기의 교양 자리에는 최근 세 해의 그 계절학기에 열린 과목이 있다(update303, 디자인 1/2). 전에는 열린 적이 없는 `베리타스`의 자리가 겨울학기에 있는데도 다 넣었다고 했다"""
+    assert {k: a["half"]["empty"] for k, a in out.items() if k != "anyone" and a["half"]["empty"]} == {}
+    seats = out["physics"]["seats"]
+    assert [term[5] for term, row, *_ in seats if row == "베리타스"] == ["2"] and any(term[5] == "W" for term, *_ in seats)
+
+
+def test_lists_tell_what_opens_in_the_seasonal_term(out):
+    """계절학기의 자리, 거기서 고른 과목, 거기로 옮긴 과목의 목록에는 과목마다 그 계절학기에 열리는지를 적는다(update303, 디자인 299판: 열리는 과목이 앞에 온다).
+    로드맵이 계절학기에 놓은 과목과 짝을 따라간 과목에는 적지 않는다: 바꾼 과목이 그 학기에 안 남을 때가 많다. 정규 학기에도 적지 않는다"""
+    assert {k: a["half"]["wrong"] for k, a in out.items() if k != "anyone" and a["half"]["wrong"]} == {}
+    assert "고급영어: 문학" in out["physics pick"]["half"]["here"] and sorted(out["sports"]["half"]["plain"]) == ["스키", "요트"]  # 요트와 스키는 로드맵이 계절학기에 놓은 과목이다
+    assert "물리학 2" in out["no lab in summer"]["half"]["here"] and "물리학 1" in out["closed winter"]["half"]["here"]
+    a = out["taught to summer"]["half"]  # 수학 2 를 여름학기로 옮겼고 수학연습 2 가 따라갔다
+    assert "수학 2" in a["here"] and "수학연습 2" in a["plain"]
 
 
 def test_an_earlier_pick_gives_way_last(out):
@@ -522,11 +575,12 @@ def test_a_later_pick_never_drops_an_earlier_one(out):
 
 
 def test_half_year_tags_are_left_out_in_seasonal_terms(out):
-    """계절학기에 열려서 거기 놓인 과목과 거기서 고를 과목에는 '1학기만', '2학기만'을 달지 않는다(update302, QA 1/2: '4학년 여름학기 · 물리학 · 2학기만'). 그 학기에 안 열리는 것에는 단다"""
+    """계절학기에 열려서 거기 놓인 과목과 거기서 고를 과목에는 '1학기만', '2학기만'을 달지 않는다(update302, QA 1/2: '4학년 여름학기 · 물리학 · 2학기만'). 그 학기에 안 열리는 것에는 단다.
+    여름학기에도 열리는 과목은 '1학기와 여름학기만'이다(update303)"""
     assert {k: a["half"]["open"] for k, a in out.items() if k != "anyone" and a["half"]["open"]} == {}
     a, b, c = out["no lab in summer"], out["closed term"], out["closed winter"]  # 물리학 2 를 여름학기로, 물리학 1 을 2학기와 겨울학기로 옮긴 것
-    assert "2학기만" not in a["tags"]["물리학 2"] and "2학기만" in a["tags"]["물리학실험 2"] and a["half"]["shut"] > 0
-    assert "1학기만" in b["tags"]["물리학 1"] and "1학기만" in c["tags"]["물리학 1"] and c["at"]["물리학 1"] == "2028-W"
+    assert not any("학기만" in t for t in a["tags"]["물리학 2"]) and "2학기만" in a["tags"]["물리학실험 2"] and a["half"]["shut"] > 0
+    assert "1학기와 여름학기만" in b["tags"]["물리학 1"] and "1학기와 여름학기만" in c["tags"]["물리학 1"] and c["at"]["물리학 1"] == "2028-W"
 
 
 def test_lectures_put_in_for_their_language_go_to_any_term(out):

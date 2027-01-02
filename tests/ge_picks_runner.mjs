@@ -4,7 +4,8 @@
 //     spoken: 외국어 진행 강좌로 센 교양 과목, marked: 외국어 진행 강좌로 표시한 자리의 학점 합, stuck: 옮길 수 없는 과목, warned { 과목 이름: [옮긴 과목에 붙은 까닭] },
 //     parted: { 과목 이름: [다른 학기에 놓인 짝, 그 학기] }, early: 보기 전에 만들어진 목록 수, moved { 과목 이름: [원래 학기, 옮긴 학기, 되돌아갈 학기(moveTo 의 home. 없으면 null)] }, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] },
 //     ahead?: { 과목 이름: { 옮길 수 있는 학기: [옮기기 전에 알려 주는 까닭이나 [parted, 짝의 이름]] } }, seats: [[학기, 줄 이름, 자리 하나의 학점들]], after: { 과목 이름: [이어진 선이수의 이름] },
-//     tags: { 과목 이름: [태그] }, half?: 계절학기의 과목과 고를 과목 가운데 열리는 때의 태그(1학기만, 2학기만, 격년)가 붙은 것 { open: [그 학기에 열리는 과목의 이름], shut: 안 열리는 과목의 수 }
+//     tags: { 과목 이름: [태그] }, half?: 계절학기의 것. 과목과 고를 과목 가운데 열리는 때의 태그(1학기만, 2학기와 겨울학기만, 격년)가 붙은 것 { open: [그 학기에 열리는 과목의 이름], shut: 안 열리는 과목의 수 }와
+//     empty: [고를 과목이 하나도 안 열리는 자리의 학기와 이름], here: [고를 과목마다 그 학기에 열리는지가 적힌 과목과 자리의 이름], plain: [적히지 않은 것의 이름], wrong: 적힌 것 가운데 틀렸거나 정규 학기에 있는 것의 수
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -35,10 +36,14 @@ function student({ id, year, teps = null, took = [], to = null, cap = 18, season
   return { same, records, view, picks, plan: (codes, moves = null) => R.planRoadmap(view.plan, { ...o, moves, swaps: Object.fromEntries(codes.map((c) => (Array.isArray(c) ? c : [c, null]))) }) };
 }
 
-const HALF = /^(격년|[12]학기만)/, opened = (t, code, same) => base.basis[t.term[5]].some((c) => same(c.id) === same(code)); // 그 학기의 편람에 있나
+const HALF = /^(격년|[12]학기(와 (여름|겨울|계절)학기)?만)/, opened = (t, code, same) => base.basis[t.term[5]].some((c) => same(c.id) === same(code)); // 그 학기의 편람에 있나
+const opens = (t, code) => R.offeredIn(base.offers(code), Number(t.term.slice(0, 4)), t.term[5]).open; // 최근 세 해의 그 학기에 열렸나
 function half(p, same) {
-  const xs = p.terms.filter((t) => /[SW]$/.test(t.term)).flatMap((t) => [...t.courses, ...t.slots].flatMap((x) => [...(x.tags ? [x] : []), ...(x.alts ? x.alts.list : [])]).filter((c) => c.tags.some((s) => HALF.test(s))).map((c) => [opened(t, c.code, same), c.name]));
-  return { open: [...new Set(xs.filter(([open]) => open).map(([, n]) => n))], shut: xs.filter(([open]) => !open).length };
+  const season = p.terms.filter((t) => /[SW]$/.test(t.term)), told = p.terms.flatMap((t) => [...t.courses, ...t.slots].filter((x) => x.alts && x.alts.list.some((c) => "here" in c)).map((x) => [t, x]));
+  const xs = season.flatMap((t) => [...t.courses, ...t.slots].flatMap((x) => [...(x.tags ? [x] : []), ...(x.alts ? x.alts.list : [])]).filter((c) => c.tags.some((s) => HALF.test(s))).map((c) => [opened(t, c.code, same), c.name]));
+  return { open: [...new Set(xs.filter(([open]) => open).map(([, n]) => n))], shut: xs.filter(([open]) => !open).length,
+    empty: season.flatMap((t) => t.slots.filter((s) => s.kind === "ge" && s.alts && s.alts.list.length && !s.alts.list.some((c) => opens(t, c.code))).map((s) => `${t.term} ${s.name}`)),
+    here: [...new Set(told.map(([, x]) => x.name))], plain: [...new Set(season.flatMap((t) => [...t.courses, ...t.slots]).filter((x) => x.alts && x.alts.list.length && !x.alts.list.some((c) => "here" in c)).map((x) => x.name))], wrong: told.filter(([t, x]) => !season.includes(t) || x.alts.list.some((c) => c.here !== opens(t, c.code))).length };
 }
 
 function answer({ picks = [], moves = null, lists = false, ahead = [], ...who }) {

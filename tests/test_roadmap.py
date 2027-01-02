@@ -648,10 +648,30 @@ def test_a_lecture_slot_goes_with_its_lab(out):
 
 def test_a_slot_comes_before_the_course_that_needs_it(out):
     """넣은 과목의 앞 과목(권장 선이수, 이름의 앞 번호, 그 앞의 것까지)을 고를 자리는 그 과목보다 앞 학기에 둔다(update302). 전에는 자리를 맨 나중에 두어서 같은 학기나 뒤에 놓였다.
-    건너뛰어도 되는 짝은 보지 않고 목록의 첫 과목(2학기에만 열린다)을 대어 본다. 그 과목이 첫 학기에만 열려서 앞에 둘 수 없으면 자리가 뒤에 남는다"""
+    건너뛰어도 되는 짝은 보지 않고 목록의 첫 과목(2학기에만 열린다)을 대어 본다. 그 과목이 첫 학기에만 열려서 앞에 둘 수 없으면 한 학기에 둔다: 권장 학기에 있는 과목은 앞 과목의 자리와 한 학기여도 된다(update303)"""
     hint, number, chain, skip, late = out["u187"]["seatFirst"]
     assert hint == number == ["2-2", ["2-1 3x1"], True] and chain == ["3-1", ["2-1 3x1", "2-2 3x1"], True]
-    assert skip == late == ["2-1", ["2-2 3x1"], True]
+    assert skip == ["2-1", ["2-2 3x1"], True] and late == ["2-1", ["2-1 3x1"], True]
+    # 자리 둘을 먼저 놓아도 첫 학기에 자리가 남은 엑스는 권장 학기에 그대로다
+    assert out["u187"]["besideSeat"] == [{"X": "2-1", "Y": "2-2", "Q": "2-2", "R": "2-2"}, ["2-1 3x1"], ["2-1 3x1"], True]
+
+
+def test_slots_go_to_seasonal_terms_only_with_a_course_there(out):
+    """교양 자리는 고를 과목이 하나도 안 열리는 계절학기에 두지 않는다(update303, 디자인 1/2). 거기서 열리는 다른 자리와 맞바꾸고, 바꿀 자리가 없으면 계절학기에도 열리는 과목이 비켜 준다.
+    그것도 없으면 못 둔 자리로 계산하고, 비운 계절학기는 일반선택이 쓴다"""
+    trade, move, none, free = out["u187"]["season"]
+    done, full = {"ge": 0, "major": 0, "free": 0}, {"A": "2-1", "B": "2-1", "C": "2-2", "D": "2-2"}
+    assert trade == [{"A": "2-1", "C": "2-2"}, ["2-1 3x1", "2-2 3x1"], ["2-S 3x1"], [], done, True]
+    assert move == [{**full, "A": "2-S"}, ["2-1 3x1"], [], [], done, True]
+    assert none == [full, [], [], [], {**done, "ge": 3}, False] and free == [full, [], [], ["2-S 3", "2-W 3"], {**done, "ge": 3}, False]
+    # 지성 자리를 겨울로 보내면 2학기에 있는 C 의 권장 선이수가 뒤에 오니, 공감 자리와 바꾼다
+    assert out["u187"]["seasonOrder"] == [{"A": "2-1", "H": "2-S", "C": "2-2"}, ["2-2 3x1"], ["2-1 3x1"], ["2-W 3x1"], done, True]
+
+
+def test_tags_tell_the_seasonal_terms_too(out):
+    """최근 세 해에 계절학기에도 열린 과목의 태그에는 그 계절학기까지 적는다(update303, 디자인 299판): 생물학 1 은 `1학기만`인데 옮길 수 있는 학기에는 여름학기가 셋 있었다.
+    네 해 전에 열린 것은 적지 않고, 두 학기 다 열리는 과목과 격년 과목은 그대로다"""
+    assert out["u187"]["also"] == {"가": ["1학기와 여름학기만"], "나": ["2학기와 겨울학기만"], "다": ["1학기와 계절학기만"], "라": ["1학기만"], "마": [], "바": ["격년 1학기"]}
 
 
 def test_big_slots_go_first_when_one_is_left(out):
