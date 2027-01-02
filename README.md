@@ -218,8 +218,9 @@ SNUTT와 같은 방식입니다. 학기 전체 강좌 엑셀을 주기적으로 
 | 평소 | 12시간 |
 | 새 학기 편람이 올라온 뒤 30일 | 6시간 |
 | 수강신청 기간(장바구니 시작 3일 전부터 수강신청변경 마감 3일 뒤까지, 첫 화면 일정표로 판단) | 6시간 |
+| 새 학기 편람을 기다릴 때(1월 5일부터 2월 말까지, 7월 5일부터 8월 말까지) | 약 2시간마다 수강신청 사이트에서 학기를 확인하고, 새 학기 편람이 올라왔으면 내려받습니다. |
 
-`.github/workflows/sync-due.yml`이 받을 때가 됐는지 15분마다 확인하고, 됐으면 `sync.yml`이 `scripts/sync.py`로 받습니다. GitHub가 예약한 작업을 늦게 돌리거나 건너뛸 때가 있어서 받는 주기보다 자주, 다른 자동 작업이 끝날 때도 확인합니다. 때가 아니면 학교 사이트에 접속하지 않습니다. 한 번 받을 때 요청은 네 번이고(첫 화면 두 번, 학기 확인 한 번, 엑셀 한 번), 강좌별 상세 팝업은 부르지 않습니다. 학기가 바뀌면 끝난 학기의 `lectures.json`을 `data/history/<학기>.json`에 남겨 지난 학기로 고를 수 있게 합니다(지난 학기 엑셀을 새로 받았을 때는 `python scripts/build_history.py`). 받을 때마다 강의실이 정해진 비율을 `data/stats.csv`에 쌓아서, 편람 정보가 얼마나 빨리 채워지는지도 볼 수 있습니다.
+편람을 받거나 새 학기 편람을 확인할 때가 되면 `.github/workflows/sync-due.yml`이 `sync.yml`을 실행합니다. 이때 `scripts/sync.py`가 학교 사이트에 접속합니다. `sync-again.yml`은 한 시간 뒤에 `sync-due.yml`을 다시 실행합니다. GitHub에 15분 간격으로 예약한 작업은 몇 시간씩 늦어지기도 합니다. 한 시간 뒤 실행이 끊겨도 다음 예약이 실행되거나 지정된 다른 자동 작업이 끝나면 `sync-due.yml`이 다시 실행됩니다. 편람 엑셀 파일을 한 번 받을 때는 학교 사이트에 네 번 요청합니다(첫 화면 두 번, 학기 확인 한 번, 엑셀 다운로드 한 번). 강좌별 상세 팝업은 열지 않습니다. 학기가 바뀌면 끝난 학기의 `lectures.json`을 `data/history/<학기>.json`에 남겨 지난 학기로 고를 수 있게 합니다(지난 학기 엑셀을 새로 받았을 때는 `python scripts/build_history.py`). 받을 때마다 강의실이 정해진 비율을 `data/stats.csv`에 쌓아서, 편람 정보가 얼마나 빨리 채워지는지도 볼 수 있습니다.
 
 같은 첫 화면에서 수강신청 일정표도 학기마다 `data/registration.json`에 모읍니다(수강 제한 태그의 날짜, [docs/limits.md](docs/limits.md)). 바뀐 강좌는 `data/changes/`에 남고, 그 가운데 최근 30일 것이 앱의 편람 알림이 불러오는 `web/data/notify.json`이 됩니다.
 
@@ -392,7 +393,7 @@ docs/                        방법과 결정 (travel_time_method, experiments, 
   screenshots/               이 README의 앱 화면 캡처
 licenses/                    앱에만 들어가는 다른 사람 코드의 고지문 (Capacitor, AndroidX, Cordova, Google)
 tests/                       pytest, node 시험(*_runner.mjs), Firestore 규칙 시험(rules_test.mjs)
-.github/workflows/           sync(편람 갱신), sync-due(편람을 받을 때인지 확인), pages(웹 배포), app(앱 빌드), release(서명한 안드로이드 AAB), ios-release(iOS 앱을 TestFlight에 올리기), ios-tour(시뮬레이터에서 iOS 앱을 눌러 보고 화면 찍기), firebase(규칙 시험), cleanup-signups(가입을 마치지 않은 계정 삭제)
+.github/workflows/           sync(편람 갱신), sync-due(편람을 받을 때인지 확인), sync-again(한 시간 뒤 sync-due 다시 실행), pages(웹 배포), app(앱 빌드), release(서명한 안드로이드 AAB), ios-release(iOS 앱을 TestFlight에 올리기), ios-tour(시뮬레이터에서 iOS 앱을 눌러 보고 화면 찍기), firebase(규칙 시험), cleanup-signups(가입을 마치지 않은 계정 삭제)
 ```
 
 </details>
