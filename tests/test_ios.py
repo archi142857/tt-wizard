@@ -282,6 +282,10 @@ def test_workflows_use_the_mac_that_is_there():
                 assert "        options: [macos-26-intel, macos-latest]\n        default: macos-26-intel\n" in text, path.name
                 macs[path.name] = macs.get(path.name, 0) + 1
     assert macs == {"app.yml": 1, "ios-release.yml": 2, "ios-tour.yml": 1}
+    # Xcode 를 고르다 멈춘 실행기를 작업의 제한(60~350분)까지 기다리지 않는다
+    for name, count in macs.items():
+        text = (FLOWS / name).read_text(encoding="utf-8")
+        assert text.count("run: bash scripts/ios_xcode.sh") == len(re.findall(r"- name: Newest Xcode\n        timeout-minutes: 5 .*\n        run: bash scripts/ios_xcode\.sh\n", text)) == count, name
 
 
 def test_app_workflow_tries_the_same_archive():

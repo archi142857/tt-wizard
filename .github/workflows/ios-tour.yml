@@ -45,6 +45,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - name: Newest Xcode
+        timeout-minutes: 5 # 보통 15초. 실행기가 여기서 42분 멈춘 적이 있다(app 407번). 빨리 실패해야 바로 다시 돌린다
         run: bash scripts/ios_xcode.sh
       - name: Seoul time
         # 시뮬레이터는 맥의 시간대를 쓴다. 위젯과 알림을 서울 시각으로 본다

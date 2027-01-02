@@ -110,6 +110,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - name: Newest Xcode
+        timeout-minutes: 5 # 보통 15초. 실행기가 여기서 42분 멈춘 적이 있다(app 407번). 빨리 실패해야 바로 다시 돌린다
         run: bash scripts/ios_xcode.sh
       - name: Web data
         run: python scripts/export_web.py
