@@ -130,6 +130,24 @@ const seats = (p, row) => p.terms.flatMap((t) => t.slots.filter((s) => s.row ===
   out.seatless = [{}, { Q2: "J" }, { Q2: "Q1" }, { P2: "J" }].map((swaps) => { const p = plan({ from: "2028-1", to: "2028-1", cap: 6, earned: 121, swaps }, [], three); return [flat(p).map((c) => c.code).sort().join(" "), p.left.map((x) => x.code).join(" "), p.notSwapped.map((x) => x.code)]; });
 }
 
+// 과목을 이어 바꾼다(update302). { 번호: [학점, 열리는 학기, 요일, 시작] } 가운데 count 과목을 두 학기에 6학점까지씩. 답은 바꿀 때마다 [과목마다의 학기, 못 넣은 과목, 거절된 과목]
+// stay: N, P 는 D 와 시간이 같다. turn: N 이 들어오느라 비켜 간 G 를 바꾼다. again: 바꿔서 나갔던 D 를 E 대신 다시 고른다. tight, whole: 옛 과목이 자리를 지키면 거절되거나(D) 빠지는(D) 것이 생긴다
+{
+  const go = (see, count, ...pairs) => {
+    const books = (h) => parseCourses({ courses: Object.entries(see).filter(([, x]) => x[1].includes(h)).map(([k, x]) => [k, name(k), "가학과", x[0], "전선", "학사", [["001", "", "", [[x[2], x[3], x[3] + 75, "1", ""]]]]]) });
+    const o = { from: "2027-1", to: "2027-2", cap: 6, earned: 130, prereqs: new Map(), basis: { 1: books("1"), 2: books("2") }, offers: R.offerTable({ years: [2021, 2026], courses: Object.fromEntries(Object.entries(see).map(([k, x]) => [k, [1, ...["1", "2"].map((h) => (x[1].includes(h) ? "111111" : "000000")), "전선"]])) }) };
+    const v = { entry_years: [2021, 2026], credits: { grad: 130 }, requirements: [{ id: "many", type: "major_choose", text: "고르는 전공", min_count: count, courses: Object.entries(see).map(([code, x]) => ({ code, name: name(code), credits: x[0] })), status: "확인" }] };
+    return pairs.map((_, i) => { const p = plan({ ...o, swaps: Object.fromEntries(pairs.slice(0, i).map(([from, to]) => [to, from])) }, [], v); return [Object.fromEntries(flat(p).map((c) => [c.code, c.term.at(-1)]).sort()), p.left.map((x) => x.code), p.notSwapped.map((x) => x.code)]; });
+  };
+  out.inTurn = {
+    stay: go({ A: [3, "1", 1, 540], D: [3, "1", 0, 540], E: [3, "2", 2, 540], N: [3, "12", 0, 540], P: [3, "12", 0, 540] }, 3, ["A", "N"], ["D", "P"], []),
+    turn: go({ A: [1, "1", 0, 540], E: [4, "2", 1, 540], F: [2, "1", 2, 540], G: [2, "12", 3, 540], N: [3, "1", 4, 540], P: [1, "12", 4, 630] }, 4, ["A", "N"], ["G", "P"], []),
+    again: go({ A: [1, "12", 0, 630], B: [3, "12", 3, 630], D: [1, "1", 0, 630], E: [3, "1", 0, 540], F: [1, "12", 2, 630], G: [3, "12", 0, 540] }, 4, ["D", "G"], ["E", "D"], ["A", "F"], []),
+    tight: go({ A: [3, "12", 0, 630], B: [3, "1", 3, 630], D: [3, "1", 3, 630], E: [3, "12", 2, 540], F: [2, "12", 0, 540], G: [2, "12", 3, 540], H: [2, "12", 3, 540] }, 5, ["A", "H"], ["B", "A"], ["F", "D"], []),
+    whole: go({ A: [3, "12", 0, 630], B: [2, "12", 1, 540], D: [3, "12", 1, 540], E: [3, "12", 0, 630], F: [3, "1", 1, 630], G: [3, "12", 2, 630], H: [1, "1", 3, 540], J: [2, "1", 1, 540], K: [3, "12", 1, 630] }, 5, ["E", "J"], ["F", "G"], ["A", "E"], ["B", "H"], []),
+  };
+}
+
 // 한도를 두고 인정하는 다른 학과 과목(update238): 나학과 K1~K5 는 6학점까지(K4 는 A 와 내용이 같다), 다학과의 81과목은 너무 많아 번호로 적은 Z7 만. 전공 27학점이라 전선 셋이 들어간다
 {
   const others = { ...Object.fromEntries([1, 2, 3, 4, 5].map((i) => [`K${i}`, ["나학과", i === 1 ? "전필" : "전선"]])), ...Object.fromEntries(Array.from({ length: 81 }, (_, i) => [`Z${i}`, ["다학과", "전선"]])) };

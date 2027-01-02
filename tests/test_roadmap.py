@@ -646,6 +646,14 @@ def test_a_lecture_slot_goes_with_its_lab(out):
     assert out["u187"]["lateLab"] == ["2-2 4x2"]
 
 
+def test_a_slot_comes_before_the_course_that_needs_it(out):
+    """넣은 과목의 앞 과목(권장 선이수, 이름의 앞 번호, 그 앞의 것까지)을 고를 자리는 그 과목보다 앞 학기에 둔다(update302). 전에는 자리를 맨 나중에 두어서 같은 학기나 뒤에 놓였다.
+    건너뛰어도 되는 짝은 보지 않고 목록의 첫 과목(2학기에만 열린다)을 대어 본다. 그 과목이 첫 학기에만 열려서 앞에 둘 수 없으면 자리가 뒤에 남는다"""
+    hint, number, chain, skip, late = out["u187"]["seatFirst"]
+    assert hint == number == ["2-2", ["2-1 3x1"], True] and chain == ["3-1", ["2-1 3x1", "2-2 3x1"], True]
+    assert skip == late == ["2-1", ["2-2 3x1"], True]
+
+
 def test_big_slots_go_first_when_one_is_left(out):
     """못 둔 자리가 있는데 학점은 남았으면 큰 자리부터 다시 둔다(update301)"""
     assert out["u187"]["bigFirst"] == [[["하나 3x1", "과학 4x2"], ["둘 3x1", "과학 4x2"]], 0, True]

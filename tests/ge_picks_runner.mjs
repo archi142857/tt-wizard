@@ -1,9 +1,10 @@
 // 로드맵의 교양 자리에서 과목을 고른 모습(update281)을 레포 자료로 본다: node ge_picks_runner.mjs <레포> <문제 json> → { 이름: 답 }
-// 문제: { 이름: { id, year, teps?, took?: [수강한 교양 번호], picks?: [고른 차례대로 과목 번호나 [번호, 누른 자리의 학기]], moves?, to?, cap?, seasonal?, second?: { id, role, term }, lists?: true, ahead?: [옮겨 볼 과목 번호] } }, 또는 { 이름: { random: 학생 수, seed } }
+// 문제: { 이름: { id, year, teps?, took?: [수강한 교양 번호], picks?: [고른 차례대로 과목 번호나 [번호, 누른 자리의 학기]], moves?, to?, cap?, seasonal?, role?: 그 과정의 역할(single. 복수전공이나 부전공이 있으면 parallel), second?: { id, role, term }, lists?: true, ahead?: [옮겨 볼 과목 번호] } }, 또는 { 이름: { random: 학생 수, seed } }
 // 답: slots [[줄 이름, 학점, 자리 수, { 영역: 고를 과목 수 }]], spots { 줄 이름: { 학기: 자리 수 } }, picked { 과목 이름: { term, row, area, out: 뺄 수 있나, left: 그 과목 대신 고를 수 있는 과목 수 } }, came: 고르지 않았는데 처음 로드맵에 없던 교양 과목,
 //     spoken: 외국어 진행 강좌로 센 교양 과목, marked: 외국어 진행 강좌로 표시한 자리의 학점 합, stuck: 옮길 수 없는 과목, warned { 과목 이름: [옮긴 과목에 붙은 까닭] },
 //     parted: { 과목 이름: [다른 학기에 놓인 짝, 그 학기] }, early: 보기 전에 만들어진 목록 수, moved { 과목 이름: [원래 학기, 옮긴 학기, 되돌아갈 학기(moveTo 의 home. 없으면 null)] }, not [[이름, 까닭]], lost: 못 넣은 과목, at: { 과목 이름: 학기 }, credits: 로드맵의 학점 합, ge: 교양 과목과 자리의 학점 합, lists?: { 줄 이름: [[영역, 과목 이름, 번호]] },
-//     ahead?: { 과목 이름: { 옮길 수 있는 학기: [옮기기 전에 알려 주는 까닭이나 [parted, 짝의 이름]] } }, seats: [[학기, 줄 이름, 자리 하나의 학점들]], after: { 과목 이름: [이어진 선이수의 이름] }
+//     ahead?: { 과목 이름: { 옮길 수 있는 학기: [옮기기 전에 알려 주는 까닭이나 [parted, 짝의 이름]] } }, seats: [[학기, 줄 이름, 자리 하나의 학점들]], after: { 과목 이름: [이어진 선이수의 이름] },
+//     tags: { 과목 이름: [태그] }, half?: 계절학기의 과목과 고를 과목 가운데 열리는 때의 태그(1학기만, 2학기만, 격년)가 붙은 것 { open: [그 학기에 열리는 과목의 이름], shut: 안 열리는 과목의 수 }
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -24,14 +25,20 @@ const slotsOf = (p) => p.terms.flatMap((t) => t.slots).filter((s) => s.kind === 
 const TWIN = { "F33.108": "F33.106L", "F33.109": "F33.107L", "F34.106": "F34.103L" }, twins = (a, b) => [[a, b], [b, a]].some(([t, l]) => l === `${t}L` || TWIN[t] === l); // 이론과 그 실험, 연습(update283)
 
 /** 한 학생: plan(고른 과목들[, 옮긴 과목들]) 은 그 학생의 로드맵 */
-function student({ id, year, teps = null, took = [], to = null, cap = 18, seasonal = false, second = null }) {
-  const all = [{ id, role: "single" }, ...(second ? [second] : [])], same = R.buildSameCourse(map, all.map((x) => program(x.id)));
+function student({ id, year, teps = null, took = [], to = null, cap = 18, seasonal = false, role = "single", second = null }) {
+  const all = [{ id, role }, ...(second ? [second] : [])], same = R.buildSameCourse(map, all.map((x) => program(x.id)));
   const records = took.map((code) => { const c = courses.get(code); return { code, name: c[1], dept: c[2], credits: Number(c[3]) || 0, cls: c[4], level: "학사", term: year >= 2026 ? "2026-1" : "2025-1", grade: "A0" }; });
   const picks = R.fitPicks(all.map(({ id: pid, role, term = null }) => ({ program: program(pid), role, title: program(pid).program, entryYear: year, selectionTerm: term,
     version: R.pickVersionFor(program(pid), { entryYear: year, majorEntryYear: null, selectionYear: term ? Number(term.slice(0, 4)) : null }).version })));
   const view = R.gradView({ picks, records, common, areas, lectureLang, sameCourse: same, currentTerm: "2026-W", teps });
   const o = { ...base, to: to || `${Math.max(2029, year + 4)}-2`, entryYear: year, cap, seasonal, earned: view.total, taken: view.taken, sameCourse: same };
   return { same, records, view, picks, plan: (codes, moves = null) => R.planRoadmap(view.plan, { ...o, moves, swaps: Object.fromEntries(codes.map((c) => (Array.isArray(c) ? c : [c, null]))) }) };
+}
+
+const HALF = /^(격년|[12]학기만)/, opened = (t, code, same) => base.basis[t.term[5]].some((c) => same(c.id) === same(code)); // 그 학기의 편람에 있나
+function half(p, same) {
+  const xs = p.terms.filter((t) => /[SW]$/.test(t.term)).flatMap((t) => [...t.courses, ...t.slots].flatMap((x) => [...(x.tags ? [x] : []), ...(x.alts ? x.alts.list : [])]).filter((c) => c.tags.some((s) => HALF.test(s))).map((c) => [opened(t, c.code, same), c.name]));
+  return { open: [...new Set(xs.filter(([open]) => open).map(([, n]) => n))], shut: xs.filter(([open]) => !open).length };
 }
 
 function answer({ picks = [], moves = null, lists = false, ahead = [], ...who }) {
@@ -56,7 +63,7 @@ function answer({ picks = [], moves = null, lists = false, ahead = [], ...who })
     warned: Object.fromEntries(p.moved.filter((x) => x.reasons.length).map((x) => [all.find((c) => same(c.code) === same(x.code)).name, x.reasons.map((r) => r.reason)])),
     parted: Object.fromEntries(p.parted.map((x) => [all.find((c) => c.code === x.code).name, [x.with, x.term]])),
     seats: p.terms.flatMap((t) => t.slots.filter((s) => s.kind === "ge").map((s) => [t.term, s.name, s.credits, s.count])), after: Object.fromEntries(all.filter((c) => c.after.length).map((c) => [c.name, c.after.map((k) => (all.find((x) => x.code === k) || { name: k }).name)])),
-    lost: p.left.map((x) => x.name), at: Object.fromEntries(all.map((c) => [c.name, c.term])), credits: p.terms.reduce((n, t) => n + t.credits, 0), ge: ge(p), early, ...(lists ? { lists: seen } : {}),
+    lost: p.left.map((x) => x.name), at: Object.fromEntries(all.map((c) => [c.name, c.term])), credits: p.terms.reduce((n, t) => n + t.credits, 0), ge: ge(p), early, tags: Object.fromEntries(all.map((c) => [c.name, c.tags])), ...(lists ? { lists: seen, half: half(p, same) } : {}),
     ahead: Object.fromEntries(ahead.map((code) => [all.find((c) => same(c.code) === same(code)).name, Object.fromEntries(p.moveTo(code).map((t) => [t.term, t.reasons.map((r) => (r.reason === "parted" ? [r.reason, r.with] : r.reason))]))])) };
 }
 

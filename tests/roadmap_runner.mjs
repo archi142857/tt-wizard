@@ -531,6 +531,13 @@ if (part === "0") {
   const BIG = [["A1", "가", 1, "12", 0, "교양"], ["A2", "나", 1, "12", 1, "교양"], ["B1", "다", 1, "12", 2, "교양"], ["B2", "라", 1, "12", 3, "교양"], ...LATE.map((c) => c.with(3, "12")), ["D1", "생물학 1", 1, "12", 0, "교양"], ["D1L", "생물학실험 1", 1, "12", 1, "교양", 1]];
   const big = run(BIG, [{ id: "하나", type: "ge", min_count: 1, courses: ["A1", "A2"] }, { id: "둘", type: "ge", min_count: 1, courses: ["B1", "B2"] }, { id: "과학", type: "ge", min_credits: 8, courses: BIG.slice(4).map((c) => c[0]) }], { grad: 14, o: { ...year, cap: 7 } });
   u.bigFirst = [big.terms.map((t) => t.slots.map((s) => `${s.name} ${s.credits}x${s.count}`)), big.slotsLeft.ge, big.ok];
+  // 12-3-5. 넣은 과목의 앞 과목을 고를 자리(update302): 그 과목보다 앞 학기에 두고, 고를 것 가운데 그 앞 과목을 대어 본다. 권장 선이수, 이름의 앞 번호, 앞 과목의 앞 과목까지.
+  // 건너뛰어도 되는 짝(order)은 앞 과목으로 보지 않아서 목록의 첫 과목(2학기에만 열리는 논리)을 대어 본다. 그 과목이 첫 학기에만 열리면 과목을 그대로 두고 자리를 나중에 둔다
+  const FIRST = [["N1", "논리", 1, "12", 1, "교양"], ["M1", "수량 1", 1, "12", 0, "교양"], ["M2", "수량 2", 1, "12", 2, "교양"], ["X", "엑스", 2, "12", 3], ["Y", "수량 2", 2, "12", 3], ["P", "피", 2, "12", 4], ["Q", "큐", 2, "12", 0], ["R", "알", 2, "12", 1]];
+  const row = (n, ...cs) => ({ id: "수량", type: "ge", min_count: n, courses: cs }), only = FIRST.map((c) => (c[0] === "X" ? c.with(3, "1") : c)), skip = FIRST.map((c) => (c[0] === "N1" ? c.with(3, "2") : c[0] === "M1" ? c.with(3, "1") : c)), links = (kind) => ({ pre: { links: { X: [{ code: "M1", kind }] } }, grad: 12, o: year });
+  u.seatFirst = [run(FIRST, [...core("X", "P", "Q"), row(1, "N1", "M1")], links("recommended")), run(FIRST, [...core("Y", "P", "Q"), row(1, "N1", "M1")], { grad: 12, o: year }),
+    run(FIRST, [...core("X", "P", "Q", "R"), row(2, "N1", "M1", "M2")], { pre: { links: { X: [{ code: "M2", kind: "recommended" }] } }, grad: 18, o: { ...year, to: "2027-1" } }),
+    run(skip, [...core("X", "P"), row(1, "N1", "M1")], { ...links("order"), grad: 9, o: { ...year, cap: 9 } }), run(only, [...core("X", "P", "Q"), row(1, "N1", "M1")], links("recommended"))].map((p) => [at(p).X || at(p).Y, seats(p, "수량"), p.ok]);
   // 12-4. 거꾸로 금지: 중급을 들었으면 초급은 고르지 않는다(들으면 F)
   const LANG = [["M0", "초급 가어", 1, "12", 0], ["M1", "중급 가어", 2, "12", 1], ["M2", "고급 가어", 3, "12", 2]], lang = { links: { M1: [{ code: "M0", kind: "order" }] } };
   const choose = [{ id: "택일", type: "major_elective", min_count: 1, courses: ["M0", "M2"] }];
